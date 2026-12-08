@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 
@@ -84,7 +85,7 @@ export function convertAtTransferAmounts(
   own: TransferCounterpart,
   counterpart: TransferCounterpart | null,
   reportingCurrency: string,
-): number | null {
+): FxConversion | null {
   if (!counterpart) return null;
   if (own.currencyCode === reportingCurrency) return null;
   if (counterpart.currencyCode !== reportingCurrency) return null;
@@ -93,6 +94,8 @@ export function convertAtTransferAmounts(
   if (!(sent > 0) || !(received > 0)) return null;
   if (!Number.isFinite(sent) || !Number.isFinite(received)) return null;
   if (Math.sign(own.amount) === Math.sign(counterpart.amount)) return null;
-  if (Math.abs(amount) === sent) return Math.sign(amount) * received;
-  return (amount * received) / sent;
+  if (Math.abs(amount) === sent) {
+    return FxConversion.identity(Math.sign(amount) * received);
+  }
+  return FxConversion.ratio(amount, received, sent);
 }

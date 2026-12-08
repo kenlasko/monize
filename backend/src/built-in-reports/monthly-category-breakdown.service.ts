@@ -14,6 +14,7 @@ import {
 } from "./report-currency.service";
 import { ownTransferLegs } from "./transfer-rate-sql";
 import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate } from "../common/fx-aggregate";
 import {
   MonthlyCategoryBreakdownResponse,
@@ -150,7 +151,7 @@ function addFlow(
   store: Map<string, FlowEntry>,
   target: TransferRowTarget,
   month: string,
-  amount: FxAggregate | number,
+  amount: FxAggregate | FxConversion,
 ): void {
   const key = targetKey(target);
   let entry = store.get(key);
@@ -159,7 +160,7 @@ function addFlow(
     store.set(key, entry);
   }
   const sum = entry.valuesByMonth.get(month) ?? new FxAggregate();
-  if (typeof amount === "number") sum.addConverted(amount);
+  if (amount instanceof FxConversion) sum.addConverted(amount);
   else sum.merge(amount);
   entry.valuesByMonth.set(month, sum);
 }
@@ -212,7 +213,7 @@ function parentSubtotals(
 function addTo(
   byMonth: Map<string, FxAggregate>,
   month: string,
-  amount: number,
+  amount: FxConversion,
 ): void {
   const sum = byMonth.get(month) ?? new FxAggregate();
   sum.addConverted(amount);
@@ -417,7 +418,7 @@ export class MonthlyCategoryBreakdownService {
           toMoneyNumber(row.trading_charges, MONEY_SCALE),
           row,
         );
-        if (trading !== null && trading !== 0) {
+        if (trading !== null && trading.value !== 0) {
           acc.tradingCharges.addConverted(trading);
         }
       }
@@ -649,8 +650,8 @@ export class MonthlyCategoryBreakdownService {
       const target = category
         ? transferCategoryTarget(category, categoryMap)
         : accountTarget(row.account_id, row.account_name);
-      if (outflow !== 0) addFlow(fromStore, target, column, outflow);
-      if (inflow !== 0) addFlow(toStore, target, column, inflow);
+      if (outflow.value !== 0) addFlow(fromStore, target, column, outflow);
+      if (inflow.value !== 0) addFlow(toStore, target, column, inflow);
     }
 
     // A parent's roll-up per direction: its own legs and its children's,

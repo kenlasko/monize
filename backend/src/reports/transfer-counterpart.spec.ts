@@ -266,12 +266,22 @@ describe("convertAtTransferAmounts", () => {
   const received = { amount: 90, currencyCode: "EUR" };
 
   it("answers the counterpart's amount, signed as the amount asked", () => {
-    expect(convertAtTransferAmounts(-100, sent, received, "EUR")).toBe(-90);
-    expect(convertAtTransferAmounts(100, sent, received, "EUR")).toBe(90);
+    expect(convertAtTransferAmounts(-100, sent, received, "EUR")?.value).toBe(
+      -90,
+    );
+    expect(convertAtTransferAmounts(100, sent, received, "EUR")?.value).toBe(
+      90,
+    );
   });
 
   it("converts any other amount of the leg in proportion", () => {
-    expect(convertAtTransferAmounts(-50, sent, received, "EUR")).toBe(-45);
+    expect(convertAtTransferAmounts(-50, sent, received, "EUR")?.value).toBe(
+      -45,
+    );
+    // Held as 50 x 90 / 100, folded exactly (INV-REPORT-005).
+    expect(
+      convertAtTransferAmounts(-50, sent, received, "EUR")?.unitsAt(4),
+    ).toBe(-450000n);
   });
 
   it("answers nothing without a counterpart in the reporting currency", () => {

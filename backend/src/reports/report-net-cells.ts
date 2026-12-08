@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate } from "../common/fx-aggregate";
 import { ordinarySplitLines } from "../common/investment-filter.util";
 import { isNetSpending } from "../built-in-reports/spending-reports.service";
@@ -182,7 +183,11 @@ export function shareDenominator(
 /** A report's cells for one execution; built per call, never shared. */
 export interface NetCells {
   /** Adds one line, already converted (signed), to its cell in `group`. */
-  add(group: string, line: NetLine, converted: number | null): void;
+  add(
+    group: string,
+    line: NetLine,
+    converted: number | FxConversion | null,
+  ): void;
   /** Each group's settled sum and count; a group with no kept cell is absent. */
   settle(
     budgetCategoryIsIncome?: (id: string) => boolean | null | undefined,
@@ -216,7 +221,7 @@ export function createNetCells(
   const add = (
     group: string,
     line: NetLine,
-    converted: number | null,
+    converted: number | FxConversion | null,
   ): void => {
     let cells = groups.get(group);
     if (!cells) {

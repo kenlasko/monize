@@ -6,6 +6,7 @@ import {
   roundMoney,
   toScaledUnits,
 } from "./round.util";
+import { FxConversion, decimalOf } from "./fx-conversion";
 
 /**
  * The fewest places a component is held at: the fiat precision plus eight
@@ -129,7 +130,23 @@ function toAccumulationUnits(amount: number): bigint {
  * (`41919.852249999996`) reads up as `roundMoney` answers it. Rounding the
  * units in integers alone read it down.
  */
-function readSubtotal(units: bigint, places: number): number {
+function readSubtotal(
+  units: bigint,
+  places: number,
+  floatComponents: boolean,
+): number {
+  if (!floatComponents) {
+    // Every component was an exact decimal (a posted amount, or an
+    // `FxConversion`): the sum is exact, so it is rounded in integers. The
+    // double and its nudge would read 7,593,556.1149999972 (an amount over a
+    // row's own rate) up, as if it were a float artefact of .115.
+    const unit = unitAt(places);
+    const magnitude = units < 0n ? -units : units;
+    const quotient = magnitude / unit;
+    const rounded =
+      (magnitude - quotient * unit) * 2n >= unit ? quotient + 1n : quotient;
+    return fromScaledUnits(units < 0n ? -rounded : rounded, places);
+  }
   return roundMoney(
     fromScaledUnits(units, ACCUMULATION_DECIMALS),
     readablePlaces(places),
@@ -186,13 +203,20 @@ export class FxAggregate {
    * splits the same two causes as `missingCurrencies` and `excludedCount`.
    */
   private unknownComponents = 0;
+  /**
+   * Whether a component arrived as a computed double (more places than any
+   * stored amount, `MONEY_SCALE`): its last digits may be float noise, so the
+   * subtotal is read with `roundMoney`'s nudge. Without one the sum is exact
+   * and is rounded in integers (`readSubtotal`).
+   */
+  private floatComponents = false;
 
   /**
    * Add one component. `converted` is what the conversion returned: `null`
    * means no rate was available for `from -> to`, which makes the total
    * unknowable rather than smaller.
    */
-  add(converted: number | null, from: string, to: string): void {
+  add(converted: number | FxConversion | null, from: string, to: string): void {
     if (converted === null) {
       this.missing.add(`${from}->${to}`);
       return;
@@ -200,13 +224,30 @@ export class FxAggregate {
     this.addConverted(converted);
   }
 
-  /** Add a value that needed no conversion (already in the reporting currency). */
-  addConverted(amount: number): void {
+  /**
+   * Add a value that needed no conversion (already in the reporting
+   * currency), or a conversion held as its amount and rate, which is folded
+   * exactly (`FxConversion.unitsAt`): its product never passes through a
+   * double, and its quotient is rounded once at the accumulator's places.
+   */
+  addConverted(amount: number | FxConversion): void {
+    if (amount instanceof FxConversion) {
+      if (!amount.isFinite) {
+        this.nonFiniteSum += amount.value;
+        return;
+      }
+      this.addUnits(amount.unitsAt(ACCUMULATION_DECIMALS));
+      return;
+    }
     if (!Number.isFinite(amount)) {
       this.nonFiniteSum += amount;
       return;
     }
-    const units = toAccumulationUnits(amount);
+    if (decimalOf(amount).scale > MONEY_SCALE) this.floatComponents = true;
+    this.addUnits(toAccumulationUnits(amount));
+  }
+
+  private addUnits(units: bigint): void {
     this.subtotalUnits += units;
     this.magnitudeUnits += units < 0n ? -units : units;
   }
@@ -226,6 +267,7 @@ export class FxAggregate {
     this.nonFiniteSum += other.nonFiniteSum;
     for (const pair of other.missing) this.missing.add(pair);
     this.unknownComponents += other.unknownComponents;
+    this.floatComponents ||= other.floatComponents;
   }
 
   /**
@@ -241,6 +283,7 @@ export class FxAggregate {
     this.nonFiniteSum -= other.nonFiniteSum;
     for (const pair of other.missing) this.missing.add(pair);
     this.unknownComponents += other.unknownComponents;
+    this.floatComponents ||= other.floatComponents;
   }
 
   /**
@@ -398,7 +441,10 @@ export class FxAggregate {
    * (`report-figure.ts`), the same rounding.
    */
   knownSubtotalAt(places: number): number {
-    return readSubtotal(this.subtotalUnits, places) + this.nonFiniteSum;
+    return (
+      readSubtotal(this.subtotalUnits, places, this.floatComponents) +
+      this.nonFiniteSum
+    );
   }
 
   /**

@@ -5,12 +5,14 @@ import { getRequestContext, RequestSource } from "../common/request-context";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   buildRateIndex,
+  conversionAtDate,
   convertAtDate,
   RateIndex,
   RateIndexLogger,
   RateIndexQuery,
 } from "../common/time-series/rate-index.util";
 import { FxAggregate } from "../common/fx-aggregate";
+import { FxConversion } from "../common/fx-conversion";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { preferredCurrency } from "../common/default-currency.util";
 import { reportPlacesOf } from "../common/report-figure";
@@ -80,7 +82,7 @@ export interface RawRateBasis {
 export type ReportConverter = (
   amount: number,
   row: RawRateBasis,
-) => number | null;
+) => FxConversion | null;
 
 /**
  * `convert`, but leaving a whole group out when any day-part of it has no
@@ -383,7 +385,13 @@ export class ReportCurrencyService {
           );
 
     return (amount, row) =>
-      convertRateBasis(amount, row, defaultCurrency, rateIndex, this.logger);
+      conversionOfRateBasis(
+        amount,
+        row,
+        defaultCurrency,
+        rateIndex,
+        this.logger,
+      );
   }
 }
 
@@ -401,13 +409,31 @@ export function convertRateBasis(
   rateIndex: RateIndex,
   logger?: RateIndexLogger,
 ): number | null {
+  return (
+    conversionOfRateBasis(amount, row, reportingCurrency, rateIndex, logger)
+      ?.value ?? null
+  );
+}
+
+/**
+ * `convertRateBasis` held as its amount and rate (`FxConversion`), which an
+ * aggregate folds exactly: a row's own rate divides, never through a double
+ * quotient (INV-REPORT-005).
+ */
+export function conversionOfRateBasis(
+  amount: number,
+  row: RawRateBasis,
+  reportingCurrency: string,
+  rateIndex: RateIndex,
+  logger?: RateIndexLogger,
+): FxConversion | null {
   const from = row.currency_code;
   if (!from || !reportingCurrency) return null;
-  if (from === reportingCurrency) return amount;
+  if (from === reportingCurrency) return FxConversion.identity(amount);
   const ownRate = toOwnRate(row.own_rate);
-  if (ownRate !== null) return amount / ownRate;
+  if (ownRate !== null) return FxConversion.divide(amount, ownRate);
   if (!row.tx_date) return null;
-  return convertAtDate(
+  return conversionAtDate(
     amount,
     from,
     reportingCurrency,

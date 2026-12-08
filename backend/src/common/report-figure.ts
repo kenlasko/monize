@@ -3,6 +3,8 @@ import { loadCurrencyDecimalPlaces } from "../currencies/currency-decimal-places
 import { withScopedDb } from "./db/scoped-db";
 import { decimalPlacesFor, isIsoCurrencyCode } from "./format-currency.util";
 import { MONEY_SCALE, roundMoney } from "./round.util";
+import { FxAggregate } from "./fx-aggregate";
+import { FxConversion } from "./fx-conversion";
 
 /**
  * A report figure as it leaves the server: its calculated value rounded once,
@@ -24,6 +26,28 @@ import { MONEY_SCALE, roundMoney } from "./round.util";
  */
 export function reportFigure(value: number, places: number): number {
   return roundMoney(value, places);
+}
+
+/**
+ * One converted row as a report figure: the exact conversion
+ * (`FxConversion`) rounded once at `places`, never its double product
+ * (INV-REPORT-005).
+ */
+export function conversionFigure(
+  conversion: FxConversion,
+  places: number,
+): number {
+  const aggregate = new FxAggregate();
+  aggregate.addConverted(conversion);
+  return aggregate.knownSubtotalAt(places);
+}
+
+/** {@link conversionFigure} of a conversion that may be unknown, `null` kept. */
+export function conversionFigureOrNull(
+  conversion: FxConversion | null,
+  places: number,
+): number | null {
+  return conversion === null ? null : conversionFigure(conversion, places);
 }
 
 /** {@link reportFigure} of a figure that may be unknown, `null` kept. */

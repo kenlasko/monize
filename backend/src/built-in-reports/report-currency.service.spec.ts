@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import { DataSource } from "typeorm";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
@@ -23,6 +24,10 @@ import { FixtureRate, rateIndexOf } from "../test-helpers/report-rate-testing";
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
 );
+
+/** A converter's answer as the double it denotes, `null` kept. */
+const valueOf = (conversion: FxConversion | null): number | null =>
+  conversion === null ? null : conversion.value;
 
 describe("ReportCurrencyService", () => {
   let scopedDataSource: DataSourceMock;
@@ -185,7 +190,7 @@ describe("ReportCurrencyService", () => {
         "USD",
       );
 
-      expect(convert(100, { currency_code: "USD" })).toBe(100);
+      expect(valueOf(convert(100, { currency_code: "USD" }))).toBe(100);
       expect(exchangeRateService.getRateIndex).not.toHaveBeenCalled();
     });
 
@@ -197,8 +202,8 @@ describe("ReportCurrencyService", () => {
       const convert = await service.buildConverter([january, june], "USD");
 
       // 100 EUR on 2025-01-15 at 1.05, and on 2025-06-20 at 1.15.
-      expect(convert(100, january)).toBeCloseTo(105, 6);
-      expect(convert(100, june)).toBeCloseTo(115, 6);
+      expect(valueOf(convert(100, january))).toBeCloseTo(105, 6);
+      expect(valueOf(convert(100, june))).toBeCloseTo(115, 6);
     });
 
     it("loads the history once, for the span the foreign rows cover", async () => {
@@ -244,7 +249,7 @@ describe("ReportCurrencyService", () => {
           [{ from: "EUR", to: "USD" }],
           "2025-01-15",
         );
-        expect(convert(100, jan)).toBeCloseTo(105, 6);
+        expect(valueOf(convert(100, jan))).toBeCloseTo(105, 6);
       });
 
       it("fetches nothing when the stored history answers", async () => {
@@ -262,7 +267,7 @@ describe("ReportCurrencyService", () => {
         const convert = await appRequest(() =>
           service.buildConverter([jan], "USD"),
         );
-        expect(convert(100, jan)).toBeNull();
+        expect(valueOf(convert(100, jan))).toBeNull();
 
         exchangeRateService.ensureRatesForDate.mockResolvedValue(0);
         const again = await appRequest(() =>
@@ -304,7 +309,7 @@ describe("ReportCurrencyService", () => {
         });
 
         expect(exchangeRateService.ensureRatesForDate).not.toHaveBeenCalled();
-        expect(convert(100, jan)).toBeNull();
+        expect(valueOf(convert(100, jan))).toBeNull();
       });
     });
 
@@ -314,7 +319,7 @@ describe("ReportCurrencyService", () => {
 
       const convert = await service.buildConverter([early], "USD");
 
-      expect(convert(100, early)).toBeNull();
+      expect(valueOf(convert(100, early))).toBeNull();
     });
 
     it("converts through a rate stored in the other direction", async () => {
@@ -331,7 +336,7 @@ describe("ReportCurrencyService", () => {
       const convert = await service.buildConverter([row], "USD");
 
       // 125 CAD / 1.25 = 100 USD
-      expect(convert(125, row)).toBeCloseTo(100, 6);
+      expect(valueOf(convert(125, row))).toBeCloseTo(100, 6);
     });
 
     it("uses the row's own rate before the market's (INV-FX-002)", async () => {
@@ -352,7 +357,7 @@ describe("ReportCurrencyService", () => {
 
       const convert = await service.buildConverter([row], "USD");
 
-      expect(convert(1350, row)).toBeCloseTo(1000, 6);
+      expect(valueOf(convert(1350, row))).toBeCloseTo(1000, 6);
       expect(exchangeRateService.getRateIndex).not.toHaveBeenCalled();
     });
 
@@ -362,7 +367,7 @@ describe("ReportCurrencyService", () => {
 
       const convert = await service.buildConverter([row], "USD");
 
-      expect(convert(1000, row)).toBeNull();
+      expect(valueOf(convert(1000, row))).toBeNull();
     });
 
     it("answers null for a foreign row with no date or no currency", async () => {
@@ -370,8 +375,10 @@ describe("ReportCurrencyService", () => {
 
       const convert = await service.buildConverter([], "USD");
 
-      expect(convert(100, { currency_code: "EUR", tx_date: null })).toBeNull();
-      expect(convert(100, { currency_code: "" })).toBeNull();
+      expect(
+        valueOf(convert(100, { currency_code: "EUR", tx_date: null })),
+      ).toBeNull();
+      expect(valueOf(convert(100, { currency_code: "" }))).toBeNull();
     });
 
     it("converts zero to zero without a rate", async () => {
@@ -380,7 +387,7 @@ describe("ReportCurrencyService", () => {
 
       const convert = await service.buildConverter([row], "USD");
 
-      expect(convert(0, row)).toBe(0);
+      expect(valueOf(convert(0, row))).toBe(0);
     });
   });
 
@@ -511,7 +518,7 @@ describe("ReportCurrencyService", () => {
   describe("wholeGroups", () => {
     it("answers null for every part of a group that has one part without a rate", () => {
       const convert = (amount: number, row: { tx_date?: string | null }) =>
-        row.tx_date === "2024-01-05" ? null : amount;
+        row.tx_date === "2024-01-05" ? null : FxConversion.identity(amount);
       const rows = [
         { currency_code: "EUR", tx_date: "2025-06-20", key: "a" },
         { currency_code: "EUR", tx_date: "2024-01-05", key: "a" },
@@ -525,8 +532,8 @@ describe("ReportCurrencyService", () => {
         () => [1],
       );
 
-      expect(whole(10, rows[0])).toBeNull();
-      expect(whole(10, rows[2])).toBe(10);
+      expect(valueOf(whole(10, rows[0]))).toBeNull();
+      expect(valueOf(whole(10, rows[2]))).toBe(10);
     });
   });
 

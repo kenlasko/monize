@@ -24,6 +24,7 @@ import {
   todayYMD,
 } from "../common/date-utils";
 import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate } from "../common/fx-aggregate";
 import { reportFigure } from "../common/report-figure";
 import { NET_SPEND_AMOUNT, isNetSpending } from "./spending-reports.service";
@@ -59,7 +60,8 @@ interface RawExpense extends RawRateBasis {
 
 /** A raw expense with its amount already in the reporting currency. */
 interface ConvertedExpense extends RawExpense {
-  converted: number;
+  /** The exact conversion, which every aggregate folds (INV-REPORT-005). */
+  converted: FxConversion;
 }
 
 /** The z-score above which a transaction is unusual: the Reports page's default. */
@@ -201,7 +203,7 @@ export class AnomalyReportsService {
     // spike nets it; a transaction is judged against the outflows, and a posting
     // adds to its category's month only.
     const transactions = converted.filter(
-      (row) => row.is_posting !== true && row.converted > 0,
+      (row) => row.is_posting !== true && row.converted.value > 0,
     );
     if (transactions.length < 10) {
       return {
@@ -335,7 +337,7 @@ export class AnomalyReportsService {
     rows: {
       transaction_date: Date;
       category_id: string | null;
-      converted: number;
+      converted: FxConversion;
     }[],
     now: Date,
     categoryMap: Map<string, Category>,
@@ -354,7 +356,7 @@ export class AnomalyReportsService {
     const addTo = (
       map: Map<string, FxAggregate>,
       categoryId: string,
-      amount: number,
+      amount: FxConversion,
     ) => {
       const agg = map.get(categoryId) ?? new FxAggregate();
       agg.addConverted(amount);
@@ -407,7 +409,7 @@ export class AnomalyReportsService {
       id: string;
       transaction_date: Date;
       payee_name: string | null;
-      converted: number;
+      converted: FxConversion;
     }[],
     now: Date,
     anomalies: SpendingAnomaly[],

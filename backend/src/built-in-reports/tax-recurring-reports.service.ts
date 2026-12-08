@@ -12,6 +12,7 @@ import {
   wholeGroups,
   rateBasisColumnsSql,
 } from "./report-currency.service";
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate } from "../common/fx-aggregate";
 import {
   TaxSummaryResponse,
@@ -313,7 +314,7 @@ export class TaxRecurringReportsService {
       // Signed, so a refund lowers its category rather than reading as income
       // (INV-REPORT-004).
       const key =
-        row.category_id ?? (amount < 0 ? "null:spend" : "null:income");
+        row.category_id ?? (amount.value < 0 ? "null:spend" : "null:income");
       const entry = netByCategory.get(key) ?? {
         name: catName,
         leafName: category?.name ?? catName,
@@ -754,7 +755,7 @@ export class TaxRecurringReportsService {
         id: string;
         name: string;
         payeeName: string;
-        payments: { date: Date; amount: number }[];
+        payments: { date: Date; amount: FxConversion }[];
         paid: FxAggregate;
       }
     >();
@@ -801,8 +802,8 @@ export class TaxRecurringReportsService {
       }
       const matches =
         scheduled.estimated ||
-        (txAmount >= scheduled.amount * 0.8 &&
-          txAmount <= scheduled.amount * 1.2);
+        (txAmount.value >= scheduled.amount * 0.8 &&
+          txAmount.value <= scheduled.amount * 1.2);
       if (matches) {
         let payment = billPaymentMap.get(scheduled.id);
         if (!payment) {

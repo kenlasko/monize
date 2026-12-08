@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import { DataSource } from "typeorm";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
@@ -97,8 +98,10 @@ describe("ComparisonReportsService", () => {
       buildConverter: jest.fn(),
     };
     currencyService.buildConverter.mockImplementation(
-      async () => (amount: number, row: RawRateBasis) =>
-        currencyService.convertRow(amount, row),
+      async () => (amount: number, row: RawRateBasis) => {
+        const value = currencyService.convertRow(amount, row);
+        return value === null ? null : FxConversion.identity(value);
+      },
     );
 
     ({ manager: scopedManager, dataSource: scopedDataSource } =
