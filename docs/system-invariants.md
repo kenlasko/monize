@@ -4158,6 +4158,20 @@ Enforcement         FxAggregate.merge / mergeNegated fold a part exactly;
                     the look-through slices read. The net worth series sends
                     each month's netWorthChangePercent from the two months'
                     aggregates, which the dashboard's month change reads.
+                    The portfolio summary reads an account's totals once at
+                    its currency's places and sends what the client added:
+                    each account's totalValue and totalCostBasisWithCash,
+                    and accountCurrencyTotals, the accounts folded in their
+                    shared currency (accountCurrencyTotals in
+                    portfolio.service.ts), which the Investments page, the
+                    Portfolio Summary card's foreign view and its headline
+                    read; a holding's own value, cost and gain leave
+                    unrounded, the exact components a page total folds. The
+                    Portfolio Value report's intraday bars are aggregates of
+                    their unrounded contributions read once at the display
+                    currency's places, a finished session closing on the
+                    daily fold's aggregate at the same places, and the
+                    intraday breakdown apportions its bands as the daily one.
                     backend/src/common/report-rounding.guard.spec.ts fails an
                     addConverted, add, sumMoney, +=, -=, + or - over an
                     aggregate's knownSubtotal / unroundedSubtotal /
@@ -4229,22 +4243,26 @@ Required tests      backend/src/common/fx-aggregate.spec.ts (mergeNegated, sign,
                     GeographicAllocationReport.test.tsx (the server's Other
                     share); net-worth.service.spec.ts and
                     dashboard-hero-figures.test.ts (0.004 over 0.006 is
-                    66.67%, not 0%).
-Known gap           A holding's own value, cost and gain in the portfolio
-                    summary and the Portfolio Value report's intraday (1D)
-                    bars leave at four places, and so do an account's totals
-                    in the portfolio summary (at its currency's money
-                    precision); the Monthly Comparison's
-                    investment figures come from PortfolioPeriodResultService
-                    at four places and are read at two. The investment reports'
-                    page totals are exact sums of rows the server sends at
-                    four places (a sale's figures, a holding's value) or the
-                    page converts, so each is the single rounding of those
-                    rows' exact sum rather than of the server's unrounded
-                    figures. The Investments and Accounts pages add
-                    an account's totals to its cash on the client
-                    (docs/future-plans/report-rounding-and-aggregation-tasks.md,
-                    stage 3). A
+                    66.67%, not 0%); portfolio-calculation.service.spec.ts
+                    (an account worth two 1.00249 holdings reads 2.00, its
+                    value with 0.0025 of cash 1.00 not 1.01) and
+                    portfolio.service.spec.ts (accountCurrencyTotals over two
+                    accounts; a live intraday bar of two 1.00249 holdings
+                    reads 2.00 and its bands add up to it);
+                    portfolio-headline.test.ts, GroupedHoldingsList.test.tsx
+                    and PortfolioSummaryCard.test.tsx read the server's sums.
+Known gap           Kept by decision (issue #2917, option B): the Monthly
+                    Comparison's investment figures come from
+                    PortfolioPeriodResultService, which works from the daily
+                    fold's four-place series, so each is the two-place
+                    reading of a figure built from four-place closes. The
+                    investment reports' page totals are exact sums of rows
+                    the server sends (a sale's figures at four places, a
+                    holding's unrounded value) or the page converts, so each
+                    is the single rounding of those rows' sum rather than of
+                    the server's unrounded figures; the Accounts page's total
+                    adds each brokerage account's market value read at its
+                    currency's places. A
                     converted component whose exact value needs
                     more than fifteen significant digits, or that divides by
                     a row's own rate, is held at the double's own digits, so
