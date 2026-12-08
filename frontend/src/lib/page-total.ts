@@ -1,5 +1,5 @@
 import { combineTotals, sumConverted, type ConvertedTotal } from './currency-total';
-import { toMoneyUnits } from './format';
+import { MONEY_SCALE, fromMoneyUnits, toMoneyUnits } from './format';
 import { FxConversion } from './fx-conversion';
 
 /**
@@ -72,6 +72,17 @@ export function pageDifference(
   places: number,
 ): ConvertedTotal {
   return combineTotals([minuend, subtrahend], [1, -1], places);
+}
+
+/**
+ * The exact sum of `values` as the double nearest it, not rounded to any
+ * money precision: for a figure that leaves this layer unrounded and is
+ * summed again later (a holding rolled up across accounts), so the reading
+ * at the end is the only rounding (INV-REPORT-005).
+ */
+export function unroundedSum(values: readonly number[]): number {
+  const sum = pageSum(values, MONEY_SCALE);
+  return sum.exact ? fromMoneyUnits(sum.exact.units, sum.exact.scale) : sum.value;
 }
 
 /** A sum's reading, or `null` when it is unknown. */
