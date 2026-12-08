@@ -1,17 +1,20 @@
+import { FxConversion } from "../common/fx-conversion";
+import { FxAggregate } from "../common/fx-aggregate";
+import { conversionFigureOrNull } from "../common/report-figure";
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource, LessThan, Repository } from "typeorm";
 import { Cron } from "@nestjs/schedule";
 import { AiUsageLog } from "./entities/ai-usage-log.entity";
 import { AiProviderConfig } from "./entities/ai-provider-config.entity";
 import { AiUsageSummary, EstimatedCostByCurrency } from "./dto/ai-response.dto";
-import { roundMoney } from "../common/round.util";
+import { FIAT_MONEY_DECIMALS, roundMoney } from "../common/round.util";
 import { withSystemContext } from "../common/db/with-context";
 import { withScopedDb } from "../common/db/scoped-db";
 import { preferredCurrency } from "../common/default-currency.util";
 import { formatDateYMD } from "../common/date-utils";
 import {
   buildRateIndex,
-  convertAtDate,
+  conversionAtDate,
   RateIndex,
 } from "../common/time-series/rate-index.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -60,11 +63,6 @@ function computeCost(
 const USAGE_DAY_SQL = "TO_CHAR(log.created_at, 'YYYY-MM-DD')";
 const usageDayOf = (createdAt: Date): string => formatDateYMD(createdAt);
 
-/** A sum with an unknown part is unknown. */
-function addUnknown(sum: number | null, part: number | null): number | null {
-  return sum === null || part === null ? null : sum + part;
-}
-
 /** A bucket's sums, each rounded once. */
 function roundBucket(bucket: EstimatedCostByCurrency): EstimatedCostByCurrency {
   return Object.fromEntries(
@@ -77,10 +75,6 @@ function roundBucket(bucket: EstimatedCostByCurrency): EstimatedCostByCurrency {
 
 function hasAnyCost(bucket: EstimatedCostByCurrency): boolean {
   return Object.keys(bucket).length > 0;
-}
-
-function roundOrNull(value: number | null): number | null {
-  return value === null ? null : roundMoney(value);
 }
 
 function addCostToBucket(
@@ -183,7 +177,7 @@ export class AiUsageService {
       cost: number,
       currency: string,
       day: string | null | undefined,
-    ) => number | null;
+    ) => FxConversion | null;
   }> {
     const currency = preferredCurrency(
       await withScopedDb(this.dataSource, (m) =>
@@ -214,9 +208,9 @@ export class AiUsageService {
     return {
       currency,
       convert: (cost, from, day) => {
-        if (from === currency || cost === 0) return cost;
+        if (from === currency || cost === 0) return FxConversion.identity(cost);
         if (!day) return null;
-        return convertAtDate(cost, from, currency, day, index, this.logger);
+        return conversionAtDate(cost, from, currency, day, index, this.logger);
       },
     };
   }
@@ -352,7 +346,7 @@ export class AiUsageService {
         inputTokens: number;
         outputTokens: number;
         costs: EstimatedCostByCurrency;
-        reportingCost: number | null;
+        reportingCost: FxAggregate;
       }
     >();
 
@@ -373,7 +367,7 @@ export class AiUsageService {
           inputTokens: 0,
           outputTokens: 0,
           costs: {},
-          reportingCost: 0,
+          reportingCost: new FxAggregate(),
         };
         providerAgg.set(provider, existing);
       }
@@ -382,9 +376,12 @@ export class AiUsageService {
       existing.outputTokens += outputTokens;
       if (cost !== null && rate) {
         addCostToBucket(existing.costs, rate.currency, cost);
-        existing.reportingCost = addUnknown(
-          existing.reportingCost,
+        // Folded exactly and read once (INV-REPORT-005); an unconverted
+        // cost makes the figure unknown, not smaller.
+        existing.reportingCost.add(
           toReporting.convert(cost, rate.currency, row.day),
+          rate.currency,
+          toReporting.currency,
         );
       }
     }
@@ -398,7 +395,7 @@ export class AiUsageService {
         inputTokens: number;
         outputTokens: number;
         costs: EstimatedCostByCurrency;
-        reportingCost: number | null;
+        reportingCost: FxAggregate;
       }
     >();
 
@@ -420,7 +417,7 @@ export class AiUsageService {
           inputTokens: 0,
           outputTokens: 0,
           costs: {},
-          reportingCost: 0,
+          reportingCost: new FxAggregate(),
         };
         featureAgg.set(feature, existing);
       }
@@ -429,21 +426,24 @@ export class AiUsageService {
       existing.outputTokens += outputTokens;
       if (cost !== null && rate) {
         addCostToBucket(existing.costs, rate.currency, cost);
-        existing.reportingCost = addUnknown(
-          existing.reportingCost,
+        // Folded exactly and read once (INV-REPORT-005); an unconverted
+        // cost makes the figure unknown, not smaller.
+        existing.reportingCost.add(
           toReporting.convert(cost, rate.currency, row.day),
+          rate.currency,
+          toReporting.currency,
         );
       }
     }
 
     // Sum all provider buckets to produce the totals-by-currency.
     const totalEstimatedCostByCurrency: EstimatedCostByCurrency = {};
-    let totalReportingCost: number | null = 0;
+    const totalReportingCost = new FxAggregate();
     for (const agg of providerAgg.values()) {
       for (const [currency, amount] of Object.entries(agg.costs)) {
         addCostToBucket(totalEstimatedCostByCurrency, currency, amount);
       }
-      totalReportingCost = addUnknown(totalReportingCost, agg.reportingCost);
+      totalReportingCost.merge(agg.reportingCost);
     }
 
     return {
@@ -455,7 +455,7 @@ export class AiUsageService {
       totalEstimatedCostInReportingCurrency: hasAnyCost(
         totalEstimatedCostByCurrency,
       )
-        ? roundOrNull(totalReportingCost)
+        ? totalReportingCost.total
         : null,
       byProvider: Array.from(providerAgg.values()).map((agg) => ({
         provider: agg.provider,
@@ -465,7 +465,7 @@ export class AiUsageService {
         estimatedCostByCurrency: roundBucket(agg.costs),
         // No configured rate, no cost: unknown, not zero.
         estimatedCostInReportingCurrency: hasAnyCost(agg.costs)
-          ? roundOrNull(agg.reportingCost)
+          ? agg.reportingCost.total
           : null,
       })),
       byFeature: Array.from(featureAgg.values()).map((agg) => ({
@@ -476,7 +476,7 @@ export class AiUsageService {
         estimatedCostByCurrency: roundBucket(agg.costs),
         // No configured rate, no cost: unknown, not zero.
         estimatedCostInReportingCurrency: hasAnyCost(agg.costs)
-          ? roundOrNull(agg.reportingCost)
+          ? agg.reportingCost.total
           : null,
       })),
       recentLogs: recentLogs.map((log) => {
@@ -494,12 +494,13 @@ export class AiUsageService {
           costCurrency: cost !== null && rate ? rate.currency : null,
           estimatedCostInReportingCurrency:
             cost !== null && rate
-              ? roundOrNull(
+              ? conversionFigureOrNull(
                   toReporting.convert(
                     cost,
                     rate.currency,
                     usageDayOf(log.createdAt),
                   ),
+                  FIAT_MONEY_DECIMALS,
                 )
               : null,
           createdAt: log.createdAt.toISOString(),

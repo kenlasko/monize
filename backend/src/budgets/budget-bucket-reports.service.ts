@@ -40,7 +40,10 @@ export class BudgetBucketReportsService {
   ): Promise<BudgetBucketStatusResult> {
     // The line figures, actual income and ownership check are the summary's;
     // this service runs no actuals query of its own.
-    const summary = await this.budgetsService.getSummary(userId, budgetId);
+    const summary = await this.budgetsService.getSummaryWithLineAggregates(
+      userId,
+      budgetId,
+    );
     const budget = summary.budget;
     // The dates the summary read its figures for, not a second clock read: a
     // request straddling midnight at a month boundary would otherwise label
@@ -78,7 +81,12 @@ export class BudgetBucketReportsService {
     const figures = computeBudgetBucketFigures(
       buildBudgetBucketFiguresInput({
         budget,
-        rows: summary.categoryBreakdown,
+        // Each line with the aggregate its spent is read from, as the
+        // period close passes them (INV-BUDGET-001, INV-REPORT-005).
+        rows: summary.categoryBreakdown.map((row) => ({
+          ...row,
+          spentAggregate: summary.lineAggregates?.get(row.budgetCategoryId),
+        })),
         actualIncome: summary.actualIncome,
         carriedIn,
         decimals,

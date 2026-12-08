@@ -18,7 +18,7 @@ import type { BudgetPaceInput } from "./budget-velocity";
 import { roundMoney } from "../common/round.util";
 import { buildRateIndex } from "../common/time-series/rate-index.util";
 import {
-  convertRateBasis,
+  conversionOfRateBasis,
   toOwnRate,
 } from "../built-in-reports/report-currency.service";
 import {
@@ -993,7 +993,7 @@ export async function queryCategorySpendingBuckets(
       }
       // Its own settled rate where it reaches the budget's currency
       // (INV-FX-002), else the market rate on its date: the reports' rule.
-      const converted = convertRateBasis(
+      const converted = conversionOfRateBasis(
         amount,
         basisOf(row),
         currency,

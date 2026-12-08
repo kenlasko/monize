@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -188,7 +189,9 @@ export class InvestmentTransactionSummaryService {
         (f, t, date) => this.rateOn(f, t, date, rateCache),
       );
       // `null` is unknown, never 1 and never the unconverted amount.
-      const converted = rate === null ? null : amount * rate;
+      // Held as the amount and the rate, folded exactly (INV-REPORT-005).
+      const converted =
+        rate === null ? null : FxConversion.multiply(amount, rate);
       if (converted === null) {
         excludedOverall += 1;
         bucket.excluded += 1;

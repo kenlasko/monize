@@ -1,3 +1,4 @@
+import { FxConversion } from './fx-conversion';
 import type { InvestmentTransaction } from '@/types/investment';
 
 /**
@@ -70,28 +71,62 @@ export function convertRowAmount(
     | 'reportingRate'
     | 'accountRate'
     | 'ratesInto'
+    | 'ratePartsInto'
   >,
   amount: number,
   accountCurrency: string | null | undefined,
   target: string,
 ): number | null {
+  return conversionOfRowAmount(tx, amount, accountCurrency, target)?.value ?? null;
+}
+
+/**
+ * `convertRowAmount` held as the amount and the factor (`FxConversion`), for
+ * a page total that folds it exactly (`pageSum`, INV-REPORT-005).
+ */
+export function conversionOfRowAmount(
+  tx: Pick<
+    InvestmentTransaction,
+    | 'amountCurrencyCode'
+    | 'security'
+    | 'exchangeRate'
+    | 'reportingCurrencyCode'
+    | 'reportingRate'
+    | 'accountRate'
+    | 'ratesInto'
+    | 'ratePartsInto'
+  >,
+  amount: number,
+  accountCurrency: string | null | undefined,
+  target: string,
+): FxConversion | null {
   const from = rowAmountCurrency(tx);
   if (from === null) return null;
-  if (from === target) return amount;
+  if (from === target) return FxConversion.identity(amount);
+  if (tx.ratePartsInto && target in tx.ratePartsInto) {
+    const parts = tx.ratePartsInto[target];
+    return parts === null ? null : FxConversion.fromRateParts(amount, parts);
+  }
   if (tx.ratesInto && target in tx.ratesInto) {
     const rate = tx.ratesInto[target];
-    return rate === null ? null : amount * rate;
+    return rate === null ? null : FxConversion.multiply(amount, rate);
   }
   if (target === tx.reportingCurrencyCode && tx.reportingRate !== undefined) {
-    return tx.reportingRate === null ? null : amount * tx.reportingRate;
+    return tx.reportingRate === null
+      ? null
+      : FxConversion.multiply(amount, tx.reportingRate);
   }
   if (accountCurrency && target === accountCurrency) {
     if (tx.accountRate !== undefined) {
-      return tx.accountRate === null ? null : amount * tx.accountRate;
+      return tx.accountRate === null
+        ? null
+        : FxConversion.multiply(amount, tx.accountRate);
     }
     // A backend that predates the factors: the row's own settlement rate is
     // still the rate its cash leg booked at.
-    if (rowConversionBasis(tx) === 'transaction') return amount * Number(tx.exchangeRate);
+    if (rowConversionBasis(tx) === 'transaction') {
+      return FxConversion.multiply(amount, Number(tx.exchangeRate));
+    }
   }
   return null;
 }

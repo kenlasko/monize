@@ -7,7 +7,9 @@ import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { accountsApi } from '@/lib/accounts';
 import { investmentsApi } from '@/lib/investments';
-import { roundToCents, sumMoney } from '@/lib/format';
+import { getDecimalPlacesForCurrency } from '@/lib/format';
+import type { FxConversion } from '@/lib/fx-conversion';
+import { pageSum } from '@/lib/page-total';
 import { createLogger } from '@/lib/logger';
 import {
   INCOME_ACTIONS,
@@ -15,7 +17,7 @@ import {
   investmentIncomeAmount,
   investmentRowHasEffect,
 } from '@/lib/investment-actions';
-import { convertRowAmount, rowAmountCurrency } from '@/lib/investment-row-currency';
+import { conversionOfRowAmount, rowAmountCurrency } from '@/lib/investment-row-currency';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ReportError } from '@/components/reports/ReportError';
 import { PortfolioSummaryCard } from '@/components/investments/PortfolioSummaryCard';
@@ -49,9 +51,9 @@ function dividendInterestYtdOf(
 ): DividendInterestYtd {
   const accountCurrency = new Map<string, string>([[brokerage.id, brokerage.currencyCode]]);
   if (cash) accountCurrency.set(cash.id, cash.currencyCode);
-  const amounts: number[] = [];
+  const amounts: FxConversion[] = [];
   for (const tx of incomeTx) {
-    const amount = convertRowAmount(
+    const amount = conversionOfRowAmount(
       tx,
       investmentIncomeAmount(tx),
       accountCurrency.get(tx.accountId),
@@ -66,7 +68,7 @@ function dividendInterestYtdOf(
     }
     amounts.push(amount);
   }
-  return { amount: roundToCents(sumMoney(amounts)) };
+  return { amount: pageSum(amounts, getDecimalPlacesForCurrency(brokerage.currencyCode)).value };
 }
 
 interface InvestmentDetailViewProps {
@@ -221,7 +223,13 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
       // A VOID row is listed by the endpoint as a record; it paid nothing.
       setIncomeTx(fetchedIncome.filter(investmentRowHasEffect));
       const knownGains = realized.flatMap((r) => (r.realizedGain === null ? [] : [Number(r.realizedGain) || 0]));
-      const knownTotal = roundToCents(sumMoney(knownGains));
+      // The exact sum of the server's unrounded gains, read once at the
+      // account currency's places, as the Realized Gains report reads it
+      // (INV-REPORT-005); never a sum of four-place readings.
+      const knownTotal = pageSum(
+        knownGains,
+        getDecimalPlacesForCurrency(resolvedBrokerage.currencyCode),
+      ).value;
       setRealizedGainsKnownYtd(knownTotal);
       setRealizedGainsYtd(knownGains.length === realized.length ? knownTotal : null);
       setLoadedForId(account.id);

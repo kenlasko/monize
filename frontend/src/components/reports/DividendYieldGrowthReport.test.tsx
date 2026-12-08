@@ -19,13 +19,17 @@ vi.mock('@/hooks/useNumberFormat', async () => {
     }),
   };
 });
-vi.mock('@/hooks/useExchangeRates', () => ({
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { FxConversion } = await import('@/lib/fx-conversion');
+  return {
   useExchangeRates: () => ({
     convert: (amount: number) => amount,
+    conversion: (amount: number) => FxConversion.identity(amount),
     convertToDefault: (amount: number) => amount,
     defaultCurrency: 'CAD',
   }),
-}));
+};
+});
 
 vi.mock('@/lib/utils', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/utils')>()),

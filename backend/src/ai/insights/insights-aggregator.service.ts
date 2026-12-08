@@ -21,7 +21,7 @@ import { roundMoney } from "../../common/round.util";
 import { includesSpendingCategory } from "../../built-in-reports/spending-reports.service";
 import { buildRateIndex } from "../../common/time-series/rate-index.util";
 import {
-  convertRateBasis,
+  conversionOfRateBasis,
   toOwnRate,
 } from "../../built-in-reports/report-currency.service";
 import {
@@ -336,7 +336,7 @@ export class InsightsAggregatorService {
         agg.addConverted(net);
       } else {
         agg.add(
-          convertRateBasis(net, basisOf(r), currency, rateIndex),
+          conversionOfRateBasis(net, basisOf(r), currency, rateIndex),
           r.currencyCode,
           currency,
         );

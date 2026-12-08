@@ -1,3 +1,4 @@
+import { conversionFigure } from "../common/report-figure";
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 
@@ -8,13 +9,13 @@ import {
 } from "../common/provisional-count.util";
 import { mapWithConcurrency } from "../common/concurrency.util";
 import { FxAggregate } from "../common/fx-aggregate";
-import { roundMoney } from "../common/round.util";
+import { FIAT_MONEY_DECIMALS } from "../common/round.util";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { preferredCurrency } from "../common/default-currency.util";
 import {
   RateIndex,
   buildRateIndex,
-  convertAtDate,
+  conversionAtDate,
 } from "../common/time-series/rate-index.util";
 import { calendarRangeDays } from "../common/validators/calendar-range.validator";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -268,7 +269,7 @@ export class DailyBalanceTotalsService {
           aggregate.addUnknown();
           continue;
         }
-        const converted = convertAtDate(
+        const converted = conversionAtDate(
           balance,
           account.currencyCode,
           currencyCode,
@@ -353,7 +354,7 @@ export class DailyBalanceTotalsService {
       const converted =
         row.currencyCode === currencyCode
           ? row.balance
-          : convertAtDate(
+          : conversionAtDate(
               row.balance,
               row.currencyCode,
               currencyCode,
@@ -364,11 +365,12 @@ export class DailyBalanceTotalsService {
       return {
         ...row,
         convertedCurrency: currencyCode,
-        // A converted, reporting-currency figure: the fiat four places.
+        // A converted, reporting-currency figure: the fiat four places, read
+        // once from the exact conversion (INV-REPORT-005).
         convertedBalance:
-          converted === null || row.currencyCode === currencyCode
+          converted === null || typeof converted === "number"
             ? converted
-            : roundMoney(converted),
+            : conversionFigure(converted, FIAT_MONEY_DECIMALS),
       };
     });
   }

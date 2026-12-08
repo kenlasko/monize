@@ -18,10 +18,10 @@ import {
   hasIncompleteData,
   type IncompleteDataCauses,
 } from '@/lib/incomplete-data-ranges';
-import { gainLossColor, moneyDecimalsForCurrency, roundMoney, sumMoney } from '@/lib/format';
+import { gainLossColor, getDecimalPlacesForCurrency, moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isPortfolioPartial, partialTotalFor, totalOrSubtotal } from '@/lib/net-worth-completeness';
-import { isComplete } from '@/lib/currency-total';
+import { isComplete, sumConverted } from '@/lib/currency-total';
 import { portfolioHeadline, summaryFigure, type SummaryFigure } from '@/lib/portfolio-headline';
 import { PortfolioHeadline } from './variants/PortfolioHeadline';
 
@@ -54,7 +54,7 @@ export function PortfolioSummaryCard({
 }: PortfolioSummaryCardProps) {
   const t = useTranslations('investments');
   const { formatCurrency, formatSignedPercent } = useNumberFormat();
-  const { getRate, defaultCurrency } = useExchangeRates();
+  const { conversion, defaultCurrency } = useExchangeRates();
   const withheldReason = useWithheldReason();
 
   // When viewing a single foreign-currency account, show values in that currency
@@ -126,22 +126,29 @@ export function PortfolioSummaryCard({
 
   // Compute default-currency total when showing foreign, for the "approx" line.
   //
-  // Through getRate, never convertToDefault: convertToDefault passes the amount
-  // through unchanged when the pair has no rate, so a JPY total with no JPY->USD
-  // rate rendered as "~ $15,000.00 USD" -- an implicit rate of 1, which "Rate 1
-  // means same currency, never no rate found" forbids (review #1133). A missing
-  // rate makes the approximation unknown; null suppresses the line.
+  // Through `conversion`, which is null for a pair with no rate: passing the
+  // amount through unchanged rendered a JPY total with no JPY->USD rate as
+  // "~ $15,000.00 USD" -- an implicit rate of 1, which "Rate 1 means same
+  // currency, never no rate found" forbids (review #1133). A missing rate makes
+  // the approximation unknown; null suppresses the line. Fold cash and the
+  // underlying holdings value separately and round only the final total.
   const defaultTotal = useMemo(() => {
     if (!summary || !foreignCurrency) return null;
-    let total = 0;
-    for (const acct of summary.holdingsByAccount) {
-      const rate = getRate(acct.currencyCode, defaultCurrency);
-      if (rate === null) return null;
-      // The components at the money precision the server keeps them at.
-      total += sumMoney([acct.cashBalance, acct.totalMarketValue], moneyDecimalsForCurrency(acct.currencyCode)) * rate;
-    }
-    return total;
-  }, [summary, getRate, defaultCurrency, foreignCurrency]);
+    const total = sumConverted(
+      summary.holdingsByAccount.flatMap((account) => [
+        { amount: account.cashBalance, currencyCode: account.currencyCode },
+        {
+          amount: account.unroundedMarketValue ?? account.totalMarketValue,
+          currencyCode: account.currencyCode,
+        },
+      ]),
+      (part) => part.amount,
+      (part) => part.currencyCode,
+      (amount, from) => conversion(amount, from, defaultCurrency),
+      getDecimalPlacesForCurrency(defaultCurrency),
+    );
+    return isComplete(total) ? total.value : null;
+  }, [summary, conversion, defaultCurrency, foreignCurrency]);
 
   // Completeness has to come from the SAME aggregate that supplies the displayed
   // values. In the default-currency view that is the summary's own top-level

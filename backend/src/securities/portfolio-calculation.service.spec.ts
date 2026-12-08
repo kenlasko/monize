@@ -1278,7 +1278,7 @@ describe("PortfolioCalculationService.calculateCapitalGainsByMonth", () => {
     expect(result[0].startValue).toBe(5000);
     expect(result[0].endValue).toBe(5500);
     // An account in the reporting currency states its own figures there.
-    expect(result[0].inReportingCurrency).toEqual({
+    expect(result[0].inReportingCurrency).toMatchObject({
       currency: "CAD",
       startValue: 5000,
       endValue: 5500,
@@ -2159,6 +2159,97 @@ describe("one replay behind realized gains, lots and the capital-gains periods (
       ...overrides,
     });
 
+  it("keeps the inverse rate through a transfer at a capital-gain midpoint", async () => {
+    const { service, getRateIndex } = build(
+      [
+        makeTx({
+          id: "opening-shares",
+          action: InvestmentAction.ADD_SHARES,
+          transactionDate: "2023-12-01",
+          securityCurrency: "USD",
+          quantity: 1,
+        }),
+        makeTx({
+          id: "outgoing-shares",
+          action: InvestmentAction.TRANSFER_OUT,
+          transactionDate: "2024-01-15",
+          securityCurrency: "USD",
+          quantity: 1,
+        }),
+      ],
+      {
+        prices: [
+          { date: "2023-12-31", price: 0.23 },
+          { date: "2024-01-15", price: 0.73661925 },
+        ],
+      },
+    );
+    getRateIndex.mockResolvedValue(
+      rateIndexOf([
+        {
+          fromCurrency: "CAD",
+          toCurrency: "USD",
+          rate: 1,
+          rateDate: "2023-12-31",
+        },
+        {
+          fromCurrency: "CAD",
+          toCurrency: "USD",
+          rate: 3.13455,
+          rateDate: "2024-01-15",
+        },
+      ]),
+    );
+
+    const [jan] = await service.calculateCapitalGainsByMonth(userId, {
+      startDate: "2024-01-01",
+      endDate: "2024-01-31",
+    });
+
+    // The outgoing value is .235 CAD and the opening value is .23 CAD.
+    expect(jan).toMatchObject({
+      sells: 0.235,
+      totalCapitalGain: 0.005,
+      inReportingCurrency: { totalCapitalGain: 0.005 },
+    });
+  });
+
+  it("serializes the period-end market value below a cent midpoint", async () => {
+    const { service } = build(
+      [
+        makeTx({
+          action: InvestmentAction.ADD_SHARES,
+          transactionDate: "2023-12-05",
+          quantity: 1,
+          securityCurrency: "USD",
+        }),
+      ],
+      {
+        rates: { "CAD->USD": 1.0000000001 },
+        prices: [
+          { date: "2023-12-31", price: 1 },
+          { date: "2024-01-31", price: 500000.00505 },
+        ],
+      },
+    );
+    const [jan] = await service.calculateCapitalGainsByMonth(userId, {
+      startDate: "2024-01-01",
+      endDate: "2024-01-31",
+    });
+
+    // The numeric field lands on the midpoint. The exact reading remains below it.
+    const endValue = {
+      units: "50000000499999999950000000",
+      scale: 20,
+      exactComponents: true,
+    };
+    expect(JSON.parse(JSON.stringify(jan))).toMatchObject({
+      endValue: 500000.005,
+      exactSums: { endValue },
+      inReportingCurrency: { exactSums: { endValue } },
+    });
+  });
+
   describe("shares added with no cost (example 1)", () => {
     const history = () => [addUnpriced(), buy100(), sell100()];
 
@@ -2587,7 +2678,7 @@ describe("one replay behind realized gains, lots and the capital-gains periods (
       });
       // The fold in CAD: 10 x 105 at 1.40 opens the month, the sale brings in
       // 1,540, and the gain is Realized Gains' own.
-      expect(feb.inReportingCurrency).toEqual({
+      expect(feb.inReportingCurrency).toMatchObject({
         currency: "CAD",
         startValue: 1470,
         endValue: 0,
@@ -2863,6 +2954,31 @@ describe("PortfolioCalculationService.primeLiveRates", () => {
     expect(cash.total).toBe(250);
   });
 
+  it("converts at a primed live rate, not at an inverse observation cached before it (INV-REPORT-005)", async () => {
+    // A stored CAD->USD observation of 0.8 resolves USD->CAD as its inverse,
+    // which the cache keeps so the conversion divides by 0.8 exactly.
+    exchangeRateService.getLiveRate.mockResolvedValue(1.37);
+    const withStored = {
+      getLiveRate: exchangeRateService.getLiveRate,
+      resolveStoredRate: storedRateDouble({ "CAD->USD": 0.8 }),
+    };
+    const fxService = buildService([[Holding, holdingsRepo]], withStored);
+    const rateCache = new Map<string, number | null>();
+    expect(
+      (await fxService.conversionToDefault(100, "USD", "CAD", rateCache))
+        ?.value,
+    ).toBe(125);
+
+    await fxService.primeLiveRates(rateCache, [account("USD")], [], "CAD");
+
+    // The live rate replaces the pair; the old inverse no longer divides.
+    expect(rateCache.get("USD->CAD")).toBe(1.37);
+    expect(
+      (await fxService.conversionToDefault(100, "USD", "CAD", rateCache))
+        ?.value,
+    ).toBe(137);
+  });
+
   it("does not query holdings when there are no holdings accounts", async () => {
     exchangeRateService.getLiveRate.mockResolvedValue(1.37);
     const rateCache = new Map<string, number>();
@@ -3008,6 +3124,36 @@ describe("PortfolioCalculationService.convertToDefault", () => {
   it("a cached absence does not shadow the zero shortcut", async () => {
     const cache = new Map<string, number | null>([["EUR->CAD", null]]);
     expect(await service.convertToDefault(0, "EUR", "CAD", cache)).toBe(0);
+  });
+
+  // INV-REPORT-005: a pair resolved from its inverse observation divides by
+  // the stored rate exactly, rather than multiplying by its reciprocal.
+  it("divides by an inverse observation in the exact conversion", async () => {
+    exchangeRateService.resolveStoredRate.mockResolvedValue({
+      status: "resolved",
+      rate: 1 / 2.9432616628,
+      observedRate: 2.9432616628,
+      observedOn: "2026-12-01",
+      direction: "inverse",
+      ageDays: 0,
+      reason: null,
+    });
+    const cache = new Map<string, number | null>();
+
+    const conversion = await service.conversionToDefault(
+      22349822.5976,
+      "EUR",
+      "CAD",
+      cache,
+    );
+
+    // Exactly 7,593,556.11499999727...: below the midpoint.
+    expect(conversion?.unitsAt(3)).toBe(7593556115n);
+    expect(conversion?.unitsAt(2)).toBe(759355611n);
+    // The double API still answers the double.
+    expect(
+      await service.convertToDefault(22349822.5976, "EUR", "CAD", cache),
+    ).toBeCloseTo(7593556.115, 6);
   });
 });
 
@@ -4788,6 +4934,70 @@ describe("PortfolioCalculationService.calculateHoldingsWithValues", () => {
     expect(result.holdingsWithValues[0].marketValueDefaultCurrency).toBe(400);
   });
 
+  it("sends a holding's converted value as its exact conversion, the one the total folds (INV-REPORT-005)", async () => {
+    const holdingRepo = { find: jest.fn().mockResolvedValue([holdingRow]) };
+    const txRepo = { find: jest.fn().mockResolvedValue([]) };
+    const accountRepo = { find: jest.fn().mockResolvedValue([]) };
+    const resolveStoredRate = storedRateDouble({ "PLN->CAD": 0.07 });
+    const service = buildService(
+      [
+        [Holding, holdingRepo],
+        [InvestmentTransaction, txRepo],
+        [Account, accountRepo],
+      ],
+      { resolveStoredRate },
+    );
+    jest
+      .spyOn(service, "calculateCostBasisLotsInAccountCurrency")
+      .mockResolvedValue(new Map([["acct-1:sec-a", lot()]]));
+
+    const result = await service.calculateHoldingsWithValues(
+      userId,
+      ["acct-1"],
+      "CAD",
+      new Map(),
+      async () => new Map([["sec-a", 10]]),
+      2,
+    );
+
+    // 100 PLN at 0.07 is 7 exactly; the double product is 7.000000000000001.
+    expect(result.holdingsWithValues[0].marketValueDefaultCurrency).toBe(7);
+    expect(result.totalHoldingsValue).toBe(7);
+  });
+
+  it("reports an unpriced holding's cost from its exact conversion (INV-REPORT-005)", async () => {
+    // 22,349,822.5976 PLN, the pair stored only as EUR->PLN 2.9432616628:
+    // the exact quotient is 7,593,556.11499999..., whose double read .12.
+    const unpriced = { ...holdingRow, quantity: 1, averageCost: 22349822.5976 };
+    const holdingRepo = { find: jest.fn().mockResolvedValue([unpriced]) };
+    const txRepo = { find: jest.fn().mockResolvedValue([]) };
+    const accountRepo = { find: jest.fn().mockResolvedValue([]) };
+    const service = buildService(
+      [
+        [Holding, holdingRepo],
+        [InvestmentTransaction, txRepo],
+        [Account, accountRepo],
+      ],
+      { resolveStoredRate: storedRateDouble({ "EUR->PLN": 2.9432616628 }) },
+    );
+    jest
+      .spyOn(service, "calculateCostBasisLotsInAccountCurrency")
+      .mockResolvedValue(new Map());
+
+    const result = await service.calculateHoldingsWithValues(
+      userId,
+      ["acct-1"],
+      "EUR",
+      new Map(),
+      async () => new Map(),
+      2,
+    );
+
+    expect(result.pricesComplete).toBe(false);
+    expect(result.totalCostBasis).toBe(7593556.11);
+    expect(result.unpricedCostBasis).toBe(7593556.11);
+  });
+
   it("reads the history once for both the account and the reporting cost (issue #2130)", async () => {
     const holdingRepo = { find: jest.fn().mockResolvedValue([holdingRow]) };
     const buy = {
@@ -5328,6 +5538,9 @@ describe("PortfolioCalculationService gain over the priced holdings (A26-M38)", 
       ]);
 
       expect(result.totalMarketValue).toBe(2.005);
+      // The exact sum beside it, which the Accounts page and the dashboard
+      // fold across accounts so their total reads once (issue #2925).
+      expect(result.unroundedMarketValue).toBe(2.00498);
       expect(result.gainCostBasis).toBe(0.01);
       expect(result.totalGainLoss).toBe(2);
       expect(result.totalGainLossPercent).toBeCloseTo(

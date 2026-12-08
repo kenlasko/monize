@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import { userTodayYMD } from "../common/users-by-timezone.util";
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource, FindOptionsWhere, In, LessThanOrEqual } from "typeorm";
@@ -31,7 +32,11 @@ import {
 import { parseTag } from "../tags/tag-key-value.util";
 import { formatDateYMD, todayYMD } from "../common/date-utils";
 import { mapWithConcurrency } from "../common/concurrency.util";
-import { FxAggregate } from "../common/fx-aggregate";
+import {
+  FxAggregate,
+  unroundedFigure,
+  type SerializedFxSubtotal,
+} from "../common/fx-aggregate";
 import { reportFigure, reportPlacesOfCodes } from "../common/report-figure";
 import {
   BondValuationService,
@@ -274,6 +279,8 @@ export interface CapitalGainEntry {
   realizedGainKnownSubtotal: number | null;
   unrealizedGain: number | null;
   totalCapitalGain: number | null;
+  /** Period figures the dividend report still sums across positions. */
+  exactSums?: CapitalGainExactSums;
   /**
    * The same entry folded in the reader's reporting currency (issue #2130):
    * each boundary value at its own date's rate, each acquisition and sale from
@@ -293,17 +300,25 @@ export interface CapitalGainFiguresInReporting {
   realizedGainKnownSubtotal: number | null;
   unrealizedGain: number | null;
   totalCapitalGain: number | null;
+  exactSums?: CapitalGainExactSums;
   /** `"USD->CAD"` for each rate a figure is unknown for want of. */
   missingRatePairs: string[];
 }
 
+interface CapitalGainExactSums {
+  startValue: SerializedFxSubtotal | null;
+  endValue: SerializedFxSubtotal | null;
+  totalCapitalGain: SerializedFxSubtotal | null;
+}
+
 /** One currency's running flows of a period of the capital-gains fold. */
 interface PeriodFlows {
-  buys: number;
-  sells: number;
-  realized: number;
+  /** Folded exactly, never `+=` in floats (INV-REPORT-005). */
+  buys: FxAggregate;
+  sells: FxAggregate;
+  realized: FxAggregate;
   /** What the period's disposals realized on a known basis. */
-  knownRealized: number;
+  knownRealized: FxAggregate;
   /** Every flow stated its amount, and no share moved without one. */
   flowsComplete: boolean;
   /** No disposal drew on an unknown basis or lacked a rate. */
@@ -311,10 +326,10 @@ interface PeriodFlows {
 }
 
 const emptyFlows = (): PeriodFlows => ({
-  buys: 0,
-  sells: 0,
-  realized: 0,
-  knownRealized: 0,
+  buys: new FxAggregate(),
+  sells: new FxAggregate(),
+  realized: new FxAggregate(),
+  knownRealized: new FxAggregate(),
   flowsComplete: true,
   realizedKnown: true,
 });
@@ -484,14 +499,38 @@ export class PortfolioCalculationService {
     defaultCurrency: string,
     rateCache: FxRateCache,
   ): Promise<number | null> {
-    if (fromCurrency === defaultCurrency) return amount;
+    return (
+      (
+        await this.conversionToDefault(
+          amount,
+          fromCurrency,
+          defaultCurrency,
+          rateCache,
+        )
+      )?.value ?? null
+    );
+  }
+
+  /**
+   * `convertToDefault` held as its amount and rate (`FxConversion`), which an
+   * aggregate folds exactly (INV-REPORT-005): a pair resolved from its inverse
+   * observation divides by the stored rate (cached under
+   * `inverseRateCacheKey`) rather than multiplying by its rounded reciprocal.
+   */
+  async conversionToDefault(
+    amount: number,
+    fromCurrency: string,
+    defaultCurrency: string,
+    rateCache: FxRateCache,
+  ): Promise<FxConversion | null> {
+    if (fromCurrency === defaultCurrency) return FxConversion.identity(amount);
 
     // Zero converts to zero at any rate, so it needs none. Without this an empty
     // foreign account -- no cash, no holdings, nothing invested -- reported its
     // own currency as an unresolvable pair and made the whole portfolio's totals
     // "unknown", which is the other half of the contract's missing-data rule: a
     // settled question must not be reported as one that could not be worked out.
-    if (amount === 0) return 0;
+    if (amount === 0) return FxConversion.identity(0);
 
     const cacheKey = `${fromCurrency}->${defaultCurrency}`;
     let rate = rateCache.get(cacheKey);
@@ -524,9 +563,15 @@ export class PortfolioCalculationService {
       }
       rate = resolved.rate;
       rateCache.set(cacheKey, rate);
+      if (resolved.direction === "inverse" && resolved.observedRate) {
+        rateCache.set(inverseRateCacheKey(cacheKey), resolved.observedRate);
+      }
     }
     if (rate === null) return null;
-    return amount * rate;
+    const observed = rateCache.get(inverseRateCacheKey(cacheKey));
+    return observed
+      ? FxConversion.divide(amount, observed)
+      : FxConversion.multiply(amount, rate);
   }
 
   /**
@@ -583,6 +628,11 @@ export class PortfolioCalculationService {
         );
         if (rate !== null && rate > 0) {
           rateCache.set(`${currency}->${defaultCurrency}`, rate);
+          // A live rate replaces any stored inverse observation the pair was
+          // resolved from before, which a conversion would otherwise divide by.
+          rateCache.delete(
+            inverseRateCacheKey(`${currency}->${defaultCurrency}`),
+          );
         }
       },
     );
@@ -774,7 +824,7 @@ export class PortfolioCalculationService {
     for (const a of accounts) {
       const balance = effectiveBalances.get(a.id) ?? Number(a.currentBalance);
       cash.add(
-        await this.convertToDefault(
+        await this.conversionToDefault(
           balance,
           a.currencyCode,
           defaultCurrency,
@@ -1453,11 +1503,15 @@ export class PortfolioCalculationService {
         price: isReturnOfCapital ? 0 : Number(tx.price) || 0,
         commission: Number(tx.commission) || 0,
         // Unconverted proceeds stay as the row settled them; the gain is null.
-        proceeds: roundMoney(disposal.proceeds ?? disposal.settledProceeds),
-        costBasis: known ? roundMoney(disposal.basisRelieved) : null,
+        // Each figure leaves unrounded: the page sums a security's sales and
+        // reads the sum once (INV-REPORT-005).
+        proceeds: unroundedFigure(
+          disposal.proceeds ?? disposal.settledProceeds,
+        ),
+        costBasis: known ? unroundedFigure(disposal.basisRelieved) : null,
         realizedGain:
           known && disposal.realizedGain !== null
-            ? roundMoney(disposal.realizedGain)
+            ? unroundedFigure(disposal.realizedGain)
             : null,
         basisGap: disposal.gap,
         inReportingCurrency: this.realizedInReporting(
@@ -1770,7 +1824,7 @@ export class PortfolioCalculationService {
 
     // Cache FX rates: (securityCurrency -> accountCurrency, on a given date),
     // for a pair no loaded index covers.
-    const fxCache = new Map<string, number | null>();
+    const fxCache = new Map<string, FxConversion | null>();
     // `null` when the pair has no rate. This used to end `: 1`, valuing a
     // foreign security's period start and end as though its currency were the
     // account's (audit P5-009). Rate 1 only when the codes are equal -- a
@@ -1789,12 +1843,15 @@ export class PortfolioCalculationService {
       from: string | null,
       to: string | null,
       onDate: string,
-    ): Promise<number | null> => {
+    ): Promise<FxConversion | null> => {
       if (!from || !to) return null;
-      if (from === to) return 1;
+      if (from === to) return FxConversion.identity(1);
       const indexed = accountIndexes.get(to);
       if (indexed?.froms.has(from)) {
-        return resolveIndexedRate(indexed.index, from, to, onDate).rate;
+        return FxConversion.fromRateResolution(
+          1,
+          resolveIndexedRate(indexed.index, from, to, onDate),
+        );
       }
       const cacheKey = `${from}->${to}@${onDate}`;
       const cached = fxCache.get(cacheKey);
@@ -1808,8 +1865,9 @@ export class PortfolioCalculationService {
       // The absence is cached too, so a portfolio holding many securities in
       // one unrated currency resolves that pair once per date instead of per
       // group.
-      fxCache.set(cacheKey, resolved.rate);
-      return resolved.rate;
+      const conversion = FxConversion.fromRateResolution(1, resolved);
+      fxCache.set(cacheKey, conversion);
+      return conversion;
     };
 
     // Every reporting-currency boundary and transfer asks for its own date's
@@ -1832,10 +1890,13 @@ export class PortfolioCalculationService {
     const fxRateRep = async (
       from: string | null,
       onDate: string,
-    ): Promise<number | null> =>
+    ): Promise<FxConversion | null> =>
       reportingIndex === null || !from || from === reporting
         ? fxRate(from, reporting, onDate)
-        : resolveIndexedRate(reportingIndex, from, reporting, onDate).rate;
+        : FxConversion.fromRateResolution(
+            1,
+            resolveIndexedRate(reportingIndex, from, reporting, onDate),
+          );
 
     // A boundary's market value in the account's currency. A zero position is
     // worth zero on any date and needs no rate; a held position with no accepted
@@ -1850,13 +1911,15 @@ export class PortfolioCalculationService {
       /** The account's currency (`reporting` for the reporting fold). */
       accountCurrencyCode: string | null,
       inReportingFold = false,
-    ): Promise<number | null> => {
-      if (Math.abs(quantity) < COST_BASIS_QUANTITY_TOLERANCE) return 0;
+    ): Promise<FxConversion | null> => {
+      if (Math.abs(quantity) < COST_BASIS_QUANTITY_TOLERANCE) {
+        return FxConversion.identity(0);
+      }
       if (rawPrice === null) return null;
       const fx = inReportingFold
         ? await fxRateRep(securityCurrencyCode, onDate)
         : await fxRate(securityCurrencyCode, accountCurrencyCode, onDate);
-      return fx === null ? null : quantity * rawPrice * fx;
+      return fx?.withAmount(quantity * rawPrice) ?? null;
     };
 
     const results: CapitalGainEntry[] = [];
@@ -1934,7 +1997,7 @@ export class PortfolioCalculationService {
           cost: number | null | undefined,
         ) => {
           if (cost === null || cost === undefined) into.flowsComplete = false;
-          else into.buys += cost;
+          else into.buys.addConverted(cost);
         };
 
         while (txIdx < txs.length && txs[txIdx].transactionDate <= periodEnd) {
@@ -1997,8 +2060,9 @@ export class PortfolioCalculationService {
                   }
                   continue;
                 }
-                if (inbound) into.buys += units * price * fx;
-                else into.sells += units * price * fx;
+                const flow = fx.withAmount(units * price);
+                if (inbound) into.buys.addConverted(flow);
+                else into.sells.addConverted(flow);
               }
               break;
             }
@@ -2010,12 +2074,12 @@ export class PortfolioCalculationService {
               const disposal = step.disposal;
               if (!disposal) break;
               if (disposal.proceeds === null) flows.flowsComplete = false;
-              else flows.sells += disposal.proceeds;
+              else flows.sells.addConverted(disposal.proceeds);
               if (disposal.realizedGain === null) {
                 flows.realizedKnown = false;
               } else {
-                flows.realized += disposal.realizedGain;
-                flows.knownRealized += disposal.realizedGain;
+                flows.realized.addConverted(disposal.realizedGain);
+                flows.knownRealized.addConverted(disposal.realizedGain);
               }
 
               const reported = stepRep?.disposal;
@@ -2023,7 +2087,7 @@ export class PortfolioCalculationService {
                 flowsRep.flowsComplete = false;
                 if (disposal.proceeds !== null) lacksReplayRate();
               } else {
-                flowsRep.sells += reported.proceeds;
+                flowsRep.sells.addConverted(reported.proceeds);
               }
               // The sale's gain as Realized Gains states it; a return of
               // capital the basis absorbed realized nothing, and is not one of
@@ -2045,8 +2109,8 @@ export class PortfolioCalculationService {
                 flowsRep.realizedKnown = false;
                 if (disposal.realizedGain !== null) lacksReplayRate();
               } else {
-                flowsRep.realized += gain;
-                flowsRep.knownRealized += gain;
+                flowsRep.realized.addConverted(gain);
+                flowsRep.knownRealized.addConverted(gain);
               }
               break;
             }
@@ -2099,37 +2163,45 @@ export class PortfolioCalculationService {
 
         // Unknown boundary values -- or an incomplete `buys` -- make the
         // capital gain unknown rather than equal to the known cash movements.
+        // Each figure the exact difference of its parts, sent unrounded: the
+        // page sums them and reads the sum once (INV-REPORT-005). A part that
+        // is float residue rather than money (`FxAggregate.sign`) is zero.
+        const figure = (agg: FxAggregate): number =>
+          agg.sign === 0 ? 0 : agg.unroundedSubtotal;
+        const figureOrNull = (agg: FxAggregate | null): number | null =>
+          agg === null ? null : figure(agg);
         const gains = (
-          start: number | null,
-          end: number | null,
+          start: FxConversion | null,
+          end: FxConversion | null,
           period: PeriodFlows,
         ) => {
-          const total =
-            start === null || end === null || !period.flowsComplete
-              ? null
-              : end - start + period.sells - period.buys;
+          let total: FxAggregate | null = null;
+          if (start !== null && end !== null && period.flowsComplete) {
+            total = new FxAggregate();
+            total.addConverted(end);
+            total.addConverted(start.negated());
+            total.merge(period.sells);
+            total.mergeNegated(period.buys);
+          }
           const realized = period.realizedKnown ? period.realized : null;
           const unrealized =
-            total === null || realized === null ? null : total - realized;
+            total === null || realized === null
+              ? null
+              : FxAggregate.difference(total, realized);
           return { total, realized, unrealized };
         };
         const account = gains(startValue, endValue, flows);
         const inRep = gains(startValueRep, endValueRep, flowsRep);
 
         const hasActivity =
-          flows.buys !== 0 ||
-          flows.sells !== 0 ||
-          flows.realized !== 0 ||
+          flows.buys.sign !== 0 ||
+          flows.sells.sign !== 0 ||
+          flows.realized.sign !== 0 ||
           !flows.flowsComplete ||
           !flows.realizedKnown ||
           startQuantity !== 0 ||
           endQuantity !== 0;
         if (!hasActivity) continue;
-
-        // Suppress vanishingly small float drift to keep the chart clean.
-        const round = (n: number) => (Math.abs(n) < 0.005 ? 0 : roundMoney(n));
-        const roundOrNull = (n: number | null) =>
-          n === null ? null : round(n);
 
         results.push({
           month: periodKey,
@@ -2142,25 +2214,21 @@ export class PortfolioCalculationService {
           securityCurrencyCode: group.securityCurrencyCode,
           startQuantity,
           endQuantity,
-          startValue: roundOrNull(startValue),
-          endValue: roundOrNull(endValue),
-          buys: round(flows.buys),
-          sells: round(flows.sells),
-          realizedGain: roundOrNull(account.realized),
+          ...capitalGainReadings(startValue, endValue, account.total),
+          buys: figure(flows.buys),
+          sells: figure(flows.sells),
+          realizedGain: figureOrNull(account.realized),
           realizedGainComplete: flows.realizedKnown,
           realizedGainKnownSubtotal: flows.realizedKnown
             ? null
-            : round(flows.knownRealized),
-          unrealizedGain: roundOrNull(account.unrealized),
-          totalCapitalGain: roundOrNull(account.total),
+            : figure(flows.knownRealized),
+          unrealizedGain: figureOrNull(account.unrealized),
           inReportingCurrency: {
             currency: reporting,
-            startValue: roundOrNull(startValueRep),
-            endValue: roundOrNull(endValueRep),
-            realizedGain: roundOrNull(inRep.realized),
-            realizedGainKnownSubtotal: round(flowsRep.knownRealized),
-            unrealizedGain: roundOrNull(inRep.unrealized),
-            totalCapitalGain: roundOrNull(inRep.total),
+            ...capitalGainReadings(startValueRep, endValueRep, inRep.total),
+            realizedGain: figureOrNull(inRep.realized),
+            realizedGainKnownSubtotal: figure(flowsRep.knownRealized),
+            unrealizedGain: figureOrNull(inRep.unrealized),
             missingRatePairs: [...missingRep].sort(),
           },
         });
@@ -2472,11 +2540,13 @@ export class PortfolioCalculationService {
       let costBasisAccountCurrency: number | null | undefined =
         historicalCostBasis.get(historicalKey);
       if (costBasisAccountCurrency === undefined) {
-        costBasisAccountCurrency = await this.convertToDefault(
-          costBasis,
-          holdingCurrency,
-          accountCurrency,
-          rateCache,
+        costBasisAccountCurrency = exactReading(
+          await this.conversionToDefault(
+            costBasis,
+            holdingCurrency,
+            accountCurrency,
+            rateCache,
+          ),
         );
       }
 
@@ -2484,6 +2554,9 @@ export class PortfolioCalculationService {
       // no rate. Kept so the gain can take the cost of exactly the holdings
       // whose value it takes.
       let costBasisDefaultCurrency: number | null = null;
+      // The same as the part the totals fold: the exact conversion where this
+      // path converts it (INV-REPORT-005), else the dated figure.
+      let costBasisDefaultPart: number | FxConversion | null = null;
       // A basis the history states is converted the way it was paid, each
       // purchase at its own date (issue #2106); only a holding with no usable
       // history falls back to today's rate, having no dates to convert at.
@@ -2506,23 +2579,23 @@ export class PortfolioCalculationService {
         costBasisTotal.add(null, holdingCurrency, accountCurrency);
       } else if (datedDefault !== undefined) {
         costBasisDefaultCurrency = datedDefault.cost;
+        costBasisDefaultPart = datedDefault.cost;
         costBasisTotal.add(
           datedDefault.cost,
           datedDefault.missing?.from ?? accountCurrency,
           datedDefault.missing?.to ?? defaultCurrency,
         );
       } else {
-        costBasisDefaultCurrency = await this.convertToDefault(
+        const conversion = await this.conversionToDefault(
           costBasisAccountCurrency,
           accountCurrency,
           defaultCurrency,
           rateCache,
         );
-        costBasisTotal.add(
-          costBasisDefaultCurrency,
-          accountCurrency,
-          defaultCurrency,
-        );
+        // Read from the exact conversion the totals fold, as the value is.
+        costBasisDefaultCurrency = exactReading(conversion);
+        costBasisDefaultPart = conversion;
+        costBasisTotal.add(conversion, accountCurrency, defaultCurrency);
       }
       // The row's value in the account and reporting currencies, from the SAME
       // rateCache the totals use, so the row and the total it joins share one
@@ -2532,24 +2605,31 @@ export class PortfolioCalculationService {
       const marketValueAccountCurrency =
         marketValue === null
           ? null
-          : await this.convertToDefault(
-              marketValue,
-              holdingCurrency,
-              accountCurrency,
-              rateCache,
+          : exactReading(
+              await this.conversionToDefault(
+                marketValue,
+                holdingCurrency,
+                accountCurrency,
+                rateCache,
+              ),
             );
-      const marketValueDefaultCurrency =
+      const marketValueDefaultConversion =
         marketValue === null
           ? null
-          : await this.convertToDefault(
+          : await this.conversionToDefault(
               marketValue,
               holdingCurrency,
               defaultCurrency,
               rateCache,
             );
+      // The row's figure leaves unrounded, read from the same exact
+      // conversion the totals fold.
+      const marketValueDefaultCurrency = exactReading(
+        marketValueDefaultConversion,
+      );
       if (marketValue !== null) {
         holdingsValueTotal.add(
-          marketValueDefaultCurrency,
+          marketValueDefaultConversion,
           holdingCurrency,
           defaultCurrency,
         );
@@ -2559,8 +2639,12 @@ export class PortfolioCalculationService {
           marketValueDefaultCurrency !== null &&
           costBasisDefaultCurrency !== null
         ) {
-          gainValueTotal.addConverted(marketValueDefaultCurrency);
-          gainCostTotal.addConverted(costBasisDefaultCurrency);
+          gainValueTotal.addConverted(
+            marketValueDefaultConversion ?? marketValueDefaultCurrency,
+          );
+          gainCostTotal.addConverted(
+            costBasisDefaultPart ?? costBasisDefaultCurrency,
+          );
         }
       } else {
         // The position is held and its value is unknown. Recorded rather than
@@ -2569,7 +2653,9 @@ export class PortfolioCalculationService {
         // Its cost is not part of the gain; it is reported apart so a reader
         // sees how much cost the gain leaves out.
         if (costBasisDefaultCurrency !== null) {
-          unpricedCostTotal.addConverted(costBasisDefaultCurrency);
+          unpricedCostTotal.addConverted(
+            costBasisDefaultPart ?? costBasisDefaultCurrency,
+          );
         }
       }
 
@@ -2690,6 +2776,8 @@ export class PortfolioCalculationService {
   ): Promise<{
     totalCostBasis: number;
     totalMarketValue: number;
+    /** `totalMarketValue` unrounded, for a page that adds it across accounts. */
+    unroundedMarketValue: number;
     totalGainLoss: number;
     totalGainLossPercent: number;
     /** Cost of the holdings the gain is over: those with a value that converted. */
@@ -2738,7 +2826,7 @@ export class PortfolioCalculationService {
         }
         continue;
       }
-      const valueInAccountCurrency = await this.convertToDefault(
+      const valueInAccountCurrency = await this.conversionToDefault(
         h.marketValue,
         h.currencyCode,
         accountCurrency,
@@ -2783,6 +2871,7 @@ export class PortfolioCalculationService {
     return {
       totalCostBasis,
       totalMarketValue,
+      unroundedMarketValue: marketValueAgg.unroundedSubtotal,
       totalGainLoss: gain.knownSubtotalAt(places),
       totalGainLossPercent:
         gainCostBasis > 0
@@ -2915,6 +3004,7 @@ export class PortfolioCalculationService {
         holdings: this.sortHoldings(accountHoldings),
         totalCostBasis: acctTotals.totalCostBasis,
         totalMarketValue: acctTotals.totalMarketValue,
+        unroundedMarketValue: acctTotals.unroundedMarketValue,
         unpricedHoldingsCount: acctTotals.unpricedHoldingsCount,
         totalGainLoss: acctTotals.totalGainLoss,
         totalGainLossPercent: acctTotals.totalGainLossPercent,
@@ -2968,6 +3058,7 @@ export class PortfolioCalculationService {
         holdings: this.sortHoldings(accountHoldings),
         totalCostBasis: acctTotals.totalCostBasis,
         totalMarketValue: acctTotals.totalMarketValue,
+        unroundedMarketValue: acctTotals.unroundedMarketValue,
         unpricedHoldingsCount: acctTotals.unpricedHoldingsCount,
         totalGainLoss: acctTotals.totalGainLoss,
         totalGainLossPercent: acctTotals.totalGainLossPercent,
@@ -3043,7 +3134,7 @@ export class PortfolioCalculationService {
       const originalHolding = holdings.find((h) => h.id === holding.id);
       const holdingCurrency =
         originalHolding?.security?.currencyCode || defaultCurrency;
-      const convertedValue = await this.convertToDefault(
+      const convertedValue = await this.conversionToDefault(
         holding.marketValue,
         holdingCurrency,
         defaultCurrency,
@@ -3522,4 +3613,37 @@ export class PortfolioCalculationService {
     }
     return best >= 0 ? prices[best].price : null;
   }
+}
+
+/** Preserve the unrounded units of each period figure the report sums. */
+function capitalGainReadings(
+  start: FxConversion | null,
+  end: FxConversion | null,
+  gain: FxAggregate | null,
+) {
+  const opening = start === null ? null : FxAggregate.of(start);
+  const closing = end === null ? null : FxAggregate.of(end);
+  const total = gain?.sign === 0 ? FxAggregate.of(0) : gain;
+  return {
+    startValue: opening?.unroundedSubtotal ?? null,
+    endValue: closing?.unroundedSubtotal ?? null,
+    totalCapitalGain: total?.unroundedSubtotal ?? null,
+    exactSums: {
+      startValue: opening?.serializedSubtotal ?? null,
+      endValue: closing?.serializedSubtotal ?? null,
+      totalCapitalGain: total?.serializedSubtotal ?? null,
+    },
+  };
+}
+
+/** A converted row figure as the nearest double to its exact value. */
+function exactReading(conversion: FxConversion | null): number | null {
+  return conversion === null
+    ? null
+    : FxAggregate.of(conversion).unroundedSubtotal;
+}
+
+/** Cache key for the stored observation used as an inverse divisor. */
+function inverseRateCacheKey(pair: string): string {
+  return `inverse:${pair}`;
 }

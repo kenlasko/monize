@@ -222,7 +222,7 @@ export function GeographicAllocationReport() {
   const t = useTranslations('reports');
   const tCommon = useTranslations('common');
   const { formatCurrencyCompact: formatCurrency, formatCurrency: formatCurrencyFull, formatCurrencyAxis, formatPercent } = useNumberFormat();
-  const { defaultCurrency, convertToDefault } = useExchangeRates();
+  const { defaultCurrency, conversionToDefault } = useExchangeRates();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [securities, setSecurities] = useState<Security[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
@@ -302,10 +302,10 @@ export function GeographicAllocationReport() {
     () => computeGeographicAllocation(
         holdings,
         securityExchangeMap,
-        convertToDefault,
+        conversionToDefault,
         getDecimalPlacesForCurrency(defaultCurrency),
       ),
-    [holdings, convertToDefault, securityExchangeMap, defaultCurrency],
+    [holdings, conversionToDefault, securityExchangeMap, defaultCurrency],
   );
 
   const sortedRegionData = useMemo(() => {

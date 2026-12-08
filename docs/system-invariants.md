@@ -107,8 +107,8 @@ implied.
 | INV-REPORT-002 | A chart's down-sampling never reaches a count, a total or an export | enforced |
 | INV-REPORT-003 | A transfer leg appears in a report only as a named flow, never inside income, expenses or net | enforced |
 | INV-REPORT-004 | A category's cost is its signed sum within the category, on every report surface | enforced |
-| INV-REPORT-005 | A report figure is rounded once, from its own components: no part enters a total as its rounded reading | partial |
-| INV-REPORT-006 | A split line reads as the whole row it stands for: a transfer line is a leg, and a tag filter counts it once | partial |
+| INV-REPORT-005 | A report figure is rounded once, from its own components: no part enters a total as its rounded reading | enforced |
+| INV-REPORT-006 | A split line reads as the whole row it stands for: a transfer line is a leg, and a tag filter counts it once | enforced |
 | INV-SANKEY-001 | The Cash Flow Sankey closes: income + inflows + deficit = expenses + outflows + unspent | enforced |
 | INV-SANKEY-002 | A Sankey transfer leg is counted at most once, by its own account's scope and its counterpart's class | enforced |
 | INV-SANKEY-003 | Investment linkage and VOID are excluded on every Sankey branch | enforced |
@@ -4150,7 +4150,17 @@ Enforcement         FxAggregate.merge / mergeNegated fold a part exactly;
                     (budgetFunding), the period close's frozen totals, the
                     alerts' milestone, flex-group and income-shortfall totals
                     and linked income; a line's own figure keeps its
-                    reading. The sector, country and asset-class weightings
+                    reading. A bucket's spent and the unassigned spent fold
+                    their lines' aggregates (computeBudgetBucketFigures'
+                    spentOf), which the live card
+                    (getSummaryWithLineAggregates) and the period close
+                    (PeriodActuals.lineAggregates) pass alike, so the frozen
+                    figure is the one the card showed (INV-BUDGET-001; rows
+                    frozen before issue #2925 keep their figures). The
+                    Monthly Comparison's investment figures are read once at
+                    the report's places from the daily fold's readings and
+                    the flow aggregates (getPeriodResult's reportPlaces,
+                    investedFiguresAtPlaces, issue #2925). The sector, country and asset-class weightings
                     (sector-weighting.service.ts) fold each bucket as an
                     aggregate read once at the reporting currency's places,
                     divide every share from the unrounded sums and send the
@@ -4178,6 +4188,41 @@ Enforcement         FxAggregate.merge / mergeNegated fold a part exactly;
                     currency's places, a finished session closing on the
                     daily fold's aggregate at the same places, and the
                     intraday breakdown apportions its bands as the daily one.
+                    A converted component folds as its FxConversion
+                    (backend/src/common/fx-conversion.ts; the client's
+                    frontend/src/lib/fx-conversion.ts): the amount, a
+                    multiplier and a divisor, multiplied exactly in a BigInt
+                    and divided once at 10^-20, and a sum with no computed
+                    double among its parts is read in integers (issue #2925).
+                    The doors return it: conversionAtDate,
+                    conversionOfRateBasis (a row's own rate divides),
+                    convertAtTransferAmounts, the report converter,
+                    PortfolioCalculationService.conversionToDefault (an
+                    inverse observation divides), and on the client
+                    useExchangeRates' conversion / conversionToDefault,
+                    conversionWithRateMap and conversionOfRowAmount; every
+                    report, net worth, budget, analytics, AI, portfolio and
+                    page total folds it, and
+                    backend/src/common/fx-conversion.guard.spec.ts fails an
+                    aggregate fed a double product or quotient of an amount
+                    and a rate, and any call of the double-returning
+                    convertAtDate / convertRateBasis / convertToDefault other
+                    than a unit-rate probe or a sanctioned single figure (a
+                    price point of a ratio), so a double cannot reach an
+                    aggregate through a variable. The client folds at the
+                    same 10^-20. A figure a page sums leaves the server
+                    unrounded at its fifteen significant digits
+                    (unroundedFigure: Realized Gains' and the monthly capital
+                    gains' rows, the latter folded as aggregates, which the
+                    investment account page's year to date folds as the
+                    Realized Gains report does; each
+                    account's unroundedMarketValue, which the Accounts page
+                    and the dashboard add), and a security held in several
+                    accounts rolls up exactly and unrounded (unroundedSum in
+                    frontend/src/lib/page-total.ts). Left by decision: a
+                    holding's value is quantity x price converted, held as
+                    that double, and the cash-flow forecast rounds each
+                    projected occurrence as the posting it models.
                     backend/src/common/report-rounding.guard.spec.ts fails an
                     addConverted, add, sumMoney, +=, -=, + or - over an
                     aggregate's knownSubtotal / unroundedSubtotal /
@@ -4256,28 +4301,44 @@ Required tests      backend/src/common/fx-aggregate.spec.ts (mergeNegated, sign,
                     accounts; a live intraday bar of two 1.00249 holdings
                     reads 2.00 and its bands add up to it);
                     portfolio-headline.test.ts, GroupedHoldingsList.test.tsx
-                    and PortfolioSummaryCard.test.tsx read the server's sums.
-Known gap           Kept by decision (issue #2917, option B): the Monthly
-                    Comparison's investment figures come from
-                    PortfolioPeriodResultService, which works from the daily
-                    fold's four-place series, so each is the two-place
-                    reading of a figure built from four-place closes. The
-                    investment reports' page totals are exact sums of rows
-                    the server sends (a sale's figures at four places, a
-                    holding's unrounded value) or the page converts, so each
-                    is the single rounding of those rows' sum rather than of
-                    the server's unrounded figures; the Accounts page's and
-                    the dashboard's totals add each brokerage account's
-                    market value at its money precision. A
-                    converted component whose exact value needs
-                    more than fifteen significant digits, or that divides by
-                    a row's own rate, is held at the double's own digits, so
-                    a sum within their error of a midpoint can still read a
-                    unit off. A bucket budget's spent
-                    (budget-bucket-figures.util.ts) still adds its lines'
-                    readings, because the period close freezes those readings
-                    and INV-BUDGET-001 makes the live card the frozen one.
-Status              partial
+                    and PortfolioSummaryCard.test.tsx read the server's sums;
+                    the issue #2925 cases: budget-bucket-figures.util.spec.ts
+                    (two lines netting 1.00004 spend 2.0001 in a bucket and
+                    unassigned, two netting -0.00249 spend 0.00 at two
+                    places), budget-bucket-reports.service.spec.ts and
+                    budget-period.service.spec.ts (the live card and the
+                    frozen bucket row both 2.0001);
+                    portfolio-period-result.service.spec.ts "figures read at
+                    a report's places" (two holdings of 505.00248 end at
+                    1010.00 and earn 10.00, where the four-place series reads
+                    1010.01 and 10.01) and monthly-comparison.service.spec.ts
+                    (reportPlaces passed); fx-conversion.spec.ts (a sum of
+                    products on the 3,830,418.545 midpoint reads .55, a
+                    quotient just under 7,593,556.115 reads .11 where its
+                    double read .12, a sum of quotients on 8,750,831.625
+                    reads .63, a computed double keeps its nudge;
+                    unroundedFigure drops 2025.0000000000002's noise and
+                    two 1.00004 figures total 2.0001), fx-conversion.guard.spec.ts
+                    with planted cases, report-currency.service.spec.ts (an
+                    own-rate and an inverse divide read .11, through
+                    convertDatedRows too), portfolio-calculation.service.spec.ts
+                    (an inverse observation divides; unroundedMarketValue
+                    2.00498 beside 2.005; a holding's value and an unpriced
+                    cost read their exact conversion), portfolio-flow.util.spec.ts
+                    and daily-movement.service.spec.ts (an inverse-rate flow
+                    divides; the remainder closes on the listed rows),
+                    ai-usage.service.spec.ts, disposal-in-reporting.spec.ts,
+                    security-detail.service.spec.ts, transfer-counterpart.spec.ts (a
+                    part of a transfer leg held as 50 x 90 / 100),
+                    frontend/src/lib/fx-conversion.test.ts (the same
+                    midpoints through sumConverted, pageSum and
+                    conversionWithRateMap, at twenty places),
+                    aggregate-holdings.test.ts (two accounts of 1.00249 roll
+                    up to 2.00498, not 2.005), InvestmentDetailView.test.tsx
+                    (two gains of 1.00249 read $2.00) and
+                    PortfolioSummaryCard.test.tsx (the approximate total
+                    folds exactly).
+Status              enforced
 ```
 
 ### INV-REPORT-006 -- a split line reads as the whole row it stands for
@@ -4298,10 +4359,12 @@ Enforcement         The Cash Flow Sankey (wholeTransferLegsQuery /
                     the custom report (netLinesOf), the Monthly Category
                     Breakdown's transfer rows (getTransferRows) and
                     getTransfersByAccount read both shapes, each with a
-                    split-line branch. The analytics and register Transfers
-                    filter (createFilteredAnalyticsQuery, findAll,
-                    computeSplitAwareSum, buildFilteredIdsSubquery) matches
-                    transfer_account_id at line grain, and so do the
+                    split-line branch; the breakdown's two branches share the
+                    Sankey's investment scope (INVESTMENT_EXCLUSION_NO_SPLITS
+                    beside INVESTMENT_EXCLUSION, issue #2925). The analytics
+                    and register Transfers filter (createFilteredAnalyticsQuery,
+                    findAll, computeSplitAwareSum, buildFilteredIdsSubquery)
+                    matches transfer_account_id at line grain, and so do the
                     is:transfer search term (transaction-search.util.ts) and
                     the select-all bulk selection's Transfers arm
                     (applyCategoryFilters in transaction-bulk-update.service.ts).
@@ -4309,20 +4372,32 @@ Enforcement         The Cash Flow Sankey (wholeTransferLegsQuery /
                     is:transfer search rewrites none of a split's category
                     lines (resolveCategoryRestriction, searchSelectsTransfersOnly;
                     the client sends the active search as searchFilter in both
-                    selection modes). Under a category, transfer, tag or
-                    income/expense filter the amount range compares each
-                    line's own amount in the listing, its balance subquery and
-                    sum, the export rows and the select-all
-                    (registerRangeReadsLines; a positive is:transfer term
-                    reads lines as the Transfers filter does, in the sum
-                    too), and a recategorization under a category or tag
-                    filter rewrites only the in-range lines the register
-                    showed (resolveLineRestriction; the client sends the
-                    range and the tag filter as amountFilterFrom /
-                    amountFilterTo / tagFilterIds in both modes; an
-                    income/expense view rewrites the postings it listed). The tag-key breakdown
-                    (getTransactionBreakdownByTagKey) joins one tag per
-                    distinct value. externalFlowSubtotalsSql reads a split at
+                    selection modes); through the uncategorized pseudo-id it
+                    rewrites only the uncategorized lines the register listed,
+                    beside any real category's (resolveLineRestriction,
+                    issue #2925). Under a category, transfer, tag or
+                    income/expense filter, or any search, the register draws
+                    a split by its matching lines, and the amount range
+                    compares each line's own amount in the listing, its
+                    balance subquery and sum (which applies the search to the
+                    lines it adds), the filtered totals
+                    (createFilteredAnalyticsQuery), the export rows and the
+                    select-all (registerRangeReadsLines,
+                    registerSearchNarrows; a search other than is:transfer
+                    since issue #2925), and a recategorization under a
+                    category or tag filter or a search rewrites only the
+                    in-range lines the register showed, and with no range a
+                    tag filter or a search still only the lines it drew
+                    (resolveLineRestriction, linesMatchingSearch; the client
+                    sends the range and the
+                    tag filter as amountFilterFrom / amountFilterTo /
+                    tagFilterIds in both modes; an income/expense view
+                    rewrites the postings it listed). The tag-key breakdown
+                    (getTransactionBreakdownByTagKey) reads a posting's tags
+                    -- its row's, and a split line's own beside its
+                    parent's -- and joins one tag per distinct value, so a
+                    posting counts once under each value either level gives
+                    (issue #2925). externalFlowSubtotalsSql reads a split at
                     line grain and drops a transfer line into the boundary as
                     it drops a whole transfer row. The tag filters of the
                     analytics and the register sum (tagFilterExistsSql) and the
@@ -4340,33 +4415,40 @@ Required tests      report-transfer-fx-surfaces.integration.spec.ts: the
                     tag-filter-sum-once.integration.spec.ts: a line matching
                     several tags counts once; the tag-key breakdown counts a
                     row once under a value two of its tags give and under
-                    each of two distinct values.
+                    each of two distinct values, reads a line-only tag, gives
+                    every line its parent's tag, counts a line once under a
+                    value its parent and itself both give (two spellings on
+                    the line) and under its own value beside its parent's.
                     register-split-transfer-line.integration.spec.ts: a split
                     of Groceries -60 and a -40 transfer line, selection and
                     mutation apart (the Transfers filter and is:transfer list
                     and select it by the line; a recategorization through
                     either leaves the Groceries line), the amount range on the
                     shown line under a category and the Transfers filter, the
-                    export's lines. external-flow-split-transfer.integration.spec.ts:
+                    tagged line alone under a tag filter in both modes, the
+                    export's lines.
+                    register-uncategorized-split-line.integration.spec.ts: a
+                    mixed split (Groceries -60, uncategorized -25 and -5,
+                    Household -10) recategorized through the uncategorized
+                    pseudo-id rewrites only its uncategorized lines, with and
+                    without a range, hand-picked and select-all.
+                    register-search-split-line-range.integration.spec.ts: a
+                    split whose parent (-100) and matched line (-60) fall on
+                    opposite sides of the range under a search: the listing,
+                    its balance, the totals, the export, the select-all and a
+                    recategorization in both modes read the line.
+                    monthly-breakdown-transfer-investment-scope.integration.spec.ts:
+                    a brokerage sleeve's whole leg and an investment
+                    transaction's cash leg leave the breakdown's transfer rows
+                    beside an ordinary transfer, as a sleeve's line does.
+                    external-flow-split-transfer.integration.spec.ts:
                     a whole and a split transfer read alike out and in, a line
                     into the boundary is internal, a mixed split counts its
                     category line once and no parent.
                     budget-health-split-transfer.integration.spec.ts: transfer
                     and investment lines are not income. e2e/tests/split-line-equivalence.spec.ts: the four
                     figures on screen.
-Known gap           Under the uncategorized pseudo-id alone a
-                    recategorization is not restricted to the uncategorized
-                    lines (truth table A's pseudo-id row); with a range it
-                    keeps the in-range lines of any category. An amount range
-                    under a search other than is:transfer still compares the
-                    parent's amount while the search shows its matching lines.
-                    The tag-key breakdown attributes a row by its parent's
-                    tags only, so a split line's own tag is not read there
-                    (docs/future-plans/split-line-equivalence-tasks.md T3).
-                    The Monthly Category Breakdown's whole-row transfer branch
-                    has no investment exclusion while its line branch carries
-                    one (the same plan's T1 follow-up).
-Status              partial
+Status              enforced
 ```
 
 ### INV-SANKEY-003 -- investment linkage and VOID are out of every branch
@@ -12278,7 +12360,9 @@ Enforcement         computeBudgetBucketFigures in
                     backend/src/budgets/budget-bucket-figures.util.ts is the
                     only place the section 4 arithmetic is written; every sum
                     goes through sumMoney and every derived amount through
-                    roundMoney with the currency's decimals. Its two callers
+                    roundMoney with the currency's decimals, except a
+                    bucket's spent, which folds its lines' aggregates and is
+                    read once (spentOf, INV-REPORT-005; issue #2925). Its two callers
                     build their input through the one builder beside it,
                     buildBudgetBucketFiguresInput: the live read
                     (BudgetBucketReportsService.getBucketStatus) from the

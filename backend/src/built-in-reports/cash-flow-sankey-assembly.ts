@@ -8,6 +8,7 @@
  * (`cash-flow-sankey.property.spec.ts`); which rows reach this module is the
  * SQL's job and the integration suite's proof.
  */
+import { FxConversion } from "../common/fx-conversion";
 import type { CategoryType } from "../categories/category-type.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import {
@@ -96,7 +97,7 @@ export type SankeyConverter = (
   currency: string,
   date: string,
   ownRate: number | null,
-) => number | null;
+) => FxConversion | null;
 
 export interface SankeyAssemblyInput {
   startDate: string;
@@ -263,9 +264,9 @@ export function assembleCashFlowSankey(
   const convertHalf = (
     amount: number,
     row: { currency: string; date: string; ownRate: number | null },
-  ): { value: number | null; needed: boolean } => {
+  ): { value: FxConversion | null; needed: boolean } => {
     // Zero needs no rate, so it never makes a figure unknown.
-    if (amount === 0) return { value: 0, needed: false };
+    if (amount === 0) return { value: FxConversion.identity(0), needed: false };
     return {
       value: convert(amount, row.currency, row.date, row.ownRate),
       needed: true,
@@ -291,7 +292,7 @@ export function assembleCashFlowSankey(
         uncategorizedIncome.add(pos.value, row.currency, currency);
       if (neg.needed) {
         uncategorizedExpense.add(
-          neg.value === null ? null : -neg.value,
+          neg.value === null ? null : neg.value.negated(),
           row.currency,
           currency,
         );
@@ -343,7 +344,7 @@ export function assembleCashFlowSankey(
       );
     }
     if (outflow.needed) {
-      const magnitude = outflow.value === null ? null : -outflow.value;
+      const magnitude = outflow.value === null ? null : outflow.value.negated();
       bucketOf(outflowClasses, flowClass).agg.add(
         magnitude,
         row.currency,

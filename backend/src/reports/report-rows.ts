@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate } from "../common/fx-aggregate";
 import { reportFigure } from "../common/report-figure";
 import { roundMoney } from "../common/round.util";
@@ -30,7 +31,7 @@ export interface ReportRow {
 }
 
 /** An aggregate holding one converted value, or `null` for no value. */
-export function sumOf(value: number | null): FxAggregate | null {
+export function sumOf(value: number | FxConversion | null): FxAggregate | null {
   if (value === null) return null;
   const sum = new FxAggregate();
   sum.addConverted(value);

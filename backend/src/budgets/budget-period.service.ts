@@ -540,6 +540,9 @@ export class BudgetPeriodService {
         actuals.linkedIncome,
       ),
       spent: actuals.lines.get(bc.id) ?? 0,
+      // The live card folds the same aggregates (INV-BUDGET-001,
+      // INV-REPORT-005), so the frozen spent is the one it showed.
+      spentAggregate: actuals.lineAggregates.get(bc.id),
     }));
     const actualIncome = budget.incomeLinked
       ? sumMoney(

@@ -16,6 +16,7 @@ import {
   FxRateCache,
 } from "./portfolio-calculation.service";
 import { roundToDecimals } from "../common/round.util";
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate, shareOf } from "../common/fx-aggregate";
 import { reportPlacesOf } from "../common/report-figure";
 import {
@@ -242,7 +243,7 @@ function percentOf(part: FxAggregate, whole: FxAggregate): number {
 function foldInto(
   map: Map<string, FxAggregate>,
   key: string,
-  value: number,
+  value: number | FxConversion,
 ): void {
   const agg = map.get(key) ?? new FxAggregate();
   agg.addConverted(value);
@@ -528,12 +529,13 @@ export class SectorWeightingService {
       // of a total, so counting an unconverted foreign value would misstate
       // this sector's share and every other sector's with it (audit P5-009).
       // Skipping is the honest option; the conversion logs the missing pair.
-      const converted = await this.portfolioCalculationService.convertToDefault(
-        nativeValue,
-        holding.security.currencyCode,
-        defaultCurrency,
-        rateCache,
-      );
+      const converted =
+        await this.portfolioCalculationService.conversionToDefault(
+          nativeValue,
+          holding.security.currencyCode,
+          defaultCurrency,
+          rateCache,
+        );
       agg.add(converted, holding.security.currencyCode, defaultCurrency);
       if (converted === null) continue;
       const marketValue = converted;
@@ -547,7 +549,7 @@ export class SectorWeightingService {
         foldInto(directMap, sec.sector, marketValue);
       } else if (isEtf && sec.sectorWeightings?.length) {
         for (const sw of sec.sectorWeightings) {
-          foldInto(etfMap, sw.sector, marketValue * sw.weight);
+          foldInto(etfMap, sw.sector, marketValue.value * sw.weight);
         }
       } else {
         unclassified.addConverted(marketValue);
@@ -801,7 +803,11 @@ export class SectorWeightingService {
     const etfMap = new Map<string, Bucket>();
     const unclassified = new FxAggregate();
 
-    const add = (map: Map<string, Bucket>, name: string, value: number) => {
+    const add = (
+      map: Map<string, Bucket>,
+      name: string,
+      value: number | FxConversion,
+    ) => {
       const match = canonical?.(name) ?? null;
       const mapKey = match
         ? `canonical:${match.key}`
@@ -833,12 +839,13 @@ export class SectorWeightingService {
 
       // See the note above: an unconvertible holding is skipped, not counted
       // at its face value in the wrong currency.
-      const converted = await this.portfolioCalculationService.convertToDefault(
-        nativeValue,
-        holding.security.currencyCode,
-        defaultCurrency,
-        rateCache,
-      );
+      const converted =
+        await this.portfolioCalculationService.conversionToDefault(
+          nativeValue,
+          holding.security.currencyCode,
+          defaultCurrency,
+          rateCache,
+        );
       agg.add(converted, holding.security.currencyCode, defaultCurrency);
       if (converted === null) continue;
       const marketValue = converted;
@@ -853,12 +860,12 @@ export class SectorWeightingService {
           // An "Other" slice isn't a real bucket: leave its weight in the
           // remainder so it merges with the computed "Other" (unclassified).
           if (isOtherAllocationName(slice.name)) continue;
-          add(etfMap, slice.name, marketValue * weight);
+          add(etfMap, slice.name, marketValue.value * weight);
           allocatedWeight += weight;
         }
         // Anything not allocated by the manual weightings is "Other".
         const remainder = Math.max(0, 1 - allocatedWeight);
-        unclassified.addConverted(marketValue * remainder);
+        unclassified.addConverted(marketValue.value * remainder);
       } else if (classification.direct) {
         add(directMap, classification.direct, marketValue);
       } else {

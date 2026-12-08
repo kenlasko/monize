@@ -1,5 +1,6 @@
 'use client';
 
+import type { FxConversion } from '@/lib/fx-conversion';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
@@ -95,7 +96,7 @@ function AccountsContent() {
   );
   const formModal = useFormModal<Account>();
   const { openCreate, openEdit } = formModal;
-  const { convertToDefault, defaultCurrency } = useExchangeRates();
+  const { convertToDefault, conversionToDefault, defaultCurrency } = useExchangeRates();
   const { formatCurrency } = useNumberFormat();
 
   // "Latest load started wins": a reload after a write supersedes a load still
@@ -200,7 +201,12 @@ function AccountsContent() {
     const map = new Map<string, number>();
     if (!portfolioSummary) return map;
     for (const accountHoldings of portfolioSummary.holdingsByAccount) {
-      map.set(accountHoldings.accountId, accountHoldings.totalMarketValue);
+      // Unrounded where the server sends it, so the totals that add accounts
+      // are read once (INV-REPORT-005); every cell rounds it as it formats.
+      map.set(
+        accountHoldings.accountId,
+        accountHoldings.unroundedMarketValue ?? accountHoldings.totalMarketValue,
+      );
     }
     return map;
   }, [portfolioSummary]);
@@ -296,7 +302,7 @@ function AccountsContent() {
     // display currency.
     const sumSide = (
       accts: Account[],
-      convert: (amount: number, currency: string) => number | null,
+      convert: (amount: number, currency: string) => FxConversion | null,
     ) => {
       // Compute each contribution once (a brokerage lookup + balance arithmetic)
       // rather than in both the filter and the amount accessor.
@@ -314,11 +320,11 @@ function AccountsContent() {
       return { ...converted, excludedCount: converted.excludedCount + unknownCount };
     };
 
-    const totalAssets = sumSide(assets, convertToDefault);
-    const totalLiabilities = sumSide(liabilities, (amount, currency) => {
-      const converted = convertToDefault(amount, currency);
-      return converted === null ? null : Math.abs(converted);
-    });
+    // Each balance folded exactly from its amount and rate (INV-REPORT-005).
+    const totalAssets = sumSide(assets, conversionToDefault);
+    const totalLiabilities = sumSide(liabilities, (amount, currency) =>
+      conversionToDefault(Math.abs(amount), currency),
+    );
     // Net worth inherits the incompleteness of both sides: a hole in either
     // makes the difference partial too.
     // The two sides' exact sums, netted and rounded once: the difference of
@@ -342,7 +348,7 @@ function AccountsContent() {
       accountCount: countLogicalAccounts(activeAccounts),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accounts, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds, portfolioFailed, convertToDefault, defaultCurrency]);
+  }, [accounts, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds, portfolioFailed, conversionToDefault, defaultCurrency]);
 
   // Back to the list puts the reader where they left it.
   useRetainScrollPosition(!isLoading);
@@ -461,7 +467,7 @@ function AccountsContent() {
           {isLoading ? (
             <LoadingSpinner text={t('page.loadingAccounts')} />
           ) : (
-            <AccountList accounts={accounts} institutions={institutions} brokerageMarketValues={brokerageMarketValues} unpricedHoldingCounts={unpricedHoldingCounts} incompleteHoldingAccountIds={incompleteHoldingAccountIds} heldPositionCounts={heldPositionCounts} portfolioFailed={portfolioFailed} defaultCurrency={defaultCurrency} convertToDefault={convertToDefault} onEdit={openEdit} onRefresh={loadAccounts} />
+            <AccountList accounts={accounts} institutions={institutions} brokerageMarketValues={brokerageMarketValues} unpricedHoldingCounts={unpricedHoldingCounts} incompleteHoldingAccountIds={incompleteHoldingAccountIds} heldPositionCounts={heldPositionCounts} portfolioFailed={portfolioFailed} defaultCurrency={defaultCurrency} convertToDefault={convertToDefault} conversionToDefault={conversionToDefault} onEdit={openEdit} onRefresh={loadAccounts} />
           )}
         </div>
       </main>

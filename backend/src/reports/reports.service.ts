@@ -67,7 +67,11 @@ import {
   ReportResult,
   ReportSummary,
 } from "./dto/execute-report.dto";
-import { reportFigure, reportFigureOrNull } from "../common/report-figure";
+import {
+  conversionFigure,
+  conversionFigureOrNull,
+} from "../common/report-figure";
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate, shareOf } from "../common/fx-aggregate";
 import {
   mergedSum,
@@ -143,9 +147,9 @@ interface RowConverter {
     amount: number,
     row: Transaction,
     split?: TransactionSplit,
-  ): number | null;
+  ): FxConversion | null;
   /** Called once per posting, before any tag fan-out. */
-  convertLine(line: NetLine, row: Transaction): number | null;
+  convertLine(line: NetLine, row: Transaction): FxConversion | null;
   population?: NetCells;
   onGroupExclusion?: (currency: string, unit: string) => void;
 }
@@ -202,7 +206,7 @@ export class ReportsService {
       amount: number,
       row: Transaction,
       split?: TransactionSplit,
-    ): number | null =>
+    ): FxConversion | null =>
       convertAtTransferAmounts(
         amount,
         {
@@ -229,7 +233,7 @@ export class ReportsService {
     );
     const gaps = new ConversionGaps();
     const convert: RowConverter["convert"] = (amount, row, split) => {
-      if (amount === 0) return 0;
+      if (amount === 0) return FxConversion.identity(0);
       const converted =
         atTransferAmounts(amount, row, split) ??
         convertRow(amount, transactionRateBasis(row, currency));
@@ -1474,7 +1478,7 @@ export class ReportsService {
                   transferLabel ||
                   tx.description ||
                   "Transaction",
-                value: reportFigureOrNull(value, conv.places),
+                value: conversionFigureOrNull(value, conv.places),
                 count: 1,
                 // Transaction-specific fields
                 date: tx.transactionDate,
@@ -1505,7 +1509,7 @@ export class ReportsService {
                 transferLabel ||
                 tx.description ||
                 "Transaction",
-              value: reportFigureOrNull(value, conv.places),
+              value: conversionFigureOrNull(value, conv.places),
               count: 1,
               // Transaction-specific fields
               date: tx.transactionDate,
@@ -1932,7 +1936,7 @@ export class ReportsService {
         [budgetBasis],
         conv.currency,
       );
-      const budgetMap = new Map<string, number | null>();
+      const budgetMap = new Map<string, FxConversion | null>();
       const narrowed =
         config.direction !== DirectionFilter.BOTH ||
         (filters?.accountIds?.length ?? 0) > 0 ||
@@ -1970,7 +1974,9 @@ export class ReportsService {
             : Number(bc.amount) * periodsInWindow;
           // Zero converts to zero at any rate, so it records no gap.
           const converted =
-            amount === 0 ? 0 : convertBudget(amount, budgetBasis);
+            amount === 0
+              ? FxConversion.identity(0)
+              : convertBudget(amount, budgetBasis);
           if (converted === null) {
             conv.gaps.record(budget.currencyCode);
           } else if (linked && Number(bc.amount) !== 0) {
@@ -2004,21 +2010,24 @@ export class ReportsService {
             sum: null,
           };
         }
-        const budgeted = planned ?? 0;
+        const budgeted = planned ?? FxConversion.identity(0);
         if (point.value === null || sum === null) {
           return {
-            point: { ...point, budgeted: reportFigure(budgeted, conv.places) },
+            point: {
+              ...point,
+              budgeted: conversionFigure(budgeted, conv.places),
+            },
             sum: null,
           };
         }
         const variance = new FxAggregate();
         variance.merge(sum);
-        variance.addConverted(-budgeted);
+        variance.addConverted(budgeted.negated());
         return {
           point: {
             ...point,
             value: variance.knownSubtotalAt(conv.places),
-            budgeted: reportFigure(budgeted, conv.places),
+            budgeted: conversionFigure(budgeted, conv.places),
             actual: point.value,
           },
           sum: variance,
@@ -2038,7 +2047,7 @@ export class ReportsService {
         const category = categoryMap.get(categoryId);
         if (seen.has(categoryId) || !category) continue;
         const sum = budgeted === null ? null : new FxAggregate();
-        if (budgeted !== null) sum?.addConverted(-budgeted);
+        if (budgeted !== null) sum?.addConverted(budgeted.negated());
         enriched.push({
           point: {
             id: categoryId,
@@ -2058,7 +2067,7 @@ export class ReportsService {
             budgeted:
               budgeted === null
                 ? undefined
-                : reportFigure(budgeted, conv.places),
+                : conversionFigure(budgeted, conv.places),
             actual: 0,
           },
           sum,

@@ -30,6 +30,7 @@ import {
 import { Category } from "../categories/entities/category.entity";
 import {
   brokerageExclusionForEntity,
+  investmentLinkedSplitExclusion,
   investmentLinkedTransactionExclusion,
 } from "../common/investment-filter.util";
 import { Payee } from "../payees/entities/payee.entity";
@@ -46,7 +47,10 @@ import {
 import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
 import { todayYMD } from "../common/date-utils";
 import { applyTransactionSearch } from "./apply-transaction-search";
-import { searchSelectsTransfersOnly } from "./transaction-search-query.util";
+import {
+  registerSearchNarrows,
+  searchSelectsTransfersOnly,
+} from "./transaction-search-query.util";
 import { registerRangeReadsLines } from "./register-range.util";
 import { applyRegisterRowNarrowing } from "./register-row-narrowing";
 import { parseTagKeyFilter } from "./tag-key-filter.util";
@@ -484,23 +488,43 @@ export class TransactionBulkUpdateService {
         isUpdatingTags,
       );
 
-      // Under a budget float filter, the split lines a recategorization may
-      // rewrite are the ones the register showed, read before any write: a
-      // status set to VOID in this same run would hide them from the float's
-      // own predicate (it reads no VOID row).
-      const floatFilter = reportPostings
-        ? undefined
-        : this.resolveFloatFilter(dto);
-      const floatLineRestriction =
-        floatFilter && isUpdatingCategory && splitParentIds.length > 0
-          ? await this.floatSplitRestriction(
+      const recategorizesLines =
+        isUpdatingCategory &&
+        splitParentIds.length > 0 &&
+        !categoryPlan.skipsCategoryLines;
+      // Read the shown lines under the parent locks, before this command can
+      // change a description, payee, tag or status used by the selection.
+      let lineRestriction: string[] | { splitIds: string[] } | undefined;
+      if (recategorizesLines) {
+        if (reportPostings) {
+          lineRestriction = {
+            splitIds: reportPostings.flatMap((row) =>
+              row.splitId ? [row.splitId] : [],
+            ),
+          };
+        } else {
+          lineRestriction = await this.resolveLineRestriction(
+            m,
+            userId,
+            dto,
+            splitParentIds,
+          );
+          const floatFilter = this.resolveFloatFilter(dto);
+          if (floatFilter) {
+            const floatLines = await this.floatSplitRestriction(
               m,
               userId,
               splitParentIds,
               floatFilter,
-              await this.resolveCategoryRestriction(m, userId, dto),
-            )
-          : undefined;
+              Array.isArray(lineRestriction) ? lineRestriction : undefined,
+            );
+            lineRestriction = this.withinFloatLines(
+              lineRestriction,
+              floatLines,
+            );
+          }
+        }
+      }
 
       // Step 3: Handle balance adjustments for VOID status changes
       if (isUpdatingStatus) {
@@ -655,26 +679,12 @@ export class TransactionBulkUpdateService {
       // Step 4d: Recategorize the split parents' category-kind lines, joined
       // to this transaction. The restriction set is computed with the same
       // expansion the selection uses, so update and selection cannot drift.
-      if (
-        isUpdatingCategory &&
-        splitParentIds.length > 0 &&
-        !categoryPlan.skipsCategoryLines
-      ) {
-        const restriction = reportPostings
-          ? {
-              splitIds: reportPostings.flatMap((row) =>
-                row.splitId ? [row.splitId] : [],
-              ),
-            }
-          : this.withinFloatLines(
-              await this.resolveLineRestriction(m, userId, dto, splitParentIds),
-              floatLineRestriction,
-            );
+      if (recategorizesLines) {
         changedLines = await this.splitService.bulkRecategorizeCategorySplits(
           userId,
           splitParentIds,
           dto.categoryId ?? null,
-          restriction,
+          lineRestriction,
         );
       }
 
@@ -1488,9 +1498,8 @@ export class TransactionBulkUpdateService {
    */
   private withinFloatLines(
     restriction: string[] | { splitIds: string[] } | undefined,
-    floatLines: { splitIds: string[] } | undefined,
-  ): string[] | { splitIds: string[] } | undefined {
-    if (!floatLines) return restriction;
+    floatLines: { splitIds: string[] },
+  ): { splitIds: string[] } {
     if (restriction === undefined || Array.isArray(restriction)) {
       return floatLines;
     }
@@ -1503,7 +1512,9 @@ export class TransactionBulkUpdateService {
    * category UUIDs in the filter yields the descendant-expanded set (matching
    * the selection's own expansion); everything else -- ids mode, no category
    * filter, pseudo-ids only -- is unrestricted (`undefined` = all category
-   * lines), per Truth table A in docs/specs/split-bulk-update.md.
+   * lines), per Truth table A in docs/specs/split-bulk-update.md. The
+   * "uncategorized" pseudo-id then widens or narrows this to the
+   * uncategorized lines in `resolveLineRestriction`, which every write reads.
    *
    * Except where the view matched a split by its transfer line (the Transfers
    * filter without a real category, or an `is:transfer` search term): the
@@ -1531,19 +1542,24 @@ export class TransactionBulkUpdateService {
     // expansion of real ids restricts to no line at all.
     const realIds = await this.expandRealCategoryIds(m, userId, categoryIds);
     // Pseudo-ids only, and one is the transfer filter: a split reached it by
-    // its transfer line alone (the bulk uncategorized arm takes no split).
+    // its transfer line, or by an uncategorized line, which
+    // resolveLineRestriction adds back.
     if (realIds === undefined && categoryIds.includes("transfer")) return [];
     return realIds;
   }
 
   /**
    * The split lines a recategorization may rewrite: the category restriction
-   * (`resolveCategoryRestriction`), narrowed to the lines inside the active
-   * amount range wherever the register draws a split by its lines
-   * (`registerRangeReadsLines`): there it shows only the in-range lines, and a
-   * line it hid is never rewritten (docs/specs/split-bulk-update.md I2,
-   * INV-REPORT-006). An income/expense view never comes here: its scope
-   * rewrites the postings the register listed (`reportPostings`).
+   * (`resolveCategoryRestriction`), widened by the uncategorized lines where
+   * the "uncategorized" pseudo-id is in the filter, and narrowed to the lines
+   * inside the active amount range wherever the register draws a split by its
+   * lines (`registerRangeReadsLines`), and to the lines a search or a tag
+   * filter shows. Under each the register shows only
+   * the matching lines, and a line it hid is never rewritten: a categorized
+   * sibling of an uncategorized line keeps its category
+   * (docs/specs/split-bulk-update.md I2, INV-REPORT-006). An income/expense
+   * view never comes here: its scope rewrites the postings the register
+   * listed (`reportPostings`).
    */
   private async resolveLineRestriction(
     m: EntityManager,
@@ -1563,13 +1579,41 @@ export class TransactionBulkUpdateService {
       (inFilterMode ? dto.filters?.categoryIds : undefined);
     const tagIds =
       dto.tagFilterIds ?? (inFilterMode ? dto.filters?.tagIds : undefined);
+    const search =
+      dto.searchFilter ?? (inFilterMode ? dto.filters?.search : "");
+    // The register's uncategorized arm lists a split by its lines with no
+    // category (transactions.service.ts applyCategoryFilters); a positive
+    // is:transfer term still lists it by its transfer line alone.
+    const uncategorizedLines =
+      !!categoryIds?.includes("uncategorized") &&
+      !searchSelectsTransfersOnly(search);
+    const rangeOnLines =
+      (from !== undefined || to !== undefined) &&
+      registerRangeReadsLines({ categoryIds, tagIds, search });
+    // A search draws a split by the lines it matches at split grain, as the
+    // listing applies it; a line it hid is not rewritten.
+    const searchLines = registerSearchNarrows(search);
+    // A tag filter draws a split by the lines that carry a selected tag, or
+    // by every line when its parent does (tagFilterExistsSql's two arms).
+    const tagLines = tagIds && tagIds.length > 0 ? tagIds : null;
+    const noCategoryLine = Array.isArray(byCategory) && byCategory.length === 0;
     if (
-      (from === undefined && to === undefined) ||
-      !registerRangeReadsLines({ categoryIds, tagIds }) ||
-      (Array.isArray(byCategory) && byCategory.length === 0)
+      !uncategorizedLines &&
+      (noCategoryLine || (!rangeOnLines && !searchLines && !tagLines))
     ) {
       return byCategory;
     }
+    // Under the pseudo-id the real arm is the restriction's own ids, or none
+    // (an empty array, which matches no line) when the filter names no real
+    // category; otherwise NULL leaves the category unrestricted.
+    const realIds = Array.isArray(byCategory)
+      ? byCategory
+      : uncategorizedLines
+        ? []
+        : null;
+    const matchedLineIds = searchLines
+      ? await this.linesMatchingSearch(m, userId, parentIds, search ?? "")
+      : null;
     const rows: { id: string }[] = await m.query(
       `SELECT s.id
          FROM transaction_splits s
@@ -1577,18 +1621,64 @@ export class TransactionBulkUpdateService {
         WHERE t.user_id = $1
           AND s.transaction_id = ANY($2)
           AND s.kind = 'category'
-          AND ($3::uuid[] IS NULL OR s.category_id = ANY($3::uuid[]))
+          AND ($3::uuid[] IS NULL
+               OR s.category_id = ANY($3::uuid[])
+               OR ($6::boolean
+                   AND s.category_id IS NULL
+                   AND s.transfer_account_id IS NULL
+                   AND ${investmentLinkedSplitExclusion("s")}))
           AND ($4::numeric IS NULL OR s.amount >= $4::numeric)
-          AND ($5::numeric IS NULL OR s.amount <= $5::numeric)`,
+          AND ($5::numeric IS NULL OR s.amount <= $5::numeric)
+          AND ($7::uuid[] IS NULL OR s.id = ANY($7::uuid[]))
+          AND ($8::uuid[] IS NULL
+               OR EXISTS (SELECT 1 FROM transaction_tags lr_tt
+                           WHERE lr_tt.transaction_id = s.transaction_id
+                             AND lr_tt.tag_id = ANY($8::uuid[]))
+               OR EXISTS (SELECT 1 FROM transaction_split_tags lr_stt
+                           WHERE lr_stt.transaction_split_id = s.id
+                             AND lr_stt.tag_id = ANY($8::uuid[])))`,
       [
         userId,
         parentIds,
-        Array.isArray(byCategory) ? byCategory : null,
-        from ?? null,
-        to ?? null,
+        realIds,
+        rangeOnLines ? (from ?? null) : null,
+        rangeOnLines ? (to ?? null) : null,
+        uncategorizedLines,
+        matchedLineIds,
+        tagLines,
       ],
     );
     return { splitIds: rows.map((row) => row.id) };
+  }
+
+  /**
+   * The lines of these parents a register search matches at split grain, the
+   * lines the listing hydrates under it (`buildRegisterListingQuery`).
+   */
+  private async linesMatchingSearch(
+    m: EntityManager,
+    userId: string,
+    parentIds: string[],
+    search: string,
+  ): Promise<string[]> {
+    const qb = m
+      .getRepository(Transaction)
+      .createQueryBuilder("transaction")
+      .innerJoin("transaction.splits", "lineSplits")
+      .select("lineSplits.id", "id")
+      .where("transaction.userId = :lineUserId", { lineUserId: userId })
+      .andWhere("transaction.id = ANY(:lineParentIds)", {
+        lineParentIds: parentIds,
+      });
+    await applyTransactionSearch(m, qb, search, {
+      userId,
+      transaction: "transaction",
+      splits: "lineSplits",
+      grain: "split",
+      paramPrefix: "lineSrch",
+    });
+    const rows: { id: string }[] = (await qb.getRawMany()) ?? [];
+    return rows.map((row) => row.id);
   }
 
   /**

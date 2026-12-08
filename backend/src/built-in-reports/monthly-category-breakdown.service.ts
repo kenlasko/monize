@@ -14,6 +14,7 @@ import {
 } from "./report-currency.service";
 import { ownTransferLegs } from "./transfer-rate-sql";
 import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate } from "../common/fx-aggregate";
 import {
   MonthlyCategoryBreakdownResponse,
@@ -49,6 +50,16 @@ const INVESTMENT_EXCLUSION = investmentExclusionSql({
   accountAlias: "a",
   transactionAlias: "t",
   splitAlias: "ts",
+});
+/**
+ * The same scope for a whole transfer row, which joins no split: a leg in a
+ * brokerage sleeve or one an investment transaction generated is left out of
+ * the transfer rows, as its line branch leaves such a line out (the Sankey's
+ * scope, INV-SANKEY-003; INV-REPORT-006).
+ */
+const INVESTMENT_EXCLUSION_NO_SPLITS = investmentExclusionSql({
+  accountAlias: "a",
+  transactionAlias: "t",
 });
 
 /**
@@ -140,7 +151,7 @@ function addFlow(
   store: Map<string, FlowEntry>,
   target: TransferRowTarget,
   month: string,
-  amount: FxAggregate | number,
+  amount: FxAggregate | FxConversion,
 ): void {
   const key = targetKey(target);
   let entry = store.get(key);
@@ -149,7 +160,7 @@ function addFlow(
     store.set(key, entry);
   }
   const sum = entry.valuesByMonth.get(month) ?? new FxAggregate();
-  if (typeof amount === "number") sum.addConverted(amount);
+  if (amount instanceof FxConversion) sum.addConverted(amount);
   else sum.merge(amount);
   entry.valuesByMonth.set(month, sum);
 }
@@ -202,7 +213,7 @@ function parentSubtotals(
 function addTo(
   byMonth: Map<string, FxAggregate>,
   month: string,
-  amount: number,
+  amount: FxConversion,
 ): void {
   const sum = byMonth.get(month) ?? new FxAggregate();
   sum.addConverted(amount);
@@ -407,7 +418,7 @@ export class MonthlyCategoryBreakdownService {
           toMoneyNumber(row.trading_charges, MONEY_SCALE),
           row,
         );
-        if (trading !== null && trading !== 0) {
+        if (trading !== null && trading.value !== 0) {
           acc.tradingCharges.addConverted(trading);
         }
       }
@@ -543,7 +554,8 @@ export class MonthlyCategoryBreakdownService {
     }
 
     // A whole transfer row, or a split's transfer line (counted on its
-    // parent's account, at the line's own amount and rate basis). Only a whole
+    // parent's account, at the line's own amount and rate basis), each in
+    // the same investment scope. Only a whole
     // leg can be provisional (design section 6, P5), so a line counts none.
     // The leg's own category decides its row: a whole leg's `t.category_id`,
     // a line's `ts.category_id`.
@@ -576,6 +588,7 @@ export class MonthlyCategoryBreakdownService {
         AND t.is_transfer = true
         AND (t.status IS NULL OR t.status != 'VOID')
         AND t.parent_transaction_id IS NULL
+        AND ${INVESTMENT_EXCLUSION_NO_SPLITS}
         ${scope}
       ${groupBy}`;
     const lineQuery = `${selectList(true)}
@@ -637,8 +650,8 @@ export class MonthlyCategoryBreakdownService {
       const target = category
         ? transferCategoryTarget(category, categoryMap)
         : accountTarget(row.account_id, row.account_name);
-      if (outflow !== 0) addFlow(fromStore, target, column, outflow);
-      if (inflow !== 0) addFlow(toStore, target, column, inflow);
+      if (outflow.value !== 0) addFlow(fromStore, target, column, outflow);
+      if (inflow.value !== 0) addFlow(toStore, target, column, inflow);
     }
 
     // A parent's roll-up per direction: its own legs and its children's,

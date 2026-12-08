@@ -1,5 +1,6 @@
 'use client';
 
+import type { FxConversion } from '@/lib/fx-conversion';
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
@@ -62,7 +63,7 @@ export function SecurityTypeAllocationWidget({
   const t = useTranslations('dashboard');
   const assetClassLabel = useAssetClassLabel();
   const { formatCurrency, formatPercent } = useNumberFormat();
-  const { convertToDefault, defaultCurrency } = useExchangeRates();
+  const { conversionToDefault, defaultCurrency } = useExchangeRates();
   const { config, updateConfig } = useWidgetConfig<SecurityTypeAllocationConfig>(
     WIDGET_ID,
     SECURITY_TYPE_ALLOCATION_DEFAULT,
@@ -138,7 +139,7 @@ export function SecurityTypeAllocationWidget({
 
   const { typeData, typeCompleteness } = useMemo(() => {
     const aggregated = aggregateHoldingsBySecurity(holdings);
-    const typeMap = new Map<string, number[]>();
+    const typeMap = new Map<string, FxConversion[]>();
     const unpricedSymbols: string[] = [];
     const missingRatePairs: string[] = [];
     aggregated.forEach((h) => {
@@ -152,7 +153,8 @@ export function SecurityTypeAllocationWidget({
         unpricedSymbols.push(h.symbol);
         return;
       }
-      const converted = convertToDefault(h.marketValue, h.currencyCode);
+      // Folded exactly from the value and its rate (INV-REPORT-005).
+      const converted = conversionToDefault(h.marketValue, h.currencyCode);
       if (converted === null) {
         const pair = `${h.currencyCode}->${defaultCurrency}`;
         if (!missingRatePairs.includes(pair)) missingRatePairs.push(pair);
@@ -186,7 +188,7 @@ export function SecurityTypeAllocationWidget({
     };
     return { typeData, typeCompleteness };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [holdings, convertToDefault, defaultCurrency, t]);
+  }, [holdings, conversionToDefault, defaultCurrency, t]);
 
   const allocationData = config.view === 'assetClass' ? assetClassData : typeData;
 

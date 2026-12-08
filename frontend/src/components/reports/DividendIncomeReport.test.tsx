@@ -797,6 +797,32 @@ describe('DividendIncomeReport', () => {
     expect(cells[2]).toHaveTextContent('$1200.00');
   });
 
+  it('keeps the server period values below a cent midpoint when totaling the month', async () => {
+    mockGetTransactions.mockResolvedValue({ data: [], pagination: { hasMore: false } });
+    mockGetInvestmentAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'TFSA', currencyCode: 'CAD', accountSubType: 'INVESTMENT_CASH' },
+    ]);
+    const subtotal = { units: '50000000499999999950000000', scale: 20, exactComponents: true };
+    mockGetCapitalGains.mockResolvedValue([
+      capitalGainEntry({
+        endValue: 500000.005,
+        totalCapitalGain: 500000.005,
+        inReportingCurrency: {
+          currency: 'CAD',
+          startValue: 0,
+          endValue: 500000.005,
+          totalCapitalGain: 500000.005,
+          exactSums: { startValue: null, endValue: subtotal, totalCapitalGain: subtotal },
+        },
+      }),
+    ]);
+
+    const cells = await monthlyTableCells('Jun 2024');
+
+    expect(cells[2]).toHaveTextContent('$500000.00');
+    expect(cells[5]).toHaveTextContent('$500000.00');
+  });
+
   it('renders an unknown start value as the unknown marker, not as a zero', async () => {
     // No rate between the security's currency and the account's, so the server
     // could not value the position at all.

@@ -9,7 +9,7 @@ import {
   rateBasisColumnsSql,
 } from "./report-currency.service";
 import { FxAggregate } from "../common/fx-aggregate";
-import { reportFigure } from "../common/report-figure";
+import { conversionFigure } from "../common/report-figure";
 import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
 import {
   UncategorizedTransactionsResponse,
@@ -150,7 +150,7 @@ export class DataQualityReportsService {
           : row.currency_code === defaultCurrency
             ? { amount, currencyCode: defaultCurrency }
             : {
-                amount: reportFigure(converted, places),
+                amount: conversionFigure(converted, places),
                 currencyCode: defaultCurrency,
               };
       return {

@@ -539,6 +539,10 @@ export class MonthlyComparisonService {
           endDate,
           accountIds: [account.id],
           displayCurrency: currency,
+          // Each figure read once at the report's places from what the
+          // period result works it out of, not from its four-place series
+          // (INV-REPORT-005).
+          reportPlaces: places,
         }),
       })),
     );
@@ -559,6 +563,10 @@ export class MonthlyComparisonService {
       accountPerformance.push({
         accountId: account.id,
         accountName: (account.name || "").replace(" - Brokerage", ""),
+        // Read once at `places` by the period result (reportPlaces above);
+        // reading them at `places` again changes nothing then, and keeps the
+        // report at its currency's places on a path where the period result
+        // could only answer its four-place figure.
         currentValue: reportFigureOrNull(result.investedValueEnd, places),
         startValue: reportFigureOrNull(result.investedValueStart, places),
         investmentPnl: reportFigureOrNull(result.investmentPnl, places),

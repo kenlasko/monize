@@ -55,13 +55,17 @@ vi.mock('@/hooks/useNumberFormat', async () => {
   };
 });
 
-vi.mock('@/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { withExactConversion } = await import('@/test/exact-conversion');
+  return {
+  useExchangeRates: () =>
+    withExactConversion({
     defaultCurrency: 'CAD',
     // Identity conversion so a holding's market value survives to the table.
     convertToDefault: (amount: number) => amount,
   }),
-}));
+};
+});
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: any) => <div>{children}</div>,

@@ -1,5 +1,6 @@
-import { combineTotals, sumConverted, type ConvertedTotal } from './currency-total';
-import { toMoneyUnits } from './format';
+import { combineTotals, sumConverted, type ConvertedTotal, type SerializedFxSubtotal } from './currency-total';
+import { MONEY_SCALE, fromMoneyUnits, toMoneyUnits } from './format';
+import { FxConversion } from './fx-conversion';
 
 /**
  * A total only the page can build: over rows the page grouped itself (a month,
@@ -18,21 +19,33 @@ import { toMoneyUnits } from './format';
  * partial sum under the total's name.
  */
 export type PageSum = ConvertedTotal | null;
+export type PageSumPart = number | FxConversion | SerializedFxSubtotal;
 
 /** The exact sum of `values`, read once at `places`; `null` when any is unknown. */
-export function pageSum(values: readonly number[], places: number): ConvertedTotal;
-export function pageSum(values: readonly (number | null)[], places: number): PageSum;
-export function pageSum(values: readonly (number | null)[], places: number): PageSum {
-  const known: number[] = [];
+export function pageSum(
+  values: readonly PageSumPart[],
+  places: number,
+): ConvertedTotal;
+export function pageSum(
+  values: readonly (PageSumPart | null)[],
+  places: number,
+): PageSum;
+export function pageSum(
+  values: readonly (PageSumPart | null)[],
+  places: number,
+): PageSum {
+  const known: PageSumPart[] = [];
   for (const value of values) {
     if (value === null) return null;
     known.push(value);
   }
   return sumConverted(
     known,
-    (value) => value,
+    // Serialized subtotals already hold finite units. Only numeric inputs
+    // need the amount check, and the original part is what enters the sum.
+    (value) => value instanceof FxConversion ? value.value : typeof value === 'number' ? value : 0,
     () => '',
-    (value) => value,
+    (_amount, _currency, value) => value,
     places,
   );
 }
@@ -60,6 +73,17 @@ export function pageDifference(
   places: number,
 ): ConvertedTotal {
   return combineTotals([minuend, subtrahend], [1, -1], places);
+}
+
+/**
+ * The exact sum of `values` as the double nearest it, not rounded to any
+ * money precision: for a figure that leaves this layer unrounded and is
+ * summed again later (a holding rolled up across accounts), so the reading
+ * at the end is the only rounding (INV-REPORT-005).
+ */
+export function unroundedSum(values: readonly number[]): number {
+  const sum = pageSum(values, MONEY_SCALE);
+  return sum.exact ? fromMoneyUnits(sum.exact.units, sum.exact.scale) : sum.value;
 }
 
 /** A sum's reading, or `null` when it is unknown. */

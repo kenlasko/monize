@@ -36,6 +36,7 @@ import {
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { memoizedRateResolver } from "../common/converting-total";
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate } from "../common/fx-aggregate";
 import { reportPlacesOf } from "../common/report-figure";
 import {
@@ -2364,8 +2365,9 @@ export class AccountsService {
       } else if (amount !== 0) {
         // Zero is zero at any rate; only a real balance needs one.
         const rate = await rateFor(account.currencyCode);
+        // Held as the amount and the rate, folded exactly (INV-REPORT-005).
         balanceTotal.add(
-          rate === null ? null : amount * rate,
+          rate === null ? null : FxConversion.multiply(amount, rate),
           account.currencyCode,
           defaultCurrency,
         );

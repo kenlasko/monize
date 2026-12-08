@@ -394,6 +394,68 @@ async function lockOpenPeriod(
   return (await find()) ?? (await find());
 }
 
+/** What `BudgetsService.getSummary` answers. */
+export interface BudgetSummary {
+  budget: Budget;
+  /** The period the figures were read for (`getCurrentPeriodDates`). */
+  periodStart: string;
+  periodEnd: string;
+  totalBudgeted: number;
+  /** `null` while `valuationComplete` is `false`; `knownTotalSpent` is then the converted part. */
+  totalSpent: number | null;
+  knownTotalSpent: number;
+  /**
+   * Total Budget Funding; `null` while an income line or the outside
+   * transfers in had a row with no rate (`knownTotalIncome` is the converted
+   * part). The same holds for `categoryIncome` and `transferFunding`.
+   */
+  totalIncome: number | null;
+  knownTotalIncome: number;
+  remaining: number | null;
+  percentUsed: number | null;
+  /**
+   * `false` when an expense or income line had a row with no rate to the
+   * budget currency; which totals are withheld is each total's own `null`.
+   */
+  valuationComplete: boolean;
+  /** The expense pairs behind an unknown `totalSpent`; income pairs are in `incomeMissingRatePairs`. */
+  missingRatePairs: string[];
+  /** The pairs behind an unknown income total or an unknown budget. */
+  incomeMissingRatePairs: string[];
+  /**
+   * `false` when an income-linked budget's income had a row with no rate:
+   * `totalBudgeted` derives from its converted part, so `remaining` and
+   * `percentUsed` are withheld (`CategoryActualRow.budgetedComplete`).
+   * `totalSpent` is not.
+   */
+  budgetedComplete: boolean;
+  budgetedMissingRatePairs: string[];
+  incomeLinked: boolean;
+  actualIncome: number | null;
+  /**
+   * Actual Income: the income lines on an Income or Expense category
+   * (docs/specs/transfer-categories.md section 6.2). With `transferFunding`
+   * it makes `totalIncome`, Total Budget Funding.
+   */
+  categoryIncome: number | null;
+  knownCategoryIncome: number;
+  /**
+   * Transfer Funding: transfer income lines, income lines on a Transfer
+   * category and `outsideTransferIncome`.
+   */
+  transferFunding: number | null;
+  knownTransferFunding: number;
+  /** Included in `totalIncome`; `0` unless `config.transfersInAsIncome`. */
+  outsideTransferIncome: number;
+  categoryBreakdown: CategoryActualRow[];
+  /**
+   * Provisional transfer legs (an imported estimate) inside the transfer
+   * lines' actuals and `outsideTransferIncome`, once each; above 0 the page
+   * says its figures include estimated amounts.
+   */
+  provisionalCount: number;
+}
+
 @Injectable()
 export class BudgetsService {
   // Short-lived cache to dedup concurrent computeCategoryActuals calls
@@ -1006,69 +1068,24 @@ export class BudgetsService {
     return saved;
   }
 
-  async getSummary(
+  async getSummary(userId: string, budgetId: string): Promise<BudgetSummary> {
+    const { lineAggregates: _lineAggregates, ...summary } =
+      await this.getSummaryWithLineAggregates(userId, budgetId);
+    return summary;
+  }
+
+  /**
+   * `getSummary` together with each line's actual as the aggregate its
+   * `spent` is read from, for a figure over several lines that is rounded
+   * once from their exact sum (the bucket card, INV-REPORT-005). Not on the
+   * wire: the summary endpoint returns `getSummary`.
+   */
+  async getSummaryWithLineAggregates(
     userId: string,
     budgetId: string,
-  ): Promise<{
-    budget: Budget;
-    /** The period the figures were read for (`getCurrentPeriodDates`). */
-    periodStart: string;
-    periodEnd: string;
-    totalBudgeted: number;
-    /** `null` while `valuationComplete` is `false`; `knownTotalSpent` is then the converted part. */
-    totalSpent: number | null;
-    knownTotalSpent: number;
-    /**
-     * Total Budget Funding; `null` while an income line or the outside
-     * transfers in had a row with no rate (`knownTotalIncome` is the converted
-     * part). The same holds for `categoryIncome` and `transferFunding`.
-     */
-    totalIncome: number | null;
-    knownTotalIncome: number;
-    remaining: number | null;
-    percentUsed: number | null;
-    /**
-     * `false` when an expense or income line had a row with no rate to the
-     * budget currency; which totals are withheld is each total's own `null`.
-     */
-    valuationComplete: boolean;
-    /** The expense pairs behind an unknown `totalSpent`; income pairs are in `incomeMissingRatePairs`. */
-    missingRatePairs: string[];
-    /** The pairs behind an unknown income total or an unknown budget. */
-    incomeMissingRatePairs: string[];
-    /**
-     * `false` when an income-linked budget's income had a row with no rate:
-     * `totalBudgeted` derives from its converted part, so `remaining` and
-     * `percentUsed` are withheld (`CategoryActualRow.budgetedComplete`).
-     * `totalSpent` is not.
-     */
-    budgetedComplete: boolean;
-    budgetedMissingRatePairs: string[];
-    incomeLinked: boolean;
-    actualIncome: number | null;
-    /**
-     * Actual Income: the income lines on an Income or Expense category
-     * (docs/specs/transfer-categories.md section 6.2). With `transferFunding`
-     * it makes `totalIncome`, Total Budget Funding.
-     */
-    categoryIncome: number | null;
-    knownCategoryIncome: number;
-    /**
-     * Transfer Funding: transfer income lines, income lines on a Transfer
-     * category and `outsideTransferIncome`.
-     */
-    transferFunding: number | null;
-    knownTransferFunding: number;
-    /** Included in `totalIncome`; `0` unless `config.transfersInAsIncome`. */
-    outsideTransferIncome: number;
-    categoryBreakdown: CategoryActualRow[];
-    /**
-     * Provisional transfer legs (an imported estimate) inside the transfer
-     * lines' actuals and `outsideTransferIncome`, once each; above 0 the page
-     * says its figures include estimated amounts.
-     */
-    provisionalCount: number;
-  }> {
+  ): Promise<
+    BudgetSummary & { lineAggregates: ReadonlyMap<string, FxAggregate> }
+  > {
     const budget = await this.findOne(userId, budgetId);
 
     const { periodStart, periodEnd } = this.getCurrentPeriodDates(budget);
@@ -1127,6 +1144,7 @@ export class BudgetsService {
       outsideTransferIncome,
       categoryBreakdown,
       provisionalCount,
+      lineAggregates,
     };
   }
 

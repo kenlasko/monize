@@ -1,19 +1,16 @@
+import { conversionFigure } from "../common/report-figure";
+import { FxAggregate } from "../common/fx-aggregate";
 import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
 import { DataSource } from "typeorm";
 
 import { withScopedDb } from "../common/db/scoped-db";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { preferredCurrency } from "../common/default-currency.util";
-import {
-  FIAT_MONEY_DECIMALS,
-  roundMoney,
-  roundToDecimals,
-  sumMoney,
-} from "../common/round.util";
+import { FIAT_MONEY_DECIMALS, roundToDecimals } from "../common/round.util";
 import {
   RateIndex,
   buildRateIndex,
-  convertAtDate,
+  conversionAtDate,
 } from "../common/time-series/rate-index.util";
 import { PricePoint } from "../common/time-series/price-boundary.util";
 import { NetWorthService } from "../net-worth/net-worth.service";
@@ -229,6 +226,7 @@ export class DailyMovementService {
     });
 
     const rows: SecurityDayMove[] = [];
+    const explained = new FxAggregate();
     let unchangedCount = 0;
     for (const [securityId, quantity] of model.holdingsOn(date)) {
       if (Math.abs(quantity) < QUANTITY_EPSILON) continue;
@@ -254,7 +252,7 @@ export class DailyMovementService {
 
       const security = model.security(securityId);
       const securityCurrency = security?.currencyCode || currencyCode;
-      const converted = convertAtDate(
+      const converted = conversionAtDate(
         quantity * priceChange,
         securityCurrency,
         currencyCode,
@@ -262,6 +260,16 @@ export class DailyMovementService {
         model.rateIndex,
         this.logger,
       );
+
+      // Each row read once from its exact conversion. The remainder closes on
+      // these listed figures, so the popup's rows and remainder add up to the
+      // cell it explains (DailyMovementDialog): it is what the listed changes
+      // leave, not a second reading of their exact sum.
+      const change =
+        converted === null
+          ? null
+          : conversionFigure(converted, FIAT_MONEY_DECIMALS);
+      if (change !== null) explained.addConverted(change);
 
       rows.push({
         securityId,
@@ -280,7 +288,7 @@ export class DailyMovementService {
                 (priceChange / previous.close) * 100,
                 PORTFOLIO_MOVE_PERCENT_DECIMALS,
               ),
-        change: converted === null ? null : roundMoney(converted),
+        change,
       });
     }
 
@@ -297,10 +305,6 @@ export class DailyMovementService {
       .sort(byAbsoluteChangeDesc);
 
     const anyChangeUnknown = rows.some((row) => row.change === null);
-    const explained = sumMoney(
-      rows.map((row) => row.change ?? 0),
-      FIAT_MONEY_DECIMALS,
-    );
 
     return {
       date,
@@ -312,7 +316,10 @@ export class DailyMovementService {
       remainder:
         decision.movement === null || anyChangeUnknown
           ? null
-          : roundMoney(decision.movement - explained),
+          : FxAggregate.difference(
+              FxAggregate.of(decision.movement),
+              explained,
+            ).knownSubtotalAt(FIAT_MONEY_DECIMALS),
     };
   }
 
@@ -615,16 +622,11 @@ class MovementModel {
     currencyCode: string,
   ): { complete: boolean; value: number } {
     const subtotals = this.flows.get(date) ?? [];
-    const folded = foldExternalFlow(subtotals, currencyCode, (currency) => {
-      const converted = convertAtDate(
-        1,
-        currency,
-        currencyCode,
-        date,
-        this.rateIndex,
-      );
-      return converted;
-    });
+    // The rate as the conversion of one unit, so an inverse observation
+    // divides exactly rather than multiplying by its reciprocal.
+    const folded = foldExternalFlow(subtotals, currencyCode, (currency) =>
+      conversionAtDate(1, currency, currencyCode, date, this.rateIndex),
+    );
     return { complete: folded.complete, value: folded.value };
   }
 }

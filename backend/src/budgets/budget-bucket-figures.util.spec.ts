@@ -5,6 +5,7 @@ import {
   computeBudgetBucketFigures,
 } from "./budget-bucket-figures.util";
 import { BudgetBucketTargetType } from "./entities/budget-bucket.entity";
+import { FxAggregate } from "../common/fx-aggregate";
 
 const D = 4;
 
@@ -377,6 +378,60 @@ describe("computeBudgetBucketFigures", () => {
       expect(r.buckets[0].planned).toBe(1);
       expect(r.buckets[0].spent).toBe(1);
       expect(r.buckets[0].lineCount).toBe(10);
+    });
+
+    // INV-REPORT-005: a line's spent is the reading of its aggregate. Two
+    // lines netting 1.00004 read 1.0000 each; their sum read once is 2.0001,
+    // where adding the readings gives 2.0000. A line with no aggregate is its
+    // reading, as before. The same holds unassigned.
+    describe("spent from the lines' aggregates", () => {
+      const netting = (value: number) => {
+        const aggregate = new FxAggregate();
+        aggregate.addConverted(value);
+        return aggregate;
+      };
+      const lines = (bucketId: string | null) => [
+        line({ bucketId, spent: 1, spentAggregate: netting(1.00004) }),
+        line({ bucketId, spent: 1, spentAggregate: netting(1.00004) }),
+      ];
+
+      it("reads a bucket's spent once from the exact sum", () => {
+        const r = computeBudgetBucketFigures(
+          input({ buckets: [bucket()], lines: lines("b1") }),
+        );
+        expect(r.buckets[0].spent).toBe(2.0001);
+        // The readings alone would have said otherwise.
+        expect(
+          computeBudgetBucketFigures(
+            input({
+              buckets: [bucket()],
+              lines: lines("b1").map(({ spentAggregate: _a, ...l }) => l),
+            }),
+          ).buckets[0].spent,
+        ).toBe(2);
+      });
+
+      it("reads the unassigned spent the same way", () => {
+        const r = computeBudgetBucketFigures(
+          input({ buckets: [bucket()], lines: lines(null) }),
+        );
+        expect(r.unassigned.spent).toBe(2.0001);
+      });
+
+      it("rounds two lines netting -0.00249 to 0.00 at two places", () => {
+        const r = computeBudgetBucketFigures(
+          input({
+            buckets: [bucket()],
+            decimals: 2,
+            lines: [
+              line({ spent: 0, spentAggregate: netting(-0.00249) }),
+              line({ spent: 0, spentAggregate: netting(-0.00249) }),
+            ],
+          }),
+        );
+        expect(r.buckets[0].spent).toBe(0);
+        expect(r.buckets[0].available).toBe(1000);
+      });
     });
 
     it("counts lines with no bucket as unassigned", () => {

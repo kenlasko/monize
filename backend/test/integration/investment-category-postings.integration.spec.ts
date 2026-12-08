@@ -7,6 +7,7 @@ import {
 } from "@/accounts/entities/account.entity";
 import { CategoriesModule } from "@/categories/categories.module";
 import { investmentCategoryPostingsSql } from "@/common/investment-category-postings";
+import { FxConversion } from "@/common/fx-conversion";
 import { withUserContext } from "@/common/db/with-context";
 import { InvestmentAction } from "@/securities/entities/investment-transaction.entity";
 import { InvestmentChargeKind } from "@/securities/entities/investment-transaction-charge.entity";
@@ -901,15 +902,17 @@ describe("investment category postings (integration)", () => {
       await asUser(() => anomalies.getSpendingAnomalies(userId, 2, 24));
       const rows = spikes.mock.calls[0][0] as {
         category_id: string;
-        converted: number;
+        // Each row's conversion held as its amount and rate (INV-REPORT-005).
+        converted: FxConversion;
         is_posting: boolean;
       }[];
       const byCategory = (posting: boolean) => {
         const totals: Record<string, number> = {};
         for (const row of rows.filter((r) => r.is_posting === posting)) {
           totals[row.category_id] =
-            Math.round(((totals[row.category_id] ?? 0) + row.converted) * 100) /
-            100;
+            Math.round(
+              ((totals[row.category_id] ?? 0) + row.converted.value) * 100,
+            ) / 100;
         }
         return totals;
       };

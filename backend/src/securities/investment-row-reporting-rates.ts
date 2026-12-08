@@ -7,7 +7,10 @@ import {
   RateIndex,
   resolveIndexedRate,
 } from "../common/time-series/rate-index.util";
-import { investmentRowRateInto } from "./investment-row-fx.util";
+import {
+  investmentRowRateWithPartsInto,
+  type InvestmentRowRateParts,
+} from "./investment-row-fx.util";
 
 /**
  * The factors that take a listed row's amount (in `amountCurrencyCode`) into
@@ -27,6 +30,8 @@ export interface InvestmentRowReportingRates {
    * account is in another currency reads the one it reports in.
    */
   ratesInto: Record<string, number | null>;
+  /** Original factors for a total that converts each row at full precision. */
+  ratePartsInto: Record<string, InvestmentRowRateParts | null>;
 }
 
 /** What a listed row carries that the rates are worked out from. */
@@ -121,15 +126,20 @@ export async function attachInvestmentRowReportingRates<
   }
   const rateOn = (from: string, to: string, date: string) => {
     const index = indexes.get(to);
-    return index ? resolveIndexedRate(index, from, to, date).rate : null;
+    return index ? resolveIndexedRate(index, from, to, date) : null;
   };
 
   for (const [i, row] of rows.entries()) {
     const ratesInto: Record<string, number | null> = {};
+    const ratePartsInto: Record<string, InvestmentRowRateParts | null> = {};
     for (const target of targets) {
-      ratesInto[target] = (
-        await investmentRowRateInto(target, sources[i], rateOn)
-      ).rate;
+      const { rate, parts } = await investmentRowRateWithPartsInto(
+        target,
+        sources[i],
+        rateOn,
+      );
+      ratesInto[target] = rate;
+      ratePartsInto[target] = parts;
     }
     const accountCurrency = row.account?.currencyCode ?? null;
     Object.assign(row, {
@@ -138,6 +148,7 @@ export async function attachInvestmentRowReportingRates<
       accountRate:
         accountCurrency === null ? null : (ratesInto[accountCurrency] ?? null),
       ratesInto,
+      ratePartsInto,
     });
   }
 }

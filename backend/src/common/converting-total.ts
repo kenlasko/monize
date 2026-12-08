@@ -1,3 +1,4 @@
+import { FxConversion } from "./fx-conversion";
 import { FxAggregate } from "./fx-aggregate";
 import { resolveFxRateOrNull } from "./fx-entry.util";
 import { FIAT_MONEY_DECIMALS } from "./round.util";
@@ -109,9 +110,14 @@ export async function convertingTotal(
       continue;
     }
     const rate = await rateFor(item.currency);
-    // Unrounded: `FxAggregate` sums at guard digits and rounds once when read, so
-    // a per-part rounding here would drift the total by a unit (issue #2360).
-    agg.add(rate === null ? null : amount * rate, item.currency, into);
+    // Held as the amount and the rate: `FxAggregate` folds the product exactly
+    // and rounds once when read, so a per-part rounding here would drift the
+    // total by a unit (issue #2360, INV-REPORT-005).
+    agg.add(
+      rate === null ? null : FxConversion.multiply(amount, rate),
+      item.currency,
+      into,
+    );
   }
   return {
     total: agg.totalAt(intoDecimals),

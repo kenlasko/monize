@@ -1,3 +1,4 @@
+import { FxConversion } from '@/lib/fx-conversion';
 import { rowAffectsBalance, type RunningBalanceRow } from '@/lib/running-balance';
 import type { SortDirection } from '@/hooks/useSortableTable';
 import { getDecimalPlacesForCurrency } from '@/lib/format';
@@ -62,11 +63,18 @@ export function pageReportingCurrency(
  * A row's amount in `currency`: itself in its own currency, else at the
  * server's factor into that currency; `null` when the row carries none.
  */
-function rowAmountIn(row: RegisterStyleRow, amount: number, currency: string): number | null {
-  if (row.currencyCode === currency) return amount;
+function rowAmountIn(
+  row: RegisterStyleRow,
+  amount: number,
+  currency: string,
+): FxConversion | null {
+  if (row.currencyCode === currency) return FxConversion.identity(amount);
   if (row.reportingCurrencyCode !== currency) return null;
   const rate = row.reportingRate;
-  return typeof rate === 'number' && Number.isFinite(rate) ? amount * rate : null;
+  // Held as the amount and the factor, folded exactly (INV-REPORT-005).
+  return typeof rate === 'number' && Number.isFinite(rate)
+    ? FxConversion.multiply(amount, rate)
+    : null;
 }
 
 /** Convert and sum `items` into `currency`. */

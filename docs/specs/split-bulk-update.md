@@ -76,12 +76,18 @@ parent field such as the payee, date or status -- reaches the whole split
 through the Transfers filter or `is:transfer`, as it does through a real
 category filter, category lines included (INV-REPORT-006).
 
+Bulk recategorization reads the matching split lines before updating any
+parent fields or tags. A command that also edits a searched description uses
+the same lines the register showed before the edit.
+
 | dto sets | Active filter | Lines changed | Result for P |
 |---|---|---|---|
 | `categoryId=X` only | F empty (no category filter) | all category-kind lines → X | updated; lines counted in `splitLinesUpdated` |
 | `categoryId=X` only | F non-empty (either selection mode) | lines with category in F → X | updated if at least one line changed, else skipped with reason |
 | `categoryId=X` only, P has only transfer/investment lines | any | none | skipped with reason |
 | `categoryId=X` only | the Transfers filter (with no real category) or an `is:transfer` search term (INV-REPORT-006) | none: P was listed by its transfer line | skipped with reason |
+| `categoryId=X` only | a tag filter (`tagFilterIds`) or a search (`searchFilter`), with or without a range (INV-REPORT-006) | P's category lines the register showed: every line where P carries a selected tag, else the lines that do; the lines the search matched at split grain; each in the range when one is active | as the F row; a line the register hid keeps its category |
+| `categoryId=X` only | the `uncategorized` pseudo-id in the filter (either selection mode, with or without a range; INV-REPORT-006) | P's lines with no category, plus its lines with category in F, each in the range when one is active: the lines the register listed | as the F row; a categorized line the register hid keeps its category. A select-all reaches P only through a real category in F (the uncategorized arm takes whole rows, INV-REGISTER-002) |
 | `categoryId=X` only | F non-empty (or a tag filter, `tagFilterIds`) with an amount range (`amountFilterFrom` / `amountFilterTo`, or the filter's own range) | lines with category in F whose own amount is in the range | as the F row; a line the register hid is never rewritten |
 | `categoryId=X` plus any parent field | any | as above | always updated (parent fields applied); no skip reason |
 | parent fields only, no `categoryId` | any | none | unchanged from previous behavior |

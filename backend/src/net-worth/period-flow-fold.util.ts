@@ -22,7 +22,7 @@ import {
   RateIndexLogger,
   RateIndexQuery,
   buildRateIndex,
-  convertAtDate,
+  conversionAtDate,
 } from "../common/time-series/rate-index.util";
 import { PeriodFlow } from "./portfolio-period-result.util";
 import { SeriesRateGap } from "./series-rate-fill";
@@ -84,7 +84,7 @@ export function foldFlowSubtotals(
       aggregate.addUnknown();
       continue;
     }
-    const converted = convertAtDate(
+    const converted = conversionAtDate(
       row.amount,
       row.currency,
       currency,

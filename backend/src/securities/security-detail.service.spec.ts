@@ -1,10 +1,17 @@
 import { Test, TestingModule } from "@nestjs/testing";
+import { DataSource } from "typeorm";
 import { SecurityDetailService } from "./security-detail.service";
 import { SecuritiesService } from "./securities.service";
 import { PortfolioService } from "./portfolio.service";
 import { InvestmentTransactionsService } from "./investment-transactions.service";
 import { InvestmentAction } from "./entities/investment-transaction.entity";
 import { TransactionStatus } from "../transactions/entities/transaction-status.enum";
+import { Currency } from "../currencies/entities/currency.entity";
+import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
+
+jest.mock("../common/db/scoped-db", () =>
+  jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
+);
 
 const SECURITY_ID = "sec-1";
 const USER_ID = "user-1";
@@ -136,6 +143,19 @@ describe("SecurityDetailService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SecurityDetailService,
+        {
+          provide: DataSource,
+          useValue: createScopedDbMocks([
+            [
+              Currency,
+              {
+                find: jest
+                  .fn()
+                  .mockResolvedValue([{ code: "BTC", decimalPlaces: 8 }]),
+              },
+            ],
+          ]).dataSource,
+        },
         { provide: SecuritiesService, useValue: securitiesService },
         { provide: PortfolioService, useValue: portfolioService },
         {
@@ -734,6 +754,34 @@ describe("SecurityDetailService", () => {
       // security's, so the page has to be told which one it got.
       expect(activity.realizedGainCurrency).toBe("PLN");
     });
+
+    it.each([
+      { currency: "USD", gain: 1.00249, expected: 2 },
+      { currency: "JPY", gain: 1.24999, expected: 2 },
+      { currency: "BTC", gain: 0.000000014, expected: 0.00000003 },
+    ])(
+      "reads realized gains and their known subtotal at $currency display precision",
+      async ({ currency, gain, expected }) => {
+        const rows = [gain, gain].map((realizedGain) => ({
+          securityId: SECURITY_ID,
+          realizedGain,
+          accountCurrencyCode: currency,
+        }));
+        investmentTransactionsService.getRealizedGains.mockResolvedValueOnce(
+          rows,
+        );
+        expect((await getDetail()).activity.realizedGain).toBe(expected);
+
+        investmentTransactionsService.getRealizedGains.mockResolvedValueOnce([
+          ...rows,
+          { ...rows[0], realizedGain: null },
+        ]);
+        expect((await getDetail()).activity).toMatchObject({
+          realizedGain: null,
+          realizedGainKnownSubtotal: expected,
+        });
+      },
+    );
 
     it("refuses to add gains realized in different currencies", async () => {
       investmentTransactionsService.getRealizedGains.mockResolvedValue([

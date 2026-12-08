@@ -1,5 +1,6 @@
 'use client';
 
+import type { FxConversion } from '@/lib/fx-conversion';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import {
@@ -212,7 +213,7 @@ export function CurrencyExposureReport() {
   const t = useTranslations('reports');
   const tCommon = useTranslations('common');
   const { formatCurrencyCompact: formatCurrency, formatCurrency: formatCurrencyFull, formatPercent } = useNumberFormat();
-  const { defaultCurrency, convertToDefault, getRate } = useExchangeRates();
+  const { defaultCurrency, convertToDefault, conversionToDefault, getRate } = useExchangeRates();
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
   const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
@@ -257,7 +258,7 @@ export function CurrencyExposureReport() {
   const places = getDecimalPlacesForCurrency(defaultCurrency);
 
   const { allocationData, totalSum, foreignSum } = useMemo(() => {
-    const currencyMap = new Map<string, { native: number[]; converted: number[] }>();
+    const currencyMap = new Map<string, { native: number[]; converted: FxConversion[] }>();
 
     holdings.forEach((h) => {
       const currency = h.currencyCode;
@@ -267,7 +268,8 @@ export function CurrencyExposureReport() {
       // share of the portfolio.
       if (h.marketValue === null || h.marketValue === undefined) return;
       const nativeValue = h.marketValue;
-      const convertedValue = convertToDefault(nativeValue, currency);
+      // Folded exactly from the value and its rate (INV-REPORT-005).
+      const convertedValue = conversionToDefault(nativeValue, currency);
       if (convertedValue === null) return;
 
       const existing = currencyMap.get(currency) ?? { native: [], converted: [] };
@@ -302,7 +304,7 @@ export function CurrencyExposureReport() {
       }))
       .sort((a, b) => b.convertedValue - a.convertedValue);
     return { allocationData: rows, totalSum: total, foreignSum: foreign };
-  }, [holdings, convertToDefault, getRate, places, defaultCurrency]);
+  }, [holdings, conversionToDefault, getRate, places, defaultCurrency]);
 
   const totalPortfolioValue = totalSum.value;
 

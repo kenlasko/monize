@@ -169,7 +169,9 @@ const mockRates = new Map<string, number>();
  */
 let mockRatesUnavailable = false;
 
-vi.mock('@/hooks/useExchangeRates', () => ({
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { FxConversion: mockFxConversion } = await import('@/lib/fx-conversion');
+  return {
   useExchangeRates: () => ({
     defaultCurrency: 'USD',
     get ratesUnavailable() {
@@ -185,13 +187,19 @@ vi.mock('@/hooks/useExchangeRates', () => ({
       const rate = mockRates.get(`${from}->USD`);
       return rate === undefined ? null : amount * rate;
     },
+    conversionToDefault: (amount: number, from: string) => {
+      if (from === 'USD') return mockFxConversion.identity(amount);
+      const rate = mockRates.get(`${from}->USD`);
+      return rate === undefined ? null : mockFxConversion.multiply(amount, rate);
+    },
     convert: () => null,
     convertWithRateMap: () => null,
     rates: [],
     isLoading: false,
     refresh: vi.fn(),
   }),
-}));
+  };
+});
 
 const mockOpenCreate = vi.fn();
 const mockOpenEdit = vi.fn();

@@ -10,8 +10,11 @@ describe("registerRangeReadsLines (INV-REPORT-006)", () => {
     [{}, false],
     [{ categoryIds: [], tagIds: [] }, false],
     [{ search: "is:transfer" }, true],
-    [{ search: "-is:transfer" }, false],
-    [{ search: "rent" }, false],
+    // Every search draws a split by the lines it matches (INV-REPORT-006).
+    [{ search: "-is:transfer" }, true],
+    [{ search: "rent" }, true],
+    [{ search: "  " }, false],
+    [{ search: "ref:" }, false],
   ])("%j reads lines: %s", (filters, expected) => {
     expect(registerRangeReadsLines(filters)).toBe(expected);
   });

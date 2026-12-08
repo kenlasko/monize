@@ -101,7 +101,7 @@ export function UpcomingBillsReport() {
   const formatChartDate = useChartDateFormat();
   // Every occurrence is priced in its own currency, so a single total needs a
   // conversion rather than an addition (issue #1247).
-  const { convertToDefault, defaultCurrency } = useExchangeRates();
+  const { conversionToDefault, defaultCurrency } = useExchangeRates();
   const financialToday = useFinancialToday();
   const [currentMonth, setCurrentMonth] = useState(() => rangeAnchor({ today: financialToday }));
   const [viewType, setViewType] = useState<'calendar' | 'list'>('calendar');
@@ -237,7 +237,7 @@ export function UpcomingBillsReport() {
               currencyCode: b.currencyCode,
               complete: b.amount !== null,
             }),
-            convertToDefault,
+            conversionToDefault,
             Math.abs,
           );
 
@@ -247,7 +247,7 @@ export function UpcomingBillsReport() {
       thisMonthCount: thisMonth.length,
       thisMonthTotal: totalOf(thisMonth),
     };
-  }, [upcomingBills, currentMonth, convertToDefault, occurrencesUnavailable]);
+  }, [upcomingBills, currentMonth, conversionToDefault, occurrencesUnavailable]);
 
   const handleBillClick = (_st: ScheduledTransaction) => {
     router.push('/bills');

@@ -166,6 +166,33 @@ describe('InvestmentDetailView', () => {
     expect(screen.getByText('$100.00')).toBeInTheDocument();
   });
 
+  it('reads YTD dividends once from their original conversion factors', async () => {
+    mockGetAllTransactionPages.mockImplementation(async ({ action }: { action?: string }) => action === 'DIVIDEND'
+      ? [{
+        id: 'd1', action, accountId: brokerage.id, amountCurrencyCode: 'EUR', totalAmount: 1,
+        ratesInto: { CAD: 1.005 },
+        ratePartsInto: {
+          CAD: { settlementMultiplier: 0.2, marketMultiplier: 5.0249999999, marketDivisor: 1 },
+        },
+      }]
+      : []);
+
+    await renderView();
+
+    expect(await screen.findByText('$1.00')).toBeInTheDocument();
+  });
+
+  // INV-REPORT-005: the server sends each sale's gain unrounded. Two gains of
+  // 1.00249 add to 2.00498, which reads $2.00, as the Realized Gains report
+  // reads it; a sum of their four-place readings (1.0025 each) read $2.01.
+  it('reads the YTD realized gain once from the unrounded gains', async () => {
+    mockGetRealizedGains.mockResolvedValue([{ realizedGain: 1.00249 }, { realizedGain: 1.00249 }]);
+    await renderView();
+    await waitFor(() => expect(screen.getByText('$60.00')).toBeInTheDocument());
+    expect(screen.getByText('$2.00')).toBeInTheDocument();
+    expect(screen.queryByText('$2.01')).not.toBeInTheDocument();
+  });
+
   // Discussion #1670: a reinvested dividend or interest payment is income as
   // surely as a cash one. The app writes a reinvest with no total, so the
   // figure values it at quantity x price.

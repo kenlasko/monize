@@ -47,6 +47,8 @@ import {
   SPLIT_CATEGORY_ID,
 } from "../common/transaction-split-query.util";
 import { applyTransactionSearch } from "./apply-transaction-search";
+import { registerRangeReadsLines } from "./register-range.util";
+import { Tag } from "../tags/entities/tag.entity";
 import { onlyBalanceAffecting } from "./balance-affecting.util";
 import { tagFilterExistsSql } from "./tag-key-filter.util";
 import { RecurringCharge, detectFrequency } from "./recurring-charges.util";
@@ -83,7 +85,7 @@ import {
 import {
   convertDatedRowAggregates,
   convertDatedRows,
-  convertRateBasis,
+  conversionOfRateBasis,
   toOwnRate,
 } from "../built-in-reports/report-currency.service";
 import {
@@ -1243,9 +1245,15 @@ export class TransactionAnalyticsService {
       paramPrefix: "srch",
     });
 
-    const rangeAmount = filters.filterPostingAmounts
-      ? "COALESCE(splits.amount, transaction.amount)"
-      : "transaction.amount";
+    // Every line counts at its own amount here, so wherever the register
+    // draws a split by its matching lines (a category, tag or search filter,
+    // registerRangeReadsLines) the range compares the line it shows, and the
+    // totals hold the postings the listing lists (INV-REPORT-006).
+    const rangeAmount =
+      filters.filterPostingAmounts ||
+      registerRangeReadsLines({ categoryIds, tagIds, search })
+        ? "COALESCE(splits.amount, transaction.amount)"
+        : "transaction.amount";
     if (amountFrom !== undefined) {
       queryBuilder.andWhere(`${rangeAmount} >= :amountFrom`, { amountFrom });
     }
@@ -1530,9 +1538,9 @@ export class TransactionAnalyticsService {
    * `COALESCE(splits.amount, transaction.amount)`, so split transactions still
    * total correctly; brokerage side-transactions are excluded by the shared
    * base query, and a transfer counts on each tagged side, a split's transfer
-   * line under its parent's tags. Attribution is transaction-level -- split-level tags
-   * are not considered here -- and a row counts once under each distinct value,
-   * however many of its tags give that value. Rows are per-currency (like `getGroupedTotals`) so
+   * line under its parent's tags. A posting (a whole row, or a split line)
+   * carries its row's tags and, for a line, its own: it counts once under each
+   * distinct value either gives, however many of its tags give that value. Rows are per-currency (like `getGroupedTotals`) so
    * the caller converts to a single display currency.
    */
   async getTransactionBreakdownByTagKey(
@@ -1573,8 +1581,14 @@ export class TransactionAnalyticsService {
       const amountExpr = "COALESCE(splits.amount, transaction.amount)";
       const valueExpr =
         "TRIM(SUBSTRING(brkTag.name FROM POSITION(':' IN brkTag.name) + 1))";
+      // The tags a posting carries: its row's, and a split line's own beside
+      // its parent's (INV-REPORT-006). A whole row has no line, so the second
+      // arm adds nothing to it.
+      const postingTagIds = (tagAlias: string) =>
+        `(${tagAlias}.id IN (SELECT brk_tt.tag_id FROM transaction_tags brk_tt WHERE brk_tt.transaction_id = transaction.id)
+          OR ${tagAlias}.id IN (SELECT brk_stt.tag_id FROM transaction_split_tags brk_stt WHERE brk_stt.transaction_split_id = splits.id))`;
       queryBuilder
-        .innerJoin("transaction.tags", "brkTag")
+        .innerJoin(Tag, "brkTag", postingTagIds("brkTag"))
         .andWhere("POSITION(':' IN brkTag.name) > 1")
         .andWhere(
           "LOWER(TRIM(SPLIT_PART(brkTag.name, ':', 1))) = LOWER(:brkKey)",
@@ -1583,14 +1597,13 @@ export class TransactionAnalyticsService {
           },
         )
         .andWhere(`${valueExpr} <> ''`)
-        // One join row per value, not per tag: a row tagged `scope:home` and
-        // `Scope: home` gives one value, and the inner join would otherwise
-        // add the row to it twice (INV-REPORT-006). The tag with the lowest
-        // id stands for its value.
+        // One join row per value, not per tag: a posting tagged `scope:home`
+        // and `Scope: home`, on its row, its line or one on each, gives one
+        // value, and the join would otherwise add the posting to it twice
+        // (INV-REPORT-006). The tag with the lowest id stands for its value.
         .andWhere(
-          `NOT EXISTS (SELECT 1 FROM transaction_tags brk_tt2
-             JOIN tags brk_tg2 ON brk_tg2.id = brk_tt2.tag_id
-            WHERE brk_tt2.transaction_id = transaction.id
+          `NOT EXISTS (SELECT 1 FROM tags brk_tg2
+            WHERE ${postingTagIds("brk_tg2")}
               AND (brk_tg2.id < brkTag.id)
               AND POSITION(':' IN brk_tg2.name) > 1
               AND LOWER(TRIM(SPLIT_PART(brk_tg2.name, ':', 1))) = LOWER(:brkKey)
@@ -3835,7 +3848,13 @@ function addDatedAmount(
   // The row's own settled rate where it reaches the reporting currency
   // (INV-FX-002), else the market rate on its date: the reports' rule.
   const basis = partRateBasis(row, row.currencyCode, row.txDate, reporting);
-  const converted = convertRateBasis(amount, basis, reporting, rates, logger);
+  const converted = conversionOfRateBasis(
+    amount,
+    basis,
+    reporting,
+    rates,
+    logger,
+  );
   agg.add(converted, row.currencyCode, reporting);
   return converted !== null;
 }

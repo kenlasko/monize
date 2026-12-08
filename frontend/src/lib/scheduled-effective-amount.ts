@@ -1,3 +1,4 @@
+import { FxConversion } from './fx-conversion';
 import type {
   EstimatedMonth,
   ScheduleAmountEstimate,
@@ -471,23 +472,24 @@ export function occurrencePin(st: ScheduledTransaction): {
  * withheld and names the currency; an occurrence whose own amount is unknown
  * arrives as `NaN` and is excluded by count, because it is unknown in every
  * currency and has no pair to blame. `map` applies the bucket's convention
- * (bills as positive magnitudes) *after* conversion. Check `isComplete` before
+ * (bills as positive magnitudes); a sign convention, applied to the amount, which
+ * a positive rate does not change. Check `isComplete` before
  * displaying the value: a caller either withholds an incomplete total or marks
  * it with `PartialTotal`, and never prints it under a total's own caption.
  */
 export function sumEffectiveOccurrences<T>(
   items: readonly T[],
   effective: (item: T) => EffectiveScheduledAmount,
-  convert: (amount: number, fromCurrency: string) => number | null,
+  convert: (amount: number, fromCurrency: string) => number | FxConversion | null,
   map: (amount: number) => number = amount => amount,
 ): ConvertedTotal {
+  // `map` is a sign convention (a magnitude), which a positive rate does not
+  // change, so it is applied to the amount and the conversion stays exact
+  // (`FxConversion`, INV-REPORT-005).
   return sumConverted(
     items,
     item => effective(item).amount ?? NaN,
     item => effective(item).currencyCode,
-    (amount, currency) => {
-      const converted = convert(amount, currency);
-      return converted === null ? null : map(converted);
-    },
+    (amount, currency) => convert(map(amount), currency),
   );
 }

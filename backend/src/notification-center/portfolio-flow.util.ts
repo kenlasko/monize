@@ -1,4 +1,6 @@
-import { FIAT_MONEY_DECIMALS, moneyUnits } from "../common/round.util";
+import { FxAggregate } from "../common/fx-aggregate";
+import { FxConversion } from "../common/fx-conversion";
+import { FIAT_MONEY_DECIMALS } from "../common/round.util";
 
 /** One currency's external-flow subtotal, in that currency. */
 export interface FlowSubtotal {
@@ -26,9 +28,6 @@ export interface FoldedFlow {
   missingPairs: string[];
 }
 
-/** Money is decimal(20,4), so a fold accumulates in units of 1/10000. */
-const MONEY_UNITS = 10_000;
-
 /**
  * Fold the per-currency external-flow subtotals into one figure in the reporting
  * currency. A subtotal with no rate makes the whole flow **incomplete** (the
@@ -37,7 +36,10 @@ const MONEY_UNITS = 10_000;
  *
  * `rateFor` returns the rate from a currency into the reporting currency **on
  * the subtotal's own date**, or `null` when none is known (and 1 for the
- * reporting currency itself). The date is passed rather than assumed, because a
+ * reporting currency itself). A rate may be given as the `FxConversion` of one
+ * unit (`conversionAtDate(1, ...)`), so an inverse observation divides each
+ * subtotal exactly rather than multiplying it by a double reciprocal
+ * (INV-REPORT-005). The date is passed rather than assumed, because a
  * deposit that landed on Saturday is worth Saturday's rate, not the rate of the
  * day the cron happens to run: pricing a whole window's flow at one closing rate
  * invents a movement out of the FX move between the two dates (INV-PORTMOVE-007).
@@ -53,25 +55,38 @@ const MONEY_UNITS = 10_000;
 export function foldExternalFlow(
   subtotals: FlowSubtotal[],
   reportingCurrency: string,
-  rateFor: (currency: string, date: string | null) => number | null,
+  rateFor: (
+    currency: string,
+    date: string | null,
+  ) => number | FxConversion | null,
 ): FoldedFlow {
   const missingPairs: string[] = [];
-  let units = 0;
+  // Each part folded exactly and the flow read once, never a sum of each
+  // part's four-place reading (INV-REPORT-005).
+  const flow = new FxAggregate();
   for (const { currency, amount, date } of subtotals) {
     if (amount === 0) continue;
     const on = date ?? null;
     const rate = currency === reportingCurrency ? 1 : rateFor(currency, on);
-    if (rate === null || !(rate > 0)) {
+    const usable =
+      rate instanceof FxConversion
+        ? rate.isFinite && rate.value > 0
+        : rate !== null && rate > 0;
+    if (rate === null || !usable) {
       const pair = `${currency}->${reportingCurrency}`;
       const label = on === null ? pair : `${pair} on ${on}`;
       if (!missingPairs.includes(label)) missingPairs.push(label);
       continue;
     }
-    units += moneyUnits(amount * rate, FIAT_MONEY_DECIMALS);
+    flow.addConverted(
+      rate instanceof FxConversion
+        ? rate.withAmount(amount)
+        : FxConversion.multiply(amount, rate),
+    );
   }
   return {
     complete: missingPairs.length === 0,
-    value: units / MONEY_UNITS,
+    value: flow.knownSubtotalAt(FIAT_MONEY_DECIMALS),
     missingPairs,
   };
 }

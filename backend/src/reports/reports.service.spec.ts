@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import { DataSource } from "typeorm";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
@@ -2873,8 +2874,8 @@ describe("ReportsService", () => {
           mockCurrencyService.buildConverter.mockImplementation(
             async (_rows, currency) => (amount, basis) =>
               basis.currency_code === currency
-                ? amount
-                : amount * rates[basis.tx_date!],
+                ? FxConversion.identity(amount)
+                : FxConversion.multiply(amount, rates[basis.tx_date!]),
           );
           const result = await runIncome(GroupByType.CATEGORY, [
             receipt("tx-1", { amount: -100, transactionDate: "2025-06-05" }),
@@ -2984,8 +2985,11 @@ describe("ReportsService", () => {
             mockCurrencyService.buildConverter.mockImplementation(
               async (_rows, currency) => (amount, basis) =>
                 basis.currency_code === currency
-                  ? amount
-                  : amount * rateOf(basis.currency_code, basis.tx_date!),
+                  ? FxConversion.identity(amount)
+                  : FxConversion.multiply(
+                      amount,
+                      rateOf(basis.currency_code, basis.tx_date!),
+                    ),
             );
 
             for (const [groupBy, metric] of groupings) {

@@ -277,6 +277,99 @@ describe("a tag filter sums a line once (integration)", () => {
       ]);
     });
 
+    // A split of -100: lines -60 and -40. A line carries its parent's tags
+    // and its own, and counts once under each value either level gives.
+    const splitOf = async (): Promise<{
+      parent: string;
+      big: string;
+      small: string;
+    }> => {
+      const parent = await insertRow({ amount: -100, isSplit: true });
+      const line = (amount: number) =>
+        dataSource.manager.save(
+          dataSource.manager.create(TransactionSplit, {
+            transactionId: parent.id,
+            amount,
+          }),
+        );
+      const big = await line(-60);
+      const small = await line(-40);
+      return { parent: parent.id, big: big.id, small: small.id };
+    };
+    const byValue = async () =>
+      (await breakdown())
+        .map((r) => [r.name, r.total, r.count])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+
+    it("reads a split line's own tag", async () => {
+      const { big } = await splitOf();
+      await link(
+        "transaction_split_tags",
+        "transaction_split_id",
+        big,
+        await makeTag("trip:rome"),
+      );
+
+      expect(await byValue()).toEqual([["rome", 60, 1]]);
+    });
+
+    it("gives every line its parent's tag", async () => {
+      const { parent } = await splitOf();
+      await link(
+        "transaction_tags",
+        "transaction_id",
+        parent,
+        await makeTag("trip:rome"),
+      );
+
+      expect(await byValue()).toEqual([["rome", 100, 1]]);
+    });
+
+    it("counts a line once under a value its parent and itself both give", async () => {
+      const { parent, big } = await splitOf();
+      await link(
+        "transaction_tags",
+        "transaction_id",
+        parent,
+        await makeTag("trip:rome"),
+      );
+      await link(
+        "transaction_split_tags",
+        "transaction_split_id",
+        big,
+        await makeTag("Trip: rome"),
+      );
+      await link(
+        "transaction_split_tags",
+        "transaction_split_id",
+        big,
+        await makeTag("trip :rome"),
+      );
+
+      expect(await byValue()).toEqual([["rome", 100, 1]]);
+    });
+
+    it("counts a line under its own value and its parent's distinct one", async () => {
+      const { parent, big } = await splitOf();
+      await link(
+        "transaction_tags",
+        "transaction_id",
+        parent,
+        await makeTag("trip:rome"),
+      );
+      await link(
+        "transaction_split_tags",
+        "transaction_split_id",
+        big,
+        await makeTag("trip:paris"),
+      );
+
+      expect(await byValue()).toEqual([
+        ["paris", 60, 1],
+        ["rome", 100, 1],
+      ]);
+    });
+
     it("counts a row under each of two distinct values", async () => {
       const row = await insertRow({ amount: -40 });
       const other = await insertRow({ amount: -15 });

@@ -1,3 +1,4 @@
+import { FxConversion } from '@/lib/fx-conversion';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { exchangeRatesApi, ExchangeRate } from '@/lib/exchange-rates';
 import { usePreferencesStore } from '@/store/preferencesStore';
@@ -81,15 +82,9 @@ export function useExchangeRates() {
   const convert = useCallback(
     (amount: number, fromCurrency: string, toCurrency?: string): number | null => {
       const target = toCurrency || defaultCurrency;
-      if (fromCurrency === target) return amount;
-
-      // Direct rate
-      const directRate = rateMap.get(`${fromCurrency}->${target}`);
-      if (directRate) return amount * directRate;
-
-      // Inverse rate
-      const inverseRate = rateMap.get(`${target}->${fromCurrency}`);
-      if (inverseRate && inverseRate !== 0) return amount / inverseRate;
+      // The one direct/inverse lookup, read as a double.
+      const converted = conversionWithRateMap(amount, fromCurrency, target, rateMap);
+      if (converted !== null) return converted.value;
 
       // No rate available. Log the pair so it is diagnosable, but do not
       // manufacture a figure -- and stay quiet while the request is still in
@@ -107,6 +102,34 @@ export function useExchangeRates() {
       return convert(amount, fromCurrency, defaultCurrency);
     },
     [convert, defaultCurrency],
+  );
+
+  /**
+   * `convert` held as its amount and rate (`FxConversion`), for a total that
+   * folds it exactly (`sumConverted`, `pageSum`; INV-REPORT-005): a direct
+   * rate multiplies, an inverse one divides by the stored rate. `null` as
+   * there.
+   */
+  const conversion = useCallback(
+    (amount: number, fromCurrency: string, toCurrency?: string): FxConversion | null => {
+      const result = conversionWithRateMap(
+        amount,
+        fromCurrency,
+        toCurrency || defaultCurrency,
+        rateMap,
+      );
+      if (result === null && !isLoading) {
+        logger.warn(`No exchange rate for ${fromCurrency}->${toCurrency || defaultCurrency}`);
+      }
+      return result;
+    },
+    [rateMap, defaultCurrency, isLoading],
+  );
+
+  const conversionToDefault = useCallback(
+    (amount: number, fromCurrency: string): FxConversion | null =>
+      conversion(amount, fromCurrency, defaultCurrency),
+    [conversion, defaultCurrency],
   );
 
   const getRate = useCallback(
@@ -136,6 +159,8 @@ export function useExchangeRates() {
     ratesFailed: hasFailed,
     convert,
     convertToDefault,
+    conversion,
+    conversionToDefault,
     getRate,
     refresh,
     defaultCurrency,
@@ -193,13 +218,27 @@ export function convertWithRateMap(
   toCurrency: string,
   rateMap: Map<string, number>,
 ): number | null {
-  if (fromCurrency === toCurrency) return amount;
+  return conversionWithRateMap(amount, fromCurrency, toCurrency, rateMap)?.value ?? null;
+}
+
+/**
+ * `convertWithRateMap` held as its amount and rate (`FxConversion`), folded
+ * exactly by `sumConverted` and `pageSum` (INV-REPORT-005); `null` when the
+ * pair is not in the map.
+ */
+export function conversionWithRateMap(
+  amount: number,
+  fromCurrency: string,
+  toCurrency: string,
+  rateMap: Map<string, number>,
+): FxConversion | null {
+  if (fromCurrency === toCurrency) return FxConversion.identity(amount);
 
   const directRate = rateMap.get(`${fromCurrency}->${toCurrency}`);
-  if (directRate) return amount * directRate;
+  if (directRate) return FxConversion.multiply(amount, directRate);
 
   const inverseRate = rateMap.get(`${toCurrency}->${fromCurrency}`);
-  if (inverseRate && inverseRate !== 0) return amount / inverseRate;
+  if (inverseRate && inverseRate !== 0) return FxConversion.divide(amount, inverseRate);
 
   return null;
 }

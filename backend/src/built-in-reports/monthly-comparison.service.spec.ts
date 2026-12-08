@@ -1140,6 +1140,8 @@ describe("MonthlyComparisonService", () => {
           periodResult({
             investedValueStart: 500,
             investedValueEnd: 22500,
+            // The period service reads it at reportPlaces; a four-place
+            // answer is still read at the report's places here.
             investmentPnl: 812.34567,
             investmentReturnPercent: 7.4567,
           }),
@@ -1157,6 +1159,8 @@ describe("MonthlyComparisonService", () => {
             endDate: "2026-01-31",
             accountIds: ["acc-1"],
             displayCurrency: "CAD",
+            // INV-REPORT-005: each figure read once at the report's places.
+            reportPlaces: 2,
           },
         );
         expect(result.investments.accountPerformance).toEqual([

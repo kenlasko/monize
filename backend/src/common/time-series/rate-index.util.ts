@@ -20,6 +20,7 @@
  * on how wide the chart was, and the forward margin let a date be priced by an
  * observation from its future (issue #1390).
  */
+import { FxConversion } from "../fx-conversion";
 import { todayYMD } from "../date-utils";
 import {
   FX_MAX_RATE_AGE_DAYS,
@@ -248,14 +249,34 @@ export function convertAtDate(
   rateIndex: RateIndex,
   logger?: RateIndexLogger,
 ): number | null {
+  return (
+    conversionAtDate(amount, from, to, onOrBefore, rateIndex, logger)?.value ??
+    null
+  );
+}
+
+/**
+ * `convertAtDate` held as the amount and the rate it is made of, for an
+ * accumulator that folds it exactly (`FxAggregate.add`, INV-REPORT-005): a
+ * direct observation multiplies, an inverse one divides by the stored rate
+ * rather than multiplying by its rounded reciprocal. `null` as there.
+ */
+export function conversionAtDate(
+  amount: number,
+  from: string,
+  to: string,
+  onOrBefore: string,
+  rateIndex: RateIndex,
+  logger?: RateIndexLogger,
+): FxConversion | null {
   // Zero converts to zero at any rate, so it needs none (and records no gap):
   // an emptied account in a currency with no stored rates is a settled zero,
   // not an unknowable value, and flagging it incomplete would report a question
   // that was never open as one that could not be answered.
-  if (amount === 0) return 0;
+  if (amount === 0) return FxConversion.identity(0);
 
   // The direct/inverse decision, the age bound and the no-look-ahead rule are
-  // all the resolver's; this function only multiplies.
+  // all the resolver's; this function only multiplies or divides.
   const resolution = resolveIndexedRate(rateIndex, from, to, onOrBefore);
   if (resolution.rate === null) {
     const pair = `${from}->${to}`;
@@ -267,7 +288,7 @@ export function convertAtDate(
     );
     return null;
   }
-  return amount * resolution.rate;
+  return FxConversion.fromRateResolution(amount, resolution);
 }
 
 /**

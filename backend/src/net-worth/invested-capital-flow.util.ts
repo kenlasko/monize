@@ -28,7 +28,7 @@ import { FxAggregate } from "../common/fx-aggregate";
 import {
   RateIndex,
   RateIndexLogger,
-  convertAtDate,
+  conversionAtDate,
 } from "../common/time-series/rate-index.util";
 import { returnedRows } from "../common/db/query-result";
 import { actionCarriesTotal } from "../securities/investment-amount.util";
@@ -261,8 +261,22 @@ export function shareLegCloseFrom(series: {
 export interface FoldedInvestedFlows {
   /** Keyed by `YYYY-MM-DD`; a day with no rows is simply absent. */
   byDay: Map<string, InvestedFlowDay>;
+  /**
+   * The aggregates each day of `byDay` was read from, so a report figure
+   * worked out over several days folds their exact sums and is rounded once
+   * (INV-REPORT-005) rather than from each day's four-place reading.
+   */
+  exactByDay?: Map<string, InvestedFlowDayAggregates>;
   /** The per-day gaps the read-path rate fill plans a provider fetch from. */
   gaps: SeriesRateGap[];
+}
+
+/** One day's capital and income as the aggregates its figures are read from. */
+export interface InvestedFlowDayAggregates {
+  capitalIn: FxAggregate;
+  capitalOut: FxAggregate;
+  income: FxAggregate;
+  reinvestedIncome: FxAggregate;
 }
 
 /** An empty day: no capital moved, no income arrived, and that is known. */
@@ -368,7 +382,7 @@ export function foldInvestedFlows(
       target.addConverted(amount);
       continue;
     }
-    const converted = convertAtDate(
+    const converted = conversionAtDate(
       amount,
       row.currency,
       currency,
@@ -386,7 +400,14 @@ export function foldInvestedFlows(
   }
 
   const byDay = new Map<string, InvestedFlowDay>();
+  const exactByDay = new Map<string, InvestedFlowDayAggregates>();
   for (const [date, entry] of aggregates) {
+    exactByDay.set(date, {
+      capitalIn: entry.in,
+      capitalOut: entry.out,
+      income: entry.income,
+      reinvestedIncome: entry.reinvested,
+    });
     const missing = new Set<string>([
       ...entry.in.missingPairs,
       ...entry.out.missingPairs,
@@ -409,5 +430,5 @@ export function foldInvestedFlows(
     });
   }
 
-  return { byDay, gaps };
+  return { byDay, exactByDay, gaps };
 }

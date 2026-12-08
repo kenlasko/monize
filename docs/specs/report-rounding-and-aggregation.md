@@ -288,10 +288,20 @@ the wire; stage 2 removes the one-cent double rounding.
   month and grand totals: read at two, three 2.50496 fees would total 7.50
   where they come to 7.51 (stage 3 moves those totals to the server).
 - **Residuals.** A budget line's actual is a four-place reading
-  (`CategorySpending`, INV-REPORT-005's known gap), so a budget figure is the
-  two-place reading of a four-place one, as the screen read it before. The
-  Monthly Comparison's investment figures come from
-  `PortfolioPeriodResultService` at four places and are read at two. A
+  (`CategorySpending`), so a line's own figure is the two-place reading of a
+  four-place one, as the screen read it before; every figure over several
+  lines, a bucket's spent included since issue #2925, folds their aggregates.
+  The Monthly Comparison's investment figures were read at two places from
+  `PortfolioPeriodResultService`'s four-place figures until issue #2925, which
+  reads each once from the daily fold's readings and the flow aggregates
+  (`reportPlaces`). The investment pages' totals (Realized Gains, Dividend
+  Income, Dividend Yield Growth, the allocation reports and widgets) summed
+  rows the server had rounded to four places, and the Accounts page and the
+  dashboard each account's market value at money precision; since issue #2925
+  the server sends those figures unrounded (`unroundedFigure`,
+  `unroundedMarketValue`), the pages fold them and their conversions exactly,
+  and a security held in several accounts rolls up unrounded
+  (`unroundedSum`). A
   holding's own figures in the portfolio summary (its value, cost and gain in
   the security's currency) are left as they were, and the Portfolio Value
   report's intraday (1D) view sums four-place contributions per bar. An
@@ -393,11 +403,43 @@ never at fewer than twelve places: one under 1,000 whose exact value has at
 most fifteen significant digits is held exactly, the noise past them still
 drops, and a component of 100 or more is held as before (from 1,000 up,
 twelve places keep the double's own digits, its noise included). What it
-cannot reach: a component whose exact value needs more digits (a large
-amount at a rate of ten places), or one divided by a row's own rate, is held
-at the double's own digits, so a sum within their error of a midpoint can
-still read a unit off; only an exact product of the decimal amount and rate
-would close the first, and no decimal holds the second.
+could not reach: a component whose exact value needs more digits (a large
+amount at a rate of ten places), or one divided by a row's own rate, was held
+at the double's own digits, so a sum within their error of a midpoint could
+still read a unit off. Issue #2925 closed both. Every conversion door hands
+the accumulator an `FxConversion` (`backend/src/common/fx-conversion.ts`,
+`frontend/src/lib/fx-conversion.ts`): the amount, a multiplier and a divisor,
+each the decimal its double prints. A product is exact in a `BigInt`; a
+quotient (a row's own rate, an inverse market rate, a transfer's two amounts)
+is the exact decimal quotient rounded once, half away from zero, at the
+accumulator's 10^-20, which no decimal improves on. A sum with no computed
+double among its parts is exact and is read in integers rather than through
+the double and `roundMoney`'s nudge, which read 22,349,822.5976 over a row's
+own 2.9432616628 (7,593,556.11499999727...) as .12. `fx-conversion.guard.spec.ts`
+fails an aggregate fed a double product or quotient of an amount and a rate,
+and any call of a double-returning converter (`convertAtDate`,
+`convertRateBasis`, `convertToDefault`) other than a unit-rate probe or a
+sanctioned single figure, so a double cannot reach an aggregate through a
+local variable. The client's `sumConverted` folds at the same 10^-20 for
+every currency, including eight-place coins. Capital-gains transfers and
+period valuations keep the original inverse divisor through the gain
+calculation. Security Detail reads realized gains and their known subtotal at
+the account currency's display precision. The Portfolio Summary approximation
+converts cash and the underlying market value before rounding the
+reporting-currency total.
+
+The Dividend Income and Dividend Yield reports read the original settlement
+and market factors from `ratePartsInto`, including the divisor of an inverse
+quote. Dividend Income also folds the signed integer units in `exactSums` for
+period-boundary values and capital gains before rounding its own totals.
+
+A residual that closes a breakdown (the daily movement's remainder) closes on
+the rows it lists, each read once from its exact conversion, so the listed
+rows and the remainder add up to the figure they explain.
+Left as they are, by decision: a holding's value (`quantity x price`, then
+converted) is a product of three figures the accumulator holds as the
+converted double, and the cash-flow forecast rounds each projected
+occurrence at money precision because it models a posting.
 
 ## 8. Test matrix
 

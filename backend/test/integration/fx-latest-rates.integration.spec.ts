@@ -649,11 +649,14 @@ describe("latest exchange rates and the readers that take them (integration)", (
 
     // 1,100 USD at 1.40 less 1,000 USD at 1.25: 290 CAD, in both reports.
     expect(realized).toHaveLength(1);
-    expect(realized[0].inReportingCurrency.realizedGain).toBe(290);
+    // Unrounded since issue #2925 (the page sums sales and reads once): the
+    // stored 0.7142857143 makes it 289.99999997, which reads 290.00.
+    const gain = realized[0].inReportingCurrency.realizedGain;
+    expect(gain).toBeCloseTo(290, 6);
     const realizedInEntries = gains
       .map((entry) => entry.inReportingCurrency.realizedGain)
-      .filter((gain) => gain !== 0);
-    expect(realizedInEntries).toEqual([290]);
+      .filter((value) => value !== 0);
+    expect(realizedInEntries).toEqual([gain]);
   });
 
   it("rejects a back-dated cross-currency trade when only today's rate is stored", async () => {

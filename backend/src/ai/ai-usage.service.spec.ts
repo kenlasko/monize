@@ -384,6 +384,48 @@ describe("AiUsageService", () => {
       expect(summary.totalEstimatedCostInReportingCurrency).toBe(4.4);
     });
 
+    it("divides a cost by an inverse observation exactly (INV-REPORT-005)", async () => {
+      // 1,245,797.6201 EUR with only USD->EUR 1.3579246801 stored: the exact
+      // quotient is 917,427.62934..., which reads .6293; the double route
+      // read .6294.
+      mockConfigRepository.find.mockResolvedValueOnce([
+        {
+          provider: "openai",
+          model: "gpt-4o",
+          inputCostPer1M: 1245797.6201,
+          outputCostPer1M: 0,
+          costCurrency: "EUR",
+        },
+      ]);
+      mockQueryBuilder.getRawMany
+        .mockResolvedValueOnce([
+          {
+            provider: "openai",
+            model: "gpt-4o",
+            day: "2025-01-15",
+            requests: "1",
+            inputTokens: "1000000",
+            outputTokens: "0",
+          },
+        ])
+        .mockResolvedValueOnce([]);
+      scopedDb.manager.query.mockResolvedValue([
+        {
+          from_currency: "USD",
+          to_currency: "EUR",
+          rate: "1.3579246801",
+          rate_date: "2025-01-10",
+        },
+      ]);
+
+      const summary = await service.getUsageSummary("user-1");
+
+      expect(summary.byProvider[0].estimatedCostInReportingCurrency).toBe(
+        917427.6293,
+      );
+      expect(summary.totalEstimatedCostInReportingCurrency).toBe(917427.6293);
+    });
+
     it("sums a cheap model's daily costs before rounding them (issue #2106)", async () => {
       mockConfigRepository.find.mockResolvedValueOnce([
         {

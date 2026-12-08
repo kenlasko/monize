@@ -2,6 +2,8 @@ import { Tag } from './tag';
 import { TransactionStatus, type SearchInterpretation } from './transaction';
 import type { PeriodResultReason } from './net-worth';
 import type { AssetClassKey } from '@/lib/asset-classes';
+import type { SerializedFxSubtotal } from '@/lib/currency-total';
+import type { InvestmentRowRateParts } from '@/lib/fx-conversion';
 
 export type InvestmentAction =
   | 'BUY'
@@ -274,6 +276,11 @@ export interface AccountHoldings {
    * `unpricedHoldingsCount` is non-zero.
    */
   totalMarketValue: number;
+  /**
+   * `totalMarketValue` unrounded, which a page adding accounts folds so its
+   * total is read once (INV-REPORT-005); absent from an older backend.
+   */
+  unroundedMarketValue?: number;
   /**
    * How many of this account's holdings have no price, and so are missing from
    * `totalMarketValue`. Non-zero means the account's market value is unknown,
@@ -654,6 +661,8 @@ export interface InvestmentTransaction {
   accountRate?: number | null;
   /** The same factor into every account currency on the page, by code. */
   ratesInto?: Record<string, number | null>;
+  /** Original FX factors, for totals that must retain the full conversion. */
+  ratePartsInto?: Record<string, InvestmentRowRateParts | null>;
   description: string | null;
   // Same enum as regular transactions. A VOID row moves no shares and no
   // cash; the register strikes it through and excludes it from balances.
@@ -1219,6 +1228,11 @@ export interface RealizedGainEntry {
  * gains with the unrealized mark-to-market change on the position. All values
  * are in the holding account's currency.
  */
+type CapitalGainExactSums = Record<
+  'startValue' | 'endValue' | 'totalCapitalGain',
+  SerializedFxSubtotal | null
+>;
+
 export interface CapitalGainEntry {
   month: string;
   accountId: string;
@@ -1253,6 +1267,8 @@ export interface CapitalGainEntry {
   realizedGainKnownSubtotal?: number | null;
   unrealizedGain: number | null;
   totalCapitalGain: number | null;
+  /** Unrounded period figures for reports that sum several positions. */
+  exactSums?: CapitalGainExactSums;
   /**
    * The same figures in the reader's reporting currency, from the server's
    * fold in that currency: each boundary at its own date's rate, each flow at
@@ -1267,6 +1283,7 @@ export interface CapitalGainEntry {
     realizedGainKnownSubtotal: number | null;
     unrealizedGain: number | null;
     totalCapitalGain: number | null;
+    exactSums?: CapitalGainExactSums;
   };
 }
 

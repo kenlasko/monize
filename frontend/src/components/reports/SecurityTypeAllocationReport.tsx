@@ -1,5 +1,6 @@
 'use client';
 
+import type { FxConversion } from '@/lib/fx-conversion';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
@@ -246,7 +247,7 @@ export function SecurityTypeAllocationReport() {
   const tDashboard = useTranslations('dashboard');
   const tCommon = useTranslations('common');
   const { formatCurrencyCompact: formatCurrency, formatCurrency: formatCurrencyFull, formatPercent } = useNumberFormat();
-  const { defaultCurrency, convertToDefault } = useExchangeRates();
+  const { defaultCurrency, convertToDefault, conversionToDefault } = useExchangeRates();
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
   const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
@@ -294,13 +295,14 @@ export function SecurityTypeAllocationReport() {
     // multiple accounts appears as a single row under its security type.
     const aggregated = aggregateHoldingsBySecurity(holdings);
 
-    const typeMap = new Map<string, { values: number[]; holdings: AggregatedHolding[] }>();
+    const typeMap = new Map<string, { values: FxConversion[]; holdings: AggregatedHolding[] }>();
     aggregated.forEach((h) => {
       const type = h.securityType || 'OTHER';
       // An unpriced holding and an unconvertible one both leave the allocation:
       // `?? 0` folded the first in as a zero, re-weighting every other type.
       if (h.marketValue === null || h.marketValue === undefined) return;
-      const converted = convertToDefault(h.marketValue, h.currencyCode);
+      // Folded exactly from the value and its rate (INV-REPORT-005).
+      const converted = conversionToDefault(h.marketValue, h.currencyCode);
       if (converted === null) return;
 
       let existing = typeMap.get(type);
@@ -348,7 +350,7 @@ export function SecurityTypeAllocationReport() {
       })
       .sort((a, b) => b.totalValue - a.totalValue);
     return { allocationData: rows, totalSum: total };
-  }, [holdings, convertToDefault, tDashboard, places]);
+  }, [holdings, convertToDefault, conversionToDefault, tDashboard, places]);
 
   const totalPortfolioValue = totalSum.value;
 
