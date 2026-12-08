@@ -935,6 +935,49 @@ describe("BudgetPeriodService", () => {
       carryIn: 250,
     };
 
+    // INV-REPORT-005 with INV-BUDGET-001: two lines of one bucket each net
+    // 1.00004 and freeze their reading, 1.0000; the bucket's frozen spent is
+    // their exact sum read once, 2.0001, the figure the live card shows for
+    // the same lines (budget-bucket-reports.service.spec.ts), not 2.0000.
+    it("freezes a bucket's spent as one reading of its lines' exact sum", async () => {
+      const lines = [line("l-a", "b-every"), line("l-b", "b-every")];
+      budgetsService.findOne.mockResolvedValue({
+        ...mockBudget,
+        categories: lines,
+        buckets: [everyday],
+      });
+      periodsRepository.findOne.mockResolvedValue({
+        ...mockPeriod,
+        status: PeriodStatus.OPEN,
+        periodCategories: lines.map((bc) => ({
+          ...mockPeriodCategory,
+          id: `bpc-${bc.id}`,
+          budgetCategoryId: bc.id,
+          categoryId: bc.categoryId,
+          budgetCategory: bc,
+        })),
+      });
+      periodBucketsRepository.find.mockResolvedValue([]);
+      bucketsRepository.find.mockResolvedValue([everyday]);
+      transactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({
+          getRawMany: jest
+            .fn()
+            .mockResolvedValue([
+              spendingRow("cat-l-a", "-1.00004"),
+              spendingRow("cat-l-b", "-1.00004"),
+            ]),
+        }),
+      );
+
+      await service.closePeriod("user-1", "budget-1");
+
+      expect(written("b-every")).toMatchObject({
+        allocatedAmount: 1200,
+        actualAmount: 2.0001,
+      });
+    });
+
     it("freezes the section 8 figures and carries Savings' 850 into the next period", async () => {
       arrangeClose({
         buckets: [fixed, everyday, savings],

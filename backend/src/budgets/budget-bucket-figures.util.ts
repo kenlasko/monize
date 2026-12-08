@@ -1,3 +1,4 @@
+import { FxAggregate } from "../common/fx-aggregate";
 import { roundMoney, sumMoney } from "../common/round.util";
 import { BudgetBucketTargetType } from "./entities/budget-bucket.entity";
 
@@ -10,7 +11,11 @@ import { BudgetBucketTargetType } from "./entities/budget-bucket.entity";
  * code adds, subtracts or divides bucket figures. Pure: no I/O, no dates.
  *
  * Every sum goes through `sumMoney` and every derived amount through
- * `roundMoney`, with the budget currency's money `decimals`. An unknown
+ * `roundMoney`, with the budget currency's money `decimals`. A bucket's spent
+ * is the exception that sums aggregates: each line's actual is folded from
+ * the aggregate its reading came from and the sum is read once
+ * (INV-REPORT-005), so two lines netting 1.00004 spend 2.0001, not 2.0000;
+ * the live card and the period close pass the same aggregates. An unknown
  * allocation is `null`, never 0, and so is everything derived from it; a
  * subtotal is not a total, so `totalAllocated` is `null` when any allocation
  * is unknown while `knownAllocated` carries the partial sum.
@@ -34,6 +39,8 @@ export interface BudgetBucketFigureLine {
   isIncome: boolean;
   budgeted: number;
   spent: number;
+  /** What `spent` is read from; absent, the reading itself is the part. */
+  spentAggregate?: FxAggregate;
 }
 
 export interface BudgetBucketFiguresInput {
@@ -90,6 +97,8 @@ export interface BudgetBucketLineRow {
   isIncome: boolean;
   budgeted: number;
   spent: number;
+  /** The aggregate `spent` is read from (`resolveCategorySpentAggregate`). */
+  spentAggregate?: FxAggregate;
 }
 
 /** What both callers hold before the figures are computed. */
@@ -129,6 +138,7 @@ export function buildBudgetBucketFiguresInput(
     isIncome: row.isIncome,
     budgeted: row.planned ?? row.budgeted,
     spent: row.spent,
+    spentAggregate: row.spentAggregate,
   }));
   return {
     buckets: budget.buckets ?? [],
@@ -146,6 +156,22 @@ export function buildBudgetBucketFiguresInput(
 }
 
 const PERCENT_USED_DECIMALS = 2;
+
+/**
+ * The lines' spent, folded exactly and read once at `decimals`: each line's
+ * aggregate where it has one, else its reading as a known part.
+ */
+function spentOf(
+  lines: readonly BudgetBucketFigureLine[],
+  decimals: number,
+): number {
+  const total = new FxAggregate();
+  for (const line of lines) {
+    if (line.spentAggregate) total.merge(line.spentAggregate);
+    else total.addConverted(line.spent);
+  }
+  return total.knownSubtotalAt(decimals);
+}
 
 function resolveIncome(
   input: BudgetBucketFiguresInput,
@@ -194,10 +220,7 @@ export function computeBudgetBucketFigures(
       members.map((l) => l.budgeted),
       decimals,
     );
-    const spent = sumMoney(
-      members.map((l) => l.spent),
-      decimals,
-    );
+    const spent = spentOf(members, decimals);
     const allocated =
       bucket.targetType === BudgetBucketTargetType.AMOUNT
         ? roundMoney(bucket.targetValue, decimals)
@@ -262,10 +285,7 @@ export function computeBudgetBucketFigures(
         loose.map((l) => l.budgeted),
         decimals,
       ),
-      spent: sumMoney(
-        loose.map((l) => l.spent),
-        decimals,
-      ),
+      spent: spentOf(loose, decimals),
       lineCount: loose.length,
     },
   };

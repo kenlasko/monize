@@ -6,6 +6,7 @@ import {
 } from "../test-helpers/scoped-db-testing";
 import { BudgetBucketReportsService } from "./budget-bucket-reports.service";
 import { BudgetsService } from "./budgets.service";
+import { FxAggregate } from "../common/fx-aggregate";
 import { Budget } from "./entities/budget.entity";
 import {
   BudgetBucket,
@@ -22,11 +23,15 @@ jest.mock("../common/db/scoped-db", () =>
 );
 
 type RepoMock = Record<"findOne" | "find", jest.Mock>;
-type SummaryResult = Awaited<ReturnType<BudgetsService["getSummary"]>>;
+type SummaryResult = Awaited<
+  ReturnType<BudgetsService["getSummaryWithLineAggregates"]>
+>;
 
 describe("BudgetBucketReportsService", () => {
   let service: BudgetBucketReportsService;
-  let budgetsService: { getSummary: jest.Mock<Promise<SummaryResult>> };
+  let budgetsService: {
+    getSummaryWithLineAggregates: jest.Mock<Promise<SummaryResult>>;
+  };
   let periods: RepoMock;
   let periodBuckets: RepoMock;
   let currencies: RepoMock;
@@ -104,7 +109,9 @@ describe("BudgetBucketReportsService", () => {
   };
 
   beforeEach(async () => {
-    budgetsService = { getSummary: jest.fn().mockResolvedValue(summary()) };
+    budgetsService = {
+      getSummaryWithLineAggregates: jest.fn().mockResolvedValue(summary()),
+    };
     periods = { findOne: jest.fn().mockResolvedValue(null), find: jest.fn() };
     periodBuckets = {
       findOne: jest.fn(),
@@ -131,7 +138,7 @@ describe("BudgetBucketReportsService", () => {
   it("builds the 6.5 shape from the summary, with carriedIn 0 before any period row", async () => {
     const r = await service.getBucketStatus("user-1", "budget-1");
 
-    expect(budgetsService.getSummary).toHaveBeenCalledWith(
+    expect(budgetsService.getSummaryWithLineAggregates).toHaveBeenCalledWith(
       "user-1",
       "budget-1",
     );
@@ -211,7 +218,7 @@ describe("BudgetBucketReportsService", () => {
   it("uses the summary's actual income for an income-linked budget", async () => {
     const s = summary({ incomeLinked: true, baseIncome: 9999 });
     s.actualIncome = 4000;
-    budgetsService.getSummary.mockResolvedValue(s);
+    budgetsService.getSummaryWithLineAggregates.mockResolvedValue(s);
 
     const r = await service.getBucketStatus("user-1", "budget-1");
 
@@ -220,7 +227,9 @@ describe("BudgetBucketReportsService", () => {
   });
 
   it("sums the income lines' budgeted amounts when there is no base income", async () => {
-    budgetsService.getSummary.mockResolvedValue(summary({ baseIncome: null }));
+    budgetsService.getSummaryWithLineAggregates.mockResolvedValue(
+      summary({ baseIncome: null }),
+    );
 
     const r = await service.getBucketStatus("user-1", "budget-1");
 
@@ -242,7 +251,7 @@ describe("BudgetBucketReportsService", () => {
       ],
     });
     s.categoryBreakdown = s.categoryBreakdown.filter((r) => !r.isIncome);
-    budgetsService.getSummary.mockResolvedValue(s);
+    budgetsService.getSummaryWithLineAggregates.mockResolvedValue(s);
 
     const r = await service.getBucketStatus("user-1", "budget-1");
 
@@ -255,7 +264,9 @@ describe("BudgetBucketReportsService", () => {
   });
 
   it("returns an empty bucket list for a budget without buckets and skips the carry read", async () => {
-    budgetsService.getSummary.mockResolvedValue(summary({ buckets: [] }));
+    budgetsService.getSummaryWithLineAggregates.mockResolvedValue(
+      summary({ buckets: [] }),
+    );
     periods.findOne.mockResolvedValue({ id: "period-1" });
 
     const r = await service.getBucketStatus("user-1", "budget-1");
@@ -268,12 +279,40 @@ describe("BudgetBucketReportsService", () => {
 
   it("rounds at the currency's own places when it has more than four", async () => {
     const s = summary({ currencyCode: "BTC", baseIncome: 1 });
-    budgetsService.getSummary.mockResolvedValue(s);
+    budgetsService.getSummaryWithLineAggregates.mockResolvedValue(s);
     currencies.find.mockResolvedValue([{ code: "BTC", decimalPlaces: 8 }]);
 
     const r = await service.getBucketStatus("user-1", "budget-1");
 
     expect(r.currencyCode).toBe("BTC");
     expect(r.buckets[0].allocated).toBe(0.5);
+  });
+
+  // INV-REPORT-005: two lines netting 1.00004 read 1.0000 each; the card's
+  // bucket spent is their exact 2.00008 read once, 2.0001, as the close
+  // freezes it (budget-period.service.spec.ts), not 2.0000.
+  it("folds the lines' aggregates into a bucket's spent and reads it once", async () => {
+    const s = summary();
+    const line = () => {
+      const aggregate = new FxAggregate();
+      aggregate.addConverted(1.00004);
+      return aggregate;
+    };
+    s.categoryBreakdown = s.categoryBreakdown.map((row) =>
+      row.budgetCategoryId === "bc-1" || row.budgetCategoryId === "bc-2"
+        ? { ...row, spent: 1 }
+        : row,
+    );
+    budgetsService.getSummaryWithLineAggregates.mockResolvedValue({
+      ...s,
+      lineAggregates: new Map([
+        ["bc-1", line()],
+        ["bc-2", line()],
+      ]),
+    });
+
+    const r = await service.getBucketStatus("user-1", "budget-1");
+
+    expect(r.buckets[0].spent).toBe(2.0001);
   });
 });
