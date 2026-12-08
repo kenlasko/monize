@@ -112,6 +112,19 @@ export type ReceiptParserValidation =
   | { ok: true; definition: ReceiptParserDefinition }
   | { ok: false; errors: ReceiptParserValidationError[] };
 
+export interface ReceiptParserValidationOptions {
+  /**
+   * The definition is only read, never saved or booked (the editor's live
+   * preview, `readableDefinition`): the checks that a profile can BOOK what it
+   * reads are skipped, so a profile still being written can be read. They are
+   * the trade's required `action` and `symbol`, its amount
+   * (`trade_amount_missing`) and its account (`trade_account_missing`), and a
+   * component's `linkKey` (`link_key_missing`). Every check of what a field
+   * holds still runs.
+   */
+  reading?: boolean;
+}
+
 /** The capture names a pattern of each field may hold, and the ones it must hold. */
 interface FieldCaptures {
   readonly allowed: readonly string[];
@@ -1156,6 +1169,7 @@ function checkTradeCurrencyMarkers(
 function checkTrade(
   value: unknown,
   errors: Errors,
+  reading: boolean,
 ): ReceiptTradeDefinition | null {
   if (!isRecord(value)) {
     errors.add("trade", "invalid_type");
@@ -1176,7 +1190,7 @@ function checkTrade(
   const out: Record<string, unknown> = {};
   for (const [field, captures, required] of fields) {
     if (value[field] === undefined) {
-      if (required) errors.add(`trade.${field}`, "empty");
+      if (required && !reading) errors.add(`trade.${field}`, "empty");
       continue;
     }
     const patterns = checkPatternList(
@@ -1188,7 +1202,7 @@ function checkTrade(
     );
     if (patterns !== null) out[field] = patterns;
   }
-  if (value.total === undefined && value.price === undefined) {
+  if (!reading && value.total === undefined && value.price === undefined) {
     errors.add("trade.total", "trade_amount_missing");
   }
   if (value.accountRules !== undefined) {
@@ -1212,7 +1226,9 @@ function checkTrade(
   const decidable =
     value.defaultAccountId !== undefined ||
     (Array.isArray(value.accountRules) && value.accountRules.length > 0);
-  if (!decidable) errors.add("trade.defaultAccountId", "trade_account_missing");
+  if (!decidable && !reading) {
+    errors.add("trade.defaultAccountId", "trade_account_missing");
+  }
   return errors.list.length === before
     ? (out as unknown as ReceiptTradeDefinition)
     : null;
@@ -1228,7 +1244,9 @@ function checkTrade(
  */
 export function validateReceiptParserDefinition(
   input: unknown,
+  options: ReceiptParserValidationOptions = {},
 ): ReceiptParserValidation {
+  const reading = options.reading === true;
   const errors = new Errors();
   if (!isRecord(input)) {
     errors.add("", "not_object");
@@ -1297,6 +1315,7 @@ export function validateReceiptParserDefinition(
     if (patterns !== null) out.linkKey = patterns;
   }
   if (
+    !reading &&
     role === "component" &&
     (input.linkKey === undefined ||
       (Array.isArray(input.linkKey) && input.linkKey.length === 0))
@@ -1336,7 +1355,7 @@ export function validateReceiptParserDefinition(
     }
   }
   if (input.trade !== undefined) {
-    const trade = checkTrade(input.trade, errors);
+    const trade = checkTrade(input.trade, errors, reading);
     if (trade !== null) out.trade = trade;
     // A trade profile reads a brokerage confirmation, nothing else.
     if (role !== undefined && role !== "standalone") {

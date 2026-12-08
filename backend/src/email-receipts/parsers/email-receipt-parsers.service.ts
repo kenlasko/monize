@@ -46,7 +46,9 @@ import {
   collectParserAccountIds,
   collectParserCategoryIds,
   validateReceiptParserDefinition,
+  type ReceiptParserValidationError,
 } from "../parsing/receipt-parser.validation";
+import { readableDefinition } from "../parsing/readable-definition";
 import { isReceiptDomain } from "./dto/receipt-domain.validator";
 import {
   RECEIPT_MULTI_DOMAIN_PARSER_DRAFT_INSTRUCTION,
@@ -165,7 +167,15 @@ export type EmailReceiptParserReadResult = Pick<
   | "component"
   | "links"
   | "componentDraftsExhausted"
->;
+> & {
+  /**
+   * The parts of the draft the validator refused, which the reading left out
+   * (`readableDefinition`): the complete parts of a profile still being written
+   * are read and marked while these are not. Absent when nothing was left out.
+   * A save of the same draft is refused for each of them.
+   */
+  setAside?: ReceiptParserValidationError[];
+};
 
 /**
  * The parsers a user owns (design sections 5 and 8): create, edit under a
@@ -454,6 +464,7 @@ export class EmailReceiptParsersService {
     return this.dryRun(
       userId,
       dto,
+      validDefinition(dto.definition),
       true,
     ) as Promise<EmailReceiptParserTestResult>;
   }
@@ -467,15 +478,22 @@ export class EmailReceiptParsersService {
     userId: string,
     dto: ReadEmailReceiptParserDto,
   ): Promise<EmailReceiptParserReadResult> {
-    return this.dryRun(userId, dto, false);
+    // A profile still being written is read without the parts it has not
+    // finished; only a draft with nothing readable left is refused.
+    // When nothing readable is left, the full validator's refusal names why.
+    const readable = readableDefinition(dto.definition);
+    const definition = readable?.definition ?? validDefinition(dto.definition);
+    const setAside = readable?.setAside ?? [];
+    const reading = await this.dryRun(userId, dto, definition, false);
+    return setAside.length > 0 ? { ...reading, setAside } : reading;
   }
 
   private async dryRun(
     userId: string,
     dto: TestEmailReceiptParserDto,
+    definition: ReceiptParserDefinition,
     withMatch: boolean,
   ): Promise<EmailReceiptParserTestResult | EmailReceiptParserReadResult> {
-    const definition = validDefinition(dto.definition);
     return withScopedDb(this.dataSource, async (m) => {
       const receipt = await m.getRepository(EmailReceipt).findOne({
         where: { id: dto.receiptId, userId },
