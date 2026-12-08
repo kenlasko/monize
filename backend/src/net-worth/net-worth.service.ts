@@ -2113,6 +2113,28 @@ export class NetWorthService {
   }
 
   /**
+   * `getDailyInvestments` together with the aggregates each day was read
+   * from, for a reader that works a report figure out of the series and rounds
+   * it once at the currency's places (the Monthly Comparison's investment
+   * figures through `PortfolioPeriodResultService`, INV-REPORT-005).
+   */
+  async getDailyInvestmentReadings(
+    userId: string,
+    startDate: string | undefined,
+    endDate: string | undefined,
+    accountIds: string[] | undefined,
+    displayCurrency: string | undefined,
+    options?: SeriesFetchOptions,
+  ): Promise<Pick<DailyInvestmentsWithPositions, "series" | "readings">> {
+    const { series, readings } = await this.loadDailyInvestments(
+      userId,
+      { startDate, endDate, accountIds, displayCurrency, options },
+      false,
+    );
+    return { series, readings };
+  }
+
+  /**
    * `getDailyInvestments` as the Portfolio Value report and the dashboard read
    * it: each day's `value` and `securitiesValue` rounded once at the display
    * currency's places from the day's own aggregates

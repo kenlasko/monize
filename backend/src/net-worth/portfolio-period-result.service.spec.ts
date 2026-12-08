@@ -4,6 +4,7 @@ import { DataSource } from "typeorm";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
+import { FxAggregate } from "../common/fx-aggregate";
 import { NetWorthService } from "./net-worth.service";
 import { PortfolioPeriodResultService } from "./portfolio-period-result.service";
 import { PortfolioTwrSeriesService } from "./portfolio-twr-series.service";
@@ -31,6 +32,7 @@ describe("PortfolioPeriodResultService", () => {
   let service: PortfolioPeriodResultService;
   let netWorth: {
     getDailyInvestments: jest.Mock;
+    getDailyInvestmentReadings: jest.Mock;
     getLastPricedDays: jest.Mock;
     loadValuationSeries: jest.Mock;
   };
@@ -108,6 +110,7 @@ describe("PortfolioPeriodResultService", () => {
     storedCloses = new Map();
     netWorth = {
       getDailyInvestments: jest.fn().mockResolvedValue([]),
+      getDailyInvestmentReadings: jest.fn(),
       loadValuationSeries: jest.fn(async () => ({
         stored: storedCloses,
         txFallback: new Map(),
@@ -265,6 +268,81 @@ describe("PortfolioPeriodResultService", () => {
     expect(result.valueChange).toBe(800);
     expect(result.investmentPnl).toBe(800);
     expect(result.investmentReturnPercent).toBe(10);
+  });
+
+  // INV-REPORT-005: a report reads the invested figures once at its own
+  // places from the aggregates behind the four-place series. Two holdings of
+  // 505.00248 close at 1010.00496, which the series holds as 1010.0050; a
+  // dividend of 0.00003 holds as 0.0000. Read from the series the end value
+  // is 1010.01 and the P&L 10.01; from the aggregates, 1010.00 and 10.00.
+  describe("figures read at a report's places", () => {
+    const aggregateOf = (...parts: number[]) => {
+      const aggregate = new FxAggregate();
+      for (const part of parts) aggregate.addConverted(part);
+      return aggregate;
+    };
+
+    beforeEach(() => {
+      const start = aggregateOf(1000);
+      const end = aggregateOf(505.00248, 505.00248);
+      netWorth.getDailyInvestmentReadings.mockResolvedValue({
+        series: [
+          point("2026-01-02", 1000),
+          point("2026-09-17", end.knownSubtotal),
+        ],
+        readings: [
+          { value: start, securitiesValue: start },
+          { value: end, securitiesValue: end },
+        ],
+      });
+      netWorth.getDailyInvestments.mockResolvedValue([
+        point("2026-01-02", 1000),
+        point("2026-09-17", end.knownSubtotal),
+      ]);
+      investedRows = [
+        {
+          date: "2026-09-17",
+          currency: "CAD",
+          action: "DIVIDEND",
+          total: "0.00003",
+          gross: "0.00003",
+        },
+      ];
+    });
+
+    it("rounds the end value and the P&L once from their components", async () => {
+      const result = await run({ reportPlaces: 2 });
+
+      expect(result.investedValueStart).toBe(1000);
+      expect(result.investedValueEnd).toBe(1010);
+      expect(result.investmentPnl).toBe(10);
+    });
+
+    it("differs from the two-place reading of the four-place figures", async () => {
+      const fourPlace = await run();
+
+      expect(fourPlace.investedValueEnd).toBe(1010.005);
+      expect(fourPlace.investmentPnl).toBe(10.005);
+      expect(Math.round(fourPlace.investmentPnl! * 100) / 100).toBe(10.01);
+    });
+
+    it("keeps a withheld figure withheld", async () => {
+      investedRows = [
+        {
+          date: "2026-09-17",
+          currency: "EUR",
+          action: "DIVIDEND",
+          total: "1",
+          gross: "1",
+        },
+      ];
+
+      const result = await run({ reportPlaces: 2, fetchMissing: false });
+
+      expect(result.investmentPnl).toBeNull();
+      expect(result.investedValueEnd).toBeNull();
+      expect(result.investedReasons).toContain("missingRatePairs");
+    });
   });
 
   it("counts a buy as capital and a dividend as income", async () => {

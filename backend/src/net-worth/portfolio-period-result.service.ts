@@ -18,7 +18,12 @@ import {
 } from "../securities/investment-scope.util";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { UserPreference } from "../users/entities/user-preference.entity";
-import { NetWorthService, isValuationCashAccount } from "./net-worth.service";
+import {
+  DailyInvestmentReading,
+  NetWorthService,
+  isValuationCashAccount,
+} from "./net-worth.service";
+import { FxAggregate } from "../common/fx-aggregate";
 import { SeriesFetchOptions, computeWithRateFill } from "./series-rate-fill";
 import {
   FlowSubtotalRow,
@@ -251,6 +256,13 @@ export class PortfolioPeriodResultService {
       endDate?: string;
       accountIds?: string[];
       displayCurrency?: string;
+      /**
+       * A report's places: the invested value at each end and the investment
+       * P&L are then read once at these places from the aggregates the daily
+       * fold and the flow fold hold, not from the four-place series
+       * (INV-REPORT-005). The Monthly Comparison asks for its own currency's.
+       */
+      reportPlaces?: number;
     } & SeriesFetchOptions,
   ): Promise<PortfolioPeriodResult> {
     const currency = await this.reportingCurrency(userId, opts.displayCurrency);
@@ -281,18 +293,30 @@ export class PortfolioPeriodResultService {
     // from the latest accepted close on or before it, and the price loaders
     // carry one pre-window observation, so the first point does not depend on
     // how wide a window the caller asked for.
-    const [series, flowRows, investedRows, unmeasuredFlows, pricedDays] =
+    // One opt-out for the whole answer: the value series and the flow fold
+    // read the same rates and must not disagree about whether to fetch.
+    const seriesOptions = { fetchMissing: opts.fetchMissing };
+    const [loaded, flowRows, investedRows, unmeasuredFlows, pricedDays] =
       await Promise.all([
-        this.netWorth.getDailyInvestments(
-          userId,
-          from,
-          end,
-          opts.accountIds,
-          currency,
-          // One opt-out for the whole answer: the value series and the flow fold
-          // read the same rates and must not disagree about whether to fetch.
-          { fetchMissing: opts.fetchMissing },
-        ),
+        opts.reportPlaces === undefined
+          ? this.netWorth
+              .getDailyInvestments(
+                userId,
+                from,
+                end,
+                opts.accountIds,
+                currency,
+                seriesOptions,
+              )
+              .then((points) => ({ series: points, readings: undefined }))
+          : this.netWorth.getDailyInvestmentReadings(
+              userId,
+              from,
+              end,
+              opts.accountIds,
+              currency,
+              seriesOptions,
+            ),
         loadExternalFlowSubtotals(
           (sql, params) =>
             withScopedDb(this.dataSource, (m) => m.query(sql, params)),
@@ -326,6 +350,7 @@ export class PortfolioPeriodResultService {
         ),
       ]);
 
+    const series = loaded.series;
     if (series.length === 0) return empty;
 
     // The closes a share-moving leg is valued at: the SAME series the value
@@ -353,12 +378,22 @@ export class PortfolioPeriodResultService {
     // The same series and the same window, measured over the securities
     // alone. The uncountable-movement counts are the account result's: this
     // measure does not read where a row's cash settled.
-    const investedDecision: InvestedPeriodDecision = investedPeriodResult({
+    const fourPlaceDecision: InvestedPeriodDecision = investedPeriodResult({
       points: series,
       startIndex: 0,
       endIndex: series.length - 1,
       flowsByDay: invested.byDay,
     });
+    const investedDecision =
+      opts.reportPlaces !== undefined && loaded.readings
+        ? investedFiguresAtPlaces(
+            fourPlaceDecision,
+            loaded.readings,
+            series.slice(1).map((point) => point.date),
+            invested,
+            opts.reportPlaces,
+          )
+        : fourPlaceDecision;
 
     return {
       currency,
@@ -728,4 +763,46 @@ export class PortfolioPeriodResultService {
       [userId],
     ) as Promise<ScopeAccount[]>;
   }
+}
+
+/**
+ * The invested figures a report prints, each read once at `places` from the
+ * aggregates it is worked out of (INV-REPORT-005): the securities' value at
+ * each end from that day's reading, and the P&L, `IV(e) - IV(b) - capital +
+ * income`, folded from the two readings and every day's flow aggregates in
+ * `(b, e]`. The four-place decision says which figures are known; a withheld
+ * figure stays withheld. Reinvested income is capital and income at once, so
+ * it is in neither side of the P&L, as in `investedPeriodResult`.
+ */
+export function investedFiguresAtPlaces(
+  decision: InvestedPeriodDecision,
+  readings: readonly DailyInvestmentReading[],
+  flowDays: readonly string[],
+  invested: FoldedInvestedFlows,
+  places: number,
+): InvestedPeriodDecision {
+  const start = readings[0]?.securitiesValue;
+  const end = readings[readings.length - 1]?.securitiesValue;
+  if (!start || !end || !invested.exactByDay) return decision;
+  const pnl = new FxAggregate();
+  pnl.merge(end);
+  pnl.mergeNegated(start);
+  for (const date of flowDays) {
+    const day = invested.exactByDay?.get(date);
+    if (!day) continue;
+    pnl.mergeNegated(day.capitalIn);
+    pnl.merge(day.capitalOut);
+    pnl.merge(day.income);
+  }
+  return {
+    ...decision,
+    investedValueStart:
+      decision.investedValueStart === null
+        ? null
+        : start.knownSubtotalAt(places),
+    investedValueEnd:
+      decision.investedValueEnd === null ? null : end.knownSubtotalAt(places),
+    investmentPnl:
+      decision.investmentPnl === null ? null : pnl.knownSubtotalAt(places),
+  };
 }

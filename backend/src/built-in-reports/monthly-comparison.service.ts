@@ -7,7 +7,6 @@ import {
   IncomeReportsService,
 } from "./income-reports.service";
 import { ReportCurrencyService } from "./report-currency.service";
-import { reportFigureOrNull } from "../common/report-figure";
 import { FxAggregate } from "../common/fx-aggregate";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
@@ -539,6 +538,10 @@ export class MonthlyComparisonService {
           endDate,
           accountIds: [account.id],
           displayCurrency: currency,
+          // Each figure read once at the report's places from what the
+          // period result works it out of, not from its four-place series
+          // (INV-REPORT-005).
+          reportPlaces: places,
         }),
       })),
     );
@@ -559,9 +562,10 @@ export class MonthlyComparisonService {
       accountPerformance.push({
         accountId: account.id,
         accountName: (account.name || "").replace(" - Brokerage", ""),
-        currentValue: reportFigureOrNull(result.investedValueEnd, places),
-        startValue: reportFigureOrNull(result.investedValueStart, places),
-        investmentPnl: reportFigureOrNull(result.investmentPnl, places),
+        // Already read once at `places` (reportPlaces above).
+        currentValue: result.investedValueEnd,
+        startValue: result.investedValueStart,
+        investmentPnl: result.investmentPnl,
         returnPercent:
           result.investmentReturnPercent === null
             ? null
