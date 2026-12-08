@@ -160,7 +160,11 @@ export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
     description:
       "Only what this budget's float counts, as the register's floatBudgetId",
   })
-  @IsOptional()
+  // Required with floatCategoryId: a breakdown row with no budget is refused,
+  // as the register refuses it, never read as no filter.
+  @ValidateIf(
+    (o) => o.floatBudgetId !== undefined || o.floatCategoryId !== undefined,
+  )
   @IsUUID()
   floatBudgetId?: string;
 
@@ -237,6 +241,24 @@ export class BulkSelectionDto {
   excludedIds?: string[];
 }
 
+/** The register's budget float filter, as a bulk update carries it. */
+export class BulkFloatFilterDto {
+  @ApiProperty({ description: "The budget whose float the register showed" })
+  @IsUUID()
+  floatBudgetId: string;
+
+  @ApiPropertyOptional({
+    description:
+      "One row of the float's breakdown: a category ID or `uncategorized`",
+  })
+  @ValidateIf((o) => o.floatCategoryId !== undefined)
+  @IsString()
+  @Matches(
+    /^(uncategorized|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
+  )
+  floatCategoryId?: string;
+}
+
 export class BulkUpdateDto extends BulkSelectionDto {
   @ApiPropertyOptional({ description: "Set payee ID (null to clear)" })
   @IsOptional()
@@ -295,6 +317,20 @@ export class BulkUpdateDto extends BulkSelectionDto {
   @IsString({ each: true })
   @MaxLength(40, { each: true })
   categoryFilterIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "The budget float filter active in the UI (Where the Float Went): " +
+      "restricts split-line recategorization to the lines the float counts, " +
+      "regardless of selection mode; does not affect which transactions are " +
+      "selected.",
+    type: BulkFloatFilterDto,
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => BulkFloatFilterDto)
+  floatFilter?: BulkFloatFilterDto;
 }
 
 export class BulkDeleteDto extends BulkSelectionDto {}

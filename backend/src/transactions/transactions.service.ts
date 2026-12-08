@@ -2470,7 +2470,7 @@ export class TransactionsService {
         singleAccountSeed || multiAccountSeed || allAccountsSeed;
       const needsPlaces =
         (sortBy === "date" && needsSeed) ||
-        (reportSide && data.some((row) => row.isSplit));
+        ((reportSide || floatScope) && data.some((row) => row.isSplit));
       const places = await loadCurrencyPlacesForRead(
         m,
         needsPlaces ? data.map((row) => row.currencyCode) : [],
@@ -2533,7 +2533,10 @@ export class TransactionsService {
       // A page holding several currencies is totalled at each row's own
       // rate into the reporting currency, never at the client's latest one.
       await attachRegisterReportingRates(m, userId, enrichedData);
-      if (reportSide) {
+      // A split drawn with only some of its lines (a report bar's postings, a
+      // budget float's) carries what those lines add up to, which the
+      // calendar shows instead of the whole split.
+      if (reportSide || floatScope) {
         for (const row of enrichedData) {
           if (row.isSplit && row.splits?.length) {
             row.reportAmount = sumMoney(

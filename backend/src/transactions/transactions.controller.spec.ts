@@ -750,8 +750,8 @@ describe("TransactionsController", () => {
 
         expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
         expect(
-          (mockService.findAll.mock.calls as unknown[][]).map((call) =>
-            call.at(-1),
+          (mockService.findAll.mock.calls as unknown[][]).map(
+            (call) => call[call.length - 1],
           ),
         ).toEqual([
           { budgetId, categoryId },
@@ -780,10 +780,12 @@ describe("TransactionsController", () => {
           categoryId,
         );
         expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-        expect(mockService.getMonthlyTotals.mock.calls[0].at(-1)).toEqual({
-          budgetId,
-          categoryId,
-        });
+        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-1)[0]).toEqual(
+          {
+            budgetId,
+            categoryId,
+          },
+        );
       });
     });
 

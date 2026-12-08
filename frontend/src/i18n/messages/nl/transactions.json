@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "Wat het vrije budget van het budget telt",
-      "row": "Wat het vrije budget van het budget telt: {name}"
+      "row": "Wat het vrije budget van het budget telt: {name}",
+      "oneRow": "Eén categorie van wat het vrije budget van het budget telt"
     }
   },
   "bulk": {

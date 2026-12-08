@@ -328,9 +328,11 @@ export async function readFloatCategoryNames(
 }
 
 /**
- * Of `categoryIds`, the person's Expense categories: the only categories whose
- * rows the float can count (spec section 3, rule 2). `manager` is the caller's
- * scoped transaction's.
+ * Of `categoryIds`, the person's Expense categories whose rows the float can
+ * count (spec section 3, rule 2): never an account's asset valuation
+ * category, whose postings are revaluations no line counts
+ * (`assetValueChangeExclusionSql`). `manager` is the caller's scoped
+ * transaction's.
  */
 export async function readExpenseCategoryIds(
   manager: { query: (sql: string, params: unknown[]) => Promise<unknown> },
@@ -341,7 +343,11 @@ export async function readExpenseCategoryIds(
   const rows = (await manager.query(
     `SELECT c.id::text AS id FROM categories c
       WHERE c.user_id = $1 AND c.id = ANY($2::uuid[])
-        AND ${categoryTypeIs("c", "expense")}`,
+        AND ${categoryTypeIs("c", "expense")}
+        AND NOT EXISTS (
+          SELECT 1 FROM accounts ax
+           WHERE ax.user_id = c.user_id AND ax.asset_category_id = c.id
+        )`,
     [userId, [...categoryIds]],
   )) as Array<{ id: string }>;
   return new Set(rows.map((row) => row.id));

@@ -1,4 +1,5 @@
 import { NotFoundException } from "@nestjs/common";
+import type { EntityManager } from "typeorm";
 import {
   FLOAT_FILTER_UNCATEGORIZED,
   floatRegisterPostingSql,
@@ -11,10 +12,11 @@ function managerFor(
   budget: Record<string, unknown> | undefined,
   tree: Array<{ id: string; parentId: string | null }> = [],
 ) {
-  return {
-    query: jest.fn(async (sql: string) =>
-      sql.includes("FROM budgets") ? (budget ? [budget] : []) : tree,
-    ),
+  const query = jest.fn(async (sql: string, _params?: unknown[]) =>
+    sql.includes("FROM budgets") ? (budget ? [budget] : []) : tree,
+  );
+  return { query } as unknown as Pick<EntityManager, "query"> & {
+    query: typeof query;
   };
 }
 

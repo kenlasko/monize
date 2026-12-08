@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "Ce que compte la réserve flexible du budget",
-      "row": "Ce que compte la réserve flexible du budget : {name}"
+      "row": "Ce que compte la réserve flexible du budget : {name}",
+      "oneRow": "Une catégorie de ce que compte la réserve flexible du budget"
     }
   },
   "bulk": {

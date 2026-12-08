@@ -518,6 +518,8 @@ describe("the budget float line (integration)", () => {
       expect(page.data).toHaveLength(5);
       const split = page.data.find((row) => row.isSplit)!;
       expect(split.splits!.map((s) => Number(s.amount))).toEqual([-20]);
+      // The calendar shows what the listed lines add up to, not the split.
+      expect(split.reportAmount).toBe(-20);
       expect(shown(page.data)).toBe(-410);
       expect(page.startingBalance).toBe(-410);
       expect(shown(page.data)).toBeCloseTo(
@@ -551,6 +553,46 @@ describe("the budget float line (integration)", () => {
         categoryId: cat.Groceries,
       });
       expect(groceries.data).toHaveLength(0);
+    });
+
+    it("recategorizes only the split lines the float counts", async () => {
+      await truthTableLedger();
+      await lines();
+      const misc = await createTestCategory(dataSource, userId, {
+        name: "Misc",
+        categoryType: "expense",
+      });
+      const page = await register({
+        budgetId: budget.id,
+        categoryId: cat.Restaurants,
+      });
+
+      await withUserContext(userId, () =>
+        module
+          .get(TransactionBulkUpdateService, { strict: false })
+          .bulkUpdate(userId, {
+            mode: "ids",
+            transactionIds: page.data.map((row) => row.id),
+            categoryId: misc.id,
+            floatFilter: {
+              floatBudgetId: budget.id,
+              floatCategoryId: cat.Restaurants,
+            },
+          } as never),
+      );
+
+      // The split's Groceries line, which the register never showed, keeps
+      // its category; its Restaurants line moves with the listed rows.
+      const lines_ = (await dataSource.query(
+        `SELECT s.category_id::text AS category, s.amount::float AS amount
+           FROM transaction_splits s JOIN transactions t ON t.id = s.transaction_id
+          WHERE t.user_id = $1 ORDER BY s.amount`,
+        [userId],
+      )) as Array<{ category: string; amount: number }>;
+      expect(lines_).toEqual([
+        { category: cat.Groceries, amount: -50 },
+        { category: misc.id, amount: -20 },
+      ]);
     });
 
     it("totals the month and selects for a bulk command as it lists", async () => {

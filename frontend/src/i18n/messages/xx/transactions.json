@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "[XX-What the budget's float counts-XX]",
-      "row": "[XX-What the budget's float counts: {name}-XX]"
+      "row": "[XX-What the budget's float counts: {name}-XX]",
+      "oneRow": "[XX-One category of what the budget's float counts-XX]"
     }
   },
   "bulk": {

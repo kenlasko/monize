@@ -51,7 +51,11 @@ import {
   assertOneTransferLinePerAccount,
   assertTransferAccountsOwned,
 } from "./budget-transfer-lines.util";
-import { floatAlertThresholds } from "./budget-float-spending.util";
+import {
+  floatAlertThresholds,
+  floatSplitUncategorizedSql,
+  floatWholeUncategorizedSql,
+} from "./budget-float-spending.util";
 
 /** No Transfer category on the leg or line whose category column is named. */
 const NOT_TRANSFER_CATEGORY = (column: string): string =>
@@ -722,8 +726,7 @@ export class BudgetGeneratorService {
         .andWhere("t.transaction_date <= :endDate", { endDate })
         .andWhere("t.status != :void", { void: "VOID" })
         .andWhere("t.is_split = false")
-        .andWhere("t.is_transfer = false")
-        .andWhere("t.category_id IS NULL")
+        .andWhere(floatWholeUncategorizedSql("t"))
         .andWhere("t.amount < 0")
         .andWhere(investmentLinkedTransactionExclusion("t"))
         .groupBy("EXTRACT(YEAR FROM t.transaction_date)")
@@ -740,9 +743,7 @@ export class BudgetGeneratorService {
         .andWhere("t.transaction_date >= :startDate", { startDate })
         .andWhere("t.transaction_date <= :endDate", { endDate })
         .andWhere("t.status != :void", { void: "VOID" })
-        .andWhere("t.is_transfer = false")
-        .andWhere("s.transfer_account_id IS NULL")
-        .andWhere("s.category_id IS NULL")
+        .andWhere(floatSplitUncategorizedSql("t", "s"))
         .andWhere("s.amount < 0")
         .andWhere(investmentLinkedSplitExclusion("s"))
         .groupBy("EXTRACT(YEAR FROM t.transaction_date)")

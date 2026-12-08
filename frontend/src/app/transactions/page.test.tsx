@@ -3393,6 +3393,45 @@ describe('TransactionsPage', () => {
     });
   });
 
+  describe('a budget float row (issue #2922)', () => {
+    it('recategorizes only the lines the float counts, in the ids mode too', async () => {
+      mockBulkUpdate.mockResolvedValue({ updated: 1, skipped: 0, skippedReasons: [] });
+      mockSearchParams.value = 'floatBudgetId=11111111-2222-4333-8444-555555555555&floatCategoryId=66666666-7777-4888-8999-aaaaaaaaaaaa';
+      try {
+        await act(async () => { render(<TransactionsPage />); });
+        await waitFor(() => expect(screen.getByTestId('select-tx-1')).toBeInTheDocument());
+        fireEvent.click(screen.getByTestId('select-tx-1'));
+        fireEvent.click(screen.getByTestId('bulk-update-btn'));
+        await waitFor(() => expect(screen.getByTestId('bulk-modal-submit')).toBeInTheDocument());
+        await act(async () => { fireEvent.click(screen.getByTestId('bulk-modal-submit')); });
+
+        await waitFor(() => {
+          expect(mockBulkUpdate).toHaveBeenCalledWith(
+            expect.objectContaining({
+              mode: 'ids',
+              transactionIds: ['tx-1'],
+              floatFilter: { floatBudgetId: '11111111-2222-4333-8444-555555555555', floatCategoryId: '66666666-7777-4888-8999-aaaaaaaaaaaa' },
+            }),
+          );
+        });
+        expect(mockBulkUpdate.mock.calls[0][0]).not.toHaveProperty('categoryFilterIds');
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
+    it('names a row it cannot name yet as one row, never the whole float', async () => {
+      mockSearchParams.value = 'floatBudgetId=11111111-2222-4333-8444-555555555555&floatCategoryId=66666666-7777-4888-8999-aaaaaaaaaaaa';
+      try {
+        await act(async () => { render(<TransactionsPage />); });
+        expect(await screen.findByText("One category of what the budget's float counts")).toBeInTheDocument();
+        expect(screen.queryByText("What the budget's float counts")).not.toBeInTheDocument();
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+  });
+
   describe('Stale filter cleanup', () => {
     beforeEach(() => {
       localStorage.clear();

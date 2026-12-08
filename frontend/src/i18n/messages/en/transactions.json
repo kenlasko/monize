@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "What the budget's float counts",
-      "row": "What the budget's float counts: {name}"
+      "row": "What the budget's float counts: {name}",
+      "oneRow": "One category of what the budget's float counts"
     }
   },
   "bulk": {

@@ -740,7 +740,7 @@ describe("BudgetGeneratorService", () => {
         qb.getRawMany = jest
           .fn()
           .mockImplementation(async () =>
-            clauses.includes(marker) ? rows : [],
+            clauses.some((clause) => clause.includes(marker)) ? rows : [],
           );
         return qb;
       };

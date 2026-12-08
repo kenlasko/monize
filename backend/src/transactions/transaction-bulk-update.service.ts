@@ -1,6 +1,7 @@
 import {
   floatRegisterPostingSql,
   resolveFloatRegisterScope,
+  type FloatRegisterFilter,
 } from "../budgets/budget-float-register";
 import {
   Injectable,
@@ -639,13 +640,25 @@ export class TransactionBulkUpdateService {
         splitParentIds.length > 0 &&
         !categoryPlan.skipsCategoryLines
       ) {
+        const categoryRestriction = reportPostings
+          ? undefined
+          : await this.resolveCategoryRestriction(m, userId, dto);
+        const floatFilter = this.resolveFloatFilter(dto);
         const restriction = reportPostings
           ? {
               splitIds: reportPostings.flatMap((row) =>
                 row.splitId ? [row.splitId] : [],
               ),
             }
-          : await this.resolveCategoryRestriction(m, userId, dto);
+          : floatFilter
+            ? await this.floatSplitRestriction(
+                m,
+                userId,
+                splitParentIds,
+                floatFilter,
+                categoryRestriction,
+              )
+            : categoryRestriction;
         changedLines = await this.splitService.bulkRecategorizeCategorySplits(
           userId,
           splitParentIds,
@@ -1394,6 +1407,66 @@ export class TransactionBulkUpdateService {
       skipped: splitLegVoidCount + investmentLegVoidCount,
       skippedReasons,
     };
+  }
+
+  /**
+   * The budget float filter the register was showing, in either selection
+   * mode: the request's own `floatFilter`, or a filter-mode selection's.
+   */
+  private resolveFloatFilter(
+    dto: BulkUpdateDto,
+  ): FloatRegisterFilter | undefined {
+    const source =
+      dto.floatFilter ??
+      (dto.mode === "filter" && dto.filters?.floatBudgetId !== undefined
+        ? {
+            floatBudgetId: dto.filters.floatBudgetId,
+            floatCategoryId: dto.filters.floatCategoryId,
+          }
+        : undefined);
+    if (!source) return undefined;
+    return {
+      budgetId: source.floatBudgetId,
+      ...(source.floatCategoryId !== undefined
+        ? { categoryId: source.floatCategoryId }
+        : {}),
+    };
+  }
+
+  /**
+   * Under a budget float filter the register drew each split with only the
+   * lines the float counts (issue #2922), so a recategorization rewrites
+   * those lines and no other: the selected parents' lines that pass the
+   * float's own predicate, and the category filter's restriction too when one
+   * was active.
+   */
+  private async floatSplitRestriction(
+    m: EntityManager,
+    userId: string,
+    parentIds: string[],
+    filter: FloatRegisterFilter,
+    categoryRestriction: string[] | undefined,
+  ): Promise<{ splitIds: string[] }> {
+    const float = floatRegisterPostingSql(
+      "t",
+      "s",
+      await resolveFloatRegisterScope(m, userId, filter),
+      "bulkLine",
+    );
+    const qb = m
+      .getRepository(TransactionSplit)
+      .createQueryBuilder("s")
+      .innerJoin("s.transaction", "t")
+      .select("s.id", "id")
+      .where("t.id = ANY(:floatParentIds)", { floatParentIds: parentIds })
+      .andWhere(float.sql, float.params);
+    if (categoryRestriction !== undefined) {
+      qb.andWhere("s.category_id = ANY(:floatLineCategoryIds)", {
+        floatLineCategoryIds: categoryRestriction,
+      });
+    }
+    const rows: Array<{ id: string }> = await qb.getRawMany();
+    return { splitIds: rows.map((row) => row.id) };
   }
 
   /**

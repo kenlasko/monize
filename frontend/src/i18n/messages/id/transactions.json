@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "Yang dihitung dana fleksibel anggaran",
-      "row": "Yang dihitung dana fleksibel anggaran: {name}"
+      "row": "Yang dihitung dana fleksibel anggaran: {name}",
+      "oneRow": "Satu kategori dari yang dihitung dana fleksibel anggaran"
     }
   },
   "bulk": {

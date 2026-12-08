@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "Những gì quỹ linh hoạt của ngân sách tính",
-      "row": "Những gì quỹ linh hoạt của ngân sách tính: {name}"
+      "row": "Những gì quỹ linh hoạt của ngân sách tính: {name}",
+      "oneRow": "Một danh mục trong những gì quỹ linh hoạt của ngân sách tính"
     }
   },
   "bulk": {

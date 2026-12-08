@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "Ciò che conta il fondo flessibile del budget",
-      "row": "Ciò che conta il fondo flessibile del budget: {name}"
+      "row": "Ciò che conta il fondo flessibile del budget: {name}",
+      "oneRow": "Una categoria di ciò che conta il fondo flessibile del budget"
     }
   },
   "bulk": {

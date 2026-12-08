@@ -8,8 +8,20 @@ export interface BudgetFloatFilter {
   categoryId?: string;
 }
 
-/** The float filter's query parameters, as the server reads them. */
-export function budgetFloatParams(filter: BudgetFloatFilter | undefined) {
+/** The float filter as the server names its fields. */
+export interface BudgetFloatFields {
+  floatBudgetId: string;
+  floatCategoryId?: string;
+}
+
+/** The float filter's fields as the server reads them; none without one. */
+export function budgetFloatParams(filter: BudgetFloatFilter): BudgetFloatFields;
+export function budgetFloatParams(
+  filter: BudgetFloatFilter | undefined,
+): BudgetFloatFields | Record<string, never>;
+export function budgetFloatParams(
+  filter: BudgetFloatFilter | undefined,
+): BudgetFloatFields | Record<string, never> {
   return filter
     ? {
         floatBudgetId: filter.budgetId,

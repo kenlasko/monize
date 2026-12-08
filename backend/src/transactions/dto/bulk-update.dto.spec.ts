@@ -240,4 +240,39 @@ describe("BulkUpdateDto categoryFilterIds", () => {
 
     expect(await validate(dto)).toHaveLength(0);
   });
+
+  it("accepts a budget float filter in the selection and as the line restriction", async () => {
+    const dto = buildDto({
+      mode: "filter",
+      categoryId: uuid,
+      filters: { floatBudgetId: uuid, floatCategoryId: "uncategorized" },
+      floatFilter: { floatBudgetId: uuid, floatCategoryId: uuid },
+    });
+
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it.each([
+    ["a breakdown row with no budget", { floatCategoryId: uuid }],
+    ["a budget that is no UUID", { floatBudgetId: "budget-1" }],
+    [
+      "a row that is no category",
+      { floatBudgetId: uuid, floatCategoryId: "Dining" },
+    ],
+  ])("refuses %s in the selection's filters", async (_label, filters) => {
+    const dto = buildDto({ mode: "filter", categoryId: uuid, filters });
+
+    expect(constraintNames(await validate(dto)).length).toBeGreaterThan(0);
+  });
+
+  it("refuses a line restriction with no budget", async () => {
+    const dto = buildDto({
+      mode: "ids",
+      transactionIds: [uuid],
+      categoryId: uuid,
+      floatFilter: { floatCategoryId: uuid },
+    });
+
+    expect(constraintNames(await validate(dto))).toContain("isUuid");
+  });
 });

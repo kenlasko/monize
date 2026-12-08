@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "Was der Puffer des Budgets zählt",
-      "row": "Was der Puffer des Budgets zählt: {name}"
+      "row": "Was der Puffer des Budgets zählt: {name}",
+      "oneRow": "Eine Kategorie dessen, was der Puffer des Budgets zählt"
     }
   },
   "bulk": {

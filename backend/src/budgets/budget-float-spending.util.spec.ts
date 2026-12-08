@@ -161,6 +161,10 @@ describe("readExpenseCategoryIds", () => {
     expect(manager.query.mock.calls[0][0]).toContain(
       "c.category_type = 'expense'",
     );
+    // An asset's valuation category is never the float's.
+    expect(manager.query.mock.calls[0][0]).toContain(
+      "ax.asset_category_id = c.id",
+    );
     expect(manager.query.mock.calls[0][1]).toEqual(["user-1", ["R", "S"]]);
   });
 });

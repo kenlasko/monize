@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "Co liczy pula swobodna budżetu",
-      "row": "Co liczy pula swobodna budżetu: {name}"
+      "row": "Co liczy pula swobodna budżetu: {name}",
+      "oneRow": "Jedna kategoria z tego, co liczy pula swobodna budżetu"
     }
   },
   "bulk": {

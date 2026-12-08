@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "O que o fundo flexível do orçamento conta",
-      "row": "O que o fundo flexível do orçamento conta: {name}"
+      "row": "O que o fundo flexível do orçamento conta: {name}",
+      "oneRow": "Uma categoria do que o fundo flexível do orçamento conta"
     }
   },
   "bulk": {

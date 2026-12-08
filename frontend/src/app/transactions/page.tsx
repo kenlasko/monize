@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { buildCategoryLabelMap, isSpecialCategoryFilterId } from '@/lib/categoryUtils';
+import { budgetFloatParams } from '@/lib/budget-float-filter';
 import { TransactionFilterPanel } from '@/components/transactions/TransactionFilterPanel';
 import { TagKeyBreakdownChart } from '@/components/transactions/TagKeyBreakdownChart';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
@@ -283,7 +284,9 @@ function TransactionsContent() {
       categoryId === 'uncategorized'
         ? tb('floatBreakdown.uncategorized')
         : buildCategoryLabelMap(categories).get(categoryId);
-    return name ? t('filter.budgetFloat.row', { name }) : t('filter.budgetFloat.all');
+    // A row whose name is not known yet still says it is one row, never the
+    // whole float.
+    return name ? t('filter.budgetFloat.row', { name }) : t('filter.budgetFloat.oneRow');
   }, [filters.budgetFloat, categories, t, tb]);
   // The hook's refs under local names, so they are written as refs rather than
   // as fields of the hook's return value, which must not be modified.
@@ -952,14 +955,15 @@ function TransactionsContent() {
     openCreate();
   };
 
-  // A bar lists just the contributing split lines. Forms need the whole split.
+  // A bar, or a row of a budget's float, lists just the contributing split
+  // lines. Forms need the whole split.
   const transactionForForm = async (row: Transaction): Promise<Transaction | null> => {
     if (!row.isSplit && !row.isTransfer) return row;
     try {
       return await transactionsApi.getById(row.id);
     } catch (error) {
       logger.error('Failed to load transaction details:', error);
-      if (filters.reportSide && row.isSplit) {
+      if ((filters.reportSide || filters.budgetFloat) && row.isSplit) {
         showErrorToast(error, t('toasts.loadFormDataFailed'));
         return null;
       }
@@ -1537,18 +1541,18 @@ function TransactionsContent() {
     // lines are only recategorized when they match it, and a hand-picked
     // selection (mode "ids") must honor the filter the user was looking
     // through just like select-all-matching does.
-    // A float breakdown row is a category filter too: a split's other lines
-    // are not what the register showed, so they are not recategorized.
-    const floatCategoryId = filters.budgetFloat?.categoryId;
     const categoryFilterIds =
       bulkUpdateFilters.categoryIds && bulkUpdateFilters.categoryIds.length > 0
         ? { categoryFilterIds: bulkUpdateFilters.categoryIds }
-        : floatCategoryId && floatCategoryId !== 'uncategorized'
-          ? { categoryFilterIds: [floatCategoryId] }
-          : {};
+        : {};
+    // Under a budget's float, a split shows only the lines the float counts,
+    // and only those lines are recategorized, in either selection mode.
+    const floatFilter = filters.budgetFloat
+      ? { floatFilter: budgetFloatParams(filters.budgetFloat) }
+      : {};
     const scope = reportCategoryScope
       ? { reportCategoryScope, filters: bulkUpdateFilters }
-      : categoryFilterIds;
+      : { ...categoryFilterIds, ...floatFilter };
     const data = { ...payload, ...scope, ...updateFields };
     if (reportCategoryScope && Object.keys(updateFields).some(key => key !== 'categoryId')) {
       setShowBulkUpdate(false);

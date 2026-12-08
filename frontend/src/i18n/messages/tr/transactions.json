@@ -354,7 +354,8 @@
     },
     "budgetFloat": {
       "all": "Bütçenin serbest bütçesinin saydıkları",
-      "row": "Bütçenin serbest bütçesinin saydıkları: {name}"
+      "row": "Bütçenin serbest bütçesinin saydıkları: {name}",
+      "oneRow": "Bütçenin serbest bütçesinin saydıklarından bir kategori"
     }
   },
   "bulk": {
