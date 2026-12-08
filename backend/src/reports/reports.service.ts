@@ -70,8 +70,6 @@ import {
 import {
   conversionFigure,
   conversionFigureOrNull,
-  reportFigure,
-  reportFigureOrNull,
 } from "../common/report-figure";
 import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate, shareOf } from "../common/fx-aggregate";

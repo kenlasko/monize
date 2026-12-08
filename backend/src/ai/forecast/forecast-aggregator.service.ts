@@ -27,12 +27,10 @@ import { roundMoney } from "../../common/round.util";
 import {
   buildRateIndex,
   conversionAtDate,
-  convertAtDate,
   RateIndex,
 } from "../../common/time-series/rate-index.util";
 import {
   conversionOfRateBasis,
-  convertRateBasis,
   toOwnRate,
 } from "../../built-in-reports/report-currency.service";
 import {

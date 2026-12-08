@@ -23,7 +23,6 @@ import {
   RateIndexQuery,
   buildRateIndex,
   conversionAtDate,
-  convertAtDate,
 } from "../common/time-series/rate-index.util";
 import { PeriodFlow } from "./portfolio-period-result.util";
 import { SeriesRateGap } from "./series-rate-fill";

@@ -22,7 +22,6 @@ import { includesSpendingCategory } from "../../built-in-reports/spending-report
 import { buildRateIndex } from "../../common/time-series/rate-index.util";
 import {
   conversionOfRateBasis,
-  convertRateBasis,
   toOwnRate,
 } from "../../built-in-reports/report-currency.service";
 import {

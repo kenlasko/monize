@@ -21,7 +21,6 @@ import { tr } from "../i18n/translate";
 import {
   ReportCurrencyService,
   conversionOfRateBasis,
-  convertRateBasis,
   ownRateSql,
   toOwnRate,
 } from "./report-currency.service";

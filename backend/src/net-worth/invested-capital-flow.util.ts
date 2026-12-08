@@ -29,7 +29,6 @@ import {
   RateIndex,
   RateIndexLogger,
   conversionAtDate,
-  convertAtDate,
 } from "../common/time-series/rate-index.util";
 import { returnedRows } from "../common/db/query-result";
 import { actionCarriesTotal } from "../securities/investment-amount.util";

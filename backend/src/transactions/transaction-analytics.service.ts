@@ -81,7 +81,6 @@ import {
   convertDatedRowAggregates,
   convertDatedRows,
   conversionOfRateBasis,
-  convertRateBasis,
   toOwnRate,
 } from "../built-in-reports/report-currency.service";
 import {
