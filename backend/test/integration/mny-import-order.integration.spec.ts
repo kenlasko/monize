@@ -45,6 +45,7 @@ import {
   cleanTables,
   createTestUserDirect,
 } from "../helpers/integration-setup";
+import { applyRlsPolicies } from "../helpers/rls-setup";
 
 /**
  * S1 for Money: every row one import writes shares `created_at`, so the
@@ -81,6 +82,13 @@ describe("mny import: same-day investment rows replay in Money's order (integrat
       ],
     }).compile();
     dataSource = module.get(DataSource);
+    // The schema's SQL functions, triggers and constraints, which
+    // `synchronize` does not build: the investment writer calls
+    // move_investment_cash_row_income_categories. This suite builds its own
+    // module rather than using createIntegrationModule, so it has to install
+    // them itself; it used to pass only when an earlier suite in the same run
+    // had left them behind.
+    await applyRlsPolicies(dataSource);
     userId = (await createTestUserDirect(dataSource)).id;
     await dataSource.query(
       `INSERT INTO currencies (code, name, symbol, decimal_places, is_active)

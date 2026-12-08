@@ -37,7 +37,8 @@
     "backup:peak-rss": "ts-node -r tsconfig-paths/register src/backup/restore-peak-rss.harness.ts",
     "push:client": "node scripts/unifiedpush-client/cli.cjs",
     "push:client:test": "node --test scripts/unifiedpush-client/*.test.cjs",
-    "push:tls:test": "node --test scripts/push-private-tls.test.cjs"
+    "push:tls:test": "node --test scripts/push-private-tls.test.cjs",
+    "coverage:merge:test": "node --test scripts/merge-coverage.test.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -204,6 +205,7 @@
         "statements": 94
       }
     },
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "testSequencer": "<rootDir>/test/sharding/sequencer.cjs"
   }
 }

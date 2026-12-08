@@ -48,6 +48,7 @@ import {
   cleanTables,
   createTestUserDirect,
 } from "./integration-setup";
+import { applyRlsPolicies } from "./rls-setup";
 
 /** Every table a KMyMoney import writes, in delete order. */
 export const KMY_TABLES = [
@@ -237,6 +238,13 @@ export function useKmyImportHarness(
     }).compile();
 
     dataSource = module.get(DataSource);
+    // The schema's SQL functions, triggers and constraints, which
+    // `synchronize` does not build: the investment writer calls
+    // move_investment_cash_row_income_categories. This harness builds its own
+    // module rather than using createIntegrationModule, so it has to install
+    // them itself; every KMyMoney suite used to pass only when an earlier
+    // suite in the same run had left them behind.
+    await applyRlsPolicies(dataSource);
     userId = (await createTestUserDirect(dataSource)).id;
     await ensureCurrency("USD");
     await ensureCurrency("EUR");
