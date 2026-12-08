@@ -1683,8 +1683,7 @@
     "csvColCategory": "Catégorie",
     "csvColAmount": "Montant",
     "csvColPercentage": "Pourcentage",
-    "pdfTitle": "Dépenses par catégorie",
-    "tradingChargesNote": "Dont {amount} de frais et taxes sur opérations de placement, également compris dans votre prix de revient et vos plus-values réalisées."
+    "pdfTitle": "Dépenses par catégorie"
   },
   "spendingByPayee": {
     "noData": "Aucune donnée de dépenses pour cette période.",

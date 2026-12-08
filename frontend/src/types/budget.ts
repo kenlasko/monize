@@ -414,6 +414,12 @@ export interface CreateTransferIncomeLineData {
 }
 
 export interface CategoryBreakdown {
+  /**
+   * The categorized fees and taxes on trades inside `spent`, also inside a
+   * cost basis or a realized gain (INV-CHARGE-006). Absent when the line's
+   * category received none; null while unknown.
+   */
+  tradingCharges?: number | null;
   budgetCategoryId: string;
   categoryId: string | null;
   categoryName: string;

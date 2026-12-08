@@ -1,5 +1,6 @@
 'use client';
 
+import { InvestmentGainNote } from '@/components/reports/TradingChargesNote';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useReportData } from '@/hooks/useReportData';
@@ -1071,6 +1072,9 @@ export function DividendIncomeReport() {
           </div>
         </div>
       </div>
+      {/* The capital gains series is a gain: after fees and taxes, while a
+          categorized one also counts in category reports (INV-CHARGE-006). */}
+      <InvestmentGainNote />
         </>
       )}
 

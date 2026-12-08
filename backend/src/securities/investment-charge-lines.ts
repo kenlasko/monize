@@ -13,15 +13,19 @@ import {
   ChargeLineWrite,
   ChargePlan,
   ChargeRefusalFormat,
+  ImportedChargeLine,
   INVESTMENT_CHARGE_MEMO_MAX_LENGTH,
   investmentGrossAmount,
   isCashDistribution,
   resolveChargePlan,
+  resolveImportedCharges,
   StoredChargeLine,
   sumChargeLines,
 } from "./investment-charges.util";
 import { InvestmentChargeKind } from "./entities/investment-transaction-charge.entity";
 import { INVESTMENT_CATEGORY_TYPE_BY_HOLDER } from "../categories/category-fit";
+
+export type { ImportedChargeLine } from "./investment-charges.util";
 
 /**
  * The reads and the writes of an investment transaction's charge lines and
@@ -462,24 +466,11 @@ export async function writeLegacyCommissionLines(
   await writeImportedChargeLines(manager, userId, rows);
 }
 
-/** A charge line a file states for a row, with its category already fitted. */
-export interface ImportedChargeLine {
-  readonly kind: InvestmentChargeKind;
-  /** Non-negative, in the security's currency, at money precision. */
-  readonly amount: number;
-  /** An Expense category the caller has already checked (INV-CHARGE-004). */
-  readonly categoryId: string | null;
-  readonly memo: string | null;
-}
-
 /**
  * The lines of rows a file importer has just inserted, in one bulk insert
- * (spec 7.4). A row that states `charges` gets exactly those lines, in order;
- * their sum is its `commission`, which the caller computed from the same lines
- * (INV-CHARGE-001). A row that states none gets the legacy rule of spec 7.2:
- * one uncategorized FEE line of its `commission`, none when that is zero or a
- * negative rebate (spec 11.2). A row of an action that takes no lines gets
- * none either way.
+ * (spec 7.4): each row's lines are the ones `resolveImportedCharges` decides
+ * for its action and what the file stated, the same call that gave the row
+ * its `commission`, so the two agree at commit (INV-CHARGE-001).
  */
 export async function writeImportedChargeLines(
   manager: EntityManager,
@@ -491,32 +482,18 @@ export async function writeImportedChargeLines(
     readonly charges?: readonly ImportedChargeLine[];
   }[],
 ): Promise<void> {
-  const lines = rows
-    .filter((row) => actionTakesChargeLines(row.action))
-    .flatMap((row) => {
-      const stated: readonly ImportedChargeLine[] =
-        row.charges ??
-        (Number(row.commission) > 0
-          ? [
-              {
-                kind: InvestmentChargeKind.FEE,
-                amount: Number(row.commission),
-                categoryId: null,
-                memo: null,
-              },
-            ]
-          : []);
-      return stated.map((line, index) => ({
-        userId,
-        investmentTransactionId: row.id,
-        kind: line.kind,
-        amount: line.amount,
-        categoryId: line.categoryId,
-        memo: trimmedMemo(line.memo),
-        sortOrder: index,
-        needsReview: false,
-      }));
-    });
+  const lines = rows.flatMap((row) =>
+    resolveImportedCharges(row).lines.map((line, index) => ({
+      userId,
+      investmentTransactionId: row.id,
+      kind: line.kind,
+      amount: line.amount,
+      categoryId: line.categoryId,
+      memo: trimmedMemo(line.memo),
+      sortOrder: index,
+      needsReview: false,
+    })),
+  );
   if (lines.length === 0) return;
   await manager.getRepository(InvestmentTransactionCharge).insert(lines);
 }

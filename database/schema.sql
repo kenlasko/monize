@@ -4301,16 +4301,23 @@ END $$;
 
 REVOKE ALL ON FUNCTION assert_investment_commission_is_charge_sum() FROM PUBLIC;
 
--- The function is defined in this release and no trigger calls it yet. A pod
--- of the previous release writes a commission without a line, and a check
--- that refused it would fail that pod's writes for the length of a rollout
--- (docs/database-migrations.md, "expand first, contract in a later release").
--- This release ships the writers, which keep the equality through
--- writeInvestmentCharges; the integration harness installs the two constraint
--- triggers so every suite holds the writers to it
--- (backend/test/helpers/investment-commission-check.ts). A later release
--- reconciles what a previous-release pod wrote during the rollout and installs
--- them for good.
+-- Checked at commit, because a row and its lines are written by separate
+-- statements. Installed by 20261208033446_investment_commission_check_triggers
+-- .sql, the release after the one that shipped the lines, once no pod of a
+-- release that writes a commission without its line was left to refuse.
+DROP TRIGGER IF EXISTS trg_investment_transactions_charge_sum ON investment_transactions;
+CREATE CONSTRAINT TRIGGER trg_investment_transactions_charge_sum
+    AFTER INSERT OR UPDATE ON investment_transactions
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW
+    EXECUTE FUNCTION assert_investment_commission_is_charge_sum();
+
+DROP TRIGGER IF EXISTS trg_investment_transaction_charges_charge_sum ON investment_transaction_charges;
+CREATE CONSTRAINT TRIGGER trg_investment_transaction_charges_charge_sum
+    AFTER INSERT OR UPDATE OR DELETE ON investment_transaction_charges
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW
+    EXECUTE FUNCTION assert_investment_commission_is_charge_sum();
 
 -- 4. The category type rule ---------------------------------------------------
 
@@ -4517,11 +4524,12 @@ BEGIN
               AND c.scheduled_transaction_split_id IS NULL);
 END $fn$;
 
--- The backfill of the rows written before charge lines existed (spec sections
--- 11.2 to 11.4). Migration 20261201213205_investment_charges.sql ran it over
--- every row once; a restore of an older backup runs it for the rows it
--- inserted (backend/src/backup/restore-legacy-normalizations.ts).
-CREATE OR REPLACE FUNCTION backfill_investment_charge_lines(p_user_id uuid)
+-- Step 5a of the backfill below, on its own: one FEE line per commission on
+-- an investment row that owns none (spec 11.2 and 11.3), and nothing about a
+-- schedule. The settlement that installs the commit check runs this alone
+-- (settle_investment_charge_lines): a scheduled split line's commission is by
+-- then the sum of its template lines, which step 5b would clear.
+CREATE OR REPLACE FUNCTION backfill_investment_row_charge_lines(p_user_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
@@ -4585,6 +4593,21 @@ BEGIN
     -- skipped). The clause below guards nothing by itself: the migration lint
     -- asks every INSERT for one and cannot see a guard inside a CTE.
     ON CONFLICT DO NOTHING;
+END $fn$;
+
+-- The backfill of the rows written before charge lines existed (spec sections
+-- 11.2 to 11.4). Migration 20261201213205_investment_charges.sql ran it over
+-- every row once; a restore of an older backup runs it for the rows it
+-- inserted (backend/src/backup/restore-legacy-normalizations.ts).
+CREATE OR REPLACE FUNCTION backfill_investment_charge_lines(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+    -- 5a. One FEE line per commission (spec 11.2 and 11.3), on the investment
+    -- rows: backfill_investment_row_charge_lines.
+    PERFORM backfill_investment_row_charge_lines(p_user_id);
 
     -- 5b. A commission on a scheduled split line that is a cash distribution
     -- (spec 11.5). Posting never applied it: the line's amount was its gross.
@@ -4629,6 +4652,144 @@ BEGIN
                           'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL')
                   AND jsonb_typeof(line.value #> '{investment,commission}') = 'number'
                   AND (line.value #>> '{investment,commission}')::numeric <> 0);
+END $fn$;
+
+-- Settle what a pod of the release before the charge lines wrote (INV-CHARGE-001,
+-- #2916), for one user's rows or (NULL) every row. The commission is the
+-- figure every cost basis, proceeds and gain reads, so it is kept and the
+-- lines are brought to it; no total, no cash row and no balance moves, except
+-- the backfill's own netting of a distribution whose cash row is already the
+-- net. In order:
+-- 1. a commission with no line gets its one FEE line, by the backfill's
+--    investment-row step (backfill_investment_row_charge_lines), never its
+--    scheduled-line step;
+-- 2. a line on a row whose action takes none (an edit that changed the action)
+--    is removed, the commission kept as the legacy figure spec 11.2 keeps;
+-- 3. a row whose commission its lines do not come to:
+--    a. a commission of zero or less: the lines are removed (a negative one is
+--       a rebate no line can state, which the check admits with none);
+--    b. several lines above the commission: which of them the edit lowered
+--       cannot be known, so the lines after the first are removed and the
+--       first is settled as a row with one line is (c);
+--    c. one line: it becomes the commission, keeping its kind, category and
+--       memo, as resolveChargePlan settles such a row on a write;
+--    d. several lines below the commission: one uncategorized FEE line of the
+--       difference is added after them, or, on a row already holding the
+--       limit of 20, the difference goes on its last line.
+-- Each step finds nothing to do once the rows agree, so a second run writes
+-- nothing. Migration 20261208033446_investment_commission_check_triggers.sql
+-- ran it over every row before it installed the commit check; a restore of a
+-- backup taken before that runs it for the rows it inserted
+-- (backend/src/backup/restore-legacy-normalizations.ts).
+CREATE OR REPLACE FUNCTION settle_investment_charge_lines(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+    -- 1. A commission with no line, on the investment rows alone: the full
+    -- backfill would also clear a scheduled split line's commission, which is
+    -- by now the sum of its template lines.
+    PERFORM backfill_investment_row_charge_lines(p_user_id);
+
+    -- 2. Lines on an action that takes none.
+    DELETE FROM investment_transaction_charges c
+     USING investment_transactions it
+     WHERE it.id = c.investment_transaction_id
+       AND (p_user_id IS NULL OR it.user_id = p_user_id)
+       AND NOT investment_action_takes_charges(it.action::text);
+
+    -- 3a. No commission, or a rebate: no line.
+    DELETE FROM investment_transaction_charges c
+     USING investment_transactions it
+     WHERE it.id = c.investment_transaction_id
+       AND (p_user_id IS NULL OR it.user_id = p_user_id)
+       AND investment_action_takes_charges(it.action::text)
+       AND COALESCE(it.commission, 0) <= 0;
+
+    -- 3b. Several lines above the commission: the first is kept.
+    WITH disagreeing AS (
+        SELECT it.id
+          FROM investment_transactions it
+          JOIN investment_transaction_charges c ON c.investment_transaction_id = it.id
+         WHERE (p_user_id IS NULL OR it.user_id = p_user_id)
+           AND investment_action_takes_charges(it.action::text)
+         GROUP BY it.id, it.commission
+        HAVING COUNT(*) > 1
+           AND COALESCE(it.commission, 0) < SUM(c.amount)
+    ), ranked AS (
+        SELECT c.id,
+               ROW_NUMBER() OVER (PARTITION BY c.investment_transaction_id
+                                  ORDER BY c.sort_order, c.id) AS position
+          FROM investment_transaction_charges c
+          JOIN disagreeing ON disagreeing.id = c.investment_transaction_id
+    )
+    DELETE FROM investment_transaction_charges c
+     USING ranked
+     WHERE c.id = ranked.id
+       AND ranked.position > 1;
+
+    -- 3c. One line, resized to the commission.
+    WITH disagreeing AS (
+        SELECT it.id, COALESCE(it.commission, 0) AS commission
+          FROM investment_transactions it
+          JOIN investment_transaction_charges c ON c.investment_transaction_id = it.id
+         WHERE (p_user_id IS NULL OR it.user_id = p_user_id)
+           AND investment_action_takes_charges(it.action::text)
+         GROUP BY it.id, it.commission
+        HAVING COUNT(*) = 1
+           AND COALESCE(it.commission, 0) <> SUM(c.amount)
+    )
+    UPDATE investment_transaction_charges c
+       SET amount = disagreeing.commission
+      FROM disagreeing
+     WHERE c.investment_transaction_id = disagreeing.id;
+
+    -- 3d. Several lines below the commission, on a row at the limit: the
+    -- difference on its last line.
+    WITH disagreeing AS (
+        SELECT it.id, COALESCE(it.commission, 0) - SUM(c.amount) AS difference
+          FROM investment_transactions it
+          JOIN investment_transaction_charges c ON c.investment_transaction_id = it.id
+         WHERE (p_user_id IS NULL OR it.user_id = p_user_id)
+           AND investment_action_takes_charges(it.action::text)
+         GROUP BY it.id, it.commission
+        HAVING COUNT(*) >= 20
+           AND COALESCE(it.commission, 0) > SUM(c.amount)
+    ), last_line AS (
+        SELECT DISTINCT ON (c.investment_transaction_id)
+               c.id, disagreeing.difference
+          FROM investment_transaction_charges c
+          JOIN disagreeing ON disagreeing.id = c.investment_transaction_id
+         ORDER BY c.investment_transaction_id, c.sort_order DESC, c.id DESC
+    )
+    UPDATE investment_transaction_charges c
+       SET amount = c.amount + last_line.difference
+      FROM last_line
+     WHERE c.id = last_line.id;
+
+    -- 3d. Below the limit: the difference as one more line.
+    WITH disagreeing AS (
+        SELECT it.id, it.user_id,
+               COALESCE(it.commission, 0) - SUM(c.amount) AS difference,
+               MAX(c.sort_order) + 1 AS next_order
+          FROM investment_transactions it
+          JOIN investment_transaction_charges c ON c.investment_transaction_id = it.id
+         WHERE (p_user_id IS NULL OR it.user_id = p_user_id)
+           AND investment_action_takes_charges(it.action::text)
+         GROUP BY it.id, it.user_id, it.commission
+        HAVING COALESCE(it.commission, 0) > SUM(c.amount)
+    )
+    INSERT INTO investment_transaction_charges
+        (user_id, investment_transaction_id, kind, amount, sort_order, needs_review)
+    SELECT disagreeing.user_id, disagreeing.id, 'FEE', disagreeing.difference,
+           disagreeing.next_order, false
+      FROM disagreeing
+    -- Idempotent by the HAVING in `disagreeing` (a row whose lines come to
+    -- its commission is skipped). The clause below guards nothing by itself:
+    -- the migration lint asks every INSERT for one and cannot see a guard
+    -- inside a CTE.
+    ON CONFLICT DO NOTHING;
 END $fn$;
 
 -- The Income category an import stored on a distribution's linked cash row,

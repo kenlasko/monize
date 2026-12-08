@@ -627,6 +627,14 @@ function CategoryDetailContent() {
             currencyStrategy={currencyStrategy}
             isMultiCurrency={isMultiCurrency}
             onTransactionsClick={() => setTab('transactions')}
+            thisYearTradingCharges={
+              analytics?.thisYearSummary?.converted
+                ? {
+                    amount: analytics.thisYearSummary.converted.tradingCharges,
+                    currency: analytics.thisYearSummary.converted.currency,
+                  }
+                : null
+            }
           />
 
           <div>

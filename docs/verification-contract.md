@@ -237,10 +237,10 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-CATEGORY-004 an expense is a category of type expense | required | **required** | -- | -- | -- | -- | -- | -- |
 | INV-CHARGE-001 commission is the sum of the charge lines | required | required | **required** | -- | -- | -- | -- | -- |
 | INV-CHARGE-002 a distribution deposits gross less charges | **required** | -- | required | -- | -- | -- | -- | optional |
-| INV-CHARGE-003 lines and income category per action, on every entry point | required | required (not yet met) | **required (not yet met)** | -- | -- | -- | -- | optional |
+| INV-CHARGE-003 lines and income category per action, on every entry point | required | required | **required** | -- | -- | -- | -- | optional |
 | INV-CHARGE-004 a line holds an expense category, a distribution an income one | required | required | **required** | required | -- | -- | -- | -- |
 | INV-CHARGE-005 investment categories count once, through one query | supporting | required | **required** | -- | -- | -- | -- | optional |
-| INV-CHARGE-006 a trading charge is in its category and inside the gain | supporting | -- | **required (not yet met)** | -- | -- | -- | -- | optional |
+| INV-CHARGE-006 a trading charge is in its category and inside the gain | supporting | -- | **required** | -- | -- | -- | -- | optional |
 | INV-RULE-001 a rule moves only a structural action's counterpart | **required** | -- | **required** | -- | -- | -- | -- | -- |
 | INV-RULE-003 a rule run commits only the plan that was previewed | **required** | -- | **required** | -- | -- | -- | -- | -- |
 | INV-RULE-004 a rule runs only inside its active window | **required** | -- | **required** | -- | -- | -- | -- | -- |

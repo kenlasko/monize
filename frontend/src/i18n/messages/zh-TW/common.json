@@ -350,5 +350,9 @@
     "description": "您要找的頁面不存在或已被移動。",
     "goToDashboard": "前往儀表板",
     "signIn": "登入"
+  },
+  "tradingCharges": {
+    "categoryNote": "其中 {amount} 為投資交易費用與稅費，它們也已計入您的投資成本基礎與已實現收益。",
+    "gainNote": "收益與成本基礎皆已扣除投資費用與稅款。您為其指定類別的費用或稅款也會出現在類別報告中。"
   }
 }

@@ -1683,8 +1683,7 @@
     "csvColCategory": "Categorie",
     "csvColAmount": "Bedrag",
     "csvColPercentage": "Percentage",
-    "pdfTitle": "Uitgaven per categorie",
-    "tradingChargesNote": "Hiervan is {amount} transactiekosten en belastingen op beleggingen, die ook in uw kostprijs en gerealiseerde winsten zitten."
+    "pdfTitle": "Uitgaven per categorie"
   },
   "spendingByPayee": {
     "noData": "Geen uitgavengegevens voor deze periode.",

@@ -1,5 +1,6 @@
 "use client";
 
+import { TradingChargesNote } from "@/components/reports/TradingChargesNote";
 import { buildReportRegisterHref } from '@/lib/transactions-href';
 import { useMemo, useRef, useState } from "react";
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
@@ -416,6 +417,15 @@ export function CashFlowReport() {
         </div>
       ) : (
       <CashFlowSummaryCards totals={totals} reportingCurrency={reportingCurrency} balance={balance} />
+      )}
+      {/* The expenses card is Spending by Category's figure: a categorized fee
+          or tax on a trade is in it and also inside a cost basis or a realized
+          gain (INV-CHARGE-006). */}
+      {!dataUnavailable && (
+        <TradingChargesNote
+          amount={response?.spendingResponse.tradingCharges}
+          currency={reportingCurrency}
+        />
       )}
 
       {/* Controls -- always rendered so focus inside DateInput survives reloads.

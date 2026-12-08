@@ -1683,8 +1683,7 @@
     "csvColCategory": "[XX-Category-XX]",
     "csvColAmount": "[XX-Amount-XX]",
     "csvColPercentage": "[XX-Percentage-XX]",
-    "pdfTitle": "[XX-Spending by Category-XX]",
-    "tradingChargesNote": "[XX-Of this, {amount} is investment trading fees and taxes, which are also inside your investment cost basis and realized gains.-XX]"
+    "pdfTitle": "[XX-Spending by Category-XX]"
   },
   "spendingByPayee": {
     "noData": "[XX-No expense data for this period.-XX]",

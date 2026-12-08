@@ -1,5 +1,6 @@
 'use client';
 
+import { TradingChargesNote } from '@/components/reports/TradingChargesNote';
 import { useTranslations } from 'next-intl';
 import { SortableTh, TABLE_BODY_CLASS, TABLE_CLASS, Th, TD_CLASS } from '@/components/ui/Table';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -75,6 +76,13 @@ export function BudgetCategoryListFolio({
                         .join(' · ')}
                     </span>
                   )}
+                  <TradingChargesNote
+                    as="span"
+                    compact
+                    amount={category.tradingCharges}
+                    format={formatCurrency}
+                    className="mt-1 font-normal"
+                  />
                 </td>
                 <td className={`${TD_CLASS} ui-bud-num hidden text-right whitespace-nowrap sm:table-cell`}>
                   {budgetedUnknown(category) ? unknownBudget : formatCurrency(category.budgeted)}

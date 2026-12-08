@@ -350,5 +350,9 @@
     "description": "Trang bạn đang tìm không tồn tại hoặc đã được di chuyển.",
     "goToDashboard": "Đi tới Bảng điều khiển",
     "signIn": "Đăng nhập"
+  },
+  "tradingCharges": {
+    "categoryNote": "Trong đó, {amount} là phí và thuế giao dịch đầu tư, cũng đã nằm trong giá vốn và lợi nhuận đã thực hiện của khoản đầu tư.",
+    "gainNote": "Lãi và giá vốn đã trừ phí và thuế đầu tư. Khoản phí hoặc thuế mà bạn gán danh mục cũng xuất hiện trong báo cáo theo danh mục."
   }
 }

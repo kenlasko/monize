@@ -608,6 +608,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {#건의 다른 통화 표시 증권 거래}}는 파일과 환율 제공업체 모두에 거래일 부근의 해당 통화쌍 환율이 없어 계좌 통화로 저장되었습니다. 환율을 추가한 다음 각 거래의 가격을 수정하세요.",
     "crossCurrencyTradeMarketRate": "{count, plural, other {#건의 다른 통화 표시 증권 거래}}는 파일에 거래일 부근의 환율이 없어 거래일의 시장 환율로 환산되었습니다. 각 거래의 가격을 기록과 대조해 확인하세요.",
     "investmentCategoryNotHeld": "{count, plural, other {# 건의 투자 거래}}에 거래가 담을 수 없는 Money 범주가 있어 제외했습니다. 범주는 분배만 가질 수 있으며 수입 범주여야 합니다. 금액은 변경 없이 가져왔습니다.",
+    "chargesExceedGross": "{count, plural, other {분배 #건}}은(는) Money에 금액이 없고 수수료와 세금이 수량×가격보다 커서 건너뛰었습니다. 입금액은 음수일 수 없습니다.",
     "showTransactions": "{count, plural, other {#건 거래}} 표시",
     "hideTransactions": "거래 숨기기",
     "reviewInMoney": "Microsoft Money에서 이 거래들을 열어 확인하거나 수정한 뒤 다시 내보내고 가져오세요.",

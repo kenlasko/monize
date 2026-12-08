@@ -52,6 +52,17 @@ describe('BudgetCategoryRow', () => {
     expect(screen.getByText('$150.00 left')).toBeInTheDocument();
   });
 
+  it("discloses the trading charges inside the line's spent (INV-CHARGE-006)", () => {
+    const { rerender } = render(
+      <BudgetCategoryRow category={{ ...baseCategory, tradingCharges: 25.25 }} formatCurrency={mockFormat} />,
+    );
+    expect(screen.getByTestId('trading-charges-note')).toHaveTextContent(
+      'Of this, $25.25 is investment trading fees and taxes',
+    );
+    rerender(<BudgetCategoryRow category={{ ...baseCategory, tradingCharges: 0 }} formatCurrency={mockFormat} />);
+    expect(screen.queryByTestId('trading-charges-note')).not.toBeInTheDocument();
+  });
+
   it('shows remaining amount', () => {
     render(
       <BudgetCategoryRow category={baseCategory} formatCurrency={mockFormat} />,

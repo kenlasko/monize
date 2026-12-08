@@ -1,5 +1,6 @@
 'use client';
 
+import { InvestmentGainNote } from '@/components/reports/TradingChargesNote';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { format } from 'date-fns';
@@ -698,6 +699,9 @@ export function InvestmentTransactionHistoryReport() {
           </div>
         </div>
       </div>
+      {/* The Fees/Taxes column is the gain side of a trading charge's double
+          view (INV-CHARGE-006). */}
+      <InvestmentGainNote />
 
       {/* Which rate answered. One sale used to read one figure here and another
           in the realized-gains report, with nothing on either saying why: these

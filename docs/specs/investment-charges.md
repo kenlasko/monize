@@ -100,7 +100,15 @@ installs the triggers, so every suite holds the writers to the check; and the
 writers take a row a previous-release pod wrote as they find it (a commission
 with no line gets its line on the next write, one changed beside a single line
 resizes it, one changed beside several lines is left for the later release to
-settle). The later release reconciles those rows and installs the triggers.
+settle). The later release reconciles those rows and installs the triggers
+(`20261208033446_investment_commission_check_triggers.sql`, #2916): the
+commission is kept as the figure every basis reads and the lines are brought
+to it, none for zero or a rebate, the first line resized when there is one or
+the lines come to more, one uncategorized FEE line of the difference added
+when they come to less (on the last line of a row already at the limit of
+20); a line on an action that takes none is removed. One SQL function,
+`settle_investment_charge_lines`, does it, and a restore of a backup taken
+before the check runs it for the rows it inserts.
 The check itself: a
 `DEFERRABLE INITIALLY DEFERRED` constraint trigger on both tables checks at
 commit that a row of a line action has `commission` equal to the sum of its
@@ -522,7 +530,15 @@ line, none for a net rebate), and its categories are listed. A category it
 cannot place (a trade's category, a second income category, an income split
 read as a fee, a category of the wrong type after the import merges it into
 the person's own) is left off the row and listed
-(`investmentCategoryNotHeld`). The row and its amounts import unchanged.
+(`investmentCategoryNotHeld`). The row and its amounts import unchanged. Every importer decides this through one function, `resolveImportedCharges`
+(`backend/src/securities/investment-charges.util.ts`), which asks the same two
+predicates the native writer asks; a commission a file states on an action
+that takes no lines is kept as the legacy figure of section 11.2 and owns no
+line. A distribution whose file states no amount and whose charges are above
+the gross derived from its price is the one row an importer does not import:
+its deposit would be negative, so QIF and CSV refuse the row (its savepoint
+rolls it back and the file names it, `errors.securities.chargesExceedGross`)
+and Money skips and names it (`chargesExceedGross`).
 
 ### 7.5 Transaction and locks
 

@@ -608,6 +608,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# transaksi sekuritas yang dikutip dalam mata uang lain}} disimpan dalam mata uang rekening, karena baik file maupun penyedia kurs tidak memiliki kurs untuk pasangan mata uang itu di sekitar tanggal transaksi. Tambahkan kurs, lalu koreksi harga setiap transaksi.",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# transaksi sekuritas yang dikutip dalam mata uang lain}} dikonversi dengan kurs pasar pada tanggal transaksi, karena file tidak memiliki kurs di sekitar tanggal itu. Periksa harga setiap transaksi dengan catatan Anda.",
     "investmentCategoryNotHeld": "{count, plural, other {# transaksi investasi}} memiliki kategori di Money yang tidak dapat ditampung transaksi tersebut, sehingga dihilangkan: hanya distribusi yang memiliki kategori, dan hanya kategori pemasukan. Jumlahnya diimpor tanpa perubahan.",
+    "chargesExceedGross": "{count, plural, other {# distribusi}} tidak memiliki jumlah di Money dan biaya serta pajaknya melebihi saham dikali harga, sehingga dilewati: setoran tidak boleh negatif.",
     "showTransactions": "Tampilkan {count, plural, other {# transaksi}}",
     "hideTransactions": "Sembunyikan transaksi",
     "reviewInMoney": "Buka transaksi ini di Microsoft Money untuk memeriksa atau memperbaikinya, lalu ekspor dan impor ulang.",

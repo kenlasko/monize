@@ -350,5 +350,9 @@
     "description": "La pagina che stai cercando non esiste o è stata spostata.",
     "goToDashboard": "Vai alla dashboard",
     "signIn": "Accedi"
+  },
+  "tradingCharges": {
+    "categoryNote": "Di cui {amount} sono commissioni e imposte su operazioni di investimento, comprese anche nel costo di carico e nelle plusvalenze realizzate.",
+    "gainNote": "Plusvalenze e costo di carico sono al netto di commissioni e imposte sugli investimenti. Una commissione o un'imposta a cui assegni una categoria compare anche nei report per categoria."
   }
 }

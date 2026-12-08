@@ -238,6 +238,12 @@ export interface SummaryInReportingCurrency {
    * figures above: only the currencies that converted. Absent is no information.
    */
   provisionalCount?: number;
+  /**
+   * A category figure's categorized fees and taxes on trades, also inside a
+   * cost basis or a realized gain (INV-CHARGE-006). Present only on a category
+   * page's summary; null while the expenses are incomplete.
+   */
+  tradingCharges?: number | null;
 }
 
 export interface TransactionSummary {

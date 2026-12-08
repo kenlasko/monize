@@ -350,5 +350,9 @@
     "description": "Aradığınız sayfa mevcut değil veya taşınmış.",
     "goToDashboard": "Gösterge Paneline Git",
     "signIn": "Giriş Yap"
+  },
+  "tradingCharges": {
+    "categoryNote": "Bunun {amount} tutarı yatırım işlem ücretleri ve vergileridir; bunlar yatırım maliyet bazınıza ve gerçekleşen kazançlarınıza da dahildir.",
+    "gainNote": "Kazançlar ve maliyet esası yatırım ücretleri ve vergileri düşüldükten sonradır. Kategori verdiğiniz bir ücret veya vergi kategori raporlarınızda da görünür."
   }
 }

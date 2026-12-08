@@ -1683,8 +1683,7 @@
     "csvColCategory": "カテゴリ",
     "csvColAmount": "金額",
     "csvColPercentage": "パーセンテージ",
-    "pdfTitle": "カテゴリ別支出",
-    "tradingChargesNote": "このうち {amount} は投資取引の手数料と税金で、投資の取得原価と実現損益にも含まれています。"
+    "pdfTitle": "カテゴリ別支出"
   },
   "spendingByPayee": {
     "noData": "この期間の支出データがありません。",

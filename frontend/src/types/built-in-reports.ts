@@ -262,6 +262,12 @@ export interface IncomeVsExpensesResponse {
   /** How many aggregate rows were left out, by any cause. */
   excludedCount: number;
   /**
+   * The part of the expense figures that is a categorized fee or tax on a
+   * trade, also inside a cost basis or a realized gain (INV-CHARGE-006). Null
+   * while unknown; absent where the server sends none.
+   */
+  tradingCharges?: number | null;
+  /**
    * The tag key the caller asked to break the report down by. Present only
    * when the request carried `tagKey` (absent otherwise, never `null`).
    */
@@ -416,6 +422,12 @@ export interface MonthlyCategoryBreakdownResponse {
   missingCurrencies: string[];
   /** How many aggregate rows were left out, by any cause. */
   excludedCount: number;
+  /**
+   * The part of the expense figures that is a categorized fee or tax on a
+   * trade, also inside a cost basis or a realized gain (INV-CHARGE-006). Null
+   * while unknown; absent where the server sends none.
+   */
+  tradingCharges?: number | null;
   /**
    * Provisional transfer legs (an imported estimate) inside the transfer rows.
    * Absent is no information and draws nothing.
@@ -839,6 +851,12 @@ export interface CashFlowSankeyResponse {
   };
   missingCurrencies: string[];
   excludedCount: number;
+  /**
+   * The part of the expense figures that is a categorized fee or tax on a
+   * trade, also inside a cost basis or a realized gain (INV-CHARGE-006). Null
+   * while unknown; absent where the server sends none.
+   */
+  tradingCharges?: number | null;
   /**
    * Provisional transfer legs (an imported estimate) inside the transfer flows
    * that converted. Absent is no information and draws nothing.

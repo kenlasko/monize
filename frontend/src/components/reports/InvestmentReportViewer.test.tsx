@@ -96,6 +96,8 @@ describe('InvestmentReportViewer', () => {
     expect(screen.getByText('BBB')).toBeInTheDocument();
     expect(screen.getByText(/As of 2024-06-10/)).toBeInTheDocument();
     expect(screen.getByText(/2 holdings/)).toBeInTheDocument();
+    // INV-CHARGE-006: the Fees and taxes column and the gains are the gain side.
+    expect(screen.getByTestId('investment-gain-note')).toHaveTextContent(/after investment fees and taxes/);
   });
 
   /**

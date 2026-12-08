@@ -350,5 +350,9 @@
     "description": "De pagina die je zoekt bestaat niet of is verplaatst.",
     "goToDashboard": "Naar dashboard",
     "signIn": "Inloggen"
+  },
+  "tradingCharges": {
+    "categoryNote": "Hiervan is {amount} transactiekosten en belastingen op beleggingen, die ook in uw kostprijs en gerealiseerde winsten zitten.",
+    "gainNote": "Winsten en kostprijs zijn na beleggingskosten en -belastingen. Kosten of belasting waaraan u een categorie geeft, staan ook in uw categorierapporten."
   }
 }

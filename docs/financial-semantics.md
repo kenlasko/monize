@@ -656,13 +656,10 @@ cost basis (`acquisitionCost` returns `null`) and in no income.
 
 ### Charge lines and income categories
 
-**Built in phases.** `docs/specs/investment-charges.md` is canonical. The
-schema, the amount rules and the native write paths are built (phase 2 of
-`docs/future-plans/investment-charges.md`): INV-CHARGE-001 is `enforced` and
-INV-CHARGE-002 to INV-CHARGE-004 are `partial`, each entry naming the paths
-still to come. The category postings and their disclosures (INV-CHARGE-005,
-INV-CHARGE-006) are `unenforced` until phase 3. This is what the figures
-mean.
+**Built in phases.** `docs/specs/investment-charges.md` is canonical, and
+`docs/system-invariants.md` holds each of INV-CHARGE-001 to INV-CHARGE-006's
+status, naming the paths still to come where one is `partial`. This is what
+the figures mean.
 
 An investment transaction owns a list of charge lines. Each is a `FEE` or a
 `TAX` with an amount in the security's currency, an optional expense category

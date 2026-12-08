@@ -350,5 +350,9 @@
     "description": "[XX-The page you're looking for doesn't exist or has been moved.-XX]",
     "goToDashboard": "[XX-Go to Dashboard-XX]",
     "signIn": "[XX-Sign In-XX]"
+  },
+  "tradingCharges": {
+    "categoryNote": "[XX-Of this, {amount} is investment trading fees and taxes, which are also inside your investment cost basis and realized gains.-XX]",
+    "gainNote": "[XX-Gains and cost basis are after investment fees and taxes. A fee or tax you give a category also appears in your category reports.-XX]"
   }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { TradingChargesNote } from '@/components/reports/TradingChargesNote';
 import { useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -320,6 +321,9 @@ export function CashFlowSankeyReport() {
       {/* The transfer flows can hold an imported estimate of a cross-currency
           leg; the figures include it and the note says so. */}
       {data && <ProvisionalDataNotice count={data.provisionalCount} />}
+      {/* A categorized fee or tax on a trade is in the expense flows and also
+          inside a cost basis or a realized gain (INV-CHARGE-006). */}
+      {data && <TradingChargesNote amount={data.tradingCharges} currency={reportingCurrency} />}
 
       {incomplete && (
         <div className="space-y-2">

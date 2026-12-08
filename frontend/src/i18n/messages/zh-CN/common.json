@@ -350,5 +350,9 @@
     "description": "您查找的页面不存在或已被移动。",
     "goToDashboard": "前往仪表板",
     "signIn": "登录"
+  },
+  "tradingCharges": {
+    "categoryNote": "其中 {amount} 为投资交易费用和税费，它们也已计入您的投资成本基础和已实现收益。",
+    "gainNote": "收益和成本基础均已扣除投资费用和税款。您为其指定类别的费用或税款也会出现在类别报告中。"
   }
 }

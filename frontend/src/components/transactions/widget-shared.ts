@@ -53,12 +53,13 @@ export function buildDisplayCurrencyStrategy(
 /**
  * One row's figure in the display currency: its own total when the result is
  * single-currency, otherwise the server's `convertedTotal`, or `null` when the
- * server had no rate for it (or sent no conversion). Never the row's own amount
- * under another currency's symbol.
+ * server had no rate for it (or sent no conversion, or could not work out the
+ * row's own total). Never the row's own amount under another currency's
+ * symbol.
  */
 export function inDisplayCurrency(
   strategy: DisplayCurrencyStrategy,
-  row: { total: number; convertedTotal?: number | null },
+  row: { total: number | null; convertedTotal?: number | null },
 ): number | null {
   return strategy.converted ? (row.convertedTotal ?? null) : row.total;
 }

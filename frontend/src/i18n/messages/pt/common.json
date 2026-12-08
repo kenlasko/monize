@@ -350,5 +350,9 @@
     "description": "A página que procura não existe ou foi movida.",
     "goToDashboard": "Ir para o painel",
     "signIn": "Iniciar sessão"
+  },
+  "tradingCharges": {
+    "categoryNote": "Deste valor, {amount} são comissões e impostos de transações de investimento, que também estão incluídos no seu custo de aquisição e nas mais-valias realizadas.",
+    "gainNote": "Os ganhos e o custo de aquisição são apresentados após comissões e impostos de investimento. Uma comissão ou um imposto a que atribua uma categoria também aparece nos seus relatórios por categoria."
   }
 }

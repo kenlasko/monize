@@ -481,3 +481,102 @@ export function totalWithChargesChanged(
       return total;
   }
 }
+
+/** A charge line a file states for a row, with its category already fitted. */
+export interface ImportedChargeLine {
+  readonly kind: InvestmentChargeKind;
+  /** Non-negative, in the security's currency, at money precision. */
+  readonly amount: number;
+  /** An Expense category the caller has already checked (INV-CHARGE-004). */
+  readonly categoryId: string | null;
+  readonly memo: string | null;
+}
+
+/** What a file importer stores for a row's charges and income category. */
+export interface ImportedChargeResolution {
+  /** The row's `commission`: the sum of `lines` whenever it has any. */
+  readonly commission: number;
+  /** The lines to write, in order; none for an action that takes none. */
+  readonly lines: readonly ImportedChargeLine[];
+  readonly incomeCategoryId: string | null;
+  /**
+   * What the file stated that the row's action does not take, left off the
+   * row and reported by the caller: charge lines (their amount stays the
+   * row's legacy `commission`) or an income category.
+   */
+  readonly leftOff: readonly (
+    "charges" | "chargeCategories" | "incomeCategory"
+  )[];
+}
+
+/**
+ * The same-action rules of a file importer (`docs/specs/investment-charges.md`
+ * 7.4, INV-CHARGE-003), the importers' counterpart of `resolveChargePlan` and
+ * `resolveIncomeCategoryId`: the two predicates decide, and an importer never
+ * refuses a row it can import for its lines or its category.
+ *
+ * - An action that takes lines gets the lines the file states (KMyMoney's fee
+ *   splits, a CSV's commission and tax columns), and `commission` is their
+ *   sum. A file that states only one figure gets the legacy rule of spec 7.2:
+ *   one uncategorized FEE line of it. A row of more lines than the limit, or
+ *   with a negative one (a refund no line can state), keeps its one summed
+ *   commission as that one line, reporting any categories the lines held; a
+ *   negative commission (a rebate) owns none and is kept, as spec 11.2
+ *   keeps it.
+ * - An action that takes none (SPLIT, ADD_SHARES, REMOVE_SHARES, the transfer
+ *   legs) owns no line. A commission the file states for it is kept as the
+ *   legacy figure spec 11.2 describes, outside INV-CHARGE-001's equality, and
+ *   any lines it states are reported as left off.
+ * - An income category is kept only on an action that takes one, and is
+ *   otherwise reported as left off.
+ */
+export function resolveImportedCharges(input: {
+  readonly action: InvestmentAction | string;
+  readonly commission?: number | string | null;
+  readonly charges?: readonly ImportedChargeLine[] | null;
+  readonly incomeCategoryId?: string | null;
+}): ImportedChargeResolution {
+  const leftOff: ("charges" | "chargeCategories" | "incomeCategory")[] = [];
+  const statedIncome = input.incomeCategoryId ?? null;
+  const takesIncome = actionTakesIncomeCategory(input.action);
+  if (statedIncome !== null && !takesIncome) leftOff.push("incomeCategory");
+  const incomeCategoryId = takesIncome ? statedIncome : null;
+
+  const stated = input.charges ?? null;
+  const commission =
+    stated === null
+      ? Number(input.commission) || 0
+      : stated.length === 0
+        ? 0
+        : sumChargeLines(stated);
+  if (!actionTakesChargeLines(input.action)) {
+    if (stated !== null && stated.length > 0) leftOff.push("charges");
+    return { commission, lines: [], incomeCategoryId, leftOff };
+  }
+  const statable =
+    stated !== null &&
+    stated.length <= MAX_INVESTMENT_CHARGE_LINES &&
+    stated.every((line) => Number(line.amount) >= 0);
+  // Lines folded into the one summed commission lose their categories, which
+  // the caller reports.
+  if (
+    stated !== null &&
+    !statable &&
+    stated.some((line) => line.categoryId !== null)
+  ) {
+    leftOff.push("chargeCategories");
+  }
+  const lines: readonly ImportedChargeLine[] = statable
+    ? stated
+    : commission > 0
+      ? [
+          {
+            kind: InvestmentChargeKind.FEE,
+            amount: commission,
+            categoryId: null,
+            memo: null,
+          },
+        ]
+      : [];
+  return { commission, lines, incomeCategoryId, leftOff };
+}

@@ -350,5 +350,9 @@
     "description": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
     "goToDashboard": "Zum Dashboard",
     "signIn": "Anmelden"
+  },
+  "tradingCharges": {
+    "categoryNote": "Davon sind {amount} Gebühren und Steuern aus Wertpapiergeschäften, die auch in Ihren Einstandskosten und realisierten Gewinnen enthalten sind.",
+    "gainNote": "Gewinne und Einstandswerte verstehen sich nach Anlagegebühren und -steuern. Eine Gebühr oder Steuer, der Sie eine Kategorie zuweisen, erscheint auch in Ihren Kategorieberichten."
   }
 }

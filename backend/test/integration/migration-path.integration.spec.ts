@@ -467,13 +467,15 @@ describe("production migration path (baseline schema + migrations)", () => {
     await expect(
       columnExists("investment_transactions", "income_category_id"),
     ).resolves.toBe(true);
-    // Expand only: the migration installs no commit check, which a pod of the
-    // previous release would fail for the length of a rollout.
+    // The #2656 migration installed no commit check, which a pod of the
+    // release before it would fail for the length of a rollout; the release
+    // after it does (20261208033446_investment_commission_check_triggers.sql,
+    // #2916), so the replayed path ends with both.
     for (const trigger of [
       "trg_investment_transactions_charge_sum",
       "trg_investment_transaction_charges_charge_sum",
     ]) {
-      await expect(triggerExists(trigger)).resolves.toBe(false);
+      await expect(triggerExists(trigger)).resolves.toBe(true);
     }
     for (const trigger of [
       "trg_investment_charges_category_type_insert",
@@ -494,9 +496,10 @@ describe("production migration path (baseline schema + migrations)", () => {
     expect(policy.enabled).toBe(true);
     expect(Number(policy.policies)).toBe(1);
 
-    // What a pod of the previous release writes during the rollout: a
-    // commission and no line. The upgraded schema takes it, and the backfill
-    // gives the row its line.
+    // What a pod of the previous release writes during the #2656 rollout,
+    // before the check is installed: a commission and no line. That schema
+    // takes it, and the backfill gives the row its line.
+    await removeInvestmentCommissionCheck(db);
     const [account]: { id: string }[] = await db.query(
       `INSERT INTO accounts (user_id, name, account_type, currency_code)
        VALUES ($1, 'Charges brokerage', 'INVESTMENT', 'USD') RETURNING id`,
@@ -516,7 +519,7 @@ describe("production migration path (baseline schema + migrations)", () => {
       owner,
     ]);
 
-    // The check a later release installs, with the statements it will use, on
+    // The check the later release installs, with the statements it uses, on
     // this schema, where `action` is the enum and not the entity's varchar: the
     // backfilled row passes it, and a commission without its line is refused
     // at commit.
@@ -530,7 +533,8 @@ describe("production migration path (baseline schema + migrations)", () => {
         driverError: { constraint: "investment_commission_is_charge_sum" },
       });
     } finally {
-      await removeInvestmentCommissionCheck(db);
+      // Back to the migrated state, which holds the check.
+      await installInvestmentCommissionCheck(db);
     }
     await expect(
       db.query(

@@ -193,6 +193,8 @@ describe('DividendIncomeReport', () => {
       expect(screen.getAllByText('Capital Gains').length).toBeGreaterThan(0);
     });
     expect(screen.getAllByText('$300.00').length).toBeGreaterThan(0);
+    // INV-CHARGE-006: the capital gains series is the gain side.
+    expect(screen.getByTestId('investment-gain-note')).toHaveTextContent(/after investment fees and taxes/);
   });
 
   it('shows negative capital gain totals (losses) with red styling', async () => {

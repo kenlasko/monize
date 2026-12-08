@@ -1,5 +1,6 @@
 'use client';
 
+import { InvestmentGainNote } from '@/components/reports/TradingChargesNote';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { gainLossColor, getDecimalPlacesForCurrency } from '@/lib/format';
@@ -560,6 +561,9 @@ export function RealizedGainsReport() {
           </div>
         </div>
       </div>
+
+      {/* The gain side of a trading charge's double view (INV-CHARGE-006). */}
+      <InvestmentGainNote />
 
       {gainsGaps.missingCurrencies.length > 0 && (
         <p className="text-xs text-amber-600 dark:text-amber-400">

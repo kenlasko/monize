@@ -1,5 +1,6 @@
 'use client';
 
+import { InvestmentGainNote } from '@/components/reports/TradingChargesNote';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
@@ -425,6 +426,9 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
             })}
           </p>
         )}
+        {/* The Fees and taxes column and the gains are the gain side of a
+            trading charge's double view (INV-CHARGE-006). */}
+        <InvestmentGainNote className="mt-1" />
       </div>
 
       {/* Results */}

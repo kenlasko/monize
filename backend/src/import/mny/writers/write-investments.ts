@@ -7,7 +7,10 @@ import {
   type MnyCategoryInput,
 } from "./fit-mny-category";
 import type { MnyWarning } from "../model/mny-warnings";
-import { actionTakesIncomeCategory } from "../../../securities/investment-charges.util";
+import {
+  actionTakesIncomeCategory,
+  resolveImportedCharges,
+} from "../../../securities/investment-charges.util";
 import { randomUUID } from "node:crypto";
 import { BondProgramCache } from "../../../bonds/bond-series-resolver";
 import {
@@ -437,17 +440,10 @@ export async function writeInvestments(
         );
         return { line, fitted };
       });
-      const leftOff = [
-        ...(income.leftOff ? ["income"] : []),
-        ...(charges ?? [])
-          .filter(({ fitted }) => fitted.leftOff)
-          .map(({ line }) => line.kind.toLowerCase()),
-      ];
-      if (leftOff.length > 0) {
-        warnings.push(warningFor(transaction, leftOff.join(", ")));
-      }
-      chargedRows.push({
-        id: transaction.id,
+      // The same-action rules every importer applies (INV-CHARGE-003): the
+      // lines the file states (KMyMoney's fee splits) or its one commission
+      // as one FEE line (Money), none on an action that takes none.
+      const resolved = resolveImportedCharges({
         action: transaction.action,
         commission: transaction.commission,
         ...(charges
@@ -460,6 +456,31 @@ export async function writeInvestments(
               })),
             }
           : {}),
+        incomeCategoryId: income.id,
+      });
+      const leftOff = [
+        ...(income.leftOff ? ["income"] : []),
+        ...(charges ?? [])
+          .filter(({ fitted }) => fitted.leftOff)
+          .map(({ line }) => line.kind.toLowerCase()),
+        // A line on an action that takes none, or one folded into a single
+        // summed commission, is not written as stated (its amount stays the
+        // row's commission), so a category it held is not held either.
+        ...(resolved.leftOff.includes("charges") ||
+        resolved.leftOff.includes("chargeCategories")
+          ? (charges ?? [])
+              .filter(({ fitted }) => !fitted.leftOff && fitted.id !== null)
+              .map(({ line }) => line.kind.toLowerCase())
+          : []),
+      ];
+      if (leftOff.length > 0) {
+        warnings.push(warningFor(transaction, leftOff.join(", ")));
+      }
+      chargedRows.push({
+        id: transaction.id,
+        action: transaction.action,
+        commission: resolved.commission,
+        charges: resolved.lines,
       });
 
       investmentRows.push({
@@ -475,10 +496,10 @@ export async function writeInvestments(
         transactionDate: transaction.transactionDate,
         quantity: transaction.quantity,
         price: transaction.price,
-        commission: transaction.commission,
+        commission: resolved.commission,
         totalAmount: transaction.totalAmount,
         exchangeRate: transaction.exchangeRate,
-        incomeCategoryId: income.id,
+        incomeCategoryId: resolved.incomeCategoryId,
         description,
         // Money's own cleared/void state, mapped by mapTransactionStatus. A
         // voided trade imports as a VOID row on BOTH sides -- previously only

@@ -1,5 +1,6 @@
 'use client';
 
+import { TradingChargesNote } from '@/components/reports/TradingChargesNote';
 import { useTranslations } from 'next-intl';
 import { BudgetProgressBar } from './BudgetProgressBar';
 import type { CategoryBreakdown } from '@/types/budget';
@@ -135,6 +136,15 @@ export function BudgetCategoryRow({
           </span>
         </div>
       </div>
+      {/* A categorized fee or tax on a trade is in this line's actual and also
+          inside a cost basis or a realized gain (INV-CHARGE-006). */}
+      <TradingChargesNote
+        as="span"
+        compact
+        amount={category.tradingCharges}
+        format={formatCurrency}
+        className="mt-1.5"
+      />
     </button>
   );
 }

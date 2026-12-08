@@ -485,6 +485,19 @@ function mapOne(
     accruedInterest,
     supportsAccruedInterest(action),
   );
+  // A distribution the row gives no amount for, whose commission is above
+  // the shares times the price, would deposit a negative net: charges above
+  // what it paid, which no write accepts (INV-CHARGE-002, spec 7.3). The row
+  // is skipped and named rather than imported as money leaving the account.
+  if (isCashDistribution(mappedAction) && totalAmount < 0) {
+    context.warnings.push({
+      code: "chargesExceedGross",
+      subject: `htrn=${handle}`,
+      detail: `commission=${commission}`,
+      row: warningRow(row, context.input),
+    });
+    return [];
+  }
   // The cash leg settles in the account's currency, so it is worked out from
   // the account-currency total before any conversion into the security's.
   const cashAmount = cashAmountOf(mappedAction, totalAmount, accruedInterest);
@@ -897,7 +910,10 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
       });
     }
 
-    mapped.push(...mapOne(row, accountKey, action, context));
+    const one = mapOne(row, accountKey, action, context);
+    // Only a row mapOne refused maps to nothing; it named the reason.
+    if (one.length === 0) skipped += 1;
+    mapped.push(...one);
   }
 
   const paired = pairShareTransfers(mapped);

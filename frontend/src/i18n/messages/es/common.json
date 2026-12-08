@@ -350,5 +350,9 @@
     "description": "La página que buscas no existe o se ha movido.",
     "goToDashboard": "Ir al panel",
     "signIn": "Iniciar sesión"
+  },
+  "tradingCharges": {
+    "categoryNote": "De esta cantidad, {amount} corresponde a comisiones e impuestos de operaciones de inversión, que también están incluidos en su base de coste y en sus ganancias realizadas.",
+    "gainNote": "Las ganancias y la base de coste se indican después de comisiones e impuestos de inversión. Una comisión o un impuesto al que asigne una categoría también aparece en sus informes por categoría."
   }
 }

@@ -608,6 +608,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# başka para biriminde fiyatlanan menkul kıymet işlemi}} ne dosyada ne de döviz kuru sağlayıcısında işlem tarihi civarında o para çifti için döviz kuru bulunmadığından hesabın para biriminde kaydedildi. Döviz kurunu ekleyin, sonra her işlemin fiyatını düzeltin.",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# başka para biriminde fiyatlanan menkul kıymet işlemi}} dosyada o tarih civarında kur bulunmadığından işlem tarihindeki piyasa döviz kuruyla çevrildi. Her işlemin fiyatını kendi kayıtlarınızla karşılaştırın.",
     "investmentCategoryNotHeld": "{count, plural, other {# yatırım işleminde}} Money içinde işlemin tutamayacağı bir kategori var, bu yüzden atlandı: yalnızca bir dağıtım kategori alır ve yalnızca gelir kategorisi. Tutarlar değiştirilmeden içe aktarıldı.",
+    "chargesExceedGross": "{count, plural, other {# dağıtımın}} Money'de tutarı yok ve ücret ile vergileri pay adedi çarpı fiyattan fazla, bu yüzden atlandı: bir yatırma negatif olamaz.",
     "showTransactions": "{count, plural, other {# işlemi}} göster",
     "hideTransactions": "İşlemleri gizle",
     "reviewInMoney": "Bunları Microsoft Money içinde açıp kontrol edin veya düzeltin, ardından yeniden dışa aktarıp içe aktarın.",
