@@ -270,6 +270,8 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BUDGET-002 a line's bucket is its own budget's | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-BUDGET-003 a closed period's buckets are frozen and carry once | required | -- | **required** | supporting | -- | -- | -- | -- |
 | INV-BUDGET-004 a row counts on at most one budget line | **required** | -- | **required** | -- | -- | -- | -- | -- |
+| INV-BUDGET-005 the float counts what no line counts | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-BUDGET-006 one float line, shaped as a float | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-PAYROLL-001 a deduction rule never writes the ledger | -- | **required** | -- | -- | -- | -- | -- | -- |
 | INV-PAYROLL-002 a post caps a ruled line and re-sums | **required** | -- | required | required | -- | -- | -- | -- |
 | INV-PAYROLL-003 posting and projection cap alike | **required** | -- | required (not yet met) | -- | -- | -- | -- | optional |

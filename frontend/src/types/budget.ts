@@ -166,6 +166,11 @@ export interface BudgetCategory {
    * (docs/specs/budget-subcategory-rollup.md). Always false on a transfer line.
    */
   includeSubcategories?: boolean;
+  /**
+   * The budget's float line: no category, it counts the spending no other
+   * line counts (docs/specs/budget-float-line.md). At most one per budget.
+   */
+  isFloat?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -324,6 +329,8 @@ export interface ApplyGeneratedBudgetData {
   config?: Record<string, unknown>;
   categories: ApplyBudgetCategoryData[];
   buckets?: ApplyBudgetBucketData[];
+  /** The budget's float line, written in the same apply. */
+  float?: CreateFloatLineData;
 }
 
 export interface CreateBudgetData {
@@ -374,6 +381,30 @@ export interface UpdateBudgetCategoryData
   notes?: string | null;
 }
 
+/** The budget's float line: an amount for the spending no other line counts. */
+export interface CreateFloatLineData {
+  amount: number;
+  rolloverType?: RolloverType;
+  rolloverCap?: number;
+  alertWarnPercent?: number;
+  alertCriticalPercent?: number;
+  notes?: string;
+}
+
+/** Where the float went: one category's share of the float's actual. */
+export interface FloatBreakdownRow {
+  /** `null`: uncategorized outflows. */
+  categoryId: string | null;
+  /** "Parent: Child"; `null` with `categoryId`. */
+  categoryName: string | null;
+  /** `null`: a row had no exchange rate, so the figure is unknown, not small. */
+  spent: number | null;
+  /** The converted part of an unknown `spent`. */
+  knownSpent?: number;
+  /** The pairs with no rate behind an unknown `spent`. */
+  missingRatePairs?: string[];
+}
+
 /** A line counting transfers in from `transferAccountId` as income. */
 export interface CreateTransferIncomeLineData {
   transferAccountId: string;
@@ -388,6 +419,12 @@ export interface CategoryBreakdown {
   categoryName: string;
   /** `spent` also counts the subcategories no closer line covers. */
   includeSubcategories?: boolean;
+  /** The float line; `categoryName` is then the server's English name. */
+  isFloat?: boolean;
+  /** The float's actual by category, largest first; on the float line only. */
+  floatBreakdown?: FloatBreakdownRow[];
+  /** Uncategorized deposits left out of the float; on the float line only. */
+  floatSkippedInflows?: number;
   budgeted: number;
   spent: number;
   remaining: number;
@@ -617,6 +654,8 @@ export interface HealthScoreCategoryDetail {
   percentUsed: number;
   impact: number;
   categoryGroup: string | null;
+  /** The float line; `categoryName` is then the server's English name. */
+  isFloat?: boolean;
 }
 
 export interface HealthScoreResult {
@@ -697,6 +736,8 @@ export interface DashboardBudgetSummary {
     spent: number;
     remaining: number;
     percentUsed: number;
+    /** The float line; `categoryName` is then the server's English name. */
+    isFloat?: boolean;
   }>;
   /** Lines with a row that had no rate; `knownSpent` is their converted part. */
   incompleteCategories?: Array<{
@@ -705,6 +746,7 @@ export interface DashboardBudgetSummary {
     budgeted: number;
     knownSpent: number;
     missingRatePairs: string[];
+    isFloat?: boolean;
   }>;
 }
 

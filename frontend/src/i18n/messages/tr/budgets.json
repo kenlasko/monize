@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "{name} hesabından transferler",
-    "unknown": "Bilinmiyor"
+    "unknown": "Bilinmiyor",
+    "float": "Serbest bütçe"
   },
   "transferIncomeForm": {
     "hint": "Bu hesaptan gelen para, ona geri gönderilenler düşülerek bütçenin geliri sayılır.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Devir Kuralları",
       "alertThresholds": "Uyarı Eşikleri",
       "flexGroups": "Esnek Gruplar",
-      "excludedAccounts": "Hariç Tutulan Hesaplar"
+      "excludedAccounts": "Hariç Tutulan Hesaplar",
+      "float": "Serbest bütçe"
     },
     "budgetNameLabel": "Bütçe Adı",
     "budgetNameRequired": "Bütçe adı zorunludur",
@@ -404,7 +406,10 @@
       "ANNUAL": "Yıllık",
       "PAY_PERIOD": "Maaş Dönemi"
     },
-    "nextButton": "İleri: İncele"
+    "nextButton": "İleri: İncele",
+    "addFloat": "Serbest bütçe ekle",
+    "addFloatHint": "Kategoriye göre bütçelemediğiniz her şey için tek bir tutar: seçilmeyen her kategorideki harcamalar ve kategorisiz harcamalar.",
+    "floatPercent": "Serbest bütçe (gelirin %'si)"
   },
   "wizardReview": {
     "title": "Bütçenizi İnceleyin",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Transfer geliri eklendi",
         "transferIncomeFailed": "Transfer geliri eklenemedi",
         "categoryAdded": "Kategori bütçeye eklendi",
-        "categoryAddFailed": "Kategori eklenemedi"
+        "categoryAddFailed": "Kategori eklenemedi",
+        "floatAdded": "Serbest bütçe bütçeye eklendi",
+        "floatAddFailed": "Serbest bütçe eklenemedi"
       },
       "buckets": "Zarflar",
-      "unassignedBucket": "Atanmamış"
+      "unassignedBucket": "Atanmamış",
+      "addFloat": "Serbest bütçe ekle",
+      "addFloatTitle": "Serbest bütçe ekle"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "Transfer finansmanı, kendi hesaplarınızdan aktarılan paradır. Bütçeyi finanse eder ancak raporlarınızda gelir değildir.",
     "thisPeriod": "Bu dönem",
     "parts": "Gerçekleşen gelir {income}, transfer finansmanı {transfers}"
+  },
+  "floatForm": {
+    "hint": "Serbest bütçe, bu bütçenin başka hiçbir satırının saymadığı harcamaları karşılar: kendi satırı olmayan her kategori ve kategorisiz harcamalar.",
+    "amount": "Serbest bütçe tutarı",
+    "rolloverHint": "Devreden bir serbest bütçe, kalanı veya aşılan tutarı bir sonraki döneme taşır.",
+    "submit": "Ekle"
+  },
+  "floatBreakdown": {
+    "title": "Serbest bütçe nereye gitti",
+    "tooltip": "Bu bütçenin başka hiçbir satırının saymadığı kategorilerdeki harcamalar ve kategorisiz harcamalar. İadeler kendi kategorilerinde mahsup edilir.",
+    "category": "Kategori",
+    "spent": "Harcanan",
+    "uncategorized": "Kategorisiz",
+    "empty": "Bu dönemde serbest bütçeye henüz bir şey sayılmadı.",
+    "skippedInflows": "Serbest bütçenin dışında bırakılan kategorisiz yatırmalar: {count}. Kategorisiz bir yatırma, iade yerine gelir olabilir."
   }
 }

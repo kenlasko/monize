@@ -25,6 +25,7 @@ import {
   materializeBudgetBucketPreset,
   type BudgetBucketEditorRow,
 } from './utils/budget-bucket-presets';
+import type { WizardFloat } from './BudgetWizardFloat';
 
 export interface WizardState {
   // Step 1: Analysis
@@ -74,6 +75,8 @@ export interface WizardState {
   excludedAccountIds: string[];
   /** Transfers in from the excluded accounts count as income. */
   transfersInAsIncome: boolean;
+  /** The float line; `null` (or absent) while the budget has none. */
+  float?: WizardFloat | null;
 
   // Step 4: Review
   isSubmitting: boolean;
@@ -124,6 +127,7 @@ export function BudgetWizard({
     alertCriticalPercent: 95,
     excludedAccountIds: [],
     transfersInAsIncome: false,
+    float: null,
     isSubmitting: false,
   });
 

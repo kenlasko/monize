@@ -358,7 +358,9 @@
     "bucketOnIncomeLine": "Uma linha de receita não pode pertencer a um cofre",
     "bucketKeyDuplicate": "A chave de cofre \"{{ key }}\" é usada mais do que uma vez",
     "bucketKeyUnknown": "Nenhum cofre neste pedido tem a chave \"{{ key }}\"",
-    "transferLineDirectionFixed": "Não é possível alterar a direção de uma linha de transferência. Remova-a e adicione uma nova linha."
+    "transferLineDirectionFixed": "Não é possível alterar a direção de uma linha de transferência. Remova-a e adicione uma nova linha.",
+    "floatAlreadyInBudget": "Este orçamento já tem um fundo flexível",
+    "floatCannotBeIncome": "O fundo flexível é uma linha de despesa e não pode passar a ser uma linha de rendimento."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Uma regra de dedução salarial acompanha uma conta a pagar paga numa moeda fiduciária; a conta desta fatura contém a criptomoeda {{ code }}. Escolha uma conta a pagar paga a partir de uma conta em moeda fiduciária.",

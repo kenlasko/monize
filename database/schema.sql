@@ -2638,7 +2638,17 @@ CREATE TABLE budget_categories (
     bucket_id UUID REFERENCES budget_buckets(id) ON DELETE SET NULL,
     -- A category line that also counts the rows of every descendant category
     -- no closer line covers (docs/specs/budget-subcategory-rollup.md).
-    include_subcategories BOOLEAN NOT NULL DEFAULT false
+    include_subcategories BOOLEAN NOT NULL DEFAULT false,
+    -- The budget's float: no category, counts the spending no other line
+    -- counts (docs/specs/budget-float-line.md). At most one per budget.
+    is_float BOOLEAN NOT NULL DEFAULT false,
+    CONSTRAINT chk_budget_categories_float CHECK (
+        NOT is_float
+        OR (category_id IS NULL
+            AND transfer_account_id IS NULL
+            AND is_income IS NOT TRUE
+            AND is_transfer IS NOT TRUE)
+    )
 );
 
 CREATE INDEX idx_budget_categories_budget ON budget_categories(budget_id);
@@ -2649,6 +2659,8 @@ CREATE INDEX idx_budget_categories_transfer_account ON budget_categories(transfe
     WHERE transfer_account_id IS NOT NULL;
 CREATE INDEX idx_budget_categories_flex ON budget_categories(budget_id, flex_group)
     WHERE flex_group IS NOT NULL;
+CREATE UNIQUE INDEX uq_budget_categories_float ON budget_categories (budget_id)
+    WHERE is_float;
 
 -- Budget Periods - snapshot of each completed period
 CREATE TABLE budget_periods (

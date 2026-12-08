@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "Chuyển khoản từ {name}",
-    "unknown": "Không xác định"
+    "unknown": "Không xác định",
+    "float": "Quỹ linh hoạt"
   },
   "transferIncomeForm": {
     "hint": "Tiền chuyển vào từ tài khoản này được tính là thu nhập của ngân sách, trừ đi số tiền chuyển ngược lại.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Quy tắc chuyển tiếp",
       "alertThresholds": "Ngưỡng cảnh báo",
       "flexGroups": "Nhóm linh hoạt",
-      "excludedAccounts": "Tài khoản loại trừ"
+      "excludedAccounts": "Tài khoản loại trừ",
+      "float": "Quỹ linh hoạt"
     },
     "budgetNameLabel": "Tên ngân sách",
     "budgetNameRequired": "Tên ngân sách là bắt buộc",
@@ -404,7 +406,10 @@
       "ANNUAL": "Hàng năm",
       "PAY_PERIOD": "Kỳ lương"
     },
-    "nextButton": "Tiếp: Xem xét"
+    "nextButton": "Tiếp: Xem xét",
+    "addFloat": "Thêm quỹ linh hoạt",
+    "addFloatHint": "Một số tiền cho mọi thứ bạn không lập ngân sách theo danh mục: khoản chi trong mỗi danh mục không được chọn và khoản chi không có danh mục.",
+    "floatPercent": "Quỹ linh hoạt (% thu nhập)"
   },
   "wizardReview": {
     "title": "Xem xét ngân sách của bạn",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Đã thêm thu nhập từ chuyển khoản",
         "transferIncomeFailed": "Không thể thêm thu nhập từ chuyển khoản",
         "categoryAdded": "Đã thêm danh mục vào ngân sách",
-        "categoryAddFailed": "Không thể thêm danh mục"
+        "categoryAddFailed": "Không thể thêm danh mục",
+        "floatAdded": "Đã thêm quỹ linh hoạt vào ngân sách",
+        "floatAddFailed": "Không thể thêm quỹ linh hoạt"
       },
       "buckets": "Hũ",
-      "unassignedBucket": "Chưa phân công"
+      "unassignedBucket": "Chưa phân công",
+      "addFloat": "Thêm quỹ linh hoạt",
+      "addFloatTitle": "Thêm quỹ linh hoạt"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "Nguồn vốn từ chuyển khoản là tiền được chuyển vào từ các tài khoản của chính bạn. Nó cấp vốn cho ngân sách nhưng không phải là thu nhập trong báo cáo của bạn.",
     "thisPeriod": "Kỳ này",
     "parts": "Thu nhập thực tế {income}, nguồn vốn từ chuyển khoản {transfers}"
+  },
+  "floatForm": {
+    "hint": "Quỹ linh hoạt bao gồm khoản chi mà không dòng nào khác của ngân sách này tính: mọi danh mục không có dòng riêng và khoản chi không có danh mục.",
+    "amount": "Số tiền quỹ linh hoạt",
+    "rolloverHint": "Quỹ linh hoạt được chuyển kỳ sẽ mang phần còn lại, hoặc phần chi vượt, sang kỳ tiếp theo.",
+    "submit": "Thêm"
+  },
+  "floatBreakdown": {
+    "title": "Quỹ linh hoạt đã đi đâu",
+    "tooltip": "Khoản chi trong các danh mục mà không dòng nào khác của ngân sách này tính, và khoản chi không có danh mục. Tiền hoàn lại được bù trừ trong danh mục của nó.",
+    "category": "Danh mục",
+    "spent": "Đã chi",
+    "uncategorized": "Chưa phân loại",
+    "empty": "Trong kỳ này chưa có khoản nào được tính vào quỹ linh hoạt.",
+    "skippedInflows": "Khoản nạp không có danh mục bị loại khỏi quỹ linh hoạt: {count}. Khoản nạp không có danh mục có thể là thu nhập chứ không phải tiền hoàn lại."
   }
 }

@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "Transferencias desde {name}",
-    "unknown": "Desconocido"
+    "unknown": "Desconocido",
+    "float": "Fondo flexible"
   },
   "transferIncomeForm": {
     "hint": "El dinero que entra desde esta cuenta cuenta como ingreso del presupuesto, menos lo que se devuelva a ella.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Reglas de traspaso",
       "alertThresholds": "Umbrales de alerta",
       "flexGroups": "Grupos flexibles",
-      "excludedAccounts": "Cuentas excluidas"
+      "excludedAccounts": "Cuentas excluidas",
+      "float": "Fondo flexible"
     },
     "budgetNameLabel": "Nombre del presupuesto",
     "budgetNameRequired": "El nombre del presupuesto es obligatorio",
@@ -404,7 +406,10 @@
       "ANNUAL": "Anual",
       "PAY_PERIOD": "Período de pago"
     },
-    "nextButton": "Siguiente: Revisar"
+    "nextButton": "Siguiente: Revisar",
+    "addFloat": "Añadir un fondo flexible",
+    "addFloatHint": "Un importe para todo lo que no presupuestas por categoría: el gasto en cada categoría no seleccionada y el gasto sin categoría.",
+    "floatPercent": "Fondo flexible (% de los ingresos)"
   },
   "wizardReview": {
     "title": "Revisa tu presupuesto",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Ingreso por transferencia añadido",
         "transferIncomeFailed": "No se pudo añadir el ingreso por transferencia",
         "categoryAdded": "Categoría añadida al presupuesto",
-        "categoryAddFailed": "No se pudo añadir la categoría"
+        "categoryAddFailed": "No se pudo añadir la categoría",
+        "floatAdded": "Fondo flexible añadido al presupuesto",
+        "floatAddFailed": "No se pudo añadir el fondo flexible"
       },
       "buckets": "Bolsillos",
-      "unassignedBucket": "Sin asignar"
+      "unassignedBucket": "Sin asignar",
+      "addFloat": "Añadir fondo flexible",
+      "addFloatTitle": "Añadir un fondo flexible"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "La financiación por transferencias es dinero traído desde sus propias cuentas. Financia el presupuesto, pero no es un ingreso en sus informes.",
     "thisPeriod": "Este periodo",
     "parts": "Ingresos reales {income}, financiación por transferencias {transfers}"
+  },
+  "floatForm": {
+    "hint": "El fondo flexible cubre el gasto que ninguna otra línea de este presupuesto cuenta: cada categoría sin línea propia y el gasto sin categoría.",
+    "amount": "Importe del fondo flexible",
+    "rolloverHint": "Un fondo flexible con traspaso lleva al siguiente periodo lo que sobra, o lo que se ha excedido.",
+    "submit": "Añadir"
+  },
+  "floatBreakdown": {
+    "title": "A dónde fue el fondo flexible",
+    "tooltip": "Gasto en las categorías que ninguna otra línea de este presupuesto cuenta y gasto sin categoría. Los reembolsos se compensan con su categoría.",
+    "category": "Categoría",
+    "spent": "Gastado",
+    "uncategorized": "Sin categoría",
+    "empty": "En este periodo no se ha contado nada contra el fondo flexible.",
+    "skippedInflows": "Ingresos sin categoría excluidos del fondo flexible: {count}. Un ingreso sin categoría puede ser un sueldo y no un reembolso."
   }
 }

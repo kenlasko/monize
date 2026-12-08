@@ -297,6 +297,9 @@ export class BudgetPeriodCronService {
       "http://localhost:3000",
     );
 
+    const lang = prefs?.language || DEFAULT_LOCALE;
+    const t = emailTranslator(this.i18n, lang);
+
     const summaries = await Promise.all(
       periods.map(async ({ budget, period }) => {
         let healthScore: number | null = null;
@@ -328,7 +331,10 @@ export class BudgetPeriodCronService {
           );
           const actual = Number(pc?.actualAmount ?? 0);
           return {
-            categoryName: bc.category?.name || "Uncategorized",
+            // The float has no category; it is named in the reader's language.
+            categoryName: bc.isFloat
+              ? t("emails.notificationCopy.budget.floatLineName", "Float")
+              : bc.category?.name || "Uncategorized",
             budgeted,
             actual,
             percentUsed:
@@ -389,8 +395,6 @@ export class BudgetPeriodCronService {
       }),
     );
 
-    const lang = prefs?.language || DEFAULT_LOCALE;
-    const t = emailTranslator(this.i18n, lang);
     const n = numberFormatterFor(prefs?.numberFormat, prefs?.language);
 
     const html = budgetMonthlySummaryTemplate(

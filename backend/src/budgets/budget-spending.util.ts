@@ -7,6 +7,11 @@ import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { BudgetCategory } from "./entities/budget-category.entity";
 import { readCategoryOwners } from "./budget-category-rollup.util";
+import {
+  FLOAT_SPENDING_KEY,
+  lineSpendingKey,
+  readFloatRows,
+} from "./budget-float-spending.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import type { BudgetPaceInput } from "./budget-velocity";
 import { roundMoney, sumMoney } from "../common/round.util";
@@ -367,9 +372,23 @@ export interface CategorySpending {
    * category is incomplete. Absent for a category with none.
    */
   tradingChargesMap?: Map<string, number | null>;
+  /**
+   * The float line's figure by the category its postings hold
+   * (`UNCATEGORIZED_FLOAT_KEY` for none): the known converted part of each,
+   * summing to the float's `spendingMap` entry. Absent when the read had no
+   * float line (docs/specs/budget-float-line.md section 5).
+   */
+  floatBreakdown?: Map<string, number>;
+  /**
+   * The `floatBreakdown` keys a row with no rate left incomplete, with the
+   * pairs missing behind each: that category's figure is its known part only.
+   */
+  floatBreakdownMissingPairs?: Map<string, string[]>;
+  /** The uncategorized inflows the float left out of its figure. */
+  floatSkippedInflows?: number;
 }
 
-interface SpendingRow {
+export interface SpendingRow {
   purchases?: string;
   /** An investment posting group's charges also inside a gain (spec 10). */
   trading?: string | null;
@@ -382,6 +401,11 @@ interface SpendingRow {
    * transfer line is never provisional, so its reads name none.
    */
   provisionalIds?: string[] | null;
+  /**
+   * The float's uncategorized inflows in the group, left out of `total`
+   * (`readFloatRows`, docs/specs/budget-float-line.md section 3).
+   */
+  skippedInflows?: string | number | null;
   /** The row's own rate columns (`splitByRateBasis`). */
   fx_original_currency?: string | null;
   fx_exchange_rate?: string | null;
@@ -393,7 +417,7 @@ interface SpendingRow {
  * magnitude of each group's sum, which the split leaves whole: it reads only
  * outgoing legs (`amount < 0`), so every part of a group has one sign.
  */
-const OWN_RATE_COLUMNS = {
+export const OWN_RATE_COLUMNS = {
   currency: "t.currency_code",
   originalCurrency: "t.original_currency_code",
   exchangeRate: "t.exchange_rate",
@@ -760,6 +784,35 @@ export async function queryCategorySpendingBuckets(
           ...row,
           key: owners.get(row.key) ?? row.key,
         }));
+  // The float counts what no line of the WHOLE budget claims: its lined
+  // categories and the descendants they roll up (INV-BUDGET-005). Read only
+  // when the caller asks for the float line.
+  const floatRows: SpendingRow[] = budgetCategories.some((bc) => bc.isFloat)
+    ? await readFloatRows({
+        transactionsRepository,
+        splitsRepository,
+        userId,
+        periodStart,
+        periodEnd,
+        excludedAccountIds,
+        claimedCategoryIds: [
+          ...new Set([
+            ...(budgetRows[0]?.lined_category_ids ?? []),
+            ...categoryIds,
+            ...owners.keys(),
+          ]),
+        ],
+        currency,
+        paceThrough,
+      })
+    : [];
+  const lineRows: SpendingRow[] =
+    floatRows.length === 0
+      ? ownedCategoryRows
+      : [
+          ...ownedCategoryRows,
+          ...floatRows.map((row) => ({ ...row, key: FLOAT_SPENDING_KEY })),
+        ];
 
   if (transferBudgetCategories.length > 0) {
     const window: OutgoingTransferWindow = {
@@ -875,11 +928,7 @@ export async function queryCategorySpendingBuckets(
   const basisOf = (row: SpendingRow) =>
     partRateBasis(row, row.currencyCode, row.txDate, currency);
   const foreignCurrencies = new Set<string>();
-  for (const row of [
-    ...ownedCategoryRows,
-    ...transferRows,
-    ...incomeTransferRows,
-  ]) {
+  for (const row of [...lineRows, ...transferRows, ...incomeTransferRows]) {
     if (row.currencyCode === currency) continue;
     if (toOwnRate(basisOf(row).own_rate) === null) {
       foreignCurrencies.add(row.currencyCode);
@@ -954,7 +1003,9 @@ export async function queryCategorySpendingBuckets(
     }
     return grouped;
   };
-  const categoryByBucket = groupByBucket(ownedCategoryRows);
+  const categoryByBucket = groupByBucket(lineRows);
+  const floatByBucket = groupByBucket(floatRows);
+  const hasFloat = budgetCategories.some((bc) => bc.isFloat);
   const transferByBucket = groupByBucket(transferRows);
   // A source both a line names and the toggle sweeps cannot exist (the toggle
   // leaves out every named account), so each row is one or the other.
@@ -996,6 +1047,21 @@ export async function queryCategorySpendingBuckets(
         agg.isComplete && !spending.incompleteCategoryIds.has(key)
           ? agg.knownSubtotal
           : null,
+      );
+    }
+    if (hasFloat) {
+      const floatBucketRows = floatByBucket.get(bucket) ?? [];
+      const breakdown = new Map<string, number>();
+      const breakdownMissing = new Map<string, string[]>();
+      for (const [key, agg] of fold(floatBucketRows).totals) {
+        breakdown.set(key, agg.knownSubtotal);
+        if (!agg.isComplete) breakdownMissing.set(key, agg.missingPairs);
+      }
+      spending.floatBreakdown = breakdown;
+      spending.floatBreakdownMissingPairs = breakdownMissing;
+      spending.floatSkippedInflows = floatBucketRows.reduce(
+        (count, row) => count + Number(row.skippedInflows ?? 0),
+        0,
       );
     }
     const transfers = fold(transferByBucket.get(bucket) ?? []);
@@ -1072,13 +1138,15 @@ export async function queryCategorySpendingBuckets(
           const amount =
             outgoing.get(line.transferAccountId) ?? new FxAggregate();
           byLine.set(line.id, { purchases: amount, spent: amount });
-        } else if (line.categoryId) {
+        } else {
+          const key = lineSpendingKey(line);
+          if (key === null) continue;
           const spent = new FxAggregate();
-          const ledger = net.get(line.categoryId);
+          const ledger = net.get(key);
           if (ledger) spent.mergeNegated(ledger);
           byLine.set(line.id, {
             spent,
-            purchases: purchases.get(line.categoryId) ?? new FxAggregate(),
+            purchases: purchases.get(key) ?? new FxAggregate(),
           });
         }
       }
@@ -1174,6 +1242,8 @@ export function resolveBudgetLineBudgeted(
 
 /** Resolves the display name for a budget category. */
 export function resolveCategoryName(bc: BudgetCategory): string {
+  // The machine name; a surface a person reads translates `isFloat`.
+  if (bc.isFloat) return FLOAT_LINE_NAME;
   if (bc.isTransfer && bc.transferAccountId) {
     return bc.transferAccount?.name || "Transfer";
   }
@@ -1184,6 +1254,9 @@ export function resolveCategoryName(bc: BudgetCategory): string {
       : cat.name
     : "Uncategorized";
 }
+
+/** The float line's English name, where no translation is at hand. */
+export const FLOAT_LINE_NAME = "Float";
 
 /** Signed spending in an ordinary expense category, including a net refund. */
 export function categoryExpenseActual(
@@ -1217,10 +1290,11 @@ export function resolveCategorySpent(
   if (bc.isTransfer && bc.transferAccountId) {
     return transferSpendingMap.get(bc.transferAccountId) || 0;
   }
-  if (!bc.categoryId) return 0;
+  const key = lineSpendingKey(bc);
+  if (key === null) return 0;
   return bc.isIncome
-    ? (spendingMap.get(bc.categoryId) ?? 0)
-    : categoryExpenseActual(spendingMap, bc.categoryId);
+    ? (spendingMap.get(key) ?? 0)
+    : categoryExpenseActual(spendingMap, key);
 }
 
 /**
@@ -1247,8 +1321,9 @@ export function resolveCategoryProvisionalCount(
   if (bc.isTransfer && bc.transferAccountId) {
     return spending.transferProvisionalCounts.get(bc.transferAccountId) ?? 0;
   }
-  if (bc.categoryId) {
-    return spending.categoryProvisionalCounts?.get(bc.categoryId) ?? 0;
+  const key = lineSpendingKey(bc);
+  if (key !== null) {
+    return spending.categoryProvisionalCounts?.get(key) ?? 0;
   }
   return 0;
 }
@@ -1268,8 +1343,8 @@ export function resolveCategorySpentOrNull(
       )
     : bc.isTransfer && bc.transferAccountId
       ? spending.incompleteTransferAccountIds.has(bc.transferAccountId)
-      : bc.categoryId !== null &&
-        spending.incompleteCategoryIds.has(bc.categoryId);
+      : lineSpendingKey(bc) !== null &&
+        spending.incompleteCategoryIds.has(lineSpendingKey(bc) as string);
   if (incomplete) return null;
   return resolveCategorySpent(
     bc,
@@ -1301,9 +1376,8 @@ export function resolveCategoryMissingPairs(
   if (bc.isTransfer && bc.transferAccountId) {
     return spending.transferMissingPairs.get(bc.transferAccountId) ?? [];
   }
-  return bc.categoryId
-    ? (spending.categoryMissingPairs.get(bc.categoryId) ?? [])
-    : [];
+  const key = lineSpendingKey(bc);
+  return key !== null ? (spending.categoryMissingPairs.get(key) ?? []) : [];
 }
 
 /**

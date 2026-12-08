@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "Überweisungen von {name}",
-    "unknown": "Unbekannt"
+    "unknown": "Unbekannt",
+    "float": "Puffer"
   },
   "transferIncomeForm": {
     "hint": "Von diesem Konto eingehendes Geld zählt als Einkommen des Budgets, abzüglich dessen, was zurücküberwiesen wird.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Übertragungsregeln",
       "alertThresholds": "Warnschwellen",
       "flexGroups": "Flex-Gruppen",
-      "excludedAccounts": "Ausgeschlossene Konten"
+      "excludedAccounts": "Ausgeschlossene Konten",
+      "float": "Puffer"
     },
     "budgetNameLabel": "Budget-Name",
     "budgetNameRequired": "Budget-Name ist erforderlich",
@@ -404,7 +406,10 @@
       "ANNUAL": "Jährlich",
       "PAY_PERIOD": "Lohnperiode"
     },
-    "nextButton": "Weiter: Überprüfen"
+    "nextButton": "Weiter: Überprüfen",
+    "addFloat": "Puffer hinzufügen",
+    "addFloatHint": "Ein Betrag für alles, was Sie nicht nach Kategorie budgetieren: Ausgaben in jeder nicht ausgewählten Kategorie und Ausgaben ohne Kategorie.",
+    "floatPercent": "Puffer (% des Einkommens)"
   },
   "wizardReview": {
     "title": "Ihr Budget überprüfen",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Überweisungseinkommen hinzugefügt",
         "transferIncomeFailed": "Überweisungseinkommen konnte nicht hinzugefügt werden",
         "categoryAdded": "Kategorie zum Budget hinzugefügt",
-        "categoryAddFailed": "Kategorie konnte nicht hinzugefügt werden"
+        "categoryAddFailed": "Kategorie konnte nicht hinzugefügt werden",
+        "floatAdded": "Puffer zum Budget hinzugefügt",
+        "floatAddFailed": "Puffer konnte nicht hinzugefügt werden"
       },
       "buckets": "Töpfe",
-      "unassignedBucket": "Nicht zugeordnet"
+      "unassignedBucket": "Nicht zugeordnet",
+      "addFloat": "Puffer hinzufügen",
+      "addFloatTitle": "Puffer hinzufügen"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "Die Überweisungsfinanzierung ist Geld, das von Ihren eigenen Konten hereingeholt wurde. Sie finanziert das Budget, ist aber in Ihren Berichten keine Einnahme.",
     "thisPeriod": "Dieser Zeitraum",
     "parts": "Tatsächliche Einnahmen {income}, Überweisungsfinanzierung {transfers}"
+  },
+  "floatForm": {
+    "hint": "Der Puffer deckt die Ausgaben ab, die keine andere Zeile dieses Budgets zählt: jede Kategorie ohne eigene Zeile und Ausgaben ohne Kategorie.",
+    "amount": "Pufferbetrag",
+    "rolloverHint": "Ein übertragener Puffer nimmt den Rest oder die Überschreitung in den nächsten Zeitraum mit.",
+    "submit": "Hinzufügen"
+  },
+  "floatBreakdown": {
+    "title": "Wohin der Puffer ging",
+    "tooltip": "Ausgaben in den Kategorien, die keine andere Zeile dieses Budgets zählt, und Ausgaben ohne Kategorie. Erstattungen werden mit ihrer Kategorie verrechnet.",
+    "category": "Kategorie",
+    "spent": "Ausgegeben",
+    "uncategorized": "Ohne Kategorie",
+    "empty": "In diesem Zeitraum wurde noch nichts auf den Puffer gebucht.",
+    "skippedInflows": "Nicht im Puffer berücksichtigte Einzahlungen ohne Kategorie: {count}. Eine Einzahlung ohne Kategorie kann Einkommen statt einer Erstattung sein."
   }
 }

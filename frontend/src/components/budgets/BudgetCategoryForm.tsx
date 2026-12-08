@@ -124,6 +124,7 @@ export function BudgetCategoryForm({
           name: budgetLineName(category, {
             transfersFrom: (name) => t('lineNames.transfersFrom', { name }),
             unknown: t('lineNames.unknown'),
+            float: t('lineNames.float'),
           }),
         })}
       </h3>

@@ -85,6 +85,7 @@ Configure your budget settings, grouped into sections:
 | **Budget Details** | **Budget Name** (defaults to "*Month Year* Budget"), **Budget Type** (Monthly, Annual, or Pay Period), and **Start Date**. The strategy you chose in step 1 is shown here for reference |
 | **Income** | **Link budget to income** -- category amounts become percentages of your base income (see [Income-Linked Budgets](#income-linked-budgets)) -- and **Base Monthly Income**, prefilled with the income estimated by the analysis |
 | **Rollover Rules** | **Default Rollover Type** for every category: None, Monthly, Quarterly, or Annual. It defaults to Monthly for the Rollover strategy and None otherwise. You can change individual categories after the budget is created |
+| **Float** | **Add a float** -- one amount for everything you do not budget by category (see [The Float](#the-float)) -- with its amount and rollover type, Monthly by default |
 | **Alert Thresholds** | **Warning at (%)** (default 80) and **Critical at (%)** (default 95) |
 | **Flex Groups** | Click **Configure** to give expense categories a flex group name (for example "Fun Money") -- see [Flex Groups](#flex-groups) |
 | **Excluded Accounts** | Accounts whose transactions should not count toward the budget (for example an investment or business account), and **Count transfers in from excluded accounts as income** (see [Transfers as Income](#transfers-as-income)) |
@@ -342,6 +343,26 @@ So the budget's totals never count a transaction twice. A line that includes its
 
 Turning the switch on or off changes the current period and the periods after it; a closed period keeps the figures it was closed with.
 
+## The Float
+
+A float is one amount for everything you do not budget by category. You budget the categories you want to watch, say **Groceries** and **Auto**, and start each period with a float of, for example, $1,000 for everything else. A budget has at most one float.
+
+The float counts the spending that no other line of the budget counts:
+
+- spending in an expense category that has no line of its own and is not covered by a parent line that includes its subcategories (see [Budgeting a Parent Category](#budgeting-a-parent-category))
+- spending with no category
+- a fee or tax on an investment transaction filed under such a category
+
+It never counts transfers, income categories, void transactions, or transactions in excluded accounts. A refund in an unbudgeted category nets against the float, so the float's spending can go down. A deposit with no category is left out, because it may be income rather than a refund; the dashboard says how many were left out.
+
+Overspending a budgeted category stays on that category: Groceries at $560 against $500 shows $60 over on Groceries and leaves the float untouched.
+
+With rollover on, what is left of the float carries into the next period, and so does an overspend: a $1,000 float that spent $1,150 starts the next month with $850. A rollover cap limits only what carries forward when there is money left (see [Rollover Rules](#rollover-rules)).
+
+On the dashboard, the float appears in **Category Budgets** as **Float**, and **Where the Float Went** lists its spending by category, largest first, with uncategorized spending on its own row. Click a row to open those transactions for the period. Alerts, the monthly summary email, the health score and the assistant treat the float as a budget line.
+
+Add a float in the wizard's **Configure** step, or later with **Add Float** on the edit page.
+
 ## Income-Linked Budgets
 
 For freelancers, gig workers, or anyone with variable income, you can tick **Link budget to income** in step 3 of the wizard. Category amounts then become percentages of your base income rather than fixed dollar amounts:
@@ -469,7 +490,7 @@ To edit an existing budget:
 
 For a Bucket budget, a **Buckets** section appears with the bucket editor (**Add Bucket**, edit, delete, and the presets), described in [Buckets](#buckets).
 
-Below the settings, **Category Allocations** lists the budget's **Income** and **Expenses** categories with their amounts and rollover settings. **Add Category** beside the heading adds any category the budget does not have yet, a parent category included, with its **Planned Amount** and, for a category with subcategories, **Include subcategories**. **Add Transfer Income** beside the **Income** heading adds a transfer income line for one of your accounts (see [Transfers as Income](#transfers-as-income)). Click a category to open its settings:
+Below the settings, **Category Allocations** lists the budget's **Income** and **Expenses** categories with their amounts and rollover settings. **Add Category** beside the heading adds any category the budget does not have yet, a parent category included, with its **Planned Amount** and, for a category with subcategories, **Include subcategories**. **Add Float** adds the budget's float, with its **Float Amount** and **Rollover Type** (see [The Float](#the-float)); it is offered only while the budget has none. **Add Transfer Income** beside the **Income** heading adds a transfer income line for one of your accounts (see [Transfers as Income](#transfers-as-income)). Click a category to open its settings:
 
 | Field | Description |
 |-------|-------------|

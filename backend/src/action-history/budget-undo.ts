@@ -34,6 +34,7 @@ export const BUDGET_LINE_COLUMNS = new Set([
   "updated_at",
   "bucket_id",
   "include_subcategories",
+  "is_float",
 ]);
 
 const COLUMNS: Record<string, Set<string>> = {

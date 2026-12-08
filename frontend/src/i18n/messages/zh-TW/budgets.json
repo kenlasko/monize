@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "來自{name}的轉帳",
-    "unknown": "未知"
+    "unknown": "未知",
+    "float": "機動額度"
   },
   "transferIncomeForm": {
     "hint": "從此帳戶轉入的資金計為預算收入，扣除轉回該帳戶的部分。",
@@ -354,7 +355,8 @@
       "rolloverRules": "結轉規則",
       "alertThresholds": "提醒門檻",
       "flexGroups": "彈性群組",
-      "excludedAccounts": "排除科目"
+      "excludedAccounts": "排除科目",
+      "float": "機動額度"
     },
     "budgetNameLabel": "預算名稱",
     "budgetNameRequired": "預算名稱為必填",
@@ -404,7 +406,10 @@
       "ANNUAL": "年度",
       "PAY_PERIOD": "薪資期間"
     },
-    "nextButton": "下一步：審查"
+    "nextButton": "下一步：審查",
+    "addFloat": "新增機動額度",
+    "addFloatHint": "一個金額，用於您未依類別編列預算的所有支出：每個未選類別中的支出，以及沒有類別的支出。",
+    "floatPercent": "機動額度（收入的 %）"
   },
   "wizardReview": {
     "title": "審查您的預算",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "已新增轉帳收入",
         "transferIncomeFailed": "新增轉帳收入失敗",
         "categoryAdded": "類別已新增至預算",
-        "categoryAddFailed": "新增類別失敗"
+        "categoryAddFailed": "新增類別失敗",
+        "floatAdded": "已將機動額度新增至預算",
+        "floatAddFailed": "無法新增機動額度"
       },
       "buckets": "資金桶",
-      "unassignedBucket": "未分配"
+      "unassignedBucket": "未分配",
+      "addFloat": "新增機動額度",
+      "addFloatTitle": "新增機動額度"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "轉帳資金是從您自己的帳戶轉入的資金。它為預算提供資金，但在您的報表中不算收入。",
     "thisPeriod": "本期",
     "parts": "實際收入 {income}，轉帳資金 {transfers}"
+  },
+  "floatForm": {
+    "hint": "機動額度涵蓋本預算其他列都不計入的支出：沒有專屬預算列的每個類別，以及沒有類別的支出。",
+    "amount": "機動額度金額",
+    "rolloverHint": "結轉的機動額度會把剩餘金額或超支金額帶到下一個期間。",
+    "submit": "新增"
+  },
+  "floatBreakdown": {
+    "title": "機動額度的去向",
+    "tooltip": "本預算其他列都不計入的類別中的支出，以及沒有類別的支出。退款在其所屬類別內抵減。",
+    "category": "類別",
+    "spent": "已支出",
+    "uncategorized": "未分類",
+    "empty": "本期間尚未有任何支出計入機動額度。",
+    "skippedInflows": "未計入機動額度的無類別存入：{count} 筆。無類別的存入可能是收入而非退款。"
   }
 }

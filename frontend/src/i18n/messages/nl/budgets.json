@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "Overboekingen van {name}",
-    "unknown": "Onbekend"
+    "unknown": "Onbekend",
+    "float": "Vrij budget"
   },
   "transferIncomeForm": {
     "hint": "Geld dat van deze rekening binnenkomt, telt als inkomen van het budget, min wat ernaar wordt teruggeboekt.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Overdrachtregels",
       "alertThresholds": "Waarschuwingsdrempels",
       "flexGroups": "Flexgroepen",
-      "excludedAccounts": "Uitgesloten rekeningen"
+      "excludedAccounts": "Uitgesloten rekeningen",
+      "float": "Vrij budget"
     },
     "budgetNameLabel": "Budgetnaam",
     "budgetNameRequired": "Budgetnaam is vereist",
@@ -404,7 +406,10 @@
       "ANNUAL": "Jaarlijks",
       "PAY_PERIOD": "Loonperiode"
     },
-    "nextButton": "Volgende: Beoordelen"
+    "nextButton": "Volgende: Beoordelen",
+    "addFloat": "Een vrij budget toevoegen",
+    "addFloatHint": "Eén bedrag voor alles wat u niet per categorie budgetteert: uitgaven in elke niet-geselecteerde categorie, en uitgaven zonder categorie.",
+    "floatPercent": "Vrij budget (% van inkomen)"
   },
   "wizardReview": {
     "title": "Jouw budget beoordelen",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Overboekingsinkomen toegevoegd",
         "transferIncomeFailed": "Overboekingsinkomen kon niet worden toegevoegd",
         "categoryAdded": "Categorie aan budget toegevoegd",
-        "categoryAddFailed": "Categorie toevoegen mislukt"
+        "categoryAddFailed": "Categorie toevoegen mislukt",
+        "floatAdded": "Vrij budget aan het budget toegevoegd",
+        "floatAddFailed": "Vrij budget toevoegen is mislukt"
       },
       "buckets": "Potjes",
-      "unassignedBucket": "Niet toegewezen"
+      "unassignedBucket": "Niet toegewezen",
+      "addFloat": "Vrij budget toevoegen",
+      "addFloatTitle": "Een vrij budget toevoegen"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "Financiering via overboekingen is geld dat van je eigen rekeningen is overgeboekt. Het financiert het budget, maar is in je rapporten geen inkomen.",
     "thisPeriod": "Deze periode",
     "parts": "Werkelijke inkomsten {income}, financiering via overboekingen {transfers}"
+  },
+  "floatForm": {
+    "hint": "Het vrije budget dekt de uitgaven die geen andere regel van dit budget telt: elke categorie zonder eigen regel, en uitgaven zonder categorie.",
+    "amount": "Bedrag vrij budget",
+    "rolloverHint": "Een vrij budget dat wordt overgedragen, neemt wat over is, of wat te veel is uitgegeven, mee naar de volgende periode.",
+    "submit": "Toevoegen"
+  },
+  "floatBreakdown": {
+    "title": "Waar het vrije budget naartoe ging",
+    "tooltip": "Uitgaven in de categorieën die geen andere regel van dit budget telt, en uitgaven zonder categorie. Terugbetalingen worden binnen hun categorie verrekend.",
+    "category": "Categorie",
+    "spent": "Uitgegeven",
+    "uncategorized": "Zonder categorie",
+    "empty": "In deze periode is nog niets op het vrije budget geteld.",
+    "skippedInflows": "Stortingen zonder categorie buiten het vrije budget gelaten: {count}. Een storting zonder categorie kan inkomen zijn in plaats van een terugbetaling."
   }
 }

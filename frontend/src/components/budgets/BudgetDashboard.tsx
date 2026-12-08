@@ -15,6 +15,8 @@ import { BudgetZeroBasedBar } from './BudgetZeroBasedBar';
 import { Budget503020Summary } from './Budget503020Summary';
 import { BudgetBucketSummary, type BudgetBucketStatusState } from './BudgetBucketSummary';
 import { BudgetScenarioPlanner } from './BudgetScenarioPlanner';
+import { BudgetFloatBreakdown } from './BudgetFloatBreakdown';
+import { withFloatLineName } from './utils/budget-line-name';
 import { strategyLabel, strategyDescription } from './utils/budget-labels';
 import { ProvisionalDataNotice } from '@/components/reports/ProvisionalDataNotice';
 import type { BudgetSummary, BudgetTrendPoint, BudgetVelocity } from '@/types/budget';
@@ -43,6 +45,8 @@ interface BudgetDashboardProps {
   displayCurrency: string;
   formatCurrency: (amount: number, currencyCode?: string) => string;
   onCategoryClick?: (budgetCategoryId: string) => void;
+  /** Opens a float breakdown row's transactions; `null` is uncategorized. */
+  onFloatCategoryClick?: (categoryId: string | null) => void;
 }
 
 export function BudgetDashboard({
@@ -58,8 +62,11 @@ export function BudgetDashboard({
   displayCurrency,
   formatCurrency,
   onCategoryClick,
+  onFloatCategoryClick,
 }: BudgetDashboardProps) {
   const t = useTranslations('budgets');
+  const categoryBreakdown = withFloatLineName(summary.categoryBreakdown, t('lineNames.float'));
+  const floatLine = categoryBreakdown.find((line) => line.isFloat === true);
   const partialReasonOf = useBudgetPartialReason();
   const { periodStart, periodEnd } = summary;
 
@@ -122,7 +129,7 @@ export function BudgetDashboard({
       {strategy === 'FIFTY_THIRTY_TWENTY' && (
         <Budget503020Summary
           budgetCategories={summary.budget.categories}
-          categoryBreakdown={summary.categoryBreakdown}
+          categoryBreakdown={categoryBreakdown}
           totalIncome={summary.totalIncome}
           partialReason={partialReason}
           incomeReason={incomeReason}
@@ -149,16 +156,23 @@ export function BudgetDashboard({
 
       {/* Category List */}
       <BudgetCategoryList
-        categories={summary.categoryBreakdown}
+        categories={categoryBreakdown}
         budgetCategories={summary.budget.categories}
         formatCurrency={formatCurrency}
         pacePercent={pacePercent}
         onCategoryClick={onCategoryClick}
       />
 
+      {/* Where the float went, when the budget has one */}
+      <BudgetFloatBreakdown
+        floatLine={floatLine}
+        formatCurrency={formatCurrency}
+        onCategoryClick={onFloatCategoryClick}
+      />
+
       {/* Flex Groups */}
       <BudgetFlexGroupCard
-        categories={summary.categoryBreakdown}
+        categories={categoryBreakdown}
         budgetCategories={summary.budget.categories}
         formatCurrency={formatCurrency}
       />
@@ -187,7 +201,7 @@ export function BudgetDashboard({
 
       {/* What-If Scenario Planner */}
       <BudgetScenarioPlanner
-        categories={summary.categoryBreakdown}
+        categories={categoryBreakdown}
         totalIncome={summary.totalIncome}
         partialReason={incomeReason}
         formatCurrency={formatCurrency}

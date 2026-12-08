@@ -358,7 +358,9 @@
     "bucketOnIncomeLine": "Een inkomstenregel kan niet bij een potje horen",
     "bucketKeyDuplicate": "De potjessleutel \"{{ key }}\" wordt meer dan eens gebruikt",
     "bucketKeyUnknown": "Geen enkel potje in dit verzoek heeft de sleutel \"{{ key }}\"",
-    "transferLineDirectionFixed": "De richting van een overboekingsregel kan niet worden gewijzigd. Verwijder de regel en voeg een nieuwe toe."
+    "transferLineDirectionFixed": "De richting van een overboekingsregel kan niet worden gewijzigd. Verwijder de regel en voeg een nieuwe toe.",
+    "floatAlreadyInBudget": "Dit budget heeft al een vrij budget",
+    "floatCannotBeIncome": "Het vrije budget is een uitgavenregel en kan geen inkomstenregel worden."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Een looninhoudingsregel volgt een rekening die in een fiatvaluta wordt betaald; de rekening van deze betaling bevat de cryptovaluta {{ code }}. Kies een betaling die vanaf een fiatrekening wordt voldaan.",

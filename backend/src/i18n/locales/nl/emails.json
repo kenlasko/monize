@@ -308,7 +308,8 @@
       "milestoneTitle": "Budget op schema",
       "milestoneMessage": "{{ progress }}% van de periode is verstreken en je hebt pas {{ percent }}% van je totale budget gebruikt. Ga zo door!",
       "seasonalTitle": "Seizoenspiek verwacht voor {{ category }}",
-      "seasonalMessage": "Afgelopen {{ month }} gaf je {{ increase }} keer zoveel als gebruikelijk uit aan {{ category }}. Overweeg je budget aan te passen."
+      "seasonalMessage": "Afgelopen {{ month }} gaf je {{ increase }} keer zoveel als gebruikelijk uit aan {{ category }}. Overweeg je budget aan te passen.",
+      "floatLineName": "Vrij budget"
     },
     "priceMovement": {
       "title": "Melding bij koerswijziging: {{ symbol }} ({{ percent }}%)",

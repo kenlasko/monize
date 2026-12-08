@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "Transferências de {name}",
-    "unknown": "Desconhecido"
+    "unknown": "Desconhecido",
+    "float": "Fundo flexível"
   },
   "transferIncomeForm": {
     "hint": "O dinheiro recebido desta conta conta como rendimento do orçamento, menos o que for devolvido a ela.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Regras de Transição",
       "alertThresholds": "Limiares de Alerta",
       "flexGroups": "Grupos Flexíveis",
-      "excludedAccounts": "Contas Excluídas"
+      "excludedAccounts": "Contas Excluídas",
+      "float": "Fundo flexível"
     },
     "budgetNameLabel": "Nome do Orçamento",
     "budgetNameRequired": "O nome do orçamento é obrigatório",
@@ -404,7 +406,10 @@
       "ANNUAL": "Anual",
       "PAY_PERIOD": "Período de Pagamento"
     },
-    "nextButton": "Seguinte: Rever"
+    "nextButton": "Seguinte: Rever",
+    "addFloat": "Adicionar um fundo flexível",
+    "addFloatHint": "Um montante para tudo o que não orçamenta por categoria: a despesa em cada categoria não selecionada e a despesa sem categoria.",
+    "floatPercent": "Fundo flexível (% do rendimento)"
   },
   "wizardReview": {
     "title": "Rever o Seu Orçamento",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Rendimento de transferência adicionado",
         "transferIncomeFailed": "Não foi possível adicionar o rendimento de transferência",
         "categoryAdded": "Categoria adicionada ao orçamento",
-        "categoryAddFailed": "Não foi possível adicionar a categoria"
+        "categoryAddFailed": "Não foi possível adicionar a categoria",
+        "floatAdded": "Fundo flexível adicionado ao orçamento",
+        "floatAddFailed": "Não foi possível adicionar o fundo flexível"
       },
       "buckets": "Cofres",
-      "unassignedBucket": "Sem atribuição"
+      "unassignedBucket": "Sem atribuição",
+      "addFloat": "Adicionar fundo flexível",
+      "addFloatTitle": "Adicionar um fundo flexível"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "O financiamento por transferências é dinheiro movido das suas próprias contas. Financia o orçamento, mas não é receita nos seus relatórios.",
     "thisPeriod": "Este período",
     "parts": "Receitas reais {income}, financiamento por transferências {transfers}"
+  },
+  "floatForm": {
+    "hint": "O fundo flexível cobre a despesa que nenhuma outra linha deste orçamento conta: cada categoria sem linha própria e a despesa sem categoria.",
+    "amount": "Montante do fundo flexível",
+    "rolloverHint": "Um fundo flexível com transição leva para o período seguinte o que sobrou, ou o que foi excedido.",
+    "submit": "Adicionar"
+  },
+  "floatBreakdown": {
+    "title": "Para onde foi o fundo flexível",
+    "tooltip": "Despesa nas categorias que nenhuma outra linha deste orçamento conta e despesa sem categoria. Os reembolsos são compensados na sua categoria.",
+    "category": "Categoria",
+    "spent": "Gasto",
+    "uncategorized": "Sem categoria",
+    "empty": "Neste período ainda nada foi contado no fundo flexível.",
+    "skippedInflows": "Depósitos sem categoria excluídos do fundo flexível: {count}. Um depósito sem categoria pode ser rendimento e não um reembolso."
   }
 }

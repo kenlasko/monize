@@ -147,6 +147,7 @@ describe("BudgetReportsService", () => {
     flexGroup: "Essentials",
     bucketId: null,
     includeSubcategories: false,
+    isFloat: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -172,6 +173,7 @@ describe("BudgetReportsService", () => {
     flexGroup: "Fun Money",
     bucketId: null,
     includeSubcategories: false,
+    isFloat: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -202,6 +204,7 @@ describe("BudgetReportsService", () => {
     flexGroup: null,
     bucketId: null,
     includeSubcategories: false,
+    isFloat: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -2452,6 +2455,149 @@ describe("BudgetReportsService", () => {
       expect(result).toMatchObject({
         categoriesIncludingSubcategories: ["Misc"],
       });
+    });
+
+    it("gives the float line its own block, so the model never reads it as one category (budget float)", async () => {
+      const floatRow = {
+        ...summary.categoryBreakdown[0],
+        budgetCategoryId: "bc-float",
+        categoryId: null,
+        categoryName: "Float",
+        isFloat: true,
+        budgeted: 1000,
+        spent: 780,
+        valuationComplete: true,
+        floatSkippedInflows: 1,
+        floatBreakdown: Array.from({ length: 12 }, (_, i) => ({
+          categoryId: `c-${i}`,
+          categoryName: `Category ${i}`,
+          spent: 100 - i,
+        })),
+      };
+      budgetsService.getSummary.mockResolvedValue({
+        ...summary,
+        categoryBreakdown: [...summary.categoryBreakdown, floatRow],
+      });
+
+      const result = await service.getLlmBudgetStatus("user-1");
+
+      expect(result).toMatchObject({
+        floatLine: {
+          name: "Float",
+          budgeted: 1000,
+          spent: 780,
+          uncategorizedInflowsLeftOut: 1,
+        },
+      });
+      const floatLine = (result as { floatLine: { breakdown: unknown[] } })
+        .floatLine;
+      expect(floatLine.breakdown).toHaveLength(10);
+      expect(floatLine.breakdown[0]).toEqual({
+        category: "Category 0",
+        spent: 100,
+      });
+    });
+
+    it("withholds the float's spent while a row has no rate", async () => {
+      budgetsService.getSummary.mockResolvedValue({
+        ...summary,
+        categoryBreakdown: [
+          {
+            ...summary.categoryBreakdown[0],
+            categoryName: "Float",
+            isFloat: true,
+            valuationComplete: false,
+          },
+        ],
+      });
+
+      const result = await service.getLlmBudgetStatus("user-1");
+
+      expect(result).toMatchObject({ floatLine: { spent: null } });
+    });
+
+    it("hands the model an unknown breakdown row as unknown, with its pair", async () => {
+      budgetsService.getSummary.mockResolvedValue({
+        ...summary,
+        categoryBreakdown: [
+          {
+            ...summary.categoryBreakdown[0],
+            categoryName: "Float",
+            isFloat: true,
+            valuationComplete: false,
+            floatBreakdown: [
+              { categoryId: "r", categoryName: "Restaurants", spent: 80 },
+              {
+                categoryId: "k",
+                categoryName: "Clothing",
+                spent: null,
+                knownSpent: 0,
+                missingRatePairs: ["JPY->CAD"],
+              },
+            ],
+          },
+        ],
+      });
+
+      const result = await service.getLlmBudgetStatus("user-1");
+
+      expect(result).toMatchObject({
+        floatLine: {
+          spent: null,
+          breakdown: [
+            { category: "Restaurants", spent: 80 },
+            {
+              category: "Clothing",
+              spent: null,
+              missingRatePairs: ["JPY->CAD"],
+            },
+          ],
+        },
+      });
+    });
+
+    it("flags the float in the over-budget list, apart from a category named alike", async () => {
+      budgetsService.getSummary.mockResolvedValue({
+        ...summary,
+        categoryBreakdown: [
+          {
+            ...summary.categoryBreakdown[0],
+            budgetCategoryId: "bc-boat",
+            categoryName: "Float",
+            budgeted: 100,
+            spent: 150,
+            remaining: -50,
+            percentUsed: 150,
+            valuationComplete: true,
+          },
+          {
+            ...summary.categoryBreakdown[0],
+            budgetCategoryId: "bc-float",
+            categoryId: null,
+            categoryName: "Float",
+            isFloat: true,
+            budgeted: 1000,
+            spent: 1200,
+            remaining: -200,
+            percentUsed: 120,
+            valuationComplete: true,
+          },
+        ],
+      });
+
+      const result = (await service.getLlmBudgetStatus("user-1")) as {
+        overBudgetCategories: Array<{ category: string; isFloat?: true }>;
+      };
+
+      expect(result.overBudgetCategories).toEqual([
+        expect.not.objectContaining({ isFloat: true }),
+        expect.objectContaining({ category: "Float", isFloat: true }),
+      ]);
+    });
+
+    it("leaves the float block out when the budget has no float", async () => {
+      const result = await service.getLlmBudgetStatus("user-1");
+      expect(result).not.toHaveProperty("floatLine");
     });
 
     it("leaves the list out when no line includes its subcategories", async () => {

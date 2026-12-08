@@ -18,6 +18,7 @@ import { BudgetProgressBar } from '@/components/budgets/BudgetProgressBar';
 import { BudgetBackLink } from '@/components/budgets/BudgetBackLink';
 import { TransferIncomeLineForm } from '@/components/budgets/TransferIncomeLineForm';
 import { AddCategoryLineForm } from '@/components/budgets/AddCategoryLineForm';
+import { FloatLineForm } from '@/components/budgets/FloatLineForm';
 import { categoriesApi } from '@/lib/categories';
 import type { Category } from '@/types/category';
 import { BudgetFundingFigures } from '@/components/budgets/BudgetFundingFigures';
@@ -42,6 +43,7 @@ import type {
   UpdateBudgetCategoryData,
   CreateBudgetCategoryData,
   CreateTransferIncomeLineData,
+  CreateFloatLineData,
 } from '@/types/budget';
 
 
@@ -76,6 +78,7 @@ function BudgetEditContent() {
   // on a list that never arrived.
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
+  const [addingFloat, setAddingFloat] = useState(false);
   // `null` until loaded or when the load failed, as `accounts`.
   const [categories, setCategories] = useState<Category[] | null>(null);
 
@@ -83,6 +86,7 @@ function BudgetEditContent() {
     budgetLineName(cat, {
       transfersFrom: (name) => t('lineNames.transfersFrom', { name }),
       unknown: t('lineNames.unknown'),
+      float: t('lineNames.float'),
     });
 
   // A different budget shows the spinner again; set during render rather than
@@ -224,6 +228,20 @@ function BudgetEditContent() {
     }
   };
 
+  const handleAddFloat = async (data: CreateFloatLineData) => {
+    setIsSaving(true);
+    try {
+      await budgetsApi.addFloatLine(budgetId, data);
+      toast.success(t('pages.edit.toasts.floatAdded'));
+      setAddingFloat(false);
+      loadData();
+    } catch (err) {
+      toast.error(getErrorMessage(err, t('pages.edit.toasts.floatAddFailed')));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleRemoveCategory = async () => {
     if (!removingCategory) return;
     const target = removingCategory;
@@ -267,6 +285,8 @@ function BudgetEditContent() {
     budget.categories.filter((c) => c.categoryId !== null).map((c) => c.categoryId as string),
   );
   // The saved strategy decides, so the section appears once a strategy change is saved.
+  // One float per budget: the action is offered only while there is none.
+  const hasFloat = budget.categories.some((c) => c.isFloat === true);
   const isBucketBudget = budget.strategy === 'BUCKET';
   const buckets = budget.buckets ?? [];
   const bucketNames = new Map(buckets.map((bucket) => [bucket.id, bucket.name]));
@@ -326,11 +346,18 @@ function BudgetEditContent() {
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                 {t('pages.edit.categoryAllocations')}
               </h2>
-              {categories !== null && (
-                <Button variant="outline" size="sm" onClick={() => setAddingCategory(true)}>
-                  {t('pages.edit.addCategory')}
-                </Button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {!hasFloat && (
+                  <Button variant="outline" size="sm" onClick={() => setAddingFloat(true)}>
+                    {t('pages.edit.addFloat')}
+                  </Button>
+                )}
+                {categories !== null && (
+                  <Button variant="outline" size="sm" onClick={() => setAddingCategory(true)}>
+                    {t('pages.edit.addCategory')}
+                  </Button>
+                )}
+              </div>
             </div>
 
             <div className="mb-6">
@@ -506,6 +533,23 @@ function BudgetEditContent() {
               incomeLinked={budget.incomeLinked}
               onSave={handleAddCategory}
               onCancel={() => setAddingCategory(false)}
+              isSaving={isSaving}
+            />
+          </Modal>
+        )}
+
+        {addingFloat && (
+          <Modal
+            isOpen={true}
+            onClose={() => setAddingFloat(false)}
+            title={t('pages.edit.addFloatTitle')}
+            className="p-6"
+          >
+            <FloatLineForm
+              currencyCode={budget.currencyCode}
+              incomeLinked={budget.incomeLinked}
+              onSave={handleAddFloat}
+              onCancel={() => setAddingFloat(false)}
               isSaving={isSaving}
             />
           </Modal>

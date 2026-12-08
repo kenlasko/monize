@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "Virements depuis {name}",
-    "unknown": "Inconnu"
+    "unknown": "Inconnu",
+    "float": "Réserve flexible"
   },
   "transferIncomeForm": {
     "hint": "L'argent reçu de ce compte compte comme revenu du budget, moins ce qui y est renvoyé.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Règles de report",
       "alertThresholds": "Seuils d'alerte",
       "flexGroups": "Groupes flexibles",
-      "excludedAccounts": "Comptes exclus"
+      "excludedAccounts": "Comptes exclus",
+      "float": "Réserve flexible"
     },
     "budgetNameLabel": "Nom du budget",
     "budgetNameRequired": "Le nom du budget est requis",
@@ -404,7 +406,10 @@
       "ANNUAL": "Annuel",
       "PAY_PERIOD": "Période de paie"
     },
-    "nextButton": "Suivant : Réviser"
+    "nextButton": "Suivant : Réviser",
+    "addFloat": "Ajouter une réserve flexible",
+    "addFloatHint": "Un montant pour tout ce que vous ne budgétez pas par catégorie : les dépenses de chaque catégorie non sélectionnée, et les dépenses sans catégorie.",
+    "floatPercent": "Réserve flexible (% du revenu)"
   },
   "wizardReview": {
     "title": "Réviser votre budget",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Revenu de virement ajouté",
         "transferIncomeFailed": "Impossible d'ajouter le revenu de virement",
         "categoryAdded": "Catégorie ajoutée au budget",
-        "categoryAddFailed": "Impossible d'ajouter la catégorie"
+        "categoryAddFailed": "Impossible d'ajouter la catégorie",
+        "floatAdded": "Réserve flexible ajoutée au budget",
+        "floatAddFailed": "Impossible d'ajouter la réserve flexible"
       },
       "buckets": "Enveloppes",
-      "unassignedBucket": "Non attribué"
+      "unassignedBucket": "Non attribué",
+      "addFloat": "Ajouter une réserve flexible",
+      "addFloatTitle": "Ajouter une réserve flexible"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "Le financement par virements est de l'argent déplacé depuis vos propres comptes. Il finance le budget mais n'est pas un revenu dans vos rapports.",
     "thisPeriod": "Cette période",
     "parts": "Revenus réels {income}, financement par virements {transfers}"
+  },
+  "floatForm": {
+    "hint": "La réserve flexible couvre les dépenses qu'aucune autre ligne de ce budget ne compte : chaque catégorie sans ligne propre, et les dépenses sans catégorie.",
+    "amount": "Montant de la réserve flexible",
+    "rolloverHint": "Une réserve flexible reportée transfère ce qui reste, ou le dépassement, sur la période suivante.",
+    "submit": "Ajouter"
+  },
+  "floatBreakdown": {
+    "title": "Où est passée la réserve flexible",
+    "tooltip": "Dépenses dans les catégories qu'aucune autre ligne de ce budget ne compte, et dépenses sans catégorie. Les remboursements se compensent dans leur catégorie.",
+    "category": "Catégorie",
+    "spent": "Dépensé",
+    "uncategorized": "Sans catégorie",
+    "empty": "Rien n'a été imputé à la réserve flexible sur cette période.",
+    "skippedInflows": "Dépôts sans catégorie exclus de la réserve flexible : {count}. Un dépôt sans catégorie peut être un revenu plutôt qu'un remboursement."
   }
 }

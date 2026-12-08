@@ -18,6 +18,7 @@ import type { RolloverType } from '@/types/budget';
 import type { Account } from '@/types/account';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { wizardCategoryRows } from './utils/wizard-rollups';
+import { BudgetWizardFloat } from './BudgetWizardFloat';
 
 interface BudgetWizardStrategyProps {
   state: WizardState;
@@ -127,6 +128,7 @@ export function BudgetWizardStrategy({
         incomeLinked: checked,
         selectedCategories: updatedCategories,
         selectedTransfers: updatedTransfers,
+        ...(state.float ? { float: { ...state.float, amount: convert(state.float.amount) } } : {}),
       });
     } else {
       updateState({ incomeLinked: checked });
@@ -270,6 +272,14 @@ export function BudgetWizardStrategy({
           {t('wizardStrategy.rolloverHint')}
         </p>
       </div>
+
+      {/* Float */}
+      <BudgetWizardFloat
+        float={state.float ?? null}
+        currencyCode={state.currencyCode}
+        incomeLinked={state.incomeLinked}
+        onChange={(float) => updateState({ float })}
+      />
 
       {/* Alert Thresholds */}
       <div className={`${CARD_CLASS} p-6 space-y-4`}>

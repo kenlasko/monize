@@ -25,6 +25,7 @@ import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { REPORT_RANGES_MONTHLY } from '@/lib/report-period';
 import { budgetReportMonths } from '@/lib/budget-report-months';
+import { withFloatLineName } from '@/components/budgets/utils/budget-line-name';
 function getImpactColor(impact: number): string {
   if (impact > 0) return 'text-green-600 dark:text-green-400';
   if (impact < 0) return 'text-red-600 dark:text-red-400';
@@ -171,6 +172,7 @@ const FIGURE_CELL =
 
 export function BudgetHealthScoreReport() {
   const t = useTranslations('reports');
+  const tb = useTranslations('budgets');
   const partialReasonOf = useBudgetPartialReason();
   const { formatPercentTrimmed } = useNumberFormat();
   const chartRef = useRef<HTMLDivElement>(null);
@@ -230,7 +232,8 @@ export function BudgetHealthScoreReport() {
 
   const sortedCategoryScores = useMemo(() => {
     if (!healthScore) return [];
-    const sorted = [...healthScore.categoryScores].sort((a, b) => {
+    // The float is named in the reader's language, and sorted by that name.
+    const sorted = withFloatLineName(healthScore.categoryScores, tb('lineNames.float')).sort((a, b) => {
       let comparison = 0;
       switch (sortField) {
         case 'category':
@@ -254,7 +257,7 @@ export function BudgetHealthScoreReport() {
       return sortDirection === 'asc' ? comparison : -comparison;
     });
     return sorted;
-  }, [healthScore, sortField, sortDirection, getGroupLabel]);
+  }, [healthScore, sortField, sortDirection, getGroupLabel, tb]);
 
   // The four sortable columns, keyed by field so the record is exhaustive and
   // each entry must name its own key (see `SortColumnsByField`).
@@ -305,7 +308,7 @@ export function BudgetHealthScoreReport() {
     // export silently re-order the tie groups of a Group- or %-sorted table.
     const headers = sortColumns.map((col) => col.label);
     const rows = healthScore
-      ? [...healthScore.categoryScores]
+      ? withFloatLineName(healthScore.categoryScores, tb('lineNames.float'))
           .sort((a, b) => a.impact - b.impact)
           .map((cat) => sortColumns.map((col) => col.value(cat)))
       : [];

@@ -20,6 +20,7 @@ import {
   queryCategorySpendingBuckets,
   resolveCategorySpent,
 } from "./budget-spending.util";
+import { lineSpendingKey } from "./budget-float-spending.util";
 import { BudgetCategory } from "./entities/budget-category.entity";
 import {
   BudgetReportMonthsQuery,
@@ -75,10 +76,11 @@ function netExpenseActual(
   lines: readonly BudgetCategory[],
   spending: CategorySpending,
 ): { actual: number; complete: boolean } {
+  // The float's figure is keyed like a category's (FLOAT_SPENDING_KEY).
   const categoryIds = new Set(
     lines
-      .filter((bc) => bc.categoryId !== null && !bc.isTransfer)
-      .map((bc) => bc.categoryId as string),
+      .filter((bc) => !bc.isTransfer && lineSpendingKey(bc) !== null)
+      .map((bc) => lineSpendingKey(bc) as string),
   );
   const destinations = new Set(
     lines
@@ -572,7 +574,13 @@ export class BudgetTrendReportsService {
       .filter((bc) => bc.isTransfer && bc.transferAccountId)
       .map((bc) => bc.transferAccountId as string);
 
-    if (categoryIds.length === 0 && transferAccountIds.length === 0) return [];
+    if (
+      categoryIds.length === 0 &&
+      transferAccountIds.length === 0 &&
+      !categories.some((bc) => bc.isFloat)
+    ) {
+      return [];
+    }
     if (monthKeys.length === 0) return [];
 
     const totalBudgeted = sumMoney(categories.map((bc) => Number(bc.amount)));

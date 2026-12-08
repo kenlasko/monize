@@ -193,6 +193,26 @@ describe("Undo of a budget creation (integration)", () => {
       expect(row).toEqual({ lines: 1, buckets: 1 });
     });
 
+    it("restores a float line as the float, and the redo removes it again", async () => {
+      const budget = await createBudget();
+      await asUser(() =>
+        budgets.addFloatLine(userId, budget.id, { amount: 1000 } as any),
+      );
+      await asUser(() => budgets.remove(userId, budget.id));
+      await settlePendingHistoryWrites();
+
+      await asUser(() => history.undo(userId));
+
+      const lines = await db.query(
+        `SELECT is_float, category_id FROM budget_categories WHERE budget_id = $1`,
+        [budget.id],
+      );
+      expect(lines).toEqual([{ is_float: true, category_id: null }]);
+
+      await asUser(() => history.redo(userId));
+      expect(await count("budgets")).toBe(0);
+    });
+
     it("is removed again by the redo, with the lines it restored", async () => {
       await deleteBudgetWithLinesAndBucket();
       await asUser(() => history.undo(userId));

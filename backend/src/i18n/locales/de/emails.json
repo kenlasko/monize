@@ -308,7 +308,8 @@
       "milestoneTitle": "Budget im Plan",
       "milestoneMessage": "{{ progress }}% des Zeitraums sind vergangen und du hast erst {{ percent }}% deines Gesamtbudgets verbraucht. Weiter so!",
       "seasonalTitle": "Saisonaler Ausgabenanstieg für {{ category }} erwartet",
-      "seasonalMessage": "Im letzten {{ month }} hast du für {{ category }} das {{ increase }}-Fache des üblichen Betrags ausgegeben. Erwäge eine Anpassung deines Budgets."
+      "seasonalMessage": "Im letzten {{ month }} hast du für {{ category }} das {{ increase }}-Fache des üblichen Betrags ausgegeben. Erwäge eine Anpassung deines Budgets.",
+      "floatLineName": "Puffer"
     },
     "priceMovement": {
       "title": "Alarm bei Kursänderung: {{ symbol }} ({{ percent }}%)",

@@ -358,7 +358,9 @@
     "bucketOnIncomeLine": "Dòng thu nhập không thể thuộc một hũ",
     "bucketKeyDuplicate": "Khóa hũ \"{{ key }}\" được dùng nhiều lần",
     "bucketKeyUnknown": "Không có hũ nào trong yêu cầu này có khóa \"{{ key }}\"",
-    "transferLineDirectionFixed": "Không thể thay đổi chiều của một dòng chuyển khoản. Hãy xóa dòng này và thêm một dòng mới."
+    "transferLineDirectionFixed": "Không thể thay đổi chiều của một dòng chuyển khoản. Hãy xóa dòng này và thêm một dòng mới.",
+    "floatAlreadyInBudget": "Ngân sách này đã có quỹ linh hoạt",
+    "floatCannotBeIncome": "Quỹ linh hoạt là một dòng chi và không thể chuyển thành dòng thu."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Quy tắc khấu trừ lương theo dõi một hóa đơn được thanh toán bằng tiền pháp định; tài khoản của hóa đơn này giữ tiền mã hóa {{ code }}. Hãy chọn một hóa đơn được thanh toán từ tài khoản tiền pháp định.",

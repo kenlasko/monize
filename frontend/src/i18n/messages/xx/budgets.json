@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "[XX-Transfers from {name}-XX]",
-    "unknown": "[XX-Unknown-XX]"
+    "unknown": "[XX-Unknown-XX]",
+    "float": "[XX-Float-XX]"
   },
   "transferIncomeForm": {
     "hint": "[XX-Money moved in from this account counts as the budget's income, less anything moved back to it.-XX]",
@@ -354,7 +355,8 @@
       "rolloverRules": "[XX-Rollover Rules-XX]",
       "alertThresholds": "[XX-Alert Thresholds-XX]",
       "flexGroups": "[XX-Flex Groups-XX]",
-      "excludedAccounts": "[XX-Excluded Accounts-XX]"
+      "excludedAccounts": "[XX-Excluded Accounts-XX]",
+      "float": "[XX-Float-XX]"
     },
     "budgetNameLabel": "[XX-Budget Name-XX]",
     "budgetNameRequired": "[XX-Budget name is required-XX]",
@@ -404,7 +406,10 @@
       "ANNUAL": "[XX-Annual-XX]",
       "PAY_PERIOD": "[XX-Pay Period-XX]"
     },
-    "nextButton": "[XX-Next: Review-XX]"
+    "nextButton": "[XX-Next: Review-XX]",
+    "addFloat": "[XX-Add a float-XX]",
+    "addFloatHint": "[XX-One amount for everything you do not budget by category: spending in every unselected category, and spending with no category.-XX]",
+    "floatPercent": "[XX-Float (% of income)-XX]"
   },
   "wizardReview": {
     "title": "[XX-Review Your Budget-XX]",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "[XX-Transfer income added-XX]",
         "transferIncomeFailed": "[XX-Failed to add transfer income-XX]",
         "categoryAdded": "[XX-Category added to budget-XX]",
-        "categoryAddFailed": "[XX-Failed to add category-XX]"
+        "categoryAddFailed": "[XX-Failed to add category-XX]",
+        "floatAdded": "[XX-Float added to budget-XX]",
+        "floatAddFailed": "[XX-Failed to add the float-XX]"
       },
       "buckets": "[XX-Buckets-XX]",
-      "unassignedBucket": "[XX-Unassigned-XX]"
+      "unassignedBucket": "[XX-Unassigned-XX]",
+      "addFloat": "[XX-Add Float-XX]",
+      "addFloatTitle": "[XX-Add a Float-XX]"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "[XX-Transfer Funding is money moved in from your own accounts. It funds the budget but is not income in your reports.-XX]",
     "thisPeriod": "[XX-This period-XX]",
     "parts": "[XX-Actual Income {income}, Transfer Funding {transfers}-XX]"
+  },
+  "floatForm": {
+    "hint": "[XX-The float covers the spending no other line of this budget counts: every category without its own line, and spending with no category.-XX]",
+    "amount": "[XX-Float Amount-XX]",
+    "rolloverHint": "[XX-A float that rolls over carries what is left, or what was overspent, into the next period.-XX]",
+    "submit": "[XX-Add-XX]"
+  },
+  "floatBreakdown": {
+    "title": "[XX-Where the Float Went-XX]",
+    "tooltip": "[XX-Spending in the categories no other line of this budget counts, and spending with no category. Refunds net against their category.-XX]",
+    "category": "[XX-Category-XX]",
+    "spent": "[XX-Spent-XX]",
+    "uncategorized": "[XX-Uncategorized-XX]",
+    "empty": "[XX-Nothing has been counted against the float this period.-XX]",
+    "skippedInflows": "[XX-{count, plural, one {# uncategorized deposit was} other {# uncategorized deposits were}} left out of the float: a deposit with no category may be income rather than a refund.-XX]"
   }
 }

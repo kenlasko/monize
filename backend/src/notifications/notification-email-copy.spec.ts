@@ -311,6 +311,35 @@ describe("notification email copy", () => {
     },
   );
 
+  it.each([
+    NotificationType.OVER_BUDGET,
+    NotificationType.THRESHOLD_WARNING,
+    NotificationType.PROJECTED_OVERSPEND,
+  ])(
+    "names the float in the reader's language on a %s alert (budget float)",
+    (type) => {
+      const data = {
+        ...examples[type as keyof typeof examples],
+        categoryName: "Float",
+        isFloat: true,
+      };
+      const en = notificationEmailCopy(source(type, data), englishEmailT, "en");
+      const xx = notificationEmailCopy(
+        source(type, data),
+        emailTranslator(i18n, "xx"),
+        "xx",
+      );
+      expect(en.title).toContain("Float");
+      // The stored English name is not what the pseudo-locale reader sees.
+      const pseudoName = emailTranslator(i18n, "xx")(
+        "emails.notificationCopy.budget.floatLineName",
+        "Float",
+      );
+      expect(pseudoName).not.toBe("Float");
+      expect(xx.title).toContain(pseudoName);
+    },
+  );
+
   it("uses neutral signed monetary figures in negative milestone and income notices", () => {
     const spending = source(NotificationType.POSITIVE_MILESTONE, {
       totalSpent: -20,

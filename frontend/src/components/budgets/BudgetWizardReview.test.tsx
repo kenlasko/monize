@@ -181,6 +181,59 @@ describe('BudgetWizardReview', () => {
     });
   });
 
+  it('lists the float and sends it in the apply', async () => {
+    mockApplyGenerated.mockResolvedValue({ id: 'b-new' });
+    render(
+      <BudgetWizardReview
+        state={{
+          ...defaultState,
+          alertWarnPercent: 60,
+          alertCriticalPercent: 85,
+          float: { amount: 1000, rolloverType: 'MONTHLY' },
+        }}
+        updateState={mockUpdateState}
+        onComplete={mockOnComplete}
+        onBack={mockOnBack}
+      />,
+    );
+
+    expect(screen.getByText('Float')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Create Budget'));
+
+    await waitFor(() => expect(mockApplyGenerated).toHaveBeenCalled());
+    const payload = mockApplyGenerated.mock.calls[0][0];
+    expect(payload.float).toEqual({
+      amount: 1000,
+      rolloverType: 'MONTHLY',
+      alertWarnPercent: 60,
+      alertCriticalPercent: 85,
+    });
+    // The float is its own field, never a category line.
+    expect(
+      payload.categories.every(
+        (c: { categoryId?: string; transferAccountId?: string }) =>
+          c.categoryId !== undefined || c.transferAccountId !== undefined,
+      ),
+    ).toBe(true);
+  });
+
+  it('sends no float when none was added', async () => {
+    mockApplyGenerated.mockResolvedValue({ id: 'b-new' });
+    render(
+      <BudgetWizardReview
+        state={defaultState}
+        updateState={mockUpdateState}
+        onComplete={mockOnComplete}
+        onBack={mockOnBack}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('Create Budget'));
+
+    await waitFor(() => expect(mockApplyGenerated).toHaveBeenCalled());
+    expect(mockApplyGenerated.mock.calls[0][0]).not.toHaveProperty('float');
+  });
+
   it('renders budget details', () => {
     render(
       <BudgetWizardReview

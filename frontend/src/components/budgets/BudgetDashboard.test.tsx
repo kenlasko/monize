@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@/test/render';
+import { render, screen, fireEvent } from '@/test/render';
 import { BudgetDashboard } from './BudgetDashboard';
 import type { BudgetSummary, BudgetVelocity, Budget } from '@/types/budget';
 
@@ -156,6 +156,58 @@ describe('BudgetDashboard', () => {
       />,
     );
     expect(capturedPeriod.heatmap).toBe('2026-02-01..2026-02-28');
+  });
+
+  it('names the float line in the reader\'s language and shows where it went', () => {
+    const floatRow = {
+      budgetCategoryId: 'bc-float',
+      categoryId: null,
+      categoryName: 'Float (server)',
+      isFloat: true,
+      budgeted: 1000,
+      spent: 780,
+      remaining: 220,
+      percentUsed: 78,
+      isIncome: false,
+      isTransfer: false,
+      percentage: null,
+      floatBreakdown: [{ categoryId: 'cat-rest', categoryName: 'Restaurants', spent: 780 }],
+      floatSkippedInflows: 0,
+    };
+    const onFloatCategoryClick = vi.fn();
+    render(
+      <BudgetDashboard
+        summary={{ ...mockSummary, categoryBreakdown: [...mockSummary.categoryBreakdown, floatRow] }}
+        velocity={mockVelocity}
+        dailySpending={[]}
+        trendData={[]}
+        healthScore={85}
+        displayCurrency="USD"
+        formatCurrency={mockFormat}
+        onFloatCategoryClick={onFloatCategoryClick}
+      />,
+    );
+
+    const names = capturedCategoryListProps.categories.map((c: { categoryName: string }) => c.categoryName);
+    expect(names).toEqual(['Groceries', 'Float']);
+    fireEvent.click(screen.getByText('Restaurants'));
+    expect(onFloatCategoryClick).toHaveBeenCalledWith('cat-rest');
+  });
+
+  it('shows no float breakdown on a budget without a float', () => {
+    render(
+      <BudgetDashboard
+        summary={mockSummary}
+        velocity={mockVelocity}
+        dailySpending={[]}
+        trendData={[]}
+        healthScore={85}
+        displayCurrency="USD"
+        formatCurrency={mockFormat}
+      />,
+    );
+
+    expect(screen.queryByText('Where the Float Went')).not.toBeInTheDocument();
   });
 
   it("hands the server's velocity to the upcoming-bills panel", () => {

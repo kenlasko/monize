@@ -35,6 +35,8 @@ export function wizardPlannedTotals(input: {
   selectedTransfers?: ReadonlyMap<string, ApplyBudgetCategoryData>;
   selectedIncomeTransfers?: ReadonlyMap<string, ApplyBudgetCategoryData>;
   transferCategoryIds: ReadonlySet<string>;
+  /** The float line's amount, an expense; absent without a float. */
+  floatAmount?: number;
 }): WizardPlannedTotals {
   const cats = Array.from(input.selectedCategories.values());
   const isTransferType = (c: ApplyBudgetCategoryData) =>
@@ -49,9 +51,10 @@ export function wizardPlannedTotals(input: {
     ...amounts(Array.from(input.selectedIncomeTransfers?.values() ?? [])),
   ]);
   const totalIncome = sumMoney([categoryIncome, transferFunding]);
-  const totalExpenses = sumMoney(
-    amounts(cats.filter((c) => !c.isIncome && !isTransferType(c))),
-  );
+  const totalExpenses = sumMoney([
+    ...amounts(cats.filter((c) => !c.isIncome && !isTransferType(c))),
+    ...(input.floatAmount !== undefined ? [input.floatAmount] : []),
+  ]);
   const totalTransfers = sumMoney([
     ...amounts(Array.from(input.selectedTransfers?.values() ?? [])),
     ...amounts(cats.filter((c) => !c.isIncome && isTransferType(c))),

@@ -23,6 +23,8 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { getErrorMessage } from '@/lib/errors';
 import { strategyLabel } from '@/components/budgets/utils/budget-labels';
 import { figuresUnknown } from '@/components/budgets/utils/line-completeness';
+import { FLOAT_BREAKDOWN_HEADING_ID } from '@/components/budgets/BudgetFloatBreakdown';
+import type { SpecialCategoryFilterId } from '@/lib/categoryUtils';
 import type {
   Budget,
   BudgetSummary,
@@ -252,22 +254,46 @@ function BudgetDetailContent() {
     }
   };
 
-  const handleCategoryClick = useCallback(
-    (budgetCategoryId: string) => {
+  // The period's transactions in one category filter (a category id or a
+  // pseudo-id such as `uncategorized`).
+  const openPeriodTransactions = useCallback(
+    (categoryFilterId: string) => {
       if (!summary) return;
-      const cat = summary.categoryBreakdown.find(
-        (c) => c.budgetCategoryId === budgetCategoryId,
-      );
-      if (!cat?.categoryId) return;
       localStorage.setItem('transactions.filter.accountStatus', JSON.stringify('active'));
       const params = new URLSearchParams({
         startDate: summary.periodStart,
         endDate: summary.periodEnd,
-        categoryIds: cat.categoryId,
+        categoryIds: categoryFilterId,
       });
       router.push(`/transactions?${params.toString()}`);
     },
     [summary, router],
+  );
+
+  const handleCategoryClick = useCallback(
+    (budgetCategoryId: string) => {
+      const cat = summary?.categoryBreakdown.find(
+        (c) => c.budgetCategoryId === budgetCategoryId,
+      );
+      // The float spans many categories: its row leads to where it went.
+      if (cat?.isFloat === true) {
+        document
+          .getElementById(FLOAT_BREAKDOWN_HEADING_ID)
+          ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      if (!cat?.categoryId) return;
+      openPeriodTransactions(cat.categoryId);
+    },
+    [summary, openPeriodTransactions],
+  );
+
+  const handleFloatCategoryClick = useCallback(
+    (categoryId: string | null) => {
+      const uncategorized: SpecialCategoryFilterId = 'uncategorized';
+      openPeriodTransactions(categoryId ?? uncategorized);
+    },
+    [openPeriodTransactions],
   );
 
   if (isLoading) {
@@ -364,6 +390,7 @@ function BudgetDetailContent() {
               formatCurrency(amount, code ?? currencyCode)
             }
             onCategoryClick={handleCategoryClick}
+            onFloatCategoryClick={handleFloatCategoryClick}
           />
         )}
         <ConfirmDialog

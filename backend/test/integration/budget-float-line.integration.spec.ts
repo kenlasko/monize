@@ -1,0 +1,410 @@
+import { TestingModule } from "@nestjs/testing";
+import { DataSource } from "typeorm";
+import {
+  Account,
+  AccountSubType,
+  AccountType,
+} from "@/accounts/entities/account.entity";
+import { CategoriesModule } from "@/categories/categories.module";
+import { withScopedDb } from "@/common/db/scoped-db";
+import { withUserContext } from "@/common/db/with-context";
+import { Budget, BudgetType } from "@/budgets/entities/budget.entity";
+import { BudgetCategory } from "@/budgets/entities/budget-category.entity";
+import {
+  queryCategorySpending,
+  resolveCategorySpent,
+} from "@/budgets/budget-spending.util";
+import {
+  FLOAT_SPENDING_KEY,
+  UNCATEGORIZED_FLOAT_KEY,
+} from "@/budgets/budget-float-spending.util";
+import { InvestmentAction } from "@/securities/entities/investment-transaction.entity";
+import { InvestmentChargeKind } from "@/securities/entities/investment-transaction-charge.entity";
+import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
+import { SecuritiesModule } from "@/securities/securities.module";
+import { SecuritiesService } from "@/securities/securities.service";
+import { settlePendingPriceWrites } from "@/securities/security-price.service";
+import {
+  Transaction,
+  TransactionStatus,
+} from "@/transactions/entities/transaction.entity";
+import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
+import {
+  cleanTables,
+  createIntegrationModule,
+  createTestUserDirect,
+} from "../helpers/integration-setup";
+import {
+  createTestAccount,
+  createTestCategory,
+} from "../helpers/test-factories";
+
+/**
+ * The budget float line against PostgreSQL (`docs/specs/budget-float-line.md`;
+ * VER-001: what the database decides is proved on the database).
+ *
+ * INV-BUDGET-005: the float counts what no line of the budget counts, so the
+ * lines' actuals and the float's are disjoint and nothing in scope is
+ * dropped. Every row of the spec's section 3 truth table is written to the
+ * ledger, and read through `queryCategorySpending`, the one actuals read.
+ *
+ * INV-BUDGET-006: one float per budget, with no category, account or income,
+ * held by the schema's own index and CHECK.
+ */
+describe("the budget float line (integration)", () => {
+  jest.setTimeout(90000);
+
+  let module: TestingModule;
+  let dataSource: DataSource;
+  let investments: InvestmentTransactionsService;
+  let userId: string;
+  let chequingId: string;
+  let cardId: string;
+  let hisaId: string;
+  let brokerageId: string;
+  let securityId: string;
+  const cat: Record<string, string> = {};
+  let budget: Budget;
+
+  const START = "2026-01-01";
+  const END = "2026-01-31";
+  const asUser = <T>(fn: () => Promise<T>): Promise<T> =>
+    withUserContext(userId, fn);
+
+  beforeAll(async () => {
+    module = await createIntegrationModule([
+      SecuritiesModule,
+      CategoriesModule,
+    ]);
+    dataSource = module.get(DataSource);
+    investments = module.get(InvestmentTransactionsService);
+  });
+
+  afterAll(async () => {
+    await settlePendingPriceWrites();
+    await module.close();
+  });
+
+  beforeEach(async () => {
+    await cleanTables(dataSource, [
+      "action_history",
+      "holdings",
+      "investment_transaction_charges",
+      "investment_transactions",
+      "securities",
+      "transaction_splits",
+      "transactions",
+      "budget_period_categories",
+      "budget_periods",
+      "budget_categories",
+      "budgets",
+      "accounts",
+      "categories",
+      "payees",
+      "monthly_account_balances",
+      "users",
+    ]);
+    await dataSource.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places)
+       VALUES ('USD', 'US Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
+    userId = (await createTestUserDirect(dataSource)).id;
+
+    chequingId = (
+      await createTestAccount(dataSource, userId, { name: "Chequing" })
+    ).id;
+    cardId = (
+      await createTestAccount(dataSource, userId, { name: "Credit card" })
+    ).id;
+    hisaId = (await createTestAccount(dataSource, userId, { name: "HISA" })).id;
+    const cash = await createTestAccount(dataSource, userId, {
+      name: "Brokerage Cash",
+      openingBalance: 100000,
+      currentBalance: 100000,
+    });
+    await dataSource.manager.update(Account, cash.id, {
+      accountType: AccountType.INVESTMENT,
+      accountSubType: AccountSubType.INVESTMENT_CASH,
+    });
+    const brokerage = await createTestAccount(dataSource, userId, {
+      name: "Brokerage",
+      openingBalance: 0,
+      currentBalance: 0,
+    });
+    await dataSource.manager.update(Account, brokerage.id, {
+      accountType: AccountType.INVESTMENT,
+      accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+      linkedAccountId: cash.id,
+    });
+    brokerageId = brokerage.id;
+    securityId = (
+      await asUser(() =>
+        module.get(SecuritiesService).create(userId, {
+          symbol: "GEV",
+          name: "GE Vernova",
+          securityType: "STOCK" as never,
+          currencyCode: "USD",
+        } as never),
+      )
+    ).id;
+
+    const category = async (
+      name: string,
+      parent?: string,
+      categoryType: "expense" | "income" | "transfer" = "expense",
+    ) => {
+      cat[name] = (
+        await createTestCategory(dataSource, userId, {
+          name,
+          categoryType,
+          ...(parent ? { parentId: cat[parent] } : {}),
+        })
+      ).id;
+    };
+    await category("Groceries");
+    await category("Restaurants");
+    await category("Brokerage fees");
+    await category("Car payment");
+    await category("Auto");
+    await category("Parking", "Auto");
+    await category("Salary", undefined, "income");
+    await category("Gifts received", undefined, "income");
+    await category("Savings", undefined, "transfer");
+
+    budget = await dataSource.manager.save(
+      dataSource.manager.create(Budget, {
+        userId,
+        name: "January",
+        budgetType: BudgetType.MONTHLY,
+        periodStart: START,
+        currencyCode: "USD",
+        config: { excludedAccountIds: [hisaId] },
+      } as Partial<Budget>),
+    );
+  });
+
+  const line = (overrides: Partial<BudgetCategory>) =>
+    dataSource.manager.save(
+      dataSource.manager.create(BudgetCategory, {
+        budgetId: budget.id,
+        isIncome: false,
+        isTransfer: false,
+        isFloat: false,
+        categoryId: null,
+        amount: 100,
+        includeSubcategories: false,
+        ...overrides,
+      } as Partial<BudgetCategory>),
+    );
+
+  const row = (overrides: Partial<Transaction>) =>
+    dataSource.manager.save(
+      dataSource.manager.create(Transaction, {
+        userId,
+        accountId: chequingId,
+        transactionDate: "2026-01-15",
+        currencyCode: "USD",
+        status: TransactionStatus.UNRECONCILED,
+        isSplit: false,
+        isTransfer: false,
+        ...overrides,
+      } as Partial<Transaction>),
+    );
+
+  /** Every row of the spec's section 3 truth table. */
+  async function truthTableLedger(): Promise<void> {
+    await row({ amount: -560, categoryId: cat.Groceries });
+    await row({ amount: -80, categoryId: cat.Restaurants });
+    await row({ amount: 30, categoryId: cat.Restaurants });
+    await row({ amount: -15, categoryId: cat.Parking });
+    await row({ amount: -40, categoryId: null });
+    await row({ amount: 200, categoryId: null });
+    await row({ amount: 100, categoryId: cat["Gifts received"] });
+    await row({ amount: 3000, categoryId: cat.Salary });
+    // Chequing -> Credit card, both legs in the budget, no category.
+    const cardLeg = await row({
+      accountId: cardId,
+      amount: 800,
+      isTransfer: true,
+      categoryId: null,
+    });
+    await row({
+      amount: -800,
+      isTransfer: true,
+      categoryId: null,
+      linkedTransactionId: cardLeg.id,
+    });
+    // A transfer leg holding an Expense category with no line: the float's,
+    // as a line on Car payment would count it (INV-BUDGET-005).
+    await row({
+      amount: -300,
+      isTransfer: true,
+      categoryId: cat["Car payment"],
+    });
+    // A transfer holding a Transfer category, with no line of its own.
+    await row({ amount: -250, isTransfer: true, categoryId: cat.Savings });
+    await row({ accountId: hisaId, amount: -80, categoryId: cat.Restaurants });
+    await row({
+      amount: -80,
+      categoryId: cat.Restaurants,
+      status: TransactionStatus.VOID,
+    });
+    const split = await row({ amount: -70, isSplit: true, categoryId: null });
+    for (const [categoryId, amount] of [
+      [cat.Groceries, -50],
+      [cat.Restaurants, -20],
+    ] as const) {
+      await dataSource.manager.save(
+        dataSource.manager.create(TransactionSplit, {
+          transactionId: split.id,
+          categoryId,
+          amount,
+        } as Partial<TransactionSplit>),
+      );
+    }
+    // A share purchase: its cash row is no one's, its fee posting is the float's.
+    await asUser(() =>
+      investments.create(userId, {
+        accountId: brokerageId,
+        action: InvestmentAction.BUY,
+        transactionDate: "2026-01-15",
+        securityId,
+        quantity: 1,
+        price: 100,
+        charges: [
+          {
+            kind: InvestmentChargeKind.FEE,
+            amount: 4.95,
+            categoryId: cat["Brokerage fees"],
+          },
+        ],
+      } as never),
+    );
+  }
+
+  const read = (lines: BudgetCategory[]) =>
+    asUser(() =>
+      withScopedDb(dataSource, (m) =>
+        queryCategorySpending(
+          m.getRepository(Transaction),
+          m.getRepository(TransactionSplit),
+          userId,
+          lines,
+          START,
+          END,
+          budget.id,
+        ),
+      ),
+    );
+
+  const spentOf = (
+    bc: BudgetCategory,
+    spending: Awaited<ReturnType<typeof read>>,
+  ) =>
+    resolveCategorySpent(
+      bc,
+      spending.spendingMap,
+      spending.transferSpendingMap,
+      spending.transferIncomeMap,
+    );
+
+  it("counts every row of the truth table on one line or on the float, once", async () => {
+    await truthTableLedger();
+    const groceries = await line({ categoryId: cat.Groceries, amount: 500 });
+    const auto = await line({
+      categoryId: cat.Auto,
+      amount: 200,
+      includeSubcategories: true,
+    });
+    const salary = await line({
+      categoryId: cat.Salary,
+      amount: 3000,
+      isIncome: true,
+    });
+    const float = await line({ isFloat: true, amount: 1000 });
+
+    const spending = await read([groceries, auto, salary, float]);
+
+    // Groceries keeps its own overage (560) and its split part (50).
+    expect(spentOf(groceries, spending)).toBe(610);
+    // Parking rolls up to Auto, never to the float.
+    expect(spentOf(auto, spending)).toBe(15);
+    // Restaurants 80 - 30 + 20 (split), uncategorized 40, the 4.95 fee and
+    // the 300 Car payment transfer leg; the uncategorized transfers are not.
+    expect(spentOf(float, spending)).toBeCloseTo(414.95, 8);
+    expect(Object.fromEntries(spending.floatBreakdown!)).toEqual({
+      [cat.Restaurants]: -70,
+      [UNCATEGORIZED_FLOAT_KEY]: -40,
+      [cat["Brokerage fees"]]: -4.95,
+      [cat["Car payment"]]: -300,
+    });
+    // The uncategorized 200 deposit is left out, and counted.
+    expect(spending.floatSkippedInflows).toBe(1);
+    // INV-BUDGET-005: the expense lines and the float are disjoint parts of
+    // the 1,039.95 the scope spent, and no category's figure is the float's.
+    expect(
+      spentOf(groceries, spending) +
+        spentOf(auto, spending) +
+        spentOf(float, spending),
+    ).toBeCloseTo(1039.95, 8);
+    expect(spending.spendingMap.has(cat.Restaurants)).toBe(false);
+  });
+
+  it("decides what is claimed from the budget's own lines, whatever subset a caller passes", async () => {
+    await truthTableLedger();
+    await line({ categoryId: cat.Groceries, amount: 500 });
+    await line({ categoryId: cat.Restaurants, amount: 300 });
+    const float = await line({ isFloat: true, amount: 1000 });
+
+    // A caller evaluating the float alone: Groceries and Restaurants are
+    // still the lines', not the float's. With no Auto line here, Parking's 15
+    // is unclaimed: 40 uncategorized + 15 + the 4.95 fee + the 300 Car
+    // payment transfer leg.
+    const spending = await read([float]);
+
+    expect(spentOf(float, spending)).toBeCloseTo(359.95, 8);
+    expect(spending.spendingMap.get(FLOAT_SPENDING_KEY)).toBeCloseTo(
+      -359.95,
+      8,
+    );
+    expect(spending.floatBreakdown!.has(cat.Restaurants)).toBe(false);
+  });
+
+  it("moves a transfer leg from the float to a new line on its category, and the total stays", async () => {
+    await truthTableLedger();
+    const groceries = await line({ categoryId: cat.Groceries, amount: 500 });
+    const float = await line({ isFloat: true, amount: 1000 });
+    const before = await read([groceries, float]);
+    const carPayment = await line({
+      categoryId: cat["Car payment"],
+      amount: 300,
+    });
+
+    const after = await read([groceries, carPayment, float]);
+
+    expect(spentOf(carPayment, after)).toBe(300);
+    expect(spentOf(float, after)).toBeCloseTo(spentOf(float, before) - 300, 8);
+    expect(
+      spentOf(groceries, after) +
+        spentOf(carPayment, after) +
+        spentOf(float, after),
+    ).toBeCloseTo(spentOf(groceries, before) + spentOf(float, before), 8);
+  });
+
+  it("refuses a second float for one budget (INV-BUDGET-006)", async () => {
+    await line({ isFloat: true, amount: 1000 });
+
+    await expect(line({ isFloat: true, amount: 500 })).rejects.toThrow(
+      /uq_budget_categories_float|duplicate key/,
+    );
+  });
+
+  it("refuses a float that names a category or is income (INV-BUDGET-006)", async () => {
+    await expect(
+      line({ isFloat: true, categoryId: cat.Groceries }),
+    ).rejects.toThrow(/chk_budget_categories_float|check constraint/);
+    await expect(line({ isFloat: true, isIncome: true })).rejects.toThrow(
+      /chk_budget_categories_float|check constraint/,
+    );
+  });
+});

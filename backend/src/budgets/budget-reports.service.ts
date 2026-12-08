@@ -92,6 +92,8 @@ export interface HealthScoreResult {
     percentUsed: number;
     impact: number;
     categoryGroup: string | null;
+    /** The float line: the client names it in the reader's language. */
+    isFloat?: true;
   }>;
 }
 
@@ -160,7 +162,33 @@ export interface HealthScoreHistoryPoint {
   label: string;
 }
 
+/** The float breakdown rows the assistant and MCP are given, largest first. */
+const LLM_FLOAT_BREAKDOWN_ROWS = 10;
+
 export interface LlmBudgetStatusResult {
+  /**
+   * The budget's float line (docs/specs/budget-float-line.md): its figure is
+   * the spending no other line counts, whatever its category, so the model
+   * never reads it as one category's. `spent` is `null` while a row had no
+   * rate. Absent when the budget has no float.
+   */
+  floatLine?: {
+    name: string;
+    budgeted: number;
+    spent: number | null;
+    /** Uncategorized deposits left out of `spent`. */
+    uncategorizedInflowsLeftOut: number;
+    /**
+     * The largest parts of `spent` by category; `category: null` is
+     * uncategorized. `spent: null` is unknown (a row had no rate), with the
+     * pairs that are missing; it is never zero.
+     */
+    breakdown: Array<{
+      category: string | null;
+      spent: number | null;
+      missingRatePairs?: string[];
+    }>;
+  };
   /**
    * The lines whose figures also count their subcategories' spending, by the
    * name they carry below; absent when there are none.
@@ -208,12 +236,16 @@ export interface LlmBudgetStatusResult {
   percentUsed: number | null;
   overBudgetCategories: Array<{
     category: string;
+    /** The float line, whatever category name a reader may share with it. */
+    isFloat?: true;
     budgeted: number;
     spent: number;
     percentUsed: number;
   }>;
   nearLimitCategories: Array<{
     category: string;
+    /** The float line, whatever category name a reader may share with it. */
+    isFloat?: true;
     budgeted: number;
     spent: number;
     remaining: number;
@@ -226,6 +258,8 @@ export interface LlmBudgetStatusResult {
    */
   incompleteCategories: Array<{
     category: string;
+    /** The float line, whatever category name a reader may share with it. */
+    isFloat?: true;
     budgeted: number;
     knownSpent: number;
     missingRatePairs: string[];
@@ -238,6 +272,8 @@ export interface LlmBudgetStatusResult {
    */
   tradingChargeCategories?: Array<{
     category: string;
+    /** The float line, whatever category name a reader may share with it. */
+    isFloat?: true;
     tradingCharges: number | null;
   }>;
   velocity?: {
@@ -545,6 +581,7 @@ export class BudgetReportsService {
       .filter((c) => !c.isIncome && !lineFiguresKnown(c))
       .map((c) => ({
         category: c.categoryName,
+        ...(c.isFloat ? { isFloat: true as const } : {}),
         budgeted: c.budgeted,
         knownSpent: c.spent,
         missingRatePairs: lineUnknownPairs(c),
@@ -554,6 +591,7 @@ export class BudgetReportsService {
       .filter((c) => !c.isIncome && lineFiguresKnown(c) && c.remaining < 0)
       .map((c) => ({
         category: c.categoryName,
+        ...(c.isFloat ? { isFloat: true as const } : {}),
         budgeted: c.budgeted,
         spent: c.spent,
         percentUsed: c.percentUsed,
@@ -570,6 +608,7 @@ export class BudgetReportsService {
       )
       .map((c) => ({
         category: c.categoryName,
+        ...(c.isFloat ? { isFloat: true as const } : {}),
         budgeted: c.budgeted,
         spent: c.spent,
         remaining: c.remaining,
@@ -583,6 +622,7 @@ export class BudgetReportsService {
       .filter((c) => c.tradingCharges !== undefined)
       .map((c) => ({
         category: c.categoryName,
+        ...(c.isFloat ? { isFloat: true as const } : {}),
         tradingCharges: c.tradingCharges as number | null,
       }));
 
@@ -593,7 +633,28 @@ export class BudgetReportsService {
       .filter((c) => c.includeSubcategories)
       .map((c) => c.categoryName);
 
+    const floatRow = summary.categoryBreakdown.find((c) => c.isFloat);
+
     const result: LlmBudgetStatusResult = {
+      ...(floatRow
+        ? {
+            floatLine: {
+              name: floatRow.categoryName,
+              budgeted: floatRow.budgeted,
+              spent: floatRow.valuationComplete ? floatRow.spent : null,
+              uncategorizedInflowsLeftOut: floatRow.floatSkippedInflows ?? 0,
+              breakdown: (floatRow.floatBreakdown ?? [])
+                .slice(0, LLM_FLOAT_BREAKDOWN_ROWS)
+                .map((row) => ({
+                  category: row.categoryName,
+                  spent: row.spent,
+                  ...(row.missingRatePairs
+                    ? { missingRatePairs: row.missingRatePairs }
+                    : {}),
+                })),
+            },
+          }
+        : {}),
       ...(tradingChargeCategories.length > 0
         ? { tradingChargeCategories }
         : {}),

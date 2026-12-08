@@ -36,6 +36,7 @@ import {
   isTransferIncomeLine,
   budgetTransfersInAsIncome,
 } from "./budget-spending.util";
+import { FLOAT_SPENDING_KEY } from "./budget-float-spending.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import { investmentLinkedSplitExclusion } from "../common/investment-filter.util";
 import {
@@ -68,6 +69,7 @@ interface ScoredLine {
   budgeted: number;
   percentUsed: number;
   group: CategoryGroup | null;
+  isFloat?: boolean;
 }
 
 /**
@@ -119,6 +121,7 @@ function scoreLines(lines: readonly ScoredLine[]): {
       percentUsed: line.percentUsed,
       impact: roundToDecimals(impact, 2),
       categoryGroup: line.group,
+      ...(line.isFloat ? { isFloat: true as const } : {}),
     });
   }
 
@@ -223,6 +226,7 @@ export class BudgetHealthReportsService {
         budgeted: cat.budgeted,
         percentUsed: cat.percentUsed,
         group: bcMap.get(cat.budgetCategoryId)?.categoryGroup || null,
+        isFloat: cat.isFloat,
       })),
     );
 
@@ -437,14 +441,14 @@ export class BudgetHealthReportsService {
         if (budgeted <= 0) continue;
 
         let actual = Number(pc.actualAmount) || 0;
-        if (openSpending && pc.categoryId) {
+        const spendingKey = pc.budgetCategory?.isFloat
+          ? FLOAT_SPENDING_KEY
+          : pc.categoryId;
+        if (openSpending && spendingKey) {
           // A category with a row that had no rate has no known actual: it is
           // left out of the score rather than scored on its converted part.
-          if (openSpending.incompleteCategoryIds.has(pc.categoryId)) continue;
-          actual = categoryExpenseActual(
-            openSpending.spendingMap,
-            pc.categoryId,
-          );
+          if (openSpending.incompleteCategoryIds.has(spendingKey)) continue;
+          actual = categoryExpenseActual(openSpending.spendingMap, spendingKey);
         }
 
         const percentUsed = (actual / budgeted) * 100;
@@ -519,9 +523,10 @@ export class BudgetHealthReportsService {
       ...incomeLines,
       ...expenseCategories.filter(
         (bc) =>
-          bc.categoryId !== null &&
-          !bc.isTransfer &&
-          categoryTypeOfOrUndefined(bc.category) !== "transfer",
+          bc.isFloat ||
+          (bc.categoryId !== null &&
+            !bc.isTransfer &&
+            categoryTypeOfOrUndefined(bc.category) !== "transfer"),
       ),
     ];
 
@@ -754,7 +759,10 @@ export class BudgetHealthReportsService {
     period: BudgetPeriod,
   ): Promise<CategorySpending> {
     const lines = (budget.categories || []).filter(
-      (bc) => !bc.isIncome && !bc.isTransfer && bc.categoryId !== null,
+      (bc) =>
+        !bc.isIncome &&
+        !bc.isTransfer &&
+        (bc.categoryId !== null || bc.isFloat),
     );
     return withScopedDb(this.dataSource, (m) =>
       queryCategorySpending(

@@ -36,6 +36,7 @@ import {
   resolveCategorySpent,
   resolveOutsideTransferIncome,
 } from "./budget-spending.util";
+import { lineSpendingKey } from "./budget-float-spending.util";
 import { roundMoney, sumMoney } from "../common/round.util";
 import {
   loadCurrencyPlaces,
@@ -637,7 +638,7 @@ export class BudgetPeriodService {
 
     const lines = new Map<string, number>();
     for (const bc of budgetCategories) {
-      if ((bc.isTransfer && bc.transferAccountId) || bc.categoryId) {
+      if ((bc.isTransfer && bc.transferAccountId) || lineSpendingKey(bc)) {
         lines.set(
           bc.id,
           resolveCategorySpent(

@@ -32,6 +32,7 @@ import { CreateBudgetDto } from "./dto/create-budget.dto";
 import { UpdateBudgetDto } from "./dto/update-budget.dto";
 import { CreateBudgetCategoryDto } from "./dto/create-budget-category.dto";
 import { CreateTransferIncomeLineDto } from "./dto/create-transfer-income-line.dto";
+import { CreateFloatLineDto } from "./dto/create-float-line.dto";
 import { UpdateBudgetCategoryDto } from "./dto/update-budget-category.dto";
 import { BulkUpdateBudgetCategoriesDto } from "./dto/bulk-update-budget-categories.dto";
 import { GenerateBudgetDto } from "./dto/generate-budget.dto";
@@ -219,6 +220,23 @@ export class BudgetsController {
     @Body() dto: CreateTransferIncomeLineDto,
   ) {
     return this.budgetsService.addTransferIncomeLine(req.user.id, id, dto);
+  }
+
+  @Post(":id/categories/float")
+  @ApiOperation({
+    summary: "Add the budget's float: an amount for spending no line counts",
+  })
+  @ApiParam({ name: "id", description: "Budget UUID" })
+  @ApiResponse({ status: 201, description: "Float line added" })
+  @ApiResponse({ status: 400, description: "The budget already has a float" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Budget not found" })
+  addFloatLine(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: CreateFloatLineDto,
+  ) {
+    return this.budgetsService.addFloatLine(req.user.id, id, dto);
   }
 
   @Patch(":id/categories/:categoryId")

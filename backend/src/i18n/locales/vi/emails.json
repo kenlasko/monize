@@ -308,7 +308,8 @@
       "milestoneTitle": "Ngân sách đang đúng kế hoạch",
       "milestoneMessage": "Đã qua {{ progress }}% kỳ và bạn mới sử dụng {{ percent }}% tổng ngân sách. Hãy tiếp tục phát huy!",
       "seasonalTitle": "Dự kiến chi tiêu cho {{ category }} tăng theo mùa",
-      "seasonalMessage": "Vào {{ month }} lần trước, bạn đã chi cho {{ category }} gấp {{ increase }} lần bình thường. Hãy cân nhắc điều chỉnh ngân sách."
+      "seasonalMessage": "Vào {{ month }} lần trước, bạn đã chi cho {{ category }} gấp {{ increase }} lần bình thường. Hãy cân nhắc điều chỉnh ngân sách.",
+      "floatLineName": "Quỹ linh hoạt"
     },
     "priceMovement": {
       "title": "Cảnh báo biến động giá: {{ symbol }} ({{ percent }}%)",

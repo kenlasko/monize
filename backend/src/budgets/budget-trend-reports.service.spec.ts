@@ -1,3 +1,4 @@
+import { FLOAT_SPENDING_KEY } from "./budget-float-spending.util";
 import { DataSource } from "typeorm";
 import { FxAggregate } from "../common/fx-aggregate";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -179,6 +180,7 @@ describe("BudgetTrendReportsService", () => {
     flexGroup: "Essentials",
     bucketId: null,
     includeSubcategories: false,
+    isFloat: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -204,6 +206,7 @@ describe("BudgetTrendReportsService", () => {
     flexGroup: "Fun Money",
     bucketId: null,
     includeSubcategories: false,
+    isFloat: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -229,6 +232,7 @@ describe("BudgetTrendReportsService", () => {
     flexGroup: null,
     bucketId: null,
     includeSubcategories: false,
+    isFloat: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -259,6 +263,7 @@ describe("BudgetTrendReportsService", () => {
     flexGroup: null,
     bucketId: null,
     includeSubcategories: false,
+    isFloat: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -772,6 +777,29 @@ describe("BudgetTrendReportsService", () => {
       const currentMonth = result[result.length - 1];
       expect(currentMonth.actual).toBe(180);
       expect(currentMonth.budgeted).toBe(200);
+    });
+
+    it("counts a float-only budget's spending in the live trend (budget float)", async () => {
+      const floatLine = {
+        ...mockBudgetCategory,
+        id: "bc-float",
+        categoryId: null,
+        category: null,
+        isFloat: true,
+        amount: 1000,
+      };
+      budgetsService.findOne.mockResolvedValueOnce({
+        ...mockBudget,
+        categories: [floatLine],
+      });
+      periodsRepository.find.mockResolvedValueOnce([]);
+      mockCurrentMonth(spending({ [FLOAT_SPENDING_KEY]: -780 }));
+
+      const result = await service.getTrend("user-1", "budget-1", 3);
+
+      const currentMonth = result[result.length - 1];
+      expect(currentMonth.actual).toBe(780);
+      expect(currentMonth.budgeted).toBe(1000);
     });
 
     it("should handle zero totalBudgeted in live trend", async () => {

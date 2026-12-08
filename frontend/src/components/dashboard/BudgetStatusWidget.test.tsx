@@ -58,6 +58,23 @@ describe('BudgetStatusWidget', () => {
     expect(Array.from(bars, (bar) => bar.style.width)).toEqual([width, width]);
   });
 
+  it('names the float line in the reader\'s language, ranked or incomplete', async () => {
+    mockGetDashboardSummary.mockResolvedValue({
+      ...mockSummary,
+      topCategories: [
+        { categoryName: 'Float (server)', isFloat: true, budgeted: 1000, spent: 780, remaining: 220, percentUsed: 78 },
+      ],
+      incompleteCategories: [
+        { budgetCategoryId: 'bc-x', categoryName: 'Groceries', budgeted: 600, knownSpent: 20, missingRatePairs: ['QQQ->USD'] },
+      ],
+    });
+    render(<BudgetStatusWidget isLoading={false} />);
+
+    expect(await screen.findByText('Float')).toBeInTheDocument();
+    expect(screen.queryByText('Float (server)')).not.toBeInTheDocument();
+    expect(screen.getByText('Groceries')).toBeInTheDocument();
+  });
+
   it('shows an unknown total, the missing pair and the known part, never a complete percent', async () => {
     mockGetDashboardSummary.mockResolvedValue({
       ...mockSummary,

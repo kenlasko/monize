@@ -21,7 +21,10 @@ import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Category } from "../categories/entities/category.entity";
 import { Budget } from "./entities/budget.entity";
-import { BudgetCategory } from "./entities/budget-category.entity";
+import {
+  BudgetCategory,
+  RolloverType,
+} from "./entities/budget-category.entity";
 import {
   BudgetBucket,
   BudgetBucketTargetType,
@@ -47,6 +50,7 @@ import {
   assertOneTransferLinePerAccount,
   assertTransferAccountsOwned,
 } from "./budget-transfer-lines.util";
+import { floatAlertThresholds } from "./budget-float-spending.util";
 
 /** No Transfer category on the leg or line whose category column is named. */
 const NOT_TRANSFER_CATEGORY = (column: string): string =>
@@ -400,6 +404,30 @@ export class BudgetGeneratorService {
                 : {}),
             }),
           ),
+        );
+      }
+
+      // The float line, in the same transaction as the budget and its lines
+      // (docs/specs/budget-float-line.md section 5). A new budget has no
+      // float yet, so INV-BUDGET-006 holds without a check.
+      if (dto.float) {
+        const lineRepo = m.getRepository(BudgetCategory);
+        await lineRepo.save(
+          lineRepo.create({
+            budgetId: savedBudget.id,
+            categoryId: null,
+            transferAccountId: null,
+            isTransfer: false,
+            isIncome: false,
+            isFloat: true,
+            includeSubcategories: false,
+            amount: dto.float.amount,
+            rolloverType: dto.float.rolloverType ?? RolloverType.NONE,
+            rolloverCap: dto.float.rolloverCap ?? null,
+            notes: dto.float.notes ?? null,
+            ...floatAlertThresholds(dto.float),
+            sortOrder: lines.length,
+          }),
         );
       }
 

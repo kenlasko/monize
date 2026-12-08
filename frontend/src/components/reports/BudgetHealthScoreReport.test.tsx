@@ -115,6 +115,21 @@ describe('BudgetHealthScoreReport', () => {
     expect(screen.getByText('Uncategorized')).toBeInTheDocument();
   });
 
+  it('names the float line in the reader\'s language', async () => {
+    mockGetAll.mockResolvedValue([makeBudget()]);
+    mockGetHealthScore.mockResolvedValue(
+      makeScore({
+        categoryScores: [
+          { categoryId: '', categoryName: 'Float (server)', isFloat: true, percentUsed: 78, impact: 1, categoryGroup: null },
+        ],
+      }),
+    );
+    await renderReport();
+
+    expect(await screen.findByText('Float')).toBeInTheDocument();
+    expect(screen.queryByText('Float (server)')).not.toBeInTheDocument();
+  });
+
   it('renders empty categories message when no scores', async () => {
     mockGetAll.mockResolvedValue([makeBudget()]);
     mockGetHealthScore.mockResolvedValue(makeScore({ categoryScores: [] }));

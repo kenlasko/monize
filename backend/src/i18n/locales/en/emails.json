@@ -319,6 +319,7 @@
       }
     },
     "budget": {
+      "floatLineName": "Float",
       "overTitle": "{{ category }} is over budget",
       "overMessage": "You have spent {{ amount }} of your {{ limit }} budget for {{ category }} ({{ percent }}%).",
       "criticalTitle": "{{ category }} approaching limit",

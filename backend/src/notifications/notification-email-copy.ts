@@ -144,6 +144,12 @@ export function composeLocalizedNotificationCopy(
     title: text(title, args),
     message: text(message, args),
   });
+  // A budget line's name as the reader knows it: the float has no category,
+  // so its stored English name is replaced by the reader's language.
+  const budgetLineName = (facts: Record<string, unknown>): string =>
+    facts.isFloat === true
+      ? text("budget.floatLineName")
+      : String(facts.categoryName);
   // Every figure below is addressed to a person, so it follows THAT person's
   // number locale rather than the server's `en-US` (issue #1316) -- and that
   // locale is resolved from `numberFormat` first, because the two preferences
@@ -633,7 +639,7 @@ export function composeLocalizedNotificationCopy(
           ? "budget.overMessage"
           : "budget.thresholdMessage",
         {
-          category: data.categoryName,
+          category: budgetLineName(data),
           amount: money(data.amount, data.currencyCode),
           limit: money(data.limit, data.currencyCode),
           percent: number(data.percent),
@@ -648,7 +654,7 @@ export function composeLocalizedNotificationCopy(
       )
         return null;
       return pair("budget.projectedTitle", "budget.projectedMessage", {
-        category: data.categoryName,
+        category: budgetLineName(data),
         projected: money(data.projectedTotal, data.currencyCode),
         budgeted: money(data.budgeted, data.currencyCode),
       });

@@ -16,6 +16,7 @@ import {
   budgetProgressBarColor,
   budgetCategoryBarColor,
 } from '@/components/budgets/utils/budget-colors';
+import { withFloatLineName } from '@/components/budgets/utils/budget-line-name';
 
 interface BudgetStatusWidgetProps {
   isLoading: boolean;
@@ -190,7 +191,7 @@ export function BudgetStatusWidget({ isLoading: parentLoading }: BudgetStatusWid
           <div className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
             {t('budgetStatus.topCategories')}
           </div>
-          {summary.topCategories.map((cat) => (
+          {withFloatLineName(summary.topCategories, tb('lineNames.float')).map((cat) => (
             <div key={cat.categoryName} className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-0.5">
@@ -217,7 +218,7 @@ export function BudgetStatusWidget({ isLoading: parentLoading }: BudgetStatusWid
           percent: listed apart, each as unknown. */}
       {(summary.incompleteCategories ?? []).length > 0 && (
         <div className="space-y-1 mt-3" data-testid="budget-incomplete-categories">
-          {(summary.incompleteCategories ?? []).map((cat) => (
+          {withFloatLineName(summary.incompleteCategories ?? [], tb('lineNames.float')).map((cat) => (
             <div key={cat.budgetCategoryId} className="flex items-center justify-between gap-2">
               <span className="text-sm text-gray-700 dark:text-gray-300 truncate">
                 {cat.categoryName}

@@ -28,6 +28,7 @@ import {
   CategoryGroup,
 } from "../entities/budget-category.entity";
 import { CreateBudgetBucketDto } from "./create-budget-bucket.dto";
+import { CreateFloatLineDto } from "./create-float-line.dto";
 
 /** A bucket of the wizard request: a create-bucket body plus a request-local key. */
 export class ApplyBudgetBucketDto extends CreateBudgetBucketDto {
@@ -256,4 +257,14 @@ export class ApplyGeneratedBudgetDto {
   @ValidateNested({ each: true })
   @Type(() => ApplyBudgetBucketDto)
   buckets?: ApplyBudgetBucketDto[];
+
+  @ApiPropertyOptional({
+    description:
+      "The budget's float: an amount for the spending no line counts (docs/specs/budget-float-line.md)",
+    type: CreateFloatLineDto,
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreateFloatLineDto)
+  float?: CreateFloatLineDto;
 }
