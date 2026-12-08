@@ -160,7 +160,25 @@ export interface HealthScoreHistoryPoint {
   label: string;
 }
 
+/** The float breakdown rows the assistant and MCP are given, largest first. */
+const LLM_FLOAT_BREAKDOWN_ROWS = 10;
+
 export interface LlmBudgetStatusResult {
+  /**
+   * The budget's float line (docs/specs/budget-float-line.md): its figure is
+   * the spending no other line counts, whatever its category, so the model
+   * never reads it as one category's. `spent` is `null` while a row had no
+   * rate. Absent when the budget has no float.
+   */
+  floatLine?: {
+    name: string;
+    budgeted: number;
+    spent: number | null;
+    /** Uncategorized deposits left out of `spent`. */
+    uncategorizedInflowsLeftOut: number;
+    /** The largest parts of `spent` by category; `null` is uncategorized. */
+    breakdown: Array<{ category: string | null; spent: number }>;
+  };
   /**
    * The lines whose figures also count their subcategories' spending, by the
    * name they carry below; absent when there are none.
@@ -593,7 +611,25 @@ export class BudgetReportsService {
       .filter((c) => c.includeSubcategories)
       .map((c) => c.categoryName);
 
+    const floatRow = summary.categoryBreakdown.find((c) => c.isFloat);
+
     const result: LlmBudgetStatusResult = {
+      ...(floatRow
+        ? {
+            floatLine: {
+              name: floatRow.categoryName,
+              budgeted: floatRow.budgeted,
+              spent: floatRow.valuationComplete ? floatRow.spent : null,
+              uncategorizedInflowsLeftOut: floatRow.floatSkippedInflows ?? 0,
+              breakdown: (floatRow.floatBreakdown ?? [])
+                .slice(0, LLM_FLOAT_BREAKDOWN_ROWS)
+                .map((row) => ({
+                  category: row.categoryName,
+                  spent: row.spent,
+                })),
+            },
+          }
+        : {}),
       ...(tradingChargeCategories.length > 0
         ? { tradingChargeCategories }
         : {}),

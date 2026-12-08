@@ -975,6 +975,72 @@ describe("BudgetGeneratorService", () => {
   });
 
   describe("apply", () => {
+    it("writes the float line in the apply's transaction (budget float)", async () => {
+      const savedBudget = {
+        id: "new-budget",
+        userId: "user-1",
+        name: "February 2026",
+        currencyCode: "USD",
+        categories: [],
+      };
+      budgetsRepository.save.mockResolvedValue(savedBudget);
+      budgetsRepository.findOne.mockResolvedValue(savedBudget);
+
+      await service.apply("user-1", {
+        name: "February 2026",
+        periodStart: "2026-02-01",
+        strategy: BudgetStrategy.FIXED,
+        currencyCode: "USD",
+        categories: [
+          {
+            categoryId: "cat-1",
+            amount: 500,
+            isIncome: false,
+            rolloverType: RolloverType.NONE,
+          },
+        ],
+        float: { amount: 1000, rolloverType: RolloverType.MONTHLY },
+      });
+
+      expect(budgetCategoriesRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          budgetId: "new-budget",
+          categoryId: null,
+          transferAccountId: null,
+          isFloat: true,
+          isIncome: false,
+          amount: 1000,
+          rolloverType: RolloverType.MONTHLY,
+          sortOrder: 1,
+        }),
+      );
+    });
+
+    it("writes no float line when the request has none", async () => {
+      const savedBudget = { id: "new-budget", categories: [] };
+      budgetsRepository.save.mockResolvedValue(savedBudget);
+      budgetsRepository.findOne.mockResolvedValue(savedBudget);
+
+      await service.apply("user-1", {
+        name: "February 2026",
+        periodStart: "2026-02-01",
+        strategy: BudgetStrategy.FIXED,
+        currencyCode: "USD",
+        categories: [
+          {
+            categoryId: "cat-1",
+            amount: 500,
+            isIncome: false,
+            rolloverType: RolloverType.NONE,
+          },
+        ],
+      });
+
+      expect(budgetCategoriesRepository.create).not.toHaveBeenCalledWith(
+        expect.objectContaining({ isFloat: true }),
+      );
+    });
+
     it("creates a budget with categories from generated suggestions", async () => {
       const savedBudget = {
         id: "new-budget",

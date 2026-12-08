@@ -93,6 +93,8 @@ interface CategoryActual {
   alertWarnPercent: number;
   alertCriticalPercent: number;
   flexGroup: string | null;
+  /** The float line: its copy names it in the recipient's language. */
+  isFloat?: boolean;
 }
 
 interface AlertCandidate {
@@ -523,6 +525,7 @@ export class BudgetAlertService {
         message: `You have spent ${n.formatCurrency(cat.spent, cat.currencyCode)} of your ${n.formatCurrency(cat.budgeted, cat.currencyCode)} budget for ${cat.categoryName} (${n.formatPercent(cat.percentUsed, 1)}).`,
         data: {
           categoryName: cat.categoryName,
+          ...(cat.isFloat ? { isFloat: true } : {}),
           percent: cat.percentUsed,
           amount: cat.spent,
           limit: cat.budgeted,
@@ -538,6 +541,7 @@ export class BudgetAlertService {
         message: `You have used ${n.formatPercent(cat.percentUsed, 1)} of your ${cat.categoryName} budget (${n.formatCurrency(cat.spent, cat.currencyCode)} of ${n.formatCurrency(cat.budgeted, cat.currencyCode)}).`,
         data: {
           categoryName: cat.categoryName,
+          ...(cat.isFloat ? { isFloat: true } : {}),
           percent: cat.percentUsed,
           amount: cat.spent,
           limit: cat.budgeted,
@@ -554,6 +558,7 @@ export class BudgetAlertService {
         message: `You have used ${n.formatPercent(cat.percentUsed, 1)} of your ${cat.categoryName} budget (${n.formatCurrency(cat.spent, cat.currencyCode)} of ${n.formatCurrency(cat.budgeted, cat.currencyCode)}).`,
         data: {
           categoryName: cat.categoryName,
+          ...(cat.isFloat ? { isFloat: true } : {}),
           percent: cat.percentUsed,
           amount: cat.spent,
           limit: cat.budgeted,
@@ -584,6 +589,7 @@ export class BudgetAlertService {
         message: `At your current pace, ${cat.categoryName} is projected to reach ${n.formatCurrency(projectedTotal, cat.currencyCode)} by the end of the period (budget: ${n.formatCurrency(cat.budgeted, cat.currencyCode)}).`,
         data: {
           categoryName: cat.categoryName,
+          ...(cat.isFloat ? { isFloat: true } : {}),
           projectedTotal: roundMoney(projectedTotal),
           budgeted: cat.budgeted,
           dailyRate: roundMoney(dailyRate),
@@ -1311,6 +1317,7 @@ export class BudgetAlertService {
         alertWarnPercent: bc.alertWarnPercent,
         alertCriticalPercent: bc.alertCriticalPercent,
         flexGroup: bc.flexGroup,
+        isFloat: bc.isFloat === true,
       };
     });
     return {

@@ -13,6 +13,7 @@ import {
   RolloverType,
 } from "./entities/budget-category.entity";
 import { CreateTransferIncomeLineDto } from "./dto/create-transfer-income-line.dto";
+import { CreateFloatLineDto } from "./dto/create-float-line.dto";
 import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import { assertTransferAccountsOwned } from "./budget-transfer-lines.util";
@@ -62,6 +63,12 @@ import {
   budgetExcludedAccountIds,
   transferCountsAgainstBudget,
 } from "./budget-spending.util";
+import {
+  floatBreakdownRows,
+  lineSpendingKey,
+  readFloatCategoryNames,
+  type FloatBreakdownRow,
+} from "./budget-float-spending.util";
 import { readCategoryOwners } from "./budget-category-rollup.util";
 import {
   budgetPaceWindow,
@@ -133,6 +140,15 @@ export interface CategoryActualRow {
    * (INV-BUDGET-004), so `spent` is more than its own category's rows.
    */
   includeSubcategories: boolean;
+  /**
+   * The budget's float line: no category, and `spent` is the spending no
+   * other line counts (docs/specs/budget-float-line.md).
+   */
+  isFloat: boolean;
+  /** On the float line only: `spent` by the category of its postings. */
+  floatBreakdown?: FloatBreakdownRow[];
+  /** On the float line only: uncategorized inflows left out of `spent`. */
+  floatSkippedInflows?: number;
   budgeted: number;
   spent: number;
   remaining: number;
@@ -694,6 +710,85 @@ export class BudgetsService {
     return saved;
   }
 
+  /**
+   * Adds the budget's float line (docs/specs/budget-float-line.md). The
+   * budget and the one-float-per-budget rule are checked in the write's own
+   * transaction, under the budget row's lock, so two concurrent adds cannot
+   * both pass (INV-BUDGET-006; `uq_budget_categories_float` is the backstop).
+   */
+  async addFloatLine(
+    userId: string,
+    budgetId: string,
+    dto: CreateFloatLineDto,
+  ): Promise<BudgetCategory> {
+    const saved = await withScopedDb(this.dataSource, async (m) => {
+      // FOR NO KEY UPDATE, as `addCategory` explains.
+      const budget = await m.getRepository(Budget).findOne({
+        where: { id: budgetId, userId },
+        lock: { mode: "for_no_key_update" },
+      });
+      if (!budget) {
+        throw new NotFoundException(
+          tr(
+            "errors.budgets.notFound",
+            `Budget with ID ${budgetId} not found`,
+            { id: budgetId },
+          ),
+        );
+      }
+      const repo = m.getRepository(BudgetCategory);
+      const existing = await repo.findOne({
+        where: { budgetId, isFloat: true },
+      });
+      if (existing) {
+        throw new BadRequestException(
+          tr(
+            "errors.budgets.floatAlreadyInBudget",
+            "This budget already has a float",
+          ),
+        );
+      }
+      const line = await repo.save(
+        repo.create({
+          budgetId,
+          categoryId: null,
+          transferAccountId: null,
+          isTransfer: false,
+          isIncome: false,
+          isFloat: true,
+          includeSubcategories: false,
+          amount: dto.amount,
+          rolloverType: dto.rolloverType ?? RolloverType.NONE,
+          rolloverCap: dto.rolloverCap ?? null,
+          notes: dto.notes ?? null,
+        }),
+      );
+      // The open period's close freezes only the lines it has a row for, so
+      // the float gets its row here, as `addCategory` gives a category line.
+      const openPeriod = await lockOpenPeriod(m, budgetId);
+      if (openPeriod) {
+        const budgeted = openingLineBudgeted(budget, line);
+        const periodCats = m.getRepository(BudgetPeriodCategory);
+        await periodCats.save(
+          periodCats.create({
+            budgetPeriodId: openPeriod.id,
+            budgetCategoryId: line.id,
+            categoryId: null,
+            budgetedAmount: budgeted,
+            rolloverIn: 0,
+            effectiveBudget: effectiveLineBudget(budgeted, 0),
+            actualAmount: 0,
+            rolloverOut: 0,
+          }),
+        );
+      }
+      return line;
+    });
+    // After the commit: the page re-reads the summary straight after the add.
+    this.invalidateCategoryActuals(budgetId);
+    return saved;
+  }
+
   async updateCategory(
     userId: string,
     budgetId: string,
@@ -733,6 +828,17 @@ export class BudgetsService {
           tr(
             "errors.budgets.transferLineDirectionFixed",
             "A transfer line's direction cannot be changed. Remove it and add a new line instead.",
+          ),
+        );
+      }
+
+      // The float is an expense line by definition (INV-BUDGET-006): it has
+      // no category whose income it could count.
+      if (budgetCategory.isFloat && dto.isIncome === true) {
+        throw new BadRequestException(
+          tr(
+            "errors.budgets.floatCannotBeIncome",
+            "The float is an expense line and cannot be made an income line.",
           ),
         );
       }
@@ -1729,7 +1835,7 @@ export class BudgetsService {
 
     // The two spending queries share one scoped transaction so the direct and
     // split halves of a category's total come from the same snapshot.
-    const { spending, rolloverIn } = await withScopedDb(
+    const { spending, rolloverIn, floatNames } = await withScopedDb(
       this.dataSource,
       async (m) => {
         const spending = await queryCategorySpending(
@@ -1743,7 +1849,12 @@ export class BudgetsService {
           paceThrough,
         );
         const rolloverIn = await loadExpenseRolloverIn(m, budget, periodStart);
-        return { spending, rolloverIn };
+        const floatNames = await readFloatCategoryNames(
+          m,
+          userId,
+          spending.floatBreakdown,
+        );
+        return { spending, rolloverIn, floatNames };
       },
     );
 
@@ -1787,6 +1898,16 @@ export class BudgetsService {
         categoryId: bc.categoryId,
         categoryName,
         includeSubcategories: bc.includeSubcategories === true,
+        isFloat: bc.isFloat === true,
+        ...(bc.isFloat
+          ? {
+              floatBreakdown: floatBreakdownRows(
+                spending.floatBreakdown,
+                floatNames,
+              ),
+              floatSkippedInflows: spending.floatSkippedInflows ?? 0,
+            }
+          : {}),
         planned,
         budgeted,
         spent,
@@ -1805,10 +1926,12 @@ export class BudgetsService {
         budgetedMissingRatePairs: budgetedComplete
           ? []
           : incomeCompleteness.missingRatePairs,
-        ...(bc.categoryId && spending.tradingChargesMap?.has(bc.categoryId)
+        ...(lineSpendingKey(bc) !== null &&
+        spending.tradingChargesMap?.has(lineSpendingKey(bc) as string)
           ? {
-              tradingCharges: spending.tradingChargesMap.get(bc.categoryId) as
-                number | null,
+              tradingCharges: spending.tradingChargesMap.get(
+                lineSpendingKey(bc) as string,
+              ) as number | null,
             }
           : {}),
       };

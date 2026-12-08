@@ -1,3 +1,4 @@
+import { FLOAT_SPENDING_KEY } from "./budget-float-spending.util";
 import { withRequestSource, withUserContext } from "../common/db/with-context";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { DataSource } from "typeorm";
@@ -786,6 +787,37 @@ describe("BudgetHealthReportsService", () => {
       expect(transactionsRepository.createQueryBuilder).not.toHaveBeenCalled();
       expect(result).toHaveLength(1);
       expect(result[0].score).toBeLessThan(100);
+    });
+
+    it("scores an OPEN period's float on its own live figure (budget float)", async () => {
+      mockedPeriodSpending.mockResolvedValue(
+        spending({ [FLOAT_SPENDING_KEY]: -1500 }),
+      );
+      const floatPeriod = (actualAmount: number) => ({
+        id: "p-open",
+        budgetId: "budget-1",
+        status: PeriodStatus.OPEN,
+        periodStart: "2026-05-01",
+        periodEnd: "2026-05-31",
+        periodCategories: [
+          {
+            categoryId: null,
+            budgetedAmount: 1000,
+            actualAmount,
+            budgetCategory: { id: "bc-float", isIncome: false, isFloat: true },
+          },
+        ],
+      });
+      periodsRepository.find.mockResolvedValue([floatPeriod(0)]);
+
+      const [live] = await service.getHealthScoreHistory(
+        "user-1",
+        "budget-1",
+        1,
+      );
+
+      // 1,500 of 1,000 is read live, not the open row's stored 0.
+      expect(live.score).toBeLessThan(100);
     });
 
     it("leaves an OPEN period's category with an unrated row out of the score (issue #2155)", async () => {

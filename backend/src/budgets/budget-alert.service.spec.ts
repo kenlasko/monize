@@ -117,6 +117,7 @@ function makeCategory(overrides: Partial<BudgetCategory> = {}): BudgetCategory {
     flexGroup: null,
     bucketId: null,
     includeSubcategories: false,
+    isFloat: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,

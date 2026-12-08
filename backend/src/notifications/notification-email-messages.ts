@@ -120,6 +120,7 @@ export const NOTIFICATION_EMAIL_MESSAGES = {
   "system.scheduledPostFailed.title": "{{ name }} could not be posted",
   "system.scheduledPostFailed.message":
     "Your scheduled transaction due {{ date }} did not post automatically: {{ error }}. You can post it manually from Bills.",
+  "budget.floatLineName": "Float",
   "budget.overTitle": "{{ category }} is over budget",
   "budget.overMessage":
     "You have spent {{ amount }} of your {{ limit }} budget for {{ category }} ({{ percent }}%).",

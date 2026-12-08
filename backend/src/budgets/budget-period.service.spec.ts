@@ -91,6 +91,7 @@ describe("BudgetPeriodService", () => {
     flexGroup: null,
     bucketId: null,
     includeSubcategories: false,
+    isFloat: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -138,6 +139,7 @@ describe("BudgetPeriodService", () => {
     andWhere: jest.fn().mockReturnThis(),
     orderBy: jest.fn().mockReturnThis(),
     innerJoin: jest.fn().mockReturnThis(),
+    leftJoin: jest.fn().mockReturnThis(),
     select: jest.fn().mockReturnThis(),
     addSelect: jest.fn().mockReturnThis(),
     groupBy: jest.fn().mockReturnThis(),
@@ -564,6 +566,59 @@ describe("BudgetPeriodService", () => {
         expect.objectContaining({
           budgetCategoryId: "bc-transfer",
           actualAmount: 150,
+        }),
+      );
+    });
+
+    it("freezes the float's actual and carries its signed balance (budget float)", async () => {
+      const floatLine: BudgetCategory = {
+        ...mockBudgetCategory,
+        id: "bc-float",
+        categoryId: null,
+        isFloat: true,
+        amount: 1000,
+        rolloverType: RolloverType.MONTHLY,
+        rolloverCap: null,
+      };
+      budgetsService.findOne.mockResolvedValue({
+        ...mockBudget,
+        categories: [floatLine],
+      });
+      const openPeriod = {
+        ...mockPeriod,
+        status: PeriodStatus.OPEN,
+        periodCategories: [
+          {
+            ...mockPeriodCategory,
+            budgetCategoryId: "bc-float",
+            budgetCategory: floatLine,
+            categoryId: null,
+            budgetedAmount: 1000,
+            effectiveBudget: 1000,
+            rolloverIn: 0,
+          },
+        ],
+      };
+      periodsRepository.findOne.mockResolvedValue(openPeriod);
+      periodsRepository.save.mockImplementation((data) => data);
+      // Only the float's own reads run: it is the only line.
+      transactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({
+          getRawMany: jest
+            .fn()
+            .mockResolvedValue([spendingRow("cat-restaurants", "-1150")]),
+        }),
+      );
+
+      await service.closePeriod("user-1", "budget-1");
+
+      // Section 6's January: 1,150 spent against 1,000 carries -150.
+      expect(scopedManager.save).toHaveBeenCalledWith(
+        BudgetPeriodCategory,
+        expect.objectContaining({
+          budgetCategoryId: "bc-float",
+          actualAmount: 1150,
+          rolloverOut: -150,
         }),
       );
     });
