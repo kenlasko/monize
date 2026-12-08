@@ -1140,8 +1140,9 @@ describe("MonthlyComparisonService", () => {
           periodResult({
             investedValueStart: 500,
             investedValueEnd: 22500,
-            // Read at the report's places by the period service (reportPlaces).
-            investmentPnl: 812.35,
+            // The period service reads it at reportPlaces; a four-place
+            // answer is still read at the report's places here.
+            investmentPnl: 812.34567,
             investmentReturnPercent: 7.4567,
           }),
         );

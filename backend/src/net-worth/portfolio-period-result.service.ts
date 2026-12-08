@@ -773,6 +773,12 @@ export class PortfolioPeriodResultService {
  * `(b, e]`. The four-place decision says which figures are known; a withheld
  * figure stays withheld. Reinvested income is capital and income at once, so
  * it is in neither side of the P&L, as in `investedPeriodResult`.
+ *
+ * Only these three money figures are re-read. The rest of the decision stays
+ * the four-place series': the return percentage (a time-weighted ratio of
+ * sub-period closes, which the Monthly Comparison rounds to two decimals and
+ * prints beside the P&L, not as a sum of it), the value change and the flow
+ * figures, which no report asking for `reportPlaces` prints.
  */
 export function investedFiguresAtPlaces(
   decision: InvestedPeriodDecision,

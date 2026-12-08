@@ -7,6 +7,7 @@ import {
   IncomeReportsService,
 } from "./income-reports.service";
 import { ReportCurrencyService } from "./report-currency.service";
+import { reportFigureOrNull } from "../common/report-figure";
 import { FxAggregate } from "../common/fx-aggregate";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
@@ -562,10 +563,13 @@ export class MonthlyComparisonService {
       accountPerformance.push({
         accountId: account.id,
         accountName: (account.name || "").replace(" - Brokerage", ""),
-        // Already read once at `places` (reportPlaces above).
-        currentValue: result.investedValueEnd,
-        startValue: result.investedValueStart,
-        investmentPnl: result.investmentPnl,
+        // Read once at `places` by the period result (reportPlaces above);
+        // reading them at `places` again changes nothing then, and keeps the
+        // report at its currency's places on a path where the period result
+        // could only answer its four-place figure.
+        currentValue: reportFigureOrNull(result.investedValueEnd, places),
+        startValue: reportFigureOrNull(result.investedValueStart, places),
+        investmentPnl: reportFigureOrNull(result.investmentPnl, places),
         returnPercent:
           result.investmentReturnPercent === null
             ? null

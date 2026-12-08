@@ -326,6 +326,62 @@ describe("PortfolioPeriodResultService", () => {
       expect(Math.round(fourPlace.investmentPnl! * 100) / 100).toBe(10.01);
     });
 
+    it("takes capital in off the P&L and capital out and income onto it", async () => {
+      // IV 1000 -> 1500 with a buy of 600.00503, a sale of 200 and a
+      // dividend of 5: the P&L is 1500 - 1000 - 600.00503 + 200 + 5 =
+      // 104.99497, which reads 104.99. The buy's four-place reading
+      // (600.0050) would give 104.995 and read 105.00; a flipped sign on any
+      // flow is hundreds away.
+      const start = aggregateOf(1000);
+      const middle = aggregateOf(1600.00503);
+      const end = aggregateOf(1500);
+      const points = [
+        point("2026-01-02", 1000),
+        point("2026-06-01", middle.knownSubtotal),
+        point("2026-09-17", 1500),
+      ];
+      netWorth.getDailyInvestmentReadings.mockResolvedValue({
+        series: points,
+        readings: [
+          { value: start, securitiesValue: start },
+          { value: middle, securitiesValue: middle },
+          { value: end, securitiesValue: end },
+        ],
+      });
+      netWorth.getDailyInvestments.mockResolvedValue(points);
+      investedRows = [
+        {
+          date: "2026-06-01",
+          currency: "CAD",
+          action: "BUY",
+          total: "600.00503",
+          gross: "600.00503",
+        },
+        {
+          date: "2026-09-17",
+          currency: "CAD",
+          action: "SELL",
+          total: "200",
+          gross: "200",
+        },
+        {
+          date: "2026-09-17",
+          currency: "CAD",
+          action: "DIVIDEND",
+          total: "5",
+          gross: "5",
+        },
+      ];
+
+      const result = await run({ reportPlaces: 2 });
+
+      expect(result.investedValueStart).toBe(1000);
+      expect(result.investedValueEnd).toBe(1500);
+      expect(result.investmentPnl).toBe(104.99);
+      // The four-place decision's own P&L, for contrast.
+      expect((await run()).investmentPnl).toBe(104.995);
+    });
+
     it("keeps a withheld figure withheld", async () => {
       investedRows = [
         {
