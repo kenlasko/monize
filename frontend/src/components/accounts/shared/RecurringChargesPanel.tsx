@@ -54,7 +54,7 @@ function normaliseName(value: string | null | undefined): string {
 
 /**
  * Colour and sign a scheduled bill's amount by the kind of the OCCURRENCE whose
- * magnitude is printed beside them: transfers blue, income green, expense red.
+ * magnitude is printed beside them: income green, expense and a transfer out red.
  *
  * Both used to key off the stored sign, on the argument that "an exchange rate is
  * positive, so it cannot flip the direction". That is true of one scalar times one
@@ -66,18 +66,31 @@ function normaliseName(value: string | null | undefined): string {
  * #1247).
  */
 function scheduledAmountClass(s: ScheduledTransaction): string {
-  return SCHEDULED_KIND_AMOUNT_CLASSES[
-    occurrenceKind(nextOccurrenceEffectiveAmount(s), s)
-  ];
+  const effective = nextOccurrenceEffectiveAmount(s);
+  const kind = occurrenceKind(effective, s);
+  // The list only holds schedules booked against THIS account, so a transfer
+  // here is money leaving it: the signed amount, red like any other outflow and
+  // as the Bills & Deposits list shows it (issue #2933).
+  if (kind === 'transfer' && effective.amount !== null && effective.amount !== 0) {
+    return SCHEDULED_KIND_AMOUNT_CLASSES[effective.amount < 0 ? 'bill' : 'deposit'];
+  }
+  return SCHEDULED_KIND_AMOUNT_CLASSES[kind];
 }
 
-/** Signed prefix for a scheduled bill amount; transfers carry no +/-. */
+/** Signed prefix for a scheduled bill amount. */
 function scheduledAmountSign(s: ScheduledTransaction): string {
-  const kind = occurrenceKind(nextOccurrenceEffectiveAmount(s), s);
-  // A transfer carries no direction by nature, a reminder states no amount, and
-  // `unknown` means the server could not derive which way this occurrence goes --
-  // printing either sign there would be a guess with a symbol in front of it.
-  if (kind === 'transfer' || kind === 'reminder' || kind === 'unknown') return '';
+  const effective = nextOccurrenceEffectiveAmount(s);
+  const kind = occurrenceKind(effective, s);
+  // A reminder states no amount, and `unknown` means the server could not derive
+  // which way this occurrence goes -- printing a sign there would be a guess.
+  if (kind === 'reminder' || kind === 'unknown') return '';
+  // A transfer's direction is the sign of its amount from this account's side,
+  // not "none": the transfer out of the account reads "-", as on Bills & Deposits
+  // (issue #2933). A zero transfer has no direction to print.
+  if (kind === 'transfer') {
+    if (effective.amount === null || effective.amount === 0) return '';
+    return effective.amount < 0 ? '-' : '+';
+  }
   return kind === 'bill' ? '-' : '+';
 }
 

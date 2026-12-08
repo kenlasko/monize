@@ -115,7 +115,7 @@ describe('RecurringChargesPanel', () => {
     await waitFor(() => expect(screen.getByText(/Every month on the 1st and 15th/)).toBeInTheDocument());
   });
 
-  it('colours scheduled bills by kind (income green, transfer blue)', async () => {
+  it('colours scheduled bills by kind (income green, transfer out red and negative)', async () => {
     mockGetScheduled.mockResolvedValue([
       schedule({ id: 'inc', payeeName: 'Payroll', payeeId: 'pay-job', amount: 2500 }),
       schedule({
@@ -133,9 +133,26 @@ describe('RecurringChargesPanel', () => {
     const income = screen.getByText('+$2500.00');
     expect(income.className).toContain('text-green-600');
 
-    // Transfers carry no +/- sign and are coloured blue.
-    const transfer = screen.getByText('$300.00');
-    expect(transfer.className).toContain('text-blue-600');
+    // A transfer out of this account reads as an outflow, as on Bills & Deposits
+    // (issue #2933): signed negative and red, not unsigned blue.
+    const transfer = screen.getByText('-$300.00');
+    expect(transfer.className).toContain('text-red-600');
+  });
+
+  it('signs a transfer by its amount so a zero transfer carries no sign (issue #2933)', async () => {
+    mockGetScheduled.mockResolvedValue([
+      schedule({
+        id: 'xfer-zero',
+        payeeName: 'Placeholder transfer',
+        payeeId: null,
+        amount: 0,
+        isTransfer: true,
+        transferAccountId: 'sav-1',
+      }),
+    ]);
+    await renderPanel();
+    await waitFor(() => expect(screen.getByText('Placeholder transfer')).toBeInTheDocument());
+    expect(screen.getByText('$0.00')).toBeInTheDocument();
   });
 
   // Issue #1247: the amount shown is what the next occurrence would post today,
