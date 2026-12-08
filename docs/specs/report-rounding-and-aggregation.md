@@ -416,7 +416,14 @@ accumulator's 10^-20, which no decimal improves on. A sum with no computed
 double among its parts is exact and is read in integers rather than through
 the double and `roundMoney`'s nudge, which read 22,349,822.5976 over a row's
 own 2.9432616628 (7,593,556.11499999727...) as .12. `fx-conversion.guard.spec.ts`
-fails an aggregate fed a double product or quotient of an amount and a rate.
+fails an aggregate fed a double product or quotient of an amount and a rate,
+and any call of a double-returning converter (`convertAtDate`,
+`convertRateBasis`, `convertToDefault`) other than a unit-rate probe or a
+sanctioned single figure, so a double cannot reach an aggregate through a
+local variable. The client's `sumConverted` folds at the same 10^-20. A
+residual that closes a breakdown (the daily movement's remainder) closes on
+the rows it lists, each read once from its exact conversion, so the listed
+rows and the remainder add up to the figure they explain.
 Left as they are, by decision: a holding's value (`quantity x price`, then
 converted) is a product of three figures the accumulator holds as the
 converted double, and the cash-flow forecast rounds each projected

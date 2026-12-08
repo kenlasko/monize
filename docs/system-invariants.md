@@ -4205,10 +4205,17 @@ Enforcement         FxAggregate.merge / mergeNegated fold a part exactly;
                     page total folds it, and
                     backend/src/common/fx-conversion.guard.spec.ts fails an
                     aggregate fed a double product or quotient of an amount
-                    and a rate. A figure a page sums leaves the server
+                    and a rate, and any call of the double-returning
+                    convertAtDate / convertRateBasis / convertToDefault other
+                    than a unit-rate probe or a sanctioned single figure (a
+                    price point of a ratio), so a double cannot reach an
+                    aggregate through a variable. The client folds at the
+                    same 10^-20. A figure a page sums leaves the server
                     unrounded at its fifteen significant digits
                     (unroundedFigure: Realized Gains' and the monthly capital
-                    gains' rows, the latter folded as aggregates; each
+                    gains' rows, the latter folded as aggregates, which the
+                    investment account page's year to date folds as the
+                    Realized Gains report does; each
                     account's unroundedMarketValue, which the Accounts page
                     and the dashboard add), and a security held in several
                     accounts rolls up exactly and unrounded (unroundedSum in
@@ -4312,14 +4319,25 @@ Required tests      backend/src/common/fx-aggregate.spec.ts (mergeNegated, sign,
                     reads .63, a computed double keeps its nudge;
                     unroundedFigure drops 2025.0000000000002's noise and
                     two 1.00004 figures total 2.0001), fx-conversion.guard.spec.ts
-                    with planted cases, portfolio-calculation.service.spec.ts
+                    with planted cases, report-currency.service.spec.ts (an
+                    own-rate and an inverse divide read .11, through
+                    convertDatedRows too), portfolio-calculation.service.spec.ts
                     (an inverse observation divides; unroundedMarketValue
-                    2.00498 beside 2.005), transfer-counterpart.spec.ts (a
+                    2.00498 beside 2.005; a holding's value and an unpriced
+                    cost read their exact conversion), portfolio-flow.util.spec.ts
+                    and daily-movement.service.spec.ts (an inverse-rate flow
+                    divides; the remainder closes on the listed rows),
+                    ai-usage.service.spec.ts, disposal-in-reporting.spec.ts,
+                    security-detail.service.spec.ts, transfer-counterpart.spec.ts (a
                     part of a transfer leg held as 50 x 90 / 100),
                     frontend/src/lib/fx-conversion.test.ts (the same
                     midpoints through sumConverted, pageSum and
-                    conversionWithRateMap) and aggregate-holdings.test.ts (two
-                    accounts of 1.00249 roll up to 2.00498, not 2.005).
+                    conversionWithRateMap, at twenty places),
+                    aggregate-holdings.test.ts (two accounts of 1.00249 roll
+                    up to 2.00498, not 2.005), InvestmentDetailView.test.tsx
+                    (two gains of 1.00249 read $2.00) and
+                    PortfolioSummaryCard.test.tsx (the approximate total
+                    folds exactly).
 Status              enforced
 ```
 
