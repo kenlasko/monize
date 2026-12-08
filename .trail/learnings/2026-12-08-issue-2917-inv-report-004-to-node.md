@@ -34,3 +34,13 @@ touches:
 - TypeORM only rewrites `alias.prop` followed by space, `=`, `)` or end; a newline after `brkTag.id` gave "missing FROM-clause entry".
 - Hand-built CategorySpending doubles must keep outsideTransferIncome and its aggregate consistent (fixtures must be producible).
 - budget-alert spec "resolves each budget owner's own current period" fails unless TZ=UTC.
+
+## Decided (after Ken chose option B)
+- Account totals in the portfolio summary are read at the account currency's display places; the server sends `valueWithCash`, `costBasisWithCash` per account and `accountCurrencyTotals` (known* figures + valuationComplete) for accounts sharing one currency. Client reads them through `accountValueWithCash` (frontend/src/lib/portfolio-headline.ts).
+- A holding's value/cost/gain already left the server unrounded (exact doubles); rounding them would have made page totals worse, so they stay.
+- Intraday (1D) bars: FxAggregate per bar read at display places; closing bar reads the ledger day's `reading` aggregate; breakdown apportions bands like net-worth's groupSecurityBreakdown.
+- Kept limits: Monthly Comparison investment figures (period result's four-place series) and investment page totals.
+
+## Watch out
+- A per-line amount range under a category filter also has to narrow bulk recategorization (`resolveLineRestriction`), or lines the register hid get rewritten.
+- New fields named total*/portfolioValue that can carry a subtotal break the AGENTS "subtotal is not a total" rule; use known* names.
