@@ -36,6 +36,7 @@ import {
 import { InspectorAttachments, InspectorSplits, InspectorWarranties } from './PebbleInspectorDetails';
 import { AttachmentBadge } from '@/components/transactions/AttachmentBadge';
 import { WarrantyBadge, rowHasWarranties } from '@/components/transactions/WarrantyBadge';
+import { PebbleRowTags } from './PebbleRowTags';
 
 /**
  * The transactions register in the Pebble UI style: rows grouped by day in
@@ -76,6 +77,8 @@ export interface PebbleRegisterProps {
   highlightTransactionId?: string | null;
   onRowClick: (transaction: Transaction) => void;
   onPayeeClick?: (payeeId: string) => void;
+  /** Filter the register by a tag a row shows; absent, the row's tags are plain pills. */
+  onTagClick?: (tagId: string) => void;
   onLongPressStart: (transaction: Transaction, e: React.MouseEvent) => void;
   onLongPressStartTouch: (transaction: Transaction, e: React.TouchEvent) => void;
   onLongPressEnd: () => void;
@@ -98,7 +101,8 @@ export interface PebbleRegisterProps {
   categoryIconMap?: Map<string, string | null>;
   /**
    * The reader's hidden columns; a hidden Description drops the memo after
-   * the payee, a hidden Attachments drops the row's paperclip and shield.
+   * the payee, a hidden Attachments drops the row's paperclip and shield,
+   * a hidden Tags drops the tags beside the category.
    */
   hidden: ReadonlySet<string>;
   sortStrip: React.ReactNode;
@@ -236,6 +240,7 @@ interface PebbleRowProps {
   balanceText: string | null;
   showDescription: boolean;
   showAttachments: boolean;
+  showTags: boolean;
   selectionMode: boolean;
   selected: boolean;
   inspected: boolean;
@@ -243,6 +248,7 @@ interface PebbleRowProps {
   highlighted: boolean;
   onRowClick: PebbleRegisterProps['onRowClick'];
   onPayeeClick: PebbleRegisterProps['onPayeeClick'];
+  onTagClick: PebbleRegisterProps['onTagClick'];
   onToggleSelection: PebbleRegisterProps['onToggleSelection'];
   onLongPressStart: PebbleRegisterProps['onLongPressStart'];
   onLongPressStartTouch: PebbleRegisterProps['onLongPressStartTouch'];
@@ -279,6 +285,7 @@ const PebbleRow = React.memo(function PebbleRow({
   balanceText,
   showDescription,
   showAttachments,
+  showTags,
   selectionMode,
   selected,
   inspected,
@@ -350,7 +357,9 @@ const PebbleRow = React.memo(function PebbleRow({
           {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
         </span>
       </span>
-      <span className={`hidden sm:flex items-center gap-2 min-w-0 sm:flex-[2_1_0%] text-sm ${inspected ? 'opacity-80' : 'text-gray-500 dark:text-gray-400'}`}>
+      {/* The category column is the container the tags measure: they show
+          beside the category only once the column has room for them. */}
+      <span className={`@container/pebble-category hidden sm:flex items-center gap-2 min-w-0 sm:flex-[2_1_0%] text-sm ${inspected ? 'opacity-80' : 'text-gray-500 dark:text-gray-400'}`}>
         {categoryIcon && !tx.isTransfer ? (
           <CategoryGlyph icon={categoryIcon} color={color} size={16} className="shrink-0" />
         ) : (
@@ -361,6 +370,7 @@ const PebbleRow = React.memo(function PebbleRow({
           />
         )}
         <span className="truncate">{categoryLabel}</span>
+        {showTags && <PebbleRowTags tx={tx} onInk={inspected} onTagClick={p.onTagClick} />}
         {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
       </span>
       <span className="hidden sm:flex shrink-0 w-24 justify-start">
@@ -592,6 +602,7 @@ export function PebbleRegister(p: PebbleRegisterProps) {
         }
         showDescription={!p.hidden.has('description')}
         showAttachments={!p.hidden.has('attachments')}
+        showTags={!p.hidden.has('tags')}
         selectionMode={!!p.selectionMode}
         selected={p.selectionMode ? p.isRowSelected(tx.id) : false}
         inspected={p.inspectorVisible && inspected?.id === tx.id}
@@ -599,6 +610,7 @@ export function PebbleRegister(p: PebbleRegisterProps) {
         highlighted={!!p.highlightTransactionId && p.highlightTransactionId === tx.id}
         onRowClick={p.onRowClick}
         onPayeeClick={p.onPayeeClick}
+        onTagClick={p.onTagClick}
         onToggleSelection={p.onToggleSelection}
         onLongPressStart={p.onLongPressStart}
         onLongPressStartTouch={p.onLongPressStartTouch}

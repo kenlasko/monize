@@ -983,6 +983,7 @@ export function TransactionList({
           highlightTransactionId={highlightTransactionId}
           onRowClick={handlePebbleRowClick}
           onPayeeClick={onPayeeClick}
+          onTagClick={onTagClick}
           onLongPressStart={handleLongPressStart}
           onLongPressStartTouch={handleLongPressStartTouch}
           onLongPressEnd={handleLongPressEnd}
