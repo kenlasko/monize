@@ -13,12 +13,13 @@ import {
 /** What the Accounts list groups its rows by. */
 export type AccountListGroupBy = 'type' | 'institution';
 
+/** In the order the switch shows them: the default first. */
 export const ACCOUNT_LIST_GROUP_BY_OPTIONS: readonly AccountListGroupBy[] = [
-  'type',
   'institution',
+  'type',
 ] as const;
 
-export const DEFAULT_ACCOUNT_LIST_GROUP_BY: AccountListGroupBy = 'type';
+export const DEFAULT_ACCOUNT_LIST_GROUP_BY: AccountListGroupBy = 'institution';
 
 /** A stored choice, or the default when storage holds anything else. */
 export function parseAccountListGroupBy(value: unknown): AccountListGroupBy {

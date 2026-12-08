@@ -11,6 +11,12 @@ import { useDensityStore } from '@/store/densityStore';
 /** Where the list keeps a status the reader picked. */
 const STATUS_KEY = 'accounts.filter.statusChoice';
 
+/** Where the list keeps the grouping the reader picked. */
+const GROUP_BY_KEY = 'accounts.filter.groupBy';
+
+/** The list opens grouped by institution; a type-grouping case chooses Type. */
+const chooseTypeGrouping = () => localStorage.setItem(GROUP_BY_KEY, JSON.stringify('type'));
+
 vi.mock('@/lib/accounts', () => ({
   accountsApi: {
     close: vi.fn().mockResolvedValue(undefined),
@@ -750,6 +756,7 @@ describe('AccountList', () => {
   });
 
   it('renders account-type groups in the canonical order', () => {
+    chooseTypeGrouping();
     const accounts = [
       createAccount({ id: 'a1', name: 'Savings Acct', accountType: 'SAVINGS' }),
       createAccount({ id: 'a2', name: 'Chequing Acct', accountType: 'CHEQUING' }),
@@ -2150,6 +2157,8 @@ describe('AccountList', () => {
   });
 
   describe('grouping by account type', () => {
+    beforeEach(chooseTypeGrouping);
+
     it('renders a group header for each account type with the account count', () => {
       const accounts = [
         createAccount({ id: 'c1', name: 'Cheq A', accountType: 'CHEQUING' }),
@@ -2476,15 +2485,19 @@ describe('AccountList', () => {
         <AccountList accounts={accounts} institutions={institutions} onEdit={mockOnEdit} defaultCurrency="CAD" convertToDefault={exchangeMocks.convertToDefault} onRefresh={mockOnRefresh} />,
       );
 
-    it('groups by account type until the reader chooses institution', () => {
+    it('groups by institution until the reader chooses type, and offers Institution first', () => {
       renderList();
-      expect(screen.getByRole('button', { name: 'Group by Type' })).toHaveAttribute('aria-pressed', 'true');
+      const segments = within(screen.getByRole('group', { name: 'Group by' })).getAllByRole('button');
+      expect(segments.map((b) => b.textContent)).toEqual(['Group by Institution', 'Group by Type']);
+      expect(screen.getByRole('button', { name: 'Group by Institution' })).toHaveAttribute('aria-pressed', 'true');
+      expect(headers()[0]).toContain('ANZ');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Group by Type' }));
       expect(headers()[0]).toContain('Chequing');
     });
 
     it('files each account under its institution, named, with the unfiled ones last', () => {
       renderList();
-      fireEvent.click(screen.getByRole('button', { name: 'Group by Institution' }));
 
       const rows = headers();
       expect(rows).toHaveLength(4);
@@ -2500,20 +2513,19 @@ describe('AccountList', () => {
 
     it('remembers the choice, and Clear Filters leaves it alone', () => {
       renderList();
-      fireEvent.click(screen.getByRole('button', { name: 'Group by Institution' }));
-      expect(JSON.parse(localStorage.getItem('accounts.filter.groupBy') ?? 'null')).toBe('institution');
+      fireEvent.click(screen.getByRole('button', { name: 'Group by Type' }));
+      expect(JSON.parse(localStorage.getItem(GROUP_BY_KEY) ?? 'null')).toBe('type');
       cleanup();
 
       renderList();
-      expect(headers()[0]).toContain('ANZ');
+      expect(headers()[0]).toContain('Chequing');
       fireEvent.change(screen.getByLabelText('Search accounts by name'), { target: { value: 'zzz' } });
       fireEvent.click(screen.getByRole('button', { name: 'Clear Filters' }));
-      expect(headers()[0]).toContain('ANZ');
+      expect(headers()[0]).toContain('Chequing');
     });
 
     it('collapses an institution group without folding a type group', () => {
       renderList();
-      fireEvent.click(screen.getByRole('button', { name: 'Group by Institution' }));
       const westpac = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[aria-expanded]')).find(
         (row) => row.textContent?.includes('Westpac'),
       )!;
@@ -2524,10 +2536,10 @@ describe('AccountList', () => {
       expect(screen.getByText('Westpac Cheq')).toBeInTheDocument();
     });
 
-    it('falls back to a type grouping when storage holds an unknown choice', () => {
-      localStorage.setItem('accounts.filter.groupBy', JSON.stringify('payee'));
+    it('falls back to the institution grouping when storage holds an unknown choice', () => {
+      localStorage.setItem(GROUP_BY_KEY, JSON.stringify('payee'));
       renderList();
-      expect(screen.getByRole('button', { name: 'Group by Type' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Group by Institution' })).toHaveAttribute('aria-pressed', 'true');
     });
   });
 
@@ -3212,6 +3224,8 @@ describe('AccountList', () => {
   });
 
   describe('additional account type coverage', () => {
+    beforeEach(chooseTypeGrouping);
+
     it('renders LOAN account type group', () => {
       const account = createAccount({ id: 'l1', name: 'Car Loan', accountType: 'LOAN' });
 

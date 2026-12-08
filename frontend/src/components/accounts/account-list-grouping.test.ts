@@ -24,11 +24,11 @@ const ids = (groups: { accounts: LogicalAccount[] }[]) =>
   groups.map((g) => g.accounts.map((a) => a.id));
 
 describe('parseAccountListGroupBy', () => {
-  it('keeps a known choice and falls back to type for anything else', () => {
+  it('keeps a known choice and falls back to institution for anything else', () => {
     expect(parseAccountListGroupBy('institution')).toBe('institution');
     expect(parseAccountListGroupBy('type')).toBe('type');
-    expect(parseAccountListGroupBy('bogus')).toBe('type');
-    expect(parseAccountListGroupBy(null)).toBe('type');
+    expect(parseAccountListGroupBy('bogus')).toBe('institution');
+    expect(parseAccountListGroupBy(null)).toBe('institution');
   });
 });
 

@@ -200,7 +200,7 @@ On the **Financial Institutions** page, **New Institution** adds one with its **
 
 ## Account List
 
-The Accounts page lists all your accounts grouped by type, each group with its own subtotal. **Group by Institution**, beside the filters, groups them by the bank or provider each account belongs to instead, in alphabetical order with the accounts that have no institution last; **Group by Type** goes back. Your choice is remembered, and **Clear Filters** leaves it as it is. Click a group's heading to fold it away.
+The Accounts page lists all your accounts grouped by institution, the bank or provider each account belongs to, in alphabetical order with the accounts that have no institution last. Each group has its own subtotal. **Group by Type**, beside the filters, groups them by account type instead; **Group by Institution** goes back. Your choice is remembered, and **Clear Filters** leaves it as it is. Click a group's heading to fold it away.
 
 ![The Accounts page](images/accounts-list.png)
 
