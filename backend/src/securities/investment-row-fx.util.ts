@@ -145,13 +145,21 @@ export async function investmentRowRateWithPartsInto(
   );
   const rate = displayRate(own, market?.rate ?? null);
   if (rate === null) return { rate, parts: null };
-  const inverse = market?.direction === "inverse" ? market.observedRate : null;
+  // A row with no market leg (its own rate reaches the target, or the row is
+  // already in it) multiplies by nothing more: identity is the known answer
+  // there, not a stand-in for a rate that was not found.
+  const marketLeg =
+    market === null || market.rate === null
+      ? { multiplier: 1, divisor: 1 }
+      : market.direction === "inverse" && market.observedRate
+        ? { multiplier: 1, divisor: market.observedRate }
+        : { multiplier: market.rate, divisor: 1 };
   return {
     rate,
     parts: {
-      settlementMultiplier: own ?? 1,
-      marketMultiplier: inverse ? 1 : (market?.rate ?? 1),
-      marketDivisor: inverse ?? 1,
+      settlementMultiplier: own === null ? 1 : own,
+      marketMultiplier: marketLeg.multiplier,
+      marketDivisor: marketLeg.divisor,
     },
   };
 }
