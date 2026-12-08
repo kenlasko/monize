@@ -351,6 +351,10 @@
       "yearToDate": "Jaar tot nu toe",
       "lastYear": "Vorig jaar",
       "custom": "Aangepast"
+    },
+    "budgetFloat": {
+      "all": "Wat het vrije budget van het budget telt",
+      "row": "Wat het vrije budget van het budget telt: {name}"
     }
   },
   "bulk": {

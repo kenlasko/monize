@@ -351,6 +351,10 @@
       "yearToDate": "今年初めから",
       "lastYear": "昨年",
       "custom": "カスタム"
+    },
+    "budgetFloat": {
+      "all": "予算の自由枠に計上されるもの",
+      "row": "予算の自由枠に計上されるもの: {name}"
     }
   },
   "bulk": {

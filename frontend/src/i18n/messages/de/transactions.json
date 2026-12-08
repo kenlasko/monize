@@ -351,6 +351,10 @@
       "yearToDate": "Jahr bis heute",
       "lastYear": "Letztes Jahr",
       "custom": "Benutzerdefiniert"
+    },
+    "budgetFloat": {
+      "all": "Was der Puffer des Budgets zählt",
+      "row": "Was der Puffer des Budgets zählt: {name}"
     }
   },
   "bulk": {

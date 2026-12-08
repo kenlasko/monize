@@ -351,6 +351,10 @@
       "yearToDate": "Yılbaşından Bugüne",
       "lastYear": "Geçen Yıl",
       "custom": "Özel"
+    },
+    "budgetFloat": {
+      "all": "Bütçenin serbest bütçesinin saydıkları",
+      "row": "Bütçenin serbest bütçesinin saydıkları: {name}"
     }
   },
   "bulk": {

@@ -351,6 +351,10 @@
       "yearToDate": "Bieżący rok",
       "lastYear": "Poprzedni rok",
       "custom": "Niestandardowy"
+    },
+    "budgetFloat": {
+      "all": "Co liczy pula swobodna budżetu",
+      "row": "Co liczy pula swobodna budżetu: {name}"
     }
   },
   "bulk": {

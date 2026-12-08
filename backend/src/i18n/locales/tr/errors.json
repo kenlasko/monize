@@ -360,7 +360,8 @@
     "bucketKeyUnknown": "Bu istekteki hiçbir zarfın anahtarı \"{{ key }}\" değil",
     "transferLineDirectionFixed": "Bir transfer satırının yönü değiştirilemez. Satırı kaldırın ve yerine yeni bir satır ekleyin.",
     "floatAlreadyInBudget": "Bu bütçenin zaten bir serbest bütçesi var",
-    "floatCannotBeIncome": "Serbest bütçe bir gider satırıdır ve gelir satırına dönüştürülemez."
+    "floatCannotBeIncome": "Serbest bütçe bir gider satırıdır ve gelir satırına dönüştürülemez.",
+    "floatNotFound": "{{ id }} kimliğine sahip bütçenin serbest bütçesi yok"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Bordro kesinti kuralı, fiat para biriminde ödenen bir faturayı izler; bu faturanın hesabı {{ code }} kripto parasını tutuyor. Fiat bir hesaptan ödenen bir fatura seçin.",

@@ -351,6 +351,10 @@
       "yearToDate": "Année en cours",
       "lastYear": "Année dernière",
       "custom": "Personnalisé"
+    },
+    "budgetFloat": {
+      "all": "Ce que compte la réserve flexible du budget",
+      "row": "Ce que compte la réserve flexible du budget : {name}"
     }
   },
   "bulk": {

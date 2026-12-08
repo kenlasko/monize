@@ -351,6 +351,10 @@
       "yearToDate": "올해",
       "lastYear": "지난 해",
       "custom": "사용자 정의"
+    },
+    "budgetFloat": {
+      "all": "예산의 자유 예산에 집계되는 항목",
+      "row": "예산의 자유 예산에 집계되는 항목: {name}"
     }
   },
   "bulk": {

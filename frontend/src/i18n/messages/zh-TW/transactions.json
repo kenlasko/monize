@@ -351,6 +351,10 @@
       "yearToDate": "年初至今",
       "lastYear": "去年",
       "custom": "自訂"
+    },
+    "budgetFloat": {
+      "all": "預算機動額度計入的內容",
+      "row": "預算機動額度計入的內容：{name}"
     }
   },
   "bulk": {

@@ -360,7 +360,8 @@
     "bucketKeyUnknown": "이 요청에 키가 \"{{ key }}\"인 버킷이 없습니다",
     "transferLineDirectionFixed": "이체 항목의 방향은 변경할 수 없습니다. 항목을 삭제하고 새 항목을 추가하세요.",
     "floatAlreadyInBudget": "이 예산에는 이미 자유 예산이 있습니다",
-    "floatCannotBeIncome": "자유 예산은 지출 항목이므로 수입 항목으로 바꿀 수 없습니다."
+    "floatCannotBeIncome": "자유 예산은 지출 항목이므로 수입 항목으로 바꿀 수 없습니다.",
+    "floatNotFound": "ID가 {{ id }}인 예산에는 자유 예산이 없습니다"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "급여 공제 규칙은 법정 통화로 지불하는 청구서를 추적합니다. 이 청구서의 계정은 암호화폐 {{ code }}을(를) 보유하고 있습니다. 법정 통화 계정에서 지불하는 청구서를 선택하세요.",

@@ -360,7 +360,8 @@
     "bucketKeyUnknown": "Nenhuma caixinha nesta requisição tem a chave \"{{ key }}\"",
     "transferLineDirectionFixed": "Não é possível alterar a direção de uma linha de transferência. Remova-a e adicione uma nova linha.",
     "floatAlreadyInBudget": "Este orçamento já tem um fundo flexível",
-    "floatCannotBeIncome": "O fundo flexível é uma linha de despesa e não pode virar uma linha de receita."
+    "floatCannotBeIncome": "O fundo flexível é uma linha de despesa e não pode virar uma linha de receita.",
+    "floatNotFound": "O orçamento com ID {{ id }} não tem fundo flexível"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Uma regra de dedução salarial acompanha uma conta a pagar paga em uma moeda fiduciária; a conta desta fatura contém a criptomoeda {{ code }}. Escolha uma conta a pagar paga a partir de uma conta em moeda fiduciária.",
