@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import { userTodayYMD } from "../common/users-by-timezone.util";
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource, FindOptionsWhere, In, LessThanOrEqual } from "typeorm";
@@ -484,14 +485,38 @@ export class PortfolioCalculationService {
     defaultCurrency: string,
     rateCache: FxRateCache,
   ): Promise<number | null> {
-    if (fromCurrency === defaultCurrency) return amount;
+    return (
+      (
+        await this.conversionToDefault(
+          amount,
+          fromCurrency,
+          defaultCurrency,
+          rateCache,
+        )
+      )?.value ?? null
+    );
+  }
+
+  /**
+   * `convertToDefault` held as its amount and rate (`FxConversion`), which an
+   * aggregate folds exactly (INV-REPORT-005): a pair resolved from its inverse
+   * observation divides by the stored rate (cached under
+   * `inverseRateCacheKey`) rather than multiplying by its rounded reciprocal.
+   */
+  async conversionToDefault(
+    amount: number,
+    fromCurrency: string,
+    defaultCurrency: string,
+    rateCache: FxRateCache,
+  ): Promise<FxConversion | null> {
+    if (fromCurrency === defaultCurrency) return FxConversion.identity(amount);
 
     // Zero converts to zero at any rate, so it needs none. Without this an empty
     // foreign account -- no cash, no holdings, nothing invested -- reported its
     // own currency as an unresolvable pair and made the whole portfolio's totals
     // "unknown", which is the other half of the contract's missing-data rule: a
     // settled question must not be reported as one that could not be worked out.
-    if (amount === 0) return 0;
+    if (amount === 0) return FxConversion.identity(0);
 
     const cacheKey = `${fromCurrency}->${defaultCurrency}`;
     let rate = rateCache.get(cacheKey);
@@ -524,9 +549,15 @@ export class PortfolioCalculationService {
       }
       rate = resolved.rate;
       rateCache.set(cacheKey, rate);
+      if (resolved.direction === "inverse" && resolved.observedRate) {
+        rateCache.set(inverseRateCacheKey(cacheKey), resolved.observedRate);
+      }
     }
     if (rate === null) return null;
-    return amount * rate;
+    const observed = rateCache.get(inverseRateCacheKey(cacheKey));
+    return observed
+      ? FxConversion.divide(amount, observed)
+      : FxConversion.multiply(amount, rate);
   }
 
   /**
@@ -774,7 +805,7 @@ export class PortfolioCalculationService {
     for (const a of accounts) {
       const balance = effectiveBalances.get(a.id) ?? Number(a.currentBalance);
       cash.add(
-        await this.convertToDefault(
+        await this.conversionToDefault(
           balance,
           a.currencyCode,
           defaultCurrency,
@@ -2484,6 +2515,9 @@ export class PortfolioCalculationService {
       // no rate. Kept so the gain can take the cost of exactly the holdings
       // whose value it takes.
       let costBasisDefaultCurrency: number | null = null;
+      // The same as the part the totals fold: the exact conversion where this
+      // path converts it (INV-REPORT-005), else the dated figure.
+      let costBasisDefaultPart: number | FxConversion | null = null;
       // A basis the history states is converted the way it was paid, each
       // purchase at its own date (issue #2106); only a holding with no usable
       // history falls back to today's rate, having no dates to convert at.
@@ -2506,23 +2540,22 @@ export class PortfolioCalculationService {
         costBasisTotal.add(null, holdingCurrency, accountCurrency);
       } else if (datedDefault !== undefined) {
         costBasisDefaultCurrency = datedDefault.cost;
+        costBasisDefaultPart = datedDefault.cost;
         costBasisTotal.add(
           datedDefault.cost,
           datedDefault.missing?.from ?? accountCurrency,
           datedDefault.missing?.to ?? defaultCurrency,
         );
       } else {
-        costBasisDefaultCurrency = await this.convertToDefault(
+        const conversion = await this.conversionToDefault(
           costBasisAccountCurrency,
           accountCurrency,
           defaultCurrency,
           rateCache,
         );
-        costBasisTotal.add(
-          costBasisDefaultCurrency,
-          accountCurrency,
-          defaultCurrency,
-        );
+        costBasisDefaultCurrency = conversion?.value ?? null;
+        costBasisDefaultPart = conversion;
+        costBasisTotal.add(conversion, accountCurrency, defaultCurrency);
       }
       // The row's value in the account and reporting currencies, from the SAME
       // rateCache the totals use, so the row and the total it joins share one
@@ -2538,18 +2571,21 @@ export class PortfolioCalculationService {
               accountCurrency,
               rateCache,
             );
-      const marketValueDefaultCurrency =
+      const marketValueDefaultConversion =
         marketValue === null
           ? null
-          : await this.convertToDefault(
+          : await this.conversionToDefault(
               marketValue,
               holdingCurrency,
               defaultCurrency,
               rateCache,
             );
+      // The row's figure leaves unrounded; the totals fold the conversion.
+      const marketValueDefaultCurrency =
+        marketValueDefaultConversion?.value ?? null;
       if (marketValue !== null) {
         holdingsValueTotal.add(
-          marketValueDefaultCurrency,
+          marketValueDefaultConversion,
           holdingCurrency,
           defaultCurrency,
         );
@@ -2559,8 +2595,12 @@ export class PortfolioCalculationService {
           marketValueDefaultCurrency !== null &&
           costBasisDefaultCurrency !== null
         ) {
-          gainValueTotal.addConverted(marketValueDefaultCurrency);
-          gainCostTotal.addConverted(costBasisDefaultCurrency);
+          gainValueTotal.addConverted(
+            marketValueDefaultConversion ?? marketValueDefaultCurrency,
+          );
+          gainCostTotal.addConverted(
+            costBasisDefaultPart ?? costBasisDefaultCurrency,
+          );
         }
       } else {
         // The position is held and its value is unknown. Recorded rather than
@@ -2738,7 +2778,7 @@ export class PortfolioCalculationService {
         }
         continue;
       }
-      const valueInAccountCurrency = await this.convertToDefault(
+      const valueInAccountCurrency = await this.conversionToDefault(
         h.marketValue,
         h.currencyCode,
         accountCurrency,
@@ -3043,7 +3083,7 @@ export class PortfolioCalculationService {
       const originalHolding = holdings.find((h) => h.id === holding.id);
       const holdingCurrency =
         originalHolding?.security?.currencyCode || defaultCurrency;
-      const convertedValue = await this.convertToDefault(
+      const convertedValue = await this.conversionToDefault(
         holding.marketValue,
         holdingCurrency,
         defaultCurrency,
@@ -3522,4 +3562,12 @@ export class PortfolioCalculationService {
     }
     return best >= 0 ? prices[best].price : null;
   }
+}
+
+/**
+ * Where a rate cache keeps the stored observation a pair was resolved from
+ * when it is the inverse one, so a conversion divides by it exactly.
+ */
+function inverseRateCacheKey(pair: string): string {
+  return `inverse:${pair}`;
 }

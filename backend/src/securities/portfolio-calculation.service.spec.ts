@@ -3009,6 +3009,36 @@ describe("PortfolioCalculationService.convertToDefault", () => {
     const cache = new Map<string, number | null>([["EUR->CAD", null]]);
     expect(await service.convertToDefault(0, "EUR", "CAD", cache)).toBe(0);
   });
+
+  // INV-REPORT-005: a pair resolved from its inverse observation divides by
+  // the stored rate exactly, rather than multiplying by its reciprocal.
+  it("divides by an inverse observation in the exact conversion", async () => {
+    exchangeRateService.resolveStoredRate.mockResolvedValue({
+      status: "resolved",
+      rate: 1 / 2.9432616628,
+      observedRate: 2.9432616628,
+      observedOn: "2026-12-01",
+      direction: "inverse",
+      ageDays: 0,
+      reason: null,
+    });
+    const cache = new Map<string, number | null>();
+
+    const conversion = await service.conversionToDefault(
+      22349822.5976,
+      "EUR",
+      "CAD",
+      cache,
+    );
+
+    // Exactly 7,593,556.11499999727...: below the midpoint.
+    expect(conversion?.unitsAt(3)).toBe(7593556115n);
+    expect(conversion?.unitsAt(2)).toBe(759355611n);
+    // The double API still answers the double.
+    expect(
+      await service.convertToDefault(22349822.5976, "EUR", "CAD", cache),
+    ).toBeCloseTo(7593556.115, 6);
+  });
 });
 
 describe("PortfolioCalculationService daily rate index", () => {

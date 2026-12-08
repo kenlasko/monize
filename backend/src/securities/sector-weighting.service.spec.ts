@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import { SectorWeightingService } from "./sector-weighting.service";
 import { Security } from "./entities/security.entity";
 import { Holding } from "./entities/holding.entity";
@@ -97,9 +98,11 @@ describe("SectorWeightingService", () => {
         standaloneAccounts: [],
         holdingsAccountIds: [],
       }),
-      convertToDefault: jest
+      conversionToDefault: jest
         .fn()
-        .mockImplementation((amount) => Promise.resolve(amount)),
+        .mockImplementation((amount) =>
+          Promise.resolve(FxConversion.identity(amount)),
+        ),
       valueBondHoldings: jest.fn().mockResolvedValue(new Map()),
     };
 
@@ -437,14 +440,18 @@ describe("SectorWeightingService", () => {
       ]);
       prefsRepo.findOne.mockResolvedValue({ defaultCurrency: "EUR" });
       // USD -> EUR at 2: 10,000 USD is 20,000 EUR.
-      calcService.convertToDefault.mockImplementation(
+      calcService.conversionToDefault.mockImplementation(
         (amount: number, from: string, to: string) =>
-          Promise.resolve(from === "USD" && to === "EUR" ? amount * 2 : amount),
+          Promise.resolve(
+            from === "USD" && to === "EUR"
+              ? FxConversion.multiply(amount, 2)
+              : FxConversion.identity(amount),
+          ),
       );
 
       const result = await service.getSectorWeightings("user-1");
 
-      expect(calcService.convertToDefault).toHaveBeenCalledWith(
+      expect(calcService.conversionToDefault).toHaveBeenCalledWith(
         10000,
         "USD",
         "EUR",
@@ -899,9 +906,11 @@ describe("SectorWeightingService", () => {
         { security_id: "sec-ok", close_price: "100" },
         { security_id: "sec-jpy", close_price: "5000" },
       ]);
-      calcService.convertToDefault.mockImplementation(
+      calcService.conversionToDefault.mockImplementation(
         (amount: number, from: string) =>
-          Promise.resolve(from === "JPY" ? null : amount),
+          Promise.resolve(
+            from === "JPY" ? null : FxConversion.identity(amount),
+          ),
       );
     });
 

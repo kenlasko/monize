@@ -1028,11 +1028,11 @@ export class PortfolioService {
     // next reader of this map would trust.
     const rateCache: FxRateCache = new Map();
 
-    const valueBySecurity = new Map<string, number>();
+    const sums = new Map<string, FxAggregate>();
     const missingRatePairs = new Set<string>();
 
     for (const item of items) {
-      const converted = await this.calculationService.convertToDefault(
+      const converted = await this.calculationService.conversionToDefault(
         item.nativeValue,
         item.currencyCode,
         defaultCurrency,
@@ -1042,11 +1042,15 @@ export class PortfolioService {
         missingRatePairs.add(`${item.currencyCode}->${defaultCurrency}`);
         continue;
       }
-      valueBySecurity.set(
-        item.securityId,
-        (valueBySecurity.get(item.securityId) ?? 0) + converted,
-      );
+      // A security held in several accounts folds its parts exactly, never
+      // as a float `+` of their doubles (INV-REPORT-005).
+      const sum = sums.get(item.securityId) ?? new FxAggregate();
+      sum.addConverted(converted);
+      sums.set(item.securityId, sum);
     }
+    const valueBySecurity = new Map<string, number>(
+      [...sums].map(([id, sum]) => [id, sum.unroundedSubtotal]),
+    );
 
     return {
       valueBySecurity,
@@ -1383,18 +1387,20 @@ export class PortfolioService {
         }
         continue;
       }
-      const cash = await this.calculationService.convertToDefault(
+      const cash = await this.calculationService.conversionToDefault(
         acct.cashBalance,
         acct.currencyCode,
         defaultCurrency,
         rateCache,
       );
       const flows = datedFlows.get(acct.accountId) ?? null;
-      netInvestedAgg.add(
-        cash === null || flows === null ? null : cash + flows,
-        acct.currencyCode,
-        defaultCurrency,
-      );
+      if (cash === null || flows === null) {
+        netInvestedAgg.add(null, acct.currencyCode, defaultCurrency);
+      } else {
+        // Each part folded exactly, never their double sum (INV-REPORT-005).
+        netInvestedAgg.addConverted(cash);
+        netInvestedAgg.addConverted(flows);
+      }
     }
     if (!netInvestedAgg.isComplete) {
       this.logger.warn(
@@ -2102,7 +2108,7 @@ export class PortfolioService {
       const valueInAccountCurrency =
         marketValue === 0
           ? 0
-          : await this.calculationService.convertToDefault(
+          : await this.calculationService.conversionToDefault(
               marketValue,
               securityCurrency,
               acctCurrency,
