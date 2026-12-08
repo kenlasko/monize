@@ -1,3 +1,4 @@
+import { FxConversion } from "../common/fx-conversion";
 import {
   assembleCashFlowSankey,
   SankeyCategorizedRow,
@@ -238,7 +239,7 @@ function assemble(
     categories: ledger.categories,
     categorized,
     transfers,
-    convert: (value) => value,
+    convert: (value) => FxConversion.identity(value),
   });
 }
 
@@ -396,7 +397,8 @@ describe.each([CAD, JPY, BTC])(
           categories: ledger.categories,
           categorized: foreign,
           transfers,
-          convert: (value, from) => (from === money.currency ? value : null),
+          convert: (value, from) =>
+            from === money.currency ? FxConversion.identity(value) : null,
         });
         const first = foreign[0];
         if (first.positive === 0 && first.negative === 0) continue;
@@ -450,7 +452,9 @@ describe.each([CAD, JPY, BTC])(
         i % 2 === 0 ? { ...row, currency: "EUR" } : row,
       );
       const convert = (amount: number, currency: string, date: string) =>
-        currency === CURRENCY ? amount : amount * rateOn(date);
+        currency === CURRENCY
+          ? FxConversion.identity(amount)
+          : FxConversion.multiply(amount, rateOn(date));
       return { ledger, categorized, transfers, convert };
     }
 
@@ -510,8 +514,8 @@ describe.each([CAD, JPY, BTC])(
             .map((half) => convert(half, row.currency, row.date));
           if (row.categoryId === null) {
             for (const half of halves) {
-              if (half > 0) income.addConverted(half);
-              else expenses.addConverted(-half);
+              if (half.value > 0) income.addConverted(half);
+              else expenses.addConverted(half.negated());
             }
             continue;
           }
@@ -534,7 +538,7 @@ describe.each([CAD, JPY, BTC])(
             inflows.addConverted(convert(row.inflow, row.currency, row.date));
           if (row.outflow !== 0)
             outflows.addConverted(
-              -convert(row.outflow, row.currency, row.date),
+              convert(row.outflow, row.currency, row.date).negated(),
             );
         }
 

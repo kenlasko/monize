@@ -1,18 +1,16 @@
+import { conversionFigure } from "../common/report-figure";
+import { FxAggregate } from "../common/fx-aggregate";
 import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
 import { DataSource } from "typeorm";
 
 import { withScopedDb } from "../common/db/scoped-db";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { preferredCurrency } from "../common/default-currency.util";
-import {
-  FIAT_MONEY_DECIMALS,
-  roundMoney,
-  roundToDecimals,
-  sumMoney,
-} from "../common/round.util";
+import { FIAT_MONEY_DECIMALS, roundToDecimals } from "../common/round.util";
 import {
   RateIndex,
   buildRateIndex,
+  conversionAtDate,
   convertAtDate,
 } from "../common/time-series/rate-index.util";
 import { PricePoint } from "../common/time-series/price-boundary.util";
@@ -229,6 +227,7 @@ export class DailyMovementService {
     });
 
     const rows: SecurityDayMove[] = [];
+    const explained = new FxAggregate();
     let unchangedCount = 0;
     for (const [securityId, quantity] of model.holdingsOn(date)) {
       if (Math.abs(quantity) < QUANTITY_EPSILON) continue;
@@ -254,7 +253,7 @@ export class DailyMovementService {
 
       const security = model.security(securityId);
       const securityCurrency = security?.currencyCode || currencyCode;
-      const converted = convertAtDate(
+      const converted = conversionAtDate(
         quantity * priceChange,
         securityCurrency,
         currencyCode,
@@ -262,6 +261,9 @@ export class DailyMovementService {
         model.rateIndex,
         this.logger,
       );
+      // The explained sum folds each row's exact conversion, never its
+      // four-place `change` (INV-REPORT-005).
+      if (converted !== null) explained.addConverted(converted);
 
       rows.push({
         securityId,
@@ -280,7 +282,10 @@ export class DailyMovementService {
                 (priceChange / previous.close) * 100,
                 PORTFOLIO_MOVE_PERCENT_DECIMALS,
               ),
-        change: converted === null ? null : roundMoney(converted),
+        change:
+          converted === null
+            ? null
+            : conversionFigure(converted, FIAT_MONEY_DECIMALS),
       });
     }
 
@@ -297,10 +302,6 @@ export class DailyMovementService {
       .sort(byAbsoluteChangeDesc);
 
     const anyChangeUnknown = rows.some((row) => row.change === null);
-    const explained = sumMoney(
-      rows.map((row) => row.change ?? 0),
-      FIAT_MONEY_DECIMALS,
-    );
 
     return {
       date,
@@ -312,7 +313,10 @@ export class DailyMovementService {
       remainder:
         decision.movement === null || anyChangeUnknown
           ? null
-          : roundMoney(decision.movement - explained),
+          : FxAggregate.difference(
+              aggregateOfFigure(decision.movement),
+              explained,
+            ).knownSubtotal,
     };
   }
 
@@ -679,3 +683,10 @@ function notTradingDay(date: string): DailyMovementPoint {
 
 const byAbsoluteChangeDesc = (a: SecurityDayMove, b: SecurityDayMove) =>
   Math.abs(b.change ?? b.priceChange) - Math.abs(a.change ?? a.priceChange);
+
+/** A figure already worked out, as an aggregate of itself. */
+function aggregateOfFigure(value: number): FxAggregate {
+  const aggregate = new FxAggregate();
+  aggregate.addConverted(value);
+  return aggregate;
+}

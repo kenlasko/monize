@@ -20,6 +20,7 @@ import { buildRateIndex } from "../common/time-series/rate-index.util";
 import { tr } from "../i18n/translate";
 import {
   ReportCurrencyService,
+  conversionOfRateBasis,
   convertRateBasis,
   ownRateSql,
   toOwnRate,
@@ -376,7 +377,7 @@ export class CashFlowSankeyService {
       date: string,
       ownRate: number | null,
     ) =>
-      convertRateBasis(
+      conversionOfRateBasis(
         amount,
         { currency_code: from, tx_date: date, own_rate: ownRate },
         currency,

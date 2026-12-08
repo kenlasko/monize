@@ -80,6 +80,7 @@ import {
 import {
   convertDatedRowAggregates,
   convertDatedRows,
+  conversionOfRateBasis,
   convertRateBasis,
   toOwnRate,
 } from "../built-in-reports/report-currency.service";
@@ -3827,7 +3828,13 @@ function addDatedAmount(
   // The row's own settled rate where it reaches the reporting currency
   // (INV-FX-002), else the market rate on its date: the reports' rule.
   const basis = partRateBasis(row, row.currencyCode, row.txDate, reporting);
-  const converted = convertRateBasis(amount, basis, reporting, rates, logger);
+  const converted = conversionOfRateBasis(
+    amount,
+    basis,
+    reporting,
+    rates,
+    logger,
+  );
   agg.add(converted, row.currencyCode, reporting);
   return converted !== null;
 }

@@ -2,13 +2,14 @@ import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate } from "../common/fx-aggregate";
 import { roundFxRate } from "../common/fx-entry.util";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
 import { loadCurrencyPlacesForRead } from "../common/currency-places.util";
 import { moneyDecimalsFor, sumMoney } from "../common/round.util";
 import {
-  convertRateBasis,
+  conversionOfRateBasis,
   ownRateSql,
   rateBasisColumnsSql,
   RATE_BASIS_GROUP_BY,
@@ -385,7 +386,7 @@ export class CurrencyDetailService {
   private async buildConverter(
     groups: readonly RawUsageGroup[],
     reportingCurrency: string,
-  ): Promise<(amount: number, row: RawUsageGroup) => number | null> {
+  ): Promise<(amount: number, row: RawUsageGroup) => FxConversion | null> {
     const foreign = new Set<string>();
     let start: string | null = null;
     let end: string | null = null;
@@ -406,7 +407,13 @@ export class CurrencyDetailService {
             end,
           );
     return (amount, row) =>
-      convertRateBasis(amount, row, reportingCurrency, rateIndex, this.logger);
+      conversionOfRateBasis(
+        amount,
+        row,
+        reportingCurrency,
+        rateIndex,
+        this.logger,
+      );
   }
 }
 

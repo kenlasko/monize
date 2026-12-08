@@ -26,10 +26,12 @@ import { FxAggregate } from "../../common/fx-aggregate";
 import { roundMoney } from "../../common/round.util";
 import {
   buildRateIndex,
+  conversionAtDate,
   convertAtDate,
   RateIndex,
 } from "../../common/time-series/rate-index.util";
 import {
+  conversionOfRateBasis,
   convertRateBasis,
   toOwnRate,
 } from "../../built-in-reports/report-currency.service";
@@ -276,7 +278,7 @@ export class ForecastAggregatorService {
       return;
     }
     agg.add(
-      convertAtDate(amount, from, currency, date, rateIndex),
+      conversionAtDate(amount, from, currency, date, rateIndex),
       from,
       currency,
     );
@@ -319,7 +321,7 @@ export class ForecastAggregatorService {
       return;
     }
     agg.add(
-      convertRateBasis(
+      conversionOfRateBasis(
         amount,
         partRateBasis(row, from, row.fx_day, currency),
         currency,

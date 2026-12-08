@@ -36,8 +36,9 @@ import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   RateIndex,
   buildRateIndex,
-  convertAtDate,
+  conversionAtDate,
 } from "../common/time-series/rate-index.util";
+import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate } from "../common/fx-aggregate";
 import { roundMoney } from "../common/round.util";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
@@ -1463,10 +1464,15 @@ export class NetWorthService {
           : 0;
       if (LIABILITY_TYPES.includes(accountType)) {
         entry.liabilitiesProvisionalCount += provisionalCount;
-        const owed = converted === null ? null : Math.abs(converted);
+        const owed =
+          converted === null
+            ? null
+            : converted.value < 0
+              ? converted.negated()
+              : converted;
         entry.liabilities.add(owed, s.currency_code, defaultCurrency);
         typeTotal.add(
-          owed === null ? null : -owed,
+          owed === null ? null : owed.negated(),
           s.currency_code,
           defaultCurrency,
         );
@@ -2611,7 +2617,7 @@ export class NetWorthService {
                 secId,
                 converted === null || prior === null
                   ? null
-                  : (prior ?? 0) + converted,
+                  : (prior ?? 0) + converted.value,
               );
             }
           } else {
@@ -3956,8 +3962,10 @@ export class NetWorthService {
     to: string,
     monthEnd: string,
     rateIndex: RateIndex,
-  ): number | null {
-    return convertAtDate(amount, from, to, monthEnd, rateIndex, this.logger);
+  ): FxConversion | null {
+    // Held as the amount and the rate, so an aggregate folds it exactly
+    // (INV-REPORT-005).
+    return conversionAtDate(amount, from, to, monthEnd, rateIndex, this.logger);
   }
 
   /**

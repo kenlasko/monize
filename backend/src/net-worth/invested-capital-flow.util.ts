@@ -28,6 +28,7 @@ import { FxAggregate } from "../common/fx-aggregate";
 import {
   RateIndex,
   RateIndexLogger,
+  conversionAtDate,
   convertAtDate,
 } from "../common/time-series/rate-index.util";
 import { returnedRows } from "../common/db/query-result";
@@ -382,7 +383,7 @@ export function foldInvestedFlows(
       target.addConverted(amount);
       continue;
     }
-    const converted = convertAtDate(
+    const converted = conversionAtDate(
       amount,
       row.currency,
       currency,
