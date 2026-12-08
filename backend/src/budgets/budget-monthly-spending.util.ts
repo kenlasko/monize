@@ -28,7 +28,9 @@ export interface MonthlyCategorySpent {
  * own: signed net within the category, converted into the budget's currency,
  * the budget's excluded accounts left out, and a row with no rate reported
  * rather than added unconverted. A category with no row in a month has no entry
- * for it. One query on the caller's scoped manager.
+ * for it. One query on the caller's scoped manager. A float line has no
+ * category history of its own and is left out (docs/specs/budget-float-line.md
+ * section 12), so its reads never run here.
  */
 export async function queryMonthlyCategorySpent(
   m: EntityManager,
@@ -50,7 +52,7 @@ export async function queryMonthlyCategorySpent(
     m.getRepository(Transaction),
     m.getRepository(TransactionSplit),
     userId,
-    budgetCategories,
+    budgetCategories.filter((bc) => bc.isFloat !== true),
     `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, "0")}-01`,
     getMonthEndYMD(last.getFullYear(), last.getMonth() + 1),
     (txDate) => txDate.slice(0, 7),

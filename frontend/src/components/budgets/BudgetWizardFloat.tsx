@@ -51,7 +51,7 @@ export function BudgetWizardFloat({
           onChange={(e) =>
             onChange(e.target.checked ? { amount: 0, rolloverType: 'MONTHLY' } : null)
           }
-          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-500 dark:bg-gray-700"
+          className="rounded border-gray-300 text-blue-600 focus-visible:ring-blue-500 dark:border-gray-500 dark:bg-gray-700"
         />
         <div>
           <div className="text-sm font-medium text-gray-900 dark:text-gray-100">

@@ -143,7 +143,15 @@ export function BudgetWizardReview({
         categories: allCategories,
         ...(isBucket ? { buckets: requestBuckets() } : {}),
         ...(state.float
-          ? { float: { amount: state.float.amount, rolloverType: state.float.rolloverType } }
+          ? {
+              // The wizard's thresholds apply to the float as to every line.
+              float: {
+                amount: state.float.amount,
+                rolloverType: state.float.rolloverType,
+                alertWarnPercent: state.alertWarnPercent,
+                alertCriticalPercent: state.alertCriticalPercent,
+              },
+            }
           : {}),
       });
       toast.success(t('wizardReview.toasts.created'));

@@ -386,6 +386,8 @@ export interface CreateFloatLineData {
   amount: number;
   rolloverType?: RolloverType;
   rolloverCap?: number;
+  alertWarnPercent?: number;
+  alertCriticalPercent?: number;
   notes?: string;
 }
 
@@ -395,7 +397,12 @@ export interface FloatBreakdownRow {
   categoryId: string | null;
   /** "Parent: Child"; `null` with `categoryId`. */
   categoryName: string | null;
-  spent: number;
+  /** `null`: a row had no exchange rate, so the figure is unknown, not small. */
+  spent: number | null;
+  /** The converted part of an unknown `spent`. */
+  knownSpent?: number;
+  /** The pairs with no rate behind an unknown `spent`. */
+  missingRatePairs?: string[];
 }
 
 /** A line counting transfers in from `transferAccountId` as income. */
@@ -647,6 +654,8 @@ export interface HealthScoreCategoryDetail {
   percentUsed: number;
   impact: number;
   categoryGroup: string | null;
+  /** The float line; `categoryName` is then the server's English name. */
+  isFloat?: boolean;
 }
 
 export interface HealthScoreResult {
@@ -727,6 +736,8 @@ export interface DashboardBudgetSummary {
     spent: number;
     remaining: number;
     percentUsed: number;
+    /** The float line; `categoryName` is then the server's English name. */
+    isFloat?: boolean;
   }>;
   /** Lines with a row that had no rate; `knownSpent` is their converted part. */
   incompleteCategories?: Array<{
@@ -735,6 +746,7 @@ export interface DashboardBudgetSummary {
     budgeted: number;
     knownSpent: number;
     missingRatePairs: string[];
+    isFloat?: boolean;
   }>;
 }
 

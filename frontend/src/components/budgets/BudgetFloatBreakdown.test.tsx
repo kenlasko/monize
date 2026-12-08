@@ -63,6 +63,32 @@ describe('BudgetFloatBreakdown', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows a category with a row that had no rate as unknown, never as its known part', () => {
+    render(
+      <BudgetFloatBreakdown
+        floatLine={floatLine({
+          valuationComplete: false,
+          floatBreakdown: [
+            { categoryId: 'cat-rest', categoryName: 'Restaurants', spent: 80 },
+            {
+              categoryId: 'cat-cloth',
+              categoryName: 'Clothing',
+              spent: null,
+              knownSpent: 0,
+              missingRatePairs: ['JPY->CAD'],
+            },
+          ],
+        })}
+        formatCurrency={format}
+      />,
+    );
+
+    const clothing = screen.getByText('Clothing').closest('tr')!;
+    expect(clothing.querySelector('[data-testid="unknown-amount"]')).not.toBeNull();
+    expect(clothing).not.toHaveTextContent('$0.00');
+    expect(screen.getByText('$80.00')).toBeInTheDocument();
+  });
+
   it('renders nothing without a float line', () => {
     const { container } = render(
       <BudgetFloatBreakdown floatLine={undefined} formatCurrency={format} />,

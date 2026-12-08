@@ -69,6 +69,7 @@ interface ScoredLine {
   budgeted: number;
   percentUsed: number;
   group: CategoryGroup | null;
+  isFloat?: boolean;
 }
 
 /**
@@ -120,6 +121,7 @@ function scoreLines(lines: readonly ScoredLine[]): {
       percentUsed: line.percentUsed,
       impact: roundToDecimals(impact, 2),
       categoryGroup: line.group,
+      ...(line.isFloat ? { isFloat: true as const } : {}),
     });
   }
 
@@ -224,6 +226,7 @@ export class BudgetHealthReportsService {
         budgeted: cat.budgeted,
         percentUsed: cat.percentUsed,
         group: bcMap.get(cat.budgetCategoryId)?.categoryGroup || null,
+        isFloat: cat.isFloat,
       })),
     );
 

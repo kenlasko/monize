@@ -2,6 +2,7 @@ import {
   IsString,
   IsOptional,
   IsNumber,
+  IsInt,
   IsEnum,
   MaxLength,
   Min,
@@ -13,8 +14,8 @@ import { RolloverType } from "../entities/budget-category.entity";
 
 /**
  * The budget's float line: an amount for the spending no other line counts
- * (`docs/specs/budget-float-line.md`). The other line settings (alerts, flex
- * group, bucket) are set afterwards through the line's PATCH route.
+ * (`docs/specs/budget-float-line.md`). The other line settings (flex group,
+ * bucket) are set afterwards through the line's PATCH route.
  */
 export class CreateFloatLineDto {
   @ApiProperty({
@@ -43,6 +44,26 @@ export class CreateFloatLineDto {
   @Min(0)
   @Max(999999999999)
   rolloverCap?: number;
+
+  @ApiPropertyOptional({
+    description: "Warning alert threshold percentage",
+    default: 80,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  alertWarnPercent?: number;
+
+  @ApiPropertyOptional({
+    description: "Critical alert threshold percentage",
+    default: 95,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  alertCriticalPercent?: number;
 
   @ApiPropertyOptional({ description: "Notes about the float" })
   @IsOptional()

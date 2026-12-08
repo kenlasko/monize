@@ -50,6 +50,7 @@ import {
   assertOneTransferLinePerAccount,
   assertTransferAccountsOwned,
 } from "./budget-transfer-lines.util";
+import { floatAlertThresholds } from "./budget-float-spending.util";
 
 /** No Transfer category on the leg or line whose category column is named. */
 const NOT_TRANSFER_CATEGORY = (column: string): string =>
@@ -424,6 +425,7 @@ export class BudgetGeneratorService {
             rolloverType: dto.float.rolloverType ?? RolloverType.NONE,
             rolloverCap: dto.float.rolloverCap ?? null,
             notes: dto.float.notes ?? null,
+            ...floatAlertThresholds(dto.float),
             sortOrder: lines.length,
           }),
         );

@@ -65,6 +65,7 @@ import {
 } from "./budget-spending.util";
 import {
   floatBreakdownRows,
+  floatAlertThresholds,
   lineSpendingKey,
   readFloatCategoryNames,
   type FloatBreakdownRow,
@@ -761,6 +762,7 @@ export class BudgetsService {
           rolloverType: dto.rolloverType ?? RolloverType.NONE,
           rolloverCap: dto.rolloverCap ?? null,
           notes: dto.notes ?? null,
+          ...floatAlertThresholds(dto),
         }),
       );
       // The open period's close freezes only the lines it has a row for, so
@@ -1564,6 +1566,8 @@ export class BudgetsService {
       spent: number;
       remaining: number;
       percentUsed: number;
+      /** The float line: the client names it in the reader's language. */
+      isFloat?: true;
     }>;
     /** Lines whose figures are unknown; `knownSpent` is their converted part. */
     incompleteCategories: Array<{
@@ -1572,6 +1576,7 @@ export class BudgetsService {
       budgeted: number;
       knownSpent: number;
       missingRatePairs: string[];
+      isFloat?: true;
     }>;
   } | null> {
     // Read once, as getBudgetSummary does, so the pace window has one day.
@@ -1616,6 +1621,7 @@ export class BudgetsService {
         spent: c.spent,
         remaining: c.remaining,
         percentUsed: c.percentUsed,
+        ...(c.isFloat ? { isFloat: true as const } : {}),
       }));
     const incompleteCategories = expenseCategories
       .filter((c) => !lineFiguresKnown(c))
@@ -1625,6 +1631,7 @@ export class BudgetsService {
         budgeted: c.budgeted,
         knownSpent: c.spent,
         missingRatePairs: lineUnknownPairs(c),
+        ...(c.isFloat ? { isFloat: true as const } : {}),
       }));
 
     return {
@@ -1904,6 +1911,7 @@ export class BudgetsService {
               floatBreakdown: floatBreakdownRows(
                 spending.floatBreakdown,
                 floatNames,
+                spending.floatBreakdownMissingPairs,
               ),
               floatSkippedInflows: spending.floatSkippedInflows ?? 0,
             }

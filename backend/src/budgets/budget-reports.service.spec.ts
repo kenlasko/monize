@@ -2516,6 +2516,46 @@ describe("BudgetReportsService", () => {
       expect(result).toMatchObject({ floatLine: { spent: null } });
     });
 
+    it("hands the model an unknown breakdown row as unknown, with its pair", async () => {
+      budgetsService.getSummary.mockResolvedValue({
+        ...summary,
+        categoryBreakdown: [
+          {
+            ...summary.categoryBreakdown[0],
+            categoryName: "Float",
+            isFloat: true,
+            valuationComplete: false,
+            floatBreakdown: [
+              { categoryId: "r", categoryName: "Restaurants", spent: 80 },
+              {
+                categoryId: "k",
+                categoryName: "Clothing",
+                spent: null,
+                knownSpent: 0,
+                missingRatePairs: ["JPY->CAD"],
+              },
+            ],
+          },
+        ],
+      });
+
+      const result = await service.getLlmBudgetStatus("user-1");
+
+      expect(result).toMatchObject({
+        floatLine: {
+          spent: null,
+          breakdown: [
+            { category: "Restaurants", spent: 80 },
+            {
+              category: "Clothing",
+              spent: null,
+              missingRatePairs: ["JPY->CAD"],
+            },
+          ],
+        },
+      });
+    });
+
     it("leaves the float block out when the budget has no float", async () => {
       const result = await service.getLlmBudgetStatus("user-1");
       expect(result).not.toHaveProperty("floatLine");

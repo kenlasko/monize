@@ -185,7 +185,12 @@ describe('BudgetWizardReview', () => {
     mockApplyGenerated.mockResolvedValue({ id: 'b-new' });
     render(
       <BudgetWizardReview
-        state={{ ...defaultState, float: { amount: 1000, rolloverType: 'MONTHLY' } }}
+        state={{
+          ...defaultState,
+          alertWarnPercent: 60,
+          alertCriticalPercent: 85,
+          float: { amount: 1000, rolloverType: 'MONTHLY' },
+        }}
         updateState={mockUpdateState}
         onComplete={mockOnComplete}
         onBack={mockOnBack}
@@ -197,7 +202,12 @@ describe('BudgetWizardReview', () => {
 
     await waitFor(() => expect(mockApplyGenerated).toHaveBeenCalled());
     const payload = mockApplyGenerated.mock.calls[0][0];
-    expect(payload.float).toEqual({ amount: 1000, rolloverType: 'MONTHLY' });
+    expect(payload.float).toEqual({
+      amount: 1000,
+      rolloverType: 'MONTHLY',
+      alertWarnPercent: 60,
+      alertCriticalPercent: 85,
+    });
     // The float is its own field, never a category line.
     expect(
       payload.categories.every(

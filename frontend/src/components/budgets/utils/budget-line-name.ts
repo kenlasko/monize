@@ -1,4 +1,4 @@
-import type { BudgetCategory, CategoryBreakdown } from '@/types/budget';
+import type { BudgetCategory } from '@/types/budget';
 
 type BudgetLine = Pick<
   BudgetCategory,
@@ -27,14 +27,15 @@ export function budgetLineName(
 }
 
 /**
- * The summary's lines with the float line under its translated name: the
- * server names it in English, as it names a category line by its category.
- * Every other row is returned as it came.
+ * Lines with the float line under its translated name: the server names it
+ * in English and flags it `isFloat`, as it names a category line by its
+ * category. Every other row is returned as it came. Used on every shape that
+ * carries a line's name (the summary, the dashboard widget, the health score).
  */
-export function withFloatLineName(
-  lines: CategoryBreakdown[],
+export function withFloatLineName<T extends { categoryName: string; isFloat?: boolean }>(
+  lines: readonly T[],
   floatName: string,
-): CategoryBreakdown[] {
+): T[] {
   return lines.map((line) =>
     line.isFloat === true ? { ...line, categoryName: floatName } : line,
   );

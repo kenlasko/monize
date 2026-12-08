@@ -820,7 +820,33 @@ describe("BudgetsService", () => {
           rolloverCap: null,
         }),
       );
+      // No thresholds named: the column defaults apply, not undefined writes.
+      const created = budgetCategoriesRepository.create.mock.calls[0][0];
+      expect(created).not.toHaveProperty("alertWarnPercent");
+      expect(created).not.toHaveProperty("alertCriticalPercent");
       expect(result.id).toBe("float-bc");
+    });
+
+    it("writes the alert thresholds the request names", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      budgetCategoriesRepository.findOne.mockResolvedValue(null);
+      budgetCategoriesRepository.save.mockImplementation(async (d) => ({
+        ...d,
+        id: "float-bc",
+      }));
+
+      await service.addFloatLine("user-1", "budget-1", {
+        amount: 1000,
+        alertWarnPercent: 60,
+        alertCriticalPercent: 85,
+      });
+
+      expect(budgetCategoriesRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          alertWarnPercent: 60,
+          alertCriticalPercent: 85,
+        }),
+      );
     });
 
     it("gives the float a row in the open period, so its close counts it", async () => {
@@ -3687,6 +3713,62 @@ describe("BudgetsService", () => {
     });
   });
   describe("getDashboardSummary", () => {
+    it("marks the float in the widget's lines, so the client names it", async () => {
+      budgetsRepository.findOne.mockResolvedValue({
+        ...mockBudget,
+        categories: [
+          {
+            ...mockBudgetCategory,
+            id: "bc-1",
+            categoryId: "cat-1",
+            amount: 500,
+            category: { name: "Groceries" },
+          },
+          {
+            ...mockBudgetCategory,
+            id: "bc-float",
+            categoryId: null,
+            category: null,
+            isFloat: true,
+            amount: 1000,
+          },
+        ],
+      });
+      // The line read first, then the float's own read.
+      transactionsRepository.createQueryBuilder
+        .mockReturnValueOnce(
+          createMockQueryBuilder({
+            getRawMany: jest
+              .fn()
+              .mockResolvedValue([spendingRow("cat-1", "-560")]),
+          }),
+        )
+        .mockReturnValueOnce(
+          createMockQueryBuilder({
+            getRawMany: jest
+              .fn()
+              .mockResolvedValue([
+                spendingRow("cat-r", "-700"),
+                { ...spendingRow("", "-80"), skippedInflows: "1" },
+              ]),
+          }),
+        );
+      scopedManager.query.mockImplementation(async (sql: string) =>
+        sql.includes("FROM categories c")
+          ? [{ id: "cat-r", name: "Restaurants", parentName: null }]
+          : [],
+      );
+
+      const result = await service.getDashboardSummary("user-1");
+
+      const float = result!.topCategories.find((c) => c.isFloat === true);
+      expect(float).toMatchObject({ budgeted: 1000, spent: 780 });
+      const groceries = result!.topCategories.find(
+        (c) => c.categoryName === "Groceries",
+      );
+      expect(groceries).not.toHaveProperty("isFloat");
+    });
+
     it("returns null if no active budgets exist", async () => {
       budgetsRepository.findOne.mockResolvedValue(null);
 

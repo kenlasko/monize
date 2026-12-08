@@ -219,32 +219,52 @@ export interface FloatBreakdownRow {
   categoryId: string | null;
   /** `"Parent: Child"` as a line names its category; `null` with no category. */
   categoryName: string | null;
-  /** Signed net spending, as the float line's `spent` reads it. */
-  spent: number;
+  /**
+   * Signed net spending, as the float line's `spent` reads it; `null` when a
+   * row in the category had no rate (the figure is unknown, not small).
+   */
+  spent: number | null;
+  /** The converted part of an unknown `spent`; absent when `spent` is known. */
+  knownSpent?: number;
+  /** The pairs with no rate behind an unknown `spent`. */
+  missingRatePairs?: string[];
 }
 
 /**
  * The float's figure by category, largest spending first, leaving out the
- * categories that net to zero. The rows sum to the float line's `spent`,
+ * categories that net to zero. A category with a row that had no rate is kept
+ * whatever its known part, with `spent: null` and the pairs named, and sorts
+ * last. While every row is known, the rows sum to the float line's `spent`,
  * because each is the negated known subtotal its rows folded to
  * (`CategorySpending.floatBreakdown`).
  */
 export function floatBreakdownRows(
   breakdown: ReadonlyMap<string, number> | undefined,
   categoryNames: ReadonlyMap<string, string>,
+  missingPairs: ReadonlyMap<string, string[]> = new Map(),
 ): FloatBreakdownRow[] {
   if (!breakdown) return [];
   const rows: FloatBreakdownRow[] = [];
   for (const [key, net] of breakdown) {
-    if (net === 0) continue;
+    const pairs = missingPairs.get(key);
+    if (net === 0 && pairs === undefined) continue;
     const uncategorized = key === UNCATEGORIZED_FLOAT_KEY;
+    // `0 - net` rather than `-net`: a known zero part is 0, never -0.
+    const knownSpent = 0 - net;
     rows.push({
       categoryId: uncategorized ? null : key,
       categoryName: uncategorized ? null : (categoryNames.get(key) ?? null),
-      spent: -net,
+      ...(pairs === undefined
+        ? { spent: knownSpent }
+        : { spent: null, knownSpent, missingRatePairs: pairs }),
     });
   }
-  return rows.sort((a, b) => b.spent - a.spent);
+  return rows.sort((a, b) => {
+    if (a.spent === null || b.spent === null) {
+      return a.spent === null ? (b.spent === null ? 0 : 1) : -1;
+    }
+    return b.spent - a.spent;
+  });
 }
 
 /**
@@ -274,4 +294,23 @@ export async function readFloatCategoryNames(
       row.parentName ? `${row.parentName}: ${row.name}` : row.name,
     ]),
   );
+}
+
+/**
+ * The alert thresholds a new float line is written with: the request's, or
+ * the column defaults when it names none. One place for both writers (the
+ * add route and the wizard's apply).
+ */
+export function floatAlertThresholds(dto: {
+  alertWarnPercent?: number;
+  alertCriticalPercent?: number;
+}): { alertWarnPercent?: number; alertCriticalPercent?: number } {
+  return {
+    ...(dto.alertWarnPercent !== undefined
+      ? { alertWarnPercent: dto.alertWarnPercent }
+      : {}),
+    ...(dto.alertCriticalPercent !== undefined
+      ? { alertCriticalPercent: dto.alertCriticalPercent }
+      : {}),
+  };
 }

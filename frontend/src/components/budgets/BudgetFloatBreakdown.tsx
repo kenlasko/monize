@@ -6,6 +6,8 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { TABLE_CLASS, TABLE_BODY_CLASS, Th, Td } from '@/components/ui/Table';
 import { activateOnKey, INTERACTIVE_ROW_FOCUS_CLASS } from '@/components/ui/interactive-row';
 import { useLongPress } from '@/hooks/useLongPress';
+import { useBudgetPartialReason } from '@/hooks/useBudgetPartialReason';
+import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import type { CategoryBreakdown, FloatBreakdownRow } from '@/types/budget';
 
 interface BudgetFloatBreakdownProps {
@@ -26,6 +28,7 @@ export function BudgetFloatBreakdown({
   onCategoryClick,
 }: BudgetFloatBreakdownProps) {
   const t = useTranslations('budgets');
+  const partialReason = useBudgetPartialReason();
   const open = (row: FloatBreakdownRow) => onCategoryClick?.(row.categoryId);
   const { getRowHandlers } = useLongPress({
     onClick: open,
@@ -73,7 +76,13 @@ export function BudgetFloatBreakdown({
                   : {})}
               >
                 <Td>{row.categoryName ?? t('floatBreakdown.uncategorized')}</Td>
-                <Td align="right">{formatCurrency(row.spent)}</Td>
+                <Td align="right">
+                  {row.spent === null ? (
+                    <UnknownAmount reasonText={partialReason(row.missingRatePairs)} />
+                  ) : (
+                    formatCurrency(row.spent)
+                  )}
+                </Td>
               </tr>
             ))}
           </tbody>

@@ -237,9 +237,18 @@ flag; none recomputes it.
 - **Investment charge postings.** A commission posted to an expense category
   no line claims is the float's, as it would be a line's
   (`investmentCategoryPostingsSql`). Buying and selling shares is not.
-- **The add route takes the amount, rollover, cap and notes.** Alert
-  percentages, flex group and bucket are set afterwards through the line's
+- **The add route takes the amount, rollover, cap, alert percentages and
+  notes.** The wizard sends its own thresholds with the float, as it sets them
+  on every line. Flex group and bucket are set afterwards through the line's
   existing PATCH route; the float is refused as income there.
+- **An unknown part of the breakdown stays unknown.** A category with a row
+  that had no rate keeps its breakdown row with `spent: null`, its known part
+  and the missing pairs, whatever that known part is, and sorts last; the
+  dashboard and the assistant show it as unknown, never as its known part.
+- **The float is named in the reader's language on every surface.** Each shape
+  that carries a line's name (the summary, the dashboard widget's lines, the
+  health score's) flags the float with `isFloat`, and the client replaces the
+  server's English name.
 - **Seasonal patterns and the per-category trend leave the float out.** Both
   are keyed on a category's history, and the float has none of its own; the
   budget-level trend, the health score and the close include it.

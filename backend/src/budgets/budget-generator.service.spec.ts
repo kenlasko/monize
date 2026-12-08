@@ -999,7 +999,12 @@ describe("BudgetGeneratorService", () => {
             rolloverType: RolloverType.NONE,
           },
         ],
-        float: { amount: 1000, rolloverType: RolloverType.MONTHLY },
+        float: {
+          amount: 1000,
+          rolloverType: RolloverType.MONTHLY,
+          alertWarnPercent: 60,
+          alertCriticalPercent: 85,
+        },
       });
 
       expect(budgetCategoriesRepository.create).toHaveBeenCalledWith(
@@ -1011,6 +1016,9 @@ describe("BudgetGeneratorService", () => {
           isIncome: false,
           amount: 1000,
           rolloverType: RolloverType.MONTHLY,
+          // The wizard's thresholds, as every other line gets them.
+          alertWarnPercent: 60,
+          alertCriticalPercent: 85,
           sortOrder: 1,
         }),
       );

@@ -379,6 +379,11 @@ export interface CategorySpending {
    * float line (docs/specs/budget-float-line.md section 5).
    */
   floatBreakdown?: Map<string, number>;
+  /**
+   * The `floatBreakdown` keys a row with no rate left incomplete, with the
+   * pairs missing behind each: that category's figure is its known part only.
+   */
+  floatBreakdownMissingPairs?: Map<string, string[]>;
   /** The uncategorized inflows the float left out of its figure. */
   floatSkippedInflows?: number;
 }
@@ -1047,10 +1052,13 @@ export async function queryCategorySpendingBuckets(
     if (hasFloat) {
       const floatBucketRows = floatByBucket.get(bucket) ?? [];
       const breakdown = new Map<string, number>();
+      const breakdownMissing = new Map<string, string[]>();
       for (const [key, agg] of fold(floatBucketRows).totals) {
         breakdown.set(key, agg.knownSubtotal);
+        if (!agg.isComplete) breakdownMissing.set(key, agg.missingPairs);
       }
       spending.floatBreakdown = breakdown;
+      spending.floatBreakdownMissingPairs = breakdownMissing;
       spending.floatSkippedInflows = floatBucketRows.reduce(
         (count, row) => count + Number(row.skippedInflows ?? 0),
         0,

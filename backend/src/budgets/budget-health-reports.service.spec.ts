@@ -286,6 +286,34 @@ describe("BudgetHealthReportsService", () => {
       expect(result.categoryScores).toHaveLength(2);
     });
 
+    it("marks the float's score, so the client names it", async () => {
+      budgetsService.getSummary.mockResolvedValue({
+        budget: mockBudget,
+        categoryBreakdown: [
+          {
+            budgetCategoryId: "bc-float",
+            categoryId: null,
+            categoryName: "Float",
+            isFloat: true,
+            budgeted: 1000,
+            spent: 500,
+            percentUsed: 50,
+            isIncome: false,
+            valuationComplete: true,
+            missingRatePairs: [],
+            budgetedComplete: true,
+            budgetedMissingRatePairs: [],
+          },
+        ],
+      });
+
+      const result = await service.getHealthScore("user-1", "budget-1");
+
+      expect(result.categoryScores).toEqual([
+        expect.objectContaining({ categoryName: "Float", isFloat: true }),
+      ]);
+    });
+
     it("returns an unknown score and the missing pair when a line is incomplete (audit #2365 p)", async () => {
       budgetsService.getSummary.mockResolvedValue({
         budget: mockBudget,

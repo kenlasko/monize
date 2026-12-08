@@ -92,6 +92,8 @@ export interface HealthScoreResult {
     percentUsed: number;
     impact: number;
     categoryGroup: string | null;
+    /** The float line: the client names it in the reader's language. */
+    isFloat?: true;
   }>;
 }
 
@@ -176,8 +178,16 @@ export interface LlmBudgetStatusResult {
     spent: number | null;
     /** Uncategorized deposits left out of `spent`. */
     uncategorizedInflowsLeftOut: number;
-    /** The largest parts of `spent` by category; `null` is uncategorized. */
-    breakdown: Array<{ category: string | null; spent: number }>;
+    /**
+     * The largest parts of `spent` by category; `category: null` is
+     * uncategorized. `spent: null` is unknown (a row had no rate), with the
+     * pairs that are missing; it is never zero.
+     */
+    breakdown: Array<{
+      category: string | null;
+      spent: number | null;
+      missingRatePairs?: string[];
+    }>;
   };
   /**
    * The lines whose figures also count their subcategories' spending, by the
@@ -626,6 +636,9 @@ export class BudgetReportsService {
                 .map((row) => ({
                   category: row.categoryName,
                   spent: row.spent,
+                  ...(row.missingRatePairs
+                    ? { missingRatePairs: row.missingRatePairs }
+                    : {}),
                 })),
             },
           }

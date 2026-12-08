@@ -50,6 +50,19 @@ describe("queryMonthlyCategorySpent", () => {
     ).toEqual({ first: "2025-03-01", last: "2026-02-28" });
   });
 
+  it("leaves a float line out of the read: it has no category history", async () => {
+    const lines = [
+      ...bcs,
+      { categoryId: null, budgetId: "b-1", isFloat: true },
+    ] as BudgetCategory[];
+    await queryMonthlyCategorySpent(
+      m as unknown as EntityManager,
+      "user-1",
+      lines,
+    );
+    expect(buckets.mock.calls[0][3]).toEqual(bcs);
+  });
+
   it("reads the 12 months before the UTC month when no zone is set", async () => {
     expect(await windowAt("2026-06-15T12:00:00Z")).toEqual({
       first: "2025-06-01",

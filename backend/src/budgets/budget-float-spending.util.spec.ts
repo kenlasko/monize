@@ -79,6 +79,28 @@ describe("floatBreakdownRows", () => {
   it("is empty with no breakdown", () => {
     expect(floatBreakdownRows(undefined, new Map())).toEqual([]);
   });
+
+  it("keeps an incomplete category, unknown, after the known ones", () => {
+    expect(
+      floatBreakdownRows(
+        new Map([
+          ["K", -20],
+          ["R", -50],
+        ]),
+        new Map(),
+        new Map([["K", ["JPY->CAD"]]]),
+      ),
+    ).toEqual([
+      { categoryId: "R", categoryName: null, spent: 50 },
+      {
+        categoryId: "K",
+        categoryName: null,
+        spent: null,
+        knownSpent: 20,
+        missingRatePairs: ["JPY->CAD"],
+      },
+    ]);
+  });
 });
 
 describe("readFloatCategoryNames", () => {
@@ -302,6 +324,48 @@ describe("the float's actual through queryCategorySpending", () => {
       "JPY->CAD",
     ]);
     expect(spending.spendingMap.get(FLOAT_SPENDING_KEY)).toBe(-50);
+  });
+
+  it("marks the breakdown's category a row with no rate left incomplete, and only that one", async () => {
+    const manager = makeManager();
+    const { txRepo, splitRepo } = repos(manager, [
+      row("R", "-80"),
+      { ...row("K", "-5000"), currencyCode: "JPY" },
+    ]);
+
+    const spending = await queryCategorySpending(
+      txRepo,
+      splitRepo,
+      "user-1",
+      [floatLine()],
+      "2026-01-01",
+      "2026-01-31",
+      "b-1",
+    );
+
+    expect(spending.floatBreakdownMissingPairs).toEqual(
+      new Map([["K", ["JPY->CAD"]]]),
+    );
+    expect(
+      floatBreakdownRows(
+        spending.floatBreakdown,
+        new Map([
+          ["R", "Restaurants"],
+          ["K", "Clothing"],
+        ]),
+        spending.floatBreakdownMissingPairs,
+      ),
+    ).toEqual([
+      { categoryId: "R", categoryName: "Restaurants", spent: 80 },
+      // Its only row had no rate: kept, unknown, the pair named.
+      {
+        categoryId: "K",
+        categoryName: "Clothing",
+        spent: null,
+        knownSpent: 0,
+        missingRatePairs: ["JPY->CAD"],
+      },
+    ]);
   });
 });
 
