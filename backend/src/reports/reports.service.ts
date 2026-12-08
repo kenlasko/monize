@@ -1,4 +1,9 @@
 import {
+  DEFAULT_FINANCIAL_YEAR_START_MONTH,
+  financialYearOf,
+  financialYearRange,
+} from "../common/financial-year.util";
+import {
   Injectable,
   NotFoundException,
   BadRequestException,
@@ -466,6 +471,7 @@ export class ReportsService {
       effectiveTimeframe,
       overrides?.startDate || report.config.customStartDate,
       overrides?.endDate || report.config.customEndDate,
+      await this.currencyService.getFinancialYearStartMonth(userId),
     );
 
     // Query transactions with filters
@@ -626,6 +632,7 @@ export class ReportsService {
     timeframeType: TimeframeType,
     customStart?: string,
     customEnd?: string,
+    financialYearStartMonth: number = DEFAULT_FINANCIAL_YEAR_START_MONTH,
   ): { startDate: string; endDate: string; label: string } {
     // The user's day, not the server's (todayYMD reads the request zone).
     const today = localDateForColumn(todayYMD());
@@ -672,6 +679,19 @@ export class ReportsService {
         startDate = format(startOfYear(today), "yyyy-MM-dd");
         label = "Year to Date";
         break;
+      case TimeframeType.FINANCIAL_YEAR_TO_DATE:
+        startDate = financialYearRange(
+          financialYearOf(endDate, financialYearStartMonth),
+          financialYearStartMonth,
+        ).startDate;
+        label = "Financial Year to Date";
+        break;
+      case TimeframeType.LAST_FINANCIAL_YEAR: {
+        const fy = financialYearOf(endDate, financialYearStartMonth) - 1;
+        const range = financialYearRange(fy, financialYearStartMonth);
+        label = financialYearStartMonth === 1 ? String(fy) : `FY${fy}`;
+        return { startDate: range.startDate, endDate: range.endDate, label };
+      }
       case TimeframeType.CUSTOM:
         if (!customStart || !customEnd) {
           throw new BadRequestException(

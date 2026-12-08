@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { resolveRangePreset } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { useFinancialYearStartMonth } from '@/hooks/useFinancialYearStartMonth';
 import { createLogger } from '@/lib/logger';
 
 const logger = createLogger('useDateRange');
@@ -57,6 +58,7 @@ interface UseDateRangeReturn {
 export function useDateRange(options: UseDateRangeOptions): UseDateRangeReturn {
   const { defaultRange, alignment = 'day', storageKey } = options;
   const today = useFinancialToday();
+  const financialYearStartMonth = useFinancialYearStartMonth();
   const [dateRange, setDateRange] = useState<string>(
     () => readPersistedRange(storageKey)?.dateRange ?? defaultRange,
   );
@@ -82,8 +84,8 @@ export function useDateRange(options: UseDateRangeOptions): UseDateRangeReturn {
 
   const resolveRange = useCallback(
     (range: string): { start: string; end: string } =>
-      resolveRangePreset(range, { alignment, startDate, endDate, today }),
-    [alignment, startDate, endDate, today]
+      resolveRangePreset(range, { alignment, startDate, endDate, today, financialYearStartMonth }),
+    [alignment, startDate, endDate, today, financialYearStartMonth]
   );
 
   const resolvedRange = useMemo(

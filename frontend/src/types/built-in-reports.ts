@@ -572,6 +572,13 @@ export interface TaxSummaryResponse {
   missingCurrencies: string[];
   /** How many aggregate rows were left out, by any cause. */
   excludedCount: number;
+  /** The financial year reported, named by the calendar year it ends in. */
+  financialYear?: number;
+  /** The start month (1-12) the range was built from. */
+  financialYearStartMonth?: number;
+  /** First and last day of the financial year, `YYYY-MM-DD`. */
+  startDate?: string;
+  endDate?: string;
 }
 
 // Recurring expenses types

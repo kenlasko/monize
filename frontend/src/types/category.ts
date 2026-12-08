@@ -26,6 +26,12 @@ export interface Category {
   /** Resolved server-side by walking the ancestor chain; always a concrete boolean. */
   effectiveAutoSign: boolean;
   /**
+   * Counted as a deduction by the Tax Summary report; a subcategory of a
+   * flagged parent counts too. Optional: a copy cached before the field
+   * existed has none.
+   */
+  taxDeductible?: boolean;
+  /**
    * Income, expense or transfer; a Transfer category goes only on a transfer.
    * Read it through `@/lib/category-type`.
    */
@@ -111,6 +117,7 @@ export interface CreateCategoryData {
   /** The category type; a subcategory takes its parent's. */
   type?: CategoryType;
   autoSign?: boolean | null;
+  taxDeductible?: boolean;
 }
 
 export interface UpdateCategoryData extends Partial<CreateCategoryData> {}

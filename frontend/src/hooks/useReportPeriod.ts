@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { useDateRange } from '@/hooks/useDateRange';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { useFinancialYearStartMonth } from '@/hooks/useFinancialYearStartMonth';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useFirstDataYear } from '@/hooks/useFirstDataYear';
 import type { WeekStart } from '@/lib/calendar-month';
@@ -51,6 +52,7 @@ export function useReportPeriod({ defaultRange, storageKey, alignment = 'day' }:
   const today = useFinancialToday();
   const locale = useLocale();
   const weekStartsOn = (usePreferencesStore((s) => s.preferences?.weekStartsOn) ?? 1) as WeekStart;
+  const financialYearStartMonth = useFinancialYearStartMonth();
   const [offset, setOffset] = useState(0);
   const { firstYear, request: requestFirstYear } = useFirstDataYear();
 
@@ -65,8 +67,8 @@ export function useReportPeriod({ defaultRange, storageKey, alignment = 'day' }:
   const onOffsetChange = useCallback((next: number) => setOffset(Math.min(0, Math.trunc(next))), []);
 
   const resolvedRange = useMemo(
-    () => resolveReportPeriod(dateRange, offset, { today, weekStartsOn, startDate, endDate, alignment }),
-    [dateRange, offset, today, weekStartsOn, startDate, endDate, alignment],
+    () => resolveReportPeriod(dateRange, offset, { today, weekStartsOn, startDate, endDate, alignment, financialYearStartMonth }),
+    [dateRange, offset, today, weekStartsOn, startDate, endDate, alignment, financialYearStartMonth],
   );
 
   const periodNav = useMemo<ReportPeriodNav | undefined>(() => {
@@ -75,13 +77,13 @@ export function useReportPeriod({ defaultRange, storageKey, alignment = 'day' }:
       offset,
       onOffsetChange,
       label: formatReportPeriod(dateRange, resolvedRange, locale),
-      choices: reportPeriodChoices(dateRange, offset, { today, weekStartsOn, locale, firstYear, alignment }),
+      choices: reportPeriodChoices(dateRange, offset, { today, weekStartsOn, locale, firstYear, alignment, financialYearStartMonth }),
       onOpen: reportPeriodStep(dateRange) === 'year' ? requestFirstYear : undefined,
       canStepBack:
-        resolveReportPeriod(dateRange, offset - 1, { today, weekStartsOn, alignment }).start >=
+        resolveReportPeriod(dateRange, offset - 1, { today, weekStartsOn, alignment, financialYearStartMonth }).start >=
         REPORT_PERIOD_MIN_DATE,
     };
-  }, [dateRange, offset, onOffsetChange, resolvedRange, locale, today, weekStartsOn, firstYear, requestFirstYear, alignment]);
+  }, [dateRange, offset, onOffsetChange, resolvedRange, locale, today, weekStartsOn, firstYear, requestFirstYear, alignment, financialYearStartMonth]);
 
   return { ...base, setDateRange, resolvedRange, offset, setOffset: onOffsetChange, periodNav };
 }

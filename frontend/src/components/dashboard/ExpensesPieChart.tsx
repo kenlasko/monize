@@ -17,6 +17,7 @@ import { useReportData } from '@/hooks/useReportData';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { resolveRangePreset } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { useFinancialYearStartMonth } from '@/hooks/useFinancialYearStartMonth';
 import { CHART_COLOURS } from '@/lib/chart-colours';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -88,8 +89,9 @@ export function ExpensesPieChart({ accounts, isLoading }: ExpensesPieChartProps)
   const [otherExpanded, setOtherExpanded] = useState(false);
 
   const today = useFinancialToday();
+  const financialYearStartMonth = useFinancialYearStartMonth();
 
-  const { start, end } = useMemo(() => resolveRangePreset(config.range, { today }), [config.range, today]);
+  const { start, end } = useMemo(() => resolveRangePreset(config.range, { today, financialYearStartMonth }), [config.range, today, financialYearStartMonth]);
   const accountIdsKey = config.accountIds.join(',');
 
   /**

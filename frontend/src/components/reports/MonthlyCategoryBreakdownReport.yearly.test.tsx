@@ -174,7 +174,7 @@ describe('MonthlyCategoryBreakdownReport yearly view', () => {
   it('opens monthly, with the monthly presets', async () => {
     await renderReport();
     expect(screen.getByRole('button', { name: 'Monthly' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('date-range-selector')).toHaveAttribute('data-ranges', '3m,6m,1y,ytd');
+    expect(screen.getByTestId('date-range-selector')).toHaveAttribute('data-ranges', '3m,6m,1y,ytd,fytd');
     expect(screen.getByText('11/2024')).toBeInTheDocument();
     expect(screen.getByText('Avg/month')).toBeInTheDocument();
     expect(mockGetMonthlyCategoryBreakdown).toHaveBeenLastCalledWith(

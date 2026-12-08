@@ -170,6 +170,9 @@ export interface UserPreferences {
   twoFactorEnabled: boolean;
   gettingStartedDismissed: boolean;
   weekStartsOn: number; // 0=Sunday, 1=Monday, ..., 6=Saturday
+  // Month (1-12) the financial year starts; FY N ends in calendar year N.
+  // Optional: a preferences copy cached before the field existed has none.
+  financialYearStartMonth?: number;
   budgetDigestEnabled: boolean;
   budgetDigestDay: 'MONDAY' | 'FRIDAY';
   favouriteReportIds: string[];
@@ -337,6 +340,7 @@ export interface UpdatePreferencesData {
   notificationEmail?: boolean;
   gettingStartedDismissed?: boolean;
   weekStartsOn?: number;
+  financialYearStartMonth?: number;
   budgetDigestEnabled?: boolean;
   budgetDigestDay?: 'MONDAY' | 'FRIDAY';
   favouriteReportIds?: string[];

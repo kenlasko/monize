@@ -2,12 +2,14 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Select } from '@/components/ui/Select';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { HelpLink } from '@/components/help/HelpLink';
 import { useSavedPreference } from '@/hooks/useSavedPreference';
+import { intlLocale } from '@/lib/helpers/intl-locale';
+import { normalizeFinancialYearStartMonth } from '@/lib/financial-year';
 import { userSettingsApi } from '@/lib/user-settings';
 import type { MapProvider } from '@/lib/contact-links';
 import { usePreferencesStore } from '@/store/preferencesStore';
@@ -126,6 +128,7 @@ interface PreferencesSectionProps {
 
 export function PreferencesSection({ preferences, onPreferencesUpdated }: PreferencesSectionProps) {
   const t = useTranslations('settings.preferences');
+  const locale = useLocale();
   const tc = useTranslations('common');
   const th = useTranslations('help');
   const updatePreferencesStore = usePreferencesStore((state) => state.updatePreferences);
@@ -176,6 +179,18 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
     preferences.weekStartsOn ?? 1,
     commitPreference,
   );
+  const financialYearStartMonth = useSavedPreference(
+    'financialYearStartMonth',
+    normalizeFinancialYearStartMonth(preferences.financialYearStartMonth),
+    commitPreference,
+  );
+  const financialYearMonthOptions = useMemo(() => {
+    const monthName = new Intl.DateTimeFormat(intlLocale(locale), { month: 'long', timeZone: 'UTC' });
+    return Array.from({ length: 12 }, (_, i) => ({
+      value: String(i + 1),
+      label: monthName.format(new Date(Date.UTC(2000, i, 1))),
+    }));
+  }, [locale]);
   const showCreatedAt = useSavedPreference(
     'showCreatedAt',
     preferences.showCreatedAt ?? false,
@@ -414,6 +429,18 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
               value={String(weekStartsOn.value)}
               onChange={(e) => weekStartsOn.set(Number(e.target.value))}
             />
+
+            <div>
+              <Select
+                label={t('financialYearStartMonthLabel')}
+                options={financialYearMonthOptions}
+                value={String(financialYearStartMonth.value)}
+                onChange={(e) => financialYearStartMonth.set(Number(e.target.value))}
+              />
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                {t('financialYearStartMonthHelp')}
+              </p>
+            </div>
 
             <div className="flex items-center">
               <label

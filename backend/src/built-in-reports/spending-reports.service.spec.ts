@@ -47,6 +47,7 @@ describe("SpendingReportsService", () => {
     color: "#FF5733",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-01"),
   };
@@ -63,6 +64,7 @@ describe("SpendingReportsService", () => {
     color: "#33FF57",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-02"),
   };
@@ -720,6 +722,7 @@ describe("SpendingReportsService", () => {
         color: null,
         categoryType: "expense",
         autoSign: null,
+        taxDeductible: false,
         isSystem: false,
         createdAt: new Date(),
       }));
@@ -1724,6 +1727,7 @@ describe("SpendingReportsService", () => {
         color: null,
         categoryType: "expense",
         autoSign: null,
+        taxDeductible: false,
         isSystem: false,
         createdAt: new Date(),
       }));

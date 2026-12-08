@@ -15,6 +15,7 @@
  * | 1M | a calendar month | a month |
  * | 3M, 6M | three / six calendar months | a month |
  * | YTD | 1 January up to today's month and day | a year |
+ * | FYTD | the first day of the user's financial year up to today's month and day | a year |
  * | 1Y, 2Y, 5Y, 10Y | now: the last 1 / 2 / 5 / 10 years of days; earlier: that many whole calendar years | a year |
  * | All, Custom | not stepped | - |
  *
@@ -42,6 +43,11 @@ import {
   shiftMonth,
 } from './calendar-month';
 import { intlLocale } from './helpers/intl-locale';
+import {
+  DEFAULT_FINANCIAL_YEAR_START_MONTH,
+  financialYearOf,
+  financialYearRange,
+} from './financial-year';
 
 export type ReportPeriodStep = 'day' | 'week' | 'month' | 'year';
 
@@ -61,6 +67,7 @@ const PERIOD_SHAPES: Readonly<Record<string, PeriodShape>> = {
   '3m': { step: 'month', months: 3 },
   '6m': { step: 'month', months: 6 },
   ytd: { step: 'year' },
+  fytd: { step: 'year' },
   '1y': { step: 'year', years: 1 },
   '2y': { step: 'year', years: 2 },
   '5y': { step: 'year', years: 5 },
@@ -106,6 +113,11 @@ export interface ReportPeriodOptions {
    * already.
    */
   alignment?: 'day' | 'month';
+  /**
+   * The month (1-12) the user's financial year starts
+   * (`preferences.financialYearStartMonth`), for FYTD; July by default.
+   */
+  financialYearStartMonth?: number;
 }
 
 export interface ReportPeriodRange {
@@ -161,7 +173,14 @@ export function resolveReportPeriod(
   offset: number,
   options: ReportPeriodOptions,
 ): ReportPeriodRange {
-  const { today, weekStartsOn = 1, startDate = '', endDate = '', alignment = 'day' } = options;
+  const {
+    today,
+    weekStartsOn = 1,
+    startDate = '',
+    endDate = '',
+    alignment = 'day',
+    financialYearStartMonth = DEFAULT_FINANCIAL_YEAR_START_MONTH,
+  } = options;
   if (preset === 'custom') return { start: startDate, end: endDate };
   const shape = PERIOD_SHAPES[preset];
   if (!shape) return { start: '', end: today };
@@ -189,6 +208,16 @@ export function resolveReportPeriod(
       return {
         start: `${year}-01-01`,
         end: sameDayIn(`${year}-${String(tm).padStart(2, '0')}`, td),
+      };
+    }
+    case 'fytd': {
+      // The financial year k steps back, cut at today's month and day in it
+      // (today is inside its own financial year, so the same date k years
+      // back is inside that one).
+      const { start } = financialYearRange(financialYearOf(today, financialYearStartMonth) + k, financialYearStartMonth);
+      return {
+        start,
+        end: sameDayIn(`${String(ty + k).padStart(4, '0')}-${String(tm).padStart(2, '0')}`, td),
       };
     }
     default: {
@@ -252,6 +281,7 @@ export function formatReportPeriod(
     case '1w':
     case 'mtd':
     case 'ytd':
+    case 'fytd':
       return formatSpan(range.start, range.end, lang, DAY_FIELDS);
     case '1y':
     case '2y':
@@ -285,9 +315,13 @@ export function reportPeriodChoices(
 ): ReportPeriodChoice[] {
   const step = reportPeriodStep(preset);
   if (!step) return [];
+  const currentYear =
+    preset === 'fytd'
+      ? financialYearOf(options.today, options.financialYearStartMonth ?? DEFAULT_FINANCIAL_YEAR_START_MONTH)
+      : Number(options.today.slice(0, 4));
   const depth =
     step === 'year'
-      ? yearChoiceCount(Number(options.today.slice(0, 4)), options.firstYear)
+      ? yearChoiceCount(currentYear, options.firstYear)
       : REPORT_PERIOD_DROPDOWN_DEPTH[step];
   const count = Math.max(depth, 1 - Math.min(0, offset));
   return Array.from({ length: count }, (_, index) => {
@@ -309,11 +343,11 @@ export function reportPeriodChoices(
  * drift apart.
  */
 /** Spending and cash flow: a week up to five years. */
-export const REPORT_RANGES_SPENDING = ['1w', 'mtd', '1m', '3m', 'ytd', '1y', '2y', '5y', 'all'] as const;
+export const REPORT_RANGES_SPENDING = ['1w', 'mtd', '1m', '3m', 'ytd', 'fytd', '1y', '2y', '5y', 'all'] as const;
 /** Month-bucketed trends and investment income: six months up. */
-export const REPORT_RANGES_TREND = ['6m', 'ytd', '1y', '2y', '5y', 'all'] as const;
+export const REPORT_RANGES_TREND = ['6m', 'ytd', 'fytd', '1y', '2y', '5y', 'all'] as const;
 /** Income by source and the budget reports: a month up. */
-export const REPORT_RANGES_MONTHLY = ['mtd', '1m', '3m', 'ytd', '1y', '2y', '5y', 'all'] as const;
+export const REPORT_RANGES_MONTHLY = ['mtd', '1m', '3m', 'ytd', 'fytd', '1y', '2y', '5y', 'all'] as const;
 /** Market performance: a day up. */
 export const REPORT_RANGES_MARKET = ['1d', '1w', 'mtd', '1m', '3m', 'ytd', '1y', '2y', '5y', 'all'] as const;
 

@@ -13,6 +13,7 @@ import {
 import { FxAggregate } from "../common/fx-aggregate";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { preferredCurrency } from "../common/default-currency.util";
+import { normalizeFinancialYearStartMonth } from "../common/financial-year.util";
 import { reportPlacesOf } from "../common/report-figure";
 import { TransferLegs, transferRateSql } from "./transfer-rate-sql";
 import {
@@ -317,6 +318,20 @@ export class ReportCurrencyService {
       }),
     );
     return preferredCurrency(pref);
+  }
+
+  /**
+   * The month (1-12) the user's financial year starts, the default (July) when
+   * there is no preference row or it holds no valid month.
+   */
+  async getFinancialYearStartMonth(userId: string): Promise<number> {
+    const pref = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(UserPreference).findOne({
+        where: { userId },
+        select: ["userId", "financialYearStartMonth"],
+      }),
+    );
+    return normalizeFinancialYearStartMonth(pref?.financialYearStartMonth);
   }
 
   /**

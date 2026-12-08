@@ -349,3 +349,47 @@ describe('CategoryForm automatic sign', () => {
     });
   });
 });
+
+describe('CategoryForm tax deductible', () => {
+  const parent = {
+    id: 'p1', name: 'Work expenses', parentId: null, categoryType: 'expense' as const,
+    autoSign: null, effectiveAutoSign: true, taxDeductible: true,
+  };
+  const categories = [parent] as any[];
+
+  const child = (taxDeductible: boolean | undefined) => ({
+    id: 'child', name: 'Tools', parentId: 'p1', categoryType: 'expense' as const,
+    description: '', color: '', icon: '',
+    autoSign: null, effectiveAutoSign: true, taxDeductible,
+  }) as any;
+
+  const toggle = () => screen.getByRole('switch', { name: 'Tax deductible' });
+
+  it('starts off for a new category and submits the user\'s choice', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<CategoryForm categories={[]} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    expect(toggle()).toHaveAttribute('aria-checked', 'false');
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Donations' } });
+    });
+    await act(async () => { fireEvent.click(toggle()); });
+    await act(async () => { fireEvent.click(screen.getByText('Create Category')); });
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ name: 'Donations', taxDeductible: true });
+  });
+
+  it('loads a category whose cached copy predates the field as off', () => {
+    render(<CategoryForm category={child(undefined)} categories={categories} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    expect(toggle()).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('says a subcategory counts because its parent is flagged', () => {
+    render(<CategoryForm category={child(false)} categories={categories} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.getByText('Counted as deductible because its parent (Work expenses) is.')).toBeInTheDocument();
+  });
+
+  it('is not offered on an income category', () => {
+    const income = { ...child(false), parentId: null, categoryType: 'income' as const };
+    render(<CategoryForm category={income} categories={[]} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.queryByRole('switch', { name: 'Tax deductible' })).not.toBeInTheDocument();
+  });
+});

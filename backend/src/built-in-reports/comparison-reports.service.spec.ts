@@ -44,6 +44,7 @@ describe("ComparisonReportsService", () => {
     color: "#FF5733",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-01"),
   };
@@ -60,6 +61,7 @@ describe("ComparisonReportsService", () => {
     color: "#33FF57",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-02"),
   };
@@ -76,6 +78,7 @@ describe("ComparisonReportsService", () => {
     color: "#3357FF",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-03"),
   };
@@ -925,6 +928,7 @@ describe("ComparisonReportsService", () => {
         color: null,
         categoryType: "expense",
         autoSign: null,
+        taxDeductible: false,
         isSystem: false,
         createdAt: new Date(),
       }));

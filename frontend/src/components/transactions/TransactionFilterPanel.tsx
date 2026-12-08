@@ -19,6 +19,7 @@ import { TimePeriod, TIME_PERIOD_OPTIONS, resolveTimePeriod } from '@/lib/time-p
 import { collectTagKeys } from '@/lib/tag-key-value';
 import { orderAccountsForPicker } from '@/lib/account-utils';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { useFinancialYearStartMonth } from '@/hooks/useFinancialYearStartMonth';
 import { TagKeyOp } from '@/hooks/useTransactionFilters';
 import { SearchSyntaxHelp } from './SearchSyntaxHelp';
 import { SearchInterpretationLine } from './SearchInterpretationLine';
@@ -159,6 +160,7 @@ export function TransactionFilterPanel({
 }: TransactionFilterPanelProps) {
   const t = useTranslations('transactions');
   const financialToday = useFinancialToday();
+  const financialYearStartMonth = useFinancialYearStartMonth();
 
   const STATUS_LABELS: Record<TransactionStatus, string> = {
     [TransactionStatus.UNRECONCILED]: t('filter.statusLabels.unreconciled'),
@@ -607,7 +609,7 @@ export function TransactionFilterPanel({
                     const period = e.target.value;
                     setFilterTimePeriod(period);
                     if (period && period !== 'custom') {
-                      const { startDate, endDate } = resolveTimePeriod(period as TimePeriod, weekStartsOn, financialToday);
+                      const { startDate, endDate } = resolveTimePeriod(period as TimePeriod, weekStartsOn, financialToday, financialYearStartMonth);
                       handleFilterChange(setFilterStartDate, startDate);
                       handleFilterChange(setFilterEndDate, endDate);
                     }

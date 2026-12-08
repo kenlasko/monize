@@ -23,6 +23,7 @@ import { reportTotal } from '@/lib/currency-total';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { resolveRangePreset } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { useFinancialYearStartMonth } from '@/hooks/useFinancialYearStartMonth';
 import { chartSeriesColor } from '@/lib/chart-colors';
 import { ChartTooltipPanel } from '@/components/reports/ChartTooltip';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
@@ -51,10 +52,11 @@ export function SpendingByPayeeWidget({ isLoading }: SpendingByPayeeWidgetProps)
   );
 
   const today = useFinancialToday();
+  const financialYearStartMonth = useFinancialYearStartMonth();
 
   const { start, end } = useMemo(
-    () => resolveRangePreset(config.range, { today }),
-    [config.range, today],
+    () => resolveRangePreset(config.range, { today, financialYearStartMonth }),
+    [config.range, today, financialYearStartMonth],
   );
 
   const { data: response, isLoading: dataLoading } = useReportData(

@@ -44,6 +44,7 @@ describe("TaxRecurringReportsService", () => {
     color: "#5733FF",
     categoryType: "income",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-01"),
   };
@@ -60,6 +61,7 @@ describe("TaxRecurringReportsService", () => {
     color: "#FF5733",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: true,
     isSystem: false,
     createdAt: new Date("2025-01-02"),
   };
@@ -76,6 +78,7 @@ describe("TaxRecurringReportsService", () => {
     color: "#33FF57",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: true,
     isSystem: false,
     createdAt: new Date("2025-01-03"),
   };
@@ -92,6 +95,7 @@ describe("TaxRecurringReportsService", () => {
     color: "#3357FF",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-04"),
   };
@@ -108,6 +112,7 @@ describe("TaxRecurringReportsService", () => {
     color: "#FF3357",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-05"),
   };
@@ -124,6 +129,7 @@ describe("TaxRecurringReportsService", () => {
     color: "#57FF33",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: true,
     isSystem: false,
     createdAt: new Date("2025-01-06"),
   };
@@ -139,6 +145,9 @@ describe("TaxRecurringReportsService", () => {
 
     currencyService = {
       getDefaultCurrency: jest.fn().mockResolvedValue("USD"),
+      // A January start, so the cases below that name a year read it as the
+      // calendar year; the financial-year cases set their own month.
+      getFinancialYearStartMonth: jest.fn().mockResolvedValue(1),
       getReportPlaces: reportPlacesMock(),
       // The converter a report builds, per row; a test swaps its body.
       convertRow: jest.fn().mockImplementation((amount: number) => amount),
@@ -230,7 +239,7 @@ describe("TaxRecurringReportsService", () => {
       expect(result.allExpenses[0].name).toBe("Groceries");
     });
 
-    it("identifies tax-deductible expenses by keyword matching", async () => {
+    it("counts the categories the user flagged as tax deductible", async () => {
       scopedManager.query.mockResolvedValue([
         {
           category_id: "cat-medical",
@@ -256,7 +265,7 @@ describe("TaxRecurringReportsService", () => {
 
       const result = await service.getTaxSummary(mockUserId, 2025);
 
-      // "Medical Expenses" matches "medical", "Charitable Donation" matches "charitable"
+      // Medical and Donation are flagged; Groceries is not.
       expect(result.deductibleExpenses).toHaveLength(2);
       const deductibleNames = result.deductibleExpenses.map((d) => d.name);
       expect(deductibleNames).toContain("Medical Expenses");
@@ -264,7 +273,7 @@ describe("TaxRecurringReportsService", () => {
       expect(result.totals.deductible).toBe(800);
     });
 
-    it("uses parent category name for keyword matching", async () => {
+    it("counts a subcategory of a flagged parent as deductible", async () => {
       scopedManager.query.mockResolvedValue([
         {
           category_id: "cat-dental",
@@ -279,7 +288,7 @@ describe("TaxRecurringReportsService", () => {
 
       const result = await service.getTaxSummary(mockUserId, 2025);
 
-      // "Dental" child rolls up to parent "Medical Expenses" which matches "medical"
+      // "Dental" is unflagged but its parent "Medical Expenses" is flagged.
       expect(result.deductibleExpenses).toHaveLength(1);
       expect(result.deductibleExpenses[0].name).toBe("Medical Expenses");
     });
@@ -474,6 +483,82 @@ describe("TaxRecurringReportsService", () => {
       expect(result.deductibleExpenses[0].total).toBe(111.12);
     });
 
+    it("never guesses deductibility from a category's name", async () => {
+      scopedManager.query.mockResolvedValue([
+        { category_id: "cat-medical", currency_code: "USD", amount: "-500.00" },
+      ]);
+      categoriesRepository.find.mockResolvedValue([
+        { ...mockMedicalCategory, taxDeductible: false },
+      ]);
+
+      const result = await service.getTaxSummary(mockUserId, 2025);
+
+      expect(result.allExpenses).toEqual([
+        { name: "Medical Expenses", total: 500 },
+      ]);
+      expect(result.deductibleExpenses).toEqual([]);
+      expect(result.totals.deductible).toBe(0);
+    });
+
+    it("counts a flagged subcategory under an unflagged parent, listed under the parent", async () => {
+      scopedManager.query.mockResolvedValue([
+        { category_id: "cat-dental", currency_code: "USD", amount: "-150.00" },
+        { category_id: "cat-medical", currency_code: "USD", amount: "-40.00" },
+      ]);
+      categoriesRepository.find.mockResolvedValue([
+        { ...mockMedicalCategory, taxDeductible: false },
+        { ...mockChildMedical, taxDeductible: true },
+      ]);
+
+      const result = await service.getTaxSummary(mockUserId, 2025);
+
+      expect(result.deductibleExpenses).toEqual([
+        { name: "Medical Expenses", total: 150 },
+      ]);
+      expect(result.allExpenses).toEqual([
+        { name: "Medical Expenses", total: 190 },
+      ]);
+      expect(result.totals.deductible).toBe(150);
+    });
+
+    describe("the financial year", () => {
+      it("runs July to June with a July start, named by the year it ends in", async () => {
+        currencyService.getFinancialYearStartMonth.mockResolvedValue(7);
+        scopedManager.query.mockResolvedValue([]);
+
+        const result = await service.getTaxSummary(mockUserId, 2026);
+
+        expect(scopedManager.query.mock.calls[0][1]).toEqual([
+          mockUserId,
+          "2025-07-01",
+          "2026-06-30",
+          "USD",
+        ]);
+        expect(result).toMatchObject({
+          financialYear: 2026,
+          financialYearStartMonth: 7,
+          startDate: "2025-07-01",
+          endDate: "2026-06-30",
+        });
+      });
+
+      it("reports the financial year today falls in when no year is asked for", async () => {
+        jest.useFakeTimers({ now: new Date("2026-08-15T12:00:00Z") });
+        try {
+          currencyService.getFinancialYearStartMonth.mockResolvedValue(7);
+          scopedManager.query.mockResolvedValue([]);
+
+          const result = await service.getTaxSummary(mockUserId);
+
+          expect(result.financialYear).toBe(2027);
+          expect(result.startDate).toBe("2026-07-01");
+          expect(result.endDate).toBe("2027-06-30");
+        } finally {
+          jest.useRealTimers();
+        }
+      });
+    });
+
     it("passes correct year date range to the query", async () => {
       scopedManager.query.mockResolvedValue([]);
       categoriesRepository.find.mockResolvedValue([]);
@@ -489,7 +574,7 @@ describe("TaxRecurringReportsService", () => {
       ]);
     });
 
-    it("detects education-related deductible expenses", async () => {
+    it("counts a flagged education category as deductible", async () => {
       scopedManager.query.mockResolvedValue([
         {
           category_id: "cat-education",

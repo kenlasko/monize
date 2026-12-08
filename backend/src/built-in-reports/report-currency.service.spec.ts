@@ -97,6 +97,32 @@ describe("ReportCurrencyService", () => {
   });
 
   // ---------------------------------------------------------------------------
+  // getFinancialYearStartMonth
+  // ---------------------------------------------------------------------------
+  describe("getFinancialYearStartMonth", () => {
+    it("returns the month the user chose", async () => {
+      userPreferenceRepository.findOne.mockResolvedValue({
+        financialYearStartMonth: 4,
+      });
+
+      expect(await service.getFinancialYearStartMonth(mockUserId)).toBe(4);
+      expect(userPreferenceRepository.findOne).toHaveBeenCalledWith({
+        where: { userId: mockUserId },
+        select: ["userId", "financialYearStartMonth"],
+      });
+    });
+
+    it.each([null, { financialYearStartMonth: 0 }, {}])(
+      "returns July for %p",
+      async (pref) => {
+        userPreferenceRepository.findOne.mockResolvedValue(pref);
+
+        expect(await service.getFinancialYearStartMonth(mockUserId)).toBe(7);
+      },
+    );
+  });
+
+  // ---------------------------------------------------------------------------
   // getDefaultCurrency
   // ---------------------------------------------------------------------------
   describe("getDefaultCurrency", () => {

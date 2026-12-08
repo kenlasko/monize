@@ -8,7 +8,7 @@ describe('time-periods', () => {
 
   describe('TIME_PERIOD_OPTIONS', () => {
     it('has the correct number of options', () => {
-      expect(TIME_PERIOD_OPTIONS).toHaveLength(13);
+      expect(TIME_PERIOD_OPTIONS).toHaveLength(15);
     });
 
     it('starts with placeholder option', () => {
@@ -28,6 +28,8 @@ describe('time-periods', () => {
       expect(values).toContain('last_365_days');
       expect(values).toContain('year_to_date');
       expect(values).toContain('last_year');
+      expect(values).toContain('financial_year_to_date');
+      expect(values).toContain('last_financial_year');
       expect(values).toContain('custom');
     });
   });
@@ -107,6 +109,31 @@ describe('time-periods', () => {
       vi.setSystemTime(new Date(2025, 5, 18));
       const result = resolveTimePeriod('last_year');
       expect(result).toEqual({ startDate: '2024-01-01', endDate: '2024-12-31' });
+    });
+
+    it('returns the financial year to date, from July by default', () => {
+      expect(resolveTimePeriod('financial_year_to_date', 1, '2025-06-18')).toEqual({
+        startDate: '2024-07-01',
+        endDate: '2025-06-18',
+      });
+      expect(resolveTimePeriod('financial_year_to_date', 1, '2025-07-01')).toEqual({
+        startDate: '2025-07-01',
+        endDate: '2025-07-01',
+      });
+    });
+
+    it('returns the last whole financial year for the user\'s start month', () => {
+      expect(resolveTimePeriod('last_financial_year', 1, '2025-06-18')).toEqual({
+        startDate: '2023-07-01',
+        endDate: '2024-06-30',
+      });
+      expect(resolveTimePeriod('last_financial_year', 1, '2025-06-18', 4)).toEqual({
+        startDate: '2024-04-01',
+        endDate: '2025-03-31',
+      });
+      expect(resolveTimePeriod('last_financial_year', 1, '2025-06-18', 1)).toEqual(
+        resolveTimePeriod('last_year', 1, '2025-06-18'),
+      );
     });
 
     it('returns the last 30 days for "last_30_days"', () => {

@@ -24,6 +24,7 @@ import { reportTotal } from '@/lib/currency-total';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { resolveRangePreset } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { useFinancialYearStartMonth } from '@/hooks/useFinancialYearStartMonth';
 import { CHART_COLOURS_INCOME } from '@/lib/chart-colours';
 import { chartColors } from '@/lib/chart-colors';
 import { sumMoney } from '@/lib/format';
@@ -69,10 +70,11 @@ export function IncomeBySourceWidget({ isLoading }: IncomeBySourceWidgetProps) {
   );
 
   const today = useFinancialToday();
+  const financialYearStartMonth = useFinancialYearStartMonth();
 
   const { start, end } = useMemo(
-    () => resolveRangePreset(config.range, { today }),
-    [config.range, today],
+    () => resolveRangePreset(config.range, { today, financialYearStartMonth }),
+    [config.range, today, financialYearStartMonth],
   );
 
   const { data: response, isLoading: dataLoading } = useReportData(

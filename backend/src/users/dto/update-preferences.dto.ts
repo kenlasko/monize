@@ -231,6 +231,17 @@ export class UpdatePreferencesDto {
   weekStartsOn?: number;
 
   @ApiPropertyOptional({
+    description:
+      "Month the financial (tax) year starts, 1=January ... 12=December. A financial year is named by the calendar year it ends in.",
+    example: 7,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  financialYearStartMonth?: number;
+
+  @ApiPropertyOptional({
     description: "Enable weekly budget digest emails",
   })
   @IsOptional()

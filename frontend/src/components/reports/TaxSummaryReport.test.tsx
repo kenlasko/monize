@@ -98,17 +98,23 @@ describe('TaxSummaryReport', () => {
   });
 
   it('renders empty income message', async () => {
-    mockGetTaxSummary.mockResolvedValue({
-      incomeBySource: [],
-      deductibleExpenses: [],
-      allExpenses: [],
-      totals: { income: 0, expenses: 0, deductible: 0 },
-    });
-    render(<TaxSummaryReport />);
-    await waitFor(() => {
-      const currentYear = new Date().getFullYear();
-      expect(screen.getByText(`No income recorded for ${currentYear}`)).toBeInTheDocument();
-    });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-15T12:00:00Z'));
+    try {
+      mockGetTaxSummary.mockResolvedValue({
+        incomeBySource: [],
+        deductibleExpenses: [],
+        allExpenses: [],
+        totals: { income: 0, expenses: 0, deductible: 0 },
+      });
+      render(<TaxSummaryReport />);
+      // No preference row yet: the default July start, so mid-August 2026 is FY2027.
+      await waitFor(() => {
+        expect(screen.getByText('No income recorded for FY2027')).toBeInTheDocument();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders empty deductible expenses message', async () => {
@@ -120,7 +126,7 @@ describe('TaxSummaryReport', () => {
     });
     render(<TaxSummaryReport />);
     await waitFor(() => {
-      expect(screen.getByText(/No potentially deductible expenses detected/)).toBeInTheDocument();
+      expect(screen.getByText(/No spending in categories marked as tax deductible/)).toBeInTheDocument();
     });
   });
 
@@ -237,6 +243,61 @@ describe('TaxSummaryReport', () => {
   });
 });
 
+describe('TaxSummaryReport: the financial year', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  const empty = {
+    incomeBySource: [],
+    deductibleExpenses: [],
+    allExpenses: [],
+    totals: { income: 0, expenses: 0, deductible: 0 },
+  };
+
+  it('labels each year FY and shows the range the server reported', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-10T12:00:00Z'));
+    usePreferencesStore.setState({ preferences: { financialYearStartMonth: 7, dateFormat: 'YYYY-MM-DD' } as never });
+    mockGetTaxSummary.mockResolvedValue({ ...empty, startDate: '2025-07-01', endDate: '2026-06-30' });
+    await act(async () => {
+      render(<TaxSummaryReport />);
+    });
+    expect(mockGetTaxSummary).toHaveBeenCalledWith(2026);
+    const options = Array.from(screen.getByRole('combobox').querySelectorAll('option')).map((o) => o.textContent);
+    expect(options).toEqual(['FY2026', 'FY2025', 'FY2024', 'FY2023', 'FY2022']);
+    expect(screen.getByText('2025-07-01 to 2026-06-30')).toBeInTheDocument();
+  });
+
+  it('keeps bare years for a January (calendar) start', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-10T12:00:00Z'));
+    usePreferencesStore.setState({ preferences: { financialYearStartMonth: 1 } as never });
+    mockGetTaxSummary.mockResolvedValue(empty);
+    await act(async () => {
+      render(<TaxSummaryReport />);
+    });
+    const options = Array.from(screen.getByRole('combobox').querySelectorAll('option')).map((o) => o.textContent);
+    expect(options[0]).toBe('2026');
+  });
+
+  it('names the export after the financial year', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-10T12:00:00Z'));
+    usePreferencesStore.setState({ preferences: { financialYearStartMonth: 7 } as never });
+    mockGetTaxSummary.mockResolvedValue(empty);
+    await act(async () => {
+      render(<TaxSummaryReport />);
+    });
+    vi.useRealTimers();
+    fireEvent.click(screen.getByRole('button', { name: /export/i }));
+    fireEvent.click(screen.getByText(/CSV/i));
+    expect(mockExportToCsv).toHaveBeenCalledWith('tax-summary-FY2026', expect.any(Array), expect.any(Array));
+  });
+});
+
 describe('TaxSummaryReport: the user day', () => {
   afterEach(() => {
     cleanup();
@@ -245,13 +306,17 @@ describe('TaxSummaryReport: the user day', () => {
   });
 
   it.each([
-    ['Pacific/Auckland', '2026-12-31T20:00:00Z', 2027],
-    ['America/Los_Angeles', '2027-01-01T03:00:00Z', 2026],
-    ['UTC', '2026-12-31T20:00:00Z', 2026],
-  ])('%s opens on the tax year of the user today', async (timezone, instant, year) => {
+    ['Pacific/Auckland', '2026-12-31T20:00:00Z', 1, 2027],
+    ['America/Los_Angeles', '2027-01-01T03:00:00Z', 1, 2026],
+    ['UTC', '2026-12-31T20:00:00Z', 1, 2026],
+    // A July start: 00:30 on 1 July in Adelaide is FY2027 while UTC is still
+    // on 30 June, FY2026.
+    ['Australia/Adelaide', '2026-06-30T15:00:00Z', 7, 2027],
+    ['UTC', '2026-06-30T15:00:00Z', 7, 2026],
+  ])('%s opens on the tax year of the user today', async (timezone, instant, financialYearStartMonth, year) => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(instant));
-    usePreferencesStore.setState({ preferences: { timezone } as never });
+    usePreferencesStore.setState({ preferences: { timezone, financialYearStartMonth } as never });
     mockGetTaxSummary.mockReturnValue(new Promise(() => {}));
     await act(async () => {
       render(<TaxSummaryReport />);

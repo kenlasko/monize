@@ -80,6 +80,7 @@ Preferences are grouped into seven blocks. **They save as you change them** -- t
 | **Number Format** | Decimal and thousands separators: English (US), English (UK), German, French, or **Use browser locale** to follow the browser |
 | **Timezone** | Preferred timezone, used for backups and for dating downloaded files. **Use browser timezone** follows the device. |
 | **Week starts on** | First day of the week for calendars and weekly views |
+| **Financial year starts in** | Month your financial (tax) year starts, July by default. The **Tax Summary** report covers one financial year, named by the year it ends in: with July, FY2026 runs from 1 July 2025 to 30 June 2026. Choose January for a calendar tax year |
 | **Show Create Date in transaction forms** | Displays the date and time a transaction was originally created. This is separate from the transaction date and helps you tell when an entry was actually added to Monize. |
 | **Time Format** | 24-hour (14:30) or 12-hour (2:30 PM) |
 

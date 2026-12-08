@@ -138,6 +138,27 @@ describe('PreferencesSection', () => {
     });
   });
 
+  it('offers the twelve months for the financial year start, defaulting to July', async () => {
+    (userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>).mockResolvedValue(mockPreferences);
+
+    render(<PreferencesSection preferences={mockPreferences} onPreferencesUpdated={mockOnPreferencesUpdated} />);
+
+    const select = screen.getByLabelText('Financial year starts in') as HTMLSelectElement;
+    expect(select.options).toHaveLength(12);
+    expect(select.options[0].textContent).toBe('January');
+    expect(select.value).toBe('7');
+
+    await act(async () => {
+      fireEvent.change(select, { target: { value: '1' } });
+    });
+
+    await waitFor(() => {
+      expect(userSettingsApi.updatePreferences).toHaveBeenCalledWith(
+        expect.objectContaining({ financialYearStartMonth: 1 }),
+      );
+    });
+  });
+
   /**
    * An optimistic write has to be able to undo itself: the control moved before
    * the server agreed, so a refusal that left it showing the new value would

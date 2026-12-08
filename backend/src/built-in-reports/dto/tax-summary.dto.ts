@@ -35,4 +35,16 @@ export class TaxSummaryResponse {
 
   /** How many rows were left out because their currency had no rate. */
   excludedCount: number;
+
+  /** The financial year reported, named by the calendar year it ends in. */
+  financialYear: number;
+
+  /** The user's financial year start month (1-12) the range was built from. */
+  financialYearStartMonth: number;
+
+  /** First day of the financial year, `YYYY-MM-DD`. */
+  startDate: string;
+
+  /** Last day of the financial year, `YYYY-MM-DD`. */
+  endDate: string;
 }

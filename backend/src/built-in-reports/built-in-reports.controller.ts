@@ -217,16 +217,19 @@ export class BuiltInReportsController {
   }
 
   @Get("tax-summary")
-  @ApiOperation({ summary: "Get tax summary for a year" })
+  @ApiOperation({
+    summary:
+      "Get tax summary for a financial year (named by the year it ends in; defaults to the current one)",
+  })
   @ApiResponse({ status: 200, type: TaxSummaryResponse })
   getTaxSummary(
     @Request() req,
     @Query("year") year: string,
   ): Promise<TaxSummaryResponse> {
-    const safeYear = Math.min(
-      Math.max(parseInt(year, 10) || Number(todayYMD().slice(0, 4)), 1900),
-      2100,
-    );
+    const parsed = parseInt(year, 10);
+    const safeYear = Number.isNaN(parsed)
+      ? undefined
+      : Math.min(Math.max(parsed, 1900), 2100);
     return this.reportsService.getTaxSummary(req.user.id, safeYear);
   }
 

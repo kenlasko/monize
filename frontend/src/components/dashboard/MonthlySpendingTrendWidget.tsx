@@ -21,6 +21,7 @@ import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { resolveRangePreset } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { useFinancialYearStartMonth } from '@/hooks/useFinancialYearStartMonth';
 import { chartColors } from '@/lib/chart-colors';
 import { ChartTooltip } from '@/components/reports/ChartTooltip';
 import { PartialDataNotice } from '@/components/reports/PartialDataNotice';
@@ -50,10 +51,11 @@ export function MonthlySpendingTrendWidget({ isLoading }: MonthlySpendingTrendWi
   );
 
   const today = useFinancialToday();
+  const financialYearStartMonth = useFinancialYearStartMonth();
 
   const { start, end } = useMemo(
-    () => resolveRangePreset(config.range, { alignment: 'month', today }),
-    [config.range, today],
+    () => resolveRangePreset(config.range, { alignment: 'month', today, financialYearStartMonth }),
+    [config.range, today, financialYearStartMonth],
   );
 
   const { data: response, isLoading: dataLoading } = useReportData(

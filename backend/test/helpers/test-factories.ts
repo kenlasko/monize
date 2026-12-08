@@ -158,16 +158,20 @@ export async function createTestCategory(
       /** Shorthand for `categoryType`: true is Income, false is Expense. */
       isIncome: boolean;
       parentId: string;
+      /** Counted as a deduction by the Tax Summary report. */
+      taxDeductible: boolean;
     }
   > = {},
 ): Promise<Category> {
-  const { categoryType, isIncome, parentId, ...rest } = overrides;
+  const { categoryType, isIncome, parentId, taxDeductible, ...rest } =
+    overrides;
   const data = buildCategory(userId, rest);
   const category = dataSource.manager.create(Category, {
     ...clockStamps(),
     ...data,
     categoryType: categoryType ?? categoryTypeFromIncomeFlag(isIncome),
     parentId: parentId ?? null,
+    taxDeductible: taxDeductible ?? false,
   } as any);
   return dataSource.manager.save(category);
 }

@@ -50,7 +50,10 @@ describe("ReportsService", () => {
   let mockCurrencyService: jest.Mocked<
     Pick<
       ReportCurrencyService,
-      "getDefaultCurrency" | "buildConverter" | "getReportPlaces"
+      | "getDefaultCurrency"
+      | "getFinancialYearStartMonth"
+      | "buildConverter"
+      | "getReportPlaces"
     >
   >;
   /** `"FROM->TO"` -> a stored rate, observed on the first day the rows need. */
@@ -92,6 +95,7 @@ describe("ReportsService", () => {
     color: "#22c55e",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-01"),
   };
@@ -259,6 +263,7 @@ describe("ReportsService", () => {
     );
     mockCurrencyService = {
       getDefaultCurrency: jest.fn().mockResolvedValue("USD"),
+      getFinancialYearStartMonth: jest.fn().mockResolvedValue(7),
       buildConverter: jest
         .fn()
         .mockImplementation((rows, currency) =>
@@ -4774,6 +4779,69 @@ describe("ReportsService", () => {
         );
         expect(tf.startDate).toBe("2027-01-01");
         expect(tf.endDate).toBe("2027-01-01");
+      });
+
+      it("opens FINANCIAL_YEAR_TO_DATE on the user's financial year start", async () => {
+        const tf = await timeframeAt(
+          "2026-12-06T23:00:00Z",
+          "Australia/Adelaide",
+          TimeframeType.FINANCIAL_YEAR_TO_DATE,
+        );
+        expect(tf).toEqual({
+          startDate: "2026-07-01",
+          endDate: "2026-12-07",
+          label: "Financial Year to Date",
+        });
+      });
+
+      it("crosses into the new financial year on the user's day, not UTC's", async () => {
+        // 15:00Z on 06-30 is already 1 July (00:30) in Adelaide.
+        const tf = await timeframeAt(
+          "2026-06-30T15:00:00Z",
+          "Australia/Adelaide",
+          TimeframeType.FINANCIAL_YEAR_TO_DATE,
+        );
+        expect(tf.startDate).toBe("2026-07-01");
+        expect(tf.endDate).toBe("2026-07-01");
+      });
+
+      it("makes LAST_FINANCIAL_YEAR the whole previous financial year, labelled FY", async () => {
+        const tf = await timeframeAt(
+          "2026-12-06T23:00:00Z",
+          "Australia/Adelaide",
+          TimeframeType.LAST_FINANCIAL_YEAR,
+        );
+        expect(tf).toEqual({
+          startDate: "2025-07-01",
+          endDate: "2026-06-30",
+          label: "FY2026",
+        });
+      });
+
+      it("follows the user's own start month, and a January start is the calendar year", async () => {
+        mockCurrencyService.getFinancialYearStartMonth.mockResolvedValue(4);
+        const april = await timeframeAt(
+          "2026-12-06T23:00:00Z",
+          "UTC",
+          TimeframeType.LAST_FINANCIAL_YEAR,
+        );
+        expect(april).toEqual({
+          startDate: "2025-04-01",
+          endDate: "2026-03-31",
+          label: "FY2026",
+        });
+
+        mockCurrencyService.getFinancialYearStartMonth.mockResolvedValue(1);
+        const january = await timeframeAt(
+          "2026-12-06T23:00:00Z",
+          "UTC",
+          TimeframeType.LAST_FINANCIAL_YEAR,
+        );
+        expect(january).toEqual({
+          startDate: "2025-01-01",
+          endDate: "2025-12-31",
+          label: "2025",
+        });
       });
 
       it("keeps LAST_MONTH on the user's month behind UTC (#2365)", async () => {

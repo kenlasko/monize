@@ -269,7 +269,7 @@ export function CashFlowSankeyReport() {
               segmented pills and the view toggle by stretching. */}
           <DateRangeSelector
             fillRowHeight
-            ranges={['mtd', '1m', '3m', '6m', 'ytd', '1y']}
+            ranges={['mtd', '1m', '3m', '6m', 'ytd', 'fytd', '1y']}
             value={dateRange}
             onChange={setDateRange}
             periodNav={periodNav}

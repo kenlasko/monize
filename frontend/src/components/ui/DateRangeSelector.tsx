@@ -60,6 +60,7 @@ interface DateRangeSelectorProps {
 
 const formatLabel = (range: string): string => {
   if (range === 'ytd') return 'YTD';
+  if (range === 'fytd') return 'FYTD';
   if (range === 'all') return 'All Time';
   return range.toUpperCase();
 };

@@ -45,6 +45,7 @@ describe("IncomeReportsService", () => {
     color: "#5733FF",
     categoryType: "income",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-03"),
   };
@@ -61,6 +62,7 @@ describe("IncomeReportsService", () => {
     color: "#FF5733",
     categoryType: "income",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-01"),
   };
@@ -77,6 +79,7 @@ describe("IncomeReportsService", () => {
     color: "#33FF57",
     categoryType: "income",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-02"),
   };
@@ -367,6 +370,7 @@ describe("IncomeReportsService", () => {
         color: null,
         categoryType: "income",
         autoSign: null,
+        taxDeductible: false,
         isSystem: false,
         createdAt: new Date(),
       }));

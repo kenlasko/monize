@@ -26,6 +26,10 @@ export enum TimeframeType {
   LAST_12_MONTHS = "LAST_12_MONTHS",
   LAST_YEAR = "LAST_YEAR",
   YEAR_TO_DATE = "YEAR_TO_DATE",
+  /** From the first day of the user's financial year (`financialYearStartMonth`). */
+  FINANCIAL_YEAR_TO_DATE = "FINANCIAL_YEAR_TO_DATE",
+  /** The last whole financial year before the one today falls in. */
+  LAST_FINANCIAL_YEAR = "LAST_FINANCIAL_YEAR",
   CUSTOM = "CUSTOM",
 }
 

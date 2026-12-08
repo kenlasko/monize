@@ -49,6 +49,7 @@ describe("CategoriesService", () => {
     color: null,
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-01"),
   };
@@ -65,6 +66,7 @@ describe("CategoriesService", () => {
     color: null,
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-02"),
   };
@@ -944,6 +946,7 @@ describe("CategoriesService", () => {
         color: "#ef4444",
         icon: "cart",
         autoSign: null,
+        taxDeductible: false,
       };
       const parent = {
         ...mockCategory,
@@ -1380,6 +1383,40 @@ describe("CategoriesService", () => {
       expect(result).not.toHaveProperty("isIncome");
     });
 
+    it("sets and clears the tax deductible flag", async () => {
+      categoriesRepository.findOne.mockResolvedValue({ ...mockCategory });
+      categoriesRepository.save.mockImplementation((data) => data);
+      categoriesRepository.find.mockResolvedValue([]);
+
+      const flagged = await service.update("user-1", "cat-1", {
+        taxDeductible: true,
+      });
+      expect(flagged.taxDeductible).toBe(true);
+
+      categoriesRepository.findOne.mockResolvedValue({
+        ...mockCategory,
+        taxDeductible: true,
+      });
+      const cleared = await service.update("user-1", "cat-1", {
+        taxDeductible: false,
+      });
+      expect(cleared.taxDeductible).toBe(false);
+    });
+
+    it("leaves the tax deductible flag alone when it is not sent", async () => {
+      categoriesRepository.findOne.mockResolvedValue({
+        ...mockCategory,
+        taxDeductible: true,
+      });
+      categoriesRepository.save.mockImplementation((data) => data);
+      categoriesRepository.find.mockResolvedValue([]);
+
+      const result = await service.update("user-1", "cat-1", {
+        name: "Renamed",
+      });
+      expect(result.taxDeductible).toBe(true);
+    });
+
     it("updates parentId when provided", async () => {
       const parentCat = { ...mockCategory, id: "parent-1" };
       categoriesRepository.findOne
@@ -1549,6 +1586,7 @@ describe("CategoriesService", () => {
       categoriesRepository.findOne.mockResolvedValue({
         ...mockCategory,
         autoSign: null,
+        taxDeductible: false,
       });
 
       const result = await service.update("user-1", "cat-1", {
@@ -1570,6 +1608,7 @@ describe("CategoriesService", () => {
 
       const result = await service.update("user-1", "cat-1", {
         autoSign: null,
+        taxDeductible: false,
       });
 
       expect(result.autoSign).toBeNull();

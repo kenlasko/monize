@@ -6,6 +6,7 @@ import {
   subWeeks,
   startOfMonth,
 } from 'date-fns';
+import { DEFAULT_FINANCIAL_YEAR_START_MONTH, financialYearStart } from './financial-year';
 
 export type DateRangeAlignment = 'day' | 'month';
 
@@ -23,6 +24,11 @@ export interface ResolveRangeOptions {
    * preset is anchored on it, not on the browser's calendar.
    */
   today?: string;
+  /**
+   * The month (1-12) the user's financial year starts
+   * (`useFinancialYearStartMonth()`), for 'fytd'. July when omitted.
+   */
+  financialYearStartMonth?: number;
 }
 
 /**
@@ -38,7 +44,7 @@ export function rangeAnchor({ now, today }: Pick<ResolveRangeOptions, 'now' | 't
 }
 
 /**
- * Resolve a preset range key (e.g. '3m', '1y', 'ytd', 'all', 'custom') into a
+ * Resolve a preset range key (e.g. '3m', '1y', 'ytd', 'fytd', 'all', 'custom') into a
  * concrete { start, end } pair. Extracted from useDateRange so config-driven
  * consumers (dashboard widgets) can resolve a stored range without the hook's
  * localStorage/state machinery. End date is always today, matching the reports:
@@ -103,6 +109,11 @@ export function resolveRangePreset(
       break;
     case 'ytd':
       start = `${now.getFullYear()}-01-01`;
+      break;
+    case 'fytd':
+      // Financial year to date: from the first day of the user's financial
+      // year. YTD stays the calendar year.
+      start = financialYearStart(end, options.financialYearStartMonth ?? DEFAULT_FINANCIAL_YEAR_START_MONTH);
       break;
     case 'all':
       start = '';

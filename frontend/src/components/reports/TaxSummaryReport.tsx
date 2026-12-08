@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { builtInReportsApi } from '@/lib/built-in-reports';
@@ -13,18 +13,32 @@ import { ReportError } from '@/components/reports/ReportError';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isComplete, reportTotal } from '@/lib/currency-total';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { useDateFormat } from '@/hooks/useDateFormat';
+import {
+  financialYearOf,
+  isCalendarFinancialYear,
+  normalizeFinancialYearStartMonth,
+} from '@/lib/financial-year';
 
 export function TaxSummaryReport() {
   const t = useTranslations('reports');
   const tCommon = useTranslations('common');
   const { formatCurrency, defaultCurrency } = useNumberFormat();
-  const currentYear = Number(useFinancialToday().slice(0, 4));
+  const { formatDate } = useDateFormat();
+  const today = useFinancialToday();
+  // The financial year opens on the user's chosen month and is named by the
+  // calendar year it ends in (FY2026 with July is 1 Jul 2025 to 30 Jun 2026).
+  const storedStartMonth = usePreferencesStore((s) => s.preferences?.financialYearStartMonth);
+  const startMonth = normalizeFinancialYearStartMonth(storedStartMonth);
+  const currentYear = financialYearOf(today, startMonth);
   const [selectedYear, setSelectedYear] = useState(currentYear);
+  const yearLabel = (year: number) =>
+    isCalendarFinancialYear(startMonth)
+      ? String(year)
+      : t('taxSummary.financialYearOption', { year });
 
-  const years = useMemo(
-    () => Array.from({ length: 5 }, (_, i) => currentYear - i),
-    [currentYear],
-  );
+  const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
   const { data: taxData, isLoading, error, reload } = useReportData(
     () => builtInReportsApi.getTaxSummary(selectedYear),
@@ -94,7 +108,7 @@ export function TaxSummaryReport() {
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalIncome'), income), income.value]);
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalExpenses'), expenses), expenses.value]);
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalDeductions'), deductible), deductible.value]);
-    exportToCsv(`tax-summary-${selectedYear}`, headers, rows);
+    exportToCsv(`tax-summary-${yearLabel(selectedYear)}`, headers, rows);
   };
 
   const handleExportPdf = async () => {
@@ -102,10 +116,10 @@ export function TaxSummaryReport() {
     const { headers, rows } = getExportData();
     const totalRow: (string | number)[] = [t('taxSummary.csvSectionTotals'), t('taxSummary.pdfTotalsLabel'), `${formatCurrency(income.value)}${marker(income)} / ${formatCurrency(expenses.value)}${marker(expenses)} / ${formatCurrency(deductible.value)}${marker(deductible)}`];
     await exportToPdf({
-      title: t('taxSummary.pdfTitlePrefix') + selectedYear,
+      title: t('taxSummary.pdfTitlePrefix') + yearLabel(selectedYear),
       subtitle: t('taxSummary.pdfIncomeExpensesDeductions', { income: `${formatCurrency(income.value)}${marker(income)}`, expenses: `${formatCurrency(expenses.value)}${marker(expenses)}`, deductions: `${formatCurrency(deductible.value)}${marker(deductible)}` }),
       tableData: { headers, rows, totalRow },
-      filename: `tax-summary-${selectedYear}`,
+      filename: `tax-summary-${yearLabel(selectedYear)}`,
     });
   };
 
@@ -124,9 +138,17 @@ export function TaxSummaryReport() {
               className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
             >
               {years.map((year) => (
-                <option key={year} value={year}>{year}</option>
+                <option key={year} value={year}>{yearLabel(year)}</option>
               ))}
             </select>
+            {taxData?.startDate && taxData?.endDate && (
+              <span className="text-sm text-gray-500 dark:text-gray-400">
+                {t('taxSummary.periodRange', {
+                  start: formatDate(taxData.startDate),
+                  end: formatDate(taxData.endDate),
+                })}
+              </span>
+            )}
           </div>
           <ReportToolbarActions onExportCsv={handleExportCsv} onExportPdf={handleExportPdf} />
         </div>
@@ -178,7 +200,7 @@ export function TaxSummaryReport() {
         </div>
         <div className="divide-y divide-gray-200 dark:divide-gray-700">
           {incomeBySource.length === 0 ? (
-            <p className="px-6 py-4 text-gray-500 dark:text-gray-400">{t('taxSummary.noIncome', { year: selectedYear })}</p>
+            <p className="px-6 py-4 text-gray-500 dark:text-gray-400">{t('taxSummary.noIncome', { year: yearLabel(selectedYear) })}</p>
           ) : (
             incomeBySource.map((item, index) => (
               <div key={index} className="px-6 py-3 flex items-center justify-between">

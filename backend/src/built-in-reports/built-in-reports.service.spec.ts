@@ -61,6 +61,7 @@ describe("BuiltInReportsService", () => {
     color: "#FF5733",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-01"),
   };
@@ -77,6 +78,7 @@ describe("BuiltInReportsService", () => {
     color: "#33FF57",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-02"),
   };
@@ -93,6 +95,7 @@ describe("BuiltInReportsService", () => {
     color: "#5733FF",
     categoryType: "income",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-03"),
   };
@@ -109,6 +112,7 @@ describe("BuiltInReportsService", () => {
     color: "#FF0000",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: true,
     isSystem: false,
     createdAt: new Date("2025-01-04"),
   };
@@ -116,6 +120,8 @@ describe("BuiltInReportsService", () => {
   const mockUserPreference = {
     userId: mockUserId,
     defaultCurrency: "USD",
+    // A calendar financial year, so a named year is January to December.
+    financialYearStartMonth: 1,
   };
 
   const mockExchangeRates = [
@@ -332,6 +338,7 @@ describe("BuiltInReportsService", () => {
         color: null,
         categoryType: "expense",
         autoSign: null,
+        taxDeductible: false,
         isSystem: false,
         createdAt: new Date(),
       }));
@@ -645,6 +652,7 @@ describe("BuiltInReportsService", () => {
         color: null,
         categoryType: "income",
         autoSign: null,
+        taxDeductible: false,
         isSystem: false,
         createdAt: new Date(),
       }));
@@ -832,6 +840,7 @@ describe("BuiltInReportsService", () => {
         color: null,
         categoryType: "expense",
         autoSign: null,
+        taxDeductible: false,
         isSystem: false,
         createdAt: new Date(),
       }));
@@ -1140,6 +1149,7 @@ describe("BuiltInReportsService", () => {
         color: null,
         categoryType: "expense",
         autoSign: null,
+        taxDeductible: false,
         isSystem: false,
         createdAt: new Date(),
       }));
@@ -1382,7 +1392,7 @@ describe("BuiltInReportsService", () => {
       expect(result.allExpenses[0].name).toBe("Food & Dining");
     });
 
-    it("identifies tax-deductible expenses based on category name keywords", async () => {
+    it("counts only the categories flagged as tax deductible", async () => {
       scopedManager.query.mockResolvedValue([
         {
           category_id: "cat-medical",
@@ -1434,6 +1444,7 @@ describe("BuiltInReportsService", () => {
           id: "c-union",
           name: "Union dues",
           parentId: "p",
+          taxDeductible: true,
         },
       ]);
 

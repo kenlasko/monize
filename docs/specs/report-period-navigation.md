@@ -36,12 +36,16 @@ today. Today is `useFinancialToday()`; the week starts on
 | 1M | a calendar month | a month | Nov 1-28 | Oct 1-31 |
 | 3M, 6M | 3 / 6 calendar months | a month | Sep 1-Nov 28 | Aug 1-Oct 31 |
 | YTD | Jan 1 to today's month and day | a year | Jan 1-Nov 28, 2026 | Jan 1-Nov 28, 2025 |
+| FYTD | the first day of the user's financial year (`financialYearStartMonth`, July by default) to today's month and day | a year | Jul 1-Nov 28, 2026 | Jul 1-Nov 28, 2025 |
 | 1Y, 2Y, 5Y, 10Y | now: the last 1 / 2 / 5 / 10 years of days; earlier: that many whole calendar years | a year | Nov 29, 2025-Nov 28, 2026 (365 days) | 2025 (2Y: 2024-2025) |
 | All | unbounded start, ends today | - | - | - |
 | Custom | the reader's dates | - | - | - |
 
 - The current period ends today, never at the end of its month or week: data
   only exists up to today.
+- FYTD is YTD opened on the user's financial year start instead of 1 January;
+  with a January start the two are the same period. YTD itself stays the
+  calendar year.
 - MTD and YTD are like-for-like: stepped back, they keep today's day (clamped to
   a shorter month, so Feb 29 steps to Feb 28), so each earlier period covers the
   same stretch. That is what separates MTD from 1M and YTD from 1Y.
@@ -49,7 +53,7 @@ today. Today is `useFinancialToday()`; the week starts on
   entry is whole calendar years, so a past year is never split across two
   entries. Captions follow: "Nov 29, 2025 - Nov 28, 2026", then "2025".
 - The dropdown lists the current period and the 47 before it for the shorter
-  presets. A yearly list (YTD, 1Y-10Y, Year Over Year) reaches back to the
+  presets. A yearly list (YTD, FYTD, 1Y-10Y, Year Over Year) reaches back to the
   first year with transactions (`transactionsApi.getFirstTransactionDate`,
   asked once when such a list first opens; 10 entries until it answers). Both
   extend to reach a period the chevrons stepped past the end of the list.
@@ -76,9 +80,9 @@ One list per family, in `report-period.ts`; Custom is the selector's own button.
 
 | List | Presets | Reports |
 |---|---|---|
-| `REPORT_RANGES_SPENDING` | 1W MTD 1M 3M YTD 1Y 2Y 5Y All | Spending by Category, Spending by Payee, Cash Flow Statement |
-| `REPORT_RANGES_TREND` | 6M YTD 1Y 2Y 5Y All | Monthly Spending Trend, Income vs Expenses, Gains Dividends & Interest, Realized Gains & Losses, Investment Transaction History |
-| `REPORT_RANGES_MONTHLY` | MTD 1M 3M YTD 1Y 2Y 5Y All | Income by Source, Budget Health Score, Budget Trend, Category Performance, Savings Rate, Health Score History |
+| `REPORT_RANGES_SPENDING` | 1W MTD 1M 3M YTD FYTD 1Y 2Y 5Y All | Spending by Category, Spending by Payee, Cash Flow Statement |
+| `REPORT_RANGES_TREND` | 6M YTD FYTD 1Y 2Y 5Y All | Monthly Spending Trend, Income vs Expenses, Gains Dividends & Interest, Realized Gains & Losses, Investment Transaction History |
+| `REPORT_RANGES_MONTHLY` | MTD 1M 3M YTD FYTD 1Y 2Y 5Y All | Income by Source, Budget Health Score, Budget Trend, Category Performance, Savings Rate, Health Score History |
 | `REPORT_RANGES_MARKET` | 1D 1W MTD 1M 3M YTD 1Y 2Y 5Y All | Investment Performance, Security Performance, Portfolio Value |
 
 Reports that already had a selector keep their own presets and gain the

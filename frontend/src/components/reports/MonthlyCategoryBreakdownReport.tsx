@@ -83,7 +83,7 @@ const COLLAPSED_GROUPS_STORAGE_KEY =
  * calendar years before the current one, which "Include current year" adds
  * (`yearlyWindowStart`).
  */
-const MONTHLY_RANGES = ['3m', '6m', '1y', 'ytd'] as const;
+const MONTHLY_RANGES = ['3m', '6m', '1y', 'ytd', 'fytd'] as const;
 const YEARLY_RANGES = ['2y', '5y', '10y', 'all'] as const;
 
 /** The three top-level groups a reader can fold down to their total row. */

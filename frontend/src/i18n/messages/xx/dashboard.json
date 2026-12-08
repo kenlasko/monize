@@ -646,6 +646,7 @@
       "5y": "[XX-5Y-XX]",
       "10y": "[XX-10Y-XX]",
       "ytd": "[XX-YTD-XX]",
+      "fytd": "[XX-FYTD-XX]",
       "all": "[XX-All-XX]"
     }
   },

@@ -1,5 +1,11 @@
 import { rangeAnchor } from '@/lib/date-range';
 import {
+  DEFAULT_FINANCIAL_YEAR_START_MONTH,
+  financialYearOf,
+  financialYearRange,
+  financialYearStart,
+} from '@/lib/financial-year';
+import {
   format,
   startOfWeek,
   endOfWeek,
@@ -25,6 +31,8 @@ export type TimePeriod =
   | 'last_365_days'
   | 'year_to_date'
   | 'last_year'
+  | 'financial_year_to_date'
+  | 'last_financial_year'
   | 'custom';
 
 export const TIME_PERIOD_OPTIONS: Array<{ value: string; labelKey: string }> = [
@@ -40,6 +48,8 @@ export const TIME_PERIOD_OPTIONS: Array<{ value: string; labelKey: string }> = [
   { value: 'last_365_days', labelKey: 'filter.periods.last365Days' },
   { value: 'year_to_date', labelKey: 'filter.periods.yearToDate' },
   { value: 'last_year', labelKey: 'filter.periods.lastYear' },
+  { value: 'financial_year_to_date', labelKey: 'filter.periods.financialYearToDate' },
+  { value: 'last_financial_year', labelKey: 'filter.periods.lastFinancialYear' },
   { value: 'custom', labelKey: 'filter.periods.custom' },
 ];
 
@@ -47,6 +57,7 @@ export function resolveTimePeriod(
   period: TimePeriod,
   weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 1,
   todayYmd?: string,
+  financialYearStartMonth: number = DEFAULT_FINANCIAL_YEAR_START_MONTH,
 ): { startDate: string; endDate: string } {
   const today = rangeAnchor({ today: todayYmd });
   const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
@@ -113,6 +124,22 @@ export function resolveTimePeriod(
         startDate: fmt(startOfYear(lastYearDate)),
         endDate: fmt(endOfYear(lastYearDate)),
       };
+    }
+
+    case 'financial_year_to_date':
+      // From the first day of the user's financial year; Year to Date stays
+      // the calendar year.
+      return {
+        startDate: financialYearStart(fmt(today), financialYearStartMonth),
+        endDate: fmt(today),
+      };
+
+    case 'last_financial_year': {
+      const { start, end } = financialYearRange(
+        financialYearOf(fmt(today), financialYearStartMonth) - 1,
+        financialYearStartMonth,
+      );
+      return { startDate: start, endDate: end };
     }
 
     case 'custom':

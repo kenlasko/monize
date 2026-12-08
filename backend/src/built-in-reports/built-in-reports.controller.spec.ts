@@ -377,14 +377,12 @@ describe("BuiltInReportsController", () => {
           { userId: "user-1", timezone: "Pacific/Auckland" },
           async () => {
             await controller.getYearOverYear(mockReq);
-            await controller.getTaxSummary(mockReq, "");
           },
         );
         expect(mockService.getYearOverYear).toHaveBeenCalledWith("user-1", {
           startYear: 2026,
           endYear: 2027,
         });
-        expect(mockService.getTaxSummary).toHaveBeenCalledWith("user-1", 2027);
       } finally {
         jest.useRealTimers();
       }
@@ -503,14 +501,35 @@ describe("BuiltInReportsController", () => {
       expect(mockService.getTaxSummary).toHaveBeenCalledWith("user-1", 2024);
     });
 
-    it("falls back to current year when year is not a number", async () => {
+    it.each(["abc", ""])(
+      "leaves the year to the service (the user's current financial year) for %p",
+      async (year) => {
+        mockService.getTaxSummary.mockResolvedValue({});
+
+        await controller.getTaxSummary(mockReq, year);
+
+        expect(mockService.getTaxSummary).toHaveBeenCalledWith(
+          "user-1",
+          undefined,
+        );
+      },
+    );
+
+    it("clamps a year outside 1900-2100", async () => {
       mockService.getTaxSummary.mockResolvedValue({});
 
-      await controller.getTaxSummary(mockReq, "abc");
+      await controller.getTaxSummary(mockReq, "1200");
+      await controller.getTaxSummary(mockReq, "3000");
 
-      expect(mockService.getTaxSummary).toHaveBeenCalledWith(
+      expect(mockService.getTaxSummary).toHaveBeenNthCalledWith(
+        1,
         "user-1",
-        new Date().getFullYear(),
+        1900,
+      );
+      expect(mockService.getTaxSummary).toHaveBeenNthCalledWith(
+        2,
+        "user-1",
+        2100,
       );
     });
   });

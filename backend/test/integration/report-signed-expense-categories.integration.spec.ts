@@ -296,7 +296,10 @@ describe("signed expenses in Spending by Category (integration)", () => {
     async ({ delta, split }) => {
       const year = new Date().getFullYear();
       const transactionDate = `${year}-03-10`;
-      const medical = await createTestCategory(db, userId, { name: "Medical" });
+      const medical = await createTestCategory(db, userId, {
+        name: "Medical",
+        taxDeductible: true,
+      });
       const { appraisal, asset } = await createAsset();
       await post(120, { categoryId: salary, transactionDate });
       if (split) {
@@ -412,7 +415,10 @@ describe("signed expenses in Spending by Category (integration)", () => {
   it.each([100, 150])(
     "keeps a %i refund or reversal in the assigned tax category",
     async (reversal) => {
-      const medical = await createTestCategory(db, userId, { name: "Medical" });
+      const medical = await createTestCategory(db, userId, {
+        name: "Medical",
+        taxDeductible: true,
+      });
       await post(100, { categoryId: salary });
       await post(-reversal, { categoryId: salary });
       const byPayee = () =>
@@ -453,6 +459,7 @@ describe("signed expenses in Spending by Category (integration)", () => {
     const medical = await createTestCategory(db, userId, {
       name: "Medical",
       parentId: salary,
+      taxDeductible: true,
     });
     // A legacy mixed-type tree: an INSERT takes its parent's type, so the child
     // is given its own type afterwards. An update that leaves the parent alone

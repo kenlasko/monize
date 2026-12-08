@@ -11,9 +11,9 @@ import { RECURRING_EXPENSE_RANGES, type RecurringExpenseRange } from '@/types/bu
 import { PORTFOLIO_CHART_RANGES } from '@/components/investments/portfolio-range-window';
 
 /** Range presets offered by the transaction-based spending/income widgets. */
-export const SPENDING_RANGES = ['mtd', '1m', '3m', '6m', '1y', 'ytd'] as const;
+export const SPENDING_RANGES = ['mtd', '1m', '3m', '6m', '1y', 'ytd', 'fytd'] as const;
 /** Range presets for month-trend widgets. */
-export const TREND_RANGES = ['6m', 'ytd', '1y', '2y'] as const;
+export const TREND_RANGES = ['6m', 'ytd', 'fytd', '1y', '2y'] as const;
 /**
  * Range presets for the portfolio value widget. 1W and MTD are measured from
  * the prior close (`PRIOR_CLOSE_BASELINE_RANGES`), which the daily series this

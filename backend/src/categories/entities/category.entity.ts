@@ -62,6 +62,13 @@ export class Category {
   @Column({ name: "auto_sign", type: "boolean", nullable: true })
   autoSign: boolean | null;
 
+  /**
+   * Counted as a deduction by the Tax Summary report. A subcategory of a
+   * flagged parent counts too.
+   */
+  @Column({ name: "tax_deductible", type: "boolean", default: false })
+  taxDeductible: boolean;
+
   @Column({ name: "is_system", default: false })
   isSystem: boolean;
 

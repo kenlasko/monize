@@ -63,6 +63,15 @@ export class CreateCategoryDto {
   autoSign?: boolean | null;
 
   @ApiPropertyOptional({
+    description:
+      "Count this category as a tax deduction in the Tax Summary report. A subcategory of a flagged parent counts too.",
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  taxDeductible?: boolean;
+
+  @ApiPropertyOptional({
     description: "Parent category ID for creating subcategories",
   })
   @IsOptional()

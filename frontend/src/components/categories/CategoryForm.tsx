@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { Input } from '@/components/ui/Input';
 import { Combobox } from '@/components/ui/Combobox';
 import { IconPicker } from '@/components/ui/IconPicker';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { Select } from '@/components/ui/Select';
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
@@ -27,6 +28,7 @@ const buildCategorySchema = (t: (key: string) => string) => z.object({
   type: z.enum(CATEGORY_TYPES),
   // null = no explicit choice, inherit the nearest ancestor's (a root behaves as on).
   autoSign: z.boolean().nullable(),
+  taxDeductible: z.boolean(),
 });
 
 type CategoryFormData = z.infer<ReturnType<typeof buildCategorySchema>>;
@@ -71,11 +73,13 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           icon: category.icon || '',
           type: categoryTypeOf(category),
           autoSign: category.autoSign ?? null,
+          taxDeductible: category.taxDeductible ?? false,
         }
       : {
           parentId: '',
           type: 'expense' as const,
           autoSign: null,
+          taxDeductible: false,
         },
   });
 
@@ -89,6 +93,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
   const watchedParentId = useWatch({ control, name: 'parentId' });
   const watchedType = useWatch({ control, name: 'type' });
   const watchedAutoSign = useWatch({ control, name: 'autoSign' });
+  const watchedTaxDeductible = useWatch({ control, name: 'taxDeductible' });
 
   // When parent category changes, set type to match parent. The automatic
   // sign is deliberately not copied: an inherited value and an explicit one
@@ -314,6 +319,27 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           </p>
         )}
       </div>
+
+      {watchedType === 'expense' && (
+        <div>
+          <div className="flex items-center gap-2">
+            <ToggleSwitch
+              checked={!!watchedTaxDeductible}
+              onChange={(next) => setValue('taxDeductible', next, { shouldDirty: true })}
+              label={t('form.taxDeductibleLabel')}
+            />
+            <span className="text-sm text-gray-900 dark:text-gray-100">
+              {t('form.taxDeductibleLabel')}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-gray-500">{t('form.taxDeductibleHelp')}</p>
+          {hasParent && !watchedTaxDeductible && parentCategory?.taxDeductible && (
+            <p className="mt-1 text-xs text-gray-500">
+              {t('form.taxDeductibleInheritedFrom', { name: parentCategory.name })}
+            </p>
+          )}
+        </div>
+      )}
 
       <div>
         <input type="hidden" {...register('icon')} />

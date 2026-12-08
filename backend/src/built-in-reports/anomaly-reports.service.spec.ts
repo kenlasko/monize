@@ -40,6 +40,7 @@ describe("AnomalyReportsService", () => {
     color: "#FF5733",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-01"),
   };

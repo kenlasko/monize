@@ -14,6 +14,16 @@ describe('resolveRangePreset', () => {
     expect(resolveRangePreset('ytd', { now: NOW }).start).toBe('2026-01-01');
   });
 
+  it('resolves fytd from the start of the financial year, July by default', () => {
+    expect(resolveRangePreset('fytd', { today: '2026-12-07' })).toEqual({ start: '2026-07-01', end: '2026-12-07' });
+    expect(resolveRangePreset('fytd', { today: '2026-06-30' }).start).toBe('2025-07-01');
+  });
+
+  it('resolves fytd from the user\'s own start month', () => {
+    expect(resolveRangePreset('fytd', { today: '2026-12-07', financialYearStartMonth: 4 }).start).toBe('2026-04-01');
+    expect(resolveRangePreset('fytd', { today: '2026-12-07', financialYearStartMonth: 1 }).start).toBe('2026-01-01');
+  });
+
   it('resolves all to an empty start (no lower bound)', () => {
     expect(resolveRangePreset('all', { now: NOW }).start).toBe('');
   });

@@ -347,6 +347,8 @@
       "last365Days": "Last 365 Days",
       "yearToDate": "Year to Date",
       "lastYear": "Last Year",
+      "financialYearToDate": "Financial Year to Date",
+      "lastFinancialYear": "Last Financial Year",
       "custom": "Custom"
     }
   },

@@ -29,6 +29,7 @@ import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { resolveRangePreset } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { useFinancialYearStartMonth } from '@/hooks/useFinancialYearStartMonth';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { WidgetCard, WidgetConfigRow, WidgetMessage } from './WidgetCard';
@@ -103,9 +104,10 @@ export function IncomeExpensesBarChart({
 
   const isWeekly = config.range === WEEKLY_RANGE;
   const today = useFinancialToday();
+  const financialYearStartMonth = useFinancialYearStartMonth();
   const { start, end } = useMemo(
-    () => resolveRangePreset(config.range, { alignment: isWeekly ? 'day' : 'month', today }),
-    [config.range, isWeekly, today],
+    () => resolveRangePreset(config.range, { alignment: isWeekly ? 'day' : 'month', today, financialYearStartMonth }),
+    [config.range, isWeekly, today, financialYearStartMonth],
   );
   const accountIdsKey = config.accountIds.join(',');
 

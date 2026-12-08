@@ -280,7 +280,7 @@ The filter panel provides powerful options for finding specific transactions. **
 | **Tags** | Filter by one or more [tags](tags.md). A transaction, or a line of a split, that carries several of the chosen tags counts once in the totals |
 | **Status** | Filter by one or more reconciliation statuses (Unreconciled, Cleared, Reconciled, Void) |
 | **Tag key** and **Condition** | Filter by a [key:value tag](tags.md#filtering-transactions-by-tag-key): has a value, has no value, value contains, or value does not contain |
-| **Time Period** | Quick presets that set the date range for you: All Dates, Today, Yesterday, This Week, Last Week, Last 30 Days, Month to Date, Last Month, Last 365 Days, Year to Date, Last Year, or Custom |
+| **Time Period** | Quick presets that set the date range for you: All Dates, Today, Yesterday, This Week, Last Week, Last 30 Days, Month to Date, Last Month, Last 365 Days, Year to Date, Last Year, Financial Year to Date, Last Financial Year (both follow the financial year start month in Settings), or Custom |
 | **Start Date** and **End Date** | Set the date range yourself |
 | **Amount From** and **Amount To** | Set a minimum and/or maximum amount |
 | **Currency** | Transactions entered in a particular foreign currency |

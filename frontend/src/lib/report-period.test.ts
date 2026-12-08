@@ -60,6 +60,29 @@ describe('resolveReportPeriod', () => {
     ).toEqual({ start: '2027-01-01', end: '2027-02-28' });
   });
 
+  it('opens FYTD on the first day of the financial year, July by default', () => {
+    expect(at('fytd', 0)).toEqual({ start: '2026-07-01', end: '2026-11-28' });
+    expect(at('fytd', -1)).toEqual({ start: '2025-07-01', end: '2025-11-28' });
+    // Before July, the financial year opened the previous July.
+    expect(resolveReportPeriod('fytd', 0, { today: '2026-03-15' })).toEqual({ start: '2025-07-01', end: '2026-03-15' });
+    expect(resolveReportPeriod('fytd', -1, { today: '2028-02-29' })).toEqual({ start: '2026-07-01', end: '2027-02-28' });
+  });
+
+  it('opens FYTD on the user\'s own start month', () => {
+    expect(at('fytd', 0, { financialYearStartMonth: 4 })).toEqual({ start: '2026-04-01', end: '2026-11-28' });
+    expect(at('fytd', 0, { financialYearStartMonth: 1 })).toEqual(at('ytd', 0));
+    expect(at('fytd', -2, { financialYearStartMonth: 1 })).toEqual(at('ytd', -2));
+  });
+
+  it('labels FYTD by its days and steps it a year at a time', () => {
+    expect(isSteppablePeriod('fytd')).toBe(true);
+    const words = (text: string) => text.replace(/[\u00a0\u202f\u2009\s]+/g, ' ').replace(/\u2013/g, '-');
+    expect(words(label('fytd', -1))).toBe('Jul 1 - Nov 28, 2025');
+    const choices = reportPeriodChoices('fytd', 0, { today, locale: 'en', firstYear: 2025 });
+    // FY2027 (now) back to FY2025, the one holding the first year with data.
+    expect(choices.map((c) => c.offset)).toEqual([0, -1, -2]);
+  });
+
   it('makes the current 1Y/2Y/5Y the last years of days, ending today', () => {
     // 29 Nov 2025 - 28 Nov 2026: 365 days.
     expect(at('1y', 0)).toEqual({ start: '2025-11-29', end: '2026-11-28' });

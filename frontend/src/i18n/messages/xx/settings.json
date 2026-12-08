@@ -154,6 +154,8 @@
     "timezoneLabel": "[XX-Timezone-XX]",
     "timezonePlaceholder": "[XX-Search timezones...-XX]",
     "weekStartsOnLabel": "[XX-Week starts on-XX]",
+    "financialYearStartMonthLabel": "[XX-Financial year starts in-XX]",
+    "financialYearStartMonthHelp": "[XX-Used by the Tax Summary report. A financial year is named by the year it ends in: with July, FY2026 runs from 1 July 2025 to 30 June 2026. Choose January for a calendar tax year.-XX]",
     "showCreatedAtLabel": "[XX-Show Create Date in transaction forms-XX]",
     "showCreatedAtTooltip": "[XX-Displays the date and time a transaction was originally created on transaction forms. This is separate from the transaction date and can help you tell when an entry was actually added to Monize.-XX]",
     "showWhatsNewLabel": "[XX-Show What's New after an upgrade-XX]",

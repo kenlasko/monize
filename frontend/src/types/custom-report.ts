@@ -14,6 +14,8 @@ export enum TimeframeType {
   LAST_12_MONTHS = 'LAST_12_MONTHS',
   LAST_YEAR = 'LAST_YEAR',
   YEAR_TO_DATE = 'YEAR_TO_DATE',
+  FINANCIAL_YEAR_TO_DATE = 'FINANCIAL_YEAR_TO_DATE',
+  LAST_FINANCIAL_YEAR = 'LAST_FINANCIAL_YEAR',
   CUSTOM = 'CUSTOM',
 }
 
@@ -276,6 +278,8 @@ export const TIMEFRAME_LABELS: Record<TimeframeType, string> = {
   [TimeframeType.LAST_12_MONTHS]: 'Last 12 Months',
   [TimeframeType.LAST_YEAR]: 'Last Year',
   [TimeframeType.YEAR_TO_DATE]: 'Year to Date',
+  [TimeframeType.FINANCIAL_YEAR_TO_DATE]: 'Financial Year to Date',
+  [TimeframeType.LAST_FINANCIAL_YEAR]: 'Last Financial Year',
   [TimeframeType.CUSTOM]: 'Custom Range',
 };
 

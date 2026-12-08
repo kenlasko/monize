@@ -50,6 +50,7 @@ The list shows each category's icon and colour, its **Name**, its **Type**, its 
 | **Parent Category** | Optional parent for nesting; leave it on **No parent (top-level)** for a top-level category |
 | **Type** | **Expense**, **Income** or **Transfer**. A subcategory always has its parent's type (**Type inherited from parent**) |
 | **Automatic sign** | Whether an amount you type is given the category's sign (see [Automatic Sign](#automatic-sign)) |
+| **Tax deductible** | Expense categories only: count the category's spending as a deduction in the **Tax Summary** report (see [Tax Deductible Categories](#tax-deductible-categories)) |
 | **Colour** | A colour for reports and charts, picked from the palette, or none. A subcategory can **Inherit from parent** |
 | **Icon** | An icon drawn beside the category's name, or **No icon** |
 | **Description (optional)** | A note about what belongs in the category |
@@ -119,6 +120,10 @@ Nothing about your existing data changes: your Income and Expense categories, an
 ### Automatic Sign
 
 With **Automatic sign** on, an amount you type for a transaction in the category is made negative for an expense category and positive for an income category, so you never have to type the minus sign. Turn it off (**Disabled**) for a category that holds money in both directions, such as refunds you file under the same category as the purchase; the amount is then kept exactly as you enter it. A subcategory can **Inherit from parent**, and the form shows which state it inherits.
+
+### Tax Deductible Categories
+
+Turn on **Tax deductible** for each expense category whose spending you can claim, such as work-related expenses, donations or a tax agent's fee. The [Tax Summary](reports.md#tax-reports) report lists those categories under **Potentially Tax-Deductible Expenses** and adds them up. A subcategory of a deductible category counts too, and its form says so; you can also turn the setting on for a single subcategory. Nothing is deductible until you mark it: Monize never guesses from a category's name.
 
 ### Categories on Transfers
 

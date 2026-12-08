@@ -5,6 +5,10 @@ import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { Category } from "../categories/entities/category.entity";
 import {
+  financialYearOf,
+  financialYearRange,
+} from "../common/financial-year.util";
+import {
   ConversionGaps,
   RATE_BASIS_GROUP_BY,
   RawRateBasis,
@@ -163,9 +167,16 @@ export class TaxRecurringReportsService {
     private currencyService: ReportCurrencyService,
   ) {}
 
+  /**
+   * Income, expenses and deductions for one financial year. The year opens on
+   * the user's `financialYearStartMonth` and is named by the calendar year it
+   * ends in (FY2026 with a July start is 2025-07-01 to 2026-06-30); omitted,
+   * it is the financial year today falls in. A category counts as deductible
+   * when it or its parent carries `taxDeductible`.
+   */
   async getTaxSummary(
     userId: string,
-    year: number,
+    year?: number,
   ): Promise<TaxSummaryResponse> {
     const defaultCurrency =
       await this.currencyService.getDefaultCurrency(userId);
@@ -173,8 +184,13 @@ export class TaxRecurringReportsService {
     // (docs/specs/report-rounding-and-aggregation.md section 6).
     const places = await this.currencyService.getReportPlaces(defaultCurrency);
 
-    const startDate = `${year}-01-01`;
-    const endDate = `${year}-12-31`;
+    const startMonth =
+      await this.currencyService.getFinancialYearStartMonth(userId);
+    const financialYear = year ?? financialYearOf(todayYMD(), startMonth);
+    const { startDate, endDate } = financialYearRange(
+      financialYear,
+      startMonth,
+    );
 
     const query = `
       SELECT
@@ -232,35 +248,19 @@ export class TaxRecurringReportsService {
     );
     const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
-    const taxDeductibleKeywords = [
-      "medical",
-      "health",
-      "dental",
-      "vision",
-      "prescription",
-      "pharmacy",
-      "donation",
-      "charity",
-      "charitable",
-      "education",
-      "tuition",
-      "school",
-      "course",
-      "training",
-      "childcare",
-      "daycare",
-      "moving",
-      "union",
-      "professional dues",
-      "rrsp",
-      "retirement",
-    ];
-
-    const matchesKeywords = (name: string): boolean => {
-      const lowerName = name.toLowerCase();
-      return taxDeductibleKeywords.some((keyword) =>
-        lowerName.includes(keyword),
-      );
+    // Deductible is the user's call, per category: its own flag or any
+    // ancestor's. Never guessed from the category's name.
+    const isDeductible = (category: Category | null | undefined): boolean => {
+      const seen = new Set<string>();
+      let current = category ?? undefined;
+      while (current && !seen.has(current.id)) {
+        if (current.taxDeductible) return true;
+        seen.add(current.id);
+        current = current.parentId
+          ? categoryMap.get(current.parentId)
+          : undefined;
+      }
+      return false;
     };
 
     const incomeBySource = new Map<string, FxAggregate>();
@@ -280,7 +280,7 @@ export class TaxRecurringReportsService {
       string,
       {
         name: string;
-        leafName: string;
+        deductible: boolean;
         categoryType?: CategoryType;
         net: FxAggregate;
       }
@@ -316,7 +316,7 @@ export class TaxRecurringReportsService {
         row.category_id ?? (amount < 0 ? "null:spend" : "null:income");
       const entry = netByCategory.get(key) ?? {
         name: catName,
-        leafName: category?.name ?? catName,
+        deductible: isDeductible(category),
         categoryType: categoryTypeOfOrUndefined(category),
         net: new FxAggregate(),
       };
@@ -337,19 +337,20 @@ export class TaxRecurringReportsService {
       else sum.merge(net);
       map.set(name, sum);
     };
-    netByCategory.forEach(({ name: catName, leafName, categoryType, net }) => {
-      if (
-        categoryType === undefined ? net.sign > 0 : categoryType === "income"
-      ) {
-        totalIncome.merge(net);
-        addTo(incomeBySource, catName, net, false);
-      } else if (includesSpendingCategory(-net.sign, categoryType)) {
-        totalExpenses.mergeNegated(net);
-        addTo(allExpensesByCategory, catName, net, true);
-        if (matchesKeywords(catName) || matchesKeywords(leafName))
-          addTo(deductibleExpenses, catName, net, true);
-      }
-    });
+    netByCategory.forEach(
+      ({ name: catName, deductible, categoryType, net }) => {
+        if (
+          categoryType === undefined ? net.sign > 0 : categoryType === "income"
+        ) {
+          totalIncome.merge(net);
+          addTo(incomeBySource, catName, net, false);
+        } else if (includesSpendingCategory(-net.sign, categoryType)) {
+          totalExpenses.mergeNegated(net);
+          addTo(allExpensesByCategory, catName, net, true);
+          if (deductible) addTo(deductibleExpenses, catName, net, true);
+        }
+      },
+    );
 
     const deductible = new FxAggregate();
     for (const sum of deductibleExpenses.values()) deductible.merge(sum);
@@ -376,6 +377,10 @@ export class TaxRecurringReportsService {
       currency: defaultCurrency,
       missingCurrencies: gaps.missingCurrencies,
       excludedCount: gaps.excludedCount,
+      financialYear,
+      financialYearStartMonth: startMonth,
+      startDate,
+      endDate,
     };
   }
 

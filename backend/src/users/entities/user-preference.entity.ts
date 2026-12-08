@@ -58,6 +58,10 @@ export class UserPreference {
   @Column({ name: "week_starts_on", type: "smallint", default: 1 })
   weekStartsOn: number;
 
+  /** Month (1-12) the financial year starts; FY N ends in calendar year N. */
+  @Column({ name: "financial_year_start_month", type: "smallint", default: 7 })
+  financialYearStartMonth: number;
+
   @Column({ name: "budget_digest_enabled", default: true })
   budgetDigestEnabled: boolean;
 

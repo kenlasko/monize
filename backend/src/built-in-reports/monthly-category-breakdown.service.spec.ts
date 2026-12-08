@@ -44,6 +44,7 @@ describe("MonthlyCategoryBreakdownService", () => {
     color: "#FF5733",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-01"),
   };
@@ -60,6 +61,7 @@ describe("MonthlyCategoryBreakdownService", () => {
     color: "#33FF57",
     categoryType: "expense",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-02"),
   };
@@ -76,6 +78,7 @@ describe("MonthlyCategoryBreakdownService", () => {
     color: "#5733FF",
     categoryType: "income",
     autoSign: null,
+    taxDeductible: false,
     isSystem: false,
     createdAt: new Date("2025-01-03"),
   };

@@ -1163,6 +1163,7 @@ describe("UsersService", () => {
       ["numberFormat", "en-CA"],
       ["timezone", "Europe/London"],
       ["weekStartsOn", 1],
+      ["financialYearStartMonth", 7],
       ["budgetDigestEnabled", true],
       ["budgetDigestDay", 5],
       ["showCreatedAt", true],

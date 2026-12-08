@@ -86,7 +86,7 @@ On a phone, edit mode works the same way: you can add, remove and move widgets, 
 
 Configurable widgets show a **gear icon** in their header. Click it to open that widget's settings, where (depending on the widget) you can:
 
-- Choose a **Timeframe** preset. Each widget offers the ranges that suit it: the spending and income widgets offer MTD, 1M, 3M, 6M, 1Y and YTD; Portfolio Value offers 1W, MTD, 3M, 6M, YTD, 1Y, 2Y, 5Y and All; Net Worth offers 1Y, 2Y, 5Y and 10Y
+- Choose a **Timeframe** preset. Each widget offers the ranges that suit it: the spending and income widgets offer MTD, 1M, 3M, 6M, 1Y, YTD and FYTD (financial year to date); Portfolio Value offers 1W, MTD, 3M, 6M, YTD, 1Y, 2Y, 5Y and All; Net Worth offers 1Y, 2Y, 5Y and 10Y
 - Filter the widget to specific **Accounts**
 - Pick the **Chart type** or **View** (for example, pie or bar, region or country, labels or legend)
 - Set a custom **Display name** and **Description** so the widget's header reads however you like
@@ -326,7 +326,7 @@ The Spending by Payee widget (opt-in) ranks spending after refunds by payee over
 
 ## Monthly Spending Trend
 
-The Monthly Spending Trend widget (opt-in) trends your expenses and income month by month, over 6M, YTD, 1Y (the default), or 2Y.
+The Monthly Spending Trend widget (opt-in) trends your expenses and income month by month, over 6M, YTD, FYTD, 1Y (the default), or 2Y.
 
 ![The Monthly Spending Trend widget](images/dashboard-monthly-spending-trend.png)
 
