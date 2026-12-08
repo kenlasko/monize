@@ -22,6 +22,8 @@
  * (`toExponential`), which are the stored `NUMERIC` values they were read
  * from: an amount has at most eight places and a stored rate ten.
  */
+import type { FxRateResolution } from "./time-series/fx-rate-resolver";
+
 /** The most places a stored amount has (`NUMERIC(24,8)`, `MONEY_SCALE`). */
 const STORED_AMOUNT_PLACES = 8;
 /** The most places a stored rate has (`NUMERIC(20,10)`, `FX_RATE_DECIMALS`). */
@@ -42,6 +44,18 @@ export class FxConversion {
   /** `amount` divided by `divisor` (an inverse rate, a row's own rate). */
   static divide(amount: number, divisor: number): FxConversion {
     return new FxConversion(amount, 1, divisor);
+  }
+
+  /** Apply a market observation without losing the divisor of an inverse rate. */
+  static fromRateResolution(
+    amount: number,
+    resolution: FxRateResolution,
+  ): FxConversion | null {
+    if (resolution.rate === null) return null;
+    if (resolution.direction === "inverse" && resolution.observedRate) {
+      return FxConversion.divide(amount, resolution.observedRate);
+    }
+    return FxConversion.multiply(amount, resolution.rate);
   }
 
   /**

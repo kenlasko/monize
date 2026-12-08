@@ -41,6 +41,11 @@ describe("FxConversion (INV-REPORT-005)", () => {
   });
 
   describe("in FxAggregate", () => {
+    it("reads an eight-place midpoint at the same scale as the client", () => {
+      const total = FxAggregate.of(FxConversion.divide(0.01, 2000000.00000001));
+      expect(total.knownSubtotalAt(8)).toBe(0.00000001);
+    });
+
     // 1,915,209.2725 at 1.8886341581 and at 0.1113658419 is exactly
     // 3,830,418.545. Each product has eighteen significant digits; the exact
     // sum sits on the midpoint and reads up in integers.

@@ -587,6 +587,19 @@ describe('PortfolioSummaryCard', () => {
     expect(screen.getByText(/≈ \$2\.88 CAD/)).toBeInTheDocument();
   });
 
+  it('converts the underlying market value before rounding the approximation', () => {
+    const summary = makeSummary();
+    summary.holdingsByAccount[0] = {
+      ...summary.holdingsByAccount[0],
+      currencyCode: 'USD',
+      cashBalance: 0,
+      totalMarketValue: 1.0025,
+      unroundedMarketValue: 1.00249,
+    };
+    render(<PortfolioSummaryCard summary={summary} isLoading={false} singleAccountCurrency="USD" />);
+    expect(screen.getByText(/≈ \$2\.00 CAD/)).toBeInTheDocument();
+  });
+
   it('does not show foreign currency line when singleAccountCurrency matches default', () => {
     mockDefaultCurrency = 'CAD';
     render(

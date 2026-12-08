@@ -1811,7 +1811,7 @@ export class PortfolioCalculationService {
 
     // Cache FX rates: (securityCurrency -> accountCurrency, on a given date),
     // for a pair no loaded index covers.
-    const fxCache = new Map<string, number | null>();
+    const fxCache = new Map<string, FxConversion | null>();
     // `null` when the pair has no rate. This used to end `: 1`, valuing a
     // foreign security's period start and end as though its currency were the
     // account's (audit P5-009). Rate 1 only when the codes are equal -- a
@@ -1830,12 +1830,15 @@ export class PortfolioCalculationService {
       from: string | null,
       to: string | null,
       onDate: string,
-    ): Promise<number | null> => {
+    ): Promise<FxConversion | null> => {
       if (!from || !to) return null;
-      if (from === to) return 1;
+      if (from === to) return FxConversion.identity(1);
       const indexed = accountIndexes.get(to);
       if (indexed?.froms.has(from)) {
-        return resolveIndexedRate(indexed.index, from, to, onDate).rate;
+        return FxConversion.fromRateResolution(
+          1,
+          resolveIndexedRate(indexed.index, from, to, onDate),
+        );
       }
       const cacheKey = `${from}->${to}@${onDate}`;
       const cached = fxCache.get(cacheKey);
@@ -1849,8 +1852,9 @@ export class PortfolioCalculationService {
       // The absence is cached too, so a portfolio holding many securities in
       // one unrated currency resolves that pair once per date instead of per
       // group.
-      fxCache.set(cacheKey, resolved.rate);
-      return resolved.rate;
+      const conversion = FxConversion.fromRateResolution(1, resolved);
+      fxCache.set(cacheKey, conversion);
+      return conversion;
     };
 
     // Every reporting-currency boundary and transfer asks for its own date's
@@ -1873,10 +1877,13 @@ export class PortfolioCalculationService {
     const fxRateRep = async (
       from: string | null,
       onDate: string,
-    ): Promise<number | null> =>
+    ): Promise<FxConversion | null> =>
       reportingIndex === null || !from || from === reporting
         ? fxRate(from, reporting, onDate)
-        : resolveIndexedRate(reportingIndex, from, reporting, onDate).rate;
+        : FxConversion.fromRateResolution(
+            1,
+            resolveIndexedRate(reportingIndex, from, reporting, onDate),
+          );
 
     // A boundary's market value in the account's currency. A zero position is
     // worth zero on any date and needs no rate; a held position with no accepted
@@ -1891,13 +1898,15 @@ export class PortfolioCalculationService {
       /** The account's currency (`reporting` for the reporting fold). */
       accountCurrencyCode: string | null,
       inReportingFold = false,
-    ): Promise<number | null> => {
-      if (Math.abs(quantity) < COST_BASIS_QUANTITY_TOLERANCE) return 0;
+    ): Promise<FxConversion | null> => {
+      if (Math.abs(quantity) < COST_BASIS_QUANTITY_TOLERANCE) {
+        return FxConversion.identity(0);
+      }
       if (rawPrice === null) return null;
       const fx = inReportingFold
         ? await fxRateRep(securityCurrencyCode, onDate)
         : await fxRate(securityCurrencyCode, accountCurrencyCode, onDate);
-      return fx === null ? null : quantity * rawPrice * fx;
+      return fx?.withAmount(quantity * rawPrice) ?? null;
     };
 
     const results: CapitalGainEntry[] = [];
@@ -2038,7 +2047,7 @@ export class PortfolioCalculationService {
                   }
                   continue;
                 }
-                const flow = FxConversion.multiply(units * price, fx);
+                const flow = fx.withAmount(units * price);
                 if (inbound) into.buys.addConverted(flow);
                 else into.sells.addConverted(flow);
               }
@@ -2148,22 +2157,16 @@ export class PortfolioCalculationService {
           agg.sign === 0 ? 0 : agg.unroundedSubtotal;
         const figureOrNull = (agg: FxAggregate | null): number | null =>
           agg === null ? null : figure(agg);
-        const valueOrNull = (n: number | null): number | null => {
-          if (n === null) return null;
-          const agg = new FxAggregate();
-          agg.addConverted(n);
-          return figure(agg);
-        };
         const gains = (
-          start: number | null,
-          end: number | null,
+          start: FxConversion | null,
+          end: FxConversion | null,
           period: PeriodFlows,
         ) => {
           let total: FxAggregate | null = null;
           if (start !== null && end !== null && period.flowsComplete) {
             total = new FxAggregate();
             total.addConverted(end);
-            total.addConverted(-start);
+            total.addConverted(start.negated());
             total.merge(period.sells);
             total.mergeNegated(period.buys);
           }
@@ -2198,8 +2201,8 @@ export class PortfolioCalculationService {
           securityCurrencyCode: group.securityCurrencyCode,
           startQuantity,
           endQuantity,
-          startValue: valueOrNull(startValue),
-          endValue: valueOrNull(endValue),
+          startValue: exactReading(startValue),
+          endValue: exactReading(endValue),
           buys: figure(flows.buys),
           sells: figure(flows.sells),
           realizedGain: figureOrNull(account.realized),
@@ -2211,8 +2214,8 @@ export class PortfolioCalculationService {
           totalCapitalGain: figureOrNull(account.total),
           inReportingCurrency: {
             currency: reporting,
-            startValue: valueOrNull(startValueRep),
-            endValue: valueOrNull(endValueRep),
+            startValue: exactReading(startValueRep),
+            endValue: exactReading(endValueRep),
             realizedGain: figureOrNull(inRep.realized),
             realizedGainKnownSubtotal: figure(flowsRep.knownRealized),
             unrealizedGain: figureOrNull(inRep.unrealized),

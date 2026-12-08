@@ -420,8 +420,15 @@ fails an aggregate fed a double product or quotient of an amount and a rate,
 and any call of a double-returning converter (`convertAtDate`,
 `convertRateBasis`, `convertToDefault`) other than a unit-rate probe or a
 sanctioned single figure, so a double cannot reach an aggregate through a
-local variable. The client's `sumConverted` folds at the same 10^-20. A
-residual that closes a breakdown (the daily movement's remainder) closes on
+local variable. The client's `sumConverted` folds at the same 10^-20 for
+every currency, including eight-place coins. Capital-gains transfers and
+period valuations keep the original inverse divisor through the gain
+calculation. Security Detail reads realized gains and their known subtotal at
+the account currency's display precision. The Portfolio Summary approximation
+converts cash and the underlying market value before rounding the
+reporting-currency total.
+
+A residual that closes a breakdown (the daily movement's remainder) closes on
 the rows it lists, each read once from its exact conversion, so the listed
 rows and the remainder add up to the figure they explain.
 Left as they are, by decision: a holding's value (`quantity x price`, then

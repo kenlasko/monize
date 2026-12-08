@@ -2159,6 +2159,61 @@ describe("one replay behind realized gains, lots and the capital-gains periods (
       ...overrides,
     });
 
+  it("keeps the inverse rate through a transfer at a capital-gain midpoint", async () => {
+    const { service, getRateIndex } = build(
+      [
+        makeTx({
+          id: "opening-shares",
+          action: InvestmentAction.ADD_SHARES,
+          transactionDate: "2023-12-01",
+          securityCurrency: "USD",
+          quantity: 1,
+        }),
+        makeTx({
+          id: "outgoing-shares",
+          action: InvestmentAction.TRANSFER_OUT,
+          transactionDate: "2024-01-15",
+          securityCurrency: "USD",
+          quantity: 1,
+        }),
+      ],
+      {
+        prices: [
+          { date: "2023-12-31", price: 0.23 },
+          { date: "2024-01-15", price: 0.73661925 },
+        ],
+      },
+    );
+    getRateIndex.mockResolvedValue(
+      rateIndexOf([
+        {
+          fromCurrency: "CAD",
+          toCurrency: "USD",
+          rate: 1,
+          rateDate: "2023-12-31",
+        },
+        {
+          fromCurrency: "CAD",
+          toCurrency: "USD",
+          rate: 3.13455,
+          rateDate: "2024-01-15",
+        },
+      ]),
+    );
+
+    const [jan] = await service.calculateCapitalGainsByMonth(userId, {
+      startDate: "2024-01-01",
+      endDate: "2024-01-31",
+    });
+
+    // The outgoing value is .235 CAD and the opening value is .23 CAD.
+    expect(jan).toMatchObject({
+      sells: 0.235,
+      totalCapitalGain: 0.005,
+      inReportingCurrency: { totalCapitalGain: 0.005 },
+    });
+  });
+
   describe("shares added with no cost (example 1)", () => {
     const history = () => [addUnpriced(), buy100(), sell100()];
 

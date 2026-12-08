@@ -17,14 +17,11 @@ const GUARD_DECIMALS = 8;
  */
 const DOUBLE_DECIMAL_DIGITS = 15;
 
-/** Places past the guarded ones the accumulator counts in, for a small component's own digits. */
-const SMALL_COMPONENT_DECIMALS = 8;
-
 /**
- * The fewest places a sum is accumulated at: the server's `FxAggregate`
+ * The places a sum is accumulated at: the server's `FxAggregate`
  * (`ACCUMULATION_DECIMALS`, `MONEY_SCALE` plus twelve), so a quotient an
  * `FxConversion` rounds once is rounded at the same place on both sides
- * (INV-REPORT-005). A two-place figure's own guard reached only eighteen.
+ * (INV-REPORT-005), regardless of the display currency's precision.
  */
 const SERVER_ACCUMULATION_DECIMALS = MONEY_SCALE + 12;
 
@@ -104,7 +101,7 @@ export interface ConvertedTotal {
 export interface ExactSum {
   /** The components' sum, in `10^-scale` units. */
   units: bigint;
-  /** The places `units` counts in: `places` plus the guard places and room for a small component's digits. */
+  /** The decimal places `units` counts in. */
   scale: number;
   /** The places `value` was rounded at. */
   places: number;
@@ -146,7 +143,7 @@ export function sumConverted<T>(
 ): ConvertedTotal {
   const places = decimals ?? FIAT_MONEY_DECIMALS;
   const guarded = places + GUARD_DECIMALS;
-  const accumulation = Math.max(guarded + SMALL_COMPONENT_DECIMALS, SERVER_ACCUMULATION_DECIMALS);
+  const accumulation = SERVER_ACCUMULATION_DECIMALS;
   let units = BigInt(0);
   const missing = new Set<string>();
   let excludedCount = 0;

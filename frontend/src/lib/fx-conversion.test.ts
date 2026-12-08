@@ -86,4 +86,10 @@ describe('FxConversion', () => {
     );
     expect(conversionWithRateMap(10, 'GBP', 'CAD', rates)).toBeNull();
   });
+
+  it('reads an eight-place midpoint at the same scale as the server', () => {
+    const total = pageSum([FxConversion.divide(0.01, 2000000.00000001)], 8);
+    expect(total.exact?.scale).toBe(20);
+    expect(total.value).toBe(0.00000001);
+  });
 });

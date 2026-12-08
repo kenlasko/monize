@@ -288,10 +288,7 @@ export function conversionAtDate(
     );
     return null;
   }
-  if (resolution.direction === "inverse" && resolution.observedRate) {
-    return FxConversion.divide(amount, resolution.observedRate);
-  }
-  return FxConversion.multiply(amount, resolution.rate);
+  return FxConversion.fromRateResolution(amount, resolution);
 }
 
 /**

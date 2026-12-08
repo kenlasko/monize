@@ -1,5 +1,7 @@
 import { FxAggregate } from "../common/fx-aggregate";
 import { Injectable } from "@nestjs/common";
+import { DataSource } from "typeorm";
+import { reportPlacesOf } from "../common/report-figure";
 import { roundMoney, roundToDecimals, sumMoney } from "../common/round.util";
 import { Security } from "./entities/security.entity";
 import { InvestmentAction } from "./entities/investment-transaction.entity";
@@ -181,6 +183,7 @@ const ACQUIRING_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
 @Injectable()
 export class SecurityDetailService {
   constructor(
+    private readonly dataSource: DataSource,
     private readonly securitiesService: SecuritiesService,
     private readonly portfolioService: PortfolioService,
     private readonly investmentTransactionsService: InvestmentTransactionsService,
@@ -259,7 +262,7 @@ export class SecurityDetailService {
           ?.currentPrice ?? null,
       ),
       accounts,
-      activity: this.buildActivity(
+      activity: await this.buildActivity(
         securityId,
         history.transactions,
         realizedGains,
@@ -390,11 +393,11 @@ export class SecurityDetailService {
     return sumMoney(parts);
   }
 
-  private buildActivity(
+  private async buildActivity(
     securityId: string,
     transactions: readonly SecurityHistoryTransaction[],
     realizedGains: readonly RealizedGainRow[],
-  ): SecurityDetailActivity {
+  ): Promise<SecurityDetailActivity> {
     const mine = realizedGains.filter(
       (entry) => entry.securityId === securityId,
     );
@@ -403,14 +406,20 @@ export class SecurityDetailService {
     const currencies = [
       ...new Set(mine.map((entry) => entry.accountCurrencyCode ?? "")),
     ].sort();
-    const hasOneCurrency = currencies.length === 1 && currencies[0] !== "";
+    const realizedGainCurrency =
+      currencies.length === 1 ? currencies[0] || null : null;
     // A sale from shares of unknown cost has no gain: the total is unknown,
     // and the gains that are known are a subtotal of it.
     const knownGains = mine.flatMap((entry) =>
       entry.realizedGain === null ? [] : [entry.realizedGain],
     );
     const gainsComplete = knownGains.length === mine.length;
-    const knownGainsTotal = FxAggregate.sum(knownGains.map(FxAggregate.of));
+    const knownGain =
+      realizedGainCurrency === null
+        ? null
+        : FxAggregate.sum(knownGains.map(FxAggregate.of)).knownSubtotalAt(
+            await reportPlacesOf(this.dataSource, realizedGainCurrency),
+          );
 
     // The history lists a VOID row as a record, which the dates and the count
     // below still describe; it moved no money, so it joins no money total.
@@ -452,12 +461,10 @@ export class SecurityDetailService {
       // account are not addable, and their sum would be in no currency at all.
       // The sales' unrounded gains folded exactly and read once, never each
       // rounded first (INV-REPORT-005).
-      realizedGain:
-        hasOneCurrency && gainsComplete ? knownGainsTotal.knownSubtotal : null,
+      realizedGain: gainsComplete ? knownGain : null,
       realizedGainComplete: gainsComplete,
-      realizedGainKnownSubtotal:
-        hasOneCurrency && !gainsComplete ? knownGainsTotal.knownSubtotal : null,
-      realizedGainCurrency: hasOneCurrency ? currencies[0] : null,
+      realizedGainKnownSubtotal: gainsComplete ? null : knownGain,
+      realizedGainCurrency,
       realizedGainCurrencies: currencies.filter((code) => code !== ""),
       realizedSaleCount: mine.length,
       transactionCount: transactions.length,

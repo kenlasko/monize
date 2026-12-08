@@ -18,7 +18,7 @@ import {
   hasIncompleteData,
   type IncompleteDataCauses,
 } from '@/lib/incomplete-data-ranges';
-import { gainLossColor, moneyDecimalsForCurrency, roundMoney, sumMoney } from '@/lib/format';
+import { gainLossColor, getDecimalPlacesForCurrency, moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isPortfolioPartial, partialTotalFor, totalOrSubtotal } from '@/lib/net-worth-completeness';
 import { isComplete, sumConverted } from '@/lib/currency-total';
@@ -130,19 +130,22 @@ export function PortfolioSummaryCard({
   // amount through unchanged rendered a JPY total with no JPY->USD rate as
   // "~ $15,000.00 USD" -- an implicit rate of 1, which "Rate 1 means same
   // currency, never no rate found" forbids (review #1133). A missing rate makes
-  // the approximation unknown; null suppresses the line. Each account's value
-  // folds exactly as its amount and rate and the total is read once
-  // (INV-REPORT-005): an inverse rate divides, and no float accumulates.
+  // the approximation unknown; null suppresses the line. Fold cash and the
+  // underlying holdings value separately and round only the final total.
   const defaultTotal = useMemo(() => {
     if (!summary || !foreignCurrency) return null;
     const total = sumConverted(
-      summary.holdingsByAccount,
-      // The components at the money precision the server keeps them at.
-      (acct) =>
-        sumMoney([acct.cashBalance, acct.totalMarketValue], moneyDecimalsForCurrency(acct.currencyCode)),
-      (acct) => acct.currencyCode,
+      summary.holdingsByAccount.flatMap((account) => [
+        { amount: account.cashBalance, currencyCode: account.currencyCode },
+        {
+          amount: account.unroundedMarketValue ?? account.totalMarketValue,
+          currencyCode: account.currencyCode,
+        },
+      ]),
+      (part) => part.amount,
+      (part) => part.currencyCode,
       (amount, from) => conversion(amount, from, defaultCurrency),
-      moneyDecimalsForCurrency(defaultCurrency),
+      getDecimalPlacesForCurrency(defaultCurrency),
     );
     return isComplete(total) ? total.value : null;
   }, [summary, conversion, defaultCurrency, foreignCurrency]);
