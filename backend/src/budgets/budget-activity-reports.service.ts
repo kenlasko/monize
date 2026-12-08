@@ -13,7 +13,7 @@ import {
 import { formatDateYMD } from "../common/date-utils";
 import {
   queryCategorySpendingBuckets,
-  resolveCategorySpent,
+  sumLineActuals,
 } from "./budget-spending.util";
 import { queryMonthlyCategorySpent } from "./budget-monthly-spending.util";
 import { enumerateDaysYMD } from "../net-worth/series-dates.util";
@@ -180,19 +180,8 @@ export class BudgetActivityReportsService {
           spending.incompleteTransferAccountIds.size === 0;
         out.push({
           date,
-          amount: reportFigure(
-            sumMoney(
-              categories.map((bc) =>
-                resolveCategorySpent(
-                  bc,
-                  spending.spendingMap,
-                  spending.transferSpendingMap,
-                  spending.transferIncomeMap,
-                ),
-              ),
-            ),
-            places,
-          ),
+          // The lines' aggregates folded and read once (INV-REPORT-005).
+          amount: sumLineActuals(categories, spending).knownSubtotalAt(places),
           complete,
         });
       }

@@ -461,6 +461,57 @@ describe("BudgetPeriodService", () => {
       expect(scopedManager.save).toHaveBeenCalled();
     });
 
+    // INV-REPORT-005: the period's totals fold its lines' aggregates. Each
+    // line nets 1.00004 and freezes its reading, 1.0000; the period's actual
+    // is their exact 2.00008 read once, 2.0001, not 2.0000.
+    it("freezes the period's actual expenses as one reading of its lines' exact sum", async () => {
+      const lineTwo = {
+        ...mockBudgetCategory,
+        id: "bc-2",
+        categoryId: "cat-2",
+      };
+      budgetsService.findOne.mockResolvedValue({
+        ...mockBudget,
+        categories: [{ ...mockBudgetCategory }, lineTwo],
+      });
+      const periodLine = (bc: typeof mockBudgetCategory) => ({
+        ...mockPeriodCategory,
+        id: `pc-${bc.id}`,
+        budgetCategoryId: bc.id,
+        categoryId: bc.categoryId,
+        budgetCategory: { ...bc, rolloverType: RolloverType.NONE },
+      });
+      periodsRepository.findOne.mockResolvedValue({
+        ...mockPeriod,
+        status: PeriodStatus.OPEN,
+        periodCategories: [
+          periodLine({ ...mockBudgetCategory }),
+          periodLine(lineTwo),
+        ],
+      });
+      periodsRepository.save.mockImplementation((data) => data);
+      transactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({
+          getRawMany: jest
+            .fn()
+            .mockResolvedValue([
+              spendingRow("cat-1", "-1.00004"),
+              spendingRow("cat-2", "-1.00004"),
+            ]),
+        }),
+      );
+      splitsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(),
+      );
+
+      const closed = await service.closePeriod("user-1", "budget-1");
+
+      expect(
+        closed.periodCategories.map((pc) => Number(pc.actualAmount)),
+      ).toEqual([1, 1]);
+      expect(closed.actualExpenses).toBe(2.0001);
+    });
+
     it("carries a newly added expense line's first shortfall even when the period opened without it", async () => {
       const line = {
         ...mockBudgetCategory,

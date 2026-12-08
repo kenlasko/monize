@@ -708,9 +708,10 @@ export function SectorWeightingsReport() {
                   <td role="cell" className={`${CELL_PLACEMENT.percentage} text-gray-500 dark:text-gray-400 ${FIGURE_CELL}`}>
                     <CellLabel className={CAPTION_CLASS}>{columns.percentage.label}</CellLabel>
                     {formatPercent(
-                      (data.totalPortfolioValue ?? data.knownSubtotal ?? 0) > 0
-                        ? (data.unclassifiedValue / (data.totalPortfolioValue ?? data.knownSubtotal ?? 0)) * 100
-                        : 0,
+                      data.unclassifiedPercentage ??
+                        ((data.totalPortfolioValue ?? data.knownSubtotal ?? 0) > 0
+                          ? (data.unclassifiedValue / (data.totalPortfolioValue ?? data.knownSubtotal ?? 0)) * 100
+                          : 0),
                       1,
                     )}
                   </td>

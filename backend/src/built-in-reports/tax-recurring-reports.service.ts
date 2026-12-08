@@ -417,9 +417,11 @@ export class TaxRecurringReportsService {
         ) as group_occurrences,
         -- The whole group's total, so the payee's rows arrive in the order its
         -- groups always did and the first one seen names it.
+        -- abs-after-net: rows are expenses only (WHERE amount < 0 below)
         SUM(SUM(ABS(${REPORTABLE_TX_AMOUNT}))) OVER (
           PARTITION BY t.payee_id, LOWER(TRIM(COALESCE(p.name, t.payee_name))), COALESCE(p.name, t.payee_name), c.name, t.currency_code
         ) as group_total,
+        -- abs-after-net: rows are expenses only (WHERE amount < 0 below)
         SUM(ABS(${REPORTABLE_TX_AMOUNT})) as total_amount,
         MAX(t.transaction_date) as last_transaction_date,
         (

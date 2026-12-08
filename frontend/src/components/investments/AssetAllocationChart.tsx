@@ -1,5 +1,6 @@
 'use client';
 
+import { accountsValueWithCash } from '@/lib/portfolio-headline';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useMemo, useState, useEffect } from 'react';
@@ -396,11 +397,7 @@ export function AssetAllocationChart({
   // Compute raw total in the foreign currency from holdingsByAccount
   const foreignTotal = useMemo(() => {
     if (!foreignCurrency || !holdingsByAccount) return 0;
-    let total = 0;
-    for (const acct of holdingsByAccount) {
-      total += acct.cashBalance + acct.totalMarketValue;
-    }
-    return total;
+    return accountsValueWithCash(holdingsByAccount, foreignCurrency);
   }, [foreignCurrency, holdingsByAccount]);
 
   const fmtVal = (value: number) => {

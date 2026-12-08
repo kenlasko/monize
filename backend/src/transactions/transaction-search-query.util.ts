@@ -603,3 +603,26 @@ export function parseInvestmentSearch(
 ): ParsedSearch {
   return parseTransactionSearch(raw, formats, INVESTMENT_SEARCH_VOCABULARY);
 }
+
+/**
+ * Whether a register search lists only transfers: it holds an `is:transfer`
+ * term, and terms are AND-ed, so every split it lists is listed by its
+ * transfer line alone (INV-REPORT-006). A bulk recategorization through such
+ * a view rewrites none of a split's category lines
+ * (docs/specs/split-bulk-update.md I2).
+ */
+export function searchSelectsTransfersOnly(
+  search: string | ParsedSearch | undefined,
+): boolean {
+  if (search === undefined) return false;
+  if (typeof search === "string" && !search.trim()) return false;
+  const parsed =
+    typeof search === "string" ? parseTransactionSearch(search) : search;
+  return parsed.terms.some(
+    (term) =>
+      term.field === "is" &&
+      term.value === "transfer" &&
+      !term.negated &&
+      term.ignored === undefined,
+  );
+}

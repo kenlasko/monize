@@ -2095,6 +2095,7 @@ describe("NetWorthService", () => {
           liabilitiesFxComplete: true,
           byAccountType: { [AccountType.CHEQUING]: 10 },
           netWorthChange: null,
+          netWorthChangePercent: null,
           netWorthChangeFromStart: 0,
           provisionalCount: 2,
           assetsProvisionalCount: 1,
@@ -2315,6 +2316,41 @@ describe("NetWorthService", () => {
 
       expect(result.map((m) => m.netWorth)).toEqual([100.01, 100.01]);
       expect(result.map((m) => m.netWorthChange)).toEqual([null, 0.01]);
+    });
+
+    // INV-REPORT-005: the dashboard's month-change percentage divides the
+    // unrounded change by the previous month's unrounded net worth. 0.004
+    // over 0.006 is 66.67%; the readings, 0.00 over 0.01, give 0%.
+    it("gives each month's change percentage from the two months' unrounded aggregates", async () => {
+      mabRepository.count.mockResolvedValue(5);
+      prefRepository.findOne.mockResolvedValue({ defaultCurrency: "USD" });
+      reportQuery.mockResolvedValueOnce(
+        [
+          ["2024-01-01", "0.006"],
+          ["2024-02-01", "0.01"],
+          ["2024-03-01", "0"],
+          ["2024-04-01", "5"],
+        ].map(([month, balance]) => ({
+          month,
+          balance,
+          market_value: null,
+          account_id: "chq",
+          account_type: AccountType.CHEQUING,
+          account_sub_type: null,
+          currency_code: "USD",
+        })),
+      );
+
+      const result = await service.getMonthlyNetWorth("user-1");
+
+      expect(result[1].netWorthChange).toBe(0);
+      expect(result[1].netWorthChangePercent).toBeCloseTo(
+        (0.004 / 0.006) * 100,
+        10,
+      );
+      expect(result[0].netWorthChangePercent).toBeNull();
+      // A previous month of exactly zero has no percentage to give.
+      expect(result[3].netWorthChangePercent).toBeNull();
     });
 
     it("gives each month's change from the first month as the difference of the two aggregates, read once (issue #2412)", async () => {

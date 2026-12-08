@@ -370,7 +370,11 @@ export function GeographicAllocationReport() {
       rows.push({
         country: t('geographicAllocation.other'),
         marketValue: countryResp.unclassifiedValue,
-        percentage: total > 0 ? (countryResp.unclassifiedValue / total) * 100 : 0,
+        // The server's share, divided from the unrounded sums; dividing the
+        // two readings here put a second rounding into it (INV-REPORT-005).
+        percentage:
+          countryResp.unclassifiedPercentage ??
+          (total > 0 ? (countryResp.unclassifiedValue / total) * 100 : 0),
         color: chartColors.axis,
       });
     }

@@ -224,6 +224,8 @@ import {
   type FxEntry,
   type FxEntryInput,
 } from "../common/fx-entry.util";
+import { registerRangeReadsLines } from "./register-range.util";
+import { searchSelectsTransfersOnly } from "./transaction-search-query.util";
 
 export interface CreateTransactionOptions {
   createPayeeIfMissing?: boolean;
@@ -2629,14 +2631,17 @@ export class TransactionsService {
       paramPrefix: "srch",
     });
 
+    const rangeAmount = registerRangeReadsLines(filters)
+      ? "COALESCE(splits.amount, transaction.amount)"
+      : "transaction.amount";
     if (amountFrom !== undefined) {
-      queryBuilder.andWhere("transaction.amount >= :amountFrom", {
+      queryBuilder.andWhere(`${rangeAmount} >= :amountFrom`, {
         amountFrom,
       });
     }
 
     if (amountTo !== undefined) {
-      queryBuilder.andWhere("transaction.amount <= :amountTo", { amountTo });
+      queryBuilder.andWhere(`${rangeAmount} <= :amountTo`, { amountTo });
     }
 
     if (tagIds && tagIds.length > 0) {
@@ -3330,13 +3335,17 @@ export class TransactionsService {
     // shows, not the parent's whole amount.
     const hasUncategorized = !!filters.categoryIds?.includes("uncategorized");
     const hasTransferCategory = !!filters.categoryIds?.includes("transfer");
+    // An `is:transfer` term lists a split by its transfer line, as the
+    // Transfers filter does, so the sum reads that line (INV-REPORT-006).
+    const transfersSearch = searchSelectsTransfersOnly(filters.search);
 
     if (
       !filters.reportSide &&
       !hasRegularCategories &&
       !hasTags &&
       !hasUncategorized &&
-      !hasTransferCategory
+      !hasTransferCategory &&
+      !transfersSearch
     ) {
       const result = await onlyBalanceAffecting(
         m
@@ -3360,11 +3369,27 @@ export class TransactionsService {
     );
 
     sumQb.leftJoin("sa.splits", "saSplits");
+    // The listing's range at line grain: the ids subquery keeps a split with
+    // one line in range, and only that line is the register's to add.
+    if (filters.amountFrom !== undefined) {
+      sumQb.andWhere("COALESCE(saSplits.amount, sa.amount) >= :saAmountFrom", {
+        saAmountFrom: filters.amountFrom,
+      });
+    }
+    if (filters.amountTo !== undefined) {
+      sumQb.andWhere("COALESCE(saSplits.amount, sa.amount) <= :saAmountTo", {
+        saAmountTo: filters.amountTo,
+      });
+    }
     if (filters.reportSide) {
       sumQb.andWhere(
         registerIncomeExpensePosting("sa", "saSplits", filters.reportSide),
         { incomeExpenseOwner: userId },
       );
+    }
+    // The search at split grain, as the listing applies it, wherever the sum
+    // reads lines under it: the lines it hydrates are the lines it adds.
+    if (filters.reportSide || transfersSearch) {
       applyParsedSearch(sumQb, filters.search, {
         transaction: "sa",
         splits: "saSplits",
@@ -3502,16 +3527,6 @@ export class TransactionsService {
         bfPayeeIds: filters.payeeIds,
       });
     }
-    if (filters.amountFrom !== undefined) {
-      qb.andWhere("bf.amount >= :bfAmountFrom", {
-        bfAmountFrom: filters.amountFrom,
-      });
-    }
-    if (filters.amountTo !== undefined) {
-      qb.andWhere("bf.amount <= :bfAmountTo", {
-        bfAmountTo: filters.amountTo,
-      });
-    }
 
     // The register hides investment brokerage accounts unless asked, so a
     // balance summed across "every account" must hide them too.
@@ -3544,6 +3559,20 @@ export class TransactionsService {
 
     if (needsSplitsJoin) {
       qb.leftJoin("bf.splits", "bfSplits");
+    }
+    // The listing's range, on the same postings (registerRangeReadsLines).
+    const bfRangeAmount = registerRangeReadsLines(filters)
+      ? "COALESCE(bfSplits.amount, bf.amount)"
+      : "bf.amount";
+    if (filters.amountFrom !== undefined) {
+      qb.andWhere(`${bfRangeAmount} >= :bfAmountFrom`, {
+        bfAmountFrom: filters.amountFrom,
+      });
+    }
+    if (filters.amountTo !== undefined) {
+      qb.andWhere(`${bfRangeAmount} <= :bfAmountTo`, {
+        bfAmountTo: filters.amountTo,
+      });
     }
     if (filters.reportSide) {
       qb.andWhere(

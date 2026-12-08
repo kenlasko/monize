@@ -40,28 +40,29 @@ Spec: [`docs/specs/split-line-equivalence.md`](../specs/split-line-equivalence.m
   `buildFilteredIdsSubquery`, so only the transfer line hydrates.
 - [x] Restate the "+90" monthly-totals case to 0; add the register case.
 - [x] `website/docs/transactions.md`: the Transfers filter lists a split by its transfer line.
-- [ ] Decision for the maintainer: bulk update (`transaction-bulk-update.service.ts`,
-  `applyCategoryFilters`) still selects whole transfer rows only under the
-  Transfers filter. Selecting a split by its transfer line would let a
-  filter-mode recategorization rewrite the split's category lines
-  (`docs/specs/split-bulk-update.md` I2), so it waits for a rule on what a bulk
-  edit of such a split does. Until then "select all matching" skips it.
-- [ ] Follow-ups found in review, each older than T2 and shared with the
-  category filter, which also hydrates only a split's matching lines: the
-  register export (`register-export.ts`) writes the parent's amount beside the
-  hydrated lines only; `amountFrom` / `amountTo` compare the parent's amount,
-  not the shown line's; the `is:transfer` search term
-  (`transaction-search.util.ts`) still matches whole transfer rows only.
+- [x] Bulk update (`transaction-bulk-update.service.ts`, `applyCategoryFilters`)
+  selects a split by its transfer line under the Transfers filter, as the
+  register lists it, and a recategorization through that view or an
+  `is:transfer` search rewrites none of the split's category lines
+  (`resolveCategoryRestriction`, `docs/specs/split-bulk-update.md` truth
+  table A; issue #2917).
+- [x] Follow-ups found in review (issue #2917): the `is:transfer` search term
+  matches a split's transfer line at split grain; `amountFrom` / `amountTo`
+  compare the shown line's amount under a category, transfer, tag or
+  income/expense filter (`registerRangeReadsLines`), so the listing, its
+  balance, the export rows and the select-all agree; the register export's
+  CSV writes the hydrated lines' total, as the screen does.
 
 ## T3 tag filters
 
 - [x] `createFilteredAnalyticsQuery` and `computeSplitAwareSum`: replace the two
   tag joins with `EXISTS` on the parent's tags or the line's tags.
 - [x] The spec's tag example as an integration case on both reads.
-- [ ] Follow-up, older than T3 and not fixed here: `getTransactionBreakdownByTagKey`
-  inner-joins the parent's tags and groups by trimmed, case-insensitive value,
-  so two tags on one row that give the same value (`scope:home`, `Scope: home`)
-  count the row twice, and a split line's own tags are not read.
+- [x] `getTransactionBreakdownByTagKey` counted a row twice when two of its
+  tags gave one value (`scope:home`, `Scope: home`); one tag per value joins
+  now (issue #2917).
+- [ ] Follow-up, not fixed: the tag-key breakdown still attributes a row by its
+  parent's tags only, so a split line's own tags are not read.
 - [x] Left on joins on purpose: the register list (`findAll`),
   `buildFilteredIdsSubquery` and the bulk-update selector pick or hydrate rows
   and never sum over the join, so a repeated row changes no figure; an
@@ -85,6 +86,7 @@ Spec: [`docs/specs/split-line-equivalence.md`](../specs/split-line-equivalence.m
 
 - [x] INV-REPORT-006 status and known gap (stays `partial`: the follow-ups above).
 - [x] `website/docs/reports.md`, `budgets.md` and `transactions.md` where a figure changes.
-- [x] Follow-up recorded in INV-REPORT-006's known gap: whether `externalFlowSubtotalsSql` should read split
-  lines (spec section 5).
+- [x] `externalFlowSubtotalsSql` reads a split at line grain: a transfer line
+  into the boundary is internal, as a whole transfer row is, and the split's
+  other lines count once (issue #2917).
 - [ ] This plan pair retired, once the follow-ups above are decided.

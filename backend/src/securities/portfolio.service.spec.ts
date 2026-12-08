@@ -478,6 +478,57 @@ describe("PortfolioService", () => {
     });
   });
 
+  // INV-REPORT-005: the foreign-account view's figures are folded from the
+  // accounts' exact sums and read once at their shared currency's places.
+  // Two accounts each worth 1.00249 in USD with cash of 0.0025 are worth
+  // 2.00998 together, which reads 2.01; their readings (1.00 each, or the
+  // client's 1.0025 + 0.0025 per account) added to 2.00 or 2.02.
+  describe("accountCurrencyTotals", () => {
+    const exactOf = (...parts: number[]) => {
+      const agg = new FxAggregate();
+      for (const part of parts) agg.addConverted(part);
+      return agg;
+    };
+    const sums = () => ({
+      cash: exactOf(0.0025),
+      netInvested: exactOf(0.5),
+      costBasis: exactOf(0.5),
+      marketValue: exactOf(1.00249),
+      gainValue: exactOf(1.00249),
+      gainCost: exactOf(0.5),
+    });
+    const acct = (accountId: string, currencyCode = "USD") =>
+      ({ accountId, currencyCode, valuationComplete: true }) as never;
+    const totals = (accounts: never[]) =>
+      (service as any).accountCurrencyTotals(
+        accounts,
+        new Map([
+          ["a", sums()],
+          ["b", sums()],
+        ]),
+      );
+
+    it("folds every account in the shared currency and reads each figure once", async () => {
+      expect(await totals([acct("a"), acct("b")])).toEqual({
+        currencyCode: "USD",
+        valuationComplete: true,
+        knownCashValue: 0.01,
+        knownHoldingsValue: 2,
+        knownCostBasis: 1,
+        knownNetInvested: 1,
+        knownPortfolioValue: 2.01,
+        knownGainLoss: 1,
+        gainCostBasis: 1,
+        knownGainLossPercent: expect.closeTo((1.00498 / 1) * 100, 8),
+        knownGainOverNetInvested: 1.01,
+      });
+    });
+
+    it("is null over accounts in several currencies", async () => {
+      expect(await totals([acct("a"), acct("b", "CAD")])).toBeNull();
+    });
+  });
+
   describe("getPortfolioSummary", () => {
     describe("when user has brokerage and cash accounts with holdings", () => {
       beforeEach(() => {
@@ -2152,6 +2203,7 @@ describe("PortfolioService", () => {
             },
           ],
           holdingsByAccount: [],
+          accountCurrencyTotals: null,
           allocation: [
             {
               name: "AAPL",
@@ -2252,6 +2304,7 @@ describe("PortfolioService", () => {
             netInvested: 0.1,
           },
         ],
+        accountCurrencyTotals: null,
         allocation: [],
       } as never);
 
@@ -2300,6 +2353,7 @@ describe("PortfolioService", () => {
         cagr: null,
         holdings: [],
         holdingsByAccount: [],
+        accountCurrencyTotals: null,
         allocation: [],
       });
 
@@ -2352,6 +2406,7 @@ describe("PortfolioService", () => {
         cagr: null,
         holdings: [],
         holdingsByAccount: [],
+        accountCurrencyTotals: null,
         allocation: [],
       });
 
@@ -2420,6 +2475,7 @@ describe("PortfolioService", () => {
           },
         ],
         holdingsByAccount: [],
+        accountCurrencyTotals: null,
         allocation: [],
       });
 
@@ -2504,6 +2560,8 @@ describe("PortfolioService", () => {
             gainCostBasis: 1500.1234,
             unpricedCostBasis: 0,
             netInvested: 1500,
+            valueWithCash: 2050.69,
+            costBasisWithCash: 1750.25,
             // The real producer always sets these; a fixture without them is a row
             // the service could not have built.
             fxComplete: true,
@@ -2513,6 +2571,7 @@ describe("PortfolioService", () => {
             valuationComplete: true,
           },
         ],
+        accountCurrencyTotals: null,
         allocation: [],
       });
 
@@ -5615,6 +5674,7 @@ describe("PortfolioService", () => {
         cagr: null,
         holdings: [],
         holdingsByAccount: [],
+        accountCurrencyTotals: null,
         allocation: [
           {
             name: "Cash",
@@ -6129,12 +6189,58 @@ describe("PortfolioService", () => {
         "2026-09-02T19:45:00.000Z",
         "2026-09-02T20:00:00.000Z",
       ]);
-      // The 15:45 bar is the last trade ...
-      expect(result.points[3].value).toBeCloseTo(qty * 38.575, 4);
-      // ... and the 16:00 point is the daily series' figure, to the cent.
-      expect(result.points[4].value).toBe(111541.4543);
-      expect(result.points[4].securitiesValue).toBe(111541.4543);
-      expect(result.points[1].value).toBe(111396.8957);
+      // The 15:45 bar is the last trade, read once at CAD's two places
+      // (INV-REPORT-005) ...
+      expect(result.points[3].value).toBe(111527);
+      // ... and the 16:00 point is the daily series' figure as the Portfolio
+      // Value report reads it, at the same places.
+      expect(result.points[4].value).toBe(111541.45);
+      expect(result.points[4].securitiesValue).toBe(111541.45);
+      expect(result.points[1].value).toBe(111396.9);
+    });
+
+    // INV-REPORT-005: a live bar is read once at the display currency's places
+    // from its exact sum. Two holdings of 1.00249 each are 2.00498, which reads
+    // 2.00; their four-place readings added to 2.0050, which reads 2.01. The
+    // breakdown's bands add up to the same total.
+    it("reads a live bar and its bands once from the exact sum", async () => {
+      netWorthService.getDailyInvestmentPositions.mockResolvedValue(
+        ledgerOf(
+          [
+            {
+              date: "2026-09-02",
+              quantities: { [xgro.id]: 1, [xcns.id]: 1 },
+              closes: { [xgro.id]: 1.00249, [xcns.id]: 1.00249 },
+              closeValues: { [xgro.id]: 1.00249, [xcns.id]: 1.00249 },
+              value: 2.00498,
+              securitiesValue: 2.00498,
+            },
+          ],
+          [xgro, xcns],
+        ),
+      );
+      seriesBySymbol({
+        "XGRO.TO": [bar("2026-09-02T19:45:00.000Z", 1.00249)],
+        "XCNS.TO": [bar("2026-09-02T19:45:00.000Z", 1.00249)],
+      });
+
+      const series = await service.getIntradayValueSeries(userId, {
+        range: "1m",
+      });
+      const breakdown = await service.getIntradayBreakdown(userId, {
+        range: "1m",
+      });
+
+      const at = (points: { timestamp: string }[]) =>
+        points.findIndex((p) => p.timestamp === "2026-09-02T19:45:00.000Z");
+      const live = series.points[at(series.points)];
+      expect(live.value).toBe(2);
+      expect(live.securitiesValue).toBe(2);
+      const band = breakdown.points[at(breakdown.points)];
+      expect(band.total).toBe(2);
+      expect(
+        Object.values(band.values).reduce((sum, v) => sum + v * 100, 0),
+      ).toBe(200);
     });
 
     it("marks a live bar pricesComplete false when a close-valued holding has no close", async () => {
@@ -7076,8 +7182,8 @@ describe("PortfolioService", () => {
       const contribution = privates().makeIntradayContribution(fxAt, unrated);
 
       // 100,000 JPY with no rate contributes nothing; it is not 100,000 CAD.
-      expect(contribution(100000, "JPY", ts)).toBe(0);
-      expect(contribution(100, "USD", ts)).toBe(1400000);
+      expect(contribution(100000, "JPY", ts)).toBeNull();
+      expect(contribution(100, "USD", ts)).toBe(140);
       expect([...unrated]).toEqual(["JPY"]);
     });
   });

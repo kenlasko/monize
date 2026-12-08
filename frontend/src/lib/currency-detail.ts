@@ -259,6 +259,7 @@ export function summarizeRateSpread(rows: readonly RateHistoryRow[]): RateSpread
       continue;
     }
     measured += 1;
+    // abs-after-net: a rate's distance from the market, not money
     total += Math.abs(row.rate - market) / market;
   }
   return {

@@ -68,13 +68,21 @@ command as `categoryFilterIds` in BOTH selection modes — the restriction keys
 off the filter itself, never off the selection mode, because hand-picked rows
 arrive as mode `ids` and must still honor the filter the user was looking
 through. Filter-mode `filters.categoryIds` remains a fallback source for
-payloads without the field.
+payloads without the field. The active search rides along the same way as `searchFilter`
+(filter mode falls back to `filters.search`): a positive `is:transfer` term,
+like the Transfers filter, means a split was listed by its transfer line
+alone, so none of its category lines is recategorized. A command that acts on the whole transaction -- a delete, or a
+parent field such as the payee, date or status -- reaches the whole split
+through the Transfers filter or `is:transfer`, as it does through a real
+category filter, category lines included (INV-REPORT-006).
 
 | dto sets | Active filter | Lines changed | Result for P |
 |---|---|---|---|
 | `categoryId=X` only | F empty (no category filter) | all category-kind lines → X | updated; lines counted in `splitLinesUpdated` |
 | `categoryId=X` only | F non-empty (either selection mode) | lines with category in F → X | updated if at least one line changed, else skipped with reason |
 | `categoryId=X` only, P has only transfer/investment lines | any | none | skipped with reason |
+| `categoryId=X` only | the Transfers filter (with no real category) or an `is:transfer` search term (INV-REPORT-006) | none: P was listed by its transfer line | skipped with reason |
+| `categoryId=X` only | F non-empty (or a tag filter, `tagFilterIds`) with an amount range (`amountFilterFrom` / `amountFilterTo`, or the filter's own range) | lines with category in F whose own amount is in the range | as the F row; a line the register hid is never rewritten |
 | `categoryId=X` plus any parent field | any | as above | always updated (parent fields applied); no skip reason |
 | parent fields only, no `categoryId` | any | none | unchanged from previous behavior |
 | `categoryId=null` | any | matching lines → NULL | uniform treatment (decision 3) |

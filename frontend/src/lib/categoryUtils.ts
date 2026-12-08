@@ -276,6 +276,7 @@ export function rollupToDirectChildren(
     });
   }
   const grandTotal = [...buckets.values()].reduce(
+    // abs-after-net: each bucket is already its category's signed net
     (sum, bucket) => sum + Math.abs(bucket.total),
     0,
   );

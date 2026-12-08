@@ -18,7 +18,7 @@ import {
   hasIncompleteData,
   type IncompleteDataCauses,
 } from '@/lib/incomplete-data-ranges';
-import { gainLossColor, moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
+import { gainLossColor, moneyDecimalsForCurrency, roundMoney, sumMoney } from '@/lib/format';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isPortfolioPartial, partialTotalFor, totalOrSubtotal } from '@/lib/net-worth-completeness';
 import { isComplete } from '@/lib/currency-total';
@@ -66,7 +66,22 @@ export function PortfolioSummaryCard({
     if (!summary) return null;
 
     if (foreignCurrency) {
-      // Single foreign account: use raw values without conversion
+      // The server's figures in the accounts' own currency, each one rounding
+      // of the accounts' exact sums (INV-REPORT-005).
+      const own = summary.accountCurrencyTotals;
+      if (own && own.currencyCode === foreignCurrency) {
+        return {
+          cash: own.knownCashValue,
+          holdings: own.knownHoldingsValue,
+          costBasis: own.knownCostBasis,
+          netInvested: own.knownNetInvested,
+          portfolio: own.knownPortfolioValue,
+          gainLoss: own.knownGainLoss,
+          gainLossPercent: own.knownGainLossPercent,
+          gainOverNetInvested: own.knownGainOverNetInvested,
+        };
+      }
+      // An older backend: the accounts' readings added here.
       let cash = 0;
       let holdings = 0;
       let costBasis = 0;
@@ -87,7 +102,16 @@ export function PortfolioSummaryCard({
       }
       const portfolio = cash + holdings;
       const gainLossPercent = gainCostBasis > 0 ? (gainLoss / gainCostBasis) * 100 : 0;
-      return { cash, holdings, costBasis, netInvested, portfolio, gainLoss, gainLossPercent };
+      return {
+        cash,
+        holdings,
+        costBasis,
+        netInvested,
+        portfolio,
+        gainLoss,
+        gainLossPercent,
+        gainOverNetInvested: undefined as number | undefined,
+      };
     }
 
     // Default-currency view: use the backend totals as-is. They are already
@@ -113,7 +137,8 @@ export function PortfolioSummaryCard({
     for (const acct of summary.holdingsByAccount) {
       const rate = getRate(acct.currencyCode, defaultCurrency);
       if (rate === null) return null;
-      total += (acct.cashBalance + acct.totalMarketValue) * rate;
+      // The components at the money precision the server keeps them at.
+      total += sumMoney([acct.cashBalance, acct.totalMarketValue], moneyDecimalsForCurrency(acct.currencyCode)) * rate;
     }
     return total;
   }, [summary, getRate, defaultCurrency, foreignCurrency]);
@@ -311,10 +336,11 @@ export function PortfolioSummaryCard({
       : roundMoney(value - invested, moneyDecimalsForCurrency(defaultCurrency));
   };
   const totalGainVal = converted
-    ? roundMoney(
+    ? (converted.gainOverNetInvested ??
+      roundMoney(
         converted.portfolio - converted.netInvested,
         moneyDecimalsForCurrency(foreignCurrency),
-      )
+      ))
     : (totalOrSubtotal(summary.totalGainOverNetInvested, summary.knownGainOverNetInvestedSubtotal) ??
       olderBackendGain());
   const percentTotal = converted

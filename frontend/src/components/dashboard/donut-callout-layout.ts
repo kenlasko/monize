@@ -104,6 +104,7 @@ export function sliceMidAngles(
   const delta = Math.max(-360, Math.min(360, endAngle - startAngle));
   const sign = Math.sign(delta) || 1;
   const absDelta = Math.abs(delta);
+  // abs-after-net: each value is a drawn slice's size, already a figure
   const sum = values.reduce((acc, v) => acc + Math.abs(v), 0);
   const nonZero = values.filter((v) => v !== 0).length;
   const totalPadding = (absDelta >= 360 ? nonZero : nonZero - 1) * paddingAngle;

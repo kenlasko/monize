@@ -205,6 +205,15 @@ describe("buildTransactionSearchWhere", () => {
   });
 
   describe("enum fields", () => {
+    // INV-REPORT-006: is:transfer is the register's Transfers filter, a whole
+    // transfer row or a split's transfer line; at split grain only the
+    // transfer line of the row's own split matches.
+    it("is:transfer matches a whole transfer row or a split's transfer line", () => {
+      expect(build("is:transfer", SPLIT).sql).toBe(
+        "(COALESCE((t.is_transfer = true OR EXISTS (SELECT 1 FROM transaction_splits search_sx WHERE search_sx.id = ts.id AND (search_sx.transfer_account_id IS NOT NULL))), FALSE))",
+      );
+    });
+
     it("binds the stored status value", () => {
       const { sql, params } = build("status:void");
       expect(params).toEqual({ srch0: "VOID" });

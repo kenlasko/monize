@@ -20,6 +20,8 @@ export interface LookThroughResult {
   totalPortfolioValue: number | null;
   knownSubtotal?: number;
   unclassifiedValue: number;
+  /** The server's share of `unclassifiedValue`; absent from an older server. */
+  unclassifiedPercentage?: number;
 }
 
 /** One bucket ready to draw. */
@@ -30,6 +32,9 @@ export interface LookThroughSlice {
   /** True for the merged remainder, which no drill-down can open. */
   isOther: boolean;
 }
+
+/** The places a server share is sent at. */
+const PERCENT_DECIMALS = 2;
 
 /** How many buckets stay individual before the rest merge into Other. */
 export const LOOK_THROUGH_TOP_N = 10;
@@ -69,7 +74,20 @@ export function collapseLookThrough(
     slices.push({
       name: otherLabel,
       value: otherValue,
-      percentage: total > 0 ? (otherValue / total) * 100 : 0,
+      // The sum of its parts' server shares, each divided from the unrounded
+      // sums, never a reading over a reading (INV-REPORT-005).
+      percentage:
+        result.unclassifiedPercentage !== undefined
+          ? sumMoney(
+              [
+                result.unclassifiedPercentage,
+                ...sorted.slice(topN).map((item) => item.percentage),
+              ],
+              PERCENT_DECIMALS,
+            )
+          : total > 0
+            ? (otherValue / total) * 100
+            : 0,
       isOther: true,
     });
   }

@@ -88,15 +88,25 @@ export function netInvestedParts(
   return [cashBalance, buys, -sells, -income];
 }
 
-/**
- * An account's net invested read once at `places`, its currency's money
- * precision, from the exact sum of its parts
- * (docs/specs/report-rounding-and-aggregation.md rule 2).
- */
-function netInvestedFigure(parts: readonly number[], places: number): number {
+/** `parts` folded exactly, for a figure read once from them (rule 2). */
+function exactOf(parts: readonly number[]): FxAggregate {
   const sum = new FxAggregate();
-  for (const part of parts) sum.addConverted(part);
-  return sum.knownSubtotalAt(places);
+  for (const part of parts) if (part !== 0) sum.addConverted(part);
+  return sum;
+}
+
+/**
+ * One account's exact sums in its own currency: what its figures are read
+ * from, and what a figure over several accounts of one currency folds
+ * (INV-REPORT-005).
+ */
+export interface AccountExactSums {
+  cash: FxAggregate;
+  netInvested: FxAggregate;
+  costBasis: FxAggregate;
+  marketValue: FxAggregate;
+  gainValue: FxAggregate;
+  gainCost: FxAggregate;
 }
 
 /** A position rebuilt from its transactions: what is held, and what it cost. */
@@ -2664,15 +2674,19 @@ export class PortfolioCalculationService {
    * account's own total is missing EUR->JPY entirely, and a consumer reading the
    * nested figure has no way to know from the global flag.
    *
-   * Each figure is read once at `places`, the account currency's money
-   * precision (`buildHoldingsByAccount` says why not its display places), and
-   * the gain's percentage divides the unrounded figures (rule 8).
+   * Each figure is read once at `places`, the account currency's display
+   * places, except the market value, read at `marketValuePlaces` (the
+   * currency's money precision): the Accounts page and the dashboard still
+   * add it across accounts, and a sum of display readings would be coarser
+   * than the one they took before. The gain's percentage divides the
+   * unrounded figures (rule 8).
    */
   private async accountTotals(
     accountHoldings: HoldingWithMarketValue[],
     accountCurrency: string,
     rateCache: FxRateCache,
     places: number,
+    marketValuePlaces: number,
   ): Promise<{
     totalCostBasis: number;
     totalMarketValue: number;
@@ -2688,6 +2702,13 @@ export class PortfolioCalculationService {
     unpricedSecurityIds: string[];
     unpricedHoldingsCount: number;
     valuationComplete: boolean;
+    /** The exact sums the figures above are read from. */
+    aggregates: {
+      costBasis: FxAggregate;
+      marketValue: FxAggregate;
+      gainValue: FxAggregate;
+      gainCost: FxAggregate;
+    };
   }> {
     const costBasisAgg = new FxAggregate();
     const marketValueAgg = new FxAggregate();
@@ -2751,7 +2772,7 @@ export class PortfolioCalculationService {
     }
 
     const totalCostBasis = costBasisAgg.knownSubtotalAt(places);
-    const totalMarketValue = marketValueAgg.knownSubtotalAt(places);
+    const totalMarketValue = marketValueAgg.knownSubtotalAt(marketValuePlaces);
     // Value less cost of the SAME holdings (A26-M38): the unpriced holdings' cost
     // is not charged against a value that never included them.
     const gainCostBasis = gainCostAgg.knownSubtotalAt(places);
@@ -2775,6 +2796,12 @@ export class PortfolioCalculationService {
       unpricedSecurityIds: [...unpriced].sort(),
       unpricedHoldingsCount,
       valuationComplete: missingRatePairs.length === 0 && unpriced.size === 0,
+      aggregates: {
+        costBasis: costBasisAgg,
+        marketValue: marketValueAgg,
+        gainValue: gainValueAgg,
+        gainCost: gainCostAgg,
+      },
     };
   }
 
@@ -2787,6 +2814,11 @@ export class PortfolioCalculationService {
       { buys: number; sells: number; income: number }
     >,
     rateCache: FxRateCache,
+    /**
+     * Filled, when given, with each account's exact sums by account id, for a
+     * caller folding several accounts into one figure (INV-REPORT-005).
+     */
+    exact?: Map<string, AccountExactSums>,
   ): Promise<AccountHoldings[]> {
     // Group holdings by account
     const holdingsByAccountMap = new Map<string, HoldingWithMarketValue[]>();
@@ -2796,21 +2828,44 @@ export class PortfolioCalculationService {
       holdingsByAccountMap.set(holding.accountId, existing);
     }
 
-    // Each account's figures are read once at its own currency's money
-    // precision (four for a fiat code, a coin's own places), not at its
-    // display places: the client still adds them to the stored cash balance
-    // and to each other (the Investments page's account groups and headline,
-    // the Accounts page), and a sum of two-place readings sits a cent off the
-    // sum read once. They move to the display places with those sums, in
-    // stage 3 (docs/specs/report-rounding-and-aggregation.md section 6).
+    // Each account's figures are read once at its own currency's display
+    // places (INV-REPORT-005). What the client used to add -- the account's
+    // value with its cash, its cost with its cash -- is sent as figures of
+    // its own (`valueWithCash`, `costBasisWithCash`), each the single
+    // rounding of its exact parts, and the summary folds several accounts of
+    // one currency from `exact` (`accountCurrencyTotals`).
     const placesByCurrency = await reportPlacesOfCodes(
       this.dataSource,
       [...categorised.brokerageAccounts, ...categorised.standaloneAccounts].map(
         (account) => account.currencyCode,
       ),
     );
-    const placesOf = (code: string): number =>
+    const placesOf = (code: string): number => placesByCurrency.get(code) ?? 2;
+    // The market value alone keeps the money precision other pages fold it at.
+    const moneyPlacesOf = (code: string): number =>
       moneyDecimalsFor(placesByCurrency.get(code));
+    const withCash = (
+      accountId: string,
+      cashBalance: number,
+      totals: { aggregates: Omit<AccountExactSums, "cash" | "netInvested"> },
+      flows: { buys: number; sells: number; income: number },
+      places: number,
+    ) => {
+      const cash = exactOf([cashBalance]);
+      const netInvested = exactOf(netInvestedParts(cashBalance, flows));
+      exact?.set(accountId, { cash, netInvested, ...totals.aggregates });
+      return {
+        valueWithCash: FxAggregate.sum([
+          cash,
+          totals.aggregates.marketValue,
+        ]).knownSubtotalAt(places),
+        costBasisWithCash: FxAggregate.sum([
+          cash,
+          totals.aggregates.costBasis,
+        ]).knownSubtotalAt(places),
+        netInvested: netInvested.knownSubtotalAt(places),
+      };
+    };
 
     const holdingsByAccount: AccountHoldings[] = [];
 
@@ -2835,6 +2890,7 @@ export class PortfolioCalculationService {
         brokerageAccount.currencyCode,
         rateCache,
         placesOf(brokerageAccount.currencyCode),
+        moneyPlacesOf(brokerageAccount.currencyCode),
       );
 
       // Get display name (remove the localized " - Brokerage" suffix if present)
@@ -2869,8 +2925,11 @@ export class PortfolioCalculationService {
         pricesComplete: acctTotals.pricesComplete,
         unpricedSecurityIds: acctTotals.unpricedSecurityIds,
         valuationComplete: acctTotals.valuationComplete,
-        netInvested: netInvestedFigure(
-          netInvestedParts(cashBalance, flows),
+        ...withCash(
+          brokerageAccount.id,
+          cashBalance,
+          acctTotals,
+          flows,
           placesOf(brokerageAccount.currencyCode),
         ),
       });
@@ -2888,6 +2947,7 @@ export class PortfolioCalculationService {
         standaloneAccount.currencyCode,
         rateCache,
         placesOf(standaloneAccount.currencyCode),
+        moneyPlacesOf(standaloneAccount.currencyCode),
       );
 
       const standaloneCashBalance =
@@ -2918,8 +2978,11 @@ export class PortfolioCalculationService {
         pricesComplete: acctTotals.pricesComplete,
         unpricedSecurityIds: acctTotals.unpricedSecurityIds,
         valuationComplete: acctTotals.valuationComplete,
-        netInvested: netInvestedFigure(
-          netInvestedParts(standaloneCashBalance, standaloneFlows),
+        ...withCash(
+          standaloneAccount.id,
+          standaloneCashBalance,
+          acctTotals,
+          standaloneFlows,
           placesOf(standaloneAccount.currencyCode),
         ),
       });

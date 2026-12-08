@@ -1,5 +1,6 @@
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
-import { roundMoney, sumMoney } from "../common/round.util";
+import { FxAggregate } from "../common/fx-aggregate";
+import { roundMoney } from "../common/round.util";
 import { BudgetCategory } from "./entities/budget-category.entity";
 
 /**
@@ -47,20 +48,36 @@ export function isTransferFundingLine(line: FundingLine): boolean {
  * parts, and the total is the sum of all of them, as it was before.
  */
 export function budgetFunding(
-  incomeLines: readonly { actual: number; isTransferFunding: boolean }[],
-  outsideTransferIncome: number,
+  incomeLines: readonly {
+    actual: number;
+    isTransferFunding: boolean;
+    /**
+     * The line's actual as an aggregate, where the caller has one: the
+     * figures then fold the lines' exact sums rather than their four-place
+     * readings (INV-REPORT-005).
+     */
+    aggregate?: FxAggregate;
+  }[],
+  outsideTransferIncome: number | FxAggregate,
 ): BudgetFunding {
+  const exact = (value: number) => {
+    const agg = new FxAggregate();
+    if (value !== 0) agg.addConverted(value);
+    return agg;
+  };
+  const part = (line: (typeof incomeLines)[number]) =>
+    line.aggregate ?? exact(line.actual);
+  const outside =
+    typeof outsideTransferIncome === "number"
+      ? exact(outsideTransferIncome)
+      : outsideTransferIncome;
+  const read = (parts: FxAggregate[]) => FxAggregate.sum(parts).knownSubtotal;
   const actuals = (transfer: boolean) =>
-    incomeLines
-      .filter((line) => line.isTransferFunding === transfer)
-      .map((line) => line.actual);
+    incomeLines.filter((line) => line.isTransferFunding === transfer).map(part);
   return {
-    categoryIncome: sumMoney(actuals(false)),
-    transferFunding: sumMoney([...actuals(true), outsideTransferIncome]),
-    totalIncome: sumMoney([
-      ...incomeLines.map((line) => line.actual),
-      outsideTransferIncome,
-    ]),
+    categoryIncome: read(actuals(false)),
+    transferFunding: read([...actuals(true), outside]),
+    totalIncome: read([...incomeLines.map(part), outside]),
   };
 }
 

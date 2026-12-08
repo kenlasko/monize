@@ -172,6 +172,7 @@ describe("portfolio movement external flow (integration)", () => {
       // leaving it out keeps this suite about the flow SQL.
       holdings: [],
       holdingsByAccount: [],
+      accountCurrencyTotals: null,
       allocation: [],
     } satisfies PortfolioSummary;
 
