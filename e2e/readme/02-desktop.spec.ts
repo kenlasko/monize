@@ -49,6 +49,8 @@ test('transactions, calendar view', async () => {
   await page.getByRole('button', { name: 'Calendar', exact: true }).click();
   const grid = page.getByRole('grid');
   await expect(grid).toBeVisible();
+  // The calendar opens on a month the register's page covers, not always this one.
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
   for (let i = 0; i < showcaseMonth().monthsBack; i++) {
     await page.getByRole('button', { name: 'Previous month' }).click();
   }

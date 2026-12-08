@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { rmSync } from 'node:fs';
-import { waitForReady } from './session';
+import { apiFor, waitForReady } from './session';
 import { MOBILE_CONTEXT, MOBILE_VIEWPORT, RAW_DIR, VIDEO_VIEWPORT, showcaseMonth } from './settings';
 import {
   finishRecording,
@@ -37,7 +37,7 @@ test('tour: dashboard, transactions, calendar, investments', async ({ browser })
 
   await page.goto('/dashboard');
   await waitForReady(page);
-  await expect(page.getByText('Car Insurance').first()).toBeVisible();
+  await expect(page.getByText(/net worth/i).first()).toBeVisible();
   await page.mouse.move(700, 420);
   markReady(recording);
   await pause(page, 1500);
@@ -52,6 +52,8 @@ test('tour: dashboard, transactions, calendar, investments', async ({ browser })
   await glideClick(page, page.getByRole('button', { name: 'Calendar', exact: true }), 300);
   const grid = page.getByRole('grid');
   await expect(grid).toBeVisible();
+  // The calendar opens on a month the register's page covers, not always this one.
+  await glideClick(page, page.getByRole('button', { name: 'Today', exact: true }), 300);
   for (let i = 0; i < showcaseMonth().monthsBack; i++) {
     await glideClick(page, page.getByRole('button', { name: 'Previous month' }), 300);
   }
@@ -134,7 +136,7 @@ test('mobile: the drawer, a page of the register, swipes between views', async (
 
   await page.goto('/dashboard');
   await waitForReady(page);
-  await expect(page.getByText('Car Insurance').first()).toBeVisible();
+  await expect(page.getByText(/net worth/i).first()).toBeVisible();
   markReady(recording);
   await pause(page, 1200);
 
@@ -147,7 +149,7 @@ test('mobile: the drawer, a page of the register, swipes between views', async (
   await pause(page, 700);
 
   // The register pages itself: a swipe inside it turns the page.
-  await scrollToTarget(page, page.getByText('2026-09-28').first(), 60, 10);
+  await scrollToTarget(page, page.getByText('Coffee run').first(), 60, 10);
   await pause(page, 700);
   await swipe(page, { x: width - 40, y: height * 0.55 }, { x: 40, y: height * 0.55 });
   await expect(page.getByText(/Showing 51 - 100 of/).first()).toBeVisible();
@@ -165,5 +167,50 @@ test('mobile: the drawer, a page of the register, swipes between views', async (
   await waitForReady(page);
   await pause(page, 1300);
 
+  await finishRecording(recording);
+});
+
+test('styles: switch between Standard, Folio and Pebble', async ({ browser }) => {
+  const recording = await startRecording(browser, 'styles', DESKTOP_RECORDING);
+  const { page } = recording;
+  const picker = page.getByRole('radiogroup', { name: 'UI style' });
+
+  /** Pick a style in Settings, where the page restyles in place, then show two screens in it. */
+  const showStyle = async (name: 'Folio' | 'Pebble', style: string) => {
+    await page.goto('/settings#preferences');
+    await waitForReady(page);
+    await expect(picker).toBeVisible();
+    await picker.scrollIntoViewIfNeeded();
+    await pause(page, 600);
+    await glideClick(page, picker.getByRole('radio', { name: new RegExp(`^${name}`) }), 300);
+    await expect(page.locator('html')).toHaveAttribute('data-ui-style', style);
+    await pause(page, 1400);
+
+    await page.goto('/dashboard');
+    await waitForReady(page);
+    await expect(page.getByText(/net worth/i).first()).toBeVisible();
+    await pause(page, 2000);
+
+    await glideClick(page, page.locator('header').getByText('Transactions', { exact: true }), 200);
+    await waitForReady(page);
+    await expect(page.getByText(/Showing 1 - \d+ of/).first()).toBeVisible();
+    await pause(page, 2000);
+  };
+
+  try {
+    await page.goto('/dashboard');
+    await waitForReady(page);
+    await expect(page.getByText(/net worth/i).first()).toBeVisible();
+    await page.mouse.move(700, 420);
+    markReady(recording);
+    await pause(page, 1800);
+
+    await showStyle('Folio', 'folio');
+    await showStyle('Pebble', 'pebble');
+  } finally {
+    // The demo user goes back to Standard even when the flow fails, and before
+    // `finishRecording` closes the context the request rides on.
+    await apiFor(page).patch('/users/preferences', { uiStyle: 'standard', colorTheme: 'default' });
+  }
   await finishRecording(recording);
 });

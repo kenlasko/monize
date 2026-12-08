@@ -40,6 +40,7 @@ const PHONE = [
 const JOBS = [
   { name: 'tour', variants: WIDE },
   { name: 'rules', variants: WIDE },
+  { name: 'styles', variants: WIDE },
   { name: 'mobile', variants: PHONE },
 ];
 

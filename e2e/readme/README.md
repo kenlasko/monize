@@ -1,13 +1,15 @@
 # README pictures
 
 Playwright specs that fill a running Monize instance with showcase data and then
-photograph it: the PNG screenshots and the three GIFs in `docs/images/readme/`.
+photograph it: the PNG screenshots and the four GIFs in `docs/images/readme/`, and
+the four UI style pictures in `website/docs/images/`.
 They are not part of the test suite. `playwright.config.ts` only looks in
 `e2e/tests`, so none of this runs there; `playwright.readme.config.ts` runs it.
 
 ## What it produces
 
-All pictures are dark mode with the default palette, except `theme-msmoney.png`.
+All pictures are dark mode, the Standard UI style and the default palette, except
+`theme-msmoney.png`, the UI style pictures and `styles.gif`.
 
 Desktop, 1600x1000:
 `dashboard`, `transactions`, `transactions-calendar`, `accounts`,
@@ -24,17 +26,23 @@ Phone, 390x844 at 2x with touch:
 `mobile-investments`, `mobile-account-mortgage`, `mobile-bills`,
 `mobile-report`, `mobile-budget`, `mobile-budget-wizard`.
 
+UI styles, desktop 1600x1000, into `website/docs/images/` (the user guide's
+Theme and Colour Theme section, the website's home page and this README all show
+them): `ui-style-folio`, `ui-style-folio-register`, `ui-style-pebble`,
+`ui-style-pebble-register`, each in the style's own palette (Ledger, Studio).
+
 GIFs, from 1440x900 (phone: 390x844) screen recordings:
 `tour.gif` (dashboard, transactions, calendar, investments), `rules.gif` (build a
-rule, test it on existing transactions, cancel), `mobile.gif` (drawer, a swipe
-that turns a register page, a swipe to the next view).
+rule, test it on existing transactions, cancel), `styles.gif` (pick Folio, then
+Pebble, in Settings, with the dashboard and register in each), `mobile.gif`
+(drawer, a swipe that turns a register page, a swipe to the next view).
 
 | File | What it does |
 |---|---|
 | `01-seed.spec.ts` | Fills the gaps in the demo data through the API (see below). |
 | `02-desktop.spec.ts`, `03-desktop-features.spec.ts` | The desktop PNGs. |
 | `04-mobile.spec.ts` | The phone PNGs. |
-| `05-recordings.spec.ts` | Records the three flows to `e2e/readme-recordings/*.webm`. |
+| `05-recordings.spec.ts` | Records the four flows to `e2e/readme-recordings/*.webm`. |
 | `make-gifs.mjs` | Turns the recordings into GIFs (ffmpeg, two-pass palette). |
 | `optimize-pngs.mjs` | Recompresses the PNGs without changing a pixel (ImageMagick). |
 
@@ -115,5 +123,6 @@ the database. After the seed it asks the app to recalculate its net worth
 snapshots, so they are built from the ledger and the exchange rates the
 instance holds.
 
-The demo user is left in dark mode. `theme-msmoney.png` switches the palette and
-puts the default back, even when the picture fails.
+The demo user is left in dark mode. `theme-msmoney.png` switches the palette, and
+the UI style pictures and `styles.gif` switch the style, and each puts Standard
+and the default palette back, even when the picture fails.
