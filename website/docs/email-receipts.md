@@ -133,7 +133,17 @@ The **Profiles** tab lists every profile with its **Status** (**Draft** or **App
 - **Matching**: the **Strategies, in the order tried** (order number, reference, amount and payee, amount and date), where to look for the order number or reference, the **Days before the purchase** and **Days after the purchase** a transaction may be dated, and the **Amount tolerance**.
 - **Proposal**: a tag to add to the transactions the profile splits, and whether the AI may choose the category of items no rule matches.
 
-**Form** and **JSON** at the top switch between the form and the profile's JSON definition (a definition that uses something the form cannot show opens as JSON). The test panel runs the profile, as it is in the editor, over a stored email you choose: what it read, line by line, and which transaction it would match.
+**Form** and **JSON** at the top switch between the form and the profile's JSON definition (a definition that uses something the form cannot show opens as JSON).
+
+**The email beside the form.** Choose a stored email under **The email as you write the profile** (on a wide screen it sits to the right of the form and stays in view as you scroll; on a narrow one it sits above the form, and **Hide the email** folds it away). As you type, the editor reads the email again with the profile as it is, saved or not, and marks what each pattern reads, for order receipts and trade profiles alike:
+
+- The field you are editing is drawn in amber and scrolled into view; every other field's lines are tinted blue, with the value each one captured in a stronger fill.
+- A labelled entry's label is underlined, each line item is tinted green (alternating, so two adjacent items stay apart), and the lines that start and stop the item section are outlined. **Subject contains** and **Sender domains** mark the subject and the sender.
+- **HTML** shows the email as it was sent, with the marks drawn into it. **Text** shows the numbered lines the profile's patterns read (the text, or the lines of the HTML part when **Lines source** says so), so the numbers agree with the test panel's "Matched by" list. A line that a text-reading profile reads but the email's HTML does not hold is named under the email, and can be seen in **Text**.
+- The chips above the email list what the profile read; choose one to find it in the email.
+- While a pattern is half typed and the profile cannot be read, the last marks stay, dimmed, with what is wrong; nothing is written.
+
+The test panel tests the same email: **Test** shows what the profile read, line by line, and which transaction it would match.
 
 **Save profile** can be pressed at any time. When something is missing or wrong (no name, no sender domain, an entry that is not a domain name, too many subject words, JSON that does not parse), the editor lists it above the buttons, outlines each field in red and moves to the first one; click an entry in the list to go to its field. Each one clears as it is fixed. A refusal from the server is shown under the form, and the field it names is outlined too. Closing the editor with unsaved changes (**Cancel**, a click outside it, Escape or Back) asks first: **Discard** them, **Save** them, or **Cancel** to keep editing.
 

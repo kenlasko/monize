@@ -161,6 +161,10 @@ const EMPTY_TRACE: ReceiptTrace = {
  * candidates to the component search: the user's stored emails read with the
  * unsaved component profiles, which replace the stored component of the same email
  * and are chosen among exactly as stored ones are (linked receipts spec 10a).
+ *
+ * `options.match: false` (the profile editor's live preview) stops before the
+ * bank-transaction search: the reading, the settlement join and the component
+ * reads are the same, and the result says no candidates were considered.
  */
 export async function dryRunReceipt(
   m: EntityManager,
@@ -169,6 +173,7 @@ export async function dryRunReceipt(
   receipt: DryRunReceipt,
   payee: DryRunPayee | null,
   componentDrafts?: DraftComponentReader,
+  options: { match?: boolean } = {},
 ): Promise<ReceiptDryRun> {
   if (definition.trade) {
     return dryRunTrade(m, userId, definition, definition.trade, receipt);
@@ -260,6 +265,20 @@ export async function dryRunReceipt(
         several: part?.several ?? 0,
       };
     });
+  }
+  if (options.match === false) {
+    return {
+      parsed,
+      trace: read.trace,
+      outcome: read.outcome,
+      effectiveDate,
+      purchaseDate,
+      matchConfig,
+      candidates: [],
+      match: { kind: "unmatched", considered: 0, attempts: [] },
+      hit: undefined,
+      ...(links ? { links } : {}),
+    };
   }
   const candidates = await loadReceiptCandidates(
     m,

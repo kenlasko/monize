@@ -627,11 +627,13 @@ describe("the trace", () => {
       entry: 0,
       pattern: "*zamówienie {orderid}*",
       line: { line: 0, text: "Twoje zamówienie A-100" },
+      value: { line: 0, start: 17, end: 22 },
     });
     expect(trace.shipping).toEqual({
       entry: 0,
       pattern: "Dostawa: {amount} zł",
       line: { line: 4, text: "Dostawa: 1,00 zł" },
+      value: { line: 4, start: 9, end: 13 },
     });
   });
 
@@ -643,6 +645,7 @@ describe("the trace", () => {
       label: "RAZEM",
       labelLine: { line: 5, text: "RAZEM" },
       line: { line: 7, text: "12,00 zł" },
+      value: { line: 7, start: 0, end: 5 },
     });
   });
 

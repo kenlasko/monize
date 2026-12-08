@@ -1,116 +1,92 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MatchTraceView } from '@/components/email-receipts/MatchTraceView';
 import { ParsedReceiptView } from '@/components/email-receipts/ParsedReceiptView';
 import { ParserTraceList } from '@/components/email-receipts/ParserTraceList';
 import { TradeReadingView } from '@/components/email-receipts/TradeReadingView';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import type { ReceiptParserAccountOption } from '@/hooks/useReceiptParserLookups';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { emailReceiptsApi } from '@/lib/email-receipts-api';
 import { getErrorMessage } from '@/lib/errors';
-import { createLogger } from '@/lib/logger';
 import type {
   EmailReceiptListItem,
   EmailReceiptParserTestResult,
   ReceiptParserDefinition,
 } from '@/types/email-receipts';
 
-const logger = createLogger('ReceiptParserTest');
-
-/** How many stored emails the picker offers (the list's own default page). */
-const RECEIPT_CHOICES = 50;
-
 interface ParserTestPanelProps {
   /** The definition as the form or the JSON editor holds it now, saved or not; null when the JSON does not parse. */
   definition: ReceiptParserDefinition | null;
   payeeId: string;
-  /** A stored email to preselect, such as the one the parser is being written for. */
-  initialReceiptId?: string;
+  /** The stored email chosen in the editor's preview; '' for none. */
+  receiptId: string;
+  /** That email as the list gives it, for the date a trade falls back to. */
+  receipt?: EmailReceiptListItem;
   categoryLabels: ReadonlyMap<string, string>;
   /** The user's accounts, so a trade profile's test names the account it would book to. */
   accounts?: readonly ReceiptParserAccountOption[];
 }
 
 /**
- * Reads a stored email with the definition on the form (`POST
- * /email-receipt-parsers/test`, which writes nothing) and shows what the parser
- * found and which transaction the matcher would pick. The definition is read
- * when Test is pressed, so the answer is always about what is on screen at that
- * moment; an earlier result is cleared as soon as the choice of email changes.
+ * Reads the email chosen in the editor's preview with the definition on the
+ * form (`POST /email-receipt-parsers/test`, which writes nothing) and shows
+ * what the parser found and which transaction the matcher would pick. The
+ * definition is read when Test is pressed, so the answer is always about what
+ * is on screen at that moment; a result is kept with the email it is about, so
+ * choosing another email clears it.
  */
-export function ParserTestPanel({ definition, payeeId, initialReceiptId, categoryLabels, accounts }: ParserTestPanelProps) {
+export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categoryLabels, accounts }: ParserTestPanelProps) {
   const t = useTranslations('emailReceipts.test');
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
 
-  // null while loading or failed: "no stored emails" is a claim only a loaded,
-  // empty list can make.
-  const [receipts, setReceipts] = useState<EmailReceiptListItem[] | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [receiptId, setReceiptId] = useState(initialReceiptId ?? '');
-  const [isTesting, setIsTesting] = useState(false);
-  const [result, setResult] = useState<EmailReceiptParserTestResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
+  // The email a test is running on, so its spinner never shows against another one.
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<{ receiptId: string; result: EmailReceiptParserTestResult } | null>(null);
+  const [failure, setFailure] = useState<{ receiptId: string; message: string } | null>(null);
+  // Another email clears what was shown: coming back to one must not bring back a result
+  // for a definition that may have changed since.
+  const [shownFor, setShownFor] = useState(receiptId);
+  if (shownFor !== receiptId) {
+    setShownFor(receiptId);
+    setAnswer(null);
+    setFailure(null);
+  }
+  // The email chosen now, for a reply that arrives after the choice moved on.
+  const chosenRef = useRef(receiptId);
   useEffect(() => {
-    let cancelled = false;
-    emailReceiptsApi.receipts
-      .list(undefined, RECEIPT_CHOICES)
-      .then((list) => {
-        if (!cancelled) setReceipts(list);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        logger.error(err);
-        setLoadFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const options = useMemo(
-    () => [
-      { value: '', label: t('choosePlaceholder') },
-      ...(receipts ?? []).map((receipt) => ({
-        value: receipt.id,
-        label: t('receiptOption', {
-          subject: receipt.subject,
-          sender: receipt.fromAddress,
-          date: formatDate(receipt.effectiveDate),
-        }),
-      })),
-    ],
-    [receipts, t, formatDate],
-  );
+    chosenRef.current = receiptId;
+  }, [receiptId]);
+  const result = answer !== null && answer.receiptId === receiptId ? answer.result : null;
+  const error = failure !== null && failure.receiptId === receiptId ? failure.message : null;
+  const isTesting = testingId !== null && testingId === receiptId;
 
   const handleTest = async () => {
     if (receiptId === '' || definition === null) return;
-    setIsTesting(true);
-    setError(null);
-    setResult(null);
+    const tested = receiptId;
+    setTestingId(tested);
+    setFailure(null);
+    setAnswer(null);
     try {
-      setResult(
-        await emailReceiptsApi.parsers.test({
-          definition,
-          receiptId,
-          ...(payeeId !== '' ? { payeeId } : {}),
-        }),
-      );
+      const reply = await emailReceiptsApi.parsers.test({
+        definition,
+        receiptId: tested,
+        ...(payeeId !== '' ? { payeeId } : {}),
+      });
+      // A reply for an email no longer chosen would replace that email's own answer: it is dropped.
+      if (chosenRef.current === tested) setAnswer({ receiptId: tested, result: reply });
     } catch (err) {
-      setError(getErrorMessage(err, t('failed')));
+      if (chosenRef.current === tested) setFailure({ receiptId: tested, message: getErrorMessage(err, t('failed')) });
     } finally {
-      setIsTesting(false);
+      setTestingId((current) => (current === tested ? null : current));
     }
   };
 
   const match = result?.match;
-  const testedReceipt = receipts?.find((receipt) => receipt.id === receiptId);
 
   return (
     <section aria-labelledby="parser-test-heading" className="space-y-3">
@@ -121,41 +97,24 @@ export function ParserTestPanel({ definition, payeeId, initialReceiptId, categor
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('help')}</p>
       </div>
 
-      {loadFailed && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {t('loadFailed')}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <p className="min-w-0 flex-1 break-words text-sm text-gray-700 dark:text-gray-300">
+          {receiptId === ''
+            ? t('chooseInPreview')
+            : receipt
+              ? t('testing', { subject: receipt.subject, sender: receipt.fromAddress, date: formatDate(receipt.effectiveDate) })
+              : null}
         </p>
-      )}
-      {receipts !== null && receipts.length === 0 && (
-        <p className="text-sm text-gray-500 dark:text-gray-400">{t('noReceipts')}</p>
-      )}
-
-      {receipts !== null && receipts.length > 0 && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1">
-            <Select
-              id="parser-test-receipt"
-              label={t('receiptLabel')}
-              value={receiptId}
-              options={options}
-              onChange={(e) => {
-                setReceiptId(e.target.value);
-                setResult(null);
-                setError(null);
-              }}
-            />
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            isLoading={isTesting}
-            disabled={receiptId === '' || definition === null}
-            onClick={() => void handleTest()}
-          >
-            {t('button')}
-          </Button>
-        </div>
-      )}
+        <Button
+          type="button"
+          variant="outline"
+          isLoading={isTesting}
+          disabled={receiptId === '' || definition === null}
+          onClick={() => void handleTest()}
+        >
+          {t('button')}
+        </Button>
+      </div>
 
       {definition === null && <p className="text-sm text-gray-500 dark:text-gray-400">{t('jsonInvalid')}</p>}
 
@@ -177,7 +136,7 @@ export function ParserTestPanel({ definition, payeeId, initialReceiptId, categor
             <>
               <TradeReadingView
                 trade={result.trade.parsed}
-                fallbackDate={testedReceipt?.effectiveDate ?? null}
+                fallbackDate={receipt?.effectiveDate ?? null}
                 accounts={accounts}
                 showReason
               />

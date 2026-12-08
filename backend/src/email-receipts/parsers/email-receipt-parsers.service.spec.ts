@@ -798,6 +798,7 @@ describe("EmailReceiptParsersService.test", () => {
       entry: 0,
       pattern: "Order total: {amount}",
       line: { line: 2, text: "Order total: 37.97" },
+      value: { line: 2, start: 13, end: 18 },
     });
     expect(result.match).toMatchObject({
       kind: "matched",
@@ -835,6 +836,83 @@ describe("EmailReceiptParsersService.test", () => {
     for (const [sql] of manager.query.mock.calls) {
       expect(String(sql).trim()).toMatch(/^SELECT/);
     }
+  });
+
+  describe("read (the editor's live preview)", () => {
+    it("reads what test reads, with spans, and never searches for a transaction", async () => {
+      const { service, manager, receiptRepo, parserRepo } = setup();
+      receiptRepo.findOne.mockResolvedValue(receipt);
+      manager.query.mockResolvedValue([]);
+
+      const read = await service.read(USER, testDto());
+      const tested = await service.test(USER, testDto());
+
+      expect(read.parsed).toEqual(tested.parsed);
+      expect(read.trace).toEqual(tested.trace);
+      expect(read.outcome).toBe("read");
+      expect(read.trace.total?.value).toEqual({ line: 2, start: 13, end: 18 });
+      expect(read).not.toHaveProperty("match");
+      expect(read).not.toHaveProperty("matchTrace");
+      expect(read).not.toHaveProperty("candidateCount");
+      expect(read).not.toHaveProperty("transaction");
+      // Only test's own call loaded candidates: read ran no statement at all.
+      const statements = manager.query.mock.calls.length;
+      manager.query.mockClear();
+      await service.read(USER, testDto());
+      expect(manager.query).not.toHaveBeenCalled();
+      expect(statements).toBeGreaterThan(0);
+      expect(parserRepo.save).not.toHaveBeenCalled();
+    });
+
+    it("refuses another user's email like test does", async () => {
+      const { service, receiptRepo } = setup();
+      receiptRepo.findOne.mockResolvedValue(null);
+      await expect(service.read(USER, testDto())).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(receiptRepo.findOne).toHaveBeenCalledWith({
+        where: { id: "r1", userId: USER },
+      });
+    });
+
+    it("refuses a definition the validator refuses, before any read", async () => {
+      const { service, receiptRepo } = setup();
+      await expect(
+        service.read(USER, testDto({ definition: { version: 2, total: "x" } })),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(receiptRepo.findOne).not.toHaveBeenCalled();
+    });
+
+    it("reads a trade profile's trace with spans", async () => {
+      const { service, manager, receiptRepo } = setup();
+      manager.query.mockResolvedValue([]);
+      receiptRepo.findOne.mockResolvedValue(
+        Object.assign(new EmailReceipt(), {
+          ...receipt,
+          bodyText: "Bought 3 shares of VFV\nTotal $300.00",
+        }),
+      );
+      const read = await service.read(
+        USER,
+        testDto({
+          definition: {
+            version: 2,
+            trade: {
+              action: ["{action} {*}"],
+              symbol: ["*shares of {symbol}"],
+              quantity: ["Bought {quantity} shares*"],
+              total: ["Total {amount}"],
+              defaultAccountId: "44444444-4444-4444-8444-444444444444",
+            },
+          },
+        }),
+      );
+      expect(read.trade?.trace.symbol?.value).toEqual({
+        line: 1,
+        start: 19,
+        end: 22,
+      });
+    });
   });
 
   describe("componentDrafts", () => {

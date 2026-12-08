@@ -463,6 +463,36 @@
       "ignoreHelp": "Każda wiadomość pasująca do tego parsera jest ignorowana po nadejściu: niczego nie proponuje. Dla nadawców, których poczty nigdy nie chcesz obsługiwać.",
       "deleteHelp": "Każda wiadomość pasująca do tego parsera jest usuwana z Monize po nadejściu (zostaje w Twojej skrzynce). Usuniętej wiadomości nie można przywrócić.",
       "noReading": "Ten parser niczego nie odczytuje, więc nie potrzebuje wzorców, kategorii ani dopasowania. O tym, które wiadomości przejmuje, decydują domeny nadawców i słowa z tematu powyżej."
+    },
+    "preview": {
+      "label": "Podgląd wiadomości",
+      "show": "Pokaż wiadomość",
+      "hide": "Ukryj wiadomość",
+      "heading": "Wiadomość podczas pisania parsera",
+      "help": "Wybierz zapisaną wiadomość. To, co odczytuje każdy wzorzec, jest w niej zaznaczane podczas pisania: edytowane pole na bursztynowo, pozostałe na niebiesko. Nic nie jest zapisywane.",
+      "from": "Od",
+      "subject": "Temat",
+      "viewLabel": "Pokaż wiadomość jako",
+      "viewHtml": "HTML",
+      "viewText": "Tekst",
+      "reading": "Ponowne odczytywanie wiadomości...",
+      "upToDate": "Aktualne",
+      "legend": {
+        "label": "Co odczytał parser. Wybierz element, aby znaleźć go w wiadomości.",
+        "items": "{count, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}",
+        "section": "Sekcja pozycji",
+        "fees": "Opłaty"
+      },
+      "refused": "Zaznaczenia pochodzą z wcześniejszej wersji parsera: serwer nie może go odczytać w obecnym kształcie.",
+      "failed": "Nie udało się ponownie odczytać wiadomości, więc zaznaczenia pochodzą z wcześniejszej wersji parsera.",
+      "refusedFirst": "Serwer nie może odczytać parsera w obecnym kształcie, więc nic nie jest jeszcze zaznaczone.",
+      "failedFirst": "Nie udało się odczytać wiadomości za pomocą parsera, więc nic nie jest jeszcze zaznaczone.",
+      "emailFailed": "Nie udało się wczytać tej wiadomości.",
+      "frameTitle": "Wiadomość z zaznaczeniem tego, co odczytuje parser",
+      "missingLines": "{count, plural, one {Wiersz {lines} jest zaznaczony} few {Wiersze {lines} są zaznaczone} many {Wierszy {lines} jest zaznaczonych} other {Wiersza {lines} jest zaznaczone}} tylko w widoku Tekst: HTML tej wiadomości {count, plural, one {go} few {ich} many {ich} other {ich}} nie zawiera.",
+      "noLines": "Ta wiadomość nie ma wierszy do odczytania.",
+      "noHtmlLines": "Ten parser odczytuje część HTML, a ta wiadomość jej nie ma.",
+      "linesLabel": "Wiersze odczytywane przez parser, ponumerowane"
     }
   },
   "problems": {
@@ -592,7 +622,7 @@
   },
   "test": {
     "heading": "Testuj na zapisanej wiadomości",
-    "help": "Odczytuje zapisaną wiadomość za pomocą powyższych wzorców, zapisanych lub nie, i pokazuje, co zostałoby znalezione i z którą transakcją by się powiązało. Nic nie jest zapisywane.",
+    "help": "Odczytuje wiadomość wybraną w podglądzie za pomocą parsera w obecnym kształcie, zapisanego lub nie, i pokazuje, co zostałoby znalezione i z którą transakcją by się dopasowało. Nic nie jest zapisywane.",
     "loadFailed": "Nie udało się wczytać zapisanych wiadomości, więc nie ma jeszcze na czym testować.",
     "noReceipts": "Nie zapisano jeszcze żadnych wiadomości. Najpierw sprawdź skrzynkę pocztową.",
     "receiptLabel": "Wiadomość",
@@ -676,7 +706,9 @@
         "amount_payee": "Kwota i odbiorca",
         "amount_date": "Kwota i data"
       }
-    }
+    },
+    "testing": "Testowanie: {subject} od {sender} ({date})",
+    "chooseInPreview": "Wybierz wiadomość w podglądzie, aby przetestować na niej parser."
   },
   "parsed": {
     "notFound": "Nie znaleziono",

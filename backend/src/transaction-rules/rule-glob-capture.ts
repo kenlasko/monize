@@ -94,6 +94,8 @@ export function parseGlob(pattern: string): ParsedGlob {
 export type GlobCaptures = Readonly<Record<string, string>>;
 
 const NO_CAPTURES: GlobCaptures = Object.freeze(Object.create(null));
+const NO_RANGES: Readonly<Record<string, readonly [number, number]>> =
+  Object.freeze(Object.create(null));
 
 /** A wildcard between two literal segments: the tokens that share the gap. */
 type Wild = Extract<GlobToken, { kind: "star" | "capture" }>;
@@ -151,18 +153,39 @@ export function matchGlobWithCaptures(
   text: string,
   pattern: string,
 ): GlobCaptures | null {
+  return matchGlobWithCaptureRanges(text, pattern)?.captures ?? null;
+}
+
+/**
+ * Where each capture's run lay in the text: the `[start, end)` offsets of the
+ * run BEFORE it was trimmed and cut, in the text as given. Absent for a capture
+ * that took nothing, and for every capture when lower-casing changed the
+ * text's length (the offsets would be into the folded copy).
+ */
+export type GlobCaptureRanges = Readonly<
+  Record<string, readonly [number, number]>
+>;
+
+/** `matchGlobWithCaptures`, with the run each capture came from (`GlobCaptureRanges`). */
+export function matchGlobWithCaptureRanges(
+  text: string,
+  pattern: string,
+): { captures: GlobCaptures; ranges: GlobCaptureRanges } | null {
   if (pattern.length > MAX_GLOB_LENGTH || text.length > MAX_GLOB_LENGTH) {
     return null;
   }
   const parsed = parseGlob(pattern);
   if (parsed.captureNames.length === 0) {
-    return matchesAliasPattern(text, pattern) ? NO_CAPTURES : null;
+    return matchesAliasPattern(text, pattern)
+      ? { captures: NO_CAPTURES, ranges: NO_RANGES }
+      : null;
   }
   const { lits, gaps } = toSegments(parsed.tokens);
   const lower = text.toLowerCase();
   // Case folding can change the length; slice the original text only when
   // the offsets still line up.
-  const source = lower.length === text.length ? text : lower;
+  const aligned = lower.length === text.length;
+  const source = aligned ? text : lower;
 
   const last = lits.length - 1;
   const head = lits[0];
@@ -172,6 +195,7 @@ export function matchGlobWithCaptures(
   if (suffixStart < head.length) return null;
 
   const out: Record<string, string> = Object.create(null);
+  const ranges: Record<string, readonly [number, number]> = Object.create(null);
   let pos = head.length;
   for (let i = 0; i < gaps.length; i++) {
     let gapEnd: number;
@@ -190,11 +214,12 @@ export function matchGlobWithCaptures(
     const owner = wild[wild.length - 1];
     if (owner.kind === "capture") {
       out[owner.name] = clean(source.slice(pos, gapEnd));
+      if (aligned) ranges[owner.name] = Object.freeze([pos, gapEnd] as const);
     }
     for (const token of wild.slice(0, -1)) {
       if (token.kind === "capture") out[token.name] = "";
     }
     pos = next;
   }
-  return Object.freeze(out);
+  return { captures: Object.freeze(out), ranges: Object.freeze(ranges) };
 }

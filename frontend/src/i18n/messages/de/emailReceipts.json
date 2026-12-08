@@ -463,6 +463,36 @@
       "ignoreHelp": "Jede E-Mail, die zu diesem Profil passt, wird beim Eintreffen ignoriert: Sie schlägt nichts vor. Für Absender, mit deren E-Mails du nie etwas zu tun haben willst.",
       "deleteHelp": "Jede E-Mail, die zu diesem Profil passt, wird beim Eintreffen aus Monize gelöscht (in deinem Postfach bleibt sie). Eine gelöschte E-Mail lässt sich nicht zurückholen.",
       "noReading": "Dieses Profil liest nichts aus und braucht daher keine Muster, Kategorien oder Zuordnung. Die Absenderdomains und Betreffwörter oben bestimmen, welche E-Mails es übernimmt."
+    },
+    "preview": {
+      "label": "E-Mail-Vorschau",
+      "show": "E-Mail anzeigen",
+      "hide": "E-Mail ausblenden",
+      "heading": "Die E-Mail beim Schreiben des Profils",
+      "help": "Wähle eine gespeicherte E-Mail. Was jedes Muster liest, wird beim Tippen darin markiert: das Feld, das du bearbeitest, in Bernstein, die anderen in Blau. Es wird nichts geschrieben.",
+      "from": "Von",
+      "subject": "Betreff",
+      "viewLabel": "E-Mail anzeigen als",
+      "viewHtml": "HTML",
+      "viewText": "Text",
+      "reading": "E-Mail wird erneut gelesen...",
+      "upToDate": "Aktuell",
+      "legend": {
+        "label": "Was das Profil gelesen hat. Wähle einen Eintrag, um ihn in der E-Mail zu finden.",
+        "items": "{count, plural, one {# Artikel} other {# Artikel}}",
+        "section": "Artikelbereich",
+        "fees": "Gebühren"
+      },
+      "refused": "Die Markierungen stammen von einer früheren Version des Profils: Der Server kann es in seinem jetzigen Zustand nicht lesen.",
+      "failed": "Die E-Mail konnte nicht erneut gelesen werden, daher stammen die Markierungen von einer früheren Version des Profils.",
+      "refusedFirst": "Der Server kann das Profil in seinem jetzigen Zustand nicht lesen, daher ist noch nichts markiert.",
+      "failedFirst": "Die E-Mail konnte mit dem Profil nicht gelesen werden, daher ist noch nichts markiert.",
+      "emailFailed": "Diese E-Mail konnte nicht geladen werden.",
+      "frameTitle": "Die E-Mail mit markierten Stellen, die das Profil liest",
+      "missingLines": "{count, plural, one {Zeile {lines} wird} other {Zeilen {lines} werden}} nur in der Textansicht markiert: Das HTML dieser E-Mail enthält {count, plural, one {sie} other {sie}} nicht.",
+      "noLines": "Diese E-Mail hat keine Zeilen zum Lesen.",
+      "noHtmlLines": "Dieses Profil liest den HTML-Teil, und diese E-Mail hat keinen.",
+      "linesLabel": "Die Zeilen, die das Profil liest, nummeriert"
     }
   },
   "problems": {
@@ -592,7 +622,7 @@
   },
   "test": {
     "heading": "Mit einer gespeicherten E-Mail testen",
-    "help": "Liest eine gespeicherte E-Mail mit den obigen Mustern, gespeichert oder nicht, und zeigt, was gefunden würde und welche Buchung dazu passen würde. Es wird nichts geschrieben.",
+    "help": "Liest die in der Vorschau gewählte E-Mail mit dem Profil in seinem jetzigen Zustand, gespeichert oder nicht, und zeigt, was gefunden würde und welche Buchung dazu passen würde. Es wird nichts geschrieben.",
     "loadFailed": "Die gespeicherten E-Mails konnten nicht geladen werden, daher gibt es noch nichts zum Testen.",
     "noReceipts": "Noch keine E-Mails gespeichert. Rufe zuerst das Postfach ab.",
     "receiptLabel": "E-Mail",
@@ -676,7 +706,9 @@
         "amount_payee": "Betrag und Zahlungsempfänger",
         "amount_date": "Betrag und Datum"
       }
-    }
+    },
+    "testing": "Teste {subject} von {sender} ({date})",
+    "chooseInPreview": "Wähle in der Vorschau eine E-Mail aus, um das Profil damit zu testen."
   },
   "parsed": {
     "notFound": "Nicht gefunden",

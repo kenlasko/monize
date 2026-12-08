@@ -68,9 +68,31 @@ describe('the email components never build markup of their own', () => {
     expect(source).not.toMatch(/\.(inner|outer)HTML\s*=/);
   });
 
-  it('the one iframe of this tree carries an empty sandbox attribute', () => {
+  it('has two iframes: the detail view with an empty sandbox, the profile editor with allow-same-origin and nothing more', () => {
     const framed = sources.filter((name) => /<iframe/.test(code(name)));
-    expect(framed).toEqual(['EmailHtmlFrame.tsx']);
-    expect(code('EmailHtmlFrame.tsx')).toMatch(/sandbox=""/);
+    expect(framed).toEqual(['EmailHtmlFrame.tsx', 'EmailPreviewFrame.tsx']);
+    expect(code('EmailHtmlFrame.tsx').match(/sandbox=("[^"]*"|\{)/g)).toEqual(['sandbox=""']);
+    // The editor reaches into its frame to scroll to a mark (decision Q1 of
+    // docs/future-plans/email-receipt-live-preview.md). Without allow-scripts the
+    // email cannot use the shared origin; with it, it would be this app.
+    expect(code('EmailPreviewFrame.tsx').match(/sandbox=("[^"]*"|\{)/g)).toEqual(['sandbox="allow-same-origin"']);
+  });
+
+  const markLib = join(dir, '..', '..', 'lib', 'email-html-marks.ts');
+  it.each([...sources.map((name) => join(dir, name)), markLib])(
+    '%s grants an email frame nothing that runs, submits, opens or navigates',
+    (path) => {
+      const source = readFileSync(path, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '');
+      expect(source).not.toMatch(/allow-(scripts|forms|popups|top-navigation|modals|pointer-lock|downloads)/);
+    },
+  );
+
+  it('the marked HTML is built without writing markup: no innerHTML assignment in the marker either', () => {
+    const source = readFileSync(markLib, 'utf8');
+    expect(source).not.toMatch(/dangerouslySetInnerHTML/);
+    expect(source).not.toMatch(/\.(inner|outer)HTML\s*=/);
+    expect(source).not.toMatch(/insertAdjacentHTML|document\.write/);
   });
 });
