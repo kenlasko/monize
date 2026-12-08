@@ -284,7 +284,7 @@ The instance administrator also sees an **Admin** menu with **User Management**,
 
 ### Header Buttons
 
-The left-hand end of the bar has a **Back** arrow that returns you to the screen you were on before, as a browser's Back button would. It is greyed out on the first screen you open.
+The left-hand end of the bar has a **Back** arrow that returns you to the screen you were on before, as a browser's Back button would. It is greyed out on the first screen you open. After you go back, a **Forward** arrow appears beside it to return to the screen you left; it is hidden whenever there is nothing to go forward to.
 
 The right-hand side of the bar holds:
 

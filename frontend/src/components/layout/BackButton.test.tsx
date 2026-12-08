@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@/test/render';
-import { BackButton, canGoBack } from './BackButton';
+import { BackButton, ForwardButton, canGoBack, canGoForward } from './BackButton';
 
 const mockBack = vi.fn();
+const mockForward = vi.fn();
 let mockPathname = '/accounts';
 
 vi.mock('next/navigation', () => ({
@@ -10,6 +11,7 @@ vi.mock('next/navigation', () => ({
     push: vi.fn(),
     replace: vi.fn(),
     back: mockBack,
+    forward: mockForward,
     prefetch: vi.fn(),
     refresh: vi.fn(),
   }),
@@ -84,5 +86,57 @@ describe('canGoBack', () => {
     spy.mockReturnValue(3);
     expect(canGoBack()).toBe(true);
     spy.mockRestore();
+  });
+});
+
+describe('ForwardButton', () => {
+  beforeEach(() => {
+    mockForward.mockReset();
+    mockPathname = '/accounts';
+  });
+
+  afterEach(() => {
+    delete (window as unknown as { navigation?: unknown }).navigation;
+  });
+
+  it('moves forward when clicked', () => {
+    setNavigation({ canGoForward: true });
+    render(<ForwardButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'Forward' }));
+    expect(mockForward).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not shown when there is nowhere to move forward to', () => {
+    setNavigation({ canGoForward: false });
+    render(<ForwardButton />);
+    expect(screen.queryByRole('button', { name: 'Forward' })).toBeNull();
+  });
+
+  it('appears after going back, on the route change', () => {
+    const nav = { canGoForward: false };
+    setNavigation(nav);
+    const { rerender } = render(<ForwardButton />);
+    expect(screen.queryByRole('button', { name: 'Forward' })).toBeNull();
+    nav.canGoForward = true;
+    mockPathname = '/dashboard';
+    rerender(<ForwardButton />);
+    expect(screen.getByRole('button', { name: 'Forward' })).toBeInTheDocument();
+  });
+});
+
+describe('canGoForward', () => {
+  afterEach(() => {
+    delete (window as unknown as { navigation?: unknown }).navigation;
+  });
+
+  it('reads the Navigation API', () => {
+    setNavigation({ canGoForward: true });
+    expect(canGoForward()).toBe(true);
+    setNavigation({ canGoForward: false });
+    expect(canGoForward()).toBe(false);
+  });
+
+  it('is false without the Navigation API, which history cannot answer', () => {
+    expect(canGoForward()).toBe(false);
   });
 });
