@@ -48,6 +48,7 @@ vi.mock('@/lib/errors', () => ({
 }));
 
 import { backupApi } from '@/lib/backupApi';
+import { authApi } from '@/lib/auth';
 import { getLocalDateString } from '@/lib/utils';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { UserPreferences } from '@/types/auth';
@@ -353,6 +354,21 @@ describe('BackupRestoreSection', () => {
     expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument();
     expect(screen.getByText('Confirm Restore')).toBeInTheDocument();
     expect(screen.getByText('Cancel')).toBeInTheDocument();
+  });
+
+  it('starts with UUID preservation off and clears the choice when the form closes', async () => {
+    await renderSection(localUser);
+
+    fireEvent.click(screen.getByText('Restore from Backup...'));
+    const option = screen.getByRole('switch', { name: 'Keep original UUIDs' });
+    expect(option).toHaveAccessibleDescription(/preserve the UUIDs of records restored/i);
+    expect(option).not.toBeChecked();
+    fireEvent.click(option);
+    expect(option).toBeChecked();
+
+    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByText('Restore from Backup...'));
+    expect(screen.getByRole('switch', { name: 'Keep original UUIDs' })).not.toBeChecked();
   });
 
   it('shows OIDC re-auth button for OIDC users', async () => {
@@ -1282,6 +1298,50 @@ describe('BackupRestoreSection', () => {
         .calls[0][0];
       expect(call.oidcIdToken).toBe('signed.artifact.value');
       expect(call.password).toBeUndefined();
+    });
+
+    it('carries the UUID choice through re-authentication and a fresh mount', async () => {
+      const begin = vi.spyOn(authApi, 'beginOidcReauth').mockImplementation(() => undefined);
+      const current = render(<BackupRestoreSection user={oidcUser} />);
+      const file = new File(['{}'], 'backup.json.gz');
+      const chooseFile = () => act(async () => {
+        fireEvent.change(screen.getByLabelText('Select backup file'), {
+          target: { files: [file] },
+        });
+      });
+      try {
+        fireEvent.click(screen.getByText('Restore from Backup...'));
+        await chooseFile();
+        fireEvent.click(screen.getByRole('switch', { name: 'Keep original UUIDs' }));
+        fireEvent.click(screen.getByText('Re-authenticate and Restore'));
+
+        expect(begin).toHaveBeenCalledWith('restore-backup');
+        expect(backupApi.restoreBackup).not.toHaveBeenCalled();
+        const nextUrl = sessionStorage.getItem('postLoginReturnTo')!;
+        expect(nextUrl).toContain('keep-original-uuids');
+
+        current.unmount();
+        window.history.replaceState(null, '', nextUrl);
+        sessionStorage.setItem('oidcReauthArtifact', 'signed.artifact.value');
+        vi.mocked(backupApi.restoreBackup).mockResolvedValue({ message: 'ok', restored: {} });
+        await renderSection(oidcUser);
+        fireEvent.click(screen.getByText('Restore from Backup...'));
+        expect(screen.getByRole('switch', { name: 'Keep original UUIDs' })).toBeChecked();
+        expect(window.location.search).toBe('');
+        await chooseFile();
+        fireEvent.click(screen.getByText('Re-authenticate and Restore'));
+
+        await waitFor(() => {
+          expect(backupApi.restoreBackup).toHaveBeenCalledWith(
+            expect.objectContaining({ keepOriginalUuids: true, oidcIdToken: 'signed.artifact.value' }),
+          );
+        });
+      } finally {
+        begin.mockRestore();
+        window.history.replaceState(null, '', '/');
+        sessionStorage.removeItem('postLoginReturnTo');
+        sessionStorage.removeItem('oidcReauthArtifact');
+      }
     });
 
     it('OIDC restore Cancel closes the form', async () => {

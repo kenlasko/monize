@@ -189,6 +189,14 @@ export function stashOidcReauthArtifact(token: string): void {
   }
 }
 
+export function hasOidcReauthArtifact(): boolean {
+  try {
+    return Boolean(sessionStorage.getItem(REAUTH_ARTIFACT_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export function consumeOidcReauthArtifact(): string | null {
   try {
     const token = sessionStorage.getItem(REAUTH_ARTIFACT_KEY);

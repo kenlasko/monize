@@ -146,9 +146,11 @@ export function BudgetWizardCategories({
     profile,
     strategy,
     currencyCode,
+    analysisSkipped,
     foldedCategoryIds,
     defaultRolloverType,
   } = state;
+  const showHistory = !analysisSkipped;
   const is503020 = strategy === 'FIFTY_THIRTY_TWENTY';
   const isBucket = strategy === 'BUCKET';
 
@@ -313,6 +315,7 @@ export function BudgetWizardCategories({
           categoryId: cat.categoryId,
           amount: cat.suggested,
           isIncome: cat.isIncome,
+          rolloverType: defaultRolloverType,
           ...(is503020 && !cat.isIncome ? { categoryGroup: wizardDefaultGroup(cat) } : {}),
           ...(cat.includesSubcategories ? { includeSubcategories: true } : {}),
         });
@@ -383,6 +386,7 @@ export function BudgetWizardCategories({
           transferAccountId: t.accountId,
           isTransfer: true,
           amount: t.suggested,
+          rolloverType: defaultRolloverType,
           ...(is503020 ? { categoryGroup: 'SAVING' as CategoryGroup } : {}),
         });
         updatedIncome.delete(accountId);
@@ -409,6 +413,7 @@ export function BudgetWizardCategories({
           isTransfer: true,
           isIncome: true,
           amount: t.suggested,
+          rolloverType: defaultRolloverType,
         });
         updated.delete(accountId);
       }
@@ -505,19 +510,21 @@ export function BudgetWizardCategories({
             )}
           </div>
         </td>
-        <td className="hidden sm:table-cell py-2 px-4">
-          <div className="flex items-center justify-end gap-2">
-            <Sparkline
-              data={transfer.monthlyAmounts}
-              className={`${incoming ? 'text-green-400 dark:text-green-500' : 'text-blue-400 dark:text-blue-500'} flex-shrink-0`}
-              strokeColor="currentColor"
-              fillColor="currentColor"
-            />
-            <span className="text-sm text-gray-500 dark:text-gray-400">
-              {formatCurrency(transfer.median, currencyCode)}
-            </span>
-          </div>
-        </td>
+        {showHistory && (
+          <td className="hidden sm:table-cell py-2 px-4">
+            <div className="flex items-center justify-end gap-2">
+              <Sparkline
+                data={transfer.monthlyAmounts}
+                className={`${incoming ? 'text-green-400 dark:text-green-500' : 'text-blue-400 dark:text-blue-500'} flex-shrink-0`}
+                strokeColor="currentColor"
+                fillColor="currentColor"
+              />
+              <span className="text-sm text-gray-500 dark:text-gray-400">
+                {formatCurrency(transfer.median, currencyCode)}
+              </span>
+            </div>
+          </td>
+        )}
         <td className="py-1 pl-0.5 pr-1 sm:py-2 sm:px-4 text-right h-11">
           {isSelected ? (
             <BudgetAmountInput
@@ -610,19 +617,21 @@ export function BudgetWizardCategories({
             )}
           </div>
         </td>
-        <td className="hidden sm:table-cell py-2 px-4">
-          <div className="flex items-center justify-end gap-2">
-            <Sparkline
-              data={cat.monthlyAmounts}
-              className={`${sparklineColor} flex-shrink-0`}
-              strokeColor="currentColor"
-              fillColor="currentColor"
-            />
-            <span className="text-sm text-gray-500 dark:text-gray-400">
-              {formatCurrency(cat.median, currencyCode)}
-            </span>
-          </div>
-        </td>
+        {showHistory && (
+          <td className="hidden sm:table-cell py-2 px-4">
+            <div className="flex items-center justify-end gap-2">
+              <Sparkline
+                data={cat.monthlyAmounts}
+                className={`${sparklineColor} flex-shrink-0`}
+                strokeColor="currentColor"
+                fillColor="currentColor"
+              />
+              <span className="text-sm text-gray-500 dark:text-gray-400">
+                {formatCurrency(cat.median, currencyCode)}
+              </span>
+            </div>
+          </td>
+        )}
         <td className="py-1 pl-0.5 pr-1 sm:py-2 sm:px-4 text-right h-11">
           {isSelected ? (
             <BudgetAmountInput
@@ -685,23 +694,31 @@ export function BudgetWizardCategories({
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
           {t('wizardCategories.title')}
         </h3>
-        <div className="flex rounded-md shadow-sm">
-          {PROFILE_VALUES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => handleProfileChange(value)}
-              className={`px-3 py-1.5 text-sm font-medium border first:rounded-l-md last:rounded-r-md transition-colors ${
-                profile === value
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-700'
-              }`}
-            >
-              {t(`wizardCategories.profiles.${value}`)}
-            </button>
-          ))}
-        </div>
+        {showHistory && (
+          <div className="flex rounded-md shadow-sm">
+            {PROFILE_VALUES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => handleProfileChange(value)}
+                className={`px-3 py-1.5 text-sm font-medium border first:rounded-l-md last:rounded-r-md transition-colors ${
+                  profile === value
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-700'
+                }`}
+              >
+                {t(`wizardCategories.profiles.${value}`)}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+
+      {analysisSkipped && (
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {t('wizardCategories.skippedHint')}
+        </p>
+      )}
 
       {isBucket && <BudgetWizardBucketsPanel state={state} updateState={updateState} />}
 
@@ -713,6 +730,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="income"
                 nameLabel={t('wizardCategories.tableHeaders.income')}
+                showHistory={showHistory}
                 table={incomeTable}
               />
               <tbody>
@@ -731,6 +749,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="income"
                 nameLabel={t('wizardCategories.tableHeaders.transfersIn')}
+                showHistory={showHistory}
                 table={incomeTransferTable}
               />
               <tbody>
@@ -751,6 +770,7 @@ export function BudgetWizardCategories({
             <BudgetWizardTableHead
               tone="expense"
               nameLabel={t('wizardCategories.tableHeaders.expenses')}
+              showHistory={showHistory}
               table={expenseTable}
             />
             <tbody>
@@ -768,6 +788,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="transfer"
                 nameLabel={t('wizardCategories.tableHeaders.transferCategories')}
+                showHistory={showHistory}
                 table={transferCategoryTable}
               />
               <tbody>
@@ -786,6 +807,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="transfer"
                 nameLabel={t('wizardCategories.tableHeaders.transfers')}
+                showHistory={showHistory}
                 table={transferTable}
               />
               <tbody>

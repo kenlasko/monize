@@ -483,6 +483,7 @@ export const backupApi = {
     password?: string;
     oidcIdToken?: string;
     backupPassword?: string;
+    keepOriginalUuids?: boolean;
   }): Promise<RestoreResult> => {
     // Three accepted file shapes:
     //   *.mzbe       -> Monize encrypted envelope, sent as-is
@@ -517,11 +518,11 @@ export const backupApi = {
       headers['X-Backup-Password'] = encodePasswordHeader(params.backupPassword);
     }
 
-    const response = await apiClient.post<RestoreResult>(
-      '/backup/restore',
-      body,
-      { headers, timeout: 300000 },
-    );
+    // An older backend must reject this request before replacing data.
+    const options = { headers, timeout: 300000 };
+    const response = params.keepOriginalUuids
+      ? await apiClient.post<RestoreResult>('/backup/restore/keep-original-uuids', body, options)
+      : await apiClient.post<RestoreResult>('/backup/restore', body, options);
     // A restore replaces the whole dataset; nothing cached from before it is
     // still true.
     clearAllCache();

@@ -48,6 +48,7 @@ const baseState: WizardState = {
   profile: 'ON_TRACK',
   strategy: 'FIXED',
   analysisResult: result,
+  analysisSkipped: false,
   selectedCategories: new Map([
     ['cat-tax-prop', { categoryId: 'cat-tax-prop', amount: 50, isIncome: false }],
     ['cat-groceries', { categoryId: 'cat-groceries', amount: 450, isIncome: false }],

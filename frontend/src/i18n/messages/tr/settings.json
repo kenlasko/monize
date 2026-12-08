@@ -893,6 +893,8 @@
         "interrupted": "Geri yükleme, sunucu yanıt vermeden önce kesildi. Geri yükleme ya tamamen uygulanır ya da hiç uygulanmaz; bu nedenle verileriniz ya tamamen geri yüklendi ya da değişmedi. Tekrar denemeden önce hangisi olduğunu görmek için sayfayı yeniden yükleyin.",
         "reauthRedirect": "Kimliğinizi doğrulamak için sizi kimlik sağlayıcınıza yönlendiriyoruz. Döndüğünüzde yedek dosyasını yeniden seçin."
       },
+      "keepOriginalUuids": "Özgün UUID’leri koru",
+      "keepOriginalUuidsHelp": "Geri yüklenen kayıtların UUID’lerini korur. Mevcut verilerle çakışma geri yüklemeyi durdurur.",
       "selectedFile": "Seçilen: {filename}"
     },
     "restoreResult": {

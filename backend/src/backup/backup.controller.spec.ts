@@ -377,6 +377,28 @@ describe("BackupController", () => {
       expect(result).toEqual(mockResult);
     });
 
+    it("uses the UUID-preserving mode only on the dedicated route", async () => {
+      mockBackupService.restoreData.mockResolvedValue({
+        message: "ok",
+        restored: {},
+      });
+      const req = {
+        user: { id: userId },
+        body: Buffer.from("gzip-data"),
+        headers: { "x-restore-keep-original-uuids": "true" },
+      };
+      await controller.restoreBackup(req);
+      await controller.restoreBackupKeepingOriginalUuids(req);
+
+      expect(mockBackupService.restoreData.mock.calls[0][1]).not.toHaveProperty(
+        "keepOriginalUuids",
+      );
+      expect(mockBackupService.restoreData.mock.calls[1][1]).toHaveProperty(
+        "keepOriginalUuids",
+        true,
+      );
+    });
+
     it("should pass OIDC token header to service", async () => {
       mockBackupService.restoreData.mockResolvedValue({
         message: "ok",

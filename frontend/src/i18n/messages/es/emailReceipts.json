@@ -463,6 +463,36 @@
       "ignoreHelp": "Cada correo que coincide con este perfil se ignora al llegar: no propone nada. Para remitentes con cuyo correo nunca quieres tratar.",
       "deleteHelp": "Cada correo que coincide con este perfil se elimina de Monize al llegar (sigue en tu buzón). Un correo eliminado no se puede recuperar.",
       "noReading": "Este perfil no lee nada, así que no necesita patrones, categorías ni vinculación. Los dominios de remitente y las palabras del asunto de arriba deciden qué correos toma."
+    },
+    "preview": {
+      "label": "Vista previa del correo",
+      "show": "Mostrar el correo",
+      "hide": "Ocultar el correo",
+      "heading": "El correo mientras escribes el perfil",
+      "help": "Elige un correo guardado. Lo que lee cada patrón se marca en él mientras escribes: el campo que editas en ámbar y los demás en azul. No se escribe nada.",
+      "from": "De",
+      "subject": "Asunto",
+      "viewLabel": "Mostrar el correo como",
+      "viewHtml": "HTML",
+      "viewText": "Texto",
+      "reading": "Leyendo el correo de nuevo...",
+      "upToDate": "Al día",
+      "legend": {
+        "label": "Lo que leyó el perfil. Elige uno para encontrarlo en el correo.",
+        "items": "{count, plural, one {# artículo} other {# artículos}}",
+        "section": "Sección de artículos",
+        "fees": "Comisiones"
+      },
+      "refused": "Las marcas son de una versión anterior del perfil: el servidor no puede leerlo tal como está ahora.",
+      "failed": "No se pudo leer el correo de nuevo, así que las marcas son de una versión anterior del perfil.",
+      "refusedFirst": "El servidor no puede leer el perfil tal como está ahora, así que todavía no hay nada marcado.",
+      "failedFirst": "No se pudo leer el correo con el perfil, así que todavía no hay nada marcado.",
+      "emailFailed": "No se pudo cargar este correo.",
+      "frameTitle": "El correo con lo que lee el perfil marcado",
+      "missingLines": "{count, plural, one {La línea {lines} está marcada} other {Las líneas {lines} están marcadas}} solo en la vista de texto: el HTML de este correo no {count, plural, one {la contiene} other {las contiene}}.",
+      "noLines": "Este correo no tiene líneas que leer.",
+      "noHtmlLines": "Este perfil lee la parte HTML, y este correo no tiene ninguna.",
+      "linesLabel": "Las líneas que lee el perfil, numeradas"
     }
   },
   "problems": {
@@ -592,7 +622,7 @@
   },
   "test": {
     "heading": "Probar con un correo guardado",
-    "help": "Lee un correo guardado con los patrones de arriba, guardados o no, y muestra qué se encontraría y con qué transacción coincidiría. No se escribe nada.",
+    "help": "Lee el correo elegido en la vista previa con el perfil tal como está ahora, guardado o no, y muestra qué se encontraría y con qué transacción coincidiría. No se escribe nada.",
     "loadFailed": "No se pudieron cargar los correos guardados, así que todavía no hay nada con lo que probar.",
     "noReceipts": "Todavía no hay correos guardados. Consulta primero el buzón.",
     "receiptLabel": "Correo",
@@ -676,7 +706,9 @@
         "amount_payee": "Importe y beneficiario",
         "amount_date": "Importe y fecha"
       }
-    }
+    },
+    "testing": "Probando {subject} de {sender} ({date})",
+    "chooseInPreview": "Elige un correo en la vista previa para probar el perfil con él."
   },
   "parsed": {
     "notFound": "No encontrado",

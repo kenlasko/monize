@@ -28,6 +28,11 @@ Plan: `docs/future-plans/us-treasury-bonds.md`.
 - [x] Principal rule `INDEX_RATIO`, unit `INDEX_LEVEL`, `US_CPI_U_NSA` fetcher, TIPS template, `tips-cases.json`
 - [x] Rate rule `DAILY_INDEX_PLUS_SPREAD`, accrual `ACTUAL_360_DAILY_SUM`, `US_TBILL_13W_MMY` fetcher, FRN template, `frn-cases.json`
 
-## Phase 5: savings bonds (not started)
+## Phase 5: savings bonds
 
-- [ ] Primitives of section 8; programs `I`, `EE`
+- [x] Spec `docs/specs/us-savings-bonds.md`: the primitives of section 8 settled, examples checked against Treasury's published values
+- [x] Roll `FIRST_OF_PURCHASE_MONTH`, accrual `WHOLE_MONTHS_COMPOUND` with the exact root, rate rule `FIXED_PLUS_INFLATION_COMPOSITE`, `FIXED.validPeriods`, `earliestMonthsAfterPurchase`, penalty `FORFEIT_LAST_MONTHS_INTEREST`, `valueFloor` (spec 3)
+- [x] Programs `I`, `EE`: series codes, `seriesCodeFor`, the rate page fetch with its refusals, templates (spec 4, 5)
+- [x] Benchmark `US_I_BOND_INFLATION` from Fiscal Data, provider `fiscaldata` (spec 5)
+- [x] Goldens `savings-cases.json` through the adapter's templates (spec 6)
+- [x] Surfaces: the offer per reference amount, the rule, penalty and redemption wording, labels (spec 9)

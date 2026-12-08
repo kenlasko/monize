@@ -97,7 +97,8 @@ describe("AttachmentStorageMigrator", () => {
   /** Rows the scan returns; emptied as the cursor passes them. */
   let pending: Record<string, unknown>[];
   /** The row the locking re-read finds, or `null` for "gone or already moved". */
-  let locked: Record<string, unknown> | null;
+  let locked:
+    Record<string, unknown> | null | ((id: string) => Record<string, unknown>);
   /** Whether clearing the destination intent still finds an unclaimed row. */
   let intentStillOurs: boolean;
   /** Every statement, grouped by the transaction that issued it. */
@@ -153,14 +154,16 @@ describe("AttachmentStorageMigrator", () => {
     let current: string[] = [];
     const manager = {
       getRepository: jest.fn(() => blobRepo),
-      query: jest.fn(async (sql: string) => {
+      query: jest.fn(async (sql: string, params?: string[]) => {
         const text = String(sql);
         current.push(text);
         if (text.includes("LIMIT 1")) {
           return pending.length > 0 ? [{ n: 1 }] : [];
         }
         if (text.includes("FOR UPDATE")) {
-          return locked ? [locked] : [];
+          const found =
+            typeof locked === "function" ? locked(params?.[0] ?? "") : locked;
+          return found ? [found] : [];
         }
         if (text.includes("FROM transaction_attachments")) {
           // The keyset scan. Handing the batch over once is what ends the drain.
@@ -391,8 +394,13 @@ describe("AttachmentStorageMigrator", () => {
       expect(sourceTombstones()).toHaveLength(0);
     });
 
-    it("takes no intent and no readback when moving into PostgreSQL", async () => {
+    it("moves an external object to PostgreSQL under the attachment ID", async () => {
       const database = makeStore("database");
+      const externalKey = "aaaaaaaa-0000-4000-8000-000000000005";
+      source.objects.delete(ATTACHMENT);
+      source.objects.set(externalKey, BYTES);
+      pending = [row({ storage_key: externalKey })];
+      locked = row({ storage_key: externalKey });
       build([database, source]);
 
       const outcome = await migrator.relocateAll("test");
@@ -403,7 +411,7 @@ describe("AttachmentStorageMigrator", () => {
       // re-reading them would only ask Postgres whether it meant what it said.
       expect(database.load).not.toHaveBeenCalled();
       expect(sqlLike("upload_lease_expires_at")).toHaveLength(0);
-      expect(sweeper.sweepKey).toHaveBeenCalledWith(ATTACHMENT, "local");
+      expect(sweeper.sweepKey).toHaveBeenCalledWith(externalKey, "local");
     });
   });
 
@@ -492,6 +500,7 @@ describe("AttachmentStorageMigrator", () => {
           `${String(i + 10).padStart(8, "0")}-2222-4222-8222-222222222222`,
       );
       pending = ids.map((id) => row({ id, storage_key: id }));
+      locked = (id) => row({ id, storage_key: id });
       // No bytes for any of them, so every row fails.
       source.objects.clear();
 

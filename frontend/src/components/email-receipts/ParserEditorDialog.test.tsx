@@ -8,11 +8,18 @@ import type { ReceiptParserLookupsState } from '@/hooks/useReceiptParserLookups'
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { getSelectByLabel, selectOptionLabels } from '@/test/icon-select';
 
-const api = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), test: vi.fn(), list: vi.fn() }));
+const api = vi.hoisted(() => ({
+  create: vi.fn(),
+  update: vi.fn(),
+  test: vi.fn(),
+  read: vi.fn(),
+  list: vi.fn(),
+  get: vi.fn(),
+}));
 vi.mock('@/lib/email-receipts-api', () => ({
   emailReceiptsApi: {
-    parsers: { create: api.create, update: api.update, test: api.test },
-    receipts: { list: api.list },
+    parsers: { create: api.create, update: api.update, test: api.test, read: api.read },
+    receipts: { list: api.list, get: api.get },
   },
 }));
 vi.mock('@/lib/logger', () => ({
@@ -105,6 +112,76 @@ describe('ParserEditorDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.list.mockResolvedValue([makeReceipt()]);
+    api.get.mockResolvedValue({
+      ...makeReceipt(),
+      bodyText: 'Order 1\nTotal 9.99',
+      bodyHtml: null,
+      lines: { text: ['Order 1', 'Total 9.99'], html: null },
+    });
+    api.read.mockResolvedValue({ parsed: PARSED_RECEIPT, outcome: 'read' });
+  });
+
+  describe('the email beside the form', () => {
+    const totalTrace = {
+      orderId: null,
+      reference: null,
+      total: { entry: 0, pattern: 'Total {amount}', line: { line: 2, text: 'Total 9.99' }, value: { line: 2, start: 6, end: 10 } },
+      paid: null,
+      shipping: null,
+      discount: null,
+      payee: null,
+      requireLine: null,
+      skipIfLine: null,
+      waitIfLine: null,
+      items: [],
+    };
+
+    const waitForRead = async () => {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+      });
+    };
+
+    it('reads the chosen email with the form as it is, and draws the field being edited strongly', async () => {
+      api.read.mockResolvedValue({ parsed: PARSED_RECEIPT, trace: totalTrace, outcome: 'read' });
+      await renderEditor({ initialReceiptId: 'r-1' });
+      await waitForRead();
+      expect(api.read).toHaveBeenCalledWith(expect.objectContaining({ receiptId: 'r-1' }), expect.anything());
+      const legend = screen.getByRole('list', { name: /What the profile read/ });
+      const chip = within(legend).getByRole('button', { name: 'Total' });
+      expect(chip).toHaveAttribute('aria-pressed', 'false');
+
+      await act(async () => {
+        document.getElementById('parser-total')?.focus();
+      });
+      expect(chip).toHaveAttribute('aria-pressed', 'true');
+
+      // A box that reads nothing in the email leaves every field drawn alike.
+      await act(async () => {
+        (screen.getByLabelText('Name') as HTMLInputElement).focus();
+      });
+      expect(chip).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('names an email older than the newest ones from the preview’s own load of it, fetched once', async () => {
+      api.list.mockResolvedValue([makeReceipt({ id: 'r-new', subject: 'Newest order' })]);
+      api.get.mockResolvedValue({
+        ...makeReceipt({ id: 'r-old', subject: 'An older order' }),
+        bodyText: 'Total 9.99',
+        bodyHtml: null,
+        lines: { text: ['Total 9.99'], html: null },
+      });
+      await renderEditor({ initialReceiptId: 'r-old' });
+      expect(screen.getByText(/Testing An older order/)).toBeInTheDocument();
+      expect((screen.getByLabelText('Email') as HTMLSelectElement).value).toBe('r-old');
+      expect(api.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('tests the email chosen beside the form', async () => {
+      api.test.mockResolvedValue({ parsed: PARSED_RECEIPT, match: { kind: 'unmatched' }, candidateCount: 0, transaction: null });
+      await renderEditor({ initialReceiptId: 'r-1' });
+      expect(screen.getByText(/Testing Your order 123 from orders@allegro\.pl/)).toBeInTheDocument();
+    });
   });
 
   describe('a new profile', () => {

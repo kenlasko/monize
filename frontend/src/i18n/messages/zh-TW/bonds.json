@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "基準下限 {floor}",
       "daily": "每日：{benchmark} + {addend}",
-      "discount": "相對面值的折價"
+      "discount": "相對面值的折價",
+      "fixedFor": "前{years, plural, one {#年} other {#年}}",
+      "composite": "固定{fixedRate}與{benchmark}組合"
     },
     "capitalization": {
       "NONE": "每期支付",
@@ -51,9 +53,13 @@
       "none": "僅到期贖回",
       "onDemand": "可隨時申請",
       "fee": "每張債券手續費 {amount}",
-      "forfeit": "當期已累計的利息將被扣除"
+      "forfeit": "當期已累計的利息將被扣除",
+      "afterMonths": "{months, plural, one {#個月} other {#個月}}後",
+      "forfeitLastMonths": "{years, plural, one {#年} other {#年}}內損失最後{months, plural, one {#個月} other {#個月}}的利息"
     },
-    "couponsNotReinvested": "票息不再投資"
+    "couponsNotReinvested": "票息不再投資",
+    "perReferenceAmount": "每購買{amount}",
+    "rateNotAnnounced": "{years, plural, one {#年} other {#年}}後的利率尚未公布"
   },
   "history": {
     "loading": "正在載入歷史...",

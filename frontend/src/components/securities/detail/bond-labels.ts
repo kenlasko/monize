@@ -1,4 +1,8 @@
-import type { BondRateRule, BondValuationRefusal } from '@/types/bond';
+import type {
+  BondRateRule,
+  BondRedemptionPenalty,
+  BondValuationRefusal,
+} from '@/types/bond';
 
 /** The subset of next-intl's translator the label helpers need. */
 interface Translator {
@@ -47,6 +51,48 @@ export function programLabel(t: Translator, programCode: string): string {
     : programCode;
 }
 
+/** True when the rule's benchmark is an inflation measure, so its share of the interest is "from inflation". */
+export function readsInflation(rule: BondRateRule): boolean {
+  return (
+    rule.type === 'INFLATION_PLUS_MARGIN_AS_RATE' ||
+    rule.type === 'FIXED_PLUS_INFLATION_COMPOSITE'
+  );
+}
+
+/**
+ * True when the fixed part of the interest is earned every period (a fixed
+ * rate, or the fixed rate of a composite), not only in the first one.
+ */
+export function fixedPartEveryPeriod(rule: BondRateRule): boolean {
+  return rule.type === 'FIXED' || rule.type === 'FIXED_PLUS_INFLATION_COMPOSITE';
+}
+
+/**
+ * One early redemption penalty in words: one case per type, so a type the
+ * server adds fails to compile here. `money` formats a decimal string.
+ */
+export function penaltyText(
+  t: ArgTranslator,
+  penalty: BondRedemptionPenalty,
+  money: (amount: string) => string,
+): string {
+  switch (penalty.type) {
+    case 'FIXED_FEE_PER_UNIT':
+      return t('bond.redemption.fixedFee', { amount: money(penalty.amount) });
+    case 'FORFEIT_ACCRUED_SINCE_LAST_PAYMENT':
+      return t('bond.redemption.forfeitAccrued');
+    case 'FORFEIT_LAST_MONTHS_INTEREST':
+      return t('bond.redemption.forfeitLastMonths', {
+        months: penalty.months,
+        years: penalty.untilMonthsAfterPurchase / 12,
+      });
+    default: {
+      const unreachable: never = penalty;
+      return unreachable;
+    }
+  }
+}
+
 /**
  * How a rate rule reads, in words, one line per sentence. `pct` formats a
  * fraction string as a percentage (the caller owns the number format); a rule
@@ -59,13 +105,25 @@ export function rateRuleLines(
 ): string[] {
   if (rule.type === 'ZERO_COUPON_DISCOUNT') return [t('bond.rate.rule.discount')];
   if (rule.type === 'FIXED') {
-    return rule.annualRate === null
-      ? []
-      : [t('bond.rate.rule.fixed', { rate: pct(rule.annualRate) })];
+    if (rule.annualRate === null) return [];
+    const rate = pct(rule.annualRate);
+    // A rate stated for the first periods only: what follows is announced, never this rate carried on.
+    return rule.validPeriods === undefined
+      ? [t('bond.rate.rule.fixed', { rate })]
+      : [
+          t('bond.rate.rule.fixedFor', { rate, periods: rule.validPeriods }),
+          t('bond.rate.rule.afterValidPeriods'),
+        ];
   }
   if (rule.benchmarkId === null || rule.addend === null) return [];
   const benchmark = benchmarkLabel(t, rule.benchmarkId);
   const addend = pct(rule.addend);
+  if (rule.type === 'FIXED_PLUS_INFLATION_COMPOSITE') {
+    return [
+      t('bond.rate.rule.composite', { fixedRate: addend, benchmark }),
+      t('bond.rate.rule.compositeFloor'),
+    ];
+  }
   if (rule.type === 'DAILY_INDEX_PLUS_SPREAD') {
     const daily = [t('bond.rate.rule.daily', { benchmark, addend })];
     // The engine floors the day's rate (index plus spread), not the index.

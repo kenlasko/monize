@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   ATTACHMENT_STORAGE_PROVIDER,
@@ -38,6 +38,13 @@ export interface StagedAttachments {
   sourceKeys: string[];
   /** Metadata rows dropped because their bytes could not be made reachable. */
   skipped: number;
+}
+
+interface OwnedAttachmentSource {
+  key: string;
+  provider: string;
+  byteSize: number;
+  sha256: string;
 }
 
 /**
@@ -254,6 +261,7 @@ export class BackupAttachmentTransferService {
     userId: string,
     data: BackupData,
     idRemap: Map<string, string>,
+    keepOriginalUuids = false,
   ): Promise<StagedAttachments> {
     const rows = data.transaction_attachments;
     if (!rows?.length) return { stagedKeys: [], sourceKeys: [], skipped: 0 };
@@ -319,11 +327,14 @@ export class BackupAttachmentTransferService {
       const attachmentId = String(row.id ?? "");
       const provider = String(row.storage_provider ?? "database");
 
-      // Whatever the file said, the key is the attachment id. Every provider
-      // addresses by it (the database provider by primary key, local and s3 by
-      // object name), and normalising here means no uploaded value reaches a
-      // provider from any path.
-      row.storage_key = attachmentId;
+      // The database provider addresses by primary key. For external storage
+      // use a fresh object key when the row UUID might already be in use.
+      // Staging must never overwrite bytes that a rollback would leave live.
+      const destinationKey =
+        keepOriginalUuids && runtimeProvider !== "database"
+          ? randomUUID()
+          : attachmentId;
+      row.storage_key = destinationKey;
 
       const carried = carriedBytes.get(attachmentId);
       if (carried !== undefined) {
@@ -345,7 +356,11 @@ export class BackupAttachmentTransferService {
           continue;
         }
         if (
-          !(await this.tryStageAttachmentObject(userId, attachmentId, carried))
+          !(await this.tryStageAttachmentObject(
+            userId,
+            destinationKey,
+            carried,
+          ))
         ) {
           // The write failed: drop the row rather than halt the whole restore,
           // and leave the objects already staged this run untouched -- they are
@@ -353,7 +368,7 @@ export class BackupAttachmentTransferService {
           unrestorable.add(attachmentId);
           continue;
         }
-        stagedKeys.push(attachmentId);
+        stagedKeys.push(destinationKey);
         // ...and its blob row must not be inserted: `attachment_blobs` is the
         // database provider's storage, and a row there for an externally stored
         // attachment is a second copy nothing reads.
@@ -376,8 +391,8 @@ export class BackupAttachmentTransferService {
         continue;
       }
 
-      const oldKey = oldIdOf.get(attachmentId);
-      if (oldKey === undefined) {
+      const oldId = oldIdOf.get(attachmentId);
+      if (oldId === undefined) {
         // Not a remapped id at all, so there is no original to read from.
         unrestorable.add(attachmentId);
         continue;
@@ -387,7 +402,7 @@ export class BackupAttachmentTransferService {
       // `row` comes from the uploaded file, so the two are compared and the file
       // never gets the last word. A mismatch means this user is not entitled to
       // these bytes -- whether the file is crafted or merely stale.
-      const owned = ownedSources.get(oldKey);
+      const owned = ownedSources.get(oldId);
       if (
         owned === undefined ||
         owned.provider !== provider ||
@@ -400,7 +415,7 @@ export class BackupAttachmentTransferService {
 
       let bytes: Buffer;
       try {
-        bytes = await this.attachmentStorage.load(oldKey);
+        bytes = await this.attachmentStorage.load(owned.key);
       } catch {
         unrestorable.add(attachmentId);
         continue;
@@ -422,22 +437,24 @@ export class BackupAttachmentTransferService {
         }
       }
 
-      // `oldKey` was loaded and its bytes verified above, so it is a source this
+      // The source key was loaded and its bytes verified above, so it is a source this
       // restore read from -- record it *before* attempting the destination
-      // write, not after. On a same-account restore `oldKey` is also the user's
+      // write, not after. On a same-account restore that key is also the user's
       // current, displaced object and the file's only copy of these bytes; if
       // the copy then fails and this row is dropped (below), the post-commit
       // sweep must still spare `oldKey` rather than delete the bytes and leave
       // the backup unrestorable. `sourceKeys` is defined as exactly "keys this
       // restore read from, never removed by the post-commit sweep", and reading
       // is what already happened here.
-      sourceKeys.push(oldKey);
+      sourceKeys.push(owned.key);
 
-      if (!(await this.tryStageAttachmentObject(userId, attachmentId, bytes))) {
+      if (
+        !(await this.tryStageAttachmentObject(userId, destinationKey, bytes))
+      ) {
         unrestorable.add(attachmentId);
         continue;
       }
-      stagedKeys.push(attachmentId);
+      stagedKeys.push(destinationKey);
     }
 
     if (unrestorable.size > 0) {
@@ -486,23 +503,19 @@ export class BackupAttachmentTransferService {
   private async loadOwnedAttachmentSources(
     userId: string,
     candidateIds: string[],
-  ): Promise<
-    Map<string, { provider: string; byteSize: number; sha256: string }>
-  > {
-    const owned = new Map<
-      string,
-      { provider: string; byteSize: number; sha256: string }
-    >();
+  ): Promise<Map<string, OwnedAttachmentSource>> {
+    const owned = new Map<string, OwnedAttachmentSource>();
     if (candidateIds.length === 0) return owned;
 
     const rows: Array<{
       id: string;
       storage_provider: string;
+      storage_key: string;
       byte_size: string | number;
       sha256: string | null;
     }> = await withScopedDb(this.dataSource, (manager) =>
       manager.query(
-        `SELECT id, storage_provider, byte_size, sha256
+        `SELECT id, storage_provider, byte_size, sha256, storage_key
            FROM transaction_attachments
           WHERE user_id = $1 AND id = ANY($2::uuid[])`,
         [userId, candidateIds],
@@ -510,6 +523,7 @@ export class BackupAttachmentTransferService {
     );
     for (const row of rows) {
       owned.set(String(row.id), {
+        key: row.storage_key,
         provider: String(row.storage_provider),
         byteSize: Number(row.byte_size),
         sha256: String(row.sha256 ?? ""),

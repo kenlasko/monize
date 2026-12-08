@@ -2,7 +2,7 @@ import { assertNever } from "../domain/assert-never";
 import {
   BenchmarkRule,
   BondTerms,
-  benchmarkFieldsOf,
+  periodBenchmarkRuleOf,
 } from "../domain/bond-terms";
 import { compareYMD } from "../domain/calendar-date";
 import { ExactDecimal } from "../domain/exact-decimal";
@@ -78,6 +78,9 @@ function describeRule(
         firstPeriodRate: null,
         addend: null,
         benchmarkFloor: null,
+        ...(rule.validPeriods === undefined
+          ? {}
+          : { validPeriods: rule.validPeriods }),
       };
     case "ZERO_COUPON_DISCOUNT":
       return {
@@ -101,6 +104,16 @@ function describeRule(
         addend: rule.spread,
         benchmarkFloor: rule.floor,
         lockoutBusinessDays: rule.lockoutBusinessDays,
+      };
+    case "FIXED_PLUS_INFLATION_COMPOSITE":
+      // The fixed rate is the addend the benchmark's value is combined with.
+      return {
+        type: rule.type,
+        benchmarkId: rule.benchmarkId,
+        annualRate: null,
+        firstPeriodRate: null,
+        addend: rule.fixedRate,
+        benchmarkFloor: null,
       };
     default:
       return assertNever(rule);
@@ -171,7 +184,10 @@ function nextRateResetOf(
   p: PreparedLot,
   current: SchedulePeriod | null,
 ): string | null {
-  if (current === null || benchmarkFieldsOf(p.input.terms.rateRule) === null)
+  if (
+    current === null ||
+    periodBenchmarkRuleOf(p.input.terms.rateRule) === null
+  )
     return null;
   const next = p.schedule[current.index];
   return next === undefined ? null : next.start;

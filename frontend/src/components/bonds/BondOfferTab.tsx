@@ -163,9 +163,28 @@ export function BondOfferTab({ countryCode, programCode, refreshVersion = 0 }: B
     const { rateRule } = series;
     if (rateRule.type === 'ZERO_COUPON_DISCOUNT') return t('offer.rule.discount');
     if (rateRule.type === 'FIXED') {
-      return rateRule.annualRate === null
-        ? unknown
-        : t('offer.rule.fixed', { rate: formatPercentTrimmed(Number(rateRule.annualRate) * 100) });
+      if (rateRule.annualRate === null) return unknown;
+      const fixedRate = formatPercentTrimmed(Number(rateRule.annualRate) * 100);
+      return rateRule.validPeriods === undefined ? (
+        t('offer.rule.fixed', { rate: fixedRate })
+      ) : (
+        <>
+          {t('offer.rule.fixed', { rate: fixedRate })}
+          <span className="block whitespace-normal text-xs text-gray-500 dark:text-gray-400">
+            {t('offer.rule.fixedFor', {
+              years: (rateRule.validPeriods * series.periodMonths) / 12,
+            })}
+          </span>
+        </>
+      );
+    }
+    if (rateRule.type === 'FIXED_PLUS_INFLATION_COMPOSITE') {
+      return t('offer.rule.composite', {
+        fixedRate:
+          rateRule.addend === null ? '' : formatPercentTrimmed(Number(rateRule.addend) * 100),
+        benchmark:
+          rateRule.benchmarkId === null ? '' : benchmarkLabel(tSec, rateRule.benchmarkId),
+      });
     }
     return (
       <>
@@ -189,9 +208,12 @@ export function BondOfferTab({ countryCode, programCode, refreshVersion = 0 }: B
   const renderRedemption = (series: OfferSeries): ReactNode => {
     const { redemption } = series;
     if (redemption === null) return t('offer.redemption.none');
+    const months = redemption.earliestMonthsAfterPurchase;
     return (
       <>
-        {t('offer.redemption.onDemand')}
+        {months === undefined || months === 0
+          ? t('offer.redemption.onDemand')
+          : t('offer.redemption.afterMonths', { months })}
         {redemption.penalties.map((p) => (
           <span
             key={p.type}
@@ -201,7 +223,12 @@ export function BondOfferTab({ countryCode, programCode, refreshVersion = 0 }: B
               ? t('offer.redemption.fee', {
                   amount: formatCurrency(Number(p.amount), series.currency),
                 })
-              : t('offer.redemption.forfeit')}
+              : p.type === 'FORFEIT_LAST_MONTHS_INTEREST'
+                ? t('offer.redemption.forfeitLastMonths', {
+                    months: p.months,
+                    years: p.untilMonthsAfterPurchase / 12,
+                  })
+                : t('offer.redemption.forfeit')}
           </span>
         ))}
       </>
@@ -214,9 +241,17 @@ export function BondOfferTab({ countryCode, programCode, refreshVersion = 0 }: B
     format: (v: string) => string,
   ): ReactNode => {
     if (value === null) {
+      const { rateRule } = series;
       return (
         <>
           {unknown}
+          {rateRule.type === 'FIXED' && rateRule.validPeriods !== undefined && (
+            <span className="block whitespace-normal text-xs text-gray-500 dark:text-gray-400">
+              {t('offer.rateNotAnnounced', {
+                years: (rateRule.validPeriods * series.periodMonths) / 12,
+              })}
+            </span>
+          )}
           {series.projection.projectionMissing.map((m) => (
             <span
               key={m.benchmarkId}
@@ -366,6 +401,13 @@ export function BondOfferTab({ countryCode, programCode, refreshVersion = 0 }: B
                 <Td align="right" className="whitespace-nowrap">
                   {renderFigure(series, series.projection.maturityValue, (v) =>
                     formatCurrency(Number(v), series.currency),
+                  )}
+                  {series.referenceAmount !== null && (
+                    <span className="block whitespace-normal text-xs text-gray-500 dark:text-gray-400">
+                      {t('offer.perReferenceAmount', {
+                        amount: formatCurrency(Number(series.referenceAmount), series.currency),
+                      })}
+                    </span>
                   )}
                   {series.capitalization === 'NONE' && series.periodCount > 1 && (
                     <span className="block whitespace-normal text-xs text-gray-500 dark:text-gray-400">

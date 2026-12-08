@@ -4,6 +4,11 @@ import { ManifestName, manifestDocument } from "./adapters/pl/pl-test-input";
 import { BondOfferService } from "./bond-offer.service";
 import { BondValuationService } from "./bond-valuation.service";
 import { ExactDecimal } from "./domain/exact-decimal";
+import { readFileSync } from "fs";
+import { join } from "path";
+import { ratePageUrl } from "./adapters/us/savings/fetch-savings";
+import { fetchSeries } from "./adapters/us/series/fetch-series";
+import { fakeFetch } from "./adapters/us/series/fixture-helpers";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -39,6 +44,27 @@ function series(
 }
 
 const OCTOBER = { from: "2026-10-01", to: "2026-10-31" };
+
+/** A Series EE terms document as the US adapter fills it from the rate page saved on 2026-12-07. */
+async function savingsEe(seriesCode: string): Promise<Stored> {
+  const page = readFileSync(
+    join(
+      __dirname,
+      "adapters/us/savings/fixtures/ee-bonds-may-2005-and-later.html",
+    ),
+    "utf8",
+  );
+  const fetched = await fetchSeries(
+    seriesCode,
+    fakeFetch({ [ratePageUrl({ program: "EE" })]: page }),
+    () => new Date("2026-12-07T12:00:00Z"),
+  );
+  return {
+    id: `id-${seriesCode}`,
+    country: "US",
+    versions: [{ version: 1, terms: fetched.entry.terms as Doc }],
+  };
+}
 
 /**
  * A manager that answers the offer service's queries from an in-memory catalog.
@@ -407,9 +433,40 @@ describe("BondOfferService.offer", () => {
       expect(unread.series[0].projection.projected).toBe(false);
     });
   });
+  it("projects one reference amount of a savings bond, not one cent, and leaves the years past its stated rate unknown", async () => {
+    const { service } = setup([await savingsEe("EE202605")]);
+    const offer = await service.offer("u1", "us");
+    expect(offer.series).toHaveLength(1);
+    const [ee] = offer.series;
+    expect(ee.referenceAmount).toBe("12.50");
+    expect(ee.rateRule).toMatchObject({ type: "FIXED", validPeriods: 40 });
+    // Periods 41 to 60 have no stated rate: the value at 30 years is unknown, not the 20-year rate carried on.
+    expect(ee.projection.maturityValue).toBeNull();
+    expect(ee.projection.totalReturn).toBeNull();
+  });
+
+  it("projects one bond of a series that is not on the reference amount basis", async () => {
+    const { service } = setup([series("tos1029", "TOS1029", OCTOBER)]);
+    const [tos] = (await service.offer("u1", "pl")).series;
+    expect(tos.referenceAmount).toBeNull();
+  });
 });
 
 describe("BondOfferService.history", () => {
+  it("counts every month of a six-month sale window as stored", async () => {
+    const { service } = setup([
+      await savingsEe("EE202505"),
+      await savingsEe("EE202511"),
+      await savingsEe("EE202605"),
+    ]);
+    const [program] = (await service.history("US", "EE")).programs;
+    expect(program.coverage).toEqual({
+      from: "2025-05",
+      to: "2026-10",
+      missingMonths: [],
+    });
+  });
+
   const month = (year: number, m: number) => {
     const mm = String(m).padStart(2, "0");
     const last = new Date(Date.UTC(year, m, 0)).getUTCDate();

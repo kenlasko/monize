@@ -463,6 +463,36 @@
       "ignoreHelp": "Elke e-mail die bij dit profiel past, wordt bij aankomst genegeerd: hij stelt niets voor. Voor afzenders met wier e-mail je nooit iets wilt doen.",
       "deleteHelp": "Elke e-mail die bij dit profiel past, wordt bij aankomst uit Monize verwijderd (hij blijft in je mailbox). Een verwijderde e-mail kan niet worden teruggehaald.",
       "noReading": "Dit profiel leest niets in, dus het heeft geen patronen, categorieën of koppeling nodig. De afzenderdomeinen en onderwerpwoorden hierboven bepalen welke e-mails het neemt."
+    },
+    "preview": {
+      "label": "E-mailvoorbeeld",
+      "show": "De e-mail tonen",
+      "hide": "De e-mail verbergen",
+      "heading": "De e-mail terwijl je het profiel schrijft",
+      "help": "Kies een opgeslagen e-mail. Wat elk patroon leest, wordt tijdens het typen in de e-mail gemarkeerd: het veld dat je bewerkt in oranje, de andere in blauw. Er wordt niets weggeschreven.",
+      "from": "Van",
+      "subject": "Onderwerp",
+      "viewLabel": "De e-mail tonen als",
+      "viewHtml": "HTML",
+      "viewText": "Tekst",
+      "reading": "De e-mail wordt opnieuw gelezen...",
+      "upToDate": "Up-to-date",
+      "legend": {
+        "label": "Wat het profiel las. Kies er een om het in de e-mail te vinden.",
+        "items": "{count, plural, one {# artikel} other {# artikelen}}",
+        "section": "Artikelgedeelte",
+        "fees": "Kosten"
+      },
+      "refused": "De markeringen komen van een eerdere versie van het profiel: de server kan het niet lezen zoals het nu is.",
+      "failed": "De e-mail kon niet opnieuw worden gelezen, dus de markeringen komen van een eerdere versie van het profiel.",
+      "refusedFirst": "De server kan het profiel niet lezen zoals het nu is, dus er is nog niets gemarkeerd.",
+      "failedFirst": "De e-mail kon niet met het profiel worden gelezen, dus er is nog niets gemarkeerd.",
+      "emailFailed": "Deze e-mail kon niet worden geladen.",
+      "frameTitle": "De e-mail met gemarkeerd wat het profiel leest",
+      "missingLines": "{count, plural, one {Regel {lines} is} other {Regels {lines} zijn}} alleen in de Tekstweergave gemarkeerd: de HTML van deze e-mail bevat {count, plural, one {die} other {die}} niet.",
+      "noLines": "Deze e-mail heeft geen regels om te lezen.",
+      "noHtmlLines": "Dit profiel leest het HTML-deel en deze e-mail heeft er geen.",
+      "linesLabel": "De regels die het profiel leest, genummerd"
     }
   },
   "problems": {
@@ -592,7 +622,7 @@
   },
   "test": {
     "heading": "Testen met een opgeslagen e-mail",
-    "help": "Leest een opgeslagen e-mail met de bovenstaande patronen, opgeslagen of niet, en toont wat er gevonden zou worden en met welke transactie het zou overeenkomen. Er wordt niets geschreven.",
+    "help": "Leest de e-mail die in het voorbeeld is gekozen met het profiel zoals het nu is, opgeslagen of niet, en toont wat er zou worden gevonden en met welke transactie het zou overeenkomen. Er wordt niets weggeschreven.",
     "loadFailed": "De opgeslagen e-mails konden niet worden geladen, dus er is nog niets om mee te testen.",
     "noReceipts": "Er zijn nog geen e-mails opgeslagen. Haal eerst de mailbox op.",
     "receiptLabel": "E-mail",
@@ -676,7 +706,9 @@
         "amount_payee": "Bedrag en begunstigde",
         "amount_date": "Bedrag en datum"
       }
-    }
+    },
+    "testing": "{subject} van {sender} ({date}) wordt getest",
+    "chooseInPreview": "Kies een e-mail in het voorbeeld om het profiel erop te testen."
   },
   "parsed": {
     "notFound": "Niet gevonden",

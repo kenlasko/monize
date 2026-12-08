@@ -893,6 +893,8 @@
         "interrupted": "La restauration a été interrompue avant la réponse du serveur. Une restauration s'applique entièrement ou pas du tout : vos données sont donc soit entièrement restaurées, soit inchangées. Rechargez la page pour le vérifier avant de réessayer.",
         "reauthRedirect": "Vous allez être redirigé vers votre fournisseur d'identité pour confirmer votre identité. Sélectionnez à nouveau le fichier de sauvegarde à votre retour."
       },
+      "keepOriginalUuids": "Conserver les UUID d’origine",
+      "keepOriginalUuidsHelp": "Conserve les UUID des enregistrements restaurés. Un conflit avec les données existantes interrompt la restauration.",
       "selectedFile": "Sélectionné : {filename}"
     },
     "restoreResult": {

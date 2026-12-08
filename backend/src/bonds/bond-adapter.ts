@@ -54,6 +54,13 @@ export interface BondProgramDefinition {
    */
   readonly indexedPrincipal?: boolean;
   /**
+   * True when the program sells its series in sale windows, its code following
+   * from the sale date (`BondAdapter.seriesCodeFor`), in a country that sells
+   * its other programs by auction (`auctionsNear`): a purchase form offers the
+   * window's series, not the auctions. Absent means false.
+   */
+  readonly soldInWindows?: boolean;
+  /**
    * The issuer's own page describing the product, for a reader to follow; an
    * https address on the issuer's site, or absent when the adapter has none.
    */

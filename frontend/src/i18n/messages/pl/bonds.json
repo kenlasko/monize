@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "Dolna granica wskaźnika {floor}",
       "daily": "Codziennie: {benchmark} + {addend}",
-      "discount": "Dyskonto względem wartości nominalnej"
+      "discount": "Dyskonto względem wartości nominalnej",
+      "fixedFor": "Przez pierwsze {years, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
+      "composite": "Stałe {fixedRate} połączone z {benchmark}"
     },
     "capitalization": {
       "NONE": "Wypłacane w każdym okresie",
@@ -51,9 +53,13 @@
       "none": "Tylko w terminie wykupu",
       "onDemand": "Na żądanie",
       "fee": "Opłata {amount} za obligację",
-      "forfeit": "Odsetki naliczone w okresie przepadają"
+      "forfeit": "Odsetki naliczone w okresie przepadają",
+      "afterMonths": "Po {months, plural, one {# miesiącu} few {# miesiącach} many {# miesiącach} other {# miesiąca}}",
+      "forfeitLastMonths": "Odsetki z {months, plural, one {ostatniego miesiąca} few {ostatnich # miesięcy} many {ostatnich # miesięcy} other {ostatnich # miesiąca}} przepadają w ciągu {years, plural, one {# roku} few {# lat} many {# lat} other {# roku}}"
     },
-    "couponsNotReinvested": "Kupony bez reinwestycji"
+    "couponsNotReinvested": "Kupony bez reinwestycji",
+    "perReferenceAmount": "Za każde kupione {amount}",
+    "rateNotAnnounced": "Oprocentowanie po {years, plural, one {# roku} few {# latach} many {# latach} other {# roku}} nie zostało jeszcze ogłoszone"
   },
   "history": {
     "loading": "Wczytywanie historii...",

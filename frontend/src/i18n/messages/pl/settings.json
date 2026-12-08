@@ -893,6 +893,8 @@
         "interrupted": "Przywracanie zostało przerwane, zanim serwer odpowiedział. Przywracanie wykonuje się w całości albo wcale, więc Twoje dane są w pełni przywrócone lub niezmienione. Przed ponowną próbą odśwież stronę, aby to sprawdzić.",
         "reauthRedirect": "Przenosimy Cię do dostawcy tożsamości, aby potwierdzić Twoją tożsamość. Po powrocie wybierz plik kopii zapasowej ponownie."
       },
+      "keepOriginalUuids": "Zachowaj oryginalne identyfikatory UUID",
+      "keepOriginalUuidsHelp": "Zachowuje identyfikatory UUID przywracanych rekordów. Konflikt z istniejącymi danymi przerywa przywracanie.",
       "selectedFile": "Wybrano: {filename}"
     },
     "restoreResult": {

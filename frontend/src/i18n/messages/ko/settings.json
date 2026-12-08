@@ -893,6 +893,8 @@
         "interrupted": "서버가 응답하기 전에 복원이 중단되었습니다. 복원은 전부 적용되거나 전혀 적용되지 않으므로 데이터는 완전히 복원되었거나 변경되지 않은 상태입니다. 다시 시도하기 전에 페이지를 새로 고쳐 확인하세요.",
         "reauthRedirect": "본인 확인을 위해 ID 공급자로 이동합니다. 돌아온 뒤 백업 파일을 다시 선택하세요."
       },
+      "keepOriginalUuids": "원래 UUID 유지",
+      "keepOriginalUuidsHelp": "복원하는 레코드의 UUID를 유지합니다. 기존 데이터와 충돌하면 복원이 중단됩니다.",
       "selectedFile": "선택됨: {filename}"
     },
     "restoreResult": {

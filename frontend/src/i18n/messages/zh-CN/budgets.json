@@ -234,6 +234,8 @@
     "analysisPeriodHint": "应分析多少个月的交易历史来建议预算金额？",
     "budgetProfile": "预算配置",
     "analyzeButton": "分析我的支出",
+    "skipButton": "跳过分析",
+    "skipHint": "想自己输入金额？跳过分析即可列出所有类别和账户，且不预先填写任何金额。",
     "analysisPeriods": {
       "3": "3 个月",
       "6": "6 个月",
@@ -276,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "分析支出失败"
+      "analyzeFailed": "分析支出失败",
+      "skipFailed": "无法加载您的类别和账户"
     }
   },
   "lineNames": {
@@ -308,6 +311,7 @@
   "wizardCategories": {
     "title": "审核分类",
     "noAnalysis": "无分析数据。请返回并先运行分析。",
+    "skippedHint": "未分析任何支出。请勾选要加入预算的每一行并输入金额。",
     "tableHeaders": {
       "income": "收入",
       "expenses": "支出",

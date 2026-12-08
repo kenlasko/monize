@@ -893,6 +893,8 @@
         "interrupted": "Pemulihan terputus sebelum server merespons. Pemulihan berlaku seluruhnya atau tidak sama sekali, jadi data Anda sudah dipulihkan sepenuhnya atau tidak berubah. Muat ulang halaman untuk memeriksanya sebelum mencoba lagi.",
         "reauthRedirect": "Anda akan diarahkan ke penyedia identitas untuk memastikan ini benar Anda. Pilih kembali berkas cadangan setelah Anda kembali."
       },
+      "keepOriginalUuids": "Pertahankan UUID asli",
+      "keepOriginalUuidsHelp": "Pertahankan UUID catatan yang dipulihkan. Konflik dengan data yang ada akan menghentikan pemulihan.",
       "selectedFile": "Dipilih: {filename}"
     },
     "restoreResult": {

@@ -27,6 +27,7 @@ function offer(
     periodMonths,
     periodCount,
     lengthDays: null,
+    referenceAmount: null,
     rateRule: {
       type: 'FIXED',
       benchmarkId: null,

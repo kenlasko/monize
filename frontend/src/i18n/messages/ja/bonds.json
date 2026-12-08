@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "指標の下限 {floor}",
       "daily": "毎日: {benchmark} + {addend}",
-      "discount": "額面からの割引"
+      "discount": "額面からの割引",
+      "fixedFor": "最初の{years, plural, one {#年} other {#年}}間",
+      "composite": "固定{fixedRate}と{benchmark}の組み合わせ"
     },
     "capitalization": {
       "NONE": "各期間に支払い",
@@ -51,9 +53,13 @@
       "none": "満期時のみ",
       "onDemand": "請求により",
       "fee": "1枚あたり手数料 {amount}",
-      "forfeit": "期間中に発生した利息は失われます"
+      "forfeit": "期間中に発生した利息は失われます",
+      "afterMonths": "{months, plural, one {#か月} other {#か月}}後から",
+      "forfeitLastMonths": "{years, plural, one {#年} other {#年}}以内は直近{months, plural, one {#か月} other {#か月}}分の利子を失う"
     },
-    "couponsNotReinvested": "クーポン再投資なし"
+    "couponsNotReinvested": "クーポン再投資なし",
+    "perReferenceAmount": "{amount}購入あたり",
+    "rateNotAnnounced": "{years, plural, one {#年} other {#年}}以降の利率はまだ発表されていません"
   },
   "history": {
     "loading": "履歴を読み込み中...",

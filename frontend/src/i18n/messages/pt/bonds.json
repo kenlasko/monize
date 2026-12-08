@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "Piso da referência {floor}",
       "daily": "Diário: {benchmark} + {addend}",
-      "discount": "Desconto sobre o valor nominal"
+      "discount": "Desconto sobre o valor nominal",
+      "fixedFor": "{years, plural, one {Durante o primeiro ano} other {Durante os primeiros # anos}}",
+      "composite": "Fixa de {fixedRate} combinada com {benchmark}"
     },
     "capitalization": {
       "NONE": "Pagos em cada período",
@@ -51,9 +53,13 @@
       "none": "Apenas no vencimento",
       "onDemand": "A pedido",
       "fee": "Comissão de {amount} por obrigação",
-      "forfeit": "Os juros acumulados no período perdem-se"
+      "forfeit": "Os juros acumulados no período perdem-se",
+      "afterMonths": "Após {months, plural, one {# mês} other {# meses}}",
+      "forfeitLastMonths": "Perdem-se os juros {months, plural, one {do último mês} other {dos últimos # meses}} no prazo de {years, plural, one {# ano} other {# anos}}"
     },
-    "couponsNotReinvested": "Cupões não reinvestidos"
+    "couponsNotReinvested": "Cupões não reinvestidos",
+    "perReferenceAmount": "Por cada {amount} comprado",
+    "rateNotAnnounced": "A taxa após {years, plural, one {# ano} other {# anos}} ainda não foi anunciada"
   },
   "history": {
     "loading": "A carregar o histórico...",

@@ -527,7 +527,7 @@ export class BackupExportService {
    *
    * **This is the export's only read of an object store**, and the source guard
    * in `backup.service.spec.ts` keeps it that way. The distinction that guard
-   * exists for: the id here was named by the *server*, from a `user_id`-scoped
+   * exists for: the storage key here was named by the *server*, from a `user_id`-scoped
    * query against its own database, so there is nothing to authorize -- unlike
    * the restore's staging read, which follows an id an *uploaded document*
    * named and has to consult the ownership record first.
@@ -557,7 +557,7 @@ export class BackupExportService {
     if (!store) return { status: "unreadable" };
     let bytes: Buffer;
     try {
-      bytes = await store.load(id);
+      bytes = await store.load(String(row.storage_key ?? id));
     } catch {
       return { status: "unreadable" };
     }

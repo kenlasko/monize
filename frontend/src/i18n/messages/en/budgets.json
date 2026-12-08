@@ -234,6 +234,8 @@
     "analysisPeriodHint": "How many months of transaction history should we analyze to suggest budget amounts?",
     "budgetProfile": "Budget Profile",
     "analyzeButton": "Analyze My Spending",
+    "skipButton": "Skip Analysis",
+    "skipHint": "Prefer to enter your own amounts? Skip the analysis to list every category and account with nothing filled in.",
     "analysisPeriods": {
       "3": "3 months",
       "6": "6 months",
@@ -276,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Failed to analyze spending"
+      "analyzeFailed": "Failed to analyze spending",
+      "skipFailed": "Failed to load your categories and accounts"
     }
   },
   "lineNames": {
@@ -308,6 +311,7 @@
   "wizardCategories": {
     "title": "Review Categories",
     "noAnalysis": "No analysis data. Go back and run the analysis first.",
+    "skippedHint": "No spending was analyzed. Tick each line you want in the budget and enter its amount.",
     "tableHeaders": {
       "income": "Income",
       "expenses": "Expenses",

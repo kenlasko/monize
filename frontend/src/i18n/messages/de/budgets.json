@@ -234,6 +234,8 @@
     "analysisPeriodHint": "Wie viele Monate der Buchungshistorie sollen analysiert werden, um Budget-Beträge vorzuschlagen?",
     "budgetProfile": "Budget-Profil",
     "analyzeButton": "Meine Ausgaben analysieren",
+    "skipButton": "Analyse überspringen",
+    "skipHint": "Möchten Sie Ihre eigenen Beträge eingeben? Überspringen Sie die Analyse, um alle Kategorien und Konten ohne ausgefüllte Werte aufzulisten.",
     "analysisPeriods": {
       "3": "3 Monate",
       "6": "6 Monate",
@@ -276,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Ausgabenanalyse fehlgeschlagen"
+      "analyzeFailed": "Ausgabenanalyse fehlgeschlagen",
+      "skipFailed": "Ihre Kategorien und Konten konnten nicht geladen werden"
     }
   },
   "lineNames": {
@@ -308,6 +311,7 @@
   "wizardCategories": {
     "title": "Kategorien überprüfen",
     "noAnalysis": "Keine Analysedaten. Gehen Sie zurück und führen Sie zuerst die Analyse durch.",
+    "skippedHint": "Es wurden keine Ausgaben analysiert. Haken Sie jede Zeile an, die Sie im Budget möchten, und geben Sie ihren Betrag ein.",
     "tableHeaders": {
       "income": "Einnahmen",
       "expenses": "Ausgaben",

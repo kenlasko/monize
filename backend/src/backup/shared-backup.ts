@@ -6,6 +6,7 @@ import {
   personalFingerprint,
   SharedPersonalEffect,
 } from "../shared-expenses/shared-projection";
+import { lockSharedGroup } from "../shared-expenses/shared-db";
 import { canonicalUuid } from "./backup-id-remap.util";
 import { BackupData, backupTables } from "./backup-format";
 
@@ -158,7 +159,62 @@ function restoredDeletedTransactions(
   });
 }
 
-/** Only freshly remapped groups receive a new owner membership; no old grant is replayed. */
+/** Take the same locks as collaboration writers before the ledger wipe. */
+export async function lockOwnedDetachedGroupsForRestore(
+  manager: EntityManager,
+  userId: string,
+  groupIds: string[],
+): Promise<void> {
+  if (groupIds.length === 0) return;
+  const groups: { id: string }[] = await manager.query(
+    `SELECT id FROM shared_groups
+      WHERE owner_user_id = $1 AND is_detached_copy AND id = ANY($2::uuid[])
+      ORDER BY id`,
+    [userId, groupIds],
+  );
+  for (const { id } of groups) await lockSharedGroup(manager, id);
+}
+
+/** Replace matching private copies after their ledger projections have been cleared. */
+export async function deleteOwnedDetachedGroupsForRestore(
+  manager: EntityManager,
+  userId: string,
+  groupIds: string[],
+): Promise<void> {
+  if (groupIds.length === 0) return;
+  const groups: { id: string }[] = await manager.query(
+    `SELECT g.id FROM shared_groups g
+      WHERE g.owner_user_id = $1 AND g.is_detached_copy
+        AND g.id = ANY($2::uuid[])
+        AND NOT EXISTS (SELECT 1 FROM shared_memberships m
+                         WHERE m.group_id = g.id AND m.user_id <> $1)
+        AND NOT EXISTS (SELECT 1 FROM transaction_attachments a
+                         WHERE a.user_id <> $1
+                           AND shared_document_group(a.shared_group_id, a.shared_entry_id) = g.id)
+      ORDER BY g.id FOR UPDATE`,
+    [userId, groupIds],
+  );
+  if (groups.length === 0) return;
+  const ids = groups.map(({ id }) => id);
+  // As in the main restore wipe, delete database blobs explicitly for schemas
+  // where the attachment_id foreign key was not installed by entity sync.
+  await manager.query(
+    `DELETE FROM attachment_blobs WHERE attachment_id IN (
+       SELECT id FROM transaction_attachments
+        WHERE user_id = $1
+          AND shared_document_group(shared_group_id, shared_entry_id) = ANY($2::uuid[])
+     )`,
+    [userId, ids],
+  );
+  // The group owns its journal and files. Cascades remove both, and the
+  // attachment delete trigger makes displaced external objects sweepable.
+  await manager.query(
+    "DELETE FROM shared_groups WHERE owner_user_id = $1 AND id = ANY($2::uuid[])",
+    [userId, ids],
+  );
+}
+
+/** Only newly inserted detached groups receive a new owner membership. */
 export async function claimRestoredSharedGroups(
   manager: EntityManager,
   data: BackupData,

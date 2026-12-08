@@ -122,7 +122,8 @@
       "PL_CPI_GUS_YOY": "Inflazione IPC, 12 mesi (GUS)",
       "PL_NBP_REFERENCE": "Tasso di riferimento NBP",
       "US_CPI_U_NSA": "CPI-U, tutte le voci, non destagionalizzato (BLS)",
-      "US_TBILL_13W_MMY": "Rendimento dei Treasury bill a 13 settimane"
+      "US_TBILL_13W_MMY": "Rendimento dei Treasury bill a 13 settimane",
+      "US_I_BOND_INFLATION": "Tasso di inflazione semestrale della Serie I (Tesoro)"
     }
   },
   "portfolioMovement": {

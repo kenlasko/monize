@@ -1178,6 +1178,31 @@ export interface ReceiptTraceHit {
   line: ReceiptTraceLine;
   /** A multi-line pattern: every line it matched, first to last (absent for a one-line match). */
   lines?: ReceiptTraceLine[];
+  /**
+   * Where the value the field kept lies: its line (0 is the subject) and the
+   * `[start, end)` offsets in that line's full text. Absent from a server that
+   * predates it, and when the value could not be placed: the line is then marked whole.
+   */
+  value?: ReceiptTraceSpan;
+}
+
+/** A value's place in a line, for the editor to mark. */
+export interface ReceiptTraceSpan {
+  line: number;
+  start: number;
+  end: number;
+}
+
+/**
+ * The item section the item patterns read, as 1-based line numbers: `first` to
+ * `last` inclusive (`last < first` when empty) and the lines holding the
+ * `startAfter` / `stopAt` markers, null for a marker unset or not found.
+ */
+export interface ReceiptTraceSection {
+  startLine: number | null;
+  stopLine: number | null;
+  first: number;
+  last: number;
 }
 
 export interface ReceiptTraceItem {
@@ -1205,7 +1230,14 @@ export type ReceiptTraceField = (typeof RECEIPT_TRACE_FIELDS)[number];
 /** `linkKey` is the line a component's link value was read from; absent from a profile that is not a component and from a server that predates it. */
 export type ReceiptTrace = Record<Exclude<ReceiptTraceField, 'linkKey'>, ReceiptTraceHit | null> & {
   linkKey?: ReceiptTraceHit | null;
+  /** One hit per `fees` entry that read an amount. */
+  fees?: ReceiptTraceHit[];
   items: ReceiptTraceItem[];
+  /**
+   * The item section, when the profile reads items: null when its `startAfter`
+   * is not in the email. Absent when it reads none, and from an older server.
+   */
+  itemSection?: ReceiptTraceSection | null;
 };
 
 /** The fields a trade trace names, in the order the panel lists them. */
@@ -1294,6 +1326,15 @@ export interface EmailReceiptParserTestResult {
   /** The matched transaction, when there is one (an ordinary amount, no currency). */
   transaction: { id: string; date: string; amount: number; payeeName: string | null } | null;
 }
+
+/**
+ * What the profile editor's live preview reads (`POST /email-receipt-parsers/read`):
+ * a test's reading without the search for a bank transaction.
+ */
+export type EmailReceiptParserReadResult = Pick<
+  EmailReceiptParserTestResult,
+  'component' | 'links' | 'trade' | 'parsed' | 'trace' | 'outcome'
+>;
 
 /** One sender domain with stored emails and no approved profile (`GET /email-receipts/domains/uncovered`). */
 export interface UncoveredDomain {

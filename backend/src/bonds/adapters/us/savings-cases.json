@@ -1,0 +1,232 @@
+{
+  "cases": [
+    {
+      "id": "S4",
+      "description": "Series I issued January 2025 (window I202411, fixed 1.20 %), 25.00, valued in December 2026: month 23 is worth 26.97 and pays the value of month 20, 26.67",
+      "seriesCode": "I202411",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series I, issue 2025-01, redemption 2026-12, 26.67 per 25 USD; spec us-savings-bonds.md S4 (31 CFR 359.39)",
+      "lot": {
+        "purchaseDate": "2025-01-20",
+        "quantity": 2500
+      },
+      "asOf": "2026-12-07",
+      "expect": {
+        "grossValue": "26.97",
+        "earlyRedemptionValue": "26.67",
+        "earlyRedemptionRefusal": null
+      }
+    },
+    {
+      "id": "S5",
+      "description": "The same bond held as 10,000.00 and as 36.73: the 25 USD value prorated and rounded to the cent",
+      "seriesCode": "I202411",
+      "source": "31 CFR 359.55: book-entry value = par / 25 x the 25 USD value, 10,000 / 25 x 26.67 = 10,668.00; spec S5",
+      "lot": {
+        "purchaseDate": "2025-01-02",
+        "quantity": 1000000
+      },
+      "asOf": "2026-12-07",
+      "expect": {
+        "grossValue": "10788.00",
+        "earlyRedemptionValue": "10668.00"
+      }
+    },
+    {
+      "id": "S5b",
+      "description": "36.73 of the same bond: 36.73 x 26.67 / 25 = 39.183564",
+      "seriesCode": "I202411",
+      "source": "31 CFR 359.55, spec S5",
+      "lot": {
+        "purchaseDate": "2025-01-02",
+        "quantity": 3673
+      },
+      "asOf": "2026-12-07",
+      "expect": {
+        "earlyRedemptionValue": "39.18",
+        "grossValue": "39.62"
+      }
+    },
+    {
+      "id": "S6",
+      "description": "Series I issued December 2021 (I202111, fixed 0 %), December 2026 is month 60: nothing is forfeited",
+      "seriesCode": "I202111",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series I, issue 2021-12, redemption 2026-12, 31.17; spec S6",
+      "lot": {
+        "purchaseDate": "2021-12-31",
+        "quantity": 2500
+      },
+      "asOf": "2026-12-01",
+      "expect": {
+        "grossValue": "31.17",
+        "earlyRedemptionValue": "31.17"
+      }
+    },
+    {
+      "id": "S7",
+      "description": "Series I issued January 2022 (I202111), December 2026 is month 59: the last three months are forfeited",
+      "seriesCode": "I202111",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series I, issue 2022-01, redemption 2026-12, 30.83; spec S7 (31 CFR 359.7)",
+      "lot": {
+        "purchaseDate": "2022-01-03",
+        "quantity": 2500
+      },
+      "asOf": "2026-12-15",
+      "expect": {
+        "grossValue": "31.09",
+        "earlyRedemptionValue": "30.83"
+      }
+    },
+    {
+      "id": "S8",
+      "description": "Series I issued December 2025 (I202511, fixed 0.90 %): November 2026 is before the 12-month anniversary",
+      "seriesCode": "I202511",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series I, issue 2025-12, redemption 2026-11, 0.00 (not redeemable); spec S8 (31 CFR 359.6)",
+      "lot": {
+        "purchaseDate": "2025-12-15",
+        "quantity": 2500
+      },
+      "asOf": "2026-11-30",
+      "expect": {
+        "earlyRedemptionValue": null,
+        "earlyRedemptionRefusal": "TOO_EARLY"
+      }
+    },
+    {
+      "id": "S8b",
+      "description": "The same bond from 2026-12-01: redemption 25.77 (month 9 of the composite 4.26 %)",
+      "seriesCode": "I202511",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series I, issue 2025-12, redemption 2026-12, 25.77; spec S8",
+      "lot": {
+        "purchaseDate": "2025-12-15",
+        "quantity": 2500
+      },
+      "asOf": "2026-12-01",
+      "expect": {
+        "earlyRedemptionValue": "25.77",
+        "earlyRedemptionRefusal": null
+      }
+    },
+    {
+      "id": "S9",
+      "description": "Series I issued November 2014 (I201411, fixed 0 %), January 2016: the period of May 2015 earns 0 % (inflation -0.80 %)",
+      "seriesCode": "I201411",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series I, issue 2014-11, redemption 2016-01, 25.19; spec S3, S9",
+      "lot": {
+        "purchaseDate": "2014-11-10",
+        "quantity": 2500
+      },
+      "asOf": "2016-01-04",
+      "expect": {
+        "grossValue": "25.25",
+        "earlyRedemptionValue": "25.19"
+      }
+    },
+    {
+      "id": "S11",
+      "description": "Series EE issued January 2025 (EE202411, 2.60 %), 12.50, December 2026: month 23 is worth 13.13 and pays 13.05",
+      "seriesCode": "EE202411",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series EE (code N, per 25 USD denomination, 12.50 price), issue 2025-01, redemption 2026-12, 13.05; spec S11 (31 CFR 351.35)",
+      "lot": {
+        "purchaseDate": "2025-01-06",
+        "quantity": 1250
+      },
+      "asOf": "2026-12-07",
+      "expect": {
+        "grossValue": "13.13",
+        "earlyRedemptionValue": "13.05"
+      }
+    },
+    {
+      "id": "S12",
+      "description": "Series EE issued May 2007 (EE200705, 3.40 %): April 2027 is 24.45",
+      "seriesCode": "EE200705",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series N, issue 2007-05, redemption 2027-04, 24.45; spec S12",
+      "lot": {
+        "purchaseDate": "2007-05-10",
+        "quantity": 1250
+      },
+      "asOf": "2027-04-01",
+      "expect": {
+        "grossValue": "24.45",
+        "earlyRedemptionValue": "24.45"
+      }
+    },
+    {
+      "id": "S12b",
+      "description": "The same bond at 20 years, May 2027: raised to twice its price, 25.00",
+      "seriesCode": "EE200705",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series N, issue 2007-05, redemption 2027-05, 25.00; spec S12 (31 CFR 351.35(f)(2))",
+      "lot": {
+        "purchaseDate": "2007-05-10",
+        "quantity": 1250
+      },
+      "asOf": "2027-05-01",
+      "expect": {
+        "grossValue": "25.00",
+        "earlyRedemptionValue": "25.00"
+      }
+    },
+    {
+      "id": "S13",
+      "description": "Series EE issued May 2006 (EE200605, 3.70 %), December 2026: past 20 years the rate is unknown unless announced",
+      "seriesCode": "EE200605",
+      "source": "spec us-savings-bonds.md S13 and section 7: never the 20-year rate carried on (INV-BOND-002)",
+      "lot": {
+        "purchaseDate": "2006-05-02",
+        "quantity": 1250
+      },
+      "asOf": "2026-12-07",
+      "expect": {
+        "grossValue": null,
+        "earlyRedemptionRefusal": "RATE_UNKNOWN"
+      }
+    },
+    {
+      "id": "S13b",
+      "description": "The same bond with 3.70 % announced for periods 41 and 42: 26.58",
+      "seriesCode": "EE200605",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series N, issue 2006-05, redemption 2026-12, 26.58; spec S13",
+      "lot": {
+        "purchaseDate": "2006-05-02",
+        "quantity": 1250
+      },
+      "asOf": "2026-12-07",
+      "expect": {
+        "grossValue": "26.58",
+        "earlyRedemptionValue": "26.58"
+      },
+      "announcedRates": {
+        "41": "0.037",
+        "42": "0.037"
+      }
+    },
+    {
+      "id": "S14",
+      "description": "Series EE issued January 2022 (EE202111, 0.10 %), December 2026 is month 59: 12.59",
+      "seriesCode": "EE202111",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series N, issue 2022-01, redemption 2026-12, 12.59; spec S14",
+      "lot": {
+        "purchaseDate": "2022-01-03",
+        "quantity": 1250
+      },
+      "asOf": "2026-12-01",
+      "expect": {
+        "earlyRedemptionValue": "12.59"
+      }
+    },
+    {
+      "id": "S14b",
+      "description": "Series EE issued December 2021 (EE202111), December 2026 is month 60: 12.60",
+      "seriesCode": "EE202111",
+      "source": "Savings Bonds Value Files (Fiscal Data sb_value, https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/sb_value, read 2026-12-07): series N, issue 2021-12, redemption 2026-12, 12.60; spec S14",
+      "lot": {
+        "purchaseDate": "2021-12-20",
+        "quantity": 1250
+      },
+      "asOf": "2026-12-01",
+      "expect": {
+        "earlyRedemptionValue": "12.60"
+      }
+    }
+  ]
+}

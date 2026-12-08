@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "지표 하한 {floor}",
       "daily": "매일: {benchmark} + {addend}",
-      "discount": "액면가 대비 할인"
+      "discount": "액면가 대비 할인",
+      "fixedFor": "처음 {years, plural, one {#년} other {#년}} 동안",
+      "composite": "고정 {fixedRate}와 {benchmark}의 결합"
     },
     "capitalization": {
       "NONE": "매 기간 지급",
@@ -51,9 +53,13 @@
       "none": "만기에만 상환",
       "onDemand": "요청 시",
       "fee": "채권당 수수료 {amount}",
-      "forfeit": "해당 기간에 발생한 이자는 소멸됩니다"
+      "forfeit": "해당 기간에 발생한 이자는 소멸됩니다",
+      "afterMonths": "{months, plural, one {#개월} other {#개월}} 후",
+      "forfeitLastMonths": "{years, plural, one {#년} other {#년}} 이내 마지막 {months, plural, one {#개월} other {#개월}} 이자 몰수"
     },
-    "couponsNotReinvested": "쿠폰 재투자 없음"
+    "couponsNotReinvested": "쿠폰 재투자 없음",
+    "perReferenceAmount": "{amount} 구매당",
+    "rateNotAnnounced": "{years, plural, one {#년} other {#년}} 이후의 금리는 아직 발표되지 않았습니다"
   },
   "history": {
     "loading": "이력을 불러오는 중...",

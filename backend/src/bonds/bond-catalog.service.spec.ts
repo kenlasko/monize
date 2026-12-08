@@ -362,6 +362,30 @@ describe("BondCatalogService", () => {
     ).resolves.toBeNull();
   });
 
+  it("lists no auctions for a US savings program, which is sold in windows", async () => {
+    const { manager, dataSource } = createScopedDbMocks();
+    manager.query.mockResolvedValue(
+      ["I", "EE", "BILL"].map((program_code) => ({
+        id: `p-${program_code}`,
+        issuer_country_code: "US",
+        issuer_code: "US_TREASURY",
+        program_code,
+        currency_code: "USD",
+        series_count: 0,
+        newest_series_code: null,
+      })),
+    );
+    const service = new BondCatalogService(
+      dataSource as unknown as DataSource,
+      { ensureCatalogCurrency: jest.fn() },
+    );
+    await expect(service.listPrograms()).resolves.toMatchObject([
+      { programCode: "I", faceValue: "0.01", listsAuctions: false },
+      { programCode: "EE", faceValue: "0.01", listsAuctions: false },
+      { programCode: "BILL", faceValue: "100", listsAuctions: true },
+    ]);
+  });
+
   it("gives a US program its face value of 100 for the unit hint", async () => {
     const { manager, dataSource } = createScopedDbMocks();
     manager.query.mockResolvedValue([

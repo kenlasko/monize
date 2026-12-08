@@ -893,6 +893,8 @@
         "interrupted": "[XX-The restore was interrupted before the server replied. A restore is all-or-nothing, so your data is either fully restored or unchanged. Reload the page to see which before trying again.-XX]",
         "reauthRedirect": "[XX-Taking you to your identity provider to confirm it is you. Choose the backup file again when you return.-XX]"
       },
+      "keepOriginalUuids": "[XX-Keep original UUIDs-XX]",
+      "keepOriginalUuidsHelp": "[XX-Preserve the UUIDs of records restored from this backup. A conflict with existing data stops the restore.-XX]",
       "selectedFile": "[XX-Selected: {filename}-XX]"
     },
     "restoreResult": {

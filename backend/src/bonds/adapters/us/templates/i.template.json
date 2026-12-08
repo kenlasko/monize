@@ -1,0 +1,61 @@
+{
+  "product": "I",
+  "infoUrl": "https://www.treasurydirect.gov/savings-bonds/i-bonds/",
+  "validFrom": "2003-05",
+  "structure": {
+    "instrument": {
+      "issuerCountryCode": "US",
+      "issuerCode": "US_TREASURY",
+      "programCode": "I",
+      "currency": "USD",
+      "marketability": "RETAIL_REDEEMABLE",
+      "faceValue": "0.01"
+    },
+    "schedule": {
+      "anchor": "LOT_PURCHASE_DATE",
+      "periodMonths": 6,
+      "periodCount": 60,
+      "rollDay": "FIRST_OF_PURCHASE_MONTH",
+      "calendarId": "US"
+    },
+    "rateRule": {
+      "type": "FIXED_PLUS_INFLATION_COMPOSITE",
+      "benchmarkId": "US_I_BOND_INFLATION",
+      "rateDecimals": 4
+    },
+    "rest": {
+      "schemaVersion": 1,
+      "accrual": {
+        "type": "WHOLE_MONTHS_COMPOUND"
+      },
+      "principalRule": {
+        "type": "FIXED_NOMINAL"
+      },
+      "capitalization": {
+        "type": "COMPOUND_AT_PERIOD_END",
+        "baseRounding": "PER_PERIOD"
+      },
+      "redemption": {
+        "type": "ON_DEMAND",
+        "earliestDaysAfterPurchase": 0,
+        "earliestMonthsAfterPurchase": 12,
+        "latestDaysBeforeMaturity": 0,
+        "blackouts": [],
+        "penalties": [
+          {
+            "type": "FORFEIT_LAST_MONTHS_INTEREST",
+            "months": 3,
+            "untilMonthsAfterPurchase": 60
+          }
+        ],
+        "proceedsFloor": null
+      },
+      "rounding": {
+        "moneyDecimals": 2,
+        "mode": "HALF_UP",
+        "basis": "REFERENCE_AMOUNT",
+        "referenceAmount": "25"
+      }
+    }
+  }
+}

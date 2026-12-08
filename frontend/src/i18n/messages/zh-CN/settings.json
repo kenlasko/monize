@@ -893,6 +893,8 @@
         "interrupted": "恢复在服务器响应之前被中断。恢复要么全部生效，要么完全不生效，因此您的数据要么已完全恢复，要么保持不变。请先重新加载页面确认，再重试。",
         "reauthRedirect": "正在跳转到身份提供商以确认你的身份。返回后请重新选择备份文件。"
       },
+      "keepOriginalUuids": "保留原始 UUID",
+      "keepOriginalUuidsHelp": "保留还原记录的 UUID。如果与现有数据冲突，还原将停止。",
       "selectedFile": "已选择：{filename}"
     },
     "restoreResult": {

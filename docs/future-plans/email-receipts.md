@@ -157,6 +157,11 @@ section 10.5).
    email's schema.org order (decision 13). It is never searched, never sent to a
    model, and never put in the page's DOM, and the list never returns it. The
    text a prompt or an agent reads is still `body_text`.
+   The profile editor shows the same HTML with what each pattern reads marked in
+   it, in a frame that is `sandbox="allow-same-origin"` with no other token so
+   the editor can scroll it to a mark; the reasons and the guard are in
+   `docs/future-plans/email-receipt-live-preview.md` section 3.7 and
+   `docs/frontend/ui-conventions.md`.
 10. **Two ways to log in**: a password (an app password for most providers) or
     OAuth2 (XOAUTH2) for Google and Microsoft 365, section 3a.
 11. **Owner only.** A delegate sees neither the settings nor the receipts page,

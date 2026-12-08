@@ -126,6 +126,7 @@ const offerSeries = {
   periodMonths: 12,
   periodCount: 10,
   lengthDays: null,
+  referenceAmount: null,
   rateRule: {
     type: 'INFLATION_PLUS_MARGIN_AS_RATE',
     benchmarkId: 'PL_CPI_GUS_YOY',

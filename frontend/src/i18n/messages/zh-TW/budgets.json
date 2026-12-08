@@ -234,6 +234,8 @@
     "analysisPeriodHint": "應分析多少個月的交易記錄來建議預算金額？",
     "budgetProfile": "預算設定檔",
     "analyzeButton": "分析我的消費",
+    "skipButton": "略過分析",
+    "skipHint": "想自行輸入金額？略過分析即可列出所有類別和帳戶，且不預先填入任何金額。",
     "analysisPeriods": {
       "3": "3 個月",
       "6": "6 個月",
@@ -276,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "消費分析失敗"
+      "analyzeFailed": "消費分析失敗",
+      "skipFailed": "無法載入您的類別和帳戶"
     }
   },
   "lineNames": {
@@ -308,6 +311,7 @@
   "wizardCategories": {
     "title": "審查類別",
     "noAnalysis": "無分析資料。請返回並先執行分析。",
+    "skippedHint": "未分析任何支出。請勾選要納入預算的每一列並輸入金額。",
     "tableHeaders": {
       "income": "收入",
       "expenses": "支出",

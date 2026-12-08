@@ -107,16 +107,19 @@ export interface RateRuleDescription {
     | "BENCHMARK_PLUS_SPREAD"
     | "INFLATION_PLUS_MARGIN_AS_RATE"
     | "ZERO_COUPON_DISCOUNT"
-    | "DAILY_INDEX_PLUS_SPREAD";
+    | "DAILY_INDEX_PLUS_SPREAD"
+    | "FIXED_PLUS_INFLATION_COMPOSITE";
   readonly benchmarkId: string | null;
   /** FIXED only. */
   readonly annualRate: string | null;
   readonly firstPeriodRate: string | null;
-  /** The margin or spread. */
+  /** The margin or spread; the fixed rate of a `FIXED_PLUS_INFLATION_COMPOSITE` rule. */
   readonly addend: string | null;
   readonly benchmarkFloor: string | null;
   /** `DAILY_INDEX_PLUS_SPREAD` only: the business days before a period's end whose auctions it does not use. */
   readonly lockoutBusinessDays?: number;
+  /** `FIXED` only, when the rate is stated for the first periods alone: how many. */
+  readonly validPeriods?: number;
 }
 
 export interface RateScheduleBenchmark {

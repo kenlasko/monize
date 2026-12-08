@@ -495,6 +495,7 @@ async function bootstrap() {
   // JSON and urlencoded parsers are mounted earlier and pass these requests
   // straight through: they match on content type, and a restore body is
   // application/gzip or application/octet-stream.
+  // The prefix covers both the standard and UUID-preserving upload routes.
   app.use("/api/v1/backup/restore", restoreAdmission.middleware);
   app.use(
     "/api/v1/backup/restore",

@@ -107,6 +107,7 @@ describe('BudgetWizardStrategy', () => {
     profile: 'ON_TRACK',
     strategy: 'FIXED',
     analysisResult: mockAnalysisResult,
+    analysisSkipped: false,
     selectedCategories: makeSelectedCategories(),
     selectedTransfers: new Map(),
     selectedIncomeTransfers: new Map(),

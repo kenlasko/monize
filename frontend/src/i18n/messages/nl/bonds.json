@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "Ondergrens van de referentie {floor}",
       "daily": "Dagelijks: {benchmark} + {addend}",
-      "discount": "Korting op de nominale waarde"
+      "discount": "Korting op de nominale waarde",
+      "fixedFor": "Voor de eerste {years, plural, one {# jaar} other {# jaar}}",
+      "composite": "Vast {fixedRate} gecombineerd met {benchmark}"
     },
     "capitalization": {
       "NONE": "Elke periode uitgekeerd",
@@ -51,9 +53,13 @@
       "none": "Alleen bij einddatum",
       "onDemand": "Op verzoek",
       "fee": "Kosten van {amount} per obligatie",
-      "forfeit": "In de periode opgebouwde rente vervalt"
+      "forfeit": "In de periode opgebouwde rente vervalt",
+      "afterMonths": "Na {months, plural, one {# maand} other {# maanden}}",
+      "forfeitLastMonths": "Rente van {months, plural, one {de laatste maand} other {de laatste # maanden}} vervalt binnen {years, plural, one {# jaar} other {# jaar}}"
     },
-    "couponsNotReinvested": "Coupons niet herbelegd"
+    "couponsNotReinvested": "Coupons niet herbelegd",
+    "perReferenceAmount": "Per {amount} gekocht",
+    "rateNotAnnounced": "De rente na {years, plural, one {# jaar} other {# jaar}} is nog niet aangekondigd"
   },
   "history": {
     "loading": "De geschiedenis wordt geladen...",
