@@ -603,10 +603,18 @@ describe("DemoSeedService", () => {
         (call: string[]) => call[0].includes("INSERT INTO accounts"),
       );
 
-      // Check that created_at parameter is roughly 12 months ago
-      const firstAccountParams = accountCalls[0][1];
+      // Check that created_at parameter is roughly 12 months ago. Read by
+      // column, not position: the regular account insert binds every column
+      // as a placeholder, in column order.
+      const regular = (accountCalls as Array<[string, unknown[]]>).find(
+        ([sql]) => sql.includes("interest_category_id"),
+      )!;
+      const columns = regular[0]
+        .slice(regular[0].indexOf("(") + 1, regular[0].indexOf(")"))
+        .split(",")
+        .map((column) => column.trim());
       const createdAt = new Date(
-        firstAccountParams[firstAccountParams.length - 1],
+        regular[1][columns.indexOf("created_at")] as string,
       );
       const now = new Date();
       const monthsDiff =
