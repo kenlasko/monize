@@ -463,6 +463,49 @@ describe('Pebble register', () => {
     expect(within(screen.getAllByTestId('pebble-row')[0]).queryByTestId('pebble-row-files')).toBeNull();
   });
 
+  it('shows a row its tags to the right of the category, as filters, unless Tags is hidden (issue #2940)', async () => {
+    const onTagClick = vi.fn();
+    const tagged = [
+      makeTx({
+        id: 'a',
+        tags: [
+          { id: 'tag-1', name: 'Vacation', color: '#3b82f6' },
+          { id: 'tag-2', name: 'Reimbursable', color: null },
+        ] as any,
+      }),
+      makeTx({ id: 'b', tags: [] }),
+    ];
+    const view = renderList({ transactions: tagged, onTagClick });
+    const [first, second] = screen.getAllByTestId('pebble-row');
+    const strip = within(first).getByTestId('pebble-row-tags');
+    // Beside the category, in the column that measures whether they fit.
+    const column = strip.parentElement as HTMLElement;
+    expect(column.className).toContain('@container/pebble-category');
+    expect(within(column).getByText('Groceries')).toBeInTheDocument();
+    expect(strip.previousElementSibling?.textContent).toBe('Groceries');
+    // Only where the column has room for them.
+    expect(strip.className).toContain('hidden');
+    expect(strip.className).toContain('@3xs/pebble-category:flex');
+    expect(within(second).queryByTestId('pebble-row-tags')).toBeNull();
+
+    fireEvent.click(within(strip).getByRole('button', { name: 'Vacation' }));
+    expect(onTagClick).toHaveBeenCalledWith('tag-1');
+    view.unmount();
+
+    useHiddenColumnsStore.getState().setHidden('transactions', ['tags']);
+    renderList({ transactions: tagged, onTagClick });
+    expect(within(screen.getAllByTestId('pebble-row')[0]).queryByTestId('pebble-row-tags')).toBeNull();
+  });
+
+  it('draws plain tag pills when the page offers no tag filter (issue #2940)', () => {
+    renderList({
+      transactions: [makeTx({ id: 'a', tags: [{ id: 'tag-1', name: 'Vacation', color: null }] as any })],
+    });
+    const strip = within(screen.getAllByTestId('pebble-row')[0]).getByTestId('pebble-row-tags');
+    expect(within(strip).queryByRole('button')).toBeNull();
+    expect(within(strip).getByText('Vacation')).toBeInTheDocument();
+  });
+
   it('shows the inspected row its split lines, attachments and warranties (issue #2596)', async () => {
     mockAttachmentList.mockResolvedValue([
       { id: 'att-1', transactionId: 'a', warrantyId: null, filename: 'receipt.pdf', contentType: 'application/pdf' },
