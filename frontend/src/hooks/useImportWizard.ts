@@ -1186,6 +1186,7 @@ export function useImportWizard() {
       if (isBulkImport) {
         const fileResults: BulkImportResult['fileResults'] = [];
         let totalCategoriesNotFitting = 0;
+        let totalIncomeCategoriesNotFitting = 0;
         let totalImported = 0;
         let totalSkipped = 0;
         let totalErrors = 0;
@@ -1215,9 +1216,11 @@ export function useImportWizard() {
               mergedTransfersDeleted: result.mergedTransfersDeleted,
               loanAccountsNeedingSetup: result.loanAccountsNeedingSetup,
               categoriesNotFitting: result.categoriesNotFitting,
+              incomeCategoriesNotFitting: result.incomeCategoriesNotFitting,
             });
 
             totalCategoriesNotFitting += result.categoriesNotFitting ?? 0;
+            totalIncomeCategoriesNotFitting += result.incomeCategoriesNotFitting ?? 0;
             totalImported += result.imported - (result.mergedTransfersDeleted ?? 0);
             totalSkipped += result.skipped;
             totalErrors += result.errors;
@@ -1288,6 +1291,9 @@ export function useImportWizard() {
         setBulkImportResult({
           totalImported, totalSkipped, totalErrors, categoriesCreated, accountsCreated, payeesCreated, securitiesCreated, fileResults,
           ...(totalCategoriesNotFitting > 0 ? { categoriesNotFitting: totalCategoriesNotFitting } : {}),
+          ...(totalIncomeCategoriesNotFitting > 0
+            ? { incomeCategoriesNotFitting: totalIncomeCategoriesNotFitting }
+            : {}),
           loanAccountsNeedingSetup: allLoanAccountsNeedingSetup.length > 0 ? allLoanAccountsNeedingSetup : undefined,
         });
         setStep('complete');

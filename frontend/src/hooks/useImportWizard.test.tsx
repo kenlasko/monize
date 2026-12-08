@@ -1707,6 +1707,30 @@ describe('useImportWizard - import handlers', () => {
     });
     expect(result.current.bulkImportResult?.fileResults.map((r) => r.categoriesNotFitting)).toEqual([1, 2]);
     expect(result.current.bulkImportResult?.categoriesNotFitting).toBe(3);
+    // A file with none leaves the total absent, not zero.
+    expect(result.current.bulkImportResult?.incomeCategoriesNotFitting).toBeUndefined();
+  });
+
+  it("sums each file's distributions left without an income category in a bulk import", async () => {
+    mockGetAllAccounts.mockResolvedValue([baseAccount()]);
+    mockParseQif.mockResolvedValue(baseParsedQif({ categories: [] }));
+    mockImportQif.mockResolvedValueOnce(importResult({ imported: 2, incomeCategoriesNotFitting: 2 }))
+                  .mockResolvedValueOnce(importResult({ imported: 3 }));
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
+    await act(async () => {
+      await result.current.handleFileSelect(fileEvent([makeFile('a.qif', '1'), makeFile('b.qif', '2')]));
+    });
+    act(() => {
+      result.current.setFileAccountId(0, 'acc-1');
+      result.current.setFileAccountId(1, 'acc-1');
+    });
+    await act(async () => {
+      await result.current.handleImport();
+    });
+    expect(result.current.bulkImportResult?.fileResults.map((r) => r.incomeCategoriesNotFitting)).toEqual([2, undefined]);
+    expect(result.current.bulkImportResult?.incomeCategoriesNotFitting).toBe(2);
   });
 
   it('bulk import handles thrown error per file', async () => {

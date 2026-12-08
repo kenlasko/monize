@@ -189,6 +189,11 @@ export function CompleteStep({
                   {t('complete.categoriesNotFitting', { count: bulkImportResult.categoriesNotFitting ?? 0 })}
                 </p>
               )}
+              {(bulkImportResult.incomeCategoriesNotFitting ?? 0) > 0 && (
+                <p className="mt-3 text-sm text-amber-800 dark:text-amber-300">
+                  {t('complete.incomeCategoriesNotFitting', { count: bulkImportResult.incomeCategoriesNotFitting ?? 0 })}
+                </p>
+              )}
             </div>
 
             {/* Per-file results */}
@@ -293,6 +298,11 @@ export function CompleteStep({
             {(importResult.categoriesNotFitting ?? 0) > 0 && (
               <p className="mt-4 text-sm text-amber-800 dark:text-amber-300">
                 {t('complete.categoriesNotFitting', { count: importResult.categoriesNotFitting ?? 0 })}
+              </p>
+            )}
+            {(importResult.incomeCategoriesNotFitting ?? 0) > 0 && (
+              <p className="mt-4 text-sm text-amber-800 dark:text-amber-300">
+                {t('complete.incomeCategoriesNotFitting', { count: importResult.incomeCategoriesNotFitting ?? 0 })}
               </p>
             )}
             {(importResult.bondRowsWithoutSeries ?? 0) > 0 && (
