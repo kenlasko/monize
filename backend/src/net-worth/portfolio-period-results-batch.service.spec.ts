@@ -355,7 +355,9 @@ describe("PortfolioPeriodResultsBatchService", () => {
       "CAD",
       { fetchMissing: undefined },
     );
-    const flowQuery = queries.find((q) => q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"))!;
+    const flowQuery = queries.find((q) =>
+      q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"),
+    )!;
     expect(flowQuery.params[1]).toBe("2026-09-09");
     // The flow is drawn around the sleeve, with the whole scope as the
     // investment scope an imported trade's sleeve leg settles inside.

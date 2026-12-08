@@ -723,6 +723,26 @@ describe("BudgetTrendReportsService", () => {
       expect(currentMonth.budgeted).toBe(800);
     });
 
+    // INV-REPORT-005: a live month's actual folds its lines' aggregates and
+    // is read once at two places. Each category nets -0.00249, which reads
+    // -0.0025; the readings add to 0.005 (0.01), the exact 0.00498 to 0.00.
+    it("reads a live month's actual once from its lines' exact actuals", async () => {
+      periodsRepository.find.mockResolvedValueOnce([]);
+      const s = spending({});
+      const aggregates = new Map<string, FxAggregate>();
+      for (const id of ["cat-1", "cat-2"]) {
+        const agg = new FxAggregate();
+        agg.addConverted(-0.00249);
+        aggregates.set(id, agg);
+        s.spendingMap.set(id, agg.knownSubtotal);
+      }
+      mockCurrentMonth({ ...s, spendingAggregates: aggregates });
+
+      const result = await service.getTrend("user-1", "budget-1", 3);
+
+      expect(result[result.length - 1].actual).toBe(0);
+    });
+
     it("flags a live month whose converted read had a row with no rate (issue #2155)", async () => {
       periodsRepository.find.mockResolvedValueOnce([]);
       mockCurrentMonth(spending({ "cat-1": -250 }, {}, ["cat-1"]));

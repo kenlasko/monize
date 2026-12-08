@@ -18,8 +18,11 @@ import {
   categoryExpenseActual,
   queryCategorySpending,
   queryCategorySpendingBuckets,
-  resolveCategorySpent,
+  aggregateOf,
+  exactAggregate,
+  resolveCategorySpentAggregate,
 } from "./budget-spending.util";
+import { FxAggregate } from "../common/fx-aggregate";
 import { lineSpendingKey } from "./budget-float-spending.util";
 import { BudgetCategory } from "./entities/budget-category.entity";
 import {
@@ -38,7 +41,13 @@ import {
 export interface CategoryTrendFigure {
   monthKey: string;
   budgeted: number;
+  /** A closed period's frozen actual, or `actualAggregate`'s money reading. */
   actual: number;
+  /**
+   * A month read live: the line's exact actual, which a figure over it reads
+   * once rather than rounding `actual` again (INV-REPORT-005).
+   */
+  actualAggregate?: FxAggregate;
   valuationComplete?: boolean;
   missingRatePairs?: string[];
 }
@@ -71,11 +80,39 @@ function lineCompleteness(
   };
 }
 
+/** A point's actual as an aggregate: its live aggregate, or its frozen figure. */
+export function trendActualAggregate(point: CategoryTrendFigure): FxAggregate {
+  return point.actualAggregate ?? exactAggregate(point.actual);
+}
+
+/**
+ * A trend point's actual, variance and percentage, each worked out from the
+ * exact actual and read once at `places` (INV-REPORT-005): the actual is
+ * never its four-place reading rounded again.
+ */
+function trendFigures(
+  actual: FxAggregate,
+  budgeted: number,
+  places: number,
+): { actual: number; variance: number; percentUsed: number } {
+  return {
+    actual: actual.knownSubtotalAt(places),
+    variance: FxAggregate.difference(
+      actual,
+      exactAggregate(budgeted),
+    ).knownSubtotalAt(places),
+    percentUsed:
+      budgeted > 0
+        ? roundToDecimals((actual.unroundedSubtotal / budgeted) * 100, 2)
+        : 0,
+  };
+}
+
 /** Signed expense actual plus outgoing transfer funding for one period. */
 function netExpenseActual(
   lines: readonly BudgetCategory[],
   spending: CategorySpending,
-): { actual: number; complete: boolean } {
+): { actual: FxAggregate; complete: boolean } {
   // The float's figure is keyed like a category's (FLOAT_SPENDING_KEY).
   const categoryIds = new Set(
     lines
@@ -87,12 +124,23 @@ function netExpenseActual(
       .filter((bc) => bc.isTransfer && bc.transferAccountId && !bc.isIncome)
       .map((bc) => bc.transferAccountId as string),
   );
-  const net = sumMoney([
-    ...[...categoryIds].map((id) =>
-      categoryExpenseActual(spending.spendingMap, id),
-    ),
-    ...[...destinations].map((id) => spending.transferSpendingMap.get(id) ?? 0),
-  ]);
+  // Each part folds as its aggregate (an expense category's net negated) and
+  // the period's actual is read once, by the caller (INV-REPORT-005).
+  const net = new FxAggregate();
+  for (const id of categoryIds) {
+    net.mergeNegated(
+      aggregateOf(spending.spendingAggregates, spending.spendingMap, id),
+    );
+  }
+  for (const id of destinations) {
+    net.merge(
+      aggregateOf(
+        spending.transferSpendingAggregates,
+        spending.transferSpendingMap,
+        id,
+      ),
+    );
+  }
   const complete =
     ![...categoryIds].some((id) => spending.incompleteCategoryIds.has(id)) &&
     ![...destinations].some((id) =>
@@ -179,18 +227,11 @@ export class BudgetTrendReportsService {
       );
       const current = netExpenseActual(expenseLines, currentSpending);
       const budgeted = Number(currentPeriod.totalBudgeted) || 0;
-      const variance = current.actual - budgeted;
-      const percentUsed =
-        budgeted > 0
-          ? roundToDecimals((current.actual / budgeted) * 100, 2)
-          : 0;
 
       result.push({
         monthKey: this.formatPeriodMonthKey(currentPeriod.periodStart),
         budgeted: reportFigure(budgeted, places),
-        actual: reportFigure(current.actual, places),
-        variance: reportFigure(variance, places),
-        percentUsed,
+        ...trendFigures(current.actual, budgeted, places),
         valuationComplete: current.complete,
         missingRatePairs: current.complete
           ? []
@@ -222,15 +263,11 @@ export class BudgetTrendReportsService {
       categoryId: series.categoryId,
       categoryName: series.categoryName,
       data: series.data.map((point) => {
-        const { budgeted, actual } = point;
-        const percentUsed =
-          budgeted > 0 ? roundToDecimals((actual / budgeted) * 100, 2) : 0;
+        const { budgeted } = point;
         return {
           monthKey: point.monthKey,
           budgeted: reportFigure(budgeted, places),
-          actual: reportFigure(actual, places),
-          variance: reportFigure(actual - budgeted, places),
-          percentUsed,
+          ...trendFigures(trendActualAggregate(point), budgeted, places),
           ...(point.valuationComplete === undefined
             ? {}
             : {
@@ -354,12 +391,21 @@ export class BudgetTrendReportsService {
 
         const budgeted = Number(pc.budgetedAmount) || 0;
         let actual = Number(pc.actualAmount) || 0;
+        let actualAggregate: FxAggregate | undefined;
         // A closed period's frozen actual carries no completeness either way.
         let completeness:
           | { valuationComplete: boolean; missingRatePairs: string[] }
           | undefined;
 
         if (openSpending) {
+          actualAggregate = new FxAggregate();
+          actualAggregate.mergeNegated(
+            aggregateOf(
+              openSpending.spendingAggregates,
+              openSpending.spendingMap,
+              catId,
+            ),
+          );
           actual = categoryExpenseActual(openSpending.spendingMap, catId);
           completeness = lineCompleteness(openSpending, catId);
         }
@@ -368,6 +414,7 @@ export class BudgetTrendReportsService {
           monthKey: periodMonthKey,
           budgeted,
           actual,
+          ...(actualAggregate ? { actualAggregate } : {}),
           ...(completeness ?? {}),
         });
       }
@@ -528,19 +575,15 @@ export class BudgetTrendReportsService {
       for (const monthKey of monthKeys) {
         const budgeted = Number(bc.amount) || 0;
         const spending = byMonth.get(monthKey);
-        const actual = spending
-          ? resolveCategorySpent(
-              bc,
-              spending.spendingMap,
-              spending.transferSpendingMap,
-              spending.transferIncomeMap,
-            )
-          : 0;
+        const actualAggregate = spending
+          ? resolveCategorySpentAggregate(bc, spending)
+          : new FxAggregate();
 
         data.push({
           monthKey,
           budgeted,
-          actual,
+          actual: actualAggregate.knownSubtotal,
+          actualAggregate,
           ...(spending
             ? lineCompleteness(spending, catId)
             : { valuationComplete: true, missingRatePairs: [] }),
@@ -603,19 +646,12 @@ export class BudgetTrendReportsService {
       const spending = byMonth.get(monthKey);
       const { actual, complete } = spending
         ? netExpenseActual(categories, spending)
-        : { actual: 0, complete: true };
-      const variance = actual - totalBudgeted;
-      const percentUsed =
-        totalBudgeted > 0
-          ? roundToDecimals((actual / totalBudgeted) * 100, 2)
-          : 0;
+        : { actual: new FxAggregate(), complete: true };
 
       result.push({
         monthKey,
         budgeted: reportFigure(totalBudgeted, places),
-        actual: reportFigure(actual, places),
-        variance: reportFigure(variance, places),
-        percentUsed,
+        ...trendFigures(actual, totalBudgeted, places),
         valuationComplete: complete,
         missingRatePairs:
           complete || !spending ? [] : spending.missingRatePairs,

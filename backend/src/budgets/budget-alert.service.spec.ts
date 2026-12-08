@@ -1062,6 +1062,59 @@ describe("BudgetAlertService", () => {
     });
   });
 
+  // INV-REPORT-005: an alert's totals fold the lines' aggregates. Each line
+  // nets 1.00004 and reads 1.0000; the total is 2.0001, not 2.0000.
+  describe("alert totals over the lines' exact actuals", () => {
+    const exact = () => {
+      const agg = new FxAggregate();
+      agg.addConverted(1.00004);
+      return agg;
+    };
+    const cat = (id: string, flexGroup: string | null = null) => ({
+      budgetCategoryId: id,
+      categoryId: id,
+      categoryName: id,
+      currencyCode: "USD",
+      budgeted: 100,
+      spent: 1,
+      spentAggregate: exact(),
+      percentUsed: 1,
+      isIncome: false,
+      alertWarnPercent: 80,
+      alertCriticalPercent: 95,
+      flexGroup,
+    });
+
+    it("reads the milestone's total spent once", () => {
+      const [alert] = service.checkPositiveMilestones(
+        [cat("a"), cat("b")],
+        0.6,
+        10,
+      );
+      expect(alert.data.totalSpent).toBe(2.0001);
+    });
+
+    it("reads a flex group's total spent once", () => {
+      const [alert] = service.checkFlexGroupAlerts([
+        { ...cat("a", "fun"), budgeted: 1 },
+        { ...cat("b", "fun"), budgeted: 1 },
+      ]);
+      expect(alert.data.totalSpent).toBe(2.0001);
+    });
+
+    it("reads total budget funding once", () => {
+      const alert = service.checkIncomeShortfall(
+        [
+          { ...cat("a"), isIncome: true },
+          { ...cat("b"), isIncome: true },
+        ],
+        100,
+        0.6,
+      );
+      expect(alert?.data.actualIncome).toBe(2.0001);
+    });
+  });
+
   describe("checkPositiveMilestones", () => {
     it("returns POSITIVE_MILESTONE when under 60% used at 50%+ progress", () => {
       const alerts = service.checkPositiveMilestones(

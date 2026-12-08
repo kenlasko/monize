@@ -1,3 +1,4 @@
+import { FxAggregate } from "../common/fx-aggregate";
 import { requestContextStorage } from "../common/request-context";
 import { Test, TestingModule } from "@nestjs/testing";
 import { Currency } from "../currencies/entities/currency.entity";
@@ -689,6 +690,8 @@ describe("BudgetsService", () => {
           outsideTransferIncome: 0,
           outsideTransferIncomeComplete: true,
           outsideMissingPairs: [],
+          lineAggregates: new Map(),
+          outsideTransferIncomeAggregate: new FxAggregate(),
         });
       budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
       await service.getSummary("user-1", "budget-1");
@@ -1372,6 +1375,8 @@ describe("BudgetsService", () => {
           outsideTransferIncome: 0,
           outsideTransferIncomeComplete: true,
           outsideMissingPairs: [],
+          lineAggregates: new Map(),
+          outsideTransferIncomeAggregate: new FxAggregate(),
         });
       budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
       await service.getSummary("user-1", "budget-1");
@@ -1947,6 +1952,40 @@ describe("BudgetsService", () => {
         resolveCategorySpentOrNull(category as BudgetCategory, spending),
       ).toBeNull();
       expect(spending.missingRatePairs).toEqual(["JPY->USD"]);
+    });
+
+    // INV-REPORT-005: the summary's total spent folds its lines' aggregates.
+    // Each line nets 1.00004 and reads 1.0000; the total reads 2.0001.
+    it("reads total spent once from its lines' exact actuals", async () => {
+      const lineOf = (id: string) => ({
+        ...mockBudgetCategory,
+        id: `bc-${id}`,
+        categoryId: id,
+        amount: 1000,
+        isIncome: false,
+        category: { name: id },
+      });
+      budgetsRepository.findOne.mockResolvedValue({
+        ...mockBudget,
+        categories: [lineOf("cat-1"), lineOf("cat-2")],
+      });
+      transactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({
+          getRawMany: jest
+            .fn()
+            .mockResolvedValue([
+              spendingRow("cat-1", "-1.00004"),
+              spendingRow("cat-2", "-1.00004"),
+            ]),
+        }),
+      );
+
+      const result = await service.getSummary("user-1", "budget-1");
+
+      expect(result.categoryBreakdown.map((line) => line.spent)).toEqual([
+        1, 1,
+      ]);
+      expect(result.totalSpent).toBe(2.0001);
     });
 
     it("withholds the totals and flags the line when a foreign row has no rate (audit #2365 p)", async () => {

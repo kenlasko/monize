@@ -304,7 +304,9 @@ describe("PortfolioPeriodResultService", () => {
 
     await run();
 
-    const flowQuery = queries.find((q) => q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"))!;
+    const flowQuery = queries.find((q) =>
+      q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"),
+    )!;
     // $2 is the exclusive lower bound: the baseline's own close already holds
     // the deposit that landed on it.
     expect(flowQuery.params[1]).toBe("2026-01-02");
@@ -330,7 +332,9 @@ describe("PortfolioPeriodResultService", () => {
       "CAD",
       { fetchMissing: undefined },
     );
-    const flowQuery = queries.find((q) => q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"))!;
+    const flowQuery = queries.find((q) =>
+      q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"),
+    )!;
     expect(flowQuery.params[1]).toBe("2026-09-16");
     expect(result.startDate).toBe("2026-09-16");
     expect(result.valueChange).toBe(1_000);
@@ -610,7 +614,9 @@ describe("PortfolioPeriodResultService", () => {
 
     await run({ accountIds: ["brok-1"] });
 
-    const flowQuery = queries.find((q) => q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"))!;
+    const flowQuery = queries.find((q) =>
+      q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"),
+    )!;
     // The brokerage row's own ledger cash is NOT in the series, so a row posted
     // to it is not a flow of this period either: one boundary, or a deposit
     // there is subtracted from a value change that never held it.
