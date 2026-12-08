@@ -57,7 +57,7 @@ export interface HeroMonthChange {
 /**
  * Net worth's change this month: the newest month against the one before it,
  * as the server worked it out (`netWorthChange`, one rounding of the two
- * months' unrounded difference). A response without it (an older backend)
+ * months' unrounded difference, and `netWorthChangePercent`, their ratio). A response without it (an older backend)
  * takes the difference of the two readings here, rounded at the reporting
  * currency's money precision (`moneyDecimalsForCurrency`) only to shed float
  * error. `null` with fewer than two months, where there is nothing to compare.
@@ -73,6 +73,13 @@ export function heroMonthChange(
   return {
     known: !netWorthIsPartial(last) && !netWorthIsPartial(previous),
     amount,
-    percent: previous.netWorth === 0 ? null : (amount / Math.abs(previous.netWorth)) * 100,
+    // The server's ratio of the unrounded figures; dividing the change by
+    // last month's reading rounds the divisor first (INV-REPORT-005).
+    percent:
+      last.netWorthChangePercent !== undefined
+        ? last.netWorthChangePercent
+        : previous.netWorth === 0
+          ? null
+          : (amount / Math.abs(previous.netWorth)) * 100,
   };
 }

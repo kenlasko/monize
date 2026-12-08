@@ -288,7 +288,9 @@ step("stop shuts down cleanly and is idempotent", async () => {
   const pid = postmasterPid();
   await session.runner.stop();
   assert.ok(!fs.existsSync(pidFile), "postmaster.pid must be gone");
-  assert.ok(isGone(pid));
+  // pg_ctl returns once postmaster.pid is removed, which the postmaster does
+  // on its way out, a moment before the process itself exits.
+  await waitUntilGone(pid);
   await assertRefused();
   await session.runner.stop();
   assert.deepEqual(session.statuses.slice(3), ["stopping", "stopped"]);
@@ -431,7 +433,8 @@ step("a server left by a crashed shell is replaced", async () => {
   const { runner, statuses } = launch();
   await runner.start();
   assert.deepEqual(statuses, ["recovering", "starting", "ready"]);
-  assert.ok(isGone(orphan), "the orphan must have been shut down");
+  // As above: the orphan's pid file goes a moment before its process.
+  await waitUntilGone(orphan);
   assert.notEqual(postmasterPid(), orphan);
   assert.equal(await systemIdentifier(), clusterId);
   assert.deepEqual(await sentinels(), [

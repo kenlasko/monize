@@ -35,7 +35,16 @@ function line(overrides: Partial<BudgetCategory> = {}): BudgetCategory {
 }
 
 function spendingOf(overrides: Partial<CategorySpending> = {}) {
-  return { ...emptyCategorySpending("CAD"), ...overrides };
+  // As the producer writes it: the toggle's figure is its aggregate's reading.
+  const outside = new FxAggregate();
+  if (overrides.outsideTransferIncome) {
+    outside.addConverted(overrides.outsideTransferIncome);
+  }
+  return {
+    ...emptyCategorySpending("CAD"),
+    outsideTransferIncomeAggregate: outside,
+    ...overrides,
+  };
 }
 
 function makeQbReturning(rows: any[]) {

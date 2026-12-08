@@ -137,7 +137,8 @@ export function deriveLoanPaymentHistory(
   const currentBalance = Math.abs(Number(account.currentBalance) || 0);
   const repayments = sortedTransactions.filter((t) => Number(t.amount) > 0);
   const hasDraws = sortedTransactions.some((t) => Number(t.amount) < 0);
-  const totalPrincipalPaid = repayments.reduce((sum, t) => sum + Math.abs(Number(t.amount)), 0);
+  // Every repayment is positive (filtered above), so its amount is the figure.
+  const totalPrincipalPaid = repayments.reduce((sum, t) => sum + Number(t.amount), 0);
 
   // Anchor to the real opening balance whenever we have one, or the account is
   // revolving (has draws). Only reconstruct the original principal by summing

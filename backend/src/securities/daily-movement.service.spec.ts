@@ -69,7 +69,7 @@ describe("DailyMovementService", () => {
         // Matched on a fragment unique to each statement. Matching on
         // "FROM investment_transactions" would also catch the external-flow
         // query, whose exclusion subqueries name that table.
-        if (sql.includes("SUM(t.amount)")) return flowRows;
+        if (sql.includes("SUM(COALESCE(fl.amount, t.amount))")) return flowRows;
         if (sql.includes("SELECT account_id, security_id")) return replayRows;
         if (sql.includes("FROM exchange_rates")) return rateRows;
         if (sql.includes("FROM bond_programs")) return programRows;

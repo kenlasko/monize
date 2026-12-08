@@ -9,12 +9,16 @@ import {
 } from "../common/date-utils";
 import {
   queryCategorySpendingBuckets,
-  resolveCategorySpent,
+  resolveCategorySpentAggregate,
 } from "./budget-spending.util";
+import { FxAggregate } from "../common/fx-aggregate";
 
 /** What a per-month spending sweep knows, and what it could not convert. */
 export interface MonthlyCategorySpent {
-  /** categoryId -> calendar month (1-12) -> net spent in the budget currency. */
+  /**
+   * categoryId -> calendar month (1-12) -> net spent in the budget currency,
+   * unrounded: a caller reads it once at its own places (INV-REPORT-005).
+   */
   byCategory: Map<string, Map<number, number>>;
   /** Categories with a month that had a row with no rate: a subtotal. */
   incompleteCategoryIds: Set<string>;
@@ -39,7 +43,7 @@ export async function queryMonthlyCategorySpent(
   // The user's day (request or cron-context zone), never the server's.
   today: Date = localDateForColumn(todayYMD()),
 ): Promise<MonthlyCategorySpent> {
-  const byCategory = new Map<string, Map<number, number>>();
+  const aggregates = new Map<string, Map<number, FxAggregate>>();
   const incompleteCategoryIds = new Set<string>();
   const pairs = new Set<string>();
 
@@ -71,19 +75,23 @@ export async function queryMonthlyCategorySpent(
       const incomplete = spending.incompleteCategoryIds.has(catId);
       if (!spending.spendingMap.has(catId) && !incomplete) continue;
       if (incomplete) incompleteCategoryIds.add(catId);
-      const monthMap = byCategory.get(catId) ?? new Map<number, number>();
-      byCategory.set(catId, monthMap);
-      monthMap.set(
-        month,
-        (monthMap.get(month) ?? 0) +
-          resolveCategorySpent(
-            bc,
-            spending.spendingMap,
-            spending.transferSpendingMap,
-            spending.transferIncomeMap,
-          ),
-      );
+      const monthMap = aggregates.get(catId) ?? new Map<number, FxAggregate>();
+      aggregates.set(catId, monthMap);
+      const monthAgg = monthMap.get(month) ?? new FxAggregate();
+      monthAgg.merge(resolveCategorySpentAggregate(bc, spending));
+      monthMap.set(month, monthAgg);
     }
+  }
+
+  // Each month's lines folded exactly, then handed over unrounded.
+  const byCategory = new Map<string, Map<number, number>>();
+  for (const [catId, months] of aggregates) {
+    byCategory.set(
+      catId,
+      new Map(
+        [...months].map(([month, agg]) => [month, agg.unroundedSubtotal]),
+      ),
+    );
   }
 
   return {

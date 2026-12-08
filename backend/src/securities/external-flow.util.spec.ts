@@ -20,6 +20,7 @@ describe("external-flow.util", () => {
     const ORIGINAL_UNSCOPED = `
       FROM transactions t
       JOIN accounts a ON a.id = t.account_id
+      LEFT JOIN transaction_splits fl ON fl.transaction_id = t.id
       WHERE t.user_id = $1
         AND a.account_type = 'INVESTMENT'
         AND t.parent_transaction_id IS NULL
@@ -42,15 +43,26 @@ describe("external-flow.util", () => {
                AND la.account_type = 'INVESTMENT'
           )
         )
+        AND NOT (
+          fl.transfer_account_id IS NOT NULL
+          AND EXISTS (
+            SELECT 1 FROM accounts fla
+             WHERE fla.id = fl.transfer_account_id
+               AND fla.account_type = 'INVESTMENT'
+          )
+        )
       GROUP BY t.currency_code`;
 
-    it("reproduces the notification's original statement exactly", () => {
+    // INV-REPORT-006 widened the original statement once, on purpose: a
+    // split is read at line grain and a transfer line into the boundary is
+    // internal, as a whole transfer row into it always was.
+    it("reproduces the notification's statement, read at line grain", () => {
       const sql = externalFlowSubtotalsSql({ scoped: false, perDay: false });
       // The only addition is a NULL date column, so one shape serves both
       // callers; every row-selecting clause is the original.
       expect(squash(sql)).toContain(squash(ORIGINAL_UNSCOPED));
       expect(squash(sql)).toContain(
-        "SELECT NULL::TEXT AS date, t.currency_code AS currency, SUM(t.amount) AS total",
+        "SELECT NULL::TEXT AS date, t.currency_code AS currency, SUM(COALESCE(fl.amount, t.amount)) AS total",
       );
     });
 
@@ -77,6 +89,10 @@ describe("external-flow.util", () => {
       // account: the QIF/CSV import's settlement, inside the portfolio.
       expect(withScope).toContain(
         "AND (la.id = ANY($4::UUID[]) OR EXISTS ( SELECT 1 FROM investment_transactions lit WHERE lit.transaction_id = lt.id AND lit.account_id = ANY($5::UUID[]) ))",
+      );
+      // A split's transfer line settles through its own counterpart row.
+      expect(withScope).toContain(
+        "AND (fla.id = ANY($4::UUID[]) OR EXISTS ( SELECT 1 FROM investment_transactions lit WHERE lit.transaction_id = fl.linked_transaction_id AND lit.account_id = ANY($5::UUID[]) ))",
       );
 
       // A statement that names no $5 is never bound one.

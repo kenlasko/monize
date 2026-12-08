@@ -432,6 +432,37 @@ describe('GeographicAllocationReport', () => {
     expect(screen.getByText('Other')).toBeInTheDocument();
   });
 
+  // INV-REPORT-005: the Other row's share is the server's, divided from the
+  // unrounded sums, not the 0.01 reading over the 1.00 reading (1.0%).
+  it('shows the server\'s share on the country view\'s Other row', async () => {
+    mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
+    mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
+    mockGetSecurities.mockResolvedValue(mockSecurities);
+    mockGetCountryWeightings.mockResolvedValue({
+      items: [
+        { country: 'United States', directValue: 1, etfValue: 0, totalValue: 1, percentage: 99.5 },
+      ],
+      totalPortfolioValue: 1,
+      totalDirectValue: 1,
+      totalEtfValue: 0,
+      unclassifiedValue: 0.01,
+      unclassifiedPercentage: 0.5,
+    });
+
+    render(<GeographicAllocationReport />);
+    await waitFor(() => {
+      expect(screen.getByText('By Country')).toBeInTheDocument();
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('By Country'));
+    });
+
+    const otherRow = (await screen.findByText('Other')).closest('tr');
+    expect(otherRow).not.toBeNull();
+    expect(otherRow!.textContent).toContain('0.5%');
+    expect(otherRow!.textContent).not.toContain('1.0%');
+  });
+
   it('restores the persisted account selection', async () => {
     window.localStorage.setItem(
       'monize-reports-geographic-allocation-accounts',

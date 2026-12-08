@@ -135,6 +135,31 @@ describe("signed expenses in Spending by Category (integration)", () => {
     },
   );
 
+  // INV-REPORT-004's behavioural fixture beside its source guard
+  // (category-net.guard.spec.ts): an expense and its refund net within
+  // Groceries, an income and its reversal net within Salary, and neither
+  // nets across the other.
+  it("nets an expense with its refund and an income with its reversal, each in its own category", async () => {
+    await post(-100);
+    await post(30);
+    await post(500, { categoryId: salary });
+    await post(-50, { categoryId: salary });
+
+    expect(await read()).toMatchObject({
+      data: [{ categoryId: groceries, total: 70 }],
+      totalSpending: 70,
+      knownSpending: 70,
+    });
+    expect(
+      await withUserContext(userId, () =>
+        income.getIncomeBySource(userId, start, end),
+      ),
+    ).toMatchObject({
+      data: [{ categoryId: salary, total: 450 }],
+      totalIncome: 450,
+    });
+  });
+
   it("retains the split refund when its purchase predates the window", async () => {
     await post(-100, { transactionDate: "2026-02-20" });
     const parent = await post(135, { categoryId: null, isSplit: true });

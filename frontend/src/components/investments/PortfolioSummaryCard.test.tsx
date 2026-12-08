@@ -704,6 +704,48 @@ describe('PortfolioSummaryCard', () => {
     expect(screen.getByText('$18000.00 USD')).toBeInTheDocument();
   });
 
+  // INV-REPORT-005: the foreign view reads the server's accountCurrencyTotals,
+  // each figure one rounding of the accounts' exact sums, rather than adding
+  // the accounts' readings (here 18000.00).
+  it("reads the foreign view's figures from the server's accountCurrencyTotals", () => {
+    mockDefaultCurrency = 'CAD';
+    const account = (accountId: string) => ({
+      accountId,
+      currencyCode: 'USD',
+      totalMarketValue: 7500,
+      totalCostBasis: 6000,
+      cashBalance: 1500,
+      totalGainLoss: 1500,
+      totalGainLossPercent: 25,
+      netInvested: 6750,
+      holdings: [],
+    });
+    const summary = makeSummary({
+      holdingsByAccount: [account('a1'), account('a2')],
+      accountCurrencyTotals: {
+        currencyCode: 'USD',
+        valuationComplete: true,
+        knownCashValue: 3000,
+        knownHoldingsValue: 15000.01,
+        knownCostBasis: 12000,
+        knownNetInvested: 13500,
+        knownPortfolioValue: 18000.01,
+        knownGainLoss: 3000.01,
+        gainCostBasis: 12000,
+        knownGainLossPercent: 25,
+        knownGainOverNetInvested: 4500.01,
+      },
+    });
+    render(
+      <PortfolioSummaryCard
+        summary={summary}
+        isLoading={false}
+        singleAccountCurrency="USD"
+      />,
+    );
+    expect(screen.getByText('$18000.01 USD')).toBeInTheDocument();
+  });
+
   describe('single foreign account completeness (recheck RR5-001)', () => {
     it('warns from the account-currency state, not the global flag', () => {
       // The portfolio is complete at the top (default-currency totals converted

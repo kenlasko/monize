@@ -15,7 +15,7 @@ import {
 } from "./budget-float-spending.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import type { BudgetPaceInput } from "./budget-velocity";
-import { roundMoney, sumMoney } from "../common/round.util";
+import { roundMoney } from "../common/round.util";
 import { buildRateIndex } from "../common/time-series/rate-index.util";
 import {
   convertRateBasis,
@@ -305,6 +305,17 @@ export interface CategorySpending {
   spendingMap: Map<string, number>;
   /** destination accountId -> outgoing total of the rows that converted. */
   transferSpendingMap: Map<string, number>;
+  /**
+   * The aggregates behind `spendingMap`, `transferSpendingMap` and
+   * `transferIncomeMap`, keyed alike: a caller adding several lines folds
+   * these (`resolveCategorySpentAggregate`) rather than each line's
+   * four-place reading, so a total is one rounding of the rows' exact sum
+   * (INV-REPORT-005, rule 2). Absent from a hand-built figure, whose map
+   * entries are then read as exact.
+   */
+  spendingAggregates?: Map<string, FxAggregate>;
+  transferSpendingAggregates?: Map<string, FxAggregate>;
+  transferIncomeAggregates?: Map<string, FxAggregate>;
   /** The budget's currency: every figure above is in it. */
   currency: string;
   /** Categories with a row that had no rate; their map entry is a subtotal. */
@@ -473,6 +484,9 @@ export function emptyCategorySpending(currency: string): CategorySpending & {
   return {
     spendingMap: new Map(),
     transferSpendingMap: new Map(),
+    spendingAggregates: new Map(),
+    transferSpendingAggregates: new Map(),
+    transferIncomeAggregates: new Map(),
     currency,
     incompleteCategoryIds: new Set(),
     incompleteTransferAccountIds: new Set(),
@@ -1032,6 +1046,7 @@ export async function queryCategorySpendingBuckets(
     const categories = fold(categoryByBucket.get(bucket) ?? []);
     for (const [key, agg] of categories.totals) {
       spending.spendingMap.set(key, agg.knownSubtotal);
+      spending.spendingAggregates?.set(key, agg);
       if (!agg.isComplete) {
         spending.incompleteCategoryIds.add(key);
         spending.categoryMissingPairs.set(key, agg.missingPairs);
@@ -1071,6 +1086,7 @@ export async function queryCategorySpendingBuckets(
     const transfers = fold(transferByBucket.get(bucket) ?? []);
     for (const [key, agg] of transfers.totals) {
       spending.transferSpendingMap.set(key, agg.knownSubtotal);
+      spending.transferSpendingAggregates?.set(key, agg);
       if (!agg.isComplete) {
         spending.incompleteTransferAccountIds.add(key);
         spending.transferMissingPairs.set(key, agg.missingPairs);
@@ -1079,6 +1095,7 @@ export async function queryCategorySpendingBuckets(
     const lineIncome = fold(lineIncomeByBucket.get(bucket) ?? []);
     for (const [key, agg] of lineIncome.totals) {
       spending.transferIncomeMap.set(key, agg.knownSubtotal);
+      spending.transferIncomeAggregates?.set(key, agg);
       if (!agg.isComplete) {
         spending.incompleteTransferIncomeAccountIds.add(key);
         spending.transferIncomeMissingPairs.set(key, agg.missingPairs);
@@ -1176,11 +1193,35 @@ export async function queryCategorySpendingBuckets(
  */
 export function resolveBudgetIncome(
   budgetCategories: readonly BudgetCategory[],
-  spending: Pick<
-    CategorySpending,
-    "spendingMap" | "transferIncomeMap" | "outsideTransferIncome"
-  >,
+  spending: BudgetIncomeSpending,
 ): number {
+  return resolveBudgetIncomeAggregate(budgetCategories, spending).knownSubtotal;
+}
+
+type BudgetIncomeSpending = Pick<
+  CategorySpending,
+  "spendingMap" | "transferIncomeMap" | "outsideTransferIncome"
+> &
+  Partial<
+    Pick<
+      CategorySpending,
+      | "spendingAggregates"
+      | "transferIncomeAggregates"
+      | "outsideTransferIncomeAggregate"
+    >
+  >;
+
+/**
+ * {@link resolveBudgetIncome} as an aggregate: each income category's and
+ * transfer source's aggregate and the outside transfers in folded exactly,
+ * clamped at zero as a whole on the sign read before rounding (rules 2 and
+ * 5). The reading is one rounding of the rows' exact sum, never the sum of
+ * each line's four-place reading (INV-REPORT-005).
+ */
+export function resolveBudgetIncomeAggregate(
+  budgetCategories: readonly BudgetCategory[],
+  spending: BudgetIncomeSpending,
+): FxAggregate {
   const incomeCategoryIds = new Set(
     budgetCategories
       .filter((bc) => bc.isIncome && !bc.isTransfer && bc.categoryId !== null)
@@ -1191,15 +1232,97 @@ export function resolveBudgetIncome(
       .filter(isTransferIncomeLine)
       .map((bc) => bc.transferAccountId as string),
   );
-  return Math.max(
-    sumMoney([
-      ...[...incomeCategoryIds].map((id) => spending.spendingMap.get(id) ?? 0),
-      ...[...incomeSources].map(
-        (id) => spending.transferIncomeMap.get(id) ?? 0,
+  const income = FxAggregate.sum([
+    ...[...incomeCategoryIds].map((id) =>
+      aggregateOf(spending.spendingAggregates, spending.spendingMap, id),
+    ),
+    ...[...incomeSources].map((id) =>
+      aggregateOf(
+        spending.transferIncomeAggregates,
+        spending.transferIncomeMap,
+        id,
       ),
-      spending.outsideTransferIncome,
-    ]),
-    0,
+    ),
+    spending.outsideTransferIncomeAggregate ??
+      exactAggregate(spending.outsideTransferIncome),
+  ]);
+  return income.sign > 0 ? income : new FxAggregate();
+}
+
+/** An aggregate holding `value` alone, for a figure with no aggregate. */
+export function exactAggregate(value: number): FxAggregate {
+  const agg = new FxAggregate();
+  if (value !== 0) agg.addConverted(value);
+  return agg;
+}
+
+/**
+ * A copy of `key`'s aggregate, or of its map reading where the figure was
+ * built without one (a hand-built `CategorySpending`).
+ */
+export function aggregateOf(
+  aggregates: ReadonlyMap<string, FxAggregate> | undefined,
+  readings: ReadonlyMap<string, number>,
+  key: string,
+): FxAggregate {
+  const agg = aggregates?.get(key);
+  return agg ? FxAggregate.sum([agg]) : exactAggregate(readings.get(key) ?? 0);
+}
+
+/**
+ * {@link resolveCategorySpent} as an aggregate, for a caller adding several
+ * lines into one figure: an expense line's ledger net negated, an income
+ * line's as it is, a transfer line's outgoing total, a transfer income
+ * line's net clamped at zero on its sign. Fold these and read the total once
+ * (INV-REPORT-005); adding each line's reading rounds every part first.
+ */
+export function resolveCategorySpentAggregate(
+  bc: BudgetCategory,
+  spending: Pick<
+    CategorySpending,
+    | "spendingMap"
+    | "transferSpendingMap"
+    | "transferIncomeMap"
+    | "spendingAggregates"
+    | "transferSpendingAggregates"
+    | "transferIncomeAggregates"
+  >,
+): FxAggregate {
+  if (isTransferIncomeLine(bc)) {
+    const net = aggregateOf(
+      spending.transferIncomeAggregates,
+      spending.transferIncomeMap,
+      bc.transferAccountId as string,
+    );
+    return net.sign > 0 ? net : new FxAggregate();
+  }
+  if (bc.isTransfer && bc.transferAccountId) {
+    return aggregateOf(
+      spending.transferSpendingAggregates,
+      spending.transferSpendingMap,
+      bc.transferAccountId,
+    );
+  }
+  const key = lineSpendingKey(bc);
+  if (key === null) return new FxAggregate();
+  const net = aggregateOf(
+    spending.spendingAggregates,
+    spending.spendingMap,
+    key,
+  );
+  if (bc.isIncome) return net;
+  const cost = new FxAggregate();
+  cost.mergeNegated(net);
+  return cost;
+}
+
+/** The lines' actuals folded into one aggregate, each once. */
+export function sumLineActuals(
+  lines: readonly BudgetCategory[],
+  spending: Parameters<typeof resolveCategorySpentAggregate>[1],
+): FxAggregate {
+  return FxAggregate.sum(
+    lines.map((bc) => resolveCategorySpentAggregate(bc, spending)),
   );
 }
 

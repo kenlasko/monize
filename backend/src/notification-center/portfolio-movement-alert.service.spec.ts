@@ -98,6 +98,7 @@ const summaryOf = (over: Partial<PortfolioSummary> = {}): PortfolioSummary => ({
   valuationComplete: true,
   holdings: [holding()],
   holdingsByAccount: [],
+  accountCurrencyTotals: null,
   allocation: [],
   ...over,
 });

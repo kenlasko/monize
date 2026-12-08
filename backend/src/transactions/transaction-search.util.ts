@@ -324,7 +324,16 @@ function enumCondition(ctx: ClauseContext, term: SearchTerm): string {
     return `${t}.status = ${ctx.bind(STATUS_VALUES[term.value])}`;
   }
   if (term.field === "is") {
-    if (term.value === "transfer") return `${t}.is_transfer = true`;
+    // A transfer is a whole transfer row or a split's transfer line, the
+    // register's Transfers filter's two arms (INV-REPORT-006); at split grain
+    // only the transfer line of a split matches, so only it hydrates.
+    if (term.value === "transfer") {
+      return anyOf(
+        ctx,
+        [`${t}.is_transfer = true`],
+        [`${SPLIT_ROW}.transfer_account_id IS NOT NULL`],
+      );
+    }
     if (term.value === "split") return `${t}.is_split = true`;
     if (term.value === "provisional") {
       return `${t}.amount_is_provisional = true`;

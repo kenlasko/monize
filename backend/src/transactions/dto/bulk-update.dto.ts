@@ -320,6 +320,53 @@ export class BulkUpdateDto extends BulkSelectionDto {
 
   @ApiPropertyOptional({
     description:
+      "Search text active in the UI when the bulk update was issued, in " +
+      "either selection mode. Like categoryFilterIds it selects nothing: an " +
+      "is:transfer term means a split was listed by its transfer line, so " +
+      "none of its category lines is recategorized.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  searchFilter?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Amount range active in the UI when the bulk update was issued, in " +
+      "either selection mode. It selects nothing: under a category or tag " +
+      "filter the register shows a split's in-range lines only, and only " +
+      "those are recategorized.",
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(-999999999999)
+  @Max(999999999999)
+  amountFilterFrom?: number;
+
+  @ApiPropertyOptional({
+    description: "Upper bound of amountFilterFrom's range.",
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(-999999999999)
+  @Max(999999999999)
+  amountFilterTo?: number;
+
+  @ApiPropertyOptional({
+    description:
+      "Tag filter active in the UI, in either selection mode. It selects " +
+      "nothing: with an amount range it makes the register show a split's " +
+      "in-range lines only, and only those are recategorized.",
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_FILTER_IDS)
+  @IsUUID("4", { each: true })
+  tagFilterIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
       "The budget float filter active in the UI (Where the Float Went): " +
       "restricts split-line recategorization to the lines the float counts, " +
       "regardless of selection mode; does not affect which transactions are " +

@@ -56,7 +56,8 @@ import {
   resolveBudgetLineBudgeted,
   resolveCategoryName,
   resolveCategorySpent,
-  resolveOutsideTransferIncome,
+  resolveCategorySpentAggregate,
+  resolveOutsideTransferIncomeAggregate,
 } from "./budget-spending.util";
 import { budgetFunding, isTransferFundingLine } from "./budget-funding.util";
 import { FALLBACK_DEFAULT_CURRENCY } from "../common/default-currency.util";
@@ -66,6 +67,7 @@ import {
   numberFormatterFor,
 } from "../common/number-locale.util";
 import { roundMoney, sumMoney } from "../common/round.util";
+import { FxAggregate } from "../common/fx-aggregate";
 
 interface SeasonalProfile {
   budgetCategoryId: string;
@@ -83,6 +85,12 @@ interface CategoryActual {
   currencyCode: string;
   budgeted: number;
   spent: number;
+  /**
+   * `spent` as an aggregate: the alerts' totals fold these and read once,
+   * never adding the lines' four-place readings (INV-REPORT-005). Absent
+   * reads as `spent`.
+   */
+  spentAggregate?: FxAggregate;
   percentUsed: number;
   isIncome: boolean;
   /**
@@ -606,23 +614,22 @@ export class BudgetAlertService {
     n: NumberT = defaultNumberT,
   ): AlertCandidate[] {
     const alerts: AlertCandidate[] = [];
-    const flexGroups = new Map<
-      string,
-      { totalBudgeted: number; totalSpent: number; currencyCode: string }
-    >();
-
+    const members = new Map<string, CategoryActual[]>();
     for (const cat of actuals) {
       if (!cat.flexGroup) continue;
-
-      const group = flexGroups.get(cat.flexGroup) || {
-        totalBudgeted: 0,
-        totalSpent: 0,
-        currencyCode: cat.currencyCode,
-      };
-      group.totalBudgeted += cat.budgeted;
-      group.totalSpent += cat.spent;
-      flexGroups.set(cat.flexGroup, group);
+      members.set(cat.flexGroup, [...(members.get(cat.flexGroup) ?? []), cat]);
     }
+    // Each group's figures one reading of its lines' sums (INV-REPORT-005).
+    const flexGroups = new Map(
+      [...members].map(([name, cats]) => [
+        name,
+        {
+          totalBudgeted: sumMoney(cats.map((c) => c.budgeted)),
+          totalSpent: sumSpent(cats),
+          currencyCode: cats[0].currencyCode,
+        },
+      ]),
+    );
 
     for (const [groupName, group] of flexGroups) {
       if (group.totalBudgeted <= 0) continue;
@@ -658,7 +665,10 @@ export class BudgetAlertService {
      * The income no line carries (`config.transfersInAsIncome`, issue #2141)
      * and the budget's currency, which names the figure when no line does.
      */
-    budgetIncome: { outsideTransferIncome: number; currencyCode: string } = {
+    budgetIncome: {
+      outsideTransferIncome: number | FxAggregate;
+      currencyCode: string;
+    } = {
       outsideTransferIncome: 0,
       currencyCode: "",
     },
@@ -675,6 +685,7 @@ export class BudgetAlertService {
       incomeActuals.map((cat) => ({
         actual: cat.spent,
         isTransferFunding: cat.isTransferFunding === true,
+        aggregate: cat.spentAggregate,
       })),
       budgetIncome.outsideTransferIncome,
     );
@@ -719,7 +730,7 @@ export class BudgetAlertService {
     if (periodProgress < 0.5 || daysRemaining <= 0) return [];
 
     const totalBudgeted = sumMoney(actuals.map((c) => c.budgeted));
-    const totalSpent = sumMoney(actuals.map((c) => c.spent));
+    const totalSpent = sumSpent(actuals);
 
     if (totalBudgeted <= 0) return [];
 
@@ -1251,13 +1262,14 @@ export class BudgetAlertService {
     paceThrough?: string,
   ): Promise<{
     lines: CategoryActual[];
-    outsideTransferIncome: number;
+    /** The toggle's income as an aggregate, folded into the funding totals. */
+    outsideTransferIncome: FxAggregate;
     paceByLine?: ReadonlyMap<string, BudgetPaceInput>;
   }> {
     const budgetCategories = budget.categories || [];
 
     if (budgetCategories.length === 0) {
-      return { lines: [], outsideTransferIncome: 0 };
+      return { lines: [], outsideTransferIncome: new FxAggregate() };
     }
 
     // The two spending queries share one scoped transaction so the direct and
@@ -1294,6 +1306,7 @@ export class BudgetAlertService {
         actualIncome,
       );
       const budgeted = effectiveLineBudget(planned, rolloverIn.get(bc.id));
+      const spentAggregate = resolveCategorySpentAggregate(bc, spending);
       const spent = resolveCategorySpent(
         bc,
         spending.spendingMap,
@@ -1311,6 +1324,7 @@ export class BudgetAlertService {
         currencyCode: budget.currencyCode,
         budgeted,
         spent,
+        spentAggregate,
         percentUsed,
         isIncome: bc.isIncome,
         isTransferFunding: isTransferFundingLine(bc),
@@ -1323,7 +1337,19 @@ export class BudgetAlertService {
     return {
       lines,
       paceByLine: spending.paceByLine,
-      outsideTransferIncome: resolveOutsideTransferIncome(spending),
+      outsideTransferIncome: resolveOutsideTransferIncomeAggregate(spending),
     };
   }
+}
+
+/** The lines' spent folded exactly and read once at money precision. */
+function sumSpent(lines: readonly CategoryActual[]): number {
+  return FxAggregate.sum(
+    lines.map((line) => {
+      if (line.spentAggregate) return line.spentAggregate;
+      const exact = new FxAggregate();
+      if (line.spent !== 0) exact.addConverted(line.spent);
+      return exact;
+    }),
+  ).knownSubtotal;
 }

@@ -58,8 +58,10 @@ import {
   resolveCategorySpent,
   resolveCategoryMissingPairs,
   resolveBudgetIncomeCompleteness,
+  resolveCategorySpentAggregate,
   resolveCategorySpentOrNull,
   resolveOutsideTransferIncome,
+  resolveOutsideTransferIncomeAggregate,
   budgetExcludedAccountIds,
   transferCountsAgainstBudget,
 } from "./budget-spending.util";
@@ -86,6 +88,7 @@ import {
 } from "../common/date-utils";
 import { overdueCarryFrom } from "../common/scheduled-occurrences";
 import { roundMoney, sumMoney } from "../common/round.util";
+import { FxAggregate } from "../common/fx-aggregate";
 import {
   convertingTotal,
   memoizedRateResolver,
@@ -236,6 +239,25 @@ interface CategoryActuals {
   outsideTransferIncomeComplete: boolean;
   /** The pairs behind an incomplete `outsideTransferIncome`. */
   outsideMissingPairs: string[];
+  /**
+   * Each line's `spent` as an aggregate, by budget line id, and the toggle's
+   * income as one: the summary's totals fold these and read once rather than
+   * adding four-place readings (INV-REPORT-005). Not part of any response.
+   */
+  lineAggregates: ReadonlyMap<string, FxAggregate>;
+  outsideTransferIncomeAggregate: FxAggregate;
+}
+
+/** A row's `spent` as an aggregate: its own, or its reading where none. */
+function spentAggregateOf(
+  row: Pick<CategoryActualRow, "budgetCategoryId" | "spent">,
+  aggregates: ReadonlyMap<string, FxAggregate> | undefined,
+): FxAggregate {
+  const own = aggregates?.get(row.budgetCategoryId);
+  if (own) return own;
+  const exact = new FxAggregate();
+  if (row.spent !== 0) exact.addConverted(row.spent);
+  return exact;
 }
 
 /**
@@ -247,14 +269,16 @@ interface CategoryActuals {
  */
 function incomeFundingTotals(
   incomeCategories: CategoryActualRow[],
-  outsideTransferIncome: number,
+  outsideTransferIncome: number | FxAggregate,
   outsideTransferIncomeComplete: boolean,
   outsideMissingPairs: string[],
+  lineAggregates?: ReadonlyMap<string, FxAggregate>,
 ) {
   const funding = budgetFunding(
     incomeCategories.map((c) => ({
       actual: c.spent,
       isTransferFunding: c.isTransferFunding,
+      aggregate: spentAggregateOf(c, lineAggregates),
     })),
     outsideTransferIncome,
   );
@@ -294,6 +318,7 @@ function incomeFundingTotals(
 function expenseSpentTotals(
   expenseCategories: CategoryActualRow[],
   totalBudgeted: number,
+  lineAggregates?: ReadonlyMap<string, FxAggregate>,
 ): {
   totalSpent: number | null;
   knownTotalSpent: number;
@@ -308,7 +333,10 @@ function expenseSpentTotals(
   /** The income's pairs behind an unknown budget; empty while it is known. */
   budgetedMissingRatePairs: string[];
 } {
-  const knownTotalSpent = sumMoney(expenseCategories.map((c) => c.spent));
+  // One reading of the lines' exact sum (INV-REPORT-005).
+  const knownTotalSpent = FxAggregate.sum(
+    expenseCategories.map((c) => spentAggregateOf(c, lineAggregates)),
+  ).knownSubtotal;
   const valuationComplete = expenseCategories.every((c) => c.valuationComplete);
   const budgetedComplete = expenseCategories.every((c) => c.budgetedComplete);
   // What is left and the percent compare spent with the budget: both known.
@@ -1051,6 +1079,8 @@ export class BudgetsService {
       provisionalCount,
       outsideTransferIncomeComplete,
       outsideMissingPairs,
+      lineAggregates,
+      outsideTransferIncomeAggregate,
     } = await this.getCachedCategoryActuals(
       userId,
       budget,
@@ -1062,13 +1092,18 @@ export class BudgetsService {
     const incomeCategories = categoryBreakdown.filter((c) => c.isIncome);
 
     const totalBudgeted = sumMoney(expenseCategories.map((c) => c.budgeted));
-    const spentTotals = expenseSpentTotals(expenseCategories, totalBudgeted);
+    const spentTotals = expenseSpentTotals(
+      expenseCategories,
+      totalBudgeted,
+      lineAggregates,
+    );
     const { incomeValuationComplete, incomeMissingPairs, ...income } =
       incomeFundingTotals(
         incomeCategories,
-        outsideTransferIncome,
+        outsideTransferIncomeAggregate,
         outsideTransferIncomeComplete,
         outsideMissingPairs,
+        lineAggregates,
       );
     const valuationComplete =
       spentTotals.valuationComplete && incomeValuationComplete;
@@ -1243,14 +1278,17 @@ export class BudgetsService {
       todayStr,
     );
 
-    const { lines: categoryBreakdown, paceByLine } =
-      await this.getCachedCategoryActuals(
-        userId,
-        budget,
-        periodStart,
-        periodEnd,
-        todayStr,
-      );
+    const {
+      lines: categoryBreakdown,
+      paceByLine,
+      lineAggregates,
+    } = await this.getCachedCategoryActuals(
+      userId,
+      budget,
+      periodStart,
+      periodEnd,
+      todayStr,
+    );
 
     const expenseCategories = categoryBreakdown.filter((c) => !c.isIncome);
     const projection = projectBudgetSpending(
@@ -1304,7 +1342,7 @@ export class BudgetsService {
       missingRatePairs,
       budgetedComplete,
       budgetedMissingRatePairs,
-    } = expenseSpentTotals(expenseCategories, budgetTotal);
+    } = expenseSpentTotals(expenseCategories, budgetTotal, lineAggregates);
 
     // A budget derived from partial income is no yardstick for the projection.
     const projectedVariance =
@@ -1588,17 +1626,22 @@ export class BudgetsService {
 
     const { periodStart, periodEnd } = this.getCurrentPeriodDates(budget);
 
-    const { lines: categoryBreakdown } = await this.getCachedCategoryActuals(
-      userId,
-      budget,
-      periodStart,
-      periodEnd,
-    );
+    const { lines: categoryBreakdown, lineAggregates } =
+      await this.getCachedCategoryActuals(
+        userId,
+        budget,
+        periodStart,
+        periodEnd,
+      );
 
     const expenseCategories = categoryBreakdown.filter((c) => !c.isIncome);
 
     const totalBudgeted = sumMoney(expenseCategories.map((c) => c.budgeted));
-    const spentTotals = expenseSpentTotals(expenseCategories, totalBudgeted);
+    const spentTotals = expenseSpentTotals(
+      expenseCategories,
+      totalBudgeted,
+      lineAggregates,
+    );
     const { remaining } = spentTotals;
 
     const { daysRemaining } = budgetPaceWindow(
@@ -1878,6 +1921,8 @@ export class BudgetsService {
         provisionalCount: 0,
         outsideTransferIncomeComplete: true,
         outsideMissingPairs: [],
+        lineAggregates: new Map(),
+        outsideTransferIncomeAggregate: new FxAggregate(),
       };
     }
 
@@ -1990,6 +2035,14 @@ export class BudgetsService {
       lines,
       paceByLine: spending.paceByLine,
       outsideTransferIncome: resolveOutsideTransferIncome(spending),
+      lineAggregates: new Map(
+        budgetCategories.map((bc) => [
+          bc.id,
+          resolveCategorySpentAggregate(bc, spending),
+        ]),
+      ),
+      outsideTransferIncomeAggregate:
+        resolveOutsideTransferIncomeAggregate(spending),
       provisionalCount: spending.provisionalCount,
       outsideTransferIncomeComplete: spending.outsideTransferIncomeComplete,
       outsideMissingPairs: spending.outsideMissingPairs,

@@ -83,6 +83,24 @@ function spending(
 const roundTo2 = (x: number) => Math.round(x * 100) / 100;
 
 /**
+ * {@link spending} as `queryCategorySpendingBuckets` builds it: each
+ * category's reading beside the aggregate of its converted rows.
+ */
+function spendingWithAggregates(
+  categories: Record<string, number>,
+): CategorySpending {
+  const base = spending({});
+  const aggregates = new Map<string, FxAggregate>();
+  for (const [id, net] of Object.entries(categories)) {
+    const agg = new FxAggregate();
+    agg.addConverted(net);
+    aggregates.set(id, agg);
+    base.spendingMap.set(id, agg.knownSubtotal);
+  }
+  return { ...base, spendingAggregates: aggregates };
+}
+
+/**
  * The toggle's figure as `queryCategorySpendingBuckets` builds it: its reading
  * and the aggregate of its converted rows.
  */
@@ -1282,6 +1300,25 @@ describe("BudgetHealthReportsService", () => {
         savingsRate: roundTo2((1.2565 / 1.2625) * 100),
         valuationComplete: true,
       });
+    });
+
+    /**
+     * INV-REPORT-005: the expense side folds its lines' aggregates and is
+     * read once. Two categories each net -0.00249 read -0.0025 at four
+     * places; their readings add to 0.0050, which reads 0.01, where the exact
+     * 0.00498 reads 0.00.
+     */
+    it("reads the expense side once from its lines' exact actuals", async () => {
+      mockSpending(
+        spendingWithAggregates({
+          "cat-essential": -0.00249,
+          "cat-discretionary": -0.00249,
+        }),
+      );
+
+      const result = await service.getSavingsRate("user-1", "budget-1", 1);
+
+      expect(result[0].expenses).toBe(0);
     });
 
     it("reads the figures at the budget currency's own places, whole yen for JPY (issue #2410)", async () => {

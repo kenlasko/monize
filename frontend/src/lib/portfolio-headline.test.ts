@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  accountsValueWithCash,
+  accountValueWithCash,
   portfolioHeadline,
   portfolioValueForShare,
   summaryFigure,
@@ -52,6 +54,32 @@ describe('portfolioHeadline', () => {
     expect(headline.value).toBe(0.3);
     expect(headline.currencyCode).toBe('USD');
     expect(headline.completeness).toMatchObject({ valuationComplete: false, unpricedHoldingsCount: 1 });
+  });
+
+  // INV-REPORT-005: the server's one rounding of the accounts' cash and
+  // holdings, not the sum of their readings (1.00 + 1.00 where 2.00998 reads
+  // 2.01).
+  it("reads the foreign view's value from the server's accountCurrencyTotals", () => {
+    const headline = portfolioHeadline(
+      summary({
+        holdingsByAccount: [account({ totalMarketValue: 1 }), account({ accountId: 'b', totalMarketValue: 1 })],
+        accountCurrencyTotals: {
+          currencyCode: 'USD',
+          valuationComplete: true,
+          knownCashValue: 0.01,
+          knownHoldingsValue: 2,
+          knownCostBasis: 1,
+          knownNetInvested: 1,
+          knownPortfolioValue: 2.01,
+          knownGainLoss: 1,
+          gainCostBasis: 1,
+          knownGainLossPercent: 100,
+          knownGainOverNetInvested: 1.01,
+        },
+      }),
+      'USD',
+    )!;
+    expect(headline.value).toBe(2.01);
   });
 
   it('reads absent account flags as complete', () => {
@@ -200,5 +228,35 @@ describe('summaryFigureCauses', () => {
       pairs: ['CHF->USD'],
       unpricedSymbols: [],
     });
+  });
+});
+
+describe('accountValueWithCash', () => {
+  // INV-REPORT-005: the server's one rounding of the account's cash and
+  // market value, never the two readings added here.
+  it("reads the server's valueWithCash", () => {
+    expect(accountValueWithCash(account({ cashBalance: 0.0035, totalMarketValue: 1.0025, valueWithCash: 1 }))).toBe(1);
+  });
+
+  it("adds an older backend's readings exactly", () => {
+    expect(accountValueWithCash(account({ cashBalance: 0.1, totalMarketValue: 0.2 }))).toBe(0.3);
+  });
+});
+
+describe('accountsValueWithCash', () => {
+  it("is one account's own valueWithCash", () => {
+    expect(accountsValueWithCash([account({ valueWithCash: 1, cashBalance: 0.0035, totalMarketValue: 1.0025 })], 'USD')).toBe(1);
+  });
+
+  // Several accounts add their money-precision components, never their
+  // display readings: two of 1.0025 add to 2.005, which reads 2.01, where two
+  // display readings of 1.00 would add to 2.00.
+  it("adds several accounts' components at money precision", () => {
+    expect(
+      accountsValueWithCash(
+        [account({ totalMarketValue: 1.0025, valueWithCash: 1 }), account({ accountId: 'b', totalMarketValue: 1.0025, valueWithCash: 1 })],
+        'USD',
+      ),
+    ).toBe(2.005);
   });
 });

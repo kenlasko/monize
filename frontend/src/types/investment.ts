@@ -150,6 +150,8 @@ export interface SectorWeightingResult extends WeightingCompleteness {
   totalDirectValue: number;
   totalEtfValue: number;
   unclassifiedValue: number;
+  /** `unclassifiedValue`'s share, divided on the server from the unrounded sums. */
+  unclassifiedPercentage?: number;
 }
 
 export interface CountryWeightingItem {
@@ -167,6 +169,8 @@ export interface CountryWeightingResult extends WeightingCompleteness {
   totalDirectValue: number;
   totalEtfValue: number;
   unclassifiedValue: number;
+  /** `unclassifiedValue`'s share, divided on the server from the unrounded sums. */
+  unclassifiedPercentage?: number;
 }
 
 export interface AssetClassWeightingItem {
@@ -192,6 +196,8 @@ export interface AssetClassWeightingResult extends WeightingCompleteness {
    * the "Other" slice.
    */
   unclassifiedValue: number;
+  /** `unclassifiedValue`'s share, divided on the server from the unrounded sums. */
+  unclassifiedPercentage?: number;
 }
 
 export interface Holding {
@@ -292,6 +298,15 @@ export interface AccountHoldings {
   unpricedCostBasis?: number;
   netInvested: number;
   /**
+   * `cashBalance` plus `totalMarketValue`, read once on the server from their
+   * exact sum (INV-REPORT-005); like `totalMarketValue`, the known part while
+   * `valuationComplete` is false. Absent from an older backend mid-deploy:
+   * read it through `accountValueWithCash`.
+   */
+  valueWithCash?: number;
+  /** `cashBalance` plus `totalCostBasis`, read once the same way. */
+  costBasisWithCash?: number;
+  /**
    * Whether every component of *this account's* totals is known. The totals above
    * are in the account's own currency, which is a different conversion from the
    * summary's, so a portfolio can be complete overall while one account is not.
@@ -357,6 +372,25 @@ export interface ReturnDiagnostics {
   cash: ReturnDiagnosticCash[];
   /** Per cause: true when runs older than the ones listed were dropped. */
   truncated: { prices: boolean; rates: boolean; cash: boolean };
+}
+
+/**
+ * The summary's figures in the accounts' own shared currency. Each `known*`
+ * figure is the part that was priced and converted, the whole figure only
+ * while `valuationComplete` is true.
+ */
+export interface AccountCurrencyTotals {
+  currencyCode: string;
+  valuationComplete: boolean;
+  knownCashValue: number;
+  knownHoldingsValue: number;
+  knownCostBasis: number;
+  knownNetInvested: number;
+  knownPortfolioValue: number;
+  knownGainLoss: number;
+  gainCostBasis: number;
+  knownGainLossPercent: number;
+  knownGainOverNetInvested: number;
 }
 
 /**
@@ -476,6 +510,12 @@ export interface PortfolioSummary {
   valuationComplete?: boolean;
   holdings: HoldingWithMarketValue[];
   holdingsByAccount: AccountHoldings[];
+  /**
+   * The accounts folded in their shared currency, each figure read once on the
+   * server from their exact sums (INV-REPORT-005); `null` over several
+   * currencies, absent from an older backend. The foreign-account view reads it.
+   */
+  accountCurrencyTotals?: AccountCurrencyTotals | null;
   allocation: AllocationItem[];  // Included to avoid duplicate API call
 }
 

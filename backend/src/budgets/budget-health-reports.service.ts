@@ -30,7 +30,7 @@ import {
   excludeBudgetAccounts,
   queryCategorySpending,
   queryCategorySpendingBuckets,
-  resolveCategorySpent,
+  sumLineActuals,
   categoryExpenseActual,
   resolveOutsideTransferIncomeAggregate,
   isTransferIncomeLine,
@@ -49,7 +49,10 @@ import {
   splitByRateBasis,
 } from "../built-in-reports/rate-basis-parts";
 import { Budget } from "./entities/budget.entity";
-import { BudgetTrendReportsService } from "./budget-trend-reports.service";
+import {
+  BudgetTrendReportsService,
+  trendActualAggregate,
+} from "./budget-trend-reports.service";
 import {
   BudgetReportMonthsQuery,
   BudgetReportWindow,
@@ -297,10 +300,10 @@ export class BudgetHealthReportsService {
         series.data.map((p) => p.budgeted),
         MONEY_SCALE,
       );
-      const actual = sumMoney(
-        series.data.map((p) => p.actual),
-        MONEY_SCALE,
-      );
+      // The months' exact actuals folded, not their readings (INV-REPORT-005).
+      const actual = FxAggregate.sum(
+        series.data.map(trendActualAggregate),
+      ).unroundedSubtotal;
       const line = series.budgetCategoryId
         ? bcMap.get(series.budgetCategoryId)
         : undefined;
@@ -638,27 +641,21 @@ export class BudgetHealthReportsService {
 
     for (const monthKey of windowMonthKeys(window)) {
       const spending = spendingByMonth?.get(monthKey) ?? null;
-      const sumSide = (isIncome: boolean): number =>
+      // Each side folds its lines' aggregates and is read once, never the
+      // sum of each line's four-place reading (INV-REPORT-005, rule 2).
+      const sumSide = (isIncome: boolean): FxAggregate =>
         spending
-          ? sumMoney(
-              spendingLines
-                .filter((bc) => bc.isIncome === isIncome)
-                .map((bc) =>
-                  resolveCategorySpent(
-                    bc,
-                    spending.spendingMap,
-                    spending.transferSpendingMap,
-                    spending.transferIncomeMap,
-                  ),
-                ),
+          ? sumLineActuals(
+              spendingLines.filter((bc) => bc.isIncome === isIncome),
+              spending,
             )
-          : 0;
+          : new FxAggregate();
 
       // `config.transfersInAsIncome` adds to either side's income, folded
       // from its aggregate rather than its four-place reading (rule 2).
       const income = new FxAggregate();
       if (incomeLines.length > 0) {
-        income.addConverted(sumSide(true));
+        income.merge(sumSide(true));
       } else {
         const native = incomeByMonth.get(monthKey);
         if (native) income.merge(native);
@@ -666,8 +663,7 @@ export class BudgetHealthReportsService {
       if (spending) {
         income.merge(resolveOutsideTransferIncomeAggregate(spending));
       }
-      const expenses = new FxAggregate();
-      expenses.addConverted(sumSide(false));
+      const expenses = sumSide(false);
       const savings = FxAggregate.difference(income, expenses);
       // A ratio of the unrounded figures, rounded once (rule 8), over an
       // income that reads as money: dust that shows as 0 has no rate.

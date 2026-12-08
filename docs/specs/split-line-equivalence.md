@@ -118,9 +118,8 @@ Not in scope, with the reason:
   estimates a scheduled whole transfer from past whole transfers; a split is
   not that history.
 - `externalFlowSubtotalsSql` (`backend/src/securities/external-flow.util.ts`)
-  leaves out a split parent with an ordinary line altogether. Whether a
-  portfolio's external flow should read split lines is a question for the
-  portfolio contract, not this spec; the task list records it as a follow-up.
+  was left out here and fixed in issue #2917: it reads a split at line grain,
+  so a transfer line into the boundary is internal like a whole transfer row.
 
 ## 6. Test matrix
 

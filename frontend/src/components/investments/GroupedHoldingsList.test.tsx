@@ -107,6 +107,31 @@ describe('GroupedHoldingsList', () => {
     expect(screen.getByText('XEQT')).toBeInTheDocument();
   });
 
+  // INV-REPORT-005: the account's value with its cash is the server's one
+  // rounding, not the two readings added here.
+  it("shows the server's account value with its cash", () => {
+    const holdingsByAccount = [
+      {
+        accountId: 'a1',
+        accountName: 'RRSP',
+        currencyCode: 'CAD',
+        totalMarketValue: 1.0025,
+        valueWithCash: 1,
+        totalCostBasis: 1,
+        costBasisWithCash: 1,
+        totalGainLoss: 0,
+        totalGainLossPercent: 0,
+        cashBalance: 0.0035,
+        cashAccountId: 'cash1',
+        holdings: [],
+      },
+    ] as any[];
+
+    render(<GroupedHoldingsList {...clickHandlers} holdingsByAccount={holdingsByAccount} isLoading={false} totalPortfolioValue={1} />);
+    expect(screen.getAllByText('$1.00').length).toBeGreaterThan(0);
+    expect(screen.queryByText('$1.01')).not.toBeInTheDocument();
+  });
+
   it('wraps each holding row into a labelled grid card below the mobile breakpoint', () => {
     const holdingsByAccount = [
       {

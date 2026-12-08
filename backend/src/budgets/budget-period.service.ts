@@ -34,7 +34,9 @@ import {
   resolveBudgetIncome,
   resolveBudgetLineBudgeted,
   resolveCategorySpent,
+  resolveCategorySpentAggregate,
   resolveOutsideTransferIncome,
+  resolveOutsideTransferIncomeAggregate,
 } from "./budget-spending.util";
 import { lineSpendingKey } from "./budget-float-spending.util";
 import { roundMoney, sumMoney } from "../common/round.util";
@@ -42,6 +44,7 @@ import {
   loadCurrencyPlaces,
   moneyDecimalsForCode,
 } from "../common/currency-places.util";
+import { FxAggregate } from "../common/fx-aggregate";
 import {
   buildBudgetBucketFiguresInput,
   computeBudgetBucketFigures,
@@ -51,8 +54,15 @@ import {
 interface PeriodActuals {
   /** Signed net per budget line id, as `resolveCategorySpent` returns it. */
   lines: Map<string, number>;
+  /**
+   * The same per line as an aggregate, which the period's totals fold and read
+   * once rather than adding the lines' four-place readings (INV-REPORT-005).
+   */
+  lineAggregates: Map<string, FxAggregate>;
   /** The income `config.transfersInAsIncome` adds (issue #2141); 0 when off. */
   outsideTransferIncome: number;
+  /** The same as an aggregate, for the period's income totals. */
+  outsideTransferIncomeAggregate: FxAggregate;
   /** `resolveBudgetIncome` over the same read (the summary's linked income). */
   linkedIncome: number;
 }
@@ -206,16 +216,20 @@ export class BudgetPeriodService {
       );
 
       // `config.transfersInAsIncome` is income no line carries (issue #2141).
-      const incomeParts: number[] = [actuals.outsideTransferIncome];
+      const incomeParts: FxAggregate[] = [
+        actuals.outsideTransferIncomeAggregate,
+      ];
       // The Transfer Funding part, frozen beside the total
       // (docs/specs/transfer-categories.md section 6.6): the toggle, the
       // transfer income lines and the income lines on a Transfer category,
       // each line's kind and type read now, at the close.
-      const transferParts: number[] = [actuals.outsideTransferIncome];
+      const transferParts: FxAggregate[] = [
+        actuals.outsideTransferIncomeAggregate,
+      ];
       const linesById = new Map(
         (budget.categories ?? []).map((line) => [line.id, line]),
       );
-      const expenseParts: number[] = [];
+      const expenseParts: FxAggregate[] = [];
 
       // An expense line can join the budget after this month was opened. Its first
       // close must still freeze its spending and carry the balance into next month.
@@ -242,6 +256,8 @@ export class BudgetPeriodService {
 
       for (const pc of openPeriod.periodCategories) {
         const actual = actuals.lines.get(pc.budgetCategoryId) || 0;
+        const actualAggregate =
+          actuals.lineAggregates.get(pc.budgetCategoryId) ?? new FxAggregate();
         pc.actualAmount = actual;
 
         const bcEntry = pc.budgetCategory;
@@ -265,19 +281,20 @@ export class BudgetPeriodService {
         pc.rolloverOut = this.computeRollover(pc, actual);
 
         if (bcEntry?.isIncome) {
-          incomeParts.push(actual);
+          incomeParts.push(actualAggregate);
           const line = linesById.get(pc.budgetCategoryId) ?? bcEntry;
-          if (isTransferFundingLine(line)) transferParts.push(actual);
+          if (isTransferFundingLine(line)) transferParts.push(actualAggregate);
         } else {
-          expenseParts.push(actual);
+          expenseParts.push(actualAggregate);
         }
 
         await manager.save(BudgetPeriodCategory, pc);
       }
 
-      openPeriod.actualIncome = sumMoney(incomeParts);
-      openPeriod.transferFunding = sumMoney(transferParts);
-      openPeriod.actualExpenses = sumMoney(expenseParts);
+      // Each total one reading of its lines' exact sum (INV-REPORT-005).
+      openPeriod.actualIncome = FxAggregate.sum(incomeParts).knownSubtotal;
+      openPeriod.transferFunding = FxAggregate.sum(transferParts).knownSubtotal;
+      openPeriod.actualExpenses = FxAggregate.sum(expenseParts).knownSubtotal;
       openPeriod.status = PeriodStatus.CLOSED;
 
       const closedPeriod = await manager.save(BudgetPeriod, openPeriod);
@@ -637,6 +654,7 @@ export class BudgetPeriodService {
     );
 
     const lines = new Map<string, number>();
+    const lineAggregates = new Map<string, FxAggregate>();
     for (const bc of budgetCategories) {
       if ((bc.isTransfer && bc.transferAccountId) || lineSpendingKey(bc)) {
         lines.set(
@@ -648,11 +666,15 @@ export class BudgetPeriodService {
             spending.transferIncomeMap,
           ),
         );
+        lineAggregates.set(bc.id, resolveCategorySpentAggregate(bc, spending));
       }
     }
     return {
       lines,
+      lineAggregates,
       outsideTransferIncome: resolveOutsideTransferIncome(spending),
+      outsideTransferIncomeAggregate:
+        resolveOutsideTransferIncomeAggregate(spending),
       linkedIncome: resolveBudgetIncome(budgetCategories, spending),
     };
   }
