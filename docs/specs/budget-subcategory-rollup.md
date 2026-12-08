@@ -145,3 +145,9 @@ periods keep what was recorded.
   write's transaction.
 - Frontend: the line form's checkbox, the add-category picker, the wizard's
   fold.
+- `test/integration/budget-add-line-race.integration.spec.ts` (real
+  PostgreSQL, VER-002): two concurrent adds of one category leave one line
+  and one 400; a category line and a transfer income line added while the
+  month closes both finish (no 40P01) with their row in the period the close
+  opened. Holding the budget row FOR UPDATE, or reading the OPEN period once,
+  fails the close cases.
