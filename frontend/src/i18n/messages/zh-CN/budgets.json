@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "来自{name}的转账",
-    "unknown": "未知"
+    "unknown": "未知",
+    "float": "机动额度"
   },
   "transferIncomeForm": {
     "hint": "从此账户转入的资金计为预算收入，扣除转回该账户的部分。",
@@ -354,7 +355,8 @@
       "rolloverRules": "滚存规则",
       "alertThresholds": "提醒阈值",
       "flexGroups": "弹性分组",
-      "excludedAccounts": "排除账户"
+      "excludedAccounts": "排除账户",
+      "float": "机动额度"
     },
     "budgetNameLabel": "预算名称",
     "budgetNameRequired": "预算名称为必填项",
@@ -404,7 +406,10 @@
       "ANNUAL": "年度",
       "PAY_PERIOD": "薪资周期"
     },
-    "nextButton": "下一步：审核"
+    "nextButton": "下一步：审核",
+    "addFloat": "添加机动额度",
+    "addFloatHint": "一个金额，用于您未按类别编制预算的所有支出：每个未选类别中的支出，以及没有类别的支出。",
+    "floatPercent": "机动额度（收入的 %）"
   },
   "wizardReview": {
     "title": "审核您的预算",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "已添加转账收入",
         "transferIncomeFailed": "添加转账收入失败",
         "categoryAdded": "分类已添加到预算",
-        "categoryAddFailed": "添加分类失败"
+        "categoryAddFailed": "添加分类失败",
+        "floatAdded": "已将机动额度添加到预算",
+        "floatAddFailed": "无法添加机动额度"
       },
       "buckets": "资金桶",
-      "unassignedBucket": "未分配"
+      "unassignedBucket": "未分配",
+      "addFloat": "添加机动额度",
+      "addFloatTitle": "添加机动额度"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "转账资金是从您自己的账户转入的资金。它为预算提供资金，但在您的报表中不算收入。",
     "thisPeriod": "本期",
     "parts": "实际收入 {income}，转账资金 {transfers}"
+  },
+  "floatForm": {
+    "hint": "机动额度涵盖本预算其他行都不计入的支出：没有单独预算行的每个类别，以及没有类别的支出。",
+    "amount": "机动额度金额",
+    "rolloverHint": "结转的机动额度会把剩余金额或超支金额带到下一个周期。",
+    "submit": "添加"
+  },
+  "floatBreakdown": {
+    "title": "机动额度的去向",
+    "tooltip": "本预算其他行都不计入的类别中的支出，以及没有类别的支出。退款在其所属类别内抵减。",
+    "category": "类别",
+    "spent": "已支出",
+    "uncategorized": "未分类",
+    "empty": "本周期尚未有任何支出计入机动额度。",
+    "skippedInflows": "未计入机动额度的无类别存入：{count} 笔。无类别的存入可能是收入而非退款。"
   }
 }

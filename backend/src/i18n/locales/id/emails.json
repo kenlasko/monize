@@ -308,7 +308,8 @@
       "milestoneTitle": "Anggaran sesuai rencana",
       "milestoneMessage": "{{ progress }}% periode telah berlalu dan Anda baru menggunakan {{ percent }}% dari total anggaran. Pertahankan!",
       "seasonalTitle": "Lonjakan musiman diperkirakan untuk {{ category }}",
-      "seasonalMessage": "Pada bulan {{ month }} yang lalu, pengeluaran Anda untuk {{ category }} adalah {{ increase }} kali dari biasanya. Pertimbangkan untuk menyesuaikan anggaran."
+      "seasonalMessage": "Pada bulan {{ month }} yang lalu, pengeluaran Anda untuk {{ category }} adalah {{ increase }} kali dari biasanya. Pertimbangkan untuk menyesuaikan anggaran.",
+      "floatLineName": "Dana fleksibel"
     },
     "priceMovement": {
       "title": "Peringatan perubahan harga: {{ symbol }} ({{ percent }}%)",

@@ -308,7 +308,8 @@
       "milestoneTitle": "Presupuesto en buen camino",
       "milestoneMessage": "Ha transcurrido el {{ progress }}% del período y solo has utilizado el {{ percent }}% de tu presupuesto total. ¡Sigue así!",
       "seasonalTitle": "Se espera un aumento estacional en {{ category }}",
-      "seasonalMessage": "El pasado mes de {{ month }} gastaste {{ increase }} veces lo habitual en {{ category }}. Considera ajustar tu presupuesto."
+      "seasonalMessage": "El pasado mes de {{ month }} gastaste {{ increase }} veces lo habitual en {{ category }}. Considera ajustar tu presupuesto.",
+      "floatLineName": "Fondo flexible"
     },
     "priceMovement": {
       "title": "Alerta de cambio de precio: {{ symbol }} ({{ percent }}%)",

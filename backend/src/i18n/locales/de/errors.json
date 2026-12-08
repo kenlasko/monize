@@ -358,7 +358,9 @@
     "bucketOnIncomeLine": "Eine Einkommenszeile kann keinem Topf angehören",
     "bucketKeyDuplicate": "Der Topfschlüssel \"{{ key }}\" wird mehrfach verwendet",
     "bucketKeyUnknown": "Kein Topf in dieser Anfrage hat den Schlüssel \"{{ key }}\"",
-    "transferLineDirectionFixed": "Die Richtung einer Überweisungszeile kann nicht geändert werden. Entfernen Sie sie und fügen Sie stattdessen eine neue Zeile hinzu."
+    "transferLineDirectionFixed": "Die Richtung einer Überweisungszeile kann nicht geändert werden. Entfernen Sie sie und fügen Sie stattdessen eine neue Zeile hinzu.",
+    "floatAlreadyInBudget": "Dieses Budget hat bereits einen Puffer",
+    "floatCannotBeIncome": "Der Puffer ist eine Ausgabenzeile und kann nicht zu einer Einnahmenzeile werden."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Eine Lohnabzugsregel erfasst eine Rechnung, die in einer Fiat-Währung bezahlt wird; das Konto dieser Rechnung enthält die Kryptowährung {{ code }}. Wählen Sie eine Rechnung, die von einem Fiat-Konto bezahlt wird.",

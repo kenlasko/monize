@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "Transfer dari {name}",
-    "unknown": "Tidak diketahui"
+    "unknown": "Tidak diketahui",
+    "float": "Dana fleksibel"
   },
   "transferIncomeForm": {
     "hint": "Uang yang masuk dari akun ini dihitung sebagai pendapatan anggaran, dikurangi apa pun yang dikembalikan ke akun itu.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Aturan Rollover",
       "alertThresholds": "Ambang Peringatan",
       "flexGroups": "Grup Fleksibel",
-      "excludedAccounts": "Akun yang Dikecualikan"
+      "excludedAccounts": "Akun yang Dikecualikan",
+      "float": "Dana fleksibel"
     },
     "budgetNameLabel": "Nama Anggaran",
     "budgetNameRequired": "Nama anggaran wajib diisi",
@@ -404,7 +406,10 @@
       "ANNUAL": "Tahunan",
       "PAY_PERIOD": "Periode Gaji"
     },
-    "nextButton": "Berikutnya: Tinjau"
+    "nextButton": "Berikutnya: Tinjau",
+    "addFloat": "Tambah dana fleksibel",
+    "addFloatHint": "Satu jumlah untuk semua yang tidak Anda anggarkan per kategori: pengeluaran di setiap kategori yang tidak dipilih, dan pengeluaran tanpa kategori.",
+    "floatPercent": "Dana fleksibel (% dari pendapatan)"
   },
   "wizardReview": {
     "title": "Tinjau Anggaran Anda",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Pendapatan transfer ditambahkan",
         "transferIncomeFailed": "Gagal menambahkan pendapatan transfer",
         "categoryAdded": "Kategori ditambahkan ke anggaran",
-        "categoryAddFailed": "Gagal menambahkan kategori"
+        "categoryAddFailed": "Gagal menambahkan kategori",
+        "floatAdded": "Dana fleksibel ditambahkan ke anggaran",
+        "floatAddFailed": "Gagal menambahkan dana fleksibel"
       },
       "buckets": "Kantong",
-      "unassignedBucket": "Belum ditetapkan"
+      "unassignedBucket": "Belum ditetapkan",
+      "addFloat": "Tambah dana fleksibel",
+      "addFloatTitle": "Tambah dana fleksibel"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "Pendanaan transfer adalah uang yang dipindahkan dari rekening Anda sendiri. Ini mendanai anggaran tetapi bukan pemasukan dalam laporan Anda.",
     "thisPeriod": "Periode ini",
     "parts": "Pemasukan aktual {income}, pendanaan transfer {transfers}"
+  },
+  "floatForm": {
+    "hint": "Dana fleksibel mencakup pengeluaran yang tidak dihitung baris lain di anggaran ini: setiap kategori tanpa baris sendiri, dan pengeluaran tanpa kategori.",
+    "amount": "Jumlah dana fleksibel",
+    "rolloverHint": "Dana fleksibel yang dibawa ke periode berikutnya membawa sisa, atau kelebihan pengeluaran, ke periode berikutnya.",
+    "submit": "Tambah"
+  },
+  "floatBreakdown": {
+    "title": "Ke mana dana fleksibel digunakan",
+    "tooltip": "Pengeluaran di kategori yang tidak dihitung baris lain di anggaran ini, dan pengeluaran tanpa kategori. Pengembalian dana mengurangi kategorinya.",
+    "category": "Kategori",
+    "spent": "Terpakai",
+    "uncategorized": "Tanpa kategori",
+    "empty": "Belum ada yang dihitung pada dana fleksibel di periode ini.",
+    "skippedInflows": "Setoran tanpa kategori yang tidak dihitung dalam dana fleksibel: {count}. Setoran tanpa kategori bisa berupa pendapatan, bukan pengembalian dana."
   }
 }

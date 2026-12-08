@@ -308,7 +308,8 @@
       "milestoneTitle": "बजट सही दिशा में है",
       "milestoneMessage": "अवधि का {{ progress }}% बीत चुका है और आपने कुल बजट का केवल {{ percent }}% उपयोग किया है। ऐसे ही जारी रखें!",
       "seasonalTitle": "{{ category }} में मौसमी वृद्धि की संभावना है",
-      "seasonalMessage": "पिछले {{ month }} में आपने {{ category }} पर सामान्य से {{ increase }} गुना खर्च किया था। अपना बजट समायोजित करने पर विचार करें।"
+      "seasonalMessage": "पिछले {{ month }} में आपने {{ category }} पर सामान्य से {{ increase }} गुना खर्च किया था। अपना बजट समायोजित करने पर विचार करें।",
+      "floatLineName": "लचीली राशि"
     },
     "priceMovement": {
       "title": "कीमत में बदलाव का अलर्ट: {{ symbol }} ({{ percent }}%)",

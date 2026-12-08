@@ -308,7 +308,8 @@
       "milestoneTitle": "Budget sur la bonne voie",
       "milestoneMessage": "{{ progress }} % de la période s'est écoulée et vous n'avez utilisé que {{ percent }} % de votre budget total. Continuez ainsi !",
       "seasonalTitle": "Hausse saisonnière prévue pour {{ category }}",
-      "seasonalMessage": "En {{ month }} dernier, vous avez dépensé {{ increase }} fois plus que d'habitude pour {{ category }}. Pensez à ajuster votre budget."
+      "seasonalMessage": "En {{ month }} dernier, vous avez dépensé {{ increase }} fois plus que d'habitude pour {{ category }}. Pensez à ajuster votre budget.",
+      "floatLineName": "Réserve flexible"
     },
     "priceMovement": {
       "title": "Alerte de variation du cours: {{ symbol }} ({{ percent }}%)",

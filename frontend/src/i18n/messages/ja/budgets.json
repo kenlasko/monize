@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "{name}からの振替",
-    "unknown": "不明"
+    "unknown": "不明",
+    "float": "自由枠"
   },
   "transferIncomeForm": {
     "hint": "この口座から入ってくるお金は、この口座へ戻した分を差し引いて予算の収入として数えます。",
@@ -354,7 +355,8 @@
       "rolloverRules": "繰越ルール",
       "alertThresholds": "アラート閾値",
       "flexGroups": "フレックスグループ",
-      "excludedAccounts": "除外口座"
+      "excludedAccounts": "除外口座",
+      "float": "自由枠"
     },
     "budgetNameLabel": "予算名",
     "budgetNameRequired": "予算名は必須です",
@@ -404,7 +406,10 @@
       "ANNUAL": "年次",
       "PAY_PERIOD": "支払期間"
     },
-    "nextButton": "次へ：確認"
+    "nextButton": "次へ：確認",
+    "addFloat": "自由枠を追加",
+    "addFloatHint": "カテゴリ別に予算を立てないものすべてに充てる金額です。選択しなかった各カテゴリの支出と、カテゴリのない支出が対象です。",
+    "floatPercent": "自由枠（収入に対する %）"
   },
   "wizardReview": {
     "title": "予算を確認する",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "振替収入を追加しました",
         "transferIncomeFailed": "振替収入を追加できませんでした",
         "categoryAdded": "カテゴリを予算に追加しました",
-        "categoryAddFailed": "カテゴリを追加できませんでした"
+        "categoryAddFailed": "カテゴリを追加できませんでした",
+        "floatAdded": "予算に自由枠を追加しました",
+        "floatAddFailed": "自由枠を追加できませんでした"
       },
       "buckets": "バケット",
-      "unassignedBucket": "未割り当て"
+      "unassignedBucket": "未割り当て",
+      "addFloat": "自由枠を追加",
+      "addFloatTitle": "自由枠を追加"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "振替による資金は、ご自身の口座から移された資金です。予算の資金にはなりますが、レポート上は収入ではありません。",
     "thisPeriod": "今期",
     "parts": "実際の収入 {income}、振替による資金 {transfers}"
+  },
+  "floatForm": {
+    "hint": "自由枠は、この予算のほかの行が集計しない支出をまかないます。専用の行がないすべてのカテゴリと、カテゴリのない支出です。",
+    "amount": "自由枠の金額",
+    "rolloverHint": "繰り越しを設定した自由枠は、残額または超過額を次の期間に持ち越します。",
+    "submit": "追加"
+  },
+  "floatBreakdown": {
+    "title": "自由枠の使い道",
+    "tooltip": "この予算のほかの行が集計しないカテゴリの支出と、カテゴリのない支出です。返金はそのカテゴリ内で相殺されます。",
+    "category": "カテゴリ",
+    "spent": "支出",
+    "uncategorized": "カテゴリなし",
+    "empty": "この期間、自由枠にはまだ何も計上されていません。",
+    "skippedInflows": "自由枠から除外したカテゴリのない入金: {count} 件。カテゴリのない入金は返金ではなく収入の可能性があります。"
   }
 }

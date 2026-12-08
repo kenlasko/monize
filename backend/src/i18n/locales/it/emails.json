@@ -308,7 +308,8 @@
       "milestoneTitle": "Budget sotto controllo",
       "milestoneMessage": "È trascorso il {{ progress }}% del periodo e hai utilizzato solo il {{ percent }}% del budget totale. Continua così!",
       "seasonalTitle": "Aumento stagionale previsto per {{ category }}",
-      "seasonalMessage": "Lo scorso mese di {{ month }} hai speso per {{ category }} {{ increase }} volte il solito. Valuta di adeguare il budget."
+      "seasonalMessage": "Lo scorso mese di {{ month }} hai speso per {{ category }} {{ increase }} volte il solito. Valuta di adeguare il budget.",
+      "floatLineName": "Fondo flessibile"
     },
     "priceMovement": {
       "title": "Avviso variazione prezzo: {{ symbol }} ({{ percent }}%)",

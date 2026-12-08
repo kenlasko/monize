@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "Przelewy z {name}",
-    "unknown": "Nieznane"
+    "unknown": "Nieznane",
+    "float": "Pula swobodna"
   },
   "transferIncomeForm": {
     "hint": "Pieniądze wpływające z tego konta liczą się jako dochód budżetu, pomniejszone o to, co do niego wraca.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Reguły przenoszenia",
       "alertThresholds": "Progi alertów",
       "flexGroups": "Grupy elastyczne",
-      "excludedAccounts": "Wykluczone konta"
+      "excludedAccounts": "Wykluczone konta",
+      "float": "Pula swobodna"
     },
     "budgetNameLabel": "Nazwa budżetu",
     "budgetNameRequired": "Nazwa budżetu jest wymagana",
@@ -404,7 +406,10 @@
       "ANNUAL": "Roczny",
       "PAY_PERIOD": "Okres wypłaty"
     },
-    "nextButton": "Dalej: Przegląd"
+    "nextButton": "Dalej: Przegląd",
+    "addFloat": "Dodaj pulę swobodną",
+    "addFloatHint": "Jedna kwota na wszystko, czego nie budżetujesz według kategorii: wydatki w każdej niewybranej kategorii oraz wydatki bez kategorii.",
+    "floatPercent": "Pula swobodna (% dochodu)"
   },
   "wizardReview": {
     "title": "Przejrzyj swój budżet",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Dodano dochód z przelewów",
         "transferIncomeFailed": "Nie udało się dodać dochodu z przelewów",
         "categoryAdded": "Kategoria dodana do budżetu",
-        "categoryAddFailed": "Nie udało się dodać kategorii"
+        "categoryAddFailed": "Nie udało się dodać kategorii",
+        "floatAdded": "Dodano pulę swobodną do budżetu",
+        "floatAddFailed": "Nie udało się dodać puli swobodnej"
       },
       "buckets": "Koperty",
-      "unassignedBucket": "Nieprzypisane"
+      "unassignedBucket": "Nieprzypisane",
+      "addFloat": "Dodaj pulę swobodną",
+      "addFloatTitle": "Dodaj pulę swobodną"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "Finansowanie z przelewów to pieniądze przeniesione z Twoich własnych kont. Finansuje budżet, ale nie jest przychodem w Twoich raportach.",
     "thisPeriod": "Ten okres",
     "parts": "Rzeczywiste przychody {income}, finansowanie z przelewów {transfers}"
+  },
+  "floatForm": {
+    "hint": "Pula swobodna obejmuje wydatki, których nie liczy żadna inna pozycja tego budżetu: każdą kategorię bez własnej pozycji oraz wydatki bez kategorii.",
+    "amount": "Kwota puli swobodnej",
+    "rolloverHint": "Przenoszona pula swobodna przenosi pozostałą kwotę lub przekroczenie na następny okres.",
+    "submit": "Dodaj"
+  },
+  "floatBreakdown": {
+    "title": "Na co poszła pula swobodna",
+    "tooltip": "Wydatki w kategoriach, których nie liczy żadna inna pozycja tego budżetu, oraz wydatki bez kategorii. Zwroty pomniejszają swoją kategorię.",
+    "category": "Kategoria",
+    "spent": "Wydano",
+    "uncategorized": "Bez kategorii",
+    "empty": "W tym okresie nic nie zostało jeszcze zaliczone do puli swobodnej.",
+    "skippedInflows": "Wpłaty bez kategorii pominięte w puli swobodnej: {count}. Wpłata bez kategorii może być dochodem, a nie zwrotem."
   }
 }

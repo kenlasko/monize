@@ -308,7 +308,8 @@
       "milestoneTitle": "Bütçe yolunda",
       "milestoneMessage": "Dönemin %{{ progress }} kadarı geçti ve toplam bütçenizin yalnızca %{{ percent }} kadarını kullandınız. Böyle devam edin!",
       "seasonalTitle": "{{ category }} için mevsimsel artış bekleniyor",
-      "seasonalMessage": "Geçen {{ month }} ayında {{ category }} için normalin {{ increase }} katı harcama yaptınız. Bütçenizi ayarlamayı düşünün."
+      "seasonalMessage": "Geçen {{ month }} ayında {{ category }} için normalin {{ increase }} katı harcama yaptınız. Bütçenizi ayarlamayı düşünün.",
+      "floatLineName": "Serbest bütçe"
     },
     "priceMovement": {
       "title": "Fiyat değişimi uyarısı: {{ symbol }} ({{ percent }}%)",

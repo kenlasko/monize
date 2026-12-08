@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "Trasferimenti da {name}",
-    "unknown": "Sconosciuto"
+    "unknown": "Sconosciuto",
+    "float": "Fondo flessibile"
   },
   "transferIncomeForm": {
     "hint": "Il denaro in entrata da questo conto conta come reddito del budget, meno quanto vi viene restituito.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Regole di riporto",
       "alertThresholds": "Soglie di avviso",
       "flexGroups": "Gruppi flessibili",
-      "excludedAccounts": "Conti esclusi"
+      "excludedAccounts": "Conti esclusi",
+      "float": "Fondo flessibile"
     },
     "budgetNameLabel": "Nome budget",
     "budgetNameRequired": "Il nome del budget è obbligatorio",
@@ -404,7 +406,10 @@
       "ANNUAL": "Annuale",
       "PAY_PERIOD": "Periodo di paga"
     },
-    "nextButton": "Avanti: Revisione"
+    "nextButton": "Avanti: Revisione",
+    "addFloat": "Aggiungi un fondo flessibile",
+    "addFloatHint": "Un importo per tutto ciò che non metti a budget per categoria: la spesa in ogni categoria non selezionata e la spesa senza categoria.",
+    "floatPercent": "Fondo flessibile (% delle entrate)"
   },
   "wizardReview": {
     "title": "Revisione del budget",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Reddito da trasferimento aggiunto",
         "transferIncomeFailed": "Impossibile aggiungere il reddito da trasferimento",
         "categoryAdded": "Categoria aggiunta al budget",
-        "categoryAddFailed": "Impossibile aggiungere la categoria"
+        "categoryAddFailed": "Impossibile aggiungere la categoria",
+        "floatAdded": "Fondo flessibile aggiunto al budget",
+        "floatAddFailed": "Impossibile aggiungere il fondo flessibile"
       },
       "buckets": "Buste",
-      "unassignedBucket": "Non assegnato"
+      "unassignedBucket": "Non assegnato",
+      "addFloat": "Aggiungi fondo flessibile",
+      "addFloatTitle": "Aggiungi un fondo flessibile"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "Il finanziamento da trasferimenti è denaro spostato dai tuoi conti. Finanzia il budget ma non è un'entrata nei tuoi report.",
     "thisPeriod": "Questo periodo",
     "parts": "Entrate effettive {income}, finanziamento da trasferimenti {transfers}"
+  },
+  "floatForm": {
+    "hint": "Il fondo flessibile copre la spesa che nessun'altra riga di questo budget conteggia: ogni categoria senza una riga propria e la spesa senza categoria.",
+    "amount": "Importo del fondo flessibile",
+    "rolloverHint": "Un fondo flessibile con riporto porta nel periodo successivo ciò che resta, o ciò che è stato speso in eccesso.",
+    "submit": "Aggiungi"
+  },
+  "floatBreakdown": {
+    "title": "Dove è andato il fondo flessibile",
+    "tooltip": "Spesa nelle categorie che nessun'altra riga di questo budget conteggia e spesa senza categoria. I rimborsi si compensano nella loro categoria.",
+    "category": "Categoria",
+    "spent": "Speso",
+    "uncategorized": "Senza categoria",
+    "empty": "In questo periodo non è stato conteggiato nulla sul fondo flessibile.",
+    "skippedInflows": "Depositi senza categoria esclusi dal fondo flessibile: {count}. Un deposito senza categoria può essere un'entrata anziché un rimborso."
   }
 }
