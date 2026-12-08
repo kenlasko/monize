@@ -111,16 +111,24 @@ const mockExportToCsv = vi.fn();
  * existing single-currency fixtures convert 1:1 and only the mixed-currency
  * cases below can tell the difference. JPY deliberately has no rate.
  */
-vi.mock('@/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
-    defaultCurrency: 'CAD',
-    convertToDefault: (amount: number, from: string): number | null => {
-      if (from === 'CAD') return amount;
-      if (from === 'USD') return amount * 1.4;
-      return null;
-    },
-  }),
-}));
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { FxConversion } = await import('@/lib/fx-conversion');
+  return {
+    useExchangeRates: () => ({
+      defaultCurrency: 'CAD',
+      convertToDefault: (amount: number, from: string): number | null => {
+        if (from === 'CAD') return amount;
+        if (from === 'USD') return amount * 1.4;
+        return null;
+      },
+      conversionToDefault: (amount: number, from: string) => {
+        if (from === 'CAD') return FxConversion.identity(amount);
+        if (from === 'USD') return FxConversion.multiply(amount, 1.4);
+        return null;
+      },
+    }),
+  };
+});
 
 vi.mock('@/lib/csv-export', () => ({
   exportToCsv: (...args: any[]) => mockExportToCsv(...args),

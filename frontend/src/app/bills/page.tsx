@@ -147,7 +147,7 @@ function BillsContent() {
   const financialToday = useFinancialToday();
   // The reader's reporting currency and the converter into it. The monthly net
   // spans one currency or none (issue #1247).
-  const { convertToDefault, defaultCurrency, ratesUnavailable } =
+  const { conversionToDefault, defaultCurrency, ratesUnavailable } =
     useExchangeRates();
   // The page's last successful answer, read once: drawn at once on a return
   // while the mount load below replaces it with the current one.
@@ -692,14 +692,14 @@ function BillsContent() {
       billComponents,
       (c) => c.monthly,
       (c) => c.currencyCode,
-      convertToDefault,
+      conversionToDefault,
       places,
     );
     const deposits = sumConverted(
       depositComponents,
       (c) => c.monthly,
       (c) => c.currencyCode,
-      convertToDefault,
+      conversionToDefault,
       places,
     );
     // Incompleteness is the union: a complete deposits total beside a partial
@@ -720,7 +720,7 @@ function BillsContent() {
       monthlyHasUnpriceable: !amountsResolved,
       dueCount,
     };
-  }, [scheduledTransactions, convertToDefault, defaultCurrency, financialToday]);
+  }, [scheduledTransactions, conversionToDefault, defaultCurrency, financialToday]);
 
   /**
    * Why the Monthly Net is withheld, or `undefined` when it is not.

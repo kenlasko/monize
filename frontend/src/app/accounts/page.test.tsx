@@ -197,15 +197,22 @@ vi.mock('@/hooks/useFormModal', () => ({
 // do the same, or the missing-rate assertions below would pass over a hook that
 // still fabricates a figure.
 let mockRates: Record<string, number> = { USD: 1 };
-vi.mock('@/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
-    convertToDefault: (val: number, from: string) => {
-      const rate = mockRates[from];
-      return rate === undefined ? null : val * rate;
-    },
-    defaultCurrency: 'USD',
-  }),
-}));
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { FxConversion } = await import('@/lib/fx-conversion');
+  return {
+    useExchangeRates: () => ({
+      convertToDefault: (val: number, from: string) => {
+        const rate = mockRates[from];
+        return rate === undefined ? null : val * rate;
+      },
+      conversionToDefault: (val: number, from: string) => {
+        const rate = mockRates[from];
+        return rate === undefined ? null : FxConversion.multiply(val, rate);
+      },
+      defaultCurrency: 'USD',
+    }),
+  };
+});
 
 vi.mock('@/hooks/useNumberFormat', async () => {
   const { numberFormatMockDefaults } = await import('@/test/number-format-mock');

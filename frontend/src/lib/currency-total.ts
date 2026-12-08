@@ -1,4 +1,5 @@
 import { FIAT_MONEY_DECIMALS, fromMoneyUnits, roundMoney, toMoneyUnits } from './format';
+import { FxConversion, decimalOf } from './fx-conversion';
 
 /**
  * Guard places a converted component is accumulated at beyond the target's
@@ -34,6 +35,30 @@ function accumulationUnits(value: number, guarded: number, scale: number): bigin
   const magnitude = Math.floor(Math.log10(Math.abs(value)));
   const at = Math.min(scale, Math.max(guarded, DOUBLE_DECIMAL_DIGITS - 1 - magnitude));
   return toMoneyUnits(value, at) * BigInt(10) ** BigInt(scale - at);
+}
+
+/**
+ * The most places a stored amount has (`NUMERIC(24,8)`): a component with
+ * more is a computed double whose last digits may be float noise.
+ */
+const MONEY_SCALE = 8;
+
+/**
+ * `units` at `scale` read once at `places`: in integers, half away from zero,
+ * when every component was an exact decimal (a posted amount or an
+ * `FxConversion`), else through `roundMoney`, whose one-ULP nudge reads a
+ * double's artefact just under a midpoint up, as the server's `FxAggregate`
+ * does (INV-REPORT-005).
+ */
+function readUnits(units: bigint, scale: number, places: number, exactComponents: boolean): number {
+  if (!exactComponents) return roundMoney(fromMoneyUnits(units, scale), places);
+  const zero = BigInt(0);
+  const unit = BigInt(10) ** BigInt(scale - places);
+  const magnitude = units < zero ? -units : units;
+  const quotient = magnitude / unit;
+  const rounded =
+    (magnitude - quotient * unit) * BigInt(2) >= unit ? quotient + BigInt(1) : quotient;
+  return fromMoneyUnits(units < zero ? -rounded : rounded, places);
 }
 
 /**
@@ -81,6 +106,12 @@ export interface ExactSum {
   scale: number;
   /** The places `value` was rounded at. */
   places: number;
+  /**
+   * True when every component was an exact decimal (a stored amount or an
+   * `FxConversion`), so the sum is exact and is read in integers; absent or
+   * false when one was a computed double.
+   */
+  exactComponents?: boolean;
 }
 
 /**
@@ -108,7 +139,7 @@ export function sumConverted<T>(
   items: readonly T[],
   amountOf: (item: T) => number,
   currencyOf: (item: T) => string,
-  convert: (amount: number, fromCurrency: string, item: T) => number | null,
+  convert: (amount: number, fromCurrency: string, item: T) => number | FxConversion | null,
   decimals?: number,
 ): ConvertedTotal {
   const places = decimals ?? FIAT_MONEY_DECIMALS;
@@ -117,6 +148,7 @@ export function sumConverted<T>(
   let units = BigInt(0);
   const missing = new Set<string>();
   let excludedCount = 0;
+  let exactComponents = true;
 
   for (const item of items) {
     const amount = amountOf(item);
@@ -136,18 +168,28 @@ export function sumConverted<T>(
     }
     // A finite amount that converted to a non-finite value is a value failure,
     // not a rate gap, so again it is excluded without naming a currency.
+    if (value instanceof FxConversion) {
+      if (!value.isFinite) {
+        excludedCount += 1;
+        continue;
+      }
+      // Folded exactly from its amount and rate (INV-REPORT-005).
+      units += value.unitsAt(accumulation);
+      continue;
+    }
     if (!Number.isFinite(value)) {
       excludedCount += 1;
       continue;
     }
+    if (decimalOf(value).scale > MONEY_SCALE) exactComponents = false;
     units += accumulationUnits(value, guarded, accumulation);
   }
 
   return {
-    value: roundMoney(fromMoneyUnits(units, accumulation), places),
+    value: readUnits(units, accumulation, places, exactComponents),
     missingCurrencies: [...missing],
     excludedCount,
-    exact: { units, scale: accumulation, places },
+    exact: { units, scale: accumulation, places, exactComponents },
   };
 }
 
@@ -184,6 +226,10 @@ export function combineTotals(
   const missing = new Set<string>();
   let excludedCount = 0;
   let units = BigInt(0);
+  // A server figure (no exact sum) arrives rounded once, an exact decimal.
+  const exactComponents = totals.every(
+    (total) => !total.exact || total.exact.exactComponents === true,
+  );
   totals.forEach((total, index) => {
     for (const currency of total.missingCurrencies) missing.add(currency);
     excludedCount += total.excludedCount;
@@ -194,10 +240,10 @@ export function combineTotals(
     units += signs[index] === -1 ? -own : own;
   });
   return {
-    value: roundMoney(fromMoneyUnits(units, scale), places),
+    value: readUnits(units, scale, places, exactComponents),
     missingCurrencies: [...missing],
     excludedCount,
-    exact: { units, scale, places },
+    exact: { units, scale, places, exactComponents },
   };
 }
 

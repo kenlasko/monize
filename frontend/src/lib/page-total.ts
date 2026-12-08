@@ -1,5 +1,6 @@
 import { combineTotals, sumConverted, type ConvertedTotal } from './currency-total';
 import { toMoneyUnits } from './format';
+import { FxConversion } from './fx-conversion';
 
 /**
  * A total only the page can build: over rows the page grouped itself (a month,
@@ -20,19 +21,30 @@ import { toMoneyUnits } from './format';
 export type PageSum = ConvertedTotal | null;
 
 /** The exact sum of `values`, read once at `places`; `null` when any is unknown. */
-export function pageSum(values: readonly number[], places: number): ConvertedTotal;
-export function pageSum(values: readonly (number | null)[], places: number): PageSum;
-export function pageSum(values: readonly (number | null)[], places: number): PageSum {
-  const known: number[] = [];
+export function pageSum(
+  values: readonly (number | FxConversion)[],
+  places: number,
+): ConvertedTotal;
+export function pageSum(
+  values: readonly (number | FxConversion | null)[],
+  places: number,
+): PageSum;
+export function pageSum(
+  values: readonly (number | FxConversion | null)[],
+  places: number,
+): PageSum {
+  const known: (number | FxConversion)[] = [];
   for (const value of values) {
     if (value === null) return null;
     known.push(value);
   }
   return sumConverted(
     known,
-    (value) => value,
+    // The amount sumConverted checks is the conversion's double; the part it
+    // folds is the conversion itself, exactly (INV-REPORT-005).
+    (value) => (value instanceof FxConversion ? value.value : value),
     () => '',
-    (value) => value,
+    (_amount, _currency, value) => value,
     places,
   );
 }

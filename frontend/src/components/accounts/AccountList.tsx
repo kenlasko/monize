@@ -1,5 +1,6 @@
 'use client';
 
+import type { FxConversion } from '@/lib/fx-conversion';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { sumConverted, type ConvertedTotal } from '@/lib/currency-total';
 import { PartialTotal } from '@/components/ui/PartialTotal';
@@ -152,6 +153,8 @@ interface AccountListProps {
   defaultCurrency: string;
   /** Returns `null` when no rate for the pair is known. */
   convertToDefault: (value: number, fromCurrency: string) => number | null;
+  /** The same conversion held exactly, for the group totals (INV-REPORT-005). */
+  conversionToDefault: (value: number, fromCurrency: string) => FxConversion | null;
   onEdit: (account: Account) => void;
   onRefresh: () => void;
 }
@@ -242,7 +245,7 @@ const EMPTY_CONVERTED_TOTAL: ConvertedTotal = {
   excludedCount: 0,
 };
 
-export function AccountList({ accounts, institutions, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds, heldPositionCounts, portfolioFailed, defaultCurrency, convertToDefault, onEdit, onRefresh }: AccountListProps) {
+export function AccountList({ accounts, institutions, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds, heldPositionCounts, portfolioFailed, defaultCurrency, convertToDefault, conversionToDefault, onEdit, onRefresh }: AccountListProps) {
   const t = useTranslations('accounts');
   const ts = useTranslations("sharedExpenses");
   const tc = useTranslations('common');
@@ -632,7 +635,7 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
             : (Number(account.currentBalance) || 0) +
               (Number(account.futureTransactionsSum) || 0),
         (account) => account.currencyCode,
-        convertToDefault,
+        conversionToDefault,
       );
       totals.set(type, {
         ...converted,
@@ -642,7 +645,7 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
       });
     }
     return totals;
-  }, [groupedAccounts, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds, portfolioFailed, convertToDefault]);
+  }, [groupedAccounts, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds, portfolioFailed, conversionToDefault]);
 
   // Flatten groups into a sequence of header / row entries with stable striping
   // indices so AccountRow alternation continues to look right across groups.

@@ -315,7 +315,7 @@ export function AccountBalancesReport() {
   const signedDisplayValue = useCallback(
     (entry: LogicalAccount): number | null => {
       if (entry.combinedValue === null) return null;
-      return convertToDisplay(entry.combinedValue, entry.primary.currencyCode);
+      return convertToDisplay(entry.combinedValue, entry.primary.currencyCode)?.value ?? null;
     },
     [convertToDisplay],
   );
@@ -950,10 +950,9 @@ export function AccountBalancesReport() {
                                 (() => {
                                   // Nothing rather than the unconverted amount under
                                   // the display currency's symbol.
-                                  const approx = convertToDisplay(
-                                    Math.abs(combined),
-                                    acc.currencyCode,
-                                  );
+                                  const approx =
+                                    convertToDisplay(Math.abs(combined), acc.currencyCode)
+                                      ?.value ?? null;
                                   if (approx === null) return null;
                                   return (
                                     <div className="text-xs text-gray-400 dark:text-gray-500">

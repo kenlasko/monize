@@ -1,3 +1,4 @@
+import { exactly } from '@/test/exact-conversion';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@/test/render';
 import { AccountList } from './AccountList';
@@ -124,7 +125,7 @@ function renderList(accounts: Account[]) {
       onEdit={vi.fn()}
       onRefresh={vi.fn()}
       defaultCurrency="CAD"
-      convertToDefault={convertToDefault}
+      convertToDefault={convertToDefault} conversionToDefault={exactly(convertToDefault)}
     />,
   );
 }

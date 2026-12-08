@@ -1,3 +1,5 @@
+import { FxConversion } from '@/lib/fx-conversion';
+
 /**
  * Converting the Account Balances report's figures into one currency, at the
  * rates that stood on the date the figures were measured (issue #1198).
@@ -21,7 +23,7 @@
 export type AsOfConverter = (
   amount: number,
   fromCurrency: string,
-) => number | null;
+) => FxConversion | null;
 
 /**
  * Build the converter from the server's as-of rate table.
@@ -39,12 +41,13 @@ export function asOfConverter(
   return (amount, fromCurrency) => {
     // Same currency is 1:1 by definition -- a known rate, not a fallback, and
     // it must stay distinguishable from the missing case.
-    if (fromCurrency === displayCurrency) return amount;
+    if (fromCurrency === displayCurrency) return FxConversion.identity(amount);
 
     const rate = displayRates[fromCurrency];
     if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {
       return null;
     }
-    return amount * rate;
+    // Held as the amount and the rate, folded exactly (INV-REPORT-005).
+    return FxConversion.multiply(amount, rate);
   };
 }
