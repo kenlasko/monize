@@ -88,7 +88,7 @@ export const LARGE_UPLOAD_ROUTES: readonly LargeUploadRoute[] = [
   // decide; this is the ceiling the proxy has always applied to it, and the
   // body is streamed, so it costs the frontend no memory.
   {
-    pattern: /^\/api\/v1\/backup\/restore\/?$/,
+    pattern: /^\/api\/v1\/backup\/restore(?:\/keep-original-uuids)?\/?$/,
     limitBytes: () => mnyImportLimitBytes(),
   },
   // The assistant's attachments travel base64 in JSON (`express.json` at 30mb).

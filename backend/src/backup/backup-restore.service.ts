@@ -2,6 +2,8 @@ import {
   validateSharedSnapshot,
   prepareSharedRestore,
   claimRestoredSharedGroups,
+  lockOwnedDetachedGroupsForRestore,
+  deleteOwnedDetachedGroupsForRestore,
 } from "./shared-backup";
 import {
   BadRequestException,
@@ -11,12 +13,21 @@ import {
   Optional,
   UnauthorizedException,
 } from "@nestjs/common";
-import { DataSource, EntityTarget, ObjectLiteral, Repository } from "typeorm";
+import {
+  DataSource,
+  EntityTarget,
+  ObjectLiteral,
+  QueryFailedError,
+  Repository,
+} from "typeorm";
 import * as bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
 import { gunzip } from "zlib";
 import { promisify } from "util";
-import { withScopedDb } from "../common/db/scoped-db";
+import {
+  runOutsideActiveScopedManager,
+  withScopedDb,
+} from "../common/db/scoped-db";
 import {
   withPreserveTimestamps,
   withSystemContext,
@@ -48,7 +59,14 @@ import {
 import { restoreProcessingGate } from "./restore-processing-gate";
 import { validateRestoredNotifications } from "./notification-restore-bounds";
 import { validateRestoredSchedules } from "./restore-custom-recurrence";
-import { RESTORE_PLAN } from "./restore-plan";
+import { PRESERVED_ON_RESTORE, RESTORE_PLAN } from "./restore-plan";
+import {
+  originalUuidConflict,
+  originalUuidTables,
+  readUuidIdTables,
+  rejectCrossTableUuidConflicts,
+  reserveOriginalUuidRestore,
+} from "./restore-original-uuids";
 import {
   DelegationOutcome,
   DelegationSnapshot,
@@ -251,6 +269,13 @@ export class BackupRestoreService {
           );
         }
 
+        const uuidIdTables = input.keepOriginalUuids
+          ? await withScopedDb(this.dataSource, readUuidIdTables)
+          : [];
+        const preservedIds = input.keepOriginalUuids
+          ? originalUuidTables(references.data, uuidIdTables)
+          : undefined;
+
         await this.verifyAuthentication(user, input);
 
         // A support (de-identified) backup restores like any other, but the data
@@ -271,20 +296,12 @@ export class BackupRestoreService {
         // the person's own backup"). A refused fetch is recorded, never fatal.
         const recovery = await this.bondSeries.recover(userId, references.data);
 
-        // Remap every primary key in the backup to a fresh UUID (and rewrite all
-        // references to those keys, including ids embedded in JSONB columns) so the
-        // restore behaves as if the backup came from an entirely separate system.
-        // Without this, restoring one user's backup into another user's account on
-        // the SAME system would collide on the original UUIDs: the inserts would be
-        // silently skipped by ON CONFLICT DO NOTHING, and the Phase-3 deferred-FK
-        // UPDATEs would mutate the OTHER user's rows.
-        //
-        // The remap alone never guaranteed that. It only covers ids it recognises
-        // and references to rows the file contains; a key spelled in another UUID
-        // form, or a reference to a row the file does not carry, passed through
-        // untouched. `resolveRestoreReferences` above is what closes both, and
-        // the Phase-3 UPDATEs are additionally scoped to this user's rows.
-        const idRemap = this.buildBackupIdRemap(recovery.data);
+        // The default creates independent records. Preserving a UUID still
+        // puts it in the map as an identity mapping, so in-file references and
+        // absent nested references use the same validation as the default.
+        const idRemap = preservedIds
+          ? new Map(Array.from(preservedIds.keys(), (id) => [id, id]))
+          : this.buildBackupIdRemap(recovery.data);
         const data = prepareSharedRestore(
           this.remapBackupIds(recovery.data, idRemap),
           userId,
@@ -304,6 +321,7 @@ export class BackupRestoreService {
           userId,
           data,
           idRemap,
+          preservedIds !== undefined,
         );
 
         // Everything between staging and the restore transaction runs after
@@ -316,6 +334,15 @@ export class BackupRestoreService {
         let displacedKeys: string[];
         let unusableAiProviderKeys: number;
         try {
+          if (preservedIds && skippedAttachments > 0) {
+            throw new BadRequestException(
+              tr(
+                "errors.backup.originalUuidMissingAttachment",
+                "Keeping original UUIDs requires all attachment files to be available. Your data was not replaced.",
+              ),
+            );
+          }
+
           // The keys this user's *current* attachments occupy, read before the
           // delete because afterwards there is nothing left to read them from.
           // They are deleted after a successful commit -- see
@@ -367,15 +394,44 @@ export class BackupRestoreService {
             // favourites and exclusions other users hold on them. Read them first
             // (restore-delegations.ts); they belong partly to the delegates, so
             // under RLS only a system context can see them.
-            delegationSnapshot = await withSystemContext(() =>
-              withScopedDb(this.dataSource, (manager) =>
-                snapshotDelegations(manager, userId),
-              ),
-            );
+            const checkAndSnapshot = () =>
+              withSystemContext(() =>
+                withScopedDb(this.dataSource, async (manager) => {
+                  if (preservedIds) {
+                    await rejectCrossTableUuidConflicts(
+                      manager,
+                      uuidIdTables,
+                      preservedIds,
+                    );
+                  }
+                  return snapshotDelegations(manager, userId);
+                }),
+              );
+            if (!preservedIds) delegationSnapshot = await checkAndSnapshot();
+            const restoredGroupIds = preservedIds
+              ? restoredIds(backupTables(data).shared_groups)
+              : [];
             return withPreserveTimestamps(() =>
               withScopedDb(this.dataSource, async (manager) => {
+                if (preservedIds) {
+                  await reserveOriginalUuidRestore(manager);
+                  // The privileged check is read-only. Keep the writer under
+                  // the restoring user's RLS scope and hold the lock to commit.
+                  delegationSnapshot =
+                    await runOutsideActiveScopedManager(checkAndSnapshot);
+                  await lockOwnedDetachedGroupsForRestore(
+                    manager,
+                    userId,
+                    restoredGroupIds,
+                  );
+                }
                 // Phase 1: Delete all existing user data (same order as deleteData in users.service)
                 await this.db.deleteAllUserData(userId, manager);
+                await deleteOwnedDetachedGroupsForRestore(
+                  manager,
+                  userId,
+                  restoredGroupIds,
+                );
 
                 // Phase 2a: ensure every referenced currency code exists before
                 // restoring the tables with FK references to currencies(code).
@@ -426,6 +482,8 @@ export class BackupRestoreService {
                     table,
                     backupTables(data)[table],
                     scopeToUser ? userId : null,
+                    preservedIds !== undefined &&
+                      !PRESERVED_ON_RESTORE.has(table),
                   );
                 }
 
@@ -527,6 +585,24 @@ export class BackupRestoreService {
               }),
             );
           })
+          .catch(async (error) => {
+            this.logger.error(
+              `Backup restore failed for user ${userId}: ${error.message}`,
+            );
+            // The database rolled back; the objects staged for it did not, so remove
+            // them rather than leaving bytes nothing references. The user's own old
+            // objects stay exactly where they are -- their metadata rolled back with
+            // everything else, so those bytes are still referenced.
+            await this.attachments.discardStagedAttachmentObjects(stagedKeys);
+            if (
+              preservedIds &&
+              error instanceof QueryFailedError &&
+              (error.driverError as { code?: string }).code === "23505"
+            ) {
+              throw originalUuidConflict();
+            }
+            throw error;
+          })
           .then(async (result) => {
             const delegationRows = await this.reinstateDelegationRows(
               userId,
@@ -598,17 +674,6 @@ export class BackupRestoreService {
                   }
                 : {}),
             };
-          })
-          .catch(async (error) => {
-            this.logger.error(
-              `Backup restore failed for user ${userId}: ${error.message}`,
-            );
-            // The database rolled back; the objects staged for it did not, so remove
-            // them rather than leaving bytes nothing references. The user's own old
-            // objects stay exactly where they are -- their metadata rolled back with
-            // everything else, so those bytes are still referenced.
-            await this.attachments.discardStagedAttachmentObjects(stagedKeys);
-            throw error;
           });
       },
       { signal: input.queueAbortSignal },

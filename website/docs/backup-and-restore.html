@@ -32,11 +32,13 @@
 <li>Open <strong>Settings &gt; Backup &amp; Restore</strong></li>
 <li>Under <strong>Restore from Backup</strong>, click <strong>Restore from Backup...</strong></li>
 <li>Read the warning, then use <strong>Select backup file</strong> to pick a backup (<code>.mzbe</code>, <code>.json.gz</code>, <code>.gz</code> or <code>.json</code>)</li>
+<li>Select <strong>Keep original UUIDs</strong> if integrations or saved links rely on the IDs in this backup.</li>
 <li>If the file is encrypted, a <strong>Backup password</strong> field appears: enter the password the backup was created with. You can leave it empty to try your current password first.</li>
-<li>Enter your account password to confirm (SSO accounts click <strong>Re-authenticate and Restore</strong> instead, sign in again with their identity provider, and pick the file again when they come back)</li>
+<li>Enter your account password to confirm (SSO accounts click <strong>Re-authenticate and Restore</strong> instead, sign in again with their identity provider, and pick the file again when they come back. The UUID choice carries over.)</li>
 <li>Click <strong>Confirm Restore</strong></li>
 </ol>
 <figure><img src="/docs/images/backup-restore-form.png" alt="The restore form holding an encrypted backup: the warning, the backup password field and the account password confirmation" width="760" height="420" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/backup-restore-form.light.png" alt="The restore form holding an encrypted backup: the warning, the backup password field and the account password confirmation" width="760" height="420" loading="lazy" decoding="async" class="shot-light"/><figcaption>The restore form holding an encrypted backup: the warning, the backup password field and the account password confirmation</figcaption></figure>
+<p>By default, an in-app restore assigns new UUIDs. <strong>Keep original UUIDs</strong> retains the UUIDs of records restored from the file, including investments, transactions and attachments. The restore stops if those UUIDs conflict with existing records, such as a live shared expense group that still exists on this installation. A detached group from an earlier restore can be replaced if it belongs to you and has no other members or uploaders. It also stops if an attachment cannot be restored. Your current data stays in place in either case. The signed-in user and rebuilt caches follow the usual restore rules.</p>
 <p>You can also restore one of the <a href="#automatic-backups-kept-for-you">automatic backups the server keeps for you</a>: its <strong>Restore</strong> button puts that file into this same form.</p>
 <p>After a successful restore, a <strong>Restore Complete</strong> dialog lists the number of records restored for each kind of data and the total. It also names anything that could not be brought back as it was:</p>
 <ul>

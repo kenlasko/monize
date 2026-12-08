@@ -425,11 +425,12 @@ export class AttachmentStorageMigrator implements OnApplicationBootstrap {
     const source = this.registry.resolve(row.storage_provider);
     if (!source) return "unreachable";
 
-    const key = row.storage_key;
+    const sourceKey = row.storage_key;
+    const destinationKey = destination.name === "database" ? row.id : sourceKey;
     await recordObjectIntent(
       this.dataSource,
       destination.name,
-      key,
+      destinationKey,
       row.user_id,
       RELOCATION_LEASE_MS,
     );
@@ -438,9 +439,15 @@ export class AttachmentStorageMigrator implements OnApplicationBootstrap {
     try {
       outcome = await withScopedDb(this.dataSource, async (m) => {
         const locked = await this.lockRow(m, row.id, source.name);
-        if (!locked) return "skipped";
+        if (
+          !locked ||
+          locked.storage_key !== sourceKey ||
+          locked.user_id !== row.user_id
+        ) {
+          return "skipped";
+        }
 
-        const bytes = await source.load(key);
+        const bytes = await source.load(sourceKey);
         if (!attachmentBytesConsistent(bytes, locked)) {
           // The source disagrees with its own metadata, so copying it would
           // publish a checksum the new backend cannot satisfy either. Left where
@@ -453,21 +460,21 @@ export class AttachmentStorageMigrator implements OnApplicationBootstrap {
           return "failed";
         }
 
-        await destination.save(key, bytes);
+        await destination.save(destinationKey, bytes);
         wroteObject = destination.name !== "database";
-        await this.verifyCopy(destination, key, locked);
+        await this.verifyCopy(destination, destinationKey, locked);
 
         await m.query(
           `UPDATE transaction_attachments
-              SET storage_provider = $1
+              SET storage_provider = $1, storage_key = $4
             WHERE id = $2 AND storage_provider = $3`,
-          [destination.name, row.id, source.name],
+          [destination.name, row.id, source.name, destinationKey],
         );
         await this.retireSource(m, source, row);
         // Commits with the row that now owns these bytes, and refuses if the
         // sweeper claimed them first -- in which case this whole transaction rolls
         // back and the attachment keeps pointing at the source copy.
-        await clearObjectIntent(m, destination.name, key);
+        await clearObjectIntent(m, destination.name, destinationKey);
         return "moved";
       });
     } catch (error) {
@@ -484,7 +491,7 @@ export class AttachmentStorageMigrator implements OnApplicationBootstrap {
       // Committed, so the source object is referenced by nothing. Its tombstone
       // is what guarantees the delete; this is only promptness.
       if (source.name !== "database") {
-        await this.orphanSweeper.sweepKey(key, source.name);
+        await this.orphanSweeper.sweepKey(sourceKey, source.name);
       }
       return outcome;
     }
@@ -493,7 +500,7 @@ export class AttachmentStorageMigrator implements OnApplicationBootstrap {
     // destination is unreferenced and the intent must not be left behind either.
     if (wroteObject) {
       await destination
-        .delete(key)
+        .delete(destinationKey)
         .catch((error: unknown) =>
           this.logger.warn(
             `A copy of attachment ${row.id} was left in "${destination.name}" and ` +
@@ -505,7 +512,7 @@ export class AttachmentStorageMigrator implements OnApplicationBootstrap {
     await dropCommittedObjectIntent(
       this.dataSource,
       destination.name,
-      key,
+      destinationKey,
       (message) =>
         this.logger.warn(
           `Could not clear the relocation intent for attachment ${row.id}; the ` +

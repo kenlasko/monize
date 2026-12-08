@@ -213,6 +213,20 @@ describe('backupApi', () => {
     expect(result.message).toBe('ok');
   });
 
+  it('uses the dedicated upload route and never falls back if an older server rejects it', async () => {
+    const file = new File(['data'], 'backup.json.gz');
+    const unsupported = { response: { status: 404 } };
+    vi.mocked(apiClient.post)
+      .mockResolvedValueOnce({ data: TICKET })
+      .mockRejectedValueOnce(unsupported);
+
+    await expect(backupApi.restoreBackup({ file, keepOriginalUuids: true })).rejects.toBe(unsupported);
+    expect(vi.mocked(apiClient.post).mock.calls.map(([path]) => path)).toEqual([
+      '/backup/restore/ticket',
+      '/backup/restore/keep-original-uuids',
+    ]);
+  });
+
   it('restoreBackup asks for a ticket before uploading', async () => {
     mockRestore();
     await backupApi.restoreBackup({

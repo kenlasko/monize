@@ -8,6 +8,7 @@ import { isAxiosError } from 'axios';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Input } from '@/components/ui/Input';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { Modal } from '@/components/ui/Modal';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { HelpLink } from '@/components/help/HelpLink';
@@ -24,11 +25,14 @@ import { usePreferencesStore } from '@/store/preferencesStore';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { downloadBlob } from '@/lib/download';
 import { User } from '@/types/auth';
-import { takeOidcReauthArtifact } from '@/lib/stepUpToken';
+import { hasOidcReauthArtifact, takeOidcReauthArtifact } from '@/lib/stepUpToken';
 import { StoredBackupsSubsection } from './StoredBackupsSubsection';
 import { Badge } from '@/components/ui/Badge';
 import { CARD_CLASS } from '@/components/ui/Card';
 
+
+const RESTORE_MODE_PARAM = 'restoreMode';
+const KEEP_ORIGINAL_UUIDS = 'keep-original-uuids';
 
 function isBackupPasswordRequired(error: unknown): boolean {
   if (!isAxiosError(error)) return false;
@@ -162,6 +166,7 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [restoreFileEncrypted, setRestoreFileEncrypted] = useState(false);
   const [restoreBackupPassword, setRestoreBackupPassword] = useState('');
+  const [keepOriginalUuids, setKeepOriginalUuids] = useState(false);
   const [restoreResult, setRestoreResult] = useState<RestoreResult | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const restoreSectionRef = useRef<HTMLDivElement>(null);
@@ -308,8 +313,21 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
     }
   };
 
+  const openRestoreForm = () => {
+    if (isOidc) {
+      const returnUrl = new URL(window.location.href);
+      if (returnUrl.searchParams.get(RESTORE_MODE_PARAM) === KEEP_ORIGINAL_UUIDS) {
+        if (hasOidcReauthArtifact()) setKeepOriginalUuids(true);
+        returnUrl.searchParams.delete(RESTORE_MODE_PARAM);
+        window.history.replaceState(window.history.state, '', returnUrl);
+      }
+    }
+    setShowRestore(true);
+  };
+
   const closeRestoreForm = () => {
     setShowRestore(false);
+    setKeepOriginalUuids(false);
     setRestorePassword('');
     setRestoreFile(null);
     setRestoreFileEncrypted(false);
@@ -348,7 +366,7 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-    setShowRestore(true);
+    openRestoreForm();
     restoreSectionRef.current?.scrollIntoView({ block: 'nearest' });
   };
 
@@ -369,7 +387,10 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
         // Real re-authentication, not a claim that one happened. The redirect
         // loses the selected file, so say so -- the user re-picks it on return and
         // the artifact is waiting.
-        const artifact = takeOidcReauthArtifact('restore-backup', '/settings');
+        const returnTo = keepOriginalUuids
+          ? `/settings?${RESTORE_MODE_PARAM}=${KEEP_ORIGINAL_UUIDS}#backup-restore`
+          : '/settings#backup-restore';
+        const artifact = takeOidcReauthArtifact('restore-backup', returnTo);
         if (!artifact) {
           toast.success(t('restore.toasts.reauthRedirect'));
           return;
@@ -382,6 +403,7 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
       const result = await backupApi.restoreBackup({
         file: restoreFile,
         ...authData,
+        ...(keepOriginalUuids ? { keepOriginalUuids: true } : {}),
         // Only relevant for encrypted backups; the account password above is a
         // separate identity check and is not the decryption key.
         backupPassword:
@@ -545,7 +567,7 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
         {!showRestore ? (
           <Button
             variant="outline"
-            onClick={() => setShowRestore(true)}
+            onClick={openRestoreForm}
           >
             {t('restore.openButton')}
           </Button>
@@ -595,6 +617,22 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
                   {t('restore.selectedFile', { filename: restoreFile.name })}
                 </p>
               )}
+            </div>
+
+            <div>
+              <label className="flex items-center gap-3 text-sm font-medium text-gray-700 dark:text-gray-300">
+                <ToggleSwitch
+                  checked={keepOriginalUuids}
+                  onChange={setKeepOriginalUuids}
+                  disabled={isRestoring}
+                  label={t('restore.keepOriginalUuids')}
+                  describedBy="restore-original-uuids-help"
+                />
+                <span>{t('restore.keepOriginalUuids')}</span>
+              </label>
+              <p id="restore-original-uuids-help" className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                {t('restore.keepOriginalUuidsHelp')}
+              </p>
             </div>
 
             {restoreFileEncrypted && (

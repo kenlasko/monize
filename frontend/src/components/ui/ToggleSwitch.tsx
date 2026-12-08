@@ -10,6 +10,7 @@ interface ToggleSwitchProps {
    * adjacent text label.
    */
   label?: string;
+  describedBy?: string;
   /** Visual size; default is the standard 36px wide switch. */
   size?: 'sm' | 'md';
   className?: string;
@@ -28,6 +29,7 @@ export function ToggleSwitch({
   onChange,
   disabled,
   label,
+  describedBy,
   size = 'md',
   className,
 }: ToggleSwitchProps) {
@@ -42,6 +44,7 @@ export function ToggleSwitch({
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      aria-describedby={describedBy}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={[
