@@ -3,17 +3,18 @@ title: "Issue #2922: budget float gaps (asset revaluations, transactions status,
 author: Node
 date: 2026-12-08
 branch: claude/issue-2922
-cost: { minutes: 150, tokens: 900000 }
+cost: { minutes: 64, tokens: 366478 }
 touches:
-  - backend/src/budgets/budget-spending.util.ts
-  - backend/src/budgets/budget-float-spending.util.ts
-  - backend/src/budgets/budget-generator.service.ts
-  - backend/src/budgets/budgets.service.ts
-  - frontend/src/components/budgets/utils/wizard-float.ts
-  - frontend/src/components/budgets/BudgetWizardFloat.tsx
-  - frontend/src/components/transactions/TransactionRow.tsx
-  - frontend/src/components/transactions/CategoryInfoWidget.tsx
   - e2e/docs-screenshots/budgets.spec.ts
+  - website/docs/budgets.html
+  - website/docs/budgets.md
+  - website/docs/images/budget-alert-badge.light.png
+  - website/docs/images/budget-alert-badge.png
+  - website/docs/images/budget-category-edit.light.png
+  - website/docs/images/budget-category-edit.png
+  - website/docs/images/budget-category-list.light.png
+  - website/docs/images/budget-category-list.png
+  - website/docs/images/budget-dashboard.light.png
 ---
 
 ## Decided
