@@ -26,7 +26,7 @@ vi.mock('@/lib/categoryUtils', async (importOriginal) => {
   };
 });
 
-import { useTransactionFilters } from './useTransactionFilters';
+import { budgetFloatFromLink, useTransactionFilters } from './useTransactionFilters';
 
 const incomeCategory = { id: 'cat-salary', name: 'Salary', categoryType: 'income' as const, parentId: null };
 const incomeCategory2 = { id: 'cat-bonus', name: 'Bonus', categoryType: 'income' as const, parentId: null };
@@ -268,6 +268,34 @@ describe('useTransactionFilters - URL/localStorage initialization', () => {
     expect(url.searchParams.get('page')).toBe('2');
     act(() => result.current.clearFilters());
     expect(result.current.reportSide).toBeUndefined();
+  });
+
+  it('keeps a budget float row when paging, counts it, and clears it with the filters (issue #2922)', () => {
+    mockSearchParams = new URLSearchParams({
+      floatBudgetId: '11111111-2222-4333-8444-555555555555',
+      floatCategoryId: '66666666-7777-4888-8999-aaaaaaaaaaaa',
+      startDate: '2026-01-01',
+    });
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    expect(result.current.budgetFloat).toEqual({ budgetId: '11111111-2222-4333-8444-555555555555', categoryId: '66666666-7777-4888-8999-aaaaaaaaaaaa' });
+    // The link's own filters replace the stored ones; the float is one of them.
+    expect(result.current.filterCategoryIds).toEqual([]);
+    expect(result.current.activeFilterCount).toBe(2);
+    act(() => result.current.updateUrl(2, FILTERS));
+    const url = new URL(mockReplace.mock.calls.at(-1)?.[0], 'http://localhost');
+    expect(url.searchParams.get('floatBudgetId')).toBe('11111111-2222-4333-8444-555555555555');
+    expect(url.searchParams.get('floatCategoryId')).toBe('66666666-7777-4888-8999-aaaaaaaaaaaa');
+    act(() => result.current.clearFilters());
+    expect(result.current.budgetFloat).toBeUndefined();
+  });
+
+  it.each([
+    [{ floatBudgetId: 'not-a-uuid' }, undefined],
+    [{ floatCategoryId: '66666666-7777-4888-8999-aaaaaaaaaaaa' }, undefined],
+    [{ floatBudgetId: '11111111-2222-4333-8444-555555555555', floatCategoryId: 'Restaurants' }, { budgetId: '11111111-2222-4333-8444-555555555555' }],
+    [{ floatBudgetId: '11111111-2222-4333-8444-555555555555', floatCategoryId: 'uncategorized' }, { budgetId: '11111111-2222-4333-8444-555555555555', categoryId: 'uncategorized' }],
+  ])('reads the float filter from a link: %o', (params, expected) => {
+    expect(budgetFloatFromLink(new URLSearchParams(params))).toEqual(expected);
   });
 
   it('keeps a link-applied Show Accounts in the rewritten URL, so a reload still honours it', () => {

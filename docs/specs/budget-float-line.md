@@ -216,7 +216,8 @@ flag; none recomputes it.
 - More than one float per budget, or a float per bucket.
 - Moving an overage from a set category into the float (decision 2).
 - A transactions-list filter "spending not in this budget's categories"; the
-  summary's float breakdown answers where the float went.
+  summary's float breakdown answers where the float went. (Built later as the
+  breakdown's drill-down, issue #2922; section 12.)
 
 ## 11. Open questions
 
@@ -269,6 +270,19 @@ flag; none recomputes it.
   the category widget say "counted in Float" under the translated name. An
   income line's category, an unlined Income or Transfer category and a budget
   without a float answer nothing, as before.
+- **A breakdown row opens exactly what it counted (issue #2922).** The
+  register, its running balance, its CSV export, its monthly totals and a
+  select-all bulk command take `floatBudgetId` and `floatCategoryId` (a
+  category id or `uncategorized`; absent for the whole float) and apply
+  `floatRegisterPostingSql` (`backend/src/budgets/budget-float-register.ts`):
+  the float's own fragments and claimed set (`floatClaimedCategoryIds`), at
+  posting grain, so a split is listed with only the lines the float counted.
+  The category is matched exactly, never widened to its subcategories (each
+  has its own breakdown row), and the filter reads the owner's own ledger, as
+  the budget does. Investment charge postings count on the float but are not
+  register rows, so a row such as Brokerage fees lists nothing for them. A
+  budget that is not the caller's, or has no float, is refused (404). The
+  register shows the filter as a banner with its own Clear.
 - **The wizard suggests the float's amount (issue #2922).** The analysis
   returns `uncategorizedOutflows`, the monthly outflows with no category read
   as the float reads them (not a transfer, not an investment's cash row, not

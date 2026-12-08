@@ -624,6 +624,9 @@ export interface BulkUpdateFilters {
   tagKey?: string;
   tagKeyOp?: TagKeyOp;
   tagKeyValue?: string;
+  /** Only what one budget's float counts (`BudgetFloatFilter`). */
+  floatBudgetId?: string;
+  floatCategoryId?: string;
 }
 
 export interface BulkUpdateData {

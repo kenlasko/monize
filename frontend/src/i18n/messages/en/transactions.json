@@ -351,6 +351,10 @@
       "yearToDate": "Year to Date",
       "lastYear": "Last Year",
       "custom": "Custom"
+    },
+    "budgetFloat": {
+      "all": "What the budget's float counts",
+      "row": "What the budget's float counts: {name}"
     }
   },
   "bulk": {

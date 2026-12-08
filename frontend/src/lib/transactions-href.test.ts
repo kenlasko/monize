@@ -67,4 +67,17 @@ describe('buildTransactionsHref with a report drill-down', () => {
       '/transactions',
     );
   });
+
+  it('links one row of a budget float, or the whole float', () => {
+    expect(
+      buildTransactionsHref({
+        startDate: '2026-09-01',
+        endDate: '2026-09-30',
+        budgetFloat: { budgetId: 'b-1', categoryId: 'uncategorized' },
+      }),
+    ).toBe('/transactions?startDate=2026-09-01&endDate=2026-09-30&floatBudgetId=b-1&floatCategoryId=uncategorized');
+    expect(buildTransactionsHref({ budgetFloat: { budgetId: 'b-1' } })).toBe(
+      '/transactions?floatBudgetId=b-1',
+    );
+  });
 });

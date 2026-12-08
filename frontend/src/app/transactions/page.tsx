@@ -8,7 +8,7 @@ import { useOnAiAction } from '@/hooks/useOnAiAction';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
-import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
+import { buildCategoryLabelMap, isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { TransactionFilterPanel } from '@/components/transactions/TransactionFilterPanel';
 import { TagKeyBreakdownChart } from '@/components/transactions/TagKeyBreakdownChart';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
@@ -164,6 +164,7 @@ function TransactionsContent() {
   const tc = useTranslations('common');
   const tr = useTranslations('reports');
   const ta = useTranslations('accountDetail');
+  const tb = useTranslations('budgets');
   const router = useRouter();
   const { formatDate } = useDateFormat();
   const weekStartsOn = (usePreferencesStore((s) => s.preferences?.weekStartsOn) ?? 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -273,6 +274,17 @@ function TransactionsContent() {
   });
 
   const filters = useTransactionFilters({ accounts, categories, payees, tags, weekStartsOn });
+  // The float filter's banner: which row of Where the Float Went the register
+  // was opened on, or the whole float.
+  const budgetFloatLabel = useMemo(() => {
+    const categoryId = filters.budgetFloat?.categoryId;
+    if (!categoryId) return t('filter.budgetFloat.all');
+    const name =
+      categoryId === 'uncategorized'
+        ? tb('floatBreakdown.uncategorized')
+        : buildCategoryLabelMap(categories).get(categoryId);
+    return name ? t('filter.budgetFloat.row', { name }) : t('filter.budgetFloat.all');
+  }, [filters.budgetFloat, categories, t, tb]);
   // The hook's refs under local names, so they are written as refs rather than
   // as fields of the hook's return value, which must not be modified.
   const {
@@ -305,6 +317,7 @@ function TransactionsContent() {
     () => ({
       accountIds: accountIdsForQuery,
       reportSide: filters.reportSide,
+      budgetFloat: filters.budgetFloat,
       categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
       payeeIds: filters.filterPayeeIds.length > 0 ? filters.filterPayeeIds : undefined,
       tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
@@ -327,6 +340,7 @@ function TransactionsContent() {
     [
       accountIdsForQuery,
       filters.reportSide,
+      filters.budgetFloat,
       filters.filterCategoryIds,
       filters.filterPayeeIds,
       filters.filterTagIds,
@@ -562,7 +576,7 @@ function TransactionsContent() {
           setSort(effectiveSort);
         }
 
-        const hasCategoryOrPayeeFilter = !!filters.reportSide || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0;
+        const hasCategoryOrPayeeFilter = !!filters.reportSide || !!filters.budgetFloat || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0;
 
         const chartParams: { startDate?: string; endDate?: string; accountIds?: string; allTime?: boolean } = {};
         if (filters.filterStartDate) chartParams.startDate = filters.filterStartDate;
@@ -585,6 +599,7 @@ function TransactionsContent() {
         const chartPromise = hasCategoryOrPayeeFilter
           ? transactionsApi.getMonthlyTotals({
               reportSide: filters.reportSide,
+              budgetFloat: filters.budgetFloat,
               accountIds: accountIdsForQuery,
               startDate: filters.filterStartDate || undefined,
               endDate: filters.filterEndDate || undefined,
@@ -1522,10 +1537,15 @@ function TransactionsContent() {
     // lines are only recategorized when they match it, and a hand-picked
     // selection (mode "ids") must honor the filter the user was looking
     // through just like select-all-matching does.
+    // A float breakdown row is a category filter too: a split's other lines
+    // are not what the register showed, so they are not recategorized.
+    const floatCategoryId = filters.budgetFloat?.categoryId;
     const categoryFilterIds =
       bulkUpdateFilters.categoryIds && bulkUpdateFilters.categoryIds.length > 0
         ? { categoryFilterIds: bulkUpdateFilters.categoryIds }
-        : {};
+        : floatCategoryId && floatCategoryId !== 'uncategorized'
+          ? { categoryFilterIds: [floatCategoryId] }
+          : {};
     const scope = reportCategoryScope
       ? { reportCategoryScope, filters: bulkUpdateFilters }
       : categoryFilterIds;
@@ -1764,7 +1784,7 @@ function TransactionsContent() {
           // the strip in the chart's place.
           if (chartCollapsed && retainedWidget?.kind !== 'account') return strip;
           const chartKind =
-            filters.reportSide || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0
+            filters.reportSide || filters.budgetFloat || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0
               ? 'monthlyTotals'
               : accountBalances.length > 1
                 ? 'accountBalances'
@@ -2035,6 +2055,14 @@ function TransactionsContent() {
           </Modal>
         )}
 
+        {filters.budgetFloat && (
+          <div className="mb-2 flex items-center gap-2 text-sm">
+            <span>{budgetFloatLabel}</span>
+            <button type="button" className="underline" onClick={() => { filters.setCurrentPage(1); filters.setBudgetFloat(undefined); }}>
+              {tc('multiSelect.clear')}
+            </button>
+          </div>
+        )}
         {filters.reportSide && (
           <div className="mb-2 flex items-center gap-2 text-sm">
             <span>{tr('page.names.income-vs-expenses')} · {tr(filters.reportSide === 'income' ? 'incomeVsExpenses.colIncome' : 'incomeVsExpenses.colExpenses')}</span>

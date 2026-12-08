@@ -1147,6 +1147,23 @@ describe('TransactionsPage', () => {
       }
     });
 
+    it('loads only what a budget float row counted, names the row, and clears it (issue #2922)', async () => {
+      mockSearchParams.value = 'floatBudgetId=11111111-2222-4333-8444-555555555555&floatCategoryId=uncategorized&startDate=2026-01-01&endDate=2026-01-31';
+      try {
+        await act(async () => { render(<TransactionsPage />); });
+        const dates = { startDate: '2026-01-01', endDate: '2026-01-31' };
+        const budgetFloat = { budgetId: '11111111-2222-4333-8444-555555555555', categoryId: 'uncategorized' };
+        await waitFor(() => expect(mockGetAll).toHaveBeenCalledWith(expect.objectContaining({ ...dates, budgetFloat })));
+        expect(mockGetMonthlyTotals).toHaveBeenCalledWith(expect.objectContaining({ ...dates, budgetFloat }));
+        expect(screen.getByText("What the budget's float counts: Uncategorized")).toBeInTheDocument();
+        const banner = screen.getByText("What the budget's float counts: Uncategorized").parentElement!;
+        await act(async () => { fireEvent.click(within(banner).getByRole('button', { name: /^Clear$/ })); });
+        await waitFor(() => expect(mockGetAll).toHaveBeenLastCalledWith(expect.objectContaining({ budgetFloat: undefined })));
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
     it('renders the filter panel', async () => {
       render(<TransactionsPage />);
       await waitFor(() => {

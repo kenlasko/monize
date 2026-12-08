@@ -359,7 +359,7 @@ Overspending a budgeted category stays on that category: Groceries at $560 again
 
 With rollover on, what is left of the float carries into the next period, and so does an overspend: a $1,000 float that spent $1,150 starts the next month with $850. A rollover cap limits only what carries forward when there is money left (see [Rollover Rules](#rollover-rules)).
 
-On the dashboard, the float appears in **Category Budgets** as **Float**, and **Where the Float Went** lists its spending by category, largest first, with uncategorized spending on its own row. Click a row to open those transactions for the period. Alerts, the monthly summary email, the health score and the assistant treat the float as a budget line.
+On the dashboard, the float appears in **Category Budgets** as **Float**, and **Where the Float Went** lists its spending by category, largest first, with uncategorized spending on its own row. Click a row to open exactly the transactions behind that figure for the period: only the budget's accounts, no void or excluded transactions, no uncategorized deposits, and a split shows only its lines in that category. A banner above the list names the row; **Clear** beside it shows every transaction again. A fee on an investment transaction counts on the float but is not a row in the list. Alerts, the monthly summary email, the health score and the assistant treat the float as a budget line.
 
 ![Where the Float Went: the float's spending this period by category, largest first](images/budget-float-breakdown.png)
 
