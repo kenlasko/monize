@@ -25,6 +25,7 @@ import {
 import { Category } from "../categories/entities/category.entity";
 import {
   brokerageExclusionForEntity,
+  investmentLinkedSplitExclusion,
   investmentLinkedTransactionExclusion,
 } from "../common/investment-filter.util";
 import { Payee } from "../payees/entities/payee.entity";
@@ -1512,8 +1513,7 @@ export class TransactionBulkUpdateService {
                OR ($6::boolean
                    AND s.category_id IS NULL
                    AND s.transfer_account_id IS NULL
-                   AND NOT EXISTS (SELECT 1 FROM investment_transactions its
-                                    WHERE its.transaction_split_id = s.id)))
+                   AND ${investmentLinkedSplitExclusion("s")}))
           AND ($4::numeric IS NULL OR s.amount >= $4::numeric)
           AND ($5::numeric IS NULL OR s.amount <= $5::numeric)
           AND ($7::uuid[] IS NULL OR s.id = ANY($7::uuid[]))`,

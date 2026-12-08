@@ -50,6 +50,16 @@ const INVESTMENT_EXCLUSION = investmentExclusionSql({
   transactionAlias: "t",
   splitAlias: "ts",
 });
+/**
+ * The same scope for a whole transfer row, which joins no split: a leg in a
+ * brokerage sleeve or one an investment transaction generated is left out of
+ * the transfer rows, as its line branch leaves such a line out (the Sankey's
+ * scope, INV-SANKEY-003; INV-REPORT-006).
+ */
+const INVESTMENT_EXCLUSION_NO_SPLITS = investmentExclusionSql({
+  accountAlias: "a",
+  transactionAlias: "t",
+});
 
 /**
  * Raw per-(category, month, currency) aggregate. Deposits and withdrawals are
@@ -543,7 +553,8 @@ export class MonthlyCategoryBreakdownService {
     }
 
     // A whole transfer row, or a split's transfer line (counted on its
-    // parent's account, at the line's own amount and rate basis). Only a whole
+    // parent's account, at the line's own amount and rate basis), each in
+    // the same investment scope. Only a whole
     // leg can be provisional (design section 6, P5), so a line counts none.
     // The leg's own category decides its row: a whole leg's `t.category_id`,
     // a line's `ts.category_id`.
@@ -576,6 +587,7 @@ export class MonthlyCategoryBreakdownService {
         AND t.is_transfer = true
         AND (t.status IS NULL OR t.status != 'VOID')
         AND t.parent_transaction_id IS NULL
+        AND ${INVESTMENT_EXCLUSION_NO_SPLITS}
         ${scope}
       ${groupBy}`;
     const lineQuery = `${selectList(true)}
