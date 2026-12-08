@@ -4289,16 +4289,23 @@ END $$;
 
 REVOKE ALL ON FUNCTION assert_investment_commission_is_charge_sum() FROM PUBLIC;
 
--- The function is defined in this release and no trigger calls it yet. A pod
--- of the previous release writes a commission without a line, and a check
--- that refused it would fail that pod's writes for the length of a rollout
--- (docs/database-migrations.md, "expand first, contract in a later release").
--- This release ships the writers, which keep the equality through
--- writeInvestmentCharges; the integration harness installs the two constraint
--- triggers so every suite holds the writers to it
--- (backend/test/helpers/investment-commission-check.ts). A later release
--- reconciles what a previous-release pod wrote during the rollout and installs
--- them for good.
+-- Checked at commit, because a row and its lines are written by separate
+-- statements. Installed by 20261208033446_investment_commission_check_triggers
+-- .sql, the release after the one that shipped the lines, once no pod of a
+-- release that writes a commission without its line was left to refuse.
+DROP TRIGGER IF EXISTS trg_investment_transactions_charge_sum ON investment_transactions;
+CREATE CONSTRAINT TRIGGER trg_investment_transactions_charge_sum
+    AFTER INSERT OR UPDATE ON investment_transactions
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW
+    EXECUTE FUNCTION assert_investment_commission_is_charge_sum();
+
+DROP TRIGGER IF EXISTS trg_investment_transaction_charges_charge_sum ON investment_transaction_charges;
+CREATE CONSTRAINT TRIGGER trg_investment_transaction_charges_charge_sum
+    AFTER INSERT OR UPDATE OR DELETE ON investment_transaction_charges
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW
+    EXECUTE FUNCTION assert_investment_commission_is_charge_sum();
 
 -- 4. The category type rule ---------------------------------------------------
 

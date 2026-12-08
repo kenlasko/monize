@@ -100,7 +100,12 @@ installs the triggers, so every suite holds the writers to the check; and the
 writers take a row a previous-release pod wrote as they find it (a commission
 with no line gets its line on the next write, one changed beside a single line
 resizes it, one changed beside several lines is left for the later release to
-settle). The later release reconciles those rows and installs the triggers.
+settle). The later release reconciles those rows and installs the triggers
+(`20261208033446_investment_commission_check_triggers.sql`, #2916): the
+commission is kept as the figure every basis reads and the lines are brought
+to it, none for zero or a rebate, the first line resized when there is one or
+the lines come to more, one uncategorized FEE line of the difference added
+when they come to less; a line on an action that takes none is removed.
 The check itself: a
 `DEFERRABLE INITIALLY DEFERRED` constraint trigger on both tables checks at
 commit that a row of a line action has `commission` equal to the sum of its

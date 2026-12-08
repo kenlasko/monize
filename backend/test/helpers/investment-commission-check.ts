@@ -1,24 +1,23 @@
 import { DataSource } from "typeorm";
 
 /**
- * The two constraint triggers of INV-CHARGE-001, installed in the test
- * database only.
+ * The two constraint triggers of INV-CHARGE-001.
  *
- * `database/migrations/20261201213205_investment_charges.sql` defines the
- * function `assert_investment_commission_is_charge_sum()` and installs no
- * trigger that calls it: a pod of the previous release writes a commission
- * without a line, and a check that refused it would fail that pod's writes for
- * the length of a rollout (`docs/database-migrations.md`). A later release
- * installs the triggers, with exactly the statements below.
+ * `database/migrations/20261201213205_investment_charges.sql` defined the
+ * function `assert_investment_commission_is_charge_sum()` and installed no
+ * trigger that calls it, because a pod of the release before it writes a
+ * commission without a line. The release after it installs them, with exactly
+ * the statements below
+ * (`database/migrations/20261208033446_investment_commission_check_triggers.sql`,
+ * and `database/schema.sql`).
  *
- * Until then the writers of this release are held to the check here, in every
- * integration suite: a row of an action that takes charge lines commits with a
- * commission equal to the sum of its lines, a negative commission with none,
- * and a row of any other action owning none. A writer that forgets its lines
- * fails its suite at commit with constraint
- * `investment_commission_is_charge_sum`, long before the release that enforces
- * it in production. A fixture that inserts an investment row with a commission
- * by raw SQL writes its line in the same transaction.
+ * The integration harness builds its schema from the entities and installs
+ * them here, so every integration suite holds the writers to the check: a row
+ * of an action that takes charge lines commits with a commission equal to the
+ * sum of its lines, a negative commission with none, and a row of any other
+ * action owning none. A fixture that inserts an investment row with a
+ * commission by raw SQL writes its line in the same transaction. A case that
+ * reproduces what a previous-release pod wrote removes them first.
  *
  * Deferred, because the row and its lines are written by separate statements.
  */
