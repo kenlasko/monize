@@ -94,7 +94,7 @@ describe("PortfolioPeriodResultService", () => {
         // matched on a fragment only it carries.
         if (sql.includes("MIN(it.transaction_date)")) return firstTxRows;
         if (sql.includes("it.action AS action")) return investedRows;
-        if (sql.includes("SUM(t.amount)")) return flowRows;
+        if (sql.includes("SUM(COALESCE(fl.amount, t.amount))")) return flowRows;
         if (sql.includes("it.funding_account_id")) return settledTradeRows;
         if (sql.includes("it.linked_transaction_id")) return shareTransferRows;
         if (sql.includes("COUNT(*) AS count")) return mixedSplitRows;
@@ -304,7 +304,7 @@ describe("PortfolioPeriodResultService", () => {
 
     await run();
 
-    const flowQuery = queries.find((q) => q.sql.includes("SUM(t.amount)"))!;
+    const flowQuery = queries.find((q) => q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"))!;
     // $2 is the exclusive lower bound: the baseline's own close already holds
     // the deposit that landed on it.
     expect(flowQuery.params[1]).toBe("2026-01-02");
@@ -330,7 +330,7 @@ describe("PortfolioPeriodResultService", () => {
       "CAD",
       { fetchMissing: undefined },
     );
-    const flowQuery = queries.find((q) => q.sql.includes("SUM(t.amount)"))!;
+    const flowQuery = queries.find((q) => q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"))!;
     expect(flowQuery.params[1]).toBe("2026-09-16");
     expect(result.startDate).toBe("2026-09-16");
     expect(result.valueChange).toBe(1_000);
@@ -610,7 +610,7 @@ describe("PortfolioPeriodResultService", () => {
 
     await run({ accountIds: ["brok-1"] });
 
-    const flowQuery = queries.find((q) => q.sql.includes("SUM(t.amount)"))!;
+    const flowQuery = queries.find((q) => q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"))!;
     // The brokerage row's own ledger cash is NOT in the series, so a row posted
     // to it is not a flow of this period either: one boundary, or a deposit
     // there is subtracted from a value change that never held it.

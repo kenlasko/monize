@@ -169,7 +169,7 @@ describe("PortfolioPeriodResultsBatchService", () => {
           return [{ date: inception }];
         if (sql.includes("it.action AS action"))
           return investedRows.filter((row) => inWindow(row.date));
-        if (sql.includes("SUM(t.amount)"))
+        if (sql.includes("SUM(COALESCE(fl.amount, t.amount))"))
           return flowRows.filter((row) => inWindow(row.date));
         if (sql.includes("it.funding_account_id"))
           return counts(settledTradeDays);
@@ -355,7 +355,7 @@ describe("PortfolioPeriodResultsBatchService", () => {
       "CAD",
       { fetchMissing: undefined },
     );
-    const flowQuery = queries.find((q) => q.sql.includes("SUM(t.amount)"))!;
+    const flowQuery = queries.find((q) => q.sql.includes("SUM(COALESCE(fl.amount, t.amount))"))!;
     expect(flowQuery.params[1]).toBe("2026-09-09");
     // The flow is drawn around the sleeve, with the whole scope as the
     // investment scope an imported trade's sleeve leg settles inside.

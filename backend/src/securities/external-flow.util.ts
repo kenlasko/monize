@@ -30,7 +30,10 @@ import { returnedRows } from "../common/db/query-result";
  *    against `transactions.id`, a table mismatch that made the split exclusion a
  *    silent no-op;
  *  - it is not a transfer whose counterparty is also in the scope: cash moved
- *    between two scoped accounts never crossed the boundary;
+ *    between two scoped accounts never crossed the boundary. A split parent is
+ *    read at line grain, and its transfer line is a transfer leg whose
+ *    counterparty is the line's account (INV-REPORT-006), so a line into the
+ *    scope is internal while the split's other lines count;
  *  - when the caller names an `investmentScope`, it is not a transfer whose
  *    counterparty is the cash leg of an investment action on one of those
  *    accounts. That is the trade settling inside the portfolio in the shape the
@@ -47,8 +50,8 @@ import { returnedRows } from "../common/db/query-result";
  * section 6.1).
  *
  *  - A split parent that mixes an embedded investment line with an ordinary
- *    external cash line is excluded WHOLE (the sum is over `t.amount`, so it
- *    cannot keep one line and drop another). The line-granular form --
+ *    external cash line is excluded WHOLE (an investment line is not yet
+ *    classified line by line, though the sum now reads lines). The form --
  *    `reportableTransactionAmount`'s dialect -- is a spec-guided follow-up,
  *    because this flow's transfer policy (a transfer OUT of the set counts)
  *    differs from that helper's (it drops all transfers).
@@ -124,15 +127,16 @@ export function externalFlowSubtotalsSql(options: {
   // Read as a record (includes VOID), like `investmentLinkedTransactionExclusion`:
   // it asks what the counterpart IS. A voided trade's legs are VOID themselves,
   // and the outer query already drops a VOID row.
-  const settlesScopedAction =
+  const settlesScopedActionOf = (counterpartRowId: string): string =>
     options.scoped && options.investmentScoped
       ? `
                      OR EXISTS (
                        SELECT 1 FROM investment_transactions lit
-                        WHERE lit.transaction_id = lt.id
+                        WHERE lit.transaction_id = ${counterpartRowId}
                           AND lit.account_id = ANY($5::UUID[])
                      )`
       : "";
+  const settlesScopedAction = settlesScopedActionOf("lt.id");
   // Unchanged text when no investment scope is asked for: the unscoped form is
   // pinned verbatim to the notification's original statement.
   const counterpartyClause = settlesScopedAction
@@ -148,9 +152,28 @@ export function externalFlowSubtotalsSql(options: {
     ? "GROUP BY t.transaction_date, t.currency_code"
     : "GROUP BY t.currency_code";
 
-  return `SELECT ${dateColumn}t.currency_code AS currency, SUM(t.amount) AS total
+  // A split transfer line is a transfer leg (INV-REPORT-006): its
+  // counterparty is the line's own account, and the same boundary test drops
+  // it when that account is in the scope. The counterpart row of a line
+  // (`lt`) carries an investment scope's settlement, as a whole leg's does.
+  const lineCounterpartyInScope = options.scoped
+    ? "fla.id = ANY($4::UUID[])"
+    : "fla.account_type = 'INVESTMENT'";
+  const lineSettlesScopedAction = settlesScopedActionOf(
+    "fl.linked_transaction_id",
+  );
+  const lineCounterpartyClause = lineSettlesScopedAction
+    ? `(${lineCounterpartyInScope}${lineSettlesScopedAction})`
+    : lineCounterpartyInScope;
+
+  // Line grain: a split parent contributes each of its lines
+  // (`COALESCE(fl.amount, t.amount)`, never the parent beside them), so a
+  // transfer line to an account inside the boundary is internal like a whole
+  // transfer row, and the split's other lines still count.
+  return `SELECT ${dateColumn}t.currency_code AS currency, SUM(COALESCE(fl.amount, t.amount)) AS total
              FROM transactions t
              JOIN accounts a ON a.id = t.account_id
+             LEFT JOIN transaction_splits fl ON fl.transaction_id = t.id
             WHERE t.user_id = $1
               AND ${inScope}
               AND t.parent_transaction_id IS NULL
@@ -170,6 +193,14 @@ export function externalFlowSubtotalsSql(options: {
                    JOIN accounts la ON la.id = lt.account_id
                    WHERE lt.id = t.linked_transaction_id
                      AND ${counterpartyClause}
+                )
+              )
+              AND NOT (
+                fl.transfer_account_id IS NOT NULL
+                AND EXISTS (
+                  SELECT 1 FROM accounts fla
+                   WHERE fla.id = fl.transfer_account_id
+                     AND ${lineCounterpartyClause}
                 )
               )
             ${groupBy}`;
