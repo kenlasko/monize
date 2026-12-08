@@ -320,7 +320,7 @@ describe('ParserTestPanel', () => {
     await runTest();
     expect(screen.getByText('The profile could not read a complete trade from this email.')).toBeInTheDocument();
     expect(screen.getByText('The profile could not tell which account this trade is for.')).toBeInTheDocument();
-    expect(screen.getByText('Ticker')).toBeInTheDocument();
+    expect(screen.getByText('Security')).toBeInTheDocument();
     expect(screen.getByText(/Symbol: XCNS/)).toBeInTheDocument();
   });
 

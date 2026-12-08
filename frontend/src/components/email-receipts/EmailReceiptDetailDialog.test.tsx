@@ -524,7 +524,7 @@ describe('EmailReceiptDetailDialog', () => {
     it('explains why there is nothing to link when no investment transaction fits', async () => {
       api.get.mockResolvedValue(tradeDetail({ candidates: [] }));
       await renderDialog();
-      expect(screen.getByText(/No investment transaction of this account, action and ticker/)).toBeInTheDocument();
+      expect(screen.getByText(/No investment transaction of this account, action and security/)).toBeInTheDocument();
       expect(screen.getByText(/None yet: the trade is booked when you approve its proposal/)).toBeInTheDocument();
     });
 
@@ -553,7 +553,7 @@ describe('EmailReceiptDetailDialog', () => {
     it('does not offer to pick a bank transaction for an email that creates one', async () => {
       api.get.mockResolvedValue(tradeDetail({ status: 'parse_failed', statusReason: 'trade_no_symbol', displayState: null }));
       await renderDialog();
-      expect(screen.getByText('The profile found no ticker symbol in this email.')).toBeInTheDocument();
+      expect(screen.getByText('The profile found no security in this email.')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /choose a transaction|pick a transaction/i })).not.toBeInTheDocument();
     });
 

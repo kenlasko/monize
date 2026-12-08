@@ -178,7 +178,7 @@ describe('ParserLivePreview', () => {
     expect(onFocusField).toHaveBeenCalledWith('total');
   });
 
-  it('keeps the last marks and says the server refused the profile as it is now, with its problems', async () => {
+  it('keeps the last marks and says the server refused the profile as it is now, without listing problems before a save', async () => {
     api.read
       .mockResolvedValueOnce({ parsed: PARSED_RECEIPT, trace, outcome: 'read' })
       .mockRejectedValueOnce(
@@ -223,7 +223,9 @@ describe('ParserLivePreview', () => {
       await vi.advanceTimersByTimeAsync(LIVE_READ_DELAY_MS);
     });
     expect(screen.getByText(/marks are from an earlier version/)).toBeInTheDocument();
-    expect(screen.getByText(/capture_missing|has no capture|capture/i)).toBeInTheDocument();
+    // The problems are listed when the profile is saved, not while it is written.
+    expect(screen.queryByText(/capture_missing|has no capture|capture/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('The profile definition is not valid:')).not.toBeInTheDocument();
     // The last marks are still drawn.
     expect(screen.getByTitle('The email with what the profile reads marked').getAttribute('srcdoc')).toContain('data-mz-value="total"');
   });
@@ -241,6 +243,22 @@ describe('ParserLivePreview', () => {
     await renderPreview();
     expect(screen.getByText('The server cannot read the profile as it is now, so nothing is marked yet.')).toBeInTheDocument();
     expect(screen.queryByText(/earlier version/)).not.toBeInTheDocument();
+  });
+
+  it('marks the finished parts of a profile still being written, and says only that the rest is not marked', async () => {
+    api.read.mockResolvedValue({
+      parsed: PARSED_RECEIPT,
+      trace,
+      outcome: 'read',
+      setAside: [{ path: 'orderId[0]', code: 'capture_missing' }],
+    });
+    await renderPreview();
+    expect(screen.getByText('Up to date. Parts of the profile that are not finished yet are not marked.')).toBeInTheDocument();
+    // The finished parts keep their chips and their marks; nothing is shown as an error.
+    const legend = screen.getByRole('list', { name: /What the profile read/ });
+    expect(within(legend).getByRole('button', { name: 'Total' })).toBeInTheDocument();
+    expect(screen.getByTitle('The email with what the profile reads marked').getAttribute('srcdoc')).toContain('data-mz-value="total"');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('says when this profile would not read the email at all', async () => {

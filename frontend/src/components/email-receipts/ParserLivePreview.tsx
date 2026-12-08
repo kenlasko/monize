@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { EmailPreviewFrame } from '@/components/email-receipts/EmailPreviewFrame';
 import { MarkedEmailLines, MarkedText } from '@/components/email-receipts/MarkedEmailLines';
-import { ParserProblems } from '@/components/email-receipts/ParserProblems';
 import { Select } from '@/components/ui/Select';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -21,7 +20,6 @@ import {
 import { emailReceiptsApi } from '@/lib/email-receipts-api';
 import { looksLikeHtml } from '@/lib/email-receipts-format';
 import { createLogger } from '@/lib/logger';
-import { parseValidationProblems } from '@/lib/receipt-parser-form';
 import {
   RECEIPT_TRACE_FIELDS,
   RECEIPT_TRADE_TRACE_FIELDS,
@@ -177,7 +175,8 @@ export function ParserLivePreview({
   );
 
   const outcome = live.result?.outcome;
-  const problems = live.failure?.refused ? parseValidationProblems(live.failure.message) : [];
+  // Parts the server left out of the reading because they are not finished: named on Save, not here.
+  const unfinished = live.current && (live.result?.setAside?.length ?? 0) > 0;
 
   return (
     <section aria-labelledby="parser-preview-heading" className="space-y-3">
@@ -239,7 +238,7 @@ export function ParserLivePreview({
               </button>
             </div>
             <p aria-live="polite" className="text-xs text-gray-500 dark:text-gray-400">
-              {live.pending ? t('reading') : live.current ? t('upToDate') : ''}
+              {live.pending ? t('reading') : live.current ? t(unfinished ? 'upToDateUnfinished' : 'upToDate') : ''}
             </p>
           </div>
 
@@ -277,7 +276,6 @@ export function ParserLivePreview({
               {!live.failure.refused && live.failure.message !== '' && (
                 <p className="text-xs text-amber-800 dark:text-amber-200">{live.failure.message}</p>
               )}
-              {problems.length > 0 && <ParserProblems problems={problems} />}
             </div>
           )}
           {outcome !== undefined && outcome !== 'read' && (

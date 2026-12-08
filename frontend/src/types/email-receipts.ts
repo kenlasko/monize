@@ -1334,7 +1334,14 @@ export interface EmailReceiptParserTestResult {
 export type EmailReceiptParserReadResult = Pick<
   EmailReceiptParserTestResult,
   'component' | 'links' | 'trade' | 'parsed' | 'trace' | 'outcome'
->;
+> & {
+  /**
+   * The parts of the profile the server left out of the reading because they
+   * are not finished or not valid; absent when the whole profile was read. A
+   * save of the same profile is refused for each of them.
+   */
+  setAside?: ReceiptParserValidationError[];
+};
 
 /** One sender domain with stored emails and no approved profile (`GET /email-receipts/domains/uncovered`). */
 export interface UncoveredDomain {

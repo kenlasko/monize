@@ -102,6 +102,15 @@ async function save() {
   await act(async () => {});
 }
 
+/** Save found the profile invalid: the popup says so, and closing it goes to what is wrong. */
+async function dismissInvalid() {
+  const dialog = screen.getByRole('dialog', { name: 'This profile cannot be saved yet' });
+  await act(async () => {
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Show what to fix' }));
+  });
+  expect(screen.queryByRole('dialog', { name: 'This profile cannot be saved yet' })).not.toBeInTheDocument();
+}
+
 function axiosError(status: number, message: string | string[]) {
   // A DTO refusal answers `message` as a list; the error's own text is always a string.
   const text = Array.isArray(message) ? message.join('. ') : message;
@@ -209,6 +218,7 @@ describe('ParserEditorDialog', () => {
       expect(name.className).toContain('border-red-300');
       expect(domains).toHaveAttribute('aria-invalid', 'true');
       expect(domains.className).toContain('border-red-300');
+      await dismissInvalid();
       expect(document.activeElement).toBe(name);
 
       // Each problem clears as its field is fixed; the summary's entry takes the reader to its field.
@@ -230,6 +240,7 @@ describe('ParserEditorDialog', () => {
       await save();
       expect(api.create).not.toHaveBeenCalled();
       expect(screen.getByRole('alert')).toHaveTextContent('Sender domains: Not a domain name: not, a, domain.');
+      await dismissInvalid();
       expect(document.activeElement).toBe(screen.getByLabelText('Sender domains'));
     });
 
@@ -250,6 +261,7 @@ describe('ParserEditorDialog', () => {
       await save();
       expect(api.create).not.toHaveBeenCalled();
       expect(screen.getByRole('alert')).toHaveTextContent('Subject contains: Enter at most 10 subject words.');
+      await dismissInvalid();
       expect(document.activeElement).toBe(screen.getByLabelText('Subject contains'));
     });
 
@@ -611,6 +623,7 @@ describe('ParserEditorDialog', () => {
       expect(api.update).not.toHaveBeenCalled();
       const box = screen.getByLabelText('Profile definition (JSON)');
       expect(box).toHaveAttribute('aria-invalid', 'true');
+      await dismissInvalid();
       expect(document.activeElement).toBe(box);
       expect(screen.getByText(/The profile cannot be saved yet/).closest('[role="alert"]')).toHaveTextContent(
         'Profile definition (JSON): This is not valid JSON',
@@ -671,6 +684,12 @@ describe('ParserEditorDialog', () => {
       expect(within(alert).getByText(/Item patterns, line 1: captures both the line total and the unit price/)).toBeInTheDocument();
       expect(within(alert).queryByText(/capture_missing/)).not.toBeInTheDocument();
       expect(onSaved).not.toHaveBeenCalled();
+      // A popup says the profile is invalid; closing it brings the list into view.
+      const scrolled = vi.fn();
+      (alert.parentElement as HTMLElement).scrollIntoView = scrolled;
+      await dismissInvalid();
+      expect(scrolled).toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toBe(alert);
       // What was typed is still there.
       expect((screen.getByLabelText('Total patterns') as HTMLTextAreaElement).value).toBe('Total');
     });
@@ -680,6 +699,8 @@ describe('ParserEditorDialog', () => {
       await renderEditor();
       await fillAndSave();
       expect(screen.getByRole('alert')).toHaveTextContent('At most 200 profiles can be saved. Delete one first.');
+      // Not an invalid profile: no popup.
+      expect(screen.queryByRole('dialog', { name: 'This profile cannot be saved yet' })).not.toBeInTheDocument();
     });
 
     it('shows a DTO refusal, whose message is a list, instead of failing silently', async () => {
@@ -695,6 +716,7 @@ describe('ParserEditorDialog', () => {
       const domains = screen.getByLabelText('Sender domains');
       expect(domains).toHaveAttribute('aria-invalid', 'true');
       expect(screen.getByText('The server refused this field. The reason is under the form.')).toBeInTheDocument();
+      await dismissInvalid();
       expect(document.activeElement).toBe(domains);
     });
 
@@ -783,7 +805,7 @@ describe('ParserEditorDialog', () => {
       for (const gone of ['Payee', 'Total patterns', 'Item patterns', 'Default category', 'Reference patterns', 'Tag name']) {
         expect(screen.queryByLabelText(gone)).not.toBeInTheDocument();
       }
-      for (const shown of ['Lines source', 'Required lines', 'Action patterns', 'Ticker patterns', 'Share count patterns', 'Trade total patterns', 'Account patterns', 'Default account']) {
+      for (const shown of ['Lines source', 'Required lines', 'Action patterns', 'Security patterns', 'Share count patterns', 'Trade total patterns', 'Account patterns', 'Default account']) {
         expect(screen.getByLabelText(shown)).toBeInTheDocument();
       }
       expect(screen.getByText(/the amount itself when it names one/)).toBeInTheDocument();
@@ -807,7 +829,7 @@ describe('ParserEditorDialog', () => {
       await type('Sender domains', 'broker.example');
       await type('Required lines', '*has been filled*');
       await type('Action patterns', 'You {action} *');
-      await type('Ticker patterns', 'Symbol: {symbol}');
+      await type('Security patterns', 'Symbol: {symbol}');
       await type('Share count patterns', 'Shares: {quantity}');
       await type('Trade total patterns', 'Total: {amount}');
       await type('Account patterns', 'Account: {account}');

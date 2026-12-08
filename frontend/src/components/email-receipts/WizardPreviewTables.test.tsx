@@ -130,7 +130,7 @@ describe('WizardPreviewTables of a trade profile', () => {
     expect(within(screen.getByRole('row', { name: /Filled A/ })).getByText('Proposes a trade')).toBeInTheDocument();
     const failed = screen.getByRole('row', { name: /Filled B/ });
     expect(within(failed).getByText('Could not be read')).toBeInTheDocument();
-    expect(within(failed).getByText('The profile found no ticker symbol in this email.')).toBeInTheDocument();
+    expect(within(failed).getByText('The profile found no security in this email.')).toBeInTheDocument();
     expect(within(failed).getByText('Nothing could be read')).toBeInTheDocument();
   });
 
