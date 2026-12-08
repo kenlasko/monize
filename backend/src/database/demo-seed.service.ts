@@ -11,6 +11,7 @@ import { SeedService } from "./seed.service";
 import { DEMO_USER_EMAIL } from "./demo-credentials";
 import { FaviconService } from "../common/favicon/favicon.service";
 import { demoAccounts } from "./demo-seed-data/accounts";
+import { demoCategories } from "./demo-seed-data/categories";
 import { demoInstitutions } from "./demo-seed-data/institutions";
 import { demoPayees } from "./demo-seed-data/payees";
 import { generateTransactions } from "./demo-seed-data/transactions";
@@ -33,7 +34,10 @@ import {
 } from "./demo-seed-data/securities";
 import { demoReports } from "./demo-seed-data/reports";
 import { demoPreferences } from "./demo-seed-data/preferences";
-import { demoWarranties } from "./demo-seed-data/warranties";
+import {
+  demoWarranties,
+  warrantyPurchaseDate,
+} from "./demo-seed-data/warranties";
 import { demoSharedGroups } from "./demo-seed-data/shared-expenses";
 import { demoPayrollDeductions } from "./demo-seed-data/payroll";
 import { clearDemoUserData } from "./demo-clear";
@@ -161,7 +165,12 @@ export class DemoSeedService {
       coinSeeded,
     );
     const payeeMap = await this.seedPayees(userId, categoryMap);
-    await this.seedTransactions(userId, accountMap, categoryMap, payeeMap);
+    const purchaseMap = await this.seedTransactions(
+      userId,
+      accountMap,
+      categoryMap,
+      payeeMap,
+    );
     const scheduledMap = await this.seedScheduledTransactions(
       userId,
       accountMap,
@@ -169,9 +178,9 @@ export class DemoSeedService {
       payeeMap,
     );
     await this.seedPayrollDeductionRules(userId, categoryMap, scheduledMap);
-    await this.seedWarranties(userId, payeeMap);
+    await this.seedWarranties(userId, payeeMap, purchaseMap);
     await this.seedSharedExpenses(userId);
-    await this.seedSecurities(userId, accountMap);
+    await this.seedSecurities(userId, accountMap, categoryMap);
     await this.seedReports(userId);
     await this.seedPreferences(userId);
   }
@@ -214,121 +223,26 @@ export class DemoSeedService {
 
     const categoryMap = new Map<string, string>();
 
-    // Income categories
-    const incomeCategories = [
-      { name: "Salary", icon: "wallet", color: "#2ECC71" },
-      { name: "Freelance", icon: "briefcase", color: "#1ABC9C" },
-      { name: "Investment Income", icon: "trending-up", color: "#3498DB" },
-      { name: "Other Income", icon: "banknote", color: "#16A085" },
-    ];
-
-    for (const cat of incomeCategories) {
-      const result = await withScopedDb(this.dataSource, (manager) =>
-        manager.query(
-          `INSERT INTO categories (user_id, name, icon, color, category_type)
-         VALUES ($1, $2, $3, $4, 'income') RETURNING id`,
-          [userId, cat.name, cat.icon, cat.color],
-        ),
-      );
-      categoryMap.set(cat.name, result[0].id);
-    }
-
-    // Expense categories with subcategories
-    const expenseCategories = [
-      {
-        name: "Housing",
-        icon: "house",
-        color: "#E74C3C",
-        subs: [
-          "Rent/Mortgage",
-          "Mortgage Interest",
-          "Utilities",
-          "Property Tax",
-          "Maintenance",
-        ],
-      },
-      {
-        name: "Transportation",
-        icon: "car",
-        color: "#3498DB",
-        subs: ["Fuel", "Public Transit", "Car Insurance", "Maintenance"],
-      },
-      {
-        name: "Food",
-        icon: "utensils",
-        color: "#E67E22",
-        subs: ["Groceries", "Restaurants", "Coffee Shops"],
-      },
-      {
-        name: "Shopping",
-        icon: "shopping-bag",
-        color: "#9B59B6",
-        subs: ["Clothing", "Electronics", "Home Goods"],
-      },
-      {
-        name: "Entertainment",
-        icon: "clapperboard",
-        color: "#F39C12",
-        subs: ["Movies", "Concerts", "Streaming Services", "Games"],
-      },
-      {
-        name: "Health",
-        icon: "stethoscope",
-        color: "#27AE60",
-        subs: ["Insurance", "Doctor Visits", "Pharmacy", "Gym"],
-      },
-      {
-        name: "Education",
-        icon: "book-open",
-        color: "#2980B9",
-        subs: ["Tuition", "Books", "Courses"],
-      },
-      {
-        name: "Personal Care",
-        icon: "scissors",
-        color: "#8E44AD",
-        subs: ["Haircut", "Cosmetics", "Spa"],
-      },
-      {
-        name: "Bills & Utilities",
-        icon: "file-text",
-        color: "#C0392B",
-        subs: ["Phone", "Internet", "Electricity", "Water", "Insurance"],
-      },
-      // Withheld from each paycheque; the payroll deduction rules cap CPP and EI.
-      {
-        name: "Payroll Taxes",
-        icon: "receipt",
-        color: "#6C5CE7",
-        subs: ["Income Tax", "CPP", "EI"],
-      },
-      { name: "Gifts & Donations", icon: "gift", color: "#E91E63", subs: [] },
-      { name: "Travel", icon: "plane", color: "#00BCD4", subs: [] },
-      { name: "Miscellaneous", icon: "pin", color: "#95A5A6", subs: [] },
-      // The Bitcoin Wallet's network fee (crypto-accounts spec decision 9).
-      { name: "Fees", icon: null, color: "#7F8C8D", subs: ["Network fee"] },
-    ];
-
-    for (const cat of expenseCategories) {
+    for (const cat of demoCategories) {
       const parentResult = await withScopedDb(this.dataSource, (manager) =>
         manager.query(
           `INSERT INTO categories (user_id, name, icon, color, category_type)
-         VALUES ($1, $2, $3, $4, 'expense') RETURNING id`,
-          [userId, cat.name, cat.icon, cat.color],
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [userId, cat.name, cat.icon, cat.color, cat.type],
         ),
       );
       const parentId = parentResult[0].id;
       categoryMap.set(cat.name, parentId);
 
-      for (const subName of cat.subs) {
+      for (const sub of cat.subs) {
         const subResult = await withScopedDb(this.dataSource, (manager) =>
           manager.query(
-            `INSERT INTO categories (user_id, parent_id, name, category_type)
-           VALUES ($1, $2, $3, 'expense') RETURNING id`,
-            [userId, parentId, subName],
+            `INSERT INTO categories (user_id, parent_id, name, icon, category_type)
+           VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+            [userId, parentId, sub.name, sub.icon, cat.type],
           ),
         );
-        categoryMap.set(`${cat.name} > ${subName}`, subResult[0].id);
+        categoryMap.set(`${cat.name} > ${sub.name}`, subResult[0].id);
       }
     }
 
@@ -412,8 +326,9 @@ export class DemoSeedService {
           manager.query(
             `INSERT INTO accounts (
             user_id, account_type, account_sub_type, name, description, currency_code,
-            opening_balance, current_balance, institution, institution_id, is_favourite, created_at
-          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_CASH', $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            opening_balance, current_balance, institution, institution_id, is_favourite, created_at,
+            icon
+          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_CASH', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
           RETURNING id`,
             [
               userId,
@@ -426,6 +341,7 @@ export class DemoSeedService {
               institutionId,
               acc.isFavourite || false,
               createdAtStr,
+              acc.icon ?? null,
             ],
           ),
         );
@@ -437,8 +353,8 @@ export class DemoSeedService {
               `INSERT INTO accounts (
             user_id, account_type, account_sub_type, name, description, currency_code,
             opening_balance, current_balance, institution, institution_id, is_favourite,
-            linked_account_id, created_at
-          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_BROKERAGE', $2, $3, $4, 0, 0, $5, $6, $7, $8, $9)
+            linked_account_id, created_at, icon
+          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_BROKERAGE', $2, $3, $4, 0, 0, $5, $6, $7, $8, $9, $10)
           RETURNING id`,
               [
                 userId,
@@ -450,6 +366,8 @@ export class DemoSeedService {
                 acc.isFavourite || false,
                 cashAccount.id,
                 createdAtStr,
+                // The pair shares one icon, as the account service keeps it.
+                acc.icon ?? null,
               ],
             ),
         );
@@ -475,8 +393,8 @@ export class DemoSeedService {
             institution, institution_id, is_favourite,
             mortgage_type, term_months, amortization_months, original_principal,
             payment_amount, payment_frequency, interest_category_id,
-            created_at
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+            created_at, icon
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
           RETURNING id`,
             [
               userId,
@@ -501,6 +419,7 @@ export class DemoSeedService {
                 ? (categoryMap.get(acc.interestCategoryPath) ?? null)
                 : null,
               createdAtStr,
+              acc.icon ?? null,
             ],
           ),
         );
@@ -612,10 +531,12 @@ export class DemoSeedService {
     accountMap: Map<string, string>,
     categoryMap: Map<string, string>,
     payeeMap: Map<string, string>,
-  ): Promise<void> {
+  ): Promise<Map<string, string>> {
     this.logger.log("Seeding demo transactions");
 
     const transactions = generateTransactions(new Date());
+    // A warranty's name -> its purchase row, for seedWarranties to link.
+    const purchaseMap = new Map<string, string>();
     let count = 0;
     let splitCount = 0;
     let transferCount = 0;
@@ -644,12 +565,14 @@ export class DemoSeedService {
           tx.transferToAmount,
         );
 
+        // Both legs carry the transfer's one category (INV-CATEGORY-002).
         const [fromTx] = await withScopedDb(this.dataSource, (manager) =>
           manager.query(
+            // category-fit-ok: the demo's own Transfer category, on a transfer leg
             `INSERT INTO transactions (
             user_id, account_id, transaction_date, payee_id, payee_name,
-            amount, currency_code, description, status, is_transfer
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true)
+            category_id, amount, currency_code, description, status, is_transfer
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)
           RETURNING id`,
             [
               userId,
@@ -657,6 +580,7 @@ export class DemoSeedService {
               tx.date,
               payeeId,
               tx.payeeName,
+              categoryId,
               tx.amount,
               currencyCode,
               tx.description,
@@ -667,11 +591,12 @@ export class DemoSeedService {
 
         const [toTx] = await withScopedDb(this.dataSource, (manager) =>
           manager.query(
+            // category-fit-ok: the demo's own Transfer category, on a transfer leg
             `INSERT INTO transactions (
             user_id, account_id, transaction_date, payee_id, payee_name,
-            amount, currency_code, exchange_rate, description, status,
+            category_id, amount, currency_code, exchange_rate, description, status,
             is_transfer, linked_transaction_id
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true, $11)
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true, $12)
           RETURNING id`,
             [
               userId,
@@ -679,6 +604,7 @@ export class DemoSeedService {
               tx.date,
               payeeId,
               tx.payeeName,
+              categoryId,
               counterpart.amount,
               counterpart.currencyCode,
               counterpart.exchangeRate,
@@ -761,13 +687,14 @@ export class DemoSeedService {
         count++;
       } else {
         // Regular transaction
-        await withScopedDb(this.dataSource, (manager) =>
+        const [row] = await withScopedDb(this.dataSource, (manager) =>
           manager.query(
             // category-fit-ok: the demo's own Income and Expense categories
             `INSERT INTO transactions (
             user_id, account_id, transaction_date, payee_id, payee_name,
             category_id, amount, currency_code, description, status
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+          RETURNING id`,
             [
               userId,
               accountId,
@@ -782,6 +709,7 @@ export class DemoSeedService {
             ],
           ),
         );
+        if (tx.warrantyName) purchaseMap.set(tx.warrantyName, row.id);
         count++;
       }
     }
@@ -819,6 +747,7 @@ export class DemoSeedService {
     this.logger.log(
       `Seeded ${count} transactions (${splitCount} splits, ${transferCount} transfers)`,
     );
+    return purchaseMap;
   }
 
   /**
@@ -931,13 +860,13 @@ export class DemoSeedService {
         this.dataSource,
         async (manager) => {
           const [row] = await manager.query(
-            // category-fit-ok: the demo's own Income and Expense categories
+            // category-fit-ok: the demo's own categories; a Transfer one only on a transfer schedule
             `INSERT INTO scheduled_transactions (
           user_id, account_id, name, payee_id, payee_name,
           category_id, amount, currency_code, frequency,
           next_due_date, start_date, is_active, auto_post,
-          is_transfer, transfer_account_id, is_split
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true, $12, $13, $14, $15)
+          is_transfer, transfer_account_id, is_split, payment_website
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true, $12, $13, $14, $15, $16)
         RETURNING id`,
             [
               userId,
@@ -955,6 +884,7 @@ export class DemoSeedService {
               st.isTransfer || false,
               transferAccountId,
               !!st.splits,
+              st.paymentWebsite ?? null,
             ],
           );
           for (const split of st.splits ?? []) {
@@ -1022,10 +952,14 @@ export class DemoSeedService {
     this.logger.log(`Seeded ${count} payroll deduction rules`);
   }
 
-  /** Warranties with claims, dated relative to today so the page never goes stale. */
+  /**
+   * Warranties with claims, dated relative to today so the page never goes
+   * stale. An item bought inside the ledger links to its purchase row.
+   */
   private async seedWarranties(
     userId: string,
     payeeMap: Map<string, string>,
+    purchaseMap: Map<string, string>,
   ): Promise<void> {
     this.logger.log("Seeding warranties");
     const today = new Date();
@@ -1033,14 +967,8 @@ export class DemoSeedService {
     const ymd = (d: Date) => d.toISOString().split("T")[0];
     const daysFromNow = (n: number) =>
       ymd(new Date(today.getTime() + n * dayMs));
-    const monthsAgo = (n: number) => {
-      const d = new Date(today);
-      d.setUTCMonth(d.getUTCMonth() - n);
-      return ymd(d);
-    };
-
     for (const w of demoWarranties) {
-      const purchaseDate = monthsAgo(w.purchasedMonthsAgo);
+      const purchaseDate = warrantyPurchaseDate(w, today);
       const expiresOn =
         w.isLifetime || w.expiresInDays === undefined
           ? null
@@ -1050,8 +978,9 @@ export class DemoSeedService {
           `INSERT INTO warranties (
             user_id, name, vendor_name, payee_id, model_number, serial_numbers,
             warranty_kind, purchase_date, expires_on, is_lifetime,
-            purchase_price, currency_code, product_url, notes, archived_at
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+            purchase_price, currency_code, product_url, notes, archived_at,
+            transaction_id
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
           RETURNING id`,
           [
             userId,
@@ -1069,6 +998,7 @@ export class DemoSeedService {
             w.productUrl ?? null,
             w.notes ?? null,
             w.archived ? new Date() : null,
+            purchaseMap.get(w.name) ?? null,
           ],
         );
         for (const c of w.claims ?? []) {
@@ -1220,11 +1150,16 @@ export class DemoSeedService {
   private async seedSecurities(
     userId: string,
     accountMap: Map<string, string>,
+    categoryMap: Map<string, string>,
   ): Promise<void> {
     this.logger.log("Seeding securities, prices, and holdings");
 
     const now = new Date();
     let priceCount = 0;
+    // Each distribution's gross is reported under this Income category
+    // (docs/specs/investment-charges.md), so the dividends reach the
+    // category reports, budgets and the category page.
+    const dividendCategoryId = categoryMap.get("Investment Income") ?? null;
 
     for (const sec of demoSecurities) {
       const accountId = accountMap.get(sec.accountKey);
@@ -1324,8 +1259,8 @@ export class DemoSeedService {
             manager.query(
               `INSERT INTO investment_transactions (
               user_id, account_id, security_id, action, transaction_date,
-              quantity, price, total_amount, description
-            ) VALUES ($1, $2, $3, 'DIVIDEND', $4, $5, $6, $7, $8)`,
+              quantity, price, total_amount, description, income_category_id
+            ) VALUES ($1, $2, $3, 'DIVIDEND', $4, $5, $6, $7, $8, $9)`,
               [
                 userId,
                 accountId,
@@ -1335,6 +1270,7 @@ export class DemoSeedService {
                 0,
                 divAmount,
                 `Dividend - ${sec.symbol}`,
+                dividendCategoryId,
               ],
             ),
           );

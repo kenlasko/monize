@@ -6,6 +6,8 @@ import { DemoSeedService } from "./demo-seed.service";
 import { SeedService } from "./seed.service";
 import { FaviconService } from "../common/favicon/favicon.service";
 import { demoAccounts } from "./demo-seed-data/accounts";
+import { demoCategories } from "./demo-seed-data/categories";
+import { demoWarranties } from "./demo-seed-data/warranties";
 import { demoInstitutions } from "./demo-seed-data/institutions";
 import { demoPayees, DemoPayee } from "./demo-seed-data/payees";
 import { demoScheduledTransactions } from "./demo-seed-data/scheduled";
@@ -33,6 +35,16 @@ describe("DemoSeedService", () => {
   let logoService: Record<string, jest.Mock>;
   let exchangeRates: { storeRateSeries: jest.Mock };
   let chargeRepository: Record<string, jest.Mock>;
+
+  /**
+   * A category insert's row, with an id that names the category: the name is
+   * the second parameter of a parent's insert and the third of a child's.
+   */
+  const categoryRow = (sql: string, params: unknown[]) => [
+    {
+      id: `category-${String(sql.includes("parent_id") ? params[2] : params[1])}`,
+    },
+  ];
 
   beforeEach(async () => {
     chargeRepository = {
@@ -166,16 +178,30 @@ describe("DemoSeedService", () => {
         (call: string[]) => call[0].includes("INSERT INTO categories"),
       );
 
-      // 4 income + 12 expense parents + subcategories
+      // 4 income + 14 expense + 1 transfer parents, and their subcategories
       expect(categoryCalls.length).toBeGreaterThanOrEqual(40);
 
-      // Verify income categories exist
-      const incomeInserts = categoryCalls.filter(
-        (call: (string | unknown[])[]) =>
-          (call[0] as string).includes("category_type") &&
-          (call[0] as string).includes("'income'"),
+      // The type is the last parameter of every category insert.
+      const typeOf = (call: (string | unknown[])[]) =>
+        (call[1] as unknown[])[(call[1] as unknown[]).length - 1];
+      expect(categoryCalls.filter((c) => typeOf(c) === "income")).toHaveLength(
+        4,
       );
-      expect(incomeInserts.length).toBe(4);
+      expect(
+        new Set(categoryCalls.map((c: (string | unknown[])[]) => typeOf(c))),
+      ).toEqual(new Set(["income", "expense", "transfer"]));
+    });
+
+    it("writes an icon on every category, subcategories included", async () => {
+      await service.seedDemoData("user-123");
+
+      const categoryCalls = (
+        dataSource.query.mock.calls as Array<[string, unknown[]]>
+      ).filter(([sql]) => sql.includes("INSERT INTO categories"));
+      for (const [sql, params] of categoryCalls) {
+        const icon = sql.includes("parent_id") ? params[3] : params[2];
+        expect(icon).toEqual(expect.any(String));
+      }
     });
 
     it("seeds the demo coin, then its BTC->CAD rates through the rate writer under the crypto slug", async () => {
@@ -577,10 +603,18 @@ describe("DemoSeedService", () => {
         (call: string[]) => call[0].includes("INSERT INTO accounts"),
       );
 
-      // Check that created_at parameter is roughly 12 months ago
-      const firstAccountParams = accountCalls[0][1];
+      // Check that created_at parameter is roughly 12 months ago. Read by
+      // column, not position: the regular account insert binds every column
+      // as a placeholder, in column order.
+      const regular = (accountCalls as Array<[string, unknown[]]>).find(
+        ([sql]) => sql.includes("interest_category_id"),
+      )!;
+      const columns = regular[0]
+        .slice(regular[0].indexOf("(") + 1, regular[0].indexOf(")"))
+        .split(",")
+        .map((column) => column.trim());
       const createdAt = new Date(
-        firstAccountParams[firstAccountParams.length - 1],
+        regular[1][columns.indexOf("created_at")] as string,
       );
       const now = new Date();
       const monthsDiff =
@@ -607,9 +641,7 @@ describe("DemoSeedService", () => {
           return Promise.resolve([{ id: `account-${params[2]}` }]);
         }
         if (sql.includes("INSERT INTO categories")) {
-          return Promise.resolve([
-            { id: `category-${params[params.length - 1]}` },
-          ]);
+          return Promise.resolve(categoryRow(sql, params));
         }
         if (sql.includes("RETURNING id")) {
           return Promise.resolve([{ id: `uuid-${Math.random()}` }]);
@@ -686,9 +718,7 @@ describe("DemoSeedService", () => {
           return Promise.resolve([{ id: `account-${params[2]}` }]);
         }
         if (sql.includes("INSERT INTO categories")) {
-          return Promise.resolve([
-            { id: `category-${params[params.length - 1]}` },
-          ]);
+          return Promise.resolve(categoryRow(sql, params));
         }
         if (sql.includes("RETURNING id")) {
           return Promise.resolve([{ id: `uuid-${Math.random()}` }]);
@@ -740,18 +770,23 @@ describe("DemoSeedService", () => {
       // (a) Bought: chequing -1,700.00 CAD, the wallet +0.01249993 BTC at
       // the implied rate roundFxRate(0.01249993 / 1700)
       // (docs/specs/money-precision.md section 6).
-      const boughtIn = rowsOn(WALLET).find(([, p]) => p[5] === 0.01249993)!;
+      // A plain transfer leg's parameters: category_id at 5, then amount,
+      // currency and (on the counterpart) the rate.
+      const boughtIn = rowsOn(WALLET).find(([, p]) => p[6] === 0.01249993)!;
       expect(boughtIn).toBeDefined();
-      expect(boughtIn[1][7]).toBe(0.0000073529);
+      expect(boughtIn[1][8]).toBe(0.0000073529);
       expect(boughtIn[1]).toContain("Bought bitcoin");
       const boughtOut = calls.find(
         ([sql, p]) =>
           sql.includes("INSERT INTO transactions") &&
           p[1] === CHEQUING &&
-          p[5] === -1700 &&
+          p[6] === -1700 &&
           p.includes("Bought bitcoin"),
       )!;
-      expect(boughtOut[1][6]).toBe("CAD");
+      expect(boughtOut[1][7]).toBe("CAD");
+      // Both legs carry the transfer's one category (INV-CATEGORY-002).
+      expect(boughtOut[1][5]).toBe("category-Investment Contributions");
+      expect(boughtIn[1][5]).toBe("category-Investment Contributions");
 
       // (b) Spent: -0.00043210 BTC to a coffee category.
       const spent = rowsOn(WALLET).find(([, p]) => p[6] === -0.0004321)!;
@@ -795,6 +830,137 @@ describe("DemoSeedService", () => {
         )![1][0];
       expect(balanceOf(WALLET)).toBe(0.00704283);
       expect(balanceOf(CHEQUING)).toBe(4371);
+    });
+
+    describe("features the demo shows off", () => {
+      /** Ids that say what they are; a ledger row is named by its description. */
+      const namedIds = (sql: string, params: unknown[]) => {
+        if (sql.includes("INSERT INTO currencies")) return coinUpsert();
+        if (sql.includes("INSERT INTO accounts")) {
+          return Promise.resolve([{ id: `account-${String(params[2])}` }]);
+        }
+        if (sql.includes("INSERT INTO categories")) {
+          return Promise.resolve(categoryRow(sql, params));
+        }
+        if (
+          sql.includes("INSERT INTO transactions") &&
+          !sql.includes("is_transfer") &&
+          !sql.includes("is_split")
+        ) {
+          return Promise.resolve([{ id: `tx-${String(params[8])}` }]);
+        }
+        if (sql.includes("RETURNING id")) {
+          return Promise.resolve([{ id: `uuid-${Math.random()}` }]);
+        }
+        if (sql.includes("COALESCE(SUM")) {
+          return Promise.resolve([{ total: "0" }]);
+        }
+        return Promise.resolve([]);
+      };
+
+      /**
+       * The parameter an INSERT binds to `column`: its place in the column
+       * list names the VALUES entry, which may be a literal rather than `$n`.
+       */
+      const paramFor = (sql: string, params: unknown[], column: string) => {
+        const list = (from: number) =>
+          sql
+            .slice(sql.indexOf("(", from) + 1, sql.indexOf(")", from))
+            .split(",")
+            .map((c) => c.trim());
+        const columns = list(0);
+        const values = list(sql.indexOf("VALUES"));
+        const at = columns.indexOf(column);
+        const placeholder = /^\$(\d+)$/.exec(values[at] ?? "");
+        if (!placeholder) throw new Error(`no bound ${column} in ${sql}`);
+        return params[Number(placeholder[1]) - 1];
+      };
+
+      const seeded = async () => {
+        dataSource.query.mockImplementation(namedIds);
+        await service.seedDemoData("user-123");
+        return dataSource.query.mock.calls as Array<[string, unknown[]]>;
+      };
+
+      it("links each warranty bought inside the ledger to its purchase row", async () => {
+        const calls = await seeded();
+        const inserts = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO warranties"),
+        );
+        expect(inserts).toHaveLength(demoWarranties.length);
+        for (const [sql, params] of inserts) {
+          const w = demoWarranties.find((x) => x.name === params[1])!;
+          expect(paramFor(sql, params, "transaction_id")).toBe(
+            w.purchase ? `tx-${w.name}` : null,
+          );
+        }
+        expect(demoWarranties.some((w) => w.purchase)).toBe(true);
+      });
+
+      it("puts one Transfer category on both legs of every plain transfer", async () => {
+        const calls = await seeded();
+        const legs = calls.filter(
+          ([sql]) =>
+            sql.includes("INSERT INTO transactions") &&
+            sql.includes("is_transfer") &&
+            sql.includes("category_id"),
+        );
+        expect(legs.length).toBeGreaterThan(40);
+        const transferIds = new Set(
+          demoCategories
+            .filter((c) => c.type === "transfer")
+            .flatMap((c) => c.subs.map((x) => `category-${x.name}`)),
+        );
+        for (const [sql, params] of legs) {
+          expect(
+            transferIds.has(paramFor(sql, params, "category_id") as string),
+          ).toBe(true);
+        }
+      });
+
+      it("reports each dividend under Investment Income", async () => {
+        const calls = await seeded();
+        const dividends = calls.filter(
+          ([sql]) =>
+            sql.includes("INSERT INTO investment_transactions") &&
+            sql.includes("'DIVIDEND'"),
+        );
+        expect(dividends.length).toBeGreaterThan(0);
+        for (const [sql, params] of dividends) {
+          expect(paramFor(sql, params, "income_category_id")).toBe(
+            "category-Investment Income",
+          );
+        }
+      });
+
+      it("draws each account's own icon, and none on an account without one", async () => {
+        const calls = await seeded();
+        const accounts = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO accounts"),
+        );
+        const iconOf = (name: string) => {
+          const [sql, params] = accounts.find(([, p]) => p[2] === name)!;
+          return paramFor(sql, params, "icon");
+        };
+        expect(iconOf("Wallet Cash")).toBe("wallet");
+        expect(iconOf("Vehicle")).toBe("car-front");
+        expect(iconOf("Primary Chequing")).toBeNull();
+      });
+
+      it("writes a payment website on the bills that name one", async () => {
+        const calls = await seeded();
+        const bills = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO scheduled_transactions"),
+        );
+        for (const [sql, params] of bills) {
+          const st = demoScheduledTransactions.find(
+            (x) => x.name === params[2],
+          )!;
+          expect(paramFor(sql, params, "payment_website")).toBe(
+            st.paymentWebsite ?? null,
+          );
+        }
+      });
     });
 
     it("writes the mortgage type, and the default on every other account", async () => {
