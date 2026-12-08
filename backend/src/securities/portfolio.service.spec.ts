@@ -478,6 +478,56 @@ describe("PortfolioService", () => {
     });
   });
 
+  // INV-REPORT-005: the foreign-account view's figures are folded from the
+  // accounts' exact sums and read once at their shared currency's places.
+  // Two accounts each worth 1.00249 in USD with cash of 0.0025 are worth
+  // 2.00998 together, which reads 2.01; their readings (1.00 each, or the
+  // client's 1.0025 + 0.0025 per account) added to 2.00 or 2.02.
+  describe("accountCurrencyTotals", () => {
+    const exactOf = (...parts: number[]) => {
+      const agg = new FxAggregate();
+      for (const part of parts) agg.addConverted(part);
+      return agg;
+    };
+    const sums = () => ({
+      cash: exactOf(0.0025),
+      netInvested: exactOf(0.5),
+      costBasis: exactOf(0.5),
+      marketValue: exactOf(1.00249),
+      gainValue: exactOf(1.00249),
+      gainCost: exactOf(0.5),
+    });
+    const acct = (accountId: string, currencyCode = "USD") =>
+      ({ accountId, currencyCode }) as never;
+    const totals = (accounts: never[]) =>
+      (service as any).accountCurrencyTotals(
+        accounts,
+        new Map([
+          ["a", sums()],
+          ["b", sums()],
+        ]),
+      );
+
+    it("folds every account in the shared currency and reads each figure once", async () => {
+      expect(await totals([acct("a"), acct("b")])).toEqual({
+        currencyCode: "USD",
+        cashValue: 0.01,
+        holdingsValue: 2,
+        costBasis: 1,
+        netInvested: 1,
+        portfolioValue: 2.01,
+        gainLoss: 1,
+        gainCostBasis: 1,
+        gainLossPercent: expect.closeTo((1.00498 / 1) * 100, 8),
+        gainOverNetInvested: 1.01,
+      });
+    });
+
+    it("is null over accounts in several currencies", async () => {
+      expect(await totals([acct("a"), acct("b", "CAD")])).toBeNull();
+    });
+  });
+
   describe("getPortfolioSummary", () => {
     describe("when user has brokerage and cash accounts with holdings", () => {
       beforeEach(() => {
@@ -2152,6 +2202,7 @@ describe("PortfolioService", () => {
             },
           ],
           holdingsByAccount: [],
+          accountCurrencyTotals: null,
           allocation: [
             {
               name: "AAPL",
@@ -2252,6 +2303,7 @@ describe("PortfolioService", () => {
             netInvested: 0.1,
           },
         ],
+        accountCurrencyTotals: null,
         allocation: [],
       } as never);
 
@@ -2300,6 +2352,7 @@ describe("PortfolioService", () => {
         cagr: null,
         holdings: [],
         holdingsByAccount: [],
+        accountCurrencyTotals: null,
         allocation: [],
       });
 
@@ -2352,6 +2405,7 @@ describe("PortfolioService", () => {
         cagr: null,
         holdings: [],
         holdingsByAccount: [],
+        accountCurrencyTotals: null,
         allocation: [],
       });
 
@@ -2420,6 +2474,7 @@ describe("PortfolioService", () => {
           },
         ],
         holdingsByAccount: [],
+        accountCurrencyTotals: null,
         allocation: [],
       });
 
@@ -2504,6 +2559,8 @@ describe("PortfolioService", () => {
             gainCostBasis: 1500.1234,
             unpricedCostBasis: 0,
             netInvested: 1500,
+            totalValue: 2050.69,
+            totalCostBasisWithCash: 1750.25,
             // The real producer always sets these; a fixture without them is a row
             // the service could not have built.
             fxComplete: true,
@@ -2513,6 +2570,7 @@ describe("PortfolioService", () => {
             valuationComplete: true,
           },
         ],
+        accountCurrencyTotals: null,
         allocation: [],
       });
 
@@ -5615,6 +5673,7 @@ describe("PortfolioService", () => {
         cagr: null,
         holdings: [],
         holdingsByAccount: [],
+        accountCurrencyTotals: null,
         allocation: [
           {
             name: "Cash",

@@ -10,6 +10,7 @@ import {
 } from "./entities/investment-transaction.entity";
 import { Account, AccountSubType } from "../accounts/entities/account.entity";
 import { HoldingWithMarketValue } from "./portfolio.service";
+import type { AccountExactSums } from "./portfolio-calculation.service";
 import { SecurityValueByAccount } from "../bonds/bond-valuation.service";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -3713,11 +3714,11 @@ describe("PortfolioCalculationService.buildHoldingsByAccount", () => {
     expect(result.totalMarketValue).toBe(900);
   });
 
-  it("reads each account's totals at its currency's money precision, a coin's eight (issue #2410)", async () => {
-    // A BTC account's row says eight places; a CAD account keeps a fiat
-    // code's four, not its two display places, since the client still adds
-    // its figures to the cash balance. 0.123456785 BTC reads 0.12345679,
-    // where four places cut it to 0.1235; 100.00006 CAD reads 100.0001.
+  it("reads each account's totals at its currency's places, a coin's eight (issues #2410, #2917)", async () => {
+    // A BTC account's row says eight places; a CAD account reads at its two
+    // display places, since the client no longer adds its figures to the cash
+    // balance (`totalValue` does). 0.123456785 BTC reads 0.12345679, where
+    // four places cut it to 0.1235; 100.00006 CAD reads 100.00.
     const currencies = {
       find: jest.fn().mockResolvedValue([{ code: "BTC", decimalPlaces: 8 }]),
     };
@@ -3744,7 +3745,7 @@ describe("PortfolioCalculationService.buildHoldingsByAccount", () => {
     const byId = new Map(results.map((r) => [r.accountId, r]));
     expect(byId.get("brok-btc")!.totalMarketValue).toBe(0.12345679);
     expect(byId.get("brok-btc")!.totalGainLoss).toBe(0.02345679);
-    expect(byId.get("brok-cad")!.totalMarketValue).toBe(100.0001);
+    expect(byId.get("brok-cad")!.totalMarketValue).toBe(100);
     expect(currencies.find).toHaveBeenCalledTimes(1);
   });
 
@@ -3776,6 +3777,35 @@ describe("PortfolioCalculationService.buildHoldingsByAccount", () => {
 
     expect(result.unpricedHoldingsCount).toBe(2);
     expect(result.totalMarketValue).toBe(0);
+  });
+
+  // INV-REPORT-005: the account's value with its cash is one rounding of the
+  // exact parts. A market value of 1.00249 and stored cash of 0.0025 are
+  // 1.00499, which reads 1.00; the four-place reading 1.0025 and the cash
+  // added on the client made 1.005, which reads 1.01.
+  it("sends the account's value and cost with its cash, each read once", async () => {
+    const standalone = account("solo-1", null);
+    const exact = new Map<string, AccountExactSums>();
+
+    const [result] = await service.buildHoldingsByAccount(
+      categorised({ standaloneAccounts: [standalone] }),
+      [
+        {
+          ...holding("h1", "solo-1", 1.00249),
+          costBasisAccountCurrency: 1.00249,
+        } as HoldingWithMarketValue,
+      ],
+      new Map<string, number>([["solo-1", 0.0025]]),
+      new Map(),
+      new Map<string, number>(),
+      exact,
+    );
+
+    expect(result.totalMarketValue).toBe(1);
+    expect(result.totalValue).toBe(1);
+    expect(result.totalCostBasisWithCash).toBe(1);
+    expect(exact.get("solo-1")!.cash.unroundedSubtotal).toBe(0.0025);
+    expect(exact.get("solo-1")!.marketValue.unroundedSubtotal).toBe(1.00249);
   });
 
   it("reports zero for an account holding nothing -- a settled value, not an unknown one", async () => {
@@ -5283,20 +5313,21 @@ describe("PortfolioCalculationService gain over the priced holdings (A26-M38)", 
       expect(result.valuationComplete).toBe(true);
     });
 
-    it("takes the gain from value less cost before either is rounded, at the account currency's money precision (issues #2384, #2410)", async () => {
-      // Two holdings worth 1.00006 each on a cost of 0.00005: the gain is
-      // 2.00007, which reads 2.0001. The four-place readings, 2.0001 less
-      // 0.0001, would make it 2.0000.
+    it("takes the gain from value less cost before either is rounded, at the account currency's places (issues #2384, #2410, #2917)", async () => {
+      // Two holdings worth 1.00249 each on a cost of 0.005: the value is
+      // 2.00498, which reads 2.00 (four-place readings, 1.0025 twice, made
+      // 2.01), and the gain 1.99998 reads 2.00; its percentage divides the
+      // unrounded figures over a cost that reads as money (0.01).
       const result = await build([
-        held("a", 1.00006, 0.00005),
-        held("b", 1.00006, 0),
+        held("a", 1.00249, 0.005),
+        held("b", 1.00249, 0),
       ]);
 
-      expect(result.totalMarketValue).toBe(2.0001);
-      expect(result.gainCostBasis).toBe(0.0001);
-      expect(result.totalGainLoss).toBe(2.0001);
+      expect(result.totalMarketValue).toBe(2);
+      expect(result.gainCostBasis).toBe(0.01);
+      expect(result.totalGainLoss).toBe(2);
       expect(result.totalGainLossPercent).toBeCloseTo(
-        (2.00007 / 0.00005) * 100,
+        (1.99998 / 0.005) * 100,
         6,
       );
     });

@@ -310,7 +310,10 @@ export function GroupedHoldingsList({
       <div className="divide-y divide-gray-200 dark:divide-gray-700">
         {sortedAccounts.map((account) => {
           const isExpanded = expandedAccounts.has(account.accountId);
-          const accountTotalValue = account.totalMarketValue + account.cashBalance;
+          // The server's one rounding of value and cash; an older backend's
+          // two readings are added here (INV-REPORT-005).
+          const accountTotalValue =
+            account.totalValue ?? account.totalMarketValue + account.cashBalance;
           const acctDisplayCurrency = account.currencyCode !== defaultCurrency
             ? account.currencyCode
             : null;
@@ -521,7 +524,7 @@ export function GroupedHoldingsList({
                         {isVisible('costBasis') && (
                           <td role="cell" className={`${placement.total.costBasis} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
                             <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.costBasisColumn')}</CellLabel>
-                            {fmtAcct(account.totalCostBasis + account.cashBalance)}
+                            {fmtAcct(account.totalCostBasisWithCash ?? account.totalCostBasis + account.cashBalance)}
                           </td>
                         )}
                         {isVisible('mktValue') && (

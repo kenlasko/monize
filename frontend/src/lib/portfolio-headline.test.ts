@@ -54,6 +54,31 @@ describe('portfolioHeadline', () => {
     expect(headline.completeness).toMatchObject({ valuationComplete: false, unpricedHoldingsCount: 1 });
   });
 
+  // INV-REPORT-005: the server's one rounding of the accounts' cash and
+  // holdings, not the sum of their readings (1.00 + 1.00 where 2.00998 reads
+  // 2.01).
+  it("reads the foreign view's value from the server's accountCurrencyTotals", () => {
+    const headline = portfolioHeadline(
+      summary({
+        holdingsByAccount: [account({ totalMarketValue: 1 }), account({ accountId: 'b', totalMarketValue: 1 })],
+        accountCurrencyTotals: {
+          currencyCode: 'USD',
+          cashValue: 0.01,
+          holdingsValue: 2,
+          costBasis: 1,
+          netInvested: 1,
+          portfolioValue: 2.01,
+          gainLoss: 1,
+          gainCostBasis: 1,
+          gainLossPercent: 100,
+          gainOverNetInvested: 1.01,
+        },
+      }),
+      'USD',
+    )!;
+    expect(headline.value).toBe(2.01);
+  });
+
   it('reads absent account flags as complete', () => {
     const headline = portfolioHeadline(
       summary({ holdingsByAccount: [account({ cashBalance: 5, totalMarketValue: 10 })] }),

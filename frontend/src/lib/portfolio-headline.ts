@@ -208,11 +208,17 @@ export function portfolioHeadline(
 ): PortfolioHeadline | null {
   if (foreignCurrency) {
     const accounts = summary.holdingsByAccount;
+    // The server's one rounding of the accounts' cash and holdings; an older
+    // backend's readings are added here (INV-REPORT-005).
+    const own = summary.accountCurrencyTotals;
     return {
-      value: sumMoney(
-        accounts.flatMap((a) => [a.cashBalance, a.totalMarketValue]),
-        moneyDecimalsForCurrency(foreignCurrency),
-      ),
+      value:
+        own && own.currencyCode === foreignCurrency
+          ? own.portfolioValue
+          : sumMoney(
+              accounts.flatMap((a) => [a.cashBalance, a.totalMarketValue]),
+              moneyDecimalsForCurrency(foreignCurrency),
+            ),
       currencyCode: foreignCurrency,
       completeness: {
         valuationComplete: accounts.every((a) => a.valuationComplete !== false),

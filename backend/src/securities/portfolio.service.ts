@@ -53,6 +53,7 @@ import {
   presetEarliestDate,
   presetWindowStart,
 } from "../net-worth/portfolio-period-presets.util";
+import type { AccountExactSums } from "./portfolio-calculation.service";
 import {
   NetWorthService,
   type DailyInvestmentReading,
@@ -215,6 +216,15 @@ export interface AccountHoldings {
   unpricedCostBasis: number;
   netInvested: number;
   /**
+   * `cashBalance` plus `totalMarketValue`, the single rounding of their exact
+   * sum at the account currency's places (INV-REPORT-005): the account's value
+   * the Investments page shows, never the two readings added on the client. A
+   * subtotal whenever `valuationComplete` is false.
+   */
+  totalValue: number;
+  /** `cashBalance` plus `totalCostBasis`, read once the same way. */
+  totalCostBasisWithCash: number;
+  /**
    * Completeness of *this account's* totals, which is a different question from
    * the summary's.
    *
@@ -373,7 +383,33 @@ export interface PortfolioSummary {
   valuationComplete: boolean;
   holdings: HoldingWithMarketValue[];
   holdingsByAccount: AccountHoldings[];
+  /**
+   * `holdingsByAccount` folded in the accounts' own currency when they all
+   * share one: what the Investments page shows for a foreign-currency
+   * account, each figure the single rounding of the accounts' exact sums at
+   * that currency's places (INV-REPORT-005). `null` when the accounts hold
+   * several currencies or there are none. Its completeness is the accounts'.
+   */
+  accountCurrencyTotals: AccountCurrencyTotals | null;
   allocation: AllocationItem[]; // Include allocation to avoid duplicate API call
+}
+
+/** The summary's figures in the accounts' own shared currency. */
+export interface AccountCurrencyTotals {
+  currencyCode: string;
+  cashValue: number;
+  holdingsValue: number;
+  costBasis: number;
+  netInvested: number;
+  /** Cash plus holdings, read once. */
+  portfolioValue: number;
+  /** Value less cost over the holdings with a value, read once. */
+  gainLoss: number;
+  gainCostBasis: number;
+  /** Over `gainCostBasis`, from the unrounded figures; 0 when that is 0. */
+  gainLossPercent: number;
+  /** `portfolioValue` less `netInvested`, read once. */
+  gainOverNetInvested: number;
 }
 
 /**
@@ -1274,6 +1310,7 @@ export class PortfolioService {
       );
 
     // Group holdings by account
+    const accountExact = new Map<string, AccountExactSums>();
     const holdingsByAccount =
       await this.calculationService.buildHoldingsByAccount(
         categorised,
@@ -1281,7 +1318,12 @@ export class PortfolioService {
         effectiveBalances,
         investmentFlows,
         rateCache,
+        accountExact,
       );
+    const accountCurrencyTotals = await this.accountCurrencyTotals(
+      holdingsByAccount,
+      accountExact,
+    );
 
     const holdingsAggregates = holdingsResult.aggregates;
     // Cash and holdings folded before either is rounded, so the portfolio's
@@ -1462,6 +1504,7 @@ export class PortfolioService {
           missingRatePairs.length === 0 && holdingsResult.pricesComplete,
         holdings: sortedHoldings,
         holdingsByAccount,
+        accountCurrencyTotals,
         allocation,
       },
       accounts,
@@ -1475,6 +1518,55 @@ export class PortfolioService {
         netInvested: netInvestedAgg.unroundedSubtotal,
         portfolioValue: portfolioValue.unroundedSubtotal,
       },
+    };
+  }
+
+  /**
+   * The accounts folded in their shared currency, or `null` when they hold
+   * several (or none): each figure one rounding of the accounts' exact sums.
+   */
+  private async accountCurrencyTotals(
+    accounts: readonly AccountHoldings[],
+    exact: ReadonlyMap<string, AccountExactSums>,
+  ): Promise<AccountCurrencyTotals | null> {
+    const codes = new Set(accounts.map((a) => a.currencyCode));
+    if (codes.size !== 1) return null;
+    const [currencyCode] = codes;
+    const parts = accounts.flatMap((a) => {
+      const sums = exact.get(a.accountId);
+      return sums ? [sums] : [];
+    });
+    if (parts.length !== accounts.length) return null;
+    const fold = (key: keyof AccountExactSums) =>
+      FxAggregate.sum(parts.map((p) => p[key]));
+    const cash = fold("cash");
+    const holdings = fold("marketValue");
+    const netInvested = fold("netInvested");
+    const gainValue = fold("gainValue");
+    const gainCost = fold("gainCost");
+    const portfolio = FxAggregate.sum([cash, holdings]);
+    const places = await reportPlacesOf(this.dataSource, currencyCode);
+    return {
+      currencyCode,
+      cashValue: cash.knownSubtotalAt(places),
+      holdingsValue: holdings.knownSubtotalAt(places),
+      costBasis: fold("costBasis").knownSubtotalAt(places),
+      netInvested: netInvested.knownSubtotalAt(places),
+      portfolioValue: portfolio.knownSubtotalAt(places),
+      gainLoss: FxAggregate.difference(gainValue, gainCost).knownSubtotalAt(
+        places,
+      ),
+      gainCostBasis: gainCost.knownSubtotalAt(places),
+      gainLossPercent:
+        gainCost.sign > 0
+          ? (FxAggregate.difference(gainValue, gainCost).unroundedSubtotal /
+              gainCost.unroundedSubtotal) *
+            100
+          : 0,
+      gainOverNetInvested: FxAggregate.difference(
+        portfolio,
+        netInvested,
+      ).knownSubtotalAt(places),
     };
   }
 

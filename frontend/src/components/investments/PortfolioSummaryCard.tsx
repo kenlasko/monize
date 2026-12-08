@@ -66,7 +66,22 @@ export function PortfolioSummaryCard({
     if (!summary) return null;
 
     if (foreignCurrency) {
-      // Single foreign account: use raw values without conversion
+      // The server's figures in the accounts' own currency, each one rounding
+      // of the accounts' exact sums (INV-REPORT-005).
+      const own = summary.accountCurrencyTotals;
+      if (own && own.currencyCode === foreignCurrency) {
+        return {
+          cash: own.cashValue,
+          holdings: own.holdingsValue,
+          costBasis: own.costBasis,
+          netInvested: own.netInvested,
+          portfolio: own.portfolioValue,
+          gainLoss: own.gainLoss,
+          gainLossPercent: own.gainLossPercent,
+          gainOverNetInvested: own.gainOverNetInvested,
+        };
+      }
+      // An older backend: the accounts' readings added here.
       let cash = 0;
       let holdings = 0;
       let costBasis = 0;
@@ -87,7 +102,16 @@ export function PortfolioSummaryCard({
       }
       const portfolio = cash + holdings;
       const gainLossPercent = gainCostBasis > 0 ? (gainLoss / gainCostBasis) * 100 : 0;
-      return { cash, holdings, costBasis, netInvested, portfolio, gainLoss, gainLossPercent };
+      return {
+        cash,
+        holdings,
+        costBasis,
+        netInvested,
+        portfolio,
+        gainLoss,
+        gainLossPercent,
+        gainOverNetInvested: undefined as number | undefined,
+      };
     }
 
     // Default-currency view: use the backend totals as-is. They are already
@@ -311,10 +335,11 @@ export function PortfolioSummaryCard({
       : roundMoney(value - invested, moneyDecimalsForCurrency(defaultCurrency));
   };
   const totalGainVal = converted
-    ? roundMoney(
+    ? (converted.gainOverNetInvested ??
+      roundMoney(
         converted.portfolio - converted.netInvested,
         moneyDecimalsForCurrency(foreignCurrency),
-      )
+      ))
     : (totalOrSubtotal(summary.totalGainOverNetInvested, summary.knownGainOverNetInvestedSubtotal) ??
       olderBackendGain());
   const percentTotal = converted

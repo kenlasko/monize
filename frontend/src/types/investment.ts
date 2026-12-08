@@ -298,6 +298,13 @@ export interface AccountHoldings {
   unpricedCostBasis?: number;
   netInvested: number;
   /**
+   * `cashBalance` plus `totalMarketValue`, read once on the server from their
+   * exact sum (INV-REPORT-005); absent from an older backend mid-deploy.
+   */
+  totalValue?: number;
+  /** `cashBalance` plus `totalCostBasis`, read once the same way. */
+  totalCostBasisWithCash?: number;
+  /**
    * Whether every component of *this account's* totals is known. The totals above
    * are in the account's own currency, which is a different conversion from the
    * summary's, so a portfolio can be complete overall while one account is not.
@@ -371,6 +378,20 @@ export interface ReturnDiagnostics {
  * an older backend mid-deploy sends neither them nor a null total, and absent
  * is no information. Read a figure with `totalOrSubtotal` and label it partial.
  */
+/** The summary's figures in the accounts' own shared currency. */
+export interface AccountCurrencyTotals {
+  currencyCode: string;
+  cashValue: number;
+  holdingsValue: number;
+  costBasis: number;
+  netInvested: number;
+  portfolioValue: number;
+  gainLoss: number;
+  gainCostBasis: number;
+  gainLossPercent: number;
+  gainOverNetInvested: number;
+}
+
 export interface PortfolioSummary {
   totalCashValue: number | null;
   knownCashValueSubtotal?: number;
@@ -482,6 +503,12 @@ export interface PortfolioSummary {
   valuationComplete?: boolean;
   holdings: HoldingWithMarketValue[];
   holdingsByAccount: AccountHoldings[];
+  /**
+   * The accounts folded in their shared currency, each figure read once on the
+   * server from their exact sums (INV-REPORT-005); `null` over several
+   * currencies, absent from an older backend. The foreign-account view reads it.
+   */
+  accountCurrencyTotals?: AccountCurrencyTotals | null;
   allocation: AllocationItem[];  // Included to avoid duplicate API call
 }
 
