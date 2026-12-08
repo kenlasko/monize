@@ -289,7 +289,7 @@ through the existing door.
   `not-attempted` (past the cap). `unlinkedBondSeries` still counts the rows
   that lost their series.
 
-Every key is then remapped to a fresh id, so the restored graph is closed over
+By default every key is then remapped to a fresh id, so the restored graph is closed over
 rows this restore inserted. A UUID nested in a JSONB or array value
 (`tag_ids`, override `splits`, `monte_carlo_scenarios.account_ids`, report
 filters) cannot be classified by column, so one that names no row of the file is
@@ -420,10 +420,11 @@ claims, and written under the new key. The new keys are recorded so a failed
 database transaction can remove them again. Old-key objects are left alone: the
 same backup may be restored more than once.
 
-**Both keys are derived, never read from the file.** The destination is the
-remapped attachment id; the source is the id the backup was written with. The
-uploaded `storage_key` is overwritten with the derived value before the insert and
-is otherwise ignored, for every provider.
+**Neither storage key comes from the uploaded metadata.** The destination is
+the new attachment ID in a standard restore. Keeping the original attachment
+UUID generates a separate external storage key. The source comes from a
+database row that the restoring user owns, looked up by the attachment ID
+in the backup. The destination key replaces the uploaded `storage_key`.
 
 **And the right to read a source object comes from the database, not the file.**
 Before any external object is opened, the restoring user must currently own an
@@ -1441,6 +1442,27 @@ Known and unresolved; none of these is a bug report waiting to be filed:
   cardinality or closure check. UUID remapping removes ordinary primary-key
   collisions, but a natural or composite-key conflict would be reported as
   restored.
+
+### Keeping original UUIDs
+
+Clients opt in at `POST /api/v1/backup/restore/keep-original-uuids`, using the
+standard upload ticket and admission limits. An older backend has no handler
+for this route and cannot fall through to the standard restore. The restore
+maps each archived UUID primary key to itself for rows it inserts. Untyped
+references to absent records still go through the unresolved reference handling.
+Ownership comes from the destination, and derived rows such as monthly account
+balances still follow the usual rebuild path.
+
+This mode refuses duplicate IDs in the file and uses strict inserts so a primary
+key or natural-key conflict rolls back the replacement. The existing
+read-only system scope also rules out a UUID in a different table, since an
+untyped JSON reference could otherwise find that row. A transaction advisory
+lock serializes the check and replacement across these opt-in restores. An
+existing detached shared group can be replaced when it belongs to the restoring
+user and has no other members or uploaders. Live or collaborative groups cause
+a collision instead. Each external attachment gets a fresh storage key.
+Export and legacy restore obtain source keys from authorized database rows.
+If a file cannot be staged, the restore fails and cleans up the staged copies.
 
 ## 9. The support (de-identified) backup
 

@@ -45,11 +45,14 @@ Restoring replaces **all** of your existing data with the contents of the backup
 1. Open **Settings > Backup & Restore**
 2. Under **Restore from Backup**, click **Restore from Backup...**
 3. Read the warning, then use **Select backup file** to pick a backup (`.mzbe`, `.json.gz`, `.gz` or `.json`)
-4. If the file is encrypted, a **Backup password** field appears: enter the password the backup was created with. You can leave it empty to try your current password first.
-5. Enter your account password to confirm (SSO accounts click **Re-authenticate and Restore** instead, sign in again with their identity provider, and pick the file again when they come back)
-6. Click **Confirm Restore**
+4. Select **Keep original UUIDs** if integrations or saved links rely on the IDs in this backup.
+5. If the file is encrypted, a **Backup password** field appears: enter the password the backup was created with. You can leave it empty to try your current password first.
+6. Enter your account password to confirm (SSO accounts click **Re-authenticate and Restore** instead, sign in again with their identity provider, and pick the file again when they come back. The UUID choice carries over.)
+7. Click **Confirm Restore**
 
 ![The restore form holding an encrypted backup: the warning, the backup password field and the account password confirmation](images/backup-restore-form.png)
+
+By default, an in-app restore assigns new UUIDs. **Keep original UUIDs** retains the UUIDs of records restored from the file, including investments, transactions and attachments. The restore stops if those UUIDs conflict with existing records, such as a live shared expense group that still exists on this installation. A detached group from an earlier restore can be replaced if it belongs to you and has no other members or uploaders. It also stops if an attachment cannot be restored. Your current data stays in place in either case. The signed-in user and rebuilt caches follow the usual restore rules.
 
 You can also restore one of the [automatic backups the server keeps for you](#automatic-backups-kept-for-you): its **Restore** button puts that file into this same form.
 

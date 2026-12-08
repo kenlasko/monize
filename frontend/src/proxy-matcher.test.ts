@@ -29,6 +29,7 @@ describe("proxy matcher", () => {
     "/api/v1/import/mny/parse",
     "/api/v1/import/kmy/parse",
     "/api/v1/backup/restore",
+    "/api/v1/backup/restore/keep-original-uuids",
     "/api/v1/ai/query",
     "/api/v1/ai/query/stream",
     "/api/v1/transactions/0c1e/attachments",

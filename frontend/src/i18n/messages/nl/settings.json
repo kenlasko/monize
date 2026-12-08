@@ -893,6 +893,8 @@
         "interrupted": "Het herstel werd onderbroken voordat de server antwoordde. Een herstel wordt volledig of helemaal niet uitgevoerd, dus uw gegevens zijn volledig hersteld of ongewijzigd. Laad de pagina opnieuw om te zien welke van de twee, voordat u het opnieuw probeert.",
         "reauthRedirect": "Je gaat naar je identiteitsprovider om te bevestigen dat jij het bent. Kies het back-upbestand opnieuw wanneer je terugkomt."
       },
+      "keepOriginalUuids": "Oorspronkelijke UUID’s behouden",
+      "keepOriginalUuidsHelp": "Behoudt de UUID’s van herstelde records. Een conflict met bestaande gegevens stopt het herstel.",
       "selectedFile": "Geselecteerd: {filename}"
     },
     "restoreResult": {

@@ -133,6 +133,8 @@ export enum LockScope {
    * cannot replay the same entry.
    */
   ActionHistory = 11,
+  /** Serializes restores which can introduce backup-chosen UUIDs. */
+  OriginalUuidRestore = 12,
 }
 
 /**

@@ -3,6 +3,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { ConfigModule } from "@nestjs/config";
 import { DataSource } from "typeorm";
 import { createHash, randomUUID } from "crypto";
+import { gunzipSync } from "zlib";
 import { mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
@@ -331,6 +332,42 @@ describe("Backup restore staging of external attachment objects (integration)", 
     const staged: string[] = stage.mock.calls[0][0];
     for (const key of staged) expect(await hasBytes(key)).toBe(false);
     expect(await tombstones()).toEqual([]);
+  });
+
+  it("keeps the attachment UUID and can export its bytes again after a successful restore", async () => {
+    const user = await createTestUserDirect(dataSource, {
+      email: "original-attachment@example.com",
+    });
+    const [id] = await seedLocalAttachments(user.id, 1);
+    const bytes = await local.load(id);
+    const { buffer } = await withUserContext(user.id, () =>
+      service.exportToBuffer(user.id),
+    );
+
+    await withUserContext(user.id, () =>
+      service.restoreData(user.id, {
+        compressedData: buffer,
+        password: PASSWORD,
+        keepOriginalUuids: true,
+      }),
+    );
+
+    const [attachment] = await dataSource.query(
+      "SELECT id, storage_key FROM transaction_attachments WHERE user_id = $1",
+      [user.id],
+    );
+    expect(attachment.id).toBe(id);
+    expect(attachment.storage_key).not.toBe(id);
+    expect(await local.load(attachment.storage_key)).toEqual(bytes);
+    expect(await hasBytes(id)).toBe(false);
+
+    const reexport = await withUserContext(user.id, () =>
+      service.exportToBuffer(user.id),
+    );
+    const exported = JSON.parse(gunzipSync(reexport.buffer).toString("utf8"));
+    expect(exported.attachment_blobs).toEqual([
+      { attachment_id: id, data: bytes.toString("base64") },
+    ]);
   });
 
   it("leaves no intent behind for the staged keys of a restore that commits", async () => {

@@ -99,6 +99,7 @@ describe("LARGE_UPLOAD_ROUTES", () => {
     expect(limitFor("/api/v1/import/mny/parse")).toBe(mnyImportLimitBytes());
     expect(limitFor("/api/v1/import/kmy/parse")).toBe(mnyImportLimitBytes());
     expect(limitFor("/api/v1/backup/restore")).toBe(mnyImportLimitBytes());
+    expect(limitFor("/api/v1/backup/restore/keep-original-uuids")).toBe(mnyImportLimitBytes());
     expect(limitFor("/api/v1/ai/query")).toBe(30 * MIB);
     expect(limitFor("/api/v1/ai/query/stream")).toBe(30 * MIB);
     expect(limitFor("/api/v1/transactions/0c1e/attachments")).toBe(21 * MIB);

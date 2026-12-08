@@ -893,6 +893,8 @@
         "interrupted": "Il ripristino è stato interrotto prima che il server rispondesse. Un ripristino avviene per intero o per niente, quindi i tuoi dati sono completamente ripristinati oppure invariati. Ricarica la pagina per verificarlo prima di riprovare.",
         "reauthRedirect": "Ti portiamo al tuo provider di identità per confermare la tua identità. Al ritorno, seleziona di nuovo il file di backup."
       },
+      "keepOriginalUuids": "Mantieni gli UUID originali",
+      "keepOriginalUuidsHelp": "Mantiene gli UUID dei record ripristinati. Un conflitto con i dati esistenti interrompe il ripristino.",
       "selectedFile": "Selezionato: {filename}"
     },
     "restoreResult": {

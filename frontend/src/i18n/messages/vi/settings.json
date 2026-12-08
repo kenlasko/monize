@@ -893,6 +893,8 @@
         "interrupted": "Quá trình khôi phục bị gián đoạn trước khi máy chủ phản hồi. Khôi phục được áp dụng toàn bộ hoặc không áp dụng gì, nên dữ liệu của bạn hoặc đã được khôi phục hoàn toàn hoặc không thay đổi. Hãy tải lại trang để kiểm tra trước khi thử lại.",
         "reauthRedirect": "Bạn sẽ được chuyển đến nhà cung cấp danh tính để xác nhận đúng là bạn. Khi trở lại, hãy chọn lại tệp sao lưu."
       },
+      "keepOriginalUuids": "Giữ UUID gốc",
+      "keepOriginalUuidsHelp": "Giữ UUID của các bản ghi được khôi phục. Xung đột với dữ liệu hiện có sẽ dừng quá trình khôi phục.",
       "selectedFile": "Đã chọn: {filename}"
     },
     "restoreResult": {

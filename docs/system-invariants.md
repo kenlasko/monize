@@ -8795,9 +8795,12 @@ Enforcement         resolveRestoreReferences (backup/restore-references.ts),
                     the restore -- except the two SEVERED_WHEN_UNRESOLVED
                     columns a genuine export can carry (a cross-owner transfer's
                     counterpart, a legacy backup's institution), which are set
-                    NULL. Every key is then remapped to a fresh id, and a UUID
-                    nested in a JSONB or array value that names no row of the
-                    file is replaced by one that names nothing (remapRestoreRow).
+                    NULL. The standard restore remaps keys to fresh IDs. The
+                    UUID-preserving restore keeps archived keys, refuses
+                    cross-table collisions, and uses strict inserts so an
+                    existing row cannot receive a restored reference. In both
+                    modes, an unresolved UUID nested in JSONB or an array is
+                    replaced by one that names nothing (remapRestoreRow).
                     The Phase-3 repair UPDATEs carry user_id = $3, or the owning
                     parent's (DeferredFkRepair.ownedThrough). The reference
                     columns are RESTORE_REFERENCE_COLUMNS, checked against every
@@ -12393,9 +12396,11 @@ Status              enforced for application changes; owner DELETE policy permit
 Statement           Restoring one's backup neither rewrites the live group nor
                     restores invitations, peer grants or another user's ledger.
 Source of truth     shared-backup.ts detached snapshot and restore ID map
-Enforcement         remapped group/participant/entry references; restoring owner
-                    only membership; cleared invitation/ownership-request state;
-                    private rows validated against the restoring user's file.
+Enforcement         references resolve within the file; the restoring user
+                    receives the sole owner membership; invitation and ownership
+                    requests are cleared. UUID preservation can replace a
+                    matching detached copy belonging solely to the restoring
+                    user, while collisions with live groups abort the restore.
 Concurrency scope   restoring user's existing backup transaction
 Retry semantics     existing restore replacement semantics, not rejoining live groups
 Crash semantics     database restore rollback; attachment bytes obey the existing

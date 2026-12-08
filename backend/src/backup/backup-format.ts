@@ -15,6 +15,7 @@ export const BACKUP_VERSION = 1;
 
 export interface RestoreBackupInput {
   compressedData: Buffer;
+  keepOriginalUuids?: boolean;
   password?: string;
   oidcIdToken?: string;
   // Password used to encrypt the backup file. For local users this is usually

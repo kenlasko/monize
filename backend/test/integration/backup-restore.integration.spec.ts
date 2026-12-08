@@ -437,6 +437,194 @@ describe("Backup export/restore round-trip (integration)", () => {
     return rows[0].n;
   }
 
+  it("keeps original UUIDs and references when restoring over the same account", async () => {
+    const user = await createTestUserDirect(dataSource, {
+      email: "original-uuid@example.com",
+    });
+    const seeded = await seedUserData(user.id);
+    const { buffer } = await withUserContext(user.id, () =>
+      service.exportToBuffer(user.id),
+    );
+
+    await withUserContext(user.id, () =>
+      service.restoreData(user.id, {
+        compressedData: buffer,
+        password: PASSWORD,
+        keepOriginalUuids: true,
+      }),
+    );
+
+    expect(
+      await dataSource.query(
+        "SELECT id, institution_id FROM accounts WHERE id = $1",
+        [seeded.accountId],
+      ),
+    ).toEqual([{ id: seeded.accountId, institution_id: seeded.institutionId }]);
+    expect(
+      await dataSource.query(
+        "SELECT id, security_id, linked_transaction_id FROM investment_transactions WHERE id = $1",
+        [seeded.invTransferOutId],
+      ),
+    ).toEqual([
+      {
+        id: seeded.invTransferOutId,
+        security_id: seeded.securityId,
+        linked_transaction_id: seeded.invTransferInId,
+      },
+    ]);
+  });
+
+  it("rolls back a UUID-preserving restore if the source records still belong to another user", async () => {
+    const source = await createTestUserDirect(dataSource, {
+      email: "uuid-source@example.com",
+    });
+    const target = await createTestUserDirect(dataSource, {
+      email: "uuid-target@example.com",
+    });
+    const seeded = await seedUserData(source.id);
+    const targetTag = randomUUID();
+    await dataSource.query(
+      "INSERT INTO tags (id, user_id, name) VALUES ($1, $2, $3)",
+      [targetTag, target.id, "Keep this tag"],
+    );
+    const { buffer } = await withUserContext(source.id, () =>
+      service.exportToBuffer(source.id),
+    );
+
+    await expect(
+      withUserContext(target.id, () =>
+        service.restoreData(target.id, {
+          compressedData: buffer,
+          password: PASSWORD,
+          keepOriginalUuids: true,
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(
+      await dataSource.query("SELECT id FROM tags WHERE user_id = $1", [
+        target.id,
+      ]),
+    ).toEqual([{ id: targetTag }]);
+    expect(
+      await dataSource.query(
+        "SELECT id FROM accounts WHERE id = $1 AND user_id = $2",
+        [seeded.accountId, source.id],
+      ),
+    ).toEqual([{ id: seeded.accountId }]);
+  });
+
+  it("can repeat a UUID-preserving restore of a detached shared group while leaving live groups alone", async () => {
+    const user = await createTestUserDirect(dataSource, {
+      email: "uuid-shared@example.com",
+    });
+    await seedUserData(user.id);
+    const groupId = randomUUID();
+    const participantId = randomUUID();
+    const attachmentId = randomUUID();
+    const bytes = Buffer.from("receipt for a shared expense");
+    await dataSource.query(
+      "INSERT INTO shared_groups (id, owner_user_id, name, currency_code) VALUES ($1, $2, 'Shared trip', 'USD')",
+      [groupId, user.id],
+    );
+    await dataSource.query(
+      "INSERT INTO shared_participants (id, group_id, name) VALUES ($1, $2, 'Owner')",
+      [participantId, groupId],
+    );
+    await dataSource.query(
+      "INSERT INTO shared_memberships (group_id, participant_id, user_id, role) VALUES ($1, $2, $3, 'OWNER')",
+      [groupId, participantId, user.id],
+    );
+    await dataSource.query(
+      `INSERT INTO transaction_attachments
+         (id, user_id, shared_group_id, filename, content_type, byte_size, sha256, storage_provider, storage_key)
+       VALUES ($1, $2, $3, 'receipt.txt', 'text/plain', $4, $5, 'database', $1::uuid::text)`,
+      [
+        attachmentId,
+        user.id,
+        groupId,
+        bytes.length,
+        createHash("sha256").update(bytes).digest("hex"),
+      ],
+    );
+    await dataSource.query(
+      "INSERT INTO attachment_blobs (attachment_id, data) VALUES ($1, $2)",
+      [attachmentId, bytes],
+    );
+
+    const { buffer } = await withUserContext(user.id, () =>
+      service.exportToBuffer(user.id),
+    );
+    const restore = () =>
+      withUserContext(user.id, () =>
+        service.restoreData(user.id, {
+          compressedData: buffer,
+          password: PASSWORD,
+          keepOriginalUuids: true,
+        }),
+      );
+    const groups = () =>
+      dataSource.query(
+        "SELECT id, name, is_detached_copy FROM shared_groups WHERE owner_user_id = $1",
+        [user.id],
+      );
+    await expect(restore()).rejects.toMatchObject({ status: 409 });
+    expect(await groups()).toEqual([
+      { id: groupId, name: "Shared trip", is_detached_copy: false },
+    ]);
+
+    // Emulate arriving on a new installation with no existing copy.
+    await dataSource.query(
+      "DELETE FROM attachment_blobs WHERE attachment_id = $1",
+      [attachmentId],
+    );
+    await dataSource.query("DELETE FROM shared_groups WHERE id = $1", [
+      groupId,
+    ]);
+    await restore();
+    await dataSource.query(
+      "UPDATE shared_groups SET name = 'Edited after restore' WHERE id = $1",
+      [groupId],
+    );
+    await restore();
+
+    expect(await groups()).toEqual([
+      { id: groupId, name: "Shared trip", is_detached_copy: true },
+    ]);
+    expect(
+      await dataSource.query(
+        "SELECT participant_id, user_id FROM shared_memberships WHERE group_id = $1",
+        [groupId],
+      ),
+    ).toEqual([{ participant_id: participantId, user_id: user.id }]);
+    expect(
+      await dataSource.query(
+        "SELECT attachment_id, data FROM attachment_blobs WHERE attachment_id = $1",
+        [attachmentId],
+      ),
+    ).toEqual([{ attachment_id: attachmentId, data: bytes }]);
+
+    // A detached flag alone does not authorize replacing another member's journal.
+    const collaborator = await createTestUserDirect(dataSource, {
+      email: "uuid-shared-collaborator@example.com",
+    });
+    const collaboratorParticipantId = randomUUID();
+    await dataSource.query(
+      "INSERT INTO shared_participants (id, group_id, name) VALUES ($1, $2, 'Collaborator')",
+      [collaboratorParticipantId, groupId],
+    );
+    await dataSource.query(
+      "INSERT INTO shared_memberships (group_id, participant_id, user_id, role) VALUES ($1, $2, $3, 'VIEWER')",
+      [groupId, collaboratorParticipantId, collaborator.id],
+    );
+    await expect(restore()).rejects.toMatchObject({ status: 409 });
+    expect(
+      await dataSource.query(
+        "SELECT participant_id FROM shared_memberships WHERE group_id = $1 AND user_id = $2",
+        [groupId, collaborator.id],
+      ),
+    ).toEqual([{ participant_id: collaboratorParticipantId }]);
+  });
+
   it("restores a full dataset into a separate user with intact relationships", async () => {
     const userA = await createTestUserDirect(dataSource, {
       email: "a@example.com",
@@ -915,14 +1103,18 @@ describe("Backup export/restore round-trip (integration)", () => {
         `SELECT ta.filename, ab.data
            FROM attachment_blobs ab
            JOIN transaction_attachments ta ON ta.id = ab.attachment_id
-          WHERE ta.user_id = $1
-          ORDER BY ta.filename`,
+          WHERE ta.user_id = $1`,
         [userB.id],
       );
-    expect(blobs.map((b) => [b.filename, b.data.toString("utf-8")])).toEqual([
-      ["receipt-scan.jpg", enhancedBytes.toString("utf-8")],
-      ["receipt.jpg", originalBytes.toString("utf-8")],
-    ]);
+    expect(blobs).toHaveLength(2);
+    expect(
+      Object.fromEntries(
+        blobs.map((b) => [b.filename, b.data.toString("utf-8")]),
+      ),
+    ).toEqual({
+      "receipt-scan.jpg": enhancedBytes.toString("utf-8"),
+      "receipt.jpg": originalBytes.toString("utf-8"),
+    });
   });
 
   /**

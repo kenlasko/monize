@@ -893,6 +893,8 @@
         "interrupted": "La restauración se interrumpió antes de que respondiera el servidor. Una restauración se aplica por completo o no se aplica, así que tus datos están totalmente restaurados o sin cambios. Recarga la página para comprobarlo antes de volver a intentarlo.",
         "reauthRedirect": "Te llevamos a tu proveedor de identidad para confirmar que eres tú. Vuelve a elegir el archivo de copia de seguridad cuando regreses."
       },
+      "keepOriginalUuids": "Conservar los UUID originales",
+      "keepOriginalUuidsHelp": "Conserva los UUID de los registros restaurados. Si hay un conflicto con los datos existentes, se detiene la restauración.",
       "selectedFile": "Seleccionado: {filename}"
     },
     "restoreResult": {
