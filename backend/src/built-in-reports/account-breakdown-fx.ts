@@ -3,13 +3,17 @@ import { Transaction } from "../transactions/entities/transaction.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { preferredCurrency } from "../common/default-currency.util";
 import { FIAT_MONEY_DECIMALS, roundMoney } from "../common/round.util";
+import { FxAggregate } from "../common/fx-aggregate";
+import { RateIndexQuery } from "../common/time-series/rate-index.util";
 import {
   loadCurrencyPlacesForRead,
   moneyDecimalsForCode,
 } from "../common/currency-places.util";
 import {
+  convertRatePartAggregates,
   convertRateParts,
   foldRateParts,
+  RatePartRow,
   splitByRateBasis,
 } from "./rate-basis-parts";
 
@@ -36,6 +40,16 @@ export interface AccountTotalsRow {
 }
 
 /**
+ * {@link AccountTotalsRow} of a breakdown that reads parts beside the ledger
+ * (`readMoreParts`): `total` is `null` while a part in a currency other than
+ * its account's has no rate into the account's currency on its own day, as
+ * `convertedTotal` is while a part has none into the reporting currency.
+ */
+export type AccountTotalsWithPartsRow = Omit<AccountTotalsRow, "total"> & {
+  total: number | null;
+};
+
+/**
  * The per-account totals of `scope`, most transactions first, with each one's
  * figure in the reader's reporting currency beside it, for a detail page that
  * ranks accounts of several currencies.
@@ -50,7 +64,14 @@ export interface AccountTotalsRow {
  * is `null` while a part has no admissible rate. The reporting currency is
  * read on `m`, inside the caller's transaction.
  */
-export async function readAccountTotalsInReportingCurrency(
+export function readAccountTotalsInReportingCurrency(
+  m: EntityManager,
+  userId: string,
+  scope: SelectQueryBuilder<Transaction>,
+  amountExpr: string,
+  countExpr: string,
+): Promise<AccountTotalsRow[]>;
+export function readAccountTotalsInReportingCurrency(
   m: EntityManager,
   userId: string,
   scope: SelectQueryBuilder<Transaction>,
@@ -62,12 +83,28 @@ export async function readAccountTotalsInReportingCurrency(
    * `provisionalCount`, `lastTransactionDate` and the `fx_*` columns of
    * {@link splitByRateBasis}): the category page's investment postings
    * (`docs/specs/investment-charges.md` section 9.4), which are no
-   * `transactions` row.
+   * `transactions` row. A part whose `total` is in a currency other than its
+   * account's (a reinvestment's posting in the security's currency) names
+   * that currency `currencyCode` and the account's `accountCurrency`, and
+   * carries its `fx_*` columns whenever either currency is not the reporting
+   * one: it counts in the account's `total` at the rate on its own day
+   * ({@link partsInAccountCurrency}), and in `convertedTotal` from its own
+   * currency, never through the account's.
    */
+  readMoreParts: (
+    reportingCurrency: string,
+  ) => Promise<Record<string, unknown>[]>,
+): Promise<AccountTotalsWithPartsRow[]>;
+export async function readAccountTotalsInReportingCurrency(
+  m: EntityManager,
+  userId: string,
+  scope: SelectQueryBuilder<Transaction>,
+  amountExpr: string,
+  countExpr: string,
   readMoreParts?: (
     reportingCurrency: string,
   ) => Promise<Record<string, unknown>[]>,
-): Promise<AccountTotalsRow[]> {
+): Promise<AccountTotalsWithPartsRow[]> {
   const reportingCurrency = preferredCurrency(
     await m.getRepository(UserPreference).findOne({ where: { userId } }),
   );
@@ -106,13 +143,17 @@ export async function readAccountTotalsInReportingCurrency(
     },
     reportingCurrency,
   );
-  const parts: Record<string, any>[] = [
+  const parts: RatePartRow[] = [
     ...(await scope.getRawMany()),
     ...(readMoreParts ? await readMoreParts(reportingCurrency) : []),
   ];
   if (parts.length === 0) return [];
 
-  const keyOf = (row: Record<string, any>) => String(row.accountId);
+  const query: RateIndexQuery = (sql, params) => m.query(sql, params);
+  const keyOf = (row: RatePartRow) => String(row.accountId);
+  const places = await loadCurrencyPlacesForRead(m, [
+    ...new Set(parts.map(accountCurrencyOf)),
+  ]);
   const provisionalCounts = new Map<string, number>();
   for (const part of parts) {
     const key = keyOf(part);
@@ -121,31 +162,31 @@ export async function readAccountTotalsInReportingCurrency(
       (provisionalCounts.get(key) ?? 0) + (Number(part.provisionalCount) || 0),
     );
   }
-  const accounts = foldRateParts(parts, keyOf, {
+  const { nativeParts, unknownAccounts } = await partsInAccountCurrency(
+    query,
+    parts,
+    keyOf,
+    places,
+  );
+  const accounts = foldRateParts(nativeParts, keyOf, {
     sums: ["total"],
     count: "transactionCount",
     latest: "lastTransactionDate",
   }).sort((a, b) => b.count - a.count);
-  const converted = await convertRateParts(
-    (sql, params) => m.query(sql, params),
+  const converted = await convertedTotals(
+    query,
     parts,
     reportingCurrency,
     keyOf,
-    { sums: ["total"], currency: "currencyCode" },
-    // A detail page's breakdown, not a report figure: four places, as the
-    // page's own totals are.
-    FIAT_MONEY_DECIMALS,
-  );
-  const places = await loadCurrencyPlacesForRead(
-    m,
-    accounts.map((account) => account.first.currencyCode),
   );
   return accounts.map((account) => {
     const currencyCode = String(account.first.currencyCode);
-    const total = roundMoney(
-      account.sums.total,
-      moneyDecimalsForCode(places, currencyCode),
-    );
+    const total = unknownAccounts.has(account.key)
+      ? null
+      : roundMoney(
+          account.sums.total,
+          moneyDecimalsForCode(places, currencyCode),
+        );
     return {
       accountId: account.key,
       accountName: account.first.accountName,
@@ -158,8 +199,107 @@ export async function readAccountTotalsInReportingCurrency(
       convertedTotal:
         currencyCode === reportingCurrency
           ? total
-          : (converted.get(account.key)?.total ?? null),
+          : (converted.get(account.key) ?? null),
       provisionalCount: provisionalCounts.get(account.key) ?? 0,
     };
   });
+}
+
+/** The currency of the account a part belongs to. */
+function accountCurrencyOf(part: RatePartRow): string {
+  return String(part.accountCurrency ?? part.currencyCode);
+}
+
+/**
+ * `parts` with each one in its account's currency: a part already in it as it
+ * is, and a part in another currency (a reinvestment's posting in the
+ * security's currency, INV-CHARGE-005) at the rate it settled at where that
+ * reaches the account's currency, else at the market rate on its own day
+ * (`fx_day`). A part with no such rate is counted as zero in `nativeParts` and
+ * its account is in `unknownAccounts`, whose `total` is then withheld rather
+ * than read as the smaller figure.
+ */
+async function partsInAccountCurrency(
+  query: RateIndexQuery,
+  parts: readonly RatePartRow[],
+  keyOf: (row: RatePartRow) => string,
+  places: ReadonlyMap<string, number>,
+): Promise<{ nativeParts: RatePartRow[]; unknownAccounts: Set<string> }> {
+  const foreignByTarget = new Map<string, number[]>();
+  parts.forEach((part, index) => {
+    const target = accountCurrencyOf(part);
+    if (String(part.currencyCode) === target) return;
+    foreignByTarget.set(target, [
+      ...(foreignByTarget.get(target) ?? []),
+      index,
+    ]);
+  });
+  const inAccountCurrency = new Map<number, number | null>();
+  for (const [target, indexes] of foreignByTarget) {
+    const figures = await convertRateParts(
+      query,
+      indexes.map((index) => ({ ...parts[index], fx_part: String(index) })),
+      target,
+      (row) => String(row.fx_part),
+      { sums: ["total"], currency: "currencyCode" },
+      moneyDecimalsForCode(places, target),
+    );
+    for (const index of indexes) {
+      inAccountCurrency.set(index, figures.get(String(index))?.total ?? null);
+    }
+  }
+  const unknownAccounts = new Set<string>();
+  const nativeParts = parts.map((part, index) => {
+    if (!inAccountCurrency.has(index)) return part;
+    const total = inAccountCurrency.get(index) ?? null;
+    if (total === null) unknownAccounts.add(keyOf(part));
+    return {
+      ...part,
+      currencyCode: accountCurrencyOf(part),
+      total: total ?? 0,
+    };
+  });
+  return { nativeParts, unknownAccounts };
+}
+
+/**
+ * Each account's figure in the reporting currency from its parts, each part
+ * from its own currency: at the rate it settled at or the market rate on its
+ * own day, and a part already in the reporting currency as it is, whatever
+ * its account's currency. `null` while a part has no admissible rate. Read at
+ * four places: a detail page's breakdown, not a report figure, as the page's
+ * own totals are.
+ */
+async function convertedTotals(
+  query: RateIndexQuery,
+  parts: readonly RatePartRow[],
+  reporting: string,
+  keyOf: (row: RatePartRow) => string,
+): Promise<Map<string, number | null>> {
+  const aggregates = await convertRatePartAggregates(
+    query,
+    parts,
+    reporting,
+    keyOf,
+    { sums: ["total"], currency: "currencyCode" },
+  );
+  const sums = new Map<string, FxAggregate | null>(
+    [...aggregates].map(([key, figures]) => [key, figures.total ?? null]),
+  );
+  for (const part of parts) {
+    if (part.currencyCode !== reporting) continue;
+    const key = keyOf(part);
+    const held = sums.get(key);
+    // A part with no rate has already made the figure unknown.
+    if (held === null) continue;
+    const sum = held ?? new FxAggregate();
+    sum.addConverted(Number(part.total) || 0);
+    sums.set(key, sum);
+  }
+  return new Map(
+    [...sums].map(([key, sum]) => [
+      key,
+      sum === null ? null : sum.knownSubtotalAt(FIAT_MONEY_DECIMALS),
+    ]),
+  );
 }

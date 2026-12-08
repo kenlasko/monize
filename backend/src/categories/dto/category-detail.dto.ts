@@ -4,8 +4,9 @@ import { LargestMissingRates } from "../../built-in-reports/largest-transaction-
 /**
  * One account the category's transactions live in. `total` is the signed sum
  * of the category's contributions in that account, in the account's own
- * currency -- accounts are single-currency, so no conversion happens here and
- * none should: display currency is a client concern.
+ * currency; an investment posting in another currency (a reinvestment's, in
+ * its security's) is converted into it at the rate on its own day. Display
+ * currency is a client concern: `convertedTotal` is the reporting currency's.
  */
 export interface CategoryAccountBreakdownRow {
   accountId: string;
@@ -13,7 +14,13 @@ export interface CategoryAccountBreakdownRow {
   accountType: string;
   currencyCode: string;
   transactionCount: number;
-  total: number;
+  /**
+   * In the account's currency. `null` while an investment posting in another
+   * currency (a reinvestment's, in its security's) has no rate into the
+   * account's on its own day: unknown, never the smaller figure
+   * (INV-CHARGE-005).
+   */
+  total: number | null;
   lastTransactionDate: string | null;
   /** The reader's reporting currency, which `convertedTotal` is in. */
   convertedCurrency: string;

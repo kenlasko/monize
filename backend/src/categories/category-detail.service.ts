@@ -43,6 +43,13 @@ function realTransactionScope(
 }
 
 /**
+ * Whether a posting of the per-account breakdown needs a rate: its currency is
+ * not the reporting currency (`$3`), or not its account's.
+ */
+const POSTING_NEEDS_RATE =
+  "(p.currency_code <> $3 OR p.currency_code <> a.currency_code)";
+
+/**
  * A DATE column selected as `yyyy-MM-dd` text.
  *
  * Raw selects bypass the entity's date transformer, so a DATE arrives as
@@ -297,10 +304,11 @@ export class CategoryDetailService {
       ).innerJoin(Account, "account", "account.id = t.account_id"),
       "COALESCE(split.amount, t.amount)",
       "COUNT(DISTINCT t.id)",
-      // A posting in its account's currency, split as the ledger rows are. A
+      // Each posting in its own currency, split as the ledger rows are. A
       // reinvestment's posting in a security currency other than its
-      // account's has no account-currency figure to add to and is left out of
-      // this breakdown; the stats above count it.
+      // account's (or a cross-currency row that stores no rate) names its
+      // account's currency apart, and counts in the account's total at the
+      // rate on its own day, or leaves that total unknown (INV-CHARGE-005).
       (reporting) =>
         this.readPostings(
           m,
@@ -308,17 +316,18 @@ export class CategoryDetailService {
           subtreeIds,
           accountScope,
           `a.id AS "accountId", a.name AS "accountName",
-           a.account_type AS "accountType", a.currency_code AS "currencyCode",
+           a.account_type AS "accountType", p.currency_code AS "currencyCode",
+           a.currency_code AS "accountCurrency",
            COUNT(DISTINCT p.investment_transaction_id) AS "transactionCount",
            SUM(p.amount) AS total, 0 AS "provisionalCount",
            ${dateText("MAX(p.transaction_date)")} AS "lastTransactionDate",
-           CASE WHEN a.currency_code <> $3 THEN ${dateText("p.transaction_date")} END AS fx_day,
-           CASE WHEN a.currency_code <> $3 THEN p.original_currency_code END AS fx_original_currency,
-           CASE WHEN a.currency_code <> $3 THEN p.exchange_rate END AS fx_exchange_rate,
+           CASE WHEN ${POSTING_NEEDS_RATE} THEN ${dateText("p.transaction_date")} END AS fx_day,
+           CASE WHEN ${POSTING_NEEDS_RATE} THEN p.original_currency_code END AS fx_original_currency,
+           CASE WHEN ${POSTING_NEEDS_RATE} THEN p.exchange_rate END AS fx_exchange_rate,
            NULL AS fx_transfer_rate`,
-          `AND p.currency_code = a.currency_code
-           GROUP BY a.id, a.name, a.account_type, a.currency_code,
-                    fx_day, fx_original_currency, fx_exchange_rate`,
+          `GROUP BY a.id, a.name, a.account_type, a.currency_code,
+                    p.currency_code, fx_day, fx_original_currency,
+                    fx_exchange_rate`,
           [reporting],
         ),
     );

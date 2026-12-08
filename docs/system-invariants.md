@@ -238,7 +238,7 @@ implied.
 | INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | partial |
 | INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | partial |
 | INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | partial |
-| INV-CHARGE-005 | An investment row's categories reach a category figure through one shared query, and its linked cash row never does | partial |
+| INV-CHARGE-005 | An investment row's categories reach a category figure through one shared query, and its linked cash row never does | enforced |
 | INV-CHARGE-006 | A trading charge is in its category and inside the gain; a category changes no investment figure, and both sides say so | partial |
 | INV-RULE-001 | A transaction rule never changes the matched row's amount, account, date or status; the only balance it moves is a structural action's counterpart | enforced |
 | INV-RULE-002 | A transaction rule applies inside the transaction that inserts the row, on every creation path | partial |
@@ -10659,11 +10659,18 @@ Enforcement         investmentCategoryPostingsSql
                     A cross-currency row that stores no positive rate
                     posts in the security's currency, which each consumer
                     converts on the row's date or withholds as incomplete
-                    with the pair named (specification section 12).
-                    Partial: a reinvestment's posting in a security currency
-                    other than its account's is left out of the category
-                    page's per-account breakdown, which has no unknown state
-                    in an account's own currency.
+                    with the pair named (specification section 12). The
+                    category page's per-account breakdown, the one figure in
+                    an account's own currency, reads such a posting (a
+                    reinvestment's, in its security's currency) in that
+                    currency at the rate on the posting's own day, and
+                    answers the account's total as null when there is none
+                    (readAccountTotalsInReportingCurrency,
+                    backend/src/built-in-reports/account-breakdown-fx.ts);
+                    its reporting-currency figure converts the posting from
+                    its own currency, never through the account's. The
+                    panel leaves an unknown account out of its bars and
+                    marks the total partial.
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
@@ -10674,9 +10681,15 @@ Required tests      Present: backend/test/integration/investment-category
                     rate, VOID, a reinvestment's currency, the 11.4 move, and
                     one fixture answering the same category totals from ten
                     consumers with a categorized imported cash row counting
-                    in none and a budget's excluded account honoured); the
-                    source scan.
-Status              partial
+                    in none and a budget's excluded account honoured);
+                    backend/test/integration/investment-category-account
+                    -breakdown.integration.spec.ts (a reinvestment's posting
+                    in the account's currency at the rate on its day, the
+                    account's total null without one, and a categorized cash
+                    row adding nothing to its account); the unit cases in
+                    category-detail.service.spec.ts and the category page's
+                    component test of the partial panel; the source scan.
+Status              enforced
 ```
 
 ### INV-CHARGE-006 -- a trading charge is in its category and inside the gain, a category changes no investment figure, and both sides say so

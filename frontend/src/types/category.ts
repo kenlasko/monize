@@ -47,7 +47,11 @@ export interface CategoryAccountBreakdownRow {
   accountType: string;
   currencyCode: string;
   transactionCount: number;
-  total: number;
+  /**
+   * In the account's currency; null while an investment posting in another
+   * currency (a reinvestment's, in its security's) has no rate into it.
+   */
+  total: number | null;
   lastTransactionDate: string | null;
   /** The reporting currency `convertedTotal` is in. */
   convertedCurrency?: string;

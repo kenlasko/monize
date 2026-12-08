@@ -500,6 +500,34 @@ describe('CategoryDetailPage', () => {
     expect(within(row).getByTestId('provisional-mark')).toBeInTheDocument();
   });
 
+  it('leaves an account whose total is unknown out of the bars and says the panel is partial', async () => {
+    // A reinvestment's posting in USD with no rate into the account's CAD
+    // (INV-CHARGE-005): unknown, never drawn as zero.
+    const base = detailFixture();
+    mockGetDetail.mockResolvedValue(
+      detailFixture({
+        accounts: [
+          base.accounts[0],
+          {
+            ...base.accounts[0],
+            accountId: 'acct-2',
+            accountName: 'Brokerage',
+            accountType: 'INVESTMENT',
+            transactionCount: 1,
+            total: null,
+          },
+        ],
+      }),
+    );
+    await renderPage();
+
+    expect(screen.getByText('Chequing')).toBeInTheDocument();
+    expect(screen.queryByText('Brokerage')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Partial total: 1 amount could not be worked out/),
+    ).toBeInTheDocument();
+  });
+
   it('filters by category and account together when an account row is clicked', async () => {
     await renderPage();
 

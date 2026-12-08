@@ -490,6 +490,131 @@ describe("CategoryDetailService", () => {
     expect(txManager.createQueryBuilder).toHaveBeenCalledTimes(3);
   });
 
+  describe("a posting in a currency other than its account's (INV-CHARGE-005)", () => {
+    /** A reinvestment's posting: in `currency`, on an account of `account`. */
+    const posting = (
+      accountId: string,
+      currency: string,
+      account: string,
+      total: string,
+      day = "2026-01-12",
+    ) => ({
+      accountId,
+      accountName: accountId === "acct-us" ? "US Brokerage" : "Brokerage",
+      accountType: "INVESTMENT",
+      currencyCode: currency,
+      accountCurrency: account,
+      transactionCount: "1",
+      total,
+      provisionalCount: 0,
+      lastTransactionDate: day,
+      fx_day: day,
+      fx_original_currency: null,
+      fx_exchange_rate: "1",
+      fx_transfer_rate: null,
+    });
+
+    it("counts it in its account's total at the rate on its own day", async () => {
+      answerRates([
+        {
+          from_currency: "USD",
+          to_currency: "CAD",
+          rate: "1.4",
+          rate_date: "2026-01-10",
+        },
+      ]);
+      given({});
+      postingRows = [[], [posting("acct-ca", "USD", "CAD", "50")], []];
+
+      const detail = await service.getDetail(USER_ID, CATEGORY_ID);
+
+      // 50.00 USD at 1.40, in an account of the reporting currency.
+      expect(detail.accounts).toEqual([
+        expect.objectContaining({
+          accountId: "acct-ca",
+          currencyCode: "CAD",
+          transactionCount: 1,
+          total: 70,
+          convertedCurrency: "CAD",
+          convertedTotal: 70,
+        }),
+      ]);
+    });
+
+    it("withholds the account's total when it has no rate, never reading it as zero", async () => {
+      given({});
+      postingRows = [[], [posting("acct-ca", "USD", "CAD", "50")], []];
+
+      const detail = await service.getDetail(USER_ID, CATEGORY_ID);
+
+      expect(detail.accounts).toEqual([
+        expect.objectContaining({
+          accountId: "acct-ca",
+          total: null,
+          convertedTotal: null,
+        }),
+      ]);
+    });
+
+    it("converts a part already in the reporting currency as it is, never back through its account's", async () => {
+      answerRates([
+        {
+          from_currency: "CAD",
+          to_currency: "USD",
+          rate: "0.8",
+          rate_date: "2026-01-10",
+        },
+      ]);
+      given({
+        accountRows: [
+          {
+            ...posting("acct-us", "USD", "USD", "-100"),
+            accountType: "INVESTMENT",
+            accountCurrency: undefined,
+          },
+        ],
+      });
+      postingRows = [[], [posting("acct-us", "CAD", "USD", "50")], []];
+
+      const detail = await service.getDetail(USER_ID, CATEGORY_ID);
+
+      expect(detail.accounts).toEqual([
+        expect.objectContaining({
+          accountId: "acct-us",
+          currencyCode: "USD",
+          transactionCount: 2,
+          // -100 USD and 50.00 CAD at 0.80.
+          total: -60,
+          convertedCurrency: "CAD",
+          // -100 USD at 1.25, and the 50.00 CAD as it is.
+          convertedTotal: -75,
+        }),
+      ]);
+    });
+
+    it("leaves the converted figure unknown when the account's own part has no rate", async () => {
+      given({
+        accountRows: [
+          {
+            ...posting("acct-us", "USD", "USD", "-100"),
+            accountCurrency: undefined,
+          },
+        ],
+      });
+      postingRows = [[], [posting("acct-us", "CAD", "USD", "50")], []];
+
+      const detail = await service.getDetail(USER_ID, CATEGORY_ID);
+
+      expect(detail.accounts).toEqual([
+        expect.objectContaining({
+          accountId: "acct-us",
+          total: null,
+          convertedTotal: null,
+        }),
+      ]);
+    });
+  });
+
   it("maps the largest transaction and defaults its optional fields to null", async () => {
     given({
       largestRow: {
