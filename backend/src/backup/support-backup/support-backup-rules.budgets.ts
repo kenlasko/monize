@@ -68,6 +68,7 @@ export const BUDGET_RULES: Record<string, TableRules> = {
     sort_order: keep,
     bucket_id: keep,
     include_subcategories: keep,
+    is_float: keep,
     created_at: keep,
     updated_at: keep,
   },

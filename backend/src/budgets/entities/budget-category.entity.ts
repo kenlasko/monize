@@ -6,6 +6,8 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
+  Index,
+  Check,
 } from "typeorm";
 import { Budget } from "./budget.entity";
 import { Category } from "../../categories/entities/category.entity";
@@ -34,6 +36,17 @@ export enum CategoryGroup {
 }
 
 @Entity("budget_categories")
+// Declared here as well as in the migration, because the database-backed suites
+// build their schema from the entities (INV-BUDGET-006).
+@Index("uq_budget_categories_float", ["budgetId"], {
+  unique: true,
+  where: "is_float",
+})
+@Check(
+  "chk_budget_categories_float",
+  // income-flag-ok: the budget line's own column, not a category's
+  "NOT is_float OR (category_id IS NULL AND transfer_account_id IS NULL AND is_income IS NOT TRUE AND is_transfer IS NOT TRUE)",
+)
 export class BudgetCategory {
   @PrimaryGeneratedColumn("uuid")
   id: string;
@@ -142,6 +155,15 @@ export class BudgetCategory {
    */
   @Column({ name: "include_subcategories", default: false })
   includeSubcategories: boolean;
+
+  /**
+   * The budget's float: no category, no transfer account, not income. Its
+   * actual is the spending no other line of the budget counts
+   * (docs/specs/budget-float-line.md, INV-BUDGET-005); at most one per budget
+   * (INV-BUDGET-006).
+   */
+  @Column({ name: "is_float", default: false })
+  isFloat: boolean;
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

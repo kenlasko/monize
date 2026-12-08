@@ -151,6 +151,7 @@ const LINE_FIELDS: [string, string][] = [
   ["sort_order", "sortOrder"],
   ["bucket_id", "bucketId"],
   ["include_subcategories", "includeSubcategories"],
+  ["is_float", "isFloat"],
 ];
 const BUCKET_FIELDS: [string, string][] = [
   ["name", "name"],
