@@ -46,6 +46,33 @@ export function lineSpendingKey(
   return bc.categoryId;
 }
 
+/**
+ * Every category a line of the budget counts: its lined categories and the
+ * descendants a subcategory roll-up gives them (`readCategoryOwners`'s keys).
+ * The float counts what this set leaves out (INV-BUDGET-005); one definition
+ * for the actuals, the transactions page's status and the register filter.
+ */
+export function floatClaimedCategoryIds(
+  linedCategoryIds: Iterable<string>,
+  owners: ReadonlyMap<string, string>,
+): string[] {
+  return [...new Set([...linedCategoryIds, ...owners.keys()])];
+}
+
+/**
+ * A whole row with no category that is the float's if it is an outflow: not a
+ * split line's parent's child and not a transfer (spec section 3, rules 1 and
+ * 3). `t` is the transaction alias as the caller's SQL names it.
+ */
+export function floatWholeUncategorizedSql(t: string): string {
+  return `${t}.category_id IS NULL AND ${t}.parent_transaction_id IS NULL AND ${t}.is_transfer = false`;
+}
+
+/** A split line with no category that is the float's if it is an outflow. */
+export function floatSplitUncategorizedSql(t: string, s: string): string {
+  return `${s}.category_id IS NULL AND ${t}.is_transfer = false AND ${s}.transfer_account_id IS NULL`;
+}
+
 export interface FloatReadInput {
   transactionsRepository: Repository<Transaction>;
   splitsRepository: Repository<TransactionSplit>;
@@ -114,8 +141,7 @@ export async function readFloatRows(
   // is money moving, never spending. A transfer leg holding an unclaimed
   // Expense category is the float's, as a line on that category would count
   // it (INV-BUDGET-005): attribution never depends on whether a line exists.
-  const wholeUncategorized =
-    "t.category_id IS NULL AND t.parent_transaction_id IS NULL AND t.is_transfer = false";
+  const wholeUncategorized = floatWholeUncategorizedSql("t");
   const wholeQb = transactionsRepository
     .createQueryBuilder("t")
     .leftJoin("t.category", "fc")
@@ -147,8 +173,7 @@ export async function readFloatRows(
   if (paceThrough) wholeQb.addSelect("SUM(-LEAST(t.amount, 0))", "purchases");
   rows.push(...(await scoped(wholeQb).getRawMany()));
 
-  const splitUncategorized =
-    "s.category_id IS NULL AND t.is_transfer = false AND s.transfer_account_id IS NULL";
+  const splitUncategorized = floatSplitUncategorizedSql("t", "s");
   const splitQb = splitsRepository
     .createQueryBuilder("s")
     .innerJoin("s.transaction", "t")

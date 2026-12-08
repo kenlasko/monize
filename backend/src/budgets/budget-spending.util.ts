@@ -9,6 +9,7 @@ import { BudgetCategory } from "./entities/budget-category.entity";
 import { readCategoryOwners } from "./budget-category-rollup.util";
 import {
   FLOAT_SPENDING_KEY,
+  floatClaimedCategoryIds,
   lineSpendingKey,
   readFloatRows,
 } from "./budget-float-spending.util";
@@ -801,13 +802,10 @@ export async function queryCategorySpendingBuckets(
         periodStart,
         periodEnd,
         excludedAccountIds,
-        claimedCategoryIds: [
-          ...new Set([
-            ...(budgetRows[0]?.lined_category_ids ?? []),
-            ...categoryIds,
-            ...owners.keys(),
-          ]),
-        ],
+        claimedCategoryIds: floatClaimedCategoryIds(
+          [...(budgetRows[0]?.lined_category_ids ?? []), ...categoryIds],
+          owners,
+        ),
         currency,
         paceThrough,
       })

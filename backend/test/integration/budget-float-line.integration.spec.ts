@@ -29,6 +29,9 @@ import {
   TransactionStatus,
 } from "@/transactions/entities/transaction.entity";
 import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
+import { TransactionsService } from "@/transactions/transactions.service";
+import { TransactionBulkUpdateService } from "@/transactions/transaction-bulk-update.service";
+import { sumMoney } from "@/common/round.util";
 import {
   cleanTables,
   createIntegrationModule,
@@ -441,6 +444,169 @@ describe("the budget float line (integration)", () => {
     expect(spentOf(float, unlined)).toBe(25);
     expect(Object.fromEntries(unlined.floatBreakdown!)).toEqual({
       [cat.Restaurants]: -25,
+    });
+  });
+
+  describe("the register limited to the float (issue #2922)", () => {
+    const lines = async () => {
+      await line({ categoryId: cat.Groceries, amount: 500 });
+      await line({
+        categoryId: cat.Auto,
+        amount: 200,
+        includeSubcategories: true,
+      });
+      await line({ categoryId: cat.Salary, amount: 3000, isIncome: true });
+      return line({ isFloat: true, amount: 1000 });
+    };
+    const register = (
+      filter: { budgetId: string; categoryId?: string },
+      userIdFor = userId,
+    ) =>
+      withUserContext(userIdFor, () =>
+        module
+          .get(TransactionsService, { strict: false })
+          .findAll(
+            userIdFor,
+            undefined,
+            START,
+            END,
+            undefined,
+            undefined,
+            1,
+            200,
+            false,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            "date",
+            "DESC",
+            undefined,
+            undefined,
+            undefined,
+            [],
+            undefined,
+            undefined,
+            filter,
+          ),
+      );
+    /** What a listed row adds: its hydrated split lines, or its own amount. */
+    const shown = (rows: Awaited<ReturnType<typeof register>>["data"]) =>
+      sumMoney(
+        rows.flatMap((row) =>
+          row.isSplit
+            ? (row.splits ?? []).map((split) => Number(split.amount))
+            : [Number(row.amount)],
+        ),
+      );
+
+    it("lists exactly the register rows the float counts, and their sum", async () => {
+      await truthTableLedger();
+      const float = await lines();
+      const spending = await read([float]);
+
+      const page = await register({ budgetId: budget.id });
+
+      // Restaurants -80, +30 and the split's -20, uncategorized -40, the
+      // Car payment transfer leg -300. The 4.95 fee is an investment
+      // posting, never a register row.
+      expect(
+        page.data.map((row) => (row.isSplit ? "split" : Number(row.amount))),
+      ).toEqual(expect.arrayContaining([-80, 30, "split", -40, -300]));
+      expect(page.data).toHaveLength(5);
+      const split = page.data.find((row) => row.isSplit)!;
+      expect(split.splits!.map((s) => Number(s.amount))).toEqual([-20]);
+      expect(shown(page.data)).toBe(-410);
+      expect(page.startingBalance).toBe(-410);
+      expect(shown(page.data)).toBeCloseTo(
+        -(spentOf(float, spending) - 4.95),
+        8,
+      );
+    });
+
+    it("lists one breakdown row, and the uncategorized row without its inflows", async () => {
+      await truthTableLedger();
+      await lines();
+
+      const restaurants = await register({
+        budgetId: budget.id,
+        categoryId: cat.Restaurants,
+      });
+      expect(shown(restaurants.data)).toBe(-70);
+      expect(restaurants.data).toHaveLength(3);
+
+      const uncategorized = await register({
+        budgetId: budget.id,
+        categoryId: "uncategorized",
+      });
+      expect(uncategorized.data.map((row) => Number(row.amount))).toEqual([
+        -40,
+      ]);
+
+      // A lined category is no row of the float's.
+      const groceries = await register({
+        budgetId: budget.id,
+        categoryId: cat.Groceries,
+      });
+      expect(groceries.data).toHaveLength(0);
+    });
+
+    it("totals the month and selects for a bulk command as it lists", async () => {
+      await truthTableLedger();
+      await lines();
+
+      const months = await withUserContext(userId, () =>
+        module
+          .get(TransactionsService, { strict: false })
+          .getMonthlyTotals(
+            userId,
+            undefined,
+            START,
+            END,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            [],
+            undefined,
+            false,
+            { budgetId: budget.id },
+          ),
+      );
+      expect(months).toHaveLength(1);
+      expect(months[0]).toMatchObject({ month: "2026-01", total: -410 });
+
+      const count = await withUserContext(userId, () =>
+        module
+          .get(TransactionBulkUpdateService, { strict: false })
+          .countSelection(userId, {
+            mode: "filter",
+            filters: {
+              startDate: START,
+              endDate: END,
+              floatBudgetId: budget.id,
+              floatCategoryId: cat.Restaurants,
+            },
+          } as never),
+      );
+      expect(count).toBe(3);
+    });
+
+    it("refuses a budget with no float, or another person's", async () => {
+      await line({ categoryId: cat.Groceries, amount: 500 });
+      await expect(register({ budgetId: budget.id })).rejects.toThrow(
+        /has no float/,
+      );
+
+      await line({ isFloat: true, amount: 1000 });
+      const other = await createTestUserDirect(dataSource);
+      await expect(register({ budgetId: budget.id }, other.id)).rejects.toThrow(
+        /not found/,
+      );
     });
   });
 

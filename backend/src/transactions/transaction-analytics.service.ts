@@ -4,6 +4,11 @@ import {
   registerIncomeExpensePosting,
 } from "../common/income-expense-posting";
 import {
+  floatRegisterPostingSql,
+  resolveFloatRegisterScope,
+  type FloatRegisterFilter,
+} from "../budgets/budget-float-register";
+import {
   type CategoryHolder,
   categoryFits,
   transferCategoryRefusal,
@@ -1623,7 +1628,12 @@ export class TransactionAnalyticsService {
     /** As `getSummary`'s option of the same name (the category page). */
     {
       withInvestmentPostings = false,
-    }: { withInvestmentPostings?: boolean } = {},
+      budgetFloat,
+    }: {
+      withInvestmentPostings?: boolean;
+      /** As the register's: only what one budget's float counts. */
+      budgetFloat?: FloatRegisterFilter;
+    } = {},
   ): Promise<
     Array<{
       month: string;
@@ -1665,6 +1675,15 @@ export class TransactionAnalyticsService {
           registerIncomeExpensePosting("transaction", "splits", reportSide),
           { incomeExpenseOwner: userId },
         );
+      }
+      if (budgetFloat) {
+        const float = floatRegisterPostingSql(
+          "transaction",
+          "splits",
+          await resolveFloatRegisterScope(m, userId, budgetFloat),
+          "monthly",
+        );
+        queryBuilder.andWhere(float.sql, float.params);
       }
 
       // The splits join is always present, so use the split amount for split

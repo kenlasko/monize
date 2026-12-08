@@ -442,6 +442,7 @@ describe("TransactionsController", () => {
         [],
         undefined,
         undefined, // reportSide
+        undefined, // budgetFloat
       );
     });
 
@@ -480,6 +481,7 @@ describe("TransactionsController", () => {
         [],
         undefined,
         undefined, // reportSide
+        undefined, // budgetFloat
       );
     });
 
@@ -512,6 +514,7 @@ describe("TransactionsController", () => {
         [],
         undefined,
         undefined, // reportSide
+        undefined, // budgetFloat
       );
     });
 
@@ -556,6 +559,7 @@ describe("TransactionsController", () => {
         [],
         undefined,
         undefined, // reportSide
+        undefined, // budgetFloat
       );
     });
 
@@ -601,6 +605,7 @@ describe("TransactionsController", () => {
         [],
         undefined,
         undefined, // reportSide
+        undefined, // budgetFloat
       );
     });
 
@@ -648,6 +653,7 @@ describe("TransactionsController", () => {
         [],
         undefined,
         undefined, // reportSide
+        undefined, // budgetFloat
       );
     });
 
@@ -663,11 +669,11 @@ describe("TransactionsController", () => {
 
       const calls = mockService.findAll.mock.calls as unknown[][];
       const lastCall = calls[calls.length - 1];
-      // hasAttachments sits before the trailing jointAccountIds and
-      // externalId and reportSide args.
-      expect(lastCall[lastCall.length - 4]).toBe(true);
-      expect(lastCall[lastCall.length - 3]).toEqual([]);
-      expect(lastCall[lastCall.length - 2]).toBeUndefined();
+      // hasAttachments sits before the trailing jointAccountIds,
+      // externalId, reportSide and budgetFloat args.
+      expect(lastCall[lastCall.length - 5]).toBe(true);
+      expect(lastCall[lastCall.length - 4]).toEqual([]);
+      expect(lastCall[lastCall.length - 3]).toBeUndefined();
     });
 
     // externalId follows sortBy and sortDirection.
@@ -685,7 +691,7 @@ describe("TransactionsController", () => {
 
       const calls = mockService.findAll.mock.calls as unknown[][];
       const lastCall = calls[calls.length - 1];
-      expect(lastCall[lastCall.length - 2]).toBe(" bank-row-1 ");
+      expect(lastCall[lastCall.length - 3]).toBe(" bank-row-1 ");
     });
 
     it("keeps a bar click on the report owner's ledger, including its monthly totals", async () => {
@@ -694,7 +700,10 @@ describe("TransactionsController", () => {
       args[26] = side;
       await controller.findAll(...args);
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.findAll.mock.calls[0].slice(-1)).toEqual([side]);
+      expect(mockService.findAll.mock.calls[0].slice(-2)).toEqual([
+        side,
+        undefined,
+      ]);
 
       await controller.getMonthlyTotals(
         mockReq,
@@ -710,10 +719,72 @@ describe("TransactionsController", () => {
         side,
       );
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-2)).toEqual([
+      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-3)).toEqual([
         side,
         false,
+        undefined,
       ]);
+    });
+
+    describe("the float filter (issue #2922)", () => {
+      const budgetId = "11111111-2222-4333-8444-555555555555";
+      const categoryId = "66666666-7777-4888-8999-aaaaaaaaaaaa";
+      const findAllWithFloat = (
+        floatBudgetId: unknown,
+        floatCategoryId?: unknown,
+      ) => {
+        const args = [mockReq, ...Array(26).fill(undefined)];
+        args[27] = floatBudgetId;
+        args[28] = floatCategoryId;
+        return (controller.findAll as (...a: unknown[]) => Promise<unknown>)(
+          ...args,
+        );
+      };
+
+      it("passes the budget and the breakdown row, on the owner's own ledger", async () => {
+        mockService.findAll.mockResolvedValue({ data: [], total: 0 });
+
+        await findAllWithFloat(budgetId, categoryId);
+        await findAllWithFloat(budgetId, "uncategorized");
+        await findAllWithFloat(budgetId);
+
+        expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
+        expect(
+          (mockService.findAll.mock.calls as unknown[][]).map((call) =>
+            call.at(-1),
+          ),
+        ).toEqual([
+          { budgetId, categoryId },
+          { budgetId, categoryId: "uncategorized" },
+          { budgetId },
+        ]);
+      });
+
+      it.each([
+        ["a budget id that is no UUID", "budget-1", undefined],
+        ["a category that is no UUID", budgetId, "Restaurants"],
+        ["a category with no budget", undefined, categoryId],
+        ["a repeated budget id", [budgetId, budgetId], undefined],
+      ])("refuses %s", async (_label, floatBudgetId, floatCategoryId) => {
+        await expect(
+          findAllWithFloat(floatBudgetId, floatCategoryId),
+        ).rejects.toThrow(BadRequestException);
+        expect(mockService.findAll).not.toHaveBeenCalled();
+      });
+
+      it("passes the float to the monthly totals", async () => {
+        await controller.getMonthlyTotals(
+          mockReq,
+          ...(Array(11).fill(undefined) as []),
+          budgetId,
+          categoryId,
+        );
+        expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
+        expect(mockService.getMonthlyTotals.mock.calls[0].at(-1)).toEqual({
+          budgetId,
+          categoryId,
+        });
+      });
     });
 
     it("rejects an empty externalId rather than matching nothing", async () => {
@@ -915,6 +986,7 @@ describe("TransactionsController", () => {
         [],
         undefined,
         undefined, // reportSide
+        undefined, // budgetFloat
       );
     });
 
@@ -2320,6 +2392,7 @@ describe("TransactionsController", () => {
         [],
         undefined,
         undefined, // reportSide
+        undefined, // budgetFloat
       );
     });
 
@@ -2541,6 +2614,7 @@ describe("TransactionsController", () => {
         [],
         undefined, // reportSide
         false,
+        undefined, // budgetFloat
       );
     });
 

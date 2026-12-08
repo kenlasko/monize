@@ -1,3 +1,7 @@
+import {
+  FLOAT_FILTER_UNCATEGORIZED,
+  type FloatRegisterFilter,
+} from "../budgets/budget-float-register";
 import { IncomeExpenseSide } from "../common/income-expense-posting";
 import {
   applyDecorators,
@@ -145,9 +149,59 @@ function parseTransactionStatuses(
   return statuses.length > 0 ? (statuses as TransactionStatus[]) : undefined;
 }
 
+/**
+ * The float filter's two query parameters, validated: `floatBudgetId` names
+ * the budget, `floatCategoryId` one row of its breakdown (a category id or
+ * `uncategorized`). A category with no budget is refused, never ignored.
+ */
+function parseFloatFilter(
+  floatBudgetId: string | undefined,
+  floatCategoryId: string | undefined,
+): FloatRegisterFilter | undefined {
+  const budgetId = assertStringParam(floatBudgetId, "floatBudgetId");
+  const categoryId = assertStringParam(floatCategoryId, "floatCategoryId");
+  if (budgetId === undefined) {
+    if (categoryId !== undefined) {
+      throw new BadRequestException(
+        tr(
+          "errors.params.isRequired",
+          'A value for "floatBudgetId" is required',
+          { param: "floatBudgetId" },
+        ),
+      );
+    }
+    return undefined;
+  }
+  if (!UUID_REGEX.test(budgetId)) {
+    throw new BadRequestException(
+      tr(
+        "errors.params.mustBeUuid",
+        'The value of "floatBudgetId" must be a valid UUID',
+        { param: "floatBudgetId" },
+      ),
+    );
+  }
+  if (
+    categoryId !== undefined &&
+    categoryId !== FLOAT_FILTER_UNCATEGORIZED &&
+    !UUID_REGEX.test(categoryId)
+  ) {
+    throw new BadRequestException(
+      tr(
+        "errors.params.mustBeUuid",
+        'The value of "floatCategoryId" must be a valid UUID',
+        { param: "floatCategoryId" },
+      ),
+    );
+  }
+  return categoryId === undefined ? { budgetId } : { budgetId, categoryId };
+}
+
 /** The register's filter query parameters, as they arrive. */
 interface RawRegisterFilters {
   reportSide?: IncomeExpenseSide;
+  floatBudgetId?: string;
+  floatCategoryId?: string;
   accountId?: string;
   accountIds?: string;
   startDate?: string;
@@ -175,6 +229,7 @@ interface RawRegisterFilters {
 /** The register's filters parsed, with the scope the query runs in. */
 interface RegisterListing {
   reportSide?: IncomeExpenseSide;
+  budgetFloat?: FloatRegisterFilter;
   userId: string;
   accountIds?: string[];
   startDate?: string;
@@ -305,6 +360,18 @@ function RegisterFilterApiQueries() {
       required: false,
       enum: IncomeExpenseSide,
       description: "Contributing postings from the Income vs Expenses bar",
+    }),
+    ApiQuery({
+      name: "floatBudgetId",
+      required: false,
+      description:
+        "Only what this budget's float counts: the postings in the budget's accounts no line of it claims (Where the Float Went)",
+    }),
+    ApiQuery({
+      name: "floatCategoryId",
+      required: false,
+      description:
+        "With floatBudgetId: one row of the float's breakdown, a category ID or `uncategorized`",
     }),
     ApiQuery({
       name: "externalId",
@@ -503,6 +570,8 @@ export class TransactionsController {
       new ParseEnumPipe(IncomeExpenseSide, { optional: true }),
     )
     reportSide?: IncomeExpenseSide,
+    @Query("floatBudgetId") floatBudgetId?: string,
+    @Query("floatCategoryId") floatCategoryId?: string,
   ) {
     // Validate pagination parameters
     if (page !== undefined) {
@@ -568,6 +637,8 @@ export class TransactionsController {
       sortDirection,
       externalId,
       reportSide,
+      floatBudgetId,
+      floatCategoryId,
     });
     if (listing === null) {
       const safeLimit = limit ? parseInt(limit, 10) : 50;
@@ -637,6 +708,8 @@ export class TransactionsController {
       new ParseEnumPipe(IncomeExpenseSide, { optional: true }),
     )
     reportSide?: IncomeExpenseSide,
+    @Query("floatBudgetId") floatBudgetId?: string,
+    @Query("floatCategoryId") floatCategoryId?: string,
   ): Promise<{ data: TransactionExportRow[] }> {
     const listing = await this.resolveRegisterListing(req, {
       accountId,
@@ -662,6 +735,8 @@ export class TransactionsController {
       sortDirection,
       externalId,
       reportSide,
+      floatBudgetId,
+      floatCategoryId,
     });
     if (listing === null) return { data: [] };
 
@@ -745,6 +820,10 @@ export class TransactionsController {
       raw.tagKeyValue,
     );
     const sort = parseTransactionSort(raw.sortBy, raw.sortDirection);
+    const budgetFloat = parseFloatFilter(
+      raw.floatBudgetId,
+      raw.floatCategoryId,
+    );
 
     let effectiveAccountIds = parseIds(raw.accountIds, raw.accountId);
     let registerUserId = req.user.id;
@@ -761,8 +840,9 @@ export class TransactionsController {
           ? effectiveAccountIds.filter((id) => readableSet.has(id))
           : readable;
       if (effectiveAccountIds.length === 0) return null;
-    } else if (!raw.reportSide) {
-      // The report reads the owner ledger. The ordinary register also includes joint accounts.
+    } else if (!raw.reportSide && !budgetFloat) {
+      // The report and the budget read the owner ledger. The ordinary
+      // register also includes joint accounts.
       const scope = await this.resolveOwnContextJointScope(
         req,
         effectiveAccountIds,
@@ -792,6 +872,7 @@ export class TransactionsController {
       jointAccountIds,
       externalId: externalIdFilter,
       reportSide: raw.reportSide,
+      budgetFloat,
     };
   }
 
@@ -825,6 +906,7 @@ export class TransactionsController {
       listing.jointAccountIds,
       listing.externalId,
       listing.reportSide,
+      listing.budgetFloat,
     );
   }
 
@@ -1373,6 +1455,16 @@ export class TransactionsController {
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiQuery({ name: "reportSide", required: false, enum: IncomeExpenseSide })
   @ApiQuery({
+    name: "floatBudgetId",
+    required: false,
+    description: "As on the register: only what this budget's float counts",
+  })
+  @ApiQuery({
+    name: "floatCategoryId",
+    required: false,
+    description: "As on the register: one row of the float's breakdown",
+  })
+  @ApiQuery({
     name: "investmentPostings",
     required: false,
     type: Boolean,
@@ -1398,9 +1490,12 @@ export class TransactionsController {
     reportSide?: IncomeExpenseSide,
     @Query("investmentPostings", new ParseBoolPipe({ optional: true }))
     investmentPostings?: boolean,
+    @Query("floatBudgetId") floatBudgetId?: string,
+    @Query("floatCategoryId") floatCategoryId?: string,
   ) {
     validateDateParam(startDate, "startDate");
     validateDateParam(endDate, "endDate");
+    const budgetFloat = parseFloatFilter(floatBudgetId, floatCategoryId);
 
     const parsedAmountFrom =
       amountFrom !== undefined ? parseFloat(amountFrom) : undefined;
@@ -1439,7 +1534,7 @@ export class TransactionsController {
           ? effectiveAccountIds.filter((id) => readableSet.has(id))
           : readable;
       if (effectiveAccountIds.length === 0) return [];
-    } else if (!reportSide) {
+    } else if (!reportSide && !budgetFloat) {
       // Own context: a jointly shared account's cash flow reads the same rows
       // its register does.
       const scope = await this.resolveOwnContextJointScope(
@@ -1464,6 +1559,7 @@ export class TransactionsController {
       jointAccountIds,
       reportSide,
       investmentPostings === true,
+      budgetFloat,
     );
   }
 

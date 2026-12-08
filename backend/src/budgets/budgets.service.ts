@@ -66,6 +66,7 @@ import {
 import {
   floatBreakdownRows,
   floatAlertThresholds,
+  floatClaimedCategoryIds,
   lineSpendingKey,
   readExpenseCategoryIds,
   readFloatCategoryNames,
@@ -1744,7 +1745,12 @@ export class BudgetsService {
     );
     // Every category a line of the budget claims, income lines included: the
     // float counts what none of them does (INV-BUDGET-005).
-    const lined = new Set(lineCategoryIds(() => true));
+    const claimed = new Set(
+      floatClaimedCategoryIds(
+        lineCategoryIds(() => true),
+        owners,
+      ),
+    );
     const figuresOf = (breakdown: CategoryActualRow) => ({
       budgeted: breakdown.budgeted,
       spent: breakdown.spent,
@@ -1771,8 +1777,7 @@ export class BudgetsService {
       }
       if (
         floatLine !== undefined &&
-        !lined.has(categoryId) &&
-        !owners.has(categoryId) &&
+        !claimed.has(categoryId) &&
         expenseCategoryIds.has(categoryId)
       ) {
         result.set(categoryId, {

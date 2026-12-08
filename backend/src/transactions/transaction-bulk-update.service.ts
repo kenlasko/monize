@@ -1,4 +1,8 @@
 import {
+  floatRegisterPostingSql,
+  resolveFloatRegisterScope,
+} from "../budgets/budget-float-register";
+import {
   Injectable,
   BadRequestException,
   ConflictException,
@@ -2196,21 +2200,43 @@ export class TransactionBulkUpdateService {
       });
     }
 
+    if (filters.floatBudgetId !== undefined) {
+      // The float's postings (issue #2922), on the line alias the category,
+      // search and tag arms share, so one line has to satisfy all of them.
+      if (lineAlias === undefined) {
+        queryBuilder.leftJoin("transaction.splits", "floatSplits");
+        lineAlias = "floatSplits";
+      }
+      const float = floatRegisterPostingSql(
+        "transaction",
+        lineAlias,
+        await resolveFloatRegisterScope(m, userId, {
+          budgetId: filters.floatBudgetId,
+          ...(filters.floatCategoryId !== undefined
+            ? { categoryId: filters.floatCategoryId }
+            : {}),
+        }),
+        "bulk",
+      );
+      queryBuilder.andWhere(float.sql, float.params);
+    }
+
     if (filters.search && filters.search.trim()) {
       // Split grain, so the selection is the transactions the register lists.
       // Which lines of a selected split a category change rewrites is still
       // `resolveCategoryRestriction`'s decision, read from the category filter
       // alone. The category filter joins `filterSplits` only for real
       // category ids; with none (no filter, or only the uncategorized and
-      // transfer pseudo-ids) the search joins its own alias.
-      if (!categorySplitsJoined) {
+      // transfer pseudo-ids) the search joins its own alias, unless the float
+      // filter already joined one.
+      if (lineAlias === undefined) {
         queryBuilder.leftJoin("transaction.splits", "searchSplits");
         lineAlias = "searchSplits";
       }
       await applyTransactionSearch(m, queryBuilder, filters.search, {
         userId,
         transaction: "transaction",
-        splits: categorySplitsJoined ? "filterSplits" : "searchSplits",
+        splits: lineAlias,
         grain: "split",
         paramPrefix: "srch",
       });

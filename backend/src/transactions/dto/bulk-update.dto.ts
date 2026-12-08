@@ -155,6 +155,25 @@ export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
   @ArrayMaxSize(MAX_FILTER_IDS)
   @IsUUID("4", { each: true })
   tagIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "Only what this budget's float counts, as the register's floatBudgetId",
+  })
+  @IsOptional()
+  @IsUUID()
+  floatBudgetId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "With floatBudgetId: one row of the float's breakdown, a category ID or `uncategorized`",
+  })
+  @ValidateIf((o) => o.floatCategoryId !== undefined)
+  @IsString()
+  @Matches(
+    /^(uncategorized|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
+  )
+  floatCategoryId?: string;
 }
 
 // The register already accepts at most 10 MiB of JSON. Each UUID in an
