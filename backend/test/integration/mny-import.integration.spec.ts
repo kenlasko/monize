@@ -113,6 +113,7 @@ import {
   cleanTables,
   createTestUserDirect,
 } from "../helpers/integration-setup";
+import { applyRlsPolicies } from "../helpers/rls-setup";
 
 /**
  * The writers against a real database.
@@ -259,6 +260,13 @@ describe("mny writers (integration)", () => {
     }).compile();
 
     dataSource = module.get(DataSource);
+    // The schema's SQL functions, triggers and constraints, which
+    // `synchronize` does not build: the investment writer calls
+    // move_investment_cash_row_income_categories. This suite builds its own
+    // module rather than using createIntegrationModule, so it has to install
+    // them itself; it used to pass only when an earlier suite in the same run
+    // had left them behind.
+    await applyRlsPolicies(dataSource);
     userId = (await createTestUserDirect(dataSource)).id;
     await ensureCurrency("USD");
     await ensureCurrency("GBP");

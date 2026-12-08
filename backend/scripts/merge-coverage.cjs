@@ -18,7 +18,7 @@
  * wrote and the numbers match what an unsharded `jest --coverage` would print.
  */
 
-const { existsSync, readdirSync, readFileSync, statSync } = require("fs");
+const { existsSync, readdirSync, readFileSync } = require("fs");
 const { createRequire } = require("module");
 const { join, resolve } = require("path");
 
@@ -30,15 +30,18 @@ const reports = jestRequire("istanbul-reports");
 const BACKEND_DIR = resolve(__dirname, "..");
 const KEYS = ["branches", "functions", "lines", "statements"];
 
-/** @param {string} dir @returns {string[]} */
+/**
+ * Every `coverage-final.json` under `dir`, at any depth, in a stable order.
+ * Each path comes from the directory entry itself (`parentPath`), so nothing
+ * here joins a name onto the argument.
+ *
+ * @param {string} dir @returns {string[]}
+ */
 function findCoverageFiles(dir) {
-  return readdirSync(dir)
-    .sort()
-    .flatMap((name) => {
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) return findCoverageFiles(path);
-      return name === "coverage-final.json" ? [path] : [];
-    });
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name === "coverage-final.json")
+    .map((entry) => `${entry.parentPath}/${entry.name}`)
+    .sort();
 }
 
 /**
