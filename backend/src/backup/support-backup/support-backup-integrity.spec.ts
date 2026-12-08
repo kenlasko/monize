@@ -217,3 +217,36 @@ describe("the real REFS graph stays inside the pass bound", () => {
     expect((longest as number) + 1).toBeLessThanOrEqual(MAX_SCRUB_PASSES);
   });
 });
+
+/**
+ * A superannuation settings row names up to seven role categories, each
+ * nullable and ON DELETE SET NULL. A category the scrub dropped must clear the
+ * role rather than leave it pointing at nothing, and must not drop the row.
+ */
+describe("superannuation settings references", () => {
+  it("clears a role category that is not in the export and keeps the row", () => {
+    const refs = Object.fromEntries(
+      [...REFS_FOR_TEST].map(([table, rules]) => [table, [...rules]]),
+    );
+    const tables: TableMap = {
+      categories: [{ id: "kept" }],
+      superannuation_settings: [
+        {
+          id: "s",
+          employer_category_id: "kept",
+          fees_category_id: "gone",
+          tax_category_id: null,
+        },
+      ],
+    };
+    const out = scrubToFixedPoint(tables, refs, MAX_SCRUB_PASSES);
+    expect(out.superannuation_settings).toEqual([
+      {
+        id: "s",
+        employer_category_id: "kept",
+        fees_category_id: null,
+        tax_category_id: null,
+      },
+    ]);
+  });
+});

@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "[XX-Payroll Deductions-XX]",
         "description": "[XX-Set yearly maximums on deductions such as pension and employment insurance, and let the paycheque stop collecting them once the maximum is reached.-XX]"
+      },
+      "superannuation": {
+        "title": "[XX-Superannuation-XX]",
+        "description": "[XX-Track contributions to your super funds against the concessional and non-concessional caps, and the fees, insurance and tax your funds deduct.-XX]"
       }
     }
   },
@@ -108,6 +112,73 @@
       "createFailed": "[XX-Failed to create the deduction rule-XX]",
       "updateFailed": "[XX-Failed to update the deduction rule-XX]",
       "deleteFailed": "[XX-Failed to delete the deduction rule-XX]"
+    }
+  },
+  "superannuation": {
+    "title": "[XX-Superannuation-XX]",
+    "subtitle": "[XX-Contributions against your caps, and what your funds deduct, for each year from 1 July to 30 June-XX]",
+    "backToTaxes": "[XX-Back to Taxes-XX]",
+    "loading": "[XX-Loading superannuation...-XX]",
+    "year": {
+      "label": "[XX-{start}-{end} financial year-XX]",
+      "previous": "[XX-Previous year-XX]",
+      "next": "[XX-Next year-XX]"
+    },
+    "unconfigured": "[XX-Nothing is counted for {roles} until you choose a category for it in the settings below.-XX]",
+    "roles": {
+      "employer": "[XX-Employer (SG)-XX]",
+      "salarySacrifice": "[XX-Salary sacrifice-XX]",
+      "personalConcessional": "[XX-Personal (deductible)-XX]",
+      "nonConcessional": "[XX-Non-concessional-XX]",
+      "fees": "[XX-Fees-XX]",
+      "insurance": "[XX-Insurance-XX]",
+      "tax": "[XX-Tax-XX]"
+    },
+    "caps": {
+      "concessional": "[XX-Concessional contributions-XX]",
+      "concessionalHelp": "[XX-Before-tax contributions across all your funds: employer contributions, salary sacrifice and personal contributions you claim as a deduction.-XX]",
+      "nonConcessional": "[XX-Non-concessional contributions-XX]",
+      "nonConcessionalHelp": "[XX-After-tax contributions across all your funds that you do not claim as a deduction.-XX]",
+      "ofCap": "[XX-of {cap}-XX]",
+      "remaining": "[XX-{amount} left under the cap-XX]",
+      "over": "[XX-{amount} over the cap-XX]",
+      "knownSubtotal": "[XX-{amount} counted so far. A fund in another currency also holds contributions, so the total and the room left are not shown.-XX]",
+      "foreignFund": "[XX-A fund in another currency holds part of this total and has no rate into the cap's currency.-XX]"
+    },
+    "funds": {
+      "fund": "[XX-Fund-XX]",
+      "preservationUnknown": "[XX-Access date not set-XX]",
+      "preservedUntil": "[XX-Preserved until {date}-XX]",
+      "accessibleSince": "[XX-Accessible since {date}-XX]",
+      "uncategorisedTransfers": "[XX-{fund}: {count, plural, one {# transfer} other {# transfers}} in totalling {amount} have no category, so they are not counted towards a cap. Give each one a contribution category if it was a contribution.-XX]"
+    },
+    "accounts": {
+      "title": "[XX-Super funds-XX]",
+      "help": "[XX-Turn on each investment account that is a superannuation fund. Its cash and holdings stay where they are; the fund only adds it to this page.-XX]",
+      "toggle": "[XX-{name} is a super fund-XX]",
+      "preservationDate": "[XX-Access date-XX]",
+      "saveDate": "[XX-Save date-XX]",
+      "emptyTitle": "[XX-No investment accounts yet-XX]",
+      "emptyBody": "[XX-Create an investment account for each super fund, then turn it on here.-XX]"
+    },
+    "settings": {
+      "title": "[XX-Caps and categories-XX]",
+      "help": "[XX-Update the caps when they change each 1 July.-XX]",
+      "defaultsHelp": "[XX-These are the 2026-27 caps as a starting point. Check them and save; update them when they change each 1 July.-XX]",
+      "concessionalCap": "[XX-Concessional cap-XX]",
+      "nonConcessionalCap": "[XX-Non-concessional cap-XX]",
+      "currency": "[XX-Caps currency-XX]",
+      "categoriesTitle": "[XX-Categories-XX]",
+      "categoriesHelp": "[XX-Choose the category you give each kind of transaction in your super funds. Rows in either half of a fund that carry it are counted.-XX]",
+      "noCategory": "[XX-Not tracked-XX]",
+      "duplicateCategory": "[XX-Choose a different category for each kind of contribution and deduction.-XX]"
+    },
+    "toasts": {
+      "loadFailed": "[XX-Failed to load superannuation-XX]",
+      "settingsSaved": "[XX-Superannuation settings saved-XX]",
+      "settingsSaveFailed": "[XX-Failed to save superannuation settings-XX]",
+      "fundSaved": "[XX-Super fund updated-XX]",
+      "fundSaveFailed": "[XX-Failed to update the super fund-XX]"
     }
   }
 }

@@ -31,5 +31,7 @@ export const CURRENCY_REFERENCE_COLUMNS: Readonly<
   budgets: ["currency_code"],
   // The informational purchase price's currency; NULL when no price is set.
   warranties: ["currency_code"],
+  // The currency the yearly super caps are stated in.
+  superannuation_settings: ["currency_code"],
   user_preferences: ["default_currency"],
 };

@@ -184,6 +184,16 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
   },
   loan_rate_changes: { account_id: "accounts" },
   loan_fees: { account_id: "accounts", category_id: "categories" },
+  superannuation_funds: { account_id: "accounts" },
+  superannuation_settings: {
+    employer_category_id: "categories",
+    salary_sacrifice_category_id: "categories",
+    personal_concessional_category_id: "categories",
+    non_concessional_category_id: "categories",
+    fees_category_id: "categories",
+    insurance_category_id: "categories",
+    tax_category_id: "categories",
+  },
   loan_scenarios: { account_id: "accounts" },
   budget_buckets: { budget_id: "budgets" },
   budget_categories: {

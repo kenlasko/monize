@@ -957,6 +957,8 @@
         "sharedIntegrations": "[XX-Personal finance connections-XX]",
         "sharedPostings": "[XX-Personal shared-expense bookings-XX]",
         "sharedLedgerLinks": "[XX-Linked personal transactions-XX]",
+        "superannuationFunds": "[XX-Superannuation funds-XX]",
+        "superannuationSettings": "[XX-Superannuation settings-XX]",
         "budgetBuckets": "[XX-Budget buckets-XX]",
         "budgetPeriodBuckets": "[XX-Budget period buckets-XX]",
         "investmentTransactionCharges": "[XX-Investment fees and taxes-XX]",

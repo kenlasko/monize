@@ -357,6 +357,9 @@ export function scopeToAccounts(
     inScope(r.account_id),
   );
   out.loan_fees = (tables.loan_fees ?? []).filter((f) => inScope(f.account_id));
+  out.superannuation_funds = (tables.superannuation_funds ?? []).filter((f) =>
+    inScope(f.account_id),
+  );
   out.monthly_account_balances = (tables.monthly_account_balances ?? []).filter(
     (m) => inScope(m.account_id),
   );

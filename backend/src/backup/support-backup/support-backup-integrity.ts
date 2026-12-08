@@ -358,6 +358,48 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
     { column: "category_id", refTable: "categories", onMissing: "dropRow" },
   ],
+  // A fund cannot outlive its account (NOT NULL, CASCADE).
+  superannuation_funds: [
+    { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
+  ],
+  // A role category is nullable, ON DELETE SET NULL: settings outlive it.
+  superannuation_settings: [
+    {
+      column: "employer_category_id",
+      refTable: "categories",
+      onMissing: "null",
+    },
+    {
+      column: "salary_sacrifice_category_id",
+      refTable: "categories",
+      onMissing: "null",
+    },
+    {
+      column: "personal_concessional_category_id",
+      refTable: "categories",
+      onMissing: "null",
+    },
+    {
+      column: "non_concessional_category_id",
+      refTable: "categories",
+      onMissing: "null",
+    },
+    {
+      column: "fees_category_id",
+      refTable: "categories",
+      onMissing: "null",
+    },
+    {
+      column: "insurance_category_id",
+      refTable: "categories",
+      onMissing: "null",
+    },
+    {
+      column: "tax_category_id",
+      refTable: "categories",
+      onMissing: "null",
+    },
+  ],
   budget_buckets: [
     { column: "budget_id", refTable: "budgets", onMissing: "dropRow" },
   ],
