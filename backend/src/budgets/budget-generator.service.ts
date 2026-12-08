@@ -112,8 +112,23 @@ export interface TransferAnalysis {
   suggested: number;
 }
 
+/**
+ * The monthly history of the outflows with no category: what a float line
+ * would count beside the Expense categories left without a line
+ * (docs/specs/budget-float-line.md section 8).
+ */
+export type UncategorizedOutflowAnalysis = Pick<
+  CategoryAnalysis,
+  "average" | "median" | "monthlyAmounts"
+>;
+
 export interface GenerateBudgetResult {
   categories: CategoryAnalysis[];
+  /**
+   * Outflows with no category, neither a transfer nor an investment's cash
+   * row, for the wizard's suggested float amount.
+   */
+  uncategorizedOutflows: UncategorizedOutflowAnalysis;
   /** One per category with analysed subcategories (issue #2910). */
   rollups: CategoryRollupAnalysis[];
   transfers: TransferAnalysis[];
@@ -252,8 +267,16 @@ export class BudgetGeneratorService {
       ...expenseAnalysis.filter(isTransferLine).map((c) => c.suggested),
     ]);
 
+    const uncategorizedOutflows = await this.getUncategorizedOutflows(
+      userId,
+      startDateStr,
+      endDateStr,
+      analysisMonths,
+    );
+
     return {
       categories: allCategories,
+      uncategorizedOutflows,
       rollups,
       transfers,
       incomeTransfers,
@@ -673,6 +696,80 @@ export class BudgetGeneratorService {
     }
 
     return results.sort((a, b) => b.median - a.median);
+  }
+
+  /**
+   * The monthly outflows with no category, read as the float counts them
+   * (docs/specs/budget-float-line.md section 3): a whole row or a split line
+   * with no category, not a transfer, not an investment's cash row, not VOID,
+   * outflows only (an uncategorized inflow is left out, F1).
+   */
+  private async getUncategorizedOutflows(
+    userId: string,
+    startDate: string,
+    endDate: string,
+    analysisMonths: number,
+  ): Promise<UncategorizedOutflowAnalysis> {
+    const rows = await withScopedDb(this.dataSource, async (m) => {
+      const whole = await m
+        .getRepository(Transaction)
+        .createQueryBuilder("t")
+        .select("EXTRACT(YEAR FROM t.transaction_date)::int", "year")
+        .addSelect("EXTRACT(MONTH FROM t.transaction_date)::int", "month")
+        .addSelect("ABS(SUM(t.amount))", "total")
+        .where("t.user_id = :userId", { userId })
+        .andWhere("t.transaction_date >= :startDate", { startDate })
+        .andWhere("t.transaction_date <= :endDate", { endDate })
+        .andWhere("t.status != :void", { void: "VOID" })
+        .andWhere("t.is_split = false")
+        .andWhere("t.is_transfer = false")
+        .andWhere("t.category_id IS NULL")
+        .andWhere("t.amount < 0")
+        .andWhere(investmentLinkedTransactionExclusion("t"))
+        .groupBy("EXTRACT(YEAR FROM t.transaction_date)")
+        .addGroupBy("EXTRACT(MONTH FROM t.transaction_date)")
+        .getRawMany();
+      const split = await m
+        .getRepository(TransactionSplit)
+        .createQueryBuilder("s")
+        .innerJoin("s.transaction", "t")
+        .select("EXTRACT(YEAR FROM t.transaction_date)::int", "year")
+        .addSelect("EXTRACT(MONTH FROM t.transaction_date)::int", "month")
+        .addSelect("ABS(SUM(s.amount))", "total")
+        .where("t.user_id = :userId", { userId })
+        .andWhere("t.transaction_date >= :startDate", { startDate })
+        .andWhere("t.transaction_date <= :endDate", { endDate })
+        .andWhere("t.status != :void", { void: "VOID" })
+        .andWhere("t.is_transfer = false")
+        .andWhere("s.transfer_account_id IS NULL")
+        .andWhere("s.category_id IS NULL")
+        .andWhere("s.amount < 0")
+        .andWhere(investmentLinkedSplitExclusion("s"))
+        .groupBy("EXTRACT(YEAR FROM t.transaction_date)")
+        .addGroupBy("EXTRACT(MONTH FROM t.transaction_date)")
+        .getRawMany();
+      return [...whole, ...split] as Array<{
+        year: number;
+        month: number;
+        total: string | null;
+      }>;
+    });
+    const monthlyTotals = new Map<string, number>();
+    for (const row of rows) {
+      const monthKey = `${row.year}-${String(row.month).padStart(2, "0")}`;
+      monthlyTotals.set(
+        monthKey,
+        roundMoney(
+          (monthlyTotals.get(monthKey) ?? 0) + parseFloat(row.total || "0"),
+        ),
+      );
+    }
+    const monthlyAmounts = this.buildMonthlyArray(
+      monthlyTotals,
+      analysisMonths,
+    );
+    const { average, median } = this.monthlyStatistics(monthlyAmounts);
+    return { average, median, monthlyAmounts };
   }
 
   /** The statistics of one history of monthly amounts. */

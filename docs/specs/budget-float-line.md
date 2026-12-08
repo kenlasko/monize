@@ -269,4 +269,15 @@ flag; none recomputes it.
   the category widget say "counted in Float" under the translated name. An
   income line's category, an unlined Income or Transfer category and a budget
   without a float answer nothing, as before.
-- **Deferred.** The wizard's suggested amount is the person's to enter.
+- **The wizard suggests the float's amount (issue #2922).** The analysis
+  returns `uncategorizedOutflows`, the monthly outflows with no category read
+  as the float reads them (not a transfer, not an investment's cash row, not
+  VOID, outflows only, F1). The Configure step's suggestion
+  (`suggestedFloatAmount`, `frontend/src/components/budgets/utils/wizard-float.ts`)
+  is the mean of each Expense category no selected line claims (a selected
+  roll-up claims its analysed subcategories) plus that history's mean, as a
+  percentage of the base income on an income-linked budget. Switching the
+  float on starts it there, and a "Use suggestion" button offers it again
+  once the amount or the selection changes. A skipped analysis suggests
+  nothing. Like every figure of the analysis, the history is summed in each
+  row's own currency, unconverted.

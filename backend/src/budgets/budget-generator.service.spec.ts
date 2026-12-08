@@ -722,6 +722,53 @@ describe("BudgetGeneratorService", () => {
       }
     });
 
+    it("returns the uncategorized outflows' monthly history for the float suggestion", async () => {
+      const now = new Date();
+      // The two full months before the current one, oldest first.
+      const monthBack = (n: number) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - n, 1);
+        return { year: d.getFullYear(), month: d.getMonth() + 1 };
+      };
+      // Each builder answers only when it is the uncategorized read.
+      const answering = (marker: string, rows: unknown[]) => () => {
+        const qb = createMockQueryBuilder();
+        const clauses: string[] = [];
+        qb.andWhere = jest.fn().mockImplementation((clause: unknown) => {
+          if (typeof clause === "string") clauses.push(clause);
+          return qb;
+        });
+        qb.getRawMany = jest
+          .fn()
+          .mockImplementation(async () =>
+            clauses.includes(marker) ? rows : [],
+          );
+        return qb;
+      };
+      transactionsRepository.createQueryBuilder.mockImplementation(
+        answering("t.category_id IS NULL", [
+          { ...monthBack(2), total: "100.00" },
+          { ...monthBack(1), total: "40.00" },
+        ]),
+      );
+      splitsRepository.createQueryBuilder.mockImplementation(
+        answering("s.category_id IS NULL", [
+          { ...monthBack(1), total: "20.00" },
+        ]),
+      );
+
+      const result = await service.generate("user-1", {
+        analysisMonths: 3,
+        profile: BudgetProfile.ON_TRACK,
+      });
+
+      // Three months: none three back, 100, then 40 whole + 20 split.
+      expect(result.uncategorizedOutflows).toEqual({
+        average: 53.3333,
+        median: 60,
+        monthlyAmounts: [0, 100, 60],
+      });
+    });
+
     it("counts a transfer recorded as one line of a split parent in the transfer analysis", async () => {
       const now = new Date();
       const month1 = now.getMonth();

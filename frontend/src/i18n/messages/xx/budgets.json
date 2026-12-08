@@ -409,7 +409,9 @@
     "nextButton": "[XX-Next: Review-XX]",
     "addFloat": "[XX-Add a float-XX]",
     "addFloatHint": "[XX-One amount for everything you do not budget by category: spending in every unselected category, and spending with no category.-XX]",
-    "floatPercent": "[XX-Float (% of income)-XX]"
+    "floatPercent": "[XX-Float (% of income)-XX]",
+    "floatSuggested": "[XX-Suggested: {amount}, your average monthly spending over the analysis in the categories this budget leaves out and with no category.-XX]",
+    "useFloatSuggestion": "[XX-Use suggestion-XX]"
   },
   "wizardReview": {
     "title": "[XX-Review Your Budget-XX]",

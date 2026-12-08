@@ -275,6 +275,11 @@ export interface GenerateBudgetRequest {
 
 export interface GenerateBudgetResponse {
   categories: CategoryAnalysis[];
+  /**
+   * The monthly outflows with no category, for the suggested float amount;
+   * absent when the analysis was skipped.
+   */
+  uncategorizedOutflows?: Pick<CategoryAnalysis, 'average' | 'median' | 'monthlyAmounts'>;
   /** One per category with analysed subcategories (issue #2910). */
   rollups?: CategoryRollupAnalysis[];
   transfers: TransferAnalysis[];
