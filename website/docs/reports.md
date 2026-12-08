@@ -411,7 +411,7 @@ A circular chart showing proportional breakdown. Best for understanding the comp
 
 ### Viewing a Custom Report
 
-A saved custom report opens with its saved timeframe. Monetary totals, table rows, and PDF exports use the currency in which that report was calculated. Change the **Timeframe** on the report to look at another period without editing it, and choose **Use saved timeframe** to go back. Export becomes available when the selected timeframe has loaded. If it fails to load, click **Try Again**. A report that reaches the row limit says so and asks you to narrow the timeframe or filters.
+A saved custom report opens with its saved timeframe. Monetary totals, table rows, and PDF exports use the currency in which that report was calculated. Pick another period from the buttons above the report (1W, MTD, 1M, 3M, YTD, 1Y, 2Y, 5Y, All Time or Custom), the same as on the other reports, and use the arrows beside the period to step back and forward, without editing the report. Choose **Use saved timeframe** to go back. Export becomes available when the selected timeframe has loaded. If it fails to load, click **Try Again**. A report that reaches the row limit says so and asks you to narrow the timeframe or filters.
 
 Click a row, bar, slice or legend entry to open the Transactions page over the report's date range with the report's own account, category, payee, tag and search filters applied:
 
