@@ -313,10 +313,8 @@ export class DailyMovementService {
       remainder:
         decision.movement === null || anyChangeUnknown
           ? null
-          : FxAggregate.difference(
-              aggregateOfFigure(decision.movement),
-              explained,
-            ).knownSubtotal,
+          : FxAggregate.difference(FxAggregate.of(decision.movement), explained)
+              .knownSubtotal,
     };
   }
 
@@ -683,10 +681,3 @@ function notTradingDay(date: string): DailyMovementPoint {
 
 const byAbsoluteChangeDesc = (a: SecurityDayMove, b: SecurityDayMove) =>
   Math.abs(b.change ?? b.priceChange) - Math.abs(a.change ?? a.priceChange);
-
-/** A figure already worked out, as an aggregate of itself. */
-function aggregateOfFigure(value: number): FxAggregate {
-  const aggregate = new FxAggregate();
-  aggregate.addConverted(value);
-  return aggregate;
-}

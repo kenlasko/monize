@@ -39,14 +39,10 @@ export function disposalInReporting(
     known && reported ? unroundedFigure(reported.basisRelieved) : null;
   const realizedGain =
     known && proceeds !== null && costBasis !== null
-      ? FxAggregate.difference(aggregateOf(proceeds), aggregateOf(costBasis))
-          .unroundedSubtotal
+      ? FxAggregate.difference(
+          FxAggregate.of(proceeds),
+          FxAggregate.of(costBasis),
+        ).unroundedSubtotal
       : null;
   return { proceeds, costBasis, realizedGain };
-}
-
-function aggregateOf(value: number): FxAggregate {
-  const aggregate = new FxAggregate();
-  aggregate.addConverted(value);
-  return aggregate;
 }

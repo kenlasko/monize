@@ -37,9 +37,7 @@ export function conversionFigure(
   conversion: FxConversion,
   places: number,
 ): number {
-  const aggregate = new FxAggregate();
-  aggregate.addConverted(conversion);
-  return aggregate.knownSubtotalAt(places);
+  return FxAggregate.of(conversion).knownSubtotalAt(places);
 }
 
 /** {@link conversionFigure} of a conversion that may be unknown, `null` kept. */

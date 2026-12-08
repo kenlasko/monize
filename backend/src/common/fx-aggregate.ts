@@ -286,6 +286,13 @@ export class FxAggregate {
     this.floatComponents ||= other.floatComponents;
   }
 
+  /** An aggregate of one figure already worked out, to fold with others. */
+  static of(value: number | FxConversion): FxAggregate {
+    const aggregate = new FxAggregate();
+    aggregate.addConverted(value);
+    return aggregate;
+  }
+
   /**
    * `parts` folded into one new aggregate, carrying every part's gaps: a total
    * over parts that are aggregates themselves.
@@ -512,9 +519,7 @@ export class FxAggregate {
  * (9.5824999999996) are kept. Never money precision: that is a rounding.
  */
 export function unroundedFigure(value: number): number {
-  const aggregate = new FxAggregate();
-  aggregate.addConverted(value);
-  return aggregate.unroundedSubtotal;
+  return FxAggregate.of(value).unroundedSubtotal;
 }
 
 /**
