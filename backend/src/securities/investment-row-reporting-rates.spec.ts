@@ -127,6 +127,36 @@ describe("attachInvestmentRowReportingRates (issue #2106)", () => {
     ).toBeNull();
   });
 
+  it("stamps the settlement rate and an inverse market observation separately", async () => {
+    const { manager } = setup([
+      {
+        from_currency: "CAD",
+        to_currency: "USD",
+        rate: "0.125",
+        rate_date: "2025-01-10",
+      },
+    ]);
+    const row = {
+      transactionDate: "2025-01-12",
+      exchangeRate: 0.2,
+      amountCurrencyCode: "EUR",
+      account: { currencyCode: "USD" },
+    };
+
+    await attachInvestmentRowReportingRates(manager as never, "user-1", [row]);
+
+    expect(row).toMatchObject({
+      reportingRate: 1.6,
+      ratePartsInto: {
+        CAD: {
+          settlementMultiplier: 0.2,
+          marketMultiplier: 1,
+          marketDivisor: 0.125,
+        },
+      },
+    });
+  });
+
   it("does nothing for an empty page", async () => {
     const { manager } = setup([]);
     await attachInvestmentRowReportingRates(manager as never, "user-1", []);

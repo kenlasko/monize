@@ -71,6 +71,7 @@ export function convertRowAmount(
     | 'reportingRate'
     | 'accountRate'
     | 'ratesInto'
+    | 'ratePartsInto'
   >,
   amount: number,
   accountCurrency: string | null | undefined,
@@ -93,6 +94,7 @@ export function conversionOfRowAmount(
     | 'reportingRate'
     | 'accountRate'
     | 'ratesInto'
+    | 'ratePartsInto'
   >,
   amount: number,
   accountCurrency: string | null | undefined,
@@ -101,6 +103,10 @@ export function conversionOfRowAmount(
   const from = rowAmountCurrency(tx);
   if (from === null) return null;
   if (from === target) return FxConversion.identity(amount);
+  if (tx.ratePartsInto && target in tx.ratePartsInto) {
+    const parts = tx.ratePartsInto[target];
+    return parts === null ? null : FxConversion.fromRateParts(amount, parts);
+  }
   if (tx.ratesInto && target in tx.ratesInto) {
     const rate = tx.ratesInto[target];
     return rate === null ? null : FxConversion.multiply(amount, rate);

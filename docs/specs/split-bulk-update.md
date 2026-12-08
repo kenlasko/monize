@@ -76,6 +76,10 @@ parent field such as the payee, date or status -- reaches the whole split
 through the Transfers filter or `is:transfer`, as it does through a real
 category filter, category lines included (INV-REPORT-006).
 
+Bulk recategorization reads the matching split lines before updating any
+parent fields or tags. A command that also edits a searched description uses
+the same lines the register showed before the edit.
+
 | dto sets | Active filter | Lines changed | Result for P |
 |---|---|---|---|
 | `categoryId=X` only | F empty (no category filter) | all category-kind lines → X | updated; lines counted in `splitLinesUpdated` |

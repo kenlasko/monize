@@ -16,11 +16,18 @@ const STORED_AMOUNT_PLACES = 8;
 /** The most places a stored rate has (`NUMERIC(20,10)`). */
 const STORED_RATE_PLACES = 10;
 
+export interface InvestmentRowRateParts {
+  settlementMultiplier: number;
+  marketMultiplier: number;
+  marketDivisor: number;
+}
+
 export class FxConversion {
   private constructor(
     private readonly amount: number,
     private readonly multiplier: number,
     private readonly divisor: number,
+    private readonly settlementMultiplier = 1,
   ) {}
 
   /** `amount` times `rate`. */
@@ -33,6 +40,16 @@ export class FxConversion {
     return new FxConversion(amount, 1, divisor);
   }
 
+  /** Keep the trade and market factors separate until the amount is folded. */
+  static fromRateParts(amount: number, parts: InvestmentRowRateParts): FxConversion {
+    return new FxConversion(
+      amount,
+      parts.marketMultiplier,
+      parts.marketDivisor,
+      parts.settlementMultiplier,
+    );
+  }
+
   /** An amount already in the target currency. */
   static identity(amount: number): FxConversion {
     return new FxConversion(amount, 1, 1);
@@ -40,9 +57,7 @@ export class FxConversion {
 
   /** The converted amount as a double. */
   get value(): number {
-    if (this.divisor === 1) return this.amount * this.multiplier;
-    if (this.multiplier === 1) return this.amount / this.divisor;
-    return (this.amount * this.multiplier) / this.divisor;
+    return (this.amount * this.settlementMultiplier * this.multiplier) / this.divisor;
   }
 
   /** False when a part has no finite decimal, or the divisor is zero. */
@@ -50,6 +65,7 @@ export class FxConversion {
     return (
       Number.isFinite(this.amount) &&
       Number.isFinite(this.multiplier) &&
+      Number.isFinite(this.settlementMultiplier) &&
       Number.isFinite(this.divisor) &&
       this.divisor !== 0
     );
@@ -66,13 +82,14 @@ export class FxConversion {
     return (
       decimalOf(this.amount).scale > STORED_AMOUNT_PLACES ||
       decimalOf(this.multiplier).scale > STORED_RATE_PLACES ||
+      decimalOf(this.settlementMultiplier).scale > STORED_RATE_PLACES ||
       decimalOf(this.divisor).scale > STORED_RATE_PLACES
     );
   }
 
   /** The same conversion of the negated amount. */
   negated(): FxConversion {
-    return new FxConversion(-this.amount, this.multiplier, this.divisor);
+    return new FxConversion(-this.amount, this.multiplier, this.divisor, this.settlementMultiplier);
   }
 
   /**
@@ -85,10 +102,11 @@ export class FxConversion {
     const ten = BigInt(10);
     const a = decimalOf(this.amount);
     const m = decimalOf(this.multiplier);
+    const s = decimalOf(this.settlementMultiplier);
     const d = decimalOf(this.divisor);
     if (a.digits === zero || m.digits === zero) return zero;
-    let numerator = a.digits * m.digits * ten ** BigInt(d.scale + scale);
-    let denominator = d.digits * ten ** BigInt(a.scale + m.scale);
+    let numerator = a.digits * m.digits * s.digits * ten ** BigInt(d.scale + scale);
+    let denominator = d.digits * ten ** BigInt(a.scale + m.scale + s.scale);
     if (denominator < zero) {
       numerator = -numerator;
       denominator = -denominator;

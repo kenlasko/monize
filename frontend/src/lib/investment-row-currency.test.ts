@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { convertRowAmount } from './investment-row-currency';
+import { conversionOfRowAmount, convertRowAmount } from './investment-row-currency';
+import { pageSum } from './page-total';
 
 // A USD dividend in a CAD account that settled at its own 1.35, read by a
 // EUR reader; the server's factors were worked out on the row's own date.
@@ -14,6 +15,16 @@ const row = (over: Partial<Parameters<typeof convertRowAmount>[0]> = {}) => ({
 });
 
 describe('convertRowAmount', () => {
+  it('folds the original settlement and market factors before rounding a dividend', () => {
+    const tx = row({
+      ratesInto: { EUR: 1.005 },
+      ratePartsInto: {
+        EUR: { settlementMultiplier: 0.2, marketMultiplier: 5.0249999999, marketDivisor: 1 },
+      },
+    });
+    expect(pageSum([conversionOfRowAmount(tx, 1, 'CAD', 'EUR')], 2)?.value).toBe(1);
+  });
+
   it('leaves an amount already in the target currency alone', () => {
     expect(convertRowAmount(row(), 100, 'CAD', 'USD')).toBe(100);
   });

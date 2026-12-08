@@ -32,7 +32,11 @@ import {
 import { parseTag } from "../tags/tag-key-value.util";
 import { formatDateYMD, todayYMD } from "../common/date-utils";
 import { mapWithConcurrency } from "../common/concurrency.util";
-import { FxAggregate, unroundedFigure } from "../common/fx-aggregate";
+import {
+  FxAggregate,
+  unroundedFigure,
+  type SerializedFxSubtotal,
+} from "../common/fx-aggregate";
 import { reportFigure, reportPlacesOfCodes } from "../common/report-figure";
 import {
   BondValuationService,
@@ -275,6 +279,8 @@ export interface CapitalGainEntry {
   realizedGainKnownSubtotal: number | null;
   unrealizedGain: number | null;
   totalCapitalGain: number | null;
+  /** Period figures the dividend report still sums across positions. */
+  exactSums?: CapitalGainExactSums;
   /**
    * The same entry folded in the reader's reporting currency (issue #2130):
    * each boundary value at its own date's rate, each acquisition and sale from
@@ -294,8 +300,15 @@ export interface CapitalGainFiguresInReporting {
   realizedGainKnownSubtotal: number | null;
   unrealizedGain: number | null;
   totalCapitalGain: number | null;
+  exactSums?: CapitalGainExactSums;
   /** `"USD->CAD"` for each rate a figure is unknown for want of. */
   missingRatePairs: string[];
+}
+
+interface CapitalGainExactSums {
+  startValue: SerializedFxSubtotal | null;
+  endValue: SerializedFxSubtotal | null;
+  totalCapitalGain: SerializedFxSubtotal | null;
 }
 
 /** One currency's running flows of a period of the capital-gains fold. */
@@ -2201,8 +2214,7 @@ export class PortfolioCalculationService {
           securityCurrencyCode: group.securityCurrencyCode,
           startQuantity,
           endQuantity,
-          startValue: exactReading(startValue),
-          endValue: exactReading(endValue),
+          ...capitalGainReadings(startValue, endValue, account.total),
           buys: figure(flows.buys),
           sells: figure(flows.sells),
           realizedGain: figureOrNull(account.realized),
@@ -2211,15 +2223,12 @@ export class PortfolioCalculationService {
             ? null
             : figure(flows.knownRealized),
           unrealizedGain: figureOrNull(account.unrealized),
-          totalCapitalGain: figureOrNull(account.total),
           inReportingCurrency: {
             currency: reporting,
-            startValue: exactReading(startValueRep),
-            endValue: exactReading(endValueRep),
+            ...capitalGainReadings(startValueRep, endValueRep, inRep.total),
             realizedGain: figureOrNull(inRep.realized),
             realizedGainKnownSubtotal: figure(flowsRep.knownRealized),
             unrealizedGain: figureOrNull(inRep.unrealized),
-            totalCapitalGain: figureOrNull(inRep.total),
             missingRatePairs: [...missingRep].sort(),
           },
         });
@@ -3606,21 +3615,35 @@ export class PortfolioCalculationService {
   }
 }
 
-/**
- * Where a rate cache keeps the stored observation a pair was resolved from
- * when it is the inverse one, so a conversion divides by it exactly.
- */
-/**
- * A conversion as the double nearest its exact value, `null` kept: a row's own
- * figure, the same exact product or quotient the totals fold (INV-REPORT-005),
- * never the double product of its amount and rate.
- */
+/** Preserve the unrounded units of each period figure the report sums. */
+function capitalGainReadings(
+  start: FxConversion | null,
+  end: FxConversion | null,
+  gain: FxAggregate | null,
+) {
+  const opening = start === null ? null : FxAggregate.of(start);
+  const closing = end === null ? null : FxAggregate.of(end);
+  const total = gain?.sign === 0 ? FxAggregate.of(0) : gain;
+  return {
+    startValue: opening?.unroundedSubtotal ?? null,
+    endValue: closing?.unroundedSubtotal ?? null,
+    totalCapitalGain: total?.unroundedSubtotal ?? null,
+    exactSums: {
+      startValue: opening?.serializedSubtotal ?? null,
+      endValue: closing?.serializedSubtotal ?? null,
+      totalCapitalGain: total?.serializedSubtotal ?? null,
+    },
+  };
+}
+
+/** A converted row figure as the nearest double to its exact value. */
 function exactReading(conversion: FxConversion | null): number | null {
   return conversion === null
     ? null
     : FxAggregate.of(conversion).unroundedSubtotal;
 }
 
+/** Cache key for the stored observation used as an inverse divisor. */
 function inverseRateCacheKey(pair: string): string {
   return `inverse:${pair}`;
 }

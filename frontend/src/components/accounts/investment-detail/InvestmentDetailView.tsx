@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { accountsApi } from '@/lib/accounts';
 import { investmentsApi } from '@/lib/investments';
-import { getDecimalPlacesForCurrency, roundToCents, sumMoney } from '@/lib/format';
+import { getDecimalPlacesForCurrency } from '@/lib/format';
+import type { FxConversion } from '@/lib/fx-conversion';
 import { pageSum } from '@/lib/page-total';
 import { createLogger } from '@/lib/logger';
 import {
@@ -16,7 +17,7 @@ import {
   investmentIncomeAmount,
   investmentRowHasEffect,
 } from '@/lib/investment-actions';
-import { convertRowAmount, rowAmountCurrency } from '@/lib/investment-row-currency';
+import { conversionOfRowAmount, rowAmountCurrency } from '@/lib/investment-row-currency';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ReportError } from '@/components/reports/ReportError';
 import { PortfolioSummaryCard } from '@/components/investments/PortfolioSummaryCard';
@@ -50,9 +51,9 @@ function dividendInterestYtdOf(
 ): DividendInterestYtd {
   const accountCurrency = new Map<string, string>([[brokerage.id, brokerage.currencyCode]]);
   if (cash) accountCurrency.set(cash.id, cash.currencyCode);
-  const amounts: number[] = [];
+  const amounts: FxConversion[] = [];
   for (const tx of incomeTx) {
-    const amount = convertRowAmount(
+    const amount = conversionOfRowAmount(
       tx,
       investmentIncomeAmount(tx),
       accountCurrency.get(tx.accountId),
@@ -67,7 +68,7 @@ function dividendInterestYtdOf(
     }
     amounts.push(amount);
   }
-  return { amount: roundToCents(sumMoney(amounts)) };
+  return { amount: pageSum(amounts, getDecimalPlacesForCurrency(brokerage.currencyCode)).value };
 }
 
 interface InvestmentDetailViewProps {

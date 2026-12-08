@@ -51,6 +51,7 @@ import {
   pageSumSign,
   pageSumValue,
   type PageSum,
+  type PageSumPart,
 } from '@/lib/page-total';
 import { chartColors, CHART_SERIES } from '@/lib/chart-colors';
 import { useTranslations } from 'next-intl';
@@ -102,7 +103,7 @@ type IncomeSeries = 'dividends' | 'interest' | 'capitalGains';
 /** One bucket's components, unrounded until the bucket is read. */
 type IncomeParts = Record<
   IncomeSeries | 'startValue' | 'endValue',
-  (number | FxConversion | null)[]
+  (PageSumPart | null)[]
 >;
 
 /** A bucket's figures: each series' exact sum, and the readings shown. */
@@ -484,23 +485,14 @@ export function DividendIncomeReport() {
   // rate (`inReportingCurrency`). A single account reads its native figures;
   // several read the reporting-currency ones, never a past month at today's
   // rate (issues #2106, #2130).
-  const convertCapitalGain = useCallback((entry: CapitalGainEntry): number | null => {
-    // A null gain is unknown (no rate between the security's currency and the
-    // account's); it must not survive conversion as a 0.
-    if (entry.totalCapitalGain === null) return null;
-    if (isSingleAccount) return entry.totalCapitalGain;
-    return entry.inReportingCurrency?.totalCapitalGain ?? null;
+  const readPeriodPart = useCallback((
+    entry: CapitalGainEntry,
+    field: 'startValue' | 'endValue' | 'totalCapitalGain',
+  ): PageSumPart | null => {
+    if (entry[field] === null) return null;
+    const figures = isSingleAccount ? entry : entry.inReportingCurrency;
+    return figures?.exactSums?.[field] ?? figures?.[field] ?? null;
   }, [isSingleAccount]);
-
-  // The same reading for an entry's start or end market value.
-  const convertFromAccountCurrency = useCallback(
-    (entry: CapitalGainEntry, field: 'startValue' | 'endValue'): number | null => {
-      if (entry[field] === null) return null;
-      if (isSingleAccount) return entry[field];
-      return entry.inReportingCurrency?.[field] ?? null;
-    },
-    [isSingleAccount],
-  );
 
   // The places every figure is read at: the display currency's.
   const places = getDecimalPlacesForCurrency(displayCurrency);
@@ -566,17 +558,17 @@ export function DividendIncomeReport() {
       // entry.month is YYYY-MM; create a date in the middle of the month so
       // local-timezone parsing puts it in the right bucket.
       const parts = partsFor(parseLocalDate(`${entry.month}-15`));
-      parts.capitalGains.push(convertCapitalGain(entry));
+      parts.capitalGains.push(readPeriodPart(entry, 'totalCapitalGain'));
       // Start/end market values sum across securities to give a portfolio
       // mark-to-market snapshot at each month boundary.
-      parts.startValue.push(convertFromAccountCurrency(entry, 'startValue'));
-      parts.endValue.push(convertFromAccountCurrency(entry, 'endValue'));
+      parts.startValue.push(readPeriodPart(entry, 'startValue'));
+      parts.endValue.push(readPeriodPart(entry, 'endValue'));
     });
 
     return Array.from(monthMap.entries())
       .map(([month, bucket]) => ({ month, label: bucket.label, ...readIncomeParts(bucket.parts, places) }))
       .sort((a, b) => a.month.localeCompare(b.month));
-  }, [filteredTransactions, filteredCapitalGains, dateRange, resolvedRange, getTxAmount, convertCapitalGain, convertFromAccountCurrency, formatChartDate, places]);
+  }, [filteredTransactions, filteredCapitalGains, dateRange, resolvedRange, getTxAmount, readPeriodPart, formatChartDate, places]);
 
   // Daily view: mirrors monthlyData but at daily granularity, combining
   // transaction-level income (DIVIDEND, INTEREST, CAPITAL_GAIN) with the
@@ -605,15 +597,15 @@ export function DividendIncomeReport() {
       // parseLocalDate / format() don't blow up on a partial date.
       if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.month)) return;
       const parts = partsFor(entry.month, parseLocalDate(entry.month));
-      parts.capitalGains.push(convertCapitalGain(entry));
-      parts.startValue.push(convertFromAccountCurrency(entry, 'startValue'));
-      parts.endValue.push(convertFromAccountCurrency(entry, 'endValue'));
+      parts.capitalGains.push(readPeriodPart(entry, 'totalCapitalGain'));
+      parts.startValue.push(readPeriodPart(entry, 'startValue'));
+      parts.endValue.push(readPeriodPart(entry, 'endValue'));
     });
 
     return Array.from(dayMap.entries())
       .map(([date, bucket]) => ({ date, label: bucket.label, ...readIncomeParts(bucket.parts, places) }))
       .sort((a, b) => a.date.localeCompare(b.date));
-  }, [filteredTransactions, filteredDailyCapitalGains, getTxAmount, convertCapitalGain, convertFromAccountCurrency, formatChartDate, places]);
+  }, [filteredTransactions, filteredDailyCapitalGains, getTxAmount, readPeriodPart, formatChartDate, places]);
 
   // When hideInactiveDays is enabled, drop rows with no income and no price
   // movement. On weekends/holidays the market is closed, so capital gains are
@@ -687,7 +679,7 @@ export function DividendIncomeReport() {
     filteredCapitalGains.forEach((entry) => {
       const symbol = entry.symbol || t('securityFallback.symbol');
       const name = entry.securityName || t('securityFallback.name');
-      partsFor(symbol, name).capitalGains.push(convertCapitalGain(entry));
+      partsFor(symbol, name).capitalGains.push(readPeriodPart(entry, 'totalCapitalGain'));
     });
 
     return Array.from(securityMap.entries()).map(([symbol, bucket]) => ({
@@ -695,7 +687,7 @@ export function DividendIncomeReport() {
       name: bucket.name,
       ...readIncomeParts(bucket.parts, places),
     }));
-  }, [filteredTransactions, filteredCapitalGains, getTxAmount, convertCapitalGain, places, t]);
+  }, [filteredTransactions, filteredCapitalGains, getTxAmount, readPeriodPart, places, t]);
 
   // The row total restricted to the visible series. Unknown-aware: with the
   // capital-gains series visible, a row whose gains are unknown has an unknown
@@ -819,9 +811,9 @@ export function DividendIncomeReport() {
       const series = incomeSeriesOf(tx);
       if (series !== null) parts[series].push(getTxAmount(tx));
     });
-    filteredCapitalGains.forEach((entry) => parts.capitalGains.push(convertCapitalGain(entry)));
+    filteredCapitalGains.forEach((entry) => parts.capitalGains.push(readPeriodPart(entry, 'totalCapitalGain')));
     return readIncomeParts(parts, places);
-  }, [filteredTransactions, filteredCapitalGains, getTxAmount, convertCapitalGain, places]);
+  }, [filteredTransactions, filteredCapitalGains, getTxAmount, readPeriodPart, places]);
 
   // CSV is only offered when the user is looking at a table. Raw numeric
   // values (no currency formatting) are written so spreadsheets can sum and

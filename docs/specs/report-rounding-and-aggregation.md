@@ -428,6 +428,11 @@ the account currency's display precision. The Portfolio Summary approximation
 converts cash and the underlying market value before rounding the
 reporting-currency total.
 
+The Dividend Income and Dividend Yield reports read the original settlement
+and market factors from `ratePartsInto`, including the divisor of an inverse
+quote. Dividend Income also folds the signed integer units in `exactSums` for
+period-boundary values and capital gains before rounding its own totals.
+
 A residual that closes a breakdown (the daily movement's remainder) closes on
 the rows it lists, each read once from its exact conversion, so the listed
 rows and the remainder add up to the figure they explain.

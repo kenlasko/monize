@@ -1278,7 +1278,7 @@ describe("PortfolioCalculationService.calculateCapitalGainsByMonth", () => {
     expect(result[0].startValue).toBe(5000);
     expect(result[0].endValue).toBe(5500);
     // An account in the reporting currency states its own figures there.
-    expect(result[0].inReportingCurrency).toEqual({
+    expect(result[0].inReportingCurrency).toMatchObject({
       currency: "CAD",
       startValue: 5000,
       endValue: 5500,
@@ -2214,6 +2214,42 @@ describe("one replay behind realized gains, lots and the capital-gains periods (
     });
   });
 
+  it("serializes the period-end market value below a cent midpoint", async () => {
+    const { service } = build(
+      [
+        makeTx({
+          action: InvestmentAction.ADD_SHARES,
+          transactionDate: "2023-12-05",
+          quantity: 1,
+          securityCurrency: "USD",
+        }),
+      ],
+      {
+        rates: { "CAD->USD": 1.0000000001 },
+        prices: [
+          { date: "2023-12-31", price: 1 },
+          { date: "2024-01-31", price: 500000.00505 },
+        ],
+      },
+    );
+    const [jan] = await service.calculateCapitalGainsByMonth(userId, {
+      startDate: "2024-01-01",
+      endDate: "2024-01-31",
+    });
+
+    // The numeric field lands on the midpoint. The exact reading remains below it.
+    const endValue = {
+      units: "50000000499999999950000000",
+      scale: 20,
+      exactComponents: true,
+    };
+    expect(JSON.parse(JSON.stringify(jan))).toMatchObject({
+      endValue: 500000.005,
+      exactSums: { endValue },
+      inReportingCurrency: { exactSums: { endValue } },
+    });
+  });
+
   describe("shares added with no cost (example 1)", () => {
     const history = () => [addUnpriced(), buy100(), sell100()];
 
@@ -2642,7 +2678,7 @@ describe("one replay behind realized gains, lots and the capital-gains periods (
       });
       // The fold in CAD: 10 x 105 at 1.40 opens the month, the sale brings in
       // 1,540, and the gain is Realized Gains' own.
-      expect(feb.inReportingCurrency).toEqual({
+      expect(feb.inReportingCurrency).toMatchObject({
         currency: "CAD",
         startValue: 1470,
         endValue: 0,

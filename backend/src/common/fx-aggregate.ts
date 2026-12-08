@@ -40,6 +40,13 @@ const DOUBLE_DECIMAL_DIGITS = 15;
  */
 const ACCUMULATION_DECIMALS = MONEY_SCALE + 12;
 
+/** An unrounded subtotal carried across JSON as a signed integer at `scale`. */
+export interface SerializedFxSubtotal {
+  units: string;
+  scale: number;
+  exactComponents: boolean;
+}
+
 /**
  * Half a unit at `MONEY_SCALE`, the column scale, in accumulation units: a
  * subtotal smaller than this is finer than the smallest amount the ledger can
@@ -491,6 +498,17 @@ export class FxAggregate {
       fromScaledUnits(this.subtotalUnits, ACCUMULATION_DECIMALS) +
       this.nonFiniteSum
     );
+  }
+
+  /** Preserve the units when another surface still needs to add this figure. */
+  get serializedSubtotal(): SerializedFxSubtotal | null {
+    return this.nonFiniteSum === 0
+      ? {
+          units: this.subtotalUnits.toString(),
+          scale: ACCUMULATION_DECIMALS,
+          exactComponents: !this.floatComponents,
+        }
+      : null;
   }
 
   /** `"USD->EUR"` for each unresolvable pair; empty when the total is complete. */

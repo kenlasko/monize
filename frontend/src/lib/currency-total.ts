@@ -113,6 +113,13 @@ export interface ExactSum {
   exactComponents?: boolean;
 }
 
+/** An unrounded server subtotal, serialized without passing through a double. */
+export interface SerializedFxSubtotal {
+  units: string;
+  scale: number;
+  exactComponents: boolean;
+}
+
 /**
  * True when every component was included, so `value` is a complete total.
  *
@@ -138,7 +145,11 @@ export function sumConverted<T>(
   items: readonly T[],
   amountOf: (item: T) => number,
   currencyOf: (item: T) => string,
-  convert: (amount: number, fromCurrency: string, item: T) => number | FxConversion | null,
+  convert: (
+    amount: number,
+    fromCurrency: string,
+    item: T,
+  ) => number | FxConversion | SerializedFxSubtotal | null,
   decimals?: number,
 ): ConvertedTotal {
   const places = decimals ?? FIAT_MONEY_DECIMALS;
@@ -175,6 +186,11 @@ export function sumConverted<T>(
       // Folded exactly from its amount and rate (INV-REPORT-005).
       if (value.hasComputedParts) exactComponents = false;
       units += value.unitsAt(accumulation);
+      continue;
+    }
+    if (typeof value === 'object') {
+      units += BigInt(value.units) * BigInt(10) ** BigInt(accumulation - value.scale);
+      if (!value.exactComponents) exactComponents = false;
       continue;
     }
     if (!Number.isFinite(value)) {

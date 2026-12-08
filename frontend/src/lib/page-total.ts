@@ -1,4 +1,4 @@
-import { combineTotals, sumConverted, type ConvertedTotal } from './currency-total';
+import { combineTotals, sumConverted, type ConvertedTotal, type SerializedFxSubtotal } from './currency-total';
 import { MONEY_SCALE, fromMoneyUnits, toMoneyUnits } from './format';
 import { FxConversion } from './fx-conversion';
 
@@ -19,30 +19,31 @@ import { FxConversion } from './fx-conversion';
  * partial sum under the total's name.
  */
 export type PageSum = ConvertedTotal | null;
+export type PageSumPart = number | FxConversion | SerializedFxSubtotal;
 
 /** The exact sum of `values`, read once at `places`; `null` when any is unknown. */
 export function pageSum(
-  values: readonly (number | FxConversion)[],
+  values: readonly PageSumPart[],
   places: number,
 ): ConvertedTotal;
 export function pageSum(
-  values: readonly (number | FxConversion | null)[],
+  values: readonly (PageSumPart | null)[],
   places: number,
 ): PageSum;
 export function pageSum(
-  values: readonly (number | FxConversion | null)[],
+  values: readonly (PageSumPart | null)[],
   places: number,
 ): PageSum {
-  const known: (number | FxConversion)[] = [];
+  const known: PageSumPart[] = [];
   for (const value of values) {
     if (value === null) return null;
     known.push(value);
   }
   return sumConverted(
     known,
-    // The amount sumConverted checks is the conversion's double; the part it
-    // folds is the conversion itself, exactly (INV-REPORT-005).
-    (value) => (value instanceof FxConversion ? value.value : value),
+    // Serialized subtotals already hold finite units. Only numeric inputs
+    // need the amount check, and the original part is what enters the sum.
+    (value) => value instanceof FxConversion ? value.value : typeof value === 'number' ? value : 0,
     () => '',
     (_amount, _currency, value) => value,
     places,

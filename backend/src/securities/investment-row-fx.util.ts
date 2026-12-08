@@ -1,4 +1,5 @@
 import { roundFxRate } from "../common/fx-entry.util";
+import type { FxRateResolution } from "../common/time-series/fx-rate-resolver";
 
 /**
  * The rate that takes one investment row's amount into a target currency, by
@@ -67,30 +68,90 @@ export interface InvestmentRowRate {
   onward: boolean;
 }
 
+/** Factors of a unit conversion, kept separate for page totals. */
+export interface InvestmentRowRateParts {
+  settlementMultiplier: number;
+  marketMultiplier: number;
+  marketDivisor: number;
+}
+
+async function resolveInvestmentRowRate<T>(
+  target: string,
+  row: InvestmentRowFxSource,
+  rateOn: (
+    from: string,
+    to: string,
+    date: string,
+  ) => T | null | Promise<T | null>,
+): Promise<{
+  own: number | null;
+  market: T | null;
+  basis: InvestmentConversionBasis;
+}> {
+  const from = row.amountCurrency;
+  if (from === null) return { own: null, market: null, basis: null };
+  if (from === target) return { own: 1, market: null, basis: null };
+  const settlement = row.settlementCurrency;
+  const rowRate = usableRowRate(row.exchangeRate, from, settlement);
+  if (rowRate !== null && settlement !== null) {
+    if (settlement === target) {
+      return { own: rowRate, market: null, basis: "transaction" };
+    }
+    const onward = await rateOn(settlement, target, row.date);
+    if (onward !== null) {
+      return { own: rowRate, market: onward, basis: "transaction" };
+    }
+    // No onward rate: the market rate for the whole pair can still answer.
+  }
+  const market = await rateOn(from, target, row.date);
+  return { own: null, market, basis: market === null ? null : "market" };
+}
+
+function displayRate(own: number | null, market: number | null): number | null {
+  if (own === null) return market;
+  return market === null ? own : roundFxRate(own * market);
+}
+
 export async function investmentRowRateInto(
   target: string,
   row: InvestmentRowFxSource,
   rateOn: InvestmentRowMarketRate,
 ): Promise<InvestmentRowRate> {
-  const from = row.amountCurrency;
-  if (from === null) return { rate: null, basis: null, onward: false };
-  if (from === target) return { rate: 1, basis: null, onward: false };
-  const settlement = row.settlementCurrency;
-  const rowRate = usableRowRate(row.exchangeRate, from, settlement);
-  if (rowRate !== null && settlement !== null) {
-    if (settlement === target) {
-      return { rate: rowRate, basis: "transaction", onward: false };
-    }
-    const onward = await rateOn(settlement, target, row.date);
-    if (onward !== null) {
-      return {
-        rate: roundFxRate(rowRate * onward),
-        basis: "transaction",
-        onward: true,
-      };
-    }
-    // No onward rate: the market rate for the whole pair can still answer.
-  }
-  const rate = await rateOn(from, target, row.date);
-  return { rate, basis: rate === null ? null : "market", onward: false };
+  const { own, market, basis } = await resolveInvestmentRowRate(
+    target,
+    row,
+    rateOn,
+  );
+  return {
+    rate: displayRate(own, market),
+    basis,
+    onward: own !== null && market !== null,
+  };
+}
+
+/** Keep the legacy factor and the original observations for exact folding. */
+export async function investmentRowRateWithPartsInto(
+  target: string,
+  row: InvestmentRowFxSource,
+  rateOn: (from: string, to: string, date: string) => FxRateResolution | null,
+): Promise<{ rate: number | null; parts: InvestmentRowRateParts | null }> {
+  const { own, market } = await resolveInvestmentRowRate(
+    target,
+    row,
+    (from, to, date) => {
+      const resolution = rateOn(from, to, date);
+      return resolution?.rate != null ? resolution : null;
+    },
+  );
+  const rate = displayRate(own, market?.rate ?? null);
+  if (rate === null) return { rate, parts: null };
+  const inverse = market?.direction === "inverse" ? market.observedRate : null;
+  return {
+    rate,
+    parts: {
+      settlementMultiplier: own ?? 1,
+      marketMultiplier: inverse ? 1 : (market?.rate ?? 1),
+      marketDivisor: inverse ?? 1,
+    },
+  };
 }

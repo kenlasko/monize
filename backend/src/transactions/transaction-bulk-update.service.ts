@@ -488,23 +488,43 @@ export class TransactionBulkUpdateService {
         isUpdatingTags,
       );
 
-      // Under a budget float filter, the split lines a recategorization may
-      // rewrite are the ones the register showed, read before any write: a
-      // status set to VOID in this same run would hide them from the float's
-      // own predicate (it reads no VOID row).
-      const floatFilter = reportPostings
-        ? undefined
-        : this.resolveFloatFilter(dto);
-      const floatLineRestriction =
-        floatFilter && isUpdatingCategory && splitParentIds.length > 0
-          ? await this.floatSplitRestriction(
+      const recategorizesLines =
+        isUpdatingCategory &&
+        splitParentIds.length > 0 &&
+        !categoryPlan.skipsCategoryLines;
+      // Read the shown lines under the parent locks, before this command can
+      // change a description, payee, tag or status used by the selection.
+      let lineRestriction: string[] | { splitIds: string[] } | undefined;
+      if (recategorizesLines) {
+        if (reportPostings) {
+          lineRestriction = {
+            splitIds: reportPostings.flatMap((row) =>
+              row.splitId ? [row.splitId] : [],
+            ),
+          };
+        } else {
+          lineRestriction = await this.resolveLineRestriction(
+            m,
+            userId,
+            dto,
+            splitParentIds,
+          );
+          const floatFilter = this.resolveFloatFilter(dto);
+          if (floatFilter) {
+            const floatLines = await this.floatSplitRestriction(
               m,
               userId,
               splitParentIds,
               floatFilter,
-              await this.resolveCategoryRestriction(m, userId, dto),
-            )
-          : undefined;
+              Array.isArray(lineRestriction) ? lineRestriction : undefined,
+            );
+            lineRestriction = this.withinFloatLines(
+              lineRestriction,
+              floatLines,
+            );
+          }
+        }
+      }
 
       // Step 3: Handle balance adjustments for VOID status changes
       if (isUpdatingStatus) {
@@ -659,26 +679,12 @@ export class TransactionBulkUpdateService {
       // Step 4d: Recategorize the split parents' category-kind lines, joined
       // to this transaction. The restriction set is computed with the same
       // expansion the selection uses, so update and selection cannot drift.
-      if (
-        isUpdatingCategory &&
-        splitParentIds.length > 0 &&
-        !categoryPlan.skipsCategoryLines
-      ) {
-        const restriction = reportPostings
-          ? {
-              splitIds: reportPostings.flatMap((row) =>
-                row.splitId ? [row.splitId] : [],
-              ),
-            }
-          : this.withinFloatLines(
-              await this.resolveLineRestriction(m, userId, dto, splitParentIds),
-              floatLineRestriction,
-            );
+      if (recategorizesLines) {
         changedLines = await this.splitService.bulkRecategorizeCategorySplits(
           userId,
           splitParentIds,
           dto.categoryId ?? null,
-          restriction,
+          lineRestriction,
         );
       }
 
@@ -1492,9 +1498,8 @@ export class TransactionBulkUpdateService {
    */
   private withinFloatLines(
     restriction: string[] | { splitIds: string[] } | undefined,
-    floatLines: { splitIds: string[] } | undefined,
-  ): string[] | { splitIds: string[] } | undefined {
-    if (!floatLines) return restriction;
+    floatLines: { splitIds: string[] },
+  ): { splitIds: string[] } {
     if (restriction === undefined || Array.isArray(restriction)) {
       return floatLines;
     }

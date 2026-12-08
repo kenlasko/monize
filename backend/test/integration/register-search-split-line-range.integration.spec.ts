@@ -226,6 +226,23 @@ describe("an amount range beside a search reads the shown split line (integratio
     const recategorize = (dto: Omit<BulkUpdateDto, "categoryId">) =>
       asUser(() => service.bulkUpdate(userId, { ...dto, categoryId: dining }));
 
+    it("keeps the shown split lines when the same command changes the description", async () => {
+      expect(shown((await listing("coffee", {})).data)).toEqual({
+        [splitId]: [-60],
+      });
+
+      await recategorize({
+        mode: "filter",
+        filters: { accountIds: [chequing], search: "coffee" },
+        description: "coffee",
+      });
+
+      expect(await lines()).toEqual([
+        [-60, dining],
+        [-40, household],
+      ]);
+    });
+
     it("rewrites only the in-range line the search shows, in filter mode", async () => {
       await recategorize({
         mode: "filter",
