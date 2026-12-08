@@ -2863,6 +2863,31 @@ describe("PortfolioCalculationService.primeLiveRates", () => {
     expect(cash.total).toBe(250);
   });
 
+  it("converts at a primed live rate, not at an inverse observation cached before it (INV-REPORT-005)", async () => {
+    // A stored CAD->USD observation of 0.8 resolves USD->CAD as its inverse,
+    // which the cache keeps so the conversion divides by 0.8 exactly.
+    exchangeRateService.getLiveRate.mockResolvedValue(1.37);
+    const withStored = {
+      getLiveRate: exchangeRateService.getLiveRate,
+      resolveStoredRate: storedRateDouble({ "CAD->USD": 0.8 }),
+    };
+    const fxService = buildService([[Holding, holdingsRepo]], withStored);
+    const rateCache = new Map<string, number | null>();
+    expect(
+      (await fxService.conversionToDefault(100, "USD", "CAD", rateCache))
+        ?.value,
+    ).toBe(125);
+
+    await fxService.primeLiveRates(rateCache, [account("USD")], [], "CAD");
+
+    // The live rate replaces the pair; the old inverse no longer divides.
+    expect(rateCache.get("USD->CAD")).toBe(1.37);
+    expect(
+      (await fxService.conversionToDefault(100, "USD", "CAD", rateCache))
+        ?.value,
+    ).toBe(137);
+  });
+
   it("does not query holdings when there are no holdings accounts", async () => {
     exchangeRateService.getLiveRate.mockResolvedValue(1.37);
     const rateCache = new Map<string, number>();
@@ -4816,6 +4841,37 @@ describe("PortfolioCalculationService.calculateHoldingsWithValues", () => {
     expect(result.totalCostBasis).toBe(270);
     // The value is today's: 1,000 PLN at 0.40.
     expect(result.holdingsWithValues[0].marketValueDefaultCurrency).toBe(400);
+  });
+
+  it("sends a holding's converted value as its exact conversion, the one the total folds (INV-REPORT-005)", async () => {
+    const holdingRepo = { find: jest.fn().mockResolvedValue([holdingRow]) };
+    const txRepo = { find: jest.fn().mockResolvedValue([]) };
+    const accountRepo = { find: jest.fn().mockResolvedValue([]) };
+    const resolveStoredRate = storedRateDouble({ "PLN->CAD": 0.07 });
+    const service = buildService(
+      [
+        [Holding, holdingRepo],
+        [InvestmentTransaction, txRepo],
+        [Account, accountRepo],
+      ],
+      { resolveStoredRate },
+    );
+    jest
+      .spyOn(service, "calculateCostBasisLotsInAccountCurrency")
+      .mockResolvedValue(new Map([["acct-1:sec-a", lot()]]));
+
+    const result = await service.calculateHoldingsWithValues(
+      userId,
+      ["acct-1"],
+      "CAD",
+      new Map(),
+      async () => new Map([["sec-a", 10]]),
+      2,
+    );
+
+    // 100 PLN at 0.07 is 7 exactly; the double product is 7.000000000000001.
+    expect(result.holdingsWithValues[0].marketValueDefaultCurrency).toBe(7);
+    expect(result.totalHoldingsValue).toBe(7);
   });
 
   it("reads the history once for both the account and the reporting cost (issue #2130)", async () => {
