@@ -178,6 +178,8 @@ describe('InvestmentTransactionHistoryReport', () => {
     expect(screen.getByText('Total Volume')).toBeInTheDocument();
     expect(screen.getByText('Action Types')).toBeInTheDocument();
     expect(screen.getByText('Securities Traded')).toBeInTheDocument();
+    // INV-CHARGE-006: the Fees/Taxes column is the gain side.
+    expect(screen.getByTestId('investment-gain-note')).toHaveTextContent(/after investment fees and taxes/);
   });
 
   it('renders activity summary with action badges', async () => {

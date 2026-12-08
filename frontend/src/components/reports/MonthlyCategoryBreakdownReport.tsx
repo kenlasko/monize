@@ -1,5 +1,6 @@
 'use client';
 
+import { TradingChargesNote } from '@/components/reports/TradingChargesNote';
 import {
   Fragment,
   useMemo,
@@ -1690,6 +1691,9 @@ export function MonthlyCategoryBreakdownReport() {
       {/* The transfer rows can hold an imported estimate of a cross-currency
           leg; the figures include it and the note says so. */}
       {data && <ProvisionalDataNotice count={data.provisionalCount} />}
+      {/* A categorized fee or tax on a trade is in the expense rows and also
+          inside a cost basis or a realized gain (INV-CHARGE-006). */}
+      {data && <TradingChargesNote amount={data.tradingCharges} currency={currency ?? ''} />}
 
       {/* Table */}
       <div className={`${CARD_CLASS} px-2 py-4 sm:p-6`}>

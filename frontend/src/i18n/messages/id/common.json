@@ -350,5 +350,9 @@
     "description": "Halaman yang Anda cari tidak ada atau telah dipindahkan.",
     "goToDashboard": "Buka Dasbor",
     "signIn": "Masuk"
+  },
+  "tradingCharges": {
+    "categoryNote": "Dari jumlah ini, {amount} adalah biaya dan pajak transaksi investasi, yang juga termasuk dalam basis biaya dan keuntungan terealisasi investasi Anda.",
+    "gainNote": "Keuntungan dan basis biaya dihitung setelah biaya dan pajak investasi. Biaya atau pajak yang Anda beri kategori juga muncul di laporan kategori Anda."
   }
 }

@@ -519,6 +519,13 @@ describe('CashFlowSankeyReport', () => {
     expect(screen.getByTestId('sankey-card-income')).toHaveTextContent('$5,000.00');
   });
 
+  it('discloses the trading charges inside the expense flows (INV-CHARGE-006)', async () => {
+    await renderReport({ ...example(), tradingCharges: 25.25 });
+    expect(screen.getByTestId('trading-charges-note')).toHaveTextContent(
+      'Of this, $25.25 is investment trading fees and taxes',
+    );
+  });
+
   it('notes nothing at a provisional count of 0 or without one', async () => {
     await renderReport({ ...example(), provisionalCount: 0 });
     expect(screen.queryByTestId('provisional-data-notice')).not.toBeInTheDocument();

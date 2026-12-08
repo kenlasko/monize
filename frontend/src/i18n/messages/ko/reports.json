@@ -1683,8 +1683,7 @@
     "csvColCategory": "카테고리",
     "csvColAmount": "금액",
     "csvColPercentage": "백분율",
-    "pdfTitle": "카테고리별 지출",
-    "tradingChargesNote": "이 중 {amount}은(는) 투자 거래 수수료와 세금으로, 투자 취득원가와 실현 손익에도 포함되어 있습니다."
+    "pdfTitle": "카테고리별 지출"
   },
   "spendingByPayee": {
     "noData": "이 기간에 지출 데이터가 없습니다.",

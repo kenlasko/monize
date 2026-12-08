@@ -219,6 +219,20 @@ describe("IncomeVsExpensesReport", () => {
     expect(screen.getByText("Savings Rate")).toBeInTheDocument();
   });
 
+  it("discloses the trading charges inside the expenses (INV-CHARGE-006)", async () => {
+    mockGetIncomeVsExpenses.mockResolvedValue({
+      data: [
+        { period: "2024-01", periodStart: "2024-01-01", periodEnd: "2024-01-31", income: 5000, expenses: 3000, net: 2000 },
+      ],
+      totals: { income: 5000, expenses: 3000, net: 2000, knownIncome: 5000, knownExpenses: 3000, knownNet: 2000 },
+      tradingCharges: 25.25,
+    });
+    render(<IncomeVsExpensesReport />);
+    expect(await screen.findByTestId("trading-charges-note")).toHaveTextContent(
+      "Of this, $25.25 is investment trading fees and taxes",
+    );
+  });
+
   it("renders date range selector", async () => {
     mockGetIncomeVsExpenses.mockResolvedValue({
       data: [],

@@ -1683,8 +1683,7 @@
     "csvColCategory": "Categoría",
     "csvColAmount": "Monto",
     "csvColPercentage": "Porcentaje",
-    "pdfTitle": "Gastos por categoría",
-    "tradingChargesNote": "De esta cantidad, {amount} corresponde a comisiones e impuestos de operaciones de inversión, que también están incluidos en su base de coste y en sus ganancias realizadas."
+    "pdfTitle": "Gastos por categoría"
   },
   "spendingByPayee": {
     "noData": "No hay datos de gastos para este período.",

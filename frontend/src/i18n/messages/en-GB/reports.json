@@ -74,8 +74,5 @@
   },
   "duplicateTransactions": {
     "uncategorized": "Uncategorised"
-  },
-  "spendingByCategory": {
-    "tradingChargesNote": "Of this, {amount} is investment trading fees and taxes, which are also inside your investment cost basis and realised gains."
   }
 }

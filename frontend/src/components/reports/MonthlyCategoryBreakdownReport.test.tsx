@@ -1270,6 +1270,21 @@ describe('MonthlyCategoryBreakdownReport', () => {
     );
   });
 
+  it('discloses the trading charges inside the expense rows (INV-CHARGE-006)', async () => {
+    mockGetMonthlyCategoryBreakdown.mockResolvedValue({ ...sampleResponse, tradingCharges: 25.25 });
+    render(<MonthlyCategoryBreakdownReport />);
+    expect(await screen.findByTestId('trading-charges-note')).toHaveTextContent(
+      'Of this, $25.25 is investment trading fees and taxes',
+    );
+  });
+
+  it('notes no trading charges at 0 or while unknown', async () => {
+    mockGetMonthlyCategoryBreakdown.mockResolvedValue({ ...sampleResponse, tradingCharges: null });
+    render(<MonthlyCategoryBreakdownReport />);
+    await screen.findByText('Groceries');
+    expect(screen.queryByTestId('trading-charges-note')).not.toBeInTheDocument();
+  });
+
   it('notes no estimate at a count of 0 or without one', async () => {
     mockGetMonthlyCategoryBreakdown.mockResolvedValue({ ...sampleResponse, provisionalCount: 0 });
     render(<MonthlyCategoryBreakdownReport />);

@@ -239,7 +239,7 @@ implied.
 | INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | partial |
 | INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | enforced |
 | INV-CHARGE-005 | An investment row's categories reach a category figure through one shared query, and its linked cash row never does | enforced |
-| INV-CHARGE-006 | A trading charge is in its category and inside the gain; a category changes no investment figure, and both sides say so | partial |
+| INV-CHARGE-006 | A trading charge is in its category and inside the gain; a category changes no investment figure, and both sides say so | enforced |
 | INV-RULE-001 | A transaction rule never changes the matched row's amount, account, date or status; the only balance it moves is a structural action's counterpart | enforced |
 | INV-RULE-002 | A transaction rule applies inside the transaction that inserts the row, on every creation path | partial |
 | INV-RULE-003 | The preview, the draft test and the commit of a transaction rule are one planner, and a run commits only the plan the person previewed | partial |
@@ -10729,10 +10729,19 @@ Enforcement         The replays read commission and total_amount and never
                     the category page's summary and each budget line, with
                     the assistant's and MCP's generate_report summary and
                     get_budget_status naming it, and the MCP
-                    generate_report description saying it. Spending by
-                    Category's report component discloses it. Partial: the
-                    other report components and the gain surfaces carry no
-                    disclosure yet (phase 4 of the plan).
+                    generate_report description saying it. The report
+                    components and pages disclose it through one component
+                    (TradingChargesNote, frontend/src/components/reports
+                    /TradingChargesNote.tsx): Spending by Category, the
+                    Monthly Category Breakdown, Income vs Expenses, Cash
+                    Flow, the Cash Flow Sankey, the category page's summary
+                    and each budget line in all three list styles; the gain
+                    surfaces of specification section 10 (Realized Gains,
+                    the Dividend Income report's capital gains, the security
+                    detail's position card with its Fees and taxes row, the
+                    investment report and the investment transaction
+                    history report) carry its fixed note
+                    (InvestmentGainNote, same file).
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
@@ -10742,10 +10751,13 @@ Required tests      PG integration: the BUY and SELL of specification 6.1
                     categorized and with every line categorized, and
                     category expenses of 25.25 with tradingCharges of
                     25.25; component tests that each surface renders its
-                    disclosure. Present: the 25.25 of tradingCharges in the
-                    integration fixture of INV-CHARGE-005, and the Spending
-                    by Category component test.
-Status              partial
+                    disclosure. (investment-charge-double-view.integration
+                    .spec.ts holds the first, with the stored totals and the
+                    cash balance unmoved; investment-category-postings
+                    .integration.spec.ts the same 25.25 across the category
+                    consumers; TradingChargesNote.test.tsx and the test of
+                    each surface named above the second.)
+Status              enforced
 ```
 
 ## Transaction rules

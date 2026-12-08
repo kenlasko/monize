@@ -350,5 +350,9 @@
     "description": "A página que você está procurando não existe ou foi movida.",
     "goToDashboard": "Ir para o painel",
     "signIn": "Entrar"
+  },
+  "tradingCharges": {
+    "categoryNote": "Deste valor, {amount} são taxas e impostos de operações de investimento, que também estão incluídos no seu custo de aquisição e nos ganhos realizados.",
+    "gainNote": "Os ganhos e o custo de aquisição são apresentados após taxas e impostos de investimento. Uma taxa ou um imposto ao qual você atribuir uma categoria também aparece nos seus relatórios por categoria."
   }
 }

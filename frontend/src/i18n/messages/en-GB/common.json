@@ -1,5 +1,8 @@
 {
   "accountTypes": {
     "CHEQUING": "Current account"
+  },
+  "tradingCharges": {
+    "categoryNote": "Of this, {amount} is investment trading fees and taxes, which are also inside your investment cost basis and realised gains."
   }
 }

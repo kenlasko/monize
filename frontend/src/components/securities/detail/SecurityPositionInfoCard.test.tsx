@@ -90,6 +90,8 @@ describe('SecurityPositionInfoCard', () => {
     expect(screen.getByText('€10,000.00')).toBeInTheDocument();
     expect(screen.getByText('€200.00')).toBeInTheDocument();
     expect(screen.getByText('€50.00')).toBeInTheDocument();
+    // INV-CHARGE-006: the Fees and taxes row and the realized P/L are the gain side.
+    expect(screen.getByTestId('investment-gain-note')).toHaveTextContent(/after investment fees and taxes/);
   });
 
   describe('a security in the catalogue that was never traded', () => {

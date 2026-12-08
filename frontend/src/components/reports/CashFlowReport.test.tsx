@@ -160,6 +160,26 @@ describe("CashFlowReport", () => {
     expect(screen.getByText("Monthly Cash Flow")).toBeInTheDocument();
   });
 
+  it("discloses the trading charges inside the outflows (INV-CHARGE-006)", async () => {
+    mockGetCashFlow.mockResolvedValue({
+      data: [{ period: "2024-07", periodStart: "2024-07-01", periodEnd: "2024-07-31", income: 5000, expenses: 3000, net: 2000 }],
+      totals: { income: 5000, expenses: 3000, net: 2000, knownIncome: 5000, knownExpenses: 3000, knownNet: 2000 },
+    });
+    mockGetIncomeBySource.mockResolvedValue({
+      data: [{ categoryId: "c-1", categoryName: "Salary", total: 5000 }],
+      totalIncome: 5000,
+    });
+    mockGetSpendingByCategory.mockResolvedValue({
+      data: [{ categoryId: "c-2", categoryName: "Brokerage fees", total: 25.25, tradingCharges: 25.25 }],
+      totalSpending: 25.25,
+      tradingCharges: 25.25,
+    });
+    render(<CashFlowReport />);
+    expect(await screen.findByTestId("trading-charges-note")).toHaveTextContent(
+      "Of this, $25.25 is investment trading fees and taxes",
+    );
+  });
+
   it("renders inflow and outflow breakdown tables", async () => {
     mockGetCashFlow.mockResolvedValue({
       data: [],

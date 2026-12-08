@@ -1683,8 +1683,7 @@
     "csvColCategory": "Categoria",
     "csvColAmount": "Montante",
     "csvColPercentage": "Percentagem",
-    "pdfTitle": "Despesas por Categoria",
-    "tradingChargesNote": "Deste valor, {amount} são comissões e impostos de transações de investimento, que também estão incluídos no seu custo de aquisição e nas mais-valias realizadas."
+    "pdfTitle": "Despesas por Categoria"
   },
   "spendingByPayee": {
     "noData": "Sem dados de despesas para este período.",

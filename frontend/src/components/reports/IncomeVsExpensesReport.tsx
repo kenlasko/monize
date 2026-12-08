@@ -1,5 +1,6 @@
 "use client";
 
+import { TradingChargesNote } from "@/components/reports/TradingChargesNote";
 import { buildReportRegisterHref } from '@/lib/transactions-href';
 import { useState, useMemo, useRef } from "react";
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
@@ -617,6 +618,13 @@ export function IncomeVsExpensesReport() {
               completeness={completeness}
               reportingCurrency={reportingCurrency}
               balance={balanceWindow && flowBucket ? { bucket: flowBucket, window: balanceWindow } : undefined}
+            />
+            {/* A categorized fee or tax on a trade is in the expenses and also
+                inside a cost basis or a realized gain (INV-CHARGE-006). */}
+            <TradingChargesNote
+              amount={response?.tradingCharges}
+              currency={reportingCurrency}
+              className="mt-4"
             />
           </>
         )}

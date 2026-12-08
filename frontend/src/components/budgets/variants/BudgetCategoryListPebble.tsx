@@ -1,5 +1,6 @@
 'use client';
 
+import { TradingChargesNote } from '@/components/reports/TradingChargesNote';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -79,6 +80,13 @@ export function BudgetCategoryListPebble({
                 )}
               </span>
             </span>
+            <TradingChargesNote
+              as="span"
+              compact
+              amount={category.tradingCharges}
+              format={formatCurrency}
+              className="mt-2"
+            />
           </>
         );
         return (

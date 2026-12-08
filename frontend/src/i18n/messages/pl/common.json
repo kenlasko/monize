@@ -350,5 +350,9 @@
     "description": "Strona, której szukasz, nie istnieje lub została przeniesiona.",
     "goToDashboard": "Przejdź do pulpitu",
     "signIn": "Zaloguj się"
+  },
+  "tradingCharges": {
+    "categoryNote": "Z tego {amount} to opłaty i podatki od transakcji inwestycyjnych, które są też wliczone w koszt nabycia i zrealizowane zyski z inwestycji.",
+    "gainNote": "Zyski i koszt nabycia są podane po opłatach i podatkach inwestycyjnych. Opłata lub podatek, którym przypiszesz kategorię, pojawiają się także w raportach kategorii."
   }
 }

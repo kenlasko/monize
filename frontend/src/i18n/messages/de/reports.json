@@ -1683,8 +1683,7 @@
     "csvColCategory": "Kategorie",
     "csvColAmount": "Betrag",
     "csvColPercentage": "Prozentsatz",
-    "pdfTitle": "Ausgaben nach Kategorie",
-    "tradingChargesNote": "Davon sind {amount} Gebühren und Steuern aus Wertpapiergeschäften, die auch in Ihren Einstandskosten und realisierten Gewinnen enthalten sind."
+    "pdfTitle": "Ausgaben nach Kategorie"
   },
   "spendingByPayee": {
     "noData": "Keine Ausgabendaten für diesen Zeitraum.",

@@ -350,5 +350,9 @@
     "description": "La page que vous recherchez n'existe pas ou a été déplacée.",
     "goToDashboard": "Aller au tableau de bord",
     "signIn": "Se connecter"
+  },
+  "tradingCharges": {
+    "categoryNote": "Dont {amount} de frais et taxes sur opérations de placement, également compris dans votre prix de revient et vos plus-values réalisées.",
+    "gainNote": "Les plus-values et le prix de revient s'entendent après frais et taxes d'investissement. Des frais ou une taxe auxquels vous attribuez une catégorie apparaissent aussi dans vos rapports par catégorie."
   }
 }

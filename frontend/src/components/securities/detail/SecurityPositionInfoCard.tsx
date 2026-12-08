@@ -1,5 +1,6 @@
 'use client';
 
+import { InvestmentGainNote } from '@/components/reports/TradingChargesNote';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useTranslations } from 'next-intl';
@@ -180,6 +181,9 @@ export function SecurityPositionInfoCard({
         {t('positionInfo.title')}
       </h3>
       <KeyValueList rows={rows} />
+      {/* The Fees and taxes row and the realized P/L are the gain side of a
+          trading charge's double view (INV-CHARGE-006). */}
+      <InvestmentGainNote className="mt-3" />
     </Card>
   );
 }

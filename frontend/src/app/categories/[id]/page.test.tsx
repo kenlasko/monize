@@ -500,6 +500,58 @@ describe('CategoryDetailPage', () => {
     expect(within(row).getByTestId('provisional-mark')).toBeInTheDocument();
   });
 
+  it("discloses the trading charges inside this year's figure (INV-CHARGE-006)", async () => {
+    const converted = {
+      currency: 'CAD',
+      totalIncome: 0,
+      totalExpenses: 25.25,
+      netCashFlow: -25.25,
+      knownIncome: 0,
+      knownExpenses: 25.25,
+      knownNet: -25.25,
+      includedTransactionCount: 2,
+      excludedTransactionCount: 0,
+      missingCurrencies: [],
+      tradingCharges: 25.25,
+    };
+    mockGetSummary
+      .mockResolvedValueOnce(summaryFixture())
+      .mockResolvedValueOnce(summaryFixture({ converted }))
+      .mockResolvedValueOnce(summaryFixture());
+    await renderPage();
+
+    expect(screen.getByTestId('trading-charges-note')).toHaveTextContent(
+      /Of this, \$25\.25 is investment trading fees and taxes/,
+    );
+  });
+
+  it('shows no trading-charges note while the part is unknown', async () => {
+    mockGetSummary
+      .mockResolvedValueOnce(summaryFixture())
+      .mockResolvedValueOnce(
+        summaryFixture({
+          converted: {
+            currency: 'CAD',
+            totalIncome: 0,
+            totalExpenses: null,
+            netCashFlow: null,
+            knownIncome: 0,
+            knownExpenses: 25.25,
+            knownNet: -25.25,
+            includedTransactionCount: 1,
+            excludedTransactionCount: 1,
+            missingCurrencies: ['USD'],
+            tradingCharges: null,
+          },
+        }),
+      )
+      .mockResolvedValueOnce(summaryFixture());
+    await renderPage();
+
+    expect(screen.getByText('Chequing')).toBeInTheDocument();
+    expect(screen.queryByTestId('trading-charges-note')).not.toBeInTheDocument();
+  });
+
   it('leaves an account whose total is unknown out of the bars and says the panel is partial', async () => {
     // A reinvestment's posting in USD with no rate into the account's CAD
     // (INV-CHARGE-005): unknown, never drawn as zero.

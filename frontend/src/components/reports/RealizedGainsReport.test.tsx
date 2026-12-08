@@ -186,6 +186,8 @@ describe('RealizedGainsReport', () => {
     expect(screen.getByText('Cost Basis')).toBeInTheDocument();
     expect(screen.getByText('Realized Gain/Loss')).toBeInTheDocument();
     expect(screen.getByText('Securities Sold')).toBeInTheDocument();
+    // INV-CHARGE-006: the gain side of a categorized trading charge.
+    expect(screen.getByTestId('investment-gain-note')).toHaveTextContent(/after investment fees and taxes/);
   });
 
   describe('a sale of unknown cost', () => {

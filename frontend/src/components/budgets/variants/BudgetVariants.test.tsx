@@ -85,6 +85,16 @@ describe.each([
     expect(screen.queryByTestId('pace-marker')).not.toBeInTheDocument();
   });
 
+  it("discloses the trading charges inside the line's spent (INV-CHARGE-006)", () => {
+    const category = { ...list.rows[0].category, tradingCharges: 25.25 };
+    const { rerender } = render(<Variant {...list} rows={[{ category }]} />);
+    expect(screen.getByTestId('trading-charges-note')).toHaveTextContent(
+      'Of this, $25.25 is investment trading fees and taxes',
+    );
+    rerender(<Variant {...list} rows={[{ category: { ...category, tradingCharges: null } }]} />);
+    expect(screen.queryByTestId('trading-charges-note')).not.toBeInTheDocument();
+  });
+
   it('shows the line and opens it from a real button', async () => {
     const onCategoryClick = vi.fn();
     render(<Variant {...list} onCategoryClick={onCategoryClick} />);
