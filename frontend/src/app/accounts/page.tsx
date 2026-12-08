@@ -201,7 +201,12 @@ function AccountsContent() {
     const map = new Map<string, number>();
     if (!portfolioSummary) return map;
     for (const accountHoldings of portfolioSummary.holdingsByAccount) {
-      map.set(accountHoldings.accountId, accountHoldings.totalMarketValue);
+      // Unrounded where the server sends it, so the totals that add accounts
+      // are read once (INV-REPORT-005); every cell rounds it as it formats.
+      map.set(
+        accountHoldings.accountId,
+        accountHoldings.unroundedMarketValue ?? accountHoldings.totalMarketValue,
+      );
     }
     return map;
   }, [portfolioSummary]);

@@ -2750,6 +2750,8 @@ export class PortfolioCalculationService {
   ): Promise<{
     totalCostBasis: number;
     totalMarketValue: number;
+    /** `totalMarketValue` unrounded, for a page that adds it across accounts. */
+    unroundedMarketValue: number;
     totalGainLoss: number;
     totalGainLossPercent: number;
     /** Cost of the holdings the gain is over: those with a value that converted. */
@@ -2843,6 +2845,7 @@ export class PortfolioCalculationService {
     return {
       totalCostBasis,
       totalMarketValue,
+      unroundedMarketValue: marketValueAgg.unroundedSubtotal,
       totalGainLoss: gain.knownSubtotalAt(places),
       totalGainLossPercent:
         gainCostBasis > 0
@@ -2975,6 +2978,7 @@ export class PortfolioCalculationService {
         holdings: this.sortHoldings(accountHoldings),
         totalCostBasis: acctTotals.totalCostBasis,
         totalMarketValue: acctTotals.totalMarketValue,
+        unroundedMarketValue: acctTotals.unroundedMarketValue,
         unpricedHoldingsCount: acctTotals.unpricedHoldingsCount,
         totalGainLoss: acctTotals.totalGainLoss,
         totalGainLossPercent: acctTotals.totalGainLossPercent,
@@ -3028,6 +3032,7 @@ export class PortfolioCalculationService {
         holdings: this.sortHoldings(accountHoldings),
         totalCostBasis: acctTotals.totalCostBasis,
         totalMarketValue: acctTotals.totalMarketValue,
+        unroundedMarketValue: acctTotals.unroundedMarketValue,
         unpricedHoldingsCount: acctTotals.unpricedHoldingsCount,
         totalGainLoss: acctTotals.totalGainLoss,
         totalGainLossPercent: acctTotals.totalGainLossPercent,

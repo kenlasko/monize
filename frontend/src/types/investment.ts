@@ -275,6 +275,11 @@ export interface AccountHoldings {
    */
   totalMarketValue: number;
   /**
+   * `totalMarketValue` unrounded, which a page adding accounts folds so its
+   * total is read once (INV-REPORT-005); absent from an older backend.
+   */
+  unroundedMarketValue?: number;
+  /**
    * How many of this account's holdings have no price, and so are missing from
    * `totalMarketValue`. Non-zero means the account's market value is unknown,
    * so any total built on it is unknown too (see `buildLogicalAccounts`).

@@ -196,6 +196,13 @@ export interface AccountHoldings {
    */
   totalMarketValue: number;
   /**
+   * `totalMarketValue` before it is read at the account currency's money
+   * precision: the exact sum of its holdings at their fifteen significant
+   * digits. The Accounts page and the dashboard add accounts' market values,
+   * and fold this so their total is read once (INV-REPORT-005).
+   */
+  unroundedMarketValue: number;
+  /**
    * How many of this account's holdings have no price, and so are missing from
    * `totalMarketValue`. Non-zero means the account's market value is unknown
    * rather than measured (`docs/financial-calculation-contract.md` section 1).

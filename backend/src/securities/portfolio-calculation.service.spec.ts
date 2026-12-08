@@ -5358,6 +5358,9 @@ describe("PortfolioCalculationService gain over the priced holdings (A26-M38)", 
       ]);
 
       expect(result.totalMarketValue).toBe(2.005);
+      // The exact sum beside it, which the Accounts page and the dashboard
+      // fold across accounts so their total reads once (issue #2925).
+      expect(result.unroundedMarketValue).toBe(2.00498);
       expect(result.gainCostBasis).toBe(0.01);
       expect(result.totalGainLoss).toBe(2);
       expect(result.totalGainLossPercent).toBeCloseTo(
