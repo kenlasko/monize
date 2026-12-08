@@ -82,7 +82,7 @@ describe('UiStyleSelector', () => {
     expect(onChange).toHaveBeenCalledWith('pebble');
     expect(mockSetAppUiStyle).toHaveBeenCalledWith('pebble');
     await waitFor(() =>
-      expect(userSettingsApi.updatePreferences).toHaveBeenCalledWith({ uiStyle: 'pebble' }),
+      expect(userSettingsApi.updatePreferences).toHaveBeenCalledWith({ uiStyle: 'pebble', colorTheme: 'studio' }),
     );
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
   });
@@ -195,13 +195,13 @@ describe('UiStyleSelector', () => {
       );
     });
 
-    it('keeps a palette the new style offers', async () => {
+    it('keeps an accessibility palette under any style', async () => {
       const onColorThemeChange = vi.fn();
       render(
         <UiStyleSelector
           value="standard"
           onChange={() => {}}
-          colorTheme="nord"
+          colorTheme="highcontrast"
           onColorThemeChange={onColorThemeChange}
         />,
       );
