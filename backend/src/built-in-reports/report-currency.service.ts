@@ -555,10 +555,12 @@ export async function convertDatedRowAggregates(
   rows.forEach((row, i) => {
     const acc = totals.get(row.key) ?? {};
     for (const [name, amount] of Object.entries(row.amounts)) {
+      // Held as its amount and rate, so an own-rate or inverse divide folds
+      // exactly rather than as a double quotient (INV-REPORT-005).
       const converted =
         amount === 0
-          ? 0
-          : convertRateBasis(
+          ? FxConversion.identity(0)
+          : conversionOfRateBasis(
               amount,
               bases[i],
               reportingCurrency,

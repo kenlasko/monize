@@ -4874,6 +4874,39 @@ describe("PortfolioCalculationService.calculateHoldingsWithValues", () => {
     expect(result.totalHoldingsValue).toBe(7);
   });
 
+  it("reports an unpriced holding's cost from its exact conversion (INV-REPORT-005)", async () => {
+    // 22,349,822.5976 PLN, the pair stored only as EUR->PLN 2.9432616628:
+    // the exact quotient is 7,593,556.11499999..., whose double read .12.
+    const unpriced = { ...holdingRow, quantity: 1, averageCost: 22349822.5976 };
+    const holdingRepo = { find: jest.fn().mockResolvedValue([unpriced]) };
+    const txRepo = { find: jest.fn().mockResolvedValue([]) };
+    const accountRepo = { find: jest.fn().mockResolvedValue([]) };
+    const service = buildService(
+      [
+        [Holding, holdingRepo],
+        [InvestmentTransaction, txRepo],
+        [Account, accountRepo],
+      ],
+      { resolveStoredRate: storedRateDouble({ "EUR->PLN": 2.9432616628 }) },
+    );
+    jest
+      .spyOn(service, "calculateCostBasisLotsInAccountCurrency")
+      .mockResolvedValue(new Map());
+
+    const result = await service.calculateHoldingsWithValues(
+      userId,
+      ["acct-1"],
+      "EUR",
+      new Map(),
+      async () => new Map(),
+      2,
+    );
+
+    expect(result.pricesComplete).toBe(false);
+    expect(result.totalCostBasis).toBe(7593556.11);
+    expect(result.unpricedCostBasis).toBe(7593556.11);
+  });
+
   it("reads the history once for both the account and the reporting cost (issue #2130)", async () => {
     const holdingRepo = { find: jest.fn().mockResolvedValue([holdingRow]) };
     const buy = {

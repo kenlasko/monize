@@ -93,6 +93,15 @@ export class FxConversion {
     );
   }
 
+  /**
+   * The same rate applied to `amount`: a conversion of one unit
+   * (`conversionAtDate(1, ...)`) read as a rate, applied to a subtotal without
+   * collapsing its divisor into a double reciprocal.
+   */
+  withAmount(amount: number): FxConversion {
+    return new FxConversion(amount, this.multiplier, this.divisor);
+  }
+
   /** The same conversion of the negated amount. */
   negated(): FxConversion {
     return new FxConversion(-this.amount, this.multiplier, this.divisor);

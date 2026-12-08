@@ -2528,11 +2528,13 @@ export class PortfolioCalculationService {
       let costBasisAccountCurrency: number | null | undefined =
         historicalCostBasis.get(historicalKey);
       if (costBasisAccountCurrency === undefined) {
-        costBasisAccountCurrency = await this.convertToDefault(
-          costBasis,
-          holdingCurrency,
-          accountCurrency,
-          rateCache,
+        costBasisAccountCurrency = exactReading(
+          await this.conversionToDefault(
+            costBasis,
+            holdingCurrency,
+            accountCurrency,
+            rateCache,
+          ),
         );
       }
 
@@ -2578,7 +2580,8 @@ export class PortfolioCalculationService {
           defaultCurrency,
           rateCache,
         );
-        costBasisDefaultCurrency = conversion?.value ?? null;
+        // Read from the exact conversion the totals fold, as the value is.
+        costBasisDefaultCurrency = exactReading(conversion);
         costBasisDefaultPart = conversion;
         costBasisTotal.add(conversion, accountCurrency, defaultCurrency);
       }
@@ -2590,11 +2593,13 @@ export class PortfolioCalculationService {
       const marketValueAccountCurrency =
         marketValue === null
           ? null
-          : await this.convertToDefault(
-              marketValue,
-              holdingCurrency,
-              accountCurrency,
-              rateCache,
+          : exactReading(
+              await this.conversionToDefault(
+                marketValue,
+                holdingCurrency,
+                accountCurrency,
+                rateCache,
+              ),
             );
       const marketValueDefaultConversion =
         marketValue === null
@@ -2607,10 +2612,9 @@ export class PortfolioCalculationService {
             );
       // The row's figure leaves unrounded, read from the same exact
       // conversion the totals fold.
-      const marketValueDefaultCurrency =
-        marketValueDefaultConversion === null
-          ? null
-          : FxAggregate.of(marketValueDefaultConversion).unroundedSubtotal;
+      const marketValueDefaultCurrency = exactReading(
+        marketValueDefaultConversion,
+      );
       if (marketValue !== null) {
         holdingsValueTotal.add(
           marketValueDefaultConversion,
@@ -2637,7 +2641,9 @@ export class PortfolioCalculationService {
         // Its cost is not part of the gain; it is reported apart so a reader
         // sees how much cost the gain leaves out.
         if (costBasisDefaultCurrency !== null) {
-          unpricedCostTotal.addConverted(costBasisDefaultCurrency);
+          unpricedCostTotal.addConverted(
+            costBasisDefaultPart ?? costBasisDefaultCurrency,
+          );
         }
       }
 
@@ -3601,6 +3607,17 @@ export class PortfolioCalculationService {
  * Where a rate cache keeps the stored observation a pair was resolved from
  * when it is the inverse one, so a conversion divides by it exactly.
  */
+/**
+ * A conversion as the double nearest its exact value, `null` kept: a row's own
+ * figure, the same exact product or quotient the totals fold (INV-REPORT-005),
+ * never the double product of its amount and rate.
+ */
+function exactReading(conversion: FxConversion | null): number | null {
+  return conversion === null
+    ? null
+    : FxAggregate.of(conversion).unroundedSubtotal;
+}
+
 function inverseRateCacheKey(pair: string): string {
   return `inverse:${pair}`;
 }

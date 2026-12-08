@@ -6,6 +6,8 @@ import {
   ConversionGaps,
   RATE_BASIS_GROUP_BY,
   ReportCurrencyService,
+  conversionOfRateBasis,
+  convertDatedRows,
   ownRateSql,
   rateBasisColumnsSql,
   transactionRateBasis,
@@ -20,6 +22,8 @@ import {
 } from "../test-helpers/scoped-db-testing";
 import { withRequestSource, withUserContext } from "../common/db/with-context";
 import { FixtureRate, rateIndexOf } from "../test-helpers/report-rate-testing";
+import { FxAggregate } from "../common/fx-aggregate";
+import { conversionAtDate } from "../common/time-series/rate-index.util";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -568,6 +572,69 @@ describe("ReportCurrencyService", () => {
       expect(gaps.missingCurrencies).toEqual(["CHF", "JPY"]);
       expect(gaps.excludedCount).toBe(3);
       expect(gaps.headline(12.5)).toBeNull();
+    });
+  });
+
+  /**
+   * INV-REPORT-005: a divide by a row's own rate or by an inverse observation
+   * folds exactly. 22,349,822.5976 / 2.9432616628 is 7,593,556.11499999...,
+   * whose double quotient 7593556.114999998 roundMoney's nudge reads .12.
+   */
+  describe("an exact divide (INV-REPORT-005)", () => {
+    const AMOUNT = 22349822.5976;
+    const RATE = 2.9432616628;
+
+    it("divides by a row's own rate exactly", () => {
+      const conversion = conversionOfRateBasis(
+        AMOUNT,
+        { currency_code: "EUR", tx_date: "2025-01-15", own_rate: RATE },
+        "CAD",
+        new Map(),
+      );
+      expect(conversion).not.toBeNull();
+      expect(FxAggregate.of(conversion!).knownSubtotalAt(2)).toBe(7593556.11);
+    });
+
+    it("divides by an inverse observation exactly", () => {
+      const index = rateIndexOf([
+        {
+          fromCurrency: "CAD",
+          toCurrency: "EUR",
+          rate: RATE,
+          rateDate: "2025-01-10",
+        },
+      ]);
+      const conversion = conversionAtDate(
+        AMOUNT,
+        "EUR",
+        "CAD",
+        "2025-01-15",
+        index,
+      );
+      expect(conversion).not.toBeNull();
+      expect(FxAggregate.of(conversion!).knownSubtotalAt(2)).toBe(7593556.11);
+    });
+
+    it("folds a dated row at its own rate exactly", async () => {
+      const query = jest.fn().mockResolvedValue([]);
+      const figures = await convertDatedRows(
+        query,
+        [
+          {
+            key: "k",
+            currencyCode: "EUR",
+            txDate: "2025-01-15",
+            originalCurrencyCode: "CAD",
+            exchangeRate: RATE,
+            amounts: { total: AMOUNT, zero: 0 },
+          },
+        ],
+        "CAD",
+        2,
+      );
+      expect(figures.get("k")).toEqual({ total: 7593556.11, zero: 0 });
+      // An own-rate row needs no market history.
+      expect(query).not.toHaveBeenCalled();
     });
   });
 });
