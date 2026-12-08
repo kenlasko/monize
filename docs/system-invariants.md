@@ -269,6 +269,8 @@ implied.
 | INV-BUDGET-002 | A line's bucket belongs to the line's own budget, and an income line has none | enforced |
 | INV-BUDGET-003 | A closed period's bucket figures are frozen, and the next period's carry_in equals the closed period's carry_out | enforced |
 | INV-BUDGET-004 | A row counts on at most one line of a budget: its own category's, else the nearest ancestor's that includes subcategories | enforced |
+| INV-BUDGET-005 | The float line counts exactly the spending no other line of its budget counts | enforced |
+| INV-BUDGET-006 | A budget has at most one float line, and it has no category, no transfer account and is not income | enforced |
 | SE-001 | Accepted contributions and shares conserve both currency totals | enforced |
 | SE-002 | Joining preserves the existing participant's history | enforced |
 | SE-003 | Group membership grants no private finance access | enforced |
@@ -12256,6 +12258,66 @@ Required tests      budget-category-rollup.util.spec.ts (the truth table of
                     own line keeps its rows, the switch is read from the
                     budget's rows, a Transfer subcategory leaves the
                     per-account line).
+Status              enforced
+```
+
+### INV-BUDGET-005 -- the float counts what no line counts
+
+```text
+Statement           A budget's float line counts every posting in the budget's
+                    scope that no other line of the budget counts and that is
+                    spending: an expense-category posting whose category is
+                    outside the claimed set, an uncategorized outflow, an
+                    investment charge posting in such a category. Transfers,
+                    income categories and uncategorized inflows are never the
+                    float's; the inflows left out are counted. With the float,
+                    every expense posting in scope counts on exactly one line.
+Source of truth     budget_categories.is_float; the claimed set of
+                    INV-BUDGET-004 (every lined category and its owned
+                    descendants)
+Enforcement         readFloatRows
+                    (backend/src/budgets/budget-float-spending.util.ts) reads
+                    the complement of the claimed set, taken from the
+                    budget's whole set of lines inside
+                    queryCategorySpendingBuckets, never from a caller's
+                    subset; lineSpendingKey routes every resolver, so the
+                    summary, close, health, trend, alerts, emails and the
+                    assistant read one figure.
+Concurrency scope   one read
+Retry semantics     --
+Crash semantics     --
+Failure response    a missing rate leaves the float incomplete with the pair
+                    named, as on any line
+Required tests      budget-float-spending.util.spec.ts (the filters and keys)
+                    and backend/test/integration/
+                    budget-float-line.integration.spec.ts on PostgreSQL (the
+                    truth table of docs/specs/budget-float-line.md section 3,
+                    and the lines plus the float summing to the scope's one
+                    total).
+Status              enforced
+```
+
+### INV-BUDGET-006 -- one float line, shaped as a float
+
+```text
+Statement           A budget has at most one float line; a float line has no
+                    category, no transfer account and is neither an income nor
+                    a transfer line.
+Source of truth     budget_categories.is_float
+Enforcement         uq_budget_categories_float (a partial unique index on
+                    budget_id WHERE is_float) and chk_budget_categories_float;
+                    BudgetsService.addFloatLine refuses a second float under
+                    the budget's row lock before it writes, and updateCategory
+                    refuses the income flag on a float.
+Concurrency scope   the budget row lock; the index under a race
+Retry semantics     --
+Crash semantics     the line and its open period's snapshot row commit in one
+                    withScopedDb transaction
+Failure response    400 with errors.budgets.floatAlreadyInBudget or
+                    floatCannotBeIncome
+Required tests      budgets.service.spec.ts (addFloatLine refusals, nothing
+                    written) and budget-float-line.integration.spec.ts (the
+                    index and the CHECK reject a direct insert).
 Status              enforced
 ```
 

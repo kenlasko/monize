@@ -1,9 +1,9 @@
 # Budget float line
 
-Proposal, written 2026-12-07 from the maintainer's answers in session. Status:
-**draft for approval**; nothing is built. It depends on issue #2910 (a parent
-category line that includes its subcategories) and is built after #2910 merges
-(section 3, rule 3).
+Proposal, written 2026-12-07 from the maintainer's answers in session, built
+2026-12-08 after issue #2910 (a parent category line that includes its
+subcategories) merged. Section 12 records where the build departs from the
+proposal.
 
 ## 1. Goal
 
@@ -104,6 +104,7 @@ line present. HISA is excluded.
 | Restaurants -80, VOID | nobody | 0 |
 | A split: Groceries -50, Restaurants -20 | Groceries 50 | 20 |
 | Buy shares (investment row) | nobody | 0 |
+| Brokerage fee posted to Brokerage fees (expense, no line) -4.95 | Float | 4.95 |
 
 Without a float line, every "Float" row above is counted by nobody, as today.
 
@@ -114,8 +115,8 @@ New rows in `docs/system-invariants.md`, each with its matrix row in
 
 | ID | Statement | Mechanism |
 |---|---|---|
-| INV-BUDGET-004 | A posting is counted by at most one line of a budget, the float included | The float reads the complement of the claimed set that #2910's resolver returns; a PostgreSQL test sums every expense line and the float over a mixed ledger and compares it with the one total of the scope |
-| INV-BUDGET-005 | A budget has at most one float line, and a float line has no category, no transfer account and is not income | A partial unique index and a CHECK on `budget_categories`; the service refuses first inside the write's transaction with a `tr(...)` message |
+| INV-BUDGET-005 | A posting is counted by at most one line of a budget, the float included | The float reads the complement of the claimed set that #2910's resolver returns; a PostgreSQL test sums every expense line and the float over a mixed ledger and compares it with the one total of the scope |
+| INV-BUDGET-006 | A budget has at most one float line, and a float line has no category, no transfer account and is not income | A partial unique index and a CHECK on `budget_categories`; the service refuses first inside the write's transaction with a `tr(...)` message |
 
 ## 5. Data contract
 
@@ -196,7 +197,7 @@ flag; none recomputes it.
 
 | Subject | Kind | Cases |
 |---|---|---|
-| Float attribution | unit + PG integration | every row of the section 3 truth table; a split across a lined and an unlined category; INV-BUDGET-004 sum over a mixed ledger; with #2910 on and off for the parent line |
+| Float attribution | unit + PG integration | every row of the section 3 truth table; a split across a lined and an unlined category; INV-BUDGET-005 sum over a mixed ledger; with #2910 on and off for the parent line |
 | Signs | unit | a refund in an unlined category; a negative float; F1's uncategorized inflow left out and counted |
 | FX | PG integration | a foreign-currency unlined posting converts at its own date; a missing rate leaves the float incomplete with the pair named |
 | Constraint and refusals | unit + PG integration | a second float refused inside the transaction, nothing written; the CHECK holds; `isFloat` not patchable |
@@ -211,7 +212,7 @@ flag; none recomputes it.
 - More than one float per budget, or a float per bucket.
 - Moving an overage from a set category into the float (decision 2).
 - A transactions-list filter "spending not in this budget's categories"; the
-  breakdown endpoint answers where the float went.
+  summary's float breakdown answers where the float went.
 
 ## 11. Open questions
 
@@ -220,3 +221,28 @@ flag; none recomputes it.
 | F1 | Does an uncategorized deposit reduce the float (it may be a refund) or is it left out (it may be income)? | Left out, and counted in the breakdown |
 | F2 | Should a person be able to rename the float line? | No; fixed translated "Float", notes for anything else |
 | F3 | Should an outgoing transfer to an excluded account with no transfer line count on the float? | No; transfers are never spending here (section 3, rule 1) |
+
+## 12. As built
+
+- **Invariant numbers.** #2910 took INV-BUDGET-004 for its own rule (a row
+  counts on one line), so the float's two rows are INV-BUDGET-005 and
+  INV-BUDGET-006.
+- **The breakdown rides on the summary.** There is no
+  `GET /budgets/:id/reports/float-breakdown` route; the summary's float row
+  carries `floatBreakdown` (per category, uncategorized as `categoryId: null`)
+  and `floatSkippedInflows`, read in the same actuals pass as the float's
+  figure, so the two cannot disagree. The assistant's `get_budget_status`
+  returns a `floatLine` (name, budgeted, spent, the inflows left out, at most
+  ten breakdown rows); the MCP output schema is open and needed no change.
+- **Investment charge postings.** A commission posted to an expense category
+  no line claims is the float's, as it would be a line's
+  (`investmentCategoryPostingsSql`). Buying and selling shares is not.
+- **The add route takes the amount, rollover, cap and notes.** Alert
+  percentages, flex group and bucket are set afterwards through the line's
+  existing PATCH route; the float is refused as income there.
+- **Seasonal patterns and the per-category trend leave the float out.** Both
+  are keyed on a category's history, and the float has none of its own; the
+  budget-level trend, the health score and the close include it.
+- **Deferred.** The transactions page's per-category budget status does not
+  say that a row is counted on the float; the wizard's suggested amount is
+  the person's to enter.
