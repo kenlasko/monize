@@ -735,6 +735,26 @@ describe("SecurityDetailService", () => {
       expect(activity.realizedGainCurrency).toBe("PLN");
     });
 
+    it("adds the sales' unrounded gains and reads the sum once (INV-REPORT-005)", async () => {
+      // Each gain of 1.00004 reads 1.0000 at four places, so a sum of the
+      // readings is 2.0000; their exact sum, 2.00008, reads 2.0001.
+      investmentTransactionsService.getRealizedGains.mockResolvedValue([
+        {
+          securityId: SECURITY_ID,
+          realizedGain: 1.00004,
+          accountCurrencyCode: "PLN",
+        },
+        {
+          securityId: SECURITY_ID,
+          realizedGain: 1.00004,
+          accountCurrencyCode: "PLN",
+        },
+      ]);
+
+      const { activity } = await getDetail();
+      expect(activity.realizedGain).toBe(2.0001);
+    });
+
     it("refuses to add gains realized in different currencies", async () => {
       investmentTransactionsService.getRealizedGains.mockResolvedValue([
         {
