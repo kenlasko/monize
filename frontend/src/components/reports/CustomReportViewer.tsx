@@ -6,8 +6,7 @@ import toast from 'react-hot-toast';
 import { ReportChart } from './ReportChart';
 import { ReportDetailHeader } from '@/components/reports/ReportDetailHeader';
 import { Button } from '@/components/ui/Button';
-import { DateInput } from '@/components/ui/DateInput';
-import { Select } from '@/components/ui/Select';
+import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { customReportsApi } from '@/lib/custom-reports';
 import { reportRowValueText } from './custom-report-value';
 import { groupPieRows, type PieRow } from './custom-report-pie';
@@ -16,9 +15,10 @@ import {
   ReportViewType,
   TimeframeType,
   GroupByType,
-  TIMEFRAME_LABELS,
   MetricType,
 } from '@/types/custom-report';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_PERIOD_MIN_DATE, REPORT_RANGES_SPENDING } from '@/lib/report-period';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useReportData } from '@/hooks/useReportData';
@@ -33,6 +33,10 @@ import { isComplete, reportTotal, type ConvertedTotal } from '@/lib/currency-tot
 import { customReportMeasure } from '@/lib/custom-report-measure';
 import { customReportDrillDownHref } from '@/lib/custom-report-links';
 import { CARD_CLASS } from '@/components/ui/Card';
+
+/** The viewer's own first button: the timeframe the report was saved with. */
+const SAVED_RANGE = 'saved';
+const VIEWER_RANGES = [SAVED_RANGE, ...REPORT_RANGES_SPENDING] as const;
 
 interface CustomReportViewerProps {
   reportId: string;
@@ -49,9 +53,8 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
   });
   const report = definition.dataKey === reportId ? definition.data : null;
   const isLoading = definition.isLoading;
-  const [overrideTimeframe, setOverrideTimeframe] = useState<TimeframeType | ''>('');
-  const [customStartDate, setCustomStartDate] = useState('');
-  const [customEndDate, setCustomEndDate] = useState('');
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
+    useReportPeriod({ defaultRange: SAVED_RANGE });
 
   useEffect(() => {
     if (definition.error) {
@@ -61,12 +64,16 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
 
   const request = useMemo(() => {
     if (!report) return null;
-    if (overrideTimeframe === TimeframeType.CUSTOM) {
-      if (!customStartDate || !customEndDate) return null;
-      return { timeframeType: overrideTimeframe, startDate: customStartDate, endDate: customEndDate };
-    }
-    return overrideTimeframe ? { timeframeType: overrideTimeframe } : {};
-  }, [report, overrideTimeframe, customStartDate, customEndDate]);
+    if (dateRange === SAVED_RANGE) return {};
+    if (!isValid) return null;
+    // Every period the reader picks is a dated one, so the chevrons can step
+    // it; All Time opens on the earliest date the server accepts.
+    return {
+      timeframeType: TimeframeType.CUSTOM,
+      startDate: resolvedRange.start || REPORT_PERIOD_MIN_DATE,
+      endDate: resolvedRange.end,
+    };
+  }, [report, dateRange, isValid, resolvedRange]);
 
   const execution = useReportData(async () => {
     if (!request) return null;
@@ -89,10 +96,10 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
     );
   };
 
-  const timeframeOptions = [
-    { value: '', label: t('customReportViewer.useSavedTimeframe') },
-    ...Object.keys(TIMEFRAME_LABELS).map((value) => ({ value, label: t(`customReportLabels.timeframe.${value}`) })),
-  ];
+  const rangeLabels = useMemo(
+    () => ({ [SAVED_RANGE]: t('customReportViewer.useSavedTimeframe') }),
+    [t],
+  );
 
   // The headline, per metric: a count is a number, every other metric money. A
   // withheld total (a missing rate, or the row limit) is the known part, marked.
@@ -206,38 +213,26 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
 
       {/* Timeframe Override */}
       <div className={`${CARD_CLASS} p-6`}>
-        <div className="flex flex-wrap items-end gap-4">
-            <div className="w-64">
-              <Select
-                label={t('customReportViewer.labelTimeframe')}
-                options={timeframeOptions}
-                value={overrideTimeframe}
-                onChange={(e) => setOverrideTimeframe(e.target.value as TimeframeType | '')}
-              />
+        <div className="flex flex-wrap items-start gap-4">
+          <DateRangeSelector
+            ranges={VIEWER_RANGES}
+            labels={rangeLabels}
+            value={dateRange}
+            onChange={setDateRange}
+            periodNav={periodNav}
+            showCustom
+            customStartDate={startDate}
+            onCustomStartDateChange={setStartDate}
+            customEndDate={endDate}
+            onCustomEndDateChange={setEndDate}
+          />
+          {isExecuting && (
+            <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+              <span>{t('customReportViewer.updating')}</span>
             </div>
-            {overrideTimeframe === TimeframeType.CUSTOM && (
-              <>
-                <DateInput
-                  label={t('customReportViewer.labelStartDate')}
-                  value={customStartDate}
-                  onDateChange={(date) => setCustomStartDate(date)}
-                  onChange={(e) => setCustomStartDate(e.target.value)}
-                />
-                <DateInput
-                  label={t('customReportViewer.labelEndDate')}
-                  value={customEndDate}
-                  onDateChange={(date) => setCustomEndDate(date)}
-                  onChange={(e) => setCustomEndDate(e.target.value)}
-                />
-              </>
-            )}
-            {isExecuting && (
-              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                <span>{t('customReportViewer.updating')}</span>
-              </div>
-            )}
-          </div>
+          )}
+        </div>
       </div>
 
       {/* Results */}
@@ -259,7 +254,9 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
           <div className="flex items-center justify-between mb-6">
             <div>
               <span className="text-sm text-gray-500 dark:text-gray-400">
-                {result.timeframe.label}
+                {/* A picked period is captioned by the navigator above; the
+                    server would only call it "Custom Range". */}
+                {(dateRange === SAVED_RANGE || dateRange === 'custom') && result.timeframe.label}
                 {result.timeframe.startDate && result.timeframe.endDate && (
                   <span className="ml-1">
                     ({formatDate(result.timeframe.startDate)} – {formatDate(result.timeframe.endDate)})
