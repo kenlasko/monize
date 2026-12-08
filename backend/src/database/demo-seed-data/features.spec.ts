@@ -5,7 +5,7 @@ import {
   payrollPaycheque,
 } from "./payroll";
 import { demoSharedGroups } from "./shared-expenses";
-import { demoWarranties } from "./warranties";
+import { demoWarranties, warrantyPurchaseDate } from "./warranties";
 import { demoScheduledTransactions } from "./scheduled";
 import { generateTransactions } from "./transactions";
 
@@ -105,6 +105,28 @@ describe("demo warranties", () => {
     ).toBe(true);
     const claims = demoWarranties.flatMap((w) => w.claims ?? []);
     expect(new Set(claims.map((c) => c.status)).size).toBeGreaterThanOrEqual(3);
+  });
+
+  it("writes one ledger purchase for each linked warranty, at its price on its purchase date", () => {
+    const today = new Date();
+    const ledger = generateTransactions(today);
+    const linked = demoWarranties.filter((w) => w.purchase);
+    expect(linked.length).toBeGreaterThanOrEqual(2);
+    const ledgerStart = new Date(today);
+    ledgerStart.setMonth(ledgerStart.getMonth() - 12);
+    for (const w of linked) {
+      const rows = ledger.filter((t) => t.warrantyName === w.name);
+      expect(rows).toHaveLength(1);
+      const [row] = rows;
+      expect(row.amount).toBe(-w.purchasePrice!);
+      expect(row.date).toBe(warrantyPurchaseDate(w, today));
+      expect(row.accountKey).toBe(w.purchase!.accountKey);
+      expect(row.isTransfer).toBeFalsy();
+      expect(row.isSplit).toBeFalsy();
+      // Inside the ledger's twelve months, or the row would sit before
+      // every other row in its account.
+      expect(new Date(`${row.date}T12:00:00`) >= ledgerStart).toBe(true);
+    }
   });
 
   it("never expires a warranty before it was bought", () => {

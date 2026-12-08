@@ -21,6 +21,8 @@ export interface DemoScheduledTransaction {
   autoPost: boolean;
   isTransfer?: boolean;
   transferAccountKey?: string;
+  /** Where the bill is paid (`payment_website`), linked from the Post dialog. */
+  paymentWebsite?: string;
   /** A payslip: the lines that add up to `amount`. */
   splits?: DemoScheduledTransactionSplit[];
 }
@@ -61,6 +63,7 @@ export const demoScheduledTransactions: DemoScheduledTransaction[] = [
   },
   {
     name: "Hydro Bill",
+    paymentWebsite: "https://www.hydroone.com",
     accountKey: "chequing",
     payeeName: "Hydro One",
     categoryPath: "Bills & Utilities > Electricity",
@@ -71,6 +74,7 @@ export const demoScheduledTransactions: DemoScheduledTransaction[] = [
   },
   {
     name: "Internet",
+    paymentWebsite: "https://www.rogers.com",
     accountKey: "chequing",
     payeeName: "Rogers Internet",
     categoryPath: "Bills & Utilities > Internet",
@@ -81,6 +85,7 @@ export const demoScheduledTransactions: DemoScheduledTransaction[] = [
   },
   {
     name: "Phone",
+    paymentWebsite: "https://www.bell.ca",
     accountKey: "chequing",
     payeeName: "Bell Canada",
     categoryPath: "Bills & Utilities > Phone",
@@ -113,7 +118,7 @@ export const demoScheduledTransactions: DemoScheduledTransaction[] = [
     name: "Emergency Fund Transfer",
     accountKey: "chequing",
     payeeName: "Transfer",
-    categoryPath: "Salary",
+    categoryPath: "Transfers > Savings Contributions",
     amount: -500.0,
     frequency: "MONTHLY",
     dueDayOfMonth: 16,
@@ -123,6 +128,7 @@ export const demoScheduledTransactions: DemoScheduledTransaction[] = [
   },
   {
     name: "Car Insurance",
+    paymentWebsite: "https://www.avivacanada.com",
     accountKey: "chequing",
     payeeName: "Aviva Insurance",
     categoryPath: "Transportation > Car Insurance",

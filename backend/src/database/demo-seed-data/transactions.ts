@@ -6,6 +6,7 @@ import {
 } from "../../accounts/payment-frequency.util";
 import { roundToDecimals } from "../../common/round.util";
 import { payrollPaycheque, type PayrollYearToDate } from "./payroll";
+import { demoWarranties, warrantyPurchaseDate } from "./warranties";
 
 export interface DemoTransaction {
   accountKey: string;
@@ -30,6 +31,8 @@ export interface DemoTransaction {
    * same-currency transfer, whose counterpart moves the same amount.
    */
   transferToAmount?: number;
+  /** The demo warranty this row is the purchase of; it links to the row. */
+  warrantyName?: string;
 }
 
 export interface DemoSplit {
@@ -326,7 +329,7 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
         accountKey: "chequing",
         date: formatDate(savingsDate),
         payeeName: "Transfer",
-        categoryPath: "Salary",
+        categoryPath: "Transfers > Savings Contributions",
         amount: -500.0,
         description: "Monthly savings transfer",
         isTransfer: true,
@@ -341,7 +344,7 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
         accountKey: "chequing",
         date: formatDate(vacationDate),
         payeeName: "Transfer",
-        categoryPath: "Salary",
+        categoryPath: "Transfers > Savings Contributions",
         amount: -200.0,
         description: "Vacation fund contribution",
         isTransfer: true,
@@ -359,7 +362,7 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
         accountKey: "chequing",
         date: formatDate(visaPayDate),
         payeeName: "Transfer",
-        categoryPath: "Salary",
+        categoryPath: "Transfers > Credit Card Payments",
         amount: -visaPayment,
         description: "Visa payment",
         isTransfer: true,
@@ -713,11 +716,35 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
   }
 
   transactions.push(...bitcoinWalletTransactions(referenceDate));
+  transactions.push(...warrantyPurchases(referenceDate));
 
   // Sort by date
   transactions.sort((a, b) => a.date.localeCompare(b.date));
 
   return transactions;
+}
+
+/**
+ * The purchase of each demo warranty's item that falls inside the ledger:
+ * the price paid, on the day the warranty says it was bought.
+ */
+function warrantyPurchases(referenceDate: Date): DemoTransaction[] {
+  return demoWarranties.flatMap((w) => {
+    if (!w.purchase || w.purchasePrice === undefined) return [];
+    const date = warrantyPurchaseDate(w, referenceDate);
+    return [
+      {
+        accountKey: w.purchase.accountKey,
+        date,
+        payeeName: w.payeeName ?? w.vendorName,
+        categoryPath: w.purchase.categoryPath,
+        amount: -w.purchasePrice,
+        description: w.name,
+        status: statusFor(new Date(`${date}T12:00:00`), referenceDate),
+        warrantyName: w.name,
+      },
+    ];
+  });
 }
 
 /** The day `days` before `referenceDate`. */
@@ -759,7 +786,7 @@ function bitcoinWalletTransactions(referenceDate: Date): DemoTransaction[] {
       accountKey: "chequing",
       date: formatDate(bought),
       payeeName: "Transfer",
-      categoryPath: "",
+      categoryPath: "Transfers > Investment Contributions",
       amount: -1700.0,
       description: "Bought bitcoin",
       status: statusFor(bought, referenceDate),

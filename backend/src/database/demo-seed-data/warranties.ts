@@ -26,6 +26,20 @@ export interface DemoWarranty {
   notes?: string;
   archived?: boolean;
   claims?: DemoWarrantyClaim[];
+  /**
+   * The purchase in the demo ledger, for an item bought inside its twelve
+   * months: the transactions seed writes it and the warranty links to it
+   * (`warranties.transaction_id`), so the warranty shows its linked purchase
+   * and the register row shows its warranty.
+   */
+  purchase?: { accountKey: string; categoryPath: string };
+}
+
+/** The day a demo warranty's item was bought, relative to `today`. */
+export function warrantyPurchaseDate(w: DemoWarranty, today: Date): string {
+  const d = new Date(today);
+  d.setUTCMonth(d.getUTCMonth() - w.purchasedMonthsAgo);
+  return d.toISOString().split("T")[0];
 }
 
 /**
@@ -44,6 +58,7 @@ export const demoWarranties: DemoWarranty[] = [
     purchasedMonthsAgo: 11,
     expiresInDays: 24,
     purchasePrice: 1299.99,
+    purchase: { accountKey: "visa", categoryPath: "Shopping > Electronics" },
     notes: "One year parts and labour. Panel flicker reported, claim open.",
     claims: [
       {
@@ -75,6 +90,7 @@ export const demoWarranties: DemoWarranty[] = [
     purchasedMonthsAgo: 5,
     expiresInDays: 575,
     purchasePrice: 799.99,
+    purchase: { accountKey: "visa", categoryPath: "Shopping > Home Goods" },
     notes: "Two year warranty. Costco adds a second year on top.",
   },
   {
@@ -86,6 +102,10 @@ export const demoWarranties: DemoWarranty[] = [
     purchasedMonthsAgo: 11,
     expiresInDays: 19,
     purchasePrice: 449.99,
+    purchase: {
+      accountKey: "mastercard",
+      categoryPath: "Shopping > Electronics",
+    },
     claims: [
       {
         openedDaysAgo: 40,
