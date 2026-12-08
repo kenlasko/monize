@@ -280,7 +280,9 @@ flag; none recomputes it.
   The category is matched exactly, never widened to its subcategories (each
   has its own breakdown row), and the filter reads the owner's own ledger, as
   the budget does. Investment charge postings count on the float but are not
-  register rows, so a row such as Brokerage fees lists nothing for them. A
+  register rows, so a row such as Brokerage fees lists nothing for them; nor
+  is a row in an investment brokerage account, which no register view lists
+  (`brokerageExclusionForEntity`), though the float counts one. A
   budget that is not the caller's, or has no float, is refused (404). The
   register shows the filter as a banner with its own Clear. A bulk
   recategorization under it rewrites only the split lines the float counts
@@ -297,4 +299,5 @@ flag; none recomputes it.
   float on starts it there, and a "Use suggestion" button offers it again
   once the amount or the selection changes. A skipped analysis suggests
   nothing. Like every figure of the analysis, the history is summed in each
-  row's own currency, unconverted.
+  row's own currency, unconverted, and from outflows only, so a category's
+  refunds do not lower its part of the suggestion as they lower the float.

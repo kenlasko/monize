@@ -292,7 +292,9 @@ describe('useTransactionFilters - URL/localStorage initialization', () => {
   it.each([
     [{ floatBudgetId: 'not-a-uuid' }, undefined],
     [{ floatCategoryId: '66666666-7777-4888-8999-aaaaaaaaaaaa' }, undefined],
-    [{ floatBudgetId: '11111111-2222-4333-8444-555555555555', floatCategoryId: 'Restaurants' }, { budgetId: '11111111-2222-4333-8444-555555555555' }],
+    [{ floatBudgetId: '11111111-2222-4333-8444-555555555555', floatCategoryId: 'Restaurants' }, undefined],
+    [{ floatBudgetId: '11111111-2222-4333-8444-555555555555', reportSide: 'expense' }, undefined],
+    [{ floatBudgetId: '11111111-2222-4333-8444-555555555555' }, { budgetId: '11111111-2222-4333-8444-555555555555' }],
     [{ floatBudgetId: '11111111-2222-4333-8444-555555555555', floatCategoryId: 'uncategorized' }, { budgetId: '11111111-2222-4333-8444-555555555555', categoryId: 'uncategorized' }],
   ])('reads the float filter from a link: %o', (params, expected) => {
     expect(budgetFloatFromLink(new URLSearchParams(params))).toEqual(expected);

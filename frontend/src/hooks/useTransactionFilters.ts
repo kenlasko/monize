@@ -182,17 +182,21 @@ function reportSideFromLink(params: Pick<URLSearchParams, 'get'>): IncomeExpense
 /**
  * The float filter a link carries (Where the Float Went, issue #2922):
  * `floatBudgetId` names the budget, `floatCategoryId` one row of its
- * breakdown. A malformed value is ignored rather than sent.
+ * breakdown. A malformed value drops the whole filter rather than widening a
+ * row to the whole float, and a report bar's link keeps its own scope: the
+ * two never combine (a bulk command honours one line restriction).
  */
 export function budgetFloatFromLink(
   params: Pick<URLSearchParams, 'get'>,
 ): BudgetFloatFilter | undefined {
+  if (reportSideFromLink(params)) return undefined;
   const budgetId = params.get('floatBudgetId');
   if (!budgetId || !isUuid(budgetId)) return undefined;
   const categoryId = params.get('floatCategoryId');
-  return categoryId && (categoryId === 'uncategorized' || isUuid(categoryId))
+  if (categoryId === null || categoryId === '') return { budgetId };
+  return categoryId === 'uncategorized' || isUuid(categoryId)
     ? { budgetId, categoryId }
-    : { budgetId };
+    : undefined;
 }
 
 interface UseTransactionFiltersOptions {

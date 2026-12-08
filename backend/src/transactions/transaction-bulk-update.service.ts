@@ -482,6 +482,24 @@ export class TransactionBulkUpdateService {
         isUpdatingTags,
       );
 
+      // Under a budget float filter, the split lines a recategorization may
+      // rewrite are the ones the register showed, read before any write: a
+      // status set to VOID in this same run would hide them from the float's
+      // own predicate (it reads no VOID row).
+      const floatFilter = reportPostings
+        ? undefined
+        : this.resolveFloatFilter(dto);
+      const floatLineRestriction =
+        floatFilter && isUpdatingCategory && splitParentIds.length > 0
+          ? await this.floatSplitRestriction(
+              m,
+              userId,
+              splitParentIds,
+              floatFilter,
+              await this.resolveCategoryRestriction(m, userId, dto),
+            )
+          : undefined;
+
       // Step 3: Handle balance adjustments for VOID status changes
       if (isUpdatingStatus) {
         await this.handleStatusBalanceChanges(
@@ -640,25 +658,14 @@ export class TransactionBulkUpdateService {
         splitParentIds.length > 0 &&
         !categoryPlan.skipsCategoryLines
       ) {
-        const categoryRestriction = reportPostings
-          ? undefined
-          : await this.resolveCategoryRestriction(m, userId, dto);
-        const floatFilter = this.resolveFloatFilter(dto);
         const restriction = reportPostings
           ? {
               splitIds: reportPostings.flatMap((row) =>
                 row.splitId ? [row.splitId] : [],
               ),
             }
-          : floatFilter
-            ? await this.floatSplitRestriction(
-                m,
-                userId,
-                splitParentIds,
-                floatFilter,
-                categoryRestriction,
-              )
-            : categoryRestriction;
+          : (floatLineRestriction ??
+            (await this.resolveCategoryRestriction(m, userId, dto)));
         changedLines = await this.splitService.bulkRecategorizeCategorySplits(
           userId,
           splitParentIds,
