@@ -163,6 +163,11 @@ describe("the commission check migration (integration, INV-CHARGE-001)", () => {
     const above = await row("BUY", 10, 1010);
     await line(above, "FEE", 4.95, 0, fees, "Broker");
     await line(above, "TAX", 15, 1);
+    // Below its lines on a row already at the limit of 20.
+    const full = await row("BUY", 30, 1030);
+    for (let order = 0; order < 20; order++) {
+      await line(full, "FEE", 1, order);
+    }
     // A rebate beside a line, and a commission set to zero beside one.
     const rebate = await row("SELL", -3);
     await line(rebate, "FEE", 2, 0);
@@ -195,6 +200,10 @@ describe("the commission check migration (integration, INV-CHARGE-001)", () => {
     expect(await linesOf(above)).toEqual([
       { kind: "FEE", amount: "10.00000000", category_id: fees, memo: "Broker" },
     ]);
+    // The difference goes on the last line: no 21st line no form could save.
+    const fullLines = await linesOf(full);
+    expect(fullLines).toHaveLength(20);
+    expect(fullLines[19].amount).toBe("11.00000000");
     expect(await linesOf(rebate)).toEqual([]);
     expect(await linesOf(zeroed)).toEqual([]);
     expect(await linesOf(split)).toEqual([]);

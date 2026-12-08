@@ -386,10 +386,10 @@ export async function applyRlsPolicies(
     }
   }
 
-  // 2a. The commit check of INV-CHARGE-001. Its triggers are not installed by
-  //     any migration yet (a previous-release pod would fail them during a
-  //     rollout), so the harness installs them: every suite holds this
-  //     release's writers to the equality a later release enforces.
+  // 2a. The commit check of INV-CHARGE-001. The migration that installs its
+  //     triggers defines a function, so the loop above applied it; installed
+  //     again here, idempotently, so a suite that removed them to reproduce a
+  //     previous-release write starts with them in place.
   await installInvestmentCommissionCheck(dataSource);
 
   // 2b. Re-apply the grants, for the same reason db-migrate does: step 1 ran

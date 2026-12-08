@@ -463,10 +463,11 @@ export async function writeInvestments(
         ...(charges ?? [])
           .filter(({ fitted }) => fitted.leftOff)
           .map(({ line }) => line.kind.toLowerCase()),
-        // A line on an action that takes none is not written (its amount
-        // stays the row's legacy commission), so a category it held is not
-        // held either.
-        ...(resolved.leftOff.includes("charges")
+        // A line on an action that takes none, or one folded into a single
+        // summed commission, is not written as stated (its amount stays the
+        // row's commission), so a category it held is not held either.
+        ...(resolved.leftOff.includes("charges") ||
+        resolved.leftOff.includes("chargeCategories")
           ? (charges ?? [])
               .filter(({ fitted }) => !fitted.leftOff && fitted.id !== null)
               .map(({ line }) => line.kind.toLowerCase())

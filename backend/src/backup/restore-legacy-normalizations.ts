@@ -1,5 +1,7 @@
 import { EntityManager } from "typeorm";
 import { compareMigrationFilenames } from "../common/db/migration-filename";
+import { MONEY_SCALE, moneyUnits } from "../common/round.util";
+import { actionTakesChargeLines } from "../securities/investment-charges.util";
 import {
   BackupData,
   backupTables,
@@ -127,6 +129,37 @@ function lacksInvestmentCharges(data: BackupData): boolean {
  */
 function lacksScheduledInvestmentCharges(data: BackupData): boolean {
   return !Array.isArray(backupTables(data).scheduled_investment_charges);
+}
+
+/**
+ * Evidence that an artifact was written before the commit check of
+ * INV-CHARGE-001 was installed (`20261208033446_investment_commission_check
+ * _triggers.sql`): a row of an action that takes charge lines whose
+ * commission its lines do not come to (a negative one with none aside), or a
+ * line on a row of any other action. The check refuses neither from then on,
+ * so a database that holds one never ran the migration, whatever its marker.
+ * Read from the file's own rows, at the columns' eight places.
+ */
+function holdsUnsettledCharges(data: BackupData): boolean {
+  const tables = backupTables(data);
+  const rows = tables.investment_transactions;
+  const lines = tables.investment_transaction_charges;
+  if (!Array.isArray(rows) || !Array.isArray(lines)) return false;
+  const units = (value: unknown): bigint =>
+    BigInt(moneyUnits(Number(value) || 0, MONEY_SCALE));
+  const sums = new Map<string, { sum: bigint; count: number }>();
+  for (const line of lines as Record<string, unknown>[]) {
+    const id = String(line.investment_transaction_id);
+    const held = sums.get(id) ?? { sum: 0n, count: 0 };
+    sums.set(id, { sum: held.sum + units(line.amount), count: held.count + 1 });
+  }
+  return (rows as Record<string, unknown>[]).some((row) => {
+    const held = sums.get(String(row.id)) ?? { sum: 0n, count: 0 };
+    if (!actionTakesChargeLines(String(row.action))) return held.count > 0;
+    const commission = units(row.commission);
+    if (commission < 0n && held.count === 0) return false;
+    return commission !== held.sum;
+  });
 }
 
 /**
@@ -260,6 +293,22 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
     markerlessArtifactIsOlder: lacksProducedByMember,
     apply: async (manager, userId) => {
       await manager.query("SELECT rename_legacy_icon_names($1::uuid)", [
+        userId,
+      ]);
+    },
+  },
+  {
+    // INV-CHARGE-001's commit check (#2916): a row a pod of the release
+    // before the charge lines wrote holds a commission its lines do not come
+    // to, which the check installed by this migration refuses at the
+    // restore's commit. The migration's own settlement, one SQL function, run
+    // for the rows this restore inserted; a file whose rows already agree is
+    // left as it is, so the file's rows decide and the marker only confirms.
+    migration: "20261208033446_investment_commission_check_triggers.sql",
+    markerlessArtifactIsOlder: holdsUnsettledCharges,
+    olderDespiteMarker: holdsUnsettledCharges,
+    apply: async (manager, userId) => {
+      await manager.query("SELECT settle_investment_charge_lines($1::uuid)", [
         userId,
       ]);
     },

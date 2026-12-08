@@ -102,7 +102,12 @@ describe("resolveImportedCharges", () => {
     );
     expect(
       resolveImportedCharges({ action: InvestmentAction.BUY, charges: many }),
-    ).toMatchObject({ commission: 2.1, lines: [line(FEE, 2.1)] });
+    ).toMatchObject({
+      commission: 2.1,
+      lines: [line(FEE, 2.1)],
+      // Their categories are not held, and the caller says so.
+      leftOff: ["chargeCategories"],
+    });
   });
 
   it("keeps a negative line (a refund no line can state) as the summed commission", () => {
@@ -111,7 +116,7 @@ describe("resolveImportedCharges", () => {
         action: InvestmentAction.BUY,
         charges: [line(FEE, 5), line(FEE, -2)],
       }),
-    ).toMatchObject({ commission: 3, lines: [line(FEE, 3)] });
+    ).toMatchObject({ commission: 3, lines: [line(FEE, 3)], leftOff: [] });
     expect(
       resolveImportedCharges({
         action: InvestmentAction.BUY,

@@ -10390,15 +10390,21 @@ Enforcement         In the service, writeInvestmentCharges
                     20261208033446_investment_commission_check_triggers.sql
                     (the release after the one that shipped the lines,
                     marked contract-after 1.22.0) settles what a pod of the
-                    release before the lines wrote during its rollout (a
-                    commission with no line gets its line by the backfill; a
-                    line on an action that takes none is removed; a
-                    commission its lines do not come to keeps its figure and
-                    the lines are brought to it: none for zero or a rebate,
-                    the first line resized when there is one line or the
-                    lines come to more, one uncategorized FEE line of the
-                    difference added when they come to less) and installs
-                    the two triggers, as database/schema.sql does. A legacy
+                    release before the lines wrote during its rollout,
+                    through the SQL function settle_investment_charge_lines
+                    (a commission with no line gets its line by the
+                    backfill; a line on an action that takes none is
+                    removed; a commission its lines do not come to keeps its
+                    figure and the lines are brought to it: none for zero or
+                    a rebate, the first line resized when there is one line
+                    or the lines come to more, one uncategorized FEE line of
+                    the difference added when they come to less, or the
+                    difference on the last line of a row at the limit of
+                    20), and installs the two triggers, as
+                    database/schema.sql does. A restore of a backup whose
+                    rows show it was taken before the check runs the same
+                    function for the rows it inserts
+                    (restore-legacy-normalizations.ts). A legacy
                     commission on an action that takes no lines owns no line
                     and is outside the equality.
 Concurrency scope   holding: the write holds lockHoldingScope and the row
@@ -10419,7 +10425,9 @@ Required tests      Unit for the action list and for the plan over a row a
                     the lines judged at commit, a mismatched sum and a line
                     on an ineligible action refused, a re-apply a no-op);
                     the source scan of the SQL function against the
-                    constant. (investment-charges.util.spec.ts,
+                    constant; the restore normalization's evidence and
+                    call. (investment-charges.util.spec.ts,
+                    restore-legacy-normalizations.spec.ts,
                     investment-charge-plan.spec.ts,
                     investment-charges.guard.spec.ts,
                     investment-charges.integration.spec.ts,

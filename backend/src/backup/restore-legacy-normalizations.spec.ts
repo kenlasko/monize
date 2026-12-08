@@ -5,6 +5,7 @@ import {
   artifactPredates,
   LEGACY_NORMALIZATIONS,
   LEGACY_PENDING_IMPORT_NOTE,
+  LegacyNormalization,
   legacyNormalizationsFor,
 } from "./restore-legacy-normalizations";
 
@@ -20,6 +21,8 @@ const CASH_ROW_MIGRATION =
 const SCHEDULED_CHARGES_MIGRATION =
   "20261202105349_scheduled_investment_charges.sql";
 const ICONS_MIGRATION = "20261204145327_lucide_icon_names.sql";
+const COMMISSION_CHECK_MIGRATION =
+  "20261208033446_investment_commission_check_triggers.sql";
 const entry = LEGACY_NORMALIZATIONS.find(
   (e) => e.migration === SKIP_PRICE_MIGRATION,
 )!;
@@ -181,7 +184,7 @@ describe("restore legacy normalizations", () => {
         manager,
         "user-1",
         artifact({
-          producedBy: { schemaMigration: ICONS_MIGRATION },
+          producedBy: { schemaMigration: COMMISSION_CHECK_MIGRATION },
         }),
       );
       expect(query).not.toHaveBeenCalled();
@@ -200,9 +203,15 @@ describe("restore legacy normalizations", () => {
     const migrationsRun = (data: BackupData) =>
       legacyNormalizationsFor(data)
         .map((e) => e.migration)
-        // The two entries outside this sequence: the older price switch and
-        // the icon rename, which every artifact before it also gets.
-        .filter((m) => m !== SKIP_PRICE_MIGRATION && m !== ICONS_MIGRATION);
+        // The entries outside this sequence: the older price switch, and the
+        // icon rename and the commission settlement, which every artifact
+        // before them also gets.
+        .filter(
+          (m) =>
+            m !== SKIP_PRICE_MIGRATION &&
+            m !== ICONS_MIGRATION &&
+            m !== COMMISSION_CHECK_MIGRATION,
+        );
 
     const managerDouble = () => {
       const query = jest.fn().mockResolvedValue([]);
@@ -320,10 +329,10 @@ describe("restore legacy normalizations", () => {
         artifact({ producedBy: { schemaMigration: "20261125132235_x.sql" } }),
       );
       // Newer than the skip_price_updates migration, so only these two run,
-      // and the charge-line backfill, the cash row move and the template
-      // charge-line backfill and the icon rename every artifact this old
-      // also needs.
-      expect(query.mock.calls).toHaveLength(6);
+      // and the charge-line backfill, the cash row move, the template
+      // charge-line backfill, the icon rename and the commission settlement
+      // every artifact this old also needs.
+      expect(query.mock.calls).toHaveLength(7);
       const calls = query.mock.calls.slice(0, 2);
       const [backfill, strip] = calls;
 
@@ -356,8 +365,9 @@ describe("restore legacy normalizations", () => {
 
     it("is registered after the entries whose rows it reads", () => {
       // The cash row move and the schedules' template backfill follow it;
-      // the icon rename, which reads none of their rows, is last.
-      expect(LEGACY_NORMALIZATIONS.slice(-4, -1)).toEqual([
+      // the icon rename, which reads none of their rows, and the commission
+      // settlement, which reads what the backfill wrote, come last.
+      expect(LEGACY_NORMALIZATIONS.slice(-5, -2)).toEqual([
         charges,
         LEGACY_NORMALIZATIONS.find((e) => e.migration === CASH_ROW_MIGRATION),
         LEGACY_NORMALIZATIONS.find(
@@ -481,10 +491,13 @@ describe("restore legacy normalizations", () => {
       (e) => e.migration === SCHEDULED_CHARGES_MIGRATION,
     )!;
 
-    it("is registered after the cash row move, followed only by the icon rename", () => {
-      expect(LEGACY_NORMALIZATIONS.slice(-2)).toEqual([
+    it("is registered after the cash row move, followed by the icon rename and the commission settlement", () => {
+      expect(LEGACY_NORMALIZATIONS.slice(-3)).toEqual([
         scheduled,
         LEGACY_NORMALIZATIONS.find((e) => e.migration === ICONS_MIGRATION),
+        LEGACY_NORMALIZATIONS.find(
+          (e) => e.migration === COMMISSION_CHECK_MIGRATION,
+        ),
       ]);
     });
 
@@ -561,5 +574,65 @@ describe("restore legacy normalizations", () => {
     for (const { migration } of LEGACY_NORMALIZATIONS) {
       expect(fs.existsSync(path.join(dir, migration))).toBe(true);
     }
+  });
+
+  describe("the commission check (INV-CHARGE-001, #2916)", () => {
+    const settle = LEGACY_NORMALIZATIONS.find(
+      (e) => e.migration === COMMISSION_CHECK_MIGRATION,
+    ) as LegacyNormalization;
+    const charges = (
+      rows: Record<string, unknown>[],
+      lines: Record<string, unknown>[],
+    ) =>
+      artifact({
+        producedBy: { schemaMigration: COMMISSION_CHECK_MIGRATION },
+        investment_transactions: rows,
+        investment_transaction_charges: lines,
+      });
+
+    it("goes by the file's rows: one whose lines do not come to its commission dates it, whatever the marker", () => {
+      const settled = charges(
+        [
+          { id: "buy", action: "BUY", commission: "20.30000000" },
+          { id: "rebate", action: "SELL", commission: "-3.00000000" },
+          { id: "split", action: "SPLIT", commission: "1.50000000" },
+        ],
+        [
+          { investment_transaction_id: "buy", amount: "4.95000000" },
+          { investment_transaction_id: "buy", amount: "0.35000000" },
+          { investment_transaction_id: "buy", amount: "15.00000000" },
+        ],
+      );
+      expect(artifactPredates(settle, settled)).toBe(false);
+      expect(
+        artifactPredates(
+          settle,
+          charges([{ id: "buy", action: "BUY", commission: "9.99" }], []),
+        ),
+      ).toBe(true);
+      expect(
+        artifactPredates(
+          settle,
+          charges(
+            [{ id: "split", action: "SPLIT", commission: "1.5" }],
+            [{ investment_transaction_id: "split", amount: "1.5" }],
+          ),
+        ),
+      ).toBe(true);
+      // No charge lines table: the earlier backfill's evidence, not this one.
+      const { investment_transaction_charges: _lines, ...older } = artifact({
+        producedBy: { schemaMigration: COMMISSION_CHECK_MIGRATION },
+        investment_transactions: [{ id: "b", action: "BUY", commission: 1 }],
+      }) as unknown as Record<string, unknown>;
+      expect(artifactPredates(settle, older as never)).toBe(false);
+    });
+
+    it("runs the migration's own settlement for the restoring user alone", async () => {
+      const query = jest.fn().mockResolvedValue([]);
+      await settle.apply({ query } as unknown as EntityManager, "user-1");
+      expect(query.mock.calls).toEqual([
+        ["SELECT settle_investment_charge_lines($1::uuid)", ["user-1"]],
+      ]);
+    });
   });
 });

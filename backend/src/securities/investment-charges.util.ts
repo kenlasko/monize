@@ -504,7 +504,9 @@ export interface ImportedChargeResolution {
    * row and reported by the caller: charge lines (their amount stays the
    * row's legacy `commission`) or an income category.
    */
-  readonly leftOff: readonly ("charges" | "incomeCategory")[];
+  readonly leftOff: readonly (
+    "charges" | "chargeCategories" | "incomeCategory"
+  )[];
 }
 
 /**
@@ -518,8 +520,9 @@ export interface ImportedChargeResolution {
  *   sum. A file that states only one figure gets the legacy rule of spec 7.2:
  *   one uncategorized FEE line of it. A row of more lines than the limit, or
  *   with a negative one (a refund no line can state), keeps its one summed
- *   commission as that one line; a negative commission (a rebate) owns none
- *   and is kept, as spec 11.2 keeps it.
+ *   commission as that one line, reporting any categories the lines held; a
+ *   negative commission (a rebate) owns none and is kept, as spec 11.2
+ *   keeps it.
  * - An action that takes none (SPLIT, ADD_SHARES, REMOVE_SHARES, the transfer
  *   legs) owns no line. A commission the file states for it is kept as the
  *   legacy figure spec 11.2 describes, outside INV-CHARGE-001's equality, and
@@ -533,7 +536,7 @@ export function resolveImportedCharges(input: {
   readonly charges?: readonly ImportedChargeLine[] | null;
   readonly incomeCategoryId?: string | null;
 }): ImportedChargeResolution {
-  const leftOff: ("charges" | "incomeCategory")[] = [];
+  const leftOff: ("charges" | "chargeCategories" | "incomeCategory")[] = [];
   const statedIncome = input.incomeCategoryId ?? null;
   const takesIncome = actionTakesIncomeCategory(input.action);
   if (statedIncome !== null && !takesIncome) leftOff.push("incomeCategory");
@@ -554,6 +557,15 @@ export function resolveImportedCharges(input: {
     stated !== null &&
     stated.length <= MAX_INVESTMENT_CHARGE_LINES &&
     stated.every((line) => Number(line.amount) >= 0);
+  // Lines folded into the one summed commission lose their categories, which
+  // the caller reports.
+  if (
+    stated !== null &&
+    !statable &&
+    stated.some((line) => line.categoryId !== null)
+  ) {
+    leftOff.push("chargeCategories");
+  }
   const lines: readonly ImportedChargeLine[] = statable
     ? stated
     : commission > 0

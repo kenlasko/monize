@@ -4,6 +4,7 @@ import { categoryTypeOf } from '@/lib/category-type';
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { SummaryCardGrid, SummaryCardItem } from '@/components/accounts/shared/SummaryCardGrid';
+import { TradingChargesNote } from '@/components/reports/TradingChargesNote';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { countElapsedPeriods } from '@/lib/chart-buckets';
@@ -35,6 +36,12 @@ interface CategorySummaryCardsProps {
   isMultiCurrency: boolean;
   /** The Transactions card opens the page's Transactions tab. */
   onTransactionsClick: () => void;
+  /**
+   * This year's categorized fees and taxes on trades, inside the this-year
+   * figure and also inside a cost basis or a realized gain (INV-CHARGE-006),
+   * in the currency the server converted them to; the lead card discloses it.
+   */
+  thisYearTradingCharges?: { amount: number | null | undefined; currency: string } | null;
 }
 
 /**
@@ -51,6 +58,7 @@ export function CategorySummaryCards({
   currencyStrategy,
   isMultiCurrency,
   onTransactionsClick,
+  thisYearTradingCharges = null,
 }: CategorySummaryCardsProps) {
   const t = useTranslations('categoryDetail');
   const { formatCurrency, formatSignedPercent, formatNumber } = useNumberFormat();
@@ -97,6 +105,19 @@ export function CategorySummaryCards({
       : null;
 
   const firstYear = stats.firstTransactionDate?.slice(0, 4) ?? null;
+
+  // The double view of a trading charge (INV-CHARGE-006), on the figure it is
+  // part of: "Of this" is this year's.
+  const tradingCharges = thisYearTradingCharges?.amount;
+  const tradingChargesNote =
+    thisYearTradingCharges && typeof tradingCharges === 'number' && tradingCharges !== 0 ? (
+      <TradingChargesNote
+        as="span"
+        compact
+        amount={tradingCharges}
+        currency={thisYearTradingCharges.currency}
+      />
+    ) : null;
 
   const convertedNote = isMultiCurrency
     ? t('summary.convertedNote', { currency: displayCurrency })
@@ -149,7 +170,14 @@ export function CategorySummaryCards({
             type === 'income'
               ? 'text-green-600 dark:text-green-400'
               : 'text-red-600 dark:text-red-400',
-          note: yoyNote ?? convertedNote,
+          note: tradingChargesNote ? (
+            <>
+              {yoyNote ?? convertedNote}
+              {tradingChargesNote}
+            </>
+          ) : (
+            yoyNote ?? convertedNote
+          ),
         },
         {
           label: t('summary.monthlyAverage'),

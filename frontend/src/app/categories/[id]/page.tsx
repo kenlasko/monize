@@ -1,6 +1,5 @@
 'use client';
 
-import { TradingChargesNote } from '@/components/reports/TradingChargesNote';
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { format, subDays } from 'date-fns';
@@ -619,28 +618,24 @@ function CategoryDetailContent() {
         />
 
         <div className="space-y-6">
-          <div>
-            <CategorySummaryCards
-              detail={detail}
-              lifetimeTotals={lifetimeTotals}
-              thisYearTotals={thisYearTotals}
-              lastYearTotals={lastYearTotals}
-              monthlyTotals={analytics?.monthlyTotals ?? []}
-              currencyStrategy={currencyStrategy}
-              isMultiCurrency={isMultiCurrency}
-              onTransactionsClick={() => setTab('transactions')}
-            />
-            {/* This year's headline holds a categorized fee or tax on a trade
-                that is also inside a cost basis or a realized gain
-                (INV-CHARGE-006). */}
-            {analytics?.thisYearSummary?.converted && (
-              <TradingChargesNote
-                amount={analytics.thisYearSummary.converted.tradingCharges}
-                currency={analytics.thisYearSummary.converted.currency}
-                className="mt-2"
-              />
-            )}
-          </div>
+          <CategorySummaryCards
+            detail={detail}
+            lifetimeTotals={lifetimeTotals}
+            thisYearTotals={thisYearTotals}
+            lastYearTotals={lastYearTotals}
+            monthlyTotals={analytics?.monthlyTotals ?? []}
+            currencyStrategy={currencyStrategy}
+            isMultiCurrency={isMultiCurrency}
+            onTransactionsClick={() => setTab('transactions')}
+            thisYearTradingCharges={
+              analytics?.thisYearSummary?.converted
+                ? {
+                    amount: analytics.thisYearSummary.converted.tradingCharges,
+                    currency: analytics.thisYearSummary.converted.currency,
+                  }
+                : null
+            }
+          />
 
           <div>
             <Tabs

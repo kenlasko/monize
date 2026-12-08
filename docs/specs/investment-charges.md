@@ -105,7 +105,10 @@ settle). The later release reconciles those rows and installs the triggers
 commission is kept as the figure every basis reads and the lines are brought
 to it, none for zero or a rebate, the first line resized when there is one or
 the lines come to more, one uncategorized FEE line of the difference added
-when they come to less; a line on an action that takes none is removed.
+when they come to less (on the last line of a row already at the limit of
+20); a line on an action that takes none is removed. One SQL function,
+`settle_investment_charge_lines`, does it, and a restore of a backup taken
+before the check runs it for the rows it inserts.
 The check itself: a
 `DEFERRABLE INITIALLY DEFERRED` constraint trigger on both tables checks at
 commit that a row of a line action has `commission` equal to the sum of its

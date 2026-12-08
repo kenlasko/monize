@@ -127,6 +127,13 @@ export const REQUIRED_DB_FUNCTIONS: readonly RequiredDbFunction[] = [
       "the restore of a backup written before investment charge lines existed, which gives each restored commission its line (INV-CHARGE-001)",
   },
   {
+    name: "settle_investment_charge_lines",
+    identity: "public.settle_investment_charge_lines(uuid)",
+    migration: "20261208033446_investment_commission_check_triggers.sql",
+    usedBy:
+      "the restore of a backup taken before the commission check was installed, which brings each restored row's charge lines to its commission (INV-CHARGE-001)",
+  },
+  {
     name: "move_investment_cash_row_income_categories",
     identity: "public.move_investment_cash_row_income_categories(uuid)",
     migration: "20261202054350_investment_income_category_from_cash_row.sql",

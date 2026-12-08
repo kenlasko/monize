@@ -61,6 +61,7 @@ function renderCards(
     lastYear?: CategoryPeriodTotals | null;
     monthlyTotals?: MonthlyTotal[];
     isMultiCurrency?: boolean;
+    thisYearTradingCharges?: { amount: number | null; currency: string } | null;
   } = {},
 ) {
   const onTransactionsClick = vi.fn();
@@ -74,6 +75,7 @@ function renderCards(
       currencyStrategy={strategy}
       isMultiCurrency={options.isMultiCurrency ?? false}
       onTransactionsClick={onTransactionsClick}
+      thisYearTradingCharges={options.thisYearTradingCharges ?? null}
     />,
   );
   return { onTransactionsClick };
@@ -85,6 +87,20 @@ describe('CategorySummaryCards', () => {
     expect(screen.getByText('Spent This Year')).toBeInTheDocument();
     expect(screen.queryByText('Received This Year')).toBeNull();
     expect(screen.getByText(/900\.00/).className).toContain('text-red-600');
+  });
+
+  it("discloses this year's trading charges on the this-year card (INV-CHARGE-006)", () => {
+    renderCards({ thisYearTradingCharges: { amount: 25.25, currency: 'CAD' } });
+    const note = screen.getByTestId('trading-charges-note');
+    expect(note.tagName).toBe('SPAN');
+    expect(note).toHaveTextContent(/Of this, .*25\.25 is investment trading fees and taxes/);
+    // On the lead card, beside the figure "Of this" refers to.
+    expect(note.closest('div')?.parentElement).toHaveTextContent('Spent This Year');
+  });
+
+  it('notes no trading charges at zero or while unknown', () => {
+    renderCards({ thisYearTradingCharges: { amount: null, currency: 'CAD' } });
+    expect(screen.queryByTestId('trading-charges-note')).toBeNull();
   });
 
   it('headlines an income category as money received, in green', () => {
