@@ -82,15 +82,9 @@ export function useExchangeRates() {
   const convert = useCallback(
     (amount: number, fromCurrency: string, toCurrency?: string): number | null => {
       const target = toCurrency || defaultCurrency;
-      if (fromCurrency === target) return amount;
-
-      // Direct rate
-      const directRate = rateMap.get(`${fromCurrency}->${target}`);
-      if (directRate) return amount * directRate;
-
-      // Inverse rate
-      const inverseRate = rateMap.get(`${target}->${fromCurrency}`);
-      if (inverseRate && inverseRate !== 0) return amount / inverseRate;
+      // The one direct/inverse lookup, read as a double.
+      const converted = conversionWithRateMap(amount, fromCurrency, target, rateMap);
+      if (converted !== null) return converted.value;
 
       // No rate available. Log the pair so it is diagnosable, but do not
       // manufacture a figure -- and stay quiet while the request is still in
@@ -224,15 +218,7 @@ export function convertWithRateMap(
   toCurrency: string,
   rateMap: Map<string, number>,
 ): number | null {
-  if (fromCurrency === toCurrency) return amount;
-
-  const directRate = rateMap.get(`${fromCurrency}->${toCurrency}`);
-  if (directRate) return amount * directRate;
-
-  const inverseRate = rateMap.get(`${toCurrency}->${fromCurrency}`);
-  if (inverseRate && inverseRate !== 0) return amount / inverseRate;
-
-  return null;
+  return conversionWithRateMap(amount, fromCurrency, toCurrency, rateMap)?.value ?? null;
 }
 
 /**

@@ -69,6 +69,15 @@ describe('FxConversion', () => {
     expect(FxConversion.divide(22349822.5976, 2.9432616628).hasComputedParts).toBe(false);
   });
 
+  it('rounds a quotient at the server accumulator\'s twenty places', () => {
+    // FxAggregate folds a conversion at 10^-20; a two-place sum folded it at
+    // 10^-18, so a quotient that close to a midpoint could read apart.
+    const sum = pageSum([FxConversion.divide(2, 3)], 2);
+    expect(sum.exact?.scale).toBe(20);
+    expect(sum.exact?.units).toBe(BigInt('66666666666666666667'));
+    expect(sum.value).toBe(0.67);
+  });
+
   it('converts through a rate map exactly: direct multiplies, inverse divides', () => {
     const rates = new Map([['CAD->EUR', 2.9432616628]]);
     expect(conversionWithRateMap(10, 'USD', 'USD', rates)?.value).toBe(10);

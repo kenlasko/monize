@@ -1,4 +1,4 @@
-import { FIAT_MONEY_DECIMALS, fromMoneyUnits, roundMoney, toMoneyUnits } from './format';
+import { FIAT_MONEY_DECIMALS, MONEY_SCALE, fromMoneyUnits, roundMoney, toMoneyUnits } from './format';
 import { FxConversion, decimalOf } from './fx-conversion';
 
 /**
@@ -21,6 +21,14 @@ const DOUBLE_DECIMAL_DIGITS = 15;
 const SMALL_COMPONENT_DECIMALS = 8;
 
 /**
+ * The fewest places a sum is accumulated at: the server's `FxAggregate`
+ * (`ACCUMULATION_DECIMALS`, `MONEY_SCALE` plus twelve), so a quotient an
+ * `FxConversion` rounds once is rounded at the same place on both sides
+ * (INV-REPORT-005). A two-place figure's own guard reached only eighteen.
+ */
+const SERVER_ACCUMULATION_DECIMALS = MONEY_SCALE + 12;
+
+/**
  * A converted component in `10^-scale` units, held at its fifteen significant
  * digits and never at fewer than `guarded` places, as the server's
  * `FxAggregate` holds it: a component under 1,000 whose exact value has at
@@ -36,12 +44,6 @@ function accumulationUnits(value: number, guarded: number, scale: number): bigin
   const at = Math.min(scale, Math.max(guarded, DOUBLE_DECIMAL_DIGITS - 1 - magnitude));
   return toMoneyUnits(value, at) * BigInt(10) ** BigInt(scale - at);
 }
-
-/**
- * The most places a stored amount has (`NUMERIC(24,8)`): a component with
- * more is a computed double whose last digits may be float noise.
- */
-const MONEY_SCALE = 8;
 
 /**
  * `units` at `scale` read once at `places`: in integers, half away from zero,
@@ -144,7 +146,7 @@ export function sumConverted<T>(
 ): ConvertedTotal {
   const places = decimals ?? FIAT_MONEY_DECIMALS;
   const guarded = places + GUARD_DECIMALS;
-  const accumulation = guarded + SMALL_COMPONENT_DECIMALS;
+  const accumulation = Math.max(guarded + SMALL_COMPONENT_DECIMALS, SERVER_ACCUMULATION_DECIMALS);
   let units = BigInt(0);
   const missing = new Set<string>();
   let excludedCount = 0;
