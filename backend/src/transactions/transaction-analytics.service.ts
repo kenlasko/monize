@@ -1352,6 +1352,7 @@ export class TransactionAnalyticsService {
         queryBuilder
           .addSelect("transaction.currencyCode", "currencyCode")
           .addSelect(`SUM(${amountExpr})`, "total")
+          // abs-after-net: a ranking key only; the group's figure is the signed total
           .addSelect(`SUM(ABS(${amountExpr}))`, "magnitude")
           .addSelect(WHOLE_ROW_COUNT_SQL, "count")
           .addSelect(SPLIT_IDS_SQL, "splitIds")
@@ -1394,6 +1395,7 @@ export class TransactionAnalyticsService {
               filters,
               `p.category_id::text AS id, c.name AS name,
                c.category_type AS "categoryType",
+               -- abs-after-net: magnitude ranks the groups; total is the figure
                SUM(p.amount) AS total, SUM(ABS(p.amount)) AS magnitude,
                0 AS count,
                ARRAY_AGG(DISTINCT p.investment_transaction_id::text) AS "splitIds",
@@ -1591,6 +1593,8 @@ export class TransactionAnalyticsService {
         )
         .select(valueExpr, "value")
         .addSelect("transaction.currencyCode", "currencyCode")
+        // A tag value's gross activity, each row's magnitude as documented above.
+        // abs-after-net: a tag value, not a category's cost
         .addSelect(`SUM(ABS(${amountExpr}))`, "total")
         .addSelect(WHOLE_ROW_COUNT_SQL, "count")
         .addSelect(SPLIT_IDS_SQL, "splitIds")

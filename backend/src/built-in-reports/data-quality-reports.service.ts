@@ -210,6 +210,7 @@ export class DataQualityReportsService {
         own_rate,
         COUNT(*) as total_count,
         COUNT(*) FILTER (WHERE amount < 0) as expense_count,
+        -- abs-after-net: negative rows only (FILTER), a negation, not a netting
         COALESCE(SUM(ABS(amount)) FILTER (WHERE amount < 0), 0) as expense_total,
         COUNT(*) FILTER (WHERE amount > 0) as income_count,
         COALESCE(SUM(amount) FILTER (WHERE amount > 0), 0) as income_total
