@@ -3094,9 +3094,12 @@ describe("ImportService", () => {
 
         await service.importQifFile(userId, makeInvestmentDto());
 
+        // Only the file's own security (#2931), not every one the user owns.
         expect(
           mockSecurityPriceService.backfillHistoricalPrices,
-        ).toHaveBeenCalled();
+        ).toHaveBeenCalledWith(undefined, {
+          securityIds: new Set(["sec-aapl"]),
+        });
       });
 
       it("backfills transaction-derived prices after investment import", async () => {
@@ -5690,6 +5693,59 @@ describe("ImportService", () => {
       expect(brokerageCreate[1].accountSubType).toBe(
         AccountSubType.INVESTMENT_BROKERAGE,
       );
+    });
+
+    // #2931: the price backfill after an investment file is that file's own
+    // securities, not every security the user owns.
+    it("backfills the price history of the file's mapped securities only", async () => {
+      mockedValidateQifContent.mockReturnValue({ valid: true });
+      mockedParseQifFull.mockReturnValue(
+        makeFullParseResult({
+          categoryDefs: [],
+          accountBlocks: [
+            {
+              accountName: "RRSP",
+              accountType: "INVESTMENT",
+              description: "",
+              creditLimit: null,
+              transactions: [],
+              categories: [],
+              transferAccounts: [],
+              securities: ["XYZ"],
+              openingBalance: null,
+              openingBalanceDate: null,
+            },
+          ],
+        }),
+      );
+      mockQueryRunner.manager.findOne.mockImplementation((entity, options) =>
+        Promise.resolve(
+          entity === Account && options?.where?.id
+            ? {
+                id: options.where.id,
+                userId,
+                accountType: AccountType.INVESTMENT,
+                currencyCode: "CAD",
+              }
+            : null,
+        ),
+      );
+      let saveIdx = 0;
+      mockQueryRunner.manager.save.mockImplementation((entity) => {
+        saveIdx++;
+        return Promise.resolve({ ...entity, id: `inv-${saveIdx}` });
+      });
+
+      await service.importQifMultiAccountFile(userId, {
+        ...baseDto,
+        securityMappings: [{ originalName: "XYZ", securityId: "sec-xyz" }],
+      });
+
+      expect(
+        mockSecurityPriceService.backfillHistoricalPrices,
+      ).toHaveBeenCalledWith(undefined, {
+        securityIds: new Set(["sec-xyz"]),
+      });
     });
 
     it("reuses existing accounts by name", async () => {

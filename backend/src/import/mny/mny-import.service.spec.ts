@@ -1009,6 +1009,7 @@ describe("MnyImportService", () => {
         false,
         new Set(["account-reused", "account-1"]),
         new Set(),
+        new Set(["security-1"]),
       );
     });
 
@@ -1020,6 +1021,7 @@ describe("MnyImportService", () => {
         false,
         new Set(["account-1"]),
         new Set(),
+        new Set(["security-1"]),
       );
     });
 
@@ -1481,11 +1483,14 @@ describe("MnyImportService", () => {
 
       await run();
 
+      // The backfill is scoped to the file's own securities (#2931), never
+      // every security the user owns.
       expect(postProcessing.run).toHaveBeenCalledWith(
         "user-1",
         true,
         expect.any(Set),
         new Set(),
+        new Set(["security-1"]),
       );
     });
 

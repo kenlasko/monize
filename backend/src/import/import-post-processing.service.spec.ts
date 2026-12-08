@@ -300,6 +300,27 @@ describe("ImportPostProcessingService", () => {
       expect(prices.backfillTransactionPrices).toHaveBeenCalled();
     });
 
+    // #2931: the post-import backfill is the import's own securities, never
+    // the sweep over every security the user owns.
+    it("backfills the price history of the imported securities only", async () => {
+      const imported = new Set(["sec-1", "sec-2"]);
+
+      await service.run(userId, true, new Set([accountA]), new Set(), imported);
+
+      expect(prices.backfillHistoricalPrices).toHaveBeenCalledTimes(1);
+      expect(prices.backfillHistoricalPrices).toHaveBeenCalledWith(undefined, {
+        securityIds: imported,
+      });
+    });
+
+    it("never falls back to the full sweep when the import named no security", async () => {
+      await service.run(userId, true, new Set([accountA]));
+
+      for (const call of prices.backfillHistoricalPrices.mock.calls) {
+        expect(call[1]).toEqual({ securityIds: new Set() });
+      }
+    });
+
     it("recomputes the bond-engine prices of the imported accounts' linked securities, after the price backfills, for an investment import only", async () => {
       await service.run(userId, false, new Set([accountA]));
       expect(securities.recomputeBondPricesOfAccounts).not.toHaveBeenCalled();

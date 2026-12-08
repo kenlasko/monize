@@ -53,6 +53,7 @@ export class ImportPostProcessingService {
     isInvestment: boolean,
     affectedAccountIds: Set<string>,
     settledScheduleIds: ReadonlySet<string> = new Set(),
+    importedSecurityIds: ReadonlySet<string> = new Set(),
   ): Promise<void> {
     // Recalculate current_balance for all affected accounts so that
     // future-dated transactions are excluded. During import,
@@ -143,9 +144,17 @@ export class ImportPostProcessingService {
     }
 
     if (isInvestment) {
+      // Only the securities this import named or created (#2931). The sweep
+      // over every security the user owns stays on its own endpoint: here it
+      // made a four-row file wait minutes on symbols no provider knows, none
+      // of which the file touched.
       try {
-        this.logger.log("Post-import: backfilling historical security prices");
-        await this.securityPriceService.backfillHistoricalPrices();
+        this.logger.log(
+          `Post-import: backfilling historical prices for ${importedSecurityIds.size} imported securities`,
+        );
+        await this.securityPriceService.backfillHistoricalPrices(undefined, {
+          securityIds: importedSecurityIds,
+        });
         this.logger.log("Post-import: historical price backfill complete");
       } catch (err) {
         this.logger.warn(

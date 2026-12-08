@@ -84,6 +84,8 @@ record the currency it was written in, so rows written before this check cannot
 be told apart from the database. That would be a column on `security_prices` and
 a migration.
 
+**An import backfills its own securities, never the sweep.** `ImportPostProcessingService` passes the securities the file mapped or created (`mappedSecurityIds` over the importer's `securityMap`; the Money import's `securityIdByHandle`) to `backfillHistoricalPrices(undefined, { securityIds })`, which fetches only those, still reaching back to each one's first trade with `max`, and fetches nothing for an empty set. The unscoped sweep over every eligible security stays on the admin endpoint: run after every import, it made a four-row file wait minutes on symbols no provider knows (issue #2931). `backfillSecurity` is not the post-import call because it fetches a year only, which leaves an import of older trades unpriced.
+
 `fetchAuthoritativeCurrency`, which corrects the exchange-guessed currency at
 security-create time, reads the same `normalizeQuoteCurrency`, so the currency a
 security is created with is comparable letter for letter with the one every later

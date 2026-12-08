@@ -439,6 +439,7 @@ export class MnyImportService {
       parsed.investments.transactions.length > 0,
       new Set(written.affectedAccountIds),
       written.settledScheduleIds,
+      new Set(written.securityIdByHandle.values()),
     );
 
     await context.reportProgress({

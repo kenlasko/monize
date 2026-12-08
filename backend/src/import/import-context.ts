@@ -359,3 +359,19 @@ export function closedAccountError(): BadRequestException {
     ),
   );
 }
+
+/**
+ * The securities an import's `securityMap` resolved to: every one the user
+ * mapped a file name to, plus every one the investment processor created on
+ * the fly (it adds those to the map). The post-import price backfill fetches
+ * history for exactly these (#2931).
+ */
+export function mappedSecurityIds(
+  securityMap: ReadonlyMap<string, string | null>,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const id of securityMap.values()) {
+    if (id) ids.add(id);
+  }
+  return ids;
+}

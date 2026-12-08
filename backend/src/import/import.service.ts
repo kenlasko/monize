@@ -69,6 +69,7 @@ import {
   snapshotRowCounters,
   updateAccountBalance,
   closedAccountError,
+  mappedSecurityIds,
 } from "./import-context";
 import { loadHeldExternalIds } from "./ofx-external-id";
 import { MONEY_SCALE, roundMoney } from "../common/round.util";
@@ -365,6 +366,9 @@ export class ImportService {
     const settledScheduleIds = new Set<string>();
     const importStartTime = new Date();
     let hasInvestment = false;
+    // The securities this file named, mapped or created: the only ones the
+    // post-import price backfill fetches history for (#2931).
+    const importedSecurityIds = new Set<string>();
 
     const importResult: ImportResultDto = {
       imported: 0,
@@ -671,6 +675,9 @@ export class ImportService {
         }
 
         await this.rebuildImportedHoldings(manager, userId, affectedAccountIds);
+        for (const securityId of mappedSecurityIds(securityMap)) {
+          importedSecurityIds.add(securityId);
+        }
 
         // Post-block cleanup: detect and remove Quicken merged split transfers
         // that were imported before their split counterparts (reverse block order).
@@ -702,6 +709,7 @@ export class ImportService {
       hasInvestment,
       affectedAccountIds,
       settledScheduleIds,
+      importedSecurityIds,
     );
 
     // Detect loan/mortgage accounts needing payment setup
@@ -1849,11 +1857,14 @@ export class ImportService {
     }
 
     // Post-import processing
+    // The processor adds every security it auto-creates to `securityMap`, so
+    // after the rows are written it names every security this file touched.
     await this.postImportProcessing(
       userId,
       isInvestment,
       affectedAccountIds,
       settledScheduleIds,
+      mappedSecurityIds(securityMap),
     );
 
     // Detect loan/mortgage accounts needing payment setup
@@ -2294,12 +2305,14 @@ export class ImportService {
     isInvestment: boolean,
     affectedAccountIds: Set<string>,
     settledScheduleIds: ReadonlySet<string>,
+    importedSecurityIds: ReadonlySet<string>,
   ): Promise<void> {
     await this.postProcessing.run(
       userId,
       isInvestment,
       affectedAccountIds,
       settledScheduleIds,
+      importedSecurityIds,
     );
   }
 

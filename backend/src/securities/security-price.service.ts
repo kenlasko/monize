@@ -1366,21 +1366,58 @@ export class SecurityPriceService {
     );
   }
 
+  /**
+   * Fetch and store price history for every eligible security, or, with
+   * `scope.securityIds`, for only those securities.
+   *
+   * The scoped form is what an import runs (#2931): the sweep walks its groups
+   * one after another and a symbol no provider knows still tries every
+   * fallback provider and market suffix, so sweeping every security the user
+   * owns after a four-row file cost minutes for securities the file never
+   * named. The scope narrows *which* securities are fetched, never *how*: each
+   * still gets the year and, when its first transaction is older than that,
+   * the full history back to it -- which `backfillSecurity` (a year only)
+   * would not give an import of old trades. An empty scope fetches nothing.
+   */
   async backfillHistoricalPrices(
     range?: BackfillRange,
+    scope?: { readonly securityIds: ReadonlySet<string> },
   ): Promise<HistoricalBackfillSummary> {
     const startTime = Date.now();
-    this.logger.log("Starting historical price backfill");
+    const scopedIds = scope ? [...scope.securityIds] : null;
+    if (scopedIds?.length === 0) {
+      return {
+        totalSecurities: 0,
+        successful: 0,
+        failed: 0,
+        totalPricesLoaded: 0,
+        results: [],
+      };
+    }
+    this.logger.log(
+      scopedIds
+        ? `Starting historical price backfill for ${scopedIds.length} securities`
+        : "Starting historical price backfill",
+    );
 
     const earliestTxRows: Array<{ security_id: string; earliest: string }> =
       await withScopedDb(this.dataSource, (m) =>
-        m.query(
-          `SELECT security_id, MIN(transaction_date)::TEXT as earliest
+        scopedIds
+          ? m.query(
+              `SELECT security_id, MIN(transaction_date)::TEXT as earliest
+         FROM investment_transactions
+         WHERE security_id = ANY($1)
+           AND status != 'VOID'
+         GROUP BY security_id`,
+              [scopedIds],
+            )
+          : m.query(
+              `SELECT security_id, MIN(transaction_date)::TEXT as earliest
          FROM investment_transactions
          WHERE security_id IS NOT NULL
            AND status != 'VOID'
          GROUP BY security_id`,
-        ),
+            ),
       );
     const earliestTxDate = new Map(
       earliestTxRows.map((r) => [r.security_id, r.earliest]),
@@ -1398,7 +1435,9 @@ export class SecurityPriceService {
     // different question and is deliberately left alone: today's quote for
     // something nobody holds buys nothing.
     const allSecurities = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Security).find(),
+      scopedIds
+        ? m.getRepository(Security).find({ where: { id: In(scopedIds) } })
+        : m.getRepository(Security).find(),
     );
     const securities = allSecurities.filter(
       (s) => (s.isActive || earliestTxDate.has(s.id)) && isRefreshEligible(s),
