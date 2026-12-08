@@ -1526,9 +1526,15 @@ function TransactionsContent() {
       bulkUpdateFilters.categoryIds && bulkUpdateFilters.categoryIds.length > 0
         ? { categoryFilterIds: bulkUpdateFilters.categoryIds }
         : {};
+    // So does the search: an is:transfer view lists a split by its transfer
+    // line alone, and the server then leaves its category lines alone
+    // (INV-REPORT-006).
+    const searchFilter = bulkUpdateFilters.search?.trim()
+      ? { searchFilter: bulkUpdateFilters.search }
+      : {};
     const scope = reportCategoryScope
       ? { reportCategoryScope, filters: bulkUpdateFilters }
-      : categoryFilterIds;
+      : { ...categoryFilterIds, ...searchFilter };
     const data = { ...payload, ...scope, ...updateFields };
     if (reportCategoryScope && Object.keys(updateFields).some(key => key !== 'categoryId')) {
       setShowBulkUpdate(false);
@@ -1541,8 +1547,8 @@ function TransactionsContent() {
   // The count a bulk confirmation asks the person to confirm: the rows the
   // command will act on, counted by the server through the write's own
   // selection. The register's total can be larger -- the bulk command never
-  // touches another joint member's rows, and its uncategorized / transfer
-  // category arms take whole rows only (INV-REGISTER-002). A report scope is
+  // touches another joint member's rows, and its uncategorized category arm
+  // takes whole rows only (INV-REGISTER-002). A report scope is
   // the exception: its selection is the register's own query and its review
   // previews the postings itself.
   const countForConfirmation = async (): Promise<number | null> => {

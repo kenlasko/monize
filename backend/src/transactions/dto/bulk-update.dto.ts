@@ -276,6 +276,18 @@ export class BulkUpdateDto extends BulkSelectionDto {
   @IsString({ each: true })
   @MaxLength(40, { each: true })
   categoryFilterIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "Search text active in the UI when the bulk update was issued, in " +
+      "either selection mode. Like categoryFilterIds it selects nothing: an " +
+      "is:transfer term means a split was listed by its transfer line, so " +
+      "none of its category lines is recategorized.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  searchFilter?: string;
 }
 
 export class BulkDeleteDto extends BulkSelectionDto {}

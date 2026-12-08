@@ -3376,6 +3376,37 @@ describe('TransactionsPage', () => {
     });
   });
 
+  describe('Bulk update search scope', () => {
+    it('carries the active search as searchFilter, so an is:transfer view keeps a split\'s category lines', async () => {
+      // INV-REPORT-006: under is:transfer a split is listed by its transfer
+      // line alone; the server leaves its category lines alone only when it
+      // knows the search the rows were picked through, in either mode.
+      mockSearchParams.value = 'search=is%3Atransfer';
+      mockBulkUpdate.mockResolvedValue({ updated: 1, skipped: 0, skippedReasons: [] });
+      try {
+        render(<TransactionsPage />);
+        await waitFor(() => {
+          expect(screen.getByTestId('select-tx-1')).toBeInTheDocument();
+        });
+        fireEvent.click(screen.getByTestId('select-tx-1'));
+        fireEvent.click(screen.getByTestId('bulk-update-btn'));
+        await waitFor(() => {
+          expect(screen.getByTestId('bulk-modal-submit')).toBeInTheDocument();
+        });
+        await act(async () => {
+          fireEvent.click(screen.getByTestId('bulk-modal-submit'));
+        });
+        await waitFor(() => {
+          expect(mockBulkUpdate).toHaveBeenCalledWith(
+            expect.objectContaining({ mode: 'ids', searchFilter: 'is:transfer' }),
+          );
+        });
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+  });
+
   describe('Stale filter cleanup', () => {
     beforeEach(() => {
       localStorage.clear();

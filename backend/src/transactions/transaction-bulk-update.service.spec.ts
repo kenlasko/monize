@@ -770,7 +770,28 @@ describe("TransactionBulkUpdateService", () => {
       expect(result.splitLinesUpdated).toBe(1);
     });
 
-    it("passes no restriction when the category filter holds only pseudo-ids", async () => {
+    // Rows resolved, classified and recategorized for one split parent tx-2;
+    // returns the restriction the split service was handed.
+    async function restrictionFor(dto: BulkUpdateDto): Promise<unknown> {
+      const tx2 = makeTransaction({ id: "tx-2", isSplit: true });
+      categoriesRepository.findOne.mockResolvedValue({ id: "cat-1", userId });
+      const resolveQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([{ id: "tx-2" }]),
+      });
+      const classifyQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([tx2]),
+      });
+      transactionsRepository.createQueryBuilder
+        .mockReturnValueOnce(resolveQb)
+        .mockReturnValueOnce(classifyQb);
+      splitService.bulkRecategorizeCategorySplits.mockResolvedValue([]);
+      await service.bulkUpdate(userId, dto);
+      const call = splitService.bulkRecategorizeCategorySplits.mock.calls[0];
+      expect(call.slice(0, 3)).toEqual([userId, ["tx-2"], "cat-1"]);
+      return splitService.bulkRecategorizeCategorySplits.mock.calls[0][3];
+    }
+
+    it("passes no restriction when the category filter holds only the uncategorized pseudo-id", async () => {
       const tx2 = makeTransaction({ id: "tx-2", isSplit: true });
 
       categoriesRepository.findOne.mockResolvedValue({ id: "cat-1", userId });
@@ -790,19 +811,90 @@ describe("TransactionBulkUpdateService", () => {
       ]);
 
       await service.bulkUpdate(userId, {
-        mode: "filter",
-        filters: { categoryIds: ["uncategorized", "transfer"] },
+        mode: "ids",
+        transactionIds: ["tx-2"],
+        categoryFilterIds: ["uncategorized"],
         categoryId: "cat-1",
       });
 
-      // "uncategorized"/"transfer" are pseudo-ids, not real categories: after
-      // stripping them the restriction set is empty, which means unrestricted.
+      // "uncategorized" is a pseudo-id, not a real category: after stripping
+      // it the restriction set is empty, which means unrestricted.
       expect(splitService.bulkRecategorizeCategorySplits).toHaveBeenCalledWith(
         userId,
         ["tx-2"],
         "cat-1",
         undefined,
       );
+    });
+
+    // INV-REPORT-006: the Transfers filter and is:transfer list a split by its
+    // transfer line alone, so a recategorization through either view rewrites
+    // none of the split's category lines (split-bulk-update.md I2).
+    it.each<[string, BulkUpdateDto]>([
+      [
+        "the Transfers filter, filter mode",
+        {
+          mode: "filter",
+          filters: { categoryIds: ["transfer"] },
+          categoryId: "cat-1",
+        },
+      ],
+      [
+        "the Transfers filter with uncategorized, ids mode",
+        {
+          mode: "ids",
+          transactionIds: ["tx-2"],
+          categoryFilterIds: ["uncategorized", "transfer"],
+          categoryId: "cat-1",
+        },
+      ],
+      [
+        "an is:transfer search, filter mode",
+        {
+          mode: "filter",
+          filters: { search: "rent is:transfer" },
+          categoryId: "cat-1",
+        },
+      ],
+      [
+        "an is:transfer search, ids mode",
+        {
+          mode: "ids",
+          transactionIds: ["tx-2"],
+          searchFilter: "is:transfer",
+          categoryId: "cat-1",
+        },
+      ],
+    ])(
+      "rewrites no category line of a split listed through %s",
+      async (_name, dto) => {
+        expect(await restrictionFor(dto)).toEqual([]);
+      },
+    );
+
+    it("leaves the lines unrestricted under a negated is:transfer search", async () => {
+      expect(
+        await restrictionFor({
+          mode: "ids",
+          transactionIds: ["tx-2"],
+          searchFilter: "-is:transfer",
+          categoryId: "cat-1",
+        }),
+      ).toBeUndefined();
+    });
+
+    it("restricts to the real categories when the Transfers filter names one too", async () => {
+      categoriesRepository.find.mockResolvedValue([
+        { id: "cat-a", parentId: null },
+      ]);
+      expect(
+        await restrictionFor({
+          mode: "ids",
+          transactionIds: ["tx-2"],
+          categoryFilterIds: ["transfer", "cat-a"],
+          categoryId: "cat-1",
+        }),
+      ).toEqual(["cat-a"]);
     });
 
     it("honors the active category filter in ids mode via categoryFilterIds", async () => {
@@ -4262,7 +4354,7 @@ describe("TransactionBulkUpdateService", () => {
 
       expect(result.updated).toBe(1);
       expect(mockWhereBuilder.where).toHaveBeenCalledWith(
-        "transaction.isTransfer = true",
+        "(transaction.isTransfer = true OR filterSplits.transferAccountId IS NOT NULL)",
       );
     });
 
@@ -4335,7 +4427,7 @@ describe("TransactionBulkUpdateService", () => {
         expect.stringContaining("transaction.categoryId IS NULL"),
       );
       expect(mockWhereBuilder.orWhere).toHaveBeenCalledWith(
-        "transaction.isTransfer = true",
+        "(transaction.isTransfer = true OR filterSplits.transferAccountId IS NOT NULL)",
       );
       // Inner brackets for regular category IDs
       expect(innerMockWhereBuilder.where).toHaveBeenCalledWith(
@@ -4550,7 +4642,9 @@ describe("TransactionBulkUpdateService", () => {
       mockManagerCreateQueryBuilder.mockReturnValueOnce(updateQb);
 
       // amountFrom 0 on purpose: falsy but defined, so the bound must still
-      // apply (the guard is `!== undefined`, not truthiness).
+      // apply (the guard is `!== undefined`, not truthiness). Under a tag
+      // filter the register draws a split by its tagged lines, so the range
+      // reads the line (registerRangeReadsLines, INV-REPORT-006).
       const dto: BulkUpdateDto = {
         mode: "filter",
         filters: { amountFrom: 0, amountTo: 250.5, tagIds: ["tag-1"] },
@@ -4561,11 +4655,11 @@ describe("TransactionBulkUpdateService", () => {
 
       expect(result.updated).toBe(1);
       expect(resolveQb.andWhere).toHaveBeenCalledWith(
-        "transaction.amount >= :amountFrom",
+        "COALESCE(tagSplits.amount, transaction.amount) >= :amountFrom",
         { amountFrom: 0 },
       );
       expect(resolveQb.andWhere).toHaveBeenCalledWith(
-        "transaction.amount <= :amountTo",
+        "COALESCE(tagSplits.amount, transaction.amount) <= :amountTo",
         { amountTo: 250.5 },
       );
       // Split-aware tag match: a tag on the parent or on any split line.
@@ -4605,11 +4699,11 @@ describe("TransactionBulkUpdateService", () => {
 
       expect(result).toEqual({ deleted: 0 });
       expect(resolveQb.andWhere).toHaveBeenCalledWith(
-        "transaction.amount >= :amountFrom",
+        "COALESCE(tagSplits.amount, transaction.amount) >= :amountFrom",
         { amountFrom: 0 },
       );
       expect(resolveQb.andWhere).toHaveBeenCalledWith(
-        "transaction.amount <= :amountTo",
+        "COALESCE(tagSplits.amount, transaction.amount) <= :amountTo",
         { amountTo: 100 },
       );
       expect(resolveQb.leftJoin).toHaveBeenCalledWith(

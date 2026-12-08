@@ -41,6 +41,8 @@ import {
 import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
 import { todayYMD } from "../common/date-utils";
 import { applyTransactionSearch } from "./apply-transaction-search";
+import { searchSelectsTransfersOnly } from "./transaction-search-query.util";
+import { registerRangeReadsLines } from "./register-range.util";
 import { applyRegisterRowNarrowing } from "./register-row-narrowing";
 import { parseTagKeyFilter } from "./tag-key-filter.util";
 import { normalizeCurrencyCodes } from "../common/query-param-utils";
@@ -1398,12 +1400,20 @@ export class TransactionBulkUpdateService {
    * the selection's own expansion); everything else -- ids mode, no category
    * filter, pseudo-ids only -- is unrestricted (`undefined` = all category
    * lines), per Truth table A in docs/specs/split-bulk-update.md.
+   *
+   * Except where the view matched a split by its transfer line (the Transfers
+   * filter without a real category, or an `is:transfer` search term): the
+   * register showed only that line, so no category line is rewritten (an
+   * empty restriction), INV-REPORT-006 and I2.
    */
   private async resolveCategoryRestriction(
     m: EntityManager,
     userId: string,
     dto: BulkUpdateDto,
   ): Promise<string[] | undefined> {
+    const search =
+      dto.searchFilter ?? (dto.mode === "filter" ? dto.filters?.search : "");
+    if (searchSelectsTransfersOnly(search)) return [];
     // The restriction keys off the category filter that was ACTIVE in the UI,
     // not off the selection mode: hand-picked rows arrive as mode "ids" and
     // must still honor the filter the user was looking through, so the client
@@ -1415,7 +1425,11 @@ export class TransactionBulkUpdateService {
     if (!categoryIds || categoryIds.length === 0) return undefined;
     // Undefined (pseudo-ids only) leaves the lines unrestricted; an empty
     // expansion of real ids restricts to no line at all.
-    return this.expandRealCategoryIds(m, userId, categoryIds);
+    const realIds = await this.expandRealCategoryIds(m, userId, categoryIds);
+    // Pseudo-ids only, and one is the transfer filter: a split reached it by
+    // its transfer line alone (the bulk uncategorized arm takes no split).
+    if (realIds === undefined && categoryIds.includes("transfer")) return [];
+    return realIds;
   }
 
   /**
@@ -2200,9 +2214,9 @@ export class TransactionBulkUpdateService {
       // Split grain, so the selection is the transactions the register lists.
       // Which lines of a selected split a category change rewrites is still
       // `resolveCategoryRestriction`'s decision, read from the category filter
-      // alone. The category filter joins `filterSplits` only for real
-      // category ids; with none (no filter, or only the uncategorized and
-      // transfer pseudo-ids) the search joins its own alias.
+      // and the search (resolveCategoryRestriction). The category filter
+      // joins `filterSplits` for real category ids and for the transfer
+      // pseudo-id; otherwise the search joins its own alias.
       if (!categorySplitsJoined) {
         queryBuilder.leftJoin("transaction.splits", "searchSplits");
         lineAlias = "searchSplits";
@@ -2213,18 +2227,6 @@ export class TransactionBulkUpdateService {
         splits: categorySplitsJoined ? "filterSplits" : "searchSplits",
         grain: "split",
         paramPrefix: "srch",
-      });
-    }
-
-    if (filters.amountFrom !== undefined) {
-      queryBuilder.andWhere("transaction.amount >= :amountFrom", {
-        amountFrom: filters.amountFrom,
-      });
-    }
-
-    if (filters.amountTo !== undefined) {
-      queryBuilder.andWhere("transaction.amount <= :amountTo", {
-        amountTo: filters.amountTo,
       });
     }
 
@@ -2247,6 +2249,27 @@ export class TransactionBulkUpdateService {
           }).orWhere("filterSplitTags.id = ANY(:filterTagIds)");
         }),
       );
+    }
+
+    // The register's range: on a split's matching line where its category or
+    // tag filter draws the split by its lines (registerRangeReadsLines), so
+    // a select-all reaches the split the register lists for its shown line.
+    // The uncategorized arm takes whole rows only, so with no split alias
+    // joined the parent's amount is the row's.
+    const rangeAmount =
+      lineAlias !== undefined && registerRangeReadsLines(filters)
+        ? `COALESCE(${lineAlias}.amount, transaction.amount)`
+        : "transaction.amount";
+    if (filters.amountFrom !== undefined) {
+      queryBuilder.andWhere(`${rangeAmount} >= :amountFrom`, {
+        amountFrom: filters.amountFrom,
+      });
+    }
+
+    if (filters.amountTo !== undefined) {
+      queryBuilder.andWhere(`${rangeAmount} <= :amountTo`, {
+        amountTo: filters.amountTo,
+      });
     }
   }
 
@@ -2277,8 +2300,8 @@ export class TransactionBulkUpdateService {
 
   /**
    * Applies the category filter. Returns whether it joined `filterSplits`,
-   * which it does only for real category ids; the search reuses that alias
-   * so both filters read the same split line.
+   * which it does for real category ids and for the transfer pseudo-id; the
+   * search reuses that alias so both filters read the same split line.
    */
   private async applyCategoryFilters(
     m: EntityManager,
@@ -2305,7 +2328,11 @@ export class TransactionBulkUpdateService {
         queryBuilder.leftJoin("transaction.account", "filterAccount");
       }
 
-      if (realCategoryIds !== undefined) {
+      // The transfer arm reads a split's transfer line as the register does
+      // (INV-REPORT-006), so it joins the split alias the real-category arm
+      // and the search share.
+      const joinsSplits = realCategoryIds !== undefined || hasTransfer;
+      if (joinsSplits) {
         queryBuilder.leftJoin("transaction.splits", "filterSplits");
       }
 
@@ -2323,12 +2350,13 @@ export class TransactionBulkUpdateService {
           if (hasTransfer) {
             const method = hasCondition ? "orWhere" : "where";
             hasCondition = true;
-            // shortcut: whole transfer rows only, although the register also
-            // lists a split by its transfer line (INV-REPORT-006). Selecting it
-            // here would let a filter-mode recategorization rewrite the split's
-            // hidden category lines (docs/specs/split-bulk-update.md I2); widen
-            // once the maintainer decides what a bulk edit of such a split does.
-            qb[method]("transaction.isTransfer = true");
+            // A whole transfer row or a split by its transfer line, the rows
+            // the register lists (INV-REPORT-006). A split selected this way
+            // keeps its category lines: resolveCategoryRestriction rewrites
+            // none of them (docs/specs/split-bulk-update.md I2).
+            qb[method](
+              "(transaction.isTransfer = true OR filterSplits.transferAccountId IS NOT NULL)",
+            );
           }
           if (realCategoryIds !== undefined) {
             const method = hasCondition ? "orWhere" : "where";
@@ -2347,6 +2375,6 @@ export class TransactionBulkUpdateService {
         }),
       );
     }
-    return realCategoryIds !== undefined;
+    return realCategoryIds !== undefined || hasTransfer;
   }
 }

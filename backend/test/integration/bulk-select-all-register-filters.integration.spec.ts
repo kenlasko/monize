@@ -522,7 +522,10 @@ describe("Select-all bulk commands honour every register filter", () => {
       });
     });
 
-    it("leaves a split carrying a transfer line out of a transfer select-all", async () => {
+    // INV-REPORT-006: the register lists the split by its transfer line, so
+    // the select-all reaches it too; a category change through this view
+    // leaves its Food line alone (register-split-transfer-line spec).
+    it("reaches a split carrying a transfer line in a transfer select-all, as the register lists it", async () => {
       await withUserContext(userId, async () => {
         const savings = (
           await createTestAccount(db, userId, { currencyCode: "EUR" })
@@ -561,7 +564,7 @@ describe("Select-all bulk commands honour every register filter", () => {
           description: "bulk-edited",
         });
 
-        expect(count).toBe(1);
+        expect(count).toBe(2);
         expect(result.updated).toBe(count);
       });
     });

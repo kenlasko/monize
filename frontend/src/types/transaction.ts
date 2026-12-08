@@ -654,6 +654,12 @@ export interface BulkUpdateData {
    * honor the filter the user was looking through just like select-all does.
    */
   categoryFilterIds?: string[];
+  /**
+   * The search active in the UI, sent in both selection modes. It selects
+   * nothing; an `is:transfer` term tells the server a split was listed by its
+   * transfer line, so none of its category lines is recategorized.
+   */
+  searchFilter?: string;
 }
 
 export interface BulkUpdateResult {
