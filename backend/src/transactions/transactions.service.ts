@@ -225,6 +225,7 @@ import {
   type FxEntryInput,
 } from "../common/fx-entry.util";
 import { registerRangeReadsLines } from "./register-range.util";
+import { searchSelectsTransfersOnly } from "./transaction-search-query.util";
 
 export interface CreateTransactionOptions {
   createPayeeIfMissing?: boolean;
@@ -3334,13 +3335,17 @@ export class TransactionsService {
     // shows, not the parent's whole amount.
     const hasUncategorized = !!filters.categoryIds?.includes("uncategorized");
     const hasTransferCategory = !!filters.categoryIds?.includes("transfer");
+    // An `is:transfer` term lists a split by its transfer line, as the
+    // Transfers filter does, so the sum reads that line (INV-REPORT-006).
+    const transfersSearch = searchSelectsTransfersOnly(filters.search);
 
     if (
       !filters.reportSide &&
       !hasRegularCategories &&
       !hasTags &&
       !hasUncategorized &&
-      !hasTransferCategory
+      !hasTransferCategory &&
+      !transfersSearch
     ) {
       const result = await onlyBalanceAffecting(
         m
@@ -3381,6 +3386,10 @@ export class TransactionsService {
         registerIncomeExpensePosting("sa", "saSplits", filters.reportSide),
         { incomeExpenseOwner: userId },
       );
+    }
+    // The search at split grain, as the listing applies it, wherever the sum
+    // reads lines under it: the lines it hydrates are the lines it adds.
+    if (filters.reportSide || transfersSearch) {
       applyParsedSearch(sumQb, filters.search, {
         transaction: "sa",
         splits: "saSplits",

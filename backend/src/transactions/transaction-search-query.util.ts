@@ -611,9 +611,14 @@ export function parseInvestmentSearch(
  * a view rewrites none of a split's category lines
  * (docs/specs/split-bulk-update.md I2).
  */
-export function searchSelectsTransfersOnly(raw: string | undefined): boolean {
-  if (!raw || !raw.trim()) return false;
-  return parseTransactionSearch(raw).terms.some(
+export function searchSelectsTransfersOnly(
+  search: string | ParsedSearch | undefined,
+): boolean {
+  if (search === undefined) return false;
+  if (typeof search === "string" && !search.trim()) return false;
+  const parsed =
+    typeof search === "string" ? parseTransactionSearch(search) : search;
+  return parsed.terms.some(
     (term) =>
       term.field === "is" &&
       term.value === "transfer" &&

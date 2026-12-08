@@ -9,6 +9,9 @@ describe("registerRangeReadsLines (INV-REPORT-006)", () => {
     [{ reportSide: "expense" }, true],
     [{}, false],
     [{ categoryIds: [], tagIds: [] }, false],
+    [{ search: "is:transfer" }, true],
+    [{ search: "-is:transfer" }, false],
+    [{ search: "rent" }, false],
   ])("%j reads lines: %s", (filters, expected) => {
     expect(registerRangeReadsLines(filters)).toBe(expected);
   });

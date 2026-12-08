@@ -71,7 +71,10 @@ through. Filter-mode `filters.categoryIds` remains a fallback source for
 payloads without the field. The active search rides along the same way as `searchFilter`
 (filter mode falls back to `filters.search`): a positive `is:transfer` term,
 like the Transfers filter, means a split was listed by its transfer line
-alone, so none of its category lines is recategorized.
+alone, so none of its category lines is recategorized. A command that acts on the whole transaction -- a delete, or a
+parent field such as the payee, date or status -- reaches the whole split
+through the Transfers filter or `is:transfer`, as it does through a real
+category filter, category lines included (INV-REPORT-006).
 
 | dto sets | Active filter | Lines changed | Result for P |
 |---|---|---|---|

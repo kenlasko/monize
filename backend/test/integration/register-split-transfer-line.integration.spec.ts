@@ -156,6 +156,8 @@ describe("a split's transfer line in the register and its bulk commands (integra
       expect(shown(byFilter.data)).toEqual({ [splitId]: [-40] });
       expect(shown(bySearch.data)).toEqual({ [splitId]: [-40] });
       expect(byFilter.startingBalance).toBe(-40);
+      // The search reads the line it shows, as the filter does.
+      expect(bySearch.startingBalance).toBe(-40);
     });
 
     it("selects the split for a select-all through either view", async () => {
@@ -177,6 +179,31 @@ describe("a split's transfer line in the register and its bulk commands (integra
   });
 
   describe("mutation", () => {
+    // A command that acts on the whole transaction reaches the whole split,
+    // as under a real category filter: a select-all delete through the
+    // Transfers filter removes the split, its Groceries line with it, and
+    // leaves the plain Groceries row (split-bulk-update.md).
+    it("deletes the whole split a select-all reaches through the Transfers filter", async () => {
+      const result = await asUser(() =>
+        service.bulkDelete(userId, {
+          mode: "filter",
+          filters: { accountIds: [chequing], categoryIds: ["transfer"] },
+        }),
+      );
+
+      expect(result.deleted).toBeGreaterThanOrEqual(1);
+      expect(
+        await db.getRepository(TransactionSplit).count({
+          where: { transactionId: splitId },
+        }),
+      ).toBe(0);
+      expect(
+        await db.query("SELECT id FROM transactions WHERE id = ANY($1)", [
+          [splitId, plainId],
+        ]),
+      ).toEqual([{ id: plainId }]);
+    });
+
     it("leaves the split's category line alone when the Transfers filter matched its transfer line", async () => {
       const result = await asUser(() =>
         service.bulkUpdate(userId, {
@@ -304,15 +331,20 @@ describe("a split's transfer line in the register and its bulk commands (integra
       expect(parentInRange.data).toEqual([]);
     });
 
-    it("reads the shown transfer line under the Transfers filter", async () => {
-      const page = await listing({
-        categoryIds: ["transfer"],
-        amountFrom: -45,
-        amountTo: -35,
+    it.each([
+      ["the Transfers filter", { categoryIds: ["transfer"] }],
+      ["an is:transfer search", { search: "is:transfer" }],
+    ])("reads the shown transfer line under %s", async (_view, view) => {
+      const page = await listing({ ...view, amountFrom: -45, amountTo: -35 });
+      const parentRange = await listing({
+        ...view,
+        amountFrom: -105,
+        amountTo: -95,
       });
 
       expect(shown(page.data)).toEqual({ [splitId]: [-40] });
       expect(page.startingBalance).toBe(-40);
+      expect(parentRange.data).toEqual([]);
     });
 
     it("keeps reading the whole row when no filter draws the split by its lines", async () => {
