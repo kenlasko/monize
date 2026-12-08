@@ -6,9 +6,10 @@
 'use strict';
 
 /* ---------- where screenshots come from ----------
-   Primary: local copies in assets/img/screenshots (run scripts/fetch-assets.sh)
-   Fallback: the project wiki on GitHub, so the site works before/without that step. */
-var LOCAL   = 'assets/img/screenshots/';
+   Primary: the user guide's own screenshots in docs/images, which are retaken
+   with the app, so the site shows the current release.
+   Fallback: the old project wiki on GitHub, for a name the guide does not have. */
+var LOCAL   = 'docs/images/';
 var WIKI    = 'https://raw.githubusercontent.com/wiki/kenlasko/monize/images/';
 var REPORAW = 'https://raw.githubusercontent.com/kenlasko/monize/main/';
 var DEMO    = 'https://demo.monize.net';
@@ -291,8 +292,10 @@ var FAQ = [
  ['Can my partner or accountant see my accounts?','Yes, with scoped shared access. You can also share a single account jointly so it shows up natively in their own account list, and transfer between your accounts and theirs.']
 ];
 
-var GALCATS = [['all','All'],['dashboard','Dashboard'],['money','Day to day'],['inv','Investing'],['plan','Planning'],['ai','AI'],['import','Migration'],['admin','Security']];
+var GALCATS = [['all','All'],['look','UI styles'],['dashboard','Dashboard'],['money','Day to day'],['inv','Investing'],['plan','Planning'],['ai','AI'],['import','Migration'],['admin','Security']];
 var GALLERY = [
+ ['look','ui-style-folio','Folio: the dashboard as a statement'],['look','ui-style-folio-register','Folio: a ledger register'],
+ ['look','ui-style-pebble','Pebble: colour blocks'],['look','ui-style-pebble-register','Pebble: day blocks and a side panel'],
  ['dashboard','dashboard-overview','Dashboard overview'],['dashboard','dashboard-net-worth','Net worth, 12 months'],
  ['dashboard','dashboard-expenses-pie','Expenses by category'],['dashboard','dashboard-income-expenses-bar','Income vs expenses'],
  ['dashboard','dashboard-upcoming-bills','Upcoming bills & deposits'],

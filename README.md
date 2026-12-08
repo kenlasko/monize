@@ -31,6 +31,18 @@ A comprehensive personal finance management application built with NestJS and Ne
 
 </div>
 
+### Three looks: Standard, Folio and Pebble
+
+Pick a UI style in **Settings -> Preferences** and the whole app changes shape, not just colour: the dashboard, the register and the forms are laid out anew, each style with its own palettes.
+
+<table>
+<tr>
+<td width="33%" align="center"><a href="docs/images/readme/dashboard.png"><img src="docs/images/readme/dashboard.png" alt="Dashboard in the Standard UI style"/></a><br/><sub><b>Standard</b>: the familiar Monize look</sub></td>
+<td width="33%" align="center"><a href="website/docs/images/ui-style-folio.png"><img src="website/docs/images/ui-style-folio.png" alt="Dashboard in the Folio UI style, set out like a financial statement"/></a><br/><sub><b>Folio</b>: a ledger book, with serif figures and ruled tables</sub></td>
+<td width="33%" align="center"><a href="website/docs/images/ui-style-pebble.png"><img src="website/docs/images/ui-style-pebble.png" alt="Dashboard in the Pebble UI style, built from blocks of colour"/></a><br/><sub><b>Pebble</b>: bold type, colour blocks and pill-shaped controls</sub></td>
+</tr>
+</table>
+
 <p align="center">
   <img src="docs/images/readme/tour.gif" width="800" alt="A short tour: the dashboard, the transaction register, the calendar view and the investments page" />
 </p>
@@ -313,7 +325,7 @@ Highlights of the recent releases. Every version has full notes in [`docs/releas
 
 ## Screenshots
 
-Every screenshot comes from the built-in demo data ([Try It with Demo Data](#try-it-with-demo-data)), in the dark theme. Click a picture to open it at full size.
+Every screenshot comes from the built-in demo data ([Try It with Demo Data](#try-it-with-demo-data)), in the dark theme and the Standard UI style unless it says otherwise. Click a picture to open it at full size.
 
 ### Everyday money
 
@@ -384,6 +396,19 @@ Every screenshot comes from the built-in demo data ([Try It with Demo Data](#try
 <tr>
 <td width="50%" align="center"><a href="docs/images/readme/report-foreign-fees.png"><img src="docs/images/readme/report-foreign-fees.png" alt="Foreign Currency Transaction Fees report"/></a><br/><sub><b>Foreign Currency Transaction Fees</b></sub></td>
 <td width="50%" align="center"><a href="docs/images/readme/account-loan.png"><img src="docs/images/readme/account-loan.png" alt="Car loan page with rate history and payoff timeline"/></a><br/><sub><b>Loan page</b>: rate history, simulator and payoff timeline</sub></td>
+</tr>
+</table>
+
+### UI styles
+
+<p align="center">
+  <img src="docs/images/readme/styles.gif" width="800" alt="Switching between the Standard, Folio and Pebble UI styles in Settings, and the dashboard and register in each" />
+</p>
+
+<table>
+<tr>
+<td width="50%" align="center"><a href="website/docs/images/ui-style-folio-register.png"><img src="website/docs/images/ui-style-folio-register.png" alt="Transactions register in the Folio UI style, grouped by day like a ledger"/></a><br/><sub><b>Folio register</b>: grouped by day, with Payment and Deposit columns</sub></td>
+<td width="50%" align="center"><a href="website/docs/images/ui-style-pebble-register.png"><img src="website/docs/images/ui-style-pebble-register.png" alt="Transactions register in the Pebble UI style, with the selected transaction in a side panel"/></a><br/><sub><b>Pebble register</b>: day blocks, and the selected transaction beside them</sub></td>
 </tr>
 </table>
 
