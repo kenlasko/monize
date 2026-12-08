@@ -405,10 +405,10 @@
         "waitIfLineHint": "Eine E-Mail mit einer dieser Zeilen wird zurückgehalten und später erneut gelesen, etwa eine Teilausführung."
       },
       "fieldsHeading": "Der Handel",
-      "fieldsHelp": "Die Handelsart, das Kürzel und eine Summe oder ein Preis sind Pflicht, ebenso die Stückzahl außer bei einer Bardividende. Die Handelsart wird aus ihrem Text gelesen: Dividend oder Distribution ist eine Bardividende, Reinvest oder DRIP eine reinvestierte Dividende, sonst Buy oder Sell. Jedes Feld nimmt Muster auf, eines pro Zeile, in Reihenfolge versucht.",
+      "fieldsHelp": "Die Handelsart, das Wertpapier und eine Summe oder ein Preis sind Pflicht, ebenso die Stückzahl außer bei einer Bardividende. Die Handelsart wird aus ihrem Text gelesen: Dividend oder Distribution ist eine Bardividende, Reinvest oder DRIP eine reinvestierte Dividende, sonst Buy oder Sell. Jedes Feld nimmt Muster auf, eines pro Zeile, in Reihenfolge versucht.",
       "fields": {
         "tradeAction": "Muster für die Handelsart",
-        "tradeSymbol": "Muster für das Kürzel",
+        "tradeSymbol": "Muster für das Wertpapier",
         "tradeQuantity": "Muster für die Stückzahl",
         "tradeTotal": "Muster für die Handelssumme",
         "tradePrice": "Muster für den Preis pro Anteil",
@@ -420,7 +420,7 @@
       "amountsHelp": "Die Summe ist der ausgeführte Betrag, bei einem Kauf oder einer reinvestierten Dividende mit Provision; bei einer Bardividende ist sie der ausgezahlte Betrag. Der Preis (bei einer Dividende der Betrag je Anteil) dient zur Gegenprüfung und ergibt mit der Stückzahl die Summe, wenn die E-Mail keine nennt. Ein Betrag, der seine Währung nennt (US$, C$, USD, €), legt auch die Währung des Handels fest.",
       "rulesHeading": "Kontoregeln",
       "rulesHelp": "Auf welches Konto der Handel gebucht wird. Die Regeln werden der Reihe nach mit dem Kontotext verglichen, den die Kontomuster lesen, und die erste passende gewinnt; {star} steht für beliebigen Text. Eine Regel mit Währung gilt nur für einen Handel in dieser Währung, daher sind zwei Konten, die der Broker gleich schreibt, etwa ein RRSP in CAD und eines in USD, beide als RRSP angezeigt, zwei Regeln mit demselben Text und verschiedenen Währungen. Nennt die E-Mail keinen Kontotext, kann nur eine Regel mit dem Text {star} gelten. Das Standardkonto nimmt den Rest.",
-      "currencyOrder": "Die Währung des Handels wird in dieser Reihenfolge bestimmt: aus dem Betrag selbst, wenn er eine nennt (US$, C$, USD, €), dann aus der ersten Währungsmarkierung unten, die zu einer Zeile der E-Mail passt, dann aus der Währung deines Wertpapiers für das Kürzel. Eine Regel mit Währung rät nie: Wenn keine der drei die Währung verrät, wartet die E-Mail auf dich, statt auf eines der Konten gebucht zu werden.",
+      "currencyOrder": "Die Währung des Handels wird in dieser Reihenfolge bestimmt: aus dem Betrag selbst, wenn er eine nennt (US$, C$, USD, €), dann aus der ersten Währungsmarkierung unten, die zu einer Zeile der E-Mail passt, dann aus der Währung deines Wertpapiers. Eine Regel mit Währung rät nie: Wenn keine der drei die Währung verrät, wartet die E-Mail auf dich, statt auf eines der Konten gebucht zu werden.",
       "ruleMatchLabel": "Kontotext der Regel {rule}",
       "ruleMatchPlaceholder": "Kontotext, etwa RRSP",
       "ruleCurrencyLabel": "Währung der Regel {rule}",
@@ -477,6 +477,7 @@
       "viewText": "Text",
       "reading": "E-Mail wird erneut gelesen...",
       "upToDate": "Aktuell",
+      "upToDateUnfinished": "Aktuell. Teile des Profils, die noch nicht fertig sind, werden nicht markiert.",
       "legend": {
         "label": "Was das Profil gelesen hat. Wähle einen Eintrag, um ihn in der E-Mail zu finden.",
         "items": "{count, plural, one {# Artikel} other {# Artikel}}",
@@ -493,6 +494,11 @@
       "noLines": "Diese E-Mail hat keine Zeilen zum Lesen.",
       "noHtmlLines": "Dieses Profil liest den HTML-Teil, und diese E-Mail hat keinen.",
       "linesLabel": "Die Zeilen, die das Profil liest, nummeriert"
+    },
+    "invalidDialog": {
+      "title": "Dieses Profil kann noch nicht gespeichert werden",
+      "body": "Etwas, das das Profil braucht, fehlt oder ist nicht gültig. Es wird unter dem Formular aufgeführt. Was die fertigen Teile lesen, bleibt in der E-Mail markiert.",
+      "show": "Zeigen, was zu beheben ist"
     }
   },
   "problems": {
@@ -557,7 +563,7 @@
       "aiCategories": "KI-Kategorien",
       "trade": "Der Handelsabschnitt",
       "tradeAction": "Muster für die Handelsart",
-      "tradeSymbol": "Muster für das Kürzel",
+      "tradeSymbol": "Muster für das Wertpapier",
       "tradeQuantity": "Muster für die Stückzahl",
       "tradeTotal": "Muster für die Handelssumme",
       "tradePrice": "Muster für den Preis pro Anteil",
@@ -675,7 +681,7 @@
         "reference": "Referenz",
         "linkKey": "Link-Schlüssel",
         "action": "Handelsart",
-        "symbol": "Kürzel",
+        "symbol": "Wertpapier",
         "quantity": "Anteile",
         "price": "Preis",
         "commission": "Provision",
@@ -1054,7 +1060,7 @@
       "schema_org": "Es wurde kein Profil benötigt: Die Bestellung wurde aus den strukturierten Daten (schema.org) der E-Mail gelesen.",
       "item_amount_missing": "Eine Position hat keinen Betrag, und die E-Mail enthält keine einzelne Summe, die ihr zugewiesen werden könnte.",
       "trade_no_action": "Das Profil hat in dieser E-Mail keinen Kauf, keinen Verkauf, keine Dividende und keine Reinvestition gefunden.",
-      "trade_no_symbol": "Das Profil hat in dieser E-Mail kein Börsenkürzel gefunden.",
+      "trade_no_symbol": "Das Profil hat in dieser E-Mail kein Wertpapier gefunden.",
       "trade_no_quantity": "Das Profil hat in dieser E-Mail keine Anzahl von Anteilen gefunden, die ein Kauf, ein Verkauf oder eine reinvestierte Dividende braucht.",
       "trade_no_amount": "Das Profil hat in dieser E-Mail weder eine Summe noch einen Preis gefunden.",
       "trade_no_account": "Das Profil konnte nicht erkennen, für welches Konto dieser Handel gilt.",
@@ -1126,7 +1132,7 @@
     "tradeTransactionSummary": "{action, select, BUY {Gekauft: {quantity} {symbol} für {total} am {date}.} SELL {Verkauft: {quantity} {symbol} für {total} am {date}.} DIVIDEND {Dividende von {symbol}: {total} am {date}.} REINVEST {Dividende reinvestiert in {quantity} {symbol} für {total} am {date}.} other {{quantity} {symbol} für {total} am {date}.}}",
     "noTradeTransaction": "Noch keine: Der Trade wird gebucht, wenn du den Vorschlag freigibst, oder mit einer bereits erfassten Transaktion verknüpft.",
     "candidateShares": "{quantity} Anteile",
-    "tradeNoCandidates": "Keine Investmenttransaktion dieses Kontos, dieser Handelsart und dieses Kürzels innerhalb einer Woche um den Handelstag ist frei zum Verknüpfen. Wenn du den Trade selbst erfasst hast, prüfe Konto und Datum; andernfalls gib den Vorschlag im Prüfeingang frei.",
+    "tradeNoCandidates": "Keine Investmenttransaktion dieses Kontos, dieser Handelsart und dieses Wertpapiers innerhalb einer Woche um den Handelstag ist frei zum Verknüpfen. Wenn du den Trade selbst erfasst hast, prüfe Konto und Datum; andernfalls gib den Vorschlag im Prüfeingang frei.",
     "aiTradeHeading": "Vom KI-Agenten vorgeschlagener Handel",
     "aiTradeReader": "Keins: Der KI-Agent liest sie als Handel",
     "noAiTradeTransaction": "Noch keine: Der Trade wird gebucht, wenn du den Vorschlag des KI-Agenten freigibst.",
@@ -1210,7 +1216,7 @@
   "recognize": {
     "title": "Mit KI erkennen",
     "tradeTitle": "Mit KI als Handel erkennen",
-    "tradeMessage": "Die KI liest diese E-Mail als Handelsbestätigung eines Brokers und schlägt die Wertpapiertransaktion vor, die sie meldet (Konto, Kauf, Verkauf, Bardividende oder reinvestierte Dividende, Börsenkürzel, Anteile und Summe). Nichts wird gespeichert, bis du es freigibst.",
+    "tradeMessage": "Die KI liest diese E-Mail als Handelsbestätigung eines Brokers und schlägt die Wertpapiertransaktion vor, die sie meldet (Konto, Kauf, Verkauf, Bardividende oder reinvestierte Dividende, Wertpapier, Anteile und Summe). Nichts wird gespeichert, bis du es freigibst.",
     "tradeConfirm": "Als Handel erkennen",
     "transactionSummary": "{date}, {amount}, {payee}",
     "noPayee": "kein Zahlungsempfänger",
@@ -1505,7 +1511,7 @@
     "aiWaiting": "Der KI-Agent hat den Trade noch nicht vorgeschlagen. Sein Vorschlag erscheint hier und im Prüfungs-Posteingang.",
     "aiBooked": "Aus dem Vorschlag des KI-Agenten gebucht: siehe die Transaktion oben.",
     "aiNoProposal": "Für diese E-Mail wartet kein Vorschlag des KI-Agenten.",
-    "currencyFrom": "Währung: {currency}, {source, select, amount {vom Betrag genannt} marker {aus einer Währungsmarkierung des Profils} other {aus deinem Wertpapier für das Kürzel}}",
+    "currencyFrom": "Währung: {currency}, {source, select, amount {vom Betrag genannt} marker {aus einer Währungsmarkierung des Profils} other {aus deinem Wertpapier}}",
     "bookTo": "Gebucht auf: {account}",
     "bookToNotTradable": "Gebucht auf {account}, das kein offenes Depotkonto ist, daher kann der Handel dort nicht gebucht werden.",
     "bookToUnknown": "Gebucht auf ein Konto, das nicht in deiner Liste ist, daher kann der Handel dort nicht gebucht werden."

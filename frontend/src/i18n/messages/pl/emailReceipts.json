@@ -405,10 +405,10 @@
         "waitIfLineHint": "Wiadomość z jednym z tych wierszy jest wstrzymywana i odczytywana ponownie później, na przykład częściowa realizacja."
       },
       "fieldsHeading": "Transakcja",
-      "fieldsHelp": "Rodzaj transakcji, symbol oraz suma lub cena są wymagane, a także liczba akcji, z wyjątkiem dywidendy pieniężnej. Rodzaj jest odczytywany z tekstu: Dividend lub Distribution to dywidenda pieniężna, Reinvest lub DRIP to reinwestowana dywidenda, w przeciwnym razie Buy lub Sell. Każde pole przyjmuje wzorce, po jednym w wierszu, próbowane po kolei.",
+      "fieldsHelp": "Rodzaj transakcji, papier wartościowy oraz suma lub cena są wymagane, a także liczba akcji, z wyjątkiem dywidendy pieniężnej. Rodzaj jest odczytywany z tekstu: Dividend lub Distribution to dywidenda pieniężna, Reinvest lub DRIP to reinwestowana dywidenda, w przeciwnym razie Buy lub Sell. Każde pole przyjmuje wzorce, po jednym w wierszu, próbowane po kolei.",
       "fields": {
         "tradeAction": "Wzorce rodzaju transakcji",
-        "tradeSymbol": "Wzorce symbolu",
+        "tradeSymbol": "Wzorce papieru wartościowego",
         "tradeQuantity": "Wzorce liczby akcji",
         "tradeTotal": "Wzorce sumy transakcji",
         "tradePrice": "Wzorce ceny za akcję",
@@ -420,7 +420,7 @@
       "amountsHelp": "Suma to wykonana kwota, przy kupnie lub reinwestowanej dywidendzie z prowizją; przy dywidendzie pieniężnej to wypłacona kwota. Cena (przy dywidendzie kwota na akcję) służy do kontroli i razem z liczbą akcji daje sumę, gdy wiadomość jej nie podaje. Kwota, która podaje swoją walutę (US$, C$, USD, €), ustala też walutę transakcji.",
       "rulesHeading": "Reguły konta",
       "rulesHelp": "Na które konto księgowana jest transakcja. Reguły są próbowane po kolei na tekście konta odczytanym przez wzorce konta, a wygrywa pierwsza pasująca; {star} oznacza dowolny tekst. Reguła z walutą dotyczy tylko transakcji w tej walucie, więc dwa konta zapisywane przez maklera tak samo, na przykład RRSP w CAD i RRSP w USD, oba pokazywane jako RRSP, to dwie reguły z tym samym tekstem i różnymi walutami. Gdy wiadomość nie podaje tekstu konta, może zadziałać tylko reguła z tekstem {star}. Resztę przejmuje konto domyślne.",
-      "currencyOrder": "Waluta transakcji jest brana po kolei: z samej kwoty, gdy ją podaje (US$, C$, USD, €), potem z pierwszego znacznika waluty poniżej, który pasuje do wiersza wiadomości, potem z waluty Twojego papieru wartościowego dla tego symbolu. Reguła z walutą nigdy nie zgaduje: gdy żadne z trzech nie wskazuje waluty, wiadomość czeka na Ciebie, zamiast trafić na któreś z kont.",
+      "currencyOrder": "Waluta transakcji jest brana po kolei: z samej kwoty, gdy ją podaje (US$, C$, USD, €), potem z pierwszego znacznika waluty poniżej, który pasuje do wiersza wiadomości, potem z waluty Twojego papieru wartościowego. Reguła z walutą nigdy nie zgaduje: gdy żadne z trzech nie wskazuje waluty, wiadomość czeka na Ciebie, zamiast trafić na któreś z kont.",
       "ruleMatchLabel": "Tekst konta reguły {rule}",
       "ruleMatchPlaceholder": "Tekst konta, na przykład RRSP",
       "ruleCurrencyLabel": "Waluta reguły {rule}",
@@ -477,6 +477,7 @@
       "viewText": "Tekst",
       "reading": "Ponowne odczytywanie wiadomości...",
       "upToDate": "Aktualne",
+      "upToDateUnfinished": "Aktualne. Części profilu, które nie są jeszcze gotowe, nie są oznaczane.",
       "legend": {
         "label": "Co odczytał parser. Wybierz element, aby znaleźć go w wiadomości.",
         "items": "{count, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}",
@@ -493,6 +494,11 @@
       "noLines": "Ta wiadomość nie ma wierszy do odczytania.",
       "noHtmlLines": "Ten parser odczytuje część HTML, a ta wiadomość jej nie ma.",
       "linesLabel": "Wiersze odczytywane przez parser, ponumerowane"
+    },
+    "invalidDialog": {
+      "title": "Tego profilu nie można jeszcze zapisać",
+      "body": "Brakuje czegoś, czego profil potrzebuje, lub jest to nieprawidłowe. Jest to wymienione pod formularzem. To, co odczytują gotowe części, pozostaje oznaczone w wiadomości.",
+      "show": "Pokaż, co poprawić"
     }
   },
   "problems": {
@@ -557,7 +563,7 @@
       "aiCategories": "Kategorie AI",
       "trade": "Sekcja transakcji",
       "tradeAction": "Wzorce rodzaju transakcji",
-      "tradeSymbol": "Wzorce symbolu",
+      "tradeSymbol": "Wzorce papieru wartościowego",
       "tradeQuantity": "Wzorce liczby akcji",
       "tradeTotal": "Wzorce sumy transakcji",
       "tradePrice": "Wzorce ceny za akcję",
@@ -675,7 +681,7 @@
         "reference": "Referencja",
         "linkKey": "Klucz powiązania",
         "action": "Rodzaj transakcji",
-        "symbol": "Symbol",
+        "symbol": "Papier wartościowy",
         "quantity": "Akcje",
         "price": "Cena",
         "commission": "Prowizja",
@@ -1054,7 +1060,7 @@
       "schema_org": "Parser nie był potrzebny: zamówienie odczytano z danych ustrukturyzowanych (schema.org) zawartych w wiadomości.",
       "item_amount_missing": "Pozycja nie ma kwoty, a wiadomość nie podaje jednej sumy, którą można by jej przypisać.",
       "trade_no_action": "Parser nie znalazł w tej wiadomości ani zakupu, ani sprzedaży, ani dywidendy, ani reinwestycji.",
-      "trade_no_symbol": "Parser nie znalazł w tej wiadomości symbolu giełdowego.",
+      "trade_no_symbol": "Parser nie znalazł w tej wiadomości papieru wartościowego.",
       "trade_no_quantity": "Parser nie znalazł w tej wiadomości liczby jednostek, której wymaga kupno, sprzedaż lub reinwestowana dywidenda.",
       "trade_no_amount": "Parser nie znalazł w tej wiadomości ani sumy, ani ceny.",
       "trade_no_account": "Parser nie ustalił, którego konta dotyczy ta transakcja.",
@@ -1126,7 +1132,7 @@
     "tradeTransactionSummary": "{action, select, BUY {Kupiono {quantity} {symbol} za {total} dnia {date}.} SELL {Sprzedano {quantity} {symbol} za {total} dnia {date}.} DIVIDEND {Dywidenda z {symbol} w kwocie {total} dnia {date}.} REINVEST {Reinwestowano dywidendę w {quantity} {symbol} za {total} dnia {date}.} other {{quantity} {symbol} za {total} dnia {date}.}}",
     "noTradeTransaction": "Jeszcze brak: transakcja zostanie zaksięgowana po zatwierdzeniu propozycji albo połączona z już istniejącą w księdze.",
     "candidateShares": "{quantity} akcji",
-    "tradeNoCandidates": "Żadna transakcja inwestycyjna z tego konta, tego rodzaju i z tym symbolem, w ciągu tygodnia od dnia transakcji, nie jest wolna do połączenia. Jeśli wprowadziłeś ją sam, sprawdź konto i datę; w przeciwnym razie zatwierdź propozycję w skrzynce przeglądu.",
+    "tradeNoCandidates": "Żadna transakcja inwestycyjna z tego konta, tego rodzaju i z tym papierem wartościowym, w ciągu tygodnia od dnia transakcji, nie jest wolna do połączenia. Jeśli wprowadziłeś ją sam, sprawdź konto i datę; w przeciwnym razie zatwierdź propozycję w skrzynce przeglądu.",
     "aiTradeHeading": "Transakcja proponowana przez agenta AI",
     "aiTradeReader": "Brak: agent AI odczytuje ją jako transakcję",
     "noAiTradeTransaction": "Jeszcze brak: transakcja zostanie zaksięgowana po zatwierdzeniu propozycji agenta AI.",
@@ -1210,7 +1216,7 @@
   "recognize": {
     "title": "Rozpoznaj z AI",
     "tradeTitle": "Rozpoznaj jako transakcję z AI",
-    "tradeMessage": "AI przeczyta tę wiadomość jako potwierdzenie transakcji z domu maklerskiego i zaproponuje zgłaszaną w niej transakcję inwestycyjną (konto, kupno, sprzedaż, dywidenda pieniężna lub reinwestowana dywidenda, symbol, jednostki i suma). Nic nie jest zapisywane, dopóki jej nie zatwierdzisz.",
+    "tradeMessage": "AI przeczyta tę wiadomość jako potwierdzenie transakcji z domu maklerskiego i zaproponuje zgłaszaną w niej transakcję inwestycyjną (konto, kupno, sprzedaż, dywidenda pieniężna lub reinwestowana dywidenda, papier wartościowy, jednostki i suma). Nic nie jest zapisywane, dopóki jej nie zatwierdzisz.",
     "tradeConfirm": "Rozpoznaj jako transakcję",
     "transactionSummary": "{date}, {amount}, {payee}",
     "noPayee": "brak odbiorcy",
@@ -1505,7 +1511,7 @@
     "aiWaiting": "Agent AI nie zaproponował jeszcze transakcji. Propozycja pojawi się tutaj i w skrzynce do przeglądu.",
     "aiBooked": "Zaksięgowano na podstawie propozycji agenta AI: zobacz transakcję powyżej.",
     "aiNoProposal": "Dla tej wiadomości nie czeka żadna propozycja agenta AI.",
-    "currencyFrom": "Waluta: {currency}, {source, select, amount {podana w kwocie} marker {ze znacznika waluty profilu} other {z Twojego papieru wartościowego dla symbolu}}",
+    "currencyFrom": "Waluta: {currency}, {source, select, amount {podana w kwocie} marker {ze znacznika waluty profilu} other {z Twojego papieru wartościowego}}",
     "bookTo": "Księgowane na: {account}",
     "bookToNotTradable": "Księgowane na {account}, które nie jest otwartym kontem maklerskim, więc transakcji nie można tam zaksięgować.",
     "bookToUnknown": "Księgowane na konto spoza Twojej listy, więc transakcji nie można tam zaksięgować."

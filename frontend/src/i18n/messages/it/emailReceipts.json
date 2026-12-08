@@ -405,10 +405,10 @@
         "waitIfLineHint": "Un'email con una di queste righe viene trattenuta e riletta più tardi, come un eseguito parziale."
       },
       "fieldsHeading": "L'operazione",
-      "fieldsHelp": "Il tipo di operazione, il simbolo e un totale o un prezzo sono obbligatori, e anche il numero di quote tranne che per un dividendo in contanti. Il tipo si legge dal suo testo: Dividend o Distribution è un dividendo in contanti, Reinvest o DRIP un dividendo reinvestito, altrimenti Buy o Sell. Ogni campo accetta modelli, uno per riga, provati in ordine.",
+      "fieldsHelp": "Il tipo di operazione, il titolo e un totale o un prezzo sono obbligatori, e anche il numero di quote tranne che per un dividendo in contanti. Il tipo si legge dal suo testo: Dividend o Distribution è un dividendo in contanti, Reinvest o DRIP un dividendo reinvestito, altrimenti Buy o Sell. Ogni campo accetta modelli, uno per riga, provati in ordine.",
       "fields": {
         "tradeAction": "Modelli del tipo di operazione",
-        "tradeSymbol": "Modelli del simbolo",
+        "tradeSymbol": "Modelli del titolo",
         "tradeQuantity": "Modelli del numero di quote",
         "tradeTotal": "Modelli del totale dell'operazione",
         "tradePrice": "Modelli del prezzo per quota",
@@ -420,7 +420,7 @@
       "amountsHelp": "Il totale è l'importo eseguito, commissione inclusa per un acquisto o un dividendo reinvestito; per un dividendo in contanti è l'importo pagato. Il prezzo (per un dividendo, l'importo per azione) serve da verifica e, con il numero di quote, dà il totale quando l'email non lo indica. Un importo che nomina la sua valuta (US$, C$, USD, €) fissa anche la valuta dell'operazione.",
       "rulesHeading": "Regole del conto",
       "rulesHelp": "Su quale conto viene registrata l'operazione. Le regole vengono provate in ordine sul testo del conto letto dai modelli del conto, e vince la prima che si applica; {star} è qualsiasi testo. Una regola con valuta si applica solo a un'operazione in quella valuta, quindi due conti che il broker scrive allo stesso modo, come un RRSP in CAD e uno in USD mostrati entrambi come RRSP, sono due regole con lo stesso testo e valute diverse. Se l'email non riporta alcun testo del conto, può applicarsi solo una regola con testo {star}. Il conto predefinito copre il resto.",
-      "currencyOrder": "La valuta dell'operazione si ricava, in ordine: dall'importo stesso quando ne nomina una (US$, C$, USD, €), poi dal primo indicatore di valuta qui sotto che corrisponde a una riga dell'email, poi dalla valuta del tuo titolo per quel simbolo. Una regola con valuta non tira mai a indovinare: se nessuno dei tre indica la valuta, l'email ti aspetta invece di essere registrata su uno dei conti.",
+      "currencyOrder": "La valuta dell'operazione si ricava, in ordine: dall'importo stesso quando ne nomina una (US$, C$, USD, €), poi dal primo indicatore di valuta qui sotto che corrisponde a una riga dell'email, poi dalla valuta del tuo titolo. Una regola con valuta non tira mai a indovinare: se nessuno dei tre indica la valuta, l'email ti aspetta invece di essere registrata su uno dei conti.",
       "ruleMatchLabel": "Testo del conto della regola {rule}",
       "ruleMatchPlaceholder": "Testo del conto, come RRSP",
       "ruleCurrencyLabel": "Valuta della regola {rule}",
@@ -477,6 +477,7 @@
       "viewText": "Testo",
       "reading": "Rilettura dell'email...",
       "upToDate": "Aggiornato",
+      "upToDateUnfinished": "Aggiornato. Le parti del profilo non ancora finite non vengono evidenziate.",
       "legend": {
         "label": "Ciò che il profilo ha letto. Scegline uno per trovarlo nell'email.",
         "items": "{count, plural, one {# elemento} other {# elementi}}",
@@ -493,6 +494,11 @@
       "noLines": "Questa email non ha righe da leggere.",
       "noHtmlLines": "Questo profilo legge la parte HTML, e questa email non ne ha.",
       "linesLabel": "Le righe lette dal profilo, numerate"
+    },
+    "invalidDialog": {
+      "title": "Questo profilo non può ancora essere salvato",
+      "body": "Manca qualcosa che serve al profilo, oppure non è valido. È elencato sotto il modulo. Ciò che leggono le parti finite resta evidenziato nell'email.",
+      "show": "Mostra cosa correggere"
     }
   },
   "problems": {
@@ -557,7 +563,7 @@
       "aiCategories": "Categorie dell'IA",
       "trade": "La sezione dell'operazione",
       "tradeAction": "Modelli del tipo di operazione",
-      "tradeSymbol": "Modelli del simbolo",
+      "tradeSymbol": "Modelli del titolo",
       "tradeQuantity": "Modelli del numero di quote",
       "tradeTotal": "Modelli del totale dell'operazione",
       "tradePrice": "Modelli del prezzo per quota",
@@ -675,7 +681,7 @@
         "reference": "Riferimento",
         "linkKey": "Chiave di collegamento",
         "action": "Tipo di operazione",
-        "symbol": "Simbolo",
+        "symbol": "Titolo",
         "quantity": "Quote",
         "price": "Prezzo",
         "commission": "Commissione",
@@ -1054,7 +1060,7 @@
       "schema_org": "Non serviva alcun profilo: l'ordine è stato letto dai dati strutturati (schema.org) dell'email.",
       "item_amount_missing": "Un articolo non ha un importo, e l'email non ha un totale unico da assegnargli.",
       "trade_no_action": "Il profilo non ha trovato alcun acquisto, vendita, dividendo o reinvestimento in questa email.",
-      "trade_no_symbol": "Il profilo non ha trovato alcun simbolo di titolo in questa email.",
+      "trade_no_symbol": "Il profilo non ha trovato alcun titolo in questa email.",
       "trade_no_quantity": "Il profilo non ha trovato alcun numero di quote in questa email, che serve per un acquisto, una vendita o un dividendo reinvestito.",
       "trade_no_amount": "Il profilo non ha trovato né un totale né un prezzo in questa email.",
       "trade_no_account": "Il profilo non ha saputo stabilire a quale conto appartiene questa operazione.",
@@ -1126,7 +1132,7 @@
     "tradeTransactionSummary": "{action, select, BUY {Acquisto di {quantity} {symbol} per {total} il {date}.} SELL {Vendita di {quantity} {symbol} per {total} il {date}.} DIVIDEND {Dividendo da {symbol} di {total} il {date}.} REINVEST {Dividendo reinvestito in {quantity} {symbol} per {total} il {date}.} other {{quantity} {symbol} per {total} il {date}.}}",
     "noTradeTransaction": "Ancora nessuna: l'operazione viene registrata quando approvi la proposta, oppure collegata a una già presente nel registro.",
     "candidateShares": "{quantity} quote",
-    "tradeNoCandidates": "Nessuna transazione di investimento di questo conto, tipo di operazione e simbolo entro una settimana dal giorno dell'operazione è libera da collegare. Se hai inserito tu l'operazione, controllane conto e data; altrimenti approva la proposta nella casella di revisione.",
+    "tradeNoCandidates": "Nessuna transazione di investimento di questo conto, tipo di operazione e titolo entro una settimana dal giorno dell'operazione è libera da collegare. Se hai inserito tu l'operazione, controllane conto e data; altrimenti approva la proposta nella casella di revisione.",
     "aiTradeHeading": "Operazione proposta dall'agente IA",
     "aiTradeReader": "Nessuno: l'agente IA la legge come operazione",
     "noAiTradeTransaction": "Nessuna per ora: l'operazione viene registrata quando approvi la proposta dell'agente IA.",
@@ -1210,7 +1216,7 @@
   "recognize": {
     "title": "Riconosci con l'IA",
     "tradeTitle": "Riconosci come operazione con l'IA",
-    "tradeMessage": "L'IA leggerà questa email come conferma di un'operazione di intermediazione e proporrà la transazione di investimento che riporta (conto, acquisto, vendita, dividendo in contanti o dividendo reinvestito, simbolo, quote e totale). Non viene salvato nulla finché non approvi.",
+    "tradeMessage": "L'IA leggerà questa email come conferma di un'operazione di intermediazione e proporrà la transazione di investimento che riporta (conto, acquisto, vendita, dividendo in contanti o dividendo reinvestito, titolo, quote e totale). Non viene salvato nulla finché non approvi.",
     "tradeConfirm": "Riconosci come operazione",
     "transactionSummary": "{date}, {amount}, {payee}",
     "noPayee": "nessun beneficiario",
@@ -1505,7 +1511,7 @@
     "aiWaiting": "L'agente IA non ha ancora proposto l'operazione. La sua proposta comparirà qui e nella casella delle revisioni.",
     "aiBooked": "Registrata dalla proposta dell'agente IA: vedi la transazione sopra.",
     "aiNoProposal": "Nessuna proposta dell'agente IA è in attesa per questa email.",
-    "currencyFrom": "Valuta: {currency}, {source, select, amount {indicata dall'importo} marker {da un indicatore di valuta del profilo} other {dal tuo titolo per quel simbolo}}",
+    "currencyFrom": "Valuta: {currency}, {source, select, amount {indicata dall'importo} marker {da un indicatore di valuta del profilo} other {dal tuo titolo}}",
     "bookTo": "Registrata su: {account}",
     "bookToNotTradable": "Registrata su {account}, che non è un conto titoli aperto, quindi l'operazione non può esservi registrata.",
     "bookToUnknown": "Registrata su un conto non presente nel tuo elenco, quindi l'operazione non può esservi registrata."

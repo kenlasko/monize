@@ -405,10 +405,10 @@
         "waitIfLineHint": "Um e-mail com uma destas linhas fica retido e é lido de novo mais tarde, como uma execução parcial."
       },
       "fieldsHeading": "A operação",
-      "fieldsHelp": "O tipo de operação, o símbolo e um total ou um preço são obrigatórios, e também o número de ações, exceto num dividendo em dinheiro. O tipo é lido do seu texto: Dividend ou Distribution é um dividendo em dinheiro, Reinvest ou DRIP um dividendo reinvestido, caso contrário Buy ou Sell. Cada campo aceita padrões, um por linha, tentados por ordem.",
+      "fieldsHelp": "O tipo de operação, o título e um total ou um preço são obrigatórios, e também o número de ações, exceto num dividendo em dinheiro. O tipo é lido do seu texto: Dividend ou Distribution é um dividendo em dinheiro, Reinvest ou DRIP um dividendo reinvestido, caso contrário Buy ou Sell. Cada campo aceita padrões, um por linha, tentados por ordem.",
       "fields": {
         "tradeAction": "Padrões do tipo de operação",
-        "tradeSymbol": "Padrões do símbolo",
+        "tradeSymbol": "Padrões do título",
         "tradeQuantity": "Padrões do número de ações",
         "tradeTotal": "Padrões do total da operação",
         "tradePrice": "Padrões do preço por ação",
@@ -420,7 +420,7 @@
       "amountsHelp": "O total é o montante executado, com a comissão incluída numa compra ou num dividendo reinvestido; num dividendo em dinheiro é o montante pago. O preço (num dividendo, o montante por ação) serve de verificação e, com o número de ações, dá o total quando o e-mail não o indica. Um montante que nomeia a sua moeda (US$, C$, USD, €) fixa também a moeda da operação.",
       "rulesHeading": "Regras de conta",
       "rulesHelp": "Em que conta a operação é registada. As regras são tentadas por ordem sobre o texto da conta que os padrões da conta leem, e ganha a primeira que se aplica; {star} é qualquer texto. Uma regra com moeda só se aplica a uma operação nessa moeda, por isso duas contas que a corretora escreve da mesma forma, como um RRSP em CAD e outro em USD, ambos mostrados como RRSP, são duas regras com o mesmo texto e moedas diferentes. Quando o e-mail não mostra texto de conta, só se pode aplicar uma regra cujo texto seja {star}. A conta predefinida fica com o resto.",
-      "currencyOrder": "A moeda da operação é obtida, por ordem: do próprio montante quando nomeia uma (US$, C$, USD, €), depois do primeiro marcador de moeda abaixo que corresponda a uma linha do e-mail, depois da moeda do seu título para o símbolo. Uma regra com moeda nunca adivinha: quando nenhum dos três indica a moeda, o e-mail fica à sua espera em vez de ser registado numa das contas.",
+      "currencyOrder": "A moeda da operação é obtida, por ordem: do próprio montante quando nomeia uma (US$, C$, USD, €), depois do primeiro marcador de moeda abaixo que corresponda a uma linha do e-mail, depois da moeda do seu título. Uma regra com moeda nunca adivinha: quando nenhum dos três indica a moeda, o e-mail fica à sua espera em vez de ser registado numa das contas.",
       "ruleMatchLabel": "Texto da conta da regra {rule}",
       "ruleMatchPlaceholder": "Texto da conta, como RRSP",
       "ruleCurrencyLabel": "Moeda da regra {rule}",
@@ -477,6 +477,7 @@
       "viewText": "Texto",
       "reading": "A ler o e-mail novamente...",
       "upToDate": "Atualizado",
+      "upToDateUnfinished": "Atualizado. As partes do perfil que ainda não estão concluídas não são marcadas.",
       "legend": {
         "label": "O que o analisador leu. Escolha um para o encontrar no e-mail.",
         "items": "{count, plural, one {# artigo} other {# artigos}}",
@@ -493,6 +494,11 @@
       "noLines": "Este e-mail não tem linhas para ler.",
       "noHtmlLines": "Este analisador lê a parte HTML e este e-mail não tem nenhuma.",
       "linesLabel": "As linhas que o analisador lê, numeradas"
+    },
+    "invalidDialog": {
+      "title": "Este perfil ainda não pode ser guardado",
+      "body": "Falta algo de que o perfil precisa, ou não é válido. Está indicado por baixo do formulário. O que as partes concluídas leem continua marcado no e-mail.",
+      "show": "Mostrar o que corrigir"
     }
   },
   "problems": {
@@ -557,7 +563,7 @@
       "aiCategories": "Categorias da IA",
       "trade": "A secção da operação",
       "tradeAction": "Padrões do tipo de operação",
-      "tradeSymbol": "Padrões do símbolo",
+      "tradeSymbol": "Padrões do título",
       "tradeQuantity": "Padrões do número de ações",
       "tradeTotal": "Padrões do total da operação",
       "tradePrice": "Padrões do preço por ação",
@@ -675,7 +681,7 @@
         "reference": "Referência",
         "linkKey": "Chave de ligação",
         "action": "Tipo de operação",
-        "symbol": "Símbolo",
+        "symbol": "Título",
         "quantity": "Ações",
         "price": "Preço",
         "commission": "Comissão",
@@ -1054,7 +1060,7 @@
       "schema_org": "Não foi preciso nenhum analisador: a encomenda foi lida a partir dos dados estruturados (schema.org) do e-mail.",
       "item_amount_missing": "Um artigo não tem montante, e o e-mail não tem um total único para lhe atribuir.",
       "trade_no_action": "O analisador não encontrou nenhuma compra, venda, dividendo ou reinvestimento neste e-mail.",
-      "trade_no_symbol": "O analisador não encontrou nenhum símbolo neste e-mail.",
+      "trade_no_symbol": "O analisador não encontrou nenhum título neste e-mail.",
       "trade_no_quantity": "O analisador não encontrou nenhuma quantidade de unidades neste e-mail, que uma compra, uma venda ou um dividendo reinvestido exige.",
       "trade_no_amount": "O analisador não encontrou nem um total nem um preço neste e-mail.",
       "trade_no_account": "O analisador não conseguiu perceber a que conta esta negociação diz respeito.",
@@ -1126,7 +1132,7 @@
     "tradeTransactionSummary": "{action, select, BUY {Compra de {quantity} {symbol} por {total} em {date}.} SELL {Venda de {quantity} {symbol} por {total} em {date}.} DIVIDEND {Dividendo de {symbol} de {total} em {date}.} REINVEST {Dividendo reinvestido em {quantity} {symbol} por {total} em {date}.} other {{quantity} {symbol} por {total} em {date}.}}",
     "noTradeTransaction": "Nenhuma ainda: a operação é registada quando aprovar a proposta, ou associada a uma que já esteja no seu registo.",
     "candidateShares": "{quantity} ações",
-    "tradeNoCandidates": "Nenhuma transação de investimento desta conta, tipo de operação e símbolo a menos de uma semana do dia da operação está livre para associar. Se introduziu a operação manualmente, verifique a conta e a data; caso contrário, aprove a proposta na caixa de revisão.",
+    "tradeNoCandidates": "Nenhuma transação de investimento desta conta, tipo de operação e título a menos de uma semana do dia da operação está livre para associar. Se introduziu a operação manualmente, verifique a conta e a data; caso contrário, aprove a proposta na caixa de revisão.",
     "aiTradeHeading": "Operação proposta pelo agente de IA",
     "aiTradeReader": "Nenhum: o agente de IA lê-a como uma operação",
     "noAiTradeTransaction": "Nenhuma ainda: a operação é registada quando aprovar a proposta do agente de IA.",
@@ -1210,7 +1216,7 @@
   "recognize": {
     "title": "Reconhecer com IA",
     "tradeTitle": "Reconhecer como negociação com IA",
-    "tradeMessage": "A IA vai ler este e-mail como confirmação de uma negociação de corretora e propor a transação de investimento que reporta (conta, compra, venda, dividendo em dinheiro ou dividendo reinvestido, símbolo, unidades e total). Nada é guardado até aprovar.",
+    "tradeMessage": "A IA vai ler este e-mail como confirmação de uma negociação de corretora e propor a transação de investimento que reporta (conta, compra, venda, dividendo em dinheiro ou dividendo reinvestido, título, unidades e total). Nada é guardado até aprovar.",
     "tradeConfirm": "Reconhecer como negociação",
     "transactionSummary": "{date}, {amount}, {payee}",
     "noPayee": "sem beneficiário",
@@ -1505,7 +1511,7 @@
     "aiWaiting": "O agente de IA ainda não propôs a operação. A proposta aparece aqui e na caixa de revisão.",
     "aiBooked": "Registada a partir da proposta do agente de IA: veja a transação acima.",
     "aiNoProposal": "Nenhuma proposta do agente de IA aguarda este email.",
-    "currencyFrom": "Moeda: {currency}, {source, select, amount {nomeada pelo montante} marker {de um marcador de moeda do perfil} other {do seu título para o símbolo}}",
+    "currencyFrom": "Moeda: {currency}, {source, select, amount {nomeada pelo montante} marker {de um marcador de moeda do perfil} other {do seu título}}",
     "bookTo": "Registada em: {account}",
     "bookToNotTradable": "Registada em {account}, que não é uma conta de corretagem aberta, por isso a operação não pode ser registada lá.",
     "bookToUnknown": "Registada numa conta que não está na sua lista, por isso a operação não pode ser registada lá."
