@@ -28,7 +28,9 @@ const logger = createLogger('ShellNotificationBridge');
  * read, as the bell reads it, because that read is what materializes bill
  * reminders. Each poll also reads the notification matrix and leaves out the
  * categories whose Windows switch is off, so a change there applies within a
- * minute. Both reads go to the backend on this PC, never the internet. The shell decides what is new and keeps that across reloads; this
+ * minute, and the administrator's instance switch: while that is off the
+ * shell is handed no rows, so it raises nothing and closes what it showed.
+ * Every read goes to the backend on this PC, never the internet. The shell decides what is new and keeps that across reloads; this
  * only reports what is there.
  *
  * Mounted once, in the authenticated shell; a no-op outside a shell that
@@ -68,13 +70,19 @@ export function useShellNotificationBridge(): void {
     // dropping the filter, so a switched-off category does not start
     // interrupting because one request failed; before any read, nothing is off.
     let muted: ReadonlySet<NotificationCategory> = new Set();
+    // The administrator's switch, kept across a failed read like the matrix.
+    let instanceEnabled = true;
 
     const poll = async () => {
       try {
-        const [notifications, preferences] = await Promise.all([
+        const [notifications, preferences, channel] = await Promise.all([
           notificationsApi.list(),
           notificationPreferencesApi.list().catch((error) => {
             logger.debug('Could not read notification preferences for the shell', error);
+            return null;
+          }),
+          notificationPreferencesApi.windowsChannel().catch((error) => {
+            logger.debug('Could not read the Windows notifications switch', error);
             return null;
           }),
         ]);
@@ -82,9 +90,12 @@ export function useShellNotificationBridge(): void {
         // the previous person's, and the next identity's effect publishes.
         if (cancelled) return;
         if (preferences !== null) muted = desktopMutedCategories(preferences);
+        if (channel !== null) instanceEnabled = channel.enabled;
         publishNotificationsToShell({
           identity,
-          rows: shellNotificationRows(notifications, copy.current, muted),
+          rows: instanceEnabled
+            ? shellNotificationRows(notifications, copy.current, muted)
+            : [],
         });
         failures = 0;
       } catch (error) {

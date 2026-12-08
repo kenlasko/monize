@@ -1,0 +1,9 @@
+{
+  "notificationsPage": {
+    "channels": {
+      "windows": {
+        "description": "Notifications shown by Windows on this PC while Monize is running, including when it is minimized to the tray. They need no internet connection and no push key pair. Each person chooses which kinds they get in the Windows column of their own notification settings."
+      }
+    }
+  }
+}

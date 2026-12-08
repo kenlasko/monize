@@ -21,6 +21,7 @@ import {
 import { UpdateNotificationPreferenceDto } from "./dto/update-notification-preference.dto";
 import { UpdatePortfolioAlertDto } from "./dto/update-portfolio-alert.dto";
 import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
+import { DesktopNotificationConfigService } from "./desktop-notification-config.service";
 
 /**
  * The per-category channel matrix, from the account's own side. Personal
@@ -41,11 +42,25 @@ function categoriesFor(req: AuthenticatedRequest) {
 @UseGuards(AuthGuard("jwt"))
 @OwnerOnly()
 export class NotificationPreferenceController {
-  constructor(private readonly preferences: NotificationPreferenceService) {}
+  constructor(
+    private readonly preferences: NotificationPreferenceService,
+    private readonly desktopConfig: DesktopNotificationConfigService,
+  ) {}
 
   @Get()
   list(@Request() req: AuthenticatedRequest) {
     return this.preferences.list(req.user.id, categoriesFor(req));
+  }
+
+  /**
+   * Whether an administrator left Windows notifications on for this
+   * deployment. Read by the desktop app's bridge and by the matrix, which
+   * disables its Windows column while it is off. Declared before the
+   * `:category` routes so the static path is matched first.
+   */
+  @Get("windows")
+  getWindowsChannel() {
+    return this.desktopConfig.getWindowsChannel();
   }
 
   /** The daily portfolio-movement threshold (INVESTMENTS). Declared before the

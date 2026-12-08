@@ -38,6 +38,8 @@ export const RLS_EXEMPT_TABLES: Readonly<Record<string, string>> = {
     "Global reference data with no owner column; one instrument's published terms serve every account, immutable (INV-BOND-001).",
   currencies:
     "Global reference data keyed by ISO 4217 code; created_by_user_id is attribution, not ownership.",
+  desktop_notification_config:
+    "Singleton deployment switch for Windows notifications; no owner column, one administrator decision covers every account.",
   exchange_rate_coverage:
     "Global record of what a rate provider carries per currency pair and where the next history fill resumes; no owner column, one provider's history serves everybody.",
   exchange_rates:

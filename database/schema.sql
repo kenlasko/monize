@@ -3629,6 +3629,21 @@ CREATE TABLE push_instance_config (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- The deployment-wide Windows notifications switch (migration
+-- 20261207235734_desktop_notification_config), set on the admin Notifications page beside the
+-- browser push switch. Off makes the desktop app raise no Windows notification
+-- for any account; each account's per-category Windows column
+-- (notification_preferences.desktop) applies only while it is on. An absent row
+-- reads as on. Singleton, no owner column, so RLS-exempt (see the marker block
+-- at the foot of the RLS section). Not exported by a backup
+-- (INTENTIONALLY_EXCLUDED_TABLES): it is a setting of the deployment, not of
+-- an account.
+CREATE TABLE desktop_notification_config (
+    id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
+    windows_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ---------------------------------------------------------------------------
 -- OIDC provider signing keys (migration 186).
 --
@@ -5478,6 +5493,7 @@ CREATE POLICY emergency_access_contacts_isolation ON emergency_access_contacts
 -- rls-exempt: bond_programs
 -- rls-exempt: bond_terms_versions
 -- rls-exempt: currencies
+-- rls-exempt: desktop_notification_config
 -- rls-exempt: exchange_rate_coverage
 -- rls-exempt: exchange_rates
 -- rls-exempt: fetch_sync

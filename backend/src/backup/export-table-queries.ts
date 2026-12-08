@@ -181,6 +181,9 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   // The key pair itself: an installation secret, not user content. It shares
   // the backup/restore lifecycle of ENCRYPTION_KEY rather than of a ledger.
   "push_instance_config",
+  // The deployment's Windows notifications switch: a setting of the instance,
+  // not of an account, so a per-user restore must not replay it.
+  "desktop_notification_config",
   "push_chart_artifacts",
   // The deployment's OIDC signing identity: the same installation-secret
   // category as the VAPID pair above. Restoring a production backup onto a test

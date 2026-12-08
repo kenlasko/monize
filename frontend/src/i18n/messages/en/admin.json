@@ -170,6 +170,12 @@
         "name": "ntfy and UnifiedPush",
         "description": "The same encrypted push, delivered to a self-hosted UnifiedPush distributor (ntfy, NextPush) instead of Google or Apple infrastructure. It shares this instance’s push key pair and switch; each person registers their endpoint from their UnifiedPush app and turns the channel on in Settings.",
         "followsWebPush": "Unavailable while browser push is off or its key pair cannot be used — this channel is delivered with the same key pair."
+      },
+      "windows": {
+        "name": "Windows notifications",
+        "description": "Notifications shown by Windows on this PC while Monize is running, including when it is minimised to the tray. They need no internet connection and no push key pair. Each person chooses which kinds they get in the Windows column of their own notification settings.",
+        "toggleLabel": "Enable Windows notifications for this instance",
+        "statusUnavailable": "Monize could not read the Windows notifications setting."
       }
     },
     "identity": {
@@ -194,6 +200,9 @@
       "pushEnabled": "Browser push enabled for this instance",
       "pushDisabled": "Browser push disabled for this instance",
       "pushToggleFailed": "Could not change the browser push setting",
+      "windowsEnabled": "Windows notifications turned on",
+      "windowsDisabled": "Windows notifications turned off",
+      "windowsToggleFailed": "Could not change the Windows notifications setting",
       "rotated": "{count, plural, =0 {Key pair rotated} one {Key pair rotated; 1 device must register again} other {Key pair rotated; # devices must register again}}",
       "rotateFailed": "Could not rotate the key pair"
     }

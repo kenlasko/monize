@@ -6,11 +6,13 @@ import { notifyPushDevicesChanged } from '@/lib/pushDevicesSignal';
 
 const list = vi.fn();
 const update = vi.fn();
+const windowsChannel = vi.fn();
 vi.mock('@/lib/notification-preferences', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/notification-preferences')>()),
   notificationPreferencesApi: {
     list: (...a: unknown[]) => list(...a),
     update: (...a: unknown[]) => update(...a),
+    windowsChannel: (...a: unknown[]) => windowsChannel(...a),
   },
 }));
 
@@ -207,6 +209,7 @@ describe('NotificationPreferencesMatrix', () => {
     const withDesktop = { ...allChannels, desktop: true };
 
     beforeEach(() => {
+      windowsChannel.mockReset().mockResolvedValue({ enabled: true });
       list.mockResolvedValue([
         { category: 'PAYMENTS', email: true, emailNotification: false, push: false, unifiedpush: false, desktop: true, throttleMinutes: 0, supportedChannels: withDesktop },
         { category: 'BUDGETS', email: true, emailNotification: false, push: false, unifiedpush: false, desktop: false, throttleMinutes: 0, supportedChannels: withDesktop },
@@ -254,6 +257,31 @@ describe('NotificationPreferencesMatrix', () => {
       expect(
         screen.getByText('Windows notifications appear only in the Monize desktop app.'),
       ).toBeInTheDocument();
+    });
+
+    it('is not a live control while an administrator has it off, and says so', async () => {
+      window.__MONIZE_SHELL__ = { kind: 'electron', version: '1.0.0' };
+      window.__MONIZE_SHELL_NOTIFICATIONS__ = { publish: vi.fn() };
+      windowsChannel.mockResolvedValue({ enabled: false });
+      await renderMatrix();
+      expect(
+        screen.getByRole('switch', { name: 'Windows notifications for Bills and scheduled' }),
+      ).toBeDisabled();
+      expect(
+        screen.getByText(
+          'An administrator has turned off Windows notifications, so this column cannot deliver.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('stays a live control when the instance switch cannot be read', async () => {
+      window.__MONIZE_SHELL__ = { kind: 'electron', version: '1.0.0' };
+      window.__MONIZE_SHELL_NOTIFICATIONS__ = { publish: vi.fn() };
+      windowsChannel.mockRejectedValue(new Error('502'));
+      await renderMatrix();
+      expect(
+        screen.getByRole('switch', { name: 'Windows notifications for Bills and scheduled' }),
+      ).not.toBeDisabled();
     });
 
     it('reads a row from an older backend, without the field, as on', async () => {

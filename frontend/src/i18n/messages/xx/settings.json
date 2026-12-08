@@ -458,6 +458,7 @@
       "emailUnavailable": "[XX-Turn on email notifications above to send these by email.-XX]",
       "pushUnavailable": "[XX-No device is registered for push, so this channel cannot deliver.-XX]",
       "desktopUnavailable": "[XX-Windows notifications appear only in the Monize desktop app.-XX]",
+      "desktopDisabledByAdmin": "[XX-An administrator has turned off Windows notifications, so this column cannot deliver.-XX]",
       "throttle": {
         "label": "[XX-Cooldown-XX]",
         "ariaLabel": "[XX-Cooldown for {category}-XX]",

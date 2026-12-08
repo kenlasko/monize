@@ -83,8 +83,12 @@ vi.mock('@/lib/errors', () => ({
 const mockGetChannels = vi.fn();
 const mockSetWebPushEnabled = vi.fn();
 const mockRotate = vi.fn();
+const mockGetWindowsChannel = vi.fn();
+const mockSetWindowsEnabled = vi.fn();
 vi.mock('@/lib/admin-notifications', () => ({
   adminNotificationsApi: {
+    getWindowsChannel: (...args: any[]) => mockGetWindowsChannel(...args),
+    setWindowsEnabled: (...args: any[]) => mockSetWindowsEnabled(...args),
     getChannels: (...args: any[]) => mockGetChannels(...args),
 
     setWebPushEnabled: (...args: any[]) => mockSetWebPushEnabled(...args),
@@ -117,6 +121,7 @@ describe('AdminNotificationsPage', () => {
     currentRole = 'admin';
     mockGetChannels.mockResolvedValue(CONFIGURED);
     mockGetSmtpStatus.mockResolvedValue({ configured: true });
+    mockGetWindowsChannel.mockResolvedValue({ enabled: true });
   });
 
   it('lists every channel this deployment could offer', async () => {
@@ -127,6 +132,52 @@ describe('AdminNotificationsPage', () => {
     expect(screen.getByText('Browser push')).toBeInTheDocument();
     expect(screen.getByText('Email')).toBeInTheDocument();
     expect(screen.getByText('ntfy and UnifiedPush')).toBeInTheDocument();
+    expect(screen.getByText('Windows notifications')).toBeInTheDocument();
+  });
+
+  describe('the Windows notifications channel', () => {
+    it('turns Windows notifications off for the instance, and back on', async () => {
+      mockSetWindowsEnabled.mockResolvedValueOnce({ enabled: false });
+      render(<AdminNotificationsPage />);
+
+      const toggle = await screen.findByRole('switch', {
+        name: 'Enable Windows notifications for this instance',
+      });
+      expect(toggle).toHaveAttribute('aria-checked', 'true');
+      fireEvent.click(toggle);
+      await waitFor(() => expect(mockSetWindowsEnabled).toHaveBeenCalledWith(false));
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'));
+
+      mockSetWindowsEnabled.mockResolvedValueOnce({ enabled: true });
+      fireEvent.click(toggle);
+      await waitFor(() => expect(mockSetWindowsEnabled).toHaveBeenLastCalledWith(true));
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
+    });
+
+    it('does not draw a switch it could not read as off', async () => {
+      mockGetWindowsChannel.mockRejectedValue(new Error('down'));
+      render(<AdminNotificationsPage />);
+
+      expect(
+        await screen.findByText('Monize could not read the Windows notifications setting.'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('switch', {
+          name: 'Enable Windows notifications for this instance',
+        }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('works with browser push switched off', async () => {
+      mockGetChannels.mockResolvedValue({ ...CONFIGURED, enabled: false });
+      render(<AdminNotificationsPage />);
+
+      expect(
+        await screen.findByRole('switch', {
+          name: 'Enable Windows notifications for this instance',
+        }),
+      ).not.toBeDisabled();
+    });
   });
 
   describe('the email channel state', () => {

@@ -36,7 +36,9 @@ export default function AdminNotificationsPage() {
 
 /**
  * Instance-level notification settings: which channels this deployment offers,
- * and the Web Push identity behind one of them.
+ * and the Web Push identity behind one of them. Browser push and Windows
+ * notifications each carry an instance switch; every account then chooses per
+ * category in its own matrix.
  *
  * Nothing here is per user. An administrator decides whether the deployment can
  * push at all; every account manages its own devices, test notification and
@@ -55,6 +57,10 @@ function AdminNotificationsContent() {
   const [isRotating, setIsRotating] = useState(false);
   const [isTogglingPush, setIsTogglingPush] = useState(false);
   const [confirmRotate, setConfirmRotate] = useState(false);
+  // null is "not read yet, or the read failed", kept distinct from off so the
+  // row never claims a state the server did not report.
+  const [windowsEnabled, setWindowsEnabled] = useState<boolean | null>(null);
+  const [isTogglingWindows, setIsTogglingWindows] = useState(false);
 
   // Gated on the role rather than fired unconditionally: an administrator-only
   // endpoint answers a non-admin with a 403, and the only thing that reaches the
@@ -103,6 +109,34 @@ function AdminNotificationsContent() {
       // row then says the status is unavailable rather than claiming SMTP is off.
       .catch(() => setSmtpConfigured(null));
   }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    adminNotificationsApi
+      .getWindowsChannel()
+      .then((channel) => setWindowsEnabled(channel.enabled))
+      .catch((error) => {
+        logger.error('Failed to load the Windows notifications setting:', error);
+        setWindowsEnabled(null);
+      });
+  }, [isAdmin]);
+
+  const handleToggleWindows = async () => {
+    if (windowsEnabled === null) return;
+    const next = !windowsEnabled;
+    setIsTogglingWindows(true);
+    try {
+      const updated = await adminNotificationsApi.setWindowsEnabled(next);
+      setWindowsEnabled(updated.enabled);
+      toast.success(
+        updated.enabled ? t('toasts.windowsEnabled') : t('toasts.windowsDisabled'),
+      );
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('toasts.windowsToggleFailed')));
+    } finally {
+      setIsTogglingWindows(false);
+    }
+  };
 
   const handleTogglePush = async () => {
     if (!config) return;
@@ -217,6 +251,29 @@ function AdminNotificationsContent() {
             config.configured && !config.keyUnreadable && config.enabled
               ? undefined
               : t('channels.ntfy.followsWebPush'),
+        },
+        {
+          id: 'windows',
+          name: t('channels.windows.name'),
+          description: t('channels.windows.description'),
+          // Its own switch, independent of browser push: it is raised by the
+          // desktop app on this PC from the bell's rows, with no key pair and
+          // no internet.
+          state:
+            windowsEnabled === null ? 'unknown' : windowsEnabled ? 'on' : 'off',
+          unavailableNote:
+            windowsEnabled === null
+              ? t('channels.windows.statusUnavailable')
+              : undefined,
+          toggle:
+            windowsEnabled === null
+              ? undefined
+              : {
+                  label: t('channels.windows.toggleLabel'),
+                  checked: windowsEnabled,
+                  onChange: handleToggleWindows,
+                  disabled: isTogglingWindows,
+                },
         },
       ]
     : [];

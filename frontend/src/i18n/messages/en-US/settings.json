@@ -18,5 +18,12 @@
     "license": {
       "label": "License"
     }
+  },
+  "notifications": {
+    "preferences": {
+      "channels": {
+        "desktopHint": "Shown as a Windows notification on this PC while Monize is running, including when it is minimized to the tray. Works offline and is not affected by the cooldown."
+      }
+    }
   }
 }

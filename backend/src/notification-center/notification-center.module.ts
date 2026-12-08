@@ -10,6 +10,9 @@ import { NotificationPreferenceService } from "./notification-preference.service
 import { NotificationPreferenceController } from "./notification-preference.controller";
 import { NotificationReminderService } from "./notification-reminder.service";
 import { NotificationReminderController } from "./notification-reminder.controller";
+import { DesktopNotificationConfig } from "./entities/desktop-notification-config.entity";
+import { DesktopNotificationConfigService } from "./desktop-notification-config.service";
+import { AdminWindowsNotificationsController } from "./admin-windows-notifications.controller";
 
 /**
  * The durable `notifications` table and the one service that reads and writes
@@ -34,16 +37,19 @@ import { NotificationReminderController } from "./notification-reminder.controll
       NotificationPreference,
       NotificationReminder,
       UserPreference,
+      DesktopNotificationConfig,
     ]),
   ],
   controllers: [
     NotificationPreferenceController,
     NotificationReminderController,
+    AdminWindowsNotificationsController,
   ],
   providers: [
     NotificationService,
     NotificationPreferenceService,
     NotificationReminderService,
+    DesktopNotificationConfigService,
   ],
   exports: [
     NotificationService,

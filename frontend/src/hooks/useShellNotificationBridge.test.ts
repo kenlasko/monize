@@ -6,6 +6,7 @@ import { useShellNotificationBridge } from './useShellNotificationBridge';
 
 const mockList = vi.fn();
 const mockPreferences = vi.fn();
+const mockWindowsChannel = vi.fn();
 const publish = vi.fn();
 
 vi.mock('@/lib/notifications', () => ({
@@ -13,7 +14,10 @@ vi.mock('@/lib/notifications', () => ({
 }));
 
 vi.mock('@/lib/notification-preferences', () => ({
-  notificationPreferencesApi: { list: () => mockPreferences() },
+  notificationPreferencesApi: {
+    list: () => mockPreferences(),
+    windowsChannel: () => mockWindowsChannel(),
+  },
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -55,6 +59,7 @@ describe('useShellNotificationBridge', () => {
     vi.clearAllMocks();
     mockList.mockResolvedValue([ROW, { ...ROW, id: 'n-2', isRead: true }]);
     mockPreferences.mockResolvedValue([]);
+    mockWindowsChannel.mockResolvedValue({ enabled: true });
     window.__MONIZE_SHELL__ = { kind: 'electron', version: '1.0.0' };
     window.__MONIZE_SHELL_NOTIFICATIONS__ = { publish };
     signIn('user-1');
@@ -144,6 +149,28 @@ describe('useShellNotificationBridge', () => {
 
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish.mock.calls[0][0].rows).toHaveLength(1);
+  });
+
+  it('hands the shell nothing while an administrator has Windows notifications off', async () => {
+    mockWindowsChannel.mockResolvedValue({ enabled: false });
+    renderHook(() => useShellNotificationBridge());
+    await flush();
+
+    expect(publish).toHaveBeenCalledWith({ identity: 'user-1', rows: [] });
+  });
+
+  it('keeps the last instance switch it read when a later read fails', async () => {
+    mockWindowsChannel
+      .mockResolvedValueOnce({ enabled: false })
+      .mockRejectedValueOnce(new Error('502'));
+    renderHook(() => useShellNotificationBridge());
+    await flush();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SHELL_POLL_INTERVAL_MS);
+    });
+
+    expect(publish).toHaveBeenCalledTimes(2);
+    expect(publish).toHaveBeenLastCalledWith({ identity: 'user-1', rows: [] });
   });
 
   it('tells the shell nobody is signed in, and stops polling, on sign-out', async () => {

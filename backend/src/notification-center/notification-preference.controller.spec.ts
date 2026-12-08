@@ -9,7 +9,11 @@ import {
 
 describe("NotificationPreferenceController", () => {
   const preferences = { list: jest.fn(), updatePreference: jest.fn() };
-  const controller = new NotificationPreferenceController(preferences as never);
+  const desktopConfig = { getWindowsChannel: jest.fn() };
+  const controller = new NotificationPreferenceController(
+    preferences as never,
+    desktopConfig as never,
+  );
   const req = { user: { id: "u1", role: "user" } };
   const adminReq = { user: { id: "a1", role: "admin" } };
 
@@ -99,6 +103,13 @@ describe("NotificationPreferenceController", () => {
       NotificationCategory.PAYMENTS,
       expect.objectContaining({ desktop: false, email: undefined }),
     );
+  });
+
+  it("tells any account whether Windows notifications are on for the deployment", async () => {
+    desktopConfig.getWindowsChannel.mockResolvedValue({ enabled: false });
+    await expect(controller.getWindowsChannel()).resolves.toEqual({
+      enabled: false,
+    });
   });
 
   it("refuses a category the matrix does not expose", () => {

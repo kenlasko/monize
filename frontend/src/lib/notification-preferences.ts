@@ -126,6 +126,18 @@ export interface NotificationPreferencePatch {
 }
 
 export const notificationPreferencesApi = {
+  /**
+   * Whether an administrator left Windows notifications on for this
+   * deployment. While it is off the desktop app raises nothing for anyone and
+   * the matrix's Windows column is not a live control.
+   */
+  windowsChannel: async (): Promise<{ enabled: boolean }> => {
+    const response = await apiClient.get<{ enabled: boolean }>(
+      '/notifications/preferences/windows',
+    );
+    return response.data;
+  },
+
   list: async (): Promise<NotificationChannelPreference[]> => {
     const response = await apiClient.get<NotificationChannelPreference[]>(
       '/notifications/preferences',

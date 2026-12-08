@@ -81,6 +81,26 @@ export function NotificationPreferencesMatrix({
   >(new Set());
   const [devices, setDevices] = useState<PushDevice[]>([]);
   const [thisDevice, setThisDevice] = useState<string | null>(null);
+  // The administrator's instance switch. Assumed on until read, and on after a
+  // failed read: a column greyed by a request that failed would tell the
+  // reader an administrator switched it off.
+  const [windowsAllowed, setWindowsAllowed] = useState(true);
+
+  useEffect(() => {
+    if (!receivesNotificationsNatively()) return;
+    let cancelled = false;
+    notificationPreferencesApi
+      .windowsChannel()
+      .then((channel) => {
+        if (!cancelled) setWindowsAllowed(channel.enabled);
+      })
+      .catch((error) =>
+        logger.debug('Could not read the Windows notifications switch', error),
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -192,8 +212,10 @@ export function NotificationPreferencesMatrix({
   // holding. Distinct from `pushAvailable`: a reader whose phone is registered
   // has a working channel and still nothing on the machine in front of them.
   // The Windows column is a real control only inside the desktop app, where
-  // the shell raises what the page hands it.
-  const desktopAvailable = receivesNotificationsNatively();
+  // the shell raises what the page hands it, and while an administrator has
+  // left the instance switch on.
+  const inDesktopApp = receivesNotificationsNatively();
+  const desktopAvailable = inDesktopApp && windowsAllowed;
   const registeredHere =
     thisDevice !== null &&
     live.some((device) => device.endpointFingerprint === thisDevice);
@@ -414,7 +436,8 @@ export function NotificationPreferencesMatrix({
       <div className="mt-3 space-y-2 text-xs text-gray-400 dark:text-gray-500">
         {!emailAvailable && <p>{t('emailUnavailable')}</p>}
         {!pushAvailable && <p>{t('pushUnavailable')}</p>}
-        {!desktopAvailable && <p>{t('desktopUnavailable')}</p>}
+        {!inDesktopApp && <p>{t('desktopUnavailable')}</p>}
+        {inDesktopApp && !windowsAllowed && <p>{t('desktopDisabledByAdmin')}</p>}
         {/* The one action on this surface that can turn the push column into a
             real control for the machine the reader is sitting at. It renders
             itself away -- hint and all -- when it could not help. */}
