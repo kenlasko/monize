@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { budgetLineName } from './budget-line-name';
-import type { BudgetCategory } from '@/types/budget';
+import { budgetLineName, withFloatLineName } from './budget-line-name';
+import type { BudgetCategory, CategoryBreakdown } from '@/types/budget';
 
 const labels = {
   transfersFrom: (name: string) => `Transfers from ${name}`,
   unknown: 'Unknown',
+  float: 'Float (translated)',
 };
 
 const line = (overrides: Partial<BudgetCategory>) =>
@@ -48,7 +49,27 @@ describe('budgetLineName', () => {
     ).toBe('Salary');
   });
 
+  it('names the float line by its translated name, never as unknown', () => {
+    expect(budgetLineName(line({ isFloat: true }), labels)).toBe('Float (translated)');
+  });
+
   it('falls back when the line has neither', () => {
     expect(budgetLineName(line({ isTransfer: true }), labels)).toBe('Unknown');
+  });
+});
+
+describe('withFloatLineName', () => {
+  const row = (overrides: Partial<CategoryBreakdown>) =>
+    ({ budgetCategoryId: 'bc', categoryName: 'Groceries', ...overrides }) as CategoryBreakdown;
+
+  it('renames only the float line and keeps every figure', () => {
+    const lines = [
+      row({ budgetCategoryId: 'g', spent: 560 }),
+      row({ budgetCategoryId: 'f', categoryName: 'Float', isFloat: true, spent: 780 }),
+    ];
+    const named = withFloatLineName(lines, 'Flotteur');
+    expect(named[0]).toBe(lines[0]);
+    expect(named[1]).toEqual({ ...lines[1], categoryName: 'Flotteur' });
+    expect(lines[1].categoryName).toBe('Float');
   });
 });

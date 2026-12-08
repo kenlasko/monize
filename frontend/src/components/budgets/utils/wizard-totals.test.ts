@@ -65,6 +65,18 @@ describe('wizardPlannedTotals', () => {
       net: 3400,
     });
   });
+
+  it('counts the float with the expenses, and only when there is one', () => {
+    const totals = wizardPlannedTotals({
+      selectedCategories,
+      selectedTransfers,
+      selectedIncomeTransfers,
+      transferCategoryIds: ids,
+      floatAmount: 1000,
+    });
+    expect(totals.totalExpenses).toBe(3200);
+    expect(totals.net).toBe(2400);
+  });
 });
 
 describe('wizardDefaultGroup', () => {

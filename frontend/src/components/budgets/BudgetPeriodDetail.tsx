@@ -20,8 +20,9 @@ interface BudgetPeriodDetailProps {
 
 function getCategoryName(
   pc: BudgetPeriodCategory,
-  labels: { transfersFrom: (name: string) => string; unknown: string },
+  labels: { transfersFrom: (name: string) => string; unknown: string; float: string },
 ): string {
+  if (pc.budgetCategory?.isFloat === true) return labels.float;
   if (pc.budgetCategory?.isTransfer && pc.budgetCategory.transferAccount) {
     return budgetLineName(pc.budgetCategory, labels);
   }
@@ -357,6 +358,7 @@ function PeriodCategoryRow({
   const name = getCategoryName(periodCategory, {
     transfersFrom: (account) => t('lineNames.transfersFrom', { name: account }),
     unknown: t('lineNames.unknown'),
+    float: t('lineNames.float'),
   });
   const budgeted = Number(periodCategory.effectiveBudget);
   const spent = Number(periodCategory.actualAmount);

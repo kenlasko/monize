@@ -65,6 +65,7 @@ export function BudgetWizardReview({
     selectedTransfers: state.selectedTransfers,
     selectedIncomeTransfers: state.selectedIncomeTransfers,
     transferCategoryIds: transferTypeIds,
+    floatAmount: state.float?.amount,
   });
   const expenseLineCount = expenseCategories.filter((c) => !isTransferType(c)).length;
 
@@ -141,6 +142,9 @@ export function BudgetWizardReview({
         config: Object.keys(config).length > 0 ? config : undefined,
         categories: allCategories,
         ...(isBucket ? { buckets: requestBuckets() } : {}),
+        ...(state.float
+          ? { float: { amount: state.float.amount, rolloverType: state.float.rolloverType } }
+          : {}),
       });
       toast.success(t('wizardReview.toasts.created'));
       onComplete();
@@ -366,6 +370,19 @@ export function BudgetWizardReview({
                   </td>
                 </tr>
               ))}
+            {state.float && (
+              <tr className="border-b border-gray-100 dark:border-gray-700 last:border-0">
+                <td className="py-2 px-2 sm:px-4 text-sm text-gray-900 dark:text-gray-100">
+                  {t('lineNames.float')}
+                </td>
+                <td className="py-2 px-2 sm:px-4 text-sm text-right text-gray-900 dark:text-gray-100">
+                  {formatCurrency(state.float.amount, state.currencyCode)}
+                </td>
+                <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-gray-500 dark:text-gray-400">
+                  {t('wizardReview.categoryTypes.expense')}
+                </td>
+              </tr>
+            )}
             {transferEntries
               .sort((a, b) => b.amount - a.amount)
               .map((entry) => (

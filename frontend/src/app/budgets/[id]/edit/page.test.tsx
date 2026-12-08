@@ -97,6 +97,7 @@ const mockGetById = vi.fn();
 const mockGetSummary = vi.fn();
 const mockRemoveCategory = vi.fn();
 const mockAddTransferIncomeLine = vi.fn();
+const mockAddFloatLine = vi.fn();
 const mockCreateBucket = vi.fn();
 const mockUpdateBucket = vi.fn();
 const mockDeleteBucket = vi.fn();
@@ -109,6 +110,7 @@ vi.mock('@/lib/budgets', () => ({
     updateCategory: vi.fn(),
     removeCategory: (...args: any[]) => mockRemoveCategory(...args),
     addTransferIncomeLine: (...args: any[]) => mockAddTransferIncomeLine(...args),
+    addFloatLine: (...args: any[]) => mockAddFloatLine(...args),
     addCategory: (...args: any[]) => mockAddCategory(...args),
     createBucket: (...args: any[]) => mockCreateBucket(...args),
     updateBucket: (...args: any[]) => mockUpdateBucket(...args),
@@ -157,6 +159,14 @@ vi.mock('@/components/budgets/TransferIncomeLineForm', () => ({
         </button>
       ))}
     </div>
+  ),
+}));
+
+vi.mock('@/components/budgets/FloatLineForm', () => ({
+  FloatLineForm: ({ onSave }: any) => (
+    <button onClick={() => onSave({ amount: 1000, rolloverType: 'MONTHLY' })}>
+      Save float
+    </button>
   ),
 }));
 
@@ -598,6 +608,58 @@ describe('BudgetEditPage', () => {
 
       await screen.findByText('Groceries');
       expect(screen.queryByText('Add Category')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('the float line', () => {
+    const floatLine = {
+      ...mockBudget.categories[0],
+      id: 'bc-float',
+      categoryId: null,
+      category: null,
+      isFloat: true,
+      amount: 1000,
+    };
+
+    it('adds the float and reads the budget again', async () => {
+      mockAddFloatLine.mockResolvedValue({ id: 'bc-float' });
+      render(<BudgetEditPage />);
+
+      fireEvent.click(await screen.findByText('Add Float'));
+      fireEvent.click(screen.getByText('Save float'));
+
+      await waitFor(() => {
+        expect(mockAddFloatLine).toHaveBeenCalledWith('budget-1', {
+          amount: 1000,
+          rolloverType: 'MONTHLY',
+        });
+      });
+      expect(mockToastSuccess).toHaveBeenCalledWith('Float added to budget');
+      await waitFor(() => expect(mockGetById).toHaveBeenCalledTimes(2));
+    });
+
+    it('reports a refused add', async () => {
+      mockAddFloatLine.mockRejectedValue(new Error('refused'));
+      render(<BudgetEditPage />);
+
+      fireEvent.click(await screen.findByText('Add Float'));
+      fireEvent.click(screen.getByText('Save float'));
+
+      await waitFor(() => {
+        expect(mockToastError).toHaveBeenCalledWith('Failed to add the float');
+      });
+    });
+
+    it('names an existing float line and offers no second one', async () => {
+      mockGetById.mockResolvedValue({
+        ...mockBudget,
+        categories: [...mockBudget.categories, floatLine],
+      });
+      render(<BudgetEditPage />);
+
+      expect(await screen.findByText('Float')).toBeInTheDocument();
+      expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
+      expect(screen.queryByText('Add Float')).not.toBeInTheDocument();
     });
   });
 

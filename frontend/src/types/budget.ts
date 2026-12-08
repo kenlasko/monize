@@ -166,6 +166,11 @@ export interface BudgetCategory {
    * (docs/specs/budget-subcategory-rollup.md). Always false on a transfer line.
    */
   includeSubcategories?: boolean;
+  /**
+   * The budget's float line: no category, it counts the spending no other
+   * line counts (docs/specs/budget-float-line.md). At most one per budget.
+   */
+  isFloat?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -324,6 +329,8 @@ export interface ApplyGeneratedBudgetData {
   config?: Record<string, unknown>;
   categories: ApplyBudgetCategoryData[];
   buckets?: ApplyBudgetBucketData[];
+  /** The budget's float line, written in the same apply. */
+  float?: CreateFloatLineData;
 }
 
 export interface CreateBudgetData {
@@ -374,6 +381,23 @@ export interface UpdateBudgetCategoryData
   notes?: string | null;
 }
 
+/** The budget's float line: an amount for the spending no other line counts. */
+export interface CreateFloatLineData {
+  amount: number;
+  rolloverType?: RolloverType;
+  rolloverCap?: number;
+  notes?: string;
+}
+
+/** Where the float went: one category's share of the float's actual. */
+export interface FloatBreakdownRow {
+  /** `null`: uncategorized outflows. */
+  categoryId: string | null;
+  /** "Parent: Child"; `null` with `categoryId`. */
+  categoryName: string | null;
+  spent: number;
+}
+
 /** A line counting transfers in from `transferAccountId` as income. */
 export interface CreateTransferIncomeLineData {
   transferAccountId: string;
@@ -388,6 +412,12 @@ export interface CategoryBreakdown {
   categoryName: string;
   /** `spent` also counts the subcategories no closer line covers. */
   includeSubcategories?: boolean;
+  /** The float line; `categoryName` is then the server's English name. */
+  isFloat?: boolean;
+  /** The float's actual by category, largest first; on the float line only. */
+  floatBreakdown?: FloatBreakdownRow[];
+  /** Uncategorized deposits left out of the float; on the float line only. */
+  floatSkippedInflows?: number;
   budgeted: number;
   spent: number;
   remaining: number;

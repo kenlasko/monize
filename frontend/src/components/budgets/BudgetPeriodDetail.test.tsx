@@ -100,6 +100,32 @@ describe('BudgetPeriodDetail', () => {
     expect(screen.getByText('January 2026')).toBeInTheDocument();
   });
 
+  it('names a closed float line by its translated name', () => {
+    const floatLine: BudgetPeriodCategory = {
+      ...mockPeriodCategory,
+      id: 'bpc-float',
+      budgetCategoryId: 'bc-float',
+      categoryId: null,
+      category: null,
+      budgetCategory: {
+        ...mockBudgetCategory,
+        id: 'bc-float',
+        categoryId: null,
+        category: null,
+        isFloat: true,
+      },
+    };
+    render(
+      <BudgetPeriodDetail
+        period={{ ...mockPeriod, periodCategories: [floatLine] }}
+        formatCurrency={mockFormat}
+      />,
+    );
+
+    expect(screen.getByText('Float')).toBeInTheDocument();
+    expect(screen.queryByText('Uncategorized')).not.toBeInTheDocument();
+  });
+
   it('reads a closed period\'s income from the close, transfers in included (issue #2141)', () => {
     const hisaLine: BudgetPeriodCategory = {
       ...mockIncomePeriodCategory,

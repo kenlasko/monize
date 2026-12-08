@@ -284,7 +284,8 @@
   },
   "lineNames": {
     "transfersFrom": "Transfers from {name}",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "float": "Float"
   },
   "transferIncomeForm": {
     "hint": "Money moved in from this account counts as the budget's income, less anything moved back to it.",
@@ -354,7 +355,8 @@
       "rolloverRules": "Rollover Rules",
       "alertThresholds": "Alert Thresholds",
       "flexGroups": "Flex Groups",
-      "excludedAccounts": "Excluded Accounts"
+      "excludedAccounts": "Excluded Accounts",
+      "float": "Float"
     },
     "budgetNameLabel": "Budget Name",
     "budgetNameRequired": "Budget name is required",
@@ -404,7 +406,10 @@
       "ANNUAL": "Annual",
       "PAY_PERIOD": "Pay Period"
     },
-    "nextButton": "Next: Review"
+    "nextButton": "Next: Review",
+    "addFloat": "Add a float",
+    "addFloatHint": "One amount for everything you do not budget by category: spending in every unselected category, and spending with no category.",
+    "floatPercent": "Float (% of income)"
   },
   "wizardReview": {
     "title": "Review Your Budget",
@@ -647,10 +652,14 @@
         "transferIncomeAdded": "Transfer income added",
         "transferIncomeFailed": "Failed to add transfer income",
         "categoryAdded": "Category added to budget",
-        "categoryAddFailed": "Failed to add category"
+        "categoryAddFailed": "Failed to add category",
+        "floatAdded": "Float added to budget",
+        "floatAddFailed": "Failed to add the float"
       },
       "buckets": "Buckets",
-      "unassignedBucket": "Unassigned"
+      "unassignedBucket": "Unassigned",
+      "addFloat": "Add Float",
+      "addFloatTitle": "Add a Float"
     }
   },
   "validation": {
@@ -804,5 +813,20 @@
     "hint": "Transfer Funding is money moved in from your own accounts. It funds the budget but is not income in your reports.",
     "thisPeriod": "This period",
     "parts": "Actual Income {income}, Transfer Funding {transfers}"
+  },
+  "floatForm": {
+    "hint": "The float covers the spending no other line of this budget counts: every category without its own line, and spending with no category.",
+    "amount": "Float Amount",
+    "rolloverHint": "A float that rolls over carries what is left, or what was overspent, into the next period.",
+    "submit": "Add"
+  },
+  "floatBreakdown": {
+    "title": "Where the Float Went",
+    "tooltip": "Spending in the categories no other line of this budget counts, and spending with no category. Refunds net against their category.",
+    "category": "Category",
+    "spent": "Spent",
+    "uncategorized": "Uncategorized",
+    "empty": "Nothing has been counted against the float this period.",
+    "skippedInflows": "{count, plural, one {# uncategorized deposit was} other {# uncategorized deposits were}} left out of the float: a deposit with no category may be income rather than a refund."
   }
 }

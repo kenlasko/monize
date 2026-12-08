@@ -19,6 +19,7 @@ import {
   CreateBudgetCategoryData,
   UpdateBudgetCategoryData,
   CreateTransferIncomeLineData,
+  CreateFloatLineData,
   GenerateBudgetRequest,
   GenerateBudgetResponse,
   ApplyGeneratedBudgetData,
@@ -76,6 +77,18 @@ export const budgetsApi = {
   ): Promise<BudgetCategory> => {
     const response = await apiClient.post<BudgetCategory>(
       `/budgets/${budgetId}/categories`,
+      data,
+    );
+    invalidateCache('budgets:');
+    return response.data;
+  },
+
+  addFloatLine: async (
+    budgetId: string,
+    data: CreateFloatLineData,
+  ): Promise<BudgetCategory> => {
+    const response = await apiClient.post<BudgetCategory>(
+      `/budgets/${budgetId}/categories/float`,
       data,
     );
     invalidateCache('budgets:');
