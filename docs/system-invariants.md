@@ -235,8 +235,8 @@ implied.
 | INV-CATEGORY-003 | A category's type is its parent's, and `category_type` is the only statement of it | partial |
 | INV-CATEGORY-004 | An expense is a category of type expense, never one that is merely not income | enforced |
 | INV-CHARGE-001 | `commission` equals the sum of the row's charge lines, and only an action that takes lines owns any | partial |
-| INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | partial |
-| INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | partial |
+| INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | enforced |
+| INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | enforced |
 | INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | enforced |
 | INV-CHARGE-005 | An investment row's categories reach a category figure through one shared query, and its linked cash row never does | enforced |
 | INV-CHARGE-006 | A trading charge is in its category and inside the gain; a category changes no investment figure, and both sides say so | enforced |
@@ -10454,34 +10454,36 @@ Enforcement         investment-amount.util.ts and cash-impact.util.ts hold the
                     resolveEditedInvestmentAmounts, which update() and the
                     edit preview both call, so the card a person confirms
                     shows the total the commit writes; charges above the
-                    gross are refused before the write. The backfill clears
-                    a commission left on a scheduled split line that is a
-                    cash distribution, so no schedule posts a smaller
-                    deposit than it did. investmentIncomeAmount answers
-                    the gross and investmentIncomeReceived the net, and the
-                    readers of specification 5.3 go through one of the two.
-                    The file importers compute their own totals and follow
-                    the same rule: QIF and Money derive gross less
-                    commission for a distribution the file gives no amount
-                    for, and KMyMoney stores the net beside its net cash
-                    row. The client's copies (investmentIncomeAmount,
+                    gross are refused before the write
+                    (assertChargesWithinGross). investmentIncomeAmount
+                    answers the gross and investmentIncomeReceived the net,
+                    and the readers of specification 5.3 go through one of
+                    the two; the client's copies (investmentIncomeAmount,
                     computeInvestmentCashImpact, the form's total) match.
-                    A QIF, CSV, Money or KMyMoney row that states an amount
-                    is stored as given and read as the net (phase 7: the CSV
-                    tax column and the commission add to it to give the
-                    gross). Not yet: a schedule's template still carries
-                    one commission (phase 6).
                     A scheduled trade's total is the deposit: its posting
                     states the template's lines and that total, so the
                     posted price is the gross, and the projection
                     (ScheduledEffectiveAmountService) reads the same
-                    deposit (scheduled-investment-charges.integration.spec.ts).
-                    Not yet: a QIF or Money row that states an amount is
-                    stored as given, and whether that amount was the gross
-                    or the net is the file's own statement (phase 7 reads
-                    the tax column). A scheduled split's investment line
-                    posts its template's lines through
-                    createEmbeddedForSplit, its cash the gross less them.
+                    deposit; a scheduled split's investment line posts its
+                    template's lines through createEmbeddedForSplit, its
+                    cash the gross less them. The backfill cleared a
+                    commission left on a scheduled split line that is a
+                    cash distribution, so no schedule posts a smaller
+                    deposit than it did. The file importers compute their
+                    own totals by the same rule. A row that states an
+                    amount keeps it as the net the file says arrived (QIF
+                    `T`, a CSV amount, a Money row's amount); the CSV tax
+                    column and the commission add to it to give the gross.
+                    A row that states none is derived as gross less
+                    charges (deriveInvestmentTotal for QIF and CSV,
+                    totalAmountOf for Money, the income splits less the fee
+                    splits for KMyMoney, beside its net cash row), and one
+                    whose derived net would be negative is refused before
+                    it writes (QIF and CSV, assertChargesWithinGross in the
+                    row's savepoint) or skipped and named (Money,
+                    chargesExceedGross). A Money row in another currency
+                    than its account converts its net and its charges at
+                    the file's own rate.
 Concurrency scope   -- (arithmetic; the write's own locks)
 Retry semantics     --
 Crash semantics     --
@@ -10490,9 +10492,20 @@ Required tests      Unit for the three amount functions per base action; PG
                     integration through the real writer for the dividend of
                     specification 6.3 (deposit 7.50, income 10.00, return on
                     7.50) and the cross-currency case at the row's own rate
-                    (INV-FX-002). (investment-charges.util.spec.ts,
-                    investment-charges.integration.spec.ts)
-Status              partial
+                    (INV-FX-002); each importer's explicit and derived
+                    amounts where its format has both.
+                    (investment-charges.util.spec.ts,
+                    investment-charges.integration.spec.ts,
+                    scheduled-investment-charges.integration.spec.ts,
+                    import-qif-investment-charges.integration.spec.ts for
+                    QIF's stated and derived 7.50 and the refused negative
+                    deposit, import-investment-processor.service.spec.ts
+                    and csv-parser.spec.ts for CSV, map-investments.spec.ts
+                    for Money's stated and derived 7.50, its skipped
+                    negative deposit and its cross-currency dividend at the
+                    file's rate, kmy-import-investments.integration.spec.ts
+                    and write-investments.spec.ts for KMyMoney)
+Status              enforced
 ```
 
 ### INV-CHARGE-003 -- charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines
@@ -10522,35 +10535,40 @@ Enforcement         The two predicates and one resolver of the legacy scalar
                     before the first write. Every path that writes through
                     those methods (bulk create, a scheduled posting, the
                     assistant, MCP, an email receipt) gets the same
-                    refusals. Not yet: the file importers insert their rows
-                    directly and write a file's commission as one FEE line
-                    (a CSV tax column as one TAX line, a KMyMoney expense
-                    split as one line each) without asking the resolver; a schedule's template
-                    (phase 6) and the tool inputs (phase 8) carry only the
-                    scalar; the source scan listing every writer is not
-                    written. The split line's DTO
                     refusals. A schedule's template lines and income
                     category are resolved by the same two functions inside
                     the schedule write's transaction
-                    (resolveScheduledInvestmentCharges), and its posting
-                    hands them to create. The split line's DTO
-                    (TransactionInvestmentSplitDto) carries the lines and
-                    the income category since phase 5, on a scheduled
-                    split's line too (resolveScheduledSplitCharges); an
+                    (resolveScheduledInvestmentCharges, and
+                    resolveScheduledSplitCharges for a scheduled split's
+                    line), and its posting hands them to create; an
                     occurrence's split line states a commission that
-                    occurrenceChargesToPost judges against its template,
-                    at the override's write and at the posting. The
-                    assistant's and MCP's manage_investment_transactions
-                    carry them since phase 8 (#2662), resolving each
-                    category among the caller's own
+                    occurrenceChargesToPost judges against its template, at
+                    the override's write and at the posting. The split
+                    line's DTO (TransactionInvestmentSplitDto) carries the
+                    lines and the income category. The assistant's and
+                    MCP's manage_investment_transactions carry them,
+                    resolving each category among the caller's own
                     (resolveToolInvestmentCharges) and committing what the
                     card signed (investment-commit-args.ts); an email trade
                     card states the profile's one commission, which the
-                    resolver makes one FEE line. Not yet: the file
-                    importers insert their rows directly and write a file's
-                    one commission as one FEE line without asking the
-                    resolver; the source scan listing every writer is not
-                    written.
+                    resolver makes one FEE line. The file importers, which
+                    never refuse a row they can import for its lines or its
+                    category (specification 7.4), ask the same two
+                    predicates through resolveImportedCharges: the lines
+                    the file states on an action that takes them (a CSV's
+                    commission and tax columns, KMyMoney's fee splits), the
+                    legacy single FEE line of one stated commission (QIF
+                    `O`, Money), none on an action that takes none, whose
+                    stated commission is kept as the legacy figure of
+                    specification 11.2 and whose stated lines and income
+                    category are left off and reported. Undo and redo
+                    restore through restoreInvestmentCharges and
+                    restorableIncomeCategoryId, the demo seed through
+                    writeInvestmentCharges.
+                    investment-writers.guard.spec.ts finds every file that
+                    inserts or saves an investment row and fails one not
+                    listed with the functions it must call, or one that
+                    stops calling them.
 Concurrency scope   -- (the write's own locks)
 Retry semantics     A refused write wrote nothing; a retry is refused again.
 Crash semantics     -- (the check and the write share one transaction)
@@ -10560,14 +10578,21 @@ Failure response    400, with the keys of specification section 7.3. The
 Required tests      Unit for the predicates over every InvestmentAction
                     member; a PG integration matrix of every refusal on
                     every entry point, each asserted to have written
-                    nothing; the source scan. (met for the API, the split
-                    line and the assistant and MCP tool path:
-                    investment-charges.util.spec.ts,
-                    investment-charge-plan.spec.ts,
-                    investment-charges.integration.spec.ts,
+                    nothing; the source scan. (investment-charges.util
+                    .spec.ts, investment-charge-plan.spec.ts,
+                    investment-charges.integration.spec.ts for the API and
+                    the ambiguous commission,
                     investment-charges-split.integration.spec.ts,
-                    investment-charges-tools.integration.spec.ts)
-Status              partial
+                    investment-charges-tools.integration.spec.ts,
+                    scheduled-investment-charges.integration.spec.ts;
+                    imported-charges.spec.ts for the importers' rules over
+                    every action, import-qif-investment-charges
+                    .integration.spec.ts for a QIF commission on a split
+                    kept with no line and a refused row writing nothing,
+                    write-investments.spec.ts for an income category left
+                    off a non-income action; investment-writers.guard
+                    .spec.ts)
+Status              enforced
 ```
 
 ### INV-CHARGE-004 -- a charge line holds an expense category and a distribution an income category

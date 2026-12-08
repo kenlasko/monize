@@ -384,7 +384,7 @@ Understanding the QIF format can help when troubleshooting or manually editing f
 | `Y` | Security name (investment) | `AAPL` |
 | `I` | Price per share (investment) | `150.25` |
 | `Q` | Quantity (investment) | `10` |
-| `O` | Commission (investment) | `9.99`, imported as one fee line on the transaction |
+| `O` | Commission (investment) | `9.99`, imported as one fee line on the transaction. A dividend's amount (`T`) is what arrived after it; with no `T`, the dividend is its price less the commission, and a commission larger than that is reported as an error for that transaction |
 | `^` | End of record | |
 
 ### Account Type Headers

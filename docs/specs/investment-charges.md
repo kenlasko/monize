@@ -522,7 +522,15 @@ line, none for a net rebate), and its categories are listed. A category it
 cannot place (a trade's category, a second income category, an income split
 read as a fee, a category of the wrong type after the import merges it into
 the person's own) is left off the row and listed
-(`investmentCategoryNotHeld`). The row and its amounts import unchanged.
+(`investmentCategoryNotHeld`). The row and its amounts import unchanged. Every importer decides this through one function, `resolveImportedCharges`
+(`backend/src/securities/investment-charges.util.ts`), which asks the same two
+predicates the native writer asks; a commission a file states on an action
+that takes no lines is kept as the legacy figure of section 11.2 and owns no
+line. A distribution whose file states no amount and whose charges are above
+the gross derived from its price is the one row an importer does not import:
+its deposit would be negative, so QIF and CSV refuse the row (its savepoint
+rolls it back and the file names it, `errors.securities.chargesExceedGross`)
+and Money skips and names it (`chargesExceedGross`).
 
 ### 7.5 Transaction and locks
 

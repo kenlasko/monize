@@ -608,6 +608,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# giao dịch chứng khoán niêm yết bằng loại tiền khác}} được lưu bằng loại tiền của tài khoản, vì cả tệp lẫn nhà cung cấp tỷ giá đều không có tỷ giá cho cặp tiền tệ đó gần ngày giao dịch. Hãy thêm tỷ giá, rồi sửa giá của từng giao dịch.",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# giao dịch chứng khoán niêm yết bằng loại tiền khác}} được quy đổi theo tỷ giá thị trường của ngày giao dịch, vì tệp không có tỷ giá gần ngày đó. Hãy đối chiếu giá của từng giao dịch với hồ sơ của bạn.",
     "investmentCategoryNotHeld": "{count, plural, other {# giao dịch đầu tư}} có danh mục trong Money mà giao dịch không thể giữ, nên đã bị bỏ qua: chỉ khoản phân phối nhận danh mục, và chỉ danh mục thu nhập. Các số tiền được nhập không thay đổi.",
+    "chargesExceedGross": "{count, plural, other {# khoản phân phối}} không có số tiền trong Money và phí cùng thuế vượt quá số lượng nhân giá, nên đã bị bỏ qua: khoản nộp vào không thể âm.",
     "showTransactions": "Hiện {count, plural, other {# giao dịch}}",
     "hideTransactions": "Ẩn giao dịch",
     "reviewInMoney": "Mở các giao dịch này trong Microsoft Money để kiểm tra hoặc sửa, sau đó xuất và nhập lại.",

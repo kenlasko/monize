@@ -608,6 +608,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# 笔以其他货币计价的证券交易}}已按账户货币保存，因为文件和汇率提供方都没有该货币对在交易日期前后的汇率。请添加汇率，然后更正每笔交易的价格。",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# 笔以其他货币计价的证券交易}}已按交易日期的市场汇率换算，因为文件中没有该日期前后的汇率。请对照您的记录核对每笔交易的价格。",
     "investmentCategoryNotHeld": "{count, plural, other {# 笔投资交易}}在 Money 中带有该交易无法保存的类别，因此已省略：只有分配可以带类别，且只能是收入类别。金额已原样导入。",
+    "chargesExceedGross": "{count, plural, other {# 笔分配}}在 Money 中没有金额，且费用和税款超过份额乘以价格，因此已跳过：存入金额不能为负。",
     "showTransactions": "显示{count, plural, other {# 笔交易}}",
     "hideTransactions": "隐藏交易",
     "reviewInMoney": "请在 Microsoft Money 中打开这些交易进行核对或更正，然后重新导出并导入。",

@@ -367,6 +367,75 @@ describe("mapInvestments", () => {
       });
     });
 
+    it.each([
+      ["states the 7.50 that arrived", 7.5, 1, 10],
+      ["states no amount, so 10.00 less 2.50 is derived", 0, 4, 2.5],
+    ])(
+      "keeps the 10.00 gross / 2.50 charges / 7.50 deposit of spec 6.3 when Money %s",
+      (_label, amount, quantity, price) => {
+        const result = mapInvestments(
+          input({
+            transactions: transactionData({
+              transactions: [
+                invRow({ handle: 1, action: MNY_ACTION.DIVIDEND, amount }),
+              ],
+            }),
+            investments: investmentData({
+              investmentDetails: [
+                mnyInvestmentDetail({
+                  transaction: 1,
+                  quantity,
+                  price,
+                  commission: 2.5,
+                }),
+              ],
+            }),
+          }),
+        );
+
+        // The amount a row states is the net, as Money records it.
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.DIVIDEND,
+          commission: 2.5,
+          totalAmount: 7.5,
+          cashAmount: 7.5,
+        });
+      },
+    );
+
+    it("skips and names a distribution whose derived charges are above what it paid (spec 7.3)", () => {
+      const result = mapInvestments(
+        input({
+          transactions: transactionData({
+            transactions: [
+              invRow({ handle: 1, action: MNY_ACTION.DIVIDEND, amount: 0 }),
+            ],
+          }),
+          investments: investmentData({
+            investmentDetails: [
+              mnyInvestmentDetail({
+                transaction: 1,
+                quantity: 1,
+                price: 2,
+                commission: 2.5,
+              }),
+            ],
+          }),
+        }),
+      );
+
+      // Never a deposit of -0.50: the row is not imported, and the summary
+      // counts and names it.
+      expect(result.transactions).toEqual([]);
+      expect(result.skipped).toBe(1);
+      expect(result.warnings).toEqual([
+        expect.objectContaining({
+          code: "chargesExceedGross",
+          subject: "htrn=1",
+        }),
+      ]);
+    });
+
     it("gives a reinvestment a value but no cash leg", () => {
       const result = mapInvestments(
         input({
@@ -1507,6 +1576,54 @@ describe("mapInvestments", () => {
         price: 100,
         exchangeRate: 1.25,
         cashAmount: -1250,
+        currencyCode: "CAD",
+        securityCurrencyCode: "USD",
+      });
+    });
+
+    it("deposits a distribution's net at the file's own rate, with its charges in the security's currency (INV-CHARGE-002)", () => {
+      // The dividend of spec 6.3 in USD, paid into a CAD account at 1.36:
+      // 10.00 gross less 2.50 withheld is 7.50, deposited as 10.20 CAD.
+      const result = mapInvestments(
+        buyInput({
+          transactions: transactionData({
+            transactions: [
+              invRow({
+                handle: 1,
+                action: MNY_ACTION.DIVIDEND,
+                amount: 10.2,
+                date: "2026-03-02",
+              }),
+            ],
+          }),
+          investments: investmentData({
+            investmentDetails: [
+              mnyInvestmentDetail({
+                transaction: 1,
+                quantity: 0,
+                price: 0,
+                commission: 3.4,
+              }),
+            ],
+          }),
+          exchangeRates: [
+            {
+              fromCurrency: "USD",
+              toCurrency: "CAD",
+              rate: 1.36,
+              rateDate: "2026-03-02",
+            },
+          ],
+        }),
+      );
+
+      expect(result.warnings).toEqual([]);
+      expect(result.transactions[0]).toMatchObject({
+        action: InvestmentAction.DIVIDEND,
+        totalAmount: 7.5,
+        commission: 2.5,
+        exchangeRate: 1.36,
+        cashAmount: 10.2,
         currencyCode: "CAD",
         securityCurrencyCode: "USD",
       });

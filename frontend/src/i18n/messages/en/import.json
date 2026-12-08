@@ -608,6 +608,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, one {# trade of a security quoted in another currency was} other {# trades of a security quoted in another currency were}} stored in the account's currency, because neither the file nor the exchange-rate provider had a rate for that currency pair near the trade date. Add the exchange rate, then correct the price of each trade.",
     "crossCurrencyTradeMarketRate": "{count, plural, one {# trade of a security quoted in another currency was} other {# trades of a security quoted in another currency were}} converted at the market exchange rate for the trade date, because the file has no rate near that date. Check the price of each trade against your records.",
     "investmentCategoryNotHeld": "{count, plural, one {# investment transaction has} other {# investment transactions have}} a category in Money that the transaction cannot hold, so it was left off: only a distribution takes a category, and only an Income category. The amounts were imported unchanged.",
+    "chargesExceedGross": "{count, plural, one {# distribution has} other {# distributions have}} no amount in Money and fees and taxes above its shares times its price, so {count, plural, one {it was} other {they were}} skipped: a deposit cannot be negative.",
     "showTransactions": "Show {count, plural, one {the # transaction} other {the # transactions}}",
     "hideTransactions": "Hide transactions",
     "reviewInMoney": "Open these in Microsoft Money to check or correct them, then export and import again.",

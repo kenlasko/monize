@@ -57,6 +57,11 @@ export const MNY_WARNING_CODES = [
   /** `TRN.act` held a code outside the known set; the investment row is skipped. */
   "unknownInvestmentAction",
   /**
+   * A distribution with no amount of its own whose commission is above its
+   * shares times its price: a negative deposit, so the row is skipped.
+   */
+  "chargesExceedGross",
+  /**
    * A Money 97-99 employee stock option grant, vesting or expiry. It moves no
    * cash and no shares, and Monize has no model for an unexercised option.
    */

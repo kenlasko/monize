@@ -1,4 +1,8 @@
-import { isCashDistribution } from "../securities/investment-charges.util";
+import {
+  assertChargesWithinGross,
+  isCashDistribution,
+  resolveImportedCharges,
+} from "../securities/investment-charges.util";
 import { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
 import { writeImportedChargeLines } from "../securities/investment-charge-lines";
 import {
@@ -246,7 +250,28 @@ export class ImportInvestmentProcessorService {
       ? Math.abs(rawQuantity)
       : rawQuantity;
     let price = qifTx.price || 0;
-    const commission = qifTx.commission || 0;
+    // The file's charges under the same-action rules every importer applies
+    // (resolveImportedCharges, INV-CHARGE-003): a CSV's commission and tax
+    // columns as a FEE and a TAX line, else the one commission (QIF `O`) as
+    // one FEE line, none on an action that takes none. A file names no
+    // category for either, and no income category.
+    const charges = resolveImportedCharges({
+      action,
+      commission: qifTx.commission || 0,
+      ...(Array.isArray(qifTx.charges)
+        ? {
+            charges: (
+              qifTx.charges as { kind: InvestmentChargeKind; amount: number }[]
+            ).map((line) => ({
+              kind: line.kind,
+              amount: line.amount,
+              categoryId: null,
+              memo: null,
+            })),
+          }
+        : {}),
+    });
+    const commission = charges.commission;
     // A QIF `T`/`$` amount is what the trade actually came to.
     // The trade total is in the security's currency, fiat by construction
     // (INV-CRYPTO-001), so it rounds at the fiat precision.
@@ -299,6 +324,11 @@ export class ImportInvestmentProcessorService {
     ) {
       totalAmount = 0;
     }
+    // A distribution whose derived net is below zero states charges above
+    // what it paid: no deposit can be negative, so the row is refused as the
+    // API refuses it (spec 7.3), its savepoint rolls it back and the file
+    // names it. A stated amount is never negative here.
+    assertChargesWithinGross(action, totalAmount, commission);
 
     // The parsed cleared/reconciled/void state, through the same derivation
     // the regular processor uses. This path used to hard-code CLEARED on both
@@ -337,30 +367,14 @@ export class ImportInvestmentProcessorService {
     investmentTx.status = status;
 
     await ctx.manager.save(investmentTx);
-    // The file's charges become the row's lines, so the commission is their
-    // sum (INV-CHARGE-001): a CSV's commission and tax columns as a FEE and a
-    // TAX line, else the one commission (QIF `O`) as one FEE line. A file
-    // names no category for either.
+    // The lines `charges` decided, whose sum is the commission stored above
+    // (INV-CHARGE-001).
     await writeImportedChargeLines(ctx.manager, ctx.userId, [
       {
         id: investmentTx.id,
         action: investmentTx.action,
         commission: investmentTx.commission,
-        ...(Array.isArray(qifTx.charges)
-          ? {
-              charges: (
-                qifTx.charges as {
-                  kind: InvestmentChargeKind;
-                  amount: number;
-                }[]
-              ).map((line) => ({
-                kind: line.kind,
-                amount: line.amount,
-                categoryId: null,
-                memo: null,
-              })),
-            }
-          : {}),
+        charges: charges.lines,
       },
     ]);
 

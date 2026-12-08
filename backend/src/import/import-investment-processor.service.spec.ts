@@ -665,6 +665,48 @@ describe("ImportInvestmentProcessorService", () => {
       expect(managerOf(stated).save.mock.calls[0][0].totalAmount).toBe(24);
     });
 
+    it("derives the 10.00 gross / 2.50 charges / 7.50 deposit of spec 6.3 when the file states no amount", async () => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([
+          ["Vanguard ETF", "sec-2"],
+        ]),
+      });
+      await service.processTransaction(ctx, {
+        action: "Div",
+        security: "Vanguard ETF",
+        price: 10,
+        commission: 2.5,
+        date: "2025-03-01",
+      });
+      const row = managerOf(ctx).save.mock.calls[0][0] as InvestmentTransaction;
+      expect(row.totalAmount).toBe(7.5);
+      expect(row.commission).toBe(2.5);
+      expect(chargeInsert.mock.calls[0][0]).toEqual([
+        expect.objectContaining({ kind: "FEE", amount: 2.5, categoryId: null }),
+      ]);
+    });
+
+    it("refuses a distribution whose derived charges are above its gross, before writing anything (spec 7.3)", async () => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([
+          ["Vanguard ETF", "sec-2"],
+        ]),
+      });
+      await expect(
+        service.processTransaction(ctx, {
+          action: "Div",
+          security: "Vanguard ETF",
+          price: 2,
+          commission: 2.5,
+          date: "2025-03-01",
+        }),
+      ).rejects.toThrow(/more than the/);
+      // No investment row, no cash row, no line: a negative deposit is never
+      // imported as money leaving the account.
+      expect(managerOf(ctx).save).not.toHaveBeenCalled();
+      expect(chargeInsert).not.toHaveBeenCalled();
+    });
+
     it("writes a CSV row's FEE and TAX lines as stated, beside the net it deposits (spec 7.4)", async () => {
       // The dividend of spec 6.3 from a CSV with a tax column: 7.50 arrived,
       // 0.50 of fees and 2.00 of tax were taken off a gross of 10.00.
