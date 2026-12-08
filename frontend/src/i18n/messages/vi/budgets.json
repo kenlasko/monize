@@ -409,7 +409,9 @@
     "nextButton": "Tiếp: Xem xét",
     "addFloat": "Thêm quỹ linh hoạt",
     "addFloatHint": "Một số tiền cho mọi thứ bạn không lập ngân sách theo danh mục: khoản chi trong mỗi danh mục không được chọn và khoản chi không có danh mục.",
-    "floatPercent": "Quỹ linh hoạt (% thu nhập)"
+    "floatPercent": "Quỹ linh hoạt (% thu nhập)",
+    "floatSuggested": "Gợi ý: {amount}, chi tiêu trung bình hằng tháng của bạn trong kỳ phân tích ở các danh mục mà ngân sách này bỏ ra ngoài và không có danh mục.",
+    "useFloatSuggestion": "Dùng gợi ý"
   },
   "wizardReview": {
     "title": "Xem xét ngân sách của bạn",

@@ -409,7 +409,9 @@
     "nextButton": "Suivant : Réviser",
     "addFloat": "Ajouter une réserve flexible",
     "addFloatHint": "Un montant pour tout ce que vous ne budgétez pas par catégorie : les dépenses de chaque catégorie non sélectionnée, et les dépenses sans catégorie.",
-    "floatPercent": "Réserve flexible (% du revenu)"
+    "floatPercent": "Réserve flexible (% du revenu)",
+    "floatSuggested": "Suggestion : {amount}, vos dépenses mensuelles moyennes sur la période analysée dans les catégories que ce budget laisse de côté et sans catégorie.",
+    "useFloatSuggestion": "Utiliser la suggestion"
   },
   "wizardReview": {
     "title": "Réviser votre budget",

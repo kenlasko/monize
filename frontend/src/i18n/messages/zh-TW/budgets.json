@@ -409,7 +409,9 @@
     "nextButton": "下一步：審查",
     "addFloat": "新增機動額度",
     "addFloatHint": "一個金額，用於您未依類別編列預算的所有支出：每個未選類別中的支出，以及沒有類別的支出。",
-    "floatPercent": "機動額度（收入的 %）"
+    "floatPercent": "機動額度（收入的 %）",
+    "floatSuggested": "建議：{amount}，即分析期間內本預算未包含的類別及無類別支出的月平均值。",
+    "useFloatSuggestion": "使用建議"
   },
   "wizardReview": {
     "title": "審查您的預算",

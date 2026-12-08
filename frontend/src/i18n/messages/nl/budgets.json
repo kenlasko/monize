@@ -409,7 +409,9 @@
     "nextButton": "Volgende: Beoordelen",
     "addFloat": "Een vrij budget toevoegen",
     "addFloatHint": "Eén bedrag voor alles wat u niet per categorie budgetteert: uitgaven in elke niet-geselecteerde categorie, en uitgaven zonder categorie.",
-    "floatPercent": "Vrij budget (% van inkomen)"
+    "floatPercent": "Vrij budget (% van inkomen)",
+    "floatSuggested": "Voorstel: {amount}, uw gemiddelde maandelijkse uitgaven tijdens de analyse in de categorieën die dit budget buiten laat en zonder categorie.",
+    "useFloatSuggestion": "Voorstel gebruiken"
   },
   "wizardReview": {
     "title": "Jouw budget beoordelen",

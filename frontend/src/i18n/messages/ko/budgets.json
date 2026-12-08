@@ -409,7 +409,9 @@
     "nextButton": "다음: 검토",
     "addFloat": "자유 예산 추가",
     "addFloatHint": "카테고리별로 예산을 세우지 않는 모든 것에 쓰는 하나의 금액입니다. 선택하지 않은 각 카테고리의 지출과 카테고리가 없는 지출이 포함됩니다.",
-    "floatPercent": "자유 예산 (수입의 %)"
+    "floatPercent": "자유 예산 (수입의 %)",
+    "floatSuggested": "제안: {amount}. 분석 기간 동안 이 예산에서 제외한 카테고리와 카테고리 없는 지출의 월평균입니다.",
+    "useFloatSuggestion": "제안 사용"
   },
   "wizardReview": {
     "title": "예산 검토",
