@@ -278,16 +278,25 @@ export function monthWithinDateRange(
 }
 
 /**
- * The earliest month any of `dates` falls in, or `null` when none is a
- * calendar date: the month a calendar opens on for a register page, so a page
- * that spans two months opens on the older one whichever way it is sorted.
+ * The month a calendar opens on for a register page whose rows carry `dates`:
+ * today's month, moved into the span of months the page covers, or `null` when
+ * none is a calendar date.
+ *
+ * A page that reaches today opens on today's month; a page wholly in the past
+ * opens on the newest month it reaches, so a register filtered to an account
+ * whose last row is months old opens where that account's rows are (issue
+ * #2927), not on the oldest month the page happens to reach back into; a page
+ * wholly in the future opens on the nearest month it reaches. Either order of
+ * rows gives the same month.
  */
-export function earliestMonthOf(dates: readonly string[]): string | null {
+export function monthForPageSpan(dates: readonly string[], today: string): string | null {
   let earliest: string | null = null;
+  let latest: string | null = null;
   for (const date of dates) {
     if (!isCalendarDate(date)) continue;
-    const month = monthOf(date);
-    if (earliest === null || month < earliest) earliest = month;
+    if (earliest === null || date < earliest) earliest = date;
+    if (latest === null || date > latest) latest = date;
   }
-  return earliest;
+  if (earliest === null || latest === null) return null;
+  return monthForDateRange(earliest, latest, today);
 }

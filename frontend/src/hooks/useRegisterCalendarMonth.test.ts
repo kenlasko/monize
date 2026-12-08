@@ -37,9 +37,14 @@ function leave(result: { current: { leaveCalendar: () => string | null } }): str
 }
 
 describe('useRegisterCalendarMonth', () => {
-  it('opens on the earliest month the page reaches, newest-first or oldest-first', () => {
-    expect(renderMonth(APRIL_INTO_MARCH).result.current.month).toBe('2026-03');
-    expect(renderMonth([...APRIL_INTO_MARCH].reverse()).result.current.month).toBe('2026-03');
+  it('opens on the newest month a past page reaches, newest-first or oldest-first (#2927)', () => {
+    expect(renderMonth(APRIL_INTO_MARCH).result.current.month).toBe('2026-04');
+    expect(renderMonth([...APRIL_INTO_MARCH].reverse()).result.current.month).toBe('2026-04');
+  });
+
+  it("opens on today's month when the page reaches it", () => {
+    const page = [row('n', '2026-11-20'), row('o', '2026-10-02'), row('s', '2026-08-15')];
+    expect(renderMonth(page).result.current.month).toBe('2026-11');
   });
 
   it('reads a row dated by a timestamp as its day', () => {
@@ -64,7 +69,7 @@ describe('useRegisterCalendarMonth', () => {
     expect(result.current.month).toBe('2026-08');
     expect(leave(result)).toBe('2026-08');
     // Handed over once: the next visit starts from the page again.
-    expect(result.current.month).toBe('2026-03');
+    expect(result.current.month).toBe('2026-04');
   });
 
   it('hands back nothing when the calendar was not turned, or turned back', () => {
@@ -72,15 +77,15 @@ describe('useRegisterCalendarMonth', () => {
     expect(leave(untouched.result)).toBeNull();
 
     const returned = renderMonth(APRIL_INTO_MARCH);
-    act(() => returned.result.current.setMonth('2026-04'));
     act(() => returned.result.current.setMonth('2026-03'));
+    act(() => returned.result.current.setMonth('2026-04'));
     expect(leave(returned.result)).toBeNull();
   });
 
   it('reopens on the month it landed the register on while that row is on the page', () => {
-    // The page holding March's first row also reaches back into February;
+    // The page holding March's first row also reaches into April;
     // the round trip still comes back to March.
-    const landedPage = [row('m1', '2026-03-01'), row('f28', '2026-02-28')];
+    const landedPage = [row('a2', '2026-04-02'), row('m1', '2026-03-01')];
     const { result, rerender } = renderMonth([row('j', '2026-01-20')]);
     act(() => result.current.setMonth('2026-03'));
     expect(leave(result)).toBe('2026-03');
@@ -90,7 +95,7 @@ describe('useRegisterCalendarMonth', () => {
     expect(result.current.month).toBe('2026-03');
     expect(leave(result)).toBeNull();
 
-    // Paged away from that row, the page's own earliest month is back.
+    // Paged away from that row, the page's own month is back.
     rerender({ rows: [row('j', '2026-01-20')], start: '', end: '' });
     expect(result.current.month).toBe('2026-01');
   });

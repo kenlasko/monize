@@ -134,12 +134,12 @@ function monthHeadingText(ymd: string): string {
 
 /**
  * Turn the open Transactions calendar to today's month, once it has opened on
- * the month of the earliest row on the register's page, `earliestRow`. The
+ * the month of the newest past row on the register's page, `newestRow`. The
  * heading is waited for first: until the register's rows arrive the calendar
  * shows today's month, and a turn made before then would be overtaken.
  */
-async function showTodaysMonthFrom(page: Page, earliestRow: string) {
-  await expect(monthHeading(page)).toHaveText(monthHeadingText(earliestRow));
+async function showTodaysMonthFrom(page: Page, newestRow: string) {
+  await expect(monthHeading(page)).toHaveText(monthHeadingText(newestRow));
   await page.getByRole('button', { name: 'Today', exact: true }).click();
   await expect(monthHeading(page)).toHaveText(monthHeadingText(todayYmd()));
 }
@@ -163,8 +163,8 @@ test.describe('Transactions calendar', () => {
     const spendDay = shiftDays(today, -3);
     const billDay = shiftDays(today, 3);
     // Three days ahead crosses into the next month at a month's end (it did,
-    // on the 30th and 31st). The grid opens on the month of the earliest row
-    // on the register's page (payday's) and the spec turns it to today's. A
+    // on the 30th and 31st). The grid opens on the month of the newest row
+    // on the register's page (the spend's) and the spec turns it to today's. A
     // day of its own month is always in that month's grid, so the spec steps
     // forward for the bill (see `dayOfCurrentMonth`).
     const billNextMonth = billDay.slice(0, 7) !== today.slice(0, 7);
@@ -196,8 +196,8 @@ test.describe('Transactions calendar', () => {
 
     await page.goto('/transactions');
     await switchToCalendar(page);
-    // The calendar opens on the earliest month the register's page shows.
-    await showTodaysMonthFrom(page, payday);
+    // The calendar opens on the newest month the register's page shows.
+    await showTodaysMonthFrom(page, spendDay);
 
     // A row lands on the day it is dated, with its payee and its own amount.
     if (spendPreviousMonth) await showPreviousMonth(page, midMonthOf(spendDay));
@@ -235,7 +235,7 @@ test.describe('Transactions calendar', () => {
     // calendar after a reload -- and so are its figures.
     await page.reload();
     await expect(page.getByRole('grid')).toBeVisible();
-    await showTodaysMonthFrom(page, payday);
+    await showTodaysMonthFrom(page, spendDay);
     if (spendPreviousMonth) await showPreviousMonth(page, midMonthOf(spendDay));
     await expect(dayCell(page, spendDay).getByTestId('calendar-balance-actual')).toHaveText(
       '$457.50',
@@ -323,7 +323,7 @@ test.describe('Transactions calendar and register pages', () => {
     return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
   }
 
-  test('opens on the earliest month of the page and turns the register to the page a month begins on', async ({
+  test('opens on the newest month of a past page and turns the register to the page a month begins on', async ({
     authedPage: page,
     api,
   }) => {
@@ -359,11 +359,13 @@ test.describe('Transactions calendar and register pages', () => {
     await expect(page.locator('tr', { hasText: 'Cal Recent 0' }).first()).toBeVisible();
     await switchToCalendar(page);
 
-    // Table to calendar: the earliest month the register's page shows.
-    await expect(monthHeading(page)).toHaveText(monthHeadingText(`${middle}-01`));
+    // Table to calendar: the newest month the register's page shows, so an
+    // account whose rows stop before today opens where they are (#2927).
+    await expect(monthHeading(page)).toHaveText(monthHeadingText(`${recent}-01`));
 
     // Calendar to table: the page holding the turned-to month's first row,
     // with no date filter written.
+    await showPreviousMonth(page, `${middle}-15`);
     await showPreviousMonth(page, `${oldest}-15`);
     await page.getByRole('button', { name: 'Table', exact: true }).click();
     await expect(page.locator('tr', { hasText: firstOfOldest })).toBeVisible();

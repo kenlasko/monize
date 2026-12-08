@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { earliestMonthOf, monthForDateRange } from '@/lib/calendar-month';
+import { monthForDateRange, monthForPageSpan } from '@/lib/calendar-month';
 import { rowDate } from '@/lib/calendar-rows';
 
 /** What the hook reads of a register row: which one it is and its day (a date or a timestamp). */
@@ -33,9 +33,12 @@ interface RegisterCalendarMonth {
  * The Transactions calendar's month, kept in step with the register's page in
  * both directions (issue #2475).
  *
- * The calendar opens on the earliest month any row on the register's page
- * falls in (`earliestMonthOf`), or, for a page with no rows, on the month the
- * date range points at (`monthForDateRange`). A month the reader turns to is
+ * The calendar opens on today's month moved into the span of months the
+ * register's page covers (`monthForPageSpan`): the newest month a page wholly
+ * in the past reaches, which is the latest month an account filtered to has
+ * rows in (issue #2927), or the oldest month a page wholly in the future
+ * reaches. A page with no rows opens on the month the date range points at
+ * (`monthForDateRange`). A month the reader turns to is
  * handed back on the way to the table, where the page finds the page holding
  * that month's first row; no date filter is written. While the reader has not
  * turned the calendar it follows the page, and a date range that changes under
@@ -55,7 +58,10 @@ export function useRegisterCalendarMonth(
       return landing.month;
     }
     return (
-      earliestMonthOf(pageRows.map((row) => rowDate(row.transactionDate))) ??
+      monthForPageSpan(
+        pageRows.map((row) => rowDate(row.transactionDate)),
+        today,
+      ) ??
       monthForDateRange(startDate, endDate, today)
     );
   }, [landing, pageRows, startDate, endDate, today]);

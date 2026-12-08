@@ -863,8 +863,8 @@ describe('TransactionsPage', () => {
       );
       expect(screen.getByTestId('dynamic-component')).toBeInTheDocument();
 
-      // The calendar opens on the earliest month the page's rows fall in.
-      expect(screen.getByTestId('dynamic-component')).toHaveAttribute('data-month', '2025-03');
+      // The calendar opens on the newest month a past page's rows fall in.
+      expect(screen.getByTestId('dynamic-component')).toHaveAttribute('data-month', '2025-04');
 
       // The month the reader turned to sends the register to the page holding
       // its first row, and writes no date filter.

@@ -10,7 +10,7 @@ import {
   monthDateRange,
   monthForDateRange,
   monthWithinDateRange,
-  earliestMonthOf,
+  monthForPageSpan,
   monthFromPageNumber,
   monthGridDays,
   monthOf,
@@ -418,14 +418,27 @@ describe('monthWithinDateRange', () => {
   });
 });
 
-describe('earliestMonthOf', () => {
-  it('is the oldest month among the dates, in either order', () => {
-    expect(earliestMonthOf(['2026-04-03', '2026-03-31', '2026-03-02'])).toBe('2026-03');
-    expect(earliestMonthOf(['2025-12-30', '2026-01-02'])).toBe('2025-12');
+describe('monthForPageSpan', () => {
+  const TODAY = '2026-12-08';
+
+  it("opens on today's month when the page reaches it", () => {
+    expect(monthForPageSpan(['2026-12-01', '2026-11-03'], TODAY)).toBe('2026-12');
+    expect(monthForPageSpan(['2027-01-04', '2026-10-30'], TODAY)).toBe('2026-12');
+  });
+
+  it('opens on the newest month of a page wholly in the past, in either order (#2927)', () => {
+    // An account whose last row is from June: a newest-first page reaching
+    // back to January opens on June, not January.
+    expect(monthForPageSpan(['2026-06-12', '2026-03-02', '2026-01-15'], TODAY)).toBe('2026-06');
+    expect(monthForPageSpan(['2026-01-15', '2026-03-02', '2026-06-12'], TODAY)).toBe('2026-06');
+  });
+
+  it('opens on the nearest month of a page wholly in the future', () => {
+    expect(monthForPageSpan(['2027-03-01', '2027-02-10'], TODAY)).toBe('2027-02');
   });
 
   it('is null for no dates, or none that is a calendar date', () => {
-    expect(earliestMonthOf([])).toBeNull();
-    expect(earliestMonthOf(['', 'garbage'])).toBeNull();
+    expect(monthForPageSpan([], TODAY)).toBeNull();
+    expect(monthForPageSpan(['', 'garbage'], TODAY)).toBeNull();
   });
 });
