@@ -107,7 +107,7 @@ implied.
 | INV-REPORT-002 | A chart's down-sampling never reaches a count, a total or an export | enforced |
 | INV-REPORT-003 | A transfer leg appears in a report only as a named flow, never inside income, expenses or net | enforced |
 | INV-REPORT-004 | A category's cost is its signed sum within the category, on every report surface | enforced |
-| INV-REPORT-005 | A report figure is rounded once, from its own components: no part enters a total as its rounded reading | partial |
+| INV-REPORT-005 | A report figure is rounded once, from its own components: no part enters a total as its rounded reading | enforced |
 | INV-REPORT-006 | A split line reads as the whole row it stands for: a transfer line is a leg, and a tag filter counts it once | enforced |
 | INV-SANKEY-001 | The Cash Flow Sankey closes: income + inflows + deficit = expenses + outflows + unspent | enforced |
 | INV-SANKEY-002 | A Sankey transfer leg is counted at most once, by its own account's scope and its counterpart's class | enforced |
@@ -4188,6 +4188,34 @@ Enforcement         FxAggregate.merge / mergeNegated fold a part exactly;
                     currency's places, a finished session closing on the
                     daily fold's aggregate at the same places, and the
                     intraday breakdown apportions its bands as the daily one.
+                    A converted component folds as its FxConversion
+                    (backend/src/common/fx-conversion.ts; the client's
+                    frontend/src/lib/fx-conversion.ts): the amount, a
+                    multiplier and a divisor, multiplied exactly in a BigInt
+                    and divided once at 10^-20, and a sum with no computed
+                    double among its parts is read in integers (issue #2925).
+                    The doors return it: conversionAtDate,
+                    conversionOfRateBasis (a row's own rate divides),
+                    convertAtTransferAmounts, the report converter,
+                    PortfolioCalculationService.conversionToDefault (an
+                    inverse observation divides), and on the client
+                    useExchangeRates' conversion / conversionToDefault,
+                    conversionWithRateMap and conversionOfRowAmount; every
+                    report, net worth, budget, analytics, AI, portfolio and
+                    page total folds it, and
+                    backend/src/common/fx-conversion.guard.spec.ts fails an
+                    aggregate fed a double product or quotient of an amount
+                    and a rate. A figure a page sums leaves the server
+                    unrounded at its fifteen significant digits
+                    (unroundedFigure: Realized Gains' and the monthly capital
+                    gains' rows, the latter folded as aggregates; each
+                    account's unroundedMarketValue, which the Accounts page
+                    and the dashboard add), and a security held in several
+                    accounts rolls up exactly and unrounded (unroundedSum in
+                    frontend/src/lib/page-total.ts). Left by decision: a
+                    holding's value is quantity x price converted, held as
+                    that double, and the cash-flow forecast rounds each
+                    projected occurrence as the posting it models.
                     backend/src/common/report-rounding.guard.spec.ts fails an
                     addConverted, add, sumMoney, +=, -=, + or - over an
                     aggregate's knownSubtotal / unroundedSubtotal /
@@ -4277,20 +4305,22 @@ Required tests      backend/src/common/fx-aggregate.spec.ts (mergeNegated, sign,
                     a report's places" (two holdings of 505.00248 end at
                     1010.00 and earn 10.00, where the four-place series reads
                     1010.01 and 10.01) and monthly-comparison.service.spec.ts
-                    (reportPlaces passed).
-Known gap           The investment reports' page totals are exact sums of
-                    rows the server sends (a sale's figures at four places, a
-                    holding's unrounded value) or the page converts, so each
-                    is the single rounding of those rows' sum rather than of
-                    the server's unrounded figures; the Accounts page's and
-                    the dashboard's totals add each brokerage account's
-                    market value at its money precision. A
-                    converted component whose exact value needs
-                    more than fifteen significant digits, or that divides by
-                    a row's own rate, is held at the double's own digits, so
-                    a sum within their error of a midpoint can still read a
-                    unit off.
-Status              partial
+                    (reportPlaces passed); fx-conversion.spec.ts (a sum of
+                    products on the 3,830,418.545 midpoint reads .55, a
+                    quotient just under 7,593,556.115 reads .11 where its
+                    double read .12, a sum of quotients on 8,750,831.625
+                    reads .63, a computed double keeps its nudge;
+                    unroundedFigure drops 2025.0000000000002's noise and
+                    two 1.00004 figures total 2.0001), fx-conversion.guard.spec.ts
+                    with planted cases, portfolio-calculation.service.spec.ts
+                    (an inverse observation divides; unroundedMarketValue
+                    2.00498 beside 2.005), transfer-counterpart.spec.ts (a
+                    part of a transfer leg held as 50 x 90 / 100),
+                    frontend/src/lib/fx-conversion.test.ts (the same
+                    midpoints through sumConverted, pageSum and
+                    conversionWithRateMap) and aggregate-holdings.test.ts (two
+                    accounts of 1.00249 roll up to 2.00498, not 2.005).
+Status              enforced
 ```
 
 ### INV-REPORT-006 -- a split line reads as the whole row it stands for
@@ -12312,7 +12342,9 @@ Enforcement         computeBudgetBucketFigures in
                     backend/src/budgets/budget-bucket-figures.util.ts is the
                     only place the section 4 arithmetic is written; every sum
                     goes through sumMoney and every derived amount through
-                    roundMoney with the currency's decimals. Its two callers
+                    roundMoney with the currency's decimals, except a
+                    bucket's spent, which folds its lines' aggregates and is
+                    read once (spentOf, INV-REPORT-005; issue #2925). Its two callers
                     build their input through the one builder beside it,
                     buildBudgetBucketFiguresInput: the live read
                     (BudgetBucketReportsService.getBucketStatus) from the

@@ -70,3 +70,11 @@ Exports:
 - [x] `frontend/src/components/reports/MonteCarloReport.tsx`: the CSV writes `toFixed(2)` strings. Fixed in issue #2411: it writes numbers through `roundToCurrencyPlaces` at the reporting currency's places.
 - [x] `frontend/src/components/reports/InvestmentReportViewer.tsx`: the CSV writes an unrounded product. Fixed in issue #2411: the base-currency product is rounded once at the base currency's places (`roundToCurrencyPlaces`).
 - [x] One documented export precision in `docs/frontend/financial-figures.md`, following section 6: "An export writes the screen's figure, at one export precision" (issue #2411).
+
+## 4 the remaining gaps (issue #2925)
+
+- [x] The Monthly Comparison's investment figures read once at the report's places (`getPeriodResult`'s `reportPlaces`, `investedFiguresAtPlaces`).
+- [x] A bucket's spent folds its lines' aggregates, live and at the close alike (`spentOf`, `getSummaryWithLineAggregates`, `PeriodActuals.lineAggregates`); rows frozen earlier keep their figures.
+- [x] The FX precision caveat (maintainer's choice (a)): every conversion door returns an `FxConversion` folded exactly (a product in a `BigInt`, a quotient once at 10^-20), on the server and the client, and an all-exact sum is read in integers; `fx-conversion.guard.spec.ts` holds it.
+- [x] The investment page totals (maintainer's choice (a)): the server sends the figures the pages sum unrounded (`unroundedFigure`; the monthly capital gains folded as aggregates; `unroundedMarketValue` for the Accounts page and the dashboard), the pages fold their conversions exactly, and `aggregateHoldingsBySecurity` rolls up unrounded (`unroundedSum`).
+

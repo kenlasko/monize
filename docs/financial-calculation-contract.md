@@ -152,7 +152,13 @@ apportions them from the parent's single rounding (`FxAggregate.apportionUnits`)
 A posted amount is not a reporting figure: it is the fact, rounded by the write.
 A report figure leaves the server rounded once at its currency's own places
 (`FxAggregate.knownSubtotalAt(places)`, `reportFigure`), so the screen, the CSV,
-the PDF and the assistant read one figure.
+the PDF and the assistant read one figure. A converted component enters the
+aggregate as its `FxConversion` (`backend/src/common/fx-conversion.ts`, the
+client's `frontend/src/lib/fx-conversion.ts`): the amount and the rate it is
+made of, multiplied exactly in a `BigInt` and divided once at 10^-20, never
+their double product, which a sum on a midpoint read a unit off
+(`fx-conversion.guard.spec.ts`). A figure a page sums leaves the server
+unrounded (`unroundedFigure`), never at money precision.
 `docs/specs/report-rounding-and-aggregation.md` has the three precisions, the
 rules, the numerical examples and the decision on wire precision (section 6).
 INV-REPORT-005.
