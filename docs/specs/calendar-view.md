@@ -81,9 +81,12 @@ from one of three new read models built out of those endpoints' services.
    Prev / next / Today controls. On the Transactions page the calendar and
    the register's PAGE follow each other at the switch (issues #2473 and
    #2475, `useRegisterCalendarMonth`); no date filter is written. The
-   calendar opens on the earliest month any row on the register's page falls
-   in (`earliestMonthOf`; a page spanning two months opens on the older), or,
-   for an empty page, on the month the range points at (`monthForDateRange`).
+   calendar opens on today's month moved into the span of months the
+   register's page covers (`monthForPageSpan`): a page reaching today opens
+   on today's month, a page wholly in the past on the newest month it
+   reaches (so an account whose rows stop months ago opens on its latest
+   month, issue #2927), a page wholly in the future on the nearest; for an
+   empty page, on the month the range points at (`monthForDateRange`).
    A month the reader turned to sends the register, on the way back to the
    table, to the page holding that month's first row, oldest first, under the
    register's filters and range (`firstRegisterRowInMonth`, then the
