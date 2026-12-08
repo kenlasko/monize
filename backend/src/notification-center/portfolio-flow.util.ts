@@ -1,4 +1,6 @@
-import { FIAT_MONEY_DECIMALS, moneyUnits } from "../common/round.util";
+import { FxAggregate } from "../common/fx-aggregate";
+import { FxConversion } from "../common/fx-conversion";
+import { FIAT_MONEY_DECIMALS } from "../common/round.util";
 
 /** One currency's external-flow subtotal, in that currency. */
 export interface FlowSubtotal {
@@ -25,9 +27,6 @@ export interface FoldedFlow {
    */
   missingPairs: string[];
 }
-
-/** Money is decimal(20,4), so a fold accumulates in units of 1/10000. */
-const MONEY_UNITS = 10_000;
 
 /**
  * Fold the per-currency external-flow subtotals into one figure in the reporting
@@ -56,7 +55,9 @@ export function foldExternalFlow(
   rateFor: (currency: string, date: string | null) => number | null,
 ): FoldedFlow {
   const missingPairs: string[] = [];
-  let units = 0;
+  // Each part folded exactly and the flow read once, never a sum of each
+  // part's four-place reading (INV-REPORT-005).
+  const flow = new FxAggregate();
   for (const { currency, amount, date } of subtotals) {
     if (amount === 0) continue;
     const on = date ?? null;
@@ -67,11 +68,11 @@ export function foldExternalFlow(
       if (!missingPairs.includes(label)) missingPairs.push(label);
       continue;
     }
-    units += moneyUnits(amount * rate, FIAT_MONEY_DECIMALS);
+    flow.addConverted(FxConversion.multiply(amount, rate));
   }
   return {
     complete: missingPairs.length === 0,
-    value: units / MONEY_UNITS,
+    value: flow.knownSubtotalAt(FIAT_MONEY_DECIMALS),
     missingPairs,
   };
 }
