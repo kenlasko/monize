@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import navigation from '@/i18n/messages/en/navigation.json';
 import { ReceiptPercentIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
-import { NAV_LINKS, TOOLS_LINKS, AI_LINKS, NAV_ICONS } from './nav-links';
+import { NAV_LINKS, TOOLS_LINKS, AI_LINKS, NAV_ICONS, HOME_LINK } from './nav-links';
 
 describe('nav-links', () => {
   it('gives every nav route an icon', () => {
@@ -14,9 +14,14 @@ describe('nav-links', () => {
   });
 
   it('covers the fixed drawer entries outside the arrays', () => {
-    for (const href of ['/dashboard', '/admin/users', '/settings']) {
+    for (const href of ['/dashboard', HOME_LINK.href, '/admin/users', '/settings']) {
       expect(NAV_ICONS[href], `no icon for ${href}`).toBeTruthy();
     }
+  });
+
+  it('keeps Home out of the arrays the mobile tabs and swipe chain are built from', () => {
+    expect([...NAV_LINKS, ...TOOLS_LINKS, ...AI_LINKS].map((l) => l.href)).not.toContain(HOME_LINK.href);
+    expect(navigation[HOME_LINK.labelKey as keyof typeof navigation]).toBe('Home');
   });
 
   it('keeps hrefs unique across the three arrays', () => {

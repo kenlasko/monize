@@ -30,7 +30,7 @@ import {
   type CommandGroup,
 } from '@/lib/command-palette';
 import { ownBalance } from '@/lib/logical-accounts';
-import { ADMIN_LINKS, NAV_ICONS } from '@/lib/nav-links';
+import { ADMIN_LINKS, HOME_LINK, NAV_ICONS } from '@/lib/nav-links';
 import { nextOccurrenceDueDate, nextOccurrenceEffectiveAmount } from '@/lib/scheduled-effective-amount';
 import { SETTINGS_SECTION_IDS } from '@/lib/settings-sections';
 import { buildTransactionsHref } from '@/lib/transactions-href';
@@ -202,7 +202,11 @@ export function useCommandItems(query: string) {
       }
     }
 
-    const mainPages = [{ href: '/dashboard', labelKey: 'dashboard' }, ...visibleNavLinks];
+    const mainPages = [
+      { href: '/dashboard', labelKey: 'dashboard' },
+      ...(isDelegateView ? [] : [HOME_LINK]),
+      ...visibleNavLinks,
+    ];
     const settingsPage = { href: '/settings', label: tNav('settings') };
     const toPage = (l: { href: string; labelKey: string }) => ({ href: l.href, label: tNav(l.labelKey) });
     if (searching) {

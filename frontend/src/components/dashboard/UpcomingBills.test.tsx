@@ -30,7 +30,7 @@ vi.mock('@/lib/utils', async (importOriginal) => ({
 const { widgetConfig, mockUpdateConfig } = vi.hoisted(() => ({
   widgetConfig: {
     current: {
-      scope: 'dueSoon' as 'dueSoon' | 'all',
+      scope: 'dueSoon' as 'dueSoon' | 'week' | 'all',
       view: 'list' as 'list' | 'calendar',
     },
   },
@@ -298,6 +298,49 @@ describe('UpcomingBills', () => {
 
     render(<UpcomingBills accounts={[]} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
     expect(screen.getByText('Far Future Bill')).toBeInTheDocument();
+  });
+
+  it('lists what is due within seven days under Next 7 days, whatever the reminder window', () => {
+    widgetConfig.current = { scope: 'week', view: 'list' };
+    const transactions = [
+      { id: '1', name: 'Week Bill', amount: -50, currencyCode: 'CAD', nextDueDate: futureDateStr(7), isActive: true, autoPost: true, reminderDaysBefore: 1 },
+      { id: '2', name: 'Next Week Bill', amount: -50, currencyCode: 'CAD', nextDueDate: futureDateStr(8), isActive: true, autoPost: true, reminderDaysBefore: 30 },
+    ] as any[];
+
+    render(
+      <UpcomingBills
+        accounts={[]}
+        scheduledTransactions={transactions}
+        isLoading={false}
+        maxItems={defaultMaxItems}
+        scopes={['week', 'all']}
+      />,
+    );
+    expect(screen.getByText('Week Bill')).toBeInTheDocument();
+    expect(screen.queryByText('Next Week Bill')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next 7 days' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Due soon' })).not.toBeInTheDocument();
+  });
+
+  it('says nothing is due this week when the week scope is empty', () => {
+    widgetConfig.current = { scope: 'week', view: 'list' };
+    render(
+      <UpcomingBills accounts={[]} scheduledTransactions={[]} isLoading={false} maxItems={defaultMaxItems} scopes={['week', 'all']} />,
+    );
+    expect(
+      screen.getByText('Nothing is overdue, and no bills, deposits, or transfers are due in the next 7 days.'),
+    ).toBeInTheDocument();
+  });
+
+  it('reads a stored scope this surface does not offer as its own default', () => {
+    // The dashboard offers no Next 7 days; a week scope stored for it reads as Due soon.
+    widgetConfig.current = { scope: 'week', view: 'list' };
+    const transactions = [
+      { id: '1', name: 'Far Week Bill', amount: -50, currencyCode: 'CAD', nextDueDate: futureDateStr(6), isActive: true, autoPost: true, reminderDaysBefore: 3 },
+    ] as any[];
+    render(<UpcomingBills accounts={[]} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
+    expect(screen.queryByText('Far Week Bill')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Due soon' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('still leaves an inactive schedule out under All upcoming', () => {

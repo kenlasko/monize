@@ -40,7 +40,7 @@ import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { WidgetHeading } from './widget-meta';
 import { WidgetSegmentedControl } from './WidgetSegmentedControl';
 import { CARD_CLASS } from '@/components/ui/Card';
-import { UPCOMING_BILLS_DEFAULT, UpcomingBillsConfig } from './widget-config';
+import { UPCOMING_BILLS_DEFAULT, UpcomingBillsConfig, type UpcomingBillsScope } from './widget-config';
 import { buildUpcomingStrip, upcomingOccurrences } from './upcoming-occurrences';
 import { renderForStyle, useUiStyle, type StyleVariants } from '@/hooks/useUiStyle';
 import type { UpcomingBillRow, UpcomingBillsListProps } from './variants/upcoming-bills-view';
@@ -49,6 +49,9 @@ import { UpcomingBillsListFolio } from './variants/UpcomingBillsListFolio';
 import { UpcomingBillsListPebble } from './variants/UpcomingBillsListPebble';
 
 const WIDGET_ID = 'upcoming-bills';
+
+/** The dashboard widget's scope choices; the Home page passes its own. */
+const DASHBOARD_SCOPES: readonly UpcomingBillsScope[] = ['dueSoon', 'all'];
 
 const UPCOMING_LIST_VARIANTS: StyleVariants<UpcomingBillsListProps> = {
   standard: UpcomingBillsListStandard,
@@ -84,19 +87,43 @@ interface UpcomingBillsProps {
   error?: boolean;
   /** The accounts request failed: a different request, so a different message. */
   accountsError?: boolean;
+  /**
+   * Where the scope and view settings are stored, and their defaults. The Home
+   * page keeps its own (`home-upcoming-bills`, overdue plus the next week) so
+   * changing one surface does not change the other.
+   */
+  configId?: string;
+  defaultConfig?: UpcomingBillsConfig;
+  /** The scope choices offered, in order. */
+  scopes?: readonly UpcomingBillsScope[];
 }
 
-export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxItems, error = false, accountsError = false }: UpcomingBillsProps) {
+export function UpcomingBills({
+  scheduledTransactions,
+  accounts,
+  isLoading,
+  maxItems,
+  error = false,
+  accountsError = false,
+  configId = WIDGET_ID,
+  defaultConfig = UPCOMING_BILLS_DEFAULT,
+  scopes = DASHBOARD_SCOPES,
+}: UpcomingBillsProps) {
   const t = useTranslations('dashboard');
   const uiStyle = useUiStyle();
   const router = useRouter();
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
   const formatChartDate = useChartDateFormat();
-  const { config, updateConfig } = useWidgetConfig<UpcomingBillsConfig>(
-    WIDGET_ID,
-    UPCOMING_BILLS_DEFAULT,
+  const { config: storedConfig, updateConfig } = useWidgetConfig<UpcomingBillsConfig>(
+    configId,
+    defaultConfig,
   );
+  // A stored scope this surface does not offer (one saved elsewhere, or a
+  // stale value) reads as this surface's default rather than a hidden choice.
+  const config = scopes.includes(storedConfig.scope)
+    ? storedConfig
+    : { ...storedConfig, scope: defaultConfig.scope };
   // Which month the calendar is showing. A view position rather than a setting:
   // reopening the dashboard should land on the current month, not on whichever
   // month was last paged to.
@@ -107,10 +134,11 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
   // what is overdue plus what has entered its own reminder window; under `all`
   // it is every active schedule's next occurrence, however far off.
   const today = useMemo(() => parseLocalDate(financialToday), [financialToday]);
-  const showAll = config.scope === 'all';
+  const scope = config.scope;
+  const showAll = scope === 'all';
   const upcomingItems = useMemo(
-    () => upcomingOccurrences(scheduledTransactions, today, showAll),
-    [scheduledTransactions, today, showAll],
+    () => upcomingOccurrences(scheduledTransactions, today, scope),
+    [scheduledTransactions, today, scope],
   );
 
   // Build a map of account ID -> Account for quick lookups
@@ -147,7 +175,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     if (lastListed) {
       const end = parseLocalDate(lastListed);
       const start = today <= end ? today : end;
-      for (const item of upcomingOccurrences(scheduledTransactions, today, true)) {
+      for (const item of upcomingOccurrences(scheduledTransactions, today, 'all')) {
         const cursorSlot = String(item.nextDueDate).split('T')[0];
         // A row without a frequency cannot be stepped; it keeps its one next occurrence.
         const slots = item.frequency ? scheduleOccurrenceSlots(item, start, end) : [];
@@ -377,10 +405,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       <WidgetSegmentedControl
         value={config.scope}
         onChange={(scope) => updateConfig({ scope })}
-        options={[
-          { value: 'dueSoon', label: t('upcomingBills.scope.dueSoon') },
-          { value: 'all', label: t('upcomingBills.scope.all') },
-        ]}
+        options={scopes.map((value) => ({ value, label: t(`upcomingBills.scope.${value}`) }))}
       />
       <WidgetSegmentedControl
         value={config.view}
@@ -442,7 +467,11 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
           {viewControls}
         </div>
         <p className="text-gray-500 dark:text-gray-400 text-sm">
-          {showAll ? t('upcomingBills.emptyAll') : t('upcomingBills.empty')}
+          {showAll
+            ? t('upcomingBills.emptyAll')
+            : scope === 'week'
+              ? t('upcomingBills.emptyWeek')
+              : t('upcomingBills.empty')}
         </p>
       </div>
     );

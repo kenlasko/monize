@@ -82,7 +82,20 @@ interface NotificationListProps {
   onDeleteAll: () => void;
   /** Owner-only mutations, including read state and reminders. */
   canManageNotifications?: boolean;
+  /**
+   * `dropdown` (the default) is the header bell's panel: fixed full-screen on a
+   * phone, anchored under the bell above it. `section` is the same list laid
+   * out in the page flow, as the Home page shows it: no positioning, no close
+   * button (there is nothing to close) and no tour anchors, which belong to the
+   * bell's panel.
+   */
+  variant?: 'dropdown' | 'section';
 }
+
+const DROPDOWN_PANEL_CLASS =
+  'ui-notif-panel fixed inset-x-0 top-0 h-dvh max-sm:pt-[env(safe-area-inset-top)] sm:absolute sm:inset-auto sm:right-0 sm:mt-1 sm:h-auto sm:w-[30rem] bg-white dark:bg-gray-800 sm:rounded-lg shadow-lg dark:shadow-gray-700/50 sm:border border-gray-200 dark:border-gray-700 z-50 sm:max-h-[28rem] flex flex-col';
+
+const SECTION_PANEL_CLASS = 'flex flex-col max-h-[32rem]';
 
 const SEVERITY_FILTER_OPTIONS: readonly NotificationSeverity[] = [
   'critical',
@@ -164,7 +177,9 @@ export function NotificationList({
   onFiltersChange,
   onDeleteAll,
   canManageNotifications = true,
+  variant = 'dropdown',
 }: NotificationListProps) {
+  const isDropdown = variant === 'dropdown';
   const t = useTranslations('notifications');
   /**
    * The row's timestamp, in the reader's language, through the app's one
@@ -228,9 +243,9 @@ export function NotificationList({
     // *looked* full when notification rows overflowed it). An explicit viewport
     // height grows past the containing block instead.
     <div
-      {...tourAnchor(TOUR_ANCHORS.notificationPanel)}
-      className="ui-notif-panel fixed inset-x-0 top-0 h-dvh max-sm:pt-[env(safe-area-inset-top)] sm:absolute sm:inset-auto sm:right-0 sm:mt-1 sm:h-auto sm:w-[30rem] bg-white dark:bg-gray-800 sm:rounded-lg shadow-lg dark:shadow-gray-700/50 sm:border border-gray-200 dark:border-gray-700 z-50 sm:max-h-[28rem] flex flex-col"
-      data-testid="notification-list"
+      {...(isDropdown ? tourAnchor(TOUR_ANCHORS.notificationPanel) : {})}
+      className={isDropdown ? DROPDOWN_PANEL_CLASS : SECTION_PANEL_CLASS}
+      data-testid={isDropdown ? 'notification-list' : 'notification-section-list'}
     >
       {canManageNotifications && (
         <Link href="/reminders" onClick={onClose}
@@ -270,6 +285,7 @@ export function NotificationList({
           {/* On mobile the panel covers the screen, so clicking outside is
               impossible -- this is the only way out (ActionHistoryPanel's
               pattern). */}
+          {isDropdown && (
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 sm:hidden"
@@ -291,12 +307,13 @@ export function NotificationList({
               />
             </svg>
           </button>
+          )}
         </div>
       </div>
 
       {/* Filters */}
       <div
-        {...tourAnchor(TOUR_ANCHORS.notificationPanelFilters)}
+        {...(isDropdown ? tourAnchor(TOUR_ANCHORS.notificationPanelFilters) : {})}
         className="flex flex-col gap-1.5 px-4 py-2 border-b border-gray-200 dark:border-gray-700"
         data-testid="notification-filters"
       >

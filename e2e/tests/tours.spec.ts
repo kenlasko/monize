@@ -79,7 +79,8 @@ test.describe('Guided tours', () => {
 
     // Closing the form fires the disappear-advance to the next step.
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(page.getByText('Bills & Deposits')).toBeVisible();
+    // Scoped to the coach mark: the Bills page's own title says the same.
+    await expect(coachMark.getByText('Bills & Deposits')).toBeVisible();
 
     // Bills -> Investments -> Budgets -> Reports -> finish.
     await advanceUntil("You're all set");

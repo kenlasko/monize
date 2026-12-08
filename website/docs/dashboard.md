@@ -62,6 +62,16 @@ When the data behind one of the default widgets (Favourite Accounts, Upcoming Bi
 
 ---
 
+## Home Page
+
+**Home**, the house icon at the start of the main menu (the first entry in the menu on a phone), is a short page for the things that need you this week. It has three sections:
+
+- **Cash Flow Forecast** (top left) -- the same forecast as the [Cash Flow Forecast](#cash-flow-forecast) widget and the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, sharing the widget's period and accounts
+- **Upcoming Bills & Deposits** (top right) -- the [Upcoming Bills](#upcoming-bills) list, opening on **Next 7 days**: everything overdue plus everything due in the next seven days, whatever each schedule's reminder window. Switch to **All upcoming** to see every schedule's next occurrence. Home keeps its own choice, so changing it here does not change the dashboard widget
+- **Notifications** -- the same list as the bell in the header, with the same filters, **Mark all read**, **Delete all**, dismiss and Remind me controls. Reading or dismissing a notification here updates the bell too
+
+---
+
 ## Customizing Your Dashboard
 
 Click the **Customize** gear beside the greeting to put the dashboard into edit mode. A bar appears under the header, each widget dims and shows its controls along its top, and a dashed **Add Widget** tile ends the grid. The widgets themselves do not respond to clicks while you arrange them.

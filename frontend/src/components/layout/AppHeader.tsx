@@ -33,9 +33,10 @@ import {
   TOOLS_LINKS,
   ADMIN_LINKS,
   NAV_ICONS,
+  HOME_LINK,
 } from '@/lib/nav-links';
 import toast from 'react-hot-toast';
-import { ChevronDownIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, HomeIcon } from '@heroicons/react/24/outline';
 import { MENU_ENTER_CLASS, MENU_ORIGIN_LEFT } from '@/components/ui/menu-motion';
 import { renderForStyle, useUiStyle } from '@/hooks/useUiStyle';
 import { HEADER_SEARCH_VARIANTS, HEADER_USER_VARIANTS } from '@/components/layout/variants/header-controls';
@@ -81,6 +82,14 @@ const TOOLS_TOUR_ANCHORS: Record<string, { 'data-tour-id': string }> = {
   '/shared-expenses': tourAnchor(TOUR_ANCHORS.navSharedExpenses),
 };
 
+/**
+ * Shorter labels for the desktop bar only, where width is tight; the drawer,
+ * the command palette and page titles keep the full name.
+ */
+const BAR_LABEL_KEYS: Record<string, string> = {
+  '/bills': 'billsShort',
+};
+
 export function AppHeader() {
   const t = useTranslations('navigation');
   const uiStyle = useUiStyle();
@@ -95,6 +104,9 @@ export function AppHeader() {
     visibleAiLinks,
     showAiMenu,
   } = useVisibleNavLinks();
+  // Home leads the owner's links in the drawer (as text) and the bar (as an icon);
+  // a delegate's landing stays the dashboard.
+  const headerNavLinks = isDelegateView ? visibleNavLinks : [HOME_LINK, ...visibleNavLinks];
   const helpEntries = useHelpMenuEntries();
   const [toolsOpen, setToolsOpen] = useState(false);
   // A tour step can ask for the menu to be open so it can describe what is
@@ -297,7 +309,7 @@ export function AppHeader() {
                   setMobileMenuOpen(false);
                   void handleLogout();
                 }}
-                navLinks={visibleNavLinks.map((l) => ({
+                navLinks={headerNavLinks.map((l) => ({
                   href: l.href,
                   label: t(l.labelKey),
                 }))}
@@ -334,7 +346,26 @@ export function AppHeader() {
               visibleNavLinks.length > 0 ||
               visibleToolsLinks.length > 0 ||
               showAiMenu) && (
-              <nav className="ui-nav hidden xl:ml-8 xl:flex xl:items-center xl:space-x-4">
+              <nav className="ui-nav hidden xl:ml-8 xl:flex xl:items-center xl:space-x-3 2xl:space-x-4">
+                {/* Home is a house icon, Bills & Deposits reads "Bills" here
+                    (BAR_LABEL_KEYS) and the links sit 4px closer below 2xl:
+                    without all three, Logout is pushed off a 1280px window. */}
+                {!isDelegateView && (
+                  <button
+                    onClick={() => router.push(HOME_LINK.href)}
+                    aria-current={pathname === HOME_LINK.href ? 'page' : undefined}
+                    aria-label={t(HOME_LINK.labelKey)}
+                    title={t(HOME_LINK.labelKey)}
+                    data-testid="nav-home"
+                    className={`ui-nav-link p-2 rounded-md transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                      pathname === HOME_LINK.href
+                        ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200'
+                        : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
+                    }`}
+                  >
+                    <HomeIcon className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                )}
                 {visibleNavLinks.map((link) => (
                   <button
                     key={link.href}
@@ -347,7 +378,7 @@ export function AppHeader() {
                         : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
                     }`}
                   >
-                    {t(link.labelKey)}
+                    {t(BAR_LABEL_KEYS[link.href] ?? link.labelKey)}
                   </button>
                 ))}
 

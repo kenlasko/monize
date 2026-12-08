@@ -8,28 +8,34 @@ import {
 } from '@/lib/scheduled-effective-amount';
 import { occurrenceKind } from '@/lib/scheduled-kind';
 import type { UpcomingStrip, UpcomingStripDay } from './variants/upcoming-bills-view';
+import type { UpcomingBillsScope } from './widget-config';
+
+/** How many days ahead the `week` scope reaches, today not counted. */
+export const UPCOMING_WEEK_DAYS = 7;
 
 /**
  * The scheduled occurrences the dashboard lists, in the order it lists them:
  * active schedules only, by next due date, manual ones first on a shared day so
- * they survive truncation. Under `showAll` every active schedule's next
- * occurrence is in; otherwise only what is overdue or inside its own reminder
- * window. Written once so the Upcoming Bills widget and the hero's "next up"
+ * they survive truncation. Under `all` every active schedule's next
+ * occurrence is in; under `week` what is overdue or due within the next
+ * `UPCOMING_WEEK_DAYS` days; under `dueSoon` what is overdue or inside its own
+ * reminder window. Written once so the Upcoming Bills widget and the hero's "next up"
  * card can never disagree about which occurrence comes next.
  */
 export function upcomingOccurrences(
   scheduledTransactions: readonly ScheduledTransaction[],
   today: Date,
-  showAll: boolean,
+  scope: UpcomingBillsScope,
 ): ScheduledTransaction[] {
   return scheduledTransactions
     .filter((st) => {
       if (!st.isActive) return false;
-      if (showAll) return true;
+      if (scope === 'all') return true;
       const dueDate = parseLocalDate(nextOccurrenceDueDate(st));
       const daysUntil = differenceInDays(dueDate, today);
-      // Include overdue items (daysUntil < 0) and items within their reminder window
-      return daysUntil < 0 || (daysUntil >= 0 && daysUntil <= (st.reminderDaysBefore ?? 3));
+      const window = scope === 'week' ? UPCOMING_WEEK_DAYS : (st.reminderDaysBefore ?? 3);
+      // Include overdue items (daysUntil < 0) and items within the window
+      return daysUntil < 0 || daysUntil <= window;
     })
     .sort((a, b) => {
       const dateDiff =

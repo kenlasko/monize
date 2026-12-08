@@ -16,6 +16,7 @@ import {
   CurrencyDollarIcon,
   EnvelopeIcon,
   HashtagIcon,
+  HomeIcon,
   InboxStackIcon,
   LightBulbIcon,
   ReceiptPercentIcon,
@@ -54,6 +55,14 @@ export const NAV_LINKS: NavLinkDef[] = [
   { href: '/reports', labelKey: 'reports' },
 ];
 
+/**
+ * The Home page (forecast, the week's bills, notifications). Outside
+ * `NAV_LINKS` like the dashboard, because those arrays also feed the mobile tab
+ * choices and the swipe chain, which the backend and the phone layout pin; the
+ * header, the drawer and the command palette prepend it for the owner.
+ */
+export const HOME_LINK: NavLinkDef = { href: '/home', labelKey: 'home' };
+
 export const TOOLS_LINKS: NavLinkDef[] = [
   { href: '/payees', labelKey: 'payees' },
   { href: '/categories', labelKey: 'categories' },
@@ -90,6 +99,7 @@ export const AI_LINKS: NavLinkDef[] = [
 /** Icon per route, including the fixed drawer entries outside the arrays. */
 export const NAV_ICONS: Record<string, NavIcon> = {
   '/dashboard': Squares2X2Icon,
+  '/home': HomeIcon,
   '/transactions': ArrowsRightLeftIcon,
   '/bills': CalendarDaysIcon,
   '/investments': ArrowTrendingUpIcon,

@@ -188,7 +188,7 @@ export function DashboardHero({
  * Bills widget orders them (`upcomingOccurrences`), with when it falls.
  */
 function heroNextUp(scheduledTransactions: readonly ScheduledTransaction[], today: Date): HeroNextUp | null {
-  const [next] = upcomingOccurrences(scheduledTransactions, today, true);
+  const [next] = upcomingOccurrences(scheduledTransactions, today, 'all');
   if (!next) return null;
   const dueDate = nextOccurrenceDueDate(next);
   const days = differenceInDays(parseLocalDate(dueDate), today);

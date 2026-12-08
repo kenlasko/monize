@@ -29,7 +29,7 @@ describe('upcomingOccurrences', () => {
         schedule({ id: 'off', isActive: false }),
       ],
       today,
-      true,
+      'all',
     );
     expect(list.map((s) => s.id)).toEqual(['manual', 'auto', 'late']);
   });
@@ -38,9 +38,22 @@ describe('upcomingOccurrences', () => {
     const list = upcomingOccurrences(
       [schedule({ id: 'soon' }), schedule({ id: 'late', nextDueDate: '2026-12-20' })],
       today,
-      false,
+      'dueSoon',
     );
     expect(list.map((s) => s.id)).toEqual(['soon']);
+  });
+
+  it('keeps what is overdue or due within seven days under the week scope, whatever the reminder window', () => {
+    const list = upcomingOccurrences(
+      [
+        schedule({ id: 'overdue', nextDueDate: '2026-11-10' }),
+        schedule({ id: 'day7', nextDueDate: '2026-11-27', reminderDaysBefore: 1 }),
+        schedule({ id: 'day8', nextDueDate: '2026-11-28', reminderDaysBefore: 30 }),
+      ],
+      today,
+      'week',
+    );
+    expect(list.map((s) => s.id)).toEqual(['overdue', 'day7']);
   });
 });
 

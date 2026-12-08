@@ -32,7 +32,7 @@ export function useBillsOutlook(
   );
   return useMemo(() => {
     const today = parseLocalDate(todayDate);
-    const occurrences = upcomingOccurrences(scheduledTransactions, today, true);
+    const occurrences = upcomingOccurrences(scheduledTransactions, today, 'all');
     const strip = buildUpcomingStrip(occurrences, today);
     const first = occurrences[0];
     if (!first) return { strip, next: null };
