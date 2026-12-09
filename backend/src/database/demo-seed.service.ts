@@ -29,6 +29,10 @@ import {
   upsertDemoCryptoCurrency,
 } from "./demo-seed-data/crypto-rates";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
+import { BudgetsService } from "../budgets/budgets.service";
+import { BudgetPeriodService } from "../budgets/budget-period.service";
+import { getMonthPeriodDates } from "../budgets/budget-date.utils";
+import { insertDemoBudget } from "./demo-seed-budget";
 import {
   DEMO_PAYROLL_BILL_NAME,
   demoScheduledTransactions,
@@ -118,6 +122,8 @@ export class DemoSeedService {
     private seedService: SeedService,
     private logoService: FaviconService,
     private readonly exchangeRates: ExchangeRateService,
+    private readonly budgetsService: BudgetsService,
+    private readonly budgetPeriods: BudgetPeriodService,
   ) {}
 
   /**
@@ -196,6 +202,7 @@ export class DemoSeedService {
       payeeMap,
     );
     await this.seedPayrollDeductionRules(userId, categoryMap, scheduledMap);
+    await this.seedBudget(userId, referenceDate, { accountMap, categoryMap });
     await this.seedWarranties(userId, payeeMap, purchaseMap);
     await this.seedSharedExpenses(userId);
     await this.seedSecurities(userId, accountMap, categoryMap);
@@ -821,6 +828,38 @@ export class DemoSeedService {
       `Seeded ${count} transactions (${splitCount} splits, ${transferCount} transfers, ${tagCount} tag links)`,
     );
     return { purchaseMap, ledgerRows };
+  }
+
+  /**
+   * The household budget, opened on the ledger's first day. Each month before
+   * this one is closed through the budget period service, the code a month
+   * end runs, so the closed months carry the actuals, rollovers and health
+   * history it freezes from the ledger, and this month is the open one.
+   */
+  private async seedBudget(
+    userId: string,
+    referenceDate: Date,
+    maps: { accountMap: Map<string, string>; categoryMap: Map<string, string> },
+  ): Promise<void> {
+    this.logger.log("Seeding the demo budget");
+    const start = demoLedgerStart(referenceDate);
+    const first = getMonthPeriodDates(start.getFullYear(), start.getMonth());
+    const { budgetId, lines } = await withScopedDb(this.dataSource, (manager) =>
+      insertDemoBudget(manager, userId, first.periodStart, maps),
+    );
+    const budget = await this.budgetsService.findOne(userId, budgetId);
+    await this.budgetPeriods.createPeriodForBudget(
+      budget,
+      undefined,
+      undefined,
+      first,
+    );
+    for (let month = 0; month < DEMO_LEDGER_MONTHS; month++) {
+      await this.budgetPeriods.closePeriod(userId, budgetId);
+    }
+    this.logger.log(
+      `Seeded a budget with ${lines} lines and ${DEMO_LEDGER_MONTHS} closed months`,
+    );
   }
 
   /** The demo's transaction rules and the trace of what they did. */

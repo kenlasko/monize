@@ -18,6 +18,9 @@ import { demoRules } from "./demo-seed-data/rules";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
+import { BudgetsService } from "../budgets/budgets.service";
+import { BudgetPeriodService } from "../budgets/budget-period.service";
+import { demoBudget } from "./demo-seed-data/budgets";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -36,6 +39,11 @@ describe("DemoSeedService", () => {
   let seedService: Record<string, jest.Mock>;
   let logoService: Record<string, jest.Mock>;
   let exchangeRates: { storeRateSeries: jest.Mock };
+  let budgetsService: { findOne: jest.Mock };
+  let budgetPeriods: {
+    createPeriodForBudget: jest.Mock;
+    closePeriod: jest.Mock;
+  };
   let chargeRepository: Record<string, jest.Mock>;
 
   /**
@@ -69,6 +77,15 @@ describe("DemoSeedService", () => {
     };
 
     exchangeRates = { storeRateSeries: jest.fn().mockResolvedValue(0) };
+    budgetsService = {
+      findOne: jest.fn((_userId: string, id: string) =>
+        Promise.resolve({ id, categories: [] }),
+      ),
+    };
+    budgetPeriods = {
+      createPeriodForBudget: jest.fn().mockResolvedValue({}),
+      closePeriod: jest.fn().mockResolvedValue({}),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -77,6 +94,8 @@ describe("DemoSeedService", () => {
         { provide: SeedService, useValue: seedService },
         { provide: FaviconService, useValue: logoService },
         { provide: ExchangeRateService, useValue: exchangeRates },
+        { provide: BudgetsService, useValue: budgetsService },
+        { provide: BudgetPeriodService, useValue: budgetPeriods },
       ],
     }).compile();
 
@@ -959,6 +978,43 @@ describe("DemoSeedService", () => {
             tagIds: { before: [], after: ["tag-Subscription"] },
           });
         }
+      });
+
+      it("writes the budget from the ledger's first month and closes every month before this one", async () => {
+        const calls = await seeded();
+        const [budget] = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO budgets"),
+        );
+        const start = new Date();
+        start.setDate(1);
+        start.setMonth(start.getMonth() - 12);
+        const startYM = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}`;
+        expect(paramFor(budget[0], budget[1], "period_start")).toBe(
+          `${startYM}-01`,
+        );
+        const lines = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO budget_categories"),
+        );
+        expect(lines).toHaveLength(demoBudget.lines.length);
+        // A line names a category, an account or nothing (the float), never two.
+        for (const [sql, params] of lines) {
+          const targets = [
+            paramFor(sql, params, "category_id"),
+            paramFor(sql, params, "transfer_account_id"),
+          ].filter((v) => v !== null);
+          expect(targets.length).toBe(
+            paramFor(sql, params, "is_float") ? 0 : 1,
+          );
+        }
+        const [firstPeriod] = budgetPeriods.createPeriodForBudget.mock
+          .calls[0] as [unknown, unknown, unknown, { periodStart: string }];
+        expect(
+          (budgetPeriods.createPeriodForBudget.mock.calls[0] as unknown[])[3],
+        ).toEqual(expect.objectContaining({ periodStart: `${startYM}-01` }));
+        expect(firstPeriod).toEqual(
+          expect.objectContaining({ categories: [] }),
+        );
+        expect(budgetPeriods.closePeriod).toHaveBeenCalledTimes(12);
       });
 
       it("puts one Transfer category on both legs of every plain transfer", async () => {
