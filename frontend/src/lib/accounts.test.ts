@@ -160,6 +160,26 @@ describe('accountsApi', () => {
     expect(getCached('accounts:all:false')).toBeUndefined();
   });
 
+  // An opening balance, a currency or a closing moves the portfolio summary and
+  // the budget roll-ups, not only the account lists (INV-CACHE-001).
+  it.each([
+    ['create', () => accountsApi.create({ name: 'Checking' } as any)],
+    ['createInvestmentPair', () => accountsApi.createInvestmentPair({ name: 'Investment' } as any)],
+    ['update', () => accountsApi.update('acc-1', { openingBalance: 5000 } as any)],
+    ['close', () => accountsApi.close('acc-1')],
+    ['reopen', () => accountsApi.reopen('acc-1')],
+    ['delete', () => accountsApi.delete('acc-1')],
+  ])('%s drops the cached portfolio summary and budget progress', async (_name, write) => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { id: 'acc-1' } });
+    vi.mocked(apiClient.patch).mockResolvedValue({ data: { id: 'acc-1' } });
+    vi.mocked(apiClient.delete).mockResolvedValue({});
+    setCache('investments:summary:all', { totalValue: 1 });
+    setCache('budgets:dashboard', { spent: 1 });
+    await write();
+    expect(getCached('investments:summary:all')).toBeUndefined();
+    expect(getCached('budgets:dashboard')).toBeUndefined();
+  });
+
   it('canDelete fetches /accounts/:id/can-delete', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { canDelete: true, transactionCount: 0, investmentTransactionCount: 0 } });
     const result = await accountsApi.canDelete('acc-1');
@@ -201,6 +221,19 @@ describe('accountsApi', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/accounts/acc-1/setup-loan-payments', {
       paymentAmount: 100,
     });
+  });
+
+  // Each writes the loan's scheduled payment: the setup creates it, the rate
+  // update resyncs its amount (INV-CACHE-001).
+  it.each([
+    ['updateMortgageRate', () => accountsApi.updateMortgageRate('acc-1', { rate: 0.04 } as any)],
+    ['setupLoanPayments', () => accountsApi.setupLoanPayments('acc-1', { paymentAmount: 100 } as any)],
+  ])('%s drops the cached scheduled payments', async (_name, write) => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+    vi.mocked(apiClient.patch).mockResolvedValue({ data: {} });
+    setCache('scheduled:all', [{ id: 'st-1' }]);
+    await write();
+    expect(getCached('scheduled:all')).toBeUndefined();
   });
 
   it('createPaymentMatchingRule posts the patterns and drops the account, bill and rule lists', async () => {

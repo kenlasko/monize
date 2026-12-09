@@ -45,13 +45,15 @@ export function supportsRateChanges(
 }
 
 /**
- * Both caches go: a mutation leaves the account's own rate/payment untouched
- * (they are user-owned) but can realign its linked scheduled payment, and every
- * loan projection resolves its current rate from these rows.
+ * The rate changes, the account lists and the scheduled read model go: a
+ * mutation leaves the account's own rate/payment untouched (they are
+ * user-owned) but can realign its linked scheduled payment, and every loan
+ * projection resolves its current rate from these rows.
  */
 function invalidateAfterMutation(accountId: string): void {
   invalidateCache(cachePrefix(accountId));
   invalidateCache('accounts:');
+  invalidateCache('scheduled:');
 }
 
 export const loanRateChangesApi = {

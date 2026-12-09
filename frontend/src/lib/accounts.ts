@@ -32,25 +32,24 @@ import { StatementCycle, InterestPaid } from '@/types/credit-card-detail';
 import { BalanceForecast } from '@/types/banking-detail';
 import {
   dedupe,
+  invalidateBalanceCaches,
   invalidateCache,
   invalidateScheduledFxReadModel,
 } from './apiCache';
 import { invalidateTransactionRulesCache } from './transaction-rules-api';
 
-// The Investments page reads its account list from its own cached endpoint
-// (`investments:accounts`), not from `accounts:`. A write that adds, renames,
-// closes, reopens or removes an account drops both, or the page keeps offering
-// the pre-write list -- a just-created account missing from its selector.
-function invalidateAccountLists(): void {
-  invalidateCache('accounts:');
-  invalidateCache('investments:accounts');
-}
+// A write that adds, edits, closes, reopens or removes an account calls
+// `invalidateBalanceCaches()`. The Investments page reads its account list from
+// its own cached endpoint (`investments:accounts`), not from `accounts:`, and an
+// opening balance, a currency or a closing moves the portfolio summary and the
+// budget roll-ups too, so the account list alone is not enough
+// (`balance-cache.guard.test.ts`, INV-CACHE-001).
 
 export const accountsApi = {
   // Create account
   create: async (data: CreateAccountData): Promise<Account> => {
     const response = await apiClient.post<Account>('/accounts', data);
-    invalidateAccountLists();
+    invalidateBalanceCaches();
     return response.data;
   },
 
@@ -60,7 +59,7 @@ export const accountsApi = {
       ...data,
       createInvestmentPair: true,
     });
-    invalidateAccountLists();
+    invalidateBalanceCaches();
     return response.data;
   },
 
@@ -130,7 +129,7 @@ export const accountsApi = {
   // Update account
   update: async (id: string, data: UpdateAccountData): Promise<Account> => {
     const response = await apiClient.patch<Account>(`/accounts/${id}`, data);
-    invalidateAccountLists();
+    invalidateBalanceCaches();
     // Issue #1167: a funding / linked-cash / brokerage account's currency is one
     // side of a scheduled investment's settlement pair, and the cached
     // scheduled-transaction read model holds server-derived FX fields resolved
@@ -144,14 +143,14 @@ export const accountsApi = {
   // Close account
   close: async (id: string): Promise<Account> => {
     const response = await apiClient.post<Account>(`/accounts/${id}/close`);
-    invalidateAccountLists();
+    invalidateBalanceCaches();
     return response.data;
   },
 
   // Reopen account
   reopen: async (id: string): Promise<Account> => {
     const response = await apiClient.post<Account>(`/accounts/${id}/reopen`);
-    invalidateAccountLists();
+    invalidateBalanceCaches();
     return response.data;
   },
 
@@ -213,7 +212,7 @@ export const accountsApi = {
   // Delete account (only if no transactions)
   delete: async (id: string): Promise<void> => {
     await apiClient.delete(`/accounts/${id}`);
-    invalidateAccountLists();
+    invalidateBalanceCaches();
   },
 
   // Get daily running balances for accounts (per-account rows with currency)
@@ -304,7 +303,8 @@ export const accountsApi = {
   // Update mortgage interest rate
   updateMortgageRate: async (id: string, data: UpdateMortgageRateData): Promise<UpdateMortgageRateResponse> => {
     const response = await apiClient.patch<UpdateMortgageRateResponse>(`/accounts/${id}/mortgage-rate`, data);
-    invalidateCache('accounts:');
+    // The rate update resyncs the mortgage's scheduled payment (`scheduled:`).
+    invalidateBalanceCaches();
     return response.data;
   },
 
@@ -346,7 +346,8 @@ export const accountsApi = {
   // Set up scheduled loan/mortgage payments
   setupLoanPayments: async (id: string, data: SetupLoanPaymentsData): Promise<SetupLoanPaymentsResponse> => {
     const response = await apiClient.post<SetupLoanPaymentsResponse>(`/accounts/${id}/setup-loan-payments`, data);
-    invalidateCache('accounts:');
+    // The setup creates the loan's scheduled payment (`scheduled:`).
+    invalidateBalanceCaches();
     return response.data;
   },
 

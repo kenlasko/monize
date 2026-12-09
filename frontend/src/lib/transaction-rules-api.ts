@@ -1,5 +1,6 @@
 import apiClient from './api';
 import { clearAllCache, dedupe, invalidateCache } from './apiCache';
+import { isUnknownSyncOutcome } from './bank-sync-outcome';
 import type {
   CreateTransactionRuleData,
   TransactionRule,
@@ -137,12 +138,19 @@ export const transactionRulesApi = {
    * A refused run (409 PREVIEW_CHANGED, 400) wrote nothing and keeps the cache.
    */
   run: async (id: string, filters: RuleRunFilters, fingerprint: string): Promise<RuleRunResult> => {
-    const response = await apiClient.post<RuleRunResult>(`/transaction-rules/${id}/run`, {
-      ...filters,
-      fingerprint,
-    });
-    clearAllCache();
-    return response.data;
+    try {
+      const response = await apiClient.post<RuleRunResult>(`/transaction-rules/${id}/run`, {
+        ...filters,
+        fingerprint,
+      });
+      clearAllCache();
+      return response.data;
+    } catch (error) {
+      // A refusal (a 4xx, such as a stale fingerprint) wrote nothing; a lost
+      // answer or a 5xx may follow a run that committed.
+      if (isUnknownSyncOutcome(error)) clearAllCache();
+      throw error;
+    }
   },
 
   /** The latest applications of one rule, newest first. Never cached. */

@@ -315,6 +315,20 @@ describe('investmentsApi', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/securities/s-1/activate');
   });
 
+  // The portfolio values only active securities, and an asset class's delete
+  // rewrites every security's weightings (INV-CACHE-001).
+  it.each([
+    ['deactivateSecurity', () => investmentsApi.deactivateSecurity('s-1')],
+    ['activateSecurity', () => investmentsApi.activateSecurity('s-1')],
+    ['deleteAssetOption', () => investmentsApi.deleteAssetOption('Equity')],
+  ])('%s drops the cached portfolio summary', async (_name, write) => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { id: 's-1' } });
+    vi.mocked(apiClient.delete).mockResolvedValue({ data: { name: 'Equity', removedFrom: 2 } });
+    setCache('investments:summary:all', { totalValue: 1 });
+    await write();
+    expect(getCached('investments:summary:all')).toBeUndefined();
+  });
+
   it('searchSecurities fetches /securities/search', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
     await investmentsApi.searchSecurities('AAPL');
@@ -551,6 +565,13 @@ describe('investmentsApi', () => {
     vi.mocked(apiClient.delete).mockResolvedValue({});
     await investmentsApi.deleteSecurity('s-1');
     expect(apiClient.delete).toHaveBeenCalledWith('/securities/s-1');
+  });
+
+  it('deleteSecurity drops the cached favourites and investment views', async () => {
+    vi.mocked(apiClient.delete).mockResolvedValue({});
+    setCache('investments:favouriteSecurities', [{ id: 's-1' }]);
+    await investmentsApi.deleteSecurity('s-1');
+    expect(getCached('investments:favouriteSecurities')).toBeUndefined();
   });
 
   it('getUsedSecurityIds fetches /securities/used', async () => {

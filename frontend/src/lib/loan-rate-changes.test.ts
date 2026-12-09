@@ -63,6 +63,8 @@ describe('loanRateChangesApi', () => {
     });
     expect(invalidateCache).toHaveBeenCalledWith('loan-rate-changes:account-1');
     expect(invalidateCache).toHaveBeenCalledWith('accounts:');
+    // A rate change can realign the loan's scheduled payment.
+    expect(invalidateCache).toHaveBeenCalledWith('scheduled:');
   });
 
   it('updates a rate change and invalidates both caches', async () => {

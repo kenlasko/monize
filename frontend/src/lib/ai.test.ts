@@ -144,6 +144,15 @@ describe('aiApi', () => {
       expect(result).toEqual({ id: 'tx-1' });
       expect(getCached('accounts:all:false')).toBeUndefined();
     });
+
+    it('drops every cached read when the confirm fails on the way back, since it may have committed', async () => {
+      setCache('accounts:all:false', [{ id: 'a-1' }]);
+      vi.mocked(apiClient.post).mockRejectedValue(new Error('timeout'));
+      await expect(aiApi.confirmAction({ actionId: 'act-1', signature: 'sig', descriptor: {} })).rejects.toThrow(
+        'timeout',
+      );
+      expect(getCached('accounts:all:false')).toBeUndefined();
+    });
   });
 
   describe('query()', () => {

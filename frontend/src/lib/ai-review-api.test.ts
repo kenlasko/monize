@@ -34,6 +34,13 @@ describe('aiReviewApi', () => {
     expect(getCached('accounts:all:false')).toBeUndefined();
   });
 
+  it('drops every cached read when the batch fails on the way back, since it may have committed', async () => {
+    setCache('accounts:all:false', [{ id: 'a-1' }]);
+    vi.mocked(apiClient.post).mockRejectedValue(new Error('timeout'));
+    await expect(aiReviewApi.approveBatch(['r-1'])).rejects.toThrow('timeout');
+    expect(getCached('accounts:all:false')).toBeUndefined();
+  });
+
   it('posts a dismissal to the request', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: { id: 'r-1', status: 'rejected' } });
     expect(await aiReviewApi.dismiss('r-1')).toEqual({ id: 'r-1', status: 'rejected' });

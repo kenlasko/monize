@@ -78,9 +78,10 @@ export const categoriesApi = {
       await apiClient.delete(`/categories/${id}`, {
         params: { reassignTo: reassignTo ?? 'uncategorized' },
       });
-      // The move rewrites category_id on transaction rows.
-      invalidateBalanceCaches();
     }
+    // A reassign rewrites category_id on transaction rows, and a plain delete
+    // clears the category from investment charge lines and distributions.
+    invalidateBalanceCaches();
     invalidateCache('categories:');
     // Removing a category moves budget roll-ups.
     invalidateCache('budgets:');
