@@ -107,9 +107,9 @@ describe("seedDemoTransactionRules", () => {
 
   it("rethrows anything other than a missing reference", async () => {
     const broken = new Map<string, string>();
-    broken.get = () => {
+    jest.spyOn(broken, "get").mockImplementation(() => {
       throw new Error("boom");
-    };
+    });
     await expect(
       seedDemoTransactionRules(
         manager,
