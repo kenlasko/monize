@@ -116,6 +116,7 @@ describe("McpTransactionsTools", () => {
   let attachmentPrepService: Record<string, jest.Mock>;
   let attachmentsService: Record<string, jest.Mock>;
   let relayAttachmentStore: Record<string, jest.Mock>;
+  let jointRegister: { createInAccount: jest.Mock };
   let ctx: McpTestContext;
   const handlers: Record<string, (...args: any[]) => any> = {};
   const toolConfigs: Record<string, { description?: string }> = {};
@@ -219,6 +220,13 @@ describe("McpTransactionsTools", () => {
     };
 
     sharedReview = sharedReviewMock();
+    // Every create commits through `createInAccount`; the user's own account
+    // goes on to `transactionsService.create`, as the real door does.
+    jointRegister = {
+      createInAccount: jest.fn((user: string, dto: unknown, options: unknown) =>
+        transactionsService.create(user, dto, options),
+      ),
+    };
     tool = new McpTransactionsTools(
       sharedReview as unknown as SharedReviewService,
       transactionsService as any,
@@ -234,6 +242,7 @@ describe("McpTransactionsTools", () => {
       attachmentPrepService as any,
       attachmentsService as any,
       relayAttachmentStore as any,
+      jointRegister as any,
     );
 
     elicitInput = jest.fn();
@@ -781,6 +790,77 @@ describe("McpTransactionsTools", () => {
       const parsed = result.structuredContent as any;
       expect(parsed.id).toBe("t1");
       expect(parsed.count).toBe(1);
+    });
+
+    it("commits a create through the door that routes a joint account to the joint register (issue #2953)", async () => {
+      ctx.setUser({ userId: "u1", scopes: "write" });
+      prepService.prepareCreate.mockResolvedValue({
+        okPreviews: [{ ...stdPreview, accountId: "joint-acc" }],
+        okCreatePayee: [true],
+        okSplits: [undefined],
+        okIndex: [0],
+        previewRows: [{ status: "ok" }],
+        skipped: [],
+      });
+      jointRegister.createInAccount.mockResolvedValueOnce({
+        id: "joint-tx",
+        transactionDate: "2025-01-15",
+      });
+
+      const result = await handlers["manage_transactions"](
+        {
+          operation: "create",
+          items: [
+            { accountName: "Household Cash", amount: -50, date: "2025-01-15" },
+          ],
+        },
+        ctx,
+      );
+
+      expect(jointRegister.createInAccount).toHaveBeenCalledWith(
+        "u1",
+        expect.objectContaining({ accountId: "joint-acc" }),
+        { createPayeeIfMissing: true },
+      );
+      expect(transactionsService.create).not.toHaveBeenCalled();
+      expect((result.structuredContent as any).id).toBe("joint-tx");
+    });
+
+    it("tells the shared prep that an item carries attachments", async () => {
+      ctx.setUser({ userId: "u1", scopes: "write" });
+      prepService.prepareCreate.mockResolvedValue({
+        okPreviews: [],
+        okCreatePayee: [],
+        okSplits: [],
+        okIndex: [],
+        previewRows: [],
+        skipped: [{ index: 0, reason: "Files cannot be attached" }],
+      });
+
+      await handlers["manage_transactions"](
+        {
+          operation: "create",
+          items: [
+            {
+              accountName: "Household Cash",
+              amount: -50,
+              date: "2025-01-15",
+              attachments: [
+                {
+                  fileData: Buffer.from([
+                    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01,
+                  ]).toString("base64"),
+                  fileName: "r.png",
+                },
+              ],
+            },
+          ],
+        },
+        ctx,
+      );
+
+      const rows = prepService.prepareCreate.mock.calls[0]?.[1];
+      expect(rows?.[0]).toMatchObject({ hasAttachments: true });
     });
 
     it("creates a single transfer when the item carries toAccountName", async () => {

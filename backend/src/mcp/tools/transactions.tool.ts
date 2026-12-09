@@ -54,6 +54,7 @@ import {
 } from "../../ai/query/dto/ai-query.dto";
 import { AttachmentToolPrepService } from "../../attachments/attachment-tool-prep.service";
 import { AttachmentsService } from "../../attachments/attachments.service";
+import { JointRegisterService } from "../../transactions/joint-register.service";
 import { sniffAttachmentMime } from "../../attachments/attachment-mime.util";
 import { withUserContext } from "../../common/db/with-context";
 import { getRequestTimezone } from "../../common/request-context";
@@ -254,6 +255,9 @@ export class McpTransactionsTools {
     private readonly attachmentPrepService: AttachmentToolPrepService,
     private readonly attachmentsService: AttachmentsService,
     private readonly relayAttachmentStore: RelayAttachmentStore,
+    // Every create commits through `createInAccount`, so a row previewed in
+    // an account shared with the user as joint takes the joint path (#2953).
+    private readonly jointRegister: JointRegisterService,
   ) {}
 
   register(server: McpServer) {
@@ -865,6 +869,7 @@ export class McpTransactionsTools {
       description: item.description,
       createPayeeIfMissing: item.createPayeeIfMissing,
       splits: item.splits,
+      hasAttachments: (item.attachments?.length ?? 0) > 0,
       ...pickForeignEntryRequest(item),
     };
   }
@@ -1356,7 +1361,7 @@ export class McpTransactionsTools {
         "Cancelled: the confirmation was declined, so no transaction was created.",
       );
     }
-    const tx = await this.transactionsService.create(
+    const tx = await this.jointRegister.createInAccount(
       userId,
       {
         accountId: preview.accountId,
@@ -1479,7 +1484,7 @@ export class McpTransactionsTools {
             "Cancelled: the confirmation was declined, so no transaction was created.",
           );
         }
-        const tx = await this.transactionsService.create(
+        const tx = await this.jointRegister.createInAccount(
           userId,
           {
             accountId: preview.accountId,
@@ -1614,7 +1619,7 @@ export class McpTransactionsTools {
       const splits = std.okSplits[i];
       let txId: string;
       try {
-        const tx = await this.transactionsService.create(
+        const tx = await this.jointRegister.createInAccount(
           userId,
           {
             accountId: preview.accountId,
@@ -2192,7 +2197,7 @@ export class McpTransactionsTools {
     const d = card.descriptor;
     switch (d.type) {
       case "create_transaction": {
-        const tx = await this.transactionsService.create(
+        const tx = await this.jointRegister.createInAccount(
           userId,
           {
             accountId: d.accountId,

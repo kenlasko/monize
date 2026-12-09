@@ -4,13 +4,17 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { DataSource, EntityManager } from "typeorm";
+import { DataSource, EntityManager, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { withSystemContext } from "../common/db/with-context";
+import { isActingForAnotherUser } from "../common/request-context";
 import { tr } from "../i18n/translate";
+import { Account } from "../accounts/entities/account.entity";
 import { Transaction } from "./entities/transaction.entity";
 import {
+  CreateTransactionOptions,
   CreateTransactionOutcome,
+  CreateTransactionPreview,
   TransactionsService,
 } from "./transactions.service";
 import { JointAccountsService } from "../delegation/joint-accounts.service";
@@ -19,6 +23,19 @@ import { DelegateOperation } from "../delegation/decorators/delegate-access.deco
 import { AccountDelegate } from "../delegation/entities/account-delegate.entity";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
+
+/** An open account shared with the caller as joint, found by its name. */
+export interface JointAccountMatch {
+  id: string;
+  name: string;
+  currencyCode: string;
+  ownerUserId: string;
+  /** The owner's display label, as the account list shows it. */
+  ownerLabel: string;
+}
+
+/** What `previewCreate` takes: `TransactionsService.previewCreate`'s input. */
+type CreatePreviewInput = Parameters<TransactionsService["previewCreate"]>[1];
 
 /**
  * Grantee writes on a joint account's register (joint-accounts spec, W1).
@@ -211,6 +228,112 @@ export class JointRegisterService {
         },
       ),
     );
+  }
+
+  /**
+   * The open account shared with `realUserId` as joint whose name is `name`
+   * (case-insensitive), the way the assistant and the MCP server name one
+   * (issue #2953). Undefined when none is, and while a delegate acts for the
+   * user: the grant is the person's, not the session's. The account rows are
+   * readable in the grantee's own session (the migration-134 read arm), as in
+   * `JointAccountsService.jointAccountsFor`.
+   */
+  async findJointAccountByName(
+    realUserId: string,
+    name: string,
+  ): Promise<JointAccountMatch | undefined> {
+    if (isActingForAnotherUser(realUserId)) return undefined;
+    const grants = await this.jointAccounts.jointGrantsFor(realUserId);
+    if (grants.size === 0) return undefined;
+    const accounts = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Account).find({
+        where: { id: In([...grants.keys()]), isClosed: false },
+        select: ["id", "name", "currencyCode"],
+      }),
+    );
+    // An id from `list_accounts` names one too, for when the user's own
+    // account takes the same name (the own account is matched first).
+    const wanted = name.toLowerCase();
+    const match = accounts.find(
+      (a) => a.name.toLowerCase() === wanted || a.id === name,
+    );
+    const grant = match ? grants.get(match.id) : undefined;
+    if (!match || !grant) return undefined;
+    return {
+      id: match.id,
+      name: match.name,
+      currencyCode: match.currencyCode,
+      ownerUserId: grant.ownerUserId,
+      ownerLabel: grant.ownerLabel,
+    };
+  }
+
+  /** The owner's category names for a joint account the caller may read. */
+  async ownerCategoryNames(
+    realUserId: string,
+    accountId: string,
+  ): Promise<string[]> {
+    const { categories } = await this.jointAccounts.jointReferenceData(
+      realUserId,
+      accountId,
+    );
+    return categories.map((c) => c.name);
+  }
+
+  /**
+   * The preview of `createWithOutcome` for a card (the assistant and MCP):
+   * the same refusals, then `TransactionsService.previewCreate` as the OWNER,
+   * the identity the commit writes under, so the payee match, the category
+   * check and the owner's rules are the ones the commit applies. A payee name
+   * no owner payee matches is one the commit creates on the owner's ledger,
+   * so it is previewed as created and refused here when the grant does not
+   * allow it, as the commit would.
+   */
+  async previewCreate(
+    realUserId: string,
+    input: CreatePreviewInput,
+  ): Promise<CreateTransactionPreview> {
+    this.assertPlainDto({ splits: input.hasSplits ? [input] : undefined });
+    const access = await this.jointAccounts.jointAccessFor(
+      realUserId,
+      input.accountId,
+      "create",
+    );
+    const preview = await withSystemContext(() =>
+      this.transactionsService.previewCreate(access.ownerUserId, {
+        ...input,
+        createPayeeIfMissing: true,
+      }),
+    );
+    if (preview.payeeWillBeCreated) {
+      await this.resolveFreeTextPayeePolicy(realUserId, access.ownerUserId, {
+        payeeName: preview.payeeName ?? undefined,
+      });
+    }
+    return preview;
+  }
+
+  /**
+   * Create a row in `dto.accountId` for `userId` through the path the
+   * account takes: the caller's own account through
+   * `TransactionsService.create`, an account shared with them as joint
+   * through `create` here (which authorizes the grant and writes as the
+   * owner), the branch `POST /transactions` takes. The door every assistant
+   * and MCP commit of a previewed create goes through, so a card built for a
+   * joint account commits on the joint path.
+   */
+  async createInAccount(
+    userId: string,
+    dto: CreateTransactionDto,
+    options?: CreateTransactionOptions,
+  ): Promise<Transaction> {
+    if (
+      isActingForAnotherUser(userId) ||
+      (await this.crossOwnerAccess.isAccountOwnedBy(dto.accountId, userId))
+    ) {
+      return this.transactionsService.create(userId, dto, options);
+    }
+    return this.create(userId, dto);
   }
 
   /**

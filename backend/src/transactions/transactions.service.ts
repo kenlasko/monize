@@ -1077,13 +1077,23 @@ export class TransactionsService {
   async createBulk(
     userId: string,
     rows: Array<{ dto: CreateTransactionDto; createPayeeIfMissing: boolean }>,
+    /**
+     * How one row is written; `create` for the user by default. The
+     * assistant's confirm passes `JointRegisterService.createInAccount`, so a
+     * row in an account shared with the user as joint takes the joint path.
+     */
+    createRow: (
+      dto: CreateTransactionDto,
+      options: CreateTransactionOptions,
+    ) => Promise<Transaction> = (dto, options) =>
+      this.create(userId, dto, options),
   ): Promise<BulkCreateResult<Transaction>> {
     const created: Transaction[] = [];
     const skipped: BulkCreateSkip[] = [];
     for (let index = 0; index < rows.length; index++) {
       const { dto, createPayeeIfMissing } = rows[index];
       try {
-        created.push(await this.create(userId, dto, { createPayeeIfMissing }));
+        created.push(await createRow(dto, { createPayeeIfMissing }));
       } catch (error) {
         skipped.push({ index, reason: bulkSkipReason(error) });
         this.logger.warn(

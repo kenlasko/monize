@@ -12,6 +12,7 @@ import type { RequestSource } from "../../common/request-context";
 import { createHash, timingSafeEqual } from "crypto";
 import { plainToInstance } from "class-transformer";
 import { validateOrReject } from "class-validator";
+import { JointRegisterService } from "../../transactions/joint-register.service";
 import { TransactionsService } from "../../transactions/transactions.service";
 import {
   AttachmentsService,
@@ -158,6 +159,10 @@ export class AiActionsService {
     @Inject(forwardRef(() => ScheduledTransactionsService))
     private readonly scheduledTransactionsService: ScheduledTransactionsService,
     private readonly tagsService: TagsService,
+    // A create lands in the caller's own account or one shared with them as
+    // joint; `createInAccount` takes the path the account needs (#2953).
+    @Inject(forwardRef(() => JointRegisterService))
+    private readonly jointRegister: JointRegisterService,
   ) {}
 
   async confirm(
@@ -727,9 +732,11 @@ export class AiActionsService {
           ...foreignEntryWriteFields(r),
           splits: r.splits ? toSplitDtoRows(r.splits) : undefined,
         });
-        const transaction = await this.transactionsService.create(userId, dto, {
-          createPayeeIfMissing: r.createPayee === true,
-        });
+        const transaction = await this.jointRegister.createInAccount(
+          userId,
+          dto,
+          { createPayeeIfMissing: r.createPayee === true },
+        );
         return transaction.id;
       }
       case "update_investment": {
@@ -1018,7 +1025,7 @@ export class AiActionsService {
       ...foreignEntryWriteFields(descriptor),
       splits: descriptor.splits ? toSplitDtoRows(descriptor.splits) : undefined,
     });
-    const transaction = await this.transactionsService.create(userId, dto, {
+    const transaction = await this.jointRegister.createInAccount(userId, dto, {
       createPayeeIfMissing: descriptor.createPayee === true,
     });
     await this.persistAttachments(userId, transaction.id, files, refIds);
@@ -1300,7 +1307,12 @@ export class AiActionsService {
       }
     }
 
-    const result = await this.transactionsService.createBulk(userId, toCreate);
+    const result = await this.transactionsService.createBulk(
+      userId,
+      toCreate,
+      (dto, options) =>
+        this.jointRegister.createInAccount(userId, dto, options),
+    );
     for (const s of result.skipped) {
       skipped.push({ index: originalIndex[s.index], reason: s.reason });
     }

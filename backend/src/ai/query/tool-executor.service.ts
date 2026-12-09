@@ -889,6 +889,8 @@ export class ToolExecutorService {
       description: item.description as string | undefined,
       createPayeeIfMissing: item.createPayeeIfMissing as boolean | undefined,
       splits: item.splits as SplitLineInput[] | undefined,
+      hasAttachments:
+        Array.isArray(item.attachments) && item.attachments.length > 0,
       ...pickForeignEntryRequest(item),
     };
   }
@@ -964,10 +966,11 @@ export class ToolExecutorService {
           }
           attachmentDtos = resolved.dtos;
         }
-        const { preview, splits } = await this.prepService.prepareCreateSingle(
-          userId,
-          this.toCreateRow(item),
-        );
+        const { preview, splits, joint } =
+          await this.prepService.prepareCreateSingle(
+            userId,
+            this.toCreateRow(item),
+          );
         const attachmentRefs = attachmentDtos
           ? await this.prepareAttachmentRefs(userId, attachmentDtos)
           : undefined;
@@ -980,7 +983,7 @@ export class ToolExecutorService {
         const attachmentNote = this.attachmentSummarySuffix(attachmentRefs);
         const summary = splits
           ? `Prepared a split transaction in ${preview.accountName} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate} across ${splits.length} categories${attachmentNote}. Awaiting user confirmation.`
-          : `Prepared a transaction for ${preview.accountName} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate}${attachmentNote}.${preview.payeeWillBeCreated ? ` A new payee "${preview.payeeName}" will be created on approval.` : ""} Awaiting user confirmation.`;
+          : `Prepared a transaction for ${preview.accountName}${joint ? ` (${joint.ownerLabel}'s account, shared with the user as joint)` : ""} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate}${attachmentNote}.${preview.payeeWillBeCreated ? ` A new payee "${preview.payeeName}" will be created on approval${joint ? ` in ${joint.ownerLabel}'s payees` : ""}.` : ""} Awaiting user confirmation.`;
         return {
           data: PENDING_ACTION_TOOL_RESULT,
           summary,

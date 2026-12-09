@@ -14,6 +14,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { ToolExecutorService } from "./tool-executor.service";
+import { JointRegisterService } from "../../transactions/joint-register.service";
 import { AccountsService } from "../../accounts/accounts.service";
 import { CategoriesService } from "../../categories/categories.service";
 import { TransactionAnalyticsService } from "../../transactions/transaction-analytics.service";
@@ -61,6 +62,7 @@ describe("ToolExecutorService", () => {
   let sharedReview: jest.Mocked<Pick<SharedReviewService, "annotate">>;
   let analytics: Record<string, jest.Mock>;
   let accounts: Record<string, jest.Mock>;
+  let jointRegister: Record<string, jest.Mock>;
   let netWorth: Record<string, jest.Mock>;
   let budgetReports: Record<string, jest.Mock>;
   let portfolio: Record<string, jest.Mock>;
@@ -222,6 +224,12 @@ describe("ToolExecutorService", () => {
       }),
     };
 
+    // No account is shared with the user unless a test says so.
+    jointRegister = {
+      findJointAccountByName: jest.fn().mockResolvedValue(undefined),
+      previewCreate: jest.fn(),
+      ownerCategoryNames: jest.fn().mockResolvedValue([]),
+    };
     accounts = {
       findAll: jest.fn().mockResolvedValue([
         { id: "acc-1", name: "Checking", currencyCode: "USD" },
@@ -862,6 +870,7 @@ describe("ToolExecutorService", () => {
         // name resolution, preview building, and pending-action construction
         // (and signing.sign assertions) still run end-to-end.
         TransactionToolPrepService,
+        { provide: JointRegisterService, useValue: jointRegister },
         PayeeToolPrepService,
         SecurityToolPrepService,
         AiActionBuilderService,
@@ -2733,6 +2742,101 @@ describe("ToolExecutorService", () => {
           }),
         }),
       );
+    });
+
+    describe("in an account shared with the user as joint (issue #2953)", () => {
+      const joint = {
+        id: "joint-acc",
+        name: "Household Cash",
+        currencyCode: "USD",
+        ownerUserId: "owner-1",
+        ownerLabel: "Alex Owner",
+      };
+      const jointPreview = {
+        accountId: "joint-acc",
+        accountName: "Household Cash",
+        amount: -12.5,
+        transactionDate: "2026-01-15",
+        payeeId: "owner-payee",
+        payeeName: "Grocer",
+        payeeMatched: true,
+        payeeWillBeCreated: false,
+        categoryId: "owner-cat",
+        categoryName: "Food",
+        description: null,
+        currencyCode: "USD",
+      };
+
+      beforeEach(() => {
+        jointRegister.findJointAccountByName.mockImplementation(
+          async (_u: string, name: string) =>
+            name === "Household Cash" ? joint : undefined,
+        );
+        jointRegister.previewCreate.mockResolvedValue(jointPreview);
+      });
+
+      it("previews through the joint register and signs a card for the joint account", async () => {
+        const result = await service.execute(userId, "manage_transactions", {
+          operation: "create",
+          items: [
+            {
+              accountName: "Household Cash",
+              amount: -12.5,
+              date: "2026-01-15",
+              payeeName: "Grocer",
+            },
+          ],
+        });
+
+        expect(jointRegister.previewCreate).toHaveBeenCalledWith(
+          userId,
+          expect.objectContaining({ accountId: "joint-acc", amount: -12.5 }),
+        );
+        expect(transactions.previewCreate).not.toHaveBeenCalled();
+        expect(result.pendingAction?.descriptor).toMatchObject({
+          type: "create_transaction",
+          userId,
+          accountId: "joint-acc",
+          payeeId: "owner-payee",
+          categoryId: "owner-cat",
+        });
+        expect(result.summary).toContain(
+          "Prepared a transaction for Household Cash (Alex Owner's account, shared with the user as joint)",
+        );
+      });
+
+      it("refuses the chat's files before parking them", async () => {
+        const result = await service.execute(
+          userId,
+          "manage_transactions",
+          {
+            operation: "create",
+            items: [
+              {
+                accountName: "Household Cash",
+                amount: -12.5,
+                date: "2026-01-15",
+                attachments: [1],
+              },
+            ],
+          },
+          {
+            attachments: [
+              {
+                kind: "image",
+                mediaType: "image/png",
+                filename: "receipt.png",
+                data: Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64"),
+              },
+            ],
+          },
+        );
+
+        expect(result.isError).toBe(true);
+        expect(result.summary).toContain("Files cannot be attached");
+        expect(result.pendingAction).toBeUndefined();
+        expect(attachmentStore.store).not.toHaveBeenCalled();
+      });
     });
 
     it("single create errors on an unknown account", async () => {

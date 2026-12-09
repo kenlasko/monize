@@ -56,6 +56,7 @@ describe("AiActionsService", () => {
   let limiter: AiWriteLimiter;
   let counters: AuthAttemptCounterMock;
   let transactions: Record<string, jest.Mock>;
+  let jointRegister: { createInAccount: jest.Mock };
   let payees: Record<string, jest.Mock>;
   let investments: Record<string, jest.Mock>;
   let securities: Record<string, jest.Mock>;
@@ -130,6 +131,13 @@ describe("AiActionsService", () => {
       markTradeApplied: jest.fn().mockResolvedValue(undefined),
       isExemptFromWriteLimit: jest.fn().mockResolvedValue(false),
     };
+    // The door every create commits through: the user's own account goes on
+    // to `transactions.create`, as `JointRegisterService.createInAccount` does.
+    jointRegister = {
+      createInAccount: jest.fn((user: string, dto: unknown, options: unknown) =>
+        transactions.create(user, dto, options),
+      ),
+    };
     service = new AiActionsService(
       transactions as never,
       payees as never,
@@ -145,6 +153,7 @@ describe("AiActionsService", () => {
       aiReviewRequests as never,
       scheduled as never,
       {} as never,
+      jointRegister as never,
     );
   });
 
@@ -216,6 +225,22 @@ describe("AiActionsService", () => {
       { createPayeeIfMissing: false },
     );
     expect(result).toEqual({ type: "create_transaction", id: "tx-new" });
+  });
+
+  it("commits a create through the door that routes a joint account to the joint register (issue #2953)", async () => {
+    // The real door sends an account the user does not own through
+    // `JointRegisterService.create`; the confirm only has to use it.
+    jointRegister.createInAccount.mockResolvedValueOnce({ id: "joint-tx" });
+    const descriptor = createTxDescriptor({ payeeId: PAYEE });
+    const result = await service.confirm(USER, dtoFor(descriptor));
+
+    expect(jointRegister.createInAccount).toHaveBeenCalledWith(
+      USER,
+      expect.objectContaining({ accountId: ACC, payeeId: PAYEE }),
+      { createPayeeIfMissing: false },
+    );
+    expect(transactions.create).not.toHaveBeenCalled();
+    expect(result).toEqual({ type: "create_transaction", id: "joint-tx" });
   });
 
   it("creates a foreign-currency entry with the signed figures, through the DTO's validation", async () => {
@@ -2161,6 +2186,18 @@ describe("AiActionsService", () => {
         ids: ["tx-1", "tx-2"],
         count: 2,
         skipped: [],
+      });
+    });
+
+    it("writes each row through the door that routes a joint account to the joint register (issue #2953)", async () => {
+      transactions.createBulk.mockResolvedValue({ created: [], skipped: [] });
+      await service.confirm(USER, dtoFor(bulkTxDescriptor()));
+
+      const createRow = transactions.createBulk.mock.calls[0][2];
+      const dto = { accountId: ACC };
+      await createRow(dto, { createPayeeIfMissing: true });
+      expect(jointRegister.createInAccount).toHaveBeenCalledWith(USER, dto, {
+        createPayeeIfMissing: true,
       });
     });
 

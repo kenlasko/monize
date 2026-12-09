@@ -88,6 +88,7 @@ import { CurrenciesModule } from "../currencies/currencies.module";
     TransactionAnalyticsService,
     TransactionTransferService,
     TransactionToolPrepService,
+    JointRegisterService,
   ],
 })
 export class TransactionsModule {}
