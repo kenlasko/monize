@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { accountsApi } from '@/lib/accounts';
 import { institutionsApi } from '@/lib/institutions';
-import { Account, isLiabilityAccountType, isOwedBalance, type AccountBalancesAsOfResponse } from '@/types/account';
+import { Account, isOwedBalance, type AccountBalancesAsOfResponse } from '@/types/account';
 import { Institution } from '@/types/institution';
 import { buildLogicalAccounts, type LogicalAccount } from '@/lib/logical-accounts';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
@@ -325,7 +325,7 @@ export function AccountBalancesReport() {
     (entry: LogicalAccount): number | null => {
       const converted = signedDisplayValue(entry);
       if (converted === null) return null;
-      return isLiabilityAccountType(entry.primary.accountType)
+      return isOwedBalance(entry.primary.accountType, entry.combinedValue)
         ? Math.abs(converted)
         : converted;
     },
@@ -861,7 +861,9 @@ export function AccountBalancesReport() {
             // by institution, say) takes the neutral colour rather than
             // asserting one of them.
             const kinds = new Set(
-              group.entries.map((entry) => isLiabilityAccountType(entry.primary.accountType)),
+              group.entries.map((entry) =>
+                isOwedBalance(entry.primary.accountType, entry.combinedValue),
+              ),
             );
             const isLiabilityGroup = kinds.size === 1 && kinds.has(true);
             return (
@@ -888,8 +890,10 @@ export function AccountBalancesReport() {
                 <div className="divide-y divide-gray-200 dark:divide-gray-700">
                   {group.entries.map((entry) => {
                     const acc = entry.primary;
-                    const isLiability = isLiabilityAccountType(acc.accountType);
                     const combined = entry.combinedValue;
+                    // Owed reads as an amount owed; a liability in credit is
+                    // held and reads as the assets do.
+                    const isLiability = isOwedBalance(acc.accountType, combined);
                     const marketValue = entry.holdingsAccountId
                       ? portfolio.marketValues.get(entry.holdingsAccountId)
                       : undefined;

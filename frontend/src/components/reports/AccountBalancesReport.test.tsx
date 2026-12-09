@@ -304,6 +304,14 @@ describe("AccountBalancesReport", () => {
     expect(
       within(screen.getByTestId("summary-networth")).getByText("$4100.00"),
     ).toBeInTheDocument();
+    // The loan's group heading and its row read the credit as held, not in
+    // the red of an amount owed.
+    const credit = screen.getAllByText("$300.00");
+    expect(credit.length).toBeGreaterThanOrEqual(2);
+    for (const el of credit) {
+      expect(el.closest('[class*="text-red-600"]')).toBeNull();
+      expect(el.closest('[class*="text-green-600"]')).not.toBeNull();
+    }
   });
 
   // Each card was read at four places and shown at two: assets of 0.12495
