@@ -32,9 +32,9 @@ import { withDefaults } from "./types";
  *
  * - **The backend (`dist/main.js`)** handles SIGTERM by draining its HTTP
  *   server and closing the app (`backend/src/common/http/graceful-shutdown.ts`),
- *   which with one local client takes well under `stopGraceMs`. A SIGKILL that
- *   cuts the drain short is still safe, for the reasons below, and is what
- *   Windows always does. Its durable state is in PostgreSQL, where a dropped
+ *   bounded by `SHUTDOWN_DRAIN_TIMEOUT_MS`, which a backend spec holds below
+ *   `stopGraceMs`. A SIGKILL that cuts it short is still safe, for the reasons
+ *   below, and is what Windows always does. Its durable state is in PostgreSQL, where a dropped
  *   connection rolls its open transaction back. The only files it writes are automatic backups
  *   and local attachments, both through the temp-file-then-rename helper in
  *   `backend/src/backup/atomic-file.ts`, so a kill leaves the previous file or

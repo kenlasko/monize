@@ -120,7 +120,7 @@ meant to be loud.
 - **Security:** Helmet (CSP, HSTS, frame-deny), CORS (credentials, configurable origins)
 - **Cookie parser:** Required for OIDC state/nonce and auth tokens
 - **Trust proxy:** Level 1 (Docker/nginx real client IP)
-- **Shutdown:** `installGracefulShutdown` (`src/common/http/graceful-shutdown.ts`) handles SIGTERM/SIGINT: it drains the HTTP server (in-flight requests finish, responses carry `Connection: close`, idle keep-alive sockets are closed, the rest are cut at `SHUTDOWN_DRAIN_TIMEOUT_MS`), then calls `app.close()`. Never `app.enableShutdownHooks()`, whose order tears modules down under requests still running
+- **Shutdown:** `installGracefulShutdown` (`src/common/http/graceful-shutdown.ts`) handles SIGTERM/SIGINT: it drains the HTTP server (in-flight requests finish, responses carry `Connection: close`, idle keep-alive sockets are closed, the rest are cut at `SHUTDOWN_DRAIN_TIMEOUT_MS`, held below the desktop supervisor's SIGKILL grace), then calls `app.close()`. Repeated signals join the running shutdown. Never `app.enableShutdownHooks()`, whose order tears modules down under requests still running
 
 ## A numeric env knob is declared as data, next to its documentation
 

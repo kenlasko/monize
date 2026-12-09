@@ -105,6 +105,25 @@ describe('fetchBackend', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('resends a POST whose connection was refused, since it was never delivered', async () => {
+    fetchMock
+      .mockRejectedValueOnce(
+        new TypeError('fetch failed', {
+          cause: Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }),
+        }),
+      )
+      .mockResolvedValueOnce(new Response('{}', { status: 201 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await fetchBackend('http://backend/api/v1/transactions', {
+      method: 'POST',
+      body: '{}',
+    });
+
+    expect(response.status).toBe(201);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('does not retry a failure that is not a dead connection', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('fetch failed', { cause: new Error('bad url') }));
     vi.stubGlobal('fetch', fetchMock);

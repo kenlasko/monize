@@ -2,11 +2,15 @@ import type { Server, ServerResponse } from "node:http";
 
 /**
  * How long a shutdown waits for in-flight requests before closing what is
- * left. Kubernetes allows `terminationGracePeriodSeconds` (30 by default) from
- * the pod's deletion, and a `preStop` delay spends part of that before the
- * signal arrives, so this stays well inside the remainder.
+ * left. An ordinary API request finishes in well under a second; what is still
+ * open after this is a long-lived stream (an MCP SSE session, a streamed AI
+ * answer) that would never end on its own, so waiting longer only delays the
+ * exit. It must stay below the desktop supervisor's SIGTERM-to-SIGKILL grace
+ * (`stopGraceMs` in `desktop/src/supervisor/child.ts`, checked by the spec),
+ * and with a Kubernetes `preStop` delay it fits inside the default 30s
+ * `terminationGracePeriodSeconds`.
  */
-export const SHUTDOWN_DRAIN_TIMEOUT_MS = 15_000;
+export const SHUTDOWN_DRAIN_TIMEOUT_MS = 4_000;
 
 /** How often idle keep-alive sockets are swept while draining. */
 const IDLE_SWEEP_INTERVAL_MS = 100;
@@ -24,7 +28,7 @@ export interface GracefulShutdownOptions {
   readonly logger: GracefulShutdownLogger;
   readonly exit: (code: number) => void;
   readonly drainTimeoutMs?: number;
-  readonly signals?: Pick<NodeJS.Process, "once">;
+  readonly signals?: Pick<NodeJS.Process, "on">;
 }
 
 export interface GracefulShutdown {
@@ -69,12 +73,9 @@ export function installGracefulShutdown(
   let started: Promise<void> | null = null;
 
   server.on("request", (_req, res: ServerResponse) => {
-    if (draining) {
-      if (!res.headersSent) res.setHeader("Connection", "close");
-      return;
-    }
     inFlight.add(res);
     res.once("close", () => inFlight.delete(res));
+    if (draining && !res.headersSent) res.setHeader("Connection", "close");
   });
 
   async function drainHttpServer(): Promise<boolean> {
@@ -133,8 +134,11 @@ export function installGracefulShutdown(
     return started;
   }
 
+  // `on`, not `once`: with no listener left, Node's default handler would
+  // kill the process on a repeated signal and cut the drain short. A repeat
+  // joins the shutdown already running.
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
-    signals.once(signal, () => void shutdown(signal));
+    signals.on(signal, () => void shutdown(signal));
   }
 
   return { shutdown };

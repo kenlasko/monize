@@ -81,8 +81,9 @@ export function backendRequestHeaders(
 
 /**
  * Methods a retry cannot apply twice (RFC 9110 section 9.2.2 safe methods).
- * A POST, PUT, PATCH or DELETE is never replayed: a connection that died
- * mid-request may already have delivered it, and the backend would act twice.
+ * A POST, PUT, PATCH or DELETE is replayed only after `ECONNREFUSED`: a
+ * connection that died mid-request may already have delivered it, and the
+ * backend would act twice.
  */
 const RETRYABLE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -116,8 +117,9 @@ function staleConnectionCode(error: unknown): string | null {
  * with "other side closed". Without a retry that single request becomes a 502
  * and the client shows the backend-down banner although another replica is
  * serving. The retry opens a fresh connection, which the Service routes to a
- * live pod. Only safe methods are retried (`RETRYABLE_METHODS`), and only
- * once: a backend that is really down still fails the second attempt.
+ * live pod. Only safe methods are retried (`RETRYABLE_METHODS`), or any method
+ * whose connection was refused, and only once: a backend that is really down
+ * still fails the second attempt.
  */
 export async function fetchBackend(url: string, init: RequestInit): Promise<Response> {
   try {
@@ -125,7 +127,10 @@ export async function fetchBackend(url: string, init: RequestInit): Promise<Resp
   } catch (error) {
     const method = (init.method ?? 'GET').toUpperCase();
     const code = staleConnectionCode(error);
-    if (!code || !RETRYABLE_METHODS.has(method)) throw error;
+    // A refused connection never delivered the request, so it is safe to
+    // resend whatever the method. Every other code may have.
+    const neverSent = code === 'ECONNREFUSED';
+    if (!code || (!neverSent && !RETRYABLE_METHODS.has(method))) throw error;
     logger.warn(`Backend connection lost (${code}) on ${method}; retrying once`);
     return fetch(url, init);
   }

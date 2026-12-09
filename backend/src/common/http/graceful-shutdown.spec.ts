@@ -1,7 +1,20 @@
-import { Agent, createServer, request } from "node:http";
-import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
+import {
+  Agent,
+  IncomingMessage,
+  ServerResponse,
+  createServer,
+  request,
+} from "node:http";
+import type { Server } from "node:http";
+import { Socket } from "node:net";
 import type { AddressInfo } from "node:net";
-import { installGracefulShutdown } from "./graceful-shutdown";
+import { join } from "node:path";
+import {
+  SHUTDOWN_DRAIN_TIMEOUT_MS,
+  installGracefulShutdown,
+} from "./graceful-shutdown";
 
 interface Reply {
   status: number;
@@ -31,23 +44,25 @@ function fakeLogger() {
   return { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
 }
 
+const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 describe("installGracefulShutdown", () => {
   let server: Server;
   let port: number;
   let agent: Agent;
-  let release: (() => void) | null;
+  let releases: Array<() => void>;
 
   beforeEach(async () => {
-    release = null;
+    releases = [];
     server = createServer((req: IncomingMessage, res: ServerResponse) => {
       if (req.url === "/slow") {
-        release = () => res.end("slow");
+        releases.push(() => res.end("slow"));
         return;
       }
       if (req.url === "/started") {
         res.writeHead(200);
         res.write("part");
-        release = () => res.end("-rest");
+        releases.push(() => res.end("-rest"));
         return;
       }
       res.end("ok");
@@ -65,41 +80,46 @@ describe("installGracefulShutdown", () => {
     server.close();
   });
 
+  const releaseAll = () => releases.forEach((release) => release());
+
   function install(
-    overrides: { drainTimeoutMs?: number; closeApp?: () => Promise<void> } = {},
+    overrides: {
+      drainTimeoutMs?: number;
+      closeApp?: () => Promise<void>;
+    } = {},
   ) {
     const exit = jest.fn();
     const logger = fakeLogger();
     const closeApp = jest.fn(overrides.closeApp ?? (() => Promise.resolve()));
-    const signals = { once: jest.fn() };
+    // A real emitter, so a `once` listener really is removed after one call.
+    const signals = new EventEmitter();
     const handle = installGracefulShutdown({
       server,
       closeApp,
       logger,
       exit,
-      drainTimeoutMs: overrides.drainTimeoutMs ?? 5_000,
-      signals: signals as unknown as Pick<NodeJS.Process, "once">,
+      drainTimeoutMs: overrides.drainTimeoutMs ?? 3_000,
+      signals: signals as unknown as Pick<NodeJS.Process, "on">,
     });
-    return { handle, exit, logger, closeApp, signals };
+    const emit = (name: string) => signals.emit(name);
+    return { handle, exit, logger, closeApp, signals, emit };
   }
 
   it("registers for SIGTERM and SIGINT", () => {
     const { signals } = install();
-    expect(signals.once.mock.calls.map(([name]) => name)).toEqual([
-      "SIGTERM",
-      "SIGINT",
-    ]);
+    expect(signals.listenerCount("SIGTERM")).toBe(1);
+    expect(signals.listenerCount("SIGINT")).toBe(1);
   });
 
   it("lets an in-flight request finish, tells the client to drop the connection, then closes the app", async () => {
     const { handle, exit, closeApp } = install();
     const slow = get(port, "/slow", agent);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await tick(50);
 
     const done = handle.shutdown("SIGTERM");
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await tick(50);
     expect(closeApp).not.toHaveBeenCalled();
-    release?.();
+    releaseAll();
 
     await expect(slow).resolves.toEqual({
       status: 200,
@@ -117,13 +137,13 @@ describe("installGracefulShutdown", () => {
   // now-idle socket until the client's own idle timeout (60s for this agent),
   // long past the drain deadline. The sweep closes it as soon as it is idle.
   it("closes a connection whose response had already started, once it finishes", async () => {
-    const { handle, logger } = install({ drainTimeoutMs: 5_000 });
+    const { handle, logger } = install();
     const started = get(port, "/started", agent);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await tick(50);
 
     const t0 = Date.now();
     const done = handle.shutdown("SIGTERM");
-    release?.();
+    releaseAll();
     await expect(started).resolves.toMatchObject({
       status: 200,
       body: "part-rest",
@@ -139,7 +159,7 @@ describe("installGracefulShutdown", () => {
     const hung = get(port, "/slow", agent).catch(
       (error: NodeJS.ErrnoException) => error,
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await tick(50);
 
     await handle.shutdown("SIGTERM");
 
@@ -150,9 +170,46 @@ describe("installGracefulShutdown", () => {
     await expect(hung).resolves.toHaveProperty("code", "ECONNRESET");
   });
 
-  it("runs once when a second signal arrives during shutdown", async () => {
-    const { handle, closeApp, exit } = install();
-    await Promise.all([handle.shutdown("SIGTERM"), handle.shutdown("SIGINT")]);
+  // A client that does not yet know the server is draining can still send a
+  // request on a socket it already holds. It is told to close the connection,
+  // and it is counted if the deadline cuts it.
+  it("closes and counts a request that arrives during the drain", async () => {
+    const { handle, logger } = install({ drainTimeoutMs: 200 });
+    const hung = get(port, "/slow", agent).catch(
+      (error: NodeJS.ErrnoException) => error,
+    );
+    await tick(50);
+
+    const done = handle.shutdown("SIGTERM");
+    const req = new IncomingMessage(new Socket());
+    req.url = "/slow";
+    const res = new ServerResponse(req);
+    server.emit("request", req, res);
+    await done;
+    await hung;
+
+    expect(res.getHeader("connection")).toBe("close");
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining("2 request(s) still running"),
+    );
+  });
+
+  // Registered with `on`: a `once` listener is gone after the first signal,
+  // and Node's default handler then kills the process on a repeat mid-drain.
+  it("keeps handling a repeated signal, and shuts down once", async () => {
+    const { closeApp, exit, emit, signals } = install();
+    const slow = get(port, "/slow", agent);
+    await tick(50);
+
+    emit("SIGTERM");
+    // Still listening: with none left, the real process would die here.
+    expect(signals.listenerCount("SIGTERM")).toBe(1);
+    emit("SIGTERM");
+    emit("SIGINT");
+    releaseAll();
+    await slow;
+    await tick(150);
+
     expect(closeApp).toHaveBeenCalledTimes(1);
     expect(exit).toHaveBeenCalledTimes(1);
   });
@@ -167,5 +224,19 @@ describe("installGracefulShutdown", () => {
       expect.stringContaining("pool stuck"),
     );
     expect(exit).toHaveBeenCalledWith(1);
+  });
+
+  // The desktop supervisor sends SIGKILL `stopGraceMs` after SIGTERM. A drain
+  // longer than that is never allowed to finish, and every quit with a stream
+  // open would end in a kill.
+  it("drains for less time than the desktop supervisor waits before SIGKILL", () => {
+    const supervisor = readFileSync(
+      join(__dirname, "../../../../desktop/src/supervisor/child.ts"),
+      "utf8",
+    );
+    const match = /stopGraceMs:\s*([\d_]+)/.exec(supervisor);
+    expect(match).not.toBeNull();
+    const stopGraceMs = Number(match![1].replace(/_/g, ""));
+    expect(SHUTDOWN_DRAIN_TIMEOUT_MS).toBeLessThan(stopGraceMs);
   });
 });
