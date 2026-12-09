@@ -18,6 +18,7 @@ import {
   DEMO_LEDGER_MONTHS,
   demoLedgerStart,
   generateTransactions,
+  type DemoTransaction,
 } from "./demo-seed-data/transactions";
 import { roundFxRate } from "../common/fx-entry.util";
 import { moneyDecimalsFor, sumMoney } from "../common/round.util";
@@ -38,6 +39,7 @@ import {
 } from "./demo-seed-data/securities";
 import { demoReports } from "./demo-seed-data/reports";
 import { demoPreferences } from "./demo-seed-data/preferences";
+import { demoTags, demoTagsFor } from "./demo-seed-data/tags";
 import {
   demoWarranties,
   warrantyPurchaseDate,
@@ -169,11 +171,13 @@ export class DemoSeedService {
       coinSeeded,
     );
     const payeeMap = await this.seedPayees(userId, categoryMap);
+    const tagMap = await this.seedTags(userId);
     const purchaseMap = await this.seedTransactions(
       userId,
       accountMap,
       categoryMap,
       payeeMap,
+      tagMap,
     );
     const scheduledMap = await this.seedScheduledTransactions(
       userId,
@@ -529,11 +533,54 @@ export class DemoSeedService {
     return payeeMap;
   }
 
+  /** The demo's tags; returns tag name -> id. */
+  private async seedTags(userId: string): Promise<Map<string, string>> {
+    this.logger.log("Seeding demo tags");
+    const tagMap = new Map<string, string>();
+    for (const tag of demoTags) {
+      const [row] = await withScopedDb(this.dataSource, (manager) =>
+        manager.query(
+          `INSERT INTO tags (user_id, name, color, icon)
+           VALUES ($1, $2, $3, $4) RETURNING id`,
+          [userId, tag.name, tag.color, tag.icon],
+        ),
+      );
+      tagMap.set(tag.name, row.id);
+    }
+    this.logger.log(`Seeded ${tagMap.size} tags`);
+    return tagMap;
+  }
+
+  /**
+   * Tag a seeded row with the tags `demoTagsFor` names for it. A transfer's
+   * tags go on the leg in the account the row is listed under.
+   */
+  private async tagTransaction(
+    transactionId: string,
+    tx: DemoTransaction,
+    tagMap: Map<string, string>,
+  ): Promise<number> {
+    const tagIds = demoTagsFor(tx).flatMap((name) => {
+      const id = tagMap.get(name);
+      return id ? [id] : [];
+    });
+    if (tagIds.length === 0) return 0;
+    await withScopedDb(this.dataSource, (manager) =>
+      manager.query(
+        `INSERT INTO transaction_tags (transaction_id, tag_id)
+         SELECT $1, UNNEST($2::uuid[])`,
+        [transactionId, tagIds],
+      ),
+    );
+    return tagIds.length;
+  }
+
   private async seedTransactions(
     userId: string,
     accountMap: Map<string, string>,
     categoryMap: Map<string, string>,
     payeeMap: Map<string, string>,
+    tagMap: Map<string, string>,
   ): Promise<Map<string, string>> {
     this.logger.log("Seeding demo transactions");
 
@@ -543,6 +590,7 @@ export class DemoSeedService {
     let count = 0;
     let splitCount = 0;
     let transferCount = 0;
+    let tagCount = 0;
 
     for (const tx of transactions) {
       const accountId = accountMap.get(tx.accountKey);
@@ -624,6 +672,7 @@ export class DemoSeedService {
             [toTx.id, fromTx.id],
           ),
         );
+        tagCount += await this.tagTransaction(fromTx.id, tx, tagMap);
 
         transferCount++;
         count += 2;
@@ -686,6 +735,7 @@ export class DemoSeedService {
           );
         }
 
+        tagCount += await this.tagTransaction(parentTx.id, tx, tagMap);
         splitCount++;
         count++;
       } else {
@@ -713,6 +763,7 @@ export class DemoSeedService {
           ),
         );
         if (tx.warrantyName) purchaseMap.set(tx.warrantyName, row.id);
+        tagCount += await this.tagTransaction(row.id, tx, tagMap);
         count++;
       }
     }
@@ -748,7 +799,7 @@ export class DemoSeedService {
     }
 
     this.logger.log(
-      `Seeded ${count} transactions (${splitCount} splits, ${transferCount} transfers)`,
+      `Seeded ${count} transactions (${splitCount} splits, ${transferCount} transfers, ${tagCount} tag links)`,
     );
     return purchaseMap;
   }

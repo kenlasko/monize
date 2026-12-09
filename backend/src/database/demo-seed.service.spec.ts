@@ -13,6 +13,7 @@ import { demoPayees, DemoPayee } from "./demo-seed-data/payees";
 import { demoScheduledTransactions } from "./demo-seed-data/scheduled";
 import { demoSecurities } from "./demo-seed-data/securities";
 import { demoReports } from "./demo-seed-data/reports";
+import { demoTags } from "./demo-seed-data/tags";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
@@ -843,6 +844,9 @@ describe("DemoSeedService", () => {
         if (sql.includes("INSERT INTO categories")) {
           return Promise.resolve(categoryRow(sql, params));
         }
+        if (sql.includes("INSERT INTO tags")) {
+          return Promise.resolve([{ id: `tag-${String(params[1])}` }]);
+        }
         if (
           sql.includes("INSERT INTO transactions") &&
           !sql.includes("is_transfer") &&
@@ -896,6 +900,30 @@ describe("DemoSeedService", () => {
           );
         }
         expect(demoWarranties.some((w) => w.purchase)).toBe(true);
+      });
+
+      it("tags ledger rows with the seeded tags, a linked purchase with Warranty", async () => {
+        const calls = await seeded();
+        const tagInserts = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO tags"),
+        );
+        expect(tagInserts.map(([, p]) => p[1])).toEqual(
+          demoTags.map((t) => t.name),
+        );
+        const links = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO transaction_tags"),
+        );
+        expect(links.length).toBeGreaterThan(50);
+        const seededTagIds = new Set(demoTags.map((t) => `tag-${t.name}`));
+        for (const [, [, tagIds]] of links) {
+          for (const id of tagIds as string[]) {
+            expect(seededTagIds.has(id)).toBe(true);
+          }
+        }
+        for (const w of demoWarranties.filter((x) => x.purchase)) {
+          const link = links.find(([, p]) => p[0] === `tx-${w.name}`);
+          expect(link?.[1][1]).toContain("tag-Warranty");
+        }
       });
 
       it("puts one Transfer category on both legs of every plain transfer", async () => {
