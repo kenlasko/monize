@@ -67,41 +67,51 @@ describe('institutionKeyFor', () => {
 describe('matchesFilters', () => {
   it('splits assets from liabilities by account type', () => {
     const card = account({ accountType: 'CREDIT_CARD' });
-    expect(matchesFilters(card, filters({ scope: 'liabilities' }))).toBe(true);
-    expect(matchesFilters(card, filters({ scope: 'assets' }))).toBe(false);
-    expect(matchesFilters(account(), filters({ scope: 'liabilities' }))).toBe(false);
+    expect(matchesFilters(entry(card), filters({ scope: 'liabilities' }))).toBe(true);
+    expect(matchesFilters(entry(card), filters({ scope: 'assets' }))).toBe(false);
+    expect(matchesFilters(entry(account()), filters({ scope: 'liabilities' }))).toBe(false);
+  });
+
+  // A liability in credit holds it, so the scope follows the balance as the
+  // report's totals do (issue #2955); an unknown balance stays with its type.
+  it('files a liability-type account in credit under assets', () => {
+    const overpaid = entry(account({ accountType: 'LOAN' }), 500);
+    expect(matchesFilters(overpaid, filters({ scope: 'assets' }))).toBe(true);
+    expect(matchesFilters(overpaid, filters({ scope: 'liabilities' }))).toBe(false);
+    const unknown = entry(account({ accountType: 'LOAN' }), null);
+    expect(matchesFilters(unknown, filters({ scope: 'liabilities' }))).toBe(true);
   });
 
   it('defaults to open accounts and can ask for closed or both', () => {
     const closed = account({ isClosed: true });
-    expect(matchesFilters(closed, filters())).toBe(false);
-    expect(matchesFilters(closed, filters({ status: 'closed' }))).toBe(true);
-    expect(matchesFilters(closed, filters({ status: 'all' }))).toBe(true);
-    expect(matchesFilters(account(), filters({ status: 'closed' }))).toBe(false);
+    expect(matchesFilters(entry(closed), filters())).toBe(false);
+    expect(matchesFilters(entry(closed), filters({ status: 'closed' }))).toBe(true);
+    expect(matchesFilters(entry(closed), filters({ status: 'all' }))).toBe(true);
+    expect(matchesFilters(entry(account()), filters({ status: 'closed' }))).toBe(false);
   });
 
   it('selects favourites or everything else', () => {
     const favourite = account({ isFavourite: true });
-    expect(matchesFilters(favourite, filters({ favourite: 'favourites' }))).toBe(true);
-    expect(matchesFilters(favourite, filters({ favourite: 'others' }))).toBe(false);
-    expect(matchesFilters(account(), filters({ favourite: 'others' }))).toBe(true);
+    expect(matchesFilters(entry(favourite), filters({ favourite: 'favourites' }))).toBe(true);
+    expect(matchesFilters(entry(favourite), filters({ favourite: 'others' }))).toBe(false);
+    expect(matchesFilters(entry(account()), filters({ favourite: 'others' }))).toBe(true);
   });
 
   it('restricts to the chosen account types', () => {
-    expect(matchesFilters(account(), filters({ accountTypes: ['SAVINGS'] }))).toBe(false);
-    expect(matchesFilters(account(), filters({ accountTypes: ['CHEQUING'] }))).toBe(true);
+    expect(matchesFilters(entry(account()), filters({ accountTypes: ['SAVINGS'] }))).toBe(false);
+    expect(matchesFilters(entry(account()), filters({ accountTypes: ['CHEQUING'] }))).toBe(true);
   });
 
   it('restricts to the chosen institutions', () => {
     const acc = account({ institutionId: 'inst-1' });
-    expect(matchesFilters(acc, filters({ institutionKeys: ['inst-2'] }))).toBe(false);
-    expect(matchesFilters(acc, filters({ institutionKeys: ['inst-1'] }))).toBe(true);
+    expect(matchesFilters(entry(acc), filters({ institutionKeys: ['inst-2'] }))).toBe(false);
+    expect(matchesFilters(entry(acc), filters({ institutionKeys: ['inst-1'] }))).toBe(true);
   });
 
   // An untouched multi-select means "no restriction"; reading it as "nothing
   // selected, so show nothing" empties the report the moment it renders.
   it('treats an empty multi-select as no restriction', () => {
-    expect(matchesFilters(account(), filters({ accountTypes: [], institutionKeys: [] }))).toBe(
+    expect(matchesFilters(entry(account()), filters({ accountTypes: [], institutionKeys: [] }))).toBe(
       true,
     );
   });
@@ -118,6 +128,15 @@ describe('groupKeyFor', () => {
     ['none', account(), 'all'],
   ] as const)('groups by %s', (groupBy, acc, expected) => {
     expect(groupKeyFor(entry(acc), groupBy)).toBe(expected);
+  });
+
+  it('groups a liability-type account in credit with the assets', () => {
+    expect(groupKeyFor(entry(account({ accountType: 'CREDIT_CARD' }), 120), 'assetLiability')).toBe(
+      'assets',
+    );
+    expect(groupKeyFor(entry(account({ accountType: 'CREDIT_CARD' }), -120), 'assetLiability')).toBe(
+      'liabilities',
+    );
   });
 });
 

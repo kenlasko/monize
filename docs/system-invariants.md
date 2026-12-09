@@ -109,6 +109,7 @@ implied.
 | INV-REPORT-004 | A category's cost is its signed sum within the category, on every report surface | enforced |
 | INV-REPORT-005 | A report figure is rounded once, from its own components: no part enters a total as its rounded reading | enforced |
 | INV-REPORT-006 | A split line reads as the whole row it stands for: a transfer line is a leg, and a tag filter counts it once | enforced |
+| INV-REPORT-007 | A liability-type account in credit is held, not owed, on every assets / liabilities split | enforced |
 | INV-SANKEY-001 | The Cash Flow Sankey closes: income + inflows + deficit = expenses + outflows + unspent | enforced |
 | INV-SANKEY-002 | A Sankey transfer leg is counted at most once, by its own account's scope and its counterpart's class | enforced |
 | INV-SANKEY-003 | Investment linkage and VOID are excluded on every Sankey branch | enforced |
@@ -4448,6 +4449,48 @@ Required tests      report-transfer-fx-surfaces.integration.spec.ts: the
                     budget-health-split-transfer.integration.spec.ts: transfer
                     and investment lines are not income. e2e/tests/split-line-equivalence.spec.ts: the four
                     figures on screen.
+Status              enforced
+```
+
+### INV-REPORT-007 -- a liability-type account in credit is held, not owed
+
+```text
+Statement           A Credit Card, Loan, Mortgage or Line of Credit account is
+                    owed while its balance is negative. At a positive balance
+                    (an overpaid access bond, a card refunded past zero) it
+                    holds the credit, and every split of net worth into assets
+                    and liabilities counts it with the assets. Counting it as
+                    owed raised liabilities by the credit and read net worth
+                    twice the credit low for every month it stood in credit
+                    (issue #2955). A zero, or an unknown balance, stays on its
+                    type's side. A per-type breakdown carries each type's
+                    signed balance, so it sums to net worth whichever side the
+                    balance lands on.
+Source of truth     The account's balance at the date the split is for:
+                    monthly_account_balances.balance for the series, the
+                    account's current balance on the Accounts page, the as-of
+                    balance on the Account Balances report.
+Enforcement         Server: NetWorthService.getMonthlyNetWorth
+                    (backend/src/net-worth/net-worth.service.ts) decides the
+                    side from the stored balance's sign; getLatestNetWorth, the
+                    account summary, the dashboard widgets, the monthly
+                    comparison and the assistant's and MCP's figures all read
+                    that series. Client: isOwedBalance
+                    (frontend/src/types/account.ts) for the Accounts page
+                    summary and the Account Balances report's totals, rows,
+                    headings, Assets / Liabilities grouping and scope filter.
+Concurrency scope   -- (read path)
+Retry semantics     -- (read path)
+Crash semantics     -- (read path)
+Failure response    -- a report answers; it does not refuse.
+Required tests      Unit: net-worth.service.spec.ts "counts a liability-type
+                    account in credit as held, not owed" (a loan at -100,000,
+                    +50,000 and -10,000 beside a chequing account across three
+                    months holds net worth at 400,000) and "marks the assets
+                    side incomplete for an unconverted credit on a liability";
+                    frontend/src/types/account.test.ts; the "in credit" cases
+                    in app/accounts/page.test.tsx, AccountBalancesReport.test.tsx
+                    and account-balances/grouping.test.ts.
 Status              enforced
 ```
 

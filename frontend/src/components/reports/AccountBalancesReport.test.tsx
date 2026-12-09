@@ -280,6 +280,40 @@ describe("AccountBalancesReport", () => {
     ).toBeInTheDocument();
   });
 
+  // A loan in credit holds it: summed as owed, the credit raised liabilities
+  // and read net worth twice the credit low (issue #2955).
+  it("counts a liability-type account in credit with the assets", async () => {
+    mockGetAll.mockResolvedValue([
+      acc(),
+      acc({ id: "acc-2", name: "Visa", accountType: "CREDIT_CARD" }),
+      acc({ id: "acc-3", name: "Access Bond", accountType: "LOAN" }),
+    ]);
+    mockGetBalancesAsOf.mockResolvedValue(
+      balancesFor([balance("acc-1", 5000), balance("acc-2", -1200), balance("acc-3", 300)]),
+    );
+    render(<AccountBalancesReport />);
+    await waitFor(() => {
+      expect(screen.getByText("Total Assets")).toBeInTheDocument();
+    });
+    expect(
+      within(screen.getByTestId("summary-assets")).getByText("$5300.00"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("summary-liabilities")).getByText("$1200.00"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("summary-networth")).getByText("$4100.00"),
+    ).toBeInTheDocument();
+    // The loan's group heading and its row read the credit as held, not in
+    // the red of an amount owed.
+    const credit = screen.getAllByText("$300.00");
+    expect(credit.length).toBeGreaterThanOrEqual(2);
+    for (const el of credit) {
+      expect(el.closest('[class*="text-red-600"]')).toBeNull();
+      expect(el.closest('[class*="text-green-600"]')).not.toBeNull();
+    }
+  });
+
   // Each card was read at four places and shown at two: assets of 0.12495
   // read 0.1250 and printed $0.13, and so did the net of the two readings,
   // where the assets are $0.12 and the net, 0.12491, is $0.12 (issue #2413).

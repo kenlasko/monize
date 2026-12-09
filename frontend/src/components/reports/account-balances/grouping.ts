@@ -1,4 +1,4 @@
-import { Account, isLiabilityAccountType } from '@/types/account';
+import { Account, isOwedBalance } from '@/types/account';
 import type { LogicalAccount } from '@/lib/logical-accounts';
 
 /**
@@ -68,14 +68,19 @@ export function institutionKeyFor(account: Account): string {
   return INSTITUTION_NONE;
 }
 
-/** True when the account passes every active filter. */
+/**
+ * True when the entity passes every active filter. The assets / liabilities
+ * scope follows what the balance is (`isOwedBalance`), as the report's totals
+ * do, so a liability in credit is listed with the assets it is summed into.
+ */
 export function matchesFilters(
-  account: Account,
+  entry: LogicalAccount,
   filters: AccountBalanceFilters,
 ): boolean {
-  const isLiability = isLiabilityAccountType(account.accountType);
-  if (filters.scope === 'assets' && isLiability) return false;
-  if (filters.scope === 'liabilities' && !isLiability) return false;
+  const account = entry.primary;
+  const owed = isOwedBalance(account.accountType, entry.combinedValue);
+  if (filters.scope === 'assets' && owed) return false;
+  if (filters.scope === 'liabilities' && !owed) return false;
 
   if (filters.status === 'open' && account.isClosed) return false;
   if (filters.status === 'closed' && !account.isClosed) return false;
@@ -113,7 +118,7 @@ export function groupKeyFor(entry: LogicalAccount, groupBy: GroupBy): string {
   const account = entry.primary;
   switch (groupBy) {
     case 'assetLiability':
-      return isLiabilityAccountType(account.accountType)
+      return isOwedBalance(account.accountType, entry.combinedValue)
         ? 'liabilities'
         : 'assets';
     case 'type':

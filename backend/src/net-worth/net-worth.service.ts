@@ -1085,8 +1085,8 @@ export class NetWorthService {
       liabilitiesFxComplete: boolean;
       /**
        * What each account type contributes to `netWorth`: an asset type's
-       * value, a liability type's owed amount negated, so the entries sum to
-       * `netWorth` (to rounding). Only the types the month holds appear.
+       * value, a liability type's signed balance (what is owed negative, a
+       * credit positive), so the entries sum to `netWorth` (to rounding). Only the types the month holds appear.
        * Subtotals of what converted under the same `fxComplete` as the rest.
        */
       byAccountType: Partial<Record<AccountType, number>>;
@@ -1462,24 +1462,25 @@ export class NetWorthService {
         !settledAtZero
           ? provisional.of(s.account_id, this.monthEndDate(monthKey))
           : 0;
-      if (LIABILITY_TYPES.includes(accountType)) {
+      // Every type contributes its signed balance to the split, so the
+      // entries sum to net worth whichever side the balance lands on.
+      typeTotal.add(converted, s.currency_code, defaultCurrency);
+      // A liability type is owed only while its balance is negative. One in
+      // credit (an overpaid access bond, a card refunded past zero) is held:
+      // counted as owed, an overpayment raised liabilities by the credit and
+      // understated net worth by twice it (issue #2955). The side follows the
+      // stored balance's sign, which a conversion keeps, so an unconverted
+      // credit still marks the assets side incomplete, not the liabilities.
+      if (LIABILITY_TYPES.includes(accountType) && rawValue <= 0) {
         entry.liabilitiesProvisionalCount += provisionalCount;
-        const owed =
-          converted === null
-            ? null
-            : converted.value < 0
-              ? converted.negated()
-              : converted;
-        entry.liabilities.add(owed, s.currency_code, defaultCurrency);
-        typeTotal.add(
-          owed === null ? null : owed.negated(),
+        entry.liabilities.add(
+          converted === null ? null : converted.negated(),
           s.currency_code,
           defaultCurrency,
         );
       } else {
         entry.assetsProvisionalCount += provisionalCount;
         entry.assets.add(converted, s.currency_code, defaultCurrency);
-        typeTotal.add(converted, s.currency_code, defaultCurrency);
       }
     }
 

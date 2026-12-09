@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { accountsApi } from '@/lib/accounts';
 import { institutionsApi } from '@/lib/institutions';
-import { Account, isLiabilityAccountType, type AccountBalancesAsOfResponse } from '@/types/account';
+import { Account, isOwedBalance, type AccountBalancesAsOfResponse } from '@/types/account';
 import { Institution } from '@/types/institution';
 import { buildLogicalAccounts, type LogicalAccount } from '@/lib/logical-accounts';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
@@ -242,7 +242,7 @@ export function AccountBalancesReport() {
   );
 
   const visibleAccounts = useMemo(
-    () => openedAccounts.filter((entry) => matchesFilters(entry.primary, filters)),
+    () => openedAccounts.filter((entry) => matchesFilters(entry, filters)),
     [openedAccounts, filters],
   );
 
@@ -325,7 +325,7 @@ export function AccountBalancesReport() {
     (entry: LogicalAccount): number | null => {
       const converted = signedDisplayValue(entry);
       if (converted === null) return null;
-      return isLiabilityAccountType(entry.primary.accountType)
+      return isOwedBalance(entry.primary.accountType, entry.combinedValue)
         ? Math.abs(converted)
         : converted;
     },
@@ -438,7 +438,8 @@ export function AccountBalancesReport() {
     const split = (liabilities: boolean) =>
       sumConverted(
         visibleAccounts.filter(
-          (entry) => isLiabilityAccountType(entry.primary.accountType) === liabilities,
+          (entry) =>
+            isOwedBalance(entry.primary.accountType, entry.combinedValue) === liabilities,
         ),
         // An unknown value has no currency to blame, so it is excluded by count
         // -- `sumConverted` treats a non-finite component exactly that way.
@@ -448,7 +449,8 @@ export function AccountBalancesReport() {
         displayPlaces,
       );
     const assets = split(false);
-    // A liability is stored negative and reported as what is owed.
+    // What is owed is stored negative and reported as an amount owed; a
+    // liability in credit is on the assets side.
     const liabilities = absoluteTotal(split(true));
     // The two sides' exact sums netted and rounded once, never the difference
     // of the two cards' readings (docs/specs/report-rounding-and-aggregation.md
@@ -859,7 +861,9 @@ export function AccountBalancesReport() {
             // by institution, say) takes the neutral colour rather than
             // asserting one of them.
             const kinds = new Set(
-              group.entries.map((entry) => isLiabilityAccountType(entry.primary.accountType)),
+              group.entries.map((entry) =>
+                isOwedBalance(entry.primary.accountType, entry.combinedValue),
+              ),
             );
             const isLiabilityGroup = kinds.size === 1 && kinds.has(true);
             return (
@@ -886,8 +890,10 @@ export function AccountBalancesReport() {
                 <div className="divide-y divide-gray-200 dark:divide-gray-700">
                   {group.entries.map((entry) => {
                     const acc = entry.primary;
-                    const isLiability = isLiabilityAccountType(acc.accountType);
                     const combined = entry.combinedValue;
+                    // Owed reads as an amount owed; a liability in credit is
+                    // held and reads as the assets do.
+                    const isLiability = isOwedBalance(acc.accountType, combined);
                     const marketValue = entry.holdingsAccountId
                       ? portfolio.marketValues.get(entry.holdingsAccountId)
                       : undefined;
