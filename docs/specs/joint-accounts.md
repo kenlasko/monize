@@ -145,12 +145,14 @@ and top-payees panels from them and rendered all three empty beside a populated 
 `/transactions/tag-key-breakdown` stays owner-only on purpose -- tags are personal, and a joint row
 never carries the grantee's.
 
-The AI cut is lifted for two tools, on both AI layers together (issue #2953): `list_accounts`
-lists the caller's joint accounts beside their own (`isJoint`, `ownerName`, `jointPermissions`;
-outside the totals, never while a delegate acts), and `manage_transactions` create adds a row to
-one through the joint register (owner's categories and payees, the same refusals, written as the
-owner). Every other AI tool still excludes joint rows, including the update and delete operations
-of `manage_transactions` and `list_transactions`; `docs/backend/ai-and-payees.md` has the detail.
+The AI cut is lifted for three tools, on both AI layers together (issue #2953): `list_accounts`
+lists the caller's joint accounts beside their own (`isJoint`, `ownerName`, `jointPermissions`,
+`inTotals: false`; never while a delegate acts); `list_transactions` reads one joint account,
+named on its own, as its owner (the register's single-joint-account scope); and
+`manage_transactions` creates, edits and deletes a plain row in one through the joint register
+(owner's categories and payees, the same refusals, the grant re-checked in the owner-identity
+write). Every other AI tool still excludes joint rows; `docs/backend/ai-and-payees.md` has the
+detail.
 
 ## Follow-ups
 
