@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
@@ -57,6 +58,8 @@ import { assertNothingLeftBehind, movedRowCreateDto } from "./joint-move.util";
  */
 @Injectable()
 export class JointRegisterService {
+  private readonly logger = new Logger(JointRegisterService.name);
+
   constructor(
     private dataSource: DataSource,
     private jointAccounts: JointAccountsService,
@@ -308,22 +311,36 @@ export class JointRegisterService {
 
     // After the commit (INV-CACHE-001): the caller's side under their own
     // identity, the owner's side under the system context the create ran in
-    // (the owner's schedules and accounts are not the caller's to read). One
-    // side failing does not skip the other.
-    try {
-      await this.transactionsService.dispatchDeferredRecompute(
-        realUserId,
-        removed,
-      );
-    } finally {
-      await withSystemContext(() =>
+    // (the owner's schedules and accounts are not the caller's to read). The
+    // move has committed, so a failure here is logged, never reported as a
+    // failed move: a retry would find the original gone.
+    await this.dispatchAfterCommit(() =>
+      this.transactionsService.dispatchDeferredRecompute(realUserId, removed),
+    );
+    await this.dispatchAfterCommit(() =>
+      withSystemContext(() =>
         this.transactionsService.dispatchDeferredRecompute(
           ownerUserId,
           createdEffects,
         ),
+      ),
+    );
+    return moved;
+  }
+
+  /** A committed move's derived-state dispatch: logged, never rethrown. */
+  private async dispatchAfterCommit(
+    dispatch: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      await dispatch();
+    } catch (error) {
+      this.logger.warn(
+        `Derived-state recompute after a joint move failed: ${
+          error instanceof Error ? error.message : String(error)
+        }. The move committed; the next recompute of the account corrects it.`,
       );
     }
-    return moved;
   }
 
   async remove(realUserId: string, transactionId: string): Promise<void> {

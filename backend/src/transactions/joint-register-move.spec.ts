@@ -70,6 +70,8 @@ describe("JointRegisterService.moveIntoJoint", () => {
     has_attachments: boolean;
     has_warranty: boolean;
     has_posting: boolean;
+    has_open_review: boolean;
+    has_email_receipt: boolean;
   };
   /** Every statement and service call, in the order it ran. */
   let order: string[];
@@ -81,6 +83,8 @@ describe("JointRegisterService.moveIntoJoint", () => {
       has_attachments: false,
       has_warranty: false,
       has_posting: false,
+      has_open_review: false,
+      has_email_receipt: false,
     };
     txRepo = {
       findOne: jest.fn().mockResolvedValue(ownRow),
@@ -339,14 +343,14 @@ describe("JointRegisterService.moveIntoJoint", () => {
     expect(contexts).toEqual([undefined, true]);
   });
 
-  it("still dispatches the owner's side when the caller's fails", async () => {
+  it("reports a committed move as moved when a recompute after the commit fails, and still dispatches the other side", async () => {
     transactionsService.dispatchDeferredRecompute
       .mockRejectedValueOnce(new Error("bond reprice failed"))
       .mockResolvedValueOnce(undefined);
 
     await expect(
       service.moveIntoJoint(GRANTEE, TX_ID, moveDto),
-    ).rejects.toThrow("bond reprice failed");
+    ).resolves.toEqual({ id: NEW_ID, accountId: JOINT });
     expect(transactionsService.dispatchDeferredRecompute).toHaveBeenCalledTimes(
       2,
     );
@@ -357,6 +361,8 @@ describe("JointRegisterService.moveIntoJoint", () => {
     ["attachments", { has_attachments: true }],
     ["a linked warranty", { has_warranty: true }],
     ["a scheduled payment it made", { has_posting: true }],
+    ["an open AI review", { has_open_review: true }],
+    ["a linked email receipt", { has_email_receipt: true }],
   ])(
     "refuses a row with %s before removing or creating anything",
     async (_label, found) => {

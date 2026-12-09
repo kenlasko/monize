@@ -29,13 +29,6 @@ function orUnset<T>(value: T | null | undefined): T | undefined {
   return value ?? undefined;
 }
 
-/** The FX entry fields, which travel together or not at all. */
-const FX_FIELDS = [
-  "originalAmount",
-  "originalCurrencyCode",
-  "exchangeRate",
-] as const;
-
 /**
  * The create body for the moved row: the edit's fields over the original's,
  * in the target account. Tags, splits and the external id never travel: tags
@@ -45,10 +38,13 @@ const FX_FIELDS = [
  * - The currency is the target account's unless the edit names one (the
  *   create then refuses a mismatch): the original's code is its old
  *   account's.
- * - The foreign-entry trio comes from the edit when it names any of the
- *   three, else from the original, and a rate goes with it only while there
- *   is an original currency, so a cleared entry does not leave its old rate
- *   behind on a plain row.
+ * - Each foreign-entry field is the edit's when it names it, else the
+ *   original's, as `TransactionsService.update` merges them; a rate goes with
+ *   it only while there is an original currency, so a cleared entry does not
+ *   leave its old rate behind on a plain row.
+ * - The payee id and name travel as a pair: both from the edit when it names
+ *   either, else both from the original. A name inherited beside an owner's
+ *   payee id would put the caller's payee text on the owner's row.
  * - A RECONCILED status becomes CLEARED: the row was reconciled against the
  *   caller's account, never the target's.
  * - Payee and category ids are taken as given. They must be the OWNER's,
@@ -60,9 +56,10 @@ export function movedRowCreateDto(
   dto: UpdateTransactionDto,
   target: { id: string; currencyCode: string },
 ): CreateTransactionDto {
-  const fxFrom = FX_FIELDS.some((key) => key in dto) ? dto : row;
-  const originalAmount = fxFrom.originalAmount;
-  const originalCurrencyCode = fxFrom.originalCurrencyCode ?? null;
+  const originalAmount = requestOrRow(dto, row, "originalAmount");
+  const originalCurrencyCode =
+    requestOrRow(dto, row, "originalCurrencyCode") ?? null;
+  const payeeFrom = "payeeId" in dto || "payeeName" in dto ? dto : row;
   const status = requestOrRow(dto, row, "status");
   return {
     accountId: target.id,
@@ -70,11 +67,11 @@ export function movedRowCreateDto(
       dto.transactionDate ?? String(row.transactionDate).slice(0, 10),
     amount: Number(requestOrRow(dto, row, "amount")),
     currencyCode: dto.currencyCode ?? target.currencyCode,
-    payeeId: orUnset(requestOrRow(dto, row, "payeeId")),
-    payeeName: orUnset(requestOrRow(dto, row, "payeeName")),
+    payeeId: orUnset(payeeFrom.payeeId),
+    payeeName: orUnset(payeeFrom.payeeName),
     categoryId: orUnset(requestOrRow(dto, row, "categoryId")),
     exchangeRate: originalCurrencyCode
-      ? orUnset(fxFrom.exchangeRate)
+      ? orUnset(requestOrRow(dto, row, "exchangeRate"))
       : undefined,
     originalAmount:
       originalAmount === null || originalAmount === undefined
@@ -95,7 +92,9 @@ export function movedRowCreateDto(
  * row, or silently drop it: the row's tags (per-user), its attachments (no
  * grantee attachments on joint rows) or a warranty linked to it (the link
  * would be cleared by the delete), or a scheduled occurrence it paid (the
- * delete would drop the claim and reopen the occurrence). Read inside the
+ * delete would drop the claim and reopen the occurrence), an open AI review
+ * request (deleted with it) or an email receipt booked to it (unlinked by
+ * it). Read inside the
  * move's transaction, under the original's row lock, so a tag added meanwhile
  * is seen.
  */
@@ -109,6 +108,8 @@ export async function assertNothingLeftBehind(
     has_attachments: boolean;
     has_warranty: boolean;
     has_posting: boolean;
+    has_open_review: boolean;
+    has_email_receipt: boolean;
   }[] = await m.query(
     `SELECT EXISTS (SELECT 1 FROM transaction_tags
                      WHERE transaction_id = $1) AS has_tags,
@@ -117,7 +118,13 @@ export async function assertNothingLeftBehind(
             EXISTS (SELECT 1 FROM warranties
                      WHERE transaction_id = $1) AS has_warranty,
             EXISTS (SELECT 1 FROM scheduled_transaction_postings
-                     WHERE transaction_id = $1) AS has_posting`,
+                     WHERE transaction_id = $1) AS has_posting,
+            EXISTS (SELECT 1 FROM ai_review_requests
+                     WHERE transaction_id = $1
+                       AND status IN ('pending', 'claimed', 'proposed'))
+              AS has_open_review,
+            EXISTS (SELECT 1 FROM email_receipts
+                     WHERE transaction_id = $1) AS has_email_receipt`,
     [transactionId],
   );
   const found = rows[0];
@@ -150,6 +157,22 @@ export async function assertNothingLeftBehind(
       tr(
         "errors.transactions.jointMoveHasScheduledPayment",
         "This transaction paid a scheduled transaction, so moving it would reopen that payment. Enter the payment in the shared account instead.",
+      ),
+    );
+  }
+  if (found?.has_open_review) {
+    throw new BadRequestException(
+      tr(
+        "errors.transactions.jointMoveHasOpenReview",
+        "An AI review of this transaction is still open, so it cannot be moved into a shared account. Apply or reject the review first, then move it.",
+      ),
+    );
+  }
+  if (found?.has_email_receipt) {
+    throw new BadRequestException(
+      tr(
+        "errors.transactions.jointMoveHasEmailReceipt",
+        "This transaction was booked from an email receipt, so moving it would lose the receipt's link. Enter it in the shared account instead.",
       ),
     );
   }

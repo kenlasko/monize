@@ -83,8 +83,8 @@ describe("joint-move.util", () => {
       );
       expect(dto.payeeId).toBeUndefined();
       expect(dto.categoryId).toBeUndefined();
-      // The name still travels: the owner-side create links or refuses it.
-      expect(dto.payeeName).toBe("Grocer");
+      // The pair is the edit's: no name either.
+      expect(dto.payeeName).toBeUndefined();
     });
 
     it("takes the target account's currency when the edit names none", () => {
@@ -133,6 +133,47 @@ describe("joint-move.util", () => {
       expect(dto.exchangeRate).toBeUndefined();
     });
 
+    it("merges the foreign entry field by field, as an update does", () => {
+      const dto = movedRowCreateDto(
+        {
+          ...row,
+          originalAmount: -130,
+          originalCurrencyCode: "USD",
+          exchangeRate: 0.77,
+        } as unknown as Transaction,
+        { accountId: JOINT, exchangeRate: 0.78 },
+        TARGET,
+      );
+      expect(dto.originalAmount).toBe(-130);
+      expect(dto.originalCurrencyCode).toBe("USD");
+      expect(dto.exchangeRate).toBe(0.78);
+    });
+
+    it("moves the payee id and name as a pair, never the caller's name beside the owner's id", () => {
+      expect(
+        movedRowCreateDto(
+          row,
+          { accountId: JOINT, payeeId: "owner-payee" },
+          TARGET,
+        ),
+      ).toMatchObject({ payeeId: "owner-payee", payeeName: undefined });
+      expect(
+        movedRowCreateDto(
+          row,
+          { accountId: JOINT, payeeId: null as never },
+          TARGET,
+        ),
+      ).toMatchObject({ payeeId: undefined, payeeName: undefined });
+      // Naming neither keeps the original's pair (its id is then refused by
+      // the owner's ledger, inside the create).
+      expect(
+        movedRowCreateDto(row, { accountId: JOINT }, TARGET),
+      ).toMatchObject({
+        payeeId: "own-payee",
+        payeeName: "Grocer",
+      });
+    });
+
     it("keeps a foreign entry as numbers", () => {
       const dto = movedRowCreateDto(
         {
@@ -156,6 +197,8 @@ describe("joint-move.util", () => {
       has_attachments: boolean;
       has_warranty: boolean;
       has_posting: boolean;
+      has_open_review: boolean;
+      has_email_receipt: boolean;
     }) =>
       ({
         query: jest.fn().mockResolvedValue([answer]),
@@ -165,6 +208,8 @@ describe("joint-move.util", () => {
       has_attachments: false,
       has_warranty: false,
       has_posting: false,
+      has_open_review: false,
+      has_email_receipt: false,
     };
 
     it("passes a row with nothing of the caller's hanging off it", async () => {
@@ -198,6 +243,18 @@ describe("joint-move.util", () => {
         { ...none, has_posting: true },
         undefined,
         /paid a scheduled transaction/,
+      ],
+      [
+        "an open AI review",
+        { ...none, has_open_review: true },
+        undefined,
+        /AI review of this transaction is still open/,
+      ],
+      [
+        "an email receipt booked to it",
+        { ...none, has_email_receipt: true },
+        undefined,
+        /booked from an email receipt/,
       ],
     ])("refuses a row with %s", async (_label, answer, tagIds, message) => {
       const error = await assertNothingLeftBehind(

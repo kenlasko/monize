@@ -504,7 +504,8 @@
       "tagCreated": "[XX-Tag \"{name}\" created-XX]",
       "fxRateRequired": "[XX-Enter an exchange rate or the converted amount before saving a foreign-currency transaction.-XX]",
       "jointPayeeCreateNotGranted": "[XX-The account owner has not granted you permission to create payees. Pick one of their existing payees instead.-XX]",
-      "jointReferenceDataNotOwners": "[XX-A shared account uses its owner's payees and categories. Choose the payee and category again from the lists shown for this account.-XX]"
+      "jointReferenceDataNotOwners": "[XX-A shared account uses its owner's payees and categories. Choose the payee and category again from the lists shown for this account.-XX]",
+      "jointMoveHasTags": "[XX-Tags are personal, so a transaction with tags cannot be moved into a shared account. Switch back to your own account, remove the tags and save, then move it.-XX]"
     },
     "ariaHistory": "[XX-Show recent transactions-XX]",
     "ariaHistoryForPayee": "[XX-Show recent transactions for this payee-XX]",

@@ -1645,6 +1645,13 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     // deactivated (absent from the lists). Checked once the lists arrived.
     const movingOntoOwnersLedger =
       !!transaction && !!selectedAccount && transaction.userId !== selectedAccount.userId;
+    // Tags are personal and the picker is hidden on a joint account, so a
+    // tagged row being moved would only meet the server's refusal with no way
+    // to act on it here: say where the tags are removed instead.
+    if (selectedIsJoint && movingOntoOwnersLedger && selectedTagIds.length > 0) {
+      toast.error(t('form.toasts.jointMoveHasTags'));
+      return;
+    }
     if (
       selectedIsJoint &&
       movingOntoOwnersLedger &&

@@ -1040,6 +1040,36 @@ describe('TransactionForm', () => {
         expect(mockUpdate).not.toHaveBeenCalled();
       });
 
+      it('says where to remove the tags of a tagged row being moved, instead of sending it', async () => {
+        render(
+          <TransactionForm
+            transaction={createExistingTransaction({
+              tags: [{ id: 'tag-1', name: 'Vacation', userId: 'user-1', color: null, icon: null }],
+            }) as any}
+            onSuccess={mockOnSuccess}
+            onCancel={mockOnCancel}
+          />
+        );
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: /Update Transaction/i })).toBeInTheDocument();
+        });
+        await act(async () => {
+          fireEvent.change(getSelectByLabel('Account'), { target: { value: 'acc-joint' } });
+        });
+        await waitFor(() => expect(mockGetJointReferenceData).toHaveBeenCalledWith('acc-joint'));
+
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+        });
+
+        await waitFor(() => {
+          expect(toast.error).toHaveBeenCalledWith(
+            'Tags are personal, so a transaction with tags cannot be moved into a shared account. Switch back to your own account, remove the tags and save, then move it.'
+          );
+        });
+        expect(mockUpdate).not.toHaveBeenCalled();
+      });
+
       // The check is for the move only. A row already on the owner's ledger
       // keeps a payee the owner has since deactivated, which the owner's
       // lists (active payees only) no longer carry.
