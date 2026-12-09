@@ -54,6 +54,7 @@ import {
 } from "../../ai/query/dto/ai-query.dto";
 import { AttachmentToolPrepService } from "../../attachments/attachment-tool-prep.service";
 import { AttachmentsService } from "../../attachments/attachments.service";
+import { JointRegisterService } from "../../transactions/joint-register.service";
 import { sniffAttachmentMime } from "../../attachments/attachment-mime.util";
 import { withUserContext } from "../../common/db/with-context";
 import { getRequestTimezone } from "../../common/request-context";
@@ -176,6 +177,16 @@ const RATE_SOURCE_NOTE: Record<ForeignEntryRateSource, string> = {
   market: "market rate for the date",
 };
 
+/**
+ * Whose account a create lands in when it is shared with the user as joint:
+ * the row, and a payee it creates, are the owner's (#2953).
+ */
+function jointConfirmNote(p: { jointOwnerName?: string }): string {
+  return p.jointOwnerName
+    ? ` (${p.jointOwnerName}'s account, shared with you; the transaction and any new payee are recorded in ${p.jointOwnerName}'s books)`
+    : "";
+}
+
 /** The foreign-currency entry a create or edit sets, as a confirmation line. */
 function fxConfirmNote(p: ForeignEntryFields): string {
   if (p.originalCurrencyCode === undefined) return "";
@@ -254,6 +265,9 @@ export class McpTransactionsTools {
     private readonly attachmentPrepService: AttachmentToolPrepService,
     private readonly attachmentsService: AttachmentsService,
     private readonly relayAttachmentStore: RelayAttachmentStore,
+    // Every create commits through `createInAccount`, so a row previewed in
+    // an account shared with the user as joint takes the joint path (#2953).
+    private readonly jointRegister: JointRegisterService,
   ) {}
 
   register(server: McpServer) {
@@ -356,8 +370,8 @@ export class McpTransactionsTools {
           });
           if (resolved.error) return toolError(resolved.error);
 
-          const data = await this.analyticsService.getLlmListTransactions(
-            user.userId,
+          const totals = await this.analyticsService.getLlmListTransactions(
+            resolved.readAsUserId,
             {
               startDate,
               endDate,
@@ -372,6 +386,11 @@ export class McpTransactionsTools {
               transfersOnly: args.transfersOnly,
             },
           );
+          // A joint account read as its owner says whose figures these are
+          // (issue #2953), as the assistant's summary does.
+          const data = resolved.jointOwnerName
+            ? { ...totals, jointAccountOwner: resolved.jointOwnerName }
+            : totals;
 
           if (!args.includeTransactions) {
             return toolResult(
@@ -380,7 +399,7 @@ export class McpTransactionsTools {
           }
 
           const rows = await this.transactionsService.getLlmTransactionRows(
-            user.userId,
+            resolved.readAsUserId,
             {
               accountIds: resolved.accountIds,
               categoryIds: resolved.categoryIds,
@@ -784,27 +803,38 @@ export class McpTransactionsTools {
       payeeNames?: string[];
     },
   ): Promise<{
+    /** Whose ledger to read: the user, or a single joint account's owner. */
+    readAsUserId: string;
+    /** The owner's label when the read is of a joint account. */
+    jointOwnerName?: string;
     accountIds?: string[];
     categoryIds?: string[];
     payeeIds?: string[];
     error?: string;
   }> {
-    const { accountIds, error } =
-      await this.accountsService.resolveAccountFilter(
-        userId,
-        names.accountNames,
-        "historical",
-      );
-    if (error) return { error };
+    // A single joint account is read as its owner, with the owner's
+    // categories and payees (issue #2953).
+    const {
+      accountIds,
+      error,
+      readAsUserId: readAs,
+      jointOwnerName,
+    } = await this.accountsService.resolveLedgerReadScope(
+      userId,
+      names.accountNames,
+      "historical",
+    );
+    if (error) return { readAsUserId: userId, error };
 
     let categoryIds: string[] | undefined;
     if (names.categoryNames && names.categoryNames.length > 0) {
       const resolved = await this.analyticsService.resolveLlmCategoryIds(
-        userId,
+        readAs,
         names.categoryNames,
       );
       if (resolved.unresolved.length > 0) {
         return {
+          readAsUserId: readAs,
           error: `Unknown categor${resolved.unresolved.length === 1 ? "y" : "ies"}: ${resolved.unresolved.join(", ")}.${formatDidYouMean(resolved.suggestions)} Call list_categories to look up valid names; subcategories can be referenced as "Parent: Child".`,
         };
       }
@@ -816,7 +846,7 @@ export class McpTransactionsTools {
       const ids: string[] = [];
       const unresolved: string[] = [];
       for (const name of names.payeeNames) {
-        const payee = await this.payeesService.findByName(userId, name);
+        const payee = await this.payeesService.findByName(readAs, name);
         if (payee) ids.push(payee.id);
         else unresolved.push(name);
       }
@@ -826,7 +856,7 @@ export class McpTransactionsTools {
         let suggestion: string;
         try {
           const matches = await this.payeesService.search(
-            userId,
+            readAs,
             unresolved[0],
             5,
           );
@@ -838,13 +868,20 @@ export class McpTransactionsTools {
           suggestion = "";
         }
         return {
+          readAsUserId: readAs,
           error: `Unknown payee${unresolved.length === 1 ? "" : "s"}: ${unresolved.join(", ")}.${suggestion} Call list_payees to look up valid names.`,
         };
       }
       payeeIds = ids;
     }
 
-    return { accountIds, categoryIds, payeeIds };
+    return {
+      readAsUserId: readAs,
+      ...(jointOwnerName ? { jointOwnerName } : {}),
+      accountIds,
+      categoryIds,
+      payeeIds,
+    };
   }
 
   // -------------------------------------------------------------------------
@@ -865,6 +902,7 @@ export class McpTransactionsTools {
       description: item.description,
       createPayeeIfMissing: item.createPayeeIfMissing,
       splits: item.splits,
+      hasAttachments: (item.attachments?.length ?? 0) > 0,
       ...pickForeignEntryRequest(item),
     };
   }
@@ -926,6 +964,7 @@ export class McpTransactionsTools {
       tagNames: item.addTagNames,
       removeTagNames: item.removeTagNames,
       splitTags: item.splitTags,
+      hasAttachments: (item.attachments?.length ?? 0) > 0,
       ...pickForeignEntryRequest(item),
     };
   }
@@ -1356,7 +1395,7 @@ export class McpTransactionsTools {
         "Cancelled: the confirmation was declined, so no transaction was created.",
       );
     }
-    const tx = await this.transactionsService.create(
+    const tx = await this.jointRegister.createInAccount(
       userId,
       {
         accountId: preview.accountId,
@@ -1465,7 +1504,7 @@ export class McpTransactionsTools {
           ctx,
           userId,
           action,
-          `Create this transaction?\nAccount: ${preview.accountName}\nAmount: ${preview.amount} ${preview.currencyCode}${fxConfirmNote(preview)}\nDate: ${preview.transactionDate}${this.attachmentConfirmNote(attachmentRefs)}`,
+          `Create this transaction?\nAccount: ${preview.accountName}${jointConfirmNote(preview)}\nAmount: ${preview.amount} ${preview.currencyCode}${fxConfirmNote(preview)}\nDate: ${preview.transactionDate}${this.attachmentConfirmNote(attachmentRefs)}`,
         );
         if (isAsk(outcome)) {
           // See manageCreateSplit: the asking round parks nothing it keeps.
@@ -1479,7 +1518,7 @@ export class McpTransactionsTools {
             "Cancelled: the confirmation was declined, so no transaction was created.",
           );
         }
-        const tx = await this.transactionsService.create(
+        const tx = await this.jointRegister.createInAccount(
           userId,
           {
             accountId: preview.accountId,
@@ -1614,7 +1653,7 @@ export class McpTransactionsTools {
       const splits = std.okSplits[i];
       let txId: string;
       try {
-        const tx = await this.transactionsService.create(
+        const tx = await this.jointRegister.createInAccount(
           userId,
           {
             accountId: preview.accountId,
@@ -1834,7 +1873,7 @@ export class McpTransactionsTools {
       const args = updateTransactionCommitArgs(
         action.descriptor as UpdateTransactionDescriptor,
       );
-      const tx = await this.transactionsService.update(
+      const tx = await this.jointRegister.updateInAccount(
         userId,
         preview.transactionId,
         args.dto,
@@ -1943,7 +1982,7 @@ export class McpTransactionsTools {
       let txId: string;
       try {
         const args = updateTransactionCommitArgs(row);
-        const tx = await this.transactionsService.update(
+        const tx = await this.jointRegister.updateInAccount(
           userId,
           row.transactionId,
           args.dto,
@@ -1996,7 +2035,7 @@ export class McpTransactionsTools {
         return toolError(
           "Cancelled: the confirmation was declined, so the transaction was not deleted.",
         );
-      await this.transactionsService.removeAny(userId, preview.transactionId);
+      await this.jointRegister.removeInAccount(userId, preview.transactionId);
       await this.writeLimiter.record(userId, "delete_transaction");
       return toolResult({ id: preview.transactionId, deleted: true, count: 1 });
     }
@@ -2075,10 +2114,9 @@ export class McpTransactionsTools {
     for (const [i, row] of bulk.okRows.entries()) {
       if (!removedIds.has(row.transactionId)) {
         try {
-          for (const gone of await this.transactionsService.removeAny(
+          for (const gone of await this.jointRegister.removeInAccount(
             userId,
             row.transactionId,
-            undefined,
             { reportRemoved: true },
           )) {
             removedIds.add(gone);
@@ -2192,7 +2230,7 @@ export class McpTransactionsTools {
     const d = card.descriptor;
     switch (d.type) {
       case "create_transaction": {
-        const tx = await this.transactionsService.create(
+        const tx = await this.jointRegister.createInAccount(
           userId,
           {
             accountId: d.accountId,
@@ -2231,7 +2269,7 @@ export class McpTransactionsTools {
       }
       case "update_transaction": {
         const args = updateTransactionCommitArgs(d);
-        const tx = await this.transactionsService.update(
+        const tx = await this.jointRegister.updateInAccount(
           userId,
           d.transactionId,
           args.dto,
@@ -2255,10 +2293,9 @@ export class McpTransactionsTools {
       }
       case "delete_transaction": {
         if (!removedIds.has(d.transactionId)) {
-          for (const gone of await this.transactionsService.removeAny(
+          for (const gone of await this.jointRegister.removeInAccount(
             userId,
             d.transactionId,
-            undefined,
             { reportRemoved: true },
           )) {
             removedIds.add(gone);

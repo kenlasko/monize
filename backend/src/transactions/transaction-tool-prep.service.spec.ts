@@ -1,6 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import {
   BadRequestException,
+  ForbiddenException,
   InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
@@ -17,6 +18,7 @@ import { TransactionTransferService } from "./transaction-transfer.service";
 import { TransactionAnalyticsService } from "./transaction-analytics.service";
 import { TransactionSplitService } from "./transaction-split.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
+import { JointRegisterService } from "./joint-register.service";
 
 describe("TransactionToolPrepService", () => {
   let service: TransactionToolPrepService;
@@ -26,6 +28,7 @@ describe("TransactionToolPrepService", () => {
   let analytics: Record<string, jest.Mock>;
   let splitService: Record<string, jest.Mock>;
   let exchangeRates: Record<string, jest.Mock>;
+  let jointRegister: Record<string, jest.Mock>;
 
   const userId = "user-1";
 
@@ -149,9 +152,23 @@ describe("TransactionToolPrepService", () => {
       getLatestRate: jest.fn().mockResolvedValue(null),
     };
 
+    // No account is shared with the user unless a test says so.
+    jointRegister = {
+      openJointAccounts: jest.fn().mockResolvedValue([]),
+      assertMayCreate: jest.fn().mockResolvedValue(undefined),
+      // Every row is the user's own unless a test says so.
+      takesJointPath: jest.fn().mockResolvedValue(false),
+      jointRowAccess: jest.fn(),
+      previewUpdate: jest.fn(),
+      previewDelete: jest.fn(),
+      previewCreate: jest.fn(),
+      ownerCategoryNames: jest.fn().mockResolvedValue([]),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TransactionToolPrepService,
+        { provide: JointRegisterService, useValue: jointRegister },
         { provide: AccountsService, useValue: accounts },
         { provide: TransactionsService, useValue: transactions },
         { provide: TransactionTransferService, useValue: transfer },
@@ -309,6 +326,420 @@ describe("TransactionToolPrepService", () => {
       expect(result.skipped).toHaveLength(1);
       expect(result.skipped[0].reason).toContain("Amount out of range");
       expect(result.previewRows[0].status).toBe("error");
+    });
+  });
+
+  describe("a create in an account shared with the user as joint (issue #2953)", () => {
+    const OWNER = "owner-1";
+    const joint = {
+      id: "j1",
+      name: "Household Cash",
+      currencyCode: "USD",
+      ownerUserId: OWNER,
+      ownerLabel: "Alex Owner",
+    };
+    const jointPreview = {
+      ...createPreview,
+      accountId: "j1",
+      accountName: "Household Cash",
+      payeeId: "owner-payee",
+      payeeName: "Grocer",
+      payeeMatched: true,
+      payeeWillBeCreated: false,
+      categoryId: "owner-cat",
+      categoryName: "Food",
+    };
+
+    beforeEach(() => {
+      jointRegister.openJointAccounts.mockResolvedValue([joint]);
+      jointRegister.previewCreate.mockResolvedValue(jointPreview);
+      analytics.resolveLlmCategoryIdFor.mockResolvedValue("owner-cat");
+    });
+
+    it("resolves the category among the owner's and previews through the joint register", async () => {
+      const result = await service.prepareCreateSingle(userId, {
+        accountName: "household cash",
+        amount: -12.5,
+        date: "2026-01-15",
+        payeeName: "Grocer",
+        categoryName: "Food",
+        description: "milk",
+      });
+
+      expect(jointRegister.openJointAccounts).toHaveBeenCalledWith(userId);
+      expect(analytics.resolveLlmCategoryIdFor).toHaveBeenCalledWith(
+        OWNER,
+        "Food",
+        "category",
+      );
+      expect(jointRegister.previewCreate).toHaveBeenCalledWith(userId, {
+        accountId: "j1",
+        amount: -12.5,
+        transactionDate: "2026-01-15",
+        payeeName: "Grocer",
+        categoryId: "owner-cat",
+        description: "milk",
+        foreignEntry: undefined,
+      });
+      // Never previewed as the user's own row.
+      expect(transactions.previewCreate).not.toHaveBeenCalled();
+      expect(jointRegister.assertMayCreate).toHaveBeenCalledWith(userId, "j1");
+      expect(result).toEqual({
+        // The owner is named for the confirmation.
+        preview: { ...jointPreview, jointOwnerName: "Alex Owner" },
+        createPayee: true,
+        joint,
+      });
+    });
+
+    it("keeps the user's own account first when the names match", async () => {
+      jointRegister.openJointAccounts.mockResolvedValue([
+        { ...joint, name: "Checking" },
+      ]);
+
+      const result = await service.prepareCreateSingle(userId, {
+        accountName: "Checking",
+        amount: -1,
+        date: "2026-01-15",
+      });
+
+      expect(transactions.previewCreate).toHaveBeenCalled();
+      expect(jointRegister.previewCreate).not.toHaveBeenCalled();
+      // The joint one it shadows is named, so the reply can offer its id.
+      expect(result.joint).toBeUndefined();
+      expect(result.shadowedJoint).toMatchObject({ id: "j1" });
+    });
+
+    it("takes the id list_accounts gave, for a joint account the user's own one shares a name with", async () => {
+      jointRegister.openJointAccounts.mockResolvedValue([
+        { ...joint, name: "Checking" },
+      ]);
+
+      const result = await service.prepareCreateSingle(userId, {
+        accountName: "j1",
+        amount: -1,
+        date: "2026-01-15",
+      });
+
+      expect(result.joint).toMatchObject({ id: "j1" });
+      expect(jointRegister.previewCreate).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({ accountId: "j1" }),
+      );
+    });
+
+    it("refuses a name two joint accounts share, with each owner and id, rather than picking one", async () => {
+      jointRegister.openJointAccounts.mockResolvedValue([
+        joint,
+        { ...joint, id: "j2", ownerUserId: "owner-2", ownerLabel: "Sam" },
+      ]);
+
+      await expect(
+        service.prepareCreateSingle(userId, {
+          accountName: "Household Cash",
+          amount: -1,
+          date: "2026-01-15",
+        }),
+      ).rejects.toThrow(
+        /More than one account shared with the user is named "Household Cash": Alex Owner's \(id j1\), Sam's \(id j2\)/,
+      );
+      expect(jointRegister.previewCreate).not.toHaveBeenCalled();
+
+      const bulk = await service.prepareCreate(userId, [
+        { accountName: "Household Cash", amount: -1, date: "2026-01-15" },
+        { accountName: "Checking", amount: -2, date: "2026-01-15" },
+      ]);
+      expect(bulk.okIndex).toEqual([1]);
+      expect(bulk.skipped[0]).toMatchObject({
+        index: 0,
+        reason: expect.stringContaining("More than one account"),
+      });
+    });
+
+    it("suggests a joint account's name for a misspelt one", async () => {
+      accounts.findAll = jest.fn().mockResolvedValue([]);
+
+      await expect(
+        service.prepareCreateSingle(userId, {
+          accountName: "Houshold Cash",
+          amount: -1,
+          date: "2026-01-15",
+        }),
+      ).rejects.toThrow(/Unknown account: Houshold Cash\..*Household Cash/);
+    });
+
+    it("names the owner's categories when the category is not one of them", async () => {
+      analytics.resolveLlmCategoryIdFor.mockResolvedValue(null);
+      jointRegister.ownerCategoryNames.mockResolvedValue(["Food", "Fuel"]);
+
+      await expect(
+        service.prepareCreateSingle(userId, {
+          accountName: "Household Cash",
+          amount: -1,
+          date: "2026-01-15",
+          categoryName: "Fod",
+        }),
+      ).rejects.toThrow(
+        /Unknown category: Fod\. "Household Cash" is Alex Owner's account shared with the user, so its transactions take Alex Owner's categories, not the user's\..*Food/,
+      );
+      expect(jointRegister.ownerCategoryNames).toHaveBeenCalledWith(
+        userId,
+        "j1",
+      );
+      expect(jointRegister.previewCreate).not.toHaveBeenCalled();
+    });
+
+    it("refuses a row the grant does not allow before resolving anything against the owner's ledger", async () => {
+      jointRegister.assertMayCreate.mockRejectedValue(
+        new ForbiddenException(
+          "This account type is shared read-only; only the owner can change its transactions.",
+        ),
+      );
+
+      await expect(
+        service.prepareCreateSingle(userId, {
+          accountName: "Household Cash",
+          amount: -1,
+          date: "2026-01-15",
+          categoryName: "Fod",
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(analytics.resolveLlmCategoryIdFor).not.toHaveBeenCalled();
+      expect(jointRegister.ownerCategoryNames).not.toHaveBeenCalled();
+      expect(jointRegister.previewCreate).not.toHaveBeenCalled();
+    });
+
+    it("refuses split lines before previewing", async () => {
+      await expect(
+        service.prepareCreateSingle(userId, {
+          accountName: "Household Cash",
+          amount: -10,
+          date: "2026-01-15",
+          splits: [{ categoryName: "Food", amount: -10 }],
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(jointRegister.previewCreate).not.toHaveBeenCalled();
+    });
+
+    it("refuses attachments before previewing", async () => {
+      await expect(
+        service.prepareCreateSingle(userId, {
+          accountName: "Household Cash",
+          amount: -10,
+          date: "2026-01-15",
+          hasAttachments: true,
+        }),
+      ).rejects.toThrow(/Files cannot be attached/);
+      expect(jointRegister.previewCreate).not.toHaveBeenCalled();
+    });
+
+    it("refuses a payee kept as free text, which a joint row cannot carry", async () => {
+      jointRegister.previewCreate.mockResolvedValue({
+        ...jointPreview,
+        payeeId: null,
+        payeeMatched: false,
+        payeeWillBeCreated: true,
+      });
+
+      await expect(
+        service.prepareCreateSingle(userId, {
+          accountName: "Household Cash",
+          amount: -10,
+          date: "2026-01-15",
+          payeeName: "Corner Shop",
+          createPayeeIfMissing: false,
+        }),
+      ).rejects.toThrow(/cannot carry a payee as free text/);
+    });
+
+    it("refuses a transfer with a joint account by naming it, not as unknown", async () => {
+      await expect(
+        service.prepareCreateTransferSingle(userId, {
+          fromAccountName: "Checking",
+          toAccountName: "Household Cash",
+          amount: 20,
+          date: "2026-01-15",
+        }),
+      ).rejects.toThrow(
+        /"Household Cash" is Alex Owner's account shared with the user as joint, and the assistant cannot record a transfer/,
+      );
+
+      const bulk = await service.prepareCreateTransfer(userId, [
+        {
+          fromAccountName: "Household Cash",
+          toAccountName: "Checking",
+          amount: 20,
+          date: "2026-01-15",
+        },
+      ]);
+      expect(bulk.skipped[0].reason).toMatch(/shared with the user as joint/);
+    });
+
+    it("previews a bulk row in the joint account and skips the one the register refuses", async () => {
+      jointRegister.previewCreate
+        .mockResolvedValueOnce(jointPreview)
+        .mockRejectedValueOnce(
+          new BadRequestException(
+            "The account owner has not granted you permission to create payees.",
+          ),
+        );
+
+      const result = await service.prepareCreate(userId, [
+        { accountName: "Household Cash", amount: -1, date: "2026-01-15" },
+        {
+          accountName: "Household Cash",
+          amount: -2,
+          date: "2026-01-15",
+          payeeName: "New Shop",
+        },
+        { accountName: "Checking", amount: -3, date: "2026-01-15" },
+      ]);
+
+      expect(result.okIndex).toEqual([0, 2]);
+      expect(result.okPreviews[0]).toEqual({
+        ...jointPreview,
+        jointOwnerName: "Alex Owner",
+      });
+      // One read of the joint accounts for the whole batch.
+      expect(jointRegister.openJointAccounts).toHaveBeenCalledTimes(1);
+      expect(result.okCreatePayee[0]).toBe(true);
+      expect(result.okSplits[0]).toBeUndefined();
+      expect(result.skipped).toEqual([
+        {
+          index: 1,
+          reason:
+            "The account owner has not granted you permission to create payees.",
+        },
+      ]);
+    });
+  });
+
+  describe("an edit or delete of a row in an account shared with the user as joint (issue #2953)", () => {
+    const TX = "tx-joint";
+    const updatePreview = {
+      transactionId: TX,
+      accountId: "j1",
+      accountName: "Household Cash",
+      amount: -20,
+      transactionDate: "2026-01-15",
+      payeeId: "owner-payee",
+      payeeName: "Grocer",
+      payeeWillBeCreated: false,
+      categoryId: "owner-cat",
+      categoryName: "Food",
+      description: null,
+      currencyCode: "USD",
+      revision: "rev-1",
+    };
+
+    beforeEach(() => {
+      jointRegister.takesJointPath.mockResolvedValue(true);
+      jointRegister.jointRowAccess.mockResolvedValue({
+        accountId: "j1",
+        ownerUserId: "owner-1",
+      });
+      jointRegister.previewUpdate.mockResolvedValue(updatePreview);
+      analytics.resolveLlmCategoryIdFor.mockResolvedValue("owner-cat");
+    });
+
+    it("previews an edit through the joint register with the owner's category", async () => {
+      const result = await service.prepareUpdate(userId, {
+        transactionId: TX,
+        amount: -20,
+        categoryName: "Food",
+      });
+
+      expect(jointRegister.jointRowAccess).toHaveBeenCalledWith(
+        userId,
+        TX,
+        "edit",
+      );
+      expect(analytics.resolveLlmCategoryIdFor).toHaveBeenCalledWith(
+        "owner-1",
+        "Food",
+        "category",
+      );
+      expect(jointRegister.previewUpdate).toHaveBeenCalledWith(
+        userId,
+        TX,
+        expect.objectContaining({
+          amount: -20,
+          categoryId: "owner-cat",
+          splitsAccompany: false,
+        }),
+      );
+      expect(transactions.findOne).not.toHaveBeenCalled();
+      expect(transactions.previewUpdate).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        kind: "standard",
+        preview: updatePreview,
+        createPayee: true,
+      });
+    });
+
+    it("names the owner's categories when the category is not one of them", async () => {
+      analytics.resolveLlmCategoryIdFor.mockResolvedValue(null);
+      jointRegister.ownerCategoryNames.mockResolvedValue(["Food"]);
+
+      await expect(
+        service.prepareUpdate(userId, {
+          transactionId: TX,
+          categoryName: "Fod",
+        }),
+      ).rejects.toThrow(/takes the owner's categories, not the user's\..*Food/);
+      expect(jointRegister.previewUpdate).not.toHaveBeenCalled();
+    });
+
+    it("refuses an empty category name as unknown, as the owned path does, never dropping it", async () => {
+      analytics.resolveLlmCategoryIdFor.mockResolvedValue(null);
+
+      await expect(
+        service.prepareUpdate(userId, { transactionId: TX, categoryName: "" }),
+      ).rejects.toThrow(/Unknown category/);
+      expect(jointRegister.previewUpdate).not.toHaveBeenCalled();
+    });
+
+    it("refuses attachments and a free-text payee on a joint edit", async () => {
+      await expect(
+        service.prepareUpdate(userId, {
+          transactionId: TX,
+          hasAttachments: true,
+        }),
+      ).rejects.toThrow(/Files cannot be attached/);
+
+      jointRegister.previewUpdate.mockResolvedValue({
+        ...updatePreview,
+        payeeId: null,
+        payeeWillBeCreated: true,
+      });
+      await expect(
+        service.prepareUpdate(userId, {
+          transactionId: TX,
+          payeeName: "Corner Shop",
+          createPayeeIfMissing: false,
+        }),
+      ).rejects.toThrow(/cannot carry a payee as free text/);
+    });
+
+    it("signs a bulk edit of a joint row with its revision", async () => {
+      const bulk = await service.prepareUpdateBulk(userId, [
+        { transactionId: TX, amount: -20 },
+      ]);
+
+      expect(bulk.okRows[0]).toMatchObject({
+        transactionId: TX,
+        accountId: "j1",
+        expectedRevision: "rev-1",
+      });
+    });
+
+    it("previews a delete through the joint register", async () => {
+      const preview = { transactionId: TX, accountName: "Household Cash" };
+      jointRegister.previewDelete.mockResolvedValue(preview);
+
+      await expect(service.prepareDelete(userId, TX)).resolves.toBe(preview);
+      expect(jointRegister.previewDelete).toHaveBeenCalledWith(userId, TX);
+      expect(transactions.findOne).not.toHaveBeenCalled();
     });
   });
 

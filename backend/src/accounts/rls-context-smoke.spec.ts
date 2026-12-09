@@ -1,3 +1,4 @@
+import { JointAccountsService } from "../delegation/joint-accounts.service";
 import { formatDateYMDLocal } from "../common/date-utils";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ConfigService } from "@nestjs/config";
@@ -75,6 +76,7 @@ describe("accounts module RLS context smoke (real withScopedDb)", () => {
         { provide: ExchangeRateService, useValue: {} },
         { provide: LoanMortgageAccountService, useValue: {} },
         { provide: ScheduledOccurrenceService, useValue: {} },
+        { provide: JointAccountsService, useValue: {} },
       ],
     }).compile();
     const service = module.get(AccountsService);
@@ -215,6 +217,7 @@ describe("accounts module RLS context smoke (real withScopedDb)", () => {
         { provide: ExchangeRateService, useValue: {} },
         { provide: LoanMortgageAccountService, useValue: {} },
         { provide: ScheduledOccurrenceService, useValue: {} },
+        { provide: JointAccountsService, useValue: {} },
       ],
     }).compile();
     const service = module.get(AccountsService);

@@ -469,10 +469,16 @@ export class TransactionRulesApplierService {
     userId: string,
     input: RuleRowInput,
     trigger: RuleTrigger = "create",
+    /**
+     * What the write will be told: `structuralNotAllowed` when the actor is
+     * not the owner, so the preview skips the structural actions the commit
+     * skips (`applyToNew`'s option of the same name).
+     */
+    context: Pick<PlanRowContext, "structuralNotAllowed"> = {},
   ): Promise<RuleEffectsPreview | null> {
     const rules = await this.loadRulesFor(m, userId, trigger);
     if (rules.length === 0) return null;
-    const effects = await this.planForRow(m, userId, input, rules);
+    const effects = await this.planForRow(m, userId, input, rules, context);
     if (!hasRuleEffects(effects)) return null;
     return {
       ...effects,

@@ -84,6 +84,12 @@ import { didYouMean } from "../common/name-suggestions.util";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { withSystemContext } from "../common/db/with-context";
 import { withScopedDb } from "../common/db/scoped-db";
+import { isActingForAnotherUser } from "../common/request-context";
+import {
+  JointAccountRow,
+  JointAccountsService,
+  JointPermissions,
+} from "../delegation/joint-accounts.service";
 import {
   assertCategoryOwned,
   assertPayeeOwned,
@@ -237,6 +243,38 @@ export interface LlmAccountRow {
    * would otherwise hide. Null on every other account.
    */
   bullet: { dueDate: string; amount: number } | null;
+  /**
+   * Present, and true, only on an account another user owns and shares with
+   * this one as joint: it belongs to `ownerName`, its transactions are written
+   * on the owner's ledger with the owner's categories and payees, and
+   * `jointPermissions` says which writes the grant allows (all false for a
+   * type shared read-only). Absent on the user's own accounts.
+   */
+  isJoint?: true;
+  ownerName?: string;
+  jointPermissions?: JointPermissions;
+  /**
+   * `false` on a joint row: its balance is not inside `totalAssets`,
+   * `totalLiabilities` or `netWorth`, which are the user's own. Said on the
+   * row because the MCP description is at its byte budget.
+   */
+  inTotals?: false;
+}
+
+/** The joint fields of an LLM account row; nothing for the user's own. */
+function jointFieldsOf(
+  joint: JointAccountRow | undefined,
+): Pick<
+  LlmAccountRow,
+  "isJoint" | "ownerName" | "jointPermissions" | "inTotals"
+> {
+  if (!joint) return {};
+  return {
+    isJoint: true,
+    ownerName: joint.ownerLabel,
+    jointPermissions: { ...joint.jointPermissions },
+    inTotals: false,
+  };
 }
 
 /**
@@ -375,6 +413,9 @@ export class AccountsService {
     private actionHistoryService: ActionHistoryService,
     @Inject(forwardRef(() => ScheduledOccurrenceService))
     private scheduledOccurrenceService: ScheduledOccurrenceService,
+    // AccountsModule reaches DelegationModule through a forwardRef.
+    @Inject(forwardRef(() => JointAccountsService))
+    private jointAccounts: JointAccountsService,
   ) {}
 
   /**
@@ -891,6 +932,100 @@ export class AccountsService {
     return match
       ? { id: match.id, name: match.name, currencyCode: match.currencyCode }
       : undefined;
+  }
+
+  /**
+   * `resolveAccountFilter` for a read of transactions that may name an
+   * account another user shares with this one as joint (issue #2953). The
+   * user's own accounts resolve as before. A single name that is none of
+   * them but names a joint account (by name, or by the id `list_accounts`
+   * gave) is read as its OWNER, filtered to that account: the scope the
+   * register takes for a query filtered to exactly one joint account
+   * (`TransactionsController.resolveOwnContextJointScope`), so its categories,
+   * payees and totals are the owner's view of it. A joint account named
+   * beside others is refused rather than mixed into the user's own ledger,
+   * and nothing joint is read while a delegate acts for the user.
+   */
+  async resolveLedgerReadScope(
+    userId: string,
+    names?: string[],
+    scope: "open" | "historical" = "historical",
+  ): Promise<{
+    /** Whose ledger the read runs as: the user, or a joint account's owner. */
+    readAsUserId: string;
+    accountIds?: string[];
+    /** The owner's label when the read is of a joint account. */
+    jointOwnerName?: string;
+    error?: string;
+  }> {
+    const own = await this.resolveAccountFilter(userId, names, scope);
+    if (!own.error || !names?.length || isActingForAnotherUser(userId)) {
+      return { readAsUserId: userId, ...own };
+    }
+    // The grants alone, then the granted account rows (readable in the
+    // grantee's own session, the migration-134 read arm): no balances.
+    const grants = await this.jointAccounts.jointGrantsFor(userId);
+    const joint =
+      grants.size === 0
+        ? []
+        : (
+            await withScopedDb(this.dataSource, (m) =>
+              m.getRepository(Account).find({
+                where: { id: In([...grants.keys()]) },
+                select: ["id", "name", "isClosed"],
+                order: { name: "ASC", id: "ASC" },
+              }),
+            )
+          )
+            .filter((a) => scope === "historical" || !a.isClosed)
+            .flatMap((a) => {
+              const grant = grants.get(a.id);
+              return grant
+                ? [
+                    {
+                      id: a.id,
+                      name: a.name,
+                      ownerLabel: grant.ownerLabel,
+                    },
+                  ]
+                : [];
+            });
+    const matchesFor = (name: string) =>
+      joint.filter(
+        (a) => a.id === name || a.name.toLowerCase() === name.toLowerCase(),
+      );
+    const named = names.filter((name) => matchesFor(name).length > 0);
+    if (named.length === 0) return { readAsUserId: userId, ...own };
+    if (names.length > 1) {
+      return {
+        readAsUserId: userId,
+        error: `"${named[0]}" is an account another user shares with the user as joint, which is read on its own: ask about it with no other account named.`,
+      };
+    }
+    const matches = matchesFor(names[0]);
+    if (matches.length > 1) {
+      return {
+        readAsUserId: userId,
+        error: `More than one account shared with the user is named "${names[0]}": ${matches
+          .map((a) => `${a.ownerLabel}'s (id ${a.id})`)
+          .join(
+            ", ",
+          )}. Ask the user which one, and send its id as the account name.`,
+      };
+    }
+    const [account] = matches;
+    // The register's own decision for a read of one joint account
+    // (`resolveOwnContextJointScope`), so the two never disagree on a refusal.
+    const access = await this.jointAccounts.jointAccessFor(
+      userId,
+      account.id,
+      "read",
+    );
+    return {
+      readAsUserId: access.ownerUserId,
+      accountIds: [account.id],
+      jointOwnerName: account.ownerLabel,
+    };
   }
 
   /**
@@ -2460,8 +2595,19 @@ export class AccountsService {
     const allAccounts = await this.findAll(userId, true);
     const marketValues =
       await this.portfolioService.getAccountMarketValues(userId);
+    // The accounts other users share with this one as joint, listed beside
+    // the user's own as `GET /accounts` lists them (issue #2953), and passed
+    // through the same filters. Not while a delegate acts for the user: the
+    // grant is the person's, not the session's.
+    const jointRows: JointAccountRow[] = isActingForAnotherUser(userId)
+      ? []
+      : await this.jointAccounts.jointAccountsFor(userId);
+    const jointById = new Map(jointRows.map((a) => [a.id, a]));
 
-    let accounts = allAccounts;
+    let accounts: Array<(typeof allAccounts)[number] | JointAccountRow> = [
+      ...allAccounts,
+      ...jointRows,
+    ];
     if (status === "open") {
       accounts = accounts.filter((a) => !a.isClosed);
     } else if (status === "closed") {
@@ -2491,9 +2637,13 @@ export class AccountsService {
     // Resolve institution names for the filtered set in a single batch query
     // rather than relying on a relation findAll does not load. Skip the query
     // entirely when none of the remaining accounts reference an institution.
+    // A joint account's institution is the owner's, outside this lookup.
     const institutionIds = Array.from(
       new Set(
-        accounts.map((a) => a.institutionId).filter((id): id is string => !!id),
+        accounts
+          .filter((a) => !jointById.has(a.id))
+          .map((a) => a.institutionId)
+          .filter((id): id is string => !!id),
       ),
     );
     const institutionNameMap = new Map<string, string>();
@@ -2552,6 +2702,14 @@ export class AccountsService {
     // A brokerage's figure is its market value. An account absent from the map
     // holds no position, which is zero rather than an unpriced holding; one
     // present with a null `marketValue` is unknown, and its balance is null.
+    //
+    // The market values are the user's own positions: a jointly shared
+    // brokerage's holdings are the owner's and are not valued here, so its
+    // market value is unknown (null, `valuationComplete` false), never the
+    // zero an absent entry would otherwise read as.
+    const isJointBrokerage = (a: (typeof accounts)[number]): boolean =>
+      jointById.has(a.id) &&
+      a.accountSubType === AccountSubType.INVESTMENT_BROKERAGE;
     const marketValueOf = (
       a: (typeof accounts)[number],
     ): AccountMarketValue | undefined =>
@@ -2567,6 +2725,7 @@ export class AccountsService {
       );
     const balanceOf = (a: (typeof accounts)[number]): number | null => {
       if (!isBrokerage(a)) return ledgerBalance(a);
+      if (isJointBrokerage(a)) return null;
       const value = marketValueOf(a);
       if (!value) return 0;
       // A brokerage's market value is investment money: fiat.
@@ -2584,12 +2743,14 @@ export class AccountsService {
     // LINEAR and INTEREST_ONLY mortgages carry a dated installment in place of
     // the payment they do not store (spec section 5.6). Only loan balances feed
     // it, and a loan is never a brokerage, so the known value is the balance.
+    // The user's own loans only: a joint loan's schedule is the owner's.
+    const ownAccounts = accounts.filter((a) => !jointById.has(a.id));
     const installmentFacts = await derivedInstallmentFacts(
       this.dataSource,
       this.scheduledOccurrenceService,
       userId,
-      accounts,
-      new Map(accounts.map((a) => [a.id, -knownBalanceOf(a)])),
+      ownAccounts,
+      new Map(ownAccounts.map((a) => [a.id, -knownBalanceOf(a)])),
     );
 
     const accountList: LlmAccountRow[] = [];
@@ -2611,7 +2772,9 @@ export class AccountsService {
         balance,
         knownBalanceSubtotal,
         provisionalCount: a.provisionalCount ?? 0,
-        valuationComplete: marketValueOf(a)?.valuationComplete ?? true,
+        valuationComplete: isJointBrokerage(a)
+          ? false
+          : (marketValueOf(a)?.valuationComplete ?? true),
         currentBalance,
         creditLimit: a.creditLimit ?? null,
         interestRate: a.interestRate ?? null,
@@ -2652,10 +2815,13 @@ export class AccountsService {
             : null,
         nextInstallment: installmentFacts.get(a.id)?.nextInstallment ?? null,
         bullet: installmentFacts.get(a.id)?.bullet ?? null,
+        ...jointFieldsOf(jointById.get(a.id)),
       });
     }
 
     // The totals are global: every account counts, whatever the filters kept.
+    // They are the user's own (`JointNetWorthScope` is a page's, never an AI
+    // tool's), so a joint account is listed but outside them.
     const totals = await this.latestNetWorthTotals(
       userId,
       allAccounts,

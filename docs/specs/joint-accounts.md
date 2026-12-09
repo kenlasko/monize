@@ -145,6 +145,19 @@ and top-payees panels from them and rendered all three empty beside a populated 
 `/transactions/tag-key-breakdown` stays owner-only on purpose -- tags are personal, and a joint row
 never carries the grantee's.
 
+The AI cut is lifted for three tools, on both AI layers together (issue #2953): `list_accounts`
+lists the caller's joint accounts beside their own (`isJoint`, `ownerName`, `jointPermissions`,
+`inTotals: false`; never while a delegate acts); `list_transactions` reads one joint account,
+named on its own, as its owner (the register's single-joint-account scope); and
+`manage_transactions` creates, edits and deletes a plain row in one through the joint register
+(owner's categories and payees, the same refusals, the grant re-checked in the owner-identity
+write). Every other AI tool still excludes joint rows; `docs/backend/ai-and-payees.md` has the
+detail.
+
 ## Follow-ups
 
-None.
+- A read of one joint account as its owner (the register's summaries and the AI `list_transactions`)
+  converts its totals into `resolveUserDefaultCurrency(owner)`, which under the grantee's RLS
+  session cannot read the owner's `user_preferences` and answers `FALLBACK_DEFAULT_CURRENCY`. The
+  figures are labelled with it, but it is neither person's reporting currency; the reader's own
+  should be passed in (found while testing issue #2953 under enforcement).

@@ -166,6 +166,7 @@ Once an account is joint, the grantee sees it in their own context:
 - **Register** -- the account's transactions, and (where permitted) the ability to add, edit and delete rows in it
 - **Net worth** -- included by default; see [Net Worth](#net-worth)
 - **Account detail page** -- the balance chart, cash flow, top categories, top payees and balance forecast, computed exactly as the owner sees them
+- **AI Assistant and MCP** -- the assistant lists the account (naming you as its owner and what the grantee may do in it), reads its transactions when asked about that account on its own, and adds, edits and deletes transactions in it as **Create**, **Edit** and **Delete** allow, with your categories and payees as described below. It cannot attach a file to a transaction in a joint account, set tags on one, or change split transactions or transfers there.
 
 ![Jordan's own Accounts page: their chequing account, with two of Demo User's accounts listed beside it as Joint, Shared by Demo User](images/shared-access-joint-grantee.png)
 

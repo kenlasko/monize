@@ -14,6 +14,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { ToolExecutorService } from "./tool-executor.service";
+import { JointRegisterService } from "../../transactions/joint-register.service";
 import { AccountsService } from "../../accounts/accounts.service";
 import { CategoriesService } from "../../categories/categories.service";
 import { TransactionAnalyticsService } from "../../transactions/transaction-analytics.service";
@@ -61,6 +62,7 @@ describe("ToolExecutorService", () => {
   let sharedReview: jest.Mocked<Pick<SharedReviewService, "annotate">>;
   let analytics: Record<string, jest.Mock>;
   let accounts: Record<string, jest.Mock>;
+  let jointRegister: Record<string, jest.Mock>;
   let netWorth: Record<string, jest.Mock>;
   let budgetReports: Record<string, jest.Mock>;
   let portfolio: Record<string, jest.Mock>;
@@ -222,6 +224,18 @@ describe("ToolExecutorService", () => {
       }),
     };
 
+    // No account is shared with the user unless a test says so.
+    jointRegister = {
+      openJointAccounts: jest.fn().mockResolvedValue([]),
+      assertMayCreate: jest.fn().mockResolvedValue(undefined),
+      // Every row is the user's own unless a test says so.
+      takesJointPath: jest.fn().mockResolvedValue(false),
+      jointRowAccess: jest.fn(),
+      previewUpdate: jest.fn(),
+      previewDelete: jest.fn(),
+      previewCreate: jest.fn(),
+      ownerCategoryNames: jest.fn().mockResolvedValue([]),
+    };
     accounts = {
       findAll: jest.fn().mockResolvedValue([
         { id: "acc-1", name: "Checking", currencyCode: "USD" },
@@ -239,6 +253,11 @@ describe("ToolExecutorService", () => {
         };
         return byName[name.toLowerCase()];
       }),
+      // The real scope rule over these doubles: no account is shared with
+      // the user as joint unless a test says so.
+      resolveLedgerReadScope: jest.fn(
+        AccountsService.prototype.resolveLedgerReadScope,
+      ),
       resolveAccountFilter: jest.fn(async (_uid: string, names?: string[]) => {
         if (!names || names.length === 0) return { accountIds: undefined };
         const byName: Record<string, string> = {
@@ -321,6 +340,10 @@ describe("ToolExecutorService", () => {
         totalAccounts: 3,
       }),
     };
+    // What `resolveLedgerReadScope` reads the joint accounts through.
+    Object.assign(accounts, {
+      jointAccounts: { jointGrantsFor: jest.fn().mockResolvedValue(new Map()) },
+    });
 
     netWorth = {
       getLlmHistory: jest.fn().mockResolvedValue([
@@ -862,6 +885,7 @@ describe("ToolExecutorService", () => {
         // name resolution, preview building, and pending-action construction
         // (and signing.sign assertions) still run end-to-end.
         TransactionToolPrepService,
+        { provide: JointRegisterService, useValue: jointRegister },
         PayeeToolPrepService,
         SecurityToolPrepService,
         AiActionBuilderService,
@@ -938,6 +962,42 @@ describe("ToolExecutorService", () => {
       });
       expect(result.sources[0].type).toBe("transactions");
       expect(result.summary).toContain("transactions");
+    });
+
+    it("list_transactions reads a joint account as its owner, with the owner's categories (issue #2953)", async () => {
+      accounts.resolveLedgerReadScope.mockResolvedValueOnce({
+        readAsUserId: "owner-1",
+        accountIds: ["joint-acc"],
+        jointOwnerName: "Alex Owner",
+      });
+
+      const result = await service.execute(userId, "list_transactions", {
+        startDate: "2026-01-01",
+        endDate: "2026-01-31",
+        accountNames: ["Household"],
+        categoryNames: ["Dining"],
+        includeTransactions: true,
+      });
+
+      expect(accounts.resolveLedgerReadScope).toHaveBeenCalledWith(
+        userId,
+        ["Household"],
+        "historical",
+      );
+      expect(analytics.resolveLlmCategoryIds).toHaveBeenCalledWith("owner-1", [
+        "Dining",
+      ]);
+      expect(analytics.getLlmListTransactions).toHaveBeenCalledWith(
+        "owner-1",
+        expect.objectContaining({ accountIds: ["joint-acc"] }),
+      );
+      expect(transactions.getLlmTransactionRows).toHaveBeenCalledWith(
+        "owner-1",
+        expect.objectContaining({ accountIds: ["joint-acc"] }),
+      );
+      expect(result.summary).toContain(
+        "Read from Alex Owner's account shared with the user as joint",
+      );
     });
 
     it("list_transactions returns the summary only by default (no raw rows)", async () => {
@@ -1258,6 +1318,60 @@ describe("ToolExecutorService", () => {
       expect(result.summary).toContain(
         "Broker: unknown (holdings not priced); known subtotal 50.00 CAD",
       );
+    });
+
+    it("list_accounts names each joint account's owner and grant, outside the totals (issue #2953)", async () => {
+      const complete = await accounts.getLlmAccounts();
+      accounts.getLlmAccounts.mockResolvedValueOnce({
+        ...complete,
+        accounts: [
+          complete.accounts[0],
+          {
+            ...complete.accounts[0],
+            id: "joint-1",
+            name: "Household Cash",
+            type: "CASH",
+            isJoint: true,
+            ownerName: "Alex Owner",
+            jointPermissions: {
+              canCreate: true,
+              canEdit: false,
+              canDelete: false,
+            },
+          },
+          {
+            ...complete.accounts[0],
+            id: "joint-2",
+            name: "Shared Brokerage",
+            type: "INVESTMENT",
+            currency: "EUR",
+            balance: null,
+            balanceInDefaultCurrency: null,
+            isJoint: true,
+            ownerName: "Alex Owner",
+            jointPermissions: {
+              canCreate: false,
+              canEdit: false,
+              canDelete: false,
+            },
+          },
+        ],
+      });
+
+      const result = await service.execute(userId, "list_accounts", {});
+
+      expect(result.summary).toContain(
+        "Shared with the user as joint (owned by someone else; not in the totals above; transactions use the owner's categories and payees): Household Cash (owner Alex Owner; may add transactions); Shared Brokerage (owner Alex Owner; read-only; market value not available).",
+      );
+      expect(result.summary).toContain(
+        "Shared Brokerage: unknown (the owner's holdings are not valued for a shared account)",
+      );
+    });
+
+    it("list_accounts says nothing about joint accounts when the user has none", async () => {
+      const result = await service.execute(userId, "list_accounts", {});
+
+      expect(result.summary).not.toContain("joint");
     });
 
     it("list_accounts passes status, accountTypes, accountIds, and nameQuery through", async () => {
@@ -2679,6 +2793,116 @@ describe("ToolExecutorService", () => {
           }),
         }),
       );
+    });
+
+    describe("in an account shared with the user as joint (issue #2953)", () => {
+      const joint = {
+        id: "joint-acc",
+        name: "Household Cash",
+        currencyCode: "USD",
+        ownerUserId: "owner-1",
+        ownerLabel: "Alex Owner",
+      };
+      const jointPreview = {
+        accountId: "joint-acc",
+        accountName: "Household Cash",
+        amount: -12.5,
+        transactionDate: "2026-01-15",
+        payeeId: "owner-payee",
+        payeeName: "Grocer",
+        payeeMatched: true,
+        payeeWillBeCreated: false,
+        categoryId: "owner-cat",
+        categoryName: "Food",
+        description: null,
+        currencyCode: "USD",
+      };
+
+      beforeEach(() => {
+        jointRegister.openJointAccounts.mockResolvedValue([joint]);
+        jointRegister.previewCreate.mockResolvedValue(jointPreview);
+      });
+
+      it("previews through the joint register and signs a card for the joint account", async () => {
+        const result = await service.execute(userId, "manage_transactions", {
+          operation: "create",
+          items: [
+            {
+              accountName: "Household Cash",
+              amount: -12.5,
+              date: "2026-01-15",
+              payeeName: "Grocer",
+            },
+          ],
+        });
+
+        expect(jointRegister.previewCreate).toHaveBeenCalledWith(
+          userId,
+          expect.objectContaining({ accountId: "joint-acc", amount: -12.5 }),
+        );
+        expect(transactions.previewCreate).not.toHaveBeenCalled();
+        expect(result.pendingAction?.descriptor).toMatchObject({
+          type: "create_transaction",
+          userId,
+          accountId: "joint-acc",
+          payeeId: "owner-payee",
+          categoryId: "owner-cat",
+        });
+        expect(result.summary).toContain(
+          "Prepared a transaction for Household Cash (Alex Owner's account, shared with the user as joint)",
+        );
+      });
+
+      it("says when the user's own account of the same name was used, and how to reach the joint one", async () => {
+        jointRegister.openJointAccounts.mockResolvedValue([
+          { ...joint, name: "Checking" },
+        ]);
+
+        const result = await service.execute(userId, "manage_transactions", {
+          operation: "create",
+          items: [{ accountName: "Checking", amount: -1, date: "2026-01-15" }],
+        });
+
+        expect(result.pendingAction?.descriptor).toMatchObject({
+          accountId: "acc-1",
+        });
+        expect(result.summary).toContain(
+          `The user's own "Checking" was used; Alex Owner's shared account of the same name takes its id (joint-acc) as the account name.`,
+        );
+      });
+
+      it("refuses the chat's files before parking them", async () => {
+        const result = await service.execute(
+          userId,
+          "manage_transactions",
+          {
+            operation: "create",
+            items: [
+              {
+                accountName: "Household Cash",
+                amount: -12.5,
+                date: "2026-01-15",
+                attachments: [1],
+              },
+            ],
+          },
+          {
+            attachments: [
+              {
+                kind: "image",
+                mediaType: "image/png",
+                filename: "receipt.png",
+                data: Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64"),
+              },
+            ],
+          },
+        );
+
+        expect(result.isError).toBe(true);
+        expect(result.summary).toContain("Files cannot be attached");
+        expect(result.pendingAction).toBeUndefined();
+        expect(attachmentStore.store).not.toHaveBeenCalled();
+      });
     });
 
     it("single create errors on an unknown account", async () => {

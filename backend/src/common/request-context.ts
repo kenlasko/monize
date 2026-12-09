@@ -51,3 +51,15 @@ export function getRequestContext(): RequestContext | undefined {
 export function getRequestTimezone(): string | undefined {
   return requestContextStorage.getStore()?.timezone;
 }
+
+/**
+ * Whether the ambient identity is a delegate acting for `userId`: the request
+ * authenticated as someone else (`realUserId`) and reads `userId`'s ledger.
+ * A joint account is shared with a person, not with whoever acts for them, so
+ * a read that adds the caller's joint accounts skips them while this is true,
+ * as `GET /accounts` does for an acting session.
+ */
+export function isActingForAnotherUser(userId: string): boolean {
+  const realUserId = requestContextStorage.getStore()?.realUserId;
+  return realUserId !== undefined && realUserId !== userId;
+}

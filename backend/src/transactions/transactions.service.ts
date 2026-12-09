@@ -524,6 +524,12 @@ export interface CreateTransactionPreview extends ForeignEntryFields {
    * matches, so a preview with no rules is unchanged.
    */
   ruleEffects?: RuleEffectsPreview;
+  /**
+   * Set when the row goes into an account another user shares with the
+   * caller as joint: the owner's display label, for a confirmation to name
+   * whose ledger the row (and any new payee) lands on. Display only.
+   */
+  jointOwnerName?: string;
 }
 
 /** Resolved preview of a proposed transaction re-categorization. */
@@ -1077,13 +1083,23 @@ export class TransactionsService {
   async createBulk(
     userId: string,
     rows: Array<{ dto: CreateTransactionDto; createPayeeIfMissing: boolean }>,
+    /**
+     * How one row is written; `create` for the user by default. The
+     * assistant's confirm passes `JointRegisterService.createInAccount`, so a
+     * row in an account shared with the user as joint takes the joint path.
+     */
+    createRow: (
+      dto: CreateTransactionDto,
+      options: CreateTransactionOptions,
+    ) => Promise<Transaction> = (dto, options) =>
+      this.create(userId, dto, options),
   ): Promise<BulkCreateResult<Transaction>> {
     const created: Transaction[] = [];
     const skipped: BulkCreateSkip[] = [];
     for (let index = 0; index < rows.length; index++) {
       const { dto, createPayeeIfMissing } = rows[index];
       try {
-        created.push(await this.create(userId, dto, { createPayeeIfMissing }));
+        created.push(await createRow(dto, { createPayeeIfMissing }));
       } catch (error) {
         skipped.push({ index, reason: bulkSkipReason(error) });
         this.logger.warn(
@@ -1139,6 +1155,12 @@ export class TransactionsService {
       referenceNumber?: string;
       /** Stored as given by create(); absent stores the entity default (UNRECONCILED). */
       status?: TransactionStatus;
+      /**
+       * The commit's `actorIsNotOwner` (a joint grantee writing the owner's
+       * row): the owner's structural rule actions are skipped there, so the
+       * preview skips them too.
+       */
+      actorIsNotOwner?: boolean;
     },
   ): Promise<CreateTransactionPreview> {
     const account = await this.accountsService.findOne(userId, input.accountId);
@@ -1246,26 +1268,32 @@ export class TransactionsService {
     // rule on `payeeId` sees it empty here and may differ on commit.
     const description = stripHtml(input.description) || null;
     const ruleEffects = await withScopedDb(this.dataSource, (m) =>
-      this.rulesApplier.previewForRow(m, userId, {
-        accountId: input.accountId,
-        currencyCode: account.currencyCode,
-        amount,
-        isTransfer: false,
-        payeeId,
-        // create()'s: the name sent, else the linked payee's own name.
-        payeeText: inputPayeeName ?? (decided ? decided.name : null),
-        categoryId: input.hasSplits ? null : categoryId,
-        description,
-        tagIds: [],
-        hasSplits: input.hasSplits === true,
-        // The values create() stores (the same facts `storedRowFacts` reads
-        // from the row): the date is the stored calendar date, the status the
-        // entity default when none is given, and a new row has no attachment.
-        referenceNumber: input.referenceNumber ?? null,
-        transactionDate: input.transactionDate.slice(0, 10),
-        status: input.status ?? TransactionStatus.UNRECONCILED,
-        hasAttachment: false,
-      }),
+      this.rulesApplier.previewForRow(
+        m,
+        userId,
+        {
+          accountId: input.accountId,
+          currencyCode: account.currencyCode,
+          amount,
+          isTransfer: false,
+          payeeId,
+          // create()'s: the name sent, else the linked payee's own name.
+          payeeText: inputPayeeName ?? (decided ? decided.name : null),
+          categoryId: input.hasSplits ? null : categoryId,
+          description,
+          tagIds: [],
+          hasSplits: input.hasSplits === true,
+          // The values create() stores (the same facts `storedRowFacts` reads
+          // from the row): the date is the stored calendar date, the status the
+          // entity default when none is given, and a new row has no attachment.
+          referenceNumber: input.referenceNumber ?? null,
+          transactionDate: input.transactionDate.slice(0, 10),
+          status: input.status ?? TransactionStatus.UNRECONCILED,
+          hasAttachment: false,
+        },
+        "create",
+        input.actorIsNotOwner === true ? { structuralNotAllowed: true } : {},
+      ),
     );
 
     return {

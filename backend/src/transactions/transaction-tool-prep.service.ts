@@ -23,6 +23,10 @@ import {
 } from "./transaction-transfer.service";
 import { TransactionAnalyticsService } from "./transaction-analytics.service";
 import { TransactionSplitService } from "./transaction-split.service";
+import {
+  JointAccountMatch,
+  JointRegisterService,
+} from "./joint-register.service";
 import { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
 import {
   AiActionPreviewRow,
@@ -91,6 +95,12 @@ export interface CreateRowInput extends ForeignEntryRequest {
   createPayeeIfMissing?: boolean;
   /** Category splits; when present the transaction is created as a split. */
   splits?: SplitLineInput[];
+  /**
+   * The row asks for files to be attached. A joint account's row is the
+   * owner's and takes none from the grantee (the REST attachment routes are
+   * the owner's too), so it is refused before a card is built.
+   */
+  hasAttachments?: boolean;
 }
 
 /** Transfer create-row input (names; resolved internally). */
@@ -160,6 +170,27 @@ export interface UpdateRowInput extends ForeignEntryRequest {
   referenceNumber?: string;
   /** `"ai"` marks `categoryName` as chosen by the AI, on the confirmation card only. */
   categorySource?: "ai";
+  /** The edit asks for files to be attached; refused on a joint row (see `CreateRowInput`). */
+  hasAttachments?: boolean;
+}
+
+/** The user's open joint accounts, loaded at most once per tool call. */
+type JointAccountsLoader = () => Promise<JointAccountMatch[]>;
+
+/**
+ * The account a create row lands in: one of the user's own open accounts, or
+ * one shared with them as joint (`joint` set), whose row is the owner's.
+ */
+interface CreateRowAccount {
+  id: string;
+  name: string;
+  currencyCode: string;
+  joint?: JointAccountMatch;
+  /**
+   * A joint account of the same name the user's own account was taken over:
+   * reachable by its id, which the reply says.
+   */
+  shadowedJoint?: JointAccountMatch;
 }
 
 export interface PrepareCreateResult {
@@ -302,7 +333,157 @@ export class TransactionToolPrepService {
     private readonly analyticsService: TransactionAnalyticsService,
     private readonly splitService: TransactionSplitService,
     private readonly exchangeRateService: ExchangeRateService,
+    private readonly jointRegister: JointRegisterService,
   ) {}
+
+  /**
+   * The user's open joint accounts, read once per tool call however many of
+   * its rows ask (`JointRegisterService.openJointAccounts`).
+   */
+  private jointAccountsLoader(userId: string): JointAccountsLoader {
+    let loaded: Promise<JointAccountMatch[]> | undefined;
+    return () => (loaded ??= this.jointRegister.openJointAccounts(userId));
+  }
+
+  /**
+   * The account a create row names: the user's own open account of that name
+   * first, as before, else an open account another user shares with them as
+   * joint (issue #2953), by name or by the id `list_accounts` gave.
+   */
+  private async resolveCreateAccount(
+    userId: string,
+    name: string,
+    loadJoint: JointAccountsLoader = this.jointAccountsLoader(userId),
+  ): Promise<CreateRowAccount | undefined> {
+    const own = await this.accountsService.resolveByName(userId, name);
+    if (own) {
+      const wanted = name.toLowerCase();
+      const shadowedJoint = (await loadJoint()).find(
+        (a) => a.name.toLowerCase() === wanted,
+      );
+      return shadowedJoint ? { ...own, shadowedJoint } : own;
+    }
+    const joint = await this.findJointAccount(name, loadJoint);
+    return joint
+      ? {
+          id: joint.id,
+          name: joint.name,
+          currencyCode: joint.currencyCode,
+          joint,
+        }
+      : undefined;
+  }
+
+  /**
+   * The open joint account `name` names: its id, or its name
+   * (case-insensitive). Two joint accounts of one name (each shared by a
+   * different owner) are refused with their ids rather than one picked: the
+   * row would land on whichever ledger came first.
+   */
+  private async findJointAccount(
+    name: string,
+    loadJoint: JointAccountsLoader,
+  ): Promise<JointAccountMatch | undefined> {
+    const joint = await loadJoint();
+    const byId = joint.find((a) => a.id === name);
+    if (byId) return byId;
+    const wanted = name.toLowerCase();
+    const matches = joint.filter((a) => a.name.toLowerCase() === wanted);
+    if (matches.length > 1) {
+      throw new BadRequestException(
+        `More than one account shared with the user is named "${name}": ${matches
+          .map((a) => `${a.ownerLabel}'s (id ${a.id})`)
+          .join(
+            ", ",
+          )}. Ask the user which one, and send its id as the account name.`,
+      );
+    }
+    return matches[0];
+  }
+
+  /**
+   * Why a transfer naming an account shared with the user as joint is
+   * refused, or null when the name is not one: the assistant's transfer path
+   * is same-owner only (as its transfer edits are), and "unknown account"
+   * would tell the user the account does not exist (#2953).
+   */
+  private async jointTransferRefusal(
+    name: string,
+    loadJoint: JointAccountsLoader,
+  ): Promise<string | null> {
+    const wanted = name.toLowerCase();
+    const joint = (await loadJoint()).find(
+      (a) => a.id === name || a.name.toLowerCase() === wanted,
+    );
+    return joint
+      ? `"${joint.name}" is ${joint.ownerLabel}'s account shared with the user as joint, and the assistant cannot record a transfer into or out of it. The user can record the transfer from the Transactions screen.`
+      : null;
+  }
+
+  /**
+   * Preview a create row in a joint account. The row is the owner's: its
+   * category is one of the owner's, its payee one of the owner's payees or a
+   * new one on the owner's ledger (when the grant allows it, never free text),
+   * and it has no split lines; `JointRegisterService.previewCreate` previews
+   * it as the owner, the identity its commit (`createInAccount`) writes under.
+   */
+  private async previewJointCreate(
+    userId: string,
+    joint: JointAccountMatch,
+    row: CreateRowInput,
+  ): Promise<CreateTransactionPreview> {
+    if (row.splits) {
+      throw new BadRequestException(
+        tr(
+          "errors.delegation.jointSplitsNotAllowed",
+          "Split transactions in a shared account can only be managed by the owner.",
+        ),
+      );
+    }
+    if (row.hasAttachments) {
+      throw new BadRequestException(
+        `Files cannot be attached to a transaction in "${joint.name}", which is ${joint.ownerLabel}'s account shared with the user. Send the transaction again without attachments and tell the user the file was not attached.`,
+      );
+    }
+    // The grant first: a row the user may not add is refused as such, before
+    // anything is resolved against the owner's ledger.
+    await this.jointRegister.assertMayCreate(userId, joint.id);
+    let categoryId: string | undefined;
+    if (row.categoryName) {
+      // The owner's categories are readable in the grantee's own session
+      // (the migration-134 read arm), as on the joint register's pickers.
+      const resolved = await this.resolveCategoryId(
+        joint.ownerUserId,
+        row.categoryName,
+        "category",
+      );
+      if (!resolved) {
+        const names = await this.jointRegister.ownerCategoryNames(
+          userId,
+          joint.id,
+        );
+        throw new NotFoundException(
+          `Unknown category: ${row.categoryName}. "${joint.name}" is ${joint.ownerLabel}'s account shared with the user, so its transactions take ${joint.ownerLabel}'s categories, not the user's.${didYouMean(row.categoryName, names)}`,
+        );
+      }
+      categoryId = resolved;
+    }
+    const preview = await this.jointRegister.previewCreate(userId, {
+      accountId: joint.id,
+      amount: row.amount,
+      transactionDate: row.date,
+      payeeName: row.payeeName,
+      categoryId,
+      description: row.description,
+      foreignEntry: this.foreignEntryOf(row),
+    });
+    if (preview.payeeWillBeCreated && row.createPayeeIfMissing === false) {
+      throw new BadRequestException(
+        `"${row.payeeName}" is not one of ${joint.ownerLabel}'s payees, and a transaction in a shared account cannot carry a payee as free text. Use one of the owner's payees, or let the payee be created on approval.`,
+      );
+    }
+    return { ...preview, jointOwnerName: joint.ownerLabel };
+  }
 
   /**
    * A row's foreign-currency figures for `previewCreate` / `previewUpdate`,
@@ -442,15 +623,18 @@ export class TransactionToolPrepService {
   private async accountSuggestion(
     userId: string,
     name: string,
+    loadJoint: JointAccountsLoader = this.jointAccountsLoader(userId),
   ): Promise<string> {
     // Best-effort: a suggestion lookup must never break the underlying
     // "unknown account" error, so swallow any failure and offer no hint.
     try {
       const accounts = await this.accountsService.findAll(userId, true);
-      return didYouMean(
-        name,
-        accounts.map((a) => a.name),
-      );
+      // The open accounts shared with the user as joint take a create too.
+      const joint = await loadJoint();
+      return didYouMean(name, [
+        ...accounts.map((a) => a.name),
+        ...joint.map((a) => a.name),
+      ]);
     } catch {
       return "";
     }
@@ -471,6 +655,7 @@ export class TransactionToolPrepService {
     const okIndex: number[] = [];
     const previewRows: AiActionPreviewRow[] = [];
     const skipped: { index: number; reason: string }[] = [];
+    const loadJoint = this.jointAccountsLoader(userId);
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
@@ -487,14 +672,45 @@ export class TransactionToolPrepService {
         // unvalidated, and the card formats the code it is given.
       };
 
-      const account = await this.accountsService.resolveByName(
-        userId,
-        row.accountName,
-      );
+      let account: CreateRowAccount | undefined;
+      try {
+        account = await this.resolveCreateAccount(
+          userId,
+          row.accountName,
+          loadJoint,
+        );
+      } catch (err) {
+        // A name two joint accounts share: the row's skip reason.
+        const reason = bulkSkipReason(err);
+        skipped.push({ index: i, reason });
+        previewRows.push({ ...base, error: reason });
+        continue;
+      }
       if (!account) {
         const reason = `Unknown account: ${row.accountName}`;
         skipped.push({ index: i, reason });
         previewRows.push({ ...base, error: reason });
+        continue;
+      }
+
+      if (account.joint) {
+        try {
+          const preview = await this.previewJointCreate(
+            userId,
+            account.joint,
+            row,
+          );
+          okPreviews.push(preview);
+          // The joint commit creates an unmatched payee on the owner's ledger.
+          okCreatePayee.push(true);
+          okSplits.push(undefined);
+          okIndex.push(i);
+          previewRows.push(transactionPreviewRow(preview));
+        } catch (err) {
+          const reason = bulkSkipReason(err);
+          skipped.push({ index: i, reason });
+          previewRows.push({ ...base, error: reason });
+        }
         continue;
       }
 
@@ -574,6 +790,7 @@ export class TransactionToolPrepService {
     const previewRows: AiActionPreviewRow[] = [];
     const skipped: { index: number; reason: string }[] = [];
 
+    const loadJoint = this.jointAccountsLoader(userId);
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       const base: AiActionPreviewRow = {
@@ -593,7 +810,9 @@ export class TransactionToolPrepService {
         row.fromAccountName,
       );
       if (!fromAccount) {
-        const reason = `Unknown account: ${row.fromAccountName}`;
+        const reason =
+          (await this.jointTransferRefusal(row.fromAccountName, loadJoint)) ??
+          `Unknown account: ${row.fromAccountName}`;
         skipped.push({ index: i, reason });
         previewRows.push({ ...base, error: reason });
         continue;
@@ -603,7 +822,9 @@ export class TransactionToolPrepService {
         row.toAccountName,
       );
       if (!toAccount) {
-        const reason = `Unknown account: ${row.toAccountName}`;
+        const reason =
+          (await this.jointTransferRefusal(row.toAccountName, loadJoint)) ??
+          `Unknown account: ${row.toAccountName}`;
         skipped.push({ index: i, reason });
         previewRows.push({ ...base, error: reason });
         continue;
@@ -664,13 +885,19 @@ export class TransactionToolPrepService {
     row: TransferRowInput,
   ): Promise<CreateTransferPreview> {
     this.assertNoForeignEntryOnTransfer(row);
+    const loadJoint = this.jointAccountsLoader(userId);
     const fromAccount = await this.accountsService.resolveByName(
       userId,
       row.fromAccountName,
     );
     if (!fromAccount) {
+      const refusal = await this.jointTransferRefusal(
+        row.fromAccountName,
+        loadJoint,
+      );
+      if (refusal) throw new BadRequestException(refusal);
       throw new NotFoundException(
-        `Unknown account: ${row.fromAccountName}.${await this.accountSuggestion(userId, row.fromAccountName)} Use an exact name from the user's account list.`,
+        `Unknown account: ${row.fromAccountName}.${await this.accountSuggestion(userId, row.fromAccountName, loadJoint)} Use an exact name from the user's account list.`,
       );
     }
     const toAccount = await this.accountsService.resolveByName(
@@ -678,8 +905,13 @@ export class TransactionToolPrepService {
       row.toAccountName,
     );
     if (!toAccount) {
+      const refusal = await this.jointTransferRefusal(
+        row.toAccountName,
+        loadJoint,
+      );
+      if (refusal) throw new BadRequestException(refusal);
       throw new NotFoundException(
-        `Unknown account: ${row.toAccountName}.${await this.accountSuggestion(userId, row.toAccountName)} Use an exact name from the user's account list.`,
+        `Unknown account: ${row.toAccountName}.${await this.accountSuggestion(userId, row.toAccountName, loadJoint)} Use an exact name from the user's account list.`,
       );
     }
     let categoryId: string | undefined;
@@ -716,16 +948,27 @@ export class TransactionToolPrepService {
     preview: CreateTransactionPreview;
     createPayee: boolean;
     splits?: ResolvedSplitLine[];
+    /** Set when the row lands in an account shared with the user as joint. */
+    joint?: JointAccountMatch;
+    /** A joint account of the same name the user's own one was taken over. */
+    shadowedJoint?: JointAccountMatch;
   }> {
     const createPayee = row.createPayeeIfMissing ?? true;
-    const account = await this.accountsService.resolveByName(
+    const loadJoint = this.jointAccountsLoader(userId);
+    const account = await this.resolveCreateAccount(
       userId,
       row.accountName,
+      loadJoint,
     );
     if (!account) {
       throw new NotFoundException(
-        `Unknown account: ${row.accountName}.${await this.accountSuggestion(userId, row.accountName)} Use an exact name from the user's account list.`,
+        `Unknown account: ${row.accountName}.${await this.accountSuggestion(userId, row.accountName, loadJoint)} Use an exact name from the user's account list.`,
       );
+    }
+    if (account.joint) {
+      const preview = await this.previewJointCreate(userId, account.joint, row);
+      // The joint commit creates an unmatched payee on the owner's ledger.
+      return { preview, createPayee: true, joint: account.joint };
     }
     // A split row carries its categories in the splits array; the parent has no
     // single category.
@@ -760,7 +1003,14 @@ export class TransactionToolPrepService {
           account.currencyCode,
         )
       : undefined;
-    return { preview, createPayee, splits };
+    return {
+      preview,
+      createPayee,
+      splits,
+      ...(account.shadowedJoint
+        ? { shadowedJoint: account.shadowedJoint }
+        : {}),
+    };
   }
 
   /**
@@ -801,6 +1051,10 @@ export class TransactionToolPrepService {
     // An un-split is its own single card (prepareUnsplit); a batch row
     // reaching here is refused, never read as a split edit with no lines.
     if (isUnsplitRequest(item)) throw unsplitOnItsOwnError();
+    // A row in an account shared with the user as joint is the owner's.
+    if (await this.jointRegister.takesJointPath(userId, item.transactionId)) {
+      return this.prepareJointUpdate(userId, item);
+    }
     const existing = await this.transactionsService.findOne(
       userId,
       item.transactionId,
@@ -967,6 +1221,89 @@ export class TransactionToolPrepService {
     };
   }
 
+  /**
+   * Preview an edit of a row in an account shared with the user as joint
+   * (issue #2953). The row is the owner's: the grant and the row's shape are
+   * checked first (`JointRegisterService.jointRowAccess`), its category
+   * resolves among the owner's categories, and
+   * `JointRegisterService.previewUpdate` refuses tags and split lines and
+   * previews as the owner, the identity its commit (`updateInAccount`)
+   * writes under. An unmatched payee is one the commit creates on the
+   * owner's ledger, never free text.
+   */
+  private async prepareJointUpdate(
+    userId: string,
+    item: UpdateRowInput,
+  ): Promise<PrepareUpdateResult> {
+    const { accountId, ownerUserId } = await this.jointRegister.jointRowAccess(
+      userId,
+      item.transactionId,
+      "edit",
+    );
+    if (item.hasAttachments) {
+      throw new BadRequestException(
+        "Files cannot be attached to a transaction in an account another user shares with the user. Send the edit again without attachments and tell the user the file was not attached.",
+      );
+    }
+    let categoryId: string | undefined;
+    // `!== undefined`, as the owned path tests it: an empty name is refused
+    // as unknown there and here, never dropped as "no change".
+    if (item.splits === undefined && item.categoryName !== undefined) {
+      // The owner's categories are readable in the grantee's own session
+      // (the migration-134 read arm), as on the joint register's pickers.
+      const resolved = await this.resolveCategoryId(
+        ownerUserId,
+        item.categoryName,
+        "category",
+      );
+      if (!resolved) {
+        const names = await this.jointRegister.ownerCategoryNames(
+          userId,
+          accountId,
+        );
+        throw new NotFoundException(
+          `Unknown category: ${item.categoryName}. This transaction is in an account another user shares with the user, so it takes the owner's categories, not the user's.${didYouMean(item.categoryName, names)}`,
+        );
+      }
+      categoryId = resolved;
+    }
+    const preview = await this.jointRegister.previewUpdate(
+      userId,
+      item.transactionId,
+      {
+        amount: item.amount,
+        transactionDate: item.date,
+        payeeName: item.payeeName,
+        categoryId,
+        description: item.description,
+        splitsAccompany: item.splits !== undefined,
+        tagNames: item.tagNames,
+        removeTagNames: item.removeTagNames,
+        splitTags: item.splitTags?.map((line) => ({
+          splitId: line.splitId,
+          addNames: line.addTagNames,
+          removeNames: line.removeTagNames,
+        })),
+        referenceNumber: item.referenceNumber,
+        foreignEntry: this.foreignEntryOf(item),
+      },
+    );
+    if (preview.payeeWillBeCreated && item.createPayeeIfMissing === false) {
+      throw new BadRequestException(
+        `"${item.payeeName}" is not one of the owner's payees, and a transaction in a shared account cannot carry a payee as free text. Use one of the owner's payees, or let the payee be created on approval.`,
+      );
+    }
+    return {
+      kind: "standard",
+      preview:
+        item.categorySource === "ai" && categoryId !== undefined
+          ? { ...preview, categorySource: "ai" }
+          : preview,
+      // The joint commit creates an unmatched payee on the owner's ledger.
+      createPayee: true,
+    };
+  }
+
   private withCarriedSplitTags(
     existing: { splits?: TransactionSplit[] | null },
     resolved: ResolvedSplitLine[],
@@ -1000,6 +1337,11 @@ export class TransactionToolPrepService {
     userId: string,
     transactionId: string,
   ): Promise<DeleteTransactionPreview> {
+    // A row in an account shared with the user as joint is the owner's: the
+    // joint register checks the grant and the row's shape, read as the owner.
+    if (await this.jointRegister.takesJointPath(userId, transactionId)) {
+      return this.jointRegister.previewDelete(userId, transactionId);
+    }
     const existing = await this.transactionsService.findOne(
       userId,
       transactionId,

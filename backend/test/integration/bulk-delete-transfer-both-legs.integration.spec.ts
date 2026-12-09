@@ -2,6 +2,7 @@ import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { TransactionsService } from "@/transactions/transactions.service";
 import { TransactionsModule } from "@/transactions/transactions.module";
+import { JointRegisterService } from "@/transactions/joint-register.service";
 import { Account } from "@/accounts/entities/account.entity";
 import { AiActionsService } from "@/ai/actions/ai-actions.service";
 import type { BatchActionsDescriptor } from "@/ai/actions/ai-action.types";
@@ -48,6 +49,9 @@ describe("Delete of both legs of one transfer in a selection (integration)", () 
     dataSource = module.get(DataSource);
     ai = Object.assign(Object.create(AiActionsService.prototype), {
       transactionsService: service,
+      // Each row is deleted through the door a joint row would take (#2953);
+      // these rows are the user's own, so it runs `removeAny` as before.
+      jointRegister: module.get(JointRegisterService),
     });
   });
 

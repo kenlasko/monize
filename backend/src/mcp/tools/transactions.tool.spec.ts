@@ -116,6 +116,11 @@ describe("McpTransactionsTools", () => {
   let attachmentPrepService: Record<string, jest.Mock>;
   let attachmentsService: Record<string, jest.Mock>;
   let relayAttachmentStore: Record<string, jest.Mock>;
+  let jointRegister: {
+    createInAccount: jest.Mock;
+    updateInAccount: jest.Mock;
+    removeInAccount: jest.Mock;
+  };
   let ctx: McpTestContext;
   const handlers: Record<string, (...args: any[]) => any> = {};
   const toolConfigs: Record<string, { description?: string }> = {};
@@ -178,8 +183,17 @@ describe("McpTransactionsTools", () => {
       resolveAccountFilter: jest.fn(
         AccountsService.prototype.resolveAccountFilter,
       ),
+      // The real scope rule over these doubles: no account is shared with
+      // the user as joint unless a test says so.
+      resolveLedgerReadScope: jest.fn(
+        AccountsService.prototype.resolveLedgerReadScope,
+      ),
       findAll: jest.fn().mockResolvedValue([]),
     };
+    // What `resolveLedgerReadScope` reads the joint accounts through.
+    Object.assign(accountsService, {
+      jointAccounts: { jointGrantsFor: jest.fn().mockResolvedValue(new Map()) },
+    });
 
     // Default: not serving a relayed prompt, so the tool uses its normal
     // (direct MCP-client) confirmation path and the existing assertions hold.
@@ -219,6 +233,24 @@ describe("McpTransactionsTools", () => {
     };
 
     sharedReview = sharedReviewMock();
+    // Every create commits through `createInAccount`; the user's own account
+    // goes on to `transactionsService.create`, as the real door does.
+    jointRegister = {
+      createInAccount: jest.fn((user: string, dto: unknown, options: unknown) =>
+        transactionsService.create(user, dto, options),
+      ),
+      // The user's own rows go on to the transactions service, as the real
+      // doors do; the joint branch is JointRegisterService's own spec.
+      updateInAccount: jest.fn(
+        (user: string, id: string, dto: unknown, options: unknown) =>
+          transactionsService.update(user, id, dto, options),
+      ),
+      removeInAccount: jest.fn((user: string, id: string, options?: unknown) =>
+        options === undefined
+          ? transactionsService.removeAny(user, id)
+          : transactionsService.removeAny(user, id, undefined, options),
+      ),
+    };
     tool = new McpTransactionsTools(
       sharedReview as unknown as SharedReviewService,
       transactionsService as any,
@@ -234,6 +266,7 @@ describe("McpTransactionsTools", () => {
       attachmentPrepService as any,
       attachmentsService as any,
       relayAttachmentStore as any,
+      jointRegister as any,
     );
 
     elicitInput = jest.fn();
@@ -341,6 +374,46 @@ describe("McpTransactionsTools", () => {
       ctx.setUser({ userId: "u1", scopes: "write" });
       const result = await handlers["list_transactions"]({}, ctx);
       expect(result.isError).toBe(true);
+    });
+
+    it("reads a joint account as its owner, with the owner's categories (issue #2953)", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read" });
+      accountsService.resolveLedgerReadScope.mockResolvedValueOnce({
+        readAsUserId: "owner-1",
+        accountIds: ["joint-acc"],
+        jointOwnerName: "Alex Owner",
+      });
+      analyticsService.getLlmListTransactions.mockResolvedValue(summary);
+      analyticsService.resolveLlmCategoryIds.mockResolvedValue({
+        categoryIds: ["owner-cat"],
+        unresolved: [],
+        suggestions: [],
+      });
+
+      const result = await handlers["list_transactions"](
+        {
+          startDate: "2026-01-01",
+          endDate: "2026-01-31",
+          accountNames: ["Household"],
+          categoryNames: ["Food"],
+        },
+        ctx,
+      );
+      expect(result.structuredContent).toMatchObject({
+        jointAccountOwner: "Alex Owner",
+      });
+
+      expect(analyticsService.resolveLlmCategoryIds).toHaveBeenCalledWith(
+        "owner-1",
+        ["Food"],
+      );
+      expect(analyticsService.getLlmListTransactions).toHaveBeenCalledWith(
+        "owner-1",
+        expect.objectContaining({
+          accountIds: ["joint-acc"],
+          categoryIds: ["owner-cat"],
+        }),
+      );
     });
 
     it("returns the summary only and omits transactions when includeTransactions is false", async () => {
@@ -781,6 +854,79 @@ describe("McpTransactionsTools", () => {
       const parsed = result.structuredContent as any;
       expect(parsed.id).toBe("t1");
       expect(parsed.count).toBe(1);
+    });
+
+    it("commits a create through the door that routes a joint account to the joint register (issue #2953)", async () => {
+      ctx.setUser({ userId: "u1", scopes: "write" });
+      prepService.prepareCreate.mockResolvedValue({
+        okPreviews: [
+          { ...stdPreview, accountId: "joint-acc", jointOwnerName: "Alex" },
+        ],
+        okCreatePayee: [true],
+        okSplits: [undefined],
+        okIndex: [0],
+        previewRows: [{ status: "ok" }],
+        skipped: [],
+      });
+      jointRegister.createInAccount.mockResolvedValueOnce({
+        id: "joint-tx",
+        transactionDate: "2025-01-15",
+      });
+
+      const result = await handlers["manage_transactions"](
+        {
+          operation: "create",
+          items: [
+            { accountName: "Household Cash", amount: -50, date: "2025-01-15" },
+          ],
+        },
+        ctx,
+      );
+
+      expect(jointRegister.createInAccount).toHaveBeenCalledWith(
+        "u1",
+        expect.objectContaining({ accountId: "joint-acc" }),
+        { createPayeeIfMissing: true },
+      );
+      expect(transactionsService.create).not.toHaveBeenCalled();
+      expect((result.structuredContent as any).id).toBe("joint-tx");
+    });
+
+    it("tells the shared prep that an item carries attachments", async () => {
+      ctx.setUser({ userId: "u1", scopes: "write" });
+      prepService.prepareCreate.mockResolvedValue({
+        okPreviews: [],
+        okCreatePayee: [],
+        okSplits: [],
+        okIndex: [],
+        previewRows: [],
+        skipped: [{ index: 0, reason: "Files cannot be attached" }],
+      });
+
+      await handlers["manage_transactions"](
+        {
+          operation: "create",
+          items: [
+            {
+              accountName: "Household Cash",
+              amount: -50,
+              date: "2025-01-15",
+              attachments: [
+                {
+                  fileData: Buffer.from([
+                    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01,
+                  ]).toString("base64"),
+                  fileName: "r.png",
+                },
+              ],
+            },
+          ],
+        },
+        ctx,
+      );
+
+      const rows = prepService.prepareCreate.mock.calls[0]?.[1];
+      expect(rows?.[0]).toMatchObject({ hasAttachments: true });
     });
 
     it("creates a single transfer when the item carries toAccountName", async () => {

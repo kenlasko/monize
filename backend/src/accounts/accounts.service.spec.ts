@@ -1,3 +1,4 @@
+import { JointAccountsService } from "../delegation/joint-accounts.service";
 import { requestContextStorage } from "../common/request-context";
 import { LoanFee } from "../loan-fees/entities/loan-fee.entity";
 import {
@@ -128,6 +129,11 @@ describe("AccountsService", () => {
   let exchangeRateService: Record<string, jest.Mock>;
   let mockActionHistoryService: Record<string, jest.Mock>;
   let scheduledOccurrenceService: { expand: jest.Mock };
+  let jointAccountsService: {
+    jointAccountsFor: jest.Mock;
+    jointGrantsFor: jest.Mock;
+    jointAccessFor: jest.Mock;
+  };
   let scheduleRepository: { find: jest.Mock; findOne: jest.Mock };
   let splitRepository: { find: jest.Mock; save: jest.Mock };
   let rateChangeRepository: { find: jest.Mock };
@@ -244,6 +250,11 @@ describe("AccountsService", () => {
       record: jest.fn().mockResolvedValue(null),
     };
     scheduledOccurrenceService = { expand: jest.fn().mockResolvedValue([]) };
+    jointAccountsService = {
+      jointAccountsFor: jest.fn().mockResolvedValue([]),
+      jointGrantsFor: jest.fn().mockResolvedValue(new Map()),
+      jointAccessFor: jest.fn(),
+    };
 
     institutionsRepository = {
       findOne: jest.fn().mockResolvedValue({ id: "inst-1" }),
@@ -346,6 +357,7 @@ describe("AccountsService", () => {
           provide: ScheduledOccurrenceService,
           useValue: scheduledOccurrenceService,
         },
+        { provide: JointAccountsService, useValue: jointAccountsService },
       ],
     }).compile();
 
@@ -5529,6 +5541,127 @@ describe("AccountsService", () => {
       });
     });
 
+    describe("accounts shared with the user as joint (issue #2953)", () => {
+      const jointCash = {
+        id: "j1",
+        userId: "owner-1",
+        name: "Household Cash",
+        accountType: AccountType.CASH,
+        accountSubType: null,
+        currencyCode: "USD",
+        currentBalance: 40,
+        futureTransactionsSum: 10,
+        provisionalCount: 0,
+        creditLimit: null,
+        interestRate: null,
+        excludeFromNetWorth: false,
+        institutionId: "owner-inst",
+        accountNumber: null,
+        isClosed: false,
+        isJoint: true,
+        ownerLabel: "Alex Owner",
+        jointPermissions: { canCreate: true, canEdit: true, canDelete: false },
+        canDelete: false,
+      };
+      const jointBrokerage = {
+        ...jointCash,
+        id: "j2",
+        name: "Shared Brokerage",
+        accountType: AccountType.INVESTMENT,
+        accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+        jointPermissions: {
+          canCreate: false,
+          canEdit: false,
+          canDelete: false,
+        },
+      };
+
+      beforeEach(() => {
+        jointAccountsService.jointAccountsFor.mockResolvedValue([
+          jointCash,
+          jointBrokerage,
+        ]);
+      });
+
+      it("lists them beside the user's own, marked with the owner and the grant", async () => {
+        const r = await service.getLlmAccounts("user-1");
+
+        expect(jointAccountsService.jointAccountsFor).toHaveBeenCalledWith(
+          "user-1",
+        );
+        expect(r.accounts.map((a) => a.id)).toEqual(["a1", "a3", "j1", "j2"]);
+        expect(r.totalAccounts).toBe(4);
+        expect(r.accounts.find((a) => a.id === "j1")).toMatchObject({
+          name: "Household Cash",
+          balance: 50,
+          currentBalance: 40,
+          isJoint: true,
+          ownerName: "Alex Owner",
+          jointPermissions: {
+            canCreate: true,
+            canEdit: true,
+            canDelete: false,
+          },
+          // Outside the user's own totals, said on the row itself.
+          inTotals: false,
+          // The owner's institution is not looked up in the user's.
+          institutionName: null,
+        });
+        // The user's own rows carry no joint fields.
+        const own = r.accounts.find((a) => a.id === "a1")!;
+        expect(own).not.toHaveProperty("isJoint");
+        expect(own).not.toHaveProperty("ownerName");
+        expect(own).not.toHaveProperty("inTotals");
+      });
+
+      it("withholds a joint brokerage's market value instead of reading it as zero", async () => {
+        const r = await service.getLlmAccounts("user-1");
+
+        expect(r.accounts.find((a) => a.id === "j2")).toMatchObject({
+          balance: null,
+          balanceInDefaultCurrency: null,
+          valuationComplete: false,
+        });
+      });
+
+      it("keeps the totals the user's own", async () => {
+        const r = await service.getLlmAccounts("user-1");
+
+        expect(r).toMatchObject({ netWorth: 800, totalAssets: 800 });
+      });
+
+      it("passes them through the same filters", async () => {
+        const byName = await service.getLlmAccounts("user-1", {
+          accountNames: ["household cash"],
+        });
+        expect(byName.accounts.map((a) => a.id)).toEqual(["j1"]);
+
+        const byType = await service.getLlmAccounts("user-1", {
+          accountTypes: [AccountType.CHEQUING],
+        });
+        expect(byType.accounts.map((a) => a.id)).toEqual(["a1"]);
+      });
+
+      it("leaves them out while a delegate acts for the user", async () => {
+        const r = await requestContextStorage.run(
+          { userId: "user-1", realUserId: "delegate-9" },
+          () => service.getLlmAccounts("user-1"),
+        );
+
+        expect(jointAccountsService.jointAccountsFor).not.toHaveBeenCalled();
+        expect(r.accounts.map((a) => a.id)).toEqual(["a1", "a3"]);
+      });
+
+      it("lists them in the user's own session", async () => {
+        const r = await requestContextStorage.run(
+          { userId: "user-1", realUserId: "user-1" },
+          () => service.getLlmAccounts("user-1"),
+        );
+
+        expect(r.accounts.map((a) => a.id)).toContain("j1");
+      });
+    });
+
     it("status defaults to open and filters closed accounts", async () => {
       const r = await service.getLlmAccounts("user-1");
       expect(r.accounts.find((a) => a.name === "Savings")).toBeUndefined();
@@ -6355,6 +6488,118 @@ describe("AccountsService", () => {
         ] as never);
       const result = await service.resolveByName("user-1", "Nope");
       expect(result).toBeUndefined();
+    });
+  });
+
+  describe("resolveLedgerReadScope (issue #2953)", () => {
+    const joint = {
+      id: "j1",
+      userId: "owner-1",
+      name: "Household",
+      isClosed: false,
+      ownerLabel: "Alex Owner",
+    };
+
+    const grantFor = (ownerUserId: string, ownerLabel: string) => ({
+      delegationId: "d1",
+      ownerUserId,
+      ownerLabel,
+      permissions: { canCreate: true, canEdit: true, canDelete: true },
+    });
+
+    beforeEach(() => {
+      jest
+        .spyOn(service, "findAll")
+        .mockResolvedValue([
+          { id: "a1", name: "Checking", isClosed: false },
+        ] as never);
+      jointAccountsService.jointGrantsFor.mockResolvedValue(
+        new Map([["j1", grantFor("owner-1", "Alex Owner")]]),
+      );
+      accountsRepository.find.mockResolvedValue([joint]);
+      jointAccountsService.jointAccessFor.mockResolvedValue({
+        ownerUserId: "owner-1",
+      });
+    });
+
+    it("reads the user's own accounts as the user, without reading joint ones", async () => {
+      await expect(
+        service.resolveLedgerReadScope("user-1", ["checking"]),
+      ).resolves.toEqual({ readAsUserId: "user-1", accountIds: ["a1"] });
+      await expect(service.resolveLedgerReadScope("user-1")).resolves.toEqual({
+        readAsUserId: "user-1",
+        accountIds: undefined,
+      });
+      expect(jointAccountsService.jointGrantsFor).not.toHaveBeenCalled();
+    });
+
+    it("reads one joint account, by name or id, as its owner", async () => {
+      const expected = {
+        readAsUserId: "owner-1",
+        accountIds: ["j1"],
+        jointOwnerName: "Alex Owner",
+      };
+      await expect(
+        service.resolveLedgerReadScope("user-1", ["household"]),
+      ).resolves.toEqual(expected);
+      await expect(
+        service.resolveLedgerReadScope("user-1", ["j1"]),
+      ).resolves.toEqual(expected);
+      // The register's read decision, not the listing alone.
+      expect(jointAccountsService.jointAccessFor).toHaveBeenCalledWith(
+        "user-1",
+        "j1",
+        "read",
+      );
+    });
+
+    it("refuses a read the register would refuse", async () => {
+      jointAccountsService.jointAccessFor.mockRejectedValue(
+        new NotFoundException("Account with ID j1 not found"),
+      );
+      await expect(
+        service.resolveLedgerReadScope("user-1", ["Household"]),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("refuses a joint account named beside another, rather than mixing ledgers", async () => {
+      const r = await service.resolveLedgerReadScope("user-1", [
+        "Checking",
+        "Household",
+      ]);
+      expect(r.error).toMatch(/"Household" is an account another user shares/);
+      expect(r.accountIds).toBeUndefined();
+    });
+
+    it("refuses a name two joint accounts share, naming each owner and id", async () => {
+      jointAccountsService.jointGrantsFor.mockResolvedValue(
+        new Map([
+          ["j1", grantFor("owner-1", "Alex Owner")],
+          ["j2", grantFor("owner-2", "Sam")],
+        ]),
+      );
+      accountsRepository.find.mockResolvedValue([
+        joint,
+        { ...joint, id: "j2" },
+      ]);
+      const r = await service.resolveLedgerReadScope("user-1", ["Household"]);
+      expect(r.error).toMatch(/Alex Owner's \(id j1\), Sam's \(id j2\)/);
+    });
+
+    it("keeps the unknown-account error for a name that is neither", async () => {
+      const r = await service.resolveLedgerReadScope("user-1", ["Ghost"]);
+      expect(r.readAsUserId).toBe("user-1");
+      expect(r.error).toBeDefined();
+    });
+
+    it("reads nothing joint while a delegate acts for the user", async () => {
+      const r = await requestContextStorage.run(
+        { userId: "user-1", realUserId: "delegate-9" },
+        () => service.resolveLedgerReadScope("user-1", ["Household"]),
+      );
+      expect(r.readAsUserId).toBe("user-1");
+      expect(r.error).toBeDefined();
+      expect(jointAccountsService.jointGrantsFor).not.toHaveBeenCalled();
     });
   });
 

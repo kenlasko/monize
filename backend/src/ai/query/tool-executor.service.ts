@@ -14,7 +14,10 @@ import {
   Logger,
   HttpException,
 } from "@nestjs/common";
-import { AccountsService } from "../../accounts/accounts.service";
+import {
+  AccountsService,
+  LlmAccountRow,
+} from "../../accounts/accounts.service";
 import { TransactionsService } from "../../transactions/transactions.service";
 import { type TransactionSortField } from "../../transactions/register-order";
 import { PayeesService } from "../../payees/payees.service";
@@ -249,6 +252,34 @@ function tagSummarySuffix(change: {
       )
       .join("")
   );
+}
+
+/**
+ * The `list_accounts` line naming the accounts other users share with this
+ * one as joint: whose each is, what the grant lets the user write, and that
+ * the totals before it are the user's own accounts only.
+ */
+function jointAccountsSummary(accounts: readonly LlmAccountRow[]): string {
+  const joint = accounts.filter((a) => a.isJoint);
+  if (joint.length === 0) return "";
+  const rights = (a: LlmAccountRow): string => {
+    const p = a.jointPermissions;
+    const ops = [
+      ...(p?.canCreate ? ["add"] : []),
+      ...(p?.canEdit ? ["edit"] : []),
+      ...(p?.canDelete ? ["delete"] : []),
+    ];
+    return ops.length ? `may ${ops.join(", ")} transactions` : "read-only";
+  };
+  // A joint brokerage's market value is the owner's and is not valued here.
+  const value = (a: LlmAccountRow): string =>
+    a.balance === null ? "; market value not available" : "";
+  return ` Shared with the user as joint (owned by someone else; not in the totals above; transactions use the owner's categories and payees): ${joint
+    .map(
+      (a) =>
+        `${a.name} (owner ${a.ownerName ?? "unknown"}; ${rights(a)}${value(a)})`,
+    )
+    .join("; ")}.`;
 }
 
 /** "3 securities", "1 inactive security": a list's size in its filter's words. */
@@ -576,18 +607,21 @@ export class ToolExecutorService {
     const sortDirection =
       (input.sortDirection as "asc" | "desc" | undefined) ?? "desc";
 
-    const accountFilter = await this.accountsService.resolveAccountFilter(
+    // A single joint account is read as its owner, with the owner's
+    // categories and payees (issue #2953).
+    const accountFilter = await this.accountsService.resolveLedgerReadScope(
       userId,
       accountNames,
       "historical",
     );
     if (accountFilter.error) return this.toolError(accountFilter.error);
     const accountIds = accountFilter.accountIds;
+    const readAs = accountFilter.readAsUserId;
 
     let categoryIds: string[] | undefined;
     if (categoryNames && categoryNames.length > 0) {
       const resolved = await this.analyticsService.resolveLlmCategoryIds(
-        userId,
+        readAs,
         categoryNames,
       );
       if (resolved.unresolved.length > 0) {
@@ -603,7 +637,7 @@ export class ToolExecutorService {
       const ids: string[] = [];
       const unresolved: string[] = [];
       for (const name of payeeNames) {
-        const payee = await this.payeesService.findByName(userId, name);
+        const payee = await this.payeesService.findByName(readAs, name);
         if (payee) ids.push(payee.id);
         else unresolved.push(name);
       }
@@ -615,7 +649,7 @@ export class ToolExecutorService {
       payeeIds = ids;
     }
 
-    const data = await this.analyticsService.getLlmListTransactions(userId, {
+    const data = await this.analyticsService.getLlmListTransactions(readAs, {
       startDate,
       endDate,
       accountIds,
@@ -635,7 +669,7 @@ export class ToolExecutorService {
     >;
     if (includeTransactions) {
       const rows = await this.transactionsService.getLlmTransactionRows(
-        userId,
+        readAs,
         {
           accountIds,
           categoryIds,
@@ -676,6 +710,11 @@ export class ToolExecutorService {
     const summaryParts = [
       `${data.transactionCount} transactions from ${startDate} to ${endDate}. ${flow}${includesEstimates(data.provisionalCount)}`,
     ];
+    if (accountFilter.jointOwnerName) {
+      summaryParts.push(
+        `Read from ${accountFilter.jointOwnerName}'s account shared with the user as joint: its transactions, categories and payees are ${accountFilter.jointOwnerName}'s.`,
+      );
+    }
     if (data.groupedBy !== "none") {
       summaryParts.push(`Grouped by ${data.groupedBy}.`);
     }
@@ -864,6 +903,8 @@ export class ToolExecutorService {
       description: item.description as string | undefined,
       createPayeeIfMissing: item.createPayeeIfMissing as boolean | undefined,
       splits: item.splits as SplitLineInput[] | undefined,
+      hasAttachments:
+        Array.isArray(item.attachments) && item.attachments.length > 0,
       ...pickForeignEntryRequest(item),
     };
   }
@@ -898,6 +939,8 @@ export class ToolExecutorService {
       tagNames: item.addTagNames as string[] | undefined,
       removeTagNames: item.removeTagNames as string[] | undefined,
       splitTags: item.splitTags as UpdateRowInput["splitTags"],
+      hasAttachments:
+        Array.isArray(item.attachments) && item.attachments.length > 0,
       ...pickForeignEntryRequest(item),
     };
   }
@@ -939,10 +982,11 @@ export class ToolExecutorService {
           }
           attachmentDtos = resolved.dtos;
         }
-        const { preview, splits } = await this.prepService.prepareCreateSingle(
-          userId,
-          this.toCreateRow(item),
-        );
+        const { preview, splits, joint, shadowedJoint } =
+          await this.prepService.prepareCreateSingle(
+            userId,
+            this.toCreateRow(item),
+          );
         const attachmentRefs = attachmentDtos
           ? await this.prepareAttachmentRefs(userId, attachmentDtos)
           : undefined;
@@ -953,9 +997,14 @@ export class ToolExecutorService {
           attachmentRefs,
         );
         const attachmentNote = this.attachmentSummarySuffix(attachmentRefs);
+        // The user's own account of this name was used; a joint one of the
+        // same name is reachable only by its id (#2953).
+        const shadowNote = shadowedJoint
+          ? ` The user's own "${preview.accountName}" was used; ${shadowedJoint.ownerLabel}'s shared account of the same name takes its id (${shadowedJoint.id}) as the account name.`
+          : "";
         const summary = splits
-          ? `Prepared a split transaction in ${preview.accountName} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate} across ${splits.length} categories${attachmentNote}. Awaiting user confirmation.`
-          : `Prepared a transaction for ${preview.accountName} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate}${attachmentNote}.${preview.payeeWillBeCreated ? ` A new payee "${preview.payeeName}" will be created on approval.` : ""} Awaiting user confirmation.`;
+          ? `Prepared a split transaction in ${preview.accountName} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate} across ${splits.length} categories${attachmentNote}. Awaiting user confirmation.${shadowNote}`
+          : `Prepared a transaction for ${preview.accountName}${joint ? ` (${joint.ownerLabel}'s account, shared with the user as joint)` : ""} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate}${attachmentNote}.${preview.payeeWillBeCreated ? ` A new payee "${preview.payeeName}" will be created on approval${joint ? ` in ${joint.ownerLabel}'s payees` : ""}.` : ""} Awaiting user confirmation.${shadowNote}`;
         return {
           data: PENDING_ACTION_TOOL_RESULT,
           summary,
@@ -2651,7 +2700,9 @@ export class ToolExecutorService {
             // A brokerage with an unpriced or unconverted position has no
             // balance: say so and give what did value, never a zero.
             if (a.balance === null) {
-              return `${a.name}: unknown (holdings not priced); known subtotal ${inOwn(a.knownBalanceSubtotal, a.currency)} ${a.currency}`;
+              return a.isJoint
+                ? `${a.name}: unknown (the owner's holdings are not valued for a shared account)`
+                : `${a.name}: unknown (holdings not priced); known subtotal ${inOwn(a.knownBalanceSubtotal, a.currency)} ${a.currency}`;
             }
             return `${a.name}: ${inOwn(a.balance, a.currency)} ${a.currency} = ${
               a.balanceInDefaultCurrency === null
@@ -2661,6 +2712,7 @@ export class ToolExecutorService {
           })
           .join("; ")}.`
       : "";
+    const jointPart = jointAccountsSummary(data.accounts);
     const missingRatePart = data.missingRatePairs.length
       ? ` No exchange rate for: ${data.missingRatePairs.join(", ")} (the user can add one on the Currencies page).`
       : "";
@@ -2691,7 +2743,7 @@ export class ToolExecutorService {
         : `${total.toFixed(2)} ${data.defaultCurrency}`;
     return {
       data,
-      summary: `${data.totalAccounts} accounts. Net worth: ${figure(data.netWorth, data.knownNetWorthSubtotal)}, Assets: ${figure(data.totalAssets, data.knownAssetsSubtotal)}, Liabilities: ${figure(data.totalLiabilities, data.knownLiabilitiesSubtotal)}.${foreignPart}${missingRatePart}${unpricedPart}`,
+      summary: `${data.totalAccounts} accounts. Net worth: ${figure(data.netWorth, data.knownNetWorthSubtotal)}, Assets: ${figure(data.totalAssets, data.knownAssetsSubtotal)}, Liabilities: ${figure(data.totalLiabilities, data.knownLiabilitiesSubtotal)}.${foreignPart}${jointPart}${missingRatePart}${unpricedPart}`,
       sources: [
         {
           type: "accounts",
