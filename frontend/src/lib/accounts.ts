@@ -303,7 +303,8 @@ export const accountsApi = {
   // Update mortgage interest rate
   updateMortgageRate: async (id: string, data: UpdateMortgageRateData): Promise<UpdateMortgageRateResponse> => {
     const response = await apiClient.patch<UpdateMortgageRateResponse>(`/accounts/${id}/mortgage-rate`, data);
-    invalidateCache('accounts:');
+    // The rate update resyncs the mortgage's scheduled payment (`scheduled:`).
+    invalidateBalanceCaches();
     return response.data;
   },
 
@@ -345,7 +346,8 @@ export const accountsApi = {
   // Set up scheduled loan/mortgage payments
   setupLoanPayments: async (id: string, data: SetupLoanPaymentsData): Promise<SetupLoanPaymentsResponse> => {
     const response = await apiClient.post<SetupLoanPaymentsResponse>(`/accounts/${id}/setup-loan-payments`, data);
-    invalidateCache('accounts:');
+    // The setup creates the loan's scheduled payment (`scheduled:`).
+    invalidateBalanceCaches();
     return response.data;
   },
 

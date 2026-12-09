@@ -87,8 +87,8 @@ export const MOVES_NO_MONEY: readonly Classified[] = [
     why: 'a loan preview or detection reads without writing',
   },
   {
-    route: /^\/accounts\/:x\/(mortgage-rate|setup-loan-payments|payment-matching-rule|loan-fees|rate-changes(\/:x|\/apply-scheduled-payment|\/detect)?|loan-scenarios(\/:x)?)$/,
-    why: "a loan's terms, schedule, fees and scenarios: schedules and settings, not ledger rows",
+    route: /^\/accounts\/:x\/(payment-matching-rule|loan-fees|rate-changes(\/:x|\/apply-scheduled-payment|\/detect)?|loan-scenarios(\/:x)?)$/,
+    why: "a loan's matching rule, fees, rate changes and scenarios: settings, not ledger rows (fees and rate changes drop the scheduled: payment they realign)",
   },
   { route: /^\/import\/(qif|ofx|csv)\/(parse|duplicates|headers)$/, why: 'reads a file without writing a row' },
   { route: /^\/import\/qif\/multi-account\/parse$/, why: 'reads a file without writing a row' },
@@ -97,8 +97,8 @@ export const MOVES_NO_MONEY: readonly Classified[] = [
   { route: /^\/email-receipt-parsers$/, why: 'a parser' },
   { route: /^\/bank-sync\/(?!(accounts|connections)\/:x\/sync$)/, why: 'credentials, connections, discovery and links (a sync invalidates)' },
   {
-    route: /^\/securities(\/:x\/(activate|deactivate|documents(\/:x)?)|\/asset-options)?$/,
-    why: "a security's listing state and documents (its edit and its prices invalidate)",
+    route: /^\/securities(\/:x\/documents(\/:x)?)?$/,
+    why: "a new security and its documents (its edit, its listing state, its prices and an asset-class delete invalidate)",
   },
   { route: /^\/quote-tables\/preview$/, why: 'reads a quote table without storing it' },
   { route: /^\/bonds\/instruments\/fetch$/, why: "a bond series' terms; prices are computed by the recompute, which invalidates" },

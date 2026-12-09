@@ -720,6 +720,9 @@ export const investmentsApi = {
       '/securities/asset-options',
       { params: { name } },
     );
+    // The class leaves every security's weightings, which the asset-class
+    // breakdown and allocation views are computed from.
+    invalidateBalanceCaches();
     return response.data;
   },
 
@@ -755,12 +758,16 @@ export const investmentsApi = {
   // Deactivate security
   deactivateSecurity: async (id: string): Promise<Security> => {
     const response = await apiClient.post<Security>(`/securities/${id}/deactivate`);
+    // The portfolio values only active securities: an inactive holding is unpriced.
+    invalidateBalanceCaches();
     return response.data;
   },
 
   // Activate security
   activateSecurity: async (id: string): Promise<Security> => {
     const response = await apiClient.post<Security>(`/securities/${id}/activate`);
+    // The portfolio values only active securities: an inactive holding is unpriced.
+    invalidateBalanceCaches();
     return response.data;
   },
 

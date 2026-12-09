@@ -223,6 +223,19 @@ describe('accountsApi', () => {
     });
   });
 
+  // Each writes the loan's scheduled payment: the setup creates it, the rate
+  // update resyncs its amount (INV-CACHE-001).
+  it.each([
+    ['updateMortgageRate', () => accountsApi.updateMortgageRate('acc-1', { rate: 0.04 } as any)],
+    ['setupLoanPayments', () => accountsApi.setupLoanPayments('acc-1', { paymentAmount: 100 } as any)],
+  ])('%s drops the cached scheduled payments', async (_name, write) => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+    vi.mocked(apiClient.patch).mockResolvedValue({ data: {} });
+    setCache('scheduled:all', [{ id: 'st-1' }]);
+    await write();
+    expect(getCached('scheduled:all')).toBeUndefined();
+  });
+
   it('createPaymentMatchingRule posts the patterns and drops the account, bill and rule lists', async () => {
     const { dedupe } = await import('./apiCache');
     invalidateCache('accounts:');
