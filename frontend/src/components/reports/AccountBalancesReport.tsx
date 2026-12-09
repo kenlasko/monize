@@ -242,7 +242,7 @@ export function AccountBalancesReport() {
   );
 
   const visibleAccounts = useMemo(
-    () => openedAccounts.filter((entry) => matchesFilters(entry.primary, filters)),
+    () => openedAccounts.filter((entry) => matchesFilters(entry, filters)),
     [openedAccounts, filters],
   );
 
