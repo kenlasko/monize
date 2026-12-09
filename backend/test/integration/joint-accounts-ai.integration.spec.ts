@@ -3,6 +3,8 @@ import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransactionToolPrepService } from "@/transactions/transaction-tool-prep.service";
 import { JointRegisterService } from "@/transactions/joint-register.service";
+import { TransactionsService } from "@/transactions/transactions.service";
+import { TransactionAnalyticsService } from "@/transactions/transaction-analytics.service";
 import { CategoriesModule } from "@/categories/categories.module";
 import { AccountsService } from "@/accounts/accounts.service";
 import {
@@ -32,6 +34,8 @@ describe("Joint accounts through the AI tools (integration, RLS enforced)", () =
   let accounts: AccountsService;
   let prep: TransactionToolPrepService;
   let jointRegister: JointRegisterService;
+  let transactions: TransactionsService;
+  let analytics: TransactionAnalyticsService;
 
   let aliceId: string;
   let bobId: string;
@@ -48,6 +52,8 @@ describe("Joint accounts through the AI tools (integration, RLS enforced)", () =
     accounts = harness.module.get(AccountsService, { strict: false });
     prep = harness.module.get(TransactionToolPrepService);
     jointRegister = harness.module.get(JointRegisterService);
+    transactions = harness.module.get(TransactionsService);
+    analytics = harness.module.get(TransactionAnalyticsService);
   });
 
   afterAll(async () => {
@@ -112,7 +118,11 @@ describe("Joint accounts through the AI tools (integration, RLS enforced)", () =
     await grant({ create: true });
   });
 
-  async function grant(flags: { create: boolean }): Promise<void> {
+  async function grant(flags: {
+    create: boolean;
+    edit?: boolean;
+    del?: boolean;
+  }): Promise<void> {
     await owner.query(
       `DELETE FROM account_delegate_grants WHERE delegation_id = $1`,
       [delegationId],
@@ -120,9 +130,38 @@ describe("Joint accounts through the AI tools (integration, RLS enforced)", () =
     await owner.query(
       `INSERT INTO account_delegate_grants
          (delegation_id, account_id, can_read, can_create, can_edit, can_delete, is_joint)
-       VALUES ($1, $2, true, $3, false, false, true)`,
-      [delegationId, householdId, flags.create],
+       VALUES ($1, $2, true, $3, $4, $5, true)`,
+      [
+        delegationId,
+        householdId,
+        flags.create,
+        flags.edit ?? false,
+        flags.del ?? false,
+      ],
     );
+  }
+
+  /** Alice's row in Household, written as she would write it. */
+  async function aliceRow(amount: number): Promise<string> {
+    const [{ id }] = await owner.query(
+      `INSERT INTO transactions
+         (user_id, account_id, amount, currency_code, transaction_date, payee_name)
+       VALUES ($1, $2, $3, 'USD', '2026-01-10', 'Market') RETURNING id`,
+      [aliceId, householdId, amount],
+    );
+    await owner.query(
+      `UPDATE accounts SET current_balance = current_balance + $2 WHERE id = $1`,
+      [householdId, amount],
+    );
+    return id;
+  }
+
+  async function balance(): Promise<number> {
+    const [row] = await owner.query(
+      `SELECT current_balance FROM accounts WHERE id = $1`,
+      [householdId],
+    );
+    return Number(row.current_balance);
   }
 
   it("list_accounts lists the joint account beside the user's own, with its owner", async () => {
@@ -193,6 +232,139 @@ describe("Joint accounts through the AI tools (integration, RLS enforced)", () =
       [householdId],
     );
     expect(Number(account.current_balance)).toBe(457.5);
+  });
+
+  it("list_transactions reads the joint account as its owner, with her category", async () => {
+    const id = await aliceRow(-20);
+    await owner.query(
+      `UPDATE transactions SET category_id = $2 WHERE id = $1`,
+      [id, aliceGroceriesId],
+    );
+
+    const scope = await withUserContext(bobId, () =>
+      accounts.resolveLedgerReadScope(bobId, ["Household"]),
+    );
+    expect(scope).toEqual({
+      readAsUserId: aliceId,
+      accountIds: [householdId],
+      jointOwnerName: "Alice Owner",
+    });
+    const [groceries] = (
+      await withUserContext(bobId, () =>
+        analytics.resolveLlmCategoryIds(scope.readAsUserId, ["Groceries"]),
+      )
+    ).categoryIds;
+    expect(groceries).toBe(aliceGroceriesId);
+    const rows = await withUserContext(bobId, () =>
+      transactions.getLlmTransactionRows(scope.readAsUserId, {
+        accountIds: scope.accountIds,
+        categoryIds: [groceries],
+        startDate: "2026-01-01",
+        endDate: "2026-01-31",
+        limit: 50,
+      }),
+    );
+    expect(rows.transactions.map((t) => t.id)).toEqual([id]);
+    const totals = await withUserContext(bobId, () =>
+      analytics.getLlmListTransactions(scope.readAsUserId, {
+        startDate: "2026-01-01",
+        endDate: "2026-01-31",
+        accountIds: scope.accountIds,
+      }),
+    );
+    expect(totals).toMatchObject({ transactionCount: 1, totalExpenses: 20 });
+  });
+
+  it("an edit previews as the owner and commits on her ledger, holding the card's revision", async () => {
+    await grant({ create: true, edit: true, del: true });
+    const id = await aliceRow(-20);
+
+    const result = await withUserContext(bobId, () =>
+      prep.prepareUpdate(bobId, {
+        transactionId: id,
+        amount: -35,
+        categoryName: "Groceries",
+      }),
+    );
+    if (result.kind !== "standard") throw new Error("expected a standard edit");
+    expect(result.preview).toMatchObject({
+      accountId: householdId,
+      amount: -35,
+      categoryId: aliceGroceriesId,
+    });
+    expect(result.preview.revision).toEqual(expect.any(String));
+
+    await withUserContext(bobId, () =>
+      jointRegister.updateInAccount(
+        bobId,
+        id,
+        {
+          accountId: householdId,
+          amount: -35,
+          categoryId: aliceGroceriesId,
+          currencyCode: "USD",
+        },
+        { expectedRevision: result.preview.revision },
+      ),
+    );
+    const [stored] = await owner.query(
+      `SELECT user_id, amount, category_id FROM transactions WHERE id = $1`,
+      [id],
+    );
+    expect(stored.user_id).toBe(aliceId);
+    expect(Number(stored.amount)).toBe(-35);
+    expect(stored.category_id).toBe(aliceGroceriesId);
+    expect(await balance()).toBe(465);
+
+    // The card's revision is spent: the same card cannot overwrite again.
+    await expect(
+      withUserContext(bobId, () =>
+        jointRegister.updateInAccount(
+          bobId,
+          id,
+          { accountId: householdId, amount: -1, currencyCode: "USD" },
+          { expectedRevision: result.preview.revision },
+        ),
+      ),
+    ).rejects.toThrow();
+    expect(await balance()).toBe(465);
+  });
+
+  it("a delete previews as the owner and removes the row from her ledger", async () => {
+    await grant({ create: true, edit: true, del: true });
+    const id = await aliceRow(-20);
+
+    const preview = await withUserContext(bobId, () =>
+      prep.prepareDelete(bobId, id),
+    );
+    expect(preview).toMatchObject({ transactionId: id, amount: -20 });
+
+    await withUserContext(bobId, () =>
+      jointRegister.removeInAccount(bobId, id),
+    );
+    const [{ count }] = await owner.query(
+      `SELECT COUNT(*)::int AS count FROM transactions WHERE id = $1`,
+      [id],
+    );
+    expect(count).toBe(0);
+    expect(await balance()).toBe(500);
+  });
+
+  it("refuses an edit or delete the grant does not allow, before writing", async () => {
+    const id = await aliceRow(-20);
+
+    await expect(
+      withUserContext(bobId, () =>
+        prep.prepareUpdate(bobId, { transactionId: id, amount: -1 }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      withUserContext(bobId, () => prep.prepareDelete(bobId, id)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      withUserContext(bobId, () => jointRegister.removeInAccount(bobId, id)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(await balance()).toBe(480);
   });
 
   it("refuses a category that is only the user's own", async () => {
