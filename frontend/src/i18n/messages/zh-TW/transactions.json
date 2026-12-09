@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, other {顯示 # 筆記錄}}",
       "legendCleared": "已結清",
       "legendReconciled": "已對帳",
-      "legendRule": "每個結餘下方的線條表示該結餘與本頁最高結餘的比較。",
       "markCleared": "結",
       "markReconciled": "對"
     },

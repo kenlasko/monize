@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {# écriture affichée} other {# écritures affichées}}",
       "legendCleared": "encaissé",
       "legendReconciled": "rapproché",
-      "legendRule": "Le trait sous chaque solde compare ce solde au plus élevé de cette page.",
       "markCleared": "e",
       "markReconciled": "R"
     },

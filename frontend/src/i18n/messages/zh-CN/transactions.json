@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, other {显示 # 条记录}}",
       "legendCleared": "已结算",
       "legendReconciled": "已对账",
-      "legendRule": "每个余额下方的线条表示该余额与本页最高余额的比较。",
       "markCleared": "结",
       "markReconciled": "对"
     },

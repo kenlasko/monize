@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {# voce mostrata} other {# voci mostrate}}",
       "legendCleared": "compensata",
       "legendReconciled": "riconciliata",
-      "legendRule": "La linea sotto ogni saldo confronta quel saldo con il più alto di questa pagina.",
       "markCleared": "c",
       "markReconciled": "R"
     },

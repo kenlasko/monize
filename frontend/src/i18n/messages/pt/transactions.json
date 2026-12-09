@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {# registo mostrado} other {# registos mostrados}}",
       "legendCleared": "confirmada",
       "legendReconciled": "reconciliada",
-      "legendRule": "A linha sob cada saldo compara esse saldo com o mais alto desta página.",
       "markCleared": "c",
       "markReconciled": "R"
     },

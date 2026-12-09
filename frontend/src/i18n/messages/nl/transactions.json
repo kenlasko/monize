@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {# regel getoond} other {# regels getoond}}",
       "legendCleared": "bevestigd",
       "legendReconciled": "afgestemd",
-      "legendRule": "De lijn onder elk saldo vergelijkt dat saldo met het hoogste op deze pagina.",
       "markCleared": "b",
       "markReconciled": "A"
     },

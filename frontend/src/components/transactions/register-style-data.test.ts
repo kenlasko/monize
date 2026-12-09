@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   balanceByDate,
   hasNewerPage,
-  balanceRulePercents,
   netByDate,
   pageTotals,
   previousDay,
@@ -157,20 +156,6 @@ describe('register style data', () => {
     expect(totalsCurrency([{ currencyCode: 'EUR' }, { currencyCode: 'EUR' }], 'CAD')).toBe('EUR');
     expect(totalsCurrency([{ currencyCode: 'EUR' }, { currencyCode: 'USD' }], 'CAD')).toBe('CAD');
     expect(totalsCurrency([], 'CAD')).toBe('CAD');
-  });
-
-  it('sizes a rule against the largest balance on the page', () => {
-    const pct = balanceRulePercents(
-      new Map([
-        ['a', 1000],
-        ['b', 500],
-        ['c', 0],
-      ]),
-    );
-    expect(pct.get('a')).toBe(100);
-    expect(pct.get('b')).toBe(50);
-    expect(pct.get('c')).toBe(2);
-    expect(balanceRulePercents(new Map()).size).toBe(0);
   });
 
   it('names a day in the reader language, with the year only when it is not this one', () => {

@@ -210,21 +210,6 @@ export function pageTotals(
 }
 
 /**
- * Each row's balance as a share (0-100) of the largest balance magnitude on the
- * page: the width of the rule under a Folio register's balance.
- */
-export function balanceRulePercents(balances: ReadonlyMap<string, number>): Map<string, number> {
-  let max = 0;
-  for (const balance of balances.values()) max = Math.max(max, Math.abs(balance));
-  const out = new Map<string, number>();
-  if (max <= 0) return out;
-  for (const [id, balance] of balances) {
-    out.set(id, Math.max(2, Math.round((Math.abs(balance) / max) * 100)));
-  }
-  return out;
-}
-
-/**
  * One formatter per (locale, with year), built on first use: a register page
  * asks for a label per date group on every render, and an Intl formatter is
  * costly to construct. `null` records a locale the runtime refused.

@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, other {# entri ditampilkan}}",
       "legendCleared": "kliring",
       "legendReconciled": "rekonsiliasi",
-      "legendRule": "Garis di bawah setiap saldo membandingkan saldo itu dengan yang tertinggi di halaman ini.",
       "markCleared": "k",
       "markReconciled": "R"
     },

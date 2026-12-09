@@ -6,16 +6,22 @@
 
 /* ===================================================================== */
 /* Folio register: a ledger page. Rules, green bars, Payment / Deposit */
-/* columns, date group rows, a balance rule and a totals footer.         */
+/* columns ruled top to bottom, tinted date rows and a totals footer.   */
 /* ===================================================================== */
 
+/* The date row carries the band's hue at a stronger mix than the band, so
+   the day breaks stand out from the alternate rows beneath them. */
 html[data-ui-style='folio'] {
   --ui-register-paper: var(--color-white);
-  --ui-register-band: color-mix(in oklab, var(--color-blue-500) 8%, var(--color-white));
+  --ui-register-band: color-mix(in oklab, var(--color-blue-500) 4%, var(--color-white));
+  --ui-register-day: color-mix(in oklab, var(--color-blue-500) 14%, var(--color-white));
+  --ui-register-column-rule: var(--color-gray-300);
 }
 html.dark[data-ui-style='folio'] {
   --ui-register-paper: var(--color-gray-900);
-  --ui-register-band: color-mix(in oklab, var(--color-blue-400) 9%, var(--color-gray-900));
+  --ui-register-band: color-mix(in oklab, var(--color-blue-400) 6%, var(--color-gray-900));
+  --ui-register-day: color-mix(in oklab, var(--color-blue-400) 16%, var(--color-gray-900));
+  --ui-register-column-rule: var(--color-gray-700);
 }
 
 html[data-ui-style='folio'] .ui-register {
@@ -47,11 +53,12 @@ html[data-ui-style='folio'] .ui-register-row > td.sticky {
   background-color: inherit;
 }
 
-html[data-ui-style='folio'] :is(.ui-register-money, .ui-register th.ui-register-money) {
-  border-left: 1px solid var(--color-gray-300);
-}
-html.dark[data-ui-style='folio'] .ui-register-money {
-  border-left-color: var(--color-gray-700);
+/* Payment, Deposit and Balance are ruled on both sides, from the header to
+   the totals, through the date rows (which draw a cell per column for it).
+   The table collapses borders, so neighbouring rules are one line. */
+html[data-ui-style='folio'] .ui-register :is(th, td).ui-register-money {
+  border-left: 1px solid var(--ui-register-column-rule);
+  border-right: 1px solid var(--ui-register-column-rule);
 }
 html[data-ui-style='folio'] .ui-register-money {
   font-variant-numeric: tabular-nums;
@@ -111,28 +118,25 @@ html.dark[data-ui-style='folio'] .ui-register-cat-link:hover {
   color: var(--color-gray-100);
 }
 
-/* The rule under a balance is its share of the page's largest, drawn in the accent. */
-html[data-ui-style='folio'] .ui-register-balance {
+html[data-ui-style='folio'] td.ui-register-balance {
   font-weight: 500;
-  background-image: linear-gradient(var(--color-blue-600), var(--color-blue-600));
-  background-repeat: no-repeat;
-  background-position: left bottom;
-  background-size: 0 2px;
-  border-left: 1px solid var(--color-gray-300);
-}
-html.dark[data-ui-style='folio'] .ui-register-balance {
-  background-image: linear-gradient(var(--color-blue-400), var(--color-blue-400));
-  border-left-color: var(--color-gray-700);
 }
 
-/* Date group rows. */
+/* Date group rows. The label overflows into the empty cells after it rather
+   than wrapping or widening the Payee column. */
 html[data-ui-style='folio'] .ui-register-group {
   text-align: left;
   font-weight: 600;
   font-size: 0.8125rem;
-  padding: 0.875rem 1rem 0.375rem;
-  background-color: var(--ui-register-paper);
+  padding: 0.5rem 1rem 0.375rem;
+  white-space: nowrap;
+  overflow: visible;
+  background-color: var(--ui-register-day);
   color: var(--color-gray-900);
+}
+html[data-ui-style='folio'] .ui-register-group-cell {
+  padding: 0;
+  background-color: var(--ui-register-day);
 }
 html.dark[data-ui-style='folio'] .ui-register-group {
   color: var(--color-gray-100);

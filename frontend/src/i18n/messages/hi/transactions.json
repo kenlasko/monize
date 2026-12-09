@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {# प्रविष्टि दिखाई गई} other {# प्रविष्टियाँ दिखाई गईं}}",
       "legendCleared": "समाशोधित",
       "legendReconciled": "समाधानित",
-      "legendRule": "हर शेष राशि के नीचे की रेखा उस शेष राशि की इस पृष्ठ की सबसे अधिक राशि से तुलना दिखाती है।",
       "markCleared": "स",
       "markReconciled": "सा"
     },

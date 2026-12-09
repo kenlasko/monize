@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {# kayıt gösteriliyor} other {# kayıt gösteriliyor}}",
       "legendCleared": "temizlendi",
       "legendReconciled": "mutabakat sağlandı",
-      "legendRule": "Her bakiyenin altındaki çizgi, o bakiyeyi bu sayfadaki en yüksek bakiyeyle karşılaştırır.",
       "markCleared": "t",
       "markReconciled": "M"
     },

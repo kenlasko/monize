@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, other {#件を表示中}}",
       "legendCleared": "決済済み",
       "legendReconciled": "照合済み",
-      "legendRule": "各残高の下の線は、その残高をこのページの最高残高と比べたものです。",
       "markCleared": "決",
       "markReconciled": "照"
     },

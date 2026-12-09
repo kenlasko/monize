@@ -267,13 +267,11 @@ export interface TransactionRowProps {
   /**
    * The active UI style. Only 'folio' changes this row: Payment and Deposit
    * columns in place of Amount, the memo inline after the payee, a status
-   * mark, and a rule under the balance. Anything else draws the standard row.
+   * mark, and ruled money columns. Anything else draws the standard row.
    */
   uiStyle?: UiStyle;
   /** The list draws this row's date as a group row above it, so the Date cell is omitted. */
   groupedByDate?: boolean;
-  /** Folio: the balance as a share (0-100) of the page's largest, the width of its rule. */
-  balanceRulePct?: number;
 }
 
 export const TransactionRow = memo(function TransactionRow({
@@ -324,7 +322,6 @@ export const TransactionRow = memo(function TransactionRow({
   hideMemo = false,
   uiStyle = 'standard',
   groupedByDate = false,
-  balanceRulePct,
 }: TransactionRowProps) {
   // Folio splits Amount into Payment / Deposit; the foreign-currency fee
   // surface keeps its own columns, so it keeps one Amount.
@@ -1095,8 +1092,7 @@ export const TransactionRow = memo(function TransactionRow({
       )}
       {showRunningBalance && (
         <td
-          className={`${cellPadding} whitespace-nowrap text-sm font-medium text-right ${splitAmount ? 'ui-register-balance' : ''}`}
-          style={splitAmount && runningBalance !== undefined && balanceRulePct !== undefined ? { backgroundSize: `${balanceRulePct}% 2px` } : undefined}
+          className={`${cellPadding} whitespace-nowrap text-sm font-medium text-right ${splitAmount ? 'ui-register-money ui-register-balance' : ''}`}
         >
           {runningBalance !== undefined
             ? formatBalance(runningBalance, transaction.currencyCode)
