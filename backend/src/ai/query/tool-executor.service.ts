@@ -14,7 +14,10 @@ import {
   Logger,
   HttpException,
 } from "@nestjs/common";
-import { AccountsService } from "../../accounts/accounts.service";
+import {
+  AccountsService,
+  LlmAccountRow,
+} from "../../accounts/accounts.service";
 import { TransactionsService } from "../../transactions/transactions.service";
 import { type TransactionSortField } from "../../transactions/register-order";
 import { PayeesService } from "../../payees/payees.service";
@@ -252,6 +255,28 @@ function tagSummarySuffix(change: {
 }
 
 /** "3 securities", "1 inactive security": a list's size in its filter's words. */
+/**
+ * The `list_accounts` line naming the accounts other users share with this
+ * one as joint: whose each is, what the grant lets the user write, and that
+ * the totals before it are the user's own accounts only.
+ */
+function jointAccountsSummary(accounts: readonly LlmAccountRow[]): string {
+  const joint = accounts.filter((a) => a.isJoint);
+  if (joint.length === 0) return "";
+  const rights = (a: LlmAccountRow): string => {
+    const p = a.jointPermissions;
+    const ops = [
+      ...(p?.canCreate ? ["add"] : []),
+      ...(p?.canEdit ? ["edit"] : []),
+      ...(p?.canDelete ? ["delete"] : []),
+    ];
+    return ops.length ? `may ${ops.join(", ")} transactions` : "read-only";
+  };
+  return ` Shared with the user as joint (owned by someone else; not in the totals above; transactions use the owner's categories and payees): ${joint
+    .map((a) => `${a.name} (owner ${a.ownerName ?? "unknown"}; ${rights(a)})`)
+    .join("; ")}.`;
+}
+
 function securityCount(count: number, status: SecurityActiveFilter): string {
   const kind = status === "all" ? "" : `${status} `;
   return `${count} ${kind}${count === 1 ? "security" : "securities"}`;
@@ -2651,7 +2676,9 @@ export class ToolExecutorService {
             // A brokerage with an unpriced or unconverted position has no
             // balance: say so and give what did value, never a zero.
             if (a.balance === null) {
-              return `${a.name}: unknown (holdings not priced); known subtotal ${inOwn(a.knownBalanceSubtotal, a.currency)} ${a.currency}`;
+              return a.isJoint
+                ? `${a.name}: unknown (the owner's holdings are not valued for a shared account)`
+                : `${a.name}: unknown (holdings not priced); known subtotal ${inOwn(a.knownBalanceSubtotal, a.currency)} ${a.currency}`;
             }
             return `${a.name}: ${inOwn(a.balance, a.currency)} ${a.currency} = ${
               a.balanceInDefaultCurrency === null
@@ -2661,6 +2688,7 @@ export class ToolExecutorService {
           })
           .join("; ")}.`
       : "";
+    const jointPart = jointAccountsSummary(data.accounts);
     const missingRatePart = data.missingRatePairs.length
       ? ` No exchange rate for: ${data.missingRatePairs.join(", ")} (the user can add one on the Currencies page).`
       : "";
@@ -2691,7 +2719,7 @@ export class ToolExecutorService {
         : `${total.toFixed(2)} ${data.defaultCurrency}`;
     return {
       data,
-      summary: `${data.totalAccounts} accounts. Net worth: ${figure(data.netWorth, data.knownNetWorthSubtotal)}, Assets: ${figure(data.totalAssets, data.knownAssetsSubtotal)}, Liabilities: ${figure(data.totalLiabilities, data.knownLiabilitiesSubtotal)}.${foreignPart}${missingRatePart}${unpricedPart}`,
+      summary: `${data.totalAccounts} accounts. Net worth: ${figure(data.netWorth, data.knownNetWorthSubtotal)}, Assets: ${figure(data.totalAssets, data.knownAssetsSubtotal)}, Liabilities: ${figure(data.totalLiabilities, data.knownLiabilitiesSubtotal)}.${foreignPart}${jointPart}${missingRatePart}${unpricedPart}`,
       sources: [
         {
           type: "accounts",

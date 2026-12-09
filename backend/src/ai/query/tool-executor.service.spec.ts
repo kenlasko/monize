@@ -1260,6 +1260,60 @@ describe("ToolExecutorService", () => {
       );
     });
 
+    it("list_accounts names each joint account's owner and grant, outside the totals (issue #2953)", async () => {
+      const complete = await accounts.getLlmAccounts();
+      accounts.getLlmAccounts.mockResolvedValueOnce({
+        ...complete,
+        accounts: [
+          complete.accounts[0],
+          {
+            ...complete.accounts[0],
+            id: "joint-1",
+            name: "Household Cash",
+            type: "CASH",
+            isJoint: true,
+            ownerName: "Alex Owner",
+            jointPermissions: {
+              canCreate: true,
+              canEdit: false,
+              canDelete: false,
+            },
+          },
+          {
+            ...complete.accounts[0],
+            id: "joint-2",
+            name: "Shared Brokerage",
+            type: "INVESTMENT",
+            currency: "EUR",
+            balance: null,
+            balanceInDefaultCurrency: null,
+            isJoint: true,
+            ownerName: "Alex Owner",
+            jointPermissions: {
+              canCreate: false,
+              canEdit: false,
+              canDelete: false,
+            },
+          },
+        ],
+      });
+
+      const result = await service.execute(userId, "list_accounts", {});
+
+      expect(result.summary).toContain(
+        "Shared with the user as joint (owned by someone else; not in the totals above; transactions use the owner's categories and payees): Household Cash (owner Alex Owner; may add transactions); Shared Brokerage (owner Alex Owner; read-only).",
+      );
+      expect(result.summary).toContain(
+        "Shared Brokerage: unknown (the owner's holdings are not valued for a shared account)",
+      );
+    });
+
+    it("list_accounts says nothing about joint accounts when the user has none", async () => {
+      const result = await service.execute(userId, "list_accounts", {});
+
+      expect(result.summary).not.toContain("joint");
+    });
+
     it("list_accounts passes status, accountTypes, accountIds, and nameQuery through", async () => {
       await service.execute(userId, "list_accounts", {
         status: "closed",
