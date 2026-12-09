@@ -45,7 +45,12 @@ describe("list_transactions transfer filters through MCP and the assistant", () 
         },
         {
           provide: AccountsService,
-          useValue: { resolveAccountFilter: async () => ({}) },
+          // No account filter is named here: the read is the user's own.
+          useValue: {
+            resolveLedgerReadScope: async (readAsUserId: string) => ({
+              readAsUserId,
+            }),
+          },
         },
         {
           provide: TransactionAnalyticsService,
