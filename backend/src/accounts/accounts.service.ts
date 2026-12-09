@@ -253,17 +253,27 @@ export interface LlmAccountRow {
   isJoint?: true;
   ownerName?: string;
   jointPermissions?: JointPermissions;
+  /**
+   * `false` on a joint row: its balance is not inside `totalAssets`,
+   * `totalLiabilities` or `netWorth`, which are the user's own. Said on the
+   * row because the MCP description is at its byte budget.
+   */
+  inTotals?: false;
 }
 
 /** The joint fields of an LLM account row; nothing for the user's own. */
 function jointFieldsOf(
   joint: JointAccountRow | undefined,
-): Pick<LlmAccountRow, "isJoint" | "ownerName" | "jointPermissions"> {
+): Pick<
+  LlmAccountRow,
+  "isJoint" | "ownerName" | "jointPermissions" | "inTotals"
+> {
   if (!joint) return {};
   return {
     isJoint: true,
     ownerName: joint.ownerLabel,
     jointPermissions: { ...joint.jointPermissions },
+    inTotals: false,
   };
 }
 
@@ -922,6 +932,68 @@ export class AccountsService {
     return match
       ? { id: match.id, name: match.name, currencyCode: match.currencyCode }
       : undefined;
+  }
+
+  /**
+   * `resolveAccountFilter` for a read of transactions that may name an
+   * account another user shares with this one as joint (issue #2953). The
+   * user's own accounts resolve as before. A single name that is none of
+   * them but names a joint account (by name, or by the id `list_accounts`
+   * gave) is read as its OWNER, filtered to that account: the scope the
+   * register takes for a query filtered to exactly one joint account
+   * (`TransactionsController.resolveOwnContextJointScope`), so its categories,
+   * payees and totals are the owner's view of it. A joint account named
+   * beside others is refused rather than mixed into the user's own ledger,
+   * and nothing joint is read while a delegate acts for the user.
+   */
+  async resolveLedgerReadScope(
+    userId: string,
+    names?: string[],
+    scope: "open" | "historical" = "historical",
+  ): Promise<{
+    /** Whose ledger the read runs as: the user, or a joint account's owner. */
+    readAsUserId: string;
+    accountIds?: string[];
+    /** The owner's label when the read is of a joint account. */
+    jointOwnerName?: string;
+    error?: string;
+  }> {
+    const own = await this.resolveAccountFilter(userId, names, scope);
+    if (!own.error || !names?.length || isActingForAnotherUser(userId)) {
+      return { readAsUserId: userId, ...own };
+    }
+    const joint = (await this.jointAccounts.jointAccountsFor(userId)).filter(
+      (a) => scope === "historical" || !a.isClosed,
+    );
+    const matchesFor = (name: string) =>
+      joint.filter(
+        (a) => a.id === name || a.name.toLowerCase() === name.toLowerCase(),
+      );
+    const named = names.filter((name) => matchesFor(name).length > 0);
+    if (named.length === 0) return { readAsUserId: userId, ...own };
+    if (names.length > 1) {
+      return {
+        readAsUserId: userId,
+        error: `"${named[0]}" is an account another user shares with the user as joint, which is read on its own: ask about it with no other account named.`,
+      };
+    }
+    const matches = matchesFor(names[0]);
+    if (matches.length > 1) {
+      return {
+        readAsUserId: userId,
+        error: `More than one account shared with the user is named "${names[0]}": ${matches
+          .map((a) => `${a.ownerLabel}'s (id ${a.id})`)
+          .join(
+            ", ",
+          )}. Ask the user which one, and send its id as the account name.`,
+      };
+    }
+    const [account] = matches;
+    return {
+      readAsUserId: account.userId,
+      accountIds: [account.id],
+      jointOwnerName: account.ownerLabel,
+    };
   }
 
   /**

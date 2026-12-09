@@ -607,18 +607,21 @@ export class ToolExecutorService {
     const sortDirection =
       (input.sortDirection as "asc" | "desc" | undefined) ?? "desc";
 
-    const accountFilter = await this.accountsService.resolveAccountFilter(
+    // A single joint account is read as its owner, with the owner's
+    // categories and payees (issue #2953).
+    const accountFilter = await this.accountsService.resolveLedgerReadScope(
       userId,
       accountNames,
       "historical",
     );
     if (accountFilter.error) return this.toolError(accountFilter.error);
     const accountIds = accountFilter.accountIds;
+    const readAs = accountFilter.readAsUserId;
 
     let categoryIds: string[] | undefined;
     if (categoryNames && categoryNames.length > 0) {
       const resolved = await this.analyticsService.resolveLlmCategoryIds(
-        userId,
+        readAs,
         categoryNames,
       );
       if (resolved.unresolved.length > 0) {
@@ -634,7 +637,7 @@ export class ToolExecutorService {
       const ids: string[] = [];
       const unresolved: string[] = [];
       for (const name of payeeNames) {
-        const payee = await this.payeesService.findByName(userId, name);
+        const payee = await this.payeesService.findByName(readAs, name);
         if (payee) ids.push(payee.id);
         else unresolved.push(name);
       }
@@ -646,7 +649,7 @@ export class ToolExecutorService {
       payeeIds = ids;
     }
 
-    const data = await this.analyticsService.getLlmListTransactions(userId, {
+    const data = await this.analyticsService.getLlmListTransactions(readAs, {
       startDate,
       endDate,
       accountIds,
@@ -666,7 +669,7 @@ export class ToolExecutorService {
     >;
     if (includeTransactions) {
       const rows = await this.transactionsService.getLlmTransactionRows(
-        userId,
+        readAs,
         {
           accountIds,
           categoryIds,
@@ -707,6 +710,11 @@ export class ToolExecutorService {
     const summaryParts = [
       `${data.transactionCount} transactions from ${startDate} to ${endDate}. ${flow}${includesEstimates(data.provisionalCount)}`,
     ];
+    if (accountFilter.jointOwnerName) {
+      summaryParts.push(
+        `Read from ${accountFilter.jointOwnerName}'s account shared with the user as joint: its transactions, categories and payees are ${accountFilter.jointOwnerName}'s.`,
+      );
+    }
     if (data.groupedBy !== "none") {
       summaryParts.push(`Grouped by ${data.groupedBy}.`);
     }
@@ -974,7 +982,7 @@ export class ToolExecutorService {
           }
           attachmentDtos = resolved.dtos;
         }
-        const { preview, splits, joint } =
+        const { preview, splits, joint, shadowedJoint } =
           await this.prepService.prepareCreateSingle(
             userId,
             this.toCreateRow(item),
@@ -989,9 +997,14 @@ export class ToolExecutorService {
           attachmentRefs,
         );
         const attachmentNote = this.attachmentSummarySuffix(attachmentRefs);
+        // The user's own account of this name was used; a joint one of the
+        // same name is reachable only by its id (#2953).
+        const shadowNote = shadowedJoint
+          ? ` The user's own "${preview.accountName}" was used; ${shadowedJoint.ownerLabel}'s shared account of the same name takes its id (${shadowedJoint.id}) as the account name.`
+          : "";
         const summary = splits
-          ? `Prepared a split transaction in ${preview.accountName} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate} across ${splits.length} categories${attachmentNote}. Awaiting user confirmation.`
-          : `Prepared a transaction for ${preview.accountName}${joint ? ` (${joint.ownerLabel}'s account, shared with the user as joint)` : ""} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate}${attachmentNote}.${preview.payeeWillBeCreated ? ` A new payee "${preview.payeeName}" will be created on approval${joint ? ` in ${joint.ownerLabel}'s payees` : ""}.` : ""} Awaiting user confirmation.`;
+          ? `Prepared a split transaction in ${preview.accountName} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate} across ${splits.length} categories${attachmentNote}. Awaiting user confirmation.${shadowNote}`
+          : `Prepared a transaction for ${preview.accountName}${joint ? ` (${joint.ownerLabel}'s account, shared with the user as joint)` : ""} (${preview.amount} ${preview.currencyCode}) dated ${preview.transactionDate}${attachmentNote}.${preview.payeeWillBeCreated ? ` A new payee "${preview.payeeName}" will be created on approval${joint ? ` in ${joint.ownerLabel}'s payees` : ""}.` : ""} Awaiting user confirmation.${shadowNote}`;
         return {
           data: PENDING_ACTION_TOOL_RESULT,
           summary,

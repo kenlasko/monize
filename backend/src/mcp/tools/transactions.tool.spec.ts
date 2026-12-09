@@ -183,8 +183,17 @@ describe("McpTransactionsTools", () => {
       resolveAccountFilter: jest.fn(
         AccountsService.prototype.resolveAccountFilter,
       ),
+      // The real scope rule over these doubles: no account is shared with
+      // the user as joint unless a test says so.
+      resolveLedgerReadScope: jest.fn(
+        AccountsService.prototype.resolveLedgerReadScope,
+      ),
       findAll: jest.fn().mockResolvedValue([]),
     };
+    // What `resolveLedgerReadScope` reads the joint accounts through.
+    Object.assign(accountsService, {
+      jointAccounts: { jointAccountsFor: jest.fn().mockResolvedValue([]) },
+    });
 
     // Default: not serving a relayed prompt, so the tool uses its normal
     // (direct MCP-client) confirmation path and the existing assertions hold.
@@ -365,6 +374,43 @@ describe("McpTransactionsTools", () => {
       ctx.setUser({ userId: "u1", scopes: "write" });
       const result = await handlers["list_transactions"]({}, ctx);
       expect(result.isError).toBe(true);
+    });
+
+    it("reads a joint account as its owner, with the owner's categories (issue #2953)", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read" });
+      accountsService.resolveLedgerReadScope.mockResolvedValueOnce({
+        readAsUserId: "owner-1",
+        accountIds: ["joint-acc"],
+        jointOwnerName: "Alex Owner",
+      });
+      analyticsService.getLlmListTransactions.mockResolvedValue(summary);
+      analyticsService.resolveLlmCategoryIds.mockResolvedValue({
+        categoryIds: ["owner-cat"],
+        unresolved: [],
+        suggestions: [],
+      });
+
+      await handlers["list_transactions"](
+        {
+          startDate: "2026-01-01",
+          endDate: "2026-01-31",
+          accountNames: ["Household"],
+          categoryNames: ["Food"],
+        },
+        ctx,
+      );
+
+      expect(analyticsService.resolveLlmCategoryIds).toHaveBeenCalledWith(
+        "owner-1",
+        ["Food"],
+      );
+      expect(analyticsService.getLlmListTransactions).toHaveBeenCalledWith(
+        "owner-1",
+        expect.objectContaining({
+          accountIds: ["joint-acc"],
+          categoryIds: ["owner-cat"],
+        }),
+      );
     });
 
     it("returns the summary only and omits transactions when includeTransactions is false", async () => {

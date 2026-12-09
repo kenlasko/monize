@@ -371,7 +371,7 @@ export class McpTransactionsTools {
           if (resolved.error) return toolError(resolved.error);
 
           const data = await this.analyticsService.getLlmListTransactions(
-            user.userId,
+            resolved.readAsUserId,
             {
               startDate,
               endDate,
@@ -394,7 +394,7 @@ export class McpTransactionsTools {
           }
 
           const rows = await this.transactionsService.getLlmTransactionRows(
-            user.userId,
+            resolved.readAsUserId,
             {
               accountIds: resolved.accountIds,
               categoryIds: resolved.categoryIds,
@@ -798,27 +798,35 @@ export class McpTransactionsTools {
       payeeNames?: string[];
     },
   ): Promise<{
+    /** Whose ledger to read: the user, or a single joint account's owner. */
+    readAsUserId: string;
     accountIds?: string[];
     categoryIds?: string[];
     payeeIds?: string[];
     error?: string;
   }> {
-    const { accountIds, error } =
-      await this.accountsService.resolveAccountFilter(
-        userId,
-        names.accountNames,
-        "historical",
-      );
-    if (error) return { error };
+    // A single joint account is read as its owner, with the owner's
+    // categories and payees (issue #2953).
+    const {
+      accountIds,
+      error,
+      readAsUserId: readAs,
+    } = await this.accountsService.resolveLedgerReadScope(
+      userId,
+      names.accountNames,
+      "historical",
+    );
+    if (error) return { readAsUserId: userId, error };
 
     let categoryIds: string[] | undefined;
     if (names.categoryNames && names.categoryNames.length > 0) {
       const resolved = await this.analyticsService.resolveLlmCategoryIds(
-        userId,
+        readAs,
         names.categoryNames,
       );
       if (resolved.unresolved.length > 0) {
         return {
+          readAsUserId: readAs,
           error: `Unknown categor${resolved.unresolved.length === 1 ? "y" : "ies"}: ${resolved.unresolved.join(", ")}.${formatDidYouMean(resolved.suggestions)} Call list_categories to look up valid names; subcategories can be referenced as "Parent: Child".`,
         };
       }
@@ -830,7 +838,7 @@ export class McpTransactionsTools {
       const ids: string[] = [];
       const unresolved: string[] = [];
       for (const name of names.payeeNames) {
-        const payee = await this.payeesService.findByName(userId, name);
+        const payee = await this.payeesService.findByName(readAs, name);
         if (payee) ids.push(payee.id);
         else unresolved.push(name);
       }
@@ -840,7 +848,7 @@ export class McpTransactionsTools {
         let suggestion: string;
         try {
           const matches = await this.payeesService.search(
-            userId,
+            readAs,
             unresolved[0],
             5,
           );
@@ -852,13 +860,14 @@ export class McpTransactionsTools {
           suggestion = "";
         }
         return {
+          readAsUserId: readAs,
           error: `Unknown payee${unresolved.length === 1 ? "" : "s"}: ${unresolved.join(", ")}.${suggestion} Call list_payees to look up valid names.`,
         };
       }
       payeeIds = ids;
     }
 
-    return { accountIds, categoryIds, payeeIds };
+    return { readAsUserId: readAs, accountIds, categoryIds, payeeIds };
   }
 
   // -------------------------------------------------------------------------

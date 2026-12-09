@@ -186,6 +186,11 @@ interface CreateRowAccount {
   name: string;
   currencyCode: string;
   joint?: JointAccountMatch;
+  /**
+   * A joint account of the same name the user's own account was taken over:
+   * reachable by its id, which the reply says.
+   */
+  shadowedJoint?: JointAccountMatch;
 }
 
 export interface PrepareCreateResult {
@@ -351,7 +356,13 @@ export class TransactionToolPrepService {
     loadJoint: JointAccountsLoader = this.jointAccountsLoader(userId),
   ): Promise<CreateRowAccount | undefined> {
     const own = await this.accountsService.resolveByName(userId, name);
-    if (own) return own;
+    if (own) {
+      const wanted = name.toLowerCase();
+      const shadowedJoint = (await loadJoint()).find(
+        (a) => a.name.toLowerCase() === wanted,
+      );
+      return shadowedJoint ? { ...own, shadowedJoint } : own;
+    }
     const joint = await this.findJointAccount(name, loadJoint);
     return joint
       ? {
@@ -939,6 +950,8 @@ export class TransactionToolPrepService {
     splits?: ResolvedSplitLine[];
     /** Set when the row lands in an account shared with the user as joint. */
     joint?: JointAccountMatch;
+    /** A joint account of the same name the user's own one was taken over. */
+    shadowedJoint?: JointAccountMatch;
   }> {
     const createPayee = row.createPayeeIfMissing ?? true;
     const loadJoint = this.jointAccountsLoader(userId);
@@ -990,7 +1003,14 @@ export class TransactionToolPrepService {
           account.currencyCode,
         )
       : undefined;
-    return { preview, createPayee, splits };
+    return {
+      preview,
+      createPayee,
+      splits,
+      ...(account.shadowedJoint
+        ? { shadowedJoint: account.shadowedJoint }
+        : {}),
+    };
   }
 
   /**

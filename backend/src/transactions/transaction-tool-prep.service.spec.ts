@@ -397,15 +397,17 @@ describe("TransactionToolPrepService", () => {
         { ...joint, name: "Checking" },
       ]);
 
-      await service.prepareCreateSingle(userId, {
+      const result = await service.prepareCreateSingle(userId, {
         accountName: "Checking",
         amount: -1,
         date: "2026-01-15",
       });
 
-      expect(jointRegister.openJointAccounts).not.toHaveBeenCalled();
       expect(transactions.previewCreate).toHaveBeenCalled();
       expect(jointRegister.previewCreate).not.toHaveBeenCalled();
+      // The joint one it shadows is named, so the reply can offer its id.
+      expect(result.joint).toBeUndefined();
+      expect(result.shadowedJoint).toMatchObject({ id: "j1" });
     });
 
     it("takes the id list_accounts gave, for a joint account the user's own one shares a name with", async () => {

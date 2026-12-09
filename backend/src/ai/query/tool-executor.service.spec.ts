@@ -253,6 +253,11 @@ describe("ToolExecutorService", () => {
         };
         return byName[name.toLowerCase()];
       }),
+      // The real scope rule over these doubles: no account is shared with
+      // the user as joint unless a test says so.
+      resolveLedgerReadScope: jest.fn(
+        AccountsService.prototype.resolveLedgerReadScope,
+      ),
       resolveAccountFilter: jest.fn(async (_uid: string, names?: string[]) => {
         if (!names || names.length === 0) return { accountIds: undefined };
         const byName: Record<string, string> = {
@@ -335,6 +340,10 @@ describe("ToolExecutorService", () => {
         totalAccounts: 3,
       }),
     };
+    // What `resolveLedgerReadScope` reads the joint accounts through.
+    Object.assign(accounts, {
+      jointAccounts: { jointAccountsFor: jest.fn().mockResolvedValue([]) },
+    });
 
     netWorth = {
       getLlmHistory: jest.fn().mockResolvedValue([
@@ -953,6 +962,42 @@ describe("ToolExecutorService", () => {
       });
       expect(result.sources[0].type).toBe("transactions");
       expect(result.summary).toContain("transactions");
+    });
+
+    it("list_transactions reads a joint account as its owner, with the owner's categories (issue #2953)", async () => {
+      accounts.resolveLedgerReadScope.mockResolvedValueOnce({
+        readAsUserId: "owner-1",
+        accountIds: ["joint-acc"],
+        jointOwnerName: "Alex Owner",
+      });
+
+      const result = await service.execute(userId, "list_transactions", {
+        startDate: "2026-01-01",
+        endDate: "2026-01-31",
+        accountNames: ["Household"],
+        categoryNames: ["Dining"],
+        includeTransactions: true,
+      });
+
+      expect(accounts.resolveLedgerReadScope).toHaveBeenCalledWith(
+        userId,
+        ["Household"],
+        "historical",
+      );
+      expect(analytics.resolveLlmCategoryIds).toHaveBeenCalledWith("owner-1", [
+        "Dining",
+      ]);
+      expect(analytics.getLlmListTransactions).toHaveBeenCalledWith(
+        "owner-1",
+        expect.objectContaining({ accountIds: ["joint-acc"] }),
+      );
+      expect(transactions.getLlmTransactionRows).toHaveBeenCalledWith(
+        "owner-1",
+        expect.objectContaining({ accountIds: ["joint-acc"] }),
+      );
+      expect(result.summary).toContain(
+        "Read from Alex Owner's account shared with the user as joint",
+      );
     });
 
     it("list_transactions returns the summary only by default (no raw rows)", async () => {
@@ -2805,6 +2850,24 @@ describe("ToolExecutorService", () => {
         });
         expect(result.summary).toContain(
           "Prepared a transaction for Household Cash (Alex Owner's account, shared with the user as joint)",
+        );
+      });
+
+      it("says when the user's own account of the same name was used, and how to reach the joint one", async () => {
+        jointRegister.openJointAccounts.mockResolvedValue([
+          { ...joint, name: "Checking" },
+        ]);
+
+        const result = await service.execute(userId, "manage_transactions", {
+          operation: "create",
+          items: [{ accountName: "Checking", amount: -1, date: "2026-01-15" }],
+        });
+
+        expect(result.pendingAction?.descriptor).toMatchObject({
+          accountId: "acc-1",
+        });
+        expect(result.summary).toContain(
+          `The user's own "Checking" was used; Alex Owner's shared account of the same name takes its id (joint-acc) as the account name.`,
         );
       });
 

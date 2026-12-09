@@ -5596,6 +5596,8 @@ describe("AccountsService", () => {
             canEdit: true,
             canDelete: false,
           },
+          // Outside the user's own totals, said on the row itself.
+          inTotals: false,
           // The owner's institution is not looked up in the user's.
           institutionName: null,
         });
@@ -5603,6 +5605,7 @@ describe("AccountsService", () => {
         const own = r.accounts.find((a) => a.id === "a1")!;
         expect(own).not.toHaveProperty("isJoint");
         expect(own).not.toHaveProperty("ownerName");
+        expect(own).not.toHaveProperty("inTotals");
       });
 
       it("withholds a joint brokerage's market value instead of reading it as zero", async () => {
@@ -6479,6 +6482,84 @@ describe("AccountsService", () => {
         ] as never);
       const result = await service.resolveByName("user-1", "Nope");
       expect(result).toBeUndefined();
+    });
+  });
+
+  describe("resolveLedgerReadScope (issue #2953)", () => {
+    const joint = {
+      id: "j1",
+      userId: "owner-1",
+      name: "Household",
+      isClosed: false,
+      ownerLabel: "Alex Owner",
+    };
+
+    beforeEach(() => {
+      jest
+        .spyOn(service, "findAll")
+        .mockResolvedValue([
+          { id: "a1", name: "Checking", isClosed: false },
+        ] as never);
+      jointAccountsService.jointAccountsFor.mockResolvedValue([joint]);
+    });
+
+    it("reads the user's own accounts as the user, without reading joint ones", async () => {
+      await expect(
+        service.resolveLedgerReadScope("user-1", ["checking"]),
+      ).resolves.toEqual({ readAsUserId: "user-1", accountIds: ["a1"] });
+      await expect(service.resolveLedgerReadScope("user-1")).resolves.toEqual({
+        readAsUserId: "user-1",
+        accountIds: undefined,
+      });
+      expect(jointAccountsService.jointAccountsFor).not.toHaveBeenCalled();
+    });
+
+    it("reads one joint account, by name or id, as its owner", async () => {
+      const expected = {
+        readAsUserId: "owner-1",
+        accountIds: ["j1"],
+        jointOwnerName: "Alex Owner",
+      };
+      await expect(
+        service.resolveLedgerReadScope("user-1", ["household"]),
+      ).resolves.toEqual(expected);
+      await expect(
+        service.resolveLedgerReadScope("user-1", ["j1"]),
+      ).resolves.toEqual(expected);
+    });
+
+    it("refuses a joint account named beside another, rather than mixing ledgers", async () => {
+      const r = await service.resolveLedgerReadScope("user-1", [
+        "Checking",
+        "Household",
+      ]);
+      expect(r.error).toMatch(/"Household" is an account another user shares/);
+      expect(r.accountIds).toBeUndefined();
+    });
+
+    it("refuses a name two joint accounts share, naming each owner and id", async () => {
+      jointAccountsService.jointAccountsFor.mockResolvedValue([
+        joint,
+        { ...joint, id: "j2", userId: "owner-2", ownerLabel: "Sam" },
+      ]);
+      const r = await service.resolveLedgerReadScope("user-1", ["Household"]);
+      expect(r.error).toMatch(/Alex Owner's \(id j1\), Sam's \(id j2\)/);
+    });
+
+    it("keeps the unknown-account error for a name that is neither", async () => {
+      const r = await service.resolveLedgerReadScope("user-1", ["Ghost"]);
+      expect(r.readAsUserId).toBe("user-1");
+      expect(r.error).toBeDefined();
+    });
+
+    it("reads nothing joint while a delegate acts for the user", async () => {
+      const r = await requestContextStorage.run(
+        { userId: "user-1", realUserId: "delegate-9" },
+        () => service.resolveLedgerReadScope("user-1", ["Household"]),
+      );
+      expect(r.readAsUserId).toBe("user-1");
+      expect(r.error).toBeDefined();
+      expect(jointAccountsService.jointAccountsFor).not.toHaveBeenCalled();
     });
   });
 
