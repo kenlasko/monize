@@ -1000,6 +1000,76 @@ describe('TransactionForm', () => {
       });
     });
 
+    // ── Moving an own transaction into the joint account (issue #2954) ──
+    // The pickers switch to the owner's lists, but the payee and category
+    // picked on the caller's own account stay selected; the owner's ledger
+    // refuses those ids, so the form asks for the pick again instead.
+    describe('moving an own transaction into the joint account', () => {
+      async function openOwnRowAndPickJoint() {
+        render(
+          <TransactionForm
+            transaction={createExistingTransaction() as any}
+            onSuccess={mockOnSuccess}
+            onCancel={mockOnCancel}
+          />
+        );
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: /Update Transaction/i })).toBeInTheDocument();
+        });
+        await act(async () => {
+          fireEvent.change(getSelectByLabel('Account'), { target: { value: 'acc-joint' } });
+        });
+        await waitFor(() => expect(mockGetJointReferenceData).toHaveBeenCalledWith('acc-joint'));
+        await categoryOffered('Owner Groceries');
+      }
+
+      it("asks for the owner's payee and category again instead of sending the caller's", async () => {
+        await openOwnRowAndPickJoint();
+
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+        });
+
+        await waitFor(() => {
+          expect(toast.error).toHaveBeenCalledWith(
+            "A shared account uses its owner's payees and categories. Choose the payee and category again from the lists shown for this account."
+          );
+        });
+        expect(mockUpdate).not.toHaveBeenCalled();
+      });
+
+      it("saves the move once the owner's payee and category are picked", async () => {
+        mockGetJointReferenceData.mockResolvedValue({
+          categories: ownerCategories,
+          payees: [{ id: 'own-payee-1', name: 'Owner Store', defaultCategoryId: null }],
+          payeesCanCreate: false,
+          categoriesCanCreate: false,
+        });
+        await openOwnRowAndPickJoint();
+
+        fireEvent.change(screen.getByTestId('combobox-input-Payee'), {
+          target: { value: 'Owner Store' },
+        });
+        fireEvent.change(screen.getByTestId('combobox-input-Category'), {
+          target: { value: 'Owner Groceries' },
+        });
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+        });
+
+        await waitFor(() => {
+          expect(mockUpdate).toHaveBeenCalledWith(
+            '123e4567-e89b-12d3-a456-426614174000',
+            expect.objectContaining({
+              accountId: 'acc-joint',
+              payeeId: 'own-payee-1',
+              categoryId: 'own-cat-1',
+            })
+          );
+        });
+      });
+    });
+
     // ── categoriesCanCreate granted ──
     // The flag exists on both sides and drove nothing: there was no endpoint
     // that created a category on the owner's ledger, so the option stayed

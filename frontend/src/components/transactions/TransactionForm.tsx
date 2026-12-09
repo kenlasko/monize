@@ -1637,6 +1637,21 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       toast.error(t('form.toasts.jointPayeeCreateNotGranted'));
       return;
     }
+    // A joint row carries the OWNER's payee and category. A pick made while
+    // one of the caller's own accounts was selected (an own transaction being
+    // moved into the joint account, issue #2954) still holds the caller's id,
+    // which the owner's ledger refuses; ask for the pick again rather than
+    // sending it. Checked only once the owner's lists have arrived.
+    if (
+      selectedIsJoint &&
+      jointRefData &&
+      mode === 'normal' &&
+      ((!!data.payeeId && !jointRefData.payees.some((p) => p.id === data.payeeId)) ||
+        (!!data.categoryId && !jointRefData.categories.some((c) => c.id === data.categoryId)))
+    ) {
+      toast.error(t('form.toasts.jointReferenceDataNotOwners'));
+      return;
+    }
     setIsLoading(true);
     try {
       // Handle transfer mode
