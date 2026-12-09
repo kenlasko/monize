@@ -76,6 +76,33 @@
     }
   }
 
+  /* A guided-tour card arriving on a new step: it rises a few pixels into
+     place (from `--tour-arrive-from`, so a sheet pinned to the top of a phone
+     drops in instead), and a halo pulses out from its edge once. Movement is
+     what the eye finds first on a busy page. Pair with motion-reduce:animate-none. */
+  --animate-tour-arrive: tour-arrive 260ms ease-out;
+  --animate-tour-pulse: tour-pulse 900ms ease-out;
+
+  @keyframes tour-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(var(--tour-arrive-from, 0.5rem));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes tour-pulse {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-blue-500) 60%, transparent);
+    }
+    to {
+      box-shadow: 0 0 0 14px transparent;
+    }
+  }
+
   /* One-shot amber flash for a deep-linked list row (e.g. the AI chat "View
      transaction / payees / ..." link). Fades the row background and an inset
      ring out to transparent so the highlight gently disappears instead of

@@ -398,6 +398,11 @@ export function TourHost() {
         title={title}
         body={body}
         stepLabel={stepLabel}
+        progress={
+          showingOutro
+            ? undefined
+            : { current: active.stepIndex + 1, total: active.steps.length }
+        }
         corner={unobtrusive}
         interactive={interactive}
         isLast={isLast}
