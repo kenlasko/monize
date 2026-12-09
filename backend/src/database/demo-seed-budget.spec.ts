@@ -13,12 +13,25 @@ describe("insertDemoBudget", () => {
     manager = { query } as unknown as EntityManager;
   });
 
-  /** Every name resolves to `<kind>-<name>`, except the ones in `missing`. */
-  const resolving = (kind: string, missing: string[] = []) => {
-    const map = new Map<string, string>();
-    map.get = (name: string) =>
-      missing.includes(name) ? undefined : `${kind}-${name}`;
-    return map;
+  /**
+   * Every name the budget's lines use resolves to `<kind>-<name>`, except the
+   * ones in `missing`. The map is filled, never given its own `get`: CodeQL
+   * resolves every `Map.get` in the backend to an assigned one, so a `get`
+   * returning its key made each cache lookup keyed by a request value read as
+   * tainted (#2951, `src/common/codeql-map-method.guard.spec.ts`).
+   */
+  const resolving = (
+    kind: "account" | "category",
+    missing: string[] = [],
+  ): ReadonlyMap<string, string> => {
+    const names = demoBudget.lines.map((line) =>
+      kind === "account" ? line.transferAccountKey : line.categoryPath,
+    );
+    return new Map(
+      names
+        .filter((name): name is string => !!name && !missing.includes(name))
+        .map((name) => [name, `${kind}-${name}`]),
+    );
   };
 
   const lineCalls = () =>
