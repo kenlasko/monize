@@ -30,12 +30,12 @@ import { withDefaults } from "./types";
  *
  * Why terminating each child is safe:
  *
- * - **The backend (`dist/main.js`)** installs no signal handler and does not
- *   enable Nest's shutdown hooks, so the SIGTERM a container sends on every
- *   `docker stop` already kills it without running a line of its code.
- *   Termination is the shutdown path production exercises daily, not a new
- *   one. Its durable state is in PostgreSQL, where a dropped connection rolls
- *   its open transaction back. The only files it writes are automatic backups
+ * - **The backend (`dist/main.js`)** handles SIGTERM by draining its HTTP
+ *   server and closing the app (`backend/src/common/http/graceful-shutdown.ts`),
+ *   which with one local client takes well under `stopGraceMs`. A SIGKILL that
+ *   cuts the drain short is still safe, for the reasons below, and is what
+ *   Windows always does. Its durable state is in PostgreSQL, where a dropped
+ *   connection rolls its open transaction back. The only files it writes are automatic backups
  *   and local attachments, both through the temp-file-then-rename helper in
  *   `backend/src/backup/atomic-file.ts`, so a kill leaves the previous file or
  *   the complete new one under the final name, plus at worst a dot-prefixed

@@ -47,6 +47,7 @@ import { resolveListenHost } from "./common/listen-host";
 import { logEncryptionKeyStatus } from "./common/encryption/encryption-key";
 import { logJwtSecretStatus } from "./common/jwt-secret-policy";
 import { createGlobalValidationPipe } from "./common/pipes/global-validation.pipe";
+import { installGracefulShutdown } from "./common/http/graceful-shutdown";
 
 // node-oidc-provider writes its notices straight to console.info/console.warn,
 // which would otherwise be the only unformatted lines in the log. Installed
@@ -592,6 +593,16 @@ async function bootstrap() {
   } else {
     await app.listen(port);
   }
+
+  // Not `app.enableShutdownHooks()`: Nest runs module-destroy hooks before it
+  // stops the HTTP server, under requests still in flight. This drains the
+  // server first, then closes the app (src/common/http/graceful-shutdown.ts).
+  installGracefulShutdown({
+    server,
+    closeApp: () => app.close(),
+    logger: new Logger("Shutdown"),
+    exit: (code) => process.exit(code),
+  });
 
   logger.log(
     `Application is running on: http://${host ?? "localhost"}:${port}` +
