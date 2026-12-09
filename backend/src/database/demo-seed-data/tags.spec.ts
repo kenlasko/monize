@@ -3,7 +3,8 @@ import { demoTags, demoTagsFor } from "./tags";
 import { generateTransactions } from "./transactions";
 
 describe("demo tags", () => {
-  const ledger = generateTransactions(new Date(2026, 11, 8, 12));
+  const reference = new Date(2026, 11, 8, 12);
+  const ledger = generateTransactions(reference);
   const names = demoTags.map((t) => t.name);
 
   it("names each tag once, case-insensitively, as the tags table requires", () => {
@@ -24,18 +25,19 @@ describe("demo tags", () => {
 
   it("names only tags the seed writes", () => {
     for (const tx of ledger) {
-      for (const tag of demoTagsFor(tx)) expect(names).toContain(tag);
+      for (const tag of demoTagsFor(tx, reference))
+        expect(names).toContain(tag);
     }
   });
 
   it("puts every tag on at least one ledger row", () => {
-    const used = new Set(ledger.flatMap((tx) => demoTagsFor(tx)));
+    const used = new Set(ledger.flatMap((tx) => demoTagsFor(tx, reference)));
     expect(names.filter((n) => !used.has(n))).toEqual([]);
   });
 
   it("never names the same tag twice on one row (the link's primary key)", () => {
     for (const tx of ledger) {
-      const tags = demoTagsFor(tx);
+      const tags = demoTagsFor(tx, reference);
       expect(new Set(tags).size).toBe(tags.length);
     }
   });

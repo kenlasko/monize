@@ -1,3 +1,4 @@
+import { demoRuleApplications } from "./rules";
 import type { DemoTransaction } from "./transactions";
 
 export interface DemoTag {
@@ -27,34 +28,20 @@ export const demoTags: DemoTag[] = [
 ];
 
 /**
- * Which tags a demo ledger row carries, by tag name, from what the row is:
- * the same tests the demo's transaction rules state (`./rules.ts`), so the
- * rules page describes the tags the register shows. A split parent's tags go
- * on the parent row; no seeded split line carries its own.
+ * Which tags a demo ledger row carries, by tag name: the tags the demo's
+ * transaction rules added when the row was created (`demoRuleApplications`),
+ * and the two a person adds by hand, the Christmas occasion on the gifts and
+ * Warranty on a purchase a warranty links to. A split parent's tags go on the
+ * parent row; no seeded split line carries its own.
  */
-export function demoTagsFor(tx: DemoTransaction): string[] {
-  const tags: string[] = [];
-  const category = tx.categoryPath;
-  if (category === "Entertainment > Streaming Services") {
-    tags.push("Subscription");
-  }
-  if (category === "Health > Doctor Visits") {
-    tags.push("Medical", "Tax Deductible");
-  }
-  if (category === "Health > Pharmacy") tags.push("Medical");
-  if (category === "Freelance") tags.push("Business", "Tax Deductible");
-  if (category === "Travel") tags.push("Vacation", "trip:Summer Vacation");
-  if (tx.description === "Vacation fund contribution") tags.push("Vacation");
-  if (category === "Gifts & Donations") tags.push("occasion:Christmas");
-  // A client dinner, claimed back from the freelance work.
-  if (tx.payeeName === "The Keg Steakhouse") tags.push("Reimbursable");
-  if (
-    category === "Transportation > Maintenance" ||
-    category === "Transportation > Car Insurance" ||
-    category === "Transportation > Fuel"
-  ) {
-    tags.push("Vehicle");
-  }
+export function demoTagsFor(
+  tx: DemoTransaction,
+  referenceDate: Date,
+): string[] {
+  const applied = demoRuleApplications(tx, referenceDate);
+  const tags =
+    applied.length > 0 ? [...applied[applied.length - 1].tagsAfter] : [];
+  if (tx.categoryPath === "Gifts & Donations") tags.push("occasion:Christmas");
   if (tx.warrantyName) tags.push("Warranty");
   return tags;
 }

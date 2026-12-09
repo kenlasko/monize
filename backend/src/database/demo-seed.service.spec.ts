@@ -14,6 +14,7 @@ import { demoScheduledTransactions } from "./demo-seed-data/scheduled";
 import { demoSecurities } from "./demo-seed-data/securities";
 import { demoReports } from "./demo-seed-data/reports";
 import { demoTags } from "./demo-seed-data/tags";
+import { demoRules } from "./demo-seed-data/rules";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
@@ -923,6 +924,40 @@ describe("DemoSeedService", () => {
         for (const w of demoWarranties.filter((x) => x.purchase)) {
           const link = links.find(([, p]) => p[0] === `tx-${w.name}`);
           expect(link?.[1][1]).toContain("tag-Warranty");
+        }
+      });
+
+      it("writes the demo's rules in position order, and a trace for the tags they added", async () => {
+        const calls = await seeded();
+        const rules = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO transaction_rules"),
+        );
+        expect(rules.map(([, p]) => p[1])).toEqual(
+          demoRules.map((r) => r.name),
+        );
+        expect(rules.map(([sql, p]) => paramFor(sql, p, "position"))).toEqual(
+          demoRules.map((_, i) => i),
+        );
+        for (const [sql, params] of rules) {
+          const actions = JSON.parse(
+            paramFor(sql, params, "actions") as string,
+          ) as Array<{ type: string; tagIds?: string[] }>;
+          for (const a of actions.filter((x) => x.type === "add_tags")) {
+            for (const id of a.tagIds!) expect(id).toMatch(/^tag-/);
+          }
+        }
+        const trace = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO transaction_rule_applications"),
+        );
+        expect(trace.length).toBeGreaterThan(20);
+        const streaming = trace.filter(([, p]) =>
+          String(p[2]).match(/^tx-(Netflix|Spotify|Disney\+)/),
+        );
+        expect(streaming.length).toBeGreaterThan(0);
+        for (const [, p] of streaming) {
+          expect(JSON.parse(p[3] as string)).toEqual({
+            tagIds: { before: [], after: ["tag-Subscription"] },
+          });
         }
       });
 

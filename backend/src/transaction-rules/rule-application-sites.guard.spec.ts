@@ -83,7 +83,7 @@ export const EXEMPT_INSERT_SITES: Readonly<Record<string, string>> = {
   "database/seed.service.ts":
     "seed data for a fresh install, written before any user rule can exist",
   "database/demo-seed.service.ts":
-    "demo-account seed data, written before any user rule can exist",
+    "demo-account seed data: its rows already carry what the demo's own rules add, and those rules and their trace are written after the rows (database/demo-seed-rules.ts)",
   "database/demo-reset.service.ts":
     "demo-account reset replays the fixed demo data",
   "securities/investment-transactions.service.ts":

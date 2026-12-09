@@ -47,6 +47,11 @@ import {
 import { demoSharedGroups } from "./demo-seed-data/shared-expenses";
 import { demoPayrollDeductions } from "./demo-seed-data/payroll";
 import { clearDemoUserData } from "./demo-clear";
+import {
+  seedDemoTransactionRules,
+  type DemoLedgerRow,
+  type DemoRuleIdMaps,
+} from "./demo-seed-rules";
 
 /**
  * Favicon fetches in flight while seeding payees. Bounded rather than one
@@ -172,12 +177,17 @@ export class DemoSeedService {
     );
     const payeeMap = await this.seedPayees(userId, categoryMap);
     const tagMap = await this.seedTags(userId);
-    const purchaseMap = await this.seedTransactions(
+    const referenceDate = new Date();
+    const { purchaseMap, ledgerRows } = await this.seedTransactions(
       userId,
-      accountMap,
-      categoryMap,
-      payeeMap,
-      tagMap,
+      referenceDate,
+      { accountMap, categoryMap, payeeMap, tagMap },
+    );
+    await this.seedTransactionRules(
+      userId,
+      referenceDate,
+      { accountMap, categoryMap, payeeMap, tagMap },
+      ledgerRows,
     );
     const scheduledMap = await this.seedScheduledTransactions(
       userId,
@@ -558,9 +568,10 @@ export class DemoSeedService {
   private async tagTransaction(
     transactionId: string,
     tx: DemoTransaction,
-    tagMap: Map<string, string>,
+    tagMap: ReadonlyMap<string, string>,
+    referenceDate: Date,
   ): Promise<number> {
-    const tagIds = demoTagsFor(tx).flatMap((name) => {
+    const tagIds = demoTagsFor(tx, referenceDate).flatMap((name) => {
       const id = tagMap.get(name);
       return id ? [id] : [];
     });
@@ -577,20 +588,28 @@ export class DemoSeedService {
 
   private async seedTransactions(
     userId: string,
-    accountMap: Map<string, string>,
-    categoryMap: Map<string, string>,
-    payeeMap: Map<string, string>,
-    tagMap: Map<string, string>,
-  ): Promise<Map<string, string>> {
+    referenceDate: Date,
+    { accountMap, categoryMap, payeeMap, tagMap }: DemoRuleIdMaps,
+  ): Promise<{
+    purchaseMap: Map<string, string>;
+    ledgerRows: DemoLedgerRow[];
+  }> {
     this.logger.log("Seeding demo transactions");
 
-    const transactions = generateTransactions(new Date());
+    const transactions = generateTransactions(referenceDate);
     // A warranty's name -> its purchase row, for seedWarranties to link.
     const purchaseMap = new Map<string, string>();
+    // Each demo row's id (a transfer's listed leg, a split's parent), for the
+    // rules' trace.
+    const ledgerRows: DemoLedgerRow[] = [];
+    let tagCount = 0;
+    const tagRow = async (id: string, tx: DemoTransaction) => {
+      ledgerRows.push({ id, tx });
+      tagCount += await this.tagTransaction(id, tx, tagMap, referenceDate);
+    };
     let count = 0;
     let splitCount = 0;
     let transferCount = 0;
-    let tagCount = 0;
 
     for (const tx of transactions) {
       const accountId = accountMap.get(tx.accountKey);
@@ -672,7 +691,7 @@ export class DemoSeedService {
             [toTx.id, fromTx.id],
           ),
         );
-        tagCount += await this.tagTransaction(fromTx.id, tx, tagMap);
+        await tagRow(fromTx.id, tx);
 
         transferCount++;
         count += 2;
@@ -735,7 +754,7 @@ export class DemoSeedService {
           );
         }
 
-        tagCount += await this.tagTransaction(parentTx.id, tx, tagMap);
+        await tagRow(parentTx.id, tx);
         splitCount++;
         count++;
       } else {
@@ -763,7 +782,7 @@ export class DemoSeedService {
           ),
         );
         if (tx.warrantyName) purchaseMap.set(tx.warrantyName, row.id);
-        tagCount += await this.tagTransaction(row.id, tx, tagMap);
+        await tagRow(row.id, tx);
         count++;
       }
     }
@@ -801,7 +820,32 @@ export class DemoSeedService {
     this.logger.log(
       `Seeded ${count} transactions (${splitCount} splits, ${transferCount} transfers, ${tagCount} tag links)`,
     );
-    return purchaseMap;
+    return { purchaseMap, ledgerRows };
+  }
+
+  /** The demo's transaction rules and the trace of what they did. */
+  private async seedTransactionRules(
+    userId: string,
+    referenceDate: Date,
+    maps: DemoRuleIdMaps,
+    ledgerRows: readonly DemoLedgerRow[],
+  ): Promise<void> {
+    this.logger.log("Seeding transaction rules");
+    const { rules, applications } = await withScopedDb(
+      this.dataSource,
+      (manager) =>
+        seedDemoTransactionRules(
+          manager,
+          userId,
+          referenceDate,
+          maps,
+          ledgerRows,
+          this.logger,
+        ),
+    );
+    this.logger.log(
+      `Seeded ${rules} transaction rules and ${applications} rule applications`,
+    );
   }
 
   /**
