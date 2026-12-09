@@ -37,6 +37,18 @@ describe('importApi', () => {
     expect(result.imported).toBe(5);
   });
 
+  it.each([
+    ['importQif', () => importApi.importQif({} as any)],
+    ['importQifMultiAccount', () => importApi.importQifMultiAccount({} as any)],
+    ['importOfx', () => importApi.importOfx({} as any)],
+    ['importCsv', () => importApi.importCsv({} as any)],
+  ])('%s empties the cache when the answer is lost, since it may have committed', async (_name, run) => {
+    setCache('accounts:all:false', [{ id: 'a-1' }]);
+    vi.mocked(api.post).mockRejectedValue(new Error('timeout'));
+    await expect(run()).rejects.toThrow('timeout');
+    expect(getCached('accounts:all:false')).toBeUndefined();
+  });
+
   it('parseQifMultiAccount posts to /import/qif/multi-account/parse', async () => {
     vi.mocked(api.post).mockResolvedValue({ data: { isMultiAccount: true, accounts: [] } });
     await importApi.parseQifMultiAccount('!Account\n');

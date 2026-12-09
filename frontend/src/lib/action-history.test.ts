@@ -77,4 +77,16 @@ describe('actionHistoryApi', () => {
     expect(getCached('accounts:all:true')).toBeUndefined();
     expect(getCached('payees:all')).toBeUndefined();
   });
+
+  it.each(['undo', 'redo'] as const)(
+    '%s empties the API cache when the answer is lost, since it may have committed',
+    async (op) => {
+      setCache('accounts:all:true', [{ id: 'a-1' }], 120_000);
+      vi.mocked(apiClient.post).mockRejectedValue(new Error('timeout'));
+
+      await expect(actionHistoryApi[op]()).rejects.toThrow('timeout');
+
+      expect(getCached('accounts:all:true')).toBeUndefined();
+    },
+  );
 });

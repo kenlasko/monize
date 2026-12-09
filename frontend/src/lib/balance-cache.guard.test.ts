@@ -124,10 +124,9 @@ export const MOVES_NO_MONEY_METHODS: Readonly<Record<string, string>> = {
   // Shares its route with the payee edit, which can backfill categories and
   // invalidates; a delete re-points no row's amount, account or category.
   '/src/lib/payees.ts#delete': "a payee; its rows keep their amount, account and category",
-  // Share their route with the security edit, which changes a valuation input
+  // Shares its route with the security edit, which changes a valuation input
   // (its currency, type) and invalidates.
   '/src/lib/investments.ts#setSecurityFavourite': 'a favourite flag',
-  '/src/lib/investments.ts#deleteSecurity': 'a security no position holds (the server refuses one that is held)',
 };
 
 /**

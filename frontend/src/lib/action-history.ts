@@ -36,14 +36,24 @@ export const actionHistoryApi = {
   // `notifyUndoRedo`: subscribers refetch, and without this the refetch is
   // served from the cache that the reversed write left behind.
   undo: async (): Promise<UndoRedoResult> => {
-    const { data } = await apiClient.post<UndoRedoResult>('/action-history/undo');
-    clearAllCache();
-    return data;
+    // In `finally`, because a request that fails on the way back may still have
+    // committed.
+    try {
+      const { data } = await apiClient.post<UndoRedoResult>('/action-history/undo');
+      return data;
+    } finally {
+      clearAllCache();
+    }
   },
 
   redo: async (): Promise<UndoRedoResult> => {
-    const { data } = await apiClient.post<UndoRedoResult>('/action-history/redo');
-    clearAllCache();
-    return data;
+    // In `finally`, because a request that fails on the way back may still have
+    // committed.
+    try {
+      const { data } = await apiClient.post<UndoRedoResult>('/action-history/redo');
+      return data;
+    } finally {
+      clearAllCache();
+    }
   },
 };

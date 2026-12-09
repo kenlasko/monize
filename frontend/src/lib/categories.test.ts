@@ -158,6 +158,15 @@ describe('categoriesApi derived caches (INV-CACHE-001)', () => {
     expect(getCached('budgets:dashboard')).toBeUndefined();
   });
 
+  // A plain delete clears the category from investment charge lines and
+  // distributions on the server.
+  it('a plain delete drops the cached investment views', async () => {
+    vi.mocked(apiClient.delete).mockResolvedValue({});
+    setCache('investments:summary:all', { totalValue: 1 });
+    await categoriesApi.delete('cat-1');
+    expect(getCached('investments:summary:all')).toBeUndefined();
+  });
+
   it('delete drops budgets:dashboard', async () => {
     vi.mocked(apiClient.delete).mockResolvedValue({});
     await categoriesApi.delete('cat-1');

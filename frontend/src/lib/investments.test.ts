@@ -567,6 +567,13 @@ describe('investmentsApi', () => {
     expect(apiClient.delete).toHaveBeenCalledWith('/securities/s-1');
   });
 
+  it('deleteSecurity drops the cached favourites and investment views', async () => {
+    vi.mocked(apiClient.delete).mockResolvedValue({});
+    setCache('investments:favouriteSecurities', [{ id: 's-1' }]);
+    await investmentsApi.deleteSecurity('s-1');
+    expect(getCached('investments:favouriteSecurities')).toBeUndefined();
+  });
+
   it('getUsedSecurityIds fetches /securities/used', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: ['s-1', 's-2'] });
     const result = await investmentsApi.getUsedSecurityIds();

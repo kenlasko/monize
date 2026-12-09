@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import apiClient from './api';
 import { backupApi, isEncryptedBackupFile } from './backupApi';
+import { getCached, setCache } from './apiCache';
 
 vi.mock('./api', () => ({
   default: {
@@ -225,6 +226,17 @@ describe('backupApi', () => {
       '/backup/restore/ticket',
       '/backup/restore/keep-original-uuids',
     ]);
+  });
+
+  it('empties the cache when the upload fails on the way back, since the restore may have committed', async () => {
+    const file = new File(['data'], 'backup.json.gz');
+    setCache('accounts:all:false', [{ id: 'a-1' }]);
+    vi.mocked(apiClient.post)
+      .mockResolvedValueOnce({ data: TICKET })
+      .mockRejectedValueOnce(new Error('timeout'));
+
+    await expect(backupApi.restoreBackup({ file })).rejects.toThrow('timeout');
+    expect(getCached('accounts:all:false')).toBeUndefined();
   });
 
   it('restoreBackup asks for a ticket before uploading', async () => {

@@ -774,6 +774,9 @@ export const investmentsApi = {
   // Delete security (only if no holdings or transactions reference it)
   deleteSecurity: async (id: string): Promise<void> => {
     await apiClient.delete(`/securities/${id}`);
+    // Its zero-quantity holdings go with it, and the favourites list and the
+    // other investment views may still name it.
+    invalidateBalanceCaches();
   },
 
   // Get security IDs that have investment transactions

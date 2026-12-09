@@ -158,6 +158,14 @@ describe('transactionRulesApi', () => {
       expect(cacheSpy.clearAllCache).toHaveBeenCalledTimes(1);
     });
 
+    it('run drops every cache when the answer is lost, since the run may have committed', async () => {
+      vi.mocked(apiClient.post).mockRejectedValue(
+        Object.assign(new Error('timeout'), { isAxiosError: true, response: undefined }),
+      );
+      await expect(transactionRulesApi.run('r-1', filters, 'abc')).rejects.toThrow('timeout');
+      expect(cacheSpy.clearAllCache).toHaveBeenCalledTimes(1);
+    });
+
     it('run keeps the cache when the server refuses, because nothing was written', async () => {
       vi.mocked(apiClient.post).mockRejectedValue(new Error('409'));
       await expect(transactionRulesApi.run('r-1', filters, 'abc')).rejects.toThrow('409');

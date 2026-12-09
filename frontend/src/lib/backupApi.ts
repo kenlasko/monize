@@ -520,13 +520,17 @@ export const backupApi = {
 
     // An older backend must reject this request before replacing data.
     const options = { headers, timeout: 300000 };
-    const response = params.keepOriginalUuids
-      ? await apiClient.post<RestoreResult>('/backup/restore/keep-original-uuids', body, options)
-      : await apiClient.post<RestoreResult>('/backup/restore', body, options);
     // A restore replaces the whole dataset; nothing cached from before it is
-    // still true.
-    clearAllCache();
-    return response.data;
+    // still true. In `finally`, because a restore that times out on the way
+    // back may still have committed.
+    try {
+      const response = params.keepOriginalUuids
+        ? await apiClient.post<RestoreResult>('/backup/restore/keep-original-uuids', body, options)
+        : await apiClient.post<RestoreResult>('/backup/restore', body, options);
+      return response.data;
+    } finally {
+      clearAllCache();
+    }
   },
 
   /**
