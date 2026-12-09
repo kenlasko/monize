@@ -1,14 +1,14 @@
 ---
-title: "CodeQL taint through Map.get came from a spec that assigned map.get"
+title: CodeQL taint through Map.get came from a spec that assigned map.get
 author: Node
-date: 2026-12-08
+date: 2026-12-09
 branch: claude/issue-2951
-cost: { minutes: 35, tokens: 120000 }
+cost: { minutes: 30, tokens: 62319 }
 touches:
-  - backend/src/database/demo-seed-budget.spec.ts
-  - backend/src/database/demo-seed-rules.spec.ts
   - backend/src/common/codeql-map-method.guard.spec.ts
   - docs/backend/modules-and-runtime.md
+  - backend/src/database/demo-seed-budget.spec.ts
+  - backend/src/database/demo-seed-rules.spec.ts
 ---
 
 ## Decided
