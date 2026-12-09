@@ -503,7 +503,9 @@
       "categoryCreateFailed": "建立類別失敗",
       "tagCreated": "標籤「{name}」已建立",
       "fxRateRequired": "儲存外幣交易前，請輸入匯率或換算後的金額。",
-      "jointPayeeCreateNotGranted": "帳戶擁有者未授予您建立收款人的權限。請從其現有收款人中選擇。"
+      "jointPayeeCreateNotGranted": "帳戶擁有者未授予您建立收款人的權限。請從其現有收款人中選擇。",
+      "jointReferenceDataNotOwners": "共享帳戶使用其擁有者的收款人和類別。請從此帳戶顯示的清單中重新選擇收款人和類別。",
+      "jointMoveHasTags": "標籤是個人資料，因此帶有標籤的交易無法移動到共享帳戶。請切換回您自己的帳戶，移除標籤並儲存，然後再移動。"
     },
     "ariaHistory": "顯示最近交易",
     "ariaHistoryForPayee": "顯示此收款人的最近交易",

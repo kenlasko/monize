@@ -503,7 +503,9 @@
       "categoryCreateFailed": "Kategorie konnte nicht erstellt werden",
       "tagCreated": "Tag „{name}” erstellt",
       "fxRateRequired": "Geben Sie einen Wechselkurs oder den umgerechneten Betrag ein, bevor Sie eine Fremdwährungstransaktion speichern.",
-      "jointPayeeCreateNotGranted": "Der Kontoinhaber hat Ihnen nicht erlaubt, Zahlungsempfänger zu erstellen. Wählen Sie stattdessen einen vorhandenen Zahlungsempfänger."
+      "jointPayeeCreateNotGranted": "Der Kontoinhaber hat Ihnen nicht erlaubt, Zahlungsempfänger zu erstellen. Wählen Sie stattdessen einen vorhandenen Zahlungsempfänger.",
+      "jointReferenceDataNotOwners": "Ein geteiltes Konto verwendet die Zahlungsempfänger und Kategorien seines Inhabers. Wählen Sie Zahlungsempfänger und Kategorie erneut aus den Listen, die für dieses Konto angezeigt werden.",
+      "jointMoveHasTags": "Tags sind persönlich, daher kann eine Buchung mit Tags nicht in ein geteiltes Konto verschoben werden. Wechseln Sie zurück zu Ihrem eigenen Konto, entfernen Sie die Tags und speichern Sie, dann verschieben Sie sie."
     },
     "ariaHistory": "Letzte Buchungen anzeigen",
     "ariaHistoryForPayee": "Letzte Buchungen für diesen Zahlungsempfänger anzeigen",

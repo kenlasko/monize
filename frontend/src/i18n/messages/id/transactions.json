@@ -503,7 +503,9 @@
       "categoryCreateFailed": "Gagal membuat kategori",
       "tagCreated": "Tag \"{name}\" dibuat",
       "fxRateRequired": "Masukkan nilai tukar atau jumlah terkonversi sebelum menyimpan transaksi mata uang asing.",
-      "jointPayeeCreateNotGranted": "Pemilik akun belum memberi Anda izin membuat penerima. Pilih salah satu penerima yang sudah ada."
+      "jointPayeeCreateNotGranted": "Pemilik akun belum memberi Anda izin membuat penerima. Pilih salah satu penerima yang sudah ada.",
+      "jointReferenceDataNotOwners": "Akun bersama memakai penerima dan kategori milik pemiliknya. Pilih lagi penerima dan kategori dari daftar yang ditampilkan untuk akun ini.",
+      "jointMoveHasTags": "Tag bersifat pribadi, jadi transaksi dengan tag tidak dapat dipindahkan ke akun bersama. Kembali ke akun Anda sendiri, hapus tag-nya lalu simpan, kemudian pindahkan."
     },
     "ariaHistory": "Tampilkan transaksi terbaru",
     "ariaHistoryForPayee": "Tampilkan transaksi terbaru untuk penerima ini",

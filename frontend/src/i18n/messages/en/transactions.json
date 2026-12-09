@@ -503,7 +503,9 @@
       "categoryCreateFailed": "Failed to create category",
       "tagCreated": "Tag \"{name}\" created",
       "fxRateRequired": "Enter an exchange rate or the converted amount before saving a foreign-currency transaction.",
-      "jointPayeeCreateNotGranted": "The account owner has not granted you permission to create payees. Pick one of their existing payees instead."
+      "jointPayeeCreateNotGranted": "The account owner has not granted you permission to create payees. Pick one of their existing payees instead.",
+      "jointReferenceDataNotOwners": "A shared account uses its owner's payees and categories. Choose the payee and category again from the lists shown for this account.",
+      "jointMoveHasTags": "Tags are personal, so a transaction with tags cannot be moved into a shared account. Switch back to your own account, remove the tags and save, then move it."
     },
     "ariaHistory": "Show recent transactions",
     "ariaHistoryForPayee": "Show recent transactions for this payee",

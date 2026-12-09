@@ -503,7 +503,9 @@
       "categoryCreateFailed": "创建分类失败",
       "tagCreated": "标签\"{name}\"已创建",
       "fxRateRequired": "在保存外币交易前，请输入汇率或换算后的金额。",
-      "jointPayeeCreateNotGranted": "账户所有者未授予您创建收款人的权限。请从其现有收款人中选择。"
+      "jointPayeeCreateNotGranted": "账户所有者未授予您创建收款人的权限。请从其现有收款人中选择。",
+      "jointReferenceDataNotOwners": "共享账户使用其所有者的收款人和分类。请从此账户显示的列表中重新选择收款人和分类。",
+      "jointMoveHasTags": "标签是个人数据，因此带标签的交易无法移动到共享账户。请切换回您自己的账户，移除标签并保存，然后再移动。"
     },
     "ariaHistory": "显示近期交易",
     "ariaHistoryForPayee": "显示此收款人的近期交易",

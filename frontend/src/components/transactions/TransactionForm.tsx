@@ -1637,6 +1637,36 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       toast.error(t('form.toasts.jointPayeeCreateNotGranted'));
       return;
     }
+    // A joint row carries the OWNER's payee and category. An own transaction
+    // being moved into the joint account (issue #2954) still holds the
+    // caller's ids, which the owner's ledger refuses; ask for the pick again
+    // rather than sending them. Only for that move: a row already on the
+    // owner's ledger keeps what it has, even a payee the owner has since
+    // deactivated (absent from the lists).
+    const movingOntoOwnersLedger =
+      !!transaction && !!selectedAccount && transaction.userId !== selectedAccount.userId;
+    // Tags are personal and the picker is hidden on a joint account, so a
+    // tagged row being moved would only meet the server's refusal with no way
+    // to act on it here: say where the tags are removed instead.
+    if (selectedIsJoint && movingOntoOwnersLedger && selectedTagIds.length > 0) {
+      toast.error(t('form.toasts.jointMoveHasTags'));
+      return;
+    }
+    // An id from the caller's OWN lists is never the owner's, so it is refused
+    // even before the owner's lists arrive; once they have, an id they do not
+    // carry is refused too.
+    const notOwners = (id: string | null | undefined, own: { id: string }[], owners?: { id: string }[]) =>
+      !!id && (own.some((item) => item.id === id) || (!!owners && !owners.some((item) => item.id === id)));
+    if (
+      selectedIsJoint &&
+      movingOntoOwnersLedger &&
+      mode === 'normal' &&
+      (notOwners(data.payeeId, payees, jointRefData?.payees) ||
+        notOwners(data.categoryId, categories, jointRefData?.categories))
+    ) {
+      toast.error(t('form.toasts.jointReferenceDataNotOwners'));
+      return;
+    }
     setIsLoading(true);
     try {
       // Handle transfer mode

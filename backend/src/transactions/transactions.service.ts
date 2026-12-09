@@ -264,6 +264,19 @@ export interface CreateTransactionOptions {
    * re-asserts the grantee's grant here (A26-M04).
    */
   beforeWrite?: (m: EntityManager) => Promise<void>;
+  /**
+   * Set when the caller's own transaction wraps this create (a grantee's move
+   * of an own row into a joint account): the accounts, securities and settled
+   * schedules it touched are added to these sets instead of being dispatched
+   * here, and the caller dispatches them after ITS commit through
+   * `dispatchDeferredRecompute` (INV-CACHE-001), as `update` and `remove`
+   * take it.
+   */
+  deferDerivedRecompute?: {
+    accountIds: Set<string>;
+    securityIds: Set<string>;
+    settledScheduleIds: Set<string>;
+  };
 }
 
 /**
@@ -1047,23 +1060,37 @@ export class TransactionsService {
       return { transaction: winner, created: false };
     }
 
-    this.netWorthService.triggerDebouncedRecalc(
-      createTransactionDto.accountId,
-      userId,
-    );
-    for (const affected of splitAffectedAccountIds) {
-      if (affected !== createTransactionDto.accountId) {
-        this.netWorthService.triggerDebouncedRecalc(affected, userId);
+    const deferred = options?.deferDerivedRecompute;
+    if (deferred) {
+      deferred.accountIds.add(createTransactionDto.accountId);
+      for (const affected of splitAffectedAccountIds) {
+        deferred.accountIds.add(affected);
       }
+      for (const securityId of touchedSecurityIds) {
+        deferred.securityIds.add(securityId);
+      }
+      for (const scheduleId of settledScheduleIds) {
+        deferred.settledScheduleIds.add(scheduleId);
+      }
+    } else {
+      this.netWorthService.triggerDebouncedRecalc(
+        createTransactionDto.accountId,
+        userId,
+      );
+      for (const affected of splitAffectedAccountIds) {
+        if (affected !== createTransactionDto.accountId) {
+          this.netWorthService.triggerDebouncedRecalc(affected, userId);
+        }
+      }
+      // The next installment of a schedule a rule settled an occurrence of is
+      // priced on the ledger this create left, in its own transaction after the
+      // commit (INV-CACHE-001; docs/specs/loan-installment-settlement.md 12.8).
+      await repriceSettledLoanTemplates(this.dataSource, settledScheduleIds);
+      await this.splitService.recomputeBondPricesAfterWrite(
+        userId,
+        touchedSecurityIds,
+      );
     }
-    // The next installment of a schedule a rule settled an occurrence of is
-    // priced on the ledger this create left, in its own transaction after the
-    // commit (INV-CACHE-001; docs/specs/loan-installment-settlement.md 12.8).
-    await repriceSettledLoanTemplates(this.dataSource, settledScheduleIds);
-    await this.splitService.recomputeBondPricesAfterWrite(
-      userId,
-      touchedSecurityIds,
-    );
 
     const result = await this.findOne(userId, savedTransactionId);
     if (options?.recordHistory !== false) {
@@ -5092,10 +5119,18 @@ export class TransactionsService {
     deferred: {
       accountIds: ReadonlySet<string>;
       securityIds: ReadonlySet<string>;
+      /** Schedules a create's settlement rule claimed on (create only). */
+      settledScheduleIds?: ReadonlySet<string>;
     },
   ): Promise<void> {
     for (const affected of deferred.accountIds) {
       this.netWorthService.triggerDebouncedRecalc(affected, userId);
+    }
+    if (deferred.settledScheduleIds) {
+      await repriceSettledLoanTemplates(
+        this.dataSource,
+        deferred.settledScheduleIds,
+      );
     }
     await this.splitService.recomputeBondPricesAfterWrite(
       userId,

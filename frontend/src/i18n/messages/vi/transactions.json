@@ -503,7 +503,9 @@
       "categoryCreateFailed": "Không thể tạo danh mục",
       "tagCreated": "Thẻ \"{name}\" đã được tạo",
       "fxRateRequired": "Nhập tỷ giá hoặc số tiền đã quy đổi trước khi lưu giao dịch bằng ngoại tệ.",
-      "jointPayeeCreateNotGranted": "Chủ tài khoản chưa cấp cho bạn quyền tạo người nhận. Hãy chọn một người nhận hiện có."
+      "jointPayeeCreateNotGranted": "Chủ tài khoản chưa cấp cho bạn quyền tạo người nhận. Hãy chọn một người nhận hiện có.",
+      "jointReferenceDataNotOwners": "Tài khoản được chia sẻ dùng người nhận và danh mục của chủ tài khoản. Hãy chọn lại người nhận và danh mục từ các danh sách hiển thị cho tài khoản này.",
+      "jointMoveHasTags": "Thẻ là của cá nhân nên không thể chuyển giao dịch có thẻ sang tài khoản được chia sẻ. Hãy chuyển lại về tài khoản của bạn, gỡ thẻ và lưu, rồi chuyển giao dịch."
     },
     "ariaHistory": "Hiển thị giao tác gần đây",
     "ariaHistoryForPayee": "Hiển thị giao tác gần đây cho người nhận này",

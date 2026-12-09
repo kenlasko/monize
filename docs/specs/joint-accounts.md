@@ -80,6 +80,63 @@ are the grant flags AND-ed with this policy, so the UI and the service can never
 4. Tags are per-user: the grantee cannot set `tagIds` on joint rows (400). The owner's existing
    tags on those rows display read-only.
 
+## Moving an own row into a joint account
+
+Added after v1 (issue #2954). A grantee's edit of their OWN row that names a
+joint account they may create in is a move, not an edit:
+`PATCH /transactions/:id` routes it (`JointRegisterService.isMoveIntoJoint`) to
+`JointRegisterService.moveIntoJoint`, because the owner-scoped update knows only
+the caller's own accounts and invariant 1 forbids the row keeping the
+grantee's id and reference data.
+
+- **One transaction.** Under `withSystemContext`, after the same checks the
+  joint create runs (joint grant with `create`, type policy, free-text payee
+  rule): the original is locked, removed through `TransactionsService.remove`
+  as the grantee (reversing what it contributed to their account), and the new
+  row is created through `TransactionsService.createWithOutcome` as the owner
+  (owner-ledger payee and category ids, `actorIsNotOwner`, the grant re-asserted
+  in `beforeWrite`). A refusal on either side rolls back both balances.
+- **Refused, never dropped.** A transfer, a split or a split line, and a row
+  carrying tags, attachments, a linked warranty, a scheduled-transaction
+  payment claim, an open AI review request, a booked email receipt or a
+  shared-expense link, is refused with nothing written
+  (`backend/src/transactions/joint-move.util.ts`, read under the original's
+  row lock). Those belong to the grantee and cannot sit on an owner row, and
+  the delete would drop them (a payment claim would reopen its occurrence).
+  A bank-sync ledger row is not refused: like any delete it keeps its key
+  with no transaction, which is what stops the next sync re-importing the
+  bank transaction into the grantee's account.
+- **What the new row is.** The edit's fields over the original's
+  (`movedRowCreateDto`): the target account's currency unless the edit names
+  one; each foreign-entry field merged as an update merges it, a rate only
+  with an original currency; the payee id and name as a pair, so the
+  grantee's payee text never sits beside the owner's payee id; a RECONCILED
+  status lands as CLEARED, since the row was reconciled against the
+  grantee's account. The rest is the joint create's: with no category, the
+  owner payee's default category applies, and the row's `created_at` is the
+  move's.
+- **Locks and derived state.** Inside the one transaction: the owner's
+  category lock, the original's row lock, then both accounts in id order
+  (`lockAccountsForBalanceWrite`), so two grantees moving into each other's
+  joint accounts cannot deadlock. Both halves defer their recompute
+  (`deferDerivedRecompute` on `remove` and `createWithOutcome`), dispatched
+  after the commit, the owner's side under the system context (INV-CACHE-001).
+  A failure there is logged: the move has committed and is reported as done.
+- **New id, not a deletion.** The new row has its own id. The original's
+  deleted-transactions record is marked `superseded_by` the new row, so the
+  grantee's Deleted Transactions list does not show the move. Neither half
+  records an action-history entry.
+- **The form.** When an own row is being moved onto the owner's ledger and the
+  owner's reference data has loaded, `TransactionForm` refuses to send a payee
+  or category that is not in the owner's lists and asks for the pick again. An
+  ordinary edit of a joint row is not checked: it keeps a payee the owner has
+  since deactivated. An id from the caller's own lists is refused even
+  before the owner's lists arrive. A tagged row being moved is stopped in the form too,
+  since the tag picker is hidden on a joint account, with a message saying
+  where to remove the tags.
+- The reverse move (a joint row out of the joint account) stays refused
+  (`errors.transactions.jointAccountMoveLocked`); it is the owner's.
+
 ## Net-worth truth table (grantee view)
 
 | Case | Included in grantee net worth? |
