@@ -1,0 +1,157 @@
+import { BadRequestException } from "@nestjs/common";
+import { EntityManager } from "typeorm";
+import { TransactionStatus } from "./entities/transaction.entity";
+import type { Transaction } from "./entities/transaction.entity";
+import { assertNothingLeftBehind, movedRowCreateDto } from "./joint-move.util";
+
+describe("joint-move.util", () => {
+  const JOINT = "33333333-3333-4333-8333-333333333333";
+  const TX = "44444444-4444-4444-8444-444444444444";
+
+  const row = {
+    id: TX,
+    accountId: "55555555-5555-4555-8555-555555555555",
+    transactionDate: "2026-11-02",
+    amount: -42.5,
+    currencyCode: "CAD",
+    payeeId: "own-payee",
+    payeeName: "Grocer",
+    categoryId: "own-category",
+    exchangeRate: 1,
+    originalAmount: null,
+    originalCurrencyCode: null,
+    description: "receipt",
+    referenceNumber: null,
+    status: TransactionStatus.CLEARED,
+    externalId: "bank-7",
+    isSplit: false,
+  } as unknown as Transaction;
+
+  describe("movedRowCreateDto", () => {
+    it("lays the edit over the original, in the target account", () => {
+      const dto = movedRowCreateDto(
+        row,
+        {
+          accountId: JOINT,
+          amount: -40,
+          payeeId: "owner-payee",
+          payeeName: "Grocer",
+          categoryId: "owner-category",
+          description: null as never,
+          tagIds: [],
+        },
+        JOINT,
+      );
+      expect(dto).toEqual({
+        accountId: JOINT,
+        transactionDate: "2026-11-02",
+        amount: -40,
+        currencyCode: "CAD",
+        payeeId: "owner-payee",
+        payeeName: "Grocer",
+        categoryId: "owner-category",
+        exchangeRate: 1,
+        originalAmount: null,
+        originalCurrencyCode: null,
+        description: undefined,
+        referenceNumber: undefined,
+        status: TransactionStatus.CLEARED,
+      });
+    });
+
+    it("never carries tags, splits or the external id onto the owner's row", () => {
+      const dto = movedRowCreateDto(
+        row,
+        { accountId: JOINT, tagIds: ["t1"], splits: [] },
+        JOINT,
+      );
+      expect(dto).not.toHaveProperty("tagIds");
+      expect(dto).not.toHaveProperty("splits");
+      expect(dto).not.toHaveProperty("externalId");
+    });
+
+    it("treats an explicitly cleared payee or category as cleared, not as the original's", () => {
+      const dto = movedRowCreateDto(
+        row,
+        {
+          accountId: JOINT,
+          payeeId: null as never,
+          categoryId: null as never,
+        },
+        JOINT,
+      );
+      expect(dto.payeeId).toBeUndefined();
+      expect(dto.categoryId).toBeUndefined();
+      // The name still travels: the owner-side create links or refuses it.
+      expect(dto.payeeName).toBe("Grocer");
+    });
+
+    it("keeps a foreign entry as numbers", () => {
+      const dto = movedRowCreateDto(
+        {
+          ...row,
+          originalAmount: "-30.00000000",
+          originalCurrencyCode: "USD",
+          exchangeRate: 1.4166666667,
+        } as unknown as Transaction,
+        { accountId: JOINT },
+        JOINT,
+      );
+      expect(dto.originalAmount).toBe(-30);
+      expect(dto.originalCurrencyCode).toBe("USD");
+      expect(dto.exchangeRate).toBe(1.4166666667);
+    });
+  });
+
+  describe("assertNothingLeftBehind", () => {
+    const managerAnswering = (answer: {
+      has_tags: boolean;
+      has_attachments: boolean;
+      has_warranty: boolean;
+    }) =>
+      ({
+        query: jest.fn().mockResolvedValue([answer]),
+      }) as unknown as EntityManager;
+    const none = {
+      has_tags: false,
+      has_attachments: false,
+      has_warranty: false,
+    };
+
+    it("passes a row with nothing of the caller's hanging off it", async () => {
+      await expect(
+        assertNothingLeftBehind(managerAnswering(none), TX, []),
+      ).resolves.toBeUndefined();
+    });
+
+    it.each([
+      [
+        "tags on the row",
+        { ...none, has_tags: true },
+        undefined,
+        /Remove its tags/,
+      ],
+      ["tags in the request", none, ["t1"], /Remove its tags/],
+      [
+        "attachments",
+        { ...none, has_attachments: true },
+        undefined,
+        /Remove its attachments/,
+      ],
+      [
+        "a linked warranty",
+        { ...none, has_warranty: true },
+        undefined,
+        /Unlink the warranty/,
+      ],
+    ])("refuses a row with %s", async (_label, answer, tagIds, message) => {
+      const error = await assertNothingLeftBehind(
+        managerAnswering(answer),
+        TX,
+        tagIds,
+      ).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect((error as BadRequestException).message).toMatch(message);
+    });
+  });
+});

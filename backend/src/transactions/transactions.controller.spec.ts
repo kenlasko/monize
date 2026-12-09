@@ -87,6 +87,9 @@ describe("TransactionsController", () => {
       // Own rows by default, so existing own-context tests take the
       // ordinary owner-scoped paths untouched.
       ownsRow: jest.fn().mockResolvedValue(true),
+      // No joint target by default: an own edit stays owner-scoped.
+      isMoveIntoJoint: jest.fn().mockResolvedValue(false),
+      moveIntoJoint: jest.fn(),
       createWithOutcome: jest.fn(),
       update: jest.fn(),
       remove: jest.fn(),
@@ -334,6 +337,40 @@ describe("TransactionsController", () => {
       expect(mockService.markCleared).not.toHaveBeenCalled();
     });
 
+    it("routes an own row moved into a joint account through the joint move (issue #2954)", async () => {
+      mockJointRegister.isMoveIntoJoint.mockResolvedValue(true);
+      mockJointRegister.moveIntoJoint.mockResolvedValue({ id: "tx-new" });
+      const req = { user: { id: "user-1", realUserId: "user-1" } };
+      const dto = { accountId: uuid1, amount: -2 } as never;
+
+      const result = await controller.update(req, "tx-1", dto);
+
+      expect(result).toEqual({ id: "tx-new" });
+      expect(mockJointRegister.isMoveIntoJoint).toHaveBeenCalledWith(
+        "user-1",
+        dto,
+      );
+      expect(mockJointRegister.moveIntoJoint).toHaveBeenCalledWith(
+        "user-1",
+        "tx-1",
+        dto,
+      );
+      expect(mockService.update).not.toHaveBeenCalled();
+      expect(mockJointRegister.update).not.toHaveBeenCalled();
+    });
+
+    it("keeps an own edit that names no joint account on the owner-scoped update", async () => {
+      mockService.update.mockResolvedValue({ id: "tx-1" });
+      const req = { user: { id: "user-1", realUserId: "user-1" } };
+
+      await controller.update(req, "tx-1", { amount: -2 } as never);
+
+      expect(mockJointRegister.moveIntoJoint).not.toHaveBeenCalled();
+      expect(mockService.update).toHaveBeenCalledWith("user-1", "tx-1", {
+        amount: -2,
+      });
+    });
+
     it("never consults the joint path while acting", async () => {
       const actingReq = {
         user: { id: "owner-1", realUserId: "deleg-1", isActing: true },
@@ -343,6 +380,7 @@ describe("TransactionsController", () => {
       await controller.update(actingReq, "tx-1", { amount: -2 } as never);
 
       expect(mockJointRegister.ownsRow).not.toHaveBeenCalled();
+      expect(mockJointRegister.isMoveIntoJoint).not.toHaveBeenCalled();
       expect(mockService.update).toHaveBeenCalledWith("owner-1", "tx-1", {
         amount: -2,
       });

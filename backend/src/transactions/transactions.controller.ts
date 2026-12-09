@@ -2001,15 +2001,26 @@ export class TransactionsController {
     // (authorizes the joint grant, then writes as the owner). An explicit
     // ownership probe, not a NotFound catch -- the owner-scoped update also
     // 404s on missing categories/payees, which must not be misrouted.
-    if (
-      !req.user.isActing &&
-      !(await this.jointRegister.ownsRow(req.user.id, id))
-    ) {
-      return this.jointRegister.update(
-        req.user.realUserId ?? req.user.id,
-        id,
-        updateTransactionDto,
-      );
+    if (!req.user.isActing) {
+      const realUserId = req.user.realUserId ?? req.user.id;
+      if (!(await this.jointRegister.ownsRow(req.user.id, id))) {
+        return this.jointRegister.update(realUserId, id, updateTransactionDto);
+      }
+      // Own row moved into a joint account: a new row on the owner's ledger
+      // and the original removed, in one transaction (issue #2954). The
+      // owner-scoped update knows only the caller's own accounts.
+      if (
+        await this.jointRegister.isMoveIntoJoint(
+          realUserId,
+          updateTransactionDto,
+        )
+      ) {
+        return this.jointRegister.moveIntoJoint(
+          realUserId,
+          id,
+          updateTransactionDto,
+        );
+      }
     }
     return this.transactionsService.update(
       req.user.id,
