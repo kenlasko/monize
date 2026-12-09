@@ -203,6 +203,7 @@ A grantee can move one of their **own** transactions into a joint account they m
 - A transaction with **tags**, **attachments** or a **linked warranty** cannot be moved, because those belong to the grantee. They remove them (or unlink the warranty) first, then move it.
 - A transaction that paid one of the grantee's scheduled transactions, or was booked from an email receipt, cannot be moved either: the move would reopen that payment or lose the receipt's link. They enter it in the joint account instead.
 - A transaction with an AI review still open cannot be moved until the review is applied or rejected.
+- A transaction that is part of a shared expense cannot be moved until it is unlinked in **Shared expenses**.
 - A reconciled transaction arrives as **Cleared**, because it was reconciled against the grantee's account, not yours.
 - Transfers and split transactions cannot be moved this way.
 - The moved transaction gets a new id. It does not appear in the grantee's **Deleted Transactions** list, because it was moved, not deleted.

@@ -93,8 +93,9 @@ export function movedRowCreateDto(
  * grantee attachments on joint rows) or a warranty linked to it (the link
  * would be cleared by the delete), or a scheduled occurrence it paid (the
  * delete would drop the claim and reopen the occurrence), an open AI review
- * request (deleted with it) or an email receipt booked to it (unlinked by
- * it). Read inside the
+ * request (deleted with it), an email receipt booked to it (unlinked by it)
+ * or a shared-expense link (which refuses the delete outright). Read inside
+ * the
  * move's transaction, under the original's row lock, so a tag added meanwhile
  * is seen.
  */
@@ -110,6 +111,7 @@ export async function assertNothingLeftBehind(
     has_posting: boolean;
     has_open_review: boolean;
     has_email_receipt: boolean;
+    has_shared_expense: boolean;
   }[] = await m.query(
     `SELECT EXISTS (SELECT 1 FROM transaction_tags
                      WHERE transaction_id = $1) AS has_tags,
@@ -124,7 +126,9 @@ export async function assertNothingLeftBehind(
                        AND status IN ('pending', 'claimed', 'proposed'))
               AS has_open_review,
             EXISTS (SELECT 1 FROM email_receipts
-                     WHERE transaction_id = $1) AS has_email_receipt`,
+                     WHERE transaction_id = $1) AS has_email_receipt,
+            EXISTS (SELECT 1 FROM shared_ledger_links
+                     WHERE transaction_id = $1) AS has_shared_expense`,
     [transactionId],
   );
   const found = rows[0];
@@ -173,6 +177,14 @@ export async function assertNothingLeftBehind(
       tr(
         "errors.transactions.jointMoveHasEmailReceipt",
         "This transaction was booked from an email receipt, so moving it would lose the receipt's link. Enter it in the shared account instead.",
+      ),
+    );
+  }
+  if (found?.has_shared_expense) {
+    throw new BadRequestException(
+      tr(
+        "errors.transactions.jointMoveHasSharedExpense",
+        "This transaction is part of a shared expense, so it cannot be moved into a shared account. Unlink it in Shared expenses first, then move it.",
       ),
     );
   }

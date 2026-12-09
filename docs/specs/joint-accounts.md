@@ -98,18 +98,23 @@ grantee's id and reference data.
   in `beforeWrite`). A refusal on either side rolls back both balances.
 - **Refused, never dropped.** A transfer, a split or a split line, and a row
   carrying tags, attachments, a linked warranty, a scheduled-transaction
-  payment claim, an open AI review request or a booked email receipt, is
-  refused with nothing written
+  payment claim, an open AI review request, a booked email receipt or a
+  shared-expense link, is refused with nothing written
   (`backend/src/transactions/joint-move.util.ts`, read under the original's
   row lock). Those belong to the grantee and cannot sit on an owner row, and
   the delete would drop them (a payment claim would reopen its occurrence).
+  A bank-sync ledger row is not refused: like any delete it keeps its key
+  with no transaction, which is what stops the next sync re-importing the
+  bank transaction into the grantee's account.
 - **What the new row is.** The edit's fields over the original's
   (`movedRowCreateDto`): the target account's currency unless the edit names
   one; each foreign-entry field merged as an update merges it, a rate only
   with an original currency; the payee id and name as a pair, so the
   grantee's payee text never sits beside the owner's payee id; a RECONCILED
   status lands as CLEARED, since the row was reconciled against the
-  grantee's account.
+  grantee's account. The rest is the joint create's: with no category, the
+  owner payee's default category applies, and the row's `created_at` is the
+  move's.
 - **Locks and derived state.** Inside the one transaction: the owner's
   category lock, the original's row lock, then both accounts in id order
   (`lockAccountsForBalanceWrite`), so two grantees moving into each other's
@@ -125,7 +130,8 @@ grantee's id and reference data.
   owner's reference data has loaded, `TransactionForm` refuses to send a payee
   or category that is not in the owner's lists and asks for the pick again. An
   ordinary edit of a joint row is not checked: it keeps a payee the owner has
-  since deactivated. A tagged row being moved is stopped in the form too,
+  since deactivated. An id from the caller's own lists is refused even
+  before the owner's lists arrive. A tagged row being moved is stopped in the form too,
   since the tag picker is hidden on a joint account, with a message saying
   where to remove the tags.
 - The reverse move (a joint row out of the joint account) stays refused

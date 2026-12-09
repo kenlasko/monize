@@ -199,6 +199,7 @@ describe("joint-move.util", () => {
       has_posting: boolean;
       has_open_review: boolean;
       has_email_receipt: boolean;
+      has_shared_expense: boolean;
     }) =>
       ({
         query: jest.fn().mockResolvedValue([answer]),
@@ -210,6 +211,7 @@ describe("joint-move.util", () => {
       has_posting: false,
       has_open_review: false,
       has_email_receipt: false,
+      has_shared_expense: false,
     };
 
     it("passes a row with nothing of the caller's hanging off it", async () => {
@@ -255,6 +257,12 @@ describe("joint-move.util", () => {
         { ...none, has_email_receipt: true },
         undefined,
         /booked from an email receipt/,
+      ],
+      [
+        "a shared-expense link",
+        { ...none, has_shared_expense: true },
+        undefined,
+        /Unlink it in Shared expenses/,
       ],
     ])("refuses a row with %s", async (_label, answer, tagIds, message) => {
       const error = await assertNothingLeftBehind(

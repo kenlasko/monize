@@ -1040,6 +1040,36 @@ describe('TransactionForm', () => {
         expect(mockUpdate).not.toHaveBeenCalled();
       });
 
+      // Saving at once, before the owner's lists arrive: the caller's own ids
+      // are known not to be the owner's, so they are refused without waiting.
+      it("refuses the caller's own payee and category before the owner's lists arrive", async () => {
+        mockGetJointReferenceData.mockReturnValue(new Promise(() => {}));
+        render(
+          <TransactionForm
+            transaction={createExistingTransaction() as any}
+            onSuccess={mockOnSuccess}
+            onCancel={mockOnCancel}
+          />
+        );
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: /Update Transaction/i })).toBeInTheDocument();
+        });
+        await categoryOffered('Groceries');
+        await act(async () => {
+          fireEvent.change(getSelectByLabel('Account'), { target: { value: 'acc-joint' } });
+        });
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+        });
+
+        await waitFor(() => {
+          expect(toast.error).toHaveBeenCalledWith(
+            "A shared account uses its owner's payees and categories. Choose the payee and category again from the lists shown for this account."
+          );
+        });
+        expect(mockUpdate).not.toHaveBeenCalled();
+      });
+
       it('says where to remove the tags of a tagged row being moved, instead of sending it', async () => {
         render(
           <TransactionForm

@@ -1642,7 +1642,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     // caller's ids, which the owner's ledger refuses; ask for the pick again
     // rather than sending them. Only for that move: a row already on the
     // owner's ledger keeps what it has, even a payee the owner has since
-    // deactivated (absent from the lists). Checked once the lists arrived.
+    // deactivated (absent from the lists).
     const movingOntoOwnersLedger =
       !!transaction && !!selectedAccount && transaction.userId !== selectedAccount.userId;
     // Tags are personal and the picker is hidden on a joint account, so a
@@ -1652,13 +1652,17 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       toast.error(t('form.toasts.jointMoveHasTags'));
       return;
     }
+    // An id from the caller's OWN lists is never the owner's, so it is refused
+    // even before the owner's lists arrive; once they have, an id they do not
+    // carry is refused too.
+    const notOwners = (id: string | null | undefined, own: { id: string }[], owners?: { id: string }[]) =>
+      !!id && (own.some((item) => item.id === id) || (!!owners && !owners.some((item) => item.id === id)));
     if (
       selectedIsJoint &&
       movingOntoOwnersLedger &&
-      jointRefData &&
       mode === 'normal' &&
-      ((!!data.payeeId && !jointRefData.payees.some((p) => p.id === data.payeeId)) ||
-        (!!data.categoryId && !jointRefData.categories.some((c) => c.id === data.categoryId)))
+      (notOwners(data.payeeId, payees, jointRefData?.payees) ||
+        notOwners(data.categoryId, categories, jointRefData?.categories))
     ) {
       toast.error(t('form.toasts.jointReferenceDataNotOwners'));
       return;

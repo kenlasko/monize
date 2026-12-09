@@ -972,6 +972,7 @@
     "jointMoveHasScheduledPayment": "This transaction paid a scheduled transaction, so moving it would reopen that payment. Enter the payment in the shared account instead.",
     "jointMoveHasOpenReview": "An AI review of this transaction is still open, so it cannot be moved into a shared account. Apply or reject the review first, then move it.",
     "jointMoveHasEmailReceipt": "This transaction was booked from an email receipt, so moving it would lose the receipt's link. Enter it in the shared account instead.",
+    "jointMoveHasSharedExpense": "This transaction is part of a shared expense, so it cannot be moved into a shared account. Unlink it in Shared expenses first, then move it.",
     "currencyMustMatchAccount": "Transaction currency {{ supplied }} must match the account currency {{ account }}. Use originalAmount and originalCurrencyCode for a foreign-currency entry.",
     "transferSameCurrencyMustConserve": "A transfer between two {{ currency }} accounts must move the same amount on both sides",
     "transferSameCurrencyRateMustBeOne": "A transfer between two {{ currency }} accounts cannot have an exchange rate other than 1",
