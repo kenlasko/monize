@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { computeTooltipPosition, inflateRect } from './positioning';
+import {
+  computeArrowPosition,
+  computeTooltipPosition,
+  inflateRect,
+} from './positioning';
 
 const VIEWPORT = { width: 1000, height: 800 };
 const TOOLTIP = { width: 300, height: 120 };
@@ -58,5 +62,51 @@ describe('inflateRect', () => {
     expect(inflateRect({ top: 100, left: 100, width: 50, height: 40 }, 8)).toEqual(
       { top: 92, left: 92, width: 66, height: 56 },
     );
+  });
+});
+
+describe('computeArrowPosition', () => {
+  const ANCHOR = { top: 100, left: 400, width: 200, height: 40 };
+
+  it('puts the pointer on the edge facing the anchor, aimed at its centre', () => {
+    // Card below the anchor: the pointer is on its top edge.
+    const below = { top: 152, left: 350, width: 300, height: 120 };
+    expect(computeArrowPosition(ANCHOR, below, 'bottom')).toEqual({
+      side: 'top',
+      offset: 150,
+    });
+    // Card above: bottom edge.
+    const above = { top: 0, left: 350, width: 300, height: 88 };
+    expect(computeArrowPosition(ANCHOR, above, 'top')).toEqual({
+      side: 'bottom',
+      offset: 150,
+    });
+    // Card to the right: left edge, measured down from the card's top.
+    const right = { top: 60, left: 612, width: 300, height: 120 };
+    expect(computeArrowPosition(ANCHOR, right, 'right')).toEqual({
+      side: 'left',
+      offset: 60,
+    });
+    // Card to the left: right edge.
+    const left = { top: 60, left: 88, width: 300, height: 120 };
+    expect(computeArrowPosition(ANCHOR, left, 'left')).toEqual({
+      side: 'right',
+      offset: 60,
+    });
+  });
+
+  it('keeps the pointer clear of the card corners', () => {
+    // Anchor centre at x=500; card spans 490..790, so 10px in -- inside the rounding.
+    const card = { top: 152, left: 490, width: 300, height: 120 };
+    expect(computeArrowPosition(ANCHOR, card, 'bottom')?.offset).toBe(16);
+  });
+
+  it('draws no pointer when the card does not face the anchor', () => {
+    // Clamped over the anchor (a tall card near the viewport bottom).
+    const overlapping = { top: 120, left: 350, width: 300, height: 120 };
+    expect(computeArrowPosition(ANCHOR, overlapping, 'bottom')).toBeNull();
+    // Anchor centre (x=500) lies beyond the card's span.
+    const offToTheSide = { top: 152, left: 600, width: 300, height: 120 };
+    expect(computeArrowPosition(ANCHOR, offToTheSide, 'bottom')).toBeNull();
   });
 });

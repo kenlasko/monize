@@ -95,3 +95,56 @@ export function inflateRect(rect: Rect, padding: number): Rect {
     height: rect.height + padding * 2,
   };
 }
+
+/** The card edge a pointer sits on: the one facing the anchor. */
+export type ArrowSide = 'top' | 'bottom' | 'left' | 'right';
+
+export interface ArrowPosition {
+  side: ArrowSide;
+  /** Distance of the pointer's tip from the card's left (top/bottom edge) or top (left/right edge), in px. */
+  offset: number;
+}
+
+/** Closest a pointer may sit to a card corner, so it never rides the rounding. */
+const ARROW_INSET = 16;
+
+/**
+ * Where the pointer on an anchored card goes: on the edge facing the anchor,
+ * aimed at the anchor's centre. `null` when the card does not face the anchor
+ * -- viewport clamping pushed it over the anchor, or the anchor's centre lies
+ * beyond the facing edge -- because a pointer aimed past its own card's corner
+ * points at nothing the step describes.
+ */
+export function computeArrowPosition(
+  anchor: Rect,
+  card: Rect,
+  placement: Exclude<TourPlacement, 'auto'>,
+): ArrowPosition | null {
+  const vertical = placement === 'top' || placement === 'bottom';
+  const side: ArrowSide =
+    placement === 'bottom'
+      ? 'top'
+      : placement === 'top'
+        ? 'bottom'
+        : placement === 'right'
+          ? 'left'
+          : 'right';
+
+  const clear =
+    placement === 'bottom'
+      ? card.top >= anchor.top + anchor.height
+      : placement === 'top'
+        ? card.top + card.height <= anchor.top
+        : placement === 'right'
+          ? card.left >= anchor.left + anchor.width
+          : card.left + card.width <= anchor.left;
+  if (!clear) return null;
+
+  const length = vertical ? card.width : card.height;
+  const centre = vertical
+    ? anchor.left + anchor.width / 2 - card.left
+    : anchor.top + anchor.height / 2 - card.top;
+  if (length < ARROW_INSET * 2 || centre < 0 || centre > length) return null;
+
+  return { side, offset: clamp(centre, ARROW_INSET, length - ARROW_INSET) };
+}
