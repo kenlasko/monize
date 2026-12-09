@@ -182,7 +182,9 @@ Restore from the audit table (level 2), retention limits, admin-wide views.
   the email-receipt auto-apply passes `import`.
 - **More replaces.** A bank-sync "replace", an import duplicate "replace" and the
   Quicken merged-split cleanup also mark the old record (`superseded_by` the
-  bank's row, the imported row, or the split parent). Pairing of a split edit is
+  bank's row, the imported row, or the split parent), and so does a grantee's
+  move of an own row into a joint account (`superseded_by` the owner's new row,
+  `JointRegisterService.moveIntoJoint`). Pairing of a split edit is
   by account and amount first, then by account alone (10 and 50 becoming 55 keeps
   the 10 line's own leg). The investment cash leg is rewritten in place when the
   cash account changes; the delete-then-recreate branch only runs when the cash

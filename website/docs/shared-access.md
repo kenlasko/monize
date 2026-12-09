@@ -195,6 +195,17 @@ Every transaction in a joint account belongs to the **owner's** ledger, even the
 
 Rows the grantee creates keep their creator attribution, but they are your transactions, on your account, in your reports.
 
+### Moving a Transaction into a Joint Account
+
+A grantee can move one of their **own** transactions into a joint account they may create transactions in: they edit it, choose the joint account in the **Account** field and save. This is handy when a receipt was entered in the wrong account first. The transaction then becomes a row on your ledger, exactly as if they had entered it in the joint account, and it leaves their account in the same save. Both balances change together or not at all.
+
+- Because the moved row is yours, its payee and category must come from **your** lists. After switching the account, the grantee picks them again from the lists the form now shows; the form asks them to if they try to save with their own.
+- A transaction with **tags**, **attachments** or a **linked warranty** cannot be moved, because those belong to the grantee. They remove them (or unlink the warranty) first, then move it.
+- Transfers and split transactions cannot be moved this way.
+- The moved transaction gets a new id. It does not appear in the grantee's **Deleted Transactions** list, because it was moved, not deleted.
+
+The other direction is yours alone: a grantee cannot move a transaction out of a joint account. You, as the owner, can still move your joint account's transactions to your other accounts as usual.
+
 ### Net Worth
 
 The grantee decides whether a joint account counts toward **their** net worth, with **Exclude from my net worth** / **Include in my net worth** in the account row's menu. That preference is theirs alone: it is invisible to you, and it is never confused with your own "exclude from net worth" setting.

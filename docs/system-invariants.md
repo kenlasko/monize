@@ -1670,7 +1670,10 @@ Enforcement         CrossOwnerAccessService.assertAccessStillHeld, on the
                     cleared toggle (through the beforeWrite hook of the
                     TransactionsService operation it reuses; update, remove and
                     the toggle also refuse a row the owner moved out of the
-                    joint account), and the joint category create (the
+                    joint account), the grantee's move of an own row into a
+                    joint account (the create half's beforeWrite, in the
+                    same transaction as the original's delete), and the
+                    joint category create (the
                     beforeWrite hook of CategoriesService.create, which also
                     re-reads categories_can_create FOR SHARE on the
                     delegation). Delegation section and capability flags are

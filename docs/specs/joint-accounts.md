@@ -80,6 +80,37 @@ are the grant flags AND-ed with this policy, so the UI and the service can never
 4. Tags are per-user: the grantee cannot set `tagIds` on joint rows (400). The owner's existing
    tags on those rows display read-only.
 
+## Moving an own row into a joint account
+
+Added after v1 (issue #2954). A grantee's edit of their OWN row that names a
+joint account they may create in is a move, not an edit:
+`PATCH /transactions/:id` routes it (`JointRegisterService.isMoveIntoJoint`) to
+`JointRegisterService.moveIntoJoint`, because the owner-scoped update knows only
+the caller's own accounts and invariant 1 forbids the row keeping the
+grantee's id and reference data.
+
+- **One transaction.** Under `withSystemContext`, after the same checks the
+  joint create runs (joint grant with `create`, type policy, free-text payee
+  rule): the original is locked, removed through `TransactionsService.remove`
+  as the grantee (reversing what it contributed to their account), and the new
+  row is created through `TransactionsService.createWithOutcome` as the owner
+  (owner-ledger payee and category ids, `actorIsNotOwner`, the grant re-asserted
+  in `beforeWrite`). A refusal on either side rolls back both balances.
+- **Refused, never dropped.** A transfer, a split or a split line, and a row
+  carrying tags, attachments or a linked warranty, is refused with nothing
+  written (`backend/src/transactions/joint-move.util.ts`, read under the
+  original's row lock). Those belong to the grantee and cannot sit on an owner
+  row.
+- **New id, not a deletion.** The new row has its own id. The original's
+  deleted-transactions record is marked `superseded_by` the new row, so the
+  grantee's Deleted Transactions list does not show the move. Neither half
+  records an action-history entry.
+- **The form.** Once the owner's reference data has loaded, `TransactionForm`
+  refuses to send a payee or category that is not in the owner's lists and asks
+  for the pick again.
+- The reverse move (a joint row out of the joint account) stays refused
+  (`errors.transactions.jointAccountMoveLocked`); it is the owner's.
+
 ## Net-worth truth table (grantee view)
 
 | Case | Included in grantee net worth? |
