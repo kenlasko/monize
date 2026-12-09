@@ -2029,6 +2029,79 @@ describe("NetWorthService", () => {
       expect(result[0].netWorth).toBe(7000 - 201500);
     });
 
+    it("counts a liability-type account in credit as held, not owed (issue #2955)", async () => {
+      // An access bond overpaid at one month end and drawn back the next:
+      // only transfers between the user's own accounts, so net worth must not
+      // move. Counting the credit as owed read the first month 100,000 low.
+      mabRepository.count.mockResolvedValue(5);
+      prefRepository.findOne.mockResolvedValue({ defaultCurrency: "USD" });
+      const row = (
+        month: string,
+        account_id: string,
+        account_type: AccountType,
+        balance: number,
+      ) => ({
+        month,
+        balance,
+        market_value: null,
+        account_id,
+        account_type,
+        account_sub_type: null,
+        currency_code: "USD",
+      });
+
+      reportQuery
+        .mockResolvedValueOnce([
+          row("2024-01-01", "chq", AccountType.CHEQUING, 500000),
+          row("2024-01-01", "bond", AccountType.LOAN, -100000),
+          row("2024-02-01", "chq", AccountType.CHEQUING, 350000),
+          row("2024-02-01", "bond", AccountType.LOAN, 50000),
+          row("2024-03-01", "chq", AccountType.CHEQUING, 410000),
+          row("2024-03-01", "bond", AccountType.LOAN, -10000),
+        ])
+        .mockResolvedValueOnce([]);
+
+      const result = await service.getMonthlyNetWorth("user-1");
+
+      expect(
+        result.map((m) => [m.month, m.assets, m.liabilities, m.netWorth]),
+      ).toEqual([
+        ["2024-01-01", 500000, 100000, 400000],
+        ["2024-02-01", 400000, 0, 400000],
+        ["2024-03-01", 410000, 10000, 400000],
+      ]);
+      expect(result[1].byAccountType).toEqual({
+        [AccountType.CHEQUING]: 350000,
+        [AccountType.LOAN]: 50000,
+      });
+      expect(result.map((m) => m.netWorthChange)).toEqual([null, 0, 0]);
+    });
+
+    it("marks the assets side incomplete for an unconverted credit on a liability", async () => {
+      mabRepository.count.mockResolvedValue(5);
+      prefRepository.findOne.mockResolvedValue({ defaultCurrency: "USD" });
+
+      reportQuery
+        .mockResolvedValueOnce([
+          {
+            month: "2024-01-01",
+            balance: 2500,
+            market_value: null,
+            account_id: "jpy-card",
+            account_type: AccountType.CREDIT_CARD,
+            account_sub_type: null,
+            currency_code: "JPY",
+          },
+        ])
+        .mockResolvedValueOnce([]);
+
+      const result = await service.getMonthlyNetWorth("user-1");
+
+      expect(result[0].missingRatePairs).toEqual(["JPY->USD"]);
+      expect(result[0].assetsFxComplete).toBe(false);
+      expect(result[0].liabilitiesFxComplete).toBe(true);
+    });
+
     it("splits each month by account type, liabilities negated, summing to net worth", async () => {
       mabRepository.count.mockResolvedValue(5);
       prefRepository.findOne.mockResolvedValue({
@@ -2060,8 +2133,8 @@ describe("NetWorthService", () => {
             market_value: 15000,
           }),
           row("cc", AccountType.CREDIT_CARD, -1500),
-          // A credit balance on a liability still counts as owed, as the
-          // liabilities figure has it.
+          // A credit balance on a liability is held, not owed: it adds to net
+          // worth (issue #2955).
           row("loc", AccountType.LINE_OF_CREDIT, 250),
         ])
         .mockResolvedValueOnce([]);
@@ -2073,8 +2146,9 @@ describe("NetWorthService", () => {
         [AccountType.SAVINGS]: 4000,
         [AccountType.INVESTMENT]: 15000,
         [AccountType.CREDIT_CARD]: -1500,
-        [AccountType.LINE_OF_CREDIT]: -250,
+        [AccountType.LINE_OF_CREDIT]: 250,
       });
+      expect(result[0].netWorth).toBe(22750);
       const sum = Object.values(result[0].byAccountType).reduce(
         (acc, v) => acc + (v ?? 0),
         0,
