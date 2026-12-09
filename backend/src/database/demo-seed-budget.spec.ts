@@ -54,7 +54,7 @@ describe("insertDemoBudget", () => {
     ]);
     const float = lines.find(([, p]) => p[4] === true)!;
     expect(float[1].slice(1, 4)).toEqual([null, null, false]);
-    expect(float[1][8]).toBe("MONTHLY");
+    expect(float[1][8]).toBe("NONE");
     const groceries = lines.find(
       ([, p]) => p[1] === "category-Food > Groceries",
     )!;

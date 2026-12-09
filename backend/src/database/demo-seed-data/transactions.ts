@@ -761,7 +761,7 @@ function warrantyPurchases(referenceDate: Date): DemoTransaction[] {
         categoryPath: w.purchase.categoryPath,
         amount: -w.purchasePrice,
         description: w.name,
-        status: statusFor(new Date(`${date}T12:00:00`), referenceDate),
+        status: demoRowStatus(new Date(`${date}T12:00:00`), referenceDate),
         warrantyName: w.name,
       },
     ];
@@ -776,7 +776,7 @@ function daysBefore(referenceDate: Date, days: number): Date {
 }
 
 /** The status the monthly loop gives a row dated `date`. */
-function statusFor(date: Date, referenceDate: Date): string {
+export function demoRowStatus(date: Date, referenceDate: Date): string {
   const olderThan2Months =
     new Date(date.getFullYear(), date.getMonth(), 1) <
     new Date(referenceDate.getFullYear(), referenceDate.getMonth() - 2, 1);
@@ -810,7 +810,7 @@ function bitcoinWalletTransactions(referenceDate: Date): DemoTransaction[] {
       categoryPath: "Transfers > Investment Contributions",
       amount: -1700.0,
       description: "Bought bitcoin",
-      status: statusFor(bought, referenceDate),
+      status: demoRowStatus(bought, referenceDate),
       isTransfer: true,
       transferAccountKey: "crypto",
       transferToAmount: 0.01249993,
@@ -822,7 +822,7 @@ function bitcoinWalletTransactions(referenceDate: Date): DemoTransaction[] {
       categoryPath: "Food > Coffee Shops",
       amount: -0.0004321,
       description: "Coffee, paid in bitcoin",
-      status: statusFor(spent, referenceDate),
+      status: demoRowStatus(spent, referenceDate),
     },
     {
       accountKey: "crypto",
@@ -831,7 +831,7 @@ function bitcoinWalletTransactions(referenceDate: Date): DemoTransaction[] {
       categoryPath: "",
       amount: -0.005025,
       description: "Sold bitcoin",
-      status: statusFor(sold, referenceDate),
+      status: demoRowStatus(sold, referenceDate),
       isSplit: true,
       splits: [
         {

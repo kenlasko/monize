@@ -643,6 +643,9 @@ describe("DemoSeedService", () => {
         (now.getMonth() - createdAt.getMonth());
       expect(monthsDiff).toBe(12);
       expect(createdAt.getDate()).toBe(1);
+      // Noon UTC: read in the owner's timezone it is still the 1st, where
+      // midnight UTC is the previous month's last day in the Americas.
+      expect(createdAt.getUTCHours()).toBe(12);
     });
 
     it("sets mortgage term_end_date", async () => {
@@ -859,13 +862,24 @@ describe("DemoSeedService", () => {
       const namedIds = (sql: string, params: unknown[]) => {
         if (sql.includes("INSERT INTO currencies")) return coinUpsert();
         if (sql.includes("INSERT INTO accounts")) {
-          return Promise.resolve([{ id: `account-${String(params[2])}` }]);
+          // An investment pair's insert binds no type, so its name comes first.
+          const name = sql.includes("'INVESTMENT'") ? params[1] : params[2];
+          return Promise.resolve([{ id: `account-${String(name)}` }]);
         }
         if (sql.includes("INSERT INTO categories")) {
           return Promise.resolve(categoryRow(sql, params));
         }
         if (sql.includes("INSERT INTO tags")) {
           return Promise.resolve([{ id: `tag-${String(params[1])}` }]);
+        }
+        // A trade's cash leg, named by its date and payee ("Buy: XIU 50 @ ...").
+        if (
+          sql.includes("INSERT INTO transactions") &&
+          String(params[1]).endsWith(" - Cash")
+        ) {
+          return Promise.resolve([
+            { id: `cash-${String(params[2])} ${String(params[3])}` },
+          ]);
         }
         if (
           sql.includes("INSERT INTO transactions") &&
@@ -1015,6 +1029,72 @@ describe("DemoSeedService", () => {
           expect.objectContaining({ categories: [] }),
         );
         expect(budgetPeriods.closePeriod).toHaveBeenCalledTimes(12);
+      });
+
+      it("pays each BUY from, and each dividend into, the pair's cash account", async () => {
+        const calls = await seeded();
+        const trades = calls.filter(
+          ([sql]) =>
+            sql.includes("INSERT INTO investment_transactions") &&
+            (sql.includes("'BUY'") || sql.includes("'DIVIDEND'")),
+        );
+        expect(trades.length).toBeGreaterThan(0);
+        const legs = new Map(
+          calls
+            .filter(
+              ([sql, p]) =>
+                sql.includes("INSERT INTO transactions") &&
+                String(p[1]).endsWith(" - Cash"),
+            )
+            .map(([sql, p]) => [
+              `cash-${String(p[2])} ${String(p[3])}`,
+              { sql, p },
+            ]),
+        );
+        for (const [sql, params] of trades) {
+          const legId = paramFor(sql, params, "transaction_id") as string;
+          const leg = legs.get(legId)!;
+          expect(leg).toBeDefined();
+          const total = paramFor(sql, params, "total_amount") as number;
+          const isBuy = sql.includes("'BUY'");
+          expect(paramFor(leg.sql, leg.p, "amount")).toBe(
+            isBuy ? -total : total,
+          );
+          expect(paramFor(leg.sql, leg.p, "transaction_date")).toBe(
+            paramFor(sql, params, "transaction_date"),
+          );
+          expect(paramFor(leg.sql, leg.p, "status")).toBe(
+            paramFor(sql, params, "status"),
+          );
+          // The brokerage's own row, the cash account's leg.
+          const sec = demoSecurities.find((x) =>
+            String(paramFor(sql, params, "description")).endsWith(x.symbol),
+          )!;
+          const pair = demoAccounts.find((a) => a.key === sec.accountKey)!;
+          expect(params[1]).toBe(`account-${pair.name} - Brokerage`);
+          expect(leg.p[1]).toBe(`account-${pair.name} - Cash`);
+        }
+        // Each leg moves its cash account's balance by its own amount.
+        const deltas = calls.filter(
+          ([sql, p]) =>
+            sql.startsWith(
+              "UPDATE accounts SET current_balance = current_balance +",
+            ) && String(p[1]).endsWith(" - Cash"),
+        );
+        expect(deltas).toHaveLength(trades.length);
+      });
+
+      it("opens each cash account at the pair's balance and each brokerage at nothing", async () => {
+        const calls = await seeded();
+        const balanceOf = (name: string) =>
+          calls.find(
+            ([sql, p]) =>
+              sql.startsWith("UPDATE accounts SET current_balance = $1") &&
+              p[1] === `account-${name}`,
+          )![1][0];
+        expect(balanceOf("RRSP - Retirement - Cash")).toBe(42500);
+        expect(balanceOf("RRSP - Retirement - Brokerage")).toBe(0);
+        expect(balanceOf("US Stock Portfolio - Cash")).toBe(12300);
       });
 
       it("puts one Transfer category on both legs of every plain transfer", async () => {

@@ -1,7 +1,12 @@
 import { writeInvestmentCharges } from "../securities/investment-charge-lines";
 import { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
+import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
+import {
+  resolveInvestmentCashLegText,
+  type InvestmentCashPayeeInput,
+} from "../securities/investment-cash-payee.util";
 import { Injectable, Logger } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, EntityManager } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { mapWithConcurrency } from "../common/concurrency.util";
 import { todayYMD } from "../common/date-utils";
@@ -17,6 +22,7 @@ import { demoPayees } from "./demo-seed-data/payees";
 import {
   DEMO_LEDGER_MONTHS,
   demoLedgerStart,
+  demoRowStatus,
   generateTransactions,
   type DemoTransaction,
 } from "./demo-seed-data/transactions";
@@ -67,6 +73,20 @@ const PAYEE_LOGO_CONCURRENCY = 6;
 /** A demo account's currency, by its key; CAD for a key the demo lacks. */
 function demoAccountCurrency(key: string): string {
   return demoAccounts.find((a) => a.key === key)?.currency ?? "CAD";
+}
+
+/**
+ * The opening balance of the account seeded under `key`. An investment pair
+ * maps its key to the brokerage and `<key>_cash` to the cash account: the
+ * pair's opening balance is the cash account's, and the brokerage opens at
+ * nothing, as its row is written.
+ */
+export function demoAccountOpeningBalance(key: string): number {
+  const pairKey = key.endsWith("_cash") ? key.slice(0, -"_cash".length) : null;
+  const account = demoAccounts.find((a) => a.key === (pairKey ?? key));
+  if (!account || (account.isInvestmentPair && pairKey === null)) return 0;
+  if (pairKey !== null && !account.isInvestmentPair) return 0;
+  return account.openingBalance;
 }
 
 /**
@@ -332,9 +352,14 @@ export class DemoSeedService {
     const accountMap = new Map<string, string>();
 
     // Every account is created on the ledger's first day, so an account with
-    // no rows of its own (the home, the vehicle, the investment cash) has
-    // net worth snapshots from the same first month as the ones with rows.
-    const createdAtStr = demoLedgerStart(new Date()).toISOString();
+    // no rows of its own (the home, the vehicle, the wallet cash) has net
+    // worth snapshots from the same first month as the ones with rows. At
+    // noon: the snapshots read the day in the owner's timezone, and midnight
+    // UTC on the 1st is still the previous month in the Americas.
+    const start = demoLedgerStart(new Date());
+    const createdAtStr = new Date(
+      Date.UTC(start.getFullYear(), start.getMonth(), 1, 12),
+    ).toISOString();
 
     for (const acc of demoAccounts) {
       // An account in the coin is left out when the coin is not one (see
@@ -794,11 +819,9 @@ export class DemoSeedService {
       }
     }
 
-    // Update account balances based on transactions
+    // Update account balances based on transactions. The trades' cash legs
+    // are written later, with the securities, and move their balances then.
     for (const [key, accountId] of accountMap) {
-      // Skip internal keys (e.g., "rrsp_cash") — their balance is set at creation
-      if (key.endsWith("_cash")) continue;
-
       const [result] = await withScopedDb(this.dataSource, (manager) =>
         manager.query(
           `SELECT COALESCE(SUM(amount), 0) as total FROM transactions
@@ -806,8 +829,7 @@ export class DemoSeedService {
           [accountId, userId],
         ),
       );
-      const openingBalance =
-        demoAccounts.find((a) => a.key === key)?.openingBalance || 0;
+      const openingBalance = demoAccountOpeningBalance(key);
       // Summed at the account's precision: the column holds eight places, so
       // a float sum written as it stands would keep its noise.
       await withScopedDb(this.dataSource, (manager) =>
@@ -1346,27 +1368,58 @@ export class DemoSeedService {
           new Date(now.getFullYear(), now.getMonth() - monthsAgo, 10),
       );
 
+      // Each trade's cash leg is in the pair's cash account, as an investment
+      // transaction posts one, so a BUY moves money from cash into the
+      // position rather than adding the position's value from nothing.
+      const cashAccountId = accountMap.get(`${sec.accountKey}_cash`) ?? null;
       const quantityPerBuy = Math.floor(sec.quantity / 3);
       for (const buyDate of buyDates) {
         const qty = quantityPerBuy;
-        const total = qty * sec.averageCost;
+        const date = buyDate.toISOString().split("T")[0];
+        const totalAmount = sumMoney(
+          [qty * sec.averageCost, DEMO_BUY_COMMISSION],
+          moneyDecimalsFor(null),
+        );
+        const status = demoRowStatus(buyDate, now);
         await withScopedDb(this.dataSource, async (manager) => {
+          const cashTxId = await this.writeInvestmentCashLeg(
+            manager,
+            userId,
+            cashAccountId,
+            {
+              date,
+              amount: -totalAmount,
+              currencyCode: sec.currency,
+              status,
+              text: {
+                action: InvestmentAction.BUY,
+                symbol: sec.symbol,
+                quantity: qty,
+                price: sec.averageCost,
+                totalAmount,
+                currencyCode: sec.currency,
+              },
+            },
+          );
           const [row]: { id: string }[] = await manager.query(
             `INSERT INTO investment_transactions (
             user_id, account_id, security_id, action, transaction_date,
-            quantity, price, commission, total_amount, description
-          ) VALUES ($1, $2, $3, 'BUY', $4, $5, $6, $7, $8, $9)
+            quantity, price, commission, total_amount, description,
+            transaction_id, status
+          ) VALUES ($1, $2, $3, 'BUY', $4, $5, $6, $7, $8, $9, $10, $11)
           RETURNING id`,
             [
               userId,
               accountId,
               security.id,
-              buyDate.toISOString().split("T")[0],
+              date,
               qty,
               sec.averageCost,
               DEMO_BUY_COMMISSION,
-              total + DEMO_BUY_COMMISSION,
+              totalAmount,
               `Buy ${qty} ${sec.symbol}`,
+              cashTxId,
+              status,
             ],
           );
           // The commission is the sum of the row's charge lines
@@ -1386,34 +1439,60 @@ export class DemoSeedService {
         });
       }
 
-      // Quarterly dividend (for ETFs)
+      // Quarterly dividend (for ETFs), paid into the cash account.
       if (sec.type === "ETF") {
         for (const monthsAgo of [2, 5, 8, 11]) {
-          const divDate = new Date(now);
-          divDate.setMonth(divDate.getMonth() - monthsAgo);
-          divDate.setDate(15);
+          const divDate = new Date(
+            now.getFullYear(),
+            now.getMonth() - monthsAgo,
+            15,
+          );
+          const date = divDate.toISOString().split("T")[0];
           const divAmount =
             Math.round(sec.quantity * sec.basePrice * 0.005 * 100) / 100;
+          const status = demoRowStatus(divDate, now);
 
-          await withScopedDb(this.dataSource, (manager) =>
-            manager.query(
+          await withScopedDb(this.dataSource, async (manager) => {
+            const cashTxId = await this.writeInvestmentCashLeg(
+              manager,
+              userId,
+              cashAccountId,
+              {
+                date,
+                amount: divAmount,
+                currencyCode: sec.currency,
+                status,
+                text: {
+                  action: InvestmentAction.DIVIDEND,
+                  symbol: sec.symbol,
+                  quantity: 0,
+                  price: 0,
+                  totalAmount: divAmount,
+                  currencyCode: sec.currency,
+                },
+              },
+            );
+            await manager.query(
               `INSERT INTO investment_transactions (
               user_id, account_id, security_id, action, transaction_date,
-              quantity, price, total_amount, description, income_category_id
-            ) VALUES ($1, $2, $3, 'DIVIDEND', $4, $5, $6, $7, $8, $9)`,
+              quantity, price, total_amount, description, income_category_id,
+              transaction_id, status
+            ) VALUES ($1, $2, $3, 'DIVIDEND', $4, $5, $6, $7, $8, $9, $10, $11)`,
               [
                 userId,
                 accountId,
                 security.id,
-                divDate.toISOString().split("T")[0],
+                date,
                 0,
                 0,
                 divAmount,
                 `Dividend - ${sec.symbol}`,
                 dividendCategoryId,
+                cashTxId,
+                status,
               ],
-            ),
-          );
+            );
+          });
         }
       }
     }
@@ -1421,6 +1500,55 @@ export class DemoSeedService {
     this.logger.log(
       `Seeded ${demoSecurities.length} securities, ${priceCount} price records, holdings, and investment transactions`,
     );
+  }
+
+  /**
+   * The cash side of a seeded trade: a row in the pair's cash account in the
+   * trade's currency (the demo's pairs hold their securities' currency, so
+   * the rate is 1), worded as the investment service words its cash legs, and
+   * the account's balance moved by it. Returns the row's id for the trade's
+   * `transaction_id`, or null when the pair has no cash account.
+   */
+  private async writeInvestmentCashLeg(
+    manager: EntityManager,
+    userId: string,
+    cashAccountId: string | null,
+    leg: {
+      date: string;
+      amount: number;
+      currencyCode: string;
+      status: string;
+      text: InvestmentCashPayeeInput;
+    },
+  ): Promise<string | null> {
+    if (!cashAccountId) return null;
+    const { payeeName, description } = resolveInvestmentCashLegText(
+      leg.text,
+      null,
+      false,
+    );
+    const [row]: { id: string }[] = await manager.query(
+      `INSERT INTO transactions (
+         user_id, account_id, transaction_date, payee_name, amount,
+         currency_code, exchange_rate, description, status
+       ) VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8)
+       RETURNING id`,
+      [
+        userId,
+        cashAccountId,
+        leg.date,
+        payeeName,
+        leg.amount,
+        leg.currencyCode,
+        description,
+        leg.status,
+      ],
+    );
+    await manager.query(
+      "UPDATE accounts SET current_balance = current_balance + $1 WHERE id = $2",
+      [leg.amount, cashAccountId],
+    );
+    return row.id;
   }
 
   private async seedReports(userId: string): Promise<void> {

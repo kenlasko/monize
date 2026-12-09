@@ -30,8 +30,8 @@ export interface DemoBudget {
 /**
  * The demo's household budget: a 50/30/20 budget over the demo ledger's own
  * categories, its amounts near the ledger's monthly averages so some lines
- * come in under and some over (the summer trip and the TV purchase overrun
- * theirs), with rollover on the lines a person saves up in, two flex lines,
+ * come in under and some over (the TV, the furniture and the summer trip
+ * overrun theirs), with rollover on the lines a person saves up in, two flex lines,
  * savings transfers and a float. The seed opens it on the ledger's first day
  * and closes each month through the budget period service.
  */
@@ -99,11 +99,10 @@ export const demoBudget: DemoBudget = {
     },
     {
       categoryPath: "Shopping",
-      amount: 400,
+      amount: 500,
       categoryGroup: "WANT",
       includeSubcategories: true,
-      rolloverType: "MONTHLY",
-      rolloverCap: 800,
+      notes: "The TV and the furniture were planned splurges",
     },
     {
       categoryPath: "Travel",
@@ -120,6 +119,6 @@ export const demoBudget: DemoBudget = {
     },
     { transferAccountKey: "savings", amount: 500, categoryGroup: "SAVING" },
     { transferAccountKey: "vacation", amount: 200, categoryGroup: "SAVING" },
-    { isFloat: true, amount: 100, rolloverType: "MONTHLY" },
+    { isFloat: true, amount: 100 },
   ],
 };
