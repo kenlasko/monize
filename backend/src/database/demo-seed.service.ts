@@ -9,7 +9,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { mapWithConcurrency } from "../common/concurrency.util";
-import { todayYMD } from "../common/date-utils";
+import { formatDateYMDLocal, todayYMD } from "../common/date-utils";
 
 import { withSystemContext } from "../common/db/with-context";
 import { SeedService } from "./seed.service";
@@ -192,6 +192,8 @@ export class DemoSeedService {
   private async seedDemoDataWithinContext(userId: string): Promise<void> {
     // The coin first: the Bitcoin Wallet's `currency_code` references it, and
     // the daily reset reaches here without the base seed's currencies.
+    // One day the whole seed is dated from.
+    const referenceDate = new Date();
     const coinSeeded = await this.seedCryptoRates();
     const categoryMap = await this.seedCategories(userId);
     const institutionMap = await this.seedInstitutions(userId);
@@ -200,10 +202,10 @@ export class DemoSeedService {
       institutionMap,
       categoryMap,
       coinSeeded,
+      referenceDate,
     );
     const payeeMap = await this.seedPayees(userId, categoryMap);
     const tagMap = await this.seedTags(userId);
-    const referenceDate = new Date();
     const { purchaseMap, ledgerRows } = await this.seedTransactions(
       userId,
       referenceDate,
@@ -222,10 +224,12 @@ export class DemoSeedService {
       payeeMap,
     );
     await this.seedPayrollDeductionRules(userId, categoryMap, scheduledMap);
-    await this.seedBudget(userId, referenceDate, { accountMap, categoryMap });
     await this.seedWarranties(userId, payeeMap, purchaseMap);
     await this.seedSharedExpenses(userId);
     await this.seedSecurities(userId, accountMap, categoryMap);
+    // After every ledger row, the trades' cash legs included: the months it
+    // closes freeze their actuals from the finished ledger.
+    await this.seedBudget(userId, referenceDate, { accountMap, categoryMap });
     await this.seedReports(userId);
     await this.seedPreferences(userId);
   }
@@ -346,6 +350,7 @@ export class DemoSeedService {
     institutionMap: Map<string, string>,
     categoryMap: Map<string, string>,
     coinSeeded: boolean,
+    referenceDate: Date,
   ): Promise<Map<string, string>> {
     this.logger.log("Seeding demo accounts");
 
@@ -356,7 +361,7 @@ export class DemoSeedService {
     // worth snapshots from the same first month as the ones with rows. At
     // noon: the snapshots read the day in the owner's timezone, and midnight
     // UTC on the 1st is still the previous month in the Americas.
-    const start = demoLedgerStart(new Date());
+    const start = demoLedgerStart(referenceDate);
     const createdAtStr = new Date(
       Date.UTC(start.getFullYear(), start.getMonth(), 1, 12),
     ).toISOString();
@@ -1375,7 +1380,10 @@ export class DemoSeedService {
       const quantityPerBuy = Math.floor(sec.quantity / 3);
       for (const buyDate of buyDates) {
         const qty = quantityPerBuy;
-        const date = buyDate.toISOString().split("T")[0];
+        // Read back in local time, as it was built: a local midnight through
+        // toISOString() is the previous day east of UTC.
+        const date = formatDateYMDLocal(buyDate);
+        const description = `Buy ${qty} ${sec.symbol}`;
         const totalAmount = sumMoney(
           [qty * sec.averageCost, DEMO_BUY_COMMISSION],
           moneyDecimalsFor(null),
@@ -1391,6 +1399,7 @@ export class DemoSeedService {
               amount: -totalAmount,
               currencyCode: sec.currency,
               status,
+              description,
               text: {
                 action: InvestmentAction.BUY,
                 symbol: sec.symbol,
@@ -1417,7 +1426,7 @@ export class DemoSeedService {
               sec.averageCost,
               DEMO_BUY_COMMISSION,
               totalAmount,
-              `Buy ${qty} ${sec.symbol}`,
+              description,
               cashTxId,
               status,
             ],
@@ -1447,7 +1456,8 @@ export class DemoSeedService {
             now.getMonth() - monthsAgo,
             15,
           );
-          const date = divDate.toISOString().split("T")[0];
+          const date = formatDateYMDLocal(divDate);
+          const description = `Dividend - ${sec.symbol}`;
           const divAmount =
             Math.round(sec.quantity * sec.basePrice * 0.005 * 100) / 100;
           const status = demoRowStatus(divDate, now);
@@ -1462,6 +1472,7 @@ export class DemoSeedService {
                 amount: divAmount,
                 currencyCode: sec.currency,
                 status,
+                description,
                 text: {
                   action: InvestmentAction.DIVIDEND,
                   symbol: sec.symbol,
@@ -1486,7 +1497,7 @@ export class DemoSeedService {
                 0,
                 0,
                 divAmount,
-                `Dividend - ${sec.symbol}`,
+                description,
                 dividendCategoryId,
                 cashTxId,
                 status,
@@ -1518,13 +1529,15 @@ export class DemoSeedService {
       amount: number;
       currencyCode: string;
       status: string;
+      /** The trade's own description, which the service's cash leg carries. */
+      description: string;
       text: InvestmentCashPayeeInput;
     },
   ): Promise<string | null> {
     if (!cashAccountId) return null;
     const { payeeName, description } = resolveInvestmentCashLegText(
       leg.text,
-      null,
+      leg.description,
       false,
     );
     const [row]: { id: string }[] = await manager.query(

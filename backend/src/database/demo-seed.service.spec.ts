@@ -638,13 +638,14 @@ describe("DemoSeedService", () => {
         regular[1][columns.indexOf("created_at")] as string,
       );
       const now = new Date();
+      // The ledger's month (the server's), as a UTC instant: noon on the 1st,
+      // which read in the owner's timezone is still the 1st, where midnight
+      // UTC is the previous month's last day in the Americas.
       const monthsDiff =
-        (now.getFullYear() - createdAt.getFullYear()) * 12 +
-        (now.getMonth() - createdAt.getMonth());
+        (now.getFullYear() - createdAt.getUTCFullYear()) * 12 +
+        (now.getMonth() - createdAt.getUTCMonth());
       expect(monthsDiff).toBe(12);
-      expect(createdAt.getDate()).toBe(1);
-      // Noon UTC: read in the owner's timezone it is still the 1st, where
-      // midnight UTC is the previous month's last day in the Americas.
+      expect(createdAt.getUTCDate()).toBe(1);
       expect(createdAt.getUTCHours()).toBe(12);
     });
 
@@ -1029,6 +1030,17 @@ describe("DemoSeedService", () => {
           expect.objectContaining({ categories: [] }),
         );
         expect(budgetPeriods.closePeriod).toHaveBeenCalledTimes(12);
+        // Closed from the finished ledger: after the last trade is written.
+        const lastTrade = Math.max(
+          ...calls.flatMap(([sql], i) =>
+            sql.includes("INSERT INTO investment_transactions")
+              ? [dataSource.query.mock.invocationCallOrder[i]]
+              : [],
+          ),
+        );
+        expect(
+          Math.min(...budgetPeriods.closePeriod.mock.invocationCallOrder),
+        ).toBeGreaterThan(lastTrade);
       });
 
       it("pays each BUY from, and each dividend into, the pair's cash account", async () => {
@@ -1065,6 +1077,15 @@ describe("DemoSeedService", () => {
           );
           expect(paramFor(leg.sql, leg.p, "status")).toBe(
             paramFor(sql, params, "status"),
+          );
+          // The service's cash leg carries the trade's own description.
+          expect(paramFor(leg.sql, leg.p, "description")).toBe(
+            paramFor(sql, params, "description"),
+          );
+          // A BUY on the 10th, a dividend on the 15th, whatever the server's
+          // timezone: the date is read back in the zone it was built in.
+          expect(paramFor(sql, params, "transaction_date")).toMatch(
+            isBuy ? /-10$/ : /-15$/,
           );
           // The brokerage's own row, the cash account's leg.
           const sec = demoSecurities.find((x) =>

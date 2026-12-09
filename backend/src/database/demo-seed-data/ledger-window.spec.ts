@@ -72,7 +72,7 @@ describe("demo ledger window", () => {
     "holds the current month up to today and nothing after it (%s)",
     (reference) => {
       const ledger = generateTransactions(reference);
-      const today = reference.toISOString().split("T")[0];
+      const today = ymd(reference);
       expect(ledger.every((t) => t.date <= today)).toBe(true);
       const start = ymd(demoLedgerStart(reference));
       expect(ledger.every((t) => t.date >= start)).toBe(true);

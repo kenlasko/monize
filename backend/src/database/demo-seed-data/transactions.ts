@@ -5,6 +5,7 @@ import {
   periodsPerYearForStoredFrequency,
 } from "../../accounts/payment-frequency.util";
 import { roundToDecimals } from "../../common/round.util";
+import { formatDateYMDLocal } from "../../common/date-utils";
 import { payrollPaycheque, type PayrollYearToDate } from "./payroll";
 import { demoWarranties, warrantyPurchaseDate } from "./warranties";
 
@@ -60,8 +61,14 @@ function randomBetween(rand: () => number, min: number, max: number): number {
   return Math.round((min + rand() * (max - min)) * 100) / 100;
 }
 
+/**
+ * A row's calendar date, read in the server's zone, where the loop builds its
+ * dates (`getMonthDate` is a local midnight): through `toISOString()` a
+ * server east of UTC dated every row a day early, and the 1st-of-month rows
+ * fell into the month before the ledger opens.
+ */
 function formatDate(date: Date): string {
-  return date.toISOString().split("T")[0];
+  return formatDateYMDLocal(date);
 }
 
 function getMonthDate(year: number, month: number, day: number): Date {
