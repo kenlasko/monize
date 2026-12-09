@@ -156,4 +156,8 @@ detail.
 
 ## Follow-ups
 
-None.
+- A read of one joint account as its owner (the register's summaries and the AI `list_transactions`)
+  converts its totals into `resolveUserDefaultCurrency(owner)`, which under the grantee's RLS
+  session cannot read the owner's `user_preferences` and answers `FALLBACK_DEFAULT_CURRENCY`. The
+  figures are labelled with it, but it is neither person's reporting currency; the reader's own
+  should be passed in (found while testing issue #2953 under enforcement).
