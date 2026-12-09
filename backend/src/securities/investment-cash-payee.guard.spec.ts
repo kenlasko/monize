@@ -7,14 +7,17 @@ const SRC_ROOT = join(__dirname, "..");
 const OWNER = "securities/investment-cash-payee.util.ts";
 
 /**
- * The three writers of an investment cash leg. Each must reach the label
- * through the util rather than assembling one, and the list is asserted in
- * both directions so a fourth producer is a decision somebody made here.
+ * The writers of an investment cash leg. Each must reach the label through
+ * the util rather than assembling one, and the list is asserted in both
+ * directions so another producer is a decision somebody made here.
  */
 const PRODUCERS = [
   "securities/investment-transactions.service.ts",
   "import/import-investment-processor.service.ts",
   "import/mny/writers/write-investments.ts",
+  // The demo seed's trades post their cash legs in the pair's cash account
+  // (issue #2945), worded as the investment service words them.
+  "database/demo-seed.service.ts",
 ];
 
 function sourceFiles(dir: string): string[] {

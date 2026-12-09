@@ -47,10 +47,9 @@ export async function insertDemoBudget(
     const target = lineTarget(line, maps);
     if (!target) continue;
     await manager.query(
-      `INSERT INTO budget_categories (
-         budget_id, category_id, transfer_account_id, is_transfer, is_float,
-         category_group, amount, is_income, rollover_type, rollover_cap,
-         flex_group, include_subcategories, notes, sort_order
+      // income-flag-ok: budget_categories.is_income, the line's direction
+      `INSERT INTO budget_categories (budget_id, category_id, transfer_account_id, is_transfer, is_float, category_group, amount, is_income,
+         rollover_type, rollover_cap, flex_group, include_subcategories, notes, sort_order
        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
       [
         budget.id,
