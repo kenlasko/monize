@@ -370,7 +370,7 @@ export class McpTransactionsTools {
           });
           if (resolved.error) return toolError(resolved.error);
 
-          const data = await this.analyticsService.getLlmListTransactions(
+          const totals = await this.analyticsService.getLlmListTransactions(
             resolved.readAsUserId,
             {
               startDate,
@@ -386,6 +386,11 @@ export class McpTransactionsTools {
               transfersOnly: args.transfersOnly,
             },
           );
+          // A joint account read as its owner says whose figures these are
+          // (issue #2953), as the assistant's summary does.
+          const data = resolved.jointOwnerName
+            ? { ...totals, jointAccountOwner: resolved.jointOwnerName }
+            : totals;
 
           if (!args.includeTransactions) {
             return toolResult(
@@ -800,6 +805,8 @@ export class McpTransactionsTools {
   ): Promise<{
     /** Whose ledger to read: the user, or a single joint account's owner. */
     readAsUserId: string;
+    /** The owner's label when the read is of a joint account. */
+    jointOwnerName?: string;
     accountIds?: string[];
     categoryIds?: string[];
     payeeIds?: string[];
@@ -811,6 +818,7 @@ export class McpTransactionsTools {
       accountIds,
       error,
       readAsUserId: readAs,
+      jointOwnerName,
     } = await this.accountsService.resolveLedgerReadScope(
       userId,
       names.accountNames,
@@ -867,7 +875,13 @@ export class McpTransactionsTools {
       payeeIds = ids;
     }
 
-    return { readAsUserId: readAs, accountIds, categoryIds, payeeIds };
+    return {
+      readAsUserId: readAs,
+      ...(jointOwnerName ? { jointOwnerName } : {}),
+      accountIds,
+      categoryIds,
+      payeeIds,
+    };
   }
 
   // -------------------------------------------------------------------------

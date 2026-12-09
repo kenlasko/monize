@@ -367,6 +367,30 @@ describe("Joint accounts through the AI tools (integration, RLS enforced)", () =
     expect(await balance()).toBe(480);
   });
 
+  it("says only 'not found' about a row in an account not shared with the user", async () => {
+    const carol = (await createTestUserDirect(owner)).id;
+    const carolAccount = (
+      await createTestAccount(owner, carol, { name: "Carol Private" })
+    ).id;
+    const [{ id }] = await owner.query(
+      `INSERT INTO transactions
+         (user_id, account_id, amount, currency_code, transaction_date, is_transfer)
+       VALUES ($1, $2, -5, 'USD', '2026-01-10', true) RETURNING id`,
+      [carol, carolAccount],
+    );
+
+    const attempts: Array<() => Promise<unknown>> = [
+      () => prep.prepareUpdate(bobId, { transactionId: id, amount: -1 }),
+      () => prep.prepareDelete(bobId, id),
+      () => jointRegister.removeInAccount(bobId, id),
+    ];
+    for (const attempt of attempts) {
+      await expect(withUserContext(bobId, attempt)).rejects.toThrow(
+        `Transaction with ID ${id} not found`,
+      );
+    }
+  });
+
   it("refuses a category that is only the user's own", async () => {
     await expect(
       withUserContext(bobId, () =>

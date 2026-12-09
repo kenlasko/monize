@@ -962,9 +962,34 @@ export class AccountsService {
     if (!own.error || !names?.length || isActingForAnotherUser(userId)) {
       return { readAsUserId: userId, ...own };
     }
-    const joint = (await this.jointAccounts.jointAccountsFor(userId)).filter(
-      (a) => scope === "historical" || !a.isClosed,
-    );
+    // The grants alone, then the granted account rows (readable in the
+    // grantee's own session, the migration-134 read arm): no balances.
+    const grants = await this.jointAccounts.jointGrantsFor(userId);
+    const joint =
+      grants.size === 0
+        ? []
+        : (
+            await withScopedDb(this.dataSource, (m) =>
+              m.getRepository(Account).find({
+                where: { id: In([...grants.keys()]) },
+                select: ["id", "name", "isClosed"],
+                order: { name: "ASC", id: "ASC" },
+              }),
+            )
+          )
+            .filter((a) => scope === "historical" || !a.isClosed)
+            .flatMap((a) => {
+              const grant = grants.get(a.id);
+              return grant
+                ? [
+                    {
+                      id: a.id,
+                      name: a.name,
+                      ownerLabel: grant.ownerLabel,
+                    },
+                  ]
+                : [];
+            });
     const matchesFor = (name: string) =>
       joint.filter(
         (a) => a.id === name || a.name.toLowerCase() === name.toLowerCase(),
@@ -989,8 +1014,15 @@ export class AccountsService {
       };
     }
     const [account] = matches;
+    // The register's own decision for a read of one joint account
+    // (`resolveOwnContextJointScope`), so the two never disagree on a refusal.
+    const access = await this.jointAccounts.jointAccessFor(
+      userId,
+      account.id,
+      "read",
+    );
     return {
-      readAsUserId: account.userId,
+      readAsUserId: access.ownerUserId,
       accountIds: [account.id],
       jointOwnerName: account.ownerLabel,
     };

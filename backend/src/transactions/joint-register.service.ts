@@ -161,6 +161,7 @@ export class JointRegisterService {
     this.assertPlainDto(dto);
     const row = await this.loadRowById(transactionId);
     if (!row) throw this.transactionNotFound(transactionId);
+    const access = await this.authorizeRow(realUserId, row, "edit");
     this.assertPlainRow(row, transactionId);
     if (dto.accountId && dto.accountId !== row.accountId) {
       // Account moves are owner-only: the row must stay in the joint account.
@@ -171,16 +172,21 @@ export class JointRegisterService {
         ),
       );
     }
-    const access = await this.jointAccounts.jointAccessFor(
-      realUserId,
-      row.accountId,
-      "edit",
-    );
-    const createPayeeIfMissing = await this.resolveFreeTextPayeePolicy(
-      realUserId,
-      access.ownerUserId,
-      dto,
-    );
+    // A form, a card or a model resends every field: the row's own free-text
+    // payee name sent back unchanged is no new payee, so it is neither
+    // created on the owner's ledger nor refused for want of the grant.
+    const keepsFreeTextPayee =
+      !dto.payeeId &&
+      !row.payeeId &&
+      dto.payeeName !== undefined &&
+      dto.payeeName === row.payeeName;
+    const createPayeeIfMissing = keepsFreeTextPayee
+      ? false
+      : await this.resolveFreeTextPayeePolicy(
+          realUserId,
+          access.ownerUserId,
+          dto,
+        );
     return withSystemContext(() =>
       this.transactionsService.update(access.ownerUserId, transactionId, dto, {
         createPayeeIfMissing,
@@ -200,12 +206,8 @@ export class JointRegisterService {
   async remove(realUserId: string, transactionId: string): Promise<void> {
     const row = await this.loadRowById(transactionId);
     if (!row) throw this.transactionNotFound(transactionId);
+    const access = await this.authorizeRow(realUserId, row, "delete");
     this.assertPlainRow(row, transactionId);
-    const access = await this.jointAccounts.jointAccessFor(
-      realUserId,
-      row.accountId,
-      "delete",
-    );
     await withSystemContext(() =>
       this.transactionsService.remove(access.ownerUserId, transactionId, {
         beforeWrite: this.stillAuthorized(
@@ -226,11 +228,7 @@ export class JointRegisterService {
   ): Promise<Transaction> {
     const row = await this.loadRowById(transactionId);
     if (!row) throw this.transactionNotFound(transactionId);
-    const access = await this.jointAccounts.jointAccessFor(
-      realUserId,
-      row.accountId,
-      "edit",
-    );
+    const access = await this.authorizeRow(realUserId, row, "edit");
     return withSystemContext(() =>
       this.transactionsService.markCleared(
         access.ownerUserId,
@@ -320,12 +318,8 @@ export class JointRegisterService {
   ): Promise<{ accountId: string; ownerUserId: string }> {
     const row = await this.loadRowById(transactionId);
     if (!row) throw this.transactionNotFound(transactionId);
+    const access = await this.authorizeRow(realUserId, row, op);
     this.assertPlainRow(row, transactionId);
-    const access = await this.jointAccounts.jointAccessFor(
-      realUserId,
-      row.accountId,
-      op,
-    );
     return { accountId: row.accountId, ownerUserId: access.ownerUserId };
   }
 
@@ -612,6 +606,31 @@ export class JointRegisterService {
     return withScopedDb(this.dataSource, (m) =>
       m.getRepository(Transaction).exists({ where: { id, userId } }),
     );
+  }
+
+  /**
+   * The joint grant for `op` on the account `row` sits in, decided before
+   * anything about the row is said: a row in an account not shared with the
+   * caller is the same 404 as a row that does not exist, never its account's
+   * 404, nor a "this is a transfer" that would confirm it is there.
+   */
+  private async authorizeRow(
+    realUserId: string,
+    row: Transaction,
+    op: DelegateOperation,
+  ): Promise<Awaited<ReturnType<JointAccountsService["jointAccessFor"]>>> {
+    try {
+      return await this.jointAccounts.jointAccessFor(
+        realUserId,
+        row.accountId,
+        op,
+      );
+    } catch (err) {
+      if (err instanceof NotFoundException) {
+        throw this.transactionNotFound(row.id);
+      }
+      throw err;
+    }
   }
 
   /**

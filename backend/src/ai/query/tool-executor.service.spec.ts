@@ -342,7 +342,7 @@ describe("ToolExecutorService", () => {
     };
     // What `resolveLedgerReadScope` reads the joint accounts through.
     Object.assign(accounts, {
-      jointAccounts: { jointAccountsFor: jest.fn().mockResolvedValue([]) },
+      jointAccounts: { jointGrantsFor: jest.fn().mockResolvedValue(new Map()) },
     });
 
     netWorth = {

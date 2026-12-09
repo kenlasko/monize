@@ -643,6 +643,48 @@ describe("JointRegisterService", () => {
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
+    it("says nothing about a row in an account not shared with the caller: the row's 404, before its shape", async () => {
+      txRepo.findOne.mockResolvedValue({ ...plainRow, isTransfer: true });
+      jointAccounts.jointAccessFor.mockRejectedValue(
+        new NotFoundException("Account with ID x not found"),
+      );
+
+      for (const attempt of [
+        () => service.jointRowAccess(GRANTEE, TX_ID, "edit"),
+        () => service.update(GRANTEE, TX_ID, { amount: -1 } as never),
+        () => service.remove(GRANTEE, TX_ID),
+        () => service.markCleared(GRANTEE, TX_ID, true),
+      ]) {
+        await expect(attempt()).rejects.toThrow(
+          `Transaction with ID ${TX_ID} not found`,
+        );
+      }
+      expect(transactionsService.update).not.toHaveBeenCalled();
+      expect(transactionsService.remove).not.toHaveBeenCalled();
+    });
+
+    it("keeps the row's own free-text payee sent back unchanged, creating nothing", async () => {
+      txRepo.findOne.mockResolvedValue({
+        ...plainRow,
+        payeeId: null,
+        payeeName: "Corner shop",
+      });
+
+      await service.update(GRANTEE, TX_ID, {
+        amount: -9,
+        payeeName: "Corner shop",
+      } as never);
+
+      // Neither the grant lookup that would refuse it nor a create.
+      expect(delegatesRepo.findOne).not.toHaveBeenCalled();
+      expect(transactionsService.update).toHaveBeenCalledWith(
+        OWNER,
+        TX_ID,
+        { amount: -9, payeeName: "Corner shop" },
+        expect.objectContaining({ createPayeeIfMissing: false }),
+      );
+    });
+
     it("previews an edit as the owner under the system context, after the edit grant", async () => {
       let context: ReturnType<typeof getRequestContext>;
       const preview = { transactionId: TX_ID, payeeWillBeCreated: false };

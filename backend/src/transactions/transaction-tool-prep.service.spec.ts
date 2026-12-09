@@ -690,6 +690,15 @@ describe("TransactionToolPrepService", () => {
       expect(jointRegister.previewUpdate).not.toHaveBeenCalled();
     });
 
+    it("refuses an empty category name as unknown, as the owned path does, never dropping it", async () => {
+      analytics.resolveLlmCategoryIdFor.mockResolvedValue(null);
+
+      await expect(
+        service.prepareUpdate(userId, { transactionId: TX, categoryName: "" }),
+      ).rejects.toThrow(/Unknown category/);
+      expect(jointRegister.previewUpdate).not.toHaveBeenCalled();
+    });
+
     it("refuses attachments and a free-text payee on a joint edit", async () => {
       await expect(
         service.prepareUpdate(userId, {

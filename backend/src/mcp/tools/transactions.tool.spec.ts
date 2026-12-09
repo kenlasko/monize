@@ -192,7 +192,7 @@ describe("McpTransactionsTools", () => {
     };
     // What `resolveLedgerReadScope` reads the joint accounts through.
     Object.assign(accountsService, {
-      jointAccounts: { jointAccountsFor: jest.fn().mockResolvedValue([]) },
+      jointAccounts: { jointGrantsFor: jest.fn().mockResolvedValue(new Map()) },
     });
 
     // Default: not serving a relayed prompt, so the tool uses its normal
@@ -390,7 +390,7 @@ describe("McpTransactionsTools", () => {
         suggestions: [],
       });
 
-      await handlers["list_transactions"](
+      const result = await handlers["list_transactions"](
         {
           startDate: "2026-01-01",
           endDate: "2026-01-31",
@@ -399,6 +399,9 @@ describe("McpTransactionsTools", () => {
         },
         ctx,
       );
+      expect(result.structuredContent).toMatchObject({
+        jointAccountOwner: "Alex Owner",
+      });
 
       expect(analyticsService.resolveLlmCategoryIds).toHaveBeenCalledWith(
         "owner-1",

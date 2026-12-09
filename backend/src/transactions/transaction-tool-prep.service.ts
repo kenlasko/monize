@@ -1246,7 +1246,9 @@ export class TransactionToolPrepService {
       );
     }
     let categoryId: string | undefined;
-    if (item.splits === undefined && item.categoryName) {
+    // `!== undefined`, as the owned path tests it: an empty name is refused
+    // as unknown there and here, never dropped as "no change".
+    if (item.splits === undefined && item.categoryName !== undefined) {
       // The owner's categories are readable in the grantee's own session
       // (the migration-134 read arm), as on the joint register's pickers.
       const resolved = await this.resolveCategoryId(
