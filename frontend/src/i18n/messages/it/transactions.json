@@ -503,7 +503,9 @@
       "categoryCreateFailed": "Creazione categoria non riuscita",
       "tagCreated": "Etichetta \"{name}\" creata",
       "fxRateRequired": "Inserisci un tasso di cambio o l'importo convertito prima di salvare una transazione in valuta estera.",
-      "jointPayeeCreateNotGranted": "Il proprietario del conto non ti ha concesso il permesso di creare beneficiari. Scegli uno dei suoi beneficiari esistenti."
+      "jointPayeeCreateNotGranted": "Il proprietario del conto non ti ha concesso il permesso di creare beneficiari. Scegli uno dei suoi beneficiari esistenti.",
+      "jointReferenceDataNotOwners": "Un conto condiviso usa i beneficiari e le categorie del suo titolare. Scegli di nuovo beneficiario e categoria dagli elenchi mostrati per questo conto.",
+      "jointMoveHasTags": "I tag sono personali, quindi una transazione con tag non può essere spostata in un conto condiviso. Torna al tuo conto, rimuovi i tag e salva, poi spostala."
     },
     "ariaHistory": "Mostra transazioni recenti",
     "ariaHistoryForPayee": "Mostra transazioni recenti per questo beneficiario",

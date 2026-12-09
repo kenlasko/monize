@@ -503,7 +503,9 @@
       "categoryCreateFailed": "Kategori oluşturulamadı",
       "tagCreated": "\"{name}\" etiketi oluşturuldu",
       "fxRateRequired": "Yabancı para birimi işlemini kaydetmeden önce bir döviz kuru veya dönüştürülen tutarı girin.",
-      "jointPayeeCreateNotGranted": "Hesap sahibi size alacaklı oluşturma izni vermedi. Bunun yerine mevcut alacaklılardan birini seçin."
+      "jointPayeeCreateNotGranted": "Hesap sahibi size alacaklı oluşturma izni vermedi. Bunun yerine mevcut alacaklılardan birini seçin.",
+      "jointReferenceDataNotOwners": "Paylaşılan bir hesap, sahibinin alacaklılarını ve kategorilerini kullanır. Alacaklıyı ve kategoriyi bu hesap için gösterilen listelerden yeniden seçin.",
+      "jointMoveHasTags": "Etiketler kişiseldir, bu yüzden etiketli bir işlem paylaşılan hesaba taşınamaz. Kendi hesabınıza geri dönün, etiketleri kaldırıp kaydedin, sonra taşıyın."
     },
     "ariaHistory": "Son işlemleri göster",
     "ariaHistoryForPayee": "Bu alacaklının son işlemlerini göster",

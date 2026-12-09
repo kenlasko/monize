@@ -503,7 +503,9 @@
       "categoryCreateFailed": "카테고리 생성에 실패했습니다",
       "tagCreated": "태그 \"{name}\"이(가) 생성되었습니다",
       "fxRateRequired": "외화 거래를 저장하기 전에 환율 또는 환산 금액을 입력하세요.",
-      "jointPayeeCreateNotGranted": "계좌 소유자가 수취인 생성 권한을 부여하지 않았습니다. 기존 수취인 중에서 선택하세요."
+      "jointPayeeCreateNotGranted": "계좌 소유자가 수취인 생성 권한을 부여하지 않았습니다. 기존 수취인 중에서 선택하세요.",
+      "jointReferenceDataNotOwners": "공유 계좌는 소유자의 수취인과 카테고리를 사용합니다. 이 계좌에 표시된 목록에서 수취인과 카테고리를 다시 선택하세요.",
+      "jointMoveHasTags": "태그는 개인용이므로 태그가 있는 거래는 공유 계좌로 이동할 수 없습니다. 내 계좌로 다시 바꾸고 태그를 제거해 저장한 다음 이동하세요."
     },
     "ariaHistory": "최근 거래 보기",
     "ariaHistoryForPayee": "이 수취인의 최근 거래 보기",

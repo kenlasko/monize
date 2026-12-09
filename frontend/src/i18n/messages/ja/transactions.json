@@ -503,7 +503,9 @@
       "categoryCreateFailed": "カテゴリの作成に失敗しました",
       "tagCreated": "タグ「{name}」を作成しました",
       "fxRateRequired": "外貨取引を保存する前に、為替レートまたは換算後の金額を入力してください。",
-      "jointPayeeCreateNotGranted": "口座の所有者から支払先を作成する権限が付与されていません。既存の支払先から選択してください。"
+      "jointPayeeCreateNotGranted": "口座の所有者から支払先を作成する権限が付与されていません。既存の支払先から選択してください。",
+      "jointReferenceDataNotOwners": "共有口座では所有者の支払先とカテゴリを使用します。この口座に表示されている一覧から支払先とカテゴリを選び直してください。",
+      "jointMoveHasTags": "タグは個人のものなので、タグ付きの取引は共有口座に移動できません。自分の口座に戻してタグを外して保存してから、移動してください。"
     },
     "ariaHistory": "最近の取引を表示",
     "ariaHistoryForPayee": "この支払先の最近の取引を表示",

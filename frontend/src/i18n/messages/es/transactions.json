@@ -503,7 +503,9 @@
       "categoryCreateFailed": "Error al crear la categoría",
       "tagCreated": "Etiqueta \"{name}\" creada",
       "fxRateRequired": "Introduce un tipo de cambio o el importe convertido antes de guardar una transacción en moneda extranjera.",
-      "jointPayeeCreateNotGranted": "El propietario de la cuenta no le ha concedido permiso para crear beneficiarios. Elija uno de sus beneficiarios existentes."
+      "jointPayeeCreateNotGranted": "El propietario de la cuenta no le ha concedido permiso para crear beneficiarios. Elija uno de sus beneficiarios existentes.",
+      "jointReferenceDataNotOwners": "Una cuenta compartida usa los beneficiarios y categorías de su propietario. Vuelva a elegir el beneficiario y la categoría en las listas que se muestran para esta cuenta.",
+      "jointMoveHasTags": "Las etiquetas son personales, por lo que una transacción con etiquetas no se puede mover a una cuenta compartida. Vuelva a su propia cuenta, quite las etiquetas y guarde; después muévala."
     },
     "ariaHistory": "Mostrar transacciones recientes",
     "ariaHistoryForPayee": "Mostrar transacciones recientes de este beneficiario",
