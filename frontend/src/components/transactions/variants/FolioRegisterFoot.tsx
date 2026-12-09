@@ -5,10 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import type { pageTotals } from '../register-style-data';
-import { HIDEABLE_COLUMNS } from '@/lib/hidden-columns';
-import { REGISTER_COLUMN_ORDER, registerColumnClass, type RegisterColumnId } from '../register-columns';
-
-const HIDEABLE: readonly string[] = HIDEABLE_COLUMNS.transactions;
+import { registerColumnClass, type RegisterColumnId } from '../register-columns';
+import { folioDrawnColumns } from './folio-columns';
 
 export interface FolioRegisterFootProps {
   /** The page's totals, in the currency they name (`pageTotals`). */
@@ -40,15 +38,6 @@ export function FolioRegisterFoot({
   const t = useTranslations('transactions');
   const { formatCurrency } = useNumberFormat();
 
-  // What the rows draw under date groups: no Date column, no FX columns
-  // (Folio is never the fee surface), Account only across accounts.
-  const drawn = (id: RegisterColumnId): boolean => {
-    if (id === 'date' || id === 'paidCurrency' || id === 'paidAmount' || id === 'feePaid') return false;
-    if (id === 'account') return !isSingleAccountView;
-    if (id === 'balance') return showRunningBalance;
-    return !HIDEABLE.includes(id) || !hidden.has(id);
-  };
-
   const cell = (id: RegisterColumnId) => {
     switch (id) {
       case 'payee':
@@ -74,7 +63,7 @@ export function FolioRegisterFoot({
         );
       case 'balance':
         return (
-          <td key={id} className={`${cellPadding} ui-register-money text-right`}>
+          <td key={id} className={`${cellPadding} ui-register-money ui-register-balance text-right`}>
             <PartialTotal total={totals.net} displayCurrency={totals.currency}>
               {totals.net.value > 0 ? '+' : totals.net.value < 0 ? '-' : ''}
               {formatCurrency(Math.abs(totals.net.value), totals.currency)}
@@ -90,7 +79,7 @@ export function FolioRegisterFoot({
     <tfoot>
       <tr className="ui-register-foot">
         {selectionMode && <td className={cellPadding} />}
-        {REGISTER_COLUMN_ORDER.filter(drawn).map(cell)}
+        {folioDrawnColumns({ isSingleAccountView, showRunningBalance, hidden }).map(cell)}
       </tr>
     </tfoot>
   );

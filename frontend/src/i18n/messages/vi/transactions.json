@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, other {Đang hiển thị # mục}}",
       "legendCleared": "đã xong",
       "legendReconciled": "đã điều hoà",
-      "legendRule": "Đường kẻ dưới mỗi số dư so sánh số dư đó với số dư cao nhất trên trang này.",
       "markCleared": "x",
       "markReconciled": "H"
     },

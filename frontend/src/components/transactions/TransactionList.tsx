@@ -62,7 +62,6 @@ import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import {
-  balanceRulePercents,
   balanceByDate,
   hasNewerPage,
   netByDate,
@@ -76,6 +75,7 @@ import { DayClosingBalance } from './variants/DayClosingBalance';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { FolioRegisterFoot } from './variants/FolioRegisterFoot';
+import { FolioDayRow } from './variants/FolioDayRow';
 import { useIsLgUp } from '@/hooks/useIsMobile';
 import { toastTransactionsDeleted } from './deleted-toast';
 
@@ -824,7 +824,6 @@ export function TransactionList({
               )
             : null,
         totals: pageTotals(transactions, displayAmounts, reporting),
-        rulePct: balanceRulePercents(runningBalances),
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry version re-reads each currency's precision
@@ -1246,7 +1245,7 @@ export function TransactionList({
                 </>
               )}
               {showRunningBalance && (
-                <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>{t('list.header.balance')}</th>
+                <th className={`${headerPadding} ${splitAmount ? 'ui-register-money ui-register-balance' : ''} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>{t('list.header.balance')}</th>
               )}
               {isVisible('status') && (
                 <RegisterHeader
@@ -1279,16 +1278,26 @@ export function TransactionList({
                 (index === 0 || transactions[index - 1].transactionDate !== transaction.transactionDate);
               return (
                 <React.Fragment key={transaction.id}>
-                  {startsGroup && (
+                  {startsGroup && !wrapped && (
+                    <FolioDayRow
+                      label={registerGroupLabel(transaction.transactionDate, locale, today)}
+                      selectionMode={selectionMode}
+                      isSingleAccountView={isSingleAccountView}
+                      showRunningBalance={showRunningBalance}
+                      hidden={tableHidden}
+                    />
+                  )}
+                  {/* The phone card is one column, so its date row is one cell. */}
+                  {startsGroup && wrapped && (
                     <tr className="ui-register-group-row">
                       <th
                         scope="colgroup"
-                        colSpan={wrapped ? 1 : colCount}
+                        colSpan={1}
                         className="ui-register-group"
                       >
                         <span>{registerGroupLabel(transaction.transactionDate, locale, today)}</span>
                         <span className="ui-register-group-tools">
-                          {wrapped && styleData && (() => {
+                          {styleData && (() => {
                             if (styleData.dayBalance) {
                               return (
                                 <DayClosingBalance
@@ -1386,7 +1395,6 @@ export function TransactionList({
                     hideMemo={hiddenColumns.has('description')}
                     uiStyle={uiStyle}
                     groupedByDate={groupedByDate}
-                    balanceRulePct={styleData?.rulePct.get(transaction.id)}
                   />
                 </React.Fragment>
               );
@@ -1409,7 +1417,6 @@ export function TransactionList({
         <p className="ui-register-legend">
           <span><span className="ui-register-mark">{t('list.folio.markCleared')}</span> {t('list.folio.legendCleared')}</span>
           <span><span className="ui-register-mark">{t('list.folio.markReconciled')}</span> {t('list.folio.legendReconciled')}</span>
-          {showRunningBalance && <span>{t('list.folio.legendRule')}</span>}
         </p>
       )}
 

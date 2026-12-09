@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {# entry shown} other {# entries shown}}",
       "legendCleared": "cleared",
       "legendReconciled": "reconciled",
-      "legendRule": "The rule under each balance is that balance against the highest on this page.",
       "markCleared": "c",
       "markReconciled": "R"
     },

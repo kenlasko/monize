@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {Показана # запись} few {Показано # записи} many {Показано # записей} other {Показано # записи}}",
       "legendCleared": "очищена",
       "legendReconciled": "согласована",
-      "legendRule": "Линия под каждым остатком сравнивает этот остаток с наибольшим на этой странице.",
       "markCleared": "О",
       "markReconciled": "С"
     },

@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {Pokazano # wpis} few {Pokazano # wpisy} many {Pokazano # wpisów} other {Pokazano # wpisu}}",
       "legendCleared": "rozliczona",
       "legendReconciled": "uzgodniona",
-      "legendRule": "Linia pod każdym saldem porównuje to saldo z najwyższym na tej stronie.",
       "markCleared": "r",
       "markReconciled": "U"
     },

@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {# Eintrag angezeigt} other {# Einträge angezeigt}}",
       "legendCleared": "bestätigt",
       "legendReconciled": "abgeglichen",
-      "legendRule": "Der Strich unter jedem Saldo zeigt diesen Saldo im Vergleich zum höchsten auf dieser Seite.",
       "markCleared": "b",
       "markReconciled": "A"
     },

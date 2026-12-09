@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, other {#개 항목 표시 중}}",
       "legendCleared": "정리됨",
       "legendReconciled": "조정됨",
-      "legendRule": "각 잔액 아래의 선은 그 잔액을 이 페이지의 최고 잔액과 비교한 것입니다.",
       "markCleared": "정",
       "markReconciled": "조"
     },

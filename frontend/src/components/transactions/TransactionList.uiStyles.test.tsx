@@ -201,11 +201,42 @@ describe('Folio register', () => {
     expect(body[1].querySelector('.ui-register-deposit')?.textContent).toBe('');
   });
 
-  it('prints balances from the running-balance walk with a rule under each', () => {
+  it('prints balances from the running-balance walk, with no rule under them', () => {
     const { container } = renderList();
-    const cells = Array.from(container.querySelectorAll('.ui-register-balance')) as HTMLElement[];
+    const cells = Array.from(container.querySelectorAll('tbody tr.ui-register-row td.ui-register-balance')) as HTMLElement[];
     expect(cells[0].textContent).toBe('$1000.00');
-    expect(cells[0].style.backgroundSize).toBe('100% 2px');
+    expect(cells[0].style.backgroundSize).toBe('');
+    expect(container.querySelector('.ui-register-legend')?.textContent).not.toMatch(/rule under each balance/i);
+  });
+
+  it.each([
+    ['one account', true, false],
+    ['every account', false, false],
+    ['selecting', true, true],
+  ])('draws a date row cell under every column, so the money rules run unbroken (%s)', (_label, single, selecting) => {
+    // A single full-width date cell cut the Payment, Deposit and Balance
+    // rules at every day (#2948).
+    const { container } = renderList({ isSingleAccountView: single, ...(selecting ? { selectionMode: true, selectedIds: new Set<string>() } : {}) });
+    const headerCells = Array.from(container.querySelectorAll('thead tr:last-child > th'));
+    const dayRows = Array.from(container.querySelectorAll('tbody tr.ui-register-group-row'));
+    expect(dayRows).toHaveLength(2);
+    const ruled = (cells: Element[]) =>
+      cells.map((cell, i) => (cell.classList.contains('ui-register-money') ? i : -1)).filter((i) => i >= 0);
+    // Payment, Deposit and Balance, in the header, every date row and every entry.
+    expect(ruled(headerCells)).toHaveLength(3);
+    dayRows.forEach((row) => {
+      expect(row.children).toHaveLength(headerCells.length);
+      expect(ruled(Array.from(row.children))).toEqual(ruled(headerCells));
+      expect(row.querySelectorAll('[colspan]')).toHaveLength(0);
+    });
+    container.querySelectorAll('tbody tr.ui-register-row').forEach((row) => {
+      expect(ruled(Array.from(row.children))).toEqual(ruled(headerCells));
+    });
+    // The label sits under the Payee header.
+    const payeeAt = headerCells.findIndex((th) => th.classList.contains('ui-register-payee'));
+    expect(dayRows[0].children[payeeAt].textContent).toMatch(/Tuesday, January 16/);
+    const foot = container.querySelector('tfoot tr') as HTMLElement;
+    expect(ruled(Array.from(foot.children))).toEqual(ruled(headerCells));
   });
 
   it('totals the page in a footer', () => {

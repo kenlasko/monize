@@ -212,7 +212,6 @@
       "entriesShown": "{count, plural, one {# movimiento mostrado} other {# movimientos mostrados}}",
       "legendCleared": "compensada",
       "legendReconciled": "conciliada",
-      "legendRule": "La línea bajo cada saldo compara ese saldo con el más alto de esta página.",
       "markCleared": "c",
       "markReconciled": "C"
     },
