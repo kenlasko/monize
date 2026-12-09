@@ -70,16 +70,35 @@ function getMonthDate(year: number, month: number, day: number): Date {
   return new Date(year, month, Math.min(day, lastDay));
 }
 
+/** Whole calendar months the demo ledger holds before the current one. */
+export const DEMO_LEDGER_MONTHS = 12;
+
 /**
- * Generate 12 months of realistic transactions ending at referenceDate.
- * Returns ~400-500 transactions with realistic patterns.
+ * The first day of the demo ledger: the 1st of the month twelve months before
+ * `referenceDate`'s, at local midnight. Every account is created on it and every
+ * account with recurring activity has a row in its first month, so the net
+ * worth history starts with the liabilities beside the assets (a window opening
+ * mid-month skipped the mortgage payment on the 1st, and the first month showed
+ * the home without its mortgage).
+ */
+export function demoLedgerStart(referenceDate: Date): Date {
+  return new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth() - DEMO_LEDGER_MONTHS,
+    1,
+  );
+}
+
+/**
+ * Generate the demo ledger: twelve whole months and the current month up to
+ * referenceDate, so this month's budget and spending figures are not empty.
+ * Returns ~450-550 transactions with realistic patterns.
  */
 export function generateTransactions(referenceDate: Date): DemoTransaction[] {
   const transactions: DemoTransaction[] = [];
   const rand = seededRandom(42);
 
-  const startDate = new Date(referenceDate);
-  startDate.setMonth(startDate.getMonth() - 12);
+  const startDate = demoLedgerStart(referenceDate);
 
   // The mortgage's debt before each installment, from its opening balance.
   const mortgage = demoAccounts.find((a) => a.key === "mortgage")!;
@@ -97,7 +116,7 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
   const startYear = startDate.getFullYear();
   const startMonth = startDate.getMonth();
 
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i <= DEMO_LEDGER_MONTHS; i++) {
     const year = startYear + Math.floor((startMonth + i) / 12);
     const month = (startMonth + i) % 12;
     const monthDate = new Date(year, month, 1);
@@ -718,10 +737,12 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
   transactions.push(...bitcoinWalletTransactions(referenceDate));
   transactions.push(...warrantyPurchases(referenceDate));
 
-  // Sort by date
-  transactions.sort((a, b) => a.date.localeCompare(b.date));
-
-  return transactions;
+  // The current month runs only to today: a seasonal row the month would
+  // hold later (the December gifts, the July trip) is not written yet.
+  const today = formatDate(referenceDate);
+  return transactions
+    .filter((t) => t.date <= today)
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /**

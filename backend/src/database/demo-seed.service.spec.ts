@@ -596,7 +596,7 @@ describe("DemoSeedService", () => {
       expect(prefCalls.length).toBe(1);
     });
 
-    it("sets account created_at to 12 months ago", async () => {
+    it("creates each account on the ledger's first day, the 1st of the month 12 months ago", async () => {
       await service.seedDemoData("user-123");
 
       const accountCalls = dataSource.query.mock.calls.filter(
@@ -621,6 +621,7 @@ describe("DemoSeedService", () => {
         (now.getFullYear() - createdAt.getFullYear()) * 12 +
         (now.getMonth() - createdAt.getMonth());
       expect(monthsDiff).toBe(12);
+      expect(createdAt.getDate()).toBe(1);
     });
 
     it("sets mortgage term_end_date", async () => {

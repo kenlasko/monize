@@ -14,7 +14,11 @@ import { demoAccounts } from "./demo-seed-data/accounts";
 import { demoCategories } from "./demo-seed-data/categories";
 import { demoInstitutions } from "./demo-seed-data/institutions";
 import { demoPayees } from "./demo-seed-data/payees";
-import { generateTransactions } from "./demo-seed-data/transactions";
+import {
+  DEMO_LEDGER_MONTHS,
+  demoLedgerStart,
+  generateTransactions,
+} from "./demo-seed-data/transactions";
 import { roundFxRate } from "../common/fx-entry.util";
 import { moneyDecimalsFor, sumMoney } from "../common/round.util";
 import {
@@ -306,11 +310,10 @@ export class DemoSeedService {
 
     const accountMap = new Map<string, string>();
 
-    // Set created_at to 12 months ago so the net worth service generates
-    // monthly balance snapshots starting from the beginning of the demo period
-    const createdAt = new Date();
-    createdAt.setMonth(createdAt.getMonth() - 12);
-    const createdAtStr = createdAt.toISOString();
+    // Every account is created on the ledger's first day, so an account with
+    // no rows of its own (the home, the vehicle, the investment cash) has
+    // net worth snapshots from the same first month as the ones with rows.
+    const createdAtStr = demoLedgerStart(new Date()).toISOString();
 
     for (const acc of demoAccounts) {
       // An account in the coin is left out when the coin is not one (see
@@ -1175,8 +1178,9 @@ export class DemoSeedService {
         ),
       );
 
-      // Generate and insert price history
-      const prices = generatePriceHistory(sec, now, 12);
+      // Price history from a month before the ledger's first day, so the
+      // first month's BUY and month end both have a close.
+      const prices = generatePriceHistory(sec, now, DEMO_LEDGER_MONTHS + 1);
       for (const price of prices) {
         await withScopedDb(this.dataSource, (manager) =>
           manager.query(
@@ -1198,13 +1202,15 @@ export class DemoSeedService {
         ),
       );
 
-      // Create a few BUY investment transactions spread across the year
-      const buyDates = [3, 6, 9].map((monthsAgo) => {
-        const d = new Date(now);
-        d.setMonth(d.getMonth() - monthsAgo);
-        d.setDate(10);
-        return d;
-      });
+      // Three BUYs spread across the ledger, the first in its first month,
+      // so each brokerage has a position from the start of the net worth
+      // history rather than appearing part-way through it.
+      // Built from the month, not by stepping a date: on the 31st a
+      // `setMonth` overflows into the following month.
+      const buyDates = [DEMO_LEDGER_MONTHS, 8, 4].map(
+        (monthsAgo) =>
+          new Date(now.getFullYear(), now.getMonth() - monthsAgo, 10),
+      );
 
       const quantityPerBuy = Math.floor(sec.quantity / 3);
       for (const buyDate of buyDates) {
