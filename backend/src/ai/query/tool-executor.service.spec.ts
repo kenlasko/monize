@@ -228,6 +228,11 @@ describe("ToolExecutorService", () => {
     jointRegister = {
       openJointAccounts: jest.fn().mockResolvedValue([]),
       assertMayCreate: jest.fn().mockResolvedValue(undefined),
+      // Every row is the user's own unless a test says so.
+      takesJointPath: jest.fn().mockResolvedValue(false),
+      jointRowAccess: jest.fn(),
+      previewUpdate: jest.fn(),
+      previewDelete: jest.fn(),
       previewCreate: jest.fn(),
       ownerCategoryNames: jest.fn().mockResolvedValue([]),
     };

@@ -73,6 +73,9 @@ describe("JointRegisterService", () => {
       markCleared: jest.fn().mockResolvedValue({ id: TX_ID }),
       create: jest.fn().mockResolvedValue({ id: "own-tx" }),
       previewCreate: jest.fn(),
+      previewUpdate: jest.fn(),
+      previewDelete: jest.fn(),
+      removeAny: jest.fn().mockResolvedValue(["own-a", "own-b"]),
     };
     crossOwnerAccess = {
       assertAccessStillHeld: jest.fn().mockResolvedValue(undefined),
@@ -578,6 +581,216 @@ describe("JointRegisterService", () => {
         undefined,
       );
       expect(transactionsService.createWithOutcome).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("update and delete through the assistant and MCP (issue #2953)", () => {
+    const revision = "2026-08-01 10:00:00.123456+00";
+
+    beforeEach(() => {
+      txRepo.findOne.mockResolvedValue(plainRow);
+    });
+
+    it("holds the card's revision in the owner-identity write", async () => {
+      await service.update(GRANTEE, TX_ID, { amount: -30 } as never, {
+        expectedRevision: revision,
+      });
+      expect(transactionsService.update).toHaveBeenCalledWith(
+        OWNER,
+        TX_ID,
+        { amount: -30 },
+        {
+          createPayeeIfMissing: false,
+          expectedRevision: revision,
+          beforeWrite: expect.any(Function),
+        },
+      );
+    });
+
+    it("takes the joint path for a row the caller does not own, never while acting", async () => {
+      txRepo.exists.mockResolvedValue(false);
+      await expect(service.takesJointPath(GRANTEE, TX_ID)).resolves.toBe(true);
+      txRepo.exists.mockResolvedValue(true);
+      await expect(service.takesJointPath(GRANTEE, TX_ID)).resolves.toBe(false);
+      txRepo.exists.mockResolvedValue(false);
+      await expect(
+        requestContextStorage.run({ userId: OWNER, realUserId: GRANTEE }, () =>
+          service.takesJointPath(OWNER, TX_ID),
+        ),
+      ).resolves.toBe(false);
+    });
+
+    it("jointRowAccess refuses a missing row, a transfer and a missing grant", async () => {
+      await expect(
+        service.jointRowAccess(GRANTEE, TX_ID, "edit"),
+      ).resolves.toEqual({ accountId: ACCOUNT_ID, ownerUserId: OWNER });
+
+      txRepo.findOne.mockResolvedValueOnce(null);
+      await expect(
+        service.jointRowAccess(GRANTEE, TX_ID, "edit"),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      txRepo.findOne.mockResolvedValueOnce({ ...plainRow, isTransfer: true });
+      await expect(
+        service.jointRowAccess(GRANTEE, TX_ID, "edit"),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      jointAccounts.jointAccessFor.mockRejectedValueOnce(
+        new ForbiddenException(),
+      );
+      await expect(
+        service.jointRowAccess(GRANTEE, TX_ID, "delete"),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it("previews an edit as the owner under the system context, after the edit grant", async () => {
+      let context: ReturnType<typeof getRequestContext>;
+      const preview = { transactionId: TX_ID, payeeWillBeCreated: false };
+      transactionsService.previewUpdate.mockImplementation(async () => {
+        context = getRequestContext();
+        return preview;
+      });
+
+      await expect(
+        service.previewUpdate(GRANTEE, TX_ID, { amount: -30 }),
+      ).resolves.toBe(preview);
+
+      expect(jointAccounts.jointAccessFor).toHaveBeenCalledWith(
+        GRANTEE,
+        ACCOUNT_ID,
+        "edit",
+      );
+      expect(transactionsService.previewUpdate).toHaveBeenCalledWith(
+        OWNER,
+        TX_ID,
+        { amount: -30, createPayeeIfMissing: true },
+      );
+      expect(context!.system).toBe(true);
+    });
+
+    it("refuses tags and split lines on an edit before authorizing", async () => {
+      await expect(
+        service.previewUpdate(GRANTEE, TX_ID, { tagNames: ["mine"] }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.previewUpdate(GRANTEE, TX_ID, {
+          splitTags: [{ splitId: "s1", addNames: ["mine"] }],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.previewUpdate(GRANTEE, TX_ID, { splitsAccompany: true }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(jointAccounts.jointAccessFor).not.toHaveBeenCalled();
+      expect(transactionsService.previewUpdate).not.toHaveBeenCalled();
+    });
+
+    it("refuses an edit that would create a payee the grant does not allow", async () => {
+      transactionsService.previewUpdate.mockResolvedValue({
+        transactionId: TX_ID,
+        payeeName: "New Shop",
+        payeeWillBeCreated: true,
+      });
+      delegatesRepo.findOne.mockResolvedValue({
+        id: "d1",
+        payeesCanCreate: false,
+      });
+
+      await expect(
+        service.previewUpdate(GRANTEE, TX_ID, { payeeName: "New Shop" }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it("previews a delete as the owner after the delete grant", async () => {
+      const preview = { transactionId: TX_ID };
+      transactionsService.previewDelete.mockResolvedValue(preview);
+
+      await expect(service.previewDelete(GRANTEE, TX_ID)).resolves.toBe(
+        preview,
+      );
+      expect(jointAccounts.jointAccessFor).toHaveBeenCalledWith(
+        GRANTEE,
+        ACCOUNT_ID,
+        "delete",
+      );
+      expect(transactionsService.previewDelete).toHaveBeenCalledWith(
+        OWNER,
+        TX_ID,
+      );
+    });
+
+    it("updateInAccount passes every option on for the caller's own row", async () => {
+      txRepo.exists.mockResolvedValue(true);
+      const options = {
+        createPayeeIfMissing: true,
+        expectedRevision: revision,
+        addTagNames: ["mine"],
+      };
+
+      await service.updateInAccount(GRANTEE, TX_ID, { amount: -1 }, options);
+
+      expect(transactionsService.update).toHaveBeenCalledWith(
+        GRANTEE,
+        TX_ID,
+        { amount: -1 },
+        options,
+      );
+      expect(jointAccounts.jointAccessFor).not.toHaveBeenCalled();
+    });
+
+    it("updateInAccount edits a joint row through the register, holding the revision", async () => {
+      txRepo.exists.mockResolvedValue(false);
+
+      await service.updateInAccount(
+        GRANTEE,
+        TX_ID,
+        { amount: -1 },
+        { createPayeeIfMissing: true, expectedRevision: revision },
+      );
+
+      expect(jointAccounts.jointAccessFor).toHaveBeenCalledWith(
+        GRANTEE,
+        ACCOUNT_ID,
+        "edit",
+      );
+      expect(transactionsService.update).toHaveBeenCalledWith(
+        OWNER,
+        TX_ID,
+        { amount: -1 },
+        expect.objectContaining({ expectedRevision: revision }),
+      );
+    });
+
+    it("updateInAccount refuses a tag change or a caller's hook on a joint row", async () => {
+      txRepo.exists.mockResolvedValue(false);
+
+      await expect(
+        service.updateInAccount(GRANTEE, TX_ID, {}, { addTagNames: ["x"] }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.updateInAccount(GRANTEE, TX_ID, {}, { beforeWrite: jest.fn() }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(transactionsService.update).not.toHaveBeenCalled();
+    });
+
+    it("removeInAccount removes the caller's own row with its pair, and a joint row through the register", async () => {
+      txRepo.exists.mockResolvedValueOnce(true);
+      await expect(
+        service.removeInAccount(GRANTEE, TX_ID, { reportRemoved: true }),
+      ).resolves.toEqual(["own-a", "own-b"]);
+      expect(transactionsService.removeAny).toHaveBeenCalledWith(
+        GRANTEE,
+        TX_ID,
+        undefined,
+        { reportRemoved: true },
+      );
+
+      txRepo.exists.mockResolvedValueOnce(false);
+      await expect(
+        service.removeInAccount(GRANTEE, TX_ID, { reportRemoved: true }),
+      ).resolves.toEqual([TX_ID]);
+      expect(transactionsService.remove).toHaveBeenCalledWith(OWNER, TX_ID, {
+        beforeWrite: expect.any(Function),
+      });
     });
   });
 

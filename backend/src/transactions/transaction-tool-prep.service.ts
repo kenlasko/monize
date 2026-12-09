@@ -170,6 +170,8 @@ export interface UpdateRowInput extends ForeignEntryRequest {
   referenceNumber?: string;
   /** `"ai"` marks `categoryName` as chosen by the AI, on the confirmation card only. */
   categorySource?: "ai";
+  /** The edit asks for files to be attached; refused on a joint row (see `CreateRowInput`). */
+  hasAttachments?: boolean;
 }
 
 /** The user's open joint accounts, loaded at most once per tool call. */
@@ -1029,6 +1031,10 @@ export class TransactionToolPrepService {
     // An un-split is its own single card (prepareUnsplit); a batch row
     // reaching here is refused, never read as a split edit with no lines.
     if (isUnsplitRequest(item)) throw unsplitOnItsOwnError();
+    // A row in an account shared with the user as joint is the owner's.
+    if (await this.jointRegister.takesJointPath(userId, item.transactionId)) {
+      return this.prepareJointUpdate(userId, item);
+    }
     const existing = await this.transactionsService.findOne(
       userId,
       item.transactionId,
@@ -1195,6 +1201,87 @@ export class TransactionToolPrepService {
     };
   }
 
+  /**
+   * Preview an edit of a row in an account shared with the user as joint
+   * (issue #2953). The row is the owner's: the grant and the row's shape are
+   * checked first (`JointRegisterService.jointRowAccess`), its category
+   * resolves among the owner's categories, and
+   * `JointRegisterService.previewUpdate` refuses tags and split lines and
+   * previews as the owner, the identity its commit (`updateInAccount`)
+   * writes under. An unmatched payee is one the commit creates on the
+   * owner's ledger, never free text.
+   */
+  private async prepareJointUpdate(
+    userId: string,
+    item: UpdateRowInput,
+  ): Promise<PrepareUpdateResult> {
+    const { accountId, ownerUserId } = await this.jointRegister.jointRowAccess(
+      userId,
+      item.transactionId,
+      "edit",
+    );
+    if (item.hasAttachments) {
+      throw new BadRequestException(
+        "Files cannot be attached to a transaction in an account another user shares with the user. Send the edit again without attachments and tell the user the file was not attached.",
+      );
+    }
+    let categoryId: string | undefined;
+    if (item.splits === undefined && item.categoryName) {
+      // The owner's categories are readable in the grantee's own session
+      // (the migration-134 read arm), as on the joint register's pickers.
+      const resolved = await this.resolveCategoryId(
+        ownerUserId,
+        item.categoryName,
+        "category",
+      );
+      if (!resolved) {
+        const names = await this.jointRegister.ownerCategoryNames(
+          userId,
+          accountId,
+        );
+        throw new NotFoundException(
+          `Unknown category: ${item.categoryName}. This transaction is in an account another user shares with the user, so it takes the owner's categories, not the user's.${didYouMean(item.categoryName, names)}`,
+        );
+      }
+      categoryId = resolved;
+    }
+    const preview = await this.jointRegister.previewUpdate(
+      userId,
+      item.transactionId,
+      {
+        amount: item.amount,
+        transactionDate: item.date,
+        payeeName: item.payeeName,
+        categoryId,
+        description: item.description,
+        splitsAccompany: item.splits !== undefined,
+        tagNames: item.tagNames,
+        removeTagNames: item.removeTagNames,
+        splitTags: item.splitTags?.map((line) => ({
+          splitId: line.splitId,
+          addNames: line.addTagNames,
+          removeNames: line.removeTagNames,
+        })),
+        referenceNumber: item.referenceNumber,
+        foreignEntry: this.foreignEntryOf(item),
+      },
+    );
+    if (preview.payeeWillBeCreated && item.createPayeeIfMissing === false) {
+      throw new BadRequestException(
+        `"${item.payeeName}" is not one of the owner's payees, and a transaction in a shared account cannot carry a payee as free text. Use one of the owner's payees, or let the payee be created on approval.`,
+      );
+    }
+    return {
+      kind: "standard",
+      preview:
+        item.categorySource === "ai" && categoryId !== undefined
+          ? { ...preview, categorySource: "ai" }
+          : preview,
+      // The joint commit creates an unmatched payee on the owner's ledger.
+      createPayee: true,
+    };
+  }
+
   private withCarriedSplitTags(
     existing: { splits?: TransactionSplit[] | null },
     resolved: ResolvedSplitLine[],
@@ -1228,6 +1315,11 @@ export class TransactionToolPrepService {
     userId: string,
     transactionId: string,
   ): Promise<DeleteTransactionPreview> {
+    // A row in an account shared with the user as joint is the owner's: the
+    // joint register checks the grant and the row's shape, read as the owner.
+    if (await this.jointRegister.takesJointPath(userId, transactionId)) {
+      return this.jointRegister.previewDelete(userId, transactionId);
+    }
     const existing = await this.transactionsService.findOne(
       userId,
       transactionId,

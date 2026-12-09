@@ -116,7 +116,11 @@ describe("McpTransactionsTools", () => {
   let attachmentPrepService: Record<string, jest.Mock>;
   let attachmentsService: Record<string, jest.Mock>;
   let relayAttachmentStore: Record<string, jest.Mock>;
-  let jointRegister: { createInAccount: jest.Mock };
+  let jointRegister: {
+    createInAccount: jest.Mock;
+    updateInAccount: jest.Mock;
+    removeInAccount: jest.Mock;
+  };
   let ctx: McpTestContext;
   const handlers: Record<string, (...args: any[]) => any> = {};
   const toolConfigs: Record<string, { description?: string }> = {};
@@ -225,6 +229,17 @@ describe("McpTransactionsTools", () => {
     jointRegister = {
       createInAccount: jest.fn((user: string, dto: unknown, options: unknown) =>
         transactionsService.create(user, dto, options),
+      ),
+      // The user's own rows go on to the transactions service, as the real
+      // doors do; the joint branch is JointRegisterService's own spec.
+      updateInAccount: jest.fn(
+        (user: string, id: string, dto: unknown, options: unknown) =>
+          transactionsService.update(user, id, dto, options),
+      ),
+      removeInAccount: jest.fn((user: string, id: string, options?: unknown) =>
+        options === undefined
+          ? transactionsService.removeAny(user, id)
+          : transactionsService.removeAny(user, id, undefined, options),
       ),
     };
     tool = new McpTransactionsTools(

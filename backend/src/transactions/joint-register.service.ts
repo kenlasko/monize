@@ -15,7 +15,9 @@ import {
   CreateTransactionOptions,
   CreateTransactionOutcome,
   CreateTransactionPreview,
+  DeleteTransactionPreview,
   TransactionsService,
+  UpdateTransactionPreview,
 } from "./transactions.service";
 import { JointAccountsService } from "../delegation/joint-accounts.service";
 import { CrossOwnerAccessService } from "../delegation/cross-owner-access.service";
@@ -36,6 +38,12 @@ export interface JointAccountMatch {
 
 /** What `previewCreate` takes: `TransactionsService.previewCreate`'s input. */
 type CreatePreviewInput = Parameters<TransactionsService["previewCreate"]>[1];
+
+/** What `previewUpdate` takes: `TransactionsService.previewUpdate`'s input. */
+type UpdatePreviewInput = Parameters<TransactionsService["previewUpdate"]>[2];
+
+/** `TransactionsService.update`'s options, which `updateInAccount` passes on. */
+type TransactionUpdateOptions = Parameters<TransactionsService["update"]>[3];
 
 /**
  * Grantee writes on a joint account's register (joint-accounts spec, W1).
@@ -142,6 +150,13 @@ export class JointRegisterService {
     realUserId: string,
     transactionId: string,
     dto: UpdateTransactionDto,
+    options?: {
+      /**
+       * The revision a card was built from (`previewUpdate`'s `revision`):
+       * the owner-identity write refuses (409) when the row moved since.
+       */
+      expectedRevision?: string | null;
+    },
   ): Promise<Transaction> {
     this.assertPlainDto(dto);
     const row = await this.loadRowById(transactionId);
@@ -169,6 +184,9 @@ export class JointRegisterService {
     return withSystemContext(() =>
       this.transactionsService.update(access.ownerUserId, transactionId, dto, {
         createPayeeIfMissing,
+        ...(options?.expectedRevision !== undefined
+          ? { expectedRevision: options.expectedRevision }
+          : {}),
         beforeWrite: this.stillAuthorized(
           realUserId,
           row.accountId,
@@ -275,6 +293,163 @@ export class JointRegisterService {
     await this.jointAccounts.jointAccessFor(realUserId, accountId, "create");
   }
 
+  /**
+   * Whether `transactionId` takes the joint path for `userId`: a row the
+   * caller does not own, in their own session. A row that does not exist, or
+   * one in an account not shared with them, is refused there with the same
+   * 404 an owned miss gives, so the answer confirms nothing.
+   */
+  async takesJointPath(
+    userId: string,
+    transactionId: string,
+  ): Promise<boolean> {
+    if (isActingForAnotherUser(userId)) return false;
+    return !(await this.ownsRow(userId, transactionId));
+  }
+
+  /**
+   * The joint row `transactionId` and its owner, after the refusals an `op`
+   * on it meets: a missing row (404), a transfer or split row, and the joint
+   * grant for `op` (`jointAccessFor`). What the assistant and MCP resolve a
+   * row's category against before previewing an edit.
+   */
+  async jointRowAccess(
+    realUserId: string,
+    transactionId: string,
+    op: "edit" | "delete",
+  ): Promise<{ accountId: string; ownerUserId: string }> {
+    const row = await this.loadRowById(transactionId);
+    if (!row) throw this.transactionNotFound(transactionId);
+    this.assertPlainRow(row, transactionId);
+    const access = await this.jointAccounts.jointAccessFor(
+      realUserId,
+      row.accountId,
+      op,
+    );
+    return { accountId: row.accountId, ownerUserId: access.ownerUserId };
+  }
+
+  /**
+   * The preview of `update` for a card (the assistant and MCP): the same
+   * refusals (no tags, no split lines, a plain row, the `edit` grant), then
+   * `TransactionsService.previewUpdate` as the OWNER, the identity the commit
+   * writes under, so the payee match, category check and revision are the
+   * commit's. An unmatched payee name is one the commit creates on the
+   * owner's ledger, refused here when the grant does not allow it.
+   */
+  async previewUpdate(
+    realUserId: string,
+    transactionId: string,
+    input: UpdatePreviewInput,
+  ): Promise<UpdateTransactionPreview> {
+    const tags =
+      (input.tagNames?.length ?? 0) > 0 ||
+      (input.removeTagNames?.length ?? 0) > 0 ||
+      (input.splitTags?.length ?? 0) > 0;
+    this.assertPlainDto({
+      tagIds: tags ? [""] : undefined,
+      splits: input.splitsAccompany ? [input] : undefined,
+    });
+    const { ownerUserId } = await this.jointRowAccess(
+      realUserId,
+      transactionId,
+      "edit",
+    );
+    const preview = await withSystemContext(() =>
+      this.transactionsService.previewUpdate(ownerUserId, transactionId, {
+        ...input,
+        createPayeeIfMissing: true,
+      }),
+    );
+    if (preview.payeeWillBeCreated) {
+      await this.resolveFreeTextPayeePolicy(realUserId, ownerUserId, {
+        payeeName: preview.payeeName ?? undefined,
+      });
+    }
+    return preview;
+  }
+
+  /** The preview of `remove` for a card: the same refusals, read as the owner. */
+  async previewDelete(
+    realUserId: string,
+    transactionId: string,
+  ): Promise<DeleteTransactionPreview> {
+    const { ownerUserId } = await this.jointRowAccess(
+      realUserId,
+      transactionId,
+      "delete",
+    );
+    return withSystemContext(() =>
+      this.transactionsService.previewDelete(ownerUserId, transactionId),
+    );
+  }
+
+  /**
+   * Edit `transactionId` for `userId` through the path the row takes: the
+   * caller's own row through `TransactionsService.update` with `options`
+   * whole, a row in an account shared with them as joint through `update`
+   * here (the grant re-checked inside the owner-identity write, the card's
+   * revision held). On the joint path a tag change or a caller's own
+   * `beforeWrite` is refused: tags are personal, and the write's hook is the
+   * grant re-check. The door every assistant and MCP commit of a previewed
+   * edit goes through.
+   */
+  async updateInAccount(
+    userId: string,
+    transactionId: string,
+    dto: UpdateTransactionDto,
+    options?: TransactionUpdateOptions,
+  ): Promise<Transaction> {
+    if (!(await this.takesJointPath(userId, transactionId))) {
+      return this.transactionsService.update(
+        userId,
+        transactionId,
+        dto,
+        options,
+      );
+    }
+    this.assertPlainDto({
+      tagIds:
+        (options?.addTagNames?.length ?? 0) > 0 ||
+        (options?.removeTagIds?.length ?? 0) > 0 ||
+        (options?.splitTagChanges?.length ?? 0) > 0
+          ? [""]
+          : undefined,
+    });
+    // A caller's hook (an AI review request marking itself applied) belongs
+    // to the user's own rows; the owned path would not find this row either.
+    if (options?.beforeWrite) {
+      throw this.transactionNotFound(transactionId);
+    }
+    return this.update(userId, transactionId, dto, {
+      expectedRevision: options?.expectedRevision,
+    });
+  }
+
+  /**
+   * Delete `transactionId` for `userId` through the path the row takes: the
+   * caller's own row through `TransactionsService.removeAny` (a transfer's
+   * pair with it), a row in an account shared with them as joint through
+   * `remove` here. Returns the ids removed when `reportRemoved` asks, as
+   * `removeAny` does.
+   */
+  async removeInAccount(
+    userId: string,
+    transactionId: string,
+    options?: { reportRemoved?: boolean },
+  ): Promise<string[]> {
+    if (!(await this.takesJointPath(userId, transactionId))) {
+      return this.transactionsService.removeAny(
+        userId,
+        transactionId,
+        undefined,
+        options,
+      );
+    }
+    await this.remove(userId, transactionId);
+    return options?.reportRemoved ? [transactionId] : [];
+  }
+
   /** The owner's category names for a joint account the caller may read. */
   async ownerCategoryNames(
     realUserId: string,
@@ -331,6 +506,12 @@ export class JointRegisterService {
    * owner), the branch `POST /transactions` takes. The door every assistant
    * and MCP commit of a previewed create goes through, so a card built for a
    * joint account commits on the joint path.
+   *
+   * `options` apply to the caller's own account only. On the joint path the
+   * grant decides whether an unmatched payee name is created on the owner's
+   * ledger (a joint row never carries a payee as free text), so a caller
+   * that means "do not create" refuses that row in its preview, as
+   * `TransactionToolPrepService` does, before it reaches this door.
    */
   async createInAccount(
     userId: string,

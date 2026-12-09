@@ -931,6 +931,8 @@ export class ToolExecutorService {
       tagNames: item.addTagNames as string[] | undefined,
       removeTagNames: item.removeTagNames as string[] | undefined,
       splitTags: item.splitTags as UpdateRowInput["splitTags"],
+      hasAttachments:
+        Array.isArray(item.attachments) && item.attachments.length > 0,
       ...pickForeignEntryRequest(item),
     };
   }

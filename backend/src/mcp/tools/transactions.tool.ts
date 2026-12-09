@@ -941,6 +941,7 @@ export class McpTransactionsTools {
       tagNames: item.addTagNames,
       removeTagNames: item.removeTagNames,
       splitTags: item.splitTags,
+      hasAttachments: (item.attachments?.length ?? 0) > 0,
       ...pickForeignEntryRequest(item),
     };
   }
@@ -1849,7 +1850,7 @@ export class McpTransactionsTools {
       const args = updateTransactionCommitArgs(
         action.descriptor as UpdateTransactionDescriptor,
       );
-      const tx = await this.transactionsService.update(
+      const tx = await this.jointRegister.updateInAccount(
         userId,
         preview.transactionId,
         args.dto,
@@ -1958,7 +1959,7 @@ export class McpTransactionsTools {
       let txId: string;
       try {
         const args = updateTransactionCommitArgs(row);
-        const tx = await this.transactionsService.update(
+        const tx = await this.jointRegister.updateInAccount(
           userId,
           row.transactionId,
           args.dto,
@@ -2011,7 +2012,7 @@ export class McpTransactionsTools {
         return toolError(
           "Cancelled: the confirmation was declined, so the transaction was not deleted.",
         );
-      await this.transactionsService.removeAny(userId, preview.transactionId);
+      await this.jointRegister.removeInAccount(userId, preview.transactionId);
       await this.writeLimiter.record(userId, "delete_transaction");
       return toolResult({ id: preview.transactionId, deleted: true, count: 1 });
     }
@@ -2090,10 +2091,9 @@ export class McpTransactionsTools {
     for (const [i, row] of bulk.okRows.entries()) {
       if (!removedIds.has(row.transactionId)) {
         try {
-          for (const gone of await this.transactionsService.removeAny(
+          for (const gone of await this.jointRegister.removeInAccount(
             userId,
             row.transactionId,
-            undefined,
             { reportRemoved: true },
           )) {
             removedIds.add(gone);
@@ -2246,7 +2246,7 @@ export class McpTransactionsTools {
       }
       case "update_transaction": {
         const args = updateTransactionCommitArgs(d);
-        const tx = await this.transactionsService.update(
+        const tx = await this.jointRegister.updateInAccount(
           userId,
           d.transactionId,
           args.dto,
@@ -2270,10 +2270,9 @@ export class McpTransactionsTools {
       }
       case "delete_transaction": {
         if (!removedIds.has(d.transactionId)) {
-          for (const gone of await this.transactionsService.removeAny(
+          for (const gone of await this.jointRegister.removeInAccount(
             userId,
             d.transactionId,
-            undefined,
             { reportRemoved: true },
           )) {
             removedIds.add(gone);

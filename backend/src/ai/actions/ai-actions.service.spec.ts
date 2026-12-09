@@ -56,7 +56,11 @@ describe("AiActionsService", () => {
   let limiter: AiWriteLimiter;
   let counters: AuthAttemptCounterMock;
   let transactions: Record<string, jest.Mock>;
-  let jointRegister: { createInAccount: jest.Mock };
+  let jointRegister: {
+    createInAccount: jest.Mock;
+    updateInAccount: jest.Mock;
+    removeInAccount: jest.Mock;
+  };
   let payees: Record<string, jest.Mock>;
   let investments: Record<string, jest.Mock>;
   let securities: Record<string, jest.Mock>;
@@ -136,6 +140,17 @@ describe("AiActionsService", () => {
     jointRegister = {
       createInAccount: jest.fn((user: string, dto: unknown, options: unknown) =>
         transactions.create(user, dto, options),
+      ),
+      // The user's own rows go on to the transactions service, as the real
+      // doors do; the joint branch is JointRegisterService's own spec.
+      updateInAccount: jest.fn(
+        (user: string, id: string, dto: unknown, options: unknown) =>
+          transactions.update(user, id, dto, options),
+      ),
+      removeInAccount: jest.fn((user: string, id: string, options?: unknown) =>
+        options === undefined
+          ? transactions.removeAny(user, id)
+          : transactions.removeAny(user, id, undefined, options),
       ),
     };
     service = new AiActionsService(
@@ -313,6 +328,45 @@ describe("AiActionsService", () => {
       { createPayeeIfMissing: false },
     );
     expect(result).toEqual({ type: "create_transaction", id: "tx-new" });
+  });
+
+  it("commits an edit and a delete through the doors a joint row takes (issue #2953)", async () => {
+    const edit: AiActionDescriptor = {
+      type: "update_transaction",
+      userId: USER,
+      actionId: "act-update-joint",
+      expiresAt: Date.now() + 60_000,
+      transactionId: TX,
+      accountId: ACC,
+      amount: -12.5,
+      transactionDate: "2026-01-15",
+      payeeId: PAYEE,
+      payeeName: null,
+      createPayee: false,
+      categoryId: CAT,
+      description: null,
+      currencyCode: "USD",
+      expectedRevision: "rev-1",
+    };
+    await service.confirm(USER, dtoFor(edit));
+    expect(jointRegister.updateInAccount).toHaveBeenCalledWith(
+      USER,
+      TX,
+      expect.objectContaining({ amount: -12.5, categoryId: CAT }),
+      { createPayeeIfMissing: false, expectedRevision: "rev-1" },
+    );
+
+    await service.confirm(
+      USER,
+      dtoFor({
+        type: "delete_transaction",
+        userId: USER,
+        actionId: "act-delete-joint",
+        expiresAt: Date.now() + 60_000,
+        transactionId: TX,
+      } as AiActionDescriptor),
+    );
+    expect(jointRegister.removeInAccount).toHaveBeenCalledWith(USER, TX);
   });
 
   it("replaces the split set inside the update DTO, in one update() call", async () => {
