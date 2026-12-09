@@ -231,41 +231,38 @@ export class JointRegisterService {
   }
 
   /**
-   * The open account shared with `realUserId` as joint whose name is `name`
-   * (case-insensitive), the way the assistant and the MCP server name one
-   * (issue #2953). Undefined when none is, and while a delegate acts for the
-   * user: the grant is the person's, not the session's. The account rows are
-   * readable in the grantee's own session (the migration-134 read arm), as in
+   * The open accounts shared with `realUserId` as joint, in name order, each
+   * with its owner: what the assistant and the MCP server match an account
+   * name against (issue #2953). None while a delegate acts for the user: the
+   * grant is the person's, not the session's. The account rows are readable
+   * in the grantee's own session (the migration-134 read arm), as in
    * `JointAccountsService.jointAccountsFor`.
    */
-  async findJointAccountByName(
-    realUserId: string,
-    name: string,
-  ): Promise<JointAccountMatch | undefined> {
-    if (isActingForAnotherUser(realUserId)) return undefined;
+  async openJointAccounts(realUserId: string): Promise<JointAccountMatch[]> {
+    if (isActingForAnotherUser(realUserId)) return [];
     const grants = await this.jointAccounts.jointGrantsFor(realUserId);
-    if (grants.size === 0) return undefined;
+    if (grants.size === 0) return [];
     const accounts = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Account).find({
         where: { id: In([...grants.keys()]), isClosed: false },
         select: ["id", "name", "currencyCode"],
+        order: { name: "ASC", id: "ASC" },
       }),
     );
-    // An id from `list_accounts` names one too, for when the user's own
-    // account takes the same name (the own account is matched first).
-    const wanted = name.toLowerCase();
-    const match = accounts.find(
-      (a) => a.name.toLowerCase() === wanted || a.id === name,
-    );
-    const grant = match ? grants.get(match.id) : undefined;
-    if (!match || !grant) return undefined;
-    return {
-      id: match.id,
-      name: match.name,
-      currencyCode: match.currencyCode,
-      ownerUserId: grant.ownerUserId,
-      ownerLabel: grant.ownerLabel,
-    };
+    return accounts.flatMap((a) => {
+      const grant = grants.get(a.id);
+      return grant
+        ? [
+            {
+              id: a.id,
+              name: a.name,
+              currencyCode: a.currencyCode,
+              ownerUserId: grant.ownerUserId,
+              ownerLabel: grant.ownerLabel,
+            },
+          ]
+        : [];
+    });
   }
 
   /** The owner's category names for a joint account the caller may read. */
@@ -303,6 +300,9 @@ export class JointRegisterService {
       this.transactionsService.previewCreate(access.ownerUserId, {
         ...input,
         createPayeeIfMissing: true,
+        // `createWithOutcome` writes with `actorIsNotOwner`: the owner's
+        // structural rules (transfer, split) are skipped there, and here.
+        actorIsNotOwner: true,
       }),
     );
     if (preview.payeeWillBeCreated) {

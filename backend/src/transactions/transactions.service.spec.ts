@@ -918,6 +918,28 @@ describe("TransactionsService", () => {
           status: TransactionStatus.UNRECONCILED,
           hasAttachment: false,
         },
+        "create",
+        // The owner's own row: structural actions are planned.
+        {},
+      );
+    });
+
+    it("previewCreate for an actor who is not the owner skips structural actions, as create() does (#2953)", async () => {
+      rulesApplier.previewForRow.mockResolvedValue(null);
+
+      await service.previewCreate("user-1", {
+        accountId: "account-1",
+        amount: -50,
+        transactionDate: "2026-01-15",
+        actorIsNotOwner: true,
+      });
+
+      expect(rulesApplier.previewForRow).toHaveBeenCalledWith(
+        mockQueryRunner.manager,
+        "user-1",
+        expect.objectContaining({ amount: -50 }),
+        "create",
+        { structuralNotAllowed: true },
       );
     });
 
@@ -11360,6 +11382,8 @@ describe("TransactionsService", () => {
             payeeId: "payee-hortons-bakery",
             payeeText: "Hortons Bakery",
           }),
+          "create",
+          {},
         );
       });
 
@@ -11378,6 +11402,8 @@ describe("TransactionsService", () => {
           expect.anything(),
           "user-1",
           expect.objectContaining({ payeeText: "Tim Hortons" }),
+          "create",
+          {},
         );
 
         categoriesRepository.findOne.mockResolvedValueOnce({
@@ -11417,6 +11443,8 @@ describe("TransactionsService", () => {
           expect.anything(),
           "user-1",
           expect.objectContaining({ payeeId: null, payeeText: "hortons" }),
+          "create",
+          {},
         );
       });
 

@@ -296,6 +296,25 @@ describe("the applier plans structural actions with the owner's accounts", () =>
     );
   });
 
+  it("previewForRow skips a structural action for an actor who is not the owner, as applyToNew does (#2953)", async () => {
+    const h = harness([{ id: LOAN, currencyCode: "PLN" }]);
+    jest.spyOn(h.service, "loadRulesFor").mockResolvedValue([rule([CONVERT])]);
+
+    const owner = await h.service.previewForRow(h.m, USER, input);
+    expect(owner?.changes.structure).toMatchObject({ accountId: LOAN });
+
+    const grantee = await h.service.previewForRow(h.m, USER, input, "create", {
+      structuralNotAllowed: true,
+    });
+    expect(grantee?.changes.structure).toBeUndefined();
+    expect(grantee?.trace[0].skipped).toEqual([
+      {
+        type: "convert_to_transfer",
+        reason: "structural_not_allowed_for_actor",
+      },
+    ]);
+  });
+
   it("labelsFor names the accounts, categories and payees of a planned structure", async () => {
     const h = harness([{ id: LOAN, currencyCode: "PLN" }]);
     const labelFind = h.mock.find as jest.Mock;

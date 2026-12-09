@@ -153,7 +153,7 @@ describe("TransactionToolPrepService", () => {
 
     // No account is shared with the user unless a test says so.
     jointRegister = {
-      findJointAccountByName: jest.fn().mockResolvedValue(undefined),
+      openJointAccounts: jest.fn().mockResolvedValue([]),
       previewCreate: jest.fn(),
       ownerCategoryNames: jest.fn().mockResolvedValue([]),
     };
@@ -344,10 +344,7 @@ describe("TransactionToolPrepService", () => {
     };
 
     beforeEach(() => {
-      jointRegister.findJointAccountByName.mockImplementation(
-        async (_u: string, name: string) =>
-          name.toLowerCase() === "household cash" ? joint : undefined,
-      );
+      jointRegister.openJointAccounts.mockResolvedValue([joint]);
       jointRegister.previewCreate.mockResolvedValue(jointPreview);
       analytics.resolveLlmCategoryIdFor.mockResolvedValue("owner-cat");
     });
@@ -362,10 +359,7 @@ describe("TransactionToolPrepService", () => {
         description: "milk",
       });
 
-      expect(jointRegister.findJointAccountByName).toHaveBeenCalledWith(
-        userId,
-        "household cash",
-      );
+      expect(jointRegister.openJointAccounts).toHaveBeenCalledWith(userId);
       expect(analytics.resolveLlmCategoryIdFor).toHaveBeenCalledWith(
         OWNER,
         "Food",
@@ -390,7 +384,9 @@ describe("TransactionToolPrepService", () => {
     });
 
     it("keeps the user's own account first when the names match", async () => {
-      jointRegister.findJointAccountByName.mockResolvedValue(joint);
+      jointRegister.openJointAccounts.mockResolvedValue([
+        { ...joint, name: "Checking" },
+      ]);
 
       await service.prepareCreateSingle(userId, {
         accountName: "Checking",
@@ -398,9 +394,67 @@ describe("TransactionToolPrepService", () => {
         date: "2026-01-15",
       });
 
-      expect(jointRegister.findJointAccountByName).not.toHaveBeenCalled();
+      expect(jointRegister.openJointAccounts).not.toHaveBeenCalled();
       expect(transactions.previewCreate).toHaveBeenCalled();
       expect(jointRegister.previewCreate).not.toHaveBeenCalled();
+    });
+
+    it("takes the id list_accounts gave, for a joint account the user's own one shares a name with", async () => {
+      jointRegister.openJointAccounts.mockResolvedValue([
+        { ...joint, name: "Checking" },
+      ]);
+
+      const result = await service.prepareCreateSingle(userId, {
+        accountName: "j1",
+        amount: -1,
+        date: "2026-01-15",
+      });
+
+      expect(result.joint).toMatchObject({ id: "j1" });
+      expect(jointRegister.previewCreate).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({ accountId: "j1" }),
+      );
+    });
+
+    it("refuses a name two joint accounts share, with each owner and id, rather than picking one", async () => {
+      jointRegister.openJointAccounts.mockResolvedValue([
+        joint,
+        { ...joint, id: "j2", ownerUserId: "owner-2", ownerLabel: "Sam" },
+      ]);
+
+      await expect(
+        service.prepareCreateSingle(userId, {
+          accountName: "Household Cash",
+          amount: -1,
+          date: "2026-01-15",
+        }),
+      ).rejects.toThrow(
+        /More than one account shared with the user is named "Household Cash": Alex Owner's \(id j1\), Sam's \(id j2\)/,
+      );
+      expect(jointRegister.previewCreate).not.toHaveBeenCalled();
+
+      const bulk = await service.prepareCreate(userId, [
+        { accountName: "Household Cash", amount: -1, date: "2026-01-15" },
+        { accountName: "Checking", amount: -2, date: "2026-01-15" },
+      ]);
+      expect(bulk.okIndex).toEqual([1]);
+      expect(bulk.skipped[0]).toMatchObject({
+        index: 0,
+        reason: expect.stringContaining("More than one account"),
+      });
+    });
+
+    it("suggests a joint account's name for a misspelt one", async () => {
+      accounts.findAll = jest.fn().mockResolvedValue([]);
+
+      await expect(
+        service.prepareCreateSingle(userId, {
+          accountName: "Houshold Cash",
+          amount: -1,
+          date: "2026-01-15",
+        }),
+      ).rejects.toThrow(/Unknown account: Houshold Cash\..*Household Cash/);
     });
 
     it("names the owner's categories when the category is not one of them", async () => {

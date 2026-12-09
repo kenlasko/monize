@@ -345,7 +345,7 @@ describe("JointRegisterService", () => {
     });
   });
 
-  describe("findJointAccountByName (issue #2953)", () => {
+  describe("openJointAccounts (issue #2953)", () => {
     const grant = {
       delegationId: "d1",
       ownerUserId: OWNER,
@@ -365,47 +365,38 @@ describe("JointRegisterService", () => {
       accountsRepo.find.mockResolvedValue([household]);
     });
 
-    it("finds an open joint account by name, case-insensitively, with its owner", async () => {
-      await expect(
-        service.findJointAccountByName(GRANTEE, "household cash"),
-      ).resolves.toEqual({
-        id: ACCOUNT_ID,
-        name: "Household Cash",
-        currencyCode: "CAD",
-        ownerUserId: OWNER,
-        ownerLabel: "Alex Owner",
-      });
+    it("lists the open joint accounts in a stable order, each with its owner", async () => {
+      await expect(service.openJointAccounts(GRANTEE)).resolves.toEqual([
+        {
+          id: ACCOUNT_ID,
+          name: "Household Cash",
+          currencyCode: "CAD",
+          ownerUserId: OWNER,
+          ownerLabel: "Alex Owner",
+        },
+      ]);
       expect(jointAccounts.jointGrantsFor).toHaveBeenCalledWith(GRANTEE);
       expect(accountsRepo.find).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ isClosed: false }),
+          order: { name: "ASC", id: "ASC" },
         }),
       );
     });
 
-    it("finds one by the id list_accounts gave", async () => {
-      await expect(
-        service.findJointAccountByName(GRANTEE, ACCOUNT_ID),
-      ).resolves.toMatchObject({ id: ACCOUNT_ID });
-    });
-
-    it("finds nothing for another name, or without a joint grant", async () => {
-      await expect(
-        service.findJointAccountByName(GRANTEE, "Checking"),
-      ).resolves.toBeUndefined();
+    it("lists nothing without a joint grant", async () => {
       jointAccounts.jointGrantsFor.mockResolvedValue(new Map());
-      await expect(
-        service.findJointAccountByName(GRANTEE, "Household Cash"),
-      ).resolves.toBeUndefined();
+      await expect(service.openJointAccounts(GRANTEE)).resolves.toEqual([]);
+      expect(accountsRepo.find).not.toHaveBeenCalled();
     });
 
-    it("finds nothing while a delegate acts for the user", async () => {
+    it("lists nothing while a delegate acts for the user", async () => {
       await expect(
         requestContextStorage.run(
           { userId: GRANTEE, realUserId: "delegate-9" },
-          () => service.findJointAccountByName(GRANTEE, "Household Cash"),
+          () => service.openJointAccounts(GRANTEE),
         ),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual([]);
       expect(jointAccounts.jointGrantsFor).not.toHaveBeenCalled();
     });
   });
@@ -462,6 +453,9 @@ describe("JointRegisterService", () => {
       expect(transactionsService.previewCreate).toHaveBeenCalledWith(OWNER, {
         ...input,
         createPayeeIfMissing: true,
+        // The commit writes with `actorIsNotOwner`, which skips the owner's
+        // structural rules; the preview must skip them too.
+        actorIsNotOwner: true,
       });
       expect(context!.system).toBe(true);
     });

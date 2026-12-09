@@ -226,7 +226,7 @@ describe("ToolExecutorService", () => {
 
     // No account is shared with the user unless a test says so.
     jointRegister = {
-      findJointAccountByName: jest.fn().mockResolvedValue(undefined),
+      openJointAccounts: jest.fn().mockResolvedValue([]),
       previewCreate: jest.fn(),
       ownerCategoryNames: jest.fn().mockResolvedValue([]),
     };
@@ -1310,7 +1310,7 @@ describe("ToolExecutorService", () => {
       const result = await service.execute(userId, "list_accounts", {});
 
       expect(result.summary).toContain(
-        "Shared with the user as joint (owned by someone else; not in the totals above; transactions use the owner's categories and payees): Household Cash (owner Alex Owner; may add transactions); Shared Brokerage (owner Alex Owner; read-only).",
+        "Shared with the user as joint (owned by someone else; not in the totals above; transactions use the owner's categories and payees): Household Cash (owner Alex Owner; may add transactions); Shared Brokerage (owner Alex Owner; read-only; market value not available).",
       );
       expect(result.summary).toContain(
         "Shared Brokerage: unknown (the owner's holdings are not valued for a shared account)",
@@ -2768,10 +2768,7 @@ describe("ToolExecutorService", () => {
       };
 
       beforeEach(() => {
-        jointRegister.findJointAccountByName.mockImplementation(
-          async (_u: string, name: string) =>
-            name === "Household Cash" ? joint : undefined,
-        );
+        jointRegister.openJointAccounts.mockResolvedValue([joint]);
         jointRegister.previewCreate.mockResolvedValue(jointPreview);
       });
 

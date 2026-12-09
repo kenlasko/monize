@@ -337,7 +337,7 @@ export class TransactionToolPrepService {
   ): Promise<CreateRowAccount | undefined> {
     const own = await this.accountsService.resolveByName(userId, name);
     if (own) return own;
-    const joint = await this.jointRegister.findJointAccountByName(userId, name);
+    const joint = await this.findJointAccount(userId, name);
     return joint
       ? {
           id: joint.id,
@@ -346,6 +346,33 @@ export class TransactionToolPrepService {
           joint,
         }
       : undefined;
+  }
+
+  /**
+   * The open joint account `name` names: its id, or its name
+   * (case-insensitive). Two joint accounts of one name (each shared by a
+   * different owner) are refused with their ids rather than one picked: the
+   * row would land on whichever ledger came first.
+   */
+  private async findJointAccount(
+    userId: string,
+    name: string,
+  ): Promise<JointAccountMatch | undefined> {
+    const joint = await this.jointRegister.openJointAccounts(userId);
+    const byId = joint.find((a) => a.id === name);
+    if (byId) return byId;
+    const wanted = name.toLowerCase();
+    const matches = joint.filter((a) => a.name.toLowerCase() === wanted);
+    if (matches.length > 1) {
+      throw new BadRequestException(
+        `More than one account shared with the user is named "${name}": ${matches
+          .map((a) => `${a.ownerLabel}'s (id ${a.id})`)
+          .join(
+            ", ",
+          )}. Ask the user which one, and send its id as the account name.`,
+      );
+    }
+    return matches[0];
   }
 
   /**
@@ -358,7 +385,10 @@ export class TransactionToolPrepService {
     userId: string,
     name: string,
   ): Promise<string | null> {
-    const joint = await this.jointRegister.findJointAccountByName(userId, name);
+    const wanted = name.toLowerCase();
+    const joint = (await this.jointRegister.openJointAccounts(userId)).find(
+      (a) => a.id === name || a.name.toLowerCase() === wanted,
+    );
     return joint
       ? `"${joint.name}" is ${joint.ownerLabel}'s account shared with the user as joint, and the assistant cannot record a transfer into or out of it. The user can record the transfer from the Transactions screen.`
       : null;
@@ -569,10 +599,12 @@ export class TransactionToolPrepService {
     // "unknown account" error, so swallow any failure and offer no hint.
     try {
       const accounts = await this.accountsService.findAll(userId, true);
-      return didYouMean(
-        name,
-        accounts.map((a) => a.name),
-      );
+      // The open accounts shared with the user as joint take a create too.
+      const joint = await this.jointRegister.openJointAccounts(userId);
+      return didYouMean(name, [
+        ...accounts.map((a) => a.name),
+        ...joint.map((a) => a.name),
+      ]);
     } catch {
       return "";
     }
@@ -609,7 +641,16 @@ export class TransactionToolPrepService {
         // unvalidated, and the card formats the code it is given.
       };
 
-      const account = await this.resolveCreateAccount(userId, row.accountName);
+      let account: CreateRowAccount | undefined;
+      try {
+        account = await this.resolveCreateAccount(userId, row.accountName);
+      } catch (err) {
+        // A name two joint accounts share: the row's skip reason.
+        const reason = bulkSkipReason(err);
+        skipped.push({ index: i, reason });
+        previewRows.push({ ...base, error: reason });
+        continue;
+      }
       if (!account) {
         const reason = `Unknown account: ${row.accountName}`;
         skipped.push({ index: i, reason });

@@ -254,7 +254,6 @@ function tagSummarySuffix(change: {
   );
 }
 
-/** "3 securities", "1 inactive security": a list's size in its filter's words. */
 /**
  * The `list_accounts` line naming the accounts other users share with this
  * one as joint: whose each is, what the grant lets the user write, and that
@@ -272,11 +271,18 @@ function jointAccountsSummary(accounts: readonly LlmAccountRow[]): string {
     ];
     return ops.length ? `may ${ops.join(", ")} transactions` : "read-only";
   };
+  // A joint brokerage's market value is the owner's and is not valued here.
+  const value = (a: LlmAccountRow): string =>
+    a.balance === null ? "; market value not available" : "";
   return ` Shared with the user as joint (owned by someone else; not in the totals above; transactions use the owner's categories and payees): ${joint
-    .map((a) => `${a.name} (owner ${a.ownerName ?? "unknown"}; ${rights(a)})`)
+    .map(
+      (a) =>
+        `${a.name} (owner ${a.ownerName ?? "unknown"}; ${rights(a)}${value(a)})`,
+    )
     .join("; ")}.`;
 }
 
+/** "3 securities", "1 inactive security": a list's size in its filter's words. */
 function securityCount(count: number, status: SecurityActiveFilter): string {
   const kind = status === "all" ? "" : `${status} `;
   return `${count} ${kind}${count === 1 ? "security" : "securities"}`;

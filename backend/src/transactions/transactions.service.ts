@@ -1149,6 +1149,12 @@ export class TransactionsService {
       referenceNumber?: string;
       /** Stored as given by create(); absent stores the entity default (UNRECONCILED). */
       status?: TransactionStatus;
+      /**
+       * The commit's `actorIsNotOwner` (a joint grantee writing the owner's
+       * row): the owner's structural rule actions are skipped there, so the
+       * preview skips them too.
+       */
+      actorIsNotOwner?: boolean;
     },
   ): Promise<CreateTransactionPreview> {
     const account = await this.accountsService.findOne(userId, input.accountId);
@@ -1256,26 +1262,32 @@ export class TransactionsService {
     // rule on `payeeId` sees it empty here and may differ on commit.
     const description = stripHtml(input.description) || null;
     const ruleEffects = await withScopedDb(this.dataSource, (m) =>
-      this.rulesApplier.previewForRow(m, userId, {
-        accountId: input.accountId,
-        currencyCode: account.currencyCode,
-        amount,
-        isTransfer: false,
-        payeeId,
-        // create()'s: the name sent, else the linked payee's own name.
-        payeeText: inputPayeeName ?? (decided ? decided.name : null),
-        categoryId: input.hasSplits ? null : categoryId,
-        description,
-        tagIds: [],
-        hasSplits: input.hasSplits === true,
-        // The values create() stores (the same facts `storedRowFacts` reads
-        // from the row): the date is the stored calendar date, the status the
-        // entity default when none is given, and a new row has no attachment.
-        referenceNumber: input.referenceNumber ?? null,
-        transactionDate: input.transactionDate.slice(0, 10),
-        status: input.status ?? TransactionStatus.UNRECONCILED,
-        hasAttachment: false,
-      }),
+      this.rulesApplier.previewForRow(
+        m,
+        userId,
+        {
+          accountId: input.accountId,
+          currencyCode: account.currencyCode,
+          amount,
+          isTransfer: false,
+          payeeId,
+          // create()'s: the name sent, else the linked payee's own name.
+          payeeText: inputPayeeName ?? (decided ? decided.name : null),
+          categoryId: input.hasSplits ? null : categoryId,
+          description,
+          tagIds: [],
+          hasSplits: input.hasSplits === true,
+          // The values create() stores (the same facts `storedRowFacts` reads
+          // from the row): the date is the stored calendar date, the status the
+          // entity default when none is given, and a new row has no attachment.
+          referenceNumber: input.referenceNumber ?? null,
+          transactionDate: input.transactionDate.slice(0, 10),
+          status: input.status ?? TransactionStatus.UNRECONCILED,
+          hasAttachment: false,
+        },
+        "create",
+        input.actorIsNotOwner === true ? { structuralNotAllowed: true } : {},
+      ),
     );
 
     return {
