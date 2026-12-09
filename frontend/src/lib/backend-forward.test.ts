@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { responseFromBackend } from './backend-forward';
+import { fetchBackend, responseFromBackend } from './backend-forward';
 
 describe('responseFromBackend', () => {
   afterEach(() => {
@@ -56,5 +56,72 @@ describe('responseFromBackend', () => {
     await response.body!.cancel('client disconnected');
 
     expect(cancel).toHaveBeenCalledWith('client disconnected');
+  });
+});
+
+function socketClosed(): TypeError {
+  return new TypeError('fetch failed', {
+    cause: Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' }),
+  });
+}
+
+describe('fetchBackend', () => {
+  const fetchMock = vi.fn();
+
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  it('retries a GET once when its pooled connection was already closed', async () => {
+    fetchMock
+      .mockRejectedValueOnce(socketClosed())
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await fetchBackend('http://backend/api/v1/accounts', { method: 'GET' });
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats a request with no method as a GET', async () => {
+    fetchMock
+      .mockRejectedValueOnce(socketClosed())
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchBackend('http://backend/x', {})).resolves.toHaveProperty('status', 204);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('never replays a POST, which the backend may already have received', async () => {
+    fetchMock.mockRejectedValueOnce(socketClosed());
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      fetchBackend('http://backend/api/v1/transactions', { method: 'POST', body: '{}' }),
+    ).rejects.toThrow('fetch failed');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry a failure that is not a dead connection', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('fetch failed', { cause: new Error('bad url') }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchBackend('http://backend/x', { method: 'GET' })).rejects.toThrow();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries only once, so a backend that is really down still fails', async () => {
+    fetchMock.mockRejectedValue(
+      new TypeError('fetch failed', {
+        cause: Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }),
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchBackend('http://backend/x', { method: 'GET' })).rejects.toThrow();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

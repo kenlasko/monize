@@ -80,6 +80,58 @@ export function backendRequestHeaders(
 }
 
 /**
+ * Methods a retry cannot apply twice (RFC 9110 section 9.2.2 safe methods).
+ * A POST, PUT, PATCH or DELETE is never replayed: a connection that died
+ * mid-request may already have delivered it, and the backend would act twice.
+ */
+const RETRYABLE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * Connection-level failures that mean "this pooled socket was dead", not "the
+ * backend refused the request". `UND_ERR_SOCKET` is undici's "other side
+ * closed": a keep-alive connection the backend closed (a pod exiting during a
+ * rollout, or its idle timeout) at the moment the proxy reused it.
+ */
+const STALE_CONNECTION_CODES = new Set([
+  'UND_ERR_SOCKET',
+  'UND_ERR_CLOSED',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'EPIPE',
+]);
+
+function staleConnectionCode(error: unknown): string | null {
+  const cause = (error as { cause?: { code?: unknown } } | null)?.cause;
+  const code = cause?.code;
+  return typeof code === 'string' && STALE_CONNECTION_CODES.has(code) ? code : null;
+}
+
+/**
+ * `fetch` to the backend, retried once when a safe request fails because its
+ * pooled connection was already dead.
+ *
+ * During a rolling update the frontend holds keep-alive connections to a
+ * backend pod that is about to exit. They stay pinned to that pod after it
+ * leaves the Service, and when it exits the next request on one of them fails
+ * with "other side closed". Without a retry that single request becomes a 502
+ * and the client shows the backend-down banner although another replica is
+ * serving. The retry opens a fresh connection, which the Service routes to a
+ * live pod. Only safe methods are retried (`RETRYABLE_METHODS`), and only
+ * once: a backend that is really down still fails the second attempt.
+ */
+export async function fetchBackend(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    const method = (init.method ?? 'GET').toUpperCase();
+    const code = staleConnectionCode(error);
+    if (!code || !RETRYABLE_METHODS.has(method)) throw error;
+    logger.warn(`Backend connection lost (${code}) on ${method}; retrying once`);
+    return fetch(url, init);
+  }
+}
+
+/**
  * The backend connection dying after headers were already read (the backend
  * restarting, a reset connection) surfaces as `response.body` erroring while
  * Next pipes it to the client. By then the 200 is already committed, so there

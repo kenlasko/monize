@@ -694,3 +694,52 @@ describe('proxy Server Action refusal', () => {
     ).toEqual([]);
   });
 });
+
+/**
+ * During a rolling update a pooled keep-alive connection to an exiting backend
+ * pod fails with undici's "other side closed". Answered as a 502, that one
+ * request raised the backend-down banner although another replica was serving.
+ */
+describe('proxy stale backend connection', () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  function socketClosed(): TypeError {
+    return new TypeError('fetch failed', {
+      cause: Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' }),
+    });
+  }
+
+  it('answers a GET from a fresh connection instead of a 502', async () => {
+    fetchMock
+      .mockRejectedValueOnce(socketClosed())
+      .mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }));
+
+    const response = await proxy(makeRequest('/api/v1/accounts'));
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('still answers 502 for a POST rather than sending it twice', async () => {
+    fetchMock.mockRejectedValueOnce(socketClosed());
+
+    const response = await proxy(
+      makeRequest('/api/v1/transactions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    expect(response.status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

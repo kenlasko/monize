@@ -8,6 +8,7 @@ import { PATHNAME_HEADER } from "@/i18n/client-messages";
 import {
   backendBaseUrl,
   backendRequestHeaders,
+  fetchBackend,
   payloadTooLarge,
   resolveRequestLocale,
   responseFromBackend,
@@ -252,7 +253,7 @@ export async function proxy(request: NextRequest) {
         return applySecurityHeaders(payloadTooLarge());
       }
 
-      const response = await fetch(url.toString(), {
+      const response = await fetchBackend(url.toString(), {
         method: request.method,
         headers,
         body,
