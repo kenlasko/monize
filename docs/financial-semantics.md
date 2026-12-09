@@ -52,6 +52,19 @@ source leg non-negative breaks leg identification everywhere at once.
 For a foreign-currency entry, `normalizeFxEntry` requires `originalAmount` and
 `amount` to share a sign (either may be exactly zero).
 
+### A liability type in credit is held, not owed
+
+A Credit Card, Loan, Mortgage or Line of Credit account is owed while its
+balance is negative. At a positive balance (an overpaid access bond, a card
+refunded past zero) it holds that credit, so a net worth split counts it with
+the assets: `getMonthlyNetWorth` (`backend/src/net-worth/net-worth.service.ts`)
+on the server, `isOwedBalance` (`frontend/src/types/account.ts`) on the client
+for the Accounts page and the Account Balances report. Counting the credit as
+owed raised liabilities by it and read net worth twice the credit low for every
+month the account stood in credit (issue #2955). A zero, or an unknown balance,
+stays on its type's side. The per-type breakdown (`byAccountType`) carries each
+type's signed balance whichever side it lands on, so it still sums to net worth.
+
 ## 2. Transfers
 
 A transfer is **two linked `transactions` rows**, each pointing at the other via

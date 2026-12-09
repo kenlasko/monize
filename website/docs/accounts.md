@@ -228,7 +228,7 @@ At the top of the accounts page, the summary shows:
 - **Total Active Accounts**
 - **Net Worth** -- assets minus liabilities
 - **Total Assets** -- the accounts with a positive balance, plus investment market values
-- **Total Liabilities** -- the money you owe
+- **Total Liabilities** -- the money you owe. A credit card, loan, mortgage or line of credit in credit (paid past zero) is not owed, so its credit counts in **Total Assets** instead
 
 The three money figures leave out accounts you excluded from net worth.
 

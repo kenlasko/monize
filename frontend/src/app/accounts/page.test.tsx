@@ -544,6 +544,21 @@ describe('AccountsPage', () => {
     });
   });
 
+  // An overpaid loan holds its credit: summed as owed, it raised liabilities
+  // and read net worth twice the credit low (issue #2955).
+  it('counts a liability-type account in credit with the assets', async () => {
+    mockGetAll.mockResolvedValue([
+      ...mockAccounts,
+      { id: 'acc-8', name: 'Access Bond', accountType: 'LOAN', accountSubType: null, currencyCode: 'USD', currentBalance: 500, isClosed: false, canDelete: true },
+    ]);
+    render(<AccountsPage />);
+    await waitFor(() => {
+      expect(screen.getByTestId('summary-Total Assets')).toHaveTextContent('$15500.00');
+    });
+    expect(screen.getByTestId('summary-Total Liabilities')).toHaveTextContent('$2000.00');
+    expect(screen.getByTestId('summary-Net Worth')).toHaveTextContent('$13500.00');
+  });
+
   /**
    * An account flagged out of net worth was rendered into all three money
    * cards, so the Accounts page reported a net worth that disagreed with every

@@ -38,6 +38,21 @@ export function isLiabilityAccountType(type: AccountType | undefined | null): bo
   return type != null && LIABILITY_ACCOUNT_TYPES.has(type);
 }
 
+/**
+ * Whether an account's balance is owed, the side of net worth it is summed on:
+ * a liability type's, unless it is in credit. An overpaid loan or a card
+ * refunded past zero holds that credit, so it counts with the assets, as the
+ * server's net worth series counts it (issue #2955); summing it as owed read
+ * net worth twice the credit low. An unknown balance (`null`) stays with its
+ * type.
+ */
+export function isOwedBalance(
+  type: AccountType | undefined | null,
+  balance: number | null,
+): boolean {
+  return isLiabilityAccountType(type) && !(balance !== null && balance > 0);
+}
+
 /** How a loan/mortgage's interest is recorded, for rate detection. */
 export type InterestBookingMode = 'AUTO' | 'SPLIT' | 'SEPARATE';
 export const INTEREST_BOOKING_MODES: InterestBookingMode[] = ['AUTO', 'SPLIT', 'SEPARATE'];

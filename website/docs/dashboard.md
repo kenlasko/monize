@@ -298,7 +298,7 @@ Income and expenses are classified by **category type** (income category vs expe
 The Net Worth chart tracks your total net worth month by month, with the current figure and its change over the timeframe:
 
 - **Assets** -- every account with a positive balance, plus investment market values
-- **Liabilities** -- credit cards, loans, mortgages, and lines of credit
+- **Liabilities** -- what you owe on credit cards, loans, mortgages, and lines of credit. One in credit at a month's end (paid past zero) counts with the assets that month
 - **Net worth** -- assets minus liabilities
 
 By default the bars are stacked **By account type**, showing what each type adds to (or takes from) your net worth, with net worth itself as a line across them. In the gear settings, choose **Net worth** for one solid bar per month, and a timeframe of 1Y, 2Y, 5Y, or 10Y. The two buttons in the header switch to a stacked view of the share of assets against liabilities each month.

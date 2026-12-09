@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { accountsApi } from '@/lib/accounts';
 import { institutionsApi } from '@/lib/institutions';
-import { Account, isLiabilityAccountType, type AccountBalancesAsOfResponse } from '@/types/account';
+import { Account, isLiabilityAccountType, isOwedBalance, type AccountBalancesAsOfResponse } from '@/types/account';
 import { Institution } from '@/types/institution';
 import { buildLogicalAccounts, type LogicalAccount } from '@/lib/logical-accounts';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
@@ -438,7 +438,8 @@ export function AccountBalancesReport() {
     const split = (liabilities: boolean) =>
       sumConverted(
         visibleAccounts.filter(
-          (entry) => isLiabilityAccountType(entry.primary.accountType) === liabilities,
+          (entry) =>
+            isOwedBalance(entry.primary.accountType, entry.combinedValue) === liabilities,
         ),
         // An unknown value has no currency to blame, so it is excluded by count
         // -- `sumConverted` treats a non-finite component exactly that way.
@@ -448,7 +449,8 @@ export function AccountBalancesReport() {
         displayPlaces,
       );
     const assets = split(false);
-    // A liability is stored negative and reported as what is owed.
+    // What is owed is stored negative and reported as an amount owed; a
+    // liability in credit is on the assets side.
     const liabilities = absoluteTotal(split(true));
     // The two sides' exact sums netted and rounded once, never the difference
     // of the two cards' readings (docs/specs/report-rounding-and-aggregation.md
