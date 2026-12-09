@@ -7,6 +7,7 @@ import { assertNothingLeftBehind, movedRowCreateDto } from "./joint-move.util";
 describe("joint-move.util", () => {
   const JOINT = "33333333-3333-4333-8333-333333333333";
   const TX = "44444444-4444-4444-8444-444444444444";
+  const TARGET = { id: JOINT, currencyCode: "CAD" };
 
   const row = {
     id: TX,
@@ -40,7 +41,7 @@ describe("joint-move.util", () => {
           description: null as never,
           tagIds: [],
         },
-        JOINT,
+        TARGET,
       );
       expect(dto).toEqual({
         accountId: JOINT,
@@ -50,7 +51,7 @@ describe("joint-move.util", () => {
         payeeId: "owner-payee",
         payeeName: "Grocer",
         categoryId: "owner-category",
-        exchangeRate: 1,
+        exchangeRate: undefined,
         originalAmount: null,
         originalCurrencyCode: null,
         description: undefined,
@@ -63,7 +64,7 @@ describe("joint-move.util", () => {
       const dto = movedRowCreateDto(
         row,
         { accountId: JOINT, tagIds: ["t1"], splits: [] },
-        JOINT,
+        TARGET,
       );
       expect(dto).not.toHaveProperty("tagIds");
       expect(dto).not.toHaveProperty("splits");
@@ -78,12 +79,58 @@ describe("joint-move.util", () => {
           payeeId: null as never,
           categoryId: null as never,
         },
-        JOINT,
+        TARGET,
       );
       expect(dto.payeeId).toBeUndefined();
       expect(dto.categoryId).toBeUndefined();
       // The name still travels: the owner-side create links or refuses it.
       expect(dto.payeeName).toBe("Grocer");
+    });
+
+    it("takes the target account's currency when the edit names none", () => {
+      const dto = movedRowCreateDto(
+        row,
+        { accountId: JOINT },
+        { id: JOINT, currencyCode: "USD" },
+      );
+      expect(dto.currencyCode).toBe("USD");
+    });
+
+    it("lands a RECONCILED row as CLEARED: it was reconciled against the caller's account", () => {
+      expect(
+        movedRowCreateDto(
+          row,
+          { accountId: JOINT, status: TransactionStatus.RECONCILED },
+          TARGET,
+        ).status,
+      ).toBe(TransactionStatus.CLEARED);
+      expect(
+        movedRowCreateDto(
+          { ...row, status: TransactionStatus.RECONCILED } as Transaction,
+          { accountId: JOINT },
+          TARGET,
+        ).status,
+      ).toBe(TransactionStatus.CLEARED);
+    });
+
+    it("drops the old rate when the edit clears the foreign entry", () => {
+      const dto = movedRowCreateDto(
+        {
+          ...row,
+          originalAmount: -37,
+          originalCurrencyCode: "USD",
+          exchangeRate: 1.35,
+        } as unknown as Transaction,
+        {
+          accountId: JOINT,
+          originalAmount: null,
+          originalCurrencyCode: null,
+        },
+        TARGET,
+      );
+      expect(dto.originalCurrencyCode).toBeNull();
+      expect(dto.originalAmount).toBeNull();
+      expect(dto.exchangeRate).toBeUndefined();
     });
 
     it("keeps a foreign entry as numbers", () => {
@@ -95,7 +142,7 @@ describe("joint-move.util", () => {
           exchangeRate: 1.4166666667,
         } as unknown as Transaction,
         { accountId: JOINT },
-        JOINT,
+        TARGET,
       );
       expect(dto.originalAmount).toBe(-30);
       expect(dto.originalCurrencyCode).toBe("USD");
@@ -108,6 +155,7 @@ describe("joint-move.util", () => {
       has_tags: boolean;
       has_attachments: boolean;
       has_warranty: boolean;
+      has_posting: boolean;
     }) =>
       ({
         query: jest.fn().mockResolvedValue([answer]),
@@ -116,6 +164,7 @@ describe("joint-move.util", () => {
       has_tags: false,
       has_attachments: false,
       has_warranty: false,
+      has_posting: false,
     };
 
     it("passes a row with nothing of the caller's hanging off it", async () => {
@@ -143,6 +192,12 @@ describe("joint-move.util", () => {
         { ...none, has_warranty: true },
         undefined,
         /Unlink the warranty/,
+      ],
+      [
+        "a scheduled payment it made",
+        { ...none, has_posting: true },
+        undefined,
+        /paid a scheduled transaction/,
       ],
     ])("refuses a row with %s", async (_label, answer, tagIds, message) => {
       const error = await assertNothingLeftBehind(

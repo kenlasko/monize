@@ -916,6 +916,8 @@ describe('TransactionForm', () => {
     const jointAccount = {
       ...mockAccounts[0],
       id: 'acc-joint',
+      // A joint account is on its owner's ledger, never the caller's.
+      userId: 'owner-1',
       name: 'Shared Chequing',
       isJoint: true,
       ownerLabel: 'Sam',
@@ -1036,6 +1038,37 @@ describe('TransactionForm', () => {
           );
         });
         expect(mockUpdate).not.toHaveBeenCalled();
+      });
+
+      // The check is for the move only. A row already on the owner's ledger
+      // keeps a payee the owner has since deactivated, which the owner's
+      // lists (active payees only) no longer carry.
+      it("still saves an edit of a joint row whose payee is not in the owner's lists", async () => {
+        render(
+          <TransactionForm
+            transaction={createExistingTransaction({
+              accountId: 'acc-joint',
+              userId: 'owner-1',
+              payeeId: 'retired-payee',
+              categoryId: 'own-cat-1',
+            }) as any}
+            onSuccess={mockOnSuccess}
+            onCancel={mockOnCancel}
+          />
+        );
+        await waitFor(() => expect(mockGetJointReferenceData).toHaveBeenCalledWith('acc-joint'));
+        await categoryOffered('Owner Groceries');
+
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+        });
+
+        await waitFor(() => {
+          expect(mockUpdate).toHaveBeenCalledWith(
+            '123e4567-e89b-12d3-a456-426614174000',
+            expect.objectContaining({ accountId: 'acc-joint', payeeId: 'retired-payee' })
+          );
+        });
       });
 
       it("saves the move once the owner's payee and category are picked", async () => {

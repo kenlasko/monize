@@ -1637,13 +1637,17 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       toast.error(t('form.toasts.jointPayeeCreateNotGranted'));
       return;
     }
-    // A joint row carries the OWNER's payee and category. A pick made while
-    // one of the caller's own accounts was selected (an own transaction being
-    // moved into the joint account, issue #2954) still holds the caller's id,
-    // which the owner's ledger refuses; ask for the pick again rather than
-    // sending it. Checked only once the owner's lists have arrived.
+    // A joint row carries the OWNER's payee and category. An own transaction
+    // being moved into the joint account (issue #2954) still holds the
+    // caller's ids, which the owner's ledger refuses; ask for the pick again
+    // rather than sending them. Only for that move: a row already on the
+    // owner's ledger keeps what it has, even a payee the owner has since
+    // deactivated (absent from the lists). Checked once the lists arrived.
+    const movingOntoOwnersLedger =
+      !!transaction && !!selectedAccount && transaction.userId !== selectedAccount.userId;
     if (
       selectedIsJoint &&
+      movingOntoOwnersLedger &&
       jointRefData &&
       mode === 'normal' &&
       ((!!data.payeeId && !jointRefData.payees.some((p) => p.id === data.payeeId)) ||

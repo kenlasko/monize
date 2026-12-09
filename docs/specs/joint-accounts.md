@@ -97,17 +97,31 @@ grantee's id and reference data.
   (owner-ledger payee and category ids, `actorIsNotOwner`, the grant re-asserted
   in `beforeWrite`). A refusal on either side rolls back both balances.
 - **Refused, never dropped.** A transfer, a split or a split line, and a row
-  carrying tags, attachments or a linked warranty, is refused with nothing
-  written (`backend/src/transactions/joint-move.util.ts`, read under the
-  original's row lock). Those belong to the grantee and cannot sit on an owner
-  row.
+  carrying tags, attachments, a linked warranty or a scheduled-transaction
+  payment claim, is refused with nothing written
+  (`backend/src/transactions/joint-move.util.ts`, read under the original's
+  row lock). Those belong to the grantee and cannot sit on an owner row, and
+  the delete would drop them (a payment claim would reopen its occurrence).
+- **What the new row is.** The edit's fields over the original's
+  (`movedRowCreateDto`): the target account's currency unless the edit names
+  one; the foreign-entry trio from the edit when it names any of it, a rate
+  only with an original currency; a RECONCILED status lands as CLEARED,
+  since the row was reconciled against the grantee's account.
+- **Locks and derived state.** Inside the one transaction: the owner's
+  category lock, the original's row lock, then both accounts in id order
+  (`lockAccountsForBalanceWrite`), so two grantees moving into each other's
+  joint accounts cannot deadlock. Both halves defer their recompute
+  (`deferDerivedRecompute` on `remove` and `createWithOutcome`), dispatched
+  after the commit, the owner's side under the system context (INV-CACHE-001).
 - **New id, not a deletion.** The new row has its own id. The original's
   deleted-transactions record is marked `superseded_by` the new row, so the
   grantee's Deleted Transactions list does not show the move. Neither half
   records an action-history entry.
-- **The form.** Once the owner's reference data has loaded, `TransactionForm`
-  refuses to send a payee or category that is not in the owner's lists and asks
-  for the pick again.
+- **The form.** When an own row is being moved onto the owner's ledger and the
+  owner's reference data has loaded, `TransactionForm` refuses to send a payee
+  or category that is not in the owner's lists and asks for the pick again. An
+  ordinary edit of a joint row is not checked: it keeps a payee the owner has
+  since deactivated.
 - The reverse move (a joint row out of the joint account) stays refused
   (`errors.transactions.jointAccountMoveLocked`); it is the owner's.
 

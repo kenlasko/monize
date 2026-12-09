@@ -753,6 +753,56 @@ describe("TransactionsService", () => {
       expect(order).toEqual(["balance", "recalc", "recalc", "reprice"]);
     });
 
+    it("hands its recompute to a caller's deferred sets instead of dispatching inside that caller's transaction", async () => {
+      transactionsRepository.findOne.mockResolvedValue(rowInDb);
+      rulesApplier.applyToNew.mockResolvedValue([
+        {
+          transactionId: "tx-1",
+          effects: {},
+          affectedAccountIds: ["loan-account"],
+          settledScheduleIds: ["st-loan"],
+        },
+      ]);
+      netWorthService.triggerDebouncedRecalc.mockClear();
+      (repriceSettledLoanTemplates as jest.Mock).mockClear();
+      const deferred = {
+        accountIds: new Set<string>(),
+        securityIds: new Set<string>(),
+        settledScheduleIds: new Set<string>(),
+      };
+
+      await service.create(
+        "user-1",
+        {
+          accountId: "account-1",
+          transactionDate: "2026-01-15",
+          amount: -1333.33,
+          currencyCode: "USD",
+          payeeName: "ING HYPOTHEKEN",
+        } as any,
+        { deferDerivedRecompute: deferred },
+      );
+
+      expect(netWorthService.triggerDebouncedRecalc).not.toHaveBeenCalled();
+      expect(repriceSettledLoanTemplates).not.toHaveBeenCalled();
+      expect([...deferred.accountIds].sort()).toEqual([
+        "account-1",
+        "loan-account",
+      ]);
+      expect([...deferred.settledScheduleIds]).toEqual(["st-loan"]);
+
+      // The caller's dispatch, after its commit, does both.
+      await service.dispatchDeferredRecompute("user-1", deferred);
+      expect(netWorthService.triggerDebouncedRecalc).toHaveBeenCalledWith(
+        "loan-account",
+        "user-1",
+      );
+      expect(repriceSettledLoanTemplates).toHaveBeenCalledWith(
+        mockDataSource,
+        new Set(["st-loan"]),
+      );
+    });
+
     it("forwards the posting flag to the rules, server-set, never from the request", async () => {
       transactionsRepository.findOne.mockResolvedValue(rowInDb);
       await service.create(

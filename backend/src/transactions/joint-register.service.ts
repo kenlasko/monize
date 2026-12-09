@@ -20,6 +20,7 @@ import { AccountDelegate } from "../delegation/entities/account-delegate.entity"
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import {
+  lockAccountsForBalanceWrite,
   lockCategoryOwnerShared,
   lockTransactionRow,
 } from "../common/db/locks";
@@ -224,18 +225,28 @@ export class JointRegisterService {
       "create",
     );
     const ownerUserId = access.ownerUserId;
+    const target = {
+      id: targetAccountId,
+      currencyCode: access.account.currencyCode,
+    };
     // The payee rule is the joint create's, over the payee the new row will
     // carry (the edit's, else the original's): refused here before anything
     // opens, and decided again inside the write below.
     await this.resolveFreeTextPayeePolicy(
       realUserId,
       ownerUserId,
-      movedRowCreateDto(own, dto, targetAccountId),
+      movedRowCreateDto(own, dto, target),
     );
 
-    const deferred = {
+    // What each half moved, dispatched after the commit (INV-CACHE-001).
+    const removed = {
       accountIds: new Set<string>(),
       securityIds: new Set<string>(),
+    };
+    const createdEffects = {
+      accountIds: new Set<string>(),
+      securityIds: new Set<string>(),
+      settledScheduleIds: new Set<string>(),
     };
     const moved = await withSystemContext(() =>
       withScopedDb(this.dataSource, async (m) => {
@@ -251,14 +262,22 @@ export class JointRegisterService {
         if (!row) throw this.transactionNotFound(transactionId);
         this.assertPlainRow(row, transactionId);
         await assertNothingLeftBehind(m, transactionId, dto.tagIds);
+        // Both balances this move writes, locked together in id order before
+        // either half does (`common/db/locks.ts`): two grantees moving into
+        // each other's joint accounts at once would otherwise each hold their
+        // own account and wait on the other's.
+        await lockAccountsForBalanceWrite(m, [
+          locked.accountId,
+          targetAccountId,
+        ]);
 
         await this.transactionsService.remove(realUserId, transactionId, {
           // A move is one user action across two ledgers; neither half is an
           // undoable entry of its own.
           recordHistory: false,
-          deferDerivedRecompute: deferred,
+          deferDerivedRecompute: removed,
         });
-        const body = movedRowCreateDto(row, dto, targetAccountId);
+        const body = movedRowCreateDto(row, dto, target);
         const created = await this.transactionsService.createWithOutcome(
           ownerUserId,
           body,
@@ -272,6 +291,7 @@ export class JointRegisterService {
             ),
             actorIsNotOwner: true,
             recordHistory: false,
+            deferDerivedRecompute: createdEffects,
             beforeWrite: this.stillAuthorized(
               realUserId,
               targetAccountId,
@@ -286,16 +306,23 @@ export class JointRegisterService {
       }),
     );
 
-    // After the commit (INV-CACHE-001): the caller's account the original
-    // left, and the owner's account the new row joined.
-    await this.transactionsService.dispatchDeferredRecompute(
-      realUserId,
-      deferred,
-    );
-    await this.transactionsService.dispatchDeferredRecompute(ownerUserId, {
-      accountIds: new Set([targetAccountId]),
-      securityIds: new Set<string>(),
-    });
+    // After the commit (INV-CACHE-001): the caller's side under their own
+    // identity, the owner's side under the system context the create ran in
+    // (the owner's schedules and accounts are not the caller's to read). One
+    // side failing does not skip the other.
+    try {
+      await this.transactionsService.dispatchDeferredRecompute(
+        realUserId,
+        removed,
+      );
+    } finally {
+      await withSystemContext(() =>
+        this.transactionsService.dispatchDeferredRecompute(
+          ownerUserId,
+          createdEffects,
+        ),
+      );
+    }
     return moved;
   }
 

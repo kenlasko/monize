@@ -106,6 +106,8 @@
 <ul>
 <li>Because the moved row is yours, its payee and category must come from <strong>your</strong> lists. After switching the account, the grantee picks them again from the lists the form now shows; the form asks them to if they try to save with their own.</li>
 <li>A transaction with <strong>tags</strong>, <strong>attachments</strong> or a <strong>linked warranty</strong> cannot be moved, because those belong to the grantee. They remove them (or unlink the warranty) first, then move it.</li>
+<li>A transaction that paid one of the grantee&#x27;s scheduled transactions cannot be moved either: moving it would reopen that payment. They enter the payment in the joint account instead.</li>
+<li>A reconciled transaction arrives as <strong>Cleared</strong>, because it was reconciled against the grantee&#x27;s account, not yours.</li>
 <li>Transfers and split transactions cannot be moved this way.</li>
 <li>The moved transaction gets a new id. It does not appear in the grantee&#x27;s <strong>Deleted Transactions</strong> list, because it was moved, not deleted.</li>
 </ul>

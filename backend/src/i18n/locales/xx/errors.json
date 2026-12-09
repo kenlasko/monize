@@ -969,6 +969,7 @@
     "jointMoveHasTags": "[XX-Tags are personal, so a transaction with tags cannot be moved into a shared account. Remove its tags first, then move it.-XX]",
     "jointMoveHasAttachments": "[XX-A transaction with attachments cannot be moved into a shared account. Remove its attachments first, then move it.-XX]",
     "jointMoveHasWarranty": "[XX-This transaction is linked to a warranty, so it cannot be moved into a shared account. Unlink the warranty first, then move it.-XX]",
+    "jointMoveHasScheduledPayment": "[XX-This transaction paid a scheduled transaction, so moving it would reopen that payment. Enter the payment in the shared account instead.-XX]",
     "currencyMustMatchAccount": "[XX-Transaction currency {{ supplied }} must match the account currency {{ account }}. Use originalAmount and originalCurrencyCode for a foreign-currency entry.-XX]",
     "transferSameCurrencyMustConserve": "[XX-A transfer between two {{ currency }} accounts must move the same amount on both sides-XX]",
     "transferSameCurrencyRateMustBeOne": "[XX-A transfer between two {{ currency }} accounts cannot have an exchange rate other than 1-XX]",

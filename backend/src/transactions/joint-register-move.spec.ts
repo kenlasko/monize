@@ -69,6 +69,7 @@ describe("JointRegisterService.moveIntoJoint", () => {
     has_tags: boolean;
     has_attachments: boolean;
     has_warranty: boolean;
+    has_posting: boolean;
   };
   /** Every statement and service call, in the order it ran. */
   let order: string[];
@@ -79,6 +80,7 @@ describe("JointRegisterService.moveIntoJoint", () => {
       has_tags: false,
       has_attachments: false,
       has_warranty: false,
+      has_posting: false,
     };
     txRepo = {
       findOne: jest.fn().mockResolvedValue(ownRow),
@@ -94,6 +96,10 @@ describe("JointRegisterService.moveIntoJoint", () => {
     manager.query.mockImplementation(async (sql: string) => {
       if (sql.includes("pg_advisory_xact_lock_shared")) {
         order.push("category-lock");
+        return [];
+      }
+      if (sql.includes("FROM accounts") && sql.includes("FOR UPDATE")) {
+        order.push("account-locks");
         return [];
       }
       if (sql.includes("FOR UPDATE")) {
@@ -126,7 +132,12 @@ describe("JointRegisterService.moveIntoJoint", () => {
     jointAccounts = {
       jointAccountIdSetFor: jest.fn().mockResolvedValue(new Set([JOINT])),
       jointAccessFor: jest.fn().mockResolvedValue({
-        account: { id: JOINT, userId: OWNER, accountType: "CASH" },
+        account: {
+          id: JOINT,
+          userId: OWNER,
+          accountType: "CASH",
+          currencyCode: "CAD",
+        },
         ownerUserId: OWNER,
         via: "delegation",
       }),
@@ -181,6 +192,7 @@ describe("JointRegisterService.moveIntoJoint", () => {
       "category-lock",
       "row-lock",
       "left-behind-check",
+      "account-locks",
       "remove",
       "create",
       "supersede",
@@ -222,6 +234,12 @@ describe("JointRegisterService.moveIntoJoint", () => {
       createPayeeIfMissing: false,
       actorIsNotOwner: true,
       recordHistory: false,
+      // Dispatched after the outer commit, never inside it (INV-CACHE-001).
+      deferDerivedRecompute: {
+        accountIds: expect.any(Set),
+        securityIds: expect.any(Set),
+        settledScheduleIds: expect.any(Set),
+      },
       beforeWrite: expect.any(Function),
     });
 
@@ -258,16 +276,79 @@ describe("JointRegisterService.moveIntoJoint", () => {
     expect(call?.[1]).toEqual([NEW_ID, TX_ID, GRANTEE]);
   });
 
-  it("invalidates both accounts' derived state after the commit", async () => {
+  it("locks both accounts in id order, the caller's and the owner's", async () => {
     await service.moveIntoJoint(GRANTEE, TX_ID, moveDto);
 
-    expect(transactionsService.dispatchDeferredRecompute).toHaveBeenCalledWith(
-      GRANTEE,
-      expect.objectContaining({ accountIds: expect.any(Set) }),
+    const call = manager.query.mock.calls.find(
+      ([sql]) =>
+        String(sql).includes("FROM accounts") &&
+        String(sql).includes("FOR UPDATE"),
     );
-    expect(transactionsService.dispatchDeferredRecompute).toHaveBeenCalledWith(
-      OWNER,
-      { accountIds: new Set([JOINT]), securityIds: new Set() },
+    expect(call?.[1]).toEqual([[JOINT, OWN_ACCOUNT]]);
+  });
+
+  it("dispatches what each half moved after the commit, the owner's side under the system context", async () => {
+    transactionsService.remove.mockImplementation(
+      async (
+        _u: string,
+        _id: string,
+        opts: { deferDerivedRecompute: { accountIds: Set<string> } },
+      ) => {
+        opts.deferDerivedRecompute.accountIds.add(OWN_ACCOUNT);
+        return [];
+      },
+    );
+    transactionsService.createWithOutcome.mockImplementation(
+      async (
+        _u: string,
+        _b: unknown,
+        opts: {
+          deferDerivedRecompute: {
+            accountIds: Set<string>;
+            settledScheduleIds: Set<string>;
+          };
+        },
+      ) => {
+        opts.deferDerivedRecompute.accountIds.add(JOINT);
+        opts.deferDerivedRecompute.settledScheduleIds.add("schedule-1");
+        return { transaction: { id: NEW_ID }, created: true };
+      },
+    );
+    const contexts: (boolean | undefined)[] = [];
+    transactionsService.dispatchDeferredRecompute.mockImplementation(
+      async () => {
+        contexts.push(getRequestContext()?.system);
+      },
+    );
+
+    await service.moveIntoJoint(GRANTEE, TX_ID, moveDto);
+
+    expect(
+      transactionsService.dispatchDeferredRecompute,
+    ).toHaveBeenNthCalledWith(1, GRANTEE, {
+      accountIds: new Set([OWN_ACCOUNT]),
+      securityIds: new Set(),
+    });
+    expect(
+      transactionsService.dispatchDeferredRecompute,
+    ).toHaveBeenNthCalledWith(2, OWNER, {
+      accountIds: new Set([JOINT]),
+      securityIds: new Set(),
+      settledScheduleIds: new Set(["schedule-1"]),
+    });
+    expect(contexts).toEqual([undefined, true]);
+  });
+
+  it("still dispatches the owner's side when the caller's fails", async () => {
+    transactionsService.dispatchDeferredRecompute
+      .mockRejectedValueOnce(new Error("bond reprice failed"))
+      .mockResolvedValueOnce(undefined);
+
+    await expect(
+      service.moveIntoJoint(GRANTEE, TX_ID, moveDto),
+    ).rejects.toThrow("bond reprice failed");
+    expect(transactionsService.dispatchDeferredRecompute).toHaveBeenCalledTimes(
+      2,
     );
   });
 
@@ -275,6 +356,7 @@ describe("JointRegisterService.moveIntoJoint", () => {
     ["tags", { has_tags: true }],
     ["attachments", { has_attachments: true }],
     ["a linked warranty", { has_warranty: true }],
+    ["a scheduled payment it made", { has_posting: true }],
   ])(
     "refuses a row with %s before removing or creating anything",
     async (_label, found) => {
