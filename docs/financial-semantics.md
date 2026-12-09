@@ -63,7 +63,7 @@ for the Accounts page and the Account Balances report. Counting the credit as
 owed raised liabilities by it and read net worth twice the credit low for every
 month the account stood in credit (issue #2955). A zero, or an unknown balance,
 stays on its type's side. The per-type breakdown (`byAccountType`) carries each
-type's signed balance whichever side it lands on, so it still sums to net worth.
+type's signed balance whichever side it lands on, so it still sums to net worth. INV-REPORT-007.
 
 ## 2. Transfers
 
