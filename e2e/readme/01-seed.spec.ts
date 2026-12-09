@@ -15,10 +15,12 @@ import { seedBudget, seedDayNotes, seedPreferences } from './seed-budget-notes';
 import { seedReceipt } from './seed-attachment';
 import { currentMonth, monthName, showcaseMonth } from './settings';
 
-// Fills the gaps in the built-in demo data -- tags, rules, a budget, loans and
-// the rest -- through the API, so the pictures that follow have something to
-// show. Every step looks a record up by name and creates it only when it is
-// absent: running this twice leaves the data exactly as the first run did.
+// Adds the showcase records the pictures rely on to the built-in demo data --
+// its own tags, rules and budget, loans and the rest -- through the API. Every
+// step looks a record up by name and creates it only when it is absent, so a
+// name the demo seed already writes (the Subscription tag, the Streaming
+// subscriptions rule) is kept as the demo wrote it, and running this twice
+// leaves the data exactly as the first run did.
 
 test.describe.configure({ mode: 'serial' });
 

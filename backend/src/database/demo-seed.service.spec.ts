@@ -13,9 +13,14 @@ import { demoPayees, DemoPayee } from "./demo-seed-data/payees";
 import { demoScheduledTransactions } from "./demo-seed-data/scheduled";
 import { demoSecurities } from "./demo-seed-data/securities";
 import { demoReports } from "./demo-seed-data/reports";
+import { demoTags } from "./demo-seed-data/tags";
+import { demoRules } from "./demo-seed-data/rules";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
+import { BudgetsService } from "../budgets/budgets.service";
+import { BudgetPeriodService } from "../budgets/budget-period.service";
+import { demoBudget } from "./demo-seed-data/budgets";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -34,6 +39,11 @@ describe("DemoSeedService", () => {
   let seedService: Record<string, jest.Mock>;
   let logoService: Record<string, jest.Mock>;
   let exchangeRates: { storeRateSeries: jest.Mock };
+  let budgetsService: { findOne: jest.Mock };
+  let budgetPeriods: {
+    createPeriodForBudget: jest.Mock;
+    closePeriod: jest.Mock;
+  };
   let chargeRepository: Record<string, jest.Mock>;
 
   /**
@@ -67,6 +77,15 @@ describe("DemoSeedService", () => {
     };
 
     exchangeRates = { storeRateSeries: jest.fn().mockResolvedValue(0) };
+    budgetsService = {
+      findOne: jest.fn((_userId: string, id: string) =>
+        Promise.resolve({ id, categories: [] }),
+      ),
+    };
+    budgetPeriods = {
+      createPeriodForBudget: jest.fn().mockResolvedValue({}),
+      closePeriod: jest.fn().mockResolvedValue({}),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -75,6 +94,8 @@ describe("DemoSeedService", () => {
         { provide: SeedService, useValue: seedService },
         { provide: FaviconService, useValue: logoService },
         { provide: ExchangeRateService, useValue: exchangeRates },
+        { provide: BudgetsService, useValue: budgetsService },
+        { provide: BudgetPeriodService, useValue: budgetPeriods },
       ],
     }).compile();
 
@@ -596,7 +617,7 @@ describe("DemoSeedService", () => {
       expect(prefCalls.length).toBe(1);
     });
 
-    it("sets account created_at to 12 months ago", async () => {
+    it("creates each account on the ledger's first day, the 1st of the month 12 months ago", async () => {
       await service.seedDemoData("user-123");
 
       const accountCalls = dataSource.query.mock.calls.filter(
@@ -617,10 +638,15 @@ describe("DemoSeedService", () => {
         regular[1][columns.indexOf("created_at")] as string,
       );
       const now = new Date();
+      // The ledger's month (the server's), as a UTC instant: noon on the 1st,
+      // which read in the owner's timezone is still the 1st, where midnight
+      // UTC is the previous month's last day in the Americas.
       const monthsDiff =
-        (now.getFullYear() - createdAt.getFullYear()) * 12 +
-        (now.getMonth() - createdAt.getMonth());
+        (now.getFullYear() - createdAt.getUTCFullYear()) * 12 +
+        (now.getMonth() - createdAt.getUTCMonth());
       expect(monthsDiff).toBe(12);
+      expect(createdAt.getUTCDate()).toBe(1);
+      expect(createdAt.getUTCHours()).toBe(12);
     });
 
     it("sets mortgage term_end_date", async () => {
@@ -837,10 +863,24 @@ describe("DemoSeedService", () => {
       const namedIds = (sql: string, params: unknown[]) => {
         if (sql.includes("INSERT INTO currencies")) return coinUpsert();
         if (sql.includes("INSERT INTO accounts")) {
-          return Promise.resolve([{ id: `account-${String(params[2])}` }]);
+          // An investment pair's insert binds no type, so its name comes first.
+          const name = sql.includes("'INVESTMENT'") ? params[1] : params[2];
+          return Promise.resolve([{ id: `account-${String(name)}` }]);
         }
         if (sql.includes("INSERT INTO categories")) {
           return Promise.resolve(categoryRow(sql, params));
+        }
+        if (sql.includes("INSERT INTO tags")) {
+          return Promise.resolve([{ id: `tag-${String(params[1])}` }]);
+        }
+        // A trade's cash leg, named by its date and payee ("Buy: XIU 50 @ ...").
+        if (
+          sql.includes("INSERT INTO transactions") &&
+          String(params[1]).endsWith(" - Cash")
+        ) {
+          return Promise.resolve([
+            { id: `cash-${String(params[2])} ${String(params[3])}` },
+          ]);
         }
         if (
           sql.includes("INSERT INTO transactions") &&
@@ -895,6 +935,187 @@ describe("DemoSeedService", () => {
           );
         }
         expect(demoWarranties.some((w) => w.purchase)).toBe(true);
+      });
+
+      it("tags ledger rows with the seeded tags, a linked purchase with Warranty", async () => {
+        const calls = await seeded();
+        const tagInserts = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO tags"),
+        );
+        expect(tagInserts.map(([, p]) => p[1])).toEqual(
+          demoTags.map((t) => t.name),
+        );
+        const links = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO transaction_tags"),
+        );
+        expect(links.length).toBeGreaterThan(50);
+        const seededTagIds = new Set(demoTags.map((t) => `tag-${t.name}`));
+        for (const [, [, tagIds]] of links) {
+          for (const id of tagIds as string[]) {
+            expect(seededTagIds.has(id)).toBe(true);
+          }
+        }
+        for (const w of demoWarranties.filter((x) => x.purchase)) {
+          const link = links.find(([, p]) => p[0] === `tx-${w.name}`);
+          expect(link?.[1][1]).toContain("tag-Warranty");
+        }
+      });
+
+      it("writes the demo's rules in position order, and a trace for the tags they added", async () => {
+        const calls = await seeded();
+        const rules = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO transaction_rules"),
+        );
+        expect(rules.map(([, p]) => p[1])).toEqual(
+          demoRules.map((r) => r.name),
+        );
+        expect(rules.map(([sql, p]) => paramFor(sql, p, "position"))).toEqual(
+          demoRules.map((_, i) => i),
+        );
+        for (const [sql, params] of rules) {
+          const actions = JSON.parse(
+            paramFor(sql, params, "actions") as string,
+          ) as Array<{ type: string; tagIds?: string[] }>;
+          for (const a of actions.filter((x) => x.type === "add_tags")) {
+            for (const id of a.tagIds!) expect(id).toMatch(/^tag-/);
+          }
+        }
+        const trace = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO transaction_rule_applications"),
+        );
+        expect(trace.length).toBeGreaterThan(20);
+        const streaming = trace.filter(([, p]) =>
+          String(p[2]).match(/^tx-(Netflix|Spotify|Disney\+)/),
+        );
+        expect(streaming.length).toBeGreaterThan(0);
+        for (const [, p] of streaming) {
+          expect(JSON.parse(p[3] as string)).toEqual({
+            tagIds: { before: [], after: ["tag-Subscription"] },
+          });
+        }
+      });
+
+      it("writes the budget from the ledger's first month and closes every month before this one", async () => {
+        const calls = await seeded();
+        const [budget] = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO budgets"),
+        );
+        const start = new Date();
+        start.setDate(1);
+        start.setMonth(start.getMonth() - 12);
+        const startYM = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}`;
+        expect(paramFor(budget[0], budget[1], "period_start")).toBe(
+          `${startYM}-01`,
+        );
+        const lines = calls.filter(([sql]) =>
+          sql.includes("INSERT INTO budget_categories"),
+        );
+        expect(lines).toHaveLength(demoBudget.lines.length);
+        // A line names a category, an account or nothing (the float), never two.
+        for (const [sql, params] of lines) {
+          const targets = [
+            paramFor(sql, params, "category_id"),
+            paramFor(sql, params, "transfer_account_id"),
+          ].filter((v) => v !== null);
+          expect(targets.length).toBe(
+            paramFor(sql, params, "is_float") ? 0 : 1,
+          );
+        }
+        const [firstPeriod] = budgetPeriods.createPeriodForBudget.mock
+          .calls[0] as [unknown, unknown, unknown, { periodStart: string }];
+        expect(
+          (budgetPeriods.createPeriodForBudget.mock.calls[0] as unknown[])[3],
+        ).toEqual(expect.objectContaining({ periodStart: `${startYM}-01` }));
+        expect(firstPeriod).toEqual(
+          expect.objectContaining({ categories: [] }),
+        );
+        expect(budgetPeriods.closePeriod).toHaveBeenCalledTimes(12);
+        // Closed from the finished ledger: after the last trade is written.
+        const lastTrade = Math.max(
+          ...calls.flatMap(([sql], i) =>
+            sql.includes("INSERT INTO investment_transactions")
+              ? [dataSource.query.mock.invocationCallOrder[i]]
+              : [],
+          ),
+        );
+        expect(
+          Math.min(...budgetPeriods.closePeriod.mock.invocationCallOrder),
+        ).toBeGreaterThan(lastTrade);
+      });
+
+      it("pays each BUY from, and each dividend into, the pair's cash account", async () => {
+        const calls = await seeded();
+        const trades = calls.filter(
+          ([sql]) =>
+            sql.includes("INSERT INTO investment_transactions") &&
+            (sql.includes("'BUY'") || sql.includes("'DIVIDEND'")),
+        );
+        expect(trades.length).toBeGreaterThan(0);
+        const legs = new Map(
+          calls
+            .filter(
+              ([sql, p]) =>
+                sql.includes("INSERT INTO transactions") &&
+                String(p[1]).endsWith(" - Cash"),
+            )
+            .map(([sql, p]) => [
+              `cash-${String(p[2])} ${String(p[3])}`,
+              { sql, p },
+            ]),
+        );
+        for (const [sql, params] of trades) {
+          const legId = paramFor(sql, params, "transaction_id") as string;
+          const leg = legs.get(legId)!;
+          expect(leg).toBeDefined();
+          const total = paramFor(sql, params, "total_amount") as number;
+          const isBuy = sql.includes("'BUY'");
+          expect(paramFor(leg.sql, leg.p, "amount")).toBe(
+            isBuy ? -total : total,
+          );
+          expect(paramFor(leg.sql, leg.p, "transaction_date")).toBe(
+            paramFor(sql, params, "transaction_date"),
+          );
+          expect(paramFor(leg.sql, leg.p, "status")).toBe(
+            paramFor(sql, params, "status"),
+          );
+          // The service's cash leg carries the trade's own description.
+          expect(paramFor(leg.sql, leg.p, "description")).toBe(
+            paramFor(sql, params, "description"),
+          );
+          // A BUY on the 10th, a dividend on the 15th, whatever the server's
+          // timezone: the date is read back in the zone it was built in.
+          expect(paramFor(sql, params, "transaction_date")).toMatch(
+            isBuy ? /-10$/ : /-15$/,
+          );
+          // The brokerage's own row, the cash account's leg.
+          const sec = demoSecurities.find((x) =>
+            String(paramFor(sql, params, "description")).endsWith(x.symbol),
+          )!;
+          const pair = demoAccounts.find((a) => a.key === sec.accountKey)!;
+          expect(params[1]).toBe(`account-${pair.name} - Brokerage`);
+          expect(leg.p[1]).toBe(`account-${pair.name} - Cash`);
+        }
+        // Each leg moves its cash account's balance by its own amount.
+        const deltas = calls.filter(
+          ([sql, p]) =>
+            sql.startsWith(
+              "UPDATE accounts SET current_balance = current_balance +",
+            ) && String(p[1]).endsWith(" - Cash"),
+        );
+        expect(deltas).toHaveLength(trades.length);
+      });
+
+      it("opens each cash account at the pair's balance and each brokerage at nothing", async () => {
+        const calls = await seeded();
+        const balanceOf = (name: string) =>
+          calls.find(
+            ([sql, p]) =>
+              sql.startsWith("UPDATE accounts SET current_balance = $1") &&
+              p[1] === `account-${name}`,
+          )![1][0];
+        expect(balanceOf("RRSP - Retirement - Cash")).toBe(42500);
+        expect(balanceOf("RRSP - Retirement - Brokerage")).toBe(0);
+        expect(balanceOf("US Stock Portfolio - Cash")).toBe(12300);
       });
 
       it("puts one Transfer category on both legs of every plain transfer", async () => {

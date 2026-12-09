@@ -114,14 +114,16 @@ export async function attachTags(
     }
   }
 
-  // One bulk update per distinct set of tags.
+  // One bulk update per distinct set of tags. The planned tags are added to
+  // the ones the row has: the demo seed's own tags (and the rule trace that
+  // records them) stay.
   const groups = new Map<string, { tagIds: string[]; ids: string[] }>();
   for (const row of rows) {
-    const target = wanted.get(row.id);
-    if (!target) continue;
+    const planned = wanted.get(row.id);
+    if (!planned) continue;
     const current = new Set(row.tags.map((t) => t.id));
-    const same = current.size === target.size && [...target].every((id) => current.has(id));
-    if (same) continue;
+    const target = new Set([...current, ...planned]);
+    if (target.size === current.size) continue;
     const tagIds = [...target].sort();
     const group = groups.get(tagIds.join()) ?? { tagIds, ids: [] };
     group.ids.push(row.id);
