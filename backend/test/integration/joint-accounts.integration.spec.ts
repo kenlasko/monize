@@ -160,6 +160,7 @@ describe("Joint accounts (integration)", () => {
       "action_history",
       "transaction_tags",
       "transaction_splits",
+      "deleted_transactions",
       "transactions",
       "delegate_net_worth_exclusions",
       "account_delegate_grants",
@@ -374,6 +375,144 @@ describe("Joint accounts (integration)", () => {
           where: { accountId: jointAccountId },
         }),
       ).toBe(0);
+    });
+  });
+
+  // Issue #2954: the grantee's OWN row moved into the joint account by an
+  // ordinary PATCH. The owner-scoped update 404'd on the joint account; the
+  // move is the owner's new row plus the original's removal, in one
+  // transaction.
+  describe("moving an own row into the joint account (issue #2954)", () => {
+    const ownContext = () => ({
+      user: { id: granteeId, realUserId: granteeId },
+    });
+
+    async function granteeOwnRow(amount = -40): Promise<string> {
+      const row = await withUserContext(granteeId, () =>
+        transactions.create(granteeId, {
+          accountId: granteeAccountId,
+          amount,
+          transactionDate: "2026-01-20",
+          currencyCode: "USD",
+          description: "receipt",
+        } as never),
+      );
+      return row.id;
+    }
+
+    async function moveThroughController(
+      id: string,
+      body: Record<string, unknown>,
+    ): Promise<Transaction> {
+      const controller = module.get(TransactionsController);
+      return withUserContext(granteeId, () =>
+        controller.update(ownContext(), id, {
+          accountId: jointAccountId,
+          ...body,
+        } as never),
+      );
+    }
+
+    async function balances(): Promise<[number, number]> {
+      return [
+        Number((await loadAccount(granteeAccountId)).currentBalance),
+        Number((await loadAccount(jointAccountId)).currentBalance),
+      ];
+    }
+
+    it("moves the row onto the owner's ledger and both balances in one commit", async () => {
+      await grantJoint({ create: true });
+      const categoryId = await ownerCategory();
+      const id = await granteeOwnRow();
+      expect(await balances()).toEqual([1960, 5000]);
+
+      const moved = await moveThroughController(id, { categoryId });
+
+      expect(moved.id).not.toBe(id);
+      expect(
+        await dataSource.manager.findOne(Transaction, { where: { id } }),
+      ).toBeNull();
+      const row = (await dataSource.manager.findOne(Transaction, {
+        where: { id: moved.id },
+      }))!;
+      expect(row).toMatchObject({
+        userId: ownerId,
+        accountId: jointAccountId,
+        categoryId,
+        description: "receipt",
+      });
+      expect(Number(row.amount)).toBe(-40);
+      expect(await balances()).toEqual([2000, 4960]);
+
+      // The original's deleted record names its replacement: a move, not a
+      // deletion in the grantee's list.
+      const [audit] = await dataSource.query(
+        `SELECT superseded_by FROM deleted_transactions
+          WHERE transaction_id = $1`,
+        [id],
+      );
+      expect(audit.superseded_by).toBe(moved.id);
+    });
+
+    it("rolls the original's removal back when the owner's ledger refuses the grantee's category", async () => {
+      await grantJoint({ create: true });
+      const foreignCategory = await granteeCategory();
+      const id = await granteeOwnRow();
+
+      await expect(
+        moveThroughController(id, { categoryId: foreignCategory }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      const original = (await dataSource.manager.findOne(Transaction, {
+        where: { id },
+      }))!;
+      expect(original.accountId).toBe(granteeAccountId);
+      expect(
+        await dataSource.manager.count(Transaction, {
+          where: { accountId: jointAccountId },
+        }),
+      ).toBe(0);
+      expect(await balances()).toEqual([1960, 5000]);
+      expect(
+        await dataSource.query(
+          `SELECT 1 FROM deleted_transactions WHERE transaction_id = $1`,
+          [id],
+        ),
+      ).toHaveLength(0);
+    });
+
+    it("refuses a row carrying the grantee's tags and writes nothing", async () => {
+      await grantJoint({ create: true });
+      const id = await granteeOwnRow();
+      const [tag] = await dataSource.query(
+        `INSERT INTO tags (user_id, name) VALUES ($1, 'Mine') RETURNING id`,
+        [granteeId],
+      );
+      await dataSource.query(
+        `INSERT INTO transaction_tags (transaction_id, tag_id) VALUES ($1, $2)`,
+        [id, tag.id],
+      );
+
+      await expect(moveThroughController(id, {})).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(
+        await dataSource.manager.findOne(Transaction, { where: { id } }),
+      ).not.toBeNull();
+      expect(await balances()).toEqual([1960, 5000]);
+    });
+
+    it("refuses without the create grant and writes nothing", async () => {
+      await grantJoint({ edit: true }); // joint, but no create
+      const id = await granteeOwnRow();
+
+      await expect(moveThroughController(id, {})).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(
+        await dataSource.manager.findOne(Transaction, { where: { id } }),
+      ).not.toBeNull();
+      expect(await balances()).toEqual([1960, 5000]);
     });
   });
 

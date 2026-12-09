@@ -361,6 +361,69 @@ describe("Delegated writes re-check authority inside the write (integration)", (
     });
   });
 
+  // Issue #2954: Bob moves his OWN row into the joint account. The original's
+  // removal and the owner's new row are one transaction, so a revoke that
+  // commits after the move started leaves both where they were.
+  describe("moving an own row into the joint account", () => {
+    let ownRowId: string;
+
+    beforeEach(async () => {
+      await owner.query(`DELETE FROM deleted_transactions WHERE user_id = $1`, [
+        bobId,
+      ]);
+      const [row] = await owner.query(
+        `INSERT INTO transactions (user_id, account_id, transaction_date, amount,
+                                   currency_code, description, status)
+         VALUES ($1, $2, '2026-01-15', -40, 'USD', 'receipt', 'UNRECONCILED')
+         RETURNING id`,
+        [bobId, bobSavingsId],
+      );
+      ownRowId = row.id;
+      await owner.query(
+        `UPDATE accounts SET current_balance = current_balance - 40 WHERE id = $1`,
+        [bobSavingsId],
+      );
+    });
+
+    it("moves the row and both balances under the runtime role", async () => {
+      const moved = await withUserContext(bobId, () =>
+        jointRegister.moveIntoJoint(bobId, ownRowId, {
+          accountId: aliceChequingId,
+        } as never),
+      );
+
+      const [row] = await owner.query(
+        `SELECT user_id, account_id FROM transactions WHERE id = $1`,
+        [moved.id],
+      );
+      expect(row).toEqual({ user_id: aliceId, account_id: aliceChequingId });
+      expect(await rowsIn(bobSavingsId)).toBe(0);
+      expect(await balanceOf(bobSavingsId)).toBe(2000);
+      expect(await balanceOf(aliceChequingId)).toBe(4960);
+      const [audit] = await owner.query(
+        `SELECT superseded_by FROM deleted_transactions WHERE transaction_id = $1`,
+        [ownRowId],
+      );
+      expect(audit.superseded_by).toBe(moved.id);
+    });
+
+    it("a revoke after the original was removed moves nothing", async () => {
+      changeBefore(transactions, "createWithOutcome", revoke);
+
+      await expect(
+        withUserContext(bobId, () =>
+          jointRegister.moveIntoJoint(bobId, ownRowId, {
+            accountId: aliceChequingId,
+          } as never),
+        ),
+      ).rejects.toThrow(/not found/i);
+      expect(await rowsIn(bobSavingsId)).toBe(1);
+      expect(await rowsIn(aliceChequingId)).toBe(0);
+      expect(await balanceOf(bobSavingsId)).toBe(1960);
+      expect(await balanceOf(aliceChequingId)).toBe(5000);
+    });
+  });
+
   describe("joint category create", () => {
     async function categoriesNamed(name: string): Promise<number> {
       const [row] = await owner.query(
