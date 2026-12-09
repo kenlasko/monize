@@ -467,6 +467,29 @@ describe("TransactionToolPrepService", () => {
       ).rejects.toThrow(/cannot carry a payee as free text/);
     });
 
+    it("refuses a transfer with a joint account by naming it, not as unknown", async () => {
+      await expect(
+        service.prepareCreateTransferSingle(userId, {
+          fromAccountName: "Checking",
+          toAccountName: "Household Cash",
+          amount: 20,
+          date: "2026-01-15",
+        }),
+      ).rejects.toThrow(
+        /"Household Cash" is Alex Owner's account shared with the user as joint, and the assistant cannot record a transfer/,
+      );
+
+      const bulk = await service.prepareCreateTransfer(userId, [
+        {
+          fromAccountName: "Household Cash",
+          toAccountName: "Checking",
+          amount: 20,
+          date: "2026-01-15",
+        },
+      ]);
+      expect(bulk.skipped[0].reason).toMatch(/shared with the user as joint/);
+    });
+
     it("previews a bulk row in the joint account and skips the one the register refuses", async () => {
       jointRegister.previewCreate
         .mockResolvedValueOnce(jointPreview)

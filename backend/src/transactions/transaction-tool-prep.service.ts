@@ -349,6 +349,22 @@ export class TransactionToolPrepService {
   }
 
   /**
+   * Why a transfer naming an account shared with the user as joint is
+   * refused, or null when the name is not one: the assistant's transfer path
+   * is same-owner only (as its transfer edits are), and "unknown account"
+   * would tell the user the account does not exist (#2953).
+   */
+  private async jointTransferRefusal(
+    userId: string,
+    name: string,
+  ): Promise<string | null> {
+    const joint = await this.jointRegister.findJointAccountByName(userId, name);
+    return joint
+      ? `"${joint.name}" is ${joint.ownerLabel}'s account shared with the user as joint, and the assistant cannot record a transfer into or out of it. The user can record the transfer from the Transactions screen.`
+      : null;
+  }
+
+  /**
    * Preview a create row in a joint account. The row is the owner's: its
    * category is one of the owner's, its payee one of the owner's payees or a
    * new one on the owner's ledger (when the grant allows it, never free text),
@@ -717,7 +733,9 @@ export class TransactionToolPrepService {
         row.fromAccountName,
       );
       if (!fromAccount) {
-        const reason = `Unknown account: ${row.fromAccountName}`;
+        const reason =
+          (await this.jointTransferRefusal(userId, row.fromAccountName)) ??
+          `Unknown account: ${row.fromAccountName}`;
         skipped.push({ index: i, reason });
         previewRows.push({ ...base, error: reason });
         continue;
@@ -727,7 +745,9 @@ export class TransactionToolPrepService {
         row.toAccountName,
       );
       if (!toAccount) {
-        const reason = `Unknown account: ${row.toAccountName}`;
+        const reason =
+          (await this.jointTransferRefusal(userId, row.toAccountName)) ??
+          `Unknown account: ${row.toAccountName}`;
         skipped.push({ index: i, reason });
         previewRows.push({ ...base, error: reason });
         continue;
@@ -793,6 +813,11 @@ export class TransactionToolPrepService {
       row.fromAccountName,
     );
     if (!fromAccount) {
+      const refusal = await this.jointTransferRefusal(
+        userId,
+        row.fromAccountName,
+      );
+      if (refusal) throw new BadRequestException(refusal);
       throw new NotFoundException(
         `Unknown account: ${row.fromAccountName}.${await this.accountSuggestion(userId, row.fromAccountName)} Use an exact name from the user's account list.`,
       );
@@ -802,6 +827,11 @@ export class TransactionToolPrepService {
       row.toAccountName,
     );
     if (!toAccount) {
+      const refusal = await this.jointTransferRefusal(
+        userId,
+        row.toAccountName,
+      );
+      if (refusal) throw new BadRequestException(refusal);
       throw new NotFoundException(
         `Unknown account: ${row.toAccountName}.${await this.accountSuggestion(userId, row.toAccountName)} Use an exact name from the user's account list.`,
       );
