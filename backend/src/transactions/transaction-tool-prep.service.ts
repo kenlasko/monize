@@ -172,6 +172,9 @@ export interface UpdateRowInput extends ForeignEntryRequest {
   categorySource?: "ai";
 }
 
+/** The user's open joint accounts, loaded at most once per tool call. */
+type JointAccountsLoader = () => Promise<JointAccountMatch[]>;
+
 /**
  * The account a create row lands in: one of the user's own open accounts, or
  * one shared with them as joint (`joint` set), whose row is the owner's.
@@ -327,6 +330,15 @@ export class TransactionToolPrepService {
   ) {}
 
   /**
+   * The user's open joint accounts, read once per tool call however many of
+   * its rows ask (`JointRegisterService.openJointAccounts`).
+   */
+  private jointAccountsLoader(userId: string): JointAccountsLoader {
+    let loaded: Promise<JointAccountMatch[]> | undefined;
+    return () => (loaded ??= this.jointRegister.openJointAccounts(userId));
+  }
+
+  /**
    * The account a create row names: the user's own open account of that name
    * first, as before, else an open account another user shares with them as
    * joint (issue #2953), by name or by the id `list_accounts` gave.
@@ -334,10 +346,11 @@ export class TransactionToolPrepService {
   private async resolveCreateAccount(
     userId: string,
     name: string,
+    loadJoint: JointAccountsLoader = this.jointAccountsLoader(userId),
   ): Promise<CreateRowAccount | undefined> {
     const own = await this.accountsService.resolveByName(userId, name);
     if (own) return own;
-    const joint = await this.findJointAccount(userId, name);
+    const joint = await this.findJointAccount(name, loadJoint);
     return joint
       ? {
           id: joint.id,
@@ -355,10 +368,10 @@ export class TransactionToolPrepService {
    * row would land on whichever ledger came first.
    */
   private async findJointAccount(
-    userId: string,
     name: string,
+    loadJoint: JointAccountsLoader,
   ): Promise<JointAccountMatch | undefined> {
-    const joint = await this.jointRegister.openJointAccounts(userId);
+    const joint = await loadJoint();
     const byId = joint.find((a) => a.id === name);
     if (byId) return byId;
     const wanted = name.toLowerCase();
@@ -382,11 +395,11 @@ export class TransactionToolPrepService {
    * would tell the user the account does not exist (#2953).
    */
   private async jointTransferRefusal(
-    userId: string,
     name: string,
+    loadJoint: JointAccountsLoader,
   ): Promise<string | null> {
     const wanted = name.toLowerCase();
-    const joint = (await this.jointRegister.openJointAccounts(userId)).find(
+    const joint = (await loadJoint()).find(
       (a) => a.id === name || a.name.toLowerCase() === wanted,
     );
     return joint
@@ -419,6 +432,9 @@ export class TransactionToolPrepService {
         `Files cannot be attached to a transaction in "${joint.name}", which is ${joint.ownerLabel}'s account shared with the user. Send the transaction again without attachments and tell the user the file was not attached.`,
       );
     }
+    // The grant first: a row the user may not add is refused as such, before
+    // anything is resolved against the owner's ledger.
+    await this.jointRegister.assertMayCreate(userId, joint.id);
     let categoryId: string | undefined;
     if (row.categoryName) {
       // The owner's categories are readable in the grantee's own session
@@ -453,7 +469,7 @@ export class TransactionToolPrepService {
         `"${row.payeeName}" is not one of ${joint.ownerLabel}'s payees, and a transaction in a shared account cannot carry a payee as free text. Use one of the owner's payees, or let the payee be created on approval.`,
       );
     }
-    return preview;
+    return { ...preview, jointOwnerName: joint.ownerLabel };
   }
 
   /**
@@ -594,13 +610,14 @@ export class TransactionToolPrepService {
   private async accountSuggestion(
     userId: string,
     name: string,
+    loadJoint: JointAccountsLoader = this.jointAccountsLoader(userId),
   ): Promise<string> {
     // Best-effort: a suggestion lookup must never break the underlying
     // "unknown account" error, so swallow any failure and offer no hint.
     try {
       const accounts = await this.accountsService.findAll(userId, true);
       // The open accounts shared with the user as joint take a create too.
-      const joint = await this.jointRegister.openJointAccounts(userId);
+      const joint = await loadJoint();
       return didYouMean(name, [
         ...accounts.map((a) => a.name),
         ...joint.map((a) => a.name),
@@ -625,6 +642,7 @@ export class TransactionToolPrepService {
     const okIndex: number[] = [];
     const previewRows: AiActionPreviewRow[] = [];
     const skipped: { index: number; reason: string }[] = [];
+    const loadJoint = this.jointAccountsLoader(userId);
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
@@ -643,7 +661,11 @@ export class TransactionToolPrepService {
 
       let account: CreateRowAccount | undefined;
       try {
-        account = await this.resolveCreateAccount(userId, row.accountName);
+        account = await this.resolveCreateAccount(
+          userId,
+          row.accountName,
+          loadJoint,
+        );
       } catch (err) {
         // A name two joint accounts share: the row's skip reason.
         const reason = bulkSkipReason(err);
@@ -755,6 +777,7 @@ export class TransactionToolPrepService {
     const previewRows: AiActionPreviewRow[] = [];
     const skipped: { index: number; reason: string }[] = [];
 
+    const loadJoint = this.jointAccountsLoader(userId);
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       const base: AiActionPreviewRow = {
@@ -775,7 +798,7 @@ export class TransactionToolPrepService {
       );
       if (!fromAccount) {
         const reason =
-          (await this.jointTransferRefusal(userId, row.fromAccountName)) ??
+          (await this.jointTransferRefusal(row.fromAccountName, loadJoint)) ??
           `Unknown account: ${row.fromAccountName}`;
         skipped.push({ index: i, reason });
         previewRows.push({ ...base, error: reason });
@@ -787,7 +810,7 @@ export class TransactionToolPrepService {
       );
       if (!toAccount) {
         const reason =
-          (await this.jointTransferRefusal(userId, row.toAccountName)) ??
+          (await this.jointTransferRefusal(row.toAccountName, loadJoint)) ??
           `Unknown account: ${row.toAccountName}`;
         skipped.push({ index: i, reason });
         previewRows.push({ ...base, error: reason });
@@ -849,18 +872,19 @@ export class TransactionToolPrepService {
     row: TransferRowInput,
   ): Promise<CreateTransferPreview> {
     this.assertNoForeignEntryOnTransfer(row);
+    const loadJoint = this.jointAccountsLoader(userId);
     const fromAccount = await this.accountsService.resolveByName(
       userId,
       row.fromAccountName,
     );
     if (!fromAccount) {
       const refusal = await this.jointTransferRefusal(
-        userId,
         row.fromAccountName,
+        loadJoint,
       );
       if (refusal) throw new BadRequestException(refusal);
       throw new NotFoundException(
-        `Unknown account: ${row.fromAccountName}.${await this.accountSuggestion(userId, row.fromAccountName)} Use an exact name from the user's account list.`,
+        `Unknown account: ${row.fromAccountName}.${await this.accountSuggestion(userId, row.fromAccountName, loadJoint)} Use an exact name from the user's account list.`,
       );
     }
     const toAccount = await this.accountsService.resolveByName(
@@ -869,12 +893,12 @@ export class TransactionToolPrepService {
     );
     if (!toAccount) {
       const refusal = await this.jointTransferRefusal(
-        userId,
         row.toAccountName,
+        loadJoint,
       );
       if (refusal) throw new BadRequestException(refusal);
       throw new NotFoundException(
-        `Unknown account: ${row.toAccountName}.${await this.accountSuggestion(userId, row.toAccountName)} Use an exact name from the user's account list.`,
+        `Unknown account: ${row.toAccountName}.${await this.accountSuggestion(userId, row.toAccountName, loadJoint)} Use an exact name from the user's account list.`,
       );
     }
     let categoryId: string | undefined;
@@ -915,10 +939,15 @@ export class TransactionToolPrepService {
     joint?: JointAccountMatch;
   }> {
     const createPayee = row.createPayeeIfMissing ?? true;
-    const account = await this.resolveCreateAccount(userId, row.accountName);
+    const loadJoint = this.jointAccountsLoader(userId);
+    const account = await this.resolveCreateAccount(
+      userId,
+      row.accountName,
+      loadJoint,
+    );
     if (!account) {
       throw new NotFoundException(
-        `Unknown account: ${row.accountName}.${await this.accountSuggestion(userId, row.accountName)} Use an exact name from the user's account list.`,
+        `Unknown account: ${row.accountName}.${await this.accountSuggestion(userId, row.accountName, loadJoint)} Use an exact name from the user's account list.`,
       );
     }
     if (account.joint) {

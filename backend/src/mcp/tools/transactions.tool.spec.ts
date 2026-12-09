@@ -795,7 +795,9 @@ describe("McpTransactionsTools", () => {
     it("commits a create through the door that routes a joint account to the joint register (issue #2953)", async () => {
       ctx.setUser({ userId: "u1", scopes: "write" });
       prepService.prepareCreate.mockResolvedValue({
-        okPreviews: [{ ...stdPreview, accountId: "joint-acc" }],
+        okPreviews: [
+          { ...stdPreview, accountId: "joint-acc", jointOwnerName: "Alex" },
+        ],
         okCreatePayee: [true],
         okSplits: [undefined],
         okIndex: [0],

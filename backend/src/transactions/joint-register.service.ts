@@ -265,6 +265,16 @@ export class JointRegisterService {
     });
   }
 
+  /**
+   * Refuse, before anything is resolved against the owner's ledger, a create
+   * the grant does not allow (no `create` flag, a read-only account type):
+   * `jointAccessFor`'s 404 / 403, which `previewCreate` and the commit
+   * raise again.
+   */
+  async assertMayCreate(realUserId: string, accountId: string): Promise<void> {
+    await this.jointAccounts.jointAccessFor(realUserId, accountId, "create");
+  }
+
   /** The owner's category names for a joint account the caller may read. */
   async ownerCategoryNames(
     realUserId: string,

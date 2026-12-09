@@ -401,6 +401,21 @@ describe("JointRegisterService", () => {
     });
   });
 
+  describe("assertMayCreate", () => {
+    it("checks the joint create grant, refusing as jointAccessFor does", async () => {
+      await service.assertMayCreate(GRANTEE, ACCOUNT_ID);
+      expect(jointAccounts.jointAccessFor).toHaveBeenCalledWith(
+        GRANTEE,
+        ACCOUNT_ID,
+        "create",
+      );
+      jointAccounts.jointAccessFor.mockRejectedValue(new ForbiddenException());
+      await expect(
+        service.assertMayCreate(GRANTEE, ACCOUNT_ID),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
   describe("ownerCategoryNames", () => {
     it("reads the owner's categories through the joint reference data", async () => {
       jointAccounts.jointReferenceData.mockResolvedValue({

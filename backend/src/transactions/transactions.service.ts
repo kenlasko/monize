@@ -524,6 +524,12 @@ export interface CreateTransactionPreview extends ForeignEntryFields {
    * matches, so a preview with no rules is unchanged.
    */
   ruleEffects?: RuleEffectsPreview;
+  /**
+   * Set when the row goes into an account another user shares with the
+   * caller as joint: the owner's display label, for a confirmation to name
+   * whose ledger the row (and any new payee) lands on. Display only.
+   */
+  jointOwnerName?: string;
 }
 
 /** Resolved preview of a proposed transaction re-categorization. */

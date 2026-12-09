@@ -1,6 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import {
   BadRequestException,
+  ForbiddenException,
   InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
@@ -154,6 +155,7 @@ describe("TransactionToolPrepService", () => {
     // No account is shared with the user unless a test says so.
     jointRegister = {
       openJointAccounts: jest.fn().mockResolvedValue([]),
+      assertMayCreate: jest.fn().mockResolvedValue(undefined),
       previewCreate: jest.fn(),
       ownerCategoryNames: jest.fn().mockResolvedValue([]),
     };
@@ -376,8 +378,10 @@ describe("TransactionToolPrepService", () => {
       });
       // Never previewed as the user's own row.
       expect(transactions.previewCreate).not.toHaveBeenCalled();
+      expect(jointRegister.assertMayCreate).toHaveBeenCalledWith(userId, "j1");
       expect(result).toEqual({
-        preview: jointPreview,
+        // The owner is named for the confirmation.
+        preview: { ...jointPreview, jointOwnerName: "Alex Owner" },
         createPayee: true,
         joint,
       });
@@ -478,6 +482,26 @@ describe("TransactionToolPrepService", () => {
       expect(jointRegister.previewCreate).not.toHaveBeenCalled();
     });
 
+    it("refuses a row the grant does not allow before resolving anything against the owner's ledger", async () => {
+      jointRegister.assertMayCreate.mockRejectedValue(
+        new ForbiddenException(
+          "This account type is shared read-only; only the owner can change its transactions.",
+        ),
+      );
+
+      await expect(
+        service.prepareCreateSingle(userId, {
+          accountName: "Household Cash",
+          amount: -1,
+          date: "2026-01-15",
+          categoryName: "Fod",
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(analytics.resolveLlmCategoryIdFor).not.toHaveBeenCalled();
+      expect(jointRegister.ownerCategoryNames).not.toHaveBeenCalled();
+      expect(jointRegister.previewCreate).not.toHaveBeenCalled();
+    });
+
     it("refuses split lines before previewing", async () => {
       await expect(
         service.prepareCreateSingle(userId, {
@@ -565,7 +589,12 @@ describe("TransactionToolPrepService", () => {
       ]);
 
       expect(result.okIndex).toEqual([0, 2]);
-      expect(result.okPreviews[0]).toBe(jointPreview);
+      expect(result.okPreviews[0]).toEqual({
+        ...jointPreview,
+        jointOwnerName: "Alex Owner",
+      });
+      // One read of the joint accounts for the whole batch.
+      expect(jointRegister.openJointAccounts).toHaveBeenCalledTimes(1);
       expect(result.okCreatePayee[0]).toBe(true);
       expect(result.okSplits[0]).toBeUndefined();
       expect(result.skipped).toEqual([

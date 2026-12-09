@@ -227,6 +227,7 @@ describe("ToolExecutorService", () => {
     // No account is shared with the user unless a test says so.
     jointRegister = {
       openJointAccounts: jest.fn().mockResolvedValue([]),
+      assertMayCreate: jest.fn().mockResolvedValue(undefined),
       previewCreate: jest.fn(),
       ownerCategoryNames: jest.fn().mockResolvedValue([]),
     };

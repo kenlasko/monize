@@ -177,6 +177,16 @@ const RATE_SOURCE_NOTE: Record<ForeignEntryRateSource, string> = {
   market: "market rate for the date",
 };
 
+/**
+ * Whose account a create lands in when it is shared with the user as joint:
+ * the row, and a payee it creates, are the owner's (#2953).
+ */
+function jointConfirmNote(p: { jointOwnerName?: string }): string {
+  return p.jointOwnerName
+    ? ` (${p.jointOwnerName}'s account, shared with you; the transaction and any new payee are recorded in ${p.jointOwnerName}'s books)`
+    : "";
+}
+
 /** The foreign-currency entry a create or edit sets, as a confirmation line. */
 function fxConfirmNote(p: ForeignEntryFields): string {
   if (p.originalCurrencyCode === undefined) return "";
@@ -1470,7 +1480,7 @@ export class McpTransactionsTools {
           ctx,
           userId,
           action,
-          `Create this transaction?\nAccount: ${preview.accountName}\nAmount: ${preview.amount} ${preview.currencyCode}${fxConfirmNote(preview)}\nDate: ${preview.transactionDate}${this.attachmentConfirmNote(attachmentRefs)}`,
+          `Create this transaction?\nAccount: ${preview.accountName}${jointConfirmNote(preview)}\nAmount: ${preview.amount} ${preview.currencyCode}${fxConfirmNote(preview)}\nDate: ${preview.transactionDate}${this.attachmentConfirmNote(attachmentRefs)}`,
         );
         if (isAsk(outcome)) {
           // See manageCreateSplit: the asking round parks nothing it keeps.
