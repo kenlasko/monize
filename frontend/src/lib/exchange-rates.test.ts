@@ -520,6 +520,7 @@ describe('FX_PROVIDER_NAMES', () => {
   });
 
   it('isFxProviderName admits the mirrored names only', () => {
+    expect(isFxProviderName('euro_fixed')).toBe(true);
     expect(isFxProviderName('frankfurter_v2')).toBe(true);
     // The removed ECB-only adapter's name; its stored rows keep their label.
     expect(isFxProviderName('frankfurter')).toBe(false);

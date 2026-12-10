@@ -39,6 +39,7 @@
     "yahooCrypto": "Криптопари (Yahoo)",
     "frankfurter": "Frankfurter (ЄЦБ)",
     "frankfurterV2": "Frankfurter (центральні банки)",
+    "euroFixed": "Фіксований курс євро",
     "mnyImport": "Імпорт з Money",
     "kmyImport": "Імпорт із KMyMoney",
     "transaction": "Операція",

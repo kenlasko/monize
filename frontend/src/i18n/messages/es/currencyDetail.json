@@ -39,6 +39,7 @@
     "yahooCrypto": "Pares cripto (Yahoo)",
     "frankfurter": "Frankfurter (BCE)",
     "frankfurterV2": "Frankfurter (bancos centrales)",
+    "euroFixed": "Tipo fijo del euro",
     "mnyImport": "Importación de Money",
     "kmyImport": "Importación de KMyMoney",
     "transaction": "Transacción",

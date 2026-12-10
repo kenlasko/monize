@@ -39,6 +39,7 @@
     "yahooCrypto": "암호화폐 쌍 (Yahoo)",
     "frankfurter": "Frankfurter(ECB)",
     "frankfurterV2": "Frankfurter(중앙은행)",
+    "euroFixed": "유로 고정 환율",
     "mnyImport": "Money 가져오기",
     "kmyImport": "KMyMoney 가져오기",
     "transaction": "거래",

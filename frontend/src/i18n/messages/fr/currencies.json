@@ -18,6 +18,7 @@
       "line": "Taux fournis par {providers}",
       "separator": ", puis ",
       "names": {
+        "euro_fixed": "Taux de conversion de l'euro (fixes)",
         "frankfurter_v2": "Frankfurter (taux des banques centrales)",
         "yahoo": "Yahoo Finance",
         "crypto": "Paires crypto (Yahoo)"

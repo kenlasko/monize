@@ -18,6 +18,7 @@
       "line": "Kurlar: {providers}",
       "separator": ", ardından ",
       "names": {
+        "euro_fixed": "Euro dönüşüm kurları (sabit)",
         "frankfurter_v2": "Frankfurter (merkez bankası kurları)",
         "yahoo": "Yahoo Finance",
         "crypto": "Kripto çiftleri (Yahoo)"

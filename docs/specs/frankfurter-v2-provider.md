@@ -74,6 +74,10 @@ differs.
    a refresh someone starts on a weekend.
 5. **The currency list is fiat only.** `carries` reads `GET /v2/currencies`
    and keeps the entries whose `type` is `currency` (161 on 2026-11-16).
+   Superseded in part on 2026-12-10 by `docs/specs/euro-legacy-fixed-rates.md`:
+   the list is read with `scope=all`, which adds the 58 retired codes
+   (ATS, DEM, ...) that `/rates` serves history for, 219 in all, and the
+   compiled-in list of section 3.4 grew to match.
    `crypto` (35) and `metal` (4) are dropped. A coin is priced only by the
    crypto provider (INV-CRYPTO-002), and the chain already never asks a fiat
    provider about a claimed code. Filtering here means a coin Monize has not
@@ -196,8 +200,9 @@ point where the body has finished arriving.
 ### 3.4 The compiled-in currency list
 
 When `/currencies` cannot be fetched, this list stands in for five minutes,
-as v1's does. It holds the 161 `currency` codes the instance listed on
-2026-11-16:
+as v1's does. It held the 161 `currency` codes the instance listed on
+2026-11-16, below. Since 2026-12-10 it holds the 219 of `scope=all`: these
+and the retired codes in section 4 of `docs/specs/euro-legacy-fixed-rates.md`.
 
 AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL
 BSD BTN BWP BYN BZD CAD CDF CHF CLP CMD CNH CNY COP CRC CUP CVE CZK DJF DKK

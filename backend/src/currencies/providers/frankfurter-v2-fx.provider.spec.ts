@@ -66,9 +66,14 @@ const INVALID_CURRENCY = JSON.parse(
   '{"status":422,"message":"invalid currency: XYZ"}',
 );
 const NOT_FOUND = JSON.parse('{"status":404,"message":"not found"}');
-/** Seven entries of `GET {base}/currencies`: five currencies, a coin and a metal. */
+/**
+ * Eight entries of `GET {base}/currencies?scope=all`: five currencies still
+ * issued, one retired (ATS, `docs/specs/euro-legacy-fixed-rates.md`), a coin
+ * and a metal.
+ */
 const CURRENCIES = JSON.parse(
   '[{"iso_code":"AED","iso_numeric":"784","name":"United Arab Emirates Dirham","symbol":"د.إ","type":"currency","start_date":"1996-04-11","end_date":"2026-11-16"},' +
+    '{"iso_code":"ATS","iso_numeric":"040","name":"Austrian Schilling","symbol":"öS","type":"currency","start_date":"1954-05-26","end_date":"2002-02-28"},' +
     '{"iso_code":"BTC","iso_numeric":null,"name":"Bitcoin","symbol":"₿","type":"crypto","start_date":"2010-07-18","end_date":"2026-11-15"},' +
     '{"iso_code":"CAD","iso_numeric":"124","name":"Canadian Dollar","symbol":"$","type":"currency","start_date":"1953-05-11","end_date":"2026-11-16"},' +
     '{"iso_code":"EUR","iso_numeric":"978","name":"Euro","symbol":"€","type":"currency","start_date":"1999-01-01","end_date":"2026-11-16"},' +
@@ -540,12 +545,15 @@ describe("FrankfurterV2FxProvider", () => {
       expect(await provider.carries("CAD")).toBe(true);
       expect(await provider.carries("TWD")).toBe(true);
       expect(await provider.carries("aed")).toBe(true);
+      expect(await provider.carries("ATS")).toBe(true);
       expect(await provider.carries("BTC")).toBe(false);
       expect(await provider.carries("XAU")).toBe(false);
       expect(await provider.carries("SGD")).toBe(false);
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(askedUrl()).toBe(`${DEFAULT_FRANKFURTER_V2_BASE_URL}/currencies`);
+      expect(askedUrl()).toBe(
+        `${DEFAULT_FRANKFURTER_V2_BASE_URL}/currencies?scope=all`,
+      );
       expect(timeoutSpy).toHaveBeenCalledWith(FRANKFURTER_V2_LATEST_TIMEOUT_MS);
       expect(health.recordSuccess).toHaveBeenCalledTimes(1);
     });
@@ -598,7 +606,7 @@ describe("FrankfurterV2FxProvider", () => {
     it.each([
       ["a 503", 503, { status: 503, message: "down" }],
       ["an empty list", 200, []],
-      ["a list with no currency entry", 200, [CURRENCIES[1], CURRENCIES[6]]],
+      ["a list with no currency entry", 200, [CURRENCIES[2], CURRENCIES[7]]],
       ["the v1 shape", 200, { CAD: "Canadian Dollar" }],
     ])(
       "stands the compiled-in list in after %s",
@@ -614,14 +622,17 @@ describe("FrankfurterV2FxProvider", () => {
       },
     );
 
-    it("the compiled-in list is the 161 fiat codes section 3.4 records, and covers every code Monize knows", () => {
-      expect(FRANKFURTER_V2_FALLBACK_CURRENCIES).toHaveLength(161);
-      expect(new Set(FRANKFURTER_V2_FALLBACK_CURRENCIES).size).toBe(161);
+    it("the compiled-in list is the 219 fiat codes scope=all listed, retired ones included, and covers every code Monize knows", () => {
+      expect(FRANKFURTER_V2_FALLBACK_CURRENCIES).toHaveLength(219);
+      expect(new Set(FRANKFURTER_V2_FALLBACK_CURRENCIES).size).toBe(219);
       expect([...FRANKFURTER_V2_FALLBACK_CURRENCIES].sort()).toEqual(
         FRANKFURTER_V2_FALLBACK_CURRENCIES,
       );
       for (const code of Object.keys(CURRENCY_METADATA)) {
         expect(FRANKFURTER_V2_FALLBACK_CURRENCIES).toContain(code);
+      }
+      for (const retired of ["ATS", "DEM", "FRF", "ITL", "NLG", "HRK"]) {
+        expect(FRANKFURTER_V2_FALLBACK_CURRENCIES).toContain(retired);
       }
       expect(FRANKFURTER_V2_FALLBACK_CURRENCIES).not.toContain("BTC");
       expect(FRANKFURTER_V2_FALLBACK_CURRENCIES).not.toContain("XAU");

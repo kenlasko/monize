@@ -4,7 +4,6 @@ import {
   ProviderHealthService,
 } from "../../provider-health/provider-health.service";
 import { isCalendarDate } from "../../common/validators/is-calendar-date.validator";
-import { addDaysYMD } from "../../common/date-utils";
 import {
   FxObservation,
   FxProviderName,
@@ -12,6 +11,7 @@ import {
 } from "./fx-provider.interface";
 import { isRecord } from "../../common/helpers/is-record";
 import { isPositiveFinite } from "../../common/helpers/is-positive-finite";
+import { fridayBefore, isWeekend } from "./weekday.util";
 
 /** The id this adapter reports under. Must match `TRACKED_PROVIDERS`. */
 export const FRANKFURTER_V2_PROVIDER = "frankfurter_v2";
@@ -36,20 +36,24 @@ export const FRANKFURTER_V2_CURRENCY_LIST_TTL_MS = 24 * 60 * 60_000;
 export const FRANKFURTER_V2_CURRENCY_LIST_RETRY_MS = 5 * 60_000;
 
 /**
- * The `type: "currency"` codes the public instance listed on 2026-11-16
- * (`docs/specs/frankfurter-v2-provider.md`, section 3.4). Read only when the
- * instance's own list cannot be fetched.
+ * The `type: "currency"` codes the public instance listed under `scope=all`
+ * on 2026-12-10: the 161 still issued and the 58 retired ones it serves
+ * history for (`docs/specs/euro-legacy-fixed-rates.md`, section 4). Read only
+ * when the instance's own list cannot be fetched.
  */
 export const FRANKFURTER_V2_FALLBACK_CURRENCIES: readonly string[] = (
-  "AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL " +
-  "BSD BTN BWP BYN BZD CAD CDF CHF CLP CMD CNH CNY COP CRC CUP CVE CZK DJF DKK " +
-  "DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GGP GHS GIP GMD GNF GTQ GYD HKD HNL " +
-  "HTG HUF IDR ILS IMP INR IQD IRR ISK JEP JMD JOD JPY KES KGS KHR KMF KPW KRW " +
-  "KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR " +
-  "MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR " +
-  "RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL " +
-  "THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF " +
-  "XCD XCG XDR XOF XPF YER ZAR ZMW ZWG"
+  "ADP AED AFA AFN ALL AMD ANG AOA ARS ATS AUD AWG AZM AZN BAM BBD BDT BEF BGL " +
+  "BGN BHD BIF BMD BND BOB BRL BRR BSD BTN BWP BYB BYN BYR BZD CAD CDF CHF CLP " +
+  "CMD CNH CNY COP CRC CSD CUC CUP CVE CYP CZK DEM DJF DKK DOP DZD ECS EEK EGP " +
+  "ERN ESP ETB EUR FIM FJD FKP FRF GBP GEL GGP GHC GHS GIP GMD GNF GRD GTQ GYD " +
+  "HKD HNL HRK HTG HUF IDR IEP ILS IMP INR IQD IRR ISK ITL JEP JMD JOD JPY KES " +
+  "KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LTL LUF LVL LYD MAD MDL " +
+  "MGA MGF MKD MMK MNT MOP MRO MRU MTL MUR MVR MWK MXN MYR MZM MZN NAD NGN NIO " +
+  "NLG NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PLZ PTE PYG QAR ROL RON RSD RUB " +
+  "RUR RWF SAR SBD SCR SDD SDG SEK SGD SHP SIT SKK SLE SLL SOS SRD SRG SSP STD " +
+  "STN SVC SYP SZL THB TJR TJS TMM TMT TND TOP TRL TRY TTD TWD TZS UAH UAK UGX " +
+  "USD UYU UZS VEB VEF VES VND VUV WST XAF XCD XCG XCU XDR XEU XOF XPF YER YUM " +
+  "YUN ZAR ZMK ZMW ZRN ZWD ZWG ZWL ZWN ZWR"
 ).split(" ");
 
 const FALLBACK_CURRENCY_SET: ReadonlySet<string> = new Set(
@@ -86,20 +90,6 @@ interface RateRecord {
   base: string;
   quote: string;
   rate: number;
-}
-
-/** Saturday or Sunday, read in UTC because a `YYYY-MM-DD` carries no zone. */
-function isWeekend(ymd: string): boolean {
-  const [y, m, d] = ymd.split("-").map(Number);
-  const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  return day === 0 || day === 6;
-}
-
-/** The Friday before a Saturday or Sunday. */
-function fridayBefore(ymd: string): string {
-  const [y, m, d] = ymd.split("-").map(Number);
-  const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  return addDaysYMD(ymd, day === 0 ? -2 : -1);
 }
 
 /**
@@ -155,8 +145,9 @@ function readCurrencyList(body: unknown): ReadonlySet<string> | null {
  * Three endpoints. `rates?base=B&quotes=Q1,Q2` (latest, or `date=` one day)
  * and `rates?from=S&to=E&base=B&quotes=Q` answer an array of
  * `{ date, base, quote, rate }`, "quote per 1 base", which is
- * `FxObservation { from: base, to: quote }` with no inversion. `currencies` is
- * the list `carries` and `verifyCurrency` read, fiat entries only, cached for
+ * `FxObservation { from: base, to: quote }` with no inversion.
+ * `currencies?scope=all` is the list `carries` and `verifyCurrency` read,
+ * retired codes included, fiat entries only, cached for
  * a day, with the compiled-in list standing in while it cannot be fetched.
  *
  * No Saturday or Sunday row leaves this adapter (decision 3): the blend
@@ -328,8 +319,11 @@ export class FrankfurterV2FxProvider implements FxRateProvider {
 
   private async loadCurrencyList(): Promise<ReadonlySet<string>> {
     const context = "the list of currencies Frankfurter v2 carries";
+    // `scope=all` adds the retired codes (ATS, DEM, ...) that `/rates` serves
+    // history for; the default list holds only the currencies still issued
+    // (`docs/specs/euro-legacy-fixed-rates.md`, decision 1).
     const answer = await this.request(
-      "currencies",
+      "currencies?scope=all",
       FRANKFURTER_V2_LATEST_TIMEOUT_MS,
       context,
     );

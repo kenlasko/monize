@@ -18,6 +18,7 @@
       "line": "Tipos de cambio de {providers}",
       "separator": ", luego ",
       "names": {
+        "euro_fixed": "Tipos de conversión del euro (fijos)",
         "frankfurter_v2": "Frankfurter (tipos de bancos centrales)",
         "yahoo": "Yahoo Finance",
         "crypto": "Pares cripto (Yahoo)"

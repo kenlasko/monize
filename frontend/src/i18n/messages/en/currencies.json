@@ -18,6 +18,7 @@
       "line": "Rates from {providers}",
       "separator": ", then ",
       "names": {
+        "euro_fixed": "Euro conversion rates (fixed)",
         "frankfurter_v2": "Frankfurter (central bank rates)",
         "yahoo": "Yahoo Finance",
         "crypto": "Crypto pairs (Yahoo)"

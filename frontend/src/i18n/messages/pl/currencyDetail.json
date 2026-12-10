@@ -39,6 +39,7 @@
     "yahooCrypto": "Pary kryptowalutowe (Yahoo)",
     "frankfurter": "Frankfurter (EBC)",
     "frankfurterV2": "Frankfurter (banki centralne)",
+    "euroFixed": "Stały kurs euro",
     "mnyImport": "Import z Money",
     "kmyImport": "Import z KMyMoney",
     "transaction": "Transakcja",
