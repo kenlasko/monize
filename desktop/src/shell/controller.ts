@@ -1,8 +1,13 @@
 import { Runtime } from "../runtime";
-import { FatalFailure, SupervisorStatus } from "../supervisor/types";
+import {
+  BOOT_STEPS,
+  FatalFailure,
+  SupervisorStatus,
+} from "../supervisor/types";
 import { parseDeepLink } from "./deep-link";
 import {
   failedView,
+  pickQuip,
   preparingView,
   SplashView,
   startupErrorView,
@@ -59,6 +64,11 @@ export interface ShellController {
 }
 
 /** Statuses the splash shows; the boot result covers `failed` and `ready`. */
+/** Only a normal boot step gets a light line; a restart or failure does not. */
+function isBootStep(status: SupervisorStatus): boolean {
+  return (BOOT_STEPS as readonly SupervisorStatus[]).includes(status);
+}
+
 function splashShows(status: SupervisorStatus): boolean {
   return status !== "failed" && status !== "ready";
 }
@@ -120,7 +130,7 @@ export function createShellController(deps: ControllerDeps): ShellController {
     rt.supervisor.onStatus((status) => {
       lastStatus = status;
       if (!opened && splashShows(status)) {
-        ui.showSplash(statusView(status));
+        ui.showSplash(statusView(status, isBootStep(status) ? pickQuip() : ""));
       }
     });
     // A server that has been starting a while: say so, under the same title,

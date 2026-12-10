@@ -11,7 +11,7 @@ import { MOVE_TEXT } from "./move-strings";
  * change one module.
  */
 
-export const APP_NAME = "Monize AUD";
+export const APP_NAME = "Monize Aus";
 
 /**
  * What the splash says while the supervisor is in each status. A `Record` over
@@ -23,26 +23,56 @@ export const STATUS_TEXT: Readonly<Record<SupervisorStatus, string>> = {
   "db-init": "Preparing the database...",
   "db-migrate": "Updating the database...",
   backend: "Starting the server...",
-  frontend: "Starting the web application...",
+  frontend: "Starting the app...",
   ready: "Ready.",
   "restarting-backend": "The server stopped unexpectedly. Restarting it...",
-  "restarting-frontend":
-    "The web application stopped unexpectedly. Restarting it...",
-  fatal: "Monize AUD stopped working.",
-  failed: "Monize AUD could not start.",
+  "restarting-frontend": "The app stopped unexpectedly. Restarting it...",
+  fatal: "Monize Aus stopped working.",
+  failed: "Monize Aus could not start.",
   stopping: "Shutting down...",
   stopped: "Stopped.",
 };
 
+/**
+ * Light-hearted lines the splash shows under the step while it boots. The
+ * first group names features that exist in the app; the second is made-up
+ * Australian silliness. None claims to be doing work the boot does not do.
+ */
+export const LOADING_QUIPS: readonly string[] = [
+  "Balancing the books...",
+  "Reconciling your accounts...",
+  "Counting up your superannuation...",
+  "Checking your budgets...",
+  "Lining up your bills and deposits...",
+  "Sorting your categories...",
+  "Matching up your payees...",
+  "Tidying your transactions...",
+  "Adding up your net worth...",
+  "Applying your rules...",
+  "Polishing your reports...",
+  "Working out your tax summary...",
+  // Australian and made up: playful, not real app steps.
+  "Rounding up the kangaroos...",
+  "Teaching the wombats to count...",
+  "Asking a koala for a second opinion...",
+  "Polishing the Big Pineapple...",
+  "Waiting for the kookaburras to finish laughing...",
+  "Putting the billy on...",
+  "Checking the Outback for loose change...",
+  "Training the emus to file receipts...",
+  "Sending a dingo to fetch your statements...",
+  "Packing the esky for the long weekend...",
+];
+
 export const TEXT = {
   splashPreparing: "Opening the data folder...",
   slowStart:
-    "This can take a few minutes the first time Monize AUD starts after it is " +
+    "This can take a few minutes the first time Monize Aus starts after it is " +
     "installed or updated. Please wait.",
-  bootFailedTitle: "Monize AUD could not start",
+  bootFailedTitle: "Monize Aus could not start",
   bootFailedAt: "This step failed:",
-  startupErrorTitle: "Monize AUD could not start",
-  startupErrorUnknown: "An unexpected error stopped Monize AUD from starting:",
+  startupErrorTitle: "Monize Aus could not start",
+  startupErrorUnknown: "An unexpected error stopped Monize Aus from starting:",
   retry: "Retry",
   quit: "Quit",
   showLogs: "Show logs",
@@ -50,23 +80,23 @@ export const TEXT = {
   copy: "Copy",
   cancel: "Cancel",
 
-  fatalTitle: "Monize AUD stopped working",
+  fatalTitle: "Monize Aus stopped working",
   fatalMessage:
-    "A part of Monize stopped and could not be restarted. Your data is safe; " +
-    "quit Monize and open it again. The logs say what happened.",
+    "A part of Monize Aus stopped and could not be restarted. Your data is safe; " +
+    "quit Monize Aus and open it again. The logs say what happened.",
   fatalChild: {
     backend: "The server stopped:",
-    frontend: "The web application stopped:",
+    frontend: "The app stopped:",
   },
 
-  addressChangedTitle: "Monize has a new address",
+  addressChangedTitle: "Monize Aus has a new address",
   addressChangedMessage:
-    "The port Monize used before is taken by another program, so Monize " +
+    "The port Monize Aus used before is taken by another program, so Monize Aus " +
     "moved to a new address:",
   addressChangedDetail:
-    "Bookmarks, a browser where Monize is installed as an app, sign-in " +
+    "Bookmarks, a browser where Monize Aus is installed as an app, sign-in " +
     "providers registered for the old address and AI assistants connected " +
-    "over MCP need the new address. Monize keeps this address from now on.",
+    "over MCP need the new address. Monize Aus keeps this address from now on.",
 
   recoveryConfirmTitle: "Show the recovery key?",
   recoveryConfirmMessage:
@@ -76,7 +106,7 @@ export const TEXT = {
   recoveryKeyTitle: "Recovery key",
   recoveryKeyMessage:
     "This key decrypts your two-factor sign-in secrets and every encrypted " +
-    "value in your Monize data. Windows keeps Monize's own copy locked to " +
+    "value in your Monize Aus data. Windows keeps Monize Aus's own copy locked to " +
     "this Windows account, so it is lost with this PC; reading those values " +
     "from a copy of the data anywhere else needs this key. Store it " +
     "somewhere safe, such as a password manager, and never share it.",
@@ -84,13 +114,13 @@ export const TEXT = {
 
   recoveryReminderTitle: "Save your recovery key",
   recoveryReminderMessage:
-    "Monize made a recovery key that decrypts the protected values in your " +
+    "Monize Aus made a recovery key that decrypts the protected values in your " +
     "data, such as two-factor sign-in secrets and stored mailbox and bank " +
     "credentials. Windows keeps it locked to this Windows account, so it is " +
     "lost with this PC. Save a copy now in a password manager or another " +
     "safe place off this PC.\n\nAlso keep in-app backups (Settings, Backup " +
     "& Restore) somewhere other than this PC: they restore on any computer." +
-    "\n\nYou can save the key at any time from the Monize icon in the " +
+    "\n\nYou can save the key at any time from the Monize Aus icon in the " +
     "system tray: Show recovery key, or Export recovery key.",
   recoveryReminderButtons: {
     export: "Export to a file...",
@@ -102,7 +132,7 @@ export const TEXT = {
   recoveryExportConfirmTitle: "Export the recovery key?",
   recoveryExportConfirmMessage:
     "The recovery key decrypts your two-factor sign-in secrets and every " +
-    "encrypted value in your Monize data. Windows keeps Monize's own copy " +
+    "encrypted value in your Monize Aus data. Windows keeps Monize Aus's own copy " +
     "locked to this Windows account, so this file is the copy that outlives " +
     "this PC. The file you save holds " +
     "the key in plain text: keep it somewhere safe and off this PC, such as " +
@@ -117,14 +147,14 @@ export const TEXT = {
     `Nothing was saved. ${reason}`,
   recoveryExportFileExplanation:
     "This key decrypts the two-factor sign-in secrets and every encrypted " +
-    "value in your Monize data. Monize's own copy is locked to one Windows " +
+    "value in your Monize Aus data. Monize Aus's own copy is locked to one Windows " +
     "account; reading those values from a copy of the data anywhere else " +
     "needs this key.",
   recoveryExportFileKeepSafe:
-    "Keep this file somewhere safe and off the PC that runs Monize, and " +
+    "Keep this file somewhere safe and off the PC that runs Monize Aus, and " +
     "never share it: anyone who has it can read your encrypted data.",
 
-  logViewerTitle: "Monize AUD logs",
+  logViewerTitle: "Monize Aus logs",
   logViewerSourceLabel: "Log",
   logViewerPause: "Pause updates",
   logViewerRefresh: "Refresh",
@@ -132,10 +162,10 @@ export const TEXT = {
   logViewerMissing: "This log has not been written yet.",
   logViewerFailed: "This log could not be read.",
   logViewerSources: {
-    main: "Monize AUD",
+    main: "Monize Aus",
     backend: "Server",
     frontend: "Web application",
-    postgres: "Database (Monize's view)",
+    postgres: "Database (Monize Aus's view)",
     "postgres-server": "Database server",
   },
   /** "Move data folder" (`move-strings.ts`). */
@@ -143,36 +173,36 @@ export const TEXT = {
   /** Local-network access (`lan-strings.ts`). */
   lan: LAN_TEXT,
 
-  trayTooltip: "Monize AUD",
-  trayOpen: "Open Monize AUD",
+  trayTooltip: "Monize Aus",
+  trayOpen: "Open Monize Aus",
   trayOpenInBrowser: "Open in browser",
   trayViewLogs: "View logs",
   trayShowLogs: "Show logs folder",
   trayShowRecoveryKey: "Show recovery key...",
   trayExportRecoveryKey: "Export recovery key...",
-  trayStartAtLogin: "Start Monize AUD when I sign in",
+  trayStartAtLogin: "Start Monize Aus when I sign in",
   trayCheckForUpdates: "Check for updates",
   trayCheckingForUpdates: "Checking for updates...",
   trayDownloadingUpdate: (percent: number) =>
     `Downloading update... ${percent}%`,
   trayRestartToUpdate: (version: string) => `Restart to update to ${version}`,
   trayInstallingUpdate: "Installing update...",
-  trayQuit: "Quit Monize AUD",
+  trayQuit: "Quit Monize Aus",
   /** The window's menu bar entry; "&" makes Alt+M open it. */
-  appMenuMonize: "&Monize AUD",
+  appMenuMonize: "&Monize Aus",
 
-  updateUpToDateTitle: "Monize AUD is up to date",
+  updateUpToDateTitle: "Monize Aus is up to date",
   updateUpToDateMessage: (version: string) =>
     `You have the newest version, ${version}.`,
-  updateFailedTitle: "Monize AUD could not check for updates",
+  updateFailedTitle: "Monize Aus could not check for updates",
   updateFailedMessage:
     "The check or the download did not complete. Check the internet " +
     "connection and try again from the tray icon; the logs say what happened. " +
-    "Monize keeps working as it is.",
+    "Monize Aus keeps working as it is.",
   updateReadyTitle: (version: string) =>
-    `Monize AUD ${version} is ready to install`,
+    `Monize Aus ${version} is ready to install`,
   updateReadyMessage:
-    "Monize closes, stops its database and installs the update, then opens " +
+    "Monize Aus closes, stops its database and installs the update, then opens " +
     "again. This takes a minute or two; your data stays where it is.",
   updateRestartNow: "Restart now",
   updateLater: "Later",
@@ -181,9 +211,9 @@ export const TEXT = {
 
   // The page composes each notification's own title and body in the reader's
   // language; only the summary for a burst is the shell's.
-  notificationsMoreTitle: "Monize AUD",
+  notificationsMoreTitle: "Monize Aus",
   notificationsMoreBody: (count: number) =>
     count === 1
-      ? "1 more notification is waiting in Monize."
-      : `${count} more notifications are waiting in Monize.`,
+      ? "1 more notification is waiting in Monize Aus."
+      : `${count} more notifications are waiting in Monize Aus.`,
 } as const;

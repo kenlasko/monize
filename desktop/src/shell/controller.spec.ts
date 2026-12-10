@@ -8,7 +8,7 @@ import {
 } from "../test-support/fake-runtime";
 import { createShellController, ShellUi } from "./controller";
 import { SplashView } from "./splash-view";
-import { STATUS_TEXT, TEXT } from "./strings";
+import { LOADING_QUIPS, STATUS_TEXT, TEXT } from "./strings";
 
 interface Recorder extends ShellUi {
   readonly events: string[];
@@ -75,8 +75,9 @@ describe("createShellController", () => {
     runtime.emitSlowStart("frontend");
     expect(ui.views.at(-1)).toMatchObject({
       title: STATUS_TEXT.backend,
-      detail: "",
+      detail: expect.stringMatching(/\.\.\.$/),
     });
+    expect(LOADING_QUIPS).toContain(ui.views.at(-1)?.detail);
     runtime.emitSlowStart("backend");
     expect(ui.views.at(-1)).toMatchObject({
       title: STATUS_TEXT.backend,
@@ -86,8 +87,9 @@ describe("createShellController", () => {
     runtime.emitStatus("frontend");
     expect(ui.views.at(-1)).toMatchObject({
       title: STATUS_TEXT.frontend,
-      detail: "",
+      detail: expect.stringMatching(/\.\.\.$/),
     });
+    expect(LOADING_QUIPS).toContain(ui.views.at(-1)?.detail);
     await runtime.settleStart({ outcome: "ready" });
     await booted;
     const shown = ui.views.length;

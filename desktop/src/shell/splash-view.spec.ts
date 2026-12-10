@@ -11,12 +11,13 @@ import {
   failedView,
   MAX_SPLASH_LINE_CHARS,
   MAX_SPLASH_LINES,
+  pickQuip,
   preparingView,
   splashLines,
   startupErrorView,
   statusView,
 } from "./splash-view";
-import { STATUS_TEXT, TEXT } from "./strings";
+import { LOADING_QUIPS, STATUS_TEXT, TEXT } from "./strings";
 
 describe("splash views", () => {
   it("has text for every supervisor status", () => {
@@ -132,5 +133,19 @@ describe("splash views", () => {
     expect(startupErrorView("odd").detail).toBe(
       `${TEXT.startupErrorUnknown} odd`,
     );
+  });
+});
+
+describe("pickQuip", () => {
+  it("picks the first and last line at the ends of the range", () => {
+    expect(pickQuip(() => 0)).toBe(LOADING_QUIPS[0]);
+    expect(pickQuip(() => 0.999999)).toBe(
+      LOADING_QUIPS[LOADING_QUIPS.length - 1],
+    );
+  });
+
+  it("only offers distinct, non-empty lines", () => {
+    expect(new Set(LOADING_QUIPS).size).toBe(LOADING_QUIPS.length);
+    for (const line of LOADING_QUIPS) expect(line.length).toBeGreaterThan(0);
   });
 });

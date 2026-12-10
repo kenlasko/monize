@@ -14,15 +14,15 @@ const TARGET_PROBLEMS: Readonly<Record<TargetProblem, string>> = {
   network:
     "That folder is on a network share. The database needs a disk in this " +
     "computer; on a share it can be damaged when the connection drops.",
-  root: "That is a whole drive. Choose or create a folder on it, for example one named Monize.",
+  root: "That is a whole drive. Choose or create a folder on it, for example one named Monize Aus.",
   same: "That is the folder your data is already in.",
   "inside-data":
     "That folder is inside the folder your data is in now. Choose a folder somewhere else.",
   "inside-default":
-    "That folder is inside Monize's original data folder, which the " +
+    "That folder is inside Monize Aus's original data folder, which the " +
     "uninstaller can remove. Choose a folder somewhere else.",
   "inside-install":
-    "That folder is where Monize itself is installed. Every update deletes " +
+    "That folder is where Monize Aus itself is installed. Every update deletes " +
     "everything in the installation folder, so your data would be lost.",
   "parent-missing":
     "The folder that would contain it does not exist. Create it first, or choose an existing empty folder.",
@@ -36,7 +36,7 @@ const TARGET_PROBLEMS: Readonly<Record<TargetProblem, string>> = {
 };
 
 const PHASES: Readonly<Record<MovePhase, string>> = {
-  stopping: "Stopping Monize and its database...",
+  stopping: "Stopping Monize Aus and its database...",
   preparing: "Getting ready to copy...",
   copying: "Copying your data...",
   verifying: "Checking the copy...",
@@ -48,29 +48,29 @@ export const MOVE_TEXT = {
 
   notMovableTitle: "The data folder cannot be moved right now",
   envOverride:
-    "This Monize was started with the MONIZE_DATA_DIR setting, which names " +
-    "the data folder for one launch and wins over a move. Start Monize " +
+    "This Monize Aus was started with the MONIZE_DATA_DIR setting, which names " +
+    "the data folder for one launch and wins over a move. Start Monize Aus " +
     "without it to move the data folder.",
   updateRunning:
     "An update is being checked for, downloaded or installed. Try again when it has finished.",
 
   oldCopyPending:
     "The copy your data was moved from last time is still on this " +
-    "computer. Monize asks about it each time it starts: choose to delete " +
+    "computer. Monize Aus asks about it each time it starts: choose to delete " +
     "it or to keep it, then move the data folder again.",
 
-  pickTitle: "Choose an empty folder for your Monize data",
+  pickTitle: "Choose an empty folder for your Monize Aus data",
   pickButton: "Move here",
 
-  refusedTitle: "Monize cannot move your data there",
+  refusedTitle: "Monize Aus cannot move your data there",
   targetProblem: TARGET_PROBLEMS,
   spaceDetail: (needed: string, free: string) =>
     `The move needs ${needed}; ${free} is free.`,
 
-  confirmTitle: "Move your Monize data?",
+  confirmTitle: "Move your Monize Aus data?",
   confirmDetail: (from: string, to: string, size: string, files: number) =>
     `From: ${from}\nTo: ${to}\nSize: ${size} in ${files} files\n\n` +
-    "Monize stops, copies everything, checks the copy file by file, and " +
+    "Monize Aus stops, copies everything, checks the copy file by file, and " +
     "opens again from the new folder. Nothing is deleted: the old folder " +
     "stays as it is until you choose to delete it. You will be asked to " +
     "sign in again.\n\n" +
@@ -91,51 +91,51 @@ export const MOVE_TEXT = {
 
   failedTitle: "Your data was not moved",
   failedDetail: (from: string, reason: string) =>
-    `Monize is still using ${from}; nothing in it was changed.\n\n${reason}`,
+    `Monize Aus is still using ${from}; nothing in it was changed.\n\n${reason}`,
   failedLeftover: (folders: string) =>
     `An incomplete copy could not be removed and can be deleted by hand: ${folders}`,
   uncertainDetail: (reason: string) =>
-    "The copy finished, but recording the new folder failed and Monize " +
-    "cannot tell which folder is current. Nothing was deleted; Monize works " +
+    "The copy finished, but recording the new folder failed and Monize Aus " +
+    "cannot tell which folder is current. Nothing was deleted; Monize Aus works " +
     `it out when it opens again.\n\n${reason}`,
-  restart: "Restart Monize",
+  restart: "Restart Monize Aus",
 
   interruptedTitle: "A move of your data did not finish",
   interruptedDetail: (to: string, current: string) =>
-    `The move to ${to} was interrupted before it completed. Monize is ` +
+    `The move to ${to} was interrupted before it completed. Monize Aus is ` +
     `still using ${current}, where nothing was changed, and the incomplete ` +
     "copy was removed. You can start the move again from the tray icon.",
   interruptedLeftover: (folders: string) =>
     `The incomplete copy could not be removed and can be deleted by hand: ${folders}`,
 
-  bootFailedTitle: "Monize could not start from the new folder",
+  bootFailedTitle: "Monize Aus could not start from the new folder",
   bootFailedDetail: (to: string, from: string) =>
-    `Your data was moved to ${to}, and Monize has not been able to start ` +
+    `Your data was moved to ${to}, and Monize Aus has not been able to start ` +
     `there. The previous folder, ${from}, is untouched. Going back makes ` +
-    "Monize use it again; the new folder is kept so you can look at what " +
+    "Monize Aus use it again; the new folder is kept so you can look at what " +
     "went wrong.",
   goBack: "Go back to the previous folder",
   keepTrying: "Stay here",
-  rollbackRefusedTitle: "Monize could not go back",
-  rolledBackTitle: "Monize is using the previous folder again",
+  rollbackRefusedTitle: "Monize Aus could not go back",
+  rolledBackTitle: "Monize Aus is using the previous folder again",
 
-  missingTitle: "Monize cannot find its data folder",
+  missingTitle: "Monize Aus cannot find its data folder",
   missingDetail: (dir: string) =>
-    `Your Monize data was moved to ${dir}, and that folder is not there ` +
-    "now, or no longer holds Monize data. If it is on a drive that is not " +
-    "connected, connect it and start Monize again. Monize has not created " +
+    `Your Monize Aus data was moved to ${dir}, and that folder is not there ` +
+    "now, or no longer holds Monize Aus data. If it is on a drive that is not " +
+    "connected, connect it and start Monize Aus again. Monize Aus has not created " +
     "anything in its place.",
   movedAwayTitle: "This folder's data was moved",
   movedAwayDetail: (dir: string, to: string) =>
-    `Monize was asked to open ${dir}, but its data was moved` +
-    `${to === "" ? "" : ` to ${to}`}. This copy is out of date, so Monize ` +
+    `Monize Aus was asked to open ${dir}, but its data was moved` +
+    `${to === "" ? "" : ` to ${to}`}. This copy is out of date, so Monize Aus ` +
     "will not open it: anything entered here would be missing from the " +
     "real data. To use this copy anyway, delete the file " +
     "moved-elsewhere.json from it.",
 
   cleanupTitle: "Delete the old copy of your data?",
   cleanupDetail: (current: string, old: string) =>
-    `Monize now keeps your data in ${current}. The copy it was moved ` +
+    `Monize Aus now keeps your data in ${current}. The copy it was moved ` +
     `from is still in ${old}. Look through your accounts first; once you ` +
     "are satisfied everything is here, the old copy can be deleted. " +
     "Deleting it cannot be undone.",
@@ -144,6 +144,6 @@ export const MOVE_TEXT = {
   cleanupLater: "Ask me next time",
   cleanupDoneTitle: "The old copy was deleted",
   cleanupFolderRemains: (old: string) =>
-    `${old} still holds files Monize did not create, so the folder itself was left.`,
+    `${old} still holds files Monize Aus did not create, so the folder itself was left.`,
   cleanupFailedTitle: "The old copy was not deleted",
 } as const;

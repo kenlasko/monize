@@ -10,7 +10,7 @@ import {
   describeCause,
   SupervisorStatus,
 } from "../supervisor/types";
-import { STATUS_TEXT, TEXT } from "./strings";
+import { LOADING_QUIPS, STATUS_TEXT, TEXT } from "./strings";
 
 /**
  * What the splash window shows, as plain data sent over IPC. The page renders
@@ -77,6 +77,15 @@ export function preparingView(): SplashView {
     busy: true,
     progress: 0,
   };
+}
+
+/** A random light-hearted line; `random` is injectable so tests are exact. */
+export function pickQuip(random: () => number = Math.random): string {
+  const index = Math.min(
+    LOADING_QUIPS.length - 1,
+    Math.floor(random() * LOADING_QUIPS.length),
+  );
+  return LOADING_QUIPS[index];
 }
 
 /** `detail` is the line under the title, empty unless there is more to say. */
