@@ -308,6 +308,63 @@ describe("investment action replay is written once", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("decides an Add Shares' basis with the one row-level predicate in every replay", () => {
+    // INV-HOLDING-002, `docs/future-plans/add-shares-cost-basis.md`: an
+    // ADD_SHARES with a positive price states its cost basis and one without
+    // does not. The holdings rebuild, the as-of replay, the basis fold, the
+    // period flows and the investment report must all decide it the same way
+    // in the same release, so each ADD_SHARES branch in them asks
+    // `isUnknownCostShareMovement` (or `isPricedShareAddition`) rather than
+    // testing the action alone or restating the price test.
+    const FOLDS = [
+      "securities/holdings.service.ts",
+      "securities/position-basis-replay.ts",
+      "securities/portfolio-calculation.service.ts",
+      "investment-reports/investment-report-data.service.ts",
+    ];
+    const PREDICATE = /\b(isUnknownCostShareMovement|isPricedShareAddition)\(/;
+    const offenders: string[] = [];
+
+    for (const rel of FOLDS) {
+      const lines = readFileSync(join(SRC_ROOT, rel), "utf8").split("\n");
+      let branches = 0;
+      for (const [index, line] of lines.entries()) {
+        if (!/case\s+InvestmentAction\.ADD_SHARES\s*:/.test(line)) continue;
+        branches++;
+        // The branch runs to the first label after the case group.
+        const rest = lines.slice(index + 1, index + 30);
+        const end = rest.findIndex(
+          (l) =>
+            /^\s*(case\s+[^:]+|default)\s*:/.test(l) &&
+            !/InvestmentAction\.REMOVE_SHARES/.test(l),
+        );
+        const branch = (end === -1 ? rest : rest.slice(0, end)).join("\n");
+        if (!PREDICATE.test(branch)) offenders.push(`${rel}:${index + 1}`);
+      }
+      // A fold that stopped naming the action has lost its branch; the
+      // holdings rebuild's `computeHoldingsMap` branches on the predicate
+      // alone, so it is checked by name.
+      if (branches === 0 && !PREDICATE.test(lines.join("\n"))) {
+        offenders.push(`${rel}: no Add Shares basis decision`);
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps the action-level quantity-only predicate deleted", () => {
+    // `isQuantityOnlyAction(action)` could not see a row's price, so a replay
+    // that used it treated a priced Add Shares as shares of unknown cost while
+    // another priced it. Its replacement takes the row.
+    const offenders = files
+      .filter((file) =>
+        /\bisQuantityOnlyAction\b/.test(readFileSync(file, "utf8")),
+      )
+      .map((file) => relative(SRC_ROOT, file).split("\\").join("/"));
+
+    expect(offenders).toEqual([]);
+  });
+
   it("multiplies rather than adds wherever a split ratio is applied", () => {
     // The specific arithmetic that was wrong, caught by shape: a split ratio
     // added to a running quantity. `*=` is the only correct operator here, and

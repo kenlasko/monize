@@ -53,6 +53,7 @@ import {
   CASH_INCOME_ACTIONS,
   INVESTMENT_REPLAY_ORDER,
   orderTransferOutBeforeIn,
+  isUnknownCostShareMovement,
 } from "./investment-replay.util";
 import { stripBrokerageSuffix } from "../accounts/account-name.util";
 import { disposalInReporting } from "./disposal-in-reporting";
@@ -1081,9 +1082,11 @@ export class PortfolioCalculationService {
    * replayed (`transferred_basis_unknown`). Unknown never degrades to zero,
    * and it survives being carried through a transfer.
    *
-   * Quantity-only actions (ADD_SHARES/REMOVE_SHARES) move units and carry no
-   * price, so they leave the running cost alone and mark the lot's basis
-   * **unknown** (`basisKnown: false`). They are not a zero-cost sleeve: what
+   * Quantity-only rows (`isUnknownCostShareMovement`: a REMOVE_SHARES, or an
+   * ADD_SHARES with no positive price) move units and carry no cost, so they
+   * leave the running cost alone and mark the lot's basis **unknown**
+   * (`basisKnown: false`). A priced ADD_SHARES is an acquisition at its own
+   * `acquisitionCost` and keeps the basis known. They are not a zero-cost sleeve: what
    * those units cost is not in the ledger at all. `computeHoldingsMap`
    * (`HoldingsService`) is now the only writer of `quantity` and
    * `average_cost`, and it holds `totalCost` fixed across such a row, so the
@@ -2000,6 +2003,48 @@ export class PortfolioCalculationService {
           else into.buys.addConverted(cost);
         };
 
+        // A row's shares as a flow at the market price on its date, in both
+        // currencies: unknown where the price or the rate is.
+        const addMarketFlow = async (
+          tx: InvestmentTransaction,
+          inbound: boolean,
+        ) => {
+          const price = this.lookupPrice(
+            group.securityId,
+            tx.transactionDate,
+            allPrices,
+          );
+          const units = Math.abs(Number(tx.quantity) || 0);
+          for (const [into, target] of [
+            [flows, group.accountCurrencyCode],
+            [flowsRep, reporting],
+          ] as const) {
+            const fx =
+              into === flowsRep
+                ? await fxRateRep(
+                    group.securityCurrencyCode,
+                    tx.transactionDate,
+                  )
+                : await fxRate(
+                    group.securityCurrencyCode,
+                    target,
+                    tx.transactionDate,
+                  );
+            if (price === null || fx === null) {
+              into.flowsComplete = false;
+              if (price !== null && into === flowsRep) {
+                missingRep.add(
+                  `${group.securityCurrencyCode ?? "?"}->${reporting}`,
+                );
+              }
+              continue;
+            }
+            const flow = fx.withAmount(units * price);
+            if (inbound) into.buys.addConverted(flow);
+            else into.sells.addConverted(flow);
+          }
+        };
+
         while (txIdx < txs.length && txs[txIdx].transactionDate <= periodEnd) {
           const tx = txs[txIdx];
           const step = steps.get(tx);
@@ -2026,46 +2071,13 @@ export class PortfolioCalculationService {
             // read the move as a loss in the source and a gain in the
             // destination. An unpriced or unconvertible leg is an unknown flow.
             case InvestmentAction.TRANSFER_IN:
-            case InvestmentAction.TRANSFER_OUT: {
-              const price = this.lookupPrice(
-                group.securityId,
-                tx.transactionDate,
-                allPrices,
-              );
-              const inbound =
+            case InvestmentAction.TRANSFER_OUT:
+              await addMarketFlow(
+                tx,
                 baseInvestmentAction(tx.action) ===
-                InvestmentAction.TRANSFER_IN;
-              const units = Math.abs(Number(tx.quantity) || 0);
-              for (const [into, target] of [
-                [flows, group.accountCurrencyCode],
-                [flowsRep, reporting],
-              ] as const) {
-                const fx =
-                  into === flowsRep
-                    ? await fxRateRep(
-                        group.securityCurrencyCode,
-                        tx.transactionDate,
-                      )
-                    : await fxRate(
-                        group.securityCurrencyCode,
-                        target,
-                        tx.transactionDate,
-                      );
-                if (price === null || fx === null) {
-                  into.flowsComplete = false;
-                  if (price !== null && into === flowsRep) {
-                    missingRep.add(
-                      `${group.securityCurrencyCode ?? "?"}->${reporting}`,
-                    );
-                  }
-                  continue;
-                }
-                const flow = fx.withAmount(units * price);
-                if (inbound) into.buys.addConverted(flow);
-                else into.sells.addConverted(flow);
-              }
+                  InvestmentAction.TRANSFER_IN,
+              );
               break;
-            }
             case InvestmentAction.SELL:
             case InvestmentAction.RETURN_OF_CAPITAL: {
               // A return of capital is capital coming back out, so it nets
@@ -2116,6 +2128,13 @@ export class PortfolioCalculationService {
             }
             case InvestmentAction.ADD_SHARES:
             case InvestmentAction.REMOVE_SHARES:
+              // A priced Add Shares is capital put in at the market value on
+              // its date, as a TRANSFER_IN is: its stated cost is the basis,
+              // not the inflow, so the period's gain starts from the value.
+              if (!isUnknownCostShareMovement(tx)) {
+                await addMarketFlow(tx, true);
+                break;
+              }
               // Shares that arrived or left with no cost or proceeds: the value
               // change is not a gain.
               if ((Number(tx.quantity) || 0) !== 0) {

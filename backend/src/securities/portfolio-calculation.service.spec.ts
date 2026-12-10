@@ -2402,6 +2402,161 @@ describe("one replay behind realized gains, lots and the capital-gains periods (
     });
   });
 
+  /**
+   * Invariant: a priced ADD_SHARES states its cost basis on every replay, and
+   * an unpriced one (null or a stored 0) stays unknown (INV-HOLDING-002,
+   * `docs/future-plans/add-shares-cost-basis.md` examples 1 to 3).
+   * Minimal mutation: route a priced ADD_SHARES back through the quantity-only
+   * branch of the basis fold or the period flows.
+   * Test that fails under it: each of the first three below.
+   */
+  describe("shares added with a cost (Add Shares examples 2 and 3)", () => {
+    const addPriced = (overrides: Partial<InvestmentTransaction> = {}) =>
+      addUnpriced({ price: 40, ...overrides });
+    const history = () => [addPriced(), buy100(), sell100()];
+
+    it("realized gains: the sale is measured against an average cost of 45", async () => {
+      const { service } = build(history());
+
+      const [sale] = await service.calculateRealizedGains(userId);
+
+      // 100 @ 40 and 100 @ 50 average 45; 100 sold at 60 realize 1,500.
+      expect(sale).toMatchObject({
+        proceeds: 6000,
+        costBasis: 4500,
+        realizedGain: 1500,
+        basisGap: null,
+      });
+    });
+
+    it("lots: the shares left keep the known basis the sale did not relieve", async () => {
+      const { service } = build(history());
+
+      const lots = await service.calculateCostBasisLotsInAccountCurrency(
+        userId,
+        [brokerage],
+      );
+
+      expect(lots.get(`${brokerage}:${securityId}`)).toMatchObject({
+        quantity: 100,
+        costBasis: 4500,
+        basisKnown: true,
+        basisGap: null,
+      });
+    });
+
+    it("by period: shares added at a cost are capital put in at the market value on their date (example 3)", async () => {
+      const { service } = build(
+        [
+          addPriced({
+            transactionDate: "2024-01-15",
+            quantity: 10,
+            price: 100,
+          }),
+        ],
+        {
+          prices: [
+            { date: "2024-01-15", price: 120 },
+            { date: "2024-01-31", price: 130 },
+          ],
+        },
+      );
+
+      const [jan] = await service.calculateCapitalGainsByMonth(userId, {
+        startDate: "2024-01-01",
+        endDate: "2024-01-31",
+      });
+      const lots = await service.calculateCostBasisLotsInAccountCurrency(
+        userId,
+        [brokerage],
+      );
+
+      // The inflow is the 1,200 the shares were worth on the day, not the
+      // stated 1,000, so the period's gain is the 100 they rose since.
+      expect(jan).toMatchObject({
+        buys: 1200,
+        endQuantity: 10,
+        totalCapitalGain: 100,
+        realizedGain: 0,
+        inReportingCurrency: { totalCapitalGain: 100 },
+      });
+      // The stated cost is the basis.
+      expect(lots.get(`${brokerage}:${securityId}`)).toMatchObject({
+        quantity: 10,
+        costBasis: 1000,
+        basisKnown: true,
+      });
+    });
+
+    it("by period: with no price on the day, the inflow is unknown rather than the stated cost", async () => {
+      const { service } = build(
+        [
+          addPriced({
+            transactionDate: "2024-01-15",
+            quantity: 10,
+            price: 100,
+          }),
+        ],
+        { prices: [{ date: "2024-01-31", price: 130 }] },
+      );
+
+      const [jan] = await service.calculateCapitalGainsByMonth(userId, {
+        startDate: "2024-01-01",
+        endDate: "2024-01-31",
+      });
+
+      expect(jan).toMatchObject({ totalCapitalGain: null });
+    });
+
+    it("a stored price of 0 replays exactly as no price (example 1)", async () => {
+      const zero = build([addUnpriced({ price: 0 }), buy100(), sell100()]);
+      const none = build([addUnpriced(), buy100(), sell100()]);
+
+      const [zeroSale] = await zero.service.calculateRealizedGains(userId);
+      const [noneSale] = await none.service.calculateRealizedGains(userId);
+      const zeroLots =
+        await zero.service.calculateCostBasisLotsInAccountCurrency(userId, [
+          brokerage,
+        ]);
+
+      expect(zeroSale).toMatchObject({
+        costBasis: null,
+        realizedGain: null,
+        basisGap: "quantity_only_action",
+      });
+      expect(zeroSale).toEqual(noneSale);
+      expect(zeroLots.get(`${brokerage}:${securityId}`)).toMatchObject({
+        basisKnown: false,
+        basisGap: "quantity_only_action",
+      });
+    });
+
+    it("a priced REMOVE_SHARES still leaves the basis unknown", async () => {
+      const { service } = build([
+        buy100({ transactionDate: "2023-12-10" }),
+        makeTx({
+          id: "remove",
+          action: InvestmentAction.REMOVE_SHARES,
+          transactionDate: "2024-01-15",
+          quantity: 10,
+          price: 40,
+        }),
+      ]);
+
+      const lots = await service.calculateCostBasisLotsInAccountCurrency(
+        userId,
+        [brokerage],
+      );
+
+      expect(lots.get(`${brokerage}:${securityId}`)).toMatchObject({
+        quantity: 90,
+        costBasis: 5000,
+        basisKnown: false,
+        basisGap: "quantity_only_action",
+      });
+    });
+  });
+
   describe("a basis in another currency than the proceeds (examples 3 to 6)", () => {
     // A CAD brokerage holds a USD security. The BUY is funded from USD chequing
     // (the row's rate is 1, into USD); the SELL settles into the brokerage's own

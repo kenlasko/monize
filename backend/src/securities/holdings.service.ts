@@ -24,7 +24,7 @@ import {
   baseInvestmentAction,
   SHARE_MOVING_ACTIONS,
   acquisitionCost,
-  isQuantityOnlyAction,
+  isUnknownCostShareMovement,
   INVESTMENT_REPLAY_ORDER,
   HOLDING_QUANTITY_EPSILON,
   orderTransferOutBeforeIn,
@@ -273,8 +273,18 @@ export class HoldingsService {
           // Same basis rule as the full rebuild; no shares move.
           totalCost = basisAfterReturnOfCapital(totalCost, tx);
           break;
+        case InvestmentAction.ADD_SHARES:
+          // A priced Add Shares states its basis, as the full rebuild reads
+          // it; an unpriced one adds units of unknown cost and leaves the
+          // total alone (`isUnknownCostShareMovement`).
+          if (!isUnknownCostShareMovement(tx)) {
+            const cost = acquiredBasis(tx, undefined);
+            if (cost !== null) totalCost += cost;
+          }
+          qty = applyActionToQuantity(qty, tx.action, txQty);
+          break;
         default:
-          // ADD_SHARES / REMOVE_SHARES move shares without a cost; SPLIT scales
+          // REMOVE_SHARES moves shares without a cost; SPLIT scales
           // the position by its ratio; cash actions leave it alone. All three
           // go through the shared reducer so this replay cannot drift from the
           // net-worth and cost-basis ones.
@@ -724,8 +734,10 @@ export class HoldingsService {
       } else if (tx.action === InvestmentAction.SPLIT) {
         // Total cost basis is preserved across a split; the per-share cost
         // falls out of totalCost / quantity once the ratio is applied.
-      } else if (isQuantityOnlyAction(tx.action)) {
-        // ADD_SHARES / REMOVE_SHARES: quantity only, no cost basis change.
+      } else if (isUnknownCostShareMovement(tx)) {
+        // REMOVE_SHARES, or an ADD_SHARES with no price: quantity only, no
+        // cost basis change. A priced ADD_SHARES is an acquisition and takes
+        // the branch below, at its own `acquisitionCost`.
       } else if (quantityChange > 0) {
         // Includes the acquisition commission, so average cost is what a share
         // actually cost to acquire: 10 shares at 100 with 10 commission is

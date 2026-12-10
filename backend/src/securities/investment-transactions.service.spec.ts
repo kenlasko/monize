@@ -2653,6 +2653,35 @@ describe("InvestmentTransactionsService", () => {
       ).resolves.toBeDefined();
     });
 
+    it.each([
+      [40, 40],
+      [0, null],
+    ])(
+      "stores an edited ADD_SHARES price of %p as %p",
+      async (price, stored) => {
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder({
+            ...mockBuyTransaction,
+            action: InvestmentAction.ADD_SHARES,
+            price: 25,
+            commission: 0,
+            totalAmount: 0,
+            transactionId: null,
+          }),
+        );
+
+        await service.update(userId, transactionId, { price });
+
+        expect(investmentTransactionsRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({
+            action: InvestmentAction.ADD_SHARES,
+            price: stored,
+            totalAmount: 0,
+          }),
+        );
+      },
+    );
+
     /**
      * Invariant: the carve-out for rows that predate the rule keys on what the
      * edit *changes*, not on which fields the request carried.
@@ -5994,6 +6023,51 @@ describe("InvestmentTransactionsService", () => {
       );
     });
 
+    /**
+     * Invariant: an ADD_SHARES' positive price is its cost basis, stored as
+     * given; a `0` is the legacy blank and stored as null. No cash moves
+     * either way (`docs/future-plans/add-shares-cost-basis.md`).
+     * Minimal mutation: drop `storedShareAdditionPrice` from `create()`.
+     * Test that fails under it: the price-0 case.
+     */
+    it.each([
+      [40, 40],
+      [0, null],
+    ])(
+      "stores an ADD_SHARES priced %p with price %p and no cash leg",
+      async (price, stored) => {
+        await service.create(userId, {
+          accountId,
+          securityId,
+          action: InvestmentAction.ADD_SHARES,
+          transactionDate: "2025-01-15",
+          quantity: 10,
+          price,
+        });
+
+        expect(investmentTransactionsRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({ price: stored, totalAmount: 0 }),
+        );
+        expect(transactionRepository.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it("still refuses charges on an ADD_SHARES that carries a cost", async () => {
+      await expect(
+        service.create(userId, {
+          accountId,
+          securityId,
+          action: InvestmentAction.ADD_SHARES,
+          transactionDate: "2025-01-15",
+          quantity: 10,
+          price: 40,
+          commission: 5,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(investmentTransactionsRepository.create).not.toHaveBeenCalled();
+    });
+
     it("stores the price a valid BUY was given", async () => {
       await service.create(userId, {
         accountId,
@@ -9309,6 +9383,30 @@ describe("InvestmentTransactionsService", () => {
       expect(preview.cashCurrency).toBeNull();
       expect(preview.cashAmount).toBeNull();
     });
+
+    it.each([
+      [40, 40],
+      [0, null],
+      [undefined, null],
+    ])(
+      "previews an ADD_SHARES priced %p as the commit stores it (%p), with no cash side",
+      async (price, stored) => {
+        const preview = await service.previewCreateInvestmentTransaction(
+          userId,
+          {
+            accountId,
+            action: InvestmentAction.ADD_SHARES,
+            transactionDate: "2026-01-15",
+            securityQuery: "AAPL",
+            quantity: 5,
+            price,
+          },
+        );
+        expect(preview.price).toBe(stored);
+        expect(preview.totalAmount).toBe(0);
+        expect(preview.cashAmount).toBeNull();
+      },
+    );
 
     it("converts the cash impact when the security currency differs", async () => {
       // resolveCashExchangeRate reads the source currency from findOne.

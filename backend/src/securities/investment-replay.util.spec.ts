@@ -10,13 +10,15 @@ import {
   investmentIncomeAmount,
   INVESTED_FLOW_KIND_BY_BASE_ACTION,
   investedFlowKind,
-  isQuantityOnlyAction,
+  isPricedShareAddition,
+  isUnknownCostShareMovement,
   MARKET_PRICED_TRADE_ACTIONS,
   orderTransferOutBeforeIn,
   reinvestedIncomeAmount,
   REINVESTED_INCOME_ACTIONS,
   returnOfCapitalAmount,
   SHARE_MOVING_ACTIONS,
+  storedShareAdditionPrice,
 } from "./investment-replay.util";
 
 describe("baseInvestmentAction", () => {
@@ -232,12 +234,84 @@ describe("FUNDING_ACCOUNT_ACTIONS", () => {
   });
 });
 
-describe("isQuantityOnlyAction", () => {
-  it("is true only for ADD_SHARES and REMOVE_SHARES", () => {
-    expect(isQuantityOnlyAction(InvestmentAction.ADD_SHARES)).toBe(true);
-    expect(isQuantityOnlyAction(InvestmentAction.REMOVE_SHARES)).toBe(true);
-    expect(isQuantityOnlyAction(InvestmentAction.BUY)).toBe(false);
-    expect(isQuantityOnlyAction(InvestmentAction.SPLIT)).toBe(false);
+describe("isUnknownCostShareMovement", () => {
+  it("is true for every REMOVE_SHARES, priced or not", () => {
+    expect(
+      isUnknownCostShareMovement({ action: InvestmentAction.REMOVE_SHARES }),
+    ).toBe(true);
+    expect(
+      isUnknownCostShareMovement({
+        action: InvestmentAction.REMOVE_SHARES,
+        price: 40,
+      }),
+    ).toBe(true);
+  });
+
+  it.each([undefined, null, 0, "0", "0.00000000", -1, "abc"])(
+    "is true for an ADD_SHARES whose price is %p",
+    (price) => {
+      expect(
+        isUnknownCostShareMovement({
+          action: InvestmentAction.ADD_SHARES,
+          price: price as number | string | null | undefined,
+        }),
+      ).toBe(true);
+      expect(
+        isPricedShareAddition({
+          action: InvestmentAction.ADD_SHARES,
+          price: price as number | string | null | undefined,
+        }),
+      ).toBe(false);
+    },
+  );
+
+  it.each([40, "40.0000000000", 0.0001])(
+    "is false for an ADD_SHARES priced at %p, which states its basis",
+    (price) => {
+      expect(
+        isUnknownCostShareMovement({
+          action: InvestmentAction.ADD_SHARES,
+          price,
+        }),
+      ).toBe(false);
+      expect(
+        isPricedShareAddition({ action: InvestmentAction.ADD_SHARES, price }),
+      ).toBe(true);
+    },
+  );
+
+  it("is false for every other action, priced or not", () => {
+    for (const action of Object.values(InvestmentAction)) {
+      if (
+        action === InvestmentAction.ADD_SHARES ||
+        action === InvestmentAction.REMOVE_SHARES
+      ) {
+        continue;
+      }
+      expect(isUnknownCostShareMovement({ action, price: null })).toBe(false);
+      expect(isPricedShareAddition({ action, price: 10 })).toBe(false);
+    }
+  });
+});
+
+describe("storedShareAdditionPrice", () => {
+  it("keeps a positive ADD_SHARES price and stores anything else as null", () => {
+    expect(storedShareAdditionPrice(InvestmentAction.ADD_SHARES, 40)).toBe(40);
+    expect(storedShareAdditionPrice(InvestmentAction.ADD_SHARES, 0)).toBeNull();
+    expect(
+      storedShareAdditionPrice(InvestmentAction.ADD_SHARES, undefined),
+    ).toBeNull();
+    expect(
+      storedShareAdditionPrice(InvestmentAction.ADD_SHARES, null),
+    ).toBeNull();
+  });
+
+  it("leaves every other action's price as given", () => {
+    expect(storedShareAdditionPrice(InvestmentAction.BUY, 0)).toBe(0);
+    expect(storedShareAdditionPrice(InvestmentAction.REMOVE_SHARES, 5)).toBe(5);
+    expect(
+      storedShareAdditionPrice(InvestmentAction.SELL, undefined),
+    ).toBeUndefined();
   });
 });
 

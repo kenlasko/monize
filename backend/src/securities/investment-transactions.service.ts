@@ -56,6 +56,7 @@ import {
   incomeKind,
   INVESTMENT_REPLAY_ORDER,
   investmentIncomeAmount,
+  storedShareAdditionPrice,
 } from "./investment-replay.util";
 import {
   disposalCashAmount,
@@ -1606,7 +1607,18 @@ export class InvestmentTransactionsService {
     // The executed total is the fact and the price follows it, so the price
     // this write stores -- and the one the acquisition guard judges -- is the
     // resolved one, not the (possibly cent-rounded) figure the caller typed.
-    const amounts = resolveInvestmentAmounts({ ...createDto, commission });
+    const resolvedAmounts = resolveInvestmentAmounts({
+      ...createDto,
+      commission,
+    });
+    // An Add Shares' price is its cost basis when positive and unknown
+    // otherwise: a `0` is stored as null, never as a free lot.
+    const amounts = {
+      ...resolvedAmounts,
+      price:
+        storedShareAdditionPrice(createDto.action, resolvedAmounts.price) ??
+        null,
+    };
 
     this.assertAcquisitionPriced(createDto.action, amounts.price);
     await this.withChargeRefusalFormat(userId, null, (format) =>
@@ -2351,7 +2363,7 @@ export class InvestmentTransactionsService {
     // as `update()` compares it, unless the server has just worked out a
     // redemption's figures itself.
     const storedAmounts = input.editing?.stored;
-    const { totalAmount, price } =
+    const { totalAmount, price: resolvedPrice } =
       storedAmounts && input.editing && !redemptionFilled
         ? resolveEditedInvestmentAmounts({
             prior: {
@@ -2380,6 +2392,9 @@ export class InvestmentTransactionsService {
             commission,
             totalAmount: suppliedTotal,
           });
+    // The price the commit stores: an Add Shares without a positive one is
+    // unpriced, as `create()` and `update()` store it.
+    const price = storedShareAdditionPrice(input.action, resolvedPrice) ?? null;
     await this.withChargeRefusalFormat(userId, null, (format) =>
       assertChargesWithinGross(input.action, totalAmount, commission, format),
     );
@@ -3675,7 +3690,7 @@ export class InvestmentTransactionsService {
       quantity: dto.quantity ?? 0,
       // Null, not zero -- the same distinction `create` keeps. An action with
       // no price has an unknown cost, and stored as zero it is a free one.
-      price: dto.price ?? null,
+      price: storedShareAdditionPrice(dto.action, dto.price) ?? null,
       commission,
       incomeCategoryId,
       totalAmount,
@@ -5826,6 +5841,13 @@ export class InvestmentTransactionsService {
       if (updateDto.quantity !== undefined)
         transaction.quantity = updateDto.quantity;
       if (updateDto.price !== undefined) transaction.price = updateDto.price;
+      // An Add Shares' price is its cost basis when positive; a `0` sent or a
+      // row turned into an Add Shares without one is stored unpriced.
+      if (updateDto.price !== undefined || transaction.action !== priorAction) {
+        transaction.price =
+          storedShareAdditionPrice(transaction.action, transaction.price) ??
+          null;
+      }
       transaction.commission = chargePlan.commission;
       transaction.incomeCategoryId = incomeCategoryId;
       if (updateDto.description !== undefined)

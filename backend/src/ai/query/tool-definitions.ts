@@ -999,7 +999,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
               price: {
                 type: "number",
                 description:
-                  "Price per share (up to 6 decimals). For DIVIDEND/INTEREST/CAPITAL_GAIN/RETURN_OF_CAPITAL with no quantity, the gross amount paid, before fees and taxes; the cash deposited is this less the commission. REDEEM of a bond-linked security: omit it; the server sets it to the principal returned per bond.",
+                  "Price per share (up to 6 decimals). For DIVIDEND/INTEREST/CAPITAL_GAIN/RETURN_OF_CAPITAL with no quantity, the gross amount paid, before fees and taxes; the cash deposited is this less the commission. ADD_SHARES: optional, the per-share cost basis of the shares added (an employer match, a gift, shares moved in from another broker); no cash moves and no income is recorded. Omit it when the cost is unknown, and the gains on those shares stay unknown. REDEEM of a bond-linked security: omit it; the server sets it to the principal returned per bond.",
               },
               commission: {
                 type: "number",
