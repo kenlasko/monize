@@ -111,7 +111,7 @@ describe("planRuleEffects: split by percentages", () => {
 
   it("rounds at the row currency's places and leaves the difference to the last percentage", () => {
     expect(
-      amounts(plan(["33.3333%", "33.3333%", "33.3334%"], { amount: -100 })),
+      amounts(plan(["33.33%", "33.33%", "33.34%"], { amount: -100 })),
     ).toEqual([-33.33, -33.33, -33.34]);
     expect(amounts(plan(["50%", "50%"], { amount: -0.05 }))).toEqual([
       -0.03, -0.02,

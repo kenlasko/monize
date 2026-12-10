@@ -14,8 +14,8 @@ import { RULE_MONEY_ABS_MAX } from "./transaction-rules.limits";
  * - `"rest"`: whatever the other parts leave;
  * - `"{name}"`: a capture of the rule's `matches` patterns;
  * - `"120.50"`: a fixed magnitude, dot-separated, 1..8 decimals;
- * - `"25%"` / `"33.3333%"`: a share of the row's amount, more than 0 and at
- *   most 100, 0..4 decimals.
+ * - `"25%"` / `"33.33%"`: a share of the row's amount, more than 0 and at
+ *   most 100, 0..2 decimals.
  *
  * A fixed amount and a percentage are magnitudes: the part takes the parent
  * row's sign, like a captured amount.
@@ -27,11 +27,11 @@ export type SplitPartAmount =
   | { readonly kind: "percent"; readonly percent: number };
 
 /** The decimals a stored percentage may carry. */
-export const SPLIT_PERCENT_DECIMALS = 4;
+export const SPLIT_PERCENT_DECIMALS = 2;
 
 const CAPTURE = /^\{([a-z][a-z0-9]{0,19})\}$/;
 const FIXED = /^\d{1,13}(?:\.\d{1,8})?$/;
-const PERCENT = /^(\d{1,3}(?:\.\d{1,4})?)%$/;
+const PERCENT = /^(\d{1,3}(?:\.\d{1,2})?)%$/;
 
 /** The part amount `value` names, or null when it is none of the four shapes. */
 export function parseSplitPartAmount(value: unknown): SplitPartAmount | null {

@@ -116,8 +116,8 @@ Stored:
     defines;
   - a fixed magnitude, dot-separated with 0..8 decimals, more than 0 and below
     `RULE_MONEY_ABS_MAX`: `"120.50"`;
-  - a percentage of the row's amount, more than 0 and at most 100, 0..4
-    decimals: `"25%"`, `"33.3333%"`;
+  - a percentage of the row's amount, more than 0 and at most 100, 0..2
+    decimals: `"25%"`, `"33.33%"`;
   - `"rest"`, whatever the other parts leave (at most one part).
 - Percentages (`splitPercentagesFit`, `SPLIT_PERCENT_TOTAL` on `parts`): when
   every part is a percentage they add up to exactly 100; otherwise they add up

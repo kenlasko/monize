@@ -34,9 +34,9 @@ describe("parseSplitPartAmount", () => {
       kind: "percent",
       percent: 25,
     });
-    expect(parseSplitPartAmount("33.3333%")).toEqual({
+    expect(parseSplitPartAmount("33.33%")).toEqual({
       kind: "percent",
-      percent: 33.3333,
+      percent: 33.33,
     });
     expect(parseSplitPartAmount("100%")).toEqual({
       kind: "percent",
@@ -57,7 +57,7 @@ describe("parseSplitPartAmount", () => {
     ["a zero percentage", "0%"],
     ["a percentage over 100", "100.01%"],
     ["a negative percentage", "-5%"],
-    ["five decimals of percent", "1.12345%"],
+    ["three decimals of percent", "1.125%"],
     ["a space before the sign", "25 %"],
     ["a non-string", 25],
   ])("refuses %s", (_name, value) => {
@@ -74,9 +74,9 @@ describe("splitPercentagesFit", () => {
 
   it("accepts percentages alone only when they add up to exactly 100", () => {
     expect(splitPercentagesFit(read(["60%", "25%", "15%"]))).toBe(true);
-    expect(
-      splitPercentagesFit(read(["33.3333%", "33.3333%", "33.3334%"])),
-    ).toBe(true);
+    expect(splitPercentagesFit(read(["33.33%", "33.33%", "33.34%"]))).toBe(
+      true,
+    );
     expect(splitPercentagesFit(read(["60%", "25%"]))).toBe(false);
     expect(splitPercentagesFit(read(["60%", "50%"]))).toBe(false);
   });
@@ -100,7 +100,8 @@ describe("splitPercentagesFit", () => {
 
 describe("percentOfMagnitude", () => {
   it("rounds half up at the given places", () => {
-    expect(percentOfMagnitude(100, 33.3333, 2)).toBe(33.33);
+    expect(percentOfMagnitude(100, 33.33, 2)).toBe(33.33);
+    expect(percentOfMagnitude(0.1, 33.35, 4)).toBe(0.0334);
     expect(percentOfMagnitude(0.05, 50, 2)).toBe(0.03);
     expect(percentOfMagnitude(1500.75, 60, 2)).toBe(900.45);
     expect(percentOfMagnitude(1001, 50, 0)).toBe(501);
