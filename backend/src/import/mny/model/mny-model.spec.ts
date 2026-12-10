@@ -328,8 +328,10 @@ describe("mapInvestmentAction", () => {
   it("flags the inferred action codes so mappers can warn", () => {
     // act 4 is deliberately absent: its cash-only behaviour was measured on
     // both Money Plus files and issue #1149 supplied Money's name for it, so
-    // nothing about it is assumed any more. The issue-#1149 family (10, 24,
-    // 26, 27, 29, 30) stays flagged until a file measures its TRN_INV shape.
+    // nothing about it is assumed any more. So are 27 and 29: issue #2962's
+    // Money Plus file stores them exactly as it stores act 9. The rest of the
+    // issue-#1149 family (10, 24, 26, 30) stays flagged until a file measures
+    // its TRN_INV shape.
     expect([...MNY_UNCONFIRMED_ACTIONS].sort((a, b) => a - b)).toEqual([
       MNY_ACTION.REINVEST_ALT,
       MNY_ACTION.REINVEST_INTEREST,
@@ -337,8 +339,6 @@ describe("mapInvestmentAction", () => {
       MNY_ACTION.CAPITAL_GAIN,
       MNY_ACTION.ST_CAPITAL_GAINS_DIST,
       MNY_ACTION.LT_CAPITAL_GAINS_DIST,
-      MNY_ACTION.REINVEST_ST_CAPITAL_GAINS,
-      MNY_ACTION.REINVEST_LT_CAPITAL_GAINS,
       MNY_ACTION.REDEEM_CD_BOND,
     ]);
   });

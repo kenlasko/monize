@@ -584,7 +584,9 @@ describe("mapInvestments", () => {
     /**
      * Money's reinvested capital-gain distributions (issue #1149): short-term
      * (act 27) and long-term (act 29) buy the distribution straight back into
-     * the security -- a value, a position, and no cash leg.
+     * the security -- a value, a position, and no cash leg. Issue #2962's
+     * Money Plus file stores them exactly like act 9, so they map without the
+     * unconfirmed-action warning.
      */
     it.each([
       [
@@ -622,6 +624,11 @@ describe("mapInvestments", () => {
           cashAmount: 0,
           cashAccountKey: null,
         });
+        expect(
+          result.warnings.filter(
+            (w) => w.code === "unconfirmedInvestmentAction",
+          ),
+        ).toHaveLength(0);
       },
     );
 
