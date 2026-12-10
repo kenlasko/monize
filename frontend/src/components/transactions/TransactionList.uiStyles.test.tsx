@@ -174,7 +174,7 @@ describe('Folio register', () => {
     const { container } = renderList();
     const groups = container.querySelectorAll('th[scope="colgroup"]');
     expect(groups).toHaveLength(2);
-    expect(groups[0].textContent).toMatch(/Tuesday, January 16/);
+    expect(groups[0].textContent).toMatch(/Tuesday 16 January/);
     expect(screen.queryByText('2024-01-15')).toBeNull();
   });
 

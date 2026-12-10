@@ -648,7 +648,7 @@ export class MonthlyComparisonService {
 
   private formatMonthLabel(year: number, month: number): string {
     const date = new Date(year, month - 1, 1);
-    return date.toLocaleDateString("en-US", { year: "numeric", month: "long" });
+    return date.toLocaleDateString("en-AU", { year: "numeric", month: "long" });
   }
 
   private lastDayOfMonth(year: number, month: number): string {

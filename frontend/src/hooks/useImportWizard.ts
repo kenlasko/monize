@@ -121,7 +121,7 @@ const DEFAULT_CSV_COLUMN_MAPPING: CsvColumnMappingConfig = {
   referenceNumber: undefined,
   tags: undefined,
   reconciliationStatus: undefined,
-  dateFormat: 'MM/DD/YYYY',
+  dateFormat: 'DD/MM/YYYY',
   hasHeader: true,
   delimiter: ',',
 };
@@ -174,7 +174,7 @@ export function useImportWizard() {
   const [accountMappings, setAccountMappings] = useState<AccountMapping[]>([]);
   const [securityMappings, setSecurityMappings] = useState<SecurityMapping[]>([]);
   const [securities, setSecurities] = useState<Security[]>([]);
-  const [dateFormat, setDateFormat] = useState<DateFormat>('MM/DD/YYYY');
+  const [dateFormat, setDateFormat] = useState<DateFormat>('DD/MM/YYYY');
   const [isLoading, setIsLoading] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [bulkImportResult, setBulkImportResult] = useState<BulkImportResult | null>(null);

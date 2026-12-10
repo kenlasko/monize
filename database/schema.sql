@@ -1724,7 +1724,7 @@ CREATE INDEX idx_investment_transaction_charges_category
 CREATE TABLE user_preferences (
     user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     default_currency VARCHAR(3) REFERENCES currencies(code),
-    date_format VARCHAR(20) DEFAULT 'YYYY-MM-DD',
+    date_format VARCHAR(20) DEFAULT 'DD/MM/YYYY',
     number_format VARCHAR(20) DEFAULT 'en-US',
     theme VARCHAR(20) DEFAULT 'light',
     color_theme VARCHAR(20) NOT NULL DEFAULT 'default',

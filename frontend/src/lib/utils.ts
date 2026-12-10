@@ -1,4 +1,5 @@
 import { clsx, type ClassValue } from 'clsx';
+import { dateLocale } from '@/lib/helpers/intl-locale';
 import { twMerge } from 'tailwind-merge';
 import {
   datePatternFieldOrder,
@@ -85,7 +86,7 @@ export function formatDate(date: Date | string, format: string = 'browser', loca
   if (format === 'browser') {
     // Use the supplied locale (typically the user's UI language) when given,
     // otherwise hand off to the browser default.
-    return d.toLocaleDateString(locale, {
+    return d.toLocaleDateString(dateLocale(locale), {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -171,7 +172,7 @@ export function formatMonth(month: string, format: string = 'browser', locale?: 
   const monthPadded = monStr.padStart(2, '0');
 
   const browserFormat = () =>
-    new Date(year, monthIndex, 1).toLocaleDateString(locale, {
+    new Date(year, monthIndex, 1).toLocaleDateString(dateLocale(locale), {
       year: 'numeric',
       month: '2-digit',
     });
@@ -256,7 +257,7 @@ export function formatChartDate(
   locale?: string,
 ): string {
   const d = typeof date === 'string' ? parseLocalDate(date) : date;
-  return new Intl.DateTimeFormat(locale, CHART_DATE_OPTIONS[pattern]).format(d);
+  return new Intl.DateTimeFormat(dateLocale(locale), CHART_DATE_OPTIONS[pattern]).format(d);
 }
 
 /**

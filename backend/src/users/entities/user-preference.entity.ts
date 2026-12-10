@@ -28,7 +28,7 @@ export class UserPreference {
   @Column({ name: "default_currency", length: 3, default: "AUD" })
   defaultCurrency: string;
 
-  @Column({ name: "date_format", default: "YYYY-MM-DD" })
+  @Column({ name: "date_format", default: "DD/MM/YYYY" })
   dateFormat: string;
 
   @Column({ name: "number_format", default: "en-US" })

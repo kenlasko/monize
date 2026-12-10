@@ -303,7 +303,7 @@ export class AnomalyReportsService {
           type: "large_transaction",
           severity,
           title: "Unusually large transaction",
-          description: `${row.payee_name || "Unknown payee"} - ${txDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`,
+          description: `${row.payee_name || "Unknown payee"} - ${txDate.toLocaleDateString("en-AU", { month: "short", day: "numeric", year: "numeric" })}`,
           amount: total.knownSubtotalAt(places),
           transactionId: row.id,
           transactionDate: row.transaction_date.toString().split("T")[0],

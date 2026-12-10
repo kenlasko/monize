@@ -42,7 +42,7 @@ import {
   shiftDate,
   shiftMonth,
 } from './calendar-month';
-import { intlLocale } from './helpers/intl-locale';
+import { dateLocale, intlLocale } from './helpers/intl-locale';
 import {
   DEFAULT_FINANCIAL_YEAR_START_MONTH,
   financialYearOf,
@@ -253,7 +253,7 @@ function formatSpan(
   locale: string,
   fields: Intl.DateTimeFormatOptions,
 ): string {
-  const formatter = new Intl.DateTimeFormat(locale, { ...fields, timeZone: 'UTC' });
+  const formatter = new Intl.DateTimeFormat(dateLocale(locale), { ...fields, timeZone: 'UTC' });
   if (start === end) return formatter.format(utcDate(start));
   if (typeof formatter.formatRange === 'function') {
     return formatter.formatRange(utcDate(start), utcDate(end));

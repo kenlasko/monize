@@ -1,6 +1,7 @@
 import { rowAffectsBalance, type RunningBalanceRow } from '@/lib/running-balance';
 import type { SortDirection } from '@/hooks/useSortableTable';
 import { getDecimalPlacesForCurrency } from '@/lib/format';
+import { dateLocale } from '@/lib/helpers/intl-locale';
 import { combineTotals, sumConverted, type ConvertedTotal } from '@/lib/currency-total';
 
 /**
@@ -228,7 +229,7 @@ function groupLabelFormatter(locale: string | undefined, withYear: boolean): Int
   let formatter = groupLabelFormatters.get(key);
   if (formatter === undefined) {
     try {
-      formatter = new Intl.DateTimeFormat(locale, {
+      formatter = new Intl.DateTimeFormat(dateLocale(locale), {
         weekday: 'long',
         month: 'long',
         day: 'numeric',

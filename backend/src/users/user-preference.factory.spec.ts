@@ -15,7 +15,7 @@ describe("buildDefaultPreferences", () => {
 
   it("uses browser/system sentinels for locale-dependent display settings", () => {
     const prefs = buildDefaultPreferences("user-1", "en");
-    expect(prefs.dateFormat).toBe("browser");
+    expect(prefs.dateFormat).toBe("DD/MM/YYYY");
     expect(prefs.numberFormat).toBe("browser");
     expect(prefs.timezone).toBe("browser");
     expect(prefs.theme).toBe("system");

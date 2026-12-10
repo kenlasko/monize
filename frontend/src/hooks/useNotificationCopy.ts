@@ -5,6 +5,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { isoToDatetimeLocal, resolveTimezone } from '@/lib/utils';
 import { financialTodayYmd } from '@/lib/financial-today';
+import { dateLocale } from '@/lib/helpers/intl-locale';
 import { benchmarkLabel } from '@/components/securities/detail/bond-labels';
 
 /** Shared display copy for bell rows and reminder templates, including legacy fallback. */
@@ -554,7 +555,7 @@ export function useNotificationCopy() {
     const observation = (value: string): string => {
       const match = /^(\d{4})-(\d{2})$/.exec(value);
       if (!match) return /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDate(value) : value;
-      return new Intl.DateTimeFormat(locale, {
+      return new Intl.DateTimeFormat(dateLocale(locale), {
         year: 'numeric',
         month: 'long',
         timeZone: 'UTC',

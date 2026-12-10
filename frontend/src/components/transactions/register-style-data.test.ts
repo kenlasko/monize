@@ -174,8 +174,8 @@ describe('register style data', () => {
   });
 
   it('names a day in the reader language, with the year only when it is not this one', () => {
-    expect(registerGroupLabel('2024-01-16', 'en', '2024-06-01')).toBe('Tuesday, January 16');
-    expect(registerGroupLabel('2023-01-16', 'en', '2024-06-01')).toBe('Monday, January 16, 2023');
+    expect(registerGroupLabel('2024-01-16', 'en', '2024-06-01')).toBe('Tuesday 16 January');
+    expect(registerGroupLabel('2023-01-16', 'en', '2024-06-01')).toBe('Monday 16 January 2023');
     expect(previousDay('2024-03-01')).toBe('2024-02-29');
   });
 

@@ -367,7 +367,7 @@ export class BudgetPeriodCronService {
             : 0;
 
         const periodDate = new Date(period.periodStart + "T00:00:00");
-        const periodLabel = periodDate.toLocaleDateString("en-US", {
+        const periodLabel = periodDate.toLocaleDateString("en-AU", {
           year: "numeric",
           month: "long",
         });

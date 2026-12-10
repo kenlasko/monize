@@ -77,7 +77,7 @@ describe('resolveReportPeriod', () => {
   it('labels FYTD by its days and steps it a year at a time', () => {
     expect(isSteppablePeriod('fytd')).toBe(true);
     const words = (text: string) => text.replace(/[\u00a0\u202f\u2009\s]+/g, ' ').replace(/\u2013/g, '-');
-    expect(words(label('fytd', -1))).toBe('Jul 1 - Nov 28, 2025');
+    expect(words(label('fytd', -1))).toBe('1 July - 28 Nov 2025');
     const choices = reportPeriodChoices('fytd', 0, { today, locale: 'en', firstYear: 2025 });
     // FY2027 (now) back to FY2025, the one holding the first year with data.
     expect(choices.map((c) => c.offset)).toEqual([0, -1, -2]);
@@ -134,23 +134,23 @@ describe('formatReportPeriod', () => {
 
   it('names month periods by their months', () => {
     expect(words(label('1m', 0))).toBe('Nov 2026');
-    expect(words(label('3m', 0))).toBe('Sep - Nov 2026');
+    expect(words(label('3m', 0))).toBe('Sept - Nov 2026');
     expect(words(label('3m', -10))).toBe('Nov 2025 - Jan 2026');
-    expect(words(label('6m', 0))).toBe('Jun - Nov 2026');
+    expect(words(label('6m', 0))).toBe('June - Nov 2026');
   });
 
   it('names the current year period by its days and earlier ones by their years', () => {
-    expect(words(label('1y', 0))).toBe('Nov 29, 2025 - Nov 28, 2026');
+    expect(words(label('1y', 0))).toBe('29 Nov 2025 - 28 Nov 2026');
     expect(words(label('1y', -1))).toBe('2025');
-    expect(words(label('2y', -1))).toBe('2024 - 2025');
-    expect(words(label('5y', -3))).toBe('2019 - 2023');
+    expect(words(label('2y', -1))).toBe('2024-2025');
+    expect(words(label('5y', -3))).toBe('2019-2023');
   });
 
   it('names day-cut periods by their days', () => {
-    expect(words(label('mtd', -1))).toBe('Oct 1 - 28, 2026');
-    expect(words(label('ytd', -1))).toBe('Jan 1 - Nov 28, 2025');
-    expect(words(label('1w', 0))).toBe('Nov 23 - 28, 2026');
-    expect(words(label('1d', 0))).toBe('Sat, Nov 28, 2026');
+    expect(words(label('mtd', -1))).toBe('1-28 Oct 2026');
+    expect(words(label('ytd', -1))).toBe('1 Jan - 28 Nov 2025');
+    expect(words(label('1w', 0))).toBe('23-28 Nov 2026');
+    expect(words(label('1d', 0))).toBe('Sat, 28 Nov 2026');
   });
 
   it('falls back to English for the pseudo-locale', () => {
@@ -175,7 +175,7 @@ describe('reportPeriodChoices', () => {
     expect(years.at(-1)?.label).toBe('2009');
     // 5Y's last window is the one ending in 2009 (2005 - 2009).
     const fives = reportPeriodChoices('5y', 0, { today, locale: 'en', firstYear: 2009 });
-    expect(fives.at(-1)?.label.replace(/\s+/g, ' ').replace(/\u2013/g, '-')).toBe('2005 - 2009');
+    expect(fives.at(-1)?.label.replace(/\s+/g, ' ').replace(/\u2013/g, '-')).toBe('2005-2009');
     // Data from this year only: just the current period.
     expect(reportPeriodChoices('1y', 0, { today, locale: 'en', firstYear: 2026 })).toHaveLength(1);
     // The shorter presets keep their fixed length.
@@ -203,11 +203,11 @@ describe('yearWindow', () => {
   });
 
   it('labels the years and lists ten windows', () => {
-    expect(words(formatYearSpan(2025, 2026, 'en'))).toBe('2025 - 2026');
+    expect(words(formatYearSpan(2025, 2026, 'en'))).toBe('2025-2026');
     expect(formatYearSpan(2026, 2026, 'en')).toBe('2026');
     const choices = yearWindowChoices(3, 0, 2026, 'en');
     expect(choices).toHaveLength(10);
     expect(yearWindowChoices(3, 0, 2026, 'en', 2001)).toHaveLength(26);
-    expect(words(choices[1].label)).toBe('2023 - 2025');
+    expect(words(choices[1].label)).toBe('2023-2025');
   });
 });

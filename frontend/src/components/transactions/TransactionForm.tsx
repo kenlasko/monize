@@ -1914,7 +1914,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
             setCreatedAtDisplay(formatDatetimeLocal(createdAtValue, dateFormat, timeFormat));
           }
         }}
-        placeholder={`${dateFormat === 'browser' ? 'MM/DD/YYYY' : dateFormat} ${timeFormat === '12h' ? 'h:mm AM/PM' : 'HH:mm'}`}
+        placeholder={`${dateFormat === 'browser' ? 'DD/MM/YYYY' : dateFormat} ${timeFormat === '12h' ? 'h:mm AM/PM' : 'HH:mm'}`}
         className="block w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-blue-400 dark:focus:ring-blue-400"
       />
     </div>
