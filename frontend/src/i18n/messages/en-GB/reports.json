@@ -15,11 +15,6 @@
       "realized-gains": "Track realised gains and losses from sold securities for tax planning and performance review."
     }
   },
-  "accountBalances": {
-    "accountTypes": {
-      "CHEQUING": "Current account"
-    }
-  },
   "budgetHealthScore": {
     "groupUncategorized": "Uncategorised"
   },

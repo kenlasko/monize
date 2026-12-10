@@ -1,9 +1,4 @@
 {
-  "form": {
-    "accountTypeOptions": {
-      "chequing": "Current account"
-    }
-  },
   "loanPaymentSetup": {
     "analyzingHistory": "Analysing transaction history...",
     "amortizationMonths": "Amortisation (months)",

@@ -205,7 +205,7 @@
     "approximatedRates": "[XX-Converted at the closest available exchange rate: {pairs}.-XX]",
     "approximatedRateOn": "[XX-{currency} on {date}-XX]",
     "accountTypes": {
-      "CHEQUING": "[XX-Chequing-XX]",
+      "CHEQUING": "[XX-Transaction-XX]",
       "SAVINGS": "[XX-Savings-XX]",
       "CREDIT_CARD": "[XX-Credit Card-XX]",
       "LINE_OF_CREDIT": "[XX-Line of Credit-XX]",

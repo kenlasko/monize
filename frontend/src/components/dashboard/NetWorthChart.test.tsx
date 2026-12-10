@@ -295,7 +295,7 @@ describe('NetWorthChart', () => {
     // Liabilities stack below zero, assets above it.
     expect(screen.getByTestId('composed-chart')).toHaveAttribute('data-stack-offset', 'sign');
     expect(screen.getAllByTestId('bar').map((bar) => bar.getAttribute('data-name'))).toEqual([
-      'Chequing',
+      'Transaction',
       'Savings',
       'Investment',
       'Mortgage',

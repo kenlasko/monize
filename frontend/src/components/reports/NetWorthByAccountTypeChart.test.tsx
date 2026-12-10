@@ -67,7 +67,7 @@ describe('NetWorthByAccountTypeChart', () => {
     renderChart();
     const bars = screen.getAllByTestId('bar');
     expect(bars.map((bar) => bar.getAttribute('data-name'))).toEqual([
-      'Chequing',
+      'Transaction',
       'Investment',
       'Credit Card',
       'Mortgage',
@@ -81,7 +81,7 @@ describe('NetWorthByAccountTypeChart', () => {
     tooltipPoint.current = months[1];
     renderChart();
     expect(screen.getByText('Feb 2024')).toBeInTheDocument();
-    expect(screen.getByText('Chequing').nextSibling).toHaveTextContent('$4000');
+    expect(screen.getByText('Transaction').nextSibling).toHaveTextContent('$4000');
     expect(screen.getByText('Credit Card').nextSibling).toHaveTextContent('$-1000');
     expect(screen.getByText('Investment').nextSibling).toHaveTextContent('$217000');
     expect(screen.getByText('Mortgage').nextSibling).toHaveTextContent('$-150000');

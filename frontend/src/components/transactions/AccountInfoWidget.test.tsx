@@ -74,7 +74,7 @@ describe('AccountInfoWidget', () => {
     render(<AccountInfoWidget account={makeAccount()} onEdit={vi.fn()} onCollapse={vi.fn()} />);
     expect(screen.getByText('Everyday Chequing')).toBeInTheDocument();
     expect(screen.getByText('CAD 1234.50')).toBeInTheDocument();
-    expect(screen.getByText('Chequing')).toBeInTheDocument();
+    expect(screen.getByText('Transaction')).toBeInTheDocument();
   });
 
   it('marks a balance that includes an estimated amount, and not one that does not', () => {
@@ -661,7 +661,7 @@ describe('AccountInfoWidget', () => {
       const names = screen.getAllByRole('menuitem').map((item) => item.textContent);
       // Sorted by name like the Accounts filter, each qualified by its type;
       // a closed account offered by the filter is offered here too.
-      expect(names).toEqual(['Old ChequingChequing', 'SavingsSavings']);
+      expect(names).toEqual(['Old ChequingTransaction', 'SavingsSavings']);
     });
 
     it('does not offer an account the filter has narrowed away', () => {
@@ -705,7 +705,7 @@ describe('AccountInfoWidget', () => {
       const names = screen.getAllByRole('menuitem').map((item) => item.textContent);
       expect(names).toEqual([
         'Zephyr SavingsSavings',
-        'Old ChequingChequing',
+        'Old ChequingTransaction',
         'SavingsSavings',
       ]);
       expect(
@@ -751,7 +751,7 @@ describe('AccountInfoWidget', () => {
         within(screen.getByRole('group', { name: 'Favourites' }))
           .getAllByRole('menuitem')
           .map((item) => item.textContent),
-      ).toEqual(['BetaChequing', 'AlphaChequing']);
+      ).toEqual(['BetaTransaction', 'AlphaTransaction']);
     });
 
     it('leaves the menu unsectioned when nothing is starred', () => {

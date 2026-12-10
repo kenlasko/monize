@@ -197,7 +197,7 @@
       "descriptionField": "[XX-Cash Description (optional)-XX]"
     },
     "accountTypeOptions": {
-      "chequing": "[XX-Chequing-XX]",
+      "chequing": "[XX-Transaction-XX]",
       "savings": "[XX-Savings-XX]",
       "creditCard": "[XX-Credit Card-XX]",
       "investment": "[XX-Investment-XX]",

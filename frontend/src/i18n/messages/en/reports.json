@@ -205,7 +205,7 @@
     "approximatedRates": "Converted at the closest available exchange rate: {pairs}.",
     "approximatedRateOn": "{currency} on {date}",
     "accountTypes": {
-      "CHEQUING": "Chequing",
+      "CHEQUING": "Transaction",
       "SAVINGS": "Savings",
       "CREDIT_CARD": "Credit Card",
       "LINE_OF_CREDIT": "Line of Credit",

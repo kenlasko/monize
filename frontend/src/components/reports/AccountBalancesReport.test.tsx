@@ -841,7 +841,7 @@ describe("AccountBalancesReport", () => {
 
       // The liability slice keeps its sign; percentages are shares of the pie.
       const legend = legendItems();
-      expect(legend.find((item) => item.includes("Chequing"))).toContain(
+      expect(legend.find((item) => item.includes("Transaction"))).toContain(
         "$100000.00 (76.9%)",
       );
       expect(legend.find((item) => item.includes("Mortgage"))).toContain(
@@ -878,7 +878,7 @@ describe("AccountBalancesReport", () => {
           .find((item) => item.textContent?.includes(name))!
           .querySelector("div")!.style.backgroundColor;
       // The mocked palettes: assets #111111..., liabilities #999999...
-      expect(dotColour("Chequing")).toBe("rgb(17, 17, 17)");
+      expect(dotColour("Transaction")).toBe("rgb(17, 17, 17)");
       expect(dotColour("Credit Card")).toBe("rgb(153, 153, 153)");
     });
 
@@ -1088,7 +1088,7 @@ describe("AccountBalancesReport", () => {
     const [filename, headers, rows] = mockExportToCsv.mock.calls[0];
     expect(filename).toBe("account-balances-2024-03-31");
     expect(headers).toEqual(["Account", "Group", "Balance", "Currency"]);
-    expect(rows).toEqual([["Chequing", "Chequing", 5000, "CAD"]]);
+    expect(rows).toEqual([["Chequing", "Transaction", 5000, "CAD"]]);
   });
 
   // A CSV money cell is the number in its own currency, named beside it, never
@@ -1123,7 +1123,7 @@ describe("AccountBalancesReport", () => {
       expect(mockExportToCsv).toHaveBeenCalled();
     });
     const rows = mockExportToCsv.mock.calls[0][2] as unknown[][];
-    expect(rows.find((row) => row[0] === "Chequing")).toEqual(["Chequing", "Chequing", 2.505, "EUR"]);
+    expect(rows.find((row) => row[0] === "Chequing")).toEqual(["Chequing", "Transaction", 2.505, "EUR"]);
     const brokerage = rows.find((row) => row[0] === "Brokerage")!;
     expect(typeof brokerage[2]).toBe("string");
     expect(brokerage[2]).not.toBe("0");
@@ -1132,7 +1132,7 @@ describe("AccountBalancesReport", () => {
     (exportToPdf as any).mockClear();
     await act(async () => { fireEvent.click(screen.getByTestId("export-pdf")); });
     const pdfRows = (exportToPdf as any).mock.calls[0][0].tableData.rows as string[][];
-    expect(pdfRows.find((row) => row[0] === "Chequing")).toEqual(["Chequing", "Chequing", "$2.50"]);
+    expect(pdfRows.find((row) => row[0] === "Chequing")).toEqual(["Chequing", "Transaction", "$2.50"]);
   });
 
   it("shows the report error state when a fetch fails", async () => {

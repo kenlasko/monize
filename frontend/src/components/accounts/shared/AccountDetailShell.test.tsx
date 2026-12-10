@@ -23,7 +23,7 @@ describe('AccountDetailShell', () => {
     );
 
     expect(screen.getByText('Everyday Chequing')).toBeInTheDocument();
-    expect(screen.getByText(/Chequing - CAD/)).toBeInTheDocument();
+    expect(screen.getByText(/Transaction - CAD/)).toBeInTheDocument();
     expect(screen.getByText('body')).toBeInTheDocument();
   });
 

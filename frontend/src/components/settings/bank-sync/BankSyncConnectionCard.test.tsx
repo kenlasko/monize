@@ -1517,7 +1517,7 @@ describe('BankSyncConnectionCard', () => {
     it('warns on the row while a card is linked to a chequing account', () => {
       cardLinkedTo('CHEQUING');
       expect(screen.getByRole('status')).toHaveTextContent(
-        'The bank reports this account as a card, but the type of Checking is Chequing, not Credit Card.',
+        'The bank reports this account as a card, but the type of Checking is Transaction, not Credit Card.',
       );
     });
 
@@ -1561,7 +1561,7 @@ describe('BankSyncConnectionCard', () => {
       it('shows an amber warning and keeps Link account off until the person confirms', async () => {
         await openDialog('CARD');
         expect(screen.getAllByRole('alert')[0]).toHaveTextContent(
-          'The bank reports this account as a card, but the type of Savings is Chequing',
+          'The bank reports this account as a card, but the type of Savings is Transaction',
         );
         expect(linkButton()).toBeDisabled();
 

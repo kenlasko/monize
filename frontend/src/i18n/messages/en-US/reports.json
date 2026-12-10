@@ -12,10 +12,7 @@
     "favouritesOnly": "Favorites only",
     "favouritesOthers": "Everything except favorites",
     "groupFavourite": "Favorites",
-    "groupOther": "Not favorites",
-    "accountTypes": {
-      "CHEQUING": "Checking"
-    }
+    "groupOther": "Not favorites"
   },
   "customReport": {
     "checkboxFavourites": "Add to favorites"

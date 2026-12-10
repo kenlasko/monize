@@ -173,7 +173,7 @@ describe('SelectAccountStep', () => {
     // resolves to "Chequing" in the Detected Type line too, and a loose pattern
     // matched that instead of the option. Assert the brokerage's ABSENCE as
     // well -- that is the claim this test makes, and nothing checked it.
-    expect(screen.getByText('Chequing (Chequing)')).toBeInTheDocument();
+    expect(screen.getByText('Chequing (Transaction)')).toBeInTheDocument();
     expect(screen.queryByText(/Brokerage/)).not.toBeInTheDocument();
   });
 

@@ -191,7 +191,7 @@
     "partialDateHint": "Type part of a date and the rest is filled in: a day and month take the current year."
   },
   "accountTypes": {
-    "CHEQUING": "Chequing",
+    "CHEQUING": "Transaction",
     "SAVINGS": "Savings",
     "CREDIT_CARD": "Credit Card",
     "INVESTMENT": "Investment",

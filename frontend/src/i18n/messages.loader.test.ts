@@ -62,9 +62,8 @@ describe("loadMessages (regional variants)", () => {
     const differing = Object.keys(enFlat).filter((k) => usFlat[k] !== enFlat[k]);
     expect(differing.length).toBeGreaterThan(0);
 
-    // Concrete override: the Canadian "Chequing" account-type label is American
-    // "Checking" under en-US, while the base keeps "Chequing".
-    expect(enFlat["common.accountTypes.CHEQUING"]).toBe("Chequing");
-    expect(usFlat["common.accountTypes.CHEQUING"]).toBe("Checking");
+    // Concrete override: the base spells "Favourite", en-US spells "Favorite".
+    expect(enFlat["accounts.row.favourite"]).toBe("Favourite");
+    expect(usFlat["accounts.row.favourite"]).toBe("Favorite");
   });
 });
