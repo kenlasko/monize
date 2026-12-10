@@ -2539,6 +2539,34 @@ describe('useImportWizard - a reload during a .mny import (issue #2975)', () => 
     expect(result.current.binary.job).toBeNull();
     expect(result.current.binaryBaseCurrency).toBeNull();
   });
+
+  it('leaves nothing polling when the answer lands while a refused file is checked', async () => {
+    // Review finding: an unrecognised .xml returns before the binary hooks
+    // are reset, so a resume answer landing during detection left the hook
+    // holding and polling a job no screen showed.
+    const first = await startImport();
+    first.unmount();
+    let answer: (job: typeof runningJob) => void = () => undefined;
+    mockMnyGetJob.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockMnyGetJob).toHaveBeenCalledWith(JOB_ID));
+    await act(async () => {
+      const picked = result.current.handleFiles([
+        makeFile('notes.xml', '<notes><note>hello</note></notes>'),
+      ]);
+      answer(runningJob);
+      await picked;
+    });
+
+    expect(result.current.step).toBe('upload');
+    expect(result.current.binary.job).toBeNull();
+    expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).toBeNull();
+  });
 });
 
 describe('useImportWizard - handleFiles (Web Share Target hand-off)', () => {

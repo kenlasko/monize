@@ -189,7 +189,13 @@ export function useImportWizard() {
       .then((job) => {
         // Unmounted, or the user moved on (a new file, Start over) while the
         // server was asked: the answer is no longer about what is on screen.
-        if (cancelled || job === undefined || resumeToken.current !== asked) {
+        if (cancelled || job === undefined) return;
+        if (resumeToken.current !== asked) {
+          // A file was picked while the server was asked, and the answer
+          // landed before that file reset the binary hooks: the hook took the
+          // job and may be polling it. Start it over, so nothing polls a job
+          // no screen shows, and the saved entry goes with it.
+          (saved.format === 'kmy' ? resetKmy : resetMny)();
           return;
         }
         if (job === null) {
@@ -206,7 +212,7 @@ export function useImportWizard() {
     return () => {
       cancelled = true;
     };
-  }, [resumeMny, resumeKmy]);
+  }, [resumeMny, resumeKmy, resetMny, resetKmy]);
 
   // Remembered while the job runs, forgotten once it has ended: a finished or
   // failed import is not reopened the next time this tab visits the page.
