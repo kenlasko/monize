@@ -87,10 +87,11 @@ instance on 2026-12-10:
    figures. The provider answers `{ from: "EUR", to: "ATS", rate: 13.7603 }`
    whichever way round it was asked (`FxObservation` may come back in either
    orientation), so the exact figure reaches `canonicalRateRow`, which orients
-   it. For the six codes that sort before EUR (ATS, BEF, DEM, ESP, FIM, FRF)
-   the stored row is the reciprocal, `roundFxRate(1 / rate)` at ten decimal
-   places (ATS to EUR 0.0726728342, a relative error below 1e-9); the other
-   five are stored exactly as legislated.
+   it. For the four codes that sort before EUR (ATS, BEF, DEM, ESP) the
+   stored row is the reciprocal, `roundFxRate(1 / rate)` at ten decimal
+   places (ATS to EUR 0.0726728342); the relative error is below 1e-9 for
+   ATS, BEF and DEM and 7.3e-9 for ESP. The other seven are stored exactly as
+   legislated.
 7. **The UI names it.** Provider label "Euro conversion rates (fixed)",
    source label "Euro fixed rate". On the currency detail page its rows count
    under **Other** (`rateSourceGroup`), beside a Money import's: the named

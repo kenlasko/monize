@@ -64,7 +64,8 @@ function legacyCodeOf(from: string, to: string): string | null {
  * ten decimal places. A series is one observation per weekday in the window,
  * at any date up to today and none after it (decision 5); a latest or live
  * rate is dated today, or the Friday before on a weekend. No network call, so
- * no breaker, and a latest or live rate is never `null`.
+ * no breaker, and a pair of EUR and a founding currency is never answered
+ * with `null`.
  */
 @Injectable()
 export class EuroFixedFxProvider implements FxRateProvider {
