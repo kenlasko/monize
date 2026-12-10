@@ -316,6 +316,7 @@ function ImportContent() {
             job={wizard.binary.job}
             isStarting={wizard.binary.isStarting}
             onRetry={wizard.binary.retry}
+            canRetry={wizard.binary.canRetry}
             onStartOver={wizard.handleMnyDone}
             format={wizard.binaryFormat}
           />

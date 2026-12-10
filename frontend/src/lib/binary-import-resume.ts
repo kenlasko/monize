@@ -19,7 +19,10 @@ import { isUuid } from '@/lib/uuid';
  */
 export const BINARY_IMPORT_RESUME_KEY = 'monize-binary-import-job';
 
-/** As long as the server keeps a staged file; a job is not looked for after. */
+/**
+ * As long as the server keeps a staged file, counted from when the job was
+ * first remembered; a job is not looked for after.
+ */
 const RESUME_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface RunningBinaryImport {
@@ -30,12 +33,30 @@ export interface RunningBinaryImport {
   readonly baseCurrency: string;
 }
 
+/**
+ * Remembers the job. Saving the same job again keeps its first `savedAt`, so
+ * the window runs from when the job started, not from the latest visit.
+ */
 export function rememberRunningImport(entry: RunningBinaryImport): void {
   if (typeof window === 'undefined') return;
   sessionStorage.setItem(
     BINARY_IMPORT_RESUME_KEY,
-    JSON.stringify({ ...entry, savedAt: Date.now() }),
+    JSON.stringify({ ...entry, savedAt: firstSavedAt(entry.jobId) }),
   );
+}
+
+function firstSavedAt(jobId: string): number {
+  try {
+    const stored: unknown = JSON.parse(
+      sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY) ?? 'null',
+    );
+    if (isRunningImport(stored) && stored.jobId === jobId) {
+      return stored.savedAt;
+    }
+  } catch {
+    // Malformed: start the window afresh.
+  }
+  return Date.now();
 }
 
 export function forgetRunningImport(): void {

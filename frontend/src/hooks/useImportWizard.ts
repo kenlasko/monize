@@ -182,7 +182,9 @@ export function useImportWizard() {
     const resume = saved.format === 'kmy' ? resumeKmy : resumeMny;
     resume(saved.jobId)
       .then((job) => {
-        if (cancelled) return;
+        // Unmounted, or the user moved on (a new file, Start over) while the
+        // server was asked: the answer is no longer about what is on screen.
+        if (cancelled || job === undefined) return;
         if (job === null) {
           forgetRunningImport();
           return;
@@ -199,7 +201,16 @@ export function useImportWizard() {
     };
   }, [resumeMny, resumeKmy]);
 
-  const runningJobId = step === 'mnyImporting' ? (binary.job?.id ?? null) : null;
+  // Remembered while the job runs, forgotten once it has ended: a finished or
+  // failed import is not reopened the next time this tab visits the page.
+  const binaryJobStatus = binary.job?.status ?? null;
+  const binaryJobEnded =
+    binaryJobStatus === 'completed' || binaryJobStatus === 'failed';
+  const runningJobId =
+    step === 'mnyImporting' && !binaryJobEnded ? (binary.job?.id ?? null) : null;
+  useEffect(() => {
+    if (step === 'mnyImporting' && binaryJobEnded) forgetRunningImport();
+  }, [step, binaryJobEnded]);
   useEffect(() => {
     if (runningJobId === null || binaryBaseCurrency === null) return;
     rememberRunningImport({

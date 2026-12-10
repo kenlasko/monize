@@ -72,7 +72,12 @@ export interface UseMnyImportResult {
   options: MnyImportOptionsInput;
   upload: (file: File, password?: string) => Promise<boolean>;
   /** Shows and polls a job started before a reload; null when it is gone. */
-  resume: (jobId: string) => Promise<MnyImportJob | null>;
+  resume: (jobId: string) => Promise<MnyImportJob | null | undefined>;
+  /**
+   * Whether `retry` can start the job again: false for a job resumed after a
+   * reload, whose staged preview (and the choices made on it) went with the page.
+   */
+  canRetry: boolean;
   /** Re-uploads the file already chosen, with the password just entered. */
   retryWithPassword: (password: string) => Promise<boolean>;
   toggleAccount: (handle: number) => void;
@@ -144,9 +149,20 @@ export function useMnyImport(
     }
   }, []);
 
+  // Bumped by every upload, reset and unmount, so an answer to a request made
+  // before one (a resume still waiting on the server) is dropped rather than
+  // laid over what the user did since.
+  const generation = useRef(0);
+
   // Polling must not outlive the page: a wizard left mid-import would otherwise
   // keep hitting the endpoint from a detached component.
-  useEffect(() => stopPolling, [stopPolling]);
+  useEffect(
+    () => () => {
+      generation.current += 1;
+      stopPolling();
+    },
+    [stopPolling],
+  );
 
   const beginPolling = useCallback(
     (jobId: string) => {
@@ -173,6 +189,7 @@ export function useMnyImport(
 
   const upload = useCallback(
     async (file: File, password?: string): Promise<boolean> => {
+      generation.current += 1;
       pendingFile.current = file;
       setIsUploading(true);
       setUploadError(null);
@@ -389,22 +406,30 @@ export function useMnyImport(
 
   /**
    * Picks up a job this tab started before a reload: shows its current state
-   * and polls it until it ends. Resolves to the job, or null when the server no
-   * longer has it for this user (404). Any other failure rejects, so a backend
-   * that is still unreachable does not cost the user the way back.
+   * and polls it until it ends. Resolves to the job; to null when the server
+   * refuses it (404 for a job it no longer has for this user, or any other
+   * 4xx), so the caller forgets it; and to undefined when the hook was reset,
+   * given a new file or unmounted while the server was asked, so nothing is
+   * done with the answer. A request that got no answer from the application
+   * rejects, so a backend that is still unreachable does not cost the user
+   * the way back.
    */
   const resume = useCallback(
-    async (jobId: string): Promise<MnyImportJob | null> => {
+    async (jobId: string): Promise<MnyImportJob | null | undefined> => {
+      const asked = generation.current;
       try {
         const latest = await client.getJob(jobId);
+        if (generation.current !== asked) return undefined;
         setJob(latest);
         if (latest.status !== 'completed' && latest.status !== 'failed') {
           beginPolling(jobId);
         }
         return latest;
       } catch (error) {
-        if (isAxiosError(error) && error.response?.status === 404) {
-          return null;
+        if (generation.current !== asked) return undefined;
+        if (isAxiosError(error) && !isRequestFailure(error)) {
+          const status = error.response?.status ?? 0;
+          if (status >= 400 && status < 500) return null;
         }
         throw error;
       }
@@ -412,10 +437,14 @@ export function useMnyImport(
     [beginPolling, client],
   );
 
-  /** A retry is a new job over the same staged file -- no re-upload. */
+  /**
+   * A retry is a new job over the same staged file -- no re-upload. A job
+   * resumed after a reload has no preview to retry with, so there is none.
+   */
   const retry = useCallback(() => {
+    if (!preview) return Promise.resolve(false);
     setJob(null);
-    return preview ? startWith(preview.stagedFileId) : Promise.resolve(false);
+    return startWith(preview.stagedFileId);
   }, [preview, startWith]);
 
   const cancelPasswordPrompt = useCallback(() => {
@@ -425,6 +454,7 @@ export function useMnyImport(
   }, []);
 
   const reset = useCallback(() => {
+    generation.current += 1;
     stopPolling();
     // A staged file nothing ever started (Back from the review, a new file
     // chosen) or whose job failed is dropped now rather than at the 24 h sweep.
@@ -465,6 +495,7 @@ export function useMnyImport(
     options,
     upload,
     resume,
+    canRetry: preview !== null,
     retryWithPassword,
     toggleAccount,
     setAllAccounts,

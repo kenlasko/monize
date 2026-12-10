@@ -2463,6 +2463,53 @@ describe('useImportWizard - a reload during a .mny import (issue #2975)', () => 
 
     expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).toBeNull();
   });
+
+  it('shows a job that ended once, then forgets it', async () => {
+    const first = await startImport();
+    first.unmount();
+    mockMnyGetJob.mockResolvedValue({
+      ...runningJob,
+      status: 'failed',
+      errorKey: 'mnyJobStalled',
+      retryable: true,
+    });
+
+    const { result } = renderHook(() => useImportWizard());
+
+    await waitFor(() => expect(result.current.step).toBe('mnyImporting'));
+    expect(result.current.binary.job?.status).toBe('failed');
+    // Nothing to retry it with after a reload: Start over is the way on.
+    expect(result.current.binary.canRetry).toBe(false);
+    await waitFor(() =>
+      expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).toBeNull(),
+    );
+  });
+
+  it('does not take the page back from a file chosen while it was asking', async () => {
+    const first = await startImport();
+    first.unmount();
+    let answer: (job: typeof runningJob) => void = () => undefined;
+    mockMnyGetJob.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    mockParseQif.mockResolvedValue(baseParsedQif());
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockMnyGetJob).toHaveBeenCalledWith(JOB_ID));
+    await act(async () => {
+      await result.current.handleFiles([makeFile('statement.qif', 'data')]);
+    });
+    expect(result.current.step).toBe('selectAccount');
+
+    await act(async () => {
+      answer(runningJob);
+    });
+
+    expect(result.current.step).toBe('selectAccount');
+    expect(result.current.binary.job).toBeNull();
+  });
 });
 
 describe('useImportWizard - handleFiles (Web Share Target hand-off)', () => {

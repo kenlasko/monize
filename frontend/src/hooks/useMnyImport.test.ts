@@ -974,4 +974,83 @@ describe('useMnyImport resume', () => {
       );
     });
   });
+
+  it.each([502, 503, 504])('rejects when the proxy answers %i', async (status) => {
+    mockedApi.getJob.mockRejectedValue(
+      new AxiosError('Bad Gateway', 'ERR_BAD_RESPONSE', undefined, undefined, {
+        status,
+      } as never),
+    );
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await expect(result.current.resume(JOB_ID)).rejects.toBeInstanceOf(
+        AxiosError,
+      );
+    });
+  });
+
+  it('resolves to null for any other refusal, so it is not asked again', async () => {
+    mockedApi.getJob.mockRejectedValue(
+      new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 403,
+      } as never),
+    );
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await expect(result.current.resume(JOB_ID)).resolves.toBeNull();
+    });
+  });
+
+  it('drops an answer that arrives after the hook was reset', async () => {
+    vi.useFakeTimers();
+    try {
+      let answer: (value: ReturnType<typeof job>) => void = () => undefined;
+      mockedApi.getJob.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }) as never,
+      );
+      const { result, unmount } = renderHook(() => useMnyImport());
+
+      let resumed: Promise<unknown> = Promise.resolve();
+      act(() => {
+        resumed = result.current.resume(JOB_ID);
+      });
+      act(() => result.current.reset());
+      await act(async () => {
+        answer(job({ id: JOB_ID, status: 'running' }));
+        await expect(resumed).resolves.toBeUndefined();
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+
+      expect(result.current.job).toBeNull();
+      expect(mockedApi.getJob).toHaveBeenCalledTimes(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offers no retry for a resumed job, which has no staged preview', async () => {
+    mockedApi.getJob.mockResolvedValue(
+      job({ id: JOB_ID, status: 'failed', retryable: true }),
+    );
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await result.current.resume(JOB_ID);
+    });
+    expect(result.current.canRetry).toBe(false);
+
+    await act(async () => {
+      await expect(result.current.retry()).resolves.toBe(false);
+    });
+    // The failure stays on screen rather than turning into a spinner.
+    expect(result.current.job?.status).toBe('failed');
+    expect(mockedApi.start).not.toHaveBeenCalled();
+  });
 });

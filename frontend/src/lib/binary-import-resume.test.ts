@@ -42,6 +42,30 @@ describe('binary-import-resume', () => {
     expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).toBeNull();
   });
 
+  it('keeps counting from when the job was first remembered', () => {
+    // Every visit saves the entry again; the window must not move with it.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+    rememberRunningImport(ENTRY);
+    vi.setSystemTime(new Date('2026-12-11T09:00:00Z'));
+    rememberRunningImport(ENTRY);
+    vi.setSystemTime(new Date('2026-12-11T10:00:01Z'));
+
+    expect(readRunningImport()).toBeNull();
+  });
+
+  it('starts the window afresh for a different job', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+    rememberRunningImport(ENTRY);
+    vi.setSystemTime(new Date('2026-12-11T09:00:00Z'));
+    const next = { ...ENTRY, jobId: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d' };
+    rememberRunningImport(next);
+    vi.setSystemTime(new Date('2026-12-11T10:00:01Z'));
+
+    expect(readRunningImport()).toEqual(next);
+  });
+
   it.each([
     ['not JSON', '{'],
     ['an unknown format', JSON.stringify({ ...ENTRY, format: 'qif', savedAt: Date.now() })],
