@@ -23,7 +23,9 @@ confirmation word and re-enter your password, and it cannot be undone.
 decades of finances costs nothing.
 
 **Money 97, 98 and 99 files import directly**, with no conversion step,
-recurring bills included. A scheduled payment Money recorded with no account to
+recurring bills included. So do Money 2000 and 2001 recurring bills, which those
+versions keep the same way: the pending next occurrence becomes the bill's next
+due date, not a transaction. A scheduled payment Money recorded with no account to
 pay from (Money 99 can leave a scheduled loan payment that way) cannot become a
 bill and is listed as skipped. An investment account's "Other income" and "Other expenses" arrive as ordinary
 categorized transactions in its cash account, because Monize has no investment

@@ -36,6 +36,7 @@ import { billReferences, mapBills, selectedBills } from "./map/map-bills";
 import { mapLoans } from "./map/map-loans";
 import { crossCheckHoldings } from "./map/check-holdings";
 import { MONEY99_ABSENT_FIELDS } from "./model/mny-money99";
+import { keepsSeriesInTransactions } from "./tables/template-bills";
 import {
   MappedAccounts,
   MappedBills,
@@ -612,12 +613,13 @@ export class MnyParserService {
           code: "missingTable" as const,
           subject: table,
         })),
-        // A column Money 99 never had is not news to its user; the field list
-        // above still names it for `mny:inspect`.
+        // A column Money 97-2001 never had is not news to its user; the
+        // field list above still names it for `mny:inspect`.
         ...defaultedFields
           .filter(
             (field) =>
-              db.format !== "jet3" || !MONEY99_ABSENT_FIELDS.has(field),
+              !keepsSeriesInTransactions(db) ||
+              !MONEY99_ABSENT_FIELDS.has(field),
           )
           .map((field) => ({
             code: "missingField" as const,

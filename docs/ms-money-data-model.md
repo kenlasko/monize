@@ -58,8 +58,13 @@ arrive as JavaScript `Date` objects and need no parsing.
 | `LOT` | Tax lots -- Money's authoritative record of share ownership |
 | `BILL` | Scheduled transaction instances |
 
-Not every table exists in every Money version. `BILL` is absent from Money 2001
-entirely, which is what crash-looped the proof of concept. Monize reads every
+Not every table exists in every Money version. `BILL` is absent from Money 2000
+and 2001 entirely, which is what crash-looped the proof of concept. Those
+versions keep a scheduled series as Money 97-99 do: a `TRN` recurrence template
+(`frq != -1`) whose `htrnSrc` names one pending instance, a `frq = -1` row dated
+at the next due date that is not in Money's register or its balance. The
+instance's `grftt` is not the Money Plus layout (0x9800 on a German Money 2000
+file, against 0x8800 on its template), so it is identified by the link. Monize reads every
 table through `getTableOrNull` and every column through a spec with a declared
 default, so an absent table yields zero rows and an absent column yields the
 default -- both reported rather than thrown (`tables/table-reader.ts`).

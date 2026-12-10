@@ -334,12 +334,93 @@ describe("MnyParserService", () => {
         userDefaultCurrency: "CAD",
       });
 
-      // The missing BILL table is what crash-looped the PR #192 proof of concept.
-      expect(parsed.missingTables).toContain("BILL");
-      expect(parsed.warnings).toEqual(
-        expect.arrayContaining([{ code: "missingTable", subject: "BILL" }]),
+      // The missing BILL table is what crash-looped the PR #192 proof of
+      // concept. The file keeps its series in TRN instead, so the absence is
+      // not news, and neither are the columns that version never had.
+      expect(parsed.missingTables).toEqual([]);
+      expect(parsed.warnings).not.toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ code: "missingTable" }),
+        ]),
       );
+      expect(parsed.warnings).not.toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ code: "missingField" }),
+        ]),
+      );
+      expect(parsed.missingFields).toEqual(["CRNC.hidden", "TRN.billSeries"]);
       expect(parsed.accounts.accounts.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe("sample-money2000-de.mny", () => {
+    // A German Money 2000 (v8.0) file the reporter of issue #2975 built with
+    // synthetic data. Ground truth is Money 2000's own account list (Test
+    // Girokonto 10,980, Sparkonto 5,500, Bargeld 155, Kreditkarte -120) and
+    // its six scheduled series. `asOf` is far in the future so a pending
+    // instance imported as a posting would move the balance.
+    const parse = () =>
+      service.parse({
+        buffer: readMnyFixture("money2000De"),
+        userDefaultCurrency: "EUR",
+        asOf: "2099-12-31",
+      });
+    const balanceOf = (
+      parsed: ReturnType<typeof parse>,
+      accountName: string,
+    ) => {
+      const account = parsed.accounts.accounts.find(
+        (candidate) => candidate.name === accountName,
+      );
+      return account === undefined
+        ? undefined
+        : parsed.expectedBalances.get(account.key);
+    };
+
+    it("imports the postings and none of the pending scheduled instances", () => {
+      const parsed = parse();
+
+      expect(
+        parsed.transactions.transactions
+          .map((row) => row.handle)
+          .sort((a, b) => (a as number) - (b as number)),
+      ).toEqual([1, 2, 3, 4, 5, 6, 7, 20]);
+      expect(balanceOf(parsed, "Test Girokonto")).toBe(10980);
+      expect(balanceOf(parsed, "Test Sparkonto")).toBe(5500);
+      expect(balanceOf(parsed, "Test Bargeld")).toBe(155);
+      expect(balanceOf(parsed, "Test Kreditkarte")).toBe(-120);
+    });
+
+    it("offers the six recurring series as bills", () => {
+      // As of the day the reporter imported it, so no series rolls forward.
+      const parsed = service.parse({
+        buffer: readMnyFixture("money2000De"),
+        userDefaultCurrency: "EUR",
+        asOf: "2026-12-10",
+      });
+
+      expect(
+        parsed.bills.bills.map((bill) => [
+          bill.name,
+          bill.amount,
+          bill.frequency,
+          bill.nextDueDate,
+        ]),
+      ).toEqual([
+        ["DB Monatlich Pension", 2500, "MONTHLY", "2027-01-01"],
+        ["DB Monatlich Miete", -850, "MONTHLY", "2027-01-05"],
+        ["DB Heizung", -75, "MONTHLY", "2027-01-08"],
+        ["DB Monatlich Strom", -95, "MONTHLY", "2027-01-15"],
+        ["DB Jährlich Haushalt", -240, "YEARLY", "2027-03-01"],
+        ["DB Jährlich Rechtsschutz", -180, "YEARLY", "2027-09-01"],
+      ]);
+    });
+
+    it("does not warn about the table and columns Money 2000 never had", () => {
+      const codes = parse().warnings.map((warning) => warning.code);
+
+      expect(codes).not.toContain("missingTable");
+      expect(codes).not.toContain("missingField");
     });
   });
 

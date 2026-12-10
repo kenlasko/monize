@@ -23,6 +23,7 @@ codec tests; they contain no real personal financial data.
 | `sample-cd-redemption.mny` | Money Plus / Sunset | new (SHA-1 digest) | none |
 | `sample-money99.mny` | Money 99 | none (plain Jet 3) | none |
 | `sample-money99-investments.mny` | Money 99 | none (plain Jet 3) | none |
+| `sample-money2000-de.mny` | Money 2000 (German v8.0) | old | none |
 
 `sample-money99.mny` is a Money 99 (Spanish locale) file with fabricated data, built by
 the author of the community converter
@@ -45,6 +46,17 @@ Recording that split rewrote every earlier AMZN trade in place (quantities
 doubled, prices halved), which is why the two files' AMZN rows differ. The
 balances `mny-parser.service.spec.ts` asserts for it are the sums of Money's own
 register rows per account, not yet Money 99's account list.
+
+`sample-money2000-de.mny` is a German-language (Austrian edition) Money 2000
+v8.0 file with fabricated data, built by the reporter of issue #2975 and
+attached there for debugging and regression testing. It has no `BILL` table:
+four EUR accounts, eight postings including one transfer and one recorded
+occurrence of a series, and six scheduled series (four monthly, two yearly)
+kept as `TRN` templates, each with its pending instance. Money 2000's own
+account list is the ground truth `mny-parser.service.spec.ts` asserts (Test
+Girokonto 10,980, Sparkonto 5,500, Bargeld 155, Kreditkarte -120). Its seeded
+category tree is German (`EINNAHMEN` / `AUSGABEN`) and its watch account,
+`Anlagefavoriten`, carries `fWatch = false`.
 
 `sample-cd-redemption.mny` was purpose-built for Monize with synthetic data and
 contains no personal financial data. Its "Sample 3-month CD" activity is a

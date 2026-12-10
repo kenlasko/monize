@@ -138,13 +138,15 @@ export const MONEY99_CASH_PAIR_ACTIONS: ReadonlySet<number> = new Set([
 ]);
 
 /**
- * Columns the readers ask for that Money 97-99 never wrote, as
+ * Columns the readers ask for that Money 97-2001 never wrote, as
  * `<table>.<field>` (`missingFields`). Absent from every Money 99 file seen,
- * and the reader's default is what Money 99 means by leaving them out:
- * nothing is hidden, watched or a historical rate, a bill series is read
- * from `TRN` templates (`money99-bills.ts`), and accrued interest is not
- * recorded. Reporting them would tell the user about something they cannot
- * change.
+ * and the first three from the Money 2000 / 2001 files too (a German Money
+ * 2000 file and the `money2001` fixture); the reader's default is what those
+ * versions mean by leaving them out: nothing is hidden, watched or a
+ * historical rate, a bill series is read from `TRN` templates
+ * (`template-bills.ts`), and accrued interest is not recorded. Reporting them
+ * would tell the user about something they cannot change, so a file that
+ * keeps its series in `TRN` does not.
  */
 export const MONEY99_ABSENT_FIELDS: ReadonlySet<string> = new Set([
   "CRNC.hidden",

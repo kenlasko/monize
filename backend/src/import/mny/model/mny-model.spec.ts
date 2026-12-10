@@ -435,11 +435,13 @@ describe("isIncomeCategoryType", () => {
   );
 
   it("agrees with the root ancestor for every category in every fixture", () => {
-    // The evidence behind the constant: categories across four Money vintages,
+    // The evidence behind the constant: categories across five Money vintages,
     // no crossover between the lType groups and the two roots. Money names
-    // the roots in the file's language: `sample-money99.mny` is Spanish.
-    const INCOME_ROOT_NAMES = new Set(["INCOME", "INGRESOS"]);
+    // the roots in the file's language: `sample-money99.mny` is Spanish and
+    // `sample-money2000-de.mny` German.
+    const INCOME_ROOT_NAMES = new Set(["INCOME", "INGRESOS", "EINNAHMEN"]);
     let checked = 0;
+    const crossovers: string[] = [];
 
     for (const fixture of ALL_FIXTURES) {
       const { categories } = tablesOf(fixture).reference;
@@ -455,16 +457,23 @@ describe("isIncomeCategoryType", () => {
 
         const fromType = isIncomeCategoryType(category.categoryType);
         if (fromType !== null) {
-          expect(fromType).toBe(INCOME_ROOT_NAMES.has(root.name));
+          if (fromType !== INCOME_ROOT_NAMES.has(root.name)) {
+            crossovers.push(`${fixture}:${category.name}`);
+          }
           checked++;
         } else {
-          // Only the roots themselves are unclassifiable.
+          // The roots are unclassifiable, and so is the odd category Money
+          // seeded without a type: German Money 2000's `Zins`, under
+          // Einnahmen. The mapper has to infer those.
           expect(category.categoryType).toBe(MNY_CATEGORY_TYPE.ROOT);
         }
       }
     }
 
     expect(checked).toBeGreaterThan(300);
+    // One crossover across every fixture: German Money 2000 files its
+    // seeded `Versicherung` (insurance) under Ausgaben with an income code.
+    expect(crossovers).toEqual(["money2000De:Versicherung"]);
   });
 });
 

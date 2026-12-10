@@ -75,9 +75,19 @@ describe("readBillData", () => {
     });
   });
 
-  it("degrades when the Money version has no BILL table", () => {
+  it("reads a file with no BILL table from its TRN templates", () => {
     const { bills, supported, availability } = readBillData(
       fakeMnyDatabase({ TRN: { columns: ["htrn"] } }),
+    );
+
+    expect(supported).toBe(true);
+    expect(bills).toEqual([]);
+    expect(availability.table).toBe("TRN");
+  });
+
+  it("degrades when the file has neither BILL nor TRN", () => {
+    const { bills, supported, availability } = readBillData(
+      fakeMnyDatabase({}),
     );
 
     expect(supported).toBe(false);

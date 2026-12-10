@@ -1,6 +1,10 @@
 import { fakeMnyDatabase } from "../__fixtures__/fake-mny-database";
 import { MnyValue } from "../msisam/open-mny";
 import { readBillData } from "./read-bills";
+import {
+  keepsSeriesInTransactions,
+  pendingInstanceHandles,
+} from "./template-bills";
 
 const COLUMNS = ["htrn", "frq", "cFrqInst", "dt", "htrnSrc"];
 
@@ -88,9 +92,10 @@ describe("readBillData on a Money 97-99 file", () => {
     expect(data.bills).toEqual([]);
   });
 
-  it("still reads BILL, and reports its absence, on a Money 2001+ file", () => {
+  it("is not consulted for a Money 2002+ file, which has BILL", () => {
     const data = readBillData(
       fakeMnyDatabase({
+        BILL: { columns: ["hbill", "frq", "dt", "lHtrn"], rows: [] },
         TRN: {
           columns: COLUMNS,
           rows: [
@@ -106,8 +111,89 @@ describe("readBillData on a Money 97-99 file", () => {
       }),
     );
 
-    expect(data.supported).toBe(false);
+    expect(data.supported).toBe(true);
     expect(data.availability.table).toBe("BILL");
     expect(data.bills).toEqual([]);
+  });
+});
+
+describe("readBillData on a Money 2000 / 2001 file with no BILL table", () => {
+  it("reads its series from TRN templates, as on Money 99", () => {
+    // German Money 2000 (v8.0), issue #2975: a monthly template and the
+    // pending instance its htrnSrc names, beside an ordinary posting.
+    const data = readBillData(
+      fakeMnyDatabase({
+        TRN: {
+          columns: COLUMNS,
+          rows: [
+            {
+              htrn: 8,
+              frq: 3,
+              cFrqInst: 1,
+              dt: new Date("2027-01-01T00:00:00Z"),
+              htrnSrc: 9,
+            },
+            {
+              htrn: 9,
+              frq: -1,
+              cFrqInst: null,
+              dt: new Date("2027-01-01T00:00:00Z"),
+              htrnSrc: 8,
+            },
+            {
+              htrn: 1,
+              frq: -1,
+              cFrqInst: null,
+              dt: new Date("2026-12-02T00:00:00Z"),
+              htrnSrc: null,
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(data.supported).toBe(true);
+    expect(data.availability.table).toBe("TRN");
+    expect(data.bills).toEqual([
+      expect.objectContaining({
+        handle: 8,
+        frequency: 3,
+        nextDue: "2027-01-01",
+        templateTransaction: 8,
+      }),
+    ]);
+  });
+});
+
+describe("keepsSeriesInTransactions", () => {
+  it("is true for Jet 3 and for an MSISAM file without BILL", () => {
+    expect(keepsSeriesInTransactions(fakeMnyDatabase({}, "jet3"))).toBe(true);
+    expect(keepsSeriesInTransactions(fakeMnyDatabase({}))).toBe(true);
+    expect(
+      keepsSeriesInTransactions(
+        fakeMnyDatabase({ BILL: { columns: ["hbill"] } }),
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("pendingInstanceHandles", () => {
+  it("names only the instances templates point at", () => {
+    const db = fakeMnyDatabase({
+      TRN: {
+        columns: COLUMNS,
+        rows: [
+          { htrn: 8, frq: 3, htrnSrc: 9 },
+          // The instance names its template back; that is not a template.
+          { htrn: 9, frq: -1, htrnSrc: 8 },
+          // A posted occurrence names nothing.
+          { htrn: 20, frq: -1, htrnSrc: null },
+          // A receiving-leg template names nothing either.
+          { htrn: 30, frq: 3, htrnSrc: null },
+        ],
+      },
+    });
+
+    expect([...pendingInstanceHandles(db)]).toEqual([9]);
   });
 });

@@ -53,6 +53,8 @@ If you have been trying Monize out and want to start over from Money, the review
 - A CD, which Money 99 buys by amount, arrives as units worth 1 each.
 - Money 99 keeps only the latest exchange rate for each currency, so a trade of a security quoted in another currency, made before that rate's date, is converted at the market exchange rate for its date instead, and listed so you can check it.
 
+**Money 2000 and 2001 files import their recurring bills too.** They keep each schedule the way Money 99 does, with its next occurrence waiting beside your transactions; that occurrence becomes the bill's next due date rather than a transaction in the account.
+
 **`.mbf` backup archives are not supported.** Restore the backup in Money first and import the resulting `.mny`.
 
 **Check the file size limit if you self-host.** The default ceiling is 300 MB, set by `MNY_IMPORT_LIMIT_MB`. See [Troubleshooting the .mny Import](#troubleshooting-the-mny-import) if a large upload fails.
