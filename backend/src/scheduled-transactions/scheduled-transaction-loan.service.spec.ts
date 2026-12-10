@@ -2172,6 +2172,40 @@ describe("ScheduledTransactionLoanService", () => {
   });
 
   describe("getLoanProjectionAnchor", () => {
+    it("returns what the offset accounts hold through the next due date (docs/specs/loan-offset-accounts.md)", async () => {
+      accountsRepository.findOne.mockResolvedValue(
+        makeLoanAccount({ currentBalance: -200000 }),
+      );
+      manager.query.mockImplementation(async (sql: unknown) => {
+        const text = String(sql);
+        if (text.includes("scheduled_transactions")) {
+          return [{ next_due_date: "2026-08-01" }];
+        }
+        if (text.includes("offset_loan_account_id")) {
+          return [{ as_of: "2026-08-01", offset_balance: "42000.5000" }];
+        }
+        if (text.includes("opening_balance")) {
+          return [{ balance: "-198500" }];
+        }
+        return [];
+      });
+
+      const result = await service.getLoanProjectionAnchor(
+        userId,
+        loanAccountId,
+      );
+
+      expect(result).toEqual({
+        nextDueDate: "2026-08-01",
+        debt: 198500,
+        offsetBalance: 42000.5,
+      });
+      const offsetCall = manager.query.mock.calls.find(([sql]) =>
+        String(sql).includes("offset_loan_account_id"),
+      );
+      expect(offsetCall?.[1]).toEqual([loanAccountId, userId, ["2026-08-01"]]);
+    });
+
     it("returns the next due date and the debt through it", async () => {
       accountsRepository.findOne.mockResolvedValue(
         makeLoanAccount({ currentBalance: -200000 }),
@@ -2194,7 +2228,11 @@ describe("ScheduledTransactionLoanService", () => {
         loanAccountId,
       );
 
-      expect(result).toEqual({ nextDueDate: "2026-08-01", debt: 198500 });
+      expect(result).toEqual({
+        nextDueDate: "2026-08-01",
+        debt: 198500,
+        offsetBalance: 0,
+      });
       // The balance is measured through the schedule's due date, the same
       // boundary the scheduled bill's interest uses.
       expect(manager.query).toHaveBeenCalledWith(
@@ -2310,7 +2348,11 @@ describe("ScheduledTransactionLoanService", () => {
         loanAccountId,
       );
 
-      expect(result).toEqual({ nextDueDate: null, debt: null });
+      expect(result).toEqual({
+        nextDueDate: null,
+        debt: null,
+        offsetBalance: 0,
+      });
     });
 
     it("returns nulls for an account that is not loan-like", async () => {
@@ -2324,7 +2366,11 @@ describe("ScheduledTransactionLoanService", () => {
         "acc-savings",
       );
 
-      expect(result).toEqual({ nextDueDate: null, debt: null });
+      expect(result).toEqual({
+        nextDueDate: null,
+        debt: null,
+        offsetBalance: 0,
+      });
       expect(manager.query).not.toHaveBeenCalled();
     });
 
@@ -2336,7 +2382,11 @@ describe("ScheduledTransactionLoanService", () => {
         loanAccountId,
       );
 
-      expect(result).toEqual({ nextDueDate: null, debt: null });
+      expect(result).toEqual({
+        nextDueDate: null,
+        debt: null,
+        offsetBalance: 0,
+      });
     });
 
     it("reports an overpaid (in credit) loan as zero debt, not fresh debt", async () => {
@@ -2354,7 +2404,11 @@ describe("ScheduledTransactionLoanService", () => {
         loanAccountId,
       );
 
-      expect(result).toEqual({ nextDueDate: "2026-08-01", debt: 0 });
+      expect(result).toEqual({
+        nextDueDate: "2026-08-01",
+        debt: 0,
+        offsetBalance: 0,
+      });
     });
   });
 
@@ -2478,8 +2532,10 @@ describe("ScheduledTransactionLoanService", () => {
       expect(scheduledTransactionsRepository.findOne).toHaveBeenCalledWith({
         where: { id: scheduledTransactionId, userId },
       });
-      const ledgerCalls = manager.query.mock.calls.filter(([sql]) =>
-        String(sql).includes("unnest"),
+      const ledgerCalls = manager.query.mock.calls.filter(
+        ([sql]) =>
+          String(sql).includes("unnest") &&
+          !String(sql).includes("offset_loan_account_id"),
       );
       expect(ledgerCalls).toHaveLength(1);
       expect(ledgerCalls[0][1]).toEqual([
@@ -2681,8 +2737,10 @@ describe("ScheduledTransactionLoanService", () => {
         ["2023-03-03", "2023-03-03", 584.59],
         ["2023-04-03", "2023-04-03", 584.59],
       ]);
-      const ledgerCalls = manager.query.mock.calls.filter(([sql]) =>
-        String(sql).includes("unnest"),
+      const ledgerCalls = manager.query.mock.calls.filter(
+        ([sql]) =>
+          String(sql).includes("unnest") &&
+          !String(sql).includes("offset_loan_account_id"),
       );
       expect(ledgerCalls).toHaveLength(1);
       expect(ledgerCalls[0][1]?.[2]).toEqual(

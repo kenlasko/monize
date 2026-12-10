@@ -226,6 +226,9 @@ CREATE TABLE accounts (
     asset_category_id UUID, -- category for tracking value changes on asset accounts (FK added after categories table)
     date_acquired DATE, -- date the asset was acquired (for net worth historical accuracy)
     linked_loan_account_id UUID, -- asset's financing loan/mortgage (self-referential FK added below; for the equity view)
+    -- The loan or mortgage this transaction/savings account offsets (docs/specs/loan-offset-accounts.md):
+    -- its positive balance reduces the balance that loan's interest is charged on. FK added below.
+    offset_loan_account_id UUID,
     -- Mortgage-specific fields
     -- Compounding convention and amortization method (docs/specs/mortgage-types.md):
     -- 'ANNUITY' | 'CANADIAN_FIXED' | 'LINEAR' | 'INTEREST_ONLY'. Read only on a
@@ -266,7 +269,9 @@ CREATE TABLE accounts (
         payment_amount IS NULL
         OR mortgage_type IS NULL
         OR mortgage_type IN ('ANNUITY', 'CANADIAN_FIXED')
-      )
+      ),
+    CONSTRAINT chk_accounts_offset_not_self
+      CHECK (offset_loan_account_id IS NULL OR offset_loan_account_id <> id)
 );
 
 CREATE INDEX idx_accounts_user ON accounts(user_id);
@@ -274,6 +279,8 @@ CREATE INDEX idx_accounts_type ON accounts(account_type);
 CREATE INDEX idx_accounts_account_sub_type ON accounts(account_sub_type);
 CREATE INDEX idx_accounts_linked_account_id ON accounts(linked_account_id);
 CREATE INDEX idx_accounts_linked_loan_account_id ON accounts(linked_loan_account_id);
+CREATE INDEX idx_accounts_offset_loan_account_id ON accounts(offset_loan_account_id)
+    WHERE offset_loan_account_id IS NOT NULL;
 CREATE INDEX idx_accounts_asset_category ON accounts(asset_category_id);
 CREATE INDEX idx_accounts_term_end_date ON accounts(term_end_date) WHERE account_type = 'MORTGAGE' AND term_end_date IS NOT NULL;
 CREATE INDEX idx_accounts_interest_category ON accounts(interest_category_id);
@@ -1288,6 +1295,8 @@ ALTER TABLE accounts ADD CONSTRAINT fk_accounts_institution
     FOREIGN KEY (institution_id) REFERENCES institutions(id) ON DELETE SET NULL;
 ALTER TABLE accounts ADD CONSTRAINT fk_accounts_linked_loan_account
     FOREIGN KEY (linked_loan_account_id) REFERENCES accounts(id) ON DELETE SET NULL;
+ALTER TABLE accounts ADD CONSTRAINT fk_accounts_offset_loan_account
+    FOREIGN KEY (offset_loan_account_id) REFERENCES accounts(id) ON DELETE SET NULL;
 ALTER TABLE accounts ADD CONSTRAINT fk_accounts_payment_matching_rule
     FOREIGN KEY (payment_matching_rule_id) REFERENCES transaction_rules(id) ON DELETE SET NULL;
 

@@ -107,6 +107,7 @@ describe("NetWorthService", () => {
     linkedAccountId: null,
     linkedAccount: null,
     linkedLoanAccountId: null,
+    offsetLoanAccountId: null,
     linkedLoanAccount: null,
     description: null,
     accountNumber: null,

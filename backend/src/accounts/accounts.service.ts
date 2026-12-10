@@ -6,6 +6,10 @@ import {
   forwardRef,
   Logger,
 } from "@nestjs/common";
+import {
+  assertOffsetLoanAccount,
+  OFFSET_ACCOUNT_TYPES,
+} from "./loan-offset-account";
 import { assertCategoryTakesCategoryRow } from "../categories/category-fit";
 import { DataSource, EntityManager, In } from "typeorm";
 
@@ -505,6 +509,12 @@ export class AccountsService {
       );
     }
 
+    // Only a transaction or savings account offsets a loan; any other type
+    // (an investment pair included) is created unlinked.
+    if (!OFFSET_ACCOUNT_TYPES.has(accountData.accountType)) {
+      delete accountData.offsetLoanAccountId;
+    }
+
     // Strip credit card statement fields for non-credit-card accounts
     if (accountData.accountType !== AccountType.CREDIT_CARD) {
       delete accountData.statementDueDay;
@@ -571,6 +581,16 @@ export class AccountsService {
         accountData.assetCategoryId,
       );
       await this.assertCreatedReferencesOwned(m, userId, accountData);
+      // The loan this account offsets (docs/specs/loan-offset-accounts.md),
+      // refused before the row is written.
+      if (accountData.offsetLoanAccountId) {
+        await assertOffsetLoanAccount(
+          m,
+          userId,
+          accountData,
+          accountData.offsetLoanAccountId,
+        );
+      }
       const repo = m.getRepository(Account);
       const account = repo.create({
         ...accountData,
@@ -1562,6 +1582,32 @@ export class AccountsService {
             : null;
         if (updateAccountDto.linkedLoanAccountId !== undefined)
           account.linkedLoanAccountId = updateAccountDto.linkedLoanAccountId;
+        // The loan this account offsets (docs/specs/loan-offset-accounts.md).
+        // Only a transaction or savings account keeps one, so an edit to any
+        // other type unlinks it. A link is checked when it, the account's type
+        // or its currency differs from the stored row (the form resends it).
+        if (updateAccountDto.offsetLoanAccountId !== undefined)
+          account.offsetLoanAccountId = updateAccountDto.offsetLoanAccountId;
+        if (!OFFSET_ACCOUNT_TYPES.has(effectiveType)) {
+          account.offsetLoanAccountId = null;
+        }
+        if (
+          account.offsetLoanAccountId &&
+          (account.offsetLoanAccountId !== before.offsetLoanAccountId ||
+            effectiveType !== before.accountType ||
+            account.currencyCode !== before.currencyCode)
+        ) {
+          await assertOffsetLoanAccount(
+            m,
+            userId,
+            {
+              id: account.id,
+              accountType: effectiveType,
+              currencyCode: account.currencyCode,
+            },
+            account.offsetLoanAccountId,
+          );
+        }
         // Mortgage-specific fields. Only a mortgage takes a requested type;
         // any other account type carries the column's default (reset when an
         // edit moves a mortgage to another type, as every non-mortgage row

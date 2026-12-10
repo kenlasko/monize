@@ -225,6 +225,7 @@ export const RULES: Record<string, TableRules> = {
     asset_category_id: keep,
     date_acquired: keep,
     linked_loan_account_id: keep,
+    offset_loan_account_id: keep,
     mortgage_type: keep,
     prepayment_mode: keep,
     term_months: keep,

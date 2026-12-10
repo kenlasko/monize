@@ -886,5 +886,25 @@
       "duplicate": "[XX-Each fee needs its own category, other than the interest category-XX]",
       "range": "[XX-Enter a rate of at most 100%-XX]"
     }
+  },
+  "loanOffset": {
+    "title": "[XX-Offset accounts-XX]",
+    "panelDescription": "[XX-Money in a linked transaction or savings account reduces the balance this loan's interest is charged on. Your repayments stay the same, so more of each one goes to principal and the loan is paid off sooner.-XX]",
+    "none": "[XX-No offset account is linked to this loan.-XX]",
+    "total": "[XX-Offset balance-XX]",
+    "interestSaved": "[XX-Interest saved-XX]",
+    "paymentsSaved": "[XX-Repayments saved-XX]",
+    "unknown": "[XX-Unknown-XX]",
+    "assumption": "[XX-Savings assume the offset balance stays at today's amount until the loan is paid off.-XX]",
+    "selectAccount": "[XX-Choose an account to offset-XX]",
+    "link": "[XX-Link-XX]",
+    "unlink": "[XX-Unlink-XX]",
+    "linked": "[XX-Offset account linked-XX]",
+    "unlinked": "[XX-Offset account unlinked-XX]",
+    "saveFailed": "[XX-The offset account could not be changed-XX]",
+    "noCandidates": "[XX-Only open transaction or savings accounts in this loan's currency, not already offsetting a loan, can be linked.-XX]",
+    "loading": "[XX-Loading offset accounts...-XX]",
+    "loadFailed": "[XX-The offset accounts could not be loaded.-XX]",
+    "retry": "[XX-Retry-XX]"
   }
 }

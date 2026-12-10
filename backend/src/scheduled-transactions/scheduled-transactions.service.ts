@@ -6153,7 +6153,11 @@ export class ScheduledTransactionsService {
   async getLoanProjectionAnchor(
     userId: string,
     loanAccountId: string,
-  ): Promise<{ nextDueDate: string | null; debt: number | null }> {
+  ): Promise<{
+    nextDueDate: string | null;
+    debt: number | null;
+    offsetBalance: number;
+  }> {
     return this.loanService.getLoanProjectionAnchor(userId, loanAccountId);
   }
 

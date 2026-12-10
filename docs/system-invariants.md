@@ -121,6 +121,7 @@ implied.
 | INV-LOAN-009 | An annuity installment's payment is the one stated for its own due date | enforced |
 | INV-LOAN-010 | A loan's interest category and its managed payment template's interest line change together | enforced |
 | INV-LOAN-011 | A mortgage fee line is priced from its own terms at the installment's date, and the bill is the loan portion plus its fee lines | partial |
+| INV-LOAN-012 | A loan's interest is charged on its debt less what its offset accounts hold on the same date; the repayment is unchanged | partial |
 | INV-LOAN-HISTORY-001 | Historical loan interest counted as paid is ledger-backed | partial |
 | INV-BOND-001 | A bond's published terms, period rates, instruments and programs are immutable | enforced |
 | INV-BOND-002 | A missing bond rate is unknown, never substituted | enforced |
@@ -4922,6 +4923,45 @@ Known gaps          The settlement planner (payment matching) does not price
                     together on the create, the payment setup, the rule create
                     and the fee replace, so payment matching is not available
                     to a fee-carrying mortgage until that phase lands.
+Status              partial
+```
+
+### INV-LOAN-012 -- a loan's interest is charged on its debt less its offset accounts' balance
+
+```text
+Statement           The interest of every installment of a LOAN or MORTGAGE is
+                    roundMoney(max(0, debt(d) - offset(d)) * periodicRate),
+                    where offset(d) is the sum over the loan's offset accounts
+                    (CHEQUING or SAVINGS, same owner, same currency) of
+                    max(0, balance(d)), both measured through the same date d.
+                    The repayment, the principal bound, every fee and the
+                    paid-off test still read debt(d); the offset only moves
+                    money from the interest line to the principal line.
+Source of truth     accounts.offset_loan_account_id; the ledger.
+Enforcement         OFFSET_BALANCES_AS_OF_DATES_SQL (common/ledger-balance.sql.ts)
+                    through datedOffsetBalances (accounts/dated-offset-balance.util.ts);
+                    priceInstallment and nonAnnuityInstallment take the offset
+                    as an input, so resolveInstallmentCore, the projection and
+                    the settlement planner price through one rule; the
+                    projection anchor carries it to the client, whose
+                    generateLoanSchedule applies interestBearingBalance.
+                    assertOffsetLoanAccount refuses a link to anything else.
+Concurrency scope   none beyond the installment's own (a read of the ledger).
+Retry semantics     Safe: a read.
+Crash semantics     n/a (no write of its own).
+Failure response    400 for a link from a non-transaction/savings account, to
+                    a loan that is not the caller's, closed, not a loan or
+                    mortgage, the account itself, or in another currency.
+Required tests      Met: price-installment.spec.ts (offset block),
+                    project-loan-occurrences.spec.ts, dated-offset-balance.util.spec.ts,
+                    loan-offset-account.spec.ts, scheduled-transaction-loan.service.spec.ts
+                    (anchor), frontend loan-offset.test.ts and LoanOffsetPanel.test.tsx.
+                    Owed: an integration test of the SQL against PostgreSQL.
+Known gaps          The client projection holds today's offset constant to the
+                    payoff. Rate inference from booked interest
+                    (rate-change-inference, loan-payment-detector) divides by
+                    the whole debt, so it under-reads the rate of a loan with
+                    an offset.
 Status              partial
 ```
 

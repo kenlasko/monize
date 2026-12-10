@@ -76,6 +76,11 @@ vi.mock('@/lib/accounts', () => ({
 const mockGetRateChanges = vi.fn();
 // Only the API is mocked; supportsRateChanges is the predicate under test here,
 // so it stays real rather than being restated in the mock.
+// No offset account unless a case links one (docs/specs/loan-offset-accounts.md).
+vi.mock('@/lib/loan-offset', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/loan-offset')>()),
+  fetchLoanOffsetBalance: vi.fn().mockResolvedValue(0),
+}));
 vi.mock('@/lib/loan-rate-changes', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/loan-rate-changes')>()),
   loanRateChangesApi: {

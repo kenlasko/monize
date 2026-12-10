@@ -8472,7 +8472,11 @@ describe("ScheduledTransactionsService", () => {
 
       await expect(
         service.getLoanProjectionAnchor(userId, "loan-1"),
-      ).resolves.toEqual({ nextDueDate: "2026-08-01", debt: 198500 });
+      ).resolves.toEqual({
+        nextDueDate: "2026-08-01",
+        debt: 198500,
+        offsetBalance: 0,
+      });
     });
   });
 

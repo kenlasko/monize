@@ -180,6 +180,11 @@ export interface Account {
   dateAcquired: string | null;
   // Links an asset/other account to its financing loan/mortgage (equity view)
   linkedLoanAccountId: string | null;
+  // The loan or mortgage this transaction or savings account is an offset
+  // account for: its positive balance reduces the balance that loan's interest
+  // is charged on (docs/specs/loan-offset-accounts.md). Absent from an older
+  // server, which reads as unlinked.
+  offsetLoanAccountId?: string | null;
   // Mortgage-specific fields
   // The stored type, read only on a mortgage; every other account carries the
   // column default, `ANNUITY`, the engine a plain loan uses. Read it through
@@ -316,6 +321,8 @@ export interface CreateAccountData {
   assetCategoryId?: string;
   dateAcquired?: string;
   linkedLoanAccountId?: string | null;
+  // The loan this transaction or savings account offsets (null unlinks).
+  offsetLoanAccountId?: string | null;
   // Mortgage-specific fields. `ANNUITY` when a mortgage is sent without one.
   mortgageType?: MortgageType;
   // LINEAR only; the server writes null for every other type.

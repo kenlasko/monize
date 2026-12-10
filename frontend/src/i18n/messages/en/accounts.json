@@ -886,5 +886,25 @@
       "duplicate": "Each fee needs its own category, other than the interest category",
       "range": "Enter a rate of at most 100%"
     }
+  },
+  "loanOffset": {
+    "title": "Offset accounts",
+    "panelDescription": "Money in a linked transaction or savings account reduces the balance this loan's interest is charged on. Your repayments stay the same, so more of each one goes to principal and the loan is paid off sooner.",
+    "none": "No offset account is linked to this loan.",
+    "total": "Offset balance",
+    "interestSaved": "Interest saved",
+    "paymentsSaved": "Repayments saved",
+    "unknown": "Unknown",
+    "assumption": "Savings assume the offset balance stays at today's amount until the loan is paid off.",
+    "selectAccount": "Choose an account to offset",
+    "link": "Link",
+    "unlink": "Unlink",
+    "linked": "Offset account linked",
+    "unlinked": "Offset account unlinked",
+    "saveFailed": "The offset account could not be changed",
+    "noCandidates": "Only open transaction or savings accounts in this loan's currency, not already offsetting a loan, can be linked.",
+    "loading": "Loading offset accounts...",
+    "loadFailed": "The offset accounts could not be loaded.",
+    "retry": "Retry"
   }
 }

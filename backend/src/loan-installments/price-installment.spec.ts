@@ -118,6 +118,7 @@ describe("priceInstallment", () => {
     dated: {
       datedPayment?: DatedAnnuityPayment | null;
       paymentNewlyApplies?: boolean;
+      offsetBalance?: number;
     } = {},
   ) => {
     const identified = identifyLoanTemplate(
@@ -129,6 +130,7 @@ describe("priceInstallment", () => {
     }
     return priceInstallment({
       debt,
+      offsetBalance: dated.offsetBalance ?? 0,
       annualRate,
       loanAccount: account,
       template: identified,
@@ -373,6 +375,87 @@ describe("priceInstallment", () => {
    * The template may hold a clamp written for one installment; the settlement
    * prices the configured payment, and takes the extra line as it stands.
    */
+  describe("offset accounts (docs/specs/loan-offset-accounts.md section 4)", () => {
+    const offsetLoan = (): Account =>
+      makeMortgage({
+        accountType: AccountType.LOAN,
+        mortgageType: "ANNUITY",
+        interestRate: 6,
+        paymentAmount: 1500,
+        paymentStartDate: null,
+        amortizationMonths: null,
+        originalPrincipal: null,
+      });
+
+    it("charges interest on the debt less the offset and keeps the payment, so more goes to principal", () => {
+      // 200,000 owed, 50,000 offset: interest on 150,000 at 0.5% a month.
+      for (const purpose of ["template", "settlement", "sync"] as const) {
+        expect(
+          priced(
+            offsetLoan(),
+            makeTemplate(500, 1000, "2024-02-01"),
+            200000,
+            6,
+            purpose,
+            { offsetBalance: 50000 },
+          ),
+        ).toEqual({ principal: 750, interest: 750, extra: 0, parent: 1500 });
+      }
+    });
+
+    it("re-divides the bill shown when it posts, never resizing it", () => {
+      expect(
+        priced(
+          offsetLoan(),
+          makeTemplate(500, 1000, "2024-02-01"),
+          200000,
+          6,
+          "posting",
+          { offsetBalance: 50000 },
+        ),
+      ).toEqual({ principal: 750, interest: 750, extra: 0, parent: 1500 });
+    });
+
+    it("charges no interest once the offset covers the debt, and never a negative one", () => {
+      expect(
+        priced(
+          offsetLoan(),
+          makeTemplate(500, 1000, "2024-02-01"),
+          200000,
+          6,
+          "settlement",
+          { offsetBalance: 250000 },
+        ),
+      ).toEqual({ principal: 1500, interest: 0, extra: 0, parent: 1500 });
+    });
+
+    it("prices exactly as before with no offset", () => {
+      expect(
+        priced(
+          offsetLoan(),
+          makeTemplate(500, 1000, "2024-02-01"),
+          200000,
+          6,
+          "settlement",
+          { offsetBalance: 0 },
+        ),
+      ).toEqual({ principal: 500, interest: 1000, extra: 0, parent: 1500 });
+    });
+
+    it("reduces only the interest of an INTEREST_ONLY mortgage", () => {
+      const result = priced(
+        makeMortgage({ mortgageType: "INTEREST_ONLY" }),
+        makeTemplate(0, 400, "2026-12-01"),
+        240000,
+        2,
+        "template",
+        { offsetBalance: 40000 },
+      );
+      expect(result.principal).toBe(0);
+      expect(result.interest).toBe(333.3333);
+    });
+  });
+
   describe('purpose "settlement"', () => {
     const annuityLoan = (overrides: Partial<Account> = {}): Account =>
       makeMortgage({

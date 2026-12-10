@@ -82,6 +82,7 @@ export function linearLoanFacts(
       claims: [],
       postedRowIds: new Set(fixture.postedRowIds ?? []),
       debtByDueDate: new Map(),
+      offsetByDueDate: new Map(),
     };
   }
   const schedule = {
@@ -132,6 +133,7 @@ export function linearLoanFacts(
     claims: fixture.claims ?? [],
     postedRowIds: new Set(fixture.postedRowIds ?? []),
     debtByDueDate: new Map(slots.map((slot) => [slot.date, 300000])),
+    offsetByDueDate: new Map(),
   };
 }
 

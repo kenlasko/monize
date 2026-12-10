@@ -27,6 +27,11 @@ vi.mock('@/lib/transactions', () => ({
 }));
 
 const getRateChanges = vi.fn();
+// No offset account unless a case links one (docs/specs/loan-offset-accounts.md).
+vi.mock('@/lib/loan-offset', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/loan-offset')>()),
+  fetchLoanOffsetBalance: vi.fn().mockResolvedValue(0),
+}));
 vi.mock('@/lib/loan-rate-changes', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/loan-rate-changes')>()),
   loanRateChangesApi: {

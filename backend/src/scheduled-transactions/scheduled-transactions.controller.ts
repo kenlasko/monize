@@ -279,7 +279,9 @@ export class ScheduledTransactionsController {
       "from the ledger through that date -- the same balance boundary the " +
       "scheduled bill's interest is calculated from, so an amortization " +
       "projection anchored here agrees with the next bill (issue #1253). " +
-      "Both fields are null when the account has no active scheduled payment.",
+      "Both fields are null when the account has no active scheduled payment. " +
+      "`offsetBalance` is what the loan's offset accounts hold through that " +
+      "date (or today without one); interest is charged on the debt less it.",
   })
   @ApiParam({ name: "accountId", description: "Loan account UUID" })
   @ApiResponse({ status: 200, description: "Projection anchor retrieved" })

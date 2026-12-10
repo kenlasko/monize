@@ -13,6 +13,7 @@
  * Every figure is at storage precision (`roundMoney`, spec decision 7).
  */
 
+import { interestBearingDebt } from "./dated-offset-balance.util";
 import { BadRequestException } from "@nestjs/common";
 import { roundMoney } from "../common/round.util";
 import { ensureYMD } from "../common/recurrence";
@@ -300,7 +301,10 @@ export function assertMortgageMethodTerms(
  * The installment of a LINEAR or INTEREST_ONLY mortgage due on `asOfDate`:
  * interest `roundMoney(debt * periodicRate)` (INV-LOAN-006, unchanged) and
  * the method's principal (table 4.3). `debt` is the ledger debt through that
- * date (`datedLoanDebt`) and `periodicRate` the rate dated to it.
+ * date (`datedLoanDebt`) and `periodicRate` the rate dated to it. An
+ * `offsetBalance` (`datedOffsetBalances`) reduces the balance the interest is
+ * charged on and leaves the method's principal alone
+ * (`docs/specs/loan-offset-accounts.md` section 4).
  *
  * Null for an annuity type, or when a term is missing: the caller declines
  * (spec section 8) rather than pricing a guess.
@@ -311,6 +315,7 @@ export function nonAnnuityInstallment(
   asOfDate: string,
   debt: number,
   periodicRate: number,
+  offsetBalance: number = 0,
 ): MethodInstallment | null {
   const method = amortizationMethodFor(type);
   if (method === "ANNUITY") return null;
@@ -329,6 +334,8 @@ export function nonAnnuityInstallment(
       remaining,
       count,
     }),
-    interest: roundMoney(Math.max(0, debt) * periodicRate),
+    interest: roundMoney(
+      interestBearingDebt(Math.max(0, debt), offsetBalance) * periodicRate,
+    ),
   };
 }

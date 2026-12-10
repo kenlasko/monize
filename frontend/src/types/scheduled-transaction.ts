@@ -482,6 +482,13 @@ export interface OverrideCheckResult {
 export interface LoanProjectionAnchor {
   nextDueDate: string | null;
   debt: number | null;
+  /**
+   * What the loan's offset accounts hold through `nextDueDate` (or today
+   * without one): the projection charges interest on the debt less it
+   * (docs/specs/loan-offset-accounts.md). 0 for a loan with none; absent
+   * from an older server, which reads as none.
+   */
+  offsetBalance?: number;
 }
 
 /**

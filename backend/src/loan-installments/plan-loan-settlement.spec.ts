@@ -189,6 +189,7 @@ describe("planLoanSettlement", () => {
       claims: fixture.claims ?? [],
       postedRowIds: new Set(fixture.postedRowIds ?? []),
       debtByDueDate,
+      offsetByDueDate: new Map(),
     };
   };
 

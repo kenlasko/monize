@@ -53,6 +53,10 @@ import {
   nonAnnuityInstallment,
 } from "./mortgage-installment.util";
 import { datedLoanDebt } from "./dated-loan-debt.util";
+import {
+  datedOffsetBalance,
+  interestBearingDebt,
+} from "./dated-offset-balance.util";
 import { LoanPaymentMatchingService } from "./loan-payment-matching.service";
 import { readLoanFees } from "../loan-installments/loan-fee-lines";
 import { loanFeeFactsFor } from "../loan-installments/loan-fees";
@@ -155,8 +159,13 @@ export class LoanPaymentSetupService {
       paymentFrequency: dto.paymentFrequency,
     };
     assertMortgageMethodTerms(mortgageType, terms);
-    const debt = await withScopedDb(this.dataSource, (m) =>
-      datedLoanDebt(m, account, dto.nextDueDate),
+    const [debt, offsetBalance] = await withScopedDb(
+      this.dataSource,
+      async (m) =>
+        [
+          await datedLoanDebt(m, account, dto.nextDueDate),
+          await datedOffsetBalance(m, account, dto.nextDueDate),
+        ] as const,
     );
     if (debt === null) {
       throw new ServiceUnavailableException(
@@ -178,6 +187,7 @@ export class LoanPaymentSetupService {
           DEFAULT_PERIODS_PER_YEAR,
         mortgageType,
       ),
+      offsetBalance,
     )!;
     return { ...installment, debt };
   }
@@ -299,6 +309,13 @@ export class LoanPaymentSetupService {
 
     // Calculate principal/interest split for the next payment
     const currentBalance = Math.abs(Number(account.currentBalance));
+    // Interest is charged on the balance less the offset accounts' money
+    // (docs/specs/loan-offset-accounts.md section 4); the waterfall below
+    // still bounds the principal by the whole balance.
+    const offsetBalance = await withScopedDb(this.dataSource, (m) =>
+      datedOffsetBalance(m, account, dto.nextDueDate),
+    );
+    const interestBalance = interestBearingDebt(currentBalance, offsetBalance);
     const interestRate = dto.interestRate || Number(account.interestRate) || 0;
     const extraPrincipal = dto.extraPrincipal || 0;
     // Base payment amount excludes extra principal for split calculation
@@ -383,7 +400,7 @@ export class LoanPaymentSetupService {
       }
       if (interestRate > 0) {
         const split = calculateMortgagePaymentSplit(
-          currentBalance,
+          interestBalance,
           interestRate,
           basePaymentAmount,
           periodsPerYearForStoredFrequency(dto.paymentFrequency) ??
@@ -402,7 +419,7 @@ export class LoanPaymentSetupService {
       }
     } else if (interestRate > 0) {
       const split = calculatePaymentSplit(
-        currentBalance,
+        interestBalance,
         interestRate,
         basePaymentAmount,
         dto.paymentFrequency as PaymentFrequency,

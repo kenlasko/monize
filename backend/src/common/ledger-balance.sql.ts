@@ -117,6 +117,37 @@ export const ACCOUNT_BALANCES_AS_OF_DATES_SQL = `SELECT TO_CHAR(d.as_of, 'YYYY-M
   GROUP BY a.id, a.opening_balance, d.as_of`;
 
 /**
+ * The offset a loan's interest is reduced by, for several dates in one
+ * statement (`docs/specs/loan-offset-accounts.md` section 3): `$1` the loan
+ * account, `$2` its owner, `$3` a `date[]` of as-of dates, one row per date
+ * that has at least one offset account (`as_of` as `YYYY-MM-DD`). Each offset
+ * account's balance is the same as-of expression as every other balance, and
+ * one in debit (overdrawn) offsets nothing rather than adding interest:
+ * `GREATEST(balance, 0)` per account, before the sum.
+ *
+ * Only a CHEQUING or SAVINGS account in the loan's own currency counts; the
+ * link is refused otherwise at write time, and the filter repeats it here so
+ * an account whose type or currency later changed cannot offset a figure it
+ * is not in.
+ */
+export const OFFSET_BALANCES_AS_OF_DATES_SQL = `SELECT TO_CHAR(per.as_of, 'YYYY-MM-DD') AS as_of,
+        SUM(GREATEST(per.balance, 0)) AS offset_balance
+   FROM (
+     SELECT d.as_of, a.id, ${LEDGER_BALANCE_EXPRESSION} AS balance
+       FROM accounts a
+       JOIN accounts loan ON loan.id = a.offset_loan_account_id
+       CROSS JOIN unnest($3::date[]) AS d(as_of)
+       ${ledgerBalanceJoin("d.as_of")}
+      WHERE a.offset_loan_account_id = $1
+        AND a.user_id = $2
+        AND loan.user_id = $2
+        AND a.account_type IN ('CHEQUING', 'SAVINGS')
+        AND a.currency_code = loan.currency_code
+      GROUP BY a.id, a.opening_balance, d.as_of
+   ) per
+  GROUP BY per.as_of`;
+
+/**
  * A provisional leg among the movements above: a transfer leg whose amount is
  * Monize's estimate until the other account's own file confirms it
  * (`docs/specs/provisional-amounts.md` section 4). It is the movement

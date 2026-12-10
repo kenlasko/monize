@@ -20,6 +20,7 @@ import { loanRateChangesApi, supportsRateChanges } from '@/lib/loan-rate-changes
 import type { LoanRateChange } from '@/types/loan-rate-change';
 import { Transaction } from '@/types/transaction';
 import { generateLoanSchedule } from '@/lib/loan-schedule';
+import { fetchLoanOffsetBalance, offsetOnly } from '@/lib/loan-offset';
 import {
   buildLoanProjectionInput,
   deriveLoanPaymentHistory,
@@ -253,14 +254,37 @@ export function DebtPayoffTimelineReport() {
     [rateChangeData, rateChangesKey, selectedAccountId],
   );
 
+  // What the loan's offset accounts hold (docs/specs/loan-offset-accounts.md):
+  // the projection charges interest on the balance less it, as the bill does.
+  // Folded into the shared error state like the rate history: an unknown offset
+  // is not a zero one.
+  const {
+    data: offsetData,
+    dataKey: offsetKey,
+    isLoading: offsetLoading,
+    error: offsetError,
+    reload: reloadOffset,
+  } = useReportData(
+    async () => (selectedAccountId ? fetchLoanOffsetBalance(selectedAccountId) : 0),
+    [selectedAccountId],
+    { requestKey: selectedAccountId },
+  );
+  const offsetBalance = offsetKey === selectedAccountId ? (offsetData ?? 0) : 0;
+
   const isLoading =
-    accountsLoading || transactionsLoading || interestLoading || rateChangesLoading;
-  const error = accountsError || transactionsError || interestError || rateChangesError;
+    accountsLoading ||
+    transactionsLoading ||
+    interestLoading ||
+    rateChangesLoading ||
+    offsetLoading;
+  const error =
+    accountsError || transactionsError || interestError || rateChangesError || offsetError;
   const reload = () => {
     reloadAccounts();
     reloadTransactions();
     reloadInterest();
     reloadRateChanges();
+    reloadOffset();
   };
 
   // One derivation for both readers below. Replaying the register twice per
@@ -341,11 +365,12 @@ export function DebtPayoffTimelineReport() {
     // without it the projection runs at whatever stale scalar the account still
     // holds, so this report and the loan detail page gave the same loan two
     // different payoff dates.
+    // Today-anchored, net of the offset accounts' money.
     const projectionInput = buildLoanProjectionInput(
       selectedAccount,
       history,
       rateChanges,
-      null,
+      offsetOnly(offsetBalance),
       todayYmd,
     );
     if (projectionInput) {
@@ -465,7 +490,7 @@ export function DebtPayoffTimelineReport() {
     // the terms strip below read, so a change to how history is derived cannot
     // move one and leave the other. `rateChanges` is a dep because the projection
     // above is built from it.
-  }, [selectedAccount, history, rateChanges, formatChartDate, todayYmd]);
+  }, [selectedAccount, history, rateChanges, offsetBalance, formatChartDate, todayYmd]);
 
   // The terms in effect, from the same history the curve is projected from.
   const currentTerms = useMemo(() => {
@@ -476,10 +501,10 @@ export function DebtPayoffTimelineReport() {
       selectedAccount,
       history,
       rateChanges,
-      null,
+      offsetOnly(offsetBalance),
       todayYmd,
     );
-  }, [selectedAccount, history, rateChanges, todayYmd]);
+  }, [selectedAccount, history, rateChanges, offsetBalance, todayYmd]);
 
   const summary = useMemo(() => {
     if (payoffSchedule.length === 0 || !selectedAccount) return null;

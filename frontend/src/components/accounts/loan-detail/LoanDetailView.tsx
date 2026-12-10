@@ -20,6 +20,7 @@ import {
 } from '@/components/accounts/loan-detail/PaymentMatchingPanel';
 import { ComparisonSummaryCards } from '@/components/accounts/loan-detail/ComparisonSummaryCards';
 import { LoanFeesPanel } from '@/components/accounts/loan-detail/LoanFeesPanel';
+import { LoanOffsetPanel } from '@/components/accounts/loan-detail/LoanOffsetPanel';
 import { SavedScenariosPanel } from '@/components/accounts/loan-detail/SavedScenariosPanel';
 import {
   hasKnownInterestSaved,
@@ -59,7 +60,7 @@ import type { LoanProjectionAnchor } from '@/types/scheduled-transaction';
 import type { Transaction } from '@/types/transaction';
 import type { LoanScenario } from '@/types/loan-scenario';
 import type { LoanRateChange } from '@/types/loan-rate-change';
-import { FIAT_MONEY_DECIMALS, sumMoney } from '@/lib/format';
+import { FIAT_MONEY_DECIMALS, roundMoney, sumMoney } from '@/lib/format';
 
 interface LoanDetailViewProps {
   account: Account;
@@ -224,6 +225,28 @@ export function LoanDetailView({
     () => loanNotAmortizingReason(projectionInput, baseline),
     [projectionInput, baseline],
   );
+
+  // What the offset accounts save over the rest of the loan: the same
+  // projection without the offset, against the baseline. Only a pair that both
+  // reach payoff states a saving (docs/specs/loan-offset-accounts.md section 5).
+  const offsetSavings = useMemo(() => {
+    if (!projectionInput || !baseline) return null;
+    if (!projectionInput.offsetBalance) {
+      return { interestSaved: 0, paymentsSaved: 0 };
+    }
+    const withoutOffset = generateLoanSchedule({
+      ...projectionInput,
+      offsetBalance: undefined,
+    });
+    if (!baseline.paidOff || !withoutOffset.paidOff) return null;
+    return {
+      interestSaved: Math.max(
+        0,
+        roundMoney(withoutOffset.totalInterest - baseline.totalInterest),
+      ),
+      paymentsSaved: Math.max(0, withoutOffset.numPayments - baseline.numPayments),
+    };
+  }, [projectionInput, baseline]);
 
   const scenario = useMemo(
     () =>
@@ -404,6 +427,17 @@ export function LoanDetailView({
   ) : null;
   // A mortgage's fees (docs/specs/mortgage-fees.md), beside the payment
   // matching panel: both describe what the scheduled payment collects.
+  // The loan's offset accounts, beside the fees: both change what each
+  // scheduled payment does.
+  const loanOffsetPanel =
+    account.accountType === 'LOAN' || account.accountType === 'MORTGAGE' ? (
+      <LoanOffsetPanel
+        key={`offset-${account.id}`}
+        account={account}
+        savings={offsetSavings}
+        onChanged={paymentMatching?.onChanged}
+      />
+    ) : null;
   const loanFeesPanel =
     account.accountType === 'MORTGAGE' ? (
       <LoanFeesPanel key={`fees-${account.id}`} account={account} onChanged={paymentMatching?.onChanged} />
@@ -447,6 +481,7 @@ export function LoanDetailView({
           />
           {paymentMatchingPanel}
           {loanFeesPanel}
+          {loanOffsetPanel}
           <div className="w-full">
             <OverpaymentSimulator
               accountId={account.id}
@@ -536,6 +571,7 @@ export function LoanDetailView({
           />
           {paymentMatchingPanel}
           {loanFeesPanel}
+          {loanOffsetPanel}
         </>
       )}
     </div>

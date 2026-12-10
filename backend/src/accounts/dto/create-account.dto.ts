@@ -319,6 +319,14 @@ export class CreateAccountDto {
   @IsDateString()
   dateAcquired?: string;
 
+  @ApiPropertyOptional({
+    description:
+      "For a transaction or savings account: the loan or mortgage it is an offset account for. Its positive balance reduces the balance that loan's interest is charged on.",
+  })
+  @IsOptional()
+  @IsUUID()
+  offsetLoanAccountId?: string;
+
   // Mortgage-specific fields
   @ApiPropertyOptional({
     example: "CANADIAN_FIXED",

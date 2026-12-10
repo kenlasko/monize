@@ -95,6 +95,13 @@ export interface LoanScheduleInput {
   methodTerms?: MethodScheduleTerms;
   /** Date of the first projected payment (row 1) */
   firstPaymentDate: Date;
+  /**
+   * Money in the loan's offset accounts (docs/specs/loan-offset-accounts.md),
+   * held constant over the projection. Every row charges interest on the
+   * balance less it, never below zero; the payment is unchanged, so the extra
+   * goes to principal and the loan finishes sooner. Absent or 0 means none.
+   */
+  offsetBalance?: number;
   overpayments?: OverpaymentPlan;
   /** Known rate steps; each applies from the first payment on/after its date */
   rateChanges?: RateChange[];

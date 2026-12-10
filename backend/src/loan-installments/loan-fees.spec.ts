@@ -291,6 +291,7 @@ describe("mortgage fees", () => {
     if (!identified.managed) throw new Error("fixture is not managed");
     return priceInstallment({
       debt: options.debt ?? 99832.08,
+      offsetBalance: 0,
       annualRate: 5,
       loanAccount: account,
       template: identified,
@@ -310,6 +311,7 @@ describe("mortgage fees", () => {
     if (!identified.managed) throw new Error("fixture is not managed");
     return priceInstallment({
       debt,
+      offsetBalance: 0,
       annualRate: 5,
       loanAccount: account,
       template: identified,
@@ -409,6 +411,7 @@ describe("mortgage fees", () => {
         rateChanges: [],
         occurrences,
         count: 2,
+        offsetLedger: new Map(),
         debtLedger,
         fees,
       });
@@ -419,6 +422,7 @@ describe("mortgage fees", () => {
         rateChanges: [],
         occurrences,
         count: 2,
+        offsetLedger: new Map(),
         debtLedger,
       });
       expect(withFees.status).toBe("priced");
@@ -466,6 +470,7 @@ describe("mortgage fees", () => {
       if (!identified.managed) throw new Error("fixture is not managed");
       const installment = priceInstallment({
         debt: 99832.08,
+        offsetBalance: 0,
         annualRate: 5,
         loanAccount: makeMortgage(),
         template: identified,

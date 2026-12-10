@@ -30,6 +30,13 @@ export interface RefRule {
   scope?: readonly string[];
 }
 
+/** An account-to-account link, cleared when the account it names is gone. */
+const accountLink = (column: string): RefRule => ({
+  column,
+  refTable: "accounts",
+  onMissing: "null",
+});
+
 const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
   categories: [
     { column: "parent_id", refTable: "categories", onMissing: "null" },
@@ -126,11 +133,8 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
   ],
   accounts: [
     { column: "linked_account_id", refTable: "accounts", onMissing: "null" },
-    {
-      column: "linked_loan_account_id",
-      refTable: "accounts",
-      onMissing: "null",
-    },
+    accountLink("linked_loan_account_id"),
+    accountLink("offset_loan_account_id"),
     { column: "source_account_id", refTable: "accounts", onMissing: "null" },
     { column: "institution_id", refTable: "institutions", onMissing: "null" },
     {

@@ -328,6 +328,15 @@ export class UpdateAccountDto {
   @IsUUID()
   linkedLoanAccountId?: string | null;
 
+  @ApiPropertyOptional({
+    description:
+      "For a transaction or savings account: the loan or mortgage it is an offset account for (null to unlink). Its positive balance reduces the balance that loan's interest is charged on.",
+  })
+  @IsOptional()
+  @ValidateIf((o) => o.offsetLoanAccountId !== null)
+  @IsUUID()
+  offsetLoanAccountId?: string | null;
+
   // Mortgage-specific fields
   @ApiPropertyOptional({
     example: "CANADIAN_FIXED",

@@ -135,6 +135,14 @@ Each fee becomes its own line of the scheduled mortgage payment, and the payment
 
 ![The Mortgage fees panel on a mortgage's detail page](images/loan-fees-panel.png)
 
+### Offset Accounts
+
+An offset account is a transaction or savings account whose balance reduces the amount of a loan or mortgage that interest is charged on. With $400,000 owing and $50,000 in the offset account, interest is charged on $350,000. Your repayment stays the same, so the interest you no longer pay goes to principal and the loan is paid off sooner.
+
+To link one, open the loan or mortgage's detail page and use the **Offset accounts** panel: choose the account under **Choose an account to offset** and click **Link**. A loan can have several offset accounts; each account can offset one loan. Only open transaction (chequing) and savings accounts in the loan's currency can be linked, and an overdrawn account offsets nothing. **Unlink** removes the link and leaves the account and its money as they were.
+
+Every scheduled repayment is split into principal and interest using what the offset accounts held on its due date, and the payoff projection, the amortisation report and the debt payoff timeline charge interest on the balance less the offset. The panel shows the total offset balance, the interest it saves and how many repayments sooner the loan is paid off. Those savings assume the offset balance stays at today's amount until the loan is paid off.
+
 ### Payment Matching
 
 If your bank posts one undivided debit for each mortgage or loan installment, turn on **Match imported bank payments** and enter a **Payee pattern** (with a `*` wildcard, for example `*MY BANK*`) and an optional **Description pattern**. When an imported or synced bank row matches, Monize splits it into principal and interest, books it as the installment, and marks the scheduled payment as paid, instead of you ending up with a duplicate. Turning this on turns off auto-posting on the linked bill, because the bank's own row is what gets matched.
@@ -326,7 +334,7 @@ For loans and mortgages, the top of the page shows a row of summary cards:
 | **Est. Payoff** | When the loan is projected to be fully repaid |
 | **Est. Remaining Interest** | The interest still to be paid over the remaining schedule |
 
-Below the cards, the page includes a month-grouped **Loan Schedule** with real per-row interest, a **Payoff Timeline** chart, an interactive **Overpayment Simulator** with **Saved Scenarios** and a scenario comparison chart, an **Impact of Overpayments Made** (Past Impact) analysis, and an editable **Rate History** timeline with **Detect Mortgage Type**. A **Payment matching** panel shows the [payment matching](#payment-matching) rule linked to the loan (or offers **Create one**), lists the installments it settled, and offers **Process history** to run the rule over what you already imported. On a mortgage, a **Mortgage fees** panel lists the [fees](#mortgage-fees) its payment collects and offers **Edit fees**. **Export PDF** saves the whole page as a PDF. The schedule, rate history, and scenario comparison **export to CSV**, and the payoff comparison chart exports to **PNG**. See [Loan Detail Page Tools](reports.md#loan-detail-page-tools) for the full breakdown of each tool.
+Below the cards, the page includes a month-grouped **Loan Schedule** with real per-row interest, a **Payoff Timeline** chart, an interactive **Overpayment Simulator** with **Saved Scenarios** and a scenario comparison chart, an **Impact of Overpayments Made** (Past Impact) analysis, and an editable **Rate History** timeline with **Detect Mortgage Type**. A **Payment matching** panel shows the [payment matching](#payment-matching) rule linked to the loan (or offers **Create one**), lists the installments it settled, and offers **Process history** to run the rule over what you already imported. On a mortgage, a **Mortgage fees** panel lists the [fees](#mortgage-fees) its payment collects and offers **Edit fees**. An **Offset accounts** panel lists the [offset accounts](#offset-accounts) linked to the loan, their total and the interest they save. **Export PDF** saves the whole page as a PDF. The schedule, rate history, and scenario comparison **export to CSV**, and the payoff comparison chart exports to **PNG**. See [Loan Detail Page Tools](reports.md#loan-detail-page-tools) for the full breakdown of each tool.
 
 ![The overpayment simulator on a mortgage, with saved scenarios compared](images/account-mortgage-simulator.png)
 

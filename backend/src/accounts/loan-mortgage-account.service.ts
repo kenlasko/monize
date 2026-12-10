@@ -60,6 +60,10 @@ import {
 } from "../loan-fees/loan-fee-terms";
 import { datedLoanDebt } from "./dated-loan-debt.util";
 import {
+  datedOffsetBalance,
+  interestBearingDebt,
+} from "./dated-offset-balance.util";
+import {
   MortgageType,
   mortgageTypeOf,
   prepaymentModeColumn,
@@ -868,8 +872,13 @@ export class LoanMortgageAccountService {
     // Read before the rate change is recorded, so an unreadable ledger refuses
     // the request before anything is written.
     const effectiveYmd = formatDateYMD(effectiveDate);
-    const debt = await withScopedDb(this.dataSource, (m) =>
-      datedLoanDebt(m, account, effectiveYmd),
+    const [debt, offsetBalance] = await withScopedDb(
+      this.dataSource,
+      async (m) =>
+        [
+          await datedLoanDebt(m, account, effectiveYmd),
+          await datedOffsetBalance(m, account, effectiveYmd),
+        ] as const,
     );
     if (debt === null) {
       throw new ServiceUnavailableException(
@@ -926,6 +935,7 @@ export class LoanMortgageAccountService {
         effectiveYmd,
         debt,
         periodicRate,
+        offsetBalance,
       )!;
       return {
         newRate,
@@ -938,7 +948,9 @@ export class LoanMortgageAccountService {
 
     const paymentAmount =
       rateChange.newPaymentAmount ?? (Number(account.paymentAmount) || 0);
-    const interestPayment = roundMoney(debt * periodicRate);
+    const interestPayment = roundMoney(
+      interestBearingDebt(debt, offsetBalance) * periodicRate,
+    );
     const principalPayment = roundMoney(paymentAmount - interestPayment);
 
     return {

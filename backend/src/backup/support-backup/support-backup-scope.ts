@@ -239,6 +239,7 @@ export function scopeToAccounts(
   const LINK_COLS = [
     "linked_account_id",
     "linked_loan_account_id",
+    "offset_loan_account_id",
     "source_account_id",
   ];
   const primary = new Set<string>();

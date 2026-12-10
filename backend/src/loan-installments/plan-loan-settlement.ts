@@ -355,6 +355,9 @@ export function planLoanSettlement(
   // `payment(s) + E`; pricing spec 7.1, `total(D, E)`).
   const priced = priceInstallment({
     debt: debtBefore,
+    // What the offset accounts held at the slot reduces the interest the
+    // bank charged on it (docs/specs/loan-offset-accounts.md section 4).
+    offsetBalance: facts.offsetByDueDate.get(dueDate) ?? 0,
     annualRate,
     loanAccount,
     template,

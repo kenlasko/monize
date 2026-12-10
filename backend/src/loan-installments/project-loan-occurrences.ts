@@ -153,6 +153,12 @@ export interface ProjectLoanOccurrencesInput {
   readonly count: number;
   /** `datedLoanDebt` at every `originalDate` and `dueDate` among `occurrences`. */
   readonly debtLedger: ReadonlyMap<string, number>;
+  /**
+   * `datedOffsetBalances` at the same dates: the money in the loan's offset
+   * accounts, which reduces the balance each installment's interest is
+   * charged on. A date it does not carry offsets 0.
+   */
+  readonly offsetLedger: ReadonlyMap<string, number>;
   /** The mortgage's configured fees (`readLoanFees`); absent or empty without. */
   readonly fees?: readonly LoanFeeTerms[];
 }
@@ -284,7 +290,15 @@ export function loanProjectionOccurrences<O extends OccurrenceOverrideInput>(
 export function projectLoanOccurrences(
   input: ProjectLoanOccurrencesInput,
 ): LoanOccurrenceProjection {
-  const { schedule, loanAccount, rateChanges, occurrences, debtLedger } = input;
+  const {
+    schedule,
+    loanAccount,
+    rateChanges,
+    occurrences,
+    debtLedger,
+    offsetLedger,
+  } = input;
+  const offsetAt = (date: string): number => offsetLedger.get(date) ?? 0;
 
   const fees = input.fees ?? [];
   const identified = identifyLoanTemplate(input.splits, loanAccount, fees);
@@ -434,6 +448,7 @@ export function projectLoanOccurrences(
           : null;
         const advanced = priceInstallment({
           debt: debtSlot,
+          offsetBalance: offsetAt(originalDate),
           annualRate: rateAtSlot,
           loanAccount,
           template: templateOf(chainExtra, chainFees),
@@ -578,6 +593,7 @@ export function projectLoanOccurrences(
     // on, booked as the posting books it (`bookLoanAllocation`).
     const priced = priceInstallment({
       debt: debtDue,
+      offsetBalance: offsetAt(dueDate),
       annualRate: rateAtDue,
       loanAccount,
       template: templateOf(chainExtra, chainFees),

@@ -18,6 +18,11 @@ const getRateChanges = vi.fn();
 // `AMORTIZING_DEBT_TYPES` from this module's `RATE_CHANGE_ACCOUNT_TYPES`, and a
 // factory listing only the api object replaces the real export with
 // `undefined` -- which is the derivation this file is meant to be exercising.
+// No offset account unless a case links one (docs/specs/loan-offset-accounts.md).
+vi.mock('@/lib/loan-offset', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/loan-offset')>()),
+  fetchLoanOffsetBalance: vi.fn().mockResolvedValue(0),
+}));
 vi.mock('@/lib/loan-rate-changes', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/loan-rate-changes')>()),
   loanRateChangesApi: {

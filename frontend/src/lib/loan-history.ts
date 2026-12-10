@@ -886,6 +886,11 @@ function evaluateLoanProjection(
   todayYmd: string,
 ): LoanProjectionEvaluation {
   const usableAnchor = usableProjectionAnchor(anchor, todayYmd);
+  // The offset is read from the anchor even when its date is not usable: it
+  // is what the offset accounts hold, which an overdue schedule does not make
+  // any less true (docs/specs/loan-offset-accounts.md section 5).
+  const offsetBalance = anchor?.offsetBalance ?? 0;
+  const offsetField = offsetBalance > 0 ? { offsetBalance } : {};
   // Gated on the RESOLVED terms, not on the account's scalars. Gating on the
   // scalars asked the wrong question: this function goes on to resolve both the
   // rate and the payment from the rate history precisely because the scalars can
@@ -965,6 +970,7 @@ function evaluateLoanProjection(
       methodTerms: method.terms,
       firstPaymentDate,
       rateChanges: futureTimeline.rateChanges,
+      ...offsetField,
     };
     // `paymentAmount` is the first projected installment for these methods
     // (`LoanScheduleInput`), which the engine never reads: it is what the
@@ -989,6 +995,7 @@ function evaluateLoanProjection(
       mortgageType,
       firstPaymentDate: seed.firstPaymentDate,
       rateChanges: futureTimeline.rateChanges,
+      ...offsetField,
     },
     reason: null,
   };

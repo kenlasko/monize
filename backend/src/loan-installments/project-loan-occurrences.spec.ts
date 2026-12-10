@@ -125,6 +125,7 @@ describe("projectLoanOccurrences", () => {
     overrides?: LoanOccurrenceOverride[];
     count?: number;
     debt?: number;
+    offset?: number;
   }) => {
     const schedule = options.schedule ?? makeSchedule();
     const count = options.count ?? 5;
@@ -136,6 +137,7 @@ describe("projectLoanOccurrences", () => {
       rateChanges: options.rateChanges ?? timelineA,
       occurrences,
       count,
+      offsetLedger: flatLedger(occurrences, options.offset ?? 0),
       debtLedger: flatLedger(occurrences, options.debt ?? 100000),
     });
   };
@@ -205,6 +207,19 @@ describe("projectLoanOccurrences", () => {
     );
     expect(result.occurrences.every((o) => o.overrideId === null)).toBe(true);
     expect(result.occurrences.every((o) => o.extraPrincipal === 0)).toBe(true);
+  });
+
+  it("charges interest on the debt less the offset and keeps each bill, so the principal grows (docs/specs/loan-offset-accounts.md)", () => {
+    const plain = project({ count: 2 }).occurrences;
+    const offset = project({ count: 2, offset: 20000 }).occurrences;
+    // 80,000 at 5% a year for a month.
+    expect(offset[0].interest).toBe(333.33);
+    expect(offset[0].principal).toBe(251.26);
+    expect(offset.map((o) => o.amount)).toEqual(plain.map((o) => o.amount));
+    expect(Number(offset[1].debtBefore)).toBeLessThan(
+      Number(plain[1].debtBefore),
+    );
+    expect(Number(offset[1].interest)).toBeLessThan(Number(plain[1].interest));
   });
 
   it("answers the first occurrence as the stored template, which is what posting it books (8.6)", () => {
@@ -453,6 +468,7 @@ describe("projectLoanOccurrences", () => {
         rateChanges: timelineA,
         occurrences,
         count: 2,
+        offsetLedger: new Map(),
         debtLedger: flatLedger(occurrences, 100000),
       });
       expect(result.occurrences[1]).toMatchObject({
@@ -484,6 +500,7 @@ describe("projectLoanOccurrences", () => {
       rateChanges: timelineA,
       occurrences,
       count: 3,
+      offsetLedger: new Map(),
       debtLedger,
     });
     // 99,000.00 - 167.92 - 168.62
@@ -567,6 +584,7 @@ describe("projectLoanOccurrences", () => {
         rateChanges: timelineA,
         occurrences,
         count: 3,
+        offsetLedger: new Map(),
         debtLedger: new Map([
           ["2023-02-03", 100],
           ["2023-03-03", 100],
@@ -663,6 +681,7 @@ describe("projectLoanOccurrences", () => {
         rateChanges: [],
         occurrences,
         count: 4,
+        offsetLedger: new Map(),
         debtLedger: new Map([
           ["2023-02-03", 0],
           ["2023-03-03", 0],
@@ -789,6 +808,7 @@ describe("projectLoanOccurrences", () => {
         rateChanges: timelineA,
         occurrences,
         count: 2,
+        offsetLedger: new Map(),
         debtLedger: flatLedger(occurrences, 100000),
       });
       expect(result.occurrences.map((o) => [o.originalDate, o.amount])).toEqual(
@@ -895,6 +915,7 @@ describe("projectLoanOccurrences", () => {
           rateChanges: timelineA,
           occurrences,
           count: 2,
+          offsetLedger: new Map(),
           debtLedger: new Map([["2023-02-03", 100000]]),
         }),
       ).toThrow("2023-03-03");
@@ -947,6 +968,7 @@ describe("projectLoanOccurrences", () => {
         rateChanges: timelineA,
         occurrences: [],
         count: 12,
+        offsetLedger: new Map(),
         debtLedger: new Map(),
       }),
     ).toEqual({ status: "priced", occurrences: [] });

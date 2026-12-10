@@ -20,6 +20,10 @@ import {
 import { LOAN_LIKE_ACCOUNT_TYPES } from "../common/currency-minor-unit.util";
 import { datedLoanDebt } from "../accounts/dated-loan-debt.util";
 import {
+  datedOffsetBalance,
+  interestBearingDebt,
+} from "../accounts/dated-offset-balance.util";
+import {
   LoanRateChange,
   LoanRateChangeSource,
 } from "../loan-rate-changes/entities/loan-rate-change.entity";
@@ -609,6 +613,14 @@ export function methodTermsDecline(loanAccount: Account): string | null {
 export interface PriceInstallmentInput {
   /** The ledger debt through `asOfDate`, positive and not yet retired. */
   debt: number;
+  /**
+   * The money in the loan's offset accounts through `asOfDate`
+   * (`datedOffsetBalances`); 0 for a loan with none. Interest is charged on
+   * `debt - offsetBalance`, never below zero; the payment, the principal
+   * bound and every fee still read `debt` (`docs/specs/loan-offset-accounts.md`
+   * section 4).
+   */
+  offsetBalance: number;
   /** The annual rate in percent that applies on `asOfDate`. */
   annualRate: number;
   loanAccount: Account;
@@ -652,6 +664,7 @@ export function priceInstallment(
 ): PricedInstallment {
   const {
     debt,
+    offsetBalance,
     annualRate,
     loanAccount,
     template,
@@ -729,7 +742,11 @@ export function priceInstallment(
         );
 
   const periodicRate = periodicRateFor(loanAccount, frequency, annualRate);
-  const newInterest = roundMoney(debt * periodicRate);
+  // The offset reduces the balance interest is charged on, and nothing else:
+  // the payment stays as configured, so what it no longer pays in interest
+  // goes to principal and the loan finishes sooner (spec section 4).
+  const interestDebt = interestBearingDebt(debt, offsetBalance);
+  const newInterest = roundMoney(interestDebt * periodicRate);
 
   // A LINEAR or INTEREST_ONLY installment is derived, not configured: its
   // principal comes from table 4.3 on this date's debt and calendar, so the
@@ -746,6 +763,7 @@ export function priceInstallment(
           asOfDate,
           debt,
           periodicRate,
+          offsetBalance,
         )
       : null;
 
@@ -944,8 +962,13 @@ export async function resolveInstallmentCore(
       precedingSlotDate(slotCalendarOf(scheduledTransaction), asOfDate),
     );
 
+  // The offset at the same date as the debt, read only once the installment
+  // is going to be priced.
+  const offsetBalance = await datedOffsetBalance(m, loanAccount, asOfDate);
+
   return priceInstallment({
     debt,
+    offsetBalance,
     annualRate: recordedRate,
     loanAccount,
     template: {

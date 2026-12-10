@@ -46,6 +46,7 @@ import {
   ScheduleRow,
 } from "@/lib/loan-schedule-types";
 import { roundMoney, roundToCents, roundToDecimals } from "@/lib/format";
+import { interestBearingBalance } from "@/lib/loan-offset";
 import { generateMethodSchedule } from "@/lib/loan-schedule-methods";
 import { amortizationMethodFor } from "@/lib/mortgage-type";
 import type { MortgageType } from "@/types/account";
@@ -219,7 +220,9 @@ export function generateBudgetSchedule(
       rateChangeIndex++;
     }
 
-    const interest = balance * currentPeriodicRate;
+    const interest =
+      interestBearingBalance(balance, input.offsetBalance) *
+      currentPeriodicRate;
 
     // The installment for the split: re-amortized over the remaining
     // contractual term (LOWER_INSTALLMENT) or the fixed contractual installment
@@ -435,7 +438,9 @@ export function generateLoanSchedule(
       rateChangeIndex++;
     }
 
-    const interest = balance * currentPeriodicRate;
+    const interest =
+      interestBearingBalance(balance, input.offsetBalance) *
+      currentPeriodicRate;
     let principal = currentPayment - interest;
 
     if (principal <= 0 && rescueEnd !== null) {
@@ -558,4 +563,3 @@ export function generateLoanSchedule(
     finalPaymentAmount: roundToCents(currentPayment),
   };
 }
-

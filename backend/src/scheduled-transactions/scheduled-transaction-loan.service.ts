@@ -3,6 +3,10 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import {
+  datedOffsetBalance,
+  datedOffsetBalances,
+} from "../accounts/dated-offset-balance.util";
 import { DataSource, EntityManager } from "typeorm";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
 import { ScheduledTransactionSplit } from "./entities/scheduled-transaction-split.entity";
@@ -10,6 +14,7 @@ import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-o
 import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.entity";
 import { Account } from "../accounts/entities/account.entity";
 import { ensureYMD } from "../common/recurrence";
+import { todayYMD } from "../common/date-utils";
 import { addDaysYMD } from "../common/date-utils";
 import {
   LoanOccurrence,
@@ -346,11 +351,20 @@ export class ScheduledTransactionLoanService {
    * `nextDueDate`/`debt` are null when the loan has no active scheduled payment
    * transferring to it; a projection then has no bill to be in parity with and
    * anchors at today, which the caller keeps as its fallback.
+   *
+   * `offsetBalance` is what the loan's offset accounts hold through the next
+   * due date, or through today without one (`docs/specs/loan-offset-accounts.md`
+   * section 5): the projection charges interest on the debt less it, as the
+   * bill does. 0 for a loan with no offset account.
    */
   async getLoanProjectionAnchor(
     userId: string,
     loanAccountId: string,
-  ): Promise<{ nextDueDate: string | null; debt: number | null }> {
+  ): Promise<{
+    nextDueDate: string | null;
+    debt: number | null;
+    offsetBalance: number;
+  }> {
     return withScopedDb(this.dataSource, async (m) => {
       const loanAccount = await m.getRepository(Account).findOne({
         where: { id: loanAccountId, userId },
@@ -359,7 +373,7 @@ export class ScheduledTransactionLoanService {
         !loanAccount ||
         !LOAN_LIKE_ACCOUNT_TYPES.has(loanAccount.accountType)
       ) {
-        return { nextDueDate: null, debt: null };
+        return { nextDueDate: null, debt: null, offsetBalance: 0 };
       }
 
       // WHICH schedule is the loan's payment is the account's own statement:
@@ -410,7 +424,11 @@ export class ScheduledTransactionLoanService {
       );
       const nextDueDate = scheduleRows[0]?.next_due_date ?? null;
       if (!nextDueDate) {
-        return { nextDueDate: null, debt: null };
+        return {
+          nextDueDate: null,
+          debt: null,
+          offsetBalance: await datedOffsetBalance(m, loanAccount, todayYMD()),
+        };
       }
 
       const debt = await datedLoanDebt(m, loanAccount, nextDueDate);
@@ -425,7 +443,11 @@ export class ScheduledTransactionLoanService {
           ),
         );
       }
-      return { nextDueDate, debt };
+      return {
+        nextDueDate,
+        debt,
+        offsetBalance: await datedOffsetBalance(m, loanAccount, nextDueDate),
+      };
     });
   }
 
@@ -564,6 +586,11 @@ export class ScheduledTransactionLoanService {
       occurrences.flatMap((o) => [o.originalDate, o.dueDate]),
     );
     if (debtLedger === null) return null;
+    const offsetLedger = await datedOffsetBalances(
+      m,
+      loanAccount,
+      occurrences.flatMap((o) => [o.originalDate, o.dueDate]),
+    );
 
     const projection = projectLoanOccurrences({
       schedule,
@@ -573,6 +600,7 @@ export class ScheduledTransactionLoanService {
       occurrences,
       count,
       debtLedger,
+      offsetLedger,
       fees: await readLoanFees(m, loanAccount),
     });
     return {

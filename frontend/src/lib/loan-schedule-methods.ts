@@ -28,6 +28,7 @@
  */
 
 import { roundMoney, roundToCents, roundToDecimals } from "@/lib/format";
+import { interestBearingBalance } from "@/lib/loan-offset";
 import {
   isDebtOutstanding,
   advanceDate,
@@ -111,7 +112,8 @@ export function generateMethodSchedule(
 
   // A budget replaces the recurring extra and the lump sums, as it does for
   // the annuity engine.
-  const recurringExtra = budget === null ? overpayments?.recurringExtra : undefined;
+  const recurringExtra =
+    budget === null ? overpayments?.recurringExtra : undefined;
   const recurringOccurrences =
     recurringExtra && recurringExtra.amount > 0
       ? recurringOccurrencesDue(recurringExtra, firstPaymentDate)
@@ -175,7 +177,9 @@ export function generateMethodSchedule(
       return withheldSchedule();
     }
 
-    const interest = roundMoney(balance * periodicRate);
+    const interest = roundMoney(
+      interestBearingBalance(balance, input.offsetBalance) * periodicRate,
+    );
     const principal = methodPrincipal({
       method,
       mode: rule,

@@ -7,6 +7,7 @@ import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.e
 import { lockAccountsForBalanceWrite } from "../common/db/locks";
 import { addDaysYMD } from "../common/date-utils";
 import { datedLoanDebts } from "../accounts/dated-loan-debt.util";
+import { datedOffsetBalances } from "../accounts/dated-offset-balance.util";
 import {
   DateRange,
   occurrenceSlotsInRange,
@@ -59,6 +60,8 @@ export interface LoanSettlementFacts {
   readonly postedRowIds: ReadonlySet<string>;
   /** `datedLoanDebt` at each slot date. */
   readonly debtByDueDate: ReadonlyMap<string, number>;
+  /** `datedOffsetBalances` at each slot date: what the loan's offset accounts held. */
+  readonly offsetByDueDate: ReadonlyMap<string, number>;
 }
 
 /** The loan's account row or its ledger could not be read: not a zero, not "not a loan". */
@@ -155,6 +158,7 @@ export async function loadLoanSettlementFacts(
       claims: [],
       postedRowIds,
       debtByDueDate: new Map(),
+      offsetByDueDate: new Map(),
     };
   }
 
@@ -193,6 +197,12 @@ export async function loadLoanSettlementFacts(
     };
   }
 
+  const offsetByDueDate = await datedOffsetBalances(
+    m,
+    loanAccount,
+    slots.map((slot) => slot.date),
+  );
+
   return {
     kind: "facts",
     loanAccount,
@@ -203,6 +213,7 @@ export async function loadLoanSettlementFacts(
     claims,
     postedRowIds,
     debtByDueDate,
+    offsetByDueDate,
   };
 }
 
