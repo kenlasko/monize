@@ -223,7 +223,9 @@ export interface MnyFileCounts {
  * four vintages the fixtures cover.
  */
 export function detectEra(tables: MnyTables, db: MnyDatabase): MnyEra {
-  const transactionTable = tables.availability.find(
+  // The transactions reader's own entry: the bills reader also reads `TRN`
+  // (its templates) through a spec with no payee column.
+  const transactionTable = tables.transactions.availability.find(
     (entry) => entry.table === "TRN",
   );
   if (!transactionTable?.present) {

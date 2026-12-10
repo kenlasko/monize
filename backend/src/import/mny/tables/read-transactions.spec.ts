@@ -71,6 +71,63 @@ describe("markPendingInstances", () => {
   });
 });
 
+describe("markPendingInstances, more than one step from the instance", () => {
+  it("follows a receiving leg that is itself split, and its children's own transfers", () => {
+    // Review finding: instance 9 transfers to 40 in a second account; 40
+    // is split, and its child 42 transfers on to 70 in a third account. All
+    // of it is the same unposted occurrence.
+    const rows = [9, 40, 41, 42, 70].map((handle) =>
+      mnyTransaction({ handle }),
+    );
+
+    const marked = markPendingInstances(
+      rows,
+      [
+        { parent: 40, child: 41, position: 0 },
+        { parent: 40, child: 42, position: 1 },
+      ],
+      [
+        { from: 9, to: 40 },
+        { from: 42, to: 70 },
+      ],
+      new Set([9]),
+    );
+
+    expect(marked.map((row) => isUnpostedRow(row.flags))).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it("never walks up a split to a parent, which may be a posting", () => {
+    // The far leg 61 is a child of 60: the walk stops at 61, so 60 and its
+    // other child 62 stay postings.
+    const rows = [9, 60, 61, 62].map((handle) => mnyTransaction({ handle }));
+
+    const marked = markPendingInstances(
+      rows,
+      [
+        { parent: 60, child: 61, position: 0 },
+        { parent: 60, child: 62, position: 1 },
+      ],
+      [{ from: 9, to: 61 }],
+      new Set([9]),
+    );
+
+    expect(marked.map((row) => [row.handle, isUnpostedRow(row.flags)])).toEqual(
+      [
+        [9, true],
+        [60, false],
+        [61, true],
+        [62, false],
+      ],
+    );
+  });
+});
+
 describe("readTransactionData", () => {
   const COLUMNS = ["htrn", "hacct", "dt", "amt", "grftt", "frq", "htrnSrc"];
   const ROWS = [

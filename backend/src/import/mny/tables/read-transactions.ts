@@ -118,9 +118,12 @@ export function readTransactionData(db: MnyDatabase): MnyTransactionData {
  * Flags each series' pending instance as unposted, in the Money Plus layout
  * `isUnpostedRow` reads, so no mapper imports it as a posting. The rest of the
  * same unposted occurrence is flagged with it, as Money Plus flags every row
- * of one itself: a split instance's `TRN_SPLIT` children, and the other side
- * of each `TRN_XFER` pair the instance or one of its children is in (a
- * scheduled transfer's receiving leg, a split payment's loan-account leg).
+ * of one itself: the `TRN_SPLIT` children of every flagged row, and the other
+ * side of every `TRN_XFER` pair a flagged row is in (a scheduled transfer's
+ * receiving leg, a split payment's loan-account leg), repeated until nothing
+ * new is reached, so a receiving leg that is itself split, and its children's
+ * own transfer legs, go with it. The walk only goes down a split, never up to
+ * a parent, so it cannot reach a posted row through a shared ancestor.
  */
 export function markPendingInstances(
   transactions: readonly MnyTransaction[],
@@ -131,26 +134,25 @@ export function markPendingInstances(
   if (pending.size === 0) {
     return [...transactions];
   }
-  const occurrence = new Set(pending);
+  const unposted = new Set(pending);
+  const links: Array<readonly [number, number]> = [];
   for (const split of splits) {
-    if (
-      split.parent !== null &&
-      split.child !== null &&
-      pending.has(split.parent)
-    ) {
-      occurrence.add(split.child);
+    if (split.parent !== null && split.child !== null) {
+      links.push([split.parent, split.child]);
     }
   }
-  const unposted = new Set(occurrence);
   for (const transfer of transfers) {
-    if (transfer.from === null || transfer.to === null) {
-      continue;
+    if (transfer.from !== null && transfer.to !== null) {
+      links.push([transfer.from, transfer.to], [transfer.to, transfer.from]);
     }
-    if (occurrence.has(transfer.from)) {
-      unposted.add(transfer.to);
-    }
-    if (occurrence.has(transfer.to)) {
-      unposted.add(transfer.from);
+  }
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [from, to] of links) {
+      if (unposted.has(from) && !unposted.has(to)) {
+        unposted.add(to);
+        grew = true;
+      }
     }
   }
   return transactions.map((row) =>

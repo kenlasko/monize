@@ -649,7 +649,7 @@ export interface MappedBills {
   readonly seriesInFile: number;
   /** Series that could not be mapped at all (no template, no usable date). */
   readonly skipped: number;
-  /** False for Money 2001 files, which predate the `BILL` table. */
+  /** False only when neither `BILL` nor, in a file without it, `TRN` could be read. */
   readonly supported: boolean;
   readonly warnings: readonly MnyWarning[];
 }

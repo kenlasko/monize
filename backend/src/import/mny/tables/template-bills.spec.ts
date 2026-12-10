@@ -196,4 +196,26 @@ describe("pendingInstanceHandles", () => {
 
     expect([...pendingInstanceHandles(db)]).toEqual([9]);
   });
+
+  it("makes no series of a template whose instance does not name it back", () => {
+    // Review finding: row 9 imports as the posting it is (it does not name
+    // template 8), so a series dated on it would book that occurrence twice.
+    const db = fakeMnyDatabase({
+      TRN: {
+        columns: COLUMNS,
+        rows: [
+          { htrn: 8, frq: 3, htrnSrc: 9, dt: new Date("2027-01-01T00:00:00Z") },
+          {
+            htrn: 9,
+            frq: -1,
+            htrnSrc: null,
+            dt: new Date("2027-01-01T00:00:00Z"),
+          },
+        ],
+      },
+    });
+
+    expect([...pendingInstanceHandles(db)]).toEqual([]);
+    expect(readBillData(db).bills).toEqual([]);
+  });
 });

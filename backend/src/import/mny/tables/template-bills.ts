@@ -62,7 +62,12 @@ export function keepsSeriesInTransactions(db: MnyDatabase): boolean {
 
 interface TemplateRead {
   readonly availability: TableAvailability;
-  /** The series' templates: a recurrence that names a pending instance. */
+  /**
+   * The series' templates: a recurrence whose named instance names it back.
+   * One whose instance does not (a stale link) is no series: that row imports
+   * as the posting it is, and a series dated on it would book the same
+   * occurrence a second time when it posts.
+   */
   readonly templates: readonly TrnLink[];
   /** The instances whose own `htrnSrc` names their template back. */
   readonly pending: ReadonlySet<number>;
@@ -86,21 +91,24 @@ function readTemplates(db: MnyDatabase): TemplateRead {
       byHandle.set(row.handle, row);
     }
   }
-  const templates = read.rows.filter(
-    (row) =>
-      row.handle !== null &&
-      isRecurrenceTemplate(row.frequency) &&
-      row.pendingInstance !== null,
-  );
+  const templates: TrnLink[] = [];
   const pending = new Set<number>();
-  for (const template of templates) {
-    const instance = byHandle.get(template.pendingInstance as number);
+  for (const row of read.rows) {
+    if (
+      row.handle === null ||
+      !isRecurrenceTemplate(row.frequency) ||
+      row.pendingInstance === null
+    ) {
+      continue;
+    }
+    const instance = byHandle.get(row.pendingInstance);
     if (
       instance !== undefined &&
       !isRecurrenceTemplate(instance.frequency) &&
-      instance.pendingInstance === template.handle
+      instance.pendingInstance === row.handle
     ) {
-      pending.add(instance.handle as number);
+      templates.push(row);
+      pending.add(row.pendingInstance);
     }
   }
   const result = { availability: read.availability, templates, pending };
