@@ -43,6 +43,11 @@ export interface MnyPreviewAccount {
   readonly favourite: boolean;
   /** True for Money's watch accounts, which import excluded from net worth. */
   readonly excludeFromNetWorth: boolean;
+  /**
+   * The `key` of the other half of an investment pair, or null. The server
+   * includes or drops a pair as one, by its investment account's handle.
+   */
+  readonly linkedKey: string | null;
 }
 
 /**
@@ -185,6 +190,7 @@ export function buildPreview(input: BuildPreviewInput): MnyPreview {
       closed: account.closed,
       favourite: account.favourite,
       excludeFromNetWorth: account.excludeFromNetWorth,
+      linkedKey: account.linkedKey,
     }),
   );
 

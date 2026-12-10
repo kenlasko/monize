@@ -35,6 +35,7 @@ describe("recogniseUnflaggedWatchAccounts", () => {
           [favourites, chequing],
           [mnyTransaction({ handle: 1, account: 2 })],
           [],
+          true,
         ),
       ),
     ).toEqual([
@@ -47,7 +48,9 @@ describe("recogniseUnflaggedWatchAccounts", () => {
     const flagged = mnyAccount({ handle: 3, watch: true });
 
     expect(
-      watchOf(recogniseUnflaggedWatchAccounts([favourites, flagged], [], [])),
+      watchOf(
+        recogniseUnflaggedWatchAccounts([favourites, flagged], [], [], true),
+      ),
     ).toEqual([
       [1, false],
       [3, true],
@@ -59,7 +62,9 @@ describe("recogniseUnflaggedWatchAccounts", () => {
       accounts: ReturnType<typeof mnyAccount>[],
       transactions: ReturnType<typeof mnyTransaction>[] = [],
       lots: MnyLot[] = [],
-    ) => recogniseUnflaggedWatchAccounts(accounts, transactions, lots)[0].watch;
+    ) =>
+      recogniseUnflaggedWatchAccounts(accounts, transactions, lots, true)[0]
+        .watch;
 
     it("it has a cash companion", () => {
       expect(isWatch([{ ...favourites, relatedAccount: 9 }])).toBe(false);
@@ -87,6 +92,30 @@ describe("recogniseUnflaggedWatchAccounts", () => {
 
     it("it is not an investment account", () => {
       expect(isWatch([{ ...favourites, type: 0 }])).toBe(false);
+    });
+
+    it("another account has the same shape, so neither can be told apart", () => {
+      // An empty account the user just opened looks exactly like it.
+      const newDepot = mnyAccount({
+        handle: 7,
+        type: MNY_ACCOUNT_TYPE.INVESTMENT,
+        name: "Neues Depot",
+      });
+
+      expect(
+        watchOf(
+          recogniseUnflaggedWatchAccounts([favourites, newDepot], [], [], true),
+        ),
+      ).toEqual([
+        [1, false],
+        [7, false],
+      ]);
+    });
+
+    it("the file has no fWatch column at all (Money 97-99)", () => {
+      expect(
+        recogniseUnflaggedWatchAccounts([favourites], [], [], false)[0].watch,
+      ).toBe(false);
     });
   });
 });
@@ -123,5 +152,18 @@ describe("readMnyTables", () => {
       ["Anlagefavoriten", true],
       ["Test Girokonto", false],
     ]);
+  });
+
+  it("leaves a file without an fWatch column to its own accounts", () => {
+    const { reference } = readMnyTables(
+      fakeMnyDatabase({
+        ACCT: {
+          columns: ["hacct", "at", "szFull", "amtOpen"],
+          rows: [{ hacct: 1, at: 5, szFull: "IRA 2025", amtOpen: "0" }],
+        },
+      }),
+    );
+
+    expect(reference.accounts.map((account) => account.watch)).toEqual([false]);
   });
 });

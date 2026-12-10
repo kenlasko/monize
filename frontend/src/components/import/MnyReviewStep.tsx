@@ -7,7 +7,12 @@ import { HelpLink } from '@/components/help/HelpLink';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { formatAccountType } from '@/lib/account-utils';
-import { MnyImportOptionsInput, MnyPreview, MnyRename } from '@/lib/import-mny';
+import {
+  MnyImportOptionsInput,
+  MnyPreview,
+  MnyRename,
+  selectionHandle,
+} from '@/lib/import-mny';
 import {
   BinaryImportFormat,
   MNY_FORMAT,
@@ -81,8 +86,12 @@ export function MnyReviewStep({
   const { formatDate } = useDateFormat();
 
   const { counts, fileCounts } = preview;
-  const includedCount = preview.accounts.filter(
-    (account) => account.handle === null || !excludedHandles.has(account.handle),
+  // A pair is kept or dropped as one, by its brokerage half's handle, so each
+  // row's box reads and toggles that handle (`selectionHandle`).
+  const isIncluded = (selection: number | null) =>
+    selection === null || !excludedHandles.has(selection);
+  const includedCount = preview.accounts.filter((account) =>
+    isIncluded(selectionHandle(account, preview.accounts)),
   ).length;
   const blankRename = hasBlankRename(preview.nameFixes, options.renames);
 
@@ -277,8 +286,8 @@ export function MnyReviewStep({
             <tbody className="divide-y divide-border">
               {preview.accounts.map((account) => {
                 const handle = account.handle;
-                const included =
-                  handle === null || !excludedHandles.has(handle);
+                const selection = selectionHandle(account, preview.accounts);
+                const included = isIncluded(selection);
                 const currency =
                   (handle !== null ? currencyOverrides.get(handle) : null) ??
                   account.currencyCode;
@@ -292,8 +301,10 @@ export function MnyReviewStep({
                       <input
                         type="checkbox"
                         checked={included}
-                        disabled={handle === null}
-                        onChange={() => handle !== null && onToggleAccount(handle)}
+                        disabled={selection === null}
+                        onChange={() =>
+                          selection !== null && onToggleAccount(selection)
+                        }
                         aria-label={t('mnyReview.table.includeAccount', {
                           name: account.name,
                         })}

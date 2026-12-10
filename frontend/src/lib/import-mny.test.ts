@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import apiClient from './api';
-import { defaultExcludedAccountHandles, mnyImportApi } from './import-mny';
+import {
+  defaultExcludedAccountHandles,
+  mnyImportApi,
+  selectionHandle,
+} from './import-mny';
 import type { MnyPreviewAccount } from './import-mny';
 import { setCache, getCached, clearAllCache } from './apiCache';
 
@@ -156,5 +160,74 @@ describe('defaultExcludedAccountHandles', () => {
         account({ handle: 6, excludeFromNetWorth: undefined }),
       ]),
     ).toEqual(new Set([1]));
+  });
+
+  // A pair with a cash companion: the brokerage half (handle 10) decides it,
+  // and the companion's rows and balance are counted on the cash half only.
+  const pair = (cash: Partial<MnyPreviewAccount>) => [
+    account({ key: 'acct-10', handle: 10, linkedKey: 'acct-11' }),
+    account({
+      key: 'acct-11',
+      handle: 11,
+      name: 'Investments to Watch - Cash',
+      accountSubType: 'INVESTMENT_CASH',
+      linkedKey: 'acct-10',
+      ...cash,
+    }),
+  ];
+
+  it('unticks an empty pair once, by its brokerage handle', () => {
+    expect(defaultExcludedAccountHandles(pair({}))).toEqual(new Set([10]));
+  });
+
+  it.each([
+    ['transactions', { transactionCount: 3 }],
+    ['an opening balance', { openingBalance: 50 }],
+  ])('keeps a pair whose cash half holds %s', (_label, cash) => {
+    expect(defaultExcludedAccountHandles(pair(cash))).toEqual(new Set());
+  });
+});
+
+describe('selectionHandle', () => {
+  const row = (overrides: Partial<MnyPreviewAccount>): MnyPreviewAccount => ({
+    key: 'acct-1',
+    handle: 1,
+    name: 'Depot',
+    moneyName: 'Depot',
+    accountType: 'INVESTMENT',
+    accountSubType: 'INVESTMENT_BROKERAGE',
+    currencyCode: 'EUR',
+    transactionCount: 0,
+    investmentCount: 0,
+    openingBalance: 0,
+    finalBalance: 0,
+    closed: false,
+    favourite: false,
+    ...overrides,
+  });
+  const brokerage = row({ linkedKey: 'acct-1-cash' });
+  const synthesizedCash = row({
+    key: 'acct-1-cash',
+    handle: null,
+    accountSubType: 'INVESTMENT_CASH',
+    linkedKey: 'acct-1',
+  });
+  const companionCash = row({
+    key: 'acct-2',
+    handle: 2,
+    accountSubType: 'INVESTMENT_CASH',
+    linkedKey: 'acct-1',
+  });
+
+  it('answers a cash half with its brokerage half, which the server reads', () => {
+    expect(selectionHandle(synthesizedCash, [brokerage, synthesizedCash])).toBe(1);
+    expect(selectionHandle(companionCash, [brokerage, companionCash])).toBe(1);
+  });
+
+  it('answers every other row with its own handle', () => {
+    expect(selectionHandle(brokerage, [brokerage, synthesizedCash])).toBe(1);
+    expect(selectionHandle(row({ handle: 5, accountType: 'CHEQUING', accountSubType: null }), [])).toBe(5);
+    // A backend predating linkedKey: the row stands alone, as before.
+    expect(selectionHandle(row({ handle: null, accountSubType: 'INVESTMENT_CASH' }), [])).toBeNull();
   });
 });

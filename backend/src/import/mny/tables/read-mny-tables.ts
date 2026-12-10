@@ -32,6 +32,7 @@ export function readMnyTables(db: MnyDatabase): MnyTables {
       read.accounts,
       transactions.transactions,
       investments.lots,
+      recordsColumn(read.availability, "ACCT", "watch"),
     ),
   };
 
@@ -47,6 +48,16 @@ export function readMnyTables(db: MnyDatabase): MnyTables {
       bills.availability,
     ],
   };
+}
+
+/** Whether the file has `table` and a column for `field` in it. */
+function recordsColumn(
+  availability: readonly TableAvailability[],
+  table: string,
+  field: string,
+): boolean {
+  const entry = availability.find((candidate) => candidate.table === table);
+  return entry?.present === true && !entry.missingFields.includes(field);
 }
 
 /** Tables this Money version does not have at all. */

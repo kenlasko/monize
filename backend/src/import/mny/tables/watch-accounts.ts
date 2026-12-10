@@ -10,18 +10,25 @@ import { MnyAccount, MnyLot, MnyTransaction } from "../model/mny-rows";
  * ("investment favourites"), but every row's `fWatch` is false, so it imported
  * as an ordinary investment pair in the file's original currency.
  *
- * Only when the file flags no account at all is one recognised by shape: an
- * investment account with no cash companion on either side of `hacctRel`, a
- * zero opening balance, and no `TRN` or `LOT` row. Money creates its own
- * investment accounts with a companion, and an account holding nothing has
- * nothing a net-worth exclusion could hide, so a wrong guess costs nothing.
+ * Only in a file that records `fWatch` and sets it on no account is one
+ * recognised by shape: an investment account with no cash companion on either
+ * side of `hacctRel`, a zero opening balance, and no `TRN` or `LOT` row. Money
+ * keeps exactly one watch account, so the shape decides only when exactly one
+ * account has it; two or more are ambiguous (an empty account the user opened
+ * looks the same) and none is flagged. A Money 97-99 file has no `fWatch`
+ * column at all and its accounts are left as they are.
+ *
+ * A wrong guess is not free: the account is created excluded from net worth,
+ * and stays so until the user changes it. That is why the wizard shows it
+ * unticked rather than dropping it, so the person sees the decision.
  */
 export function recogniseUnflaggedWatchAccounts(
   accounts: readonly MnyAccount[],
   transactions: readonly MnyTransaction[],
   lots: readonly MnyLot[],
+  fileRecordsWatch: boolean,
 ): MnyAccount[] {
-  if (accounts.some((account) => account.watch)) {
+  if (!fileRecordsWatch || accounts.some((account) => account.watch)) {
     return [...accounts];
   }
 
@@ -37,14 +44,20 @@ export function recogniseUnflaggedWatchAccounts(
     }
   }
 
+  const candidates = accounts.filter(
+    (account) =>
+      account.handle !== null &&
+      account.type === MNY_ACCOUNT_TYPE.INVESTMENT &&
+      account.relatedAccount === null &&
+      !related.has(account.handle) &&
+      account.openingBalance === 0 &&
+      !used.has(account.handle),
+  );
+  if (candidates.length !== 1) {
+    return [...accounts];
+  }
+  const [watch] = candidates;
   return accounts.map((account) =>
-    account.handle !== null &&
-    account.type === MNY_ACCOUNT_TYPE.INVESTMENT &&
-    account.relatedAccount === null &&
-    !related.has(account.handle) &&
-    account.openingBalance === 0 &&
-    !used.has(account.handle)
-      ? { ...account, watch: true }
-      : account,
+    account === watch ? { ...account, watch: true } : account,
   );
 }

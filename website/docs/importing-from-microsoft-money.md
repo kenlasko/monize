@@ -138,7 +138,7 @@ With **Start fresh** ticked, **Start import** first opens **Remove Existing Data
 
 ### What Is Imported
 
-- **Accounts** of every type, with opening balances, currencies, and closed and favourite flags. A Money investment account becomes Monize's linked cash and brokerage pair, matching how Money itself stores them. Money's watch accounts ("Investments to Watch", "Anlagefavoriten" in a German Money 2000 file) are created excluded from net worth, since they track quotes rather than money you hold. One that holds nothing starts unticked in the review step; tick it if you want it anyway.
+- **Accounts** of every type, with opening balances, currencies, and closed and favourite flags. A Money investment account becomes Monize's linked cash and brokerage pair, matching how Money itself stores them. Money's watch accounts ("Investments to Watch", "Anlagefavoriten" in a German Money 2000 file) are created excluded from net worth, since they track quotes rather than money you hold. One that holds nothing, in either half of its pair, starts unticked in the review step; tick it if you want it anyway. The two halves of an investment pair are ticked and unticked together.
 - **Transactions**, including splits, reference numbers, memos, and the cleared/reconciled status of each. Voided transactions are imported as voided rather than dropped.
 - **Transfers**, using Money's own record of which two rows are the two sides. Nothing is matched by guesswork.
 - **Loan and mortgage payments**, with the principal leg wired to the loan account as a transfer split. Where the payments make it unambiguous, the loan's funding account, payment amount and interest category are filled in too. Money's **Pmt Num** arrives in the loan register's reference number column.

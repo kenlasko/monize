@@ -400,6 +400,45 @@ describe('MnyReviewStep', () => {
     expect(screen.getByLabelText('Import TFSA - Cash')).toBeDisabled();
   });
 
+  it('shows and toggles both halves of a pair by the brokerage handle the server reads', () => {
+    // Issue #2975: the brokerage half of Money 2000's watch account starts
+    // unticked; its cash half used to stay ticked although the server drops
+    // the whole pair.
+    const pair = [
+      account({
+        key: 'acct-1',
+        handle: 1,
+        name: 'Anlagefavoriten - Depot',
+        accountType: 'INVESTMENT',
+        accountSubType: 'INVESTMENT_BROKERAGE',
+        linkedKey: 'acct-1-cash',
+      }),
+      account({
+        key: 'acct-1-cash',
+        handle: null,
+        name: 'Anlagefavoriten - Cash',
+        accountType: 'INVESTMENT',
+        accountSubType: 'INVESTMENT_CASH',
+        linkedKey: 'acct-1',
+      }),
+    ];
+    render(
+      <MnyReviewStep
+        {...defaultProps}
+        excludedHandles={new Set([1])}
+        preview={preview({ accounts: pair })}
+      />,
+    );
+
+    const cash = screen.getByLabelText('Import Anlagefavoriten - Cash');
+    expect(screen.getByLabelText('Import Anlagefavoriten - Depot')).not.toBeChecked();
+    expect(cash).not.toBeChecked();
+    expect(cash).toBeEnabled();
+
+    fireEvent.click(cash);
+    expect(defaultProps.onToggleAccount).toHaveBeenCalledWith(1);
+  });
+
   describe('when the import could not be started', () => {
     it('says nothing while there is nothing to say', () => {
       render(<MnyReviewStep {...defaultProps} />);
