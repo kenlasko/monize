@@ -63,7 +63,7 @@ const SPLIT_PART_TOOL_KEYS = [
   "payeeName",
   "description",
 ] as const;
-const SPLIT_FORM = `a split has 2-10 parts, each {"amount":"{capture}" or "rest" (at most one), then categoryName or transferTo (an account; not both), payeeName only with transferTo, description?}; the parts must add up to the transaction's amount.`;
+const SPLIT_FORM = `a split has 2-10 parts, each {"amount":"{capture}", a fixed amount like "120.50", a percentage like "25%", or "rest" (at most one), then categoryName or transferTo (an account; not both), payeeName only with transferTo, description?}; the parts must add up to the transaction's amount, and percentages add up to 100 unless a part takes the rest.`;
 
 const inSplitParts = (segments: readonly Segment[]): boolean =>
   segments[0] === "actions" && segments.includes("parts");
@@ -289,10 +289,13 @@ const HINTS: Record<RuleValidationCode, HintFn> = {
   DUPLICATE_CAPTURE: generic("Each capture name is used once per rule."),
   UNKNOWN_CAPTURE: (segments) =>
     inSplitParts(segments)
-      ? 'A split part amount is "rest" or {name} of a capture some matches pattern of the same rule defines, e.g. matches "PRINCIPAL: {principal} INTEREST: *" gives "{principal}".'
+      ? 'A split part amount is "rest", a fixed amount like "120.50", a percentage like "25%", or {name} of a capture some matches pattern of the same rule defines, e.g. matches "PRINCIPAL: {principal} INTEREST: *" gives "{principal}".'
       : "A template may use {payeeText}, {description} and the captures defined by a matches pattern of the same rule.",
   LOOKS_LIKE_REGEX: generic(
     'matches is a glob, not a regex: | \\ and a short [xy] class are matched literally, so a pattern written as a regex never matches what was meant. For alternatives use an any group of leaves, e.g. {"any":[{"field":"description","op":"contains","value":"a"},{"field":"description","op":"contains","value":"b"}]}.',
+  ),
+  SPLIT_PERCENT_TOTAL: generic(
+    'The percentages of a split add up to exactly 100 when every part is a percentage; otherwise they add up to less than 100 and one part has the amount "rest".',
   ),
   PATTERN_WITHOUT_WILDCARD: generic(
     'A matches pattern without * or {name} must equal the WHOLE text. Use "eq" for the whole text, or "contains" (or matches "*text*") for a part of it.',

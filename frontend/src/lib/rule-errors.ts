@@ -29,6 +29,7 @@ import {
   type EditorAction,
 } from '@/lib/rule-actions';
 import { checkTemplate, scanCaptures } from '@/lib/rule-captures';
+import { SPLIT_FIXED_MAX, SPLIT_PERCENT, isTypedSplitAmount, splitPercentagesFit } from '@/lib/rule-split-amount';
 import { conditionKey, type EditorGroup, type EditorNode } from '@/lib/rule-tree';
 
 export interface RuleErrorEntry {
@@ -324,7 +325,13 @@ function structuralGaps(actions: readonly EditorAction[], captures: readonly str
       const at = `${path}.parts[${j}]`;
       const name = captureOfAmount(part.amount);
       if (part.amount === '') out.push({ path: `${at}.amount`, code: 'VALUE_REQUIRED' });
-      else if (part.amount === SPLIT_REST) {
+      else if (isTypedSplitAmount(part.amount)) {
+        if (part.amountValue === null || part.amountValue <= 0) {
+          out.push({ path: `${at}.amount`, code: 'VALUE_REQUIRED' });
+        } else if (part.amount === SPLIT_PERCENT ? part.amountValue > 100 : part.amountValue >= SPLIT_FIXED_MAX) {
+          out.push({ path: `${at}.amount`, code: 'VALUE_OUT_OF_RANGE' });
+        }
+      } else if (part.amount === SPLIT_REST) {
         if (++rests > 1) out.push({ path: `${at}.amount`, code: 'DUPLICATE_ACTION' });
       } else if (name === null) out.push({ path: `${at}.amount`, code: 'INVALID_SHAPE' });
       else if (!captures.includes(name)) out.push({ path: `${at}.amount`, code: 'UNKNOWN_CAPTURE' });
@@ -335,6 +342,7 @@ function structuralGaps(actions: readonly EditorAction[], captures: readonly str
       if (part.description !== '' && length === 0) out.push({ path: `${at}.description`, code: 'VALUE_EMPTY' });
       else if (length > MAX_RULE_SPLIT_DESCRIPTION_LENGTH) out.push({ path: `${at}.description`, code: 'VALUE_TOO_LONG' });
     });
+    if (!splitPercentagesFit(action.parts)) out.push({ path: `${path}.parts`, code: 'SPLIT_PERCENT_TOTAL' });
   });
   return out;
 }

@@ -422,10 +422,12 @@ describe('RuleActionCard: split', () => {
     expect(screen.getAllByRole('group', { name: /^Split \d$/ })).toHaveLength(2);
   });
 
-  it('lists the captures of the patterns and the rest as the amounts of a part', () => {
+  it('lists a fixed amount, a percentage, the captures of the patterns and the rest as the amounts of a part', () => {
     render(<Card initial={blank} captures={captures} />);
     expect(optionLabels(within(part(1)).getByLabelText('Amount'))).toEqual([
       'Choose the amount...',
+      'A fixed amount',
+      'A percentage of the transaction',
       '{principal}',
       '{interest}',
       'The rest',
@@ -440,8 +442,13 @@ describe('RuleActionCard: split', () => {
 
   it('points at the pattern when it defines no capture yet', () => {
     render(<Card initial={blank} captures={[]} />);
-    expect(screen.getByText(/No capture is defined yet\..*PRINCIPAL: \{principal\}/)).toBeInTheDocument();
-    expect(optionLabels(within(part(1)).getByLabelText('Amount'))).toEqual(['Choose the amount...', 'The rest']);
+    expect(screen.getByText(/put a name in braces in a pattern above, for example PRINCIPAL: \{principal\}/)).toBeInTheDocument();
+    expect(optionLabels(within(part(1)).getByLabelText('Amount'))).toEqual([
+      'Choose the amount...',
+      'A fixed amount',
+      'A percentage of the transaction',
+      'The rest',
+    ]);
   });
 
   it('offers the rest to one part only', () => {

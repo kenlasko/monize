@@ -31,6 +31,7 @@ import {
   isRuleField,
   isRuleOperator,
 } from '@/lib/rule-fields';
+import { splitAmountFromApi, splitAmountToApi } from '@/lib/rule-split-amount';
 import {
   createGroup,
   defaultValue,
@@ -262,7 +263,7 @@ function readSplitPart(input: unknown, repairs: Repairs): EditorSplitPart {
   if (typeof input.amount !== 'string') repairs.note();
   return {
     ...blank,
-    amount: typeof input.amount === 'string' ? input.amount : '',
+    ...splitAmountFromApi(typeof input.amount === 'string' ? input.amount : ''),
     kind,
     categoryId: kind === 'category' ? categoryId : '',
     transferAccountId,
@@ -319,7 +320,7 @@ function readSettleLoan(
 
 function partToApi(part: EditorSplitPart): SplitActionPart {
   return {
-    amount: part.amount,
+    amount: splitAmountToApi(part),
     ...(part.kind === 'category' && part.categoryId !== '' ? { categoryId: part.categoryId } : {}),
     ...(part.kind === 'transfer' && part.transferAccountId !== '' ? { transferAccountId: part.transferAccountId } : {}),
     ...(part.kind === 'transfer' && part.transferAccountId !== '' && part.payeeId !== '' ? { payeeId: part.payeeId } : {}),

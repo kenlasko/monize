@@ -56,6 +56,7 @@ import {
   loadRuleTargetAccounts,
   openRuleTargetsPlanner,
 } from "./rule-target-accounts";
+import { loadRuleSplitPlaces, seedPlacesCache } from "./rule-split-places";
 import {
   LoanFactsSource,
   answerLoanFactsLookups,
@@ -249,6 +250,7 @@ export type PlanRowContext = Pick<
   RulePlanContext,
   | "crossOwnerTransferLeg"
   | "accounts"
+  | "currencyPlaces"
   | "structuralNotAllowed"
   | "onEvaluate"
   | "transactionId"
@@ -374,12 +376,19 @@ export class TransactionRulesApplierService {
     if (rules.length === 0) return planRuleEffects(buildRuleFacts(input), []);
     const chains = await this.chainsFor(m, userId, rules, [input.categoryId]);
     const accounts = await loadRuleTargetAccounts(m, userId, rules);
+    // A plan for a row that may never be written reads unlocked.
+    const currencyPlaces = await loadRuleSplitPlaces(
+      m,
+      rules,
+      [input.currencyCode],
+      { lock: false },
+    );
     return this.planResolved(
       userId,
       input,
       rules,
       chains,
-      { ...context, accounts },
+      { ...context, accounts, currencyPlaces },
       new Map(),
       // A plan for a row that may never be written reads unlocked.
       newLoanFactsSource(m, userId, {
@@ -669,9 +678,22 @@ export class TransactionRulesApplierService {
       userId,
       await loadRuleTargetAccounts(m, userId, rules),
     );
+    // This path writes: a split's parts are planned at the places its write
+    // holds them to, read under the write's lock and handed to it.
+    const currencyPlaces = await loadRuleSplitPlaces(
+      m,
+      rules,
+      rows.map((row) => row.currencyCode),
+      { lock: true },
+    );
     const applied: AppliedRuleRow[] = [];
     const lookups: PayeeLookupCache = new Map();
     const placesCache: CurrencyPlacesCache = new Map();
+    seedPlacesCache(
+      placesCache,
+      currencyPlaces,
+      rows.map((row) => row.currencyCode),
+    );
     // This path writes: the loan's facts are read under the schedule row and
     // account locks (spec section 13), so the claims and the debt each plan is
     // made from are the ones its write acts on.
@@ -697,6 +719,7 @@ export class TransactionRulesApplierService {
           {
             ...context,
             accounts,
+            currencyPlaces,
             ...(options.structuralNotAllowed
               ? { structuralNotAllowed: true }
               : {}),

@@ -110,8 +110,23 @@ Stored:
 }
 ```
 
-- 2..10 parts. `amount` is `"{capture}"` naming a capture some `matches` leaf
-  of the same rule defines, or `"rest"` (at most one part).
+- 2..10 parts. `amount` is one of (`parseSplitPartAmount`,
+  `backend/src/transaction-rules/rule-split-amount.ts`):
+  - `"{capture}"` naming a capture some `matches` leaf of the same rule
+    defines;
+  - a fixed magnitude, dot-separated with 0..8 decimals, more than 0 and below
+    `RULE_MONEY_ABS_MAX`: `"120.50"`. It has no currency of its own: it is
+    read in the matched row's currency, so `"100"` is 100 USD on a USD row and
+    100 JPY on a yen row; a rule over accounts in several currencies narrows
+    itself with an `accountId` or `currencyCode` condition;
+  - a percentage of the row's amount, more than 0 and at most 100, 0..2
+    decimals: `"25%"`, `"33.33%"`;
+  - `"rest"`, whatever the other parts leave (at most one part).
+- Percentages (`splitPercentagesFit`, `SPLIT_PERCENT_TOTAL` on `parts`): when
+  every part is a percentage they add up to exactly 100; otherwise they add up
+  to less than 100 and one part is `"rest"`. A percentage beside a fixed or
+  captured part without `"rest"` is refused, since the parts could not be
+  relied on to cover the row.
 - `categoryId` and `transferAccountId` are mutually exclusive; a part may have
   neither (an uncategorised line).
 - `payeeId` on a part is allowed only with `transferAccountId`: it is the payee
@@ -137,6 +152,22 @@ part; `payeeName` on the action.
 
 The sign of every part is the parent's sign. Arithmetic is on scaled integers
 only.
+
+### 3.5a Percentage parts
+
+A percentage part's magnitude is `percentOfMagnitude(|row amount|, percent,
+places)`: the product in integer units, rounded half up at `places`, the row
+currency's own `decimal_places` (a dollar split in thirds is 33.33, 33.33,
+33.34; a yen split keeps whole yen). The places are read for the planner by
+`loadRuleSplitPlaces`, only when a rule splits by percentage, and carried in
+`RulePlanContext.currencyPlaces`; when they are unknown the planner rounds at
+the column default, 2. When every part is a percentage, the last part takes
+the row's amount less the others, so the rounding never leaves the parts short
+of or over the row. Otherwise the `"rest"` part takes it. A part that rounds to
+zero is dropped like a zero capture.
+
+Example, a -150.00 USD row with `["60%", "25%", "15%"]`: -90.00, -37.50,
+-22.50. With `["100", "30", "rest"]`: -100.00, -30.00, -20.00.
 
 ### 3.6 Combination rules (validation)
 
@@ -194,7 +225,8 @@ Refusals, checked in this order, each a skipped action:
 | `transfer_account_unavailable` | a target account is not one the planner was given (missing, or not the owner's) |
 | `transfer_currency_mismatch` | a target account's currency differs from the row's (cross-currency is left to a person) |
 | `split_amount_unparseable` | a capture is missing or does not parse (3.5) |
-| `split_sum_mismatch` | without `rest`, the parts do not add up to the row's amount; with `rest`, the others exceed it |
+| `split_amount_precision` | a part (fixed or captured) has more decimals than the row currency's money precision (`moneyDecimalsFor`, 4 for every fiat): the split write would refuse the line (`assertAmountPrecision`), so the planner skips the action instead of letting the write throw and fail the create or import. A plan a write acts on reads the places `FOR KEY SHARE` and hands them to the write (`loadRuleSplitPlaces`, `seedPlacesCache`), so plan and write judge against the same places |
+| `split_sum_mismatch` | without `rest` (or a last percentage taking the remainder, 3.5a), the parts do not add up to the row's amount; with it, the others exceed it |
 | `split_too_few_parts` | fewer than two non-zero parts remain (zero parts are dropped) |
 
 The planned structure is carried in `RuleNetChanges.structure` and in the

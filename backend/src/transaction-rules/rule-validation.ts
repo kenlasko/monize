@@ -5,9 +5,13 @@ import {
   RULE_DESCRIPTION_MODES,
   RuleAction,
   SETTLE_LOAN_INSTALLMENT,
-  SPLIT_REST_AMOUNT,
   isStructuralActionType,
 } from "./rule-action.types";
+import {
+  SplitPartAmount,
+  parseSplitPartAmount,
+  splitPercentagesFit,
+} from "./rule-split-amount";
 import {
   RULE_CONDITION_FIELDS,
   RULE_MAX_DAY_OF_MONTH,
@@ -86,6 +90,7 @@ export const RULE_VALIDATION_CODES = [
   "UNKNOWN_CAPTURE",
   "LOOKS_LIKE_REGEX",
   "PATTERN_WITHOUT_WILDCARD",
+  "SPLIT_PERCENT_TOTAL",
 ] as const;
 export type RuleValidationCode = (typeof RULE_VALIDATION_CODES)[number];
 
@@ -611,9 +616,11 @@ function validateConvertToTransfer(
 
 /**
  * `split` (spec 3.4): 2..10 parts, each with an amount that is `rest` (at
- * most one) or `{capture}` naming a capture the rule defines, at most one of
- * a category and a transfer account, a payee only on a transfer part, and an
- * optional memo.
+ * most one), `{capture}` naming a capture the rule defines, a fixed amount or
+ * a percentage (`parseSplitPartAmount`), at most one of a category and a
+ * transfer account, a payee only on a transfer part, and an optional memo.
+ * Percentages add up to exactly 100 when every part is one, and to less than
+ * 100 beside a part that takes the rest otherwise (`splitPercentagesFit`).
  */
 function validateSplit(
   action: Record<string, unknown>,
@@ -632,6 +639,7 @@ function validateSplit(
     return push(partsPath, "ARRAY_TOO_LARGE");
   }
   let rests = 0;
+  const amounts: (SplitPartAmount | null)[] = [];
   parts.forEach((part, i) => {
     const at = `${partsPath}[${i}]`;
     if (!isRecord(part)) return push(at, "INVALID_SHAPE");
@@ -641,10 +649,15 @@ function validateSplit(
       at,
       push,
     );
-    if (validatePartAmount(part.amount, `${at}.amount`, captures, push)) {
-      if (part.amount === SPLIT_REST_AMOUNT && ++rests > 1) {
-        push(`${at}.amount`, "DUPLICATE_ACTION");
-      }
+    const amount = validatePartAmount(
+      part.amount,
+      `${at}.amount`,
+      captures,
+      push,
+    );
+    amounts.push(amount);
+    if (amount?.kind === "rest" && ++rests > 1) {
+      push(`${at}.amount`, "DUPLICATE_ACTION");
     }
     optionalUuid(part, "categoryId", at, push);
     optionalUuid(part, "transferAccountId", at, push);
@@ -658,32 +671,33 @@ function validateSplit(
       validatePartDescription(part.description, `${at}.description`, push);
     }
   });
+  if (!splitPercentagesFit(amounts)) push(partsPath, "SPLIT_PERCENT_TOTAL");
 }
 
-const PART_CAPTURE = /^\{([a-z][a-z0-9]{0,19})\}$/;
-
-/** `rest`, or exactly `{name}` for a capture of the rule; returns whether the shape was acceptable. */
+/**
+ * `rest`, `{name}` for a capture of the rule, a fixed amount or a percentage;
+ * returns what it names, or null after reporting why it is not acceptable.
+ */
 function validatePartAmount(
   value: unknown,
   path: string,
   captures: ReadonlySet<string>,
   push: Sink,
-): boolean {
+): SplitPartAmount | null {
   if (typeof value !== "string") {
     push(path, "VALUE_TYPE");
-    return false;
+    return null;
   }
-  if (value === SPLIT_REST_AMOUNT) return true;
-  const match = PART_CAPTURE.exec(value);
-  if (match === null) {
+  const amount = parseSplitPartAmount(value);
+  if (amount === null) {
     push(path, "INVALID_SHAPE");
-    return false;
+    return null;
   }
-  if (!captures.has(match[1])) {
+  if (amount.kind === "capture" && !captures.has(amount.name)) {
     push(path, "UNKNOWN_CAPTURE");
-    return false;
+    return null;
   }
-  return true;
+  return amount;
 }
 
 function validatePartDescription(

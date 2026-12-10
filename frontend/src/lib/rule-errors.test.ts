@@ -298,6 +298,40 @@ describe('the structural actions', () => {
     ]);
   });
 
+  it('asks for the number of a fixed amount or a percentage, within its range', () => {
+    const actions = [
+      split([
+        part({ amount: 'fixed', amountValue: null }),
+        part({ amount: 'percent', amountValue: 0 }),
+        part({ amount: 'percent', amountValue: 100.5 }),
+        part({ amount: 'fixed', amountValue: 10 ** 12 }),
+        part({ amount: 'rest' }),
+      ]),
+    ];
+    expect(draftGaps(draft(actions, principal))).toEqual([
+      { path: 'actions[0].parts[0].amount', code: 'VALUE_REQUIRED' },
+      { path: 'actions[0].parts[1].amount', code: 'VALUE_REQUIRED' },
+      { path: 'actions[0].parts[2].amount', code: 'VALUE_OUT_OF_RANGE' },
+      { path: 'actions[0].parts[3].amount', code: 'VALUE_OUT_OF_RANGE' },
+      { path: 'actions[0].parts', code: 'SPLIT_PERCENT_TOTAL' },
+    ]);
+  });
+
+  it('refuses percentages that cannot cover the transaction, as the server would', () => {
+    const percent = (amountValue: number) => part({ amount: 'percent', amountValue });
+    const gaps = (parts: ReturnType<typeof createSplitPart>[]) => draftGaps(draft([split(parts)], principal));
+    const total = [{ path: 'actions[0].parts', code: 'SPLIT_PERCENT_TOTAL' }];
+    expect(gaps([percent(60), percent(40)])).toEqual([]);
+    expect(gaps([percent(60), percent(25), part({ amount: 'rest' })])).toEqual([]);
+    expect(gaps([percent(60), percent(25)])).toEqual(total);
+    expect(gaps([percent(60), percent(40), part({ amount: 'rest' })])).toEqual(total);
+    expect(gaps([percent(60), part({ amount: 'fixed', amountValue: 10 })])).toEqual(total);
+    // A part still to be chosen gets its own error, not a misleading total.
+    expect(gaps([percent(50), percent(50), part({ amount: '' })])).toEqual([
+      { path: 'actions[0].parts[2].amount', code: 'VALUE_REQUIRED' },
+    ]);
+  });
+
   it('refuses a second rest and a whitespace-only or overlong memo', () => {
     const actions = [
       split([part({ amount: 'rest' }), part({ amount: 'rest', description: '   ' }), part({ description: 'x'.repeat(201) })]),

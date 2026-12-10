@@ -138,9 +138,11 @@ describe('RuleEditor: a split action', () => {
     const action = addAction('split', 0);
     pickCombobox(action, 'Select or type payee name...', 'Loan repayment');
 
-    // The amounts offered are the two captures of the pattern above, then the rest.
+    // The amounts offered are a fixed amount, a percentage, the two captures of the pattern above, then the rest.
     expect(optionLabels(within(part(action, 1)).getByLabelText('Amount'))).toEqual([
       'Choose the amount...',
+      'A fixed amount',
+      'A percentage of the transaction',
       '{principal}',
       '{interest}',
       'The rest',

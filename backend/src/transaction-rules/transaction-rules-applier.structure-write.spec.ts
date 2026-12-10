@@ -443,6 +443,53 @@ describe("TransactionRulesApplierService structure writes", () => {
     });
   });
 
+  describe("a split part past the row currency's precision", () => {
+    const fixed = rule(SPLIT_PATTERN, [
+      {
+        type: "split",
+        parts: [
+          { amount: "12.12345", categoryId: CAT },
+          { amount: "rest", categoryId: CAT },
+        ],
+      },
+    ]);
+
+    it("is skipped with its reason, so the create goes through unsplit instead of throwing", async () => {
+      const h = harness({}, [{ code: "PLN", decimalPlaces: 2 }], true);
+      const { applied } = await run(h, fixed);
+
+      expect(h.splits.validateSplits).not.toHaveBeenCalled();
+      expect(h.splits.createSplits).not.toHaveBeenCalled();
+      expect(applied.effects.changes.structure).toBeUndefined();
+      expect(
+        applied.effects.trace.flatMap((t) => t.skipped.map((x) => x.reason)),
+      ).toEqual(["split_amount_precision"]);
+    });
+
+    it("is written when the parts fit the precision", async () => {
+      const h = harness({}, [{ code: "PLN", decimalPlaces: 2 }], true);
+      h.splits.createSplits.mockResolvedValue([
+        { id: "s1", linkedTransactionId: null },
+        { id: "s2", linkedTransactionId: null },
+      ]);
+      await run(
+        h,
+        rule(SPLIT_PATTERN, [
+          {
+            type: "split",
+            parts: [
+              { amount: "12.1234", categoryId: CAT },
+              { amount: "rest", categoryId: CAT },
+            ],
+          },
+        ]),
+      );
+
+      expect(h.splits.validateSplits).toHaveReturned();
+      expect(h.splits.createSplits).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("split on a coin account", () => {
     const BTC = [{ code: "BTC", decimalPlaces: 8 }];
     const split = rule(SPLIT_PATTERN, [

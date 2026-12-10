@@ -1,13 +1,23 @@
 import {
   ConvertToTransferAction,
-  SPLIT_REST_AMOUNT,
   SettleLoanInstallmentAction,
   SplitAction,
 } from "./rule-action.types";
-import { MONEY_SCALE, sumMoney } from "../common/round.util";
+import {
+  MONEY_SCALE,
+  moneyDecimalsFor,
+  roundMoney,
+  sumMoney,
+} from "../common/round.util";
 import { parseRuleAmount } from "./rule-amount";
 import { RuleFacts } from "./rule-condition.types";
 import { GlobCaptures } from "./rule-glob-capture";
+import {
+  SplitPartAmount,
+  parseSplitPartAmount,
+  percentOfMagnitude,
+  splitPercentTotal,
+} from "./rule-split-amount";
 
 /**
  * The planned structure of a row (spec section 4): what a structural action
@@ -82,6 +92,7 @@ export type StructuralRefusal =
   | "transfer_account_unavailable"
   | "transfer_currency_mismatch"
   | "split_amount_unparseable"
+  | "split_amount_precision"
   | "split_sum_mismatch"
   | "split_too_few_parts"
   | LoanSettlementSkipReason;
@@ -190,18 +201,38 @@ function planConvert(
   };
 }
 
-/** The magnitude a part names: a capture parsed as an amount, or null. */
-function captureMagnitude(
-  amount: string,
+/**
+ * The places a percentage part is rounded at: the row currency's own
+ * `decimal_places` (a dollar split in thirds is 33.33, 33.33, 33.34), the
+ * column default 2 when it is not known, never more than `MONEY_SCALE`.
+ */
+function percentPlaces(decimalPlaces: number | null | undefined): number {
+  return Math.min(MONEY_SCALE, Math.max(0, decimalPlaces ?? 2));
+}
+
+/**
+ * The magnitude a part names, or null when it cannot be read: a capture
+ * parsed as an amount, a fixed amount, or a percentage of `total`. `rest` is
+ * decided by the caller.
+ */
+function namedMagnitude(
+  amount: SplitPartAmount | null,
   captures: GlobCaptures,
+  total: number,
+  places: number,
 ): number | null {
-  const name = /^\{(.+)\}$/.exec(amount)?.[1];
-  if (
-    name === undefined ||
-    !Object.prototype.hasOwnProperty.call(captures, name)
-  )
-    return null;
-  return parseRuleAmount(captures[name]);
+  switch (amount?.kind) {
+    case "capture":
+      return Object.prototype.hasOwnProperty.call(captures, amount.name)
+        ? parseRuleAmount(captures[amount.name])
+        : null;
+    case "fixed":
+      return amount.magnitude;
+    case "percent":
+      return percentOfMagnitude(total, amount.percent, places);
+    default:
+      return null;
+  }
 }
 
 function planSplit(
@@ -209,6 +240,7 @@ function planSplit(
   facts: RuleFacts,
   accounts: RuleTargetAccounts | undefined,
   captures: GlobCaptures,
+  decimalPlaces: number | null | undefined,
 ): StructurePlanResult {
   for (const part of action.parts) {
     if (part.transferAccountId === undefined) continue;
@@ -217,20 +249,40 @@ function planSplit(
   }
   const total = Math.abs(facts.amount ?? 0);
   const sign = (facts.amount ?? 0) < 0 ? -1 : 1;
+  const places = percentPlaces(decimalPlaces);
+  const precision = moneyDecimalsFor(decimalPlaces);
+  const amounts = action.parts.map((part) => parseSplitPartAmount(part.amount));
+  const hasRest = amounts.some((amount) => amount?.kind === "rest");
+  // Percentages that cover the whole row (every part is one, adding up to
+  // 100) leave the rounding difference to the last of them, so the parts add
+  // up to the row's amount exactly.
+  const absorbing =
+    !hasRest &&
+    amounts.every((amount) => amount?.kind === "percent") &&
+    splitPercentTotal(amounts) === 100
+      ? amounts.length - 1
+      : -1;
   const magnitudes: Array<number | null> = [];
   let named = 0;
-  for (const part of action.parts) {
-    if (part.amount === SPLIT_REST_AMOUNT) {
+  for (const [i, amount] of amounts.entries()) {
+    if (amount?.kind === "rest" || i === absorbing) {
       magnitudes.push(null);
       continue;
     }
-    const magnitude = captureMagnitude(part.amount, captures);
+    const magnitude = namedMagnitude(amount, captures, total, places);
     if (magnitude === null) return refused("split_amount_unparseable");
+    // The split write holds every line to the row currency's money precision
+    // (`assertAmountPrecision` in `validateSplits`) and throws past it, which
+    // would fail the whole create or import: a part it would refuse is
+    // refused here, as a skipped action, instead.
+    if (magnitude !== roundMoney(magnitude, precision)) {
+      return refused("split_amount_precision");
+    }
     magnitudes.push(magnitude);
     named = sumMoney([named, magnitude], MONEY_SCALE);
   }
-  const hasRest = action.parts.some((p) => p.amount === SPLIT_REST_AMOUNT);
-  if (hasRest ? named > total : named !== total) {
+  const remainderTaken = hasRest || absorbing !== -1;
+  if (remainderTaken ? named > total : named !== total) {
     return refused("split_sum_mismatch");
   }
   const parts: SplitStructurePart[] = [];
@@ -270,17 +322,20 @@ export function settlementSharedRefusal(
  * (`facts` already reflects an earlier conversion or split). Pure; every
  * refusal is decided here, before anything is written (spec section 2).
  * `settle_loan_installment` plans through `rule-loan-settlement.ts`, which
- * needs the loan's facts.
+ * needs the loan's facts. `decimalPlaces` is the row currency's: a split's
+ * percentage parts are rounded at it, and no part may carry more decimals
+ * than its money precision (`moneyDecimalsFor`).
  */
 export function planStructure(
   action: ConvertToTransferAction | SplitAction,
   facts: RuleFacts,
   accounts: RuleTargetAccounts | undefined,
   captures: GlobCaptures,
+  decimalPlaces?: number | null,
 ): StructurePlanResult {
   const row = rowRefusal(facts);
   if (row !== null) return refused(row);
   return action.type === "convert_to_transfer"
     ? planConvert(action, facts, accounts)
-    : planSplit(action, facts, accounts, captures);
+    : planSplit(action, facts, accounts, captures, decimalPlaces);
 }
