@@ -346,11 +346,84 @@ describe("AuthService", () => {
       return installTransactionMock(txManager);
     }
 
+    it("creates an account with a username alone: no email, no password", async () => {
+      usersRepository.findOne.mockResolvedValue(null);
+      emailService.getStatus.mockReturnValue({ configured: true });
+      const txManager = setupRegisterTransactionMock(1);
+
+      const result = await service.register({ username: "  Jane.Doe " });
+
+      expect(txManager.create).toHaveBeenCalledWith(
+        User,
+        expect.objectContaining({
+          username: "jane.doe",
+          email: null,
+          passwordHash: null,
+          passwordless: true,
+          // Nothing to verify without an address, even with SMTP configured.
+          emailVerified: true,
+        }),
+      );
+      expect(passwordBreachService.isBreached).not.toHaveBeenCalled();
+      expect(backupEncryptionService.rewrapBackupKey).not.toHaveBeenCalled();
+      expect(result.accessToken).toBeDefined();
+      expect(result.user.username).toBe("jane.doe");
+    });
+
+    it("gives a client that sends only an email that email as its username", async () => {
+      usersRepository.findOne.mockResolvedValue(null);
+      const txManager = setupRegisterTransactionMock(1);
+
+      await service.register({
+        email: "Old.Client@Example.com",
+        password: "StrongPass123!",
+      });
+
+      expect(txManager.create).toHaveBeenCalledWith(
+        User,
+        expect.objectContaining({
+          username: "old.client@example.com",
+          email: "old.client@example.com",
+          passwordless: false,
+        }),
+      );
+    });
+
+    it("reads the legacy email field as the username at sign-in", async () => {
+      const hashedPassword = await bcrypt.hash("ValidPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+      preferencesRepository.findOne.mockResolvedValue(null);
+
+      const result = await service.login({
+        email: "test@example.com",
+        password: "ValidPass123!",
+      });
+
+      expect(result.accessToken).toBeDefined();
+    });
+
+    it("refuses a username a full account already signs in with", async () => {
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        username: "jane",
+        isDelegateOnly: false,
+      });
+      setupRegisterTransactionMock(1);
+
+      await expect(
+        service.register({ username: "JANE", password: "StrongPass123!" }),
+      ).rejects.toThrow("That username is already taken.");
+    });
+
     it("creates a new user and returns token pair", async () => {
       usersRepository.findOne.mockResolvedValue(null);
       setupRegisterTransactionMock(1); // not first user
 
       const result = await service.register({
+        username: "new@example.com",
         email: "new@example.com",
         password: "StrongPass123!",
         firstName: "New",
@@ -369,6 +442,7 @@ describe("AuthService", () => {
       const txManager = setupRegisterTransactionMock(1);
 
       await service.register({
+        username: "new@example.com",
         email: "new@example.com",
         password: "StrongPass123!",
       });
@@ -386,6 +460,7 @@ describe("AuthService", () => {
       const txManager = setupRegisterTransactionMock(0); // first user
 
       await service.register({
+        username: "admin@example.com",
         email: "admin@example.com",
         password: "StrongPass123!",
       });
@@ -399,6 +474,7 @@ describe("AuthService", () => {
       const txManager = setupRegisterTransactionMock(1);
 
       await service.register({
+        username: "new@example.com",
         email: "new@example.com",
         password: "StrongPass123!",
       });
@@ -419,6 +495,7 @@ describe("AuthService", () => {
 
       try {
         await service.register({
+          username: "polish@example.com",
           email: "polish@example.com",
           password: "StrongPass123!",
         });
@@ -435,6 +512,7 @@ describe("AuthService", () => {
 
       await expect(
         service.register({
+          username: "test@example.com",
           email: "test@example.com",
           password: "StrongPass123!",
         }),
@@ -464,6 +542,7 @@ describe("AuthService", () => {
       usersRepository.save.mockImplementation(async (u: any) => u);
 
       const attempt = service.register({
+        username: "shared@example.com",
         email: "shared@example.com",
         password: "StrongPass123!",
         firstName: "Attacker",
@@ -506,6 +585,7 @@ describe("AuthService", () => {
       usersRepository.save.mockImplementation(async (u: any) => u);
 
       const result = await service.register({
+        username: "shared3@example.com",
         email: "shared3@example.com",
         password: "StrongPass123!",
         currentPassword: "Temp-Pw-9!aB",
@@ -550,6 +630,7 @@ describe("AuthService", () => {
       usersRepository.save.mockImplementation(async (u: any) => u);
 
       const result = await service.register({
+        username: "shared-match@example.com",
         email: "shared-match@example.com",
         // No currentPassword: the front end skipped the second prompt
         // because the new-account password already matches the delegate.
@@ -574,6 +655,7 @@ describe("AuthService", () => {
 
       await expect(
         service.register({
+          username: "shared4@example.com",
           email: "shared4@example.com",
           password: "StrongPass123!",
         }),
@@ -581,6 +663,7 @@ describe("AuthService", () => {
 
       await expect(
         service.register({
+          username: "shared4@example.com",
           email: "shared4@example.com",
           password: "StrongPass123!",
           currentPassword: "WrongPassword!",
@@ -608,6 +691,7 @@ describe("AuthService", () => {
       };
       const claim = (currentPassword = "Temp-Pw-9!aB") =>
         service.register({
+          username: "shared-guard@example.com",
           email: "shared-guard@example.com",
           password: "StrongPass123!",
           currentPassword,
@@ -665,6 +749,7 @@ describe("AuthService", () => {
 
       await expect(
         service.register({
+          username: "owner@example.com",
           email: "owner@example.com",
           password: "StrongPass123!",
           currentPassword: "anything",
@@ -678,6 +763,7 @@ describe("AuthService", () => {
 
       await expect(
         service.register({
+          username: "new@example.com",
           email: "new@example.com",
           password: "BreachedPass123!",
         }),
@@ -690,6 +776,7 @@ describe("AuthService", () => {
       const txManager = setupRegisterTransactionMock(1); // not first user
 
       const result = await service.register({
+        username: "verify@example.com",
         email: "verify@example.com",
         password: "StrongPass123!",
       });
@@ -714,6 +801,7 @@ describe("AuthService", () => {
       const txManager = setupRegisterTransactionMock(0); // first user
 
       const result = await service.register({
+        username: "admin@example.com",
         email: "admin@example.com",
         password: "StrongPass123!",
       });
@@ -732,6 +820,7 @@ describe("AuthService", () => {
       const txManager = setupRegisterTransactionMock(1);
 
       const result = await service.register({
+        username: "nosmtp@example.com",
         email: "nosmtp@example.com",
         password: "StrongPass123!",
       });
@@ -758,6 +847,7 @@ describe("AuthService", () => {
       usersRepository.save.mockImplementation(async (u: any) => u);
 
       await service.register({
+        username: "shared-verify@example.com",
         email: "shared-verify@example.com",
         password: "StrongPass123!",
         currentPassword: "Temp-Pw-9!aB",
@@ -768,6 +858,91 @@ describe("AuthService", () => {
   });
 
   describe("login", () => {
+    describe("passwordless accounts", () => {
+      const passwordlessUser = {
+        ...mockUser,
+        username: "jane",
+        passwordHash: null,
+        passwordless: true,
+      };
+
+      it("signs in with the username alone, case ignored", async () => {
+        usersRepository.findOne.mockResolvedValue({ ...passwordlessUser });
+        preferencesRepository.findOne.mockResolvedValue(null);
+
+        const result = await service.login({ username: " JANE " });
+
+        expect(usersRepository.findOne).toHaveBeenCalledWith({
+          where: { username: expect.anything() },
+        });
+        expect(result.accessToken).toBeDefined();
+        expect(result.user!.username).toBe("jane");
+      });
+
+      it("still asks for the second factor when 2FA is enrolled", async () => {
+        usersRepository.findOne.mockResolvedValue({
+          ...passwordlessUser,
+          twoFactorSecret: "encrypted-secret",
+        });
+        preferencesRepository.findOne.mockResolvedValue({
+          userId: "user-1",
+          twoFactorEnabled: true,
+        });
+
+        const result = await service.login({ username: "jane" });
+
+        expect(result.requires2FA).toBe(true);
+        expect(result.accessToken).toBeUndefined();
+      });
+
+      it("refuses a deactivated account", async () => {
+        usersRepository.findOne.mockResolvedValue({
+          ...passwordlessUser,
+          isActive: false,
+        });
+
+        await expect(service.login({ username: "jane" })).rejects.toThrow(
+          UnauthorizedException,
+        );
+      });
+
+      it("never opens an invited account that has no password yet", async () => {
+        // No hash, but the holder never chose passwordless sign-in.
+        usersRepository.findOne.mockResolvedValue({
+          ...passwordlessUser,
+          passwordless: false,
+        });
+
+        await expect(service.login({ username: "jane" })).rejects.toThrow(
+          "Invalid credentials",
+        );
+      });
+
+      it("never opens an SSO account without a password", async () => {
+        usersRepository.findOne.mockResolvedValue({
+          ...passwordlessUser,
+          authProvider: "oidc",
+        });
+
+        await expect(service.login({ username: "jane" })).rejects.toThrow(
+          "Invalid credentials",
+        );
+      });
+    });
+
+    it("refuses a password account when no password is sent", async () => {
+      const hashedPassword = await bcrypt.hash("ValidPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+      stageFailedAttempt({ attempts: 1 });
+
+      await expect(
+        service.login({ username: "test@example.com" }),
+      ).rejects.toThrow("Invalid credentials");
+    });
+
     /**
      * Stage what the single guarded failed-attempt CTE UPDATE committed.
      *
@@ -829,7 +1004,7 @@ describe("AuthService", () => {
       usersRepository.save.mockResolvedValue(user);
 
       const result = await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -856,7 +1031,7 @@ describe("AuthService", () => {
       preferencesRepository.findOne.mockResolvedValue(null);
 
       await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -877,7 +1052,7 @@ describe("AuthService", () => {
       usersRepository.save.mockResolvedValue(user);
 
       await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -904,7 +1079,7 @@ describe("AuthService", () => {
       });
 
       const result = await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -926,7 +1101,7 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "WrongPass" }),
+        service.login({ username: "test@example.com", password: "WrongPass" }),
       ).rejects.toThrow(UnauthorizedException);
       expect(backupEncryptionService.rewrapBackupKey).not.toHaveBeenCalled();
     });
@@ -942,7 +1117,7 @@ describe("AuthService", () => {
       );
 
       const result = await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -963,7 +1138,10 @@ describe("AuthService", () => {
       compare.mockClear();
 
       await expect(
-        service.login({ email: "test@example.com", password: "ValidPass123!" }),
+        service.login({
+          username: "test@example.com",
+          password: "ValidPass123!",
+        }),
       ).rejects.toThrow(/Invalid credentials/);
       expect(compare).not.toHaveBeenCalled();
       expect(usersRepository.save).not.toHaveBeenCalled();
@@ -980,7 +1158,7 @@ describe("AuthService", () => {
       });
 
       const result = await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -1001,7 +1179,7 @@ describe("AuthService", () => {
       });
 
       const result = await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -1018,7 +1196,7 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "wrong" }),
+        service.login({ username: "test@example.com", password: "wrong" }),
       ).rejects.toThrow(UnauthorizedException);
     });
 
@@ -1026,7 +1204,7 @@ describe("AuthService", () => {
       usersRepository.findOne.mockResolvedValue(null);
 
       await expect(
-        service.login({ email: "nobody@example.com", password: "pass" }),
+        service.login({ username: "nobody@example.com", password: "pass" }),
       ).rejects.toThrow(UnauthorizedException);
       expect((service as any).logger.warn).toHaveBeenCalledWith(
         expect.stringContaining("Login failed: no matching account"),
@@ -1041,7 +1219,7 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "WrongPass" }),
+        service.login({ username: "test@example.com", password: "WrongPass" }),
       ).rejects.toThrow(UnauthorizedException);
       expect((service as any).logger.warn).toHaveBeenCalledWith(
         expect.stringContaining("Login failed: invalid password"),
@@ -1057,7 +1235,10 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "ValidPass123!" }),
+        service.login({
+          username: "test@example.com",
+          password: "ValidPass123!",
+        }),
       ).rejects.toThrow("Account is deactivated");
       expect((service as any).logger.warn).toHaveBeenCalledWith(
         expect.stringContaining("Login failed: account deactivated"),
@@ -1076,7 +1257,7 @@ describe("AuthService", () => {
       });
 
       const result = await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -1105,7 +1286,7 @@ describe("AuthService", () => {
       });
 
       const result = await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -1120,7 +1301,7 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "any" }),
+        service.login({ username: "test@example.com", password: "any" }),
       ).rejects.toThrow(ForbiddenException);
       expect((service as any).logger.warn).toHaveBeenCalledWith(
         expect.stringContaining("account locked"),
@@ -1155,7 +1336,7 @@ describe("AuthService", () => {
       });
       const attempt = (password: string, cookies?: Record<string, unknown>) =>
         service.login(
-          { email: "test@example.com", password },
+          { username: "test@example.com", password },
           undefined,
           undefined,
           cookies,
@@ -1324,7 +1505,7 @@ describe("AuthService", () => {
       usersRepository.save.mockResolvedValue(mockUser);
 
       const result = await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -1346,7 +1527,7 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "WrongPass" }),
+        service.login({ username: "test@example.com", password: "WrongPass" }),
       ).rejects.toThrow(UnauthorizedException);
 
       // The counter is incremented by the database in a single statement, not by
@@ -1389,7 +1570,7 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "WrongPass" }),
+        service.login({ username: "test@example.com", password: "WrongPass" }),
       ).rejects.toThrow(UnauthorizedException);
 
       // The lockout transition (and its email) fire off the committed count of
@@ -1418,7 +1599,7 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "WrongPass" }),
+        service.login({ username: "test@example.com", password: "WrongPass" }),
       ).rejects.toThrow(UnauthorizedException);
 
       // A fresh lock (old locked_until null -> future) is a transition, so the
@@ -1450,7 +1631,7 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "WrongPass" }),
+        service.login({ username: "test@example.com", password: "WrongPass" }),
       ).rejects.toThrow(UnauthorizedException);
 
       expect(emailService.sendMail).not.toHaveBeenCalled();
@@ -1503,10 +1684,10 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "WrongPass" }),
+        service.login({ username: "test@example.com", password: "WrongPass" }),
       ).rejects.toThrow(UnauthorizedException);
       await expect(
-        service.login({ email: "test@example.com", password: "WrongPass" }),
+        service.login({ username: "test@example.com", password: "WrongPass" }),
       ).rejects.toThrow(UnauthorizedException);
 
       // One lockout, one email.
@@ -1529,7 +1710,7 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "WrongPass" }),
+        service.login({ username: "test@example.com", password: "WrongPass" }),
       ).rejects.toThrow(UnauthorizedException);
 
       expect(emailService.sendMail).not.toHaveBeenCalled();
@@ -1546,7 +1727,7 @@ describe("AuthService", () => {
       usersRepository.save.mockResolvedValue(mockUser);
 
       await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -1584,7 +1765,7 @@ describe("AuthService", () => {
       });
 
       await expect(
-        service.login({ email: "test@example.com", password: "WrongPass" }),
+        service.login({ username: "test@example.com", password: "WrongPass" }),
       ).rejects.toThrow(UnauthorizedException);
 
       const increment = failedAttemptCall();
@@ -1608,7 +1789,7 @@ describe("AuthService", () => {
       });
 
       const result = await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -1785,6 +1966,7 @@ describe("AuthService", () => {
       installTransactionMock(txManager);
 
       const result = await service.register({
+        username: "test@example.com",
         email: "test@example.com",
         password: "StrongPass123!",
       });
@@ -3613,7 +3795,7 @@ describe("AuthService", () => {
       usersRepository.save.mockImplementation((u) => u);
 
       const result = await service.login(
-        { email: "test@example.com", password: "ValidPass123!" },
+        { username: "test@example.com", password: "ValidPass123!" },
         "trusted-device-token",
       );
 
@@ -3645,7 +3827,7 @@ describe("AuthService", () => {
       trustedDevicesRepository.findOne.mockResolvedValue(null);
 
       const result = await service.login(
-        { email: "test@example.com", password: "ValidPass123!" },
+        { username: "test@example.com", password: "ValidPass123!" },
         "invalid-device-token",
       );
 
@@ -3669,7 +3851,7 @@ describe("AuthService", () => {
       });
 
       const result = await service.login({
-        email: "test@example.com",
+        username: "test@example.com",
         password: "ValidPass123!",
       });
 
@@ -4331,6 +4513,7 @@ describe("AuthService", () => {
       installTransactionMock(txManager);
 
       const result = await service.register({
+        username: "test@example.com",
         email: "test@example.com",
         password: "StrongPass123!",
       });

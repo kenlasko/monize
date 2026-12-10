@@ -26,6 +26,7 @@ import { tr } from "../i18n/translate";
 import { emailTranslator } from "../i18n/email-translator";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
 import { User } from "../users/entities/user.entity";
+import { defaultUsernameFor } from "../users/username.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { RefreshToken } from "../auth/entities/refresh-token.entity";
 import { PersonalAccessToken } from "../auth/entities/personal-access-token.entity";
@@ -264,6 +265,9 @@ export class AdminService {
           user.emailVerified = true;
         } else {
           user = manager.create(User, {
+            // Admin-created accounts sign in with their email address as their
+            // username; the holder can change it in their profile.
+            username: defaultUsernameFor(email),
             email,
             firstName: dto.firstName ?? null,
             lastName: dto.lastName ?? null,
@@ -682,6 +686,7 @@ export class AdminService {
   /** Give `user` the hashed temporary password, forced change, and no reset token or lockout. */
   private applyTemporaryPassword(user: User, passwordHash: string): void {
     user.passwordHash = passwordHash;
+    user.passwordless = false;
     user.mustChangePassword = true;
     user.resetToken = null;
     user.resetTokenExpiry = null;

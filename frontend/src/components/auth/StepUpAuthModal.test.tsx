@@ -235,25 +235,43 @@ describe('StepUpAuthModal — OIDC user without 2FA', () => {
   });
 });
 
-describe('StepUpAuthModal — local user without password (unavailable)', () => {
+describe('StepUpAuthModal — local user without a password (confirm)', () => {
   beforeEach(() => {
     mockAuthState.user = { authProvider: 'local', hasPassword: false };
     mockPrefsState.preferences = { twoFactorEnabled: false };
   });
 
-  it('renders the "finish setup" notice with a Close button', async () => {
+  it('asks only for a confirmation, with no password field', async () => {
     await renderModal();
     expect(
-      screen.getByText(/Finish setting up your account password/i),
+      screen.getByText('Your account signs in without a password. Confirm to continue.'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Close/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Password$/i)).not.toBeInTheDocument();
   });
 
-  it('Close invokes onClose', async () => {
+  it('Confirm requests a step-up token with no factor', async () => {
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+    mockedApi.post.mockResolvedValue({
+      data: { stepUpToken: 'tok-confirm', expiresAt },
+    });
+    const onVerified = vi.fn();
+    await renderModal({ onVerified });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    });
+    await waitFor(() =>
+      expect(mockedApi.post).toHaveBeenCalledWith('/auth/step-up', {
+        purpose: 'emergency-access',
+      }),
+    );
+    expect(onVerified).toHaveBeenCalled();
+  });
+
+  it('Cancel invokes onClose', async () => {
     const onClose = vi.fn();
     await renderModal({ onClose });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /Close/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     });
     expect(onClose).toHaveBeenCalled();
   });

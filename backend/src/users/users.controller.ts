@@ -20,6 +20,7 @@ import { UsersService } from "./users.service";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { UpdatePreferencesDto } from "./dto/update-preferences.dto";
 import { ChangePasswordDto } from "./dto/change-password.dto";
+import { RemovePasswordDto } from "./dto/remove-password.dto";
 import { DeleteAccountDto } from "./dto/delete-account.dto";
 import { DeleteDataDto } from "./dto/delete-data.dto";
 import { SkipPasswordCheck } from "../auth/decorators/skip-password-check.decorator";
@@ -92,6 +93,22 @@ export class UsersController {
     // authenticated identity regardless of acting context.
     await this.usersService.changePassword(req.user.realUserId, dto);
     return { message: "Password changed successfully" };
+  }
+
+  @Post("remove-password")
+  @SkipPasswordCheck()
+  @AllowDelegate()
+  @DemoRestricted()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Remove the password so the account signs in with its username",
+  })
+  @ApiResponse({ status: 200, description: "Password removed" })
+  @ApiResponse({ status: 400, description: "Invalid current password" })
+  async removePassword(@Request() req, @Body() dto: RemovePasswordDto) {
+    // Like change-password: always the authenticated identity's own password.
+    await this.usersService.removePassword(req.user.realUserId, dto);
+    return { message: "Password removed" };
   }
 
   @Post("delete-account")

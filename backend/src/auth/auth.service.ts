@@ -14,6 +14,7 @@ import {
   DeepPartial,
   EntityTarget,
   ObjectLiteral,
+  Raw,
   Repository,
 } from "typeorm";
 import * as bcrypt from "bcryptjs";
@@ -21,6 +22,12 @@ import * as crypto from "crypto";
 
 import { User } from "../users/entities/user.entity";
 import { toUserProfile } from "../users/user-profile";
+import {
+  defaultUsernameFor,
+  isPasswordlessAccount,
+  normalizeUsername,
+} from "../users/username.util";
+import { isUniqueViolation } from "../users/email-change.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { buildDefaultPreferences } from "../users/user-preference.factory";
 import { TrustedDevice } from "../users/entities/trusted-device.entity";
@@ -146,6 +153,22 @@ export class AuthService {
   ): Promise<T> {
     return withScopedDb(this.dataSource, (manager) =>
       fn(manager.getRepository(entity)),
+    );
+  }
+
+  /**
+   * The account signing in under `username`, compared without regard to case
+   * (`idx_users_username_lower`). `username` is already normalized.
+   */
+  private findByUsername(username: string): Promise<User | null> {
+    return this.scoped(User, (repo) =>
+      repo.findOne({
+        where: {
+          username: Raw((alias) => `LOWER(${alias}) = :username`, {
+            username,
+          }),
+        },
+      }),
     );
   }
 
@@ -297,18 +320,33 @@ export class AuthService {
   }
 
   private async registerWithinContext(registerDto: RegisterDto) {
-    const { email, password, firstName, lastName, currentPassword } =
-      registerDto;
+    const { firstName, lastName, currentPassword } = registerDto;
+    // A client that sends only an email (older clients, scripts) signs in
+    // with it, as every account that existed before usernames does. The DTO
+    // requires one of the two.
+    const username = registerDto.username
+      ? normalizeUsername(registerDto.username)
+      : defaultUsernameFor(registerDto.email);
+    // H7: Normalize email before lookups. Optional: an account without an
+    // address simply receives no email.
+    const normalizedEmail = registerDto.email
+      ? registerDto.email.toLowerCase().trim()
+      : null;
+    // Optional: an account without a password signs in with its username.
+    const password = registerDto.password ? registerDto.password : null;
 
-    // H7: Normalize email before lookups
-    const normalizedEmail = email.toLowerCase().trim();
-
-    // Check if user exists
-    const existingUser = await this.scoped(User, (repo) =>
-      repo.findOne({
-        where: { email: normalizedEmail },
-      }),
-    );
+    // Check if user exists: the username is the sign-in name, and the email
+    // is unique too, so a row holding either one blocks a second account.
+    const existingByUsername = await this.findByUsername(username);
+    const existingUser =
+      existingByUsername ??
+      (normalizedEmail
+        ? await this.scoped(User, (repo) =>
+            repo.findOne({
+              where: { email: normalizedEmail },
+            }),
+          )
+        : null);
 
     if (existingUser) {
       // Delegates live in the `users` table so they reuse the auth stack.
@@ -336,7 +374,15 @@ export class AuthService {
         existingUser.authProvider === "local" &&
         (await this.delegationService.isDelegateUser(existingUser.id)) &&
         !(await this.delegationService.isFullAccount(existingUser.id));
-      if (!delegatePasswordHash || !isPureDelegate) {
+      if (!delegatePasswordHash || !isPureDelegate || !password) {
+        // A full account already signs in with this name: say so, so the
+        // registrant picks another. A delegate row stays behind the generic
+        // refusal, as before.
+        if (existingByUsername && !existingByUsername.isDelegateOnly) {
+          throw new ConflictException(
+            tr("errors.auth.usernameTaken", "That username is already taken."),
+          );
+        }
         throw new ConflictException(
           tr(
             "errors.auth.unableToCompleteRegistration",
@@ -413,6 +459,8 @@ export class AuthService {
       }
 
       existingUser.passwordHash = await bcrypt.hash(password, 12);
+      existingUser.passwordless = false;
+      existingUser.username = username;
       if (firstName) existingUser.firstName = firstName;
       if (lastName) existingUser.lastName = lastName;
       existingUser.mustChangePassword = false;
@@ -431,9 +479,17 @@ export class AuthService {
       // context in the delegate banner even before they have any
       // accounts of their own.
       existingUser.isDelegateOnly = false;
-      const upgraded = await this.scoped(User, (repo) =>
-        repo.save(existingUser),
-      );
+      let upgraded: User;
+      try {
+        upgraded = await this.scoped(User, (repo) => repo.save(existingUser));
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new ConflictException(
+            tr("errors.auth.usernameTaken", "That username is already taken."),
+          );
+        }
+        throw error;
+      }
 
       const { accessToken, refreshToken } =
         await this.tokenService.generateTokenPair(upgraded);
@@ -445,8 +501,7 @@ export class AuthService {
     }
 
     // Check for breached password
-    const isBreached = await this.passwordBreachService.isBreached(password);
-    if (isBreached) {
+    if (password && (await this.passwordBreachService.isBreached(password))) {
       throw new BadRequestException(
         tr(
           "errors.auth.passwordBreached",
@@ -455,9 +510,12 @@ export class AuthService {
       );
     }
 
-    // Hash password
+    // Hash password. No password means the holder chose to sign in with the
+    // username alone (`isPasswordlessAccount`).
     const saltRounds = 12;
-    const passwordHash = await bcrypt.hash(password, saltRounds);
+    const passwordHash = password
+      ? await bcrypt.hash(password, saltRounds)
+      : null;
 
     // Capture the browser-detected UI language (resolved by the proxy and
     // forwarded as x-locale) so it is persisted at account creation and the
@@ -481,7 +539,9 @@ export class AuthService {
       async (manager) => {
         const userCount = await manager.count(User);
         const isFirstUser = userCount === 0;
-        const needsVerification = smtpConfigured && !isFirstUser;
+        // Nothing to verify without an address.
+        const needsVerification =
+          smtpConfigured && !isFirstUser && !!normalizedEmail;
 
         let emailVerificationToken: string | null = null;
         let emailVerificationTokenExpiry: Date | null = null;
@@ -494,8 +554,10 @@ export class AuthService {
         }
 
         const newUser = manager.create(User, {
+          username,
           email: normalizedEmail,
           passwordHash,
+          passwordless: !passwordHash,
           firstName,
           lastName,
           authProvider: "local",
@@ -504,7 +566,21 @@ export class AuthService {
           emailVerificationToken,
           emailVerificationTokenExpiry,
         });
-        const savedUser = await manager.save(newUser);
+        let savedUser: User;
+        try {
+          savedUser = await manager.save(newUser);
+        } catch (error) {
+          // Two registrations racing for one username: the index decides.
+          if (isUniqueViolation(error)) {
+            throw new ConflictException(
+              tr(
+                "errors.auth.unableToCompleteRegistration",
+                "Unable to complete registration",
+              ),
+            );
+          }
+          throw error;
+        }
         await manager.save(buildDefaultPreferences(savedUser.id, language));
         return { user: savedUser, requireVerification: needsVerification };
       },
@@ -514,8 +590,11 @@ export class AuthService {
     );
 
     // Automatic backups start encrypted from the first one, without waiting
-    // for the account's first sign-in.
-    await this.rewrapBackupKey(user.id, password, passwordHash);
+    // for the account's first sign-in. Without a password there is nothing to
+    // wrap the key under.
+    if (password && passwordHash) {
+      await this.rewrapBackupKey(user.id, password, passwordHash);
+    }
 
     if (requireVerification) {
       // Account exists but cannot sign in until the email is verified, so we
@@ -561,14 +640,18 @@ export class AuthService {
     userAgent?: string,
     loginDeviceCookies?: Record<string, unknown>,
   ) {
-    const { email: rawEmail, password, rememberMe } = loginDto;
-    const email = rawEmail.toLowerCase().trim();
-
-    const user = await this.scoped(User, (repo) =>
-      repo.findOne({
-        where: { email },
-      }),
+    const { rememberMe } = loginDto;
+    const password = loginDto.password ?? "";
+    const user = await this.findByUsername(
+      normalizeUsername(loginDto.username ?? loginDto.email ?? ""),
     );
+
+    // An account its holder set up without a password signs in with the
+    // username alone: there is no secret to check, so no attempt to count and
+    // no lockout. Deactivation and the second factor still apply.
+    if (user && isPasswordlessAccount(user)) {
+      return this.completeLogin(user, rememberMe, trustedDeviceRef, userAgent);
+    }
 
     if (!user || !user.passwordHash) {
       this.logger.warn("Login failed: no matching account");
@@ -703,6 +786,27 @@ export class AuthService {
       user.lockedUntil = null;
     }
 
+    return this.completeLogin(user, rememberMe, trustedDeviceRef, userAgent);
+  }
+
+  /**
+   * Everything after the first factor: the active and email-verification
+   * gates, the second factor, then the token pair. Shared by a password
+   * sign-in and a passwordless one.
+   */
+  private async completeLogin(
+    user: User,
+    rememberMe: boolean | undefined,
+    trustedDeviceRef: string | undefined,
+    userAgent: string | undefined,
+  ) {
+    if (!user.isActive) {
+      this.logger.warn(`Login failed: account deactivated for user ${user.id}`);
+      throw new UnauthorizedException(
+        tr("errors.auth.accountDeactivated", "Account is deactivated"),
+      );
+    }
+
     // Hard email-verification gate: a local account that self-registered while
     // SMTP was enabled must confirm its email before it can sign in. The
     // password is already proven correct at this point, so surfacing the
@@ -710,7 +814,9 @@ export class AuthService {
     // (HTTP 200, no tokens) so the client can offer to resend the link.
     if (!user.emailVerified) {
       this.logger.warn(`Login blocked: email not verified for user ${user.id}`);
-      return { emailNotVerified: true };
+      // The sign-in name is no longer the address, so name the address the
+      // client offers to resend to. The credentials are already proven.
+      return { emailNotVerified: true, email: user.email };
     }
 
     // Check if 2FA is enabled
@@ -889,6 +995,7 @@ export class AuthService {
             async (manager) => {
               const userCount = await manager.count(User);
               const userData: DeepPartial<User> = {
+                username: defaultUsernameFor(trustedEmail ?? email),
                 email: trustedEmail ?? email ?? null,
                 firstName: firstName ?? null,
                 lastName: lastName ?? null,

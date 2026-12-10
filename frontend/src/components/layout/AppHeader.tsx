@@ -247,7 +247,7 @@ export function AppHeader() {
           overflow-x-clip), so an overflowing Logout button is
           unclickable, not just unreachable without a scroll. */}
       <span className="hidden sm:inline xl:hidden 2xl:inline">
-        {user?.firstName || user?.email}
+        {user?.firstName || user?.username || user?.email}
       </span>
     </button>
   );
@@ -287,7 +287,7 @@ export function AppHeader() {
                 data-testid="mobile-avatar"
                 className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white sm:hidden"
               >
-                {Array.from(user?.firstName || user?.email || '?')[0].toUpperCase()}
+                {Array.from(user?.firstName || user?.username || user?.email || '?')[0].toUpperCase()}
               </button>
             )}
             <div className="xl:hidden">
@@ -562,7 +562,7 @@ export function AppHeader() {
                 its tests stand, so putting it back is one line. */}
             {renderForStyle(uiStyle, HEADER_USER_VARIANTS, {
               standard: settingsButton,
-              name: user?.firstName || user?.email || '',
+              name: user?.firstName || user?.username || user?.email || '',
               active: pathname === '/settings',
               onOpen: () => router.push('/settings'),
               anchor: settingsAnchor,

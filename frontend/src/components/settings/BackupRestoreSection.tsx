@@ -1,6 +1,7 @@
 'use client';
 
 import { RESTORE_LABELS } from '@/lib/restore-labels';
+import { isPasswordlessUser } from '@/lib/passwordless';
 import { useEffect, useState, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
@@ -142,6 +143,9 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
   const th = useTranslations('help');
   const { formatNumber } = useNumberFormat();
   const isOidc = user.authProvider === 'oidc';
+  // An account that signs in with its username alone has no password to
+  // re-enter; the server accepts the confirmation itself.
+  const needsPassword = !isOidc && !isPasswordlessUser(user);
   const timezonePref = usePreferencesStore((s) => s.preferences?.timezone);
 
   const [encryption, setEncryption] = useState<BackupEncryptionStatus | null>(
@@ -357,7 +361,7 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
       toast.error(t('restore.toasts.pleaseSelectFile'));
       return;
     }
-    if (!isOidc && !restorePassword) {
+    if (needsPassword && !restorePassword) {
       toast.error(t('restore.toasts.pleaseEnterPassword'));
       return;
     }
@@ -376,7 +380,7 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
         }
         authData = { oidcIdToken: artifact };
       } else {
-        authData = { password: restorePassword };
+        authData = needsPassword ? { password: restorePassword } : {};
       }
 
       const result = await backupApi.restoreBackup({
@@ -625,7 +629,9 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
               <p className="text-sm font-medium text-amber-700 dark:text-amber-300 mb-2">
                 {isOidc
                   ? t('restore.oidcConfirmLabel')
-                  : t('restore.passwordConfirmLabel')}
+                  : needsPassword
+                    ? t('restore.passwordConfirmLabel')
+                    : t('restore.confirmLabel')}
               </p>
               {isOidc ? (
                 <div className="flex gap-2">
@@ -642,23 +648,25 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
                 </div>
               ) : (
                 <>
-                  <Input
-                    type="password"
-                    autoComplete="current-password"
-                    value={restorePassword}
-                    onChange={(e) => setRestorePassword(e.target.value)}
-                    placeholder={t('restore.passwordPlaceholder')}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && restorePassword && restoreFile) {
-                        runRestore();
-                      }
-                    }}
-                  />
+                  {needsPassword && (
+                    <Input
+                      type="password"
+                      autoComplete="current-password"
+                      value={restorePassword}
+                      onChange={(e) => setRestorePassword(e.target.value)}
+                      placeholder={t('restore.passwordPlaceholder')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && restorePassword && restoreFile) {
+                          runRestore();
+                        }
+                      }}
+                    />
+                  )}
                   <div className="flex gap-2 mt-3">
                     <Button
                       variant="danger"
                       onClick={() => runRestore()}
-                      disabled={isRestoring || !restorePassword || !restoreFile}
+                      disabled={isRestoring || (needsPassword && !restorePassword) || !restoreFile}
                     >
                       {isRestoring ? t('restore.restoringButton') : t('restore.confirmRestoreButton')}
                     </Button>

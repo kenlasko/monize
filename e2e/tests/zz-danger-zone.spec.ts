@@ -24,11 +24,11 @@ test.describe('Danger zone -- account deletion', () => {
     await page.waitForURL(/\/login/, { timeout: 15000 });
 
     // We're done here: the credentials no longer authenticate.
-    await page.getByLabel('Email address').fill(user.email);
-    await page.getByLabel('Password', { exact: true }).fill(user.password);
+    await page.getByLabel('Username').fill(user.email);
+    await page.getByLabel(/^Password/).fill(user.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page.getByText(/invalid email or password/i)).toBeVisible();
+    await expect(page.getByText(/invalid username or password/i)).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
 });

@@ -14,10 +14,13 @@ export async function registerUser(
   const lastName = options?.lastName || 'Tester';
 
   await page.goto('/register');
-  await page.getByLabel(/email/i).fill(email);
+  // The username is the email address, as for every account made before
+  // usernames existed, so callers keep signing in with `email`.
+  await page.getByLabel(/^username$/i).fill(email);
+  await page.getByLabel(/email address/i).fill(email);
   await page.getByLabel(/first name/i).fill(firstName);
   await page.getByLabel(/last name/i).fill(lastName);
-  await page.getByLabel(/^password$/i).fill(password);
+  await page.getByLabel(/^password \(optional\)$/i).fill(password);
   await page.getByLabel(/confirm password/i).fill(password);
   await page.getByRole('button', { name: /create account|register|sign up/i }).click();
 
@@ -55,7 +58,7 @@ export async function loginUser(
     await page.goto('/login');
   }
   await page.waitForURL(/\/login/, { timeout: 15000 });
-  await page.getByLabel(/email/i).fill(email);
+  await page.getByLabel(/username/i).fill(email);
   await page.getByLabel(/password/i).fill(password);
   await page.getByRole('button', { name: /sign in/i }).click();
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });

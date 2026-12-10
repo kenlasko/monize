@@ -114,10 +114,10 @@ export class SeedService {
 
     const result = await withScopedDb(this.dataSource, (manager) =>
       manager.query(
-        `INSERT INTO users (email, password_hash, first_name, last_name, auth_provider, is_active, email_verified)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO users (username, email, password_hash, first_name, last_name, auth_provider, is_active, email_verified)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING id`,
-        [email, hashedPassword, "Demo", "User", "local", true, true],
+        [email, email, hashedPassword, "Demo", "User", "local", true, true],
       ),
     );
 

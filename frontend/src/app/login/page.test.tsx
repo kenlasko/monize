@@ -113,11 +113,11 @@ describe('LoginPage', () => {
     });
   });
 
-  it('renders email and password fields', async () => {
+  it('renders username and password fields', async () => {
     render(<LoginPage />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
     });
   });
@@ -190,7 +190,7 @@ describe('LoginPage', () => {
     render(<LoginPage />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /sign in with sso/i })).toBeInTheDocument();
     });
   });
@@ -214,7 +214,7 @@ describe('LoginPage', () => {
   it('does not show forgot password link when SMTP is disabled', async () => {
     render(<LoginPage />);
     await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
     });
     expect(screen.queryByText(/forgot your password/i)).not.toBeInTheDocument();
   });
@@ -231,7 +231,7 @@ describe('LoginPage', () => {
     render(<LoginPage />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
     });
     expect(screen.queryByText(/create a new account/i)).not.toBeInTheDocument();
   });
@@ -243,11 +243,11 @@ describe('LoginPage', () => {
     render(<LoginPage />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
     });
 
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
 
@@ -256,7 +256,7 @@ describe('LoginPage', () => {
     });
 
     await waitFor(() => {
-      expect(authApi.login).toHaveBeenCalledWith({ email: 'test@example.com', password: 'password123', rememberMe: false });
+      expect(authApi.login).toHaveBeenCalledWith({ username: 'test@example.com', password: 'password123', rememberMe: false });
     });
 
     await waitFor(() => {
@@ -272,11 +272,11 @@ describe('LoginPage', () => {
     render(<LoginPage />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
     });
 
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
 
@@ -295,11 +295,11 @@ describe('LoginPage', () => {
     render(<LoginPage />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
     });
 
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'wrong' } });
     });
 
@@ -308,7 +308,7 @@ describe('LoginPage', () => {
     });
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Invalid email or password');
+      expect(toast.error).toHaveBeenCalledWith('Invalid username or password');
     });
   });
 
@@ -318,11 +318,11 @@ describe('LoginPage', () => {
     render(<LoginPage />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
     });
 
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
 
@@ -335,6 +335,63 @@ describe('LoginPage', () => {
     });
   });
 
+  it('signs in with a username alone, sending no password', async () => {
+    const mockUser = { id: 'u1', username: 'jane', email: null, role: 'user', authProvider: 'local', hasPassword: false, mustChangePassword: false };
+    (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ user: mockUser });
+
+    render(<LoginPage />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'jane' } });
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    });
+
+    await waitFor(() => {
+      expect(authApi.login).toHaveBeenCalledWith({ username: 'jane', rememberMe: false });
+    });
+    await waitFor(() => {
+      expect(mockLogin).toHaveBeenCalledWith(mockUser, 'httpOnly');
+    });
+  });
+
+  it('resends verification to the address the server names, not the username', async () => {
+    (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ emailNotVerified: true, email: 'jane@example.com' });
+    (authApi.resendVerification as ReturnType<typeof vi.fn>).mockResolvedValue({ message: 'ok' });
+
+    render(<LoginPage />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'jane' } });
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Verify your email')).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /resend verification email/i }));
+    });
+
+    await waitFor(() => {
+      expect(authApi.resendVerification).toHaveBeenCalledWith('jane@example.com');
+    });
+  });
+
   it('shows the verify-your-email prompt and resends when login is unverified', async () => {
     (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ emailNotVerified: true });
     (authApi.resendVerification as ReturnType<typeof vi.fn>).mockResolvedValue({ message: 'ok' });
@@ -342,11 +399,11 @@ describe('LoginPage', () => {
     render(<LoginPage />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
     });
 
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'unverified@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'unverified@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
 
@@ -431,10 +488,10 @@ describe('LoginPage', () => {
     });
 
     render(<LoginPage />);
-    await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
 
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
     await act(async () => {
@@ -460,7 +517,7 @@ describe('LoginPage', () => {
     // In demo mode the button text is "Try Demo", not "Sign in"
     // Wait for demo credentials to be pre-filled by the useEffect
     await waitFor(() => {
-      const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
+      const emailInput = screen.getByLabelText(/username/i) as HTMLInputElement;
       expect(emailInput.value).toBe('demo@monize.com');
     });
 
@@ -479,10 +536,10 @@ describe('LoginPage', () => {
   it('cancels 2FA and returns to login form', async () => {
     (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ requires2FA: true, tempToken: 'temp-token-123' });
     render(<LoginPage />);
-    await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
 
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
     await act(async () => {
@@ -501,10 +558,10 @@ describe('LoginPage', () => {
   it('completes login after 2FA verification', async () => {
     (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ requires2FA: true, tempToken: 'temp-token-123' });
     render(<LoginPage />);
-    await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
 
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
     await act(async () => {
@@ -524,9 +581,9 @@ describe('LoginPage', () => {
     twoFactorUser.mustChangePassword = true;
     (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ requires2FA: true, tempToken: 'temp-123' });
     render(<LoginPage />);
-    await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
     await act(async () => {
@@ -545,9 +602,9 @@ describe('LoginPage', () => {
     const signInThrough2FA = async () => {
       (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ requires2FA: true, tempToken: 'temp-123' });
       render(<LoginPage />);
-      await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
       await act(async () => {
-        fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+        fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
         fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
       });
       await act(async () => {
@@ -623,9 +680,9 @@ describe('LoginPage', () => {
       user: { id: 'u1', email: 'test@example.com', firstName: 'Test', lastName: 'User', role: 'user', hasPassword: true, mustChangePassword: false },
     });
     render(<LoginPage />);
-    await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
     await act(async () => {
@@ -643,9 +700,9 @@ describe('LoginPage', () => {
       user: { id: 'u1', email: 'test@example.com', firstName: 'Test', lastName: 'User', role: 'user', hasPassword: true, mustChangePassword: false },
     });
     render(<LoginPage />);
-    await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
     await act(async () => {
@@ -662,9 +719,9 @@ describe('LoginPage', () => {
       user: { id: 'u1', email: 'test@example.com', firstName: 'Test', lastName: 'User', role: 'user', hasPassword: true, mustChangePassword: false },
     });
     render(<LoginPage />);
-    await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
     });
     await act(async () => {
@@ -692,9 +749,9 @@ describe('LoginPage', () => {
         user: { id: 'u1', email: 'test@example.com', firstName: 'Test', lastName: 'User', role: 'user', hasPassword: true, mustChangePassword: false },
       });
       render(<LoginPage />);
-      await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
       await act(async () => {
-        fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+        fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'test@example.com' } });
         fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
       });
       await act(async () => {
@@ -810,13 +867,13 @@ describe('LoginPage', () => {
       authState._hasHydrated = true;
       authState.user = null;
       render(<LoginPage />);
-      await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
       expect(mockReplace).not.toHaveBeenCalled();
     });
 
     it('shows the form and does not redirect when signed out', async () => {
       render(<LoginPage />);
-      await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByLabelText(/username/i)).toBeInTheDocument());
       expect(mockReplace).not.toHaveBeenCalled();
     });
   });

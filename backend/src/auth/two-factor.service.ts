@@ -25,6 +25,7 @@ import * as QRCode from "qrcode";
 import { UAParser } from "ua-parser-js";
 
 import { User } from "../users/entities/user.entity";
+import { isPasswordlessAccount } from "../users/username.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { toUserProfile } from "../users/user-profile";
 import { TrustedDevice } from "../users/entities/trusted-device.entity";
@@ -622,20 +623,19 @@ export class TwoFactorService {
 
     // SECURITY: Re-verify the current password before generating (and
     // displaying) a new TOTP secret. Without this a session-hijacker could
-    // force-enroll their own authenticator and lock out the real user.
-    if (!user.passwordHash) {
+    // force-enroll their own authenticator and lock out the real user. An
+    // account its holder set up without a password has none to re-verify;
+    // the session is the same proof its sign-in asked for.
+    if (isPasswordlessAccount(user)) {
+      // Nothing to check.
+    } else if (!user.passwordHash) {
       throw new BadRequestException(
         tr(
           "errors.auth.twoFactorRequiresPassword",
           "Two-factor authentication requires an account password",
         ),
       );
-    }
-    const isPasswordValid = await bcrypt.compare(
-      currentPassword,
-      user.passwordHash,
-    );
-    if (!isPasswordValid) {
+    } else if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
       this.logger.warn(
         `2FA setup refused: invalid password for user ${userId}`,
       );
@@ -651,7 +651,7 @@ export class TwoFactorService {
     const otpauthUrl = otplib.generateURI({
       secret,
       issuer: "Monize",
-      label: user.email || userId,
+      label: user.username || user.email || userId,
     });
     const qrCodeDataUrl = await QRCode.toDataURL(otpauthUrl);
 
@@ -870,7 +870,8 @@ export class TwoFactorService {
             ),
           );
         }
-        if (!user.passwordHash) {
+        const passwordless = isPasswordlessAccount(user);
+        if (!user.passwordHash && !passwordless) {
           throw new BadRequestException(
             tr(
               "errors.auth.twoFactorRequiresPassword",
@@ -887,7 +888,12 @@ export class TwoFactorService {
           );
         }
 
-        if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+        // A passwordless account has no password to re-verify; the code
+        // below is the proof.
+        if (
+          user.passwordHash &&
+          !(await bcrypt.compare(currentPassword, user.passwordHash))
+        ) {
           return "credential";
         }
 

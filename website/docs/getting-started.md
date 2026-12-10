@@ -177,8 +177,10 @@ When you first open Monize, you see the sign-in page.
 ![Sign-in page](images/login-page.png)
 
 1. Click **create a new account** under the title
-2. Enter your **Email address**, **First name**, **Last name**, **Password** and **Confirm password**. The password must be at least 12 characters and contain an uppercase letter, a lowercase letter, a number and a special character
-3. Click **Create account**
+2. Enter a **Username**: what you type to sign in. It may use letters, numbers and `. _ @ + -`, and capitals do not matter
+3. Optionally enter your **Email address**, **First name** and **Last name**. The email address is used only for notifications and password-reset links; leave it blank and Monize sends you no email
+4. Optionally enter a **Password** and **Confirm password**. A password must be at least 12 characters and contain an uppercase letter, a lowercase letter, a number and a special character. Leave both blank to sign in with your username alone (see [Signing in without a password](settings-and-security.md#signing-in-without-a-password))
+5. Click **Create account**
 
 ![Create your account](images/registration-page.png)
 
@@ -189,12 +191,12 @@ When you first open Monize, you see the sign-in page.
 
 What happens next depends on how the server is set up:
 
-- **Email verification.** When the server can send email (SMTP is configured), every account after the first is sent a verification link instead of being signed in. The **Check your email** screen offers **Resend verification email**; click the link in the email, then sign in.
+- **Email verification.** When the server can send email (SMTP is configured), every account after the first that gives an email address is sent a verification link instead of being signed in. The **Check your email** screen offers **Resend verification email**; click the link in the email, then sign in.
 - **Single sign-on.** When OIDC is configured, the page also offers **Sign up with SSO**, and an administrator can turn off local registration altogether, in which case the link does not appear.
 
 Once your account is created, two short screens follow before the dashboard:
 
-1. **Secure Your Account** offers to set up two-factor authentication: re-enter your password, scan the QR code with an authenticator app, and enter its 6-digit code. Click **Skip for now** to do it later from **Settings > Security**. If the administrator requires two-factor authentication, there is no skip button.
+1. **Secure Your Account** offers to set up two-factor authentication: re-enter your password (an account without one just clicks **Continue**), scan the QR code with an authenticator app, and enter its 6-digit code. Click **Skip for now** to do it later from **Settings > Security**. If the administrator requires two-factor authentication, there is no skip button.
 
    ![Secure Your Account: the optional two-factor setup after registration](images/getting-started-secure-account.png)
 

@@ -14,12 +14,28 @@ export class User {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
+  /**
+   * The sign-in name, stored lower-cased (`normalizeUsername`). Unique without
+   * regard to case (`idx_users_username_lower`). Nullable in the schema only so
+   * the migration that added it stays expand-only; every writer sets it.
+   */
+  @Column({ type: "varchar", nullable: true })
+  username: string | null;
+
+  /** Where outgoing email goes. Optional: an account may have none. */
   @Column({ type: "varchar", unique: true, nullable: true })
   email: string | null;
 
   @Column({ name: "password_hash", type: "varchar", nullable: true })
   @Exclude()
   passwordHash: string | null;
+
+  /**
+   * The holder chose to sign in without a password. Only meaningful for a local
+   * account whose `passwordHash` is null (`isPasswordlessAccount`).
+   */
+  @Column({ default: false })
+  passwordless: boolean;
 
   @Column({ name: "first_name", type: "varchar", nullable: true })
   firstName: string | null;

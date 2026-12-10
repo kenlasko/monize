@@ -126,7 +126,9 @@ your compose file before running <code>pull</code>.</li>
 <figure><img src="/docs/images/login-page.png" alt="Sign-in page" width="1600" height="1000" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/login-page.light.png" alt="Sign-in page" width="1600" height="1000" loading="lazy" decoding="async" class="shot-light"/><figcaption>Sign-in page</figcaption></figure>
 <ol>
 <li>Click <strong>create a new account</strong> under the title</li>
-<li>Enter your <strong>Email address</strong>, <strong>First name</strong>, <strong>Last name</strong>, <strong>Password</strong> and <strong>Confirm password</strong>. The password must be at least 12 characters and contain an uppercase letter, a lowercase letter, a number and a special character</li>
+<li>Enter a <strong>Username</strong>: what you type to sign in. It may use letters, numbers and <code>. _ @ + -</code>, and capitals do not matter</li>
+<li>Optionally enter your <strong>Email address</strong>, <strong>First name</strong> and <strong>Last name</strong>. The email address is used only for notifications and password-reset links; leave it blank and Monize sends you no email</li>
+<li>Optionally enter a <strong>Password</strong> and <strong>Confirm password</strong>. A password must be at least 12 characters and contain an uppercase letter, a lowercase letter, a number and a special character. Leave both blank to sign in with your username alone (see <a href="/docs/settings-and-security#signing-in-without-a-password">Signing in without a password</a>)</li>
 <li>Click <strong>Create account</strong></li>
 </ol>
 <figure><img src="/docs/images/registration-page.png" alt="Create your account" width="1600" height="1000" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/registration-page.light.png" alt="Create your account" width="1600" height="1000" loading="lazy" decoding="async" class="shot-light"/><figcaption>Create your account</figcaption></figure>
@@ -138,13 +140,13 @@ administrator sees an extra <strong>Admin</strong> menu (see <a href="/docs/sett
 </aside>
 <p>What happens next depends on how the server is set up:</p>
 <ul>
-<li><strong>Email verification.</strong> When the server can send email (SMTP is configured), every account after the first is sent a verification link instead of being signed in. The <strong>Check your email</strong> screen offers <strong>Resend verification email</strong>; click the link in the email, then sign in.</li>
+<li><strong>Email verification.</strong> When the server can send email (SMTP is configured), every account after the first that gives an email address is sent a verification link instead of being signed in. The <strong>Check your email</strong> screen offers <strong>Resend verification email</strong>; click the link in the email, then sign in.</li>
 <li><strong>Single sign-on.</strong> When OIDC is configured, the page also offers <strong>Sign up with SSO</strong>, and an administrator can turn off local registration altogether, in which case the link does not appear.</li>
 </ul>
 <p>Once your account is created, two short screens follow before the dashboard:</p>
 <ol>
 <li>
-<p><strong>Secure Your Account</strong> offers to set up two-factor authentication: re-enter your password, scan the QR code with an authenticator app, and enter its 6-digit code. Click <strong>Skip for now</strong> to do it later from <strong>Settings &gt; Security</strong>. If the administrator requires two-factor authentication, there is no skip button.</p>
+<p><strong>Secure Your Account</strong> offers to set up two-factor authentication: re-enter your password (an account without one just clicks <strong>Continue</strong>), scan the QR code with an authenticator app, and enter its 6-digit code. Click <strong>Skip for now</strong> to do it later from <strong>Settings &gt; Security</strong>. If the administrator requires two-factor authentication, there is no skip button.</p>
 <figure><img src="/docs/images/getting-started-secure-account.png" alt="Secure Your Account: the optional two-factor setup after registration" width="1600" height="1000" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/getting-started-secure-account.light.png" alt="Secure Your Account: the optional two-factor setup after registration" width="1600" height="1000" loading="lazy" decoding="async" class="shot-light"/><figcaption>Secure Your Account: the optional two-factor setup after registration</figcaption></figure>
 </li>
 <li>

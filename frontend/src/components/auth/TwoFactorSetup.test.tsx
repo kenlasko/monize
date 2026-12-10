@@ -53,6 +53,20 @@ describe('TwoFactorSetup', () => {
     expect(qrImage.src).toBe(mockSetupData.qrCodeDataUrl);
   });
 
+  it('asks a passwordless account for no password and sends an empty one', async () => {
+    const { authApi } = await import('@/lib/auth');
+    vi.mocked(authApi.setup2FA).mockResolvedValue(mockSetupData);
+
+    render(<TwoFactorSetup onComplete={onComplete} passwordless />);
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => {
+      expect(screen.getByAltText('2FA QR Code')).toBeInTheDocument();
+    });
+    expect(authApi.setup2FA).toHaveBeenCalledWith('');
+  });
+
   it('shows error toast and stays on password step when password is wrong', async () => {
     const { authApi } = await import('@/lib/auth');
     vi.mocked(authApi.setup2FA).mockRejectedValue({

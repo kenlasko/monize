@@ -8,12 +8,15 @@
   },
   "profile": {
     "heading": "[XX-Profile-XX]",
+    "usernameLabel": "[XX-Username-XX]",
+    "usernameHint": "[XX-What you type to sign in.-XX]",
     "firstNameLabel": "[XX-First Name-XX]",
     "firstNamePlaceholder": "[XX-Enter your first name-XX]",
     "lastNameLabel": "[XX-Last Name-XX]",
     "lastNamePlaceholder": "[XX-Enter your last name-XX]",
-    "emailLabel": "[XX-Email-XX]",
+    "emailLabel": "[XX-Email (optional)-XX]",
     "emailPlaceholder": "[XX-Enter your email-XX]",
+    "emailHint": "[XX-Used only for notifications and password resets. Leave blank to receive no email.-XX]",
     "currentPasswordLabel": "[XX-Current Password-XX]",
     "currentPasswordPlaceholder": "[XX-Required to change email-XX]",
     "passwordRequired": "[XX-Current password is required to change email-XX]",
@@ -46,8 +49,21 @@
     "confirmPasswordLabel": "[XX-Confirm New Password-XX]",
     "confirmPasswordPlaceholder": "[XX-Confirm new password-XX]",
     "changePasswordButton": "[XX-Change Password-XX]",
+    "addPasswordButton": "[XX-Add Password-XX]",
+    "passwordlessNotice": "[XX-You sign in with your username alone. Add a password to require one at sign-in.-XX]",
+    "removePassword": {
+      "button": "[XX-Remove Password-XX]",
+      "title": "[XX-Remove your password?-XX]",
+      "description": "[XX-You will sign in with your username alone. Anyone who can open Monize AUD on this computer can then open your account, unless two-factor authentication is on, and new automatic backups are no longer encrypted. You can add a password again at any time.-XX]",
+      "confirmButton": "[XX-Remove Password-XX]",
+      "toasts": {
+        "removed": "[XX-Password removed. You now sign in with your username.-XX]",
+        "failed": "[XX-Failed to remove password-XX]"
+      }
+    },
     "toasts": {
       "passwordChanged": "[XX-Password changed successfully-XX]",
+      "passwordAdded": "[XX-Password added. You will need it to sign in from now on.-XX]",
       "passwordChangeFailed": "[XX-Failed to change password-XX]"
     },
     "twoFactor": {
@@ -609,6 +625,7 @@
       "balanceResetNote": "[XX-Account balances will be reset to their opening balance.-XX]",
       "oidcConfirmLabel": "[XX-Re-authenticate with your identity provider to confirm:-XX]",
       "passwordConfirmLabel": "[XX-Enter your password to confirm:-XX]",
+      "confirmLabel": "[XX-This cannot be undone. Click Confirm Delete Data to continue.-XX]",
       "passwordPlaceholder": "[XX-Enter your password-XX]",
       "oidcReauthButton": "[XX-Re-authenticate and Delete-XX]",
       "deletingButton": "[XX-Deleting...-XX]",
@@ -895,6 +912,7 @@
       "backupPasswordPlaceholder": "[XX-Backup password-XX]",
       "oidcConfirmLabel": "[XX-Re-authenticate with your identity provider to confirm:-XX]",
       "passwordConfirmLabel": "[XX-Enter your account password to confirm:-XX]",
+      "confirmLabel": "[XX-This replaces your current data. Click the button below to continue.-XX]",
       "passwordPlaceholder": "[XX-Enter your password-XX]",
       "oidcRestoreButton": "[XX-Re-authenticate and Restore-XX]",
       "restoringButton": "[XX-Restoring...-XX]",

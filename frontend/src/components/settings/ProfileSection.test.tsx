@@ -24,6 +24,7 @@ import toast from 'react-hot-toast';
 
 const mockUser: User = {
   id: '1',
+  username: 'test@example.com',
   email: 'test@example.com',
   firstName: 'John',
   lastName: 'Doe',
@@ -49,7 +50,7 @@ describe('ProfileSection', () => {
     expect(screen.getByText('Profile')).toBeInTheDocument();
     expect(screen.getByLabelText('First Name')).toBeInTheDocument();
     expect(screen.getByLabelText('Last Name')).toBeInTheDocument();
-    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+    expect(screen.getByLabelText('Email (optional)')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save Profile' })).toBeInTheDocument();
   });
 
@@ -58,7 +59,7 @@ describe('ProfileSection', () => {
 
     expect(screen.getByLabelText('First Name')).toHaveValue('John');
     expect(screen.getByLabelText('Last Name')).toHaveValue('Doe');
-    expect(screen.getByLabelText('Email')).toHaveValue('test@example.com');
+    expect(screen.getByLabelText('Email (optional)')).toHaveValue('test@example.com');
   });
 
   it('shows error toast when submitting with no changes', async () => {
@@ -95,7 +96,7 @@ describe('ProfileSection', () => {
 
     render(<ProfileSection user={mockUser} onUserUpdated={mockOnUserUpdated} />);
 
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@example.com' } });
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'new@example.com' } });
     fireEvent.change(screen.getByLabelText('Current Password'), { target: { value: 'MyPass123!' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Save Profile' }));
 
@@ -109,7 +110,7 @@ describe('ProfileSection', () => {
 
     expect(screen.queryByLabelText('Current Password')).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@example.com' } });
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'new@example.com' } });
 
     expect(screen.getByLabelText('Current Password')).toBeInTheDocument();
   });
@@ -156,7 +157,7 @@ describe('ProfileSection', () => {
     render(<ProfileSection user={mockUser} onUserUpdated={mockOnUserUpdated} />);
 
     fireEvent.change(screen.getByLabelText('Last Name'), { target: { value: 'Smith' } });
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@example.com' } });
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'new@example.com' } });
     fireEvent.change(screen.getByLabelText('Current Password'), { target: { value: 'MyPass123!' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Save Profile' }));
 
@@ -175,7 +176,7 @@ describe('ProfileSection', () => {
 
     render(<ProfileSection user={mockUser} onUserUpdated={mockOnUserUpdated} />);
 
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@example.com' } });
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'new@example.com' } });
     fireEvent.change(screen.getByLabelText('Current Password'), { target: { value: 'MyPass123!' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Save Profile' }));
 
@@ -186,7 +187,49 @@ describe('ProfileSection', () => {
     });
     expect(toast.success).not.toHaveBeenCalledWith('Profile updated successfully');
     // The field shows the live address again, not the one still unconfirmed.
-    expect(screen.getByLabelText('Email')).toHaveValue('test@example.com');
+    expect(screen.getByLabelText('Email (optional)')).toHaveValue('test@example.com');
+  });
+
+  it('sends a changed username', async () => {
+    (userSettingsApi.updateProfile as ReturnType<typeof vi.fn>).mockResolvedValue({ ...mockUser, username: 'john' });
+    render(<ProfileSection user={mockUser} onUserUpdated={mockOnUserUpdated} />);
+
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'john' } });
+    fireEvent.click(screen.getByText('Save Profile'));
+
+    await waitFor(() => {
+      expect(userSettingsApi.updateProfile).toHaveBeenCalledWith({ username: 'john' });
+    });
+  });
+
+  it('removes the email address when the field is cleared, after the password', async () => {
+    (userSettingsApi.updateProfile as ReturnType<typeof vi.fn>).mockResolvedValue({ ...mockUser, email: null });
+    render(<ProfileSection user={mockUser} onUserUpdated={mockOnUserUpdated} />);
+
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Current Password'), { target: { value: 'MyPass123!' } });
+    fireEvent.click(screen.getByText('Save Profile'));
+
+    await waitFor(() => {
+      expect(userSettingsApi.updateProfile).toHaveBeenCalledWith({
+        email: '',
+        currentPassword: 'MyPass123!',
+      });
+    });
+  });
+
+  it('asks a passwordless account for no password to change its email', async () => {
+    const passwordlessUser = { ...mockUser, username: 'jane', email: null, hasPassword: false };
+    (userSettingsApi.updateProfile as ReturnType<typeof vi.fn>).mockResolvedValue({ ...passwordlessUser, email: 'jane@example.com' });
+    render(<ProfileSection user={passwordlessUser} onUserUpdated={mockOnUserUpdated} />);
+
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'jane@example.com' } });
+    expect(screen.queryByLabelText('Current Password')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Save Profile'));
+
+    await waitFor(() => {
+      expect(userSettingsApi.updateProfile).toHaveBeenCalledWith({ email: 'jane@example.com' });
+    });
   });
 
   it('shows the address an email change is waiting on', () => {

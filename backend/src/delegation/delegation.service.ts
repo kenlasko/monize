@@ -30,6 +30,7 @@ import {
 import { AccountDelegateGrant } from "./entities/account-delegate-grant.entity";
 import { DelegateAccountFavourite } from "./entities/delegate-account-favourite.entity";
 import { User } from "../users/entities/user.entity";
+import { defaultUsernameFor } from "../users/username.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { RefreshToken } from "../auth/entities/refresh-token.entity";
 import {
@@ -1189,6 +1190,8 @@ export class DelegationService {
 
       if (!delegateUser) {
         delegateUser = manager.create(User, {
+          // A delegate signs in with its email address as its username.
+          username: defaultUsernameFor(email),
           email,
           firstName: dto.firstName ?? null,
           lastName: dto.lastName ?? null,

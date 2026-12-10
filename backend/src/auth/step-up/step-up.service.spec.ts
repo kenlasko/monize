@@ -267,6 +267,25 @@ describe("StepUpAuthService", () => {
     });
   });
 
+  describe("passwordless account (holder chose sign-in by username)", () => {
+    it("issues a token on confirmation when no second factor is enrolled", async () => {
+      usersRepo.findOne.mockResolvedValue({
+        id: userId,
+        authProvider: "local",
+        passwordHash: null,
+        passwordless: true,
+        twoFactorSecret: null,
+      });
+      preferencesRepo.findOne.mockResolvedValue({ twoFactorEnabled: false });
+      const result = await service.verifyAndIssue(
+        userId,
+        "emergency-access",
+        {},
+      );
+      expect(result.stepUpToken).toBe("signed.jwt.token");
+    });
+  });
+
   describe("rate limiting", () => {
     beforeEach(async () => {
       const hash = await bcrypt.hash("hunter2", 4);

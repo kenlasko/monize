@@ -21,7 +21,6 @@ import { clearLogoutIncomplete } from '@/lib/logout-state';
 import { DEMO_USER_EMAIL, DEMO_USER_PASSWORD } from '@/lib/demo-credentials';
 import { TwoFactorSignInDetails, User } from '@/types/auth';
 import { createLogger } from '@/lib/logger';
-import { buildEmailSchema } from '@/lib/zod-helpers';
 import { safeReturnTo } from '@/lib/return-to';
 
 const logger = createLogger('Login');
@@ -29,9 +28,11 @@ const logger = createLogger('Login');
 /** The 2FA controls in Settings > Security (`id="two-factor"` in SecuritySection). */
 const SECURITY_TWO_FACTOR_HREF = '/settings#two-factor';
 
-const buildLoginSchema = (t: (key: string) => string, tc: (key: string) => string) => z.object({
-  email: buildEmailSchema(tc),
-  password: z.string().min(1, t('signIn.passwordRequired')),
+// The password is optional: an account set up without one signs in with its
+// username alone, and the server refuses a missing password everywhere else.
+const buildLoginSchema = (t: (key: string) => string) => z.object({
+  username: z.string().trim().min(1, t('signIn.usernameRequired')),
+  password: z.string(),
   rememberMe: z.boolean(),
 });
 
@@ -104,16 +105,17 @@ export default function LoginPage() {
     reset,
     formState: { errors },
   } = useForm<LoginFormData>({
-    resolver: zodResolver(buildLoginSchema(t, tc)),
-    defaultValues: { rememberMe: false },
+    resolver: zodResolver(buildLoginSchema(t)),
+    defaultValues: { username: '', password: '', rememberMe: false },
   });
 
   // Pre-fill demo credentials when demo mode is active
   useEffect(() => {
     if (authMethods.demo) {
       reset({
-        email: DEMO_USER_EMAIL,
+        username: DEMO_USER_EMAIL,
         password: DEMO_USER_PASSWORD,
+        rememberMe: false,
       });
     }
   }, [authMethods.demo, reset]);
@@ -121,7 +123,11 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true);
     try {
-      const response = await authApi.login(data);
+      const response = await authApi.login({
+        username: data.username,
+        ...(data.password ? { password: data.password } : {}),
+        rememberMe: data.rememberMe,
+      });
 
       if (response.requires2FA && response.tempToken) {
         setTwoFactorState({ tempToken: response.tempToken });
@@ -129,7 +135,9 @@ export default function LoginPage() {
       }
 
       if (response.emailNotVerified) {
-        setEmailNotVerified({ email: data.email });
+        // The server names the address once the credentials are proven; the
+        // username is no longer the address for every account.
+        setEmailNotVerified({ email: response.email ?? data.username });
         return;
       }
 
@@ -350,15 +358,17 @@ export default function LoginPage() {
           <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
             <div className="space-y-4">
               <Input
-                label={t('signIn.emailLabel')}
-                type="email"
-                autoComplete="email"
-                error={errors.email?.message}
-                {...register('email')}
+                label={t('signIn.usernameLabel')}
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                error={errors.username?.message}
+                {...register('username')}
               />
 
               <Input
-                label={t('signIn.passwordLabel')}
+                label={t('signIn.passwordIfSetLabel')}
                 type="password"
                 autoComplete="current-password"
                 error={errors.password?.message}

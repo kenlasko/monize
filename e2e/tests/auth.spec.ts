@@ -25,7 +25,7 @@ test.describe('Authentication', () => {
 
   test('shows error for invalid login', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel(/email/i).fill('nonexistent@example.com');
+    await page.getByLabel(/username/i).fill('nonexistent@example.com');
     await page.getByLabel(/password/i).fill('wrongpassword');
     await page.getByRole('button', { name: /sign in/i }).click();
 

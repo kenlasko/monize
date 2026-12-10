@@ -51,6 +51,11 @@ export const userSettingsApi = {
     await apiClient.post('/users/change-password', data);
   },
 
+  /** Stop asking for a password: the account then signs in with its username. */
+  removePassword: async (currentPassword: string): Promise<void> => {
+    await apiClient.post('/users/remove-password', { currentPassword });
+  },
+
   deleteAccount: async (
     data: { password?: string; oidcIdToken?: string },
   ): Promise<{ downgraded: boolean }> => {

@@ -87,13 +87,15 @@ export function StepUpAuthModal({
   const setStepUp = useStepUpTokenStore((s) => s.set);
 
   const twoFactorEnabled = !!preferences?.twoFactorEnabled;
-  const mode: 'totp' | 'password' | 'oidc' | 'unavailable' = twoFactorEnabled
+  // A local account without a password signs in with its username alone, so
+  // confirming is the whole proof (the server's `isPasswordlessAccount`).
+  const mode: 'totp' | 'password' | 'oidc' | 'confirm' = twoFactorEnabled
     ? 'totp'
     : authProvider === 'oidc'
       ? 'oidc'
-      : authProvider === 'local' && hasPassword
+      : hasPassword
         ? 'password'
-        : 'unavailable';
+        : 'confirm';
 
   const handleOidcReauth = () => {
     // Stash the resume payload + the return-to path so the page can finalize
@@ -170,14 +172,22 @@ export function StepUpAuthModal({
     >
       <div className="flex flex-col">
 
-        {mode === 'unavailable' ? (
+        {mode === 'confirm' ? (
           <div className="space-y-4">
             <p className="text-sm text-gray-700 dark:text-gray-300">
-              {t('unavailable')}
+              {t('confirmPrompt')}
             </p>
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={onClose}>
-                {tc('close')}
+            {serverError && (
+              <p className="text-sm text-red-600 dark:text-red-400">
+                {serverError}
+              </p>
+            )}
+            <div className="flex justify-end gap-3">
+              <Button variant="outline" onClick={onClose} disabled={submitting}>
+                {tc('cancel')}
+              </Button>
+              <Button onClick={() => submit({})} isLoading={submitting}>
+                {t('confirmButton')}
               </Button>
             </div>
           </div>

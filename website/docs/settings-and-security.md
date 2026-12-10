@@ -14,7 +14,7 @@ Click **Settings** (the gear icon with your first name, in the top-right corner)
 
 | Section | What it covers |
 |---------|----------------|
-| **Profile** | Your name and email address (see [Profile](#profile)) |
+| **Profile** | Your username, name and email address (see [Profile](#profile)) |
 | **Preferences** | Language, appearance, dates and numbers, investments, transactions, default views, application behaviour (see [Preferences](#preferences)) |
 | **Notifications** | Email, browser push, per-notification delivery and cooldown (see [Notifications](#notifications)) |
 | **Security** | Password, two-factor authentication, backup codes, trusted devices |
@@ -38,11 +38,15 @@ Click **Settings** (the gear icon with your first name, in the top-right corner)
 
 ### Profile
 
-The **Profile** section holds your **First Name**, **Last Name** and **Email**. Click **Save Profile** to keep a change.
+The **Profile** section holds your **Username**, **First Name**, **Last Name** and **Email (optional)**. Click **Save Profile** to keep a change.
+
+Your **Username** is what you type to sign in. Accounts created before usernames existed were given their email address as their username, so they sign in exactly as before; change it here to something shorter if you like. Capitals do not matter.
+
+Your **Email** is used only for outgoing email: notifications and password-reset links. Clear the field and save to remove it; Monize then sends you no email.
 
 ![The Profile section](images/settings-profile.png)
 
-Changing your email address asks for your **Current Password** as well. When the server can send email, the change does not take effect straight away: Monize sends a confirmation link to the new address (and a notice to the old one), and the section shows *"A confirmation link was sent to ... Your email address changes once you follow it."* Follow the link, then sign in again with the new address. A newer request replaces a pending one, so only the latest link works. On a server without email, the change applies as soon as you save.
+Changing or removing your email address asks for your **Current Password** as well (an account without a password is not asked). When the server can send email, a new address does not take effect straight away: Monize sends a confirmation link to the new address (and a notice to the old one), and the section shows *"A confirmation link was sent to ... Your email address changes once you follow it."* Follow the link. Changing your email does not change your username. A newer request replaces a pending one, so only the latest link works. On a server without email, the change applies as soon as you save.
 
 ### Preferences
 
@@ -635,6 +639,21 @@ A password must be at least 12 characters and contain an uppercase letter, a low
 Password changes immediately revoke all existing refresh tokens, logging you out of all other sessions.
 
 When an administrator has given you a temporary password, Monize asks you to change it (**Change Your Password**) before you can continue.
+
+### Signing in without a password
+
+A password is optional. An account without one signs in with its **Username** alone: leave **Password** blank on the sign-in page.
+
+- **Remove a password:** in **Settings > Security**, click **Remove Password** and confirm with your current password. Sessions stay signed in.
+- **Add a password:** an account without one sees *"You sign in with your username alone."* in **Settings > Security**. Enter and confirm a **New Password** and click **Add Password**. From then on the password is required.
+
+Without a password, anyone who can open Monize AUD on this computer can open your account. What still protects it:
+
+- **Two-factor authentication** still works and is still asked for at sign-in. Setting it up does not ask for a password.
+- **Actions that normally ask you to re-enter your password** (deleting data or your account, restoring a backup, emergency access settings) ask for your authenticator code when two-factor authentication is on, and otherwise only ask you to confirm.
+- **Automatic backups** are encrypted with your sign-in password (see [Backup and Restore](backup-and-restore.md)). Without a password, new automatic backups are written unencrypted. Backups made before you removed it still open with the password you had. Adding a password encrypts them again from then on.
+- **The recovery key** (Windows tray menu) is not tied to your password and is unaffected.
+- **Forgot your password?** has nothing to reset for an account without one. If you have an email address on the account, a reset link sets a new password.
 
 ### Password Breach Checking
 

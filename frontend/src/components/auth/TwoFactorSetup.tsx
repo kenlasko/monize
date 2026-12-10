@@ -21,8 +21,12 @@ const buildTotpFormSchema = (tc: (key: string) => string) => z.object({
 
 type TotpCodeFormData = z.infer<ReturnType<typeof buildTotpFormSchema>>;
 
-const buildPasswordFormSchema = (t: (key: string) => string) => z.object({
-  currentPassword: z.string().min(1, t('validation.passwordRequired')).max(128),
+// An account without a password has none to re-verify, so the field is not
+// shown and an empty value is what is sent.
+const buildPasswordFormSchema = (t: (key: string) => string, passwordless: boolean) => z.object({
+  currentPassword: passwordless
+    ? z.string().max(128)
+    : z.string().min(1, t('validation.passwordRequired')).max(128),
 });
 
 type PasswordFormData = z.infer<ReturnType<typeof buildPasswordFormSchema>>;
@@ -31,9 +35,11 @@ interface TwoFactorSetupProps {
   onComplete: () => void;
   onSkip?: () => void;
   isForced?: boolean;
+  /** The account signs in with its username alone: no password to confirm. */
+  passwordless?: boolean;
 }
 
-export function TwoFactorSetup({ onComplete, onSkip, isForced }: TwoFactorSetupProps) {
+export function TwoFactorSetup({ onComplete, onSkip, isForced, passwordless = false }: TwoFactorSetupProps) {
   const t = useTranslations('auth.twoFactorSetup');
   const tc = useTranslations('common');
   const [setupData, setSetupData] = useState<TwoFactorSetupResponse | null>(null);
@@ -64,7 +70,7 @@ export function TwoFactorSetup({ onComplete, onSkip, isForced }: TwoFactorSetupP
     handleSubmit: handlePasswordSubmit,
     formState: { errors: passwordErrors, isSubmitting: isPasswordSubmitting },
   } = useForm<PasswordFormData>({
-    resolver: zodResolver(buildPasswordFormSchema(t)),
+    resolver: zodResolver(buildPasswordFormSchema(t, passwordless)),
     defaultValues: { currentPassword: '' },
   });
 
@@ -107,17 +113,19 @@ export function TwoFactorSetup({ onComplete, onSkip, isForced }: TwoFactorSetupP
             {t('confirmTitle')}
           </h3>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            {t('confirmSubtitle')}
+            {passwordless ? t('confirmSubtitlePasswordless') : t('confirmSubtitle')}
           </p>
         </div>
 
-        <Input
-          label={t('currentPasswordLabel')}
-          type="password"
-          autoComplete="current-password"
-          error={passwordErrors.currentPassword?.message}
-          {...registerPassword('currentPassword')}
-        />
+        {!passwordless && (
+          <Input
+            label={t('currentPasswordLabel')}
+            type="password"
+            autoComplete="current-password"
+            error={passwordErrors.currentPassword?.message}
+            {...registerPassword('currentPassword')}
+          />
+        )}
 
         <Button
           type="submit"

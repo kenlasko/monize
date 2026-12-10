@@ -43,7 +43,9 @@ export function fullyPopulatedUser(overrides: Partial<User> = {}): User {
   const user = new User();
   Object.assign(user, {
     id: "owner-1",
+    username: "owner",
     email: "owner@example.com",
+    passwordless: false,
     passwordHash: `$2b$10$${leak("password-hash")}`,
     firstName: "Olivia",
     lastName: "Owner",

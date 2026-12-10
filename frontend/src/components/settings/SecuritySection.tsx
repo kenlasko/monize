@@ -22,12 +22,16 @@ import { usePreferencesStore } from '@/store/preferencesStore';
 import { User, UserPreferences, TrustedDevice } from '@/types/auth';
 import { getErrorMessage } from '@/lib/errors';
 import { buildPasswordSchema } from '@/lib/zod-helpers';
+import { isPasswordlessUser } from '@/lib/passwordless';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { Badge } from '@/components/ui/Badge';
 import { CARD_CLASS } from '@/components/ui/Card';
 
-const buildChangePasswordSchema = (t: (key: string) => string, tc: (key: string) => string) => z.object({
-  currentPassword: z.string().min(1, t('validation.currentPasswordRequired')).max(128, t('validation.passwordMax')),
+// A passwordless account adding its first password has no current one to give.
+const buildChangePasswordSchema = (t: (key: string) => string, tc: (key: string) => string, passwordless: boolean) => z.object({
+  currentPassword: passwordless
+    ? z.string().max(128, t('validation.passwordMax'))
+    : z.string().min(1, t('validation.currentPasswordRequired')).max(128, t('validation.passwordMax')),
   newPassword: buildPasswordSchema(tc),
   confirmPassword: z.string().min(1, t('validation.confirmRequired')).max(128, t('validation.passwordMax')),
 }).refine((data) => data.newPassword === data.confirmPassword, {
@@ -44,6 +48,8 @@ interface SecuritySectionProps {
   /** Instance flag: an SSO account with a local password is treated like a local one for 2FA. */
   oidcPasswordLogin?: boolean;
   onPreferencesUpdated: (prefs: UserPreferences) => void;
+  /** Told when adding or removing the password changes `hasPassword`. */
+  onUserUpdated?: (user: User) => void;
 }
 
 /**
@@ -60,7 +66,7 @@ function isDisableCodeComplete(code: string): boolean {
   return /^(\d{6}|[a-f0-9]{4}-[a-f0-9]{4})$/.test(code);
 }
 
-export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin = false, onPreferencesUpdated }: SecuritySectionProps) {
+export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin = false, onPreferencesUpdated, onUserUpdated }: SecuritySectionProps) {
   const t = useTranslations('settings.security');
   const tc = useTranslations('common');
   const updatePreferencesStore = usePreferencesStore((state) => state.updatePreferences);
@@ -68,6 +74,14 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
   const { formatDate } = useDateFormat();
   // An SSO user stays on the SSO-only view unless the instance lets the local password sign in.
   const ssoOnly = user.authProvider === 'oidc' && !(oidcPasswordLogin && user.hasPassword);
+  // The holder chose to sign in with the username alone: the form adds a
+  // password rather than changing one, and nothing asks for a current one.
+  const passwordless = isPasswordlessUser(user);
+  // A local account can drop its password and sign in with its username.
+  const canRemovePassword = user.authProvider === 'local' && user.hasPassword === true;
+  const [showRemovePassword, setShowRemovePassword] = useState(false);
+  const [removePasswordValue, setRemovePasswordValue] = useState('');
+  const [isRemovingPassword, setIsRemovingPassword] = useState(false);
 
   const {
     register,
@@ -75,7 +89,7 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ChangePasswordFormData>({
-    resolver: zodResolver(buildChangePasswordSchema(t, tc)),
+    resolver: zodResolver(buildChangePasswordSchema(t, tc, passwordless)),
     defaultValues: {
       currentPassword: '',
       newPassword: '',
@@ -107,13 +121,35 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
   const onSubmitPassword = async (formData: ChangePasswordFormData) => {
     try {
       await userSettingsApi.changePassword({
-        currentPassword: formData.currentPassword,
+        ...(passwordless ? {} : { currentPassword: formData.currentPassword }),
         newPassword: formData.newPassword,
       });
-      toast.success(t('toasts.passwordChanged'));
+      toast.success(passwordless ? t('toasts.passwordAdded') : t('toasts.passwordChanged'));
       reset();
+      if (passwordless) onUserUpdated?.({ ...user, hasPassword: true });
     } catch (error) {
       toast.error(getErrorMessage(error, t('toasts.passwordChangeFailed')));
+    }
+  };
+
+  const closeRemovePassword = () => {
+    setShowRemovePassword(false);
+    setRemovePasswordValue('');
+  };
+
+  const handleRemovePassword = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (!removePasswordValue) return;
+    setIsRemovingPassword(true);
+    try {
+      await userSettingsApi.removePassword(removePasswordValue);
+      closeRemovePassword();
+      toast.success(t('removePassword.toasts.removed'));
+      onUserUpdated?.({ ...user, hasPassword: false });
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('removePassword.toasts.failed')));
+    } finally {
+      setIsRemovingPassword(false);
     }
   };
 
@@ -152,7 +188,7 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
    */
   const handleReset2FA = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (!resetPassword || !isDisableCodeComplete(resetCode)) return;
+    if ((!passwordless && !resetPassword) || !isDisableCodeComplete(resetCode)) return;
     setIsResetting2FA(true);
     try {
       await authApi.reset2FA(resetPassword, resetCode);
@@ -193,8 +229,9 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
 
   // Each time the devices are (re)read below, they show as loading from this
   // render on ("info from previous render"), not from inside the effect.
-  const canLoadDevices = twoFactorEnabled && user.hasPassword && !ssoOnly;
-  const devicesKey = `${twoFactorEnabled}|${user.hasPassword}|${ssoOnly}`;
+  const canSignIn = user.hasPassword === true || passwordless;
+  const canLoadDevices = twoFactorEnabled && canSignIn && !ssoOnly;
+  const devicesKey = `${twoFactorEnabled}|${canSignIn}|${ssoOnly}`;
   const [devicesLoadKey, setDevicesLoadKey] = useState<string | null>(null);
   if (devicesLoadKey !== devicesKey) {
     setDevicesLoadKey(devicesKey);
@@ -217,10 +254,10 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
   };
 
   useEffect(() => {
-    if (twoFactorEnabled && user.hasPassword && !ssoOnly) {
+    if (twoFactorEnabled && canSignIn && !ssoOnly) {
       loadTrustedDevices();
     }
-  }, [twoFactorEnabled, user.hasPassword, ssoOnly]);
+  }, [twoFactorEnabled, canSignIn, ssoOnly]);
 
   const handleRevokeDevice = async (id: string) => {
     try {
@@ -243,7 +280,7 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
     }
   };
 
-  if (!user.hasPassword) return null;
+  if (!canSignIn) return null;
 
   return (
     <div className={`${CARD_CLASS} p-6 mb-6`}>
@@ -257,15 +294,22 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
       )}
       {!ssoOnly && (
       <form onSubmit={handleSubmit(onSubmitPassword)}>
+        {passwordless && (
+          <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+            {t('passwordlessNotice')}
+          </p>
+        )}
         <div className="space-y-4">
-          <Input
-            label={t('currentPasswordLabel')}
-            type="password"
-            autoComplete="current-password"
-            {...register('currentPassword')}
-            error={errors.currentPassword?.message}
-            placeholder={t('currentPasswordPlaceholder')}
-          />
+          {!passwordless && (
+            <Input
+              label={t('currentPasswordLabel')}
+              type="password"
+              autoComplete="current-password"
+              {...register('currentPassword')}
+              error={errors.currentPassword?.message}
+              placeholder={t('currentPasswordPlaceholder')}
+            />
+          )}
           <div>
             <Input
               label={t('newPasswordLabel')}
@@ -290,13 +334,50 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
             placeholder={t('confirmPasswordPlaceholder')}
           />
         </div>
-        <div className="mt-4 flex justify-end">
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          {canRemovePassword && (
+            <Button type="button" variant="outline" onClick={() => setShowRemovePassword(true)}>
+              {t('removePassword.button')}
+            </Button>
+          )}
           <Button type="submit" isLoading={isSubmitting}>
-            {t('changePasswordButton')}
+            {passwordless ? t('addPasswordButton') : t('changePasswordButton')}
           </Button>
         </div>
       </form>
       )}
+
+      <Modal
+        isOpen={showRemovePassword}
+        onClose={closeRemovePassword}
+        title={t('removePassword.title')}
+        description={t('removePassword.description')}
+        padding="md"
+      >
+        <form onSubmit={handleRemovePassword} className="space-y-4">
+          <Input
+            id="remove-password-current"
+            label={t('currentPasswordLabel')}
+            type="password"
+            autoComplete="current-password"
+            maxLength={128}
+            value={removePasswordValue}
+            onChange={(e) => setRemovePasswordValue(e.target.value)}
+          />
+          <div className="flex gap-2 justify-end">
+            <Button type="button" variant="outline" onClick={closeRemovePassword}>
+              {tc('cancel')}
+            </Button>
+            <Button
+              type="submit"
+              variant="danger"
+              disabled={!removePasswordValue || isRemovingPassword}
+            >
+              {t('removePassword.confirmButton')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Two-Factor Authentication. `id` is the target of the sign-in-by-backup-code
           redirect (`/settings#two-factor`), which useScrollSpy scrolls to. */}
@@ -370,6 +451,7 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
       <Modal isOpen={showTwoFactorSetup} onClose={() => setShowTwoFactorSetup(false)}>
         <div className="p-6">
           <TwoFactorSetup
+            passwordless={passwordless}
             onComplete={() => {
               setShowTwoFactorSetup(false);
               setTwoFactorEnabled(true);
@@ -430,14 +512,16 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
           <p className="text-sm text-gray-600 dark:text-gray-400">
             {t('twoFactor.resetModal.effect')}
           </p>
-          <Input
-            label={t('twoFactor.resetModal.passwordLabel')}
-            type="password"
-            autoComplete="current-password"
-            maxLength={128}
-            value={resetPassword}
-            onChange={(e) => setResetPassword(e.target.value)}
-          />
+          {!passwordless && (
+            <Input
+              label={t('twoFactor.resetModal.passwordLabel')}
+              type="password"
+              autoComplete="current-password"
+              maxLength={128}
+              value={resetPassword}
+              onChange={(e) => setResetPassword(e.target.value)}
+            />
+          )}
           <div>
             <Input
               label={t('twoFactor.resetModal.codeLabel')}
@@ -459,7 +543,7 @@ export function SecuritySection({ user, preferences, force2fa, oidcPasswordLogin
             <Button
               type="submit"
               variant="danger"
-              disabled={!resetPassword || !isDisableCodeComplete(resetCode) || isResetting2FA}
+              disabled={(!passwordless && !resetPassword) || !isDisableCodeComplete(resetCode) || isResetting2FA}
             >
               {isResetting2FA ? t('twoFactor.resetModal.resettingButton') : t('twoFactor.resetButton')}
             </Button>

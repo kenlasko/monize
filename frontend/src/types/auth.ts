@@ -15,7 +15,10 @@ import type { ViewDefaults } from '@/lib/view-defaults';
  */
 export interface User {
   id: string;
-  email: string;
+  /** The sign-in name. Accounts made before usernames existed use their email. */
+  username?: string | null;
+  /** Where outgoing email goes. Optional: an account may have none. */
+  email: string | null;
   firstName?: string;
   lastName?: string;
   authProvider: 'local' | 'oidc';
@@ -86,14 +89,18 @@ type _AdminUserCarriesRequiredCredentialState = Assert<
 >;
 
 export interface LoginCredentials {
-  email: string;
-  password: string;
+  username: string;
+  /** Left out for an account that signs in with its username alone. */
+  password?: string;
   rememberMe?: boolean;
 }
 
 export interface RegisterData {
-  email: string;
-  password: string;
+  username: string;
+  /** Optional: where notifications and password-reset links are sent. */
+  email?: string;
+  /** Optional: without one the account signs in with its username alone. */
+  password?: string;
   firstName?: string;
   lastName?: string;
   /**
@@ -110,6 +117,8 @@ export interface AuthResponse {
   tempToken?: string;
   /** Login was rejected because the account's email is not yet verified. */
   emailNotVerified?: boolean;
+  /** With `emailNotVerified`: the address waiting for verification. */
+  email?: string;
   /** Registration succeeded but the user must verify their email before logging in. */
   verificationRequired?: boolean;
   /**
@@ -323,8 +332,10 @@ export interface UpdateAutoBackupSettingsData {
 }
 
 export interface UpdateProfileData {
+  username?: string;
   firstName?: string;
   lastName?: string;
+  /** An empty string removes the address. */
   email?: string;
   currentPassword?: string;
 }
@@ -370,7 +381,8 @@ export interface UpdatePreferencesData {
 }
 
 export interface ChangePasswordData {
-  currentPassword: string;
+  /** Left out when a passwordless account adds its first password. */
+  currentPassword?: string;
   newPassword: string;
 }
 

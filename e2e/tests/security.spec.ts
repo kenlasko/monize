@@ -44,8 +44,8 @@ test.describe('Two-factor authentication', () => {
 
     await logout(page);
     await page.waitForURL(/\/login/);
-    await page.getByLabel('Email address').fill(user.email);
-    await page.getByLabel('Password', { exact: true }).fill(user.password);
+    await page.getByLabel('Username').fill(user.email);
+    await page.getByLabel(/^Password/).fill(user.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     // The security-critical property: a correct password alone does NOT grant a

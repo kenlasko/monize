@@ -352,6 +352,77 @@ describe("UsersService", () => {
   });
 
   describe("updateProfile", () => {
+    const passwordlessUser = {
+      ...mockUser,
+      username: "jane",
+      passwordHash: null,
+      passwordless: true,
+    };
+
+    it("changes the username, stored lower-cased", async () => {
+      usersRepository.findOne.mockResolvedValue({ ...mockUser });
+      usersRepository.save.mockImplementation((user) => user);
+
+      const result = await service.updateProfile("user-1", {
+        username: " New.Name ",
+      });
+
+      expect(result.username).toBe("new.name");
+    });
+
+    it("answers a taken username with its own conflict", async () => {
+      usersRepository.findOne.mockResolvedValue({ ...mockUser });
+      usersRepository.save.mockRejectedValue(
+        new QueryFailedError("UPDATE users", [], {
+          code: "23505",
+          constraint: "idx_users_username_lower",
+        } as unknown as Error),
+      );
+
+      await expect(
+        service.updateProfile("user-1", { username: "taken" }),
+      ).rejects.toThrow("That username is already taken.");
+    });
+
+    it("removes the email address after the password check", async () => {
+      const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+        emailVerified: false,
+      });
+      usersRepository.save.mockImplementation((user) => user);
+
+      const result = await service.updateProfile("user-1", {
+        email: "",
+        currentPassword: "CorrectPass123!",
+      });
+
+      expect(result.email).toBeNull();
+      expect(result.emailVerified).toBe(true);
+    });
+
+    it("refuses to remove the email of a password account without the password", async () => {
+      usersRepository.findOne.mockResolvedValue({ ...mockUser });
+
+      await expect(
+        service.updateProfile("user-1", { email: null }),
+      ).rejects.toThrow("Current password is required to change email address");
+    });
+
+    it("lets a passwordless account change its email without a password", async () => {
+      usersRepository.findOne
+        .mockResolvedValueOnce({ ...passwordlessUser })
+        .mockResolvedValueOnce(null); // email not taken
+      usersRepository.save.mockImplementation((user) => user);
+
+      const result = await service.updateProfile("user-1", {
+        email: "jane@example.com",
+      });
+
+      expect(result.email).toBe("jane@example.com");
+    });
+
     it("updates first and last name", async () => {
       usersRepository.findOne.mockResolvedValue({ ...mockUser });
       usersRepository.save.mockImplementation((user) => user);
@@ -1275,7 +1346,95 @@ describe("UsersService", () => {
     });
   });
 
+  describe("removePassword", () => {
+    beforeEach(() => {
+      usersRepository.update = jest.fn().mockResolvedValue({ affected: 1 });
+    });
+
+    it("clears the hash and marks the account passwordless, guarded on the proven hash", async () => {
+      const hashedPassword = await bcrypt.hash("OldPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+
+      await service.removePassword("user-1", {
+        currentPassword: "OldPass123!",
+      });
+
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "user-1", passwordHash: hashedPassword },
+        { passwordHash: null, passwordless: true, mustChangePassword: false },
+      );
+    });
+
+    it("refuses a wrong password and writes nothing", async () => {
+      const hashedPassword = await bcrypt.hash("OldPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+
+      await expect(
+        service.removePassword("user-1", { currentPassword: "Wrong123!" }),
+      ).rejects.toThrow("Current password is incorrect");
+      expect(usersRepository.update).not.toHaveBeenCalled();
+    });
+
+    it("refuses an SSO account", async () => {
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        authProvider: "oidc",
+        passwordHash: "$2a$10$x",
+      });
+
+      await expect(
+        service.removePassword("user-1", { currentPassword: "x" }),
+      ).rejects.toThrow("No password set for this account");
+    });
+  });
+
   describe("changePassword", () => {
+    it("adds a first password to a passwordless account without a current one", async () => {
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: null,
+        passwordless: true,
+      });
+
+      await service.changePassword("user-1", { newPassword: "NewPass456!" });
+
+      const savedUser = usersRepository.save.mock.calls[0][0];
+      expect(savedUser.passwordless).toBe(false);
+      expect(await bcrypt.compare("NewPass456!", savedUser.passwordHash)).toBe(
+        true,
+      );
+    });
+
+    it("still refuses an invited account with no password", async () => {
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: null,
+        passwordless: false,
+      });
+
+      await expect(
+        service.changePassword("user-1", { newPassword: "NewPass456!" }),
+      ).rejects.toThrow("No password set for this account");
+    });
+
+    it("refuses a password account when the current password is missing", async () => {
+      const hashedPassword = await bcrypt.hash("OldPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+
+      await expect(
+        service.changePassword("user-1", { newPassword: "NewPass456!" }),
+      ).rejects.toThrow("Current password is incorrect");
+    });
+
     it("changes password with valid current password", async () => {
       const hashedPassword = await bcrypt.hash("OldPass123!", 10);
       usersRepository.findOne.mockResolvedValue({

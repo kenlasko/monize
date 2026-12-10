@@ -14,17 +14,25 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useAuthStore } from '@/store/authStore';
 import { authApi, AuthMethods } from '@/lib/auth';
-import { buildPasswordSchema, buildEmailSchema } from '@/lib/zod-helpers';
+import {
+  buildOptionalEmailSchema,
+  buildOptionalPasswordSchema,
+  buildUsernameSchema,
+} from '@/lib/zod-helpers';
 import { TwoFactorSetup } from '@/components/auth/TwoFactorSetup';
 import { OnboardingPreferencesScreen } from '@/components/auth/OnboardingPreferencesScreen';
+import { isPasswordlessUser } from '@/lib/passwordless';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { createLogger } from '@/lib/logger';
 
 const logger = createLogger('Register');
 
 const buildRegisterSchema = (t: (key: string) => string, tc: (key: string) => string) => z.object({
-  email: buildEmailSchema(tc),
-  password: buildPasswordSchema(tc),
+  username: buildUsernameSchema(tc),
+  // Both optional: without an email no email is sent, and without a password
+  // the account signs in with its username alone.
+  email: buildOptionalEmailSchema(tc),
+  password: buildOptionalPasswordSchema(tc),
   confirmPassword: z.string(),
   firstName: z.string().max(100, t('errors.firstNameMax')).optional(),
   lastName: z.string().max(100, t('errors.lastNameMax')).optional(),
@@ -44,6 +52,7 @@ export default function RegisterPage() {
   const tc = useTranslations('common');
   const router = useRouter();
   const { login } = useAuthStore();
+  const registeredUser = useAuthStore((s) => s.user);
   const [isLoading, setIsLoading] = useState(false);
   const [showTwoFactorSetup, setShowTwoFactorSetup] = useState(false);
   const [showPreferencesSetup, setShowPreferencesSetup] = useState(false);
@@ -86,6 +95,7 @@ export default function RegisterPage() {
     control,
   } = useForm<RegisterFormData>({
     resolver: zodResolver(buildRegisterSchema(t, tc)),
+    defaultValues: { username: '', email: '', password: '', confirmPassword: '' },
   });
 
   // "Info from previous render" pattern (no setState in useEffect): when
@@ -102,7 +112,13 @@ export default function RegisterPage() {
   }
 
   const onSubmit = async (data: RegisterFormData) => {
-    const { confirmPassword, delegatePassword, ...rest } = data;
+    const { confirmPassword, delegatePassword, email, password, ...named } = data;
+    // Blank optional fields are left out rather than sent empty.
+    const rest = {
+      ...named,
+      ...(email ? { email } : {}),
+      ...(password ? { password } : {}),
+    };
     // Only include the delegate password when the inline prompt is
     // active. react-hook-form keeps unmounted field values, so a stale
     // value from a previous (now-dismissed) prompt would otherwise leak
@@ -125,7 +141,7 @@ export default function RegisterPage() {
       // When SMTP is enabled the backend does not log the user in; it sends a
       // verification link instead. Show the "check your email" screen.
       if (response.verificationRequired) {
-        setVerificationEmail(rest.email);
+        setVerificationEmail(email);
         return;
       }
       // Token is now in httpOnly cookie, not in response body
@@ -152,8 +168,8 @@ export default function RegisterPage() {
         if (sendingClaim) {
           setDelegatePasswordError(t('errors.delegatePasswordIncorrect'));
         } else {
-          setDelegateEmail(rest.email);
-          setTrackedEmail(rest.email);
+          setDelegateEmail(email);
+          setTrackedEmail(email);
         }
       } else if (
         error instanceof AxiosError &&
@@ -238,6 +254,7 @@ export default function RegisterPage() {
         }
       >
         <TwoFactorSetup
+          passwordless={isPasswordlessUser(registeredUser)}
           onComplete={() => { setShowTwoFactorSetup(false); setShowPreferencesSetup(true); }}
           onSkip={authMethods.force2fa ? undefined : () => { setShowTwoFactorSetup(false); setShowPreferencesSetup(true); }}
           isForced={authMethods.force2fa}
@@ -283,12 +300,29 @@ export default function RegisterPage() {
       <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
           <div className="space-y-4">
             <Input
-              label={t('emailLabel')}
-              type="email"
-              autoComplete="email"
-              error={errors.email?.message}
-              {...register('email')}
+              label={t('usernameLabel')}
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              error={errors.username?.message}
+              {...register('username')}
             />
+
+            <div>
+              <Input
+                label={t('emailOptionalLabel')}
+                type="email"
+                autoComplete="email"
+                error={errors.email?.message}
+                {...register('email')}
+              />
+              {!errors.email && (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {t('emailOptionalHint')}
+                </p>
+              )}
+            </div>
 
             <div className="grid grid-cols-2 gap-4">
               <Input
@@ -310,7 +344,7 @@ export default function RegisterPage() {
 
             <div>
               <Input
-                label={t('passwordLabel')}
+                label={t('passwordOptionalLabel')}
                 type="password"
                 autoComplete="new-password"
                 error={errors.password?.message}
@@ -318,7 +352,7 @@ export default function RegisterPage() {
               />
               {!errors.password && (
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  {tc('passwordRequirements')}
+                  {t('passwordOptionalHint')} {tc('passwordRequirements')}
                 </p>
               )}
             </div>

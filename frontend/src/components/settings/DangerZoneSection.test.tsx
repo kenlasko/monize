@@ -136,6 +136,23 @@ describe('DangerZoneSection', () => {
       });
     });
 
+    it('asks a passwordless account only to type DELETE, and sends no password', async () => {
+      (userSettingsApi.deleteAccount as ReturnType<typeof vi.fn>).mockResolvedValue({
+        downgraded: false,
+      });
+
+      render(<DangerZoneSection user={{ ...localUser, hasPassword: false }} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }));
+      expect(screen.queryByPlaceholderText('Enter your password')).not.toBeInTheDocument();
+      fireEvent.change(screen.getByPlaceholderText('Type DELETE'), { target: { value: 'DELETE' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
+
+      await waitFor(() => {
+        expect(userSettingsApi.deleteAccount).toHaveBeenCalledWith({});
+      });
+    });
+
     // Only the header sign-out holds a device. A deleted or downgraded account
     // cannot resume one, so its row and subscription are released in full.
     it('releases push in full rather than holding it', async () => {

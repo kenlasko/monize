@@ -6,6 +6,7 @@ import { User, UserPreferences } from '@/types/auth';
 vi.mock('@/lib/user-settings', () => ({
   userSettingsApi: {
     changePassword: vi.fn(),
+    removePassword: vi.fn(),
     updatePreferences: vi.fn(),
   },
 }));
@@ -132,7 +133,7 @@ describe('SecuritySection', () => {
   });
 
   it('returns null when user has no password (OAuth only)', () => {
-    const oauthUser = { ...mockUser, hasPassword: false };
+    const oauthUser = { ...mockUser, authProvider: 'oidc' as const, hasPassword: false };
 
     const { container } = render(
       <SecuritySection
@@ -242,6 +243,64 @@ describe('SecuritySection', () => {
     expect(screen.getByPlaceholderText('Enter current password')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Enter new password')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Confirm new password')).toBeInTheDocument();
+  });
+
+  // --- Passwordless accounts ---
+  it('lets a passwordless account add a password without a current one', async () => {
+    (userSettingsApi.changePassword as any).mockResolvedValueOnce({});
+    const onUserUpdated = vi.fn();
+    const passwordlessUser = { ...mockUser, hasPassword: false };
+
+    render(
+      <SecuritySection
+        user={passwordlessUser}
+        preferences={mockPreferences}
+        force2fa={false}
+        onPreferencesUpdated={mockOnPreferencesUpdated}
+        onUserUpdated={onUserUpdated}
+      />
+    );
+
+    expect(screen.getByText('You sign in with your username alone. Add a password to require one at sign-in.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Current Password')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove Password' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('New Password'), { target: { value: 'NewPassword1!' } });
+    fireEvent.change(screen.getByLabelText('Confirm New Password'), { target: { value: 'NewPassword1!' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Add Password' }));
+
+    await waitFor(() => {
+      expect(userSettingsApi.changePassword).toHaveBeenCalledWith({ newPassword: 'NewPassword1!' });
+    });
+    await waitFor(() => {
+      expect(onUserUpdated).toHaveBeenCalledWith({ ...passwordlessUser, hasPassword: true });
+    });
+  });
+
+  it('removes the password after asking for it', async () => {
+    (userSettingsApi.removePassword as any).mockResolvedValueOnce({});
+    const onUserUpdated = vi.fn();
+
+    render(
+      <SecuritySection
+        user={mockUser}
+        preferences={mockPreferences}
+        force2fa={false}
+        onPreferencesUpdated={mockOnPreferencesUpdated}
+        onUserUpdated={onUserUpdated}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Password' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Current Password'), { target: { value: 'OldPassword1!' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove Password' }));
+
+    await waitFor(() => {
+      expect(userSettingsApi.removePassword).toHaveBeenCalledWith('OldPassword1!');
+    });
+    await waitFor(() => {
+      expect(onUserUpdated).toHaveBeenCalledWith({ ...mockUser, hasPassword: false });
+    });
   });
 
   // --- Password change submission ---

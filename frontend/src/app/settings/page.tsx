@@ -127,6 +127,7 @@ function DelegateSecurityView() {
             preferences={preferencesStub}
             force2fa={force2fa}
             oidcPasswordLogin={oidcPasswordLogin}
+            onUserUpdated={setUser}
             onPreferencesUpdated={(next) => {
               if (typeof next.twoFactorEnabled === 'boolean') {
                 setTwoFactorEnabled(next.twoFactorEnabled);
@@ -321,6 +322,7 @@ function OwnerSettingsView() {
                   force2fa={force2fa}
                   oidcPasswordLogin={oidcPasswordLogin}
                   onPreferencesUpdated={setPreferences}
+                  onUserUpdated={setUser}
                 />
               </div>
             )}

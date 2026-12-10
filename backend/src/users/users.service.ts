@@ -41,6 +41,7 @@ import {
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { UpdatePreferencesDto } from "./dto/update-preferences.dto";
 import { ChangePasswordDto } from "./dto/change-password.dto";
+import { RemovePasswordDto } from "./dto/remove-password.dto";
 import { DeleteDataDto } from "./dto/delete-data.dto";
 import { PasswordBreachService } from "../auth/password-breach.service";
 import { ModuleRef } from "@nestjs/core";
@@ -59,6 +60,7 @@ import {
   oidcPasswordLoginAllowed,
 } from "../auth/oidc/oidc-password-login";
 import { toUserProfile } from "./user-profile";
+import { isPasswordlessAccount, normalizeUsername } from "./username.util";
 import { isTwoFactorActive } from "../auth/two-factor-state";
 import { UserMaintenanceService } from "../common/jobs/user-maintenance.service";
 import { assertReportingCurrencyIsFiatIn } from "../currencies/reporting-currency-kind.util";
@@ -69,7 +71,9 @@ import {
 import {
   emailInUseConflict,
   isUniqueViolation,
+  isUsernameViolation,
   normalizeEmail,
+  usernameTakenConflict,
 } from "./email-change.util";
 import { JointAccountsService } from "../delegation/joint-accounts.service";
 import {
@@ -135,9 +139,19 @@ export class UsersService {
     // way registration normalizes it, and with SMTP configured the change is
     // only staged here: `users.email` moves when the link sent to the new
     // address is followed (`AuthEmailService.confirmEmailChange`).
+    //
+    // An account its holder set up without a password has none to confirm
+    // with; the session is the same proof its sign-in asked for.
     let stagedChange: StagedEmailChange | null = null;
-    const newEmail = dto.email !== undefined ? normalizeEmail(dto.email) : null;
-    if (newEmail && newEmail !== user.email) {
+    const passwordless = isPasswordlessAccount(user);
+    // `null` means "remove the address"; `undefined` means "leave it alone".
+    const newEmail =
+      dto.email === undefined
+        ? undefined
+        : dto.email
+          ? normalizeEmail(dto.email)
+          : null;
+    if (newEmail !== undefined && newEmail !== user.email && !passwordless) {
       if (!dto.currentPassword) {
         throw new BadRequestException(
           tr(
@@ -170,6 +184,16 @@ export class UsersService {
           ),
         );
       }
+    }
+    if (newEmail === null && user.email !== null) {
+      // Removing the address: nothing is sent anywhere, so nothing to confirm.
+      // Without an address there is nothing left to verify either.
+      user.email = null;
+      user.pendingEmail = null;
+      user.emailChangeToken = null;
+      user.emailChangeTokenExpiry = null;
+      user.emailVerified = true;
+    } else if (newEmail && newEmail !== user.email) {
       // Advisory only: under RLS enforcement this scope sees no other user's
       // row. The unique index is the guard, at confirmation (or at the save
       // below when the change applies immediately).
@@ -188,6 +212,9 @@ export class UsersService {
       }
     }
 
+    if (dto.username !== undefined) {
+      user.username = normalizeUsername(dto.username);
+    }
     if (dto.firstName !== undefined) {
       user.firstName = dto.firstName;
     }
@@ -199,6 +226,7 @@ export class UsersService {
     try {
       saved = await this.scoped(User, (repo) => repo.save(user));
     } catch (error) {
+      if (isUsernameViolation(error)) throw usernameTakenConflict();
       if (isUniqueViolation(error)) throw emailInUseConflict();
       throw error;
     }
@@ -543,10 +571,19 @@ export class UsersService {
       );
     }
 
+    // An account its holder set up without a password is adding one: there is
+    // no current password to prove, and the session is the same proof its
+    // sign-in asked for.
+    const addingFirstPassword = isPasswordlessAccount(user);
+
     // `!user.passwordHash` narrows the type; the helper is the policy.
     if (
-      !user.passwordHash ||
-      !localPasswordUsable(user, oidcPasswordLoginAllowed(this.configService))
+      !addingFirstPassword &&
+      (!user.passwordHash ||
+        !localPasswordUsable(
+          user,
+          oidcPasswordLoginAllowed(this.configService),
+        ))
     ) {
       throw new BadRequestException(
         tr("errors.users.noPasswordSet", "No password set for this account"),
@@ -554,11 +591,10 @@ export class UsersService {
     }
 
     // Verify current password
-    const isPasswordValid = await bcrypt.compare(
-      dto.currentPassword,
-      user.passwordHash,
-    );
-    if (!isPasswordValid) {
+    if (
+      !addingFirstPassword &&
+      !(await bcrypt.compare(dto.currentPassword ?? "", user.passwordHash!))
+    ) {
       throw new BadRequestException(
         tr(
           "errors.users.currentPasswordIncorrect",
@@ -586,6 +622,7 @@ export class UsersService {
     // the user rotates their password). `credential-revocation.ts`.
     const saltRounds = 12;
     user.passwordHash = await bcrypt.hash(dto.newPassword, saltRounds);
+    user.passwordless = false;
     user.mustChangePassword = false;
     await withScopedDb(this.dataSource, async (manager) => {
       await manager.getRepository(User).save(user);
@@ -627,6 +664,47 @@ export class UsersService {
   }
 
   /**
+   * Stop asking for a password at sign-in: the account then signs in with its
+   * username alone (`isPasswordlessAccount`). Proven by the password being
+   * removed. Sessions stay signed in; a second factor, if enrolled, stays and
+   * is still asked for. The backup key wrapped under the old password is left
+   * as it was, so backups written before keep opening with that password.
+   */
+  async removePassword(userId: string, dto: RemovePasswordDto): Promise<void> {
+    const user = await this.scoped(User, (repo) =>
+      repo.findOne({ where: { id: userId } }),
+    );
+    if (!user) {
+      throw new NotFoundException(
+        tr("errors.users.userNotFound", "User not found"),
+      );
+    }
+    if (user.authProvider !== "local" || !user.passwordHash) {
+      throw new BadRequestException(
+        tr("errors.users.noPasswordSet", "No password set for this account"),
+      );
+    }
+    if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
+      throw new BadRequestException(
+        tr(
+          "errors.users.currentPasswordIncorrect",
+          "Current password is incorrect",
+        ),
+      );
+    }
+    // Only the columns this path owns (CONC-008), and only while the hash is
+    // still the one just proven, so a concurrent password change wins.
+    await withScopedDb(this.dataSource, (manager) =>
+      manager
+        .getRepository(User)
+        .update(
+          { id: userId, passwordHash: user.passwordHash! },
+          { passwordHash: null, passwordless: true, mustChangePassword: false },
+        ),
+    );
+  }
+
+  /**
    * Second proof of identity for a destructive action.
    *
    * One method for both providers, because the three branches used to disagree
@@ -650,6 +728,11 @@ export class UsersService {
   ): Promise<void> {
     if (user.authProvider === "oidc") {
       await this.oidcReauth.consume(user.id, purpose, dto?.oidcIdToken);
+      return;
+    }
+    // The holder chose to sign in with the username alone: confirming is the
+    // same proof the sign-in itself asked for.
+    if (isPasswordlessAccount(user)) {
       return;
     }
     if (!user.passwordHash) {

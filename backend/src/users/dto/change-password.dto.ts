@@ -1,11 +1,23 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsString, MinLength, MaxLength, Matches } from "class-validator";
+import {
+  IsOptional,
+  IsString,
+  MinLength,
+  MaxLength,
+  Matches,
+} from "class-validator";
 
 export class ChangePasswordDto {
-  @ApiProperty({ description: "Current password" })
+  @ApiProperty({
+    description:
+      "Current password. Not needed when the account has no password yet " +
+      "and signs in with its username alone.",
+    required: false,
+  })
+  @IsOptional()
   @IsString()
   @MaxLength(128)
-  currentPassword: string;
+  currentPassword?: string;
 
   @ApiProperty({
     description:

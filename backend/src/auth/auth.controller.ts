@@ -431,7 +431,7 @@ export class AuthController {
 
     // Email not verified yet: no cookies, tell the client to prompt a resend.
     if (result.emailNotVerified) {
-      res.json({ emailNotVerified: true });
+      res.json({ emailNotVerified: true, email: result.email });
       return;
     }
 

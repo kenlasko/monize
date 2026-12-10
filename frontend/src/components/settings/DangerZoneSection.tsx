@@ -13,6 +13,7 @@ import { releasePushForSignOut } from '@/lib/push';
 import { beginSignOut, endSignOut } from '@/lib/logout-state';
 import { User } from '@/types/auth';
 import { takeOidcReauthArtifact } from '@/lib/stepUpToken';
+import { isPasswordlessUser } from '@/lib/passwordless';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 interface DowngradeNoticeProps {
@@ -63,13 +64,16 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
   const [deleteExchangeRates, setDeleteExchangeRates] = useState(false);
 
   const isOidc = user.authProvider === 'oidc';
+  // An account that signs in with its username alone has no password to
+  // re-enter; the server accepts the confirmation itself.
+  const needsPassword = !isOidc && !isPasswordlessUser(user);
 
   const handleDeleteAccount = async () => {
     if (deleteConfirmText !== 'DELETE') {
       toast.error(t('deleteAccount.errors.typeDelete'));
       return;
     }
-    if (!isOidc && !deleteAccountPassword) {
+    if (needsPassword && !deleteAccountPassword) {
       toast.error(t('deleteAccount.errors.passwordRequired'));
       return;
     }
@@ -87,7 +91,7 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
         }
         authData = { oidcIdToken: artifact };
       } else {
-        authData = { password: deleteAccountPassword };
+        authData = needsPassword ? { password: deleteAccountPassword } : {};
       }
       // Once the account is gone, the page still mounted here keeps polling and
       // gets 401s; without this, the interceptor's hard replace to /login
@@ -117,7 +121,7 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
   };
 
   const handleDeleteData = async () => {
-    if (!isOidc && !password) {
+    if (needsPassword && !password) {
       toast.error(t('deleteAccount.errors.passwordRequired'));
       return;
     }
@@ -138,7 +142,7 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
           return;
         }
         options.oidcIdToken = artifact;
-      } else {
+      } else if (needsPassword) {
         options.password = password;
       }
 
@@ -256,7 +260,9 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
               <p className="text-sm font-medium text-red-700 dark:text-red-300 mb-2">
                 {isOidc
                   ? t('deleteData.oidcConfirmLabel')
-                  : t('deleteData.passwordConfirmLabel')}
+                  : needsPassword
+                    ? t('deleteData.passwordConfirmLabel')
+                    : t('deleteData.confirmLabel')}
               </p>
               {isOidc ? (
                 <div className="flex gap-2">
@@ -282,23 +288,25 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
                 </div>
               ) : (
                 <>
-                  <Input
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={t('deleteData.passwordPlaceholder')}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && password) {
-                        handleDeleteData();
-                      }
-                    }}
-                  />
+                  {needsPassword && (
+                    <Input
+                      type="password"
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t('deleteData.passwordPlaceholder')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && password) {
+                          handleDeleteData();
+                        }
+                      }}
+                    />
+                  )}
                   <div className="flex gap-2 mt-3">
                     <Button
                       variant="danger"
                       onClick={handleDeleteData}
-                      disabled={isDeletingData || !password}
+                      disabled={isDeletingData || (needsPassword && !password)}
                     >
                       {isDeletingData
                         ? t('deleteData.deletingButton')
@@ -350,7 +358,7 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
               onChange={(e) => setDeleteConfirmText(e.target.value)}
               placeholder={t('deleteAccount.typeDeletePlaceholder')}
             />
-            {!isOidc && (
+            {needsPassword && (
               <>
                 <p className="text-sm text-red-600 dark:text-red-400 font-medium">
                   {t('deleteAccount.enterPasswordLabel')}
@@ -371,7 +379,7 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
                 disabled={
                   isDeleting ||
                   deleteConfirmText !== 'DELETE' ||
-                  (!isOidc && !deleteAccountPassword)
+                  (needsPassword && !deleteAccountPassword)
                 }
               >
                 {isDeleting

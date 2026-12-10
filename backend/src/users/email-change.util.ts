@@ -22,6 +22,22 @@ export function isUniqueViolation(error: unknown): boolean {
   );
 }
 
+/** The unique violation was on the username, not the email. */
+export function isUsernameViolation(error: unknown): boolean {
+  return (
+    isUniqueViolation(error) &&
+    ((error as QueryFailedError).driverError as { constraint?: string })
+      ?.constraint === "idx_users_username_lower"
+  );
+}
+
+/** A username another account already signs in with. */
+export function usernameTakenConflict(): ConflictException {
+  return new ConflictException(
+    tr("errors.auth.usernameTaken", "That username is already taken."),
+  );
+}
+
 /** The one refusal both halves of an email change answer a taken address with. */
 export function emailInUseConflict(): ConflictException {
   return new ConflictException(

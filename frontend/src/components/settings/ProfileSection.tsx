@@ -14,8 +14,11 @@ import { useAuthStore } from '@/store/authStore';
 import { User, UpdateProfileData } from '@/types/auth';
 import { getErrorMessage } from '@/lib/errors';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { buildUsernameSchema } from '@/lib/zod-helpers';
+import { isPasswordlessUser } from '@/lib/passwordless';
 
-const buildProfileSchema = (t: (key: string) => string) => z.object({
+const buildProfileSchema = (t: (key: string) => string, tc: (key: string) => string) => z.object({
+  username: buildUsernameSchema(tc),
   firstName: z
     .string()
     .max(100, t('validation.firstNameMax'))
@@ -26,11 +29,15 @@ const buildProfileSchema = (t: (key: string) => string) => z.object({
     .max(100, t('validation.lastNameMax'))
     .optional()
     .or(z.literal('')),
-  email: z
-    .string()
-    .min(1, t('validation.emailRequired'))
-    .email(t('validation.emailInvalid'))
-    .max(254, t('validation.emailMax')),
+  // Optional: blank removes the address, and then no email is sent.
+  email: z.union([
+    z.literal(''),
+    z
+      .string()
+      .trim()
+      .email(t('validation.emailInvalid'))
+      .max(254, t('validation.emailMax')),
+  ]),
   currentPassword: z
     .string()
     .max(128, t('validation.passwordMax'))
@@ -47,7 +54,12 @@ interface ProfileSectionProps {
 
 export function ProfileSection({ user, onUserUpdated }: ProfileSectionProps) {
   const t = useTranslations('settings.profile');
+  const tc = useTranslations('common');
   const { setUser } = useAuthStore();
+  // No password to confirm an email change with: the session is the proof.
+  const passwordless = isPasswordlessUser(user);
+  const currentEmail = user.email ?? '';
+  const currentUsername = user.username ?? '';
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
 
   const {
@@ -57,31 +69,33 @@ export function ProfileSection({ user, onUserUpdated }: ProfileSectionProps) {
     setValue,
     formState: { errors },
   } = useForm<ProfileFormData>({
-    resolver: zodResolver(buildProfileSchema(t)),
+    resolver: zodResolver(buildProfileSchema(t, tc)),
     defaultValues: {
+      username: currentUsername,
       firstName: user.firstName || '',
       lastName: user.lastName || '',
-      email: user.email,
+      email: currentEmail,
       currentPassword: '',
     },
   });
 
   const watchedEmail = useWatch({ control, name: 'email' });
-  const isEmailChanged = watchedEmail !== user.email;
+  const isEmailChanged = (watchedEmail ?? '').trim() !== currentEmail;
 
   const onSubmit = async (formData: ProfileFormData) => {
     setIsUpdatingProfile(true);
     try {
       const data: UpdateProfileData = {};
+      if (formData.username !== currentUsername) data.username = formData.username;
       if (formData.firstName !== (user.firstName || '')) data.firstName = formData.firstName;
       if (formData.lastName !== (user.lastName || '')) data.lastName = formData.lastName;
       if (isEmailChanged) {
-        if (!formData.currentPassword) {
+        if (!passwordless && !formData.currentPassword) {
           toast.error(t('passwordRequired'));
           return;
         }
-        data.email = formData.email;
-        data.currentPassword = formData.currentPassword;
+        data.email = formData.email.trim();
+        if (!passwordless) data.currentPassword = formData.currentPassword;
       }
 
       if (Object.keys(data).length === 0) {
@@ -97,8 +111,8 @@ export function ProfileSection({ user, onUserUpdated }: ProfileSectionProps) {
       // account keeps its current email until the link sent to the new address
       // is followed, so the field goes back to the live address and the reader
       // is told where to look.
-      if (data.email !== undefined && updatedUser.pendingEmail && updatedUser.email !== data.email) {
-        setValue('email', updatedUser.email);
+      if (data.email && updatedUser.pendingEmail && updatedUser.email !== data.email) {
+        setValue('email', updatedUser.email ?? '');
         toast.success(t('toasts.confirmationSent', { email: updatedUser.pendingEmail }));
       } else {
         toast.success(t('toasts.success'));
@@ -114,6 +128,21 @@ export function ProfileSection({ user, onUserUpdated }: ProfileSectionProps) {
     <div className={`${CARD_CLASS} p-6 mb-6`}>
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{t('heading')}</h2>
       <form onSubmit={handleSubmit(onSubmit)}>
+        <div className="mb-4">
+          <Input
+            label={t('usernameLabel')}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            {...register('username')}
+            error={errors.username?.message}
+          />
+          {!errors.username && (
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              {t('usernameHint')}
+            </p>
+          )}
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input
             label={t('firstNameLabel')}
@@ -136,13 +165,19 @@ export function ProfileSection({ user, onUserUpdated }: ProfileSectionProps) {
             error={errors.email?.message}
             placeholder={t('emailPlaceholder')}
           />
-          {user.pendingEmail && (
+          {user.pendingEmail ? (
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
               {t('pendingEmailNotice', { email: user.pendingEmail })}
             </p>
+          ) : (
+            !errors.email && (
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                {t('emailHint')}
+              </p>
+            )
           )}
         </div>
-        {isEmailChanged && (
+        {isEmailChanged && !passwordless && (
           <div className="mt-4">
             <Input
               label={t('currentPasswordLabel')}

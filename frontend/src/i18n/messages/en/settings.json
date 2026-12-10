@@ -8,12 +8,15 @@
   },
   "profile": {
     "heading": "Profile",
+    "usernameLabel": "Username",
+    "usernameHint": "What you type to sign in.",
     "firstNameLabel": "First Name",
     "firstNamePlaceholder": "Enter your first name",
     "lastNameLabel": "Last Name",
     "lastNamePlaceholder": "Enter your last name",
-    "emailLabel": "Email",
+    "emailLabel": "Email (optional)",
     "emailPlaceholder": "Enter your email",
+    "emailHint": "Used only for notifications and password resets. Leave blank to receive no email.",
     "currentPasswordLabel": "Current Password",
     "currentPasswordPlaceholder": "Required to change email",
     "passwordRequired": "Current password is required to change email",
@@ -46,8 +49,21 @@
     "confirmPasswordLabel": "Confirm New Password",
     "confirmPasswordPlaceholder": "Confirm new password",
     "changePasswordButton": "Change Password",
+    "addPasswordButton": "Add Password",
+    "passwordlessNotice": "You sign in with your username alone. Add a password to require one at sign-in.",
+    "removePassword": {
+      "button": "Remove Password",
+      "title": "Remove your password?",
+      "description": "You will sign in with your username alone. Anyone who can open Monize AUD on this computer can then open your account, unless two-factor authentication is on, and new automatic backups are no longer encrypted. You can add a password again at any time.",
+      "confirmButton": "Remove Password",
+      "toasts": {
+        "removed": "Password removed. You now sign in with your username.",
+        "failed": "Failed to remove password"
+      }
+    },
     "toasts": {
       "passwordChanged": "Password changed successfully",
+      "passwordAdded": "Password added. You will need it to sign in from now on.",
       "passwordChangeFailed": "Failed to change password"
     },
     "twoFactor": {
@@ -609,6 +625,7 @@
       "balanceResetNote": "Account balances will be reset to their opening balance.",
       "oidcConfirmLabel": "Re-authenticate with your identity provider to confirm:",
       "passwordConfirmLabel": "Enter your password to confirm:",
+      "confirmLabel": "This cannot be undone. Click Confirm Delete Data to continue.",
       "passwordPlaceholder": "Enter your password",
       "oidcReauthButton": "Re-authenticate and Delete",
       "deletingButton": "Deleting...",
@@ -895,6 +912,7 @@
       "backupPasswordPlaceholder": "Backup password",
       "oidcConfirmLabel": "Re-authenticate with your identity provider to confirm:",
       "passwordConfirmLabel": "Enter your account password to confirm:",
+      "confirmLabel": "This replaces your current data. Click the button below to continue.",
       "passwordPlaceholder": "Enter your password",
       "oidcRestoreButton": "Re-authenticate and Restore",
       "restoringButton": "Restoring...",

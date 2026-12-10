@@ -23,6 +23,7 @@ import {
 import { tr } from "../../i18n/translate";
 import { AuthAttemptCounterService } from "../auth-attempt-counter.service";
 import { isTwoFactorActive } from "../two-factor-state";
+import { isPasswordlessAccount } from "../../users/username.util";
 
 interface VerifyArgs {
   password?: string;
@@ -164,6 +165,12 @@ export class StepUpAuthService {
         });
       }
       await this.oidcReauth.consume(userId, purpose, args.oidcReauthToken);
+      verified = true;
+    } else if (isPasswordlessAccount(user)) {
+      // The holder chose to sign in with the username alone and enrolled no
+      // second factor, so there is no factor to re-prompt for: confirming is
+      // the same proof the sign-in itself asked for. With 2FA enrolled the
+      // branch above asks for the code instead.
       verified = true;
     } else if (user.passwordHash) {
       if (!args.password) {

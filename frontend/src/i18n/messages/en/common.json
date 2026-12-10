@@ -208,6 +208,11 @@
     "allBut": "All but {names}"
   },
   "passwordRequirements": "Password must be at least 12 characters and contain an uppercase letter, a lowercase letter, a number, and a special character.",
+  "usernameValidation": {
+    "min": "Username must be at least 3 characters",
+    "max": "Username must be 255 characters or less",
+    "characters": "Use only letters, numbers, and . _ @ + -"
+  },
   "passwordValidation": {
     "min": "Password must be at least 12 characters",
     "max": "Password must be 100 characters or less",

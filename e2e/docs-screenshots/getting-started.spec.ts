@@ -49,7 +49,8 @@ test("registration-page", async ({ browser }) => {
   ).toBeVisible({
     timeout: 60_000,
   });
-  await register.getByLabel("Email address").fill("alex.morgan@example.com");
+  await register.getByLabel("Username").fill("alex");
+  await register.getByLabel("Email address (optional)").fill("alex.morgan@example.com");
   await register.getByLabel("First name").fill("Alex");
   await register.getByLabel("Last name").fill("Morgan");
   await register.evaluate(() => document.fonts.ready);
@@ -77,10 +78,11 @@ test.describe("after creating an account", () => {
       timeout: 60_000,
     });
     const password = "Correct-Horse-42!";
-    await page.getByLabel("Email address").fill("alex.morgan@example.com");
+    await page.getByLabel("Username").fill("alex");
+    await page.getByLabel("Email address (optional)").fill("alex.morgan@example.com");
     await page.getByLabel("First name").fill("Alex");
     await page.getByLabel("Last name").fill("Morgan");
-    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByLabel("Password (optional)").fill(password);
     await page.getByLabel("Confirm password").fill(password);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(

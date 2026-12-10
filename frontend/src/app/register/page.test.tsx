@@ -95,10 +95,11 @@ function delegateAxiosError(message = 'shared user'): AxiosError {
 
 async function fillBaseFields() {
   await act(async () => {
+    fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'newuser' } });
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: 'shared@example.com' },
     });
-    fireEvent.change(screen.getByLabelText(/^password$/i), {
+    fireEvent.change(screen.getByLabelText(/^password \(optional\)$/i), {
       target: { value: 'StrongPass1!' },
     });
     fireEvent.change(screen.getByLabelText(/confirm password/i), {
@@ -131,7 +132,7 @@ describe('RegisterPage', () => {
     render(<RegisterPage />);
     await waitFor(() => {
       expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/^password \(optional\)$/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/confirm password/i)).toBeInTheDocument();
     });
   });
@@ -214,8 +215,9 @@ describe('RegisterPage', () => {
     });
 
     await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'newuser' } });
       fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
-      fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass1!' } });
+      fireEvent.change(screen.getByLabelText(/^password \(optional\)$/i), { target: { value: 'StrongPass1!' } });
       fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass1!' } });
     });
 
@@ -233,6 +235,50 @@ describe('RegisterPage', () => {
     });
   });
 
+  it('creates an account from a username alone, leaving out blank email and password', async () => {
+    const mockUser = { id: 'u3', username: 'jane', email: null, authProvider: 'local', hasPassword: false };
+    (authApi.register as ReturnType<typeof vi.fn>).mockResolvedValue({ user: mockUser });
+
+    render(<RegisterPage />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'jane' } });
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+    });
+
+    await waitFor(() => {
+      expect(authApi.register).toHaveBeenCalledWith({ username: 'jane', firstName: '', lastName: '' });
+    });
+  });
+
+  it('refuses a username with spaces before calling the server', async () => {
+    render(<RegisterPage />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'jane doe' } });
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Use only letters, numbers, and . _ @ + -')).toBeInTheDocument();
+    });
+    expect(authApi.register).not.toHaveBeenCalled();
+  });
+
   it('does not include currentPassword on a normal first submit', async () => {
     const mockUser = { id: 'u2', email: 'new@example.com' };
     (authApi.register as ReturnType<typeof vi.fn>).mockResolvedValue({ user: mockUser });
@@ -244,10 +290,11 @@ describe('RegisterPage', () => {
     });
 
     await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'newuser' } });
       fireEvent.change(screen.getByLabelText(/email/i), {
         target: { value: 'new@example.com' },
       });
-      fireEvent.change(screen.getByLabelText(/^password$/i), {
+      fireEvent.change(screen.getByLabelText(/^password \(optional\)$/i), {
         target: { value: 'StrongPass1!' },
       });
       fireEvent.change(screen.getByLabelText(/confirm password/i), {
@@ -383,6 +430,7 @@ describe('RegisterPage', () => {
     });
 
     await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'newuser' } });
       fireEvent.change(screen.getByLabelText(/email/i), {
         target: { value: 'different@example.com' },
       });
@@ -441,8 +489,9 @@ describe('RegisterPage', () => {
     });
 
     await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'newuser' } });
       fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'verify@example.com' } });
-      fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass1!' } });
+      fireEvent.change(screen.getByLabelText(/^password \(optional\)$/i), { target: { value: 'StrongPass1!' } });
       fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass1!' } });
     });
 
@@ -469,8 +518,9 @@ describe('RegisterPage', () => {
     });
 
     await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'newuser' } });
       fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'verify@example.com' } });
-      fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass1!' } });
+      fireEvent.change(screen.getByLabelText(/^password \(optional\)$/i), { target: { value: 'StrongPass1!' } });
       fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass1!' } });
     });
 
@@ -502,8 +552,9 @@ describe('RegisterPage', () => {
     });
 
     await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'newuser' } });
       fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
-      fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass1!' } });
+      fireEvent.change(screen.getByLabelText(/^password \(optional\)$/i), { target: { value: 'StrongPass1!' } });
       fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass1!' } });
     });
 
@@ -579,8 +630,9 @@ describe('RegisterPage', () => {
     });
 
     await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'newuser' } });
       fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
-      fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass1!' } });
+      fireEvent.change(screen.getByLabelText(/^password \(optional\)$/i), { target: { value: 'StrongPass1!' } });
       fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass1!' } });
     });
 
@@ -608,8 +660,9 @@ describe('RegisterPage', () => {
     });
 
     await act(async () => {
+      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'newuser' } });
       fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
-      fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass1!' } });
+      fireEvent.change(screen.getByLabelText(/^password \(optional\)$/i), { target: { value: 'StrongPass1!' } });
       fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass1!' } });
     });
 

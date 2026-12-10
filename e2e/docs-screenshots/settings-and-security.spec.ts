@@ -393,7 +393,7 @@ test.describe("two-factor authentication", () => {
     security = await freshContext(browser);
     secPage = await security.newPage();
     await secPage.goto("/login");
-    await secPage.getByLabel(/email/i).fill(SECURITY_USER.email);
+    await secPage.getByLabel(/username/i).fill(SECURITY_USER.email);
     await secPage.getByLabel(/password/i).fill(SECURITY_USER.password);
     await secPage.getByRole("button", { name: /sign in/i }).click();
     const code = secPage.getByLabel("Verification Code");

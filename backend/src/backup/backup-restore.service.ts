@@ -29,6 +29,7 @@ import { UserMaintenanceService } from "../common/jobs/user-maintenance.service"
 import { EncryptionService } from "../common/encryption/encryption.service";
 import { OidcReauthService } from "../auth/oidc/oidc-reauth.service";
 import { User } from "../users/entities/user.entity";
+import { isPasswordlessAccount } from "../users/username.util";
 import { tr } from "../i18n/translate";
 import { gemConfigFingerprint } from "../strategies/gem-signal.service";
 import { GemStrategy } from "../strategies/entities/gem-strategy.entity";
@@ -785,6 +786,10 @@ export class BackupRestoreService {
         "restore-backup",
         input.oidcIdToken,
       );
+    } else if (isPasswordlessAccount(user)) {
+      // The holder chose to sign in with the username alone: confirming is the
+      // same proof the sign-in itself asked for.
+      return;
     } else if (!user.passwordHash) {
       // Local account with no password (admin-provisioned, reset not completed).
       // This fell off the end of the else-if chain and proved nothing at all.

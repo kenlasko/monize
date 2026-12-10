@@ -31,6 +31,26 @@ export const buildEmailSchema = (t: (key: string) => string) => z
   .email(t('emailInvalid'));
 
 /**
+ * The sign-in name, as the server accepts it (`backend/src/users/username.util.ts`):
+ * 3 to 255 characters, letters, numbers and `. _ @ + -` only, so an email
+ * address is a valid username. `t` is the `common` namespace translator.
+ */
+export const buildUsernameSchema = (t: (key: string) => string) => z
+  .string()
+  .trim()
+  .min(3, t('usernameValidation.min'))
+  .max(255, t('usernameValidation.max'))
+  .regex(/^[A-Za-z0-9._@+-]+$/, t('usernameValidation.characters'));
+
+/** An email address that may be left blank. */
+export const buildOptionalEmailSchema = (t: (key: string) => string) => z
+  .union([z.literal(''), z.string().trim().email(t('emailInvalid'))]);
+
+/** A new password that may be left blank, for an account without one. */
+export const buildOptionalPasswordSchema = (t: (key: string) => string) => z
+  .union([z.literal(''), buildPasswordSchema(t)]);
+
+/**
  * Shared 6-digit TOTP code field validation (2FA setup, 2FA verify, step-up
  * auth). `t` is the `common` namespace translator -- the messages live under
  * `common.codeValidation`.

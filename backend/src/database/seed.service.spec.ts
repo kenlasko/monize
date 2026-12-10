@@ -189,16 +189,18 @@ describe("SeedService", () => {
       );
 
       expect(userInsertCall).toBeDefined();
-      // email
+      // username: the email, as every account made before usernames has
       expect(userInsertCall[1][0]).toBe("demo@monize.com");
+      // email
+      expect(userInsertCall[1][1]).toBe("demo@monize.com");
       // hashed password
-      expect(userInsertCall[1][1]).toBe("$2a$10$hashedpassword");
+      expect(userInsertCall[1][2]).toBe("$2a$10$hashedpassword");
       // first name
-      expect(userInsertCall[1][2]).toBe("Demo");
+      expect(userInsertCall[1][3]).toBe("Demo");
       // last name
-      expect(userInsertCall[1][3]).toBe("User");
+      expect(userInsertCall[1][4]).toBe("User");
       // auth provider
-      expect(userInsertCall[1][4]).toBe("local");
+      expect(userInsertCall[1][5]).toBe("local");
     });
 
     it("seeds income and expense categories with subcategories", async () => {

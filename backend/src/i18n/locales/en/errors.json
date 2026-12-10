@@ -228,6 +228,7 @@
     "twoFactorNotEnabled": "2FA is not enabled",
     "deviceNotFound": "Device not found",
     "unableToCompleteRegistration": "Unable to complete registration",
+    "usernameTaken": "That username is already taken.",
     "delegateClaimPasswordRequired": "An account with this email already exists as a shared user. Provide the temporary password your administrator gave you to claim it.",
     "delegateClaimRequiresTwoFactorSignIn": "This shared account uses two-factor authentication. Sign in with your password and authentication code instead of registering.",
     "twoFactorAlreadyEnabled": "Two-factor authentication is already enabled. Reset it to use a different authenticator.",

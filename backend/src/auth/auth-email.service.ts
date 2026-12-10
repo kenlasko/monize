@@ -164,6 +164,9 @@ export class AuthEmailService {
         .update(User)
         .set({
           passwordHash,
+          // A reset sets a password, so the account no longer signs in
+          // without one.
+          passwordless: false,
           resetToken: null,
           resetTokenExpiry: null,
           // Proving control of the mailbox is the recovery path out of a
