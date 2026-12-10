@@ -2511,6 +2511,8 @@ Enforcement         backend/src/currencies/providers/fx-provider-chain.ts asks
                     answers null only for a non-answer; the ECB-only v1 adapter
                     it replaced is gone, and its slug frankfurter stays on the
                     source guard's list because its rows are still stored.
+                    The fixed euro rates (euro-fixed-fx.provider.ts, source
+                    euro_fixed) make no call and always answer.
                     exchange_rate_coverage.providers records the ordered source
                     slugs of the chain that wrote each row;
                     ExchangeRateHistoryService reads a row under any other
@@ -2552,8 +2554,11 @@ Status              enforced -- the chain, the service on it, the source
                     guard and the currency lookup on the chain are on main
                     (tasks B1, B2 and B5 of
                     docs/specs/exchange-rate-providers.md), the
-                    order is fixed at frankfurter_v2,yahoo (FX_PROVIDERS was
-                    removed with the v1 adapter), and the section 5 truth
+                    order is fixed at euro_fixed,frankfurter_v2,yahoo
+                    (FX_PROVIDERS was
+                    removed with the v1 adapter; euro_fixed was put first
+                    on 2026-12-10, docs/specs/euro-legacy-fixed-rates.md),
+                    and the section 5 truth
                     table cases are named in fx-provider-chain.spec.ts.
 ```
 

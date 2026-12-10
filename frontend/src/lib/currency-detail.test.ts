@@ -53,6 +53,8 @@ describe('rate sources', () => {
     expect(rateSourceGroup('frankfurter')).toBe('frankfurter');
     // The v2 blend shares the Frankfurter filter; its label tells them apart.
     expect(rateSourceGroup('frankfurter_v2')).toBe('frankfurter');
+    // A fixed rate has nothing to compare, so it gets no filter of its own.
+    expect(rateSourceGroup('euro_fixed')).toBe('other');
     expect(rateSourceGroup('transaction')).toBe('transaction');
     expect(rateSourceGroup('mny_import')).toBe('other');
     expect(rateSourceGroup('kmy_import')).toBe('other');
@@ -65,6 +67,7 @@ describe('rate sources', () => {
     expect(rateSourceLabelKey('kmy_import')).toBe('kmyImport');
     expect(rateSourceLabelKey('frankfurter')).toBe('frankfurter');
     expect(rateSourceLabelKey('frankfurter_v2')).toBe('frankfurterV2');
+    expect(rateSourceLabelKey('euro_fixed')).toBe('euroFixed');
     expect(rateSourceLabelKey('transaction')).toBe('transaction');
     expect(rateSourceLabelKey('test')).toBe('unknown');
   });

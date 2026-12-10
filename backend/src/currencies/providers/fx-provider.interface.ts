@@ -1,15 +1,21 @@
 /**
- * The fiat exchange rate providers, in the order the chain asks them:
- * Frankfurter's blended central-bank rates first, Yahoo Finance for whatever
- * Frankfurter does not answer (`docs/specs/frankfurter-v2-provider.md`). There
- * is no configuration: `CurrenciesModule` builds the chain from this list.
+ * The fiat exchange rate providers, in the order the chain asks them: the
+ * fixed euro conversion rates of the currencies the euro replaced first
+ * (`docs/specs/euro-legacy-fixed-rates.md`), then Frankfurter's blended
+ * central-bank rates, then Yahoo Finance for whatever Frankfurter does not
+ * answer (`docs/specs/frankfurter-v2-provider.md`). There is no
+ * configuration: `CurrenciesModule` builds the chain from this list.
  *
  * This array is the single source of truth: the `FxProviderName` union is
  * derived from it, the module's `Record` over that union fails to compile
  * without an adapter for every name, and the frontend's label list is held to
  * it by a contract test.
  */
-export const FX_PROVIDER_NAMES = ["frankfurter_v2", "yahoo"] as const;
+export const FX_PROVIDER_NAMES = [
+  "euro_fixed",
+  "frankfurter_v2",
+  "yahoo",
+] as const;
 
 export type FxProviderName = (typeof FX_PROVIDER_NAMES)[number];
 
@@ -85,7 +91,10 @@ export interface FxRateProvider {
     start: string,
     end: string,
   ): Promise<FxObservation[] | null>;
-  /** Optional: an intraday quote. Only a provider with a live market feed implements it. */
+  /**
+   * Optional: an intraday quote. Only a provider with a live market feed
+   * implements it, or one whose rate does not move (the fixed euro rates).
+   */
   fetchLive?(from: string, to: string): Promise<FxObservation | null>;
   /** Optional: whether the provider knows this code (a lookup aid, B5). `null`: no answer. */
   verifyCurrency?(code: string): Promise<boolean | null>;

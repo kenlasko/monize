@@ -24,6 +24,7 @@ export type RateSourceLabelKey =
   | 'yahooCrypto'
   | 'frankfurter'
   | 'frankfurterV2'
+  | 'euroFixed'
   | 'mnyImport'
   | 'kmyImport'
   | 'transaction'
@@ -39,6 +40,8 @@ export function rateSourceLabelKey(source: string | null): RateSourceLabelKey {
       return 'frankfurter';
     case 'frankfurter_v2':
       return 'frankfurterV2';
+    case 'euro_fixed':
+      return 'euroFixed';
     case 'mny_import':
       return 'mnyImport';
     case 'kmy_import':

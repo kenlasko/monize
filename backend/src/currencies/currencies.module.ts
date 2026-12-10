@@ -16,6 +16,7 @@ import {
   FxRateProvider,
 } from "./providers/fx-provider.interface";
 import { YahooFxProvider } from "./providers/yahoo-fx.provider";
+import { EuroFixedFxProvider } from "./providers/euro-fixed-fx.provider";
 import { CryptoFxProvider } from "./providers/crypto-fx.provider";
 import {
   FrankfurterV2FxProvider,
@@ -24,7 +25,8 @@ import {
 
 /**
  * Currencies and exchange rates. Rates come from a fixed chain of providers
- * built once here: the fiat providers in `FX_PROVIDER_NAMES` order (Frankfurter's
+ * built once here: the fiat providers in `FX_PROVIDER_NAMES` order (the fixed
+ * euro conversion rates of the currencies the euro replaced, Frankfurter's
  * blended central-bank rates, then Yahoo Finance), then the crypto adapter,
  * handed to `FxProviderChain`, the one door every provider question goes
  * through (INV-FX-005). There is no provider configuration; only Frankfurter's
@@ -48,6 +50,7 @@ import {
     RateHistoryCatchUpService,
     CurrenciesService,
     CurrencyDetailService,
+    EuroFixedFxProvider,
     YahooFxProvider,
     CryptoFxProvider,
     {
@@ -67,11 +70,13 @@ import {
     {
       provide: FxProviderChain,
       useFactory: (
+        euroFixed: EuroFixedFxProvider,
         frankfurterV2: FrankfurterV2FxProvider,
         yahoo: YahooFxProvider,
         crypto: CryptoFxProvider,
       ) => {
         const byName: Record<FxProviderName, FxRateProvider> = {
+          euro_fixed: euroFixed,
           frankfurter_v2: frankfurterV2,
           yahoo,
         };
@@ -80,7 +85,12 @@ import {
           crypto,
         ]);
       },
-      inject: [FrankfurterV2FxProvider, YahooFxProvider, CryptoFxProvider],
+      inject: [
+        EuroFixedFxProvider,
+        FrankfurterV2FxProvider,
+        YahooFxProvider,
+        CryptoFxProvider,
+      ],
     },
   ],
   controllers: [CurrenciesController],

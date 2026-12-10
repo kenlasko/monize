@@ -39,6 +39,7 @@
     "yahooCrypto": "Crypto pairs (Yahoo)",
     "frankfurter": "Frankfurter (ECB)",
     "frankfurterV2": "Frankfurter (central banks)",
+    "euroFixed": "Euro fixed rate",
     "mnyImport": "Money import",
     "kmyImport": "KMyMoney import",
     "transaction": "Transaction",
