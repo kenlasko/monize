@@ -2510,6 +2510,35 @@ describe('useImportWizard - a reload during a .mny import (issue #2975)', () => 
     expect(result.current.step).toBe('selectAccount');
     expect(result.current.binary.job).toBeNull();
   });
+
+  it('does not open the importing step when the answer lands while a new file is identified', async () => {
+    // Review finding: the answer arriving during file detection, before the
+    // binary hooks were reset, moved the wizard to the importing step; a new
+    // file that stopped early (two .mny files) left it there with no job.
+    const first = await startImport();
+    first.unmount();
+    let answer: (job: typeof runningJob) => void = () => undefined;
+    mockMnyGetJob.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockMnyGetJob).toHaveBeenCalledWith(JOB_ID));
+    await act(async () => {
+      const picked = result.current.handleFiles([
+        makeFile('a.mny', 'binary'),
+        makeFile('b.mny', 'binary'),
+      ]);
+      answer(runningJob);
+      await picked;
+    });
+
+    expect(result.current.step).toBe('upload');
+    expect(result.current.binary.job).toBeNull();
+    expect(result.current.binaryBaseCurrency).toBeNull();
+  });
 });
 
 describe('useImportWizard - handleFiles (Web Share Target hand-off)', () => {

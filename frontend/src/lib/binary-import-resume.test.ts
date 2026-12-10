@@ -77,4 +77,24 @@ describe('binary-import-resume', () => {
     expect(readRunningImport()).toBeNull();
     expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).toBeNull();
   });
+
+  it('treats a browser that refuses storage as nothing saved, rather than throwing', () => {
+    // All site data blocked: touching sessionStorage raises SecurityError,
+    // and the import page must still render.
+    const refuse = () => {
+      throw new DOMException('Access is denied', 'SecurityError');
+    };
+    const spies = [
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse),
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse),
+      vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(refuse),
+    ];
+    try {
+      expect(() => rememberRunningImport(ENTRY)).not.toThrow();
+      expect(readRunningImport()).toBeNull();
+      expect(() => forgetRunningImport()).not.toThrow();
+    } finally {
+      spies.forEach((spy) => spy.mockRestore());
+    }
+  });
 });

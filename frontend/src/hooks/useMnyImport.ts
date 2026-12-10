@@ -44,6 +44,9 @@ export interface MnyUploadError {
   requestFailed?: boolean;
 }
 
+/** The answers to a resumed job's poll that mean the job is not there to show. */
+const JOB_GONE_STATUSES: ReadonlySet<number> = new Set([400, 403, 404]);
+
 /** A request that did not get an answer from the application, as opposed to one it refused. */
 function isRequestFailure(error: unknown): boolean {
   if (!isAxiosError(error)) return false;
@@ -167,10 +170,14 @@ export function useMnyImport(
   const beginPolling = useCallback(
     (jobId: string) => {
       stopPolling();
+      const polledFor = generation.current;
       pollTimer.current = setInterval(() => {
         void client
           .getJob(jobId)
           .then((latest) => {
+            // A poll already in flight when the user started over, or chose
+            // a new file, answers about a job no longer on screen.
+            if (generation.current !== polledFor) return;
             setJob(latest);
             if (latest.status === 'completed' || latest.status === 'failed') {
               stopPolling();
@@ -407,12 +414,14 @@ export function useMnyImport(
   /**
    * Picks up a job this tab started before a reload: shows its current state
    * and polls it until it ends. Resolves to the job; to null when the server
-   * refuses it (404 for a job it no longer has for this user, or any other
-   * 4xx), so the caller forgets it; and to undefined when the hook was reset,
+   * says the job is not there to show (404 for a job it no longer has for
+   * this user, 403, or 400 for an id it will not read), so the caller forgets
+   * it; and to undefined when the hook was reset,
    * given a new file or unmounted while the server was asked, so nothing is
-   * done with the answer. A request that got no answer from the application
-   * rejects, so a backend that is still unreachable does not cost the user
-   * the way back.
+   * done with the answer. Anything else rejects, so the entry is kept for the
+   * next load: a request that got no answer from the application, and a
+   * refusal that says nothing about the job (429 from the throttle a reload's
+   * burst of requests can trip, 408, 401 while the session refreshes).
    */
   const resume = useCallback(
     async (jobId: string): Promise<MnyImportJob | null | undefined> => {
@@ -427,9 +436,11 @@ export function useMnyImport(
         return latest;
       } catch (error) {
         if (generation.current !== asked) return undefined;
-        if (isAxiosError(error) && !isRequestFailure(error)) {
-          const status = error.response?.status ?? 0;
-          if (status >= 400 && status < 500) return null;
+        if (
+          isAxiosError(error) &&
+          JOB_GONE_STATUSES.has(error.response?.status ?? 0)
+        ) {
+          return null;
         }
         throw error;
       }

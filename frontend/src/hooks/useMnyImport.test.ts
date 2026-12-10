@@ -990,7 +990,60 @@ describe('useMnyImport resume', () => {
     });
   });
 
-  it('resolves to null for any other refusal, so it is not asked again', async () => {
+  it.each([
+    ['the throttle', 429],
+    ['a request timeout', 408],
+    ['a session that is refreshing', 401],
+  ])('rejects on a refusal from %s, which says nothing of the job', async (_label, status) => {
+    // Review finding: a reload's burst of requests can trip the per-minute
+    // throttle; a 429 used to make the tab forget a running import for good.
+    mockedApi.getJob.mockRejectedValue(
+      new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status,
+      } as never),
+    );
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await expect(result.current.resume(JOB_ID)).rejects.toBeInstanceOf(
+        AxiosError,
+      );
+    });
+  });
+
+  it('drops a poll answer that arrives after the hook was reset', async () => {
+    vi.useFakeTimers();
+    try {
+      mockedApi.getJob.mockResolvedValueOnce(
+        job({ id: JOB_ID, status: 'running' }),
+      );
+      const { result, unmount } = renderHook(() => useMnyImport());
+      await act(async () => {
+        await result.current.resume(JOB_ID);
+      });
+
+      let answer: (value: ReturnType<typeof job>) => void = () => undefined;
+      mockedApi.getJob.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }) as never,
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      act(() => result.current.reset());
+      await act(async () => {
+        answer(job({ id: JOB_ID, status: 'running' }));
+      });
+
+      expect(result.current.job).toBeNull();
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('resolves to null when the server refuses the job itself, so it is not asked again', async () => {
     mockedApi.getJob.mockRejectedValue(
       new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
         status: 403,

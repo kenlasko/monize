@@ -107,7 +107,7 @@ Choose the [import options](#import-options) under the accounts, then click **St
 
 ![Importing your Money file: the progress of each phase](images/import-mny-progress.png)
 
-Only one import can run at a time for your account. If the server restarts mid-import, nothing is left half-written: **Try again** runs it again from the file you already uploaded, and **Start over** goes back to the upload step.
+Only one import can run at a time for your account. If the server restarts mid-import, nothing is left half-written: **Try again** runs it again from the file you already uploaded, and **Start over** goes back to the upload step. An import that failed and is shown again after a page reload offers only **Start over**, since the choices you made in the review step went with the page: upload the file again.
 
 **Step 5: Check the verification report**
 
@@ -196,7 +196,7 @@ Nothing is written unless the whole import succeeds, so a failure leaves your da
 | "This file was already imported into your account" | Importing it again would duplicate its records. To replace them, start over with **Start fresh** ticked |
 | "The import saved your data, but a step after that failed" or "...stopped responding after it had already saved your data" | The records are in your account. Check your accounts before importing anything else; importing the same file again would duplicate them |
 | "That password does not open the Money file" | Money passwords are case sensitive -- check and retry |
-| "The import stopped responding" | The server restarted mid-import. Your file is still here: press **Try again** |
+| "The import stopped responding" | The server restarted mid-import. Your file is still here: press **Try again**. After a page reload, press **Start over** and upload the file again |
 | "The uploaded Money file is no longer available" | Uploaded files are kept 24 hours. Upload it again |
 | "An import is already running" | Wait for it to finish -- possibly in another tab |
 

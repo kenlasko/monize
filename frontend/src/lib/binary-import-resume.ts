@@ -34,21 +34,51 @@ export interface RunningBinaryImport {
 }
 
 /**
+ * The tab's sessionStorage, or null where there is none or the browser refuses
+ * it (all site data blocked raises SecurityError on the first touch). Losing
+ * the way back after a reload is better than an import page that will not
+ * render.
+ */
+function tabStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    // An alias the sessionStorage-writer guard recognises, so this file stays
+    // classified in SESSION_STORAGE_WRITERS.
+    const storage = window.sessionStorage;
+    return storage;
+  } catch {
+    return null;
+  }
+}
+
+/** Runs one storage call, treating a refusal (quota, SecurityError) as nothing done. */
+function attempt<T>(call: (storage: Storage) => T, fallback: T): T {
+  const storage = tabStorage();
+  if (storage === null) return fallback;
+  try {
+    return call(storage);
+  } catch {
+    return fallback;
+  }
+}
+
+/**
  * Remembers the job. Saving the same job again keeps its first `savedAt`, so
  * the window runs from when the job started, not from the latest visit.
  */
 export function rememberRunningImport(entry: RunningBinaryImport): void {
-  if (typeof window === 'undefined') return;
-  sessionStorage.setItem(
-    BINARY_IMPORT_RESUME_KEY,
-    JSON.stringify({ ...entry, savedAt: firstSavedAt(entry.jobId) }),
-  );
+  attempt((storage) => {
+    storage.setItem(
+      BINARY_IMPORT_RESUME_KEY,
+      JSON.stringify({ ...entry, savedAt: firstSavedAt(storage, entry.jobId) }),
+    );
+  }, undefined);
 }
 
-function firstSavedAt(jobId: string): number {
+function firstSavedAt(storage: Storage, jobId: string): number {
   try {
     const stored: unknown = JSON.parse(
-      sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY) ?? 'null',
+      storage.getItem(BINARY_IMPORT_RESUME_KEY) ?? 'null',
     );
     if (isRunningImport(stored) && stored.jobId === jobId) {
       return stored.savedAt;
@@ -60,14 +90,15 @@ function firstSavedAt(jobId: string): number {
 }
 
 export function forgetRunningImport(): void {
-  if (typeof window === 'undefined') return;
-  sessionStorage.removeItem(BINARY_IMPORT_RESUME_KEY);
+  attempt((storage) => storage.removeItem(BINARY_IMPORT_RESUME_KEY), undefined);
 }
 
 /** The remembered job, or null when there is none, it is stale or malformed. */
 export function readRunningImport(): RunningBinaryImport | null {
-  if (typeof window === 'undefined') return null;
-  const stored = sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY);
+  const stored = attempt(
+    (storage) => storage.getItem(BINARY_IMPORT_RESUME_KEY),
+    null,
+  );
   if (stored === null) return null;
   try {
     const parsed: unknown = JSON.parse(stored);
@@ -82,7 +113,7 @@ export function readRunningImport(): RunningBinaryImport | null {
   } catch {
     // Malformed: dropped below.
   }
-  sessionStorage.removeItem(BINARY_IMPORT_RESUME_KEY);
+  forgetRunningImport();
   return null;
 }
 

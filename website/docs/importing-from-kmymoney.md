@@ -78,7 +78,7 @@ This step is worth the minute it takes.
 
 Choose the [import options](#import-options) under the accounts, then click **Start import**. It runs on the server, so you can leave the page and come back: in the same browser tab, the import page opens on the running import again, even after a reload. A large file takes a few minutes. The progress list shows which phase is running, with a row counter: preparing; accounts, categories and payees; transactions; investments; scheduled transactions; prices and exchange rates; recalculating balances; verifying.
 
-Only one import can run at a time for your account. If the server restarts mid-import, nothing is left half-written: **Try again** runs it again from the file you already uploaded, and **Start over** goes back to the upload step.
+Only one import can run at a time for your account. If the server restarts mid-import, nothing is left half-written: **Try again** runs it again from the file you already uploaded, and **Start over** goes back to the upload step. An import that failed and is shown again after a page reload offers only **Start over**, since the choices you made in the review step went with the page: upload the file again.
 
 **Step 4: Check the verification report**
 
@@ -277,7 +277,7 @@ Nothing is written unless the whole import succeeds, so a failure leaves your da
 | "The existing account ... uses X, but the KMyMoney file account uses Y." | Rename one of the two accounts, then import again |
 | "This file was already imported into your account" | Importing it again would duplicate its records. To replace them, start over with **Start fresh** ticked |
 | "The import saved your data, but a step after that failed" or "...stopped responding after it had already saved your data" | The records are in your account. Check your accounts before importing anything else; importing the same file again would duplicate them |
-| "The import stopped responding" | The server restarted mid-import. Your file is still here: press **Try again** |
+| "The import stopped responding" | The server restarted mid-import. Your file is still here: press **Try again**. After a page reload, press **Start over** and upload the file again |
 | "The uploaded KMyMoney file is no longer available." | Uploaded files are kept 24 hours. Upload it again |
 | "This KMyMoney file is being imported." | Wait for the import to finish before discarding the file |
 | "An import is already running" | Wait for it to finish -- possibly in another tab |

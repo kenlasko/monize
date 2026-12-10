@@ -175,16 +175,23 @@ export function useImportWizard() {
   // A reload mid-import (the backend-down banner does one by itself) put the
   // wizard back on its upload screen while the job ran on. The job this tab
   // was showing is remembered, and picked up again here.
+  // Bumped when the user picks a file: a resume answer that lands while the
+  // file is still being identified, before the binary hooks are reset, must
+  // not take the wizard to an importing step the new file never reaches.
+  const resumeToken = useRef(0);
   useEffect(() => {
     const saved = readRunningImport();
     if (saved === null) return;
     let cancelled = false;
+    const asked = resumeToken.current;
     const resume = saved.format === 'kmy' ? resumeKmy : resumeMny;
     resume(saved.jobId)
       .then((job) => {
         // Unmounted, or the user moved on (a new file, Start over) while the
         // server was asked: the answer is no longer about what is on screen.
-        if (cancelled || job === undefined) return;
+        if (cancelled || job === undefined || resumeToken.current !== asked) {
+          return;
+        }
         if (job === null) {
           forgetRunningImport();
           return;
@@ -510,6 +517,8 @@ export function useImportWizard() {
    */
   const handleFiles = useCallback(async (fileArray: File[]) => {
     if (fileArray.length === 0) return;
+    resumeToken.current += 1;
+    setResumedBaseCurrency(null);
 
     setIsLoading(true);
     setInitialLookupDone(false);
