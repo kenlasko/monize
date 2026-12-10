@@ -47,6 +47,8 @@ export function RuleActionGuide({ type }: { type: EditorAction['type'] }) {
         <li>{t('splitGuidePart2', names)}</li>
         <li>{t('splitGuideResult')}</li>
       </ul>
+      <p className={HEADING_CLASS}>{t('splitGuideFixedTitle')}</p>
+      <p className={TEXT_CLASS}>{t('splitGuideFixed')}</p>
       <p className={TEXT_CLASS}>{t('splitGuideTip')}</p>
     </div>
   );

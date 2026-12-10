@@ -133,7 +133,7 @@ export interface ConvertToTransferAction {
   readonly payeeId?: string;
 }
 
-/** One part of a `split`: `amount` is `"{capture}"` or `"rest"`. */
+/** One part of a `split`: `amount` is `"{capture}"`, a fixed amount (`"120.5"`), a percentage (`"25%"`) or `"rest"`. */
 export interface SplitActionPart {
   readonly amount: string;
   readonly categoryId?: string;

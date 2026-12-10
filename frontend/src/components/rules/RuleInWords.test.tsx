@@ -137,6 +137,18 @@ describe('the actions in words: the structural actions', () => {
     ).toBeInTheDocument();
   });
 
+  it('writes a fixed amount and a percentage of a split as numbers', () => {
+    actions([
+      {
+        type: 'split',
+        parts: [{ amount: '120.5', categoryId: CATEGORY }, { amount: '12.5%', transferAccountId: ACCOUNT }, { amount: 'rest' }],
+      },
+    ]);
+    expect(
+      screen.getByText('Split into: 120.50 as Loans: Interest, 12.5% to Loan account, and the rest'),
+    ).toBeInTheDocument();
+  });
+
   it('reads a loan settlement with its loan, its window and its two policies', () => {
     actions([
       {

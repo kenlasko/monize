@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useRuleEnumLabels } from '@/components/rules/use-rule-enum-labels';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { SPLIT_REST } from '@/lib/rule-actions';
 import {
   RULE_CONDITION_FIELDS,
   isEditorRuleField,
@@ -11,6 +12,7 @@ import {
   isRuleField,
   isRuleOperator,
 } from '@/lib/rule-fields';
+import { SPLIT_PERCENT, SPLIT_PERCENT_DECIMALS, fixedEntryDecimals, splitAmountFromApi } from '@/lib/rule-split-amount';
 import type {
   RuleAction,
   RuleConditionLeaf,
@@ -46,7 +48,7 @@ function isRecordWindow(value: unknown): value is { daysBefore: number; daysAfte
 export function useRuleWords(labels: RuleWordsLabels) {
   const t = useTranslations('rules');
   const format = useFormatter();
-  const { formatNumber } = useNumberFormat();
+  const { formatNumber, formatPercentTrimmed } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const unknown = t('run.change.unknown');
   const enumLabels = useRuleEnumLabels();
@@ -112,8 +114,18 @@ export function useRuleWords(labels: RuleWordsLabels) {
   const triggerText = (trigger: RuleTrigger): string =>
     trigger === 'create' ? t('editor.when.created') : t('editor.when.imported');
 
+  // A fixed amount and a percentage are numbers the reader reads, in their own format.
+  const partAmountText = (stored: string): string => {
+    if (stored === SPLIT_REST) return t('words.splitPart.rest');
+    const { amount, amountValue } = splitAmountFromApi(stored);
+    if (amountValue === null) return stored;
+    return amount === SPLIT_PERCENT
+      ? formatPercentTrimmed(amountValue, SPLIT_PERCENT_DECIMALS)
+      : formatNumber(amountValue, fixedEntryDecimals(amountValue));
+  };
+
   const partText = (part: SplitActionPart): string => {
-    const amount = part.amount === 'rest' ? t('words.splitPart.rest') : part.amount;
+    const amount = partAmountText(part.amount);
     if (part.transferAccountId !== undefined) {
       return t('words.splitPart.transfer', { amount, account: named(labels.accounts, part.transferAccountId) });
     }

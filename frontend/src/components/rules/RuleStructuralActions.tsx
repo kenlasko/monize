@@ -8,6 +8,7 @@ import { RemoveSplitLineButton } from '@/components/transactions/SplitLineButton
 import { Button } from '@/components/ui/Button';
 import { Combobox } from '@/components/ui/Combobox';
 import { Input } from '@/components/ui/Input';
+import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import {
   SPLIT_REST,
@@ -25,6 +26,14 @@ import {
   type TransferDirection,
 } from '@/lib/rule-actions';
 import type { StructuralFieldErrors } from '@/lib/rule-errors';
+import {
+  SPLIT_FIXED,
+  SPLIT_FIXED_MAX,
+  SPLIT_PERCENT,
+  SPLIT_PERCENT_DECIMALS,
+  fixedEntryDecimals,
+  isTypedSplitAmount,
+} from '@/lib/rule-split-amount';
 import { MAX_RULE_SPLIT_DESCRIPTION_LENGTH, MAX_RULE_SPLIT_PARTS } from '@/lib/rule-fields';
 import { IconSelect } from '@/components/ui/IconSelect';
 
@@ -148,10 +157,10 @@ interface PartProps {
 }
 
 /**
- * One part of a split, laid out like a `SplitEditor` line: the amount (here a
- * capture of the pattern or the rest, since a rule knows no number), whether it
- * is a category line or a transfer, the category or the account, the payee of
- * the other leg of a transfer, and a memo.
+ * One part of a split, laid out like a `SplitEditor` line: the amount (a fixed
+ * amount, a percentage of the transaction, a capture of the pattern or the
+ * rest), whether it is a category line or a transfer, the category or the
+ * account, the payee of the other leg of a transfer, and a memo.
  */
 function SplitPartRow({ part, index, parts, captures, options, onChange, onRemove, fields }: PartProps) {
   const t = useTranslations('rules.editor.action');
@@ -164,9 +173,14 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
   const captureNames = named !== null && !captures.includes(named) ? [...captures, named] : captures;
   const amountOptions = [
     { value: '', label: t('partAmountPlaceholder') },
+    { value: SPLIT_FIXED, label: t('partFixed') },
+    { value: SPLIT_PERCENT, label: t('partPercent') },
     ...captureNames.map((name) => ({ value: captureAmount(name), label: captureAmount(name) })),
     ...(restIsFree(parts, index) || part.amount === SPLIT_REST ? [{ value: SPLIT_REST, label: t('partRest') }] : []),
   ];
+  const typed = isTypedSplitAmount(part.amount);
+  const percent = part.amount === SPLIT_PERCENT;
+  const amountError = fieldError(`${at}.amount`);
   const partError = fieldError(at);
 
   return (
@@ -189,8 +203,13 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
           label={ts('columns.amount')}
           value={part.amount}
           options={amountOptions}
-          error={fieldError(`${at}.amount`)}
-          onChange={(e) => onChange({ ...part, amount: e.target.value })}
+          error={typed ? undefined : amountError}
+          onChange={(e) => {
+            const amount = e.target.value;
+            if (amount === part.amount) return;
+            // A number typed for one choice means nothing for another.
+            onChange({ ...part, amount, amountValue: null });
+          }}
         />
         <Select
           id={`${part.uid}-kind`}
@@ -208,6 +227,19 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
           }}
         />
       </div>
+      {typed && (
+        <NumericInput
+          id={`${part.uid}-amount-value`}
+          label={percent ? t('partPercentValue') : t('partFixedValue')}
+          value={part.amountValue ?? undefined}
+          onChange={(value) => onChange({ ...part, amountValue: value ?? null })}
+          decimalPlaces={percent ? SPLIT_PERCENT_DECIMALS : fixedEntryDecimals(part.amountValue)}
+          min={0}
+          max={percent ? 100 : SPLIT_FIXED_MAX}
+          suffix={percent ? t('partPercentSuffix') : undefined}
+          error={amountError}
+        />
+      )}
       {part.kind === 'category' ? (
         <Combobox
           label={ts('columns.category')}

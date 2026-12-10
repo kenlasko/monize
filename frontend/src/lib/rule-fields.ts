@@ -236,6 +236,7 @@ export const RULE_VALIDATION_CODES = [
   'UNKNOWN_CAPTURE',
   'LOOKS_LIKE_REGEX',
   'PATTERN_WITHOUT_WILDCARD',
+  'SPLIT_PERCENT_TOTAL',
 ] as const;
 
 /** Every code a card can show: the validation codes plus the reference check's. */
