@@ -9,6 +9,7 @@ import {
   MnyPreview,
   MnyRename,
   BinaryImportClient,
+  defaultExcludedAccountHandles,
   mnyImportApi,
 } from '@/lib/import-mny';
 
@@ -177,7 +178,7 @@ export function useMnyImport(
         const parsed = await client.parse(file, password);
         setPreview(parsed);
         setOptions(parsed.options);
-        setExcludedHandles(new Set());
+        setExcludedHandles(defaultExcludedAccountHandles(parsed.accounts));
         setCurrencyOverrides(new Map());
         // Detected-active candidates start ticked: the detection is the
         // recommendation and the checkboxes are the user's veto over it.

@@ -218,7 +218,7 @@ under the classification.
 | `dtOpen` / `dtClose` | Opened / closed dates |
 | `fClosed` | Closed flag |
 | `fFavorite` | Favourite flag |
-| `fWatch` | Watch-account flag ("Investments to Watch") -- imported as excluded from net worth |
+| `fWatch` | Watch-account flag ("Investments to Watch") -- imported as excluded from net worth. False on every row of a German Money 2000 file, whose watch account (`Anlagefavoriten`) is then recognised by shape (`backend/src/import/mny/tables/watch-accounts.ts`) |
 | `hacctRel` | Linked account, meaningful for `at = 5` |
 | `mComment` | Free-text comment |
 

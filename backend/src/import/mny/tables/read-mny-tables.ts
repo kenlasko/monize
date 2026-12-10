@@ -4,6 +4,7 @@ import { MnyInvestmentData, readInvestmentData } from "./read-investments";
 import { MnyReferenceData, readReferenceData } from "./read-reference";
 import { MnyTransactionData, readTransactionData } from "./read-transactions";
 import { TableAvailability } from "./table-reader";
+import { recogniseUnflaggedWatchAccounts } from "./watch-accounts";
 
 /**
  * Reads every table the import needs out of an open Money file.
@@ -21,10 +22,18 @@ export interface MnyTables {
 }
 
 export function readMnyTables(db: MnyDatabase): MnyTables {
-  const reference = readReferenceData(db);
+  const read = readReferenceData(db);
   const transactions = readTransactionData(db);
   const investments = readInvestmentData(db);
   const bills = readBillData(db);
+  const reference: MnyReferenceData = {
+    ...read,
+    accounts: recogniseUnflaggedWatchAccounts(
+      read.accounts,
+      transactions.transactions,
+      investments.lots,
+    ),
+  };
 
   return {
     reference,

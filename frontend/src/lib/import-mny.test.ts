@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import apiClient from './api';
-import { mnyImportApi } from './import-mny';
+import { defaultExcludedAccountHandles, mnyImportApi } from './import-mny';
+import type { MnyPreviewAccount } from './import-mny';
 import { setCache, getCached, clearAllCache } from './apiCache';
 
 vi.mock('./api', () => ({
@@ -119,5 +120,41 @@ describe('mnyImportApi.getJob cache scope (INV-CACHE-001)', () => {
     mockedClient.get.mockResolvedValue({ data: { status: 'running' } } as never);
     await mnyImportApi.getJob('job-1');
     for (const key of KEYS) expect(getCached(key)).toEqual([{ id: key }]);
+  });
+});
+
+describe('defaultExcludedAccountHandles', () => {
+  const account = (overrides: Partial<MnyPreviewAccount>): MnyPreviewAccount => ({
+    key: 'acct-1',
+    handle: 1,
+    name: 'Investments to Watch - Brokerage',
+    moneyName: 'Investments to Watch',
+    accountType: 'INVESTMENT',
+    accountSubType: 'INVESTMENT_BROKERAGE',
+    currencyCode: 'EUR',
+    transactionCount: 0,
+    investmentCount: 0,
+    openingBalance: 0,
+    finalBalance: 0,
+    closed: false,
+    favourite: false,
+    excludeFromNetWorth: true,
+    ...overrides,
+  });
+
+  it('unticks only a watch account that holds nothing', () => {
+    expect(
+      defaultExcludedAccountHandles([
+        account({ handle: 1 }),
+        // The synthesized cash half has no handle of its own.
+        account({ key: 'acct-1-cash', handle: null }),
+        account({ handle: 2, transactionCount: 3 }),
+        account({ handle: 3, investmentCount: 1 }),
+        account({ handle: 4, openingBalance: 10 }),
+        account({ handle: 5, excludeFromNetWorth: false }),
+        // A backend predating the field: no information, so no default.
+        account({ handle: 6, excludeFromNetWorth: undefined }),
+      ]),
+    ).toEqual(new Set([1]));
   });
 });

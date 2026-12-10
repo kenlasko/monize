@@ -5,7 +5,8 @@ import { useMnyImport } from './useMnyImport';
 import { mnyImportApi } from '@/lib/import-mny';
 import type { MnyImportJob, MnyPreview } from '@/lib/import-mny';
 
-vi.mock('@/lib/import-mny', () => ({
+vi.mock('@/lib/import-mny', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/import-mny')>()),
   mnyImportApi: {
     parse: vi.fn(),
     start: vi.fn(),
@@ -279,6 +280,46 @@ describe('useMnyImport', () => {
         'staged-1',
         expect.objectContaining({
           accounts: [{ handle: 2, include: false, currencyOverride: null }],
+        }),
+        undefined,
+      );
+    });
+
+    it('starts an empty watch account unticked and sends it as excluded', async () => {
+      const base = preview();
+      mockedApi.parse.mockResolvedValue(
+        preview({
+          accounts: [
+            ...base.accounts,
+            {
+              ...base.accounts[0],
+              key: 'acct-3',
+              handle: 3,
+              name: 'Anlagefavoriten - Depot',
+              accountType: 'INVESTMENT',
+              accountSubType: 'INVESTMENT_BROKERAGE',
+              transactionCount: 0,
+              finalBalance: 0,
+              excludeFromNetWorth: true,
+            },
+          ],
+        }),
+      );
+      mockedApi.start.mockResolvedValue(job());
+      const { result } = renderHook(() => useMnyImport());
+      await act(async () => {
+        await result.current.upload(file);
+      });
+
+      expect([...result.current.excludedHandles]).toEqual([3]);
+
+      await act(async () => {
+        await result.current.start();
+      });
+      expect(mockedApi.start).toHaveBeenCalledWith(
+        'staged-1',
+        expect.objectContaining({
+          accounts: [{ handle: 3, include: false, currencyOverride: null }],
         }),
         undefined,
       );

@@ -111,7 +111,8 @@ vi.mock('@/lib/errors', () => ({
 const mockMnyParse = vi.fn();
 const mockMnyStart = vi.fn();
 const mockMnyDiscard = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/lib/import-mny', () => ({
+vi.mock('@/lib/import-mny', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/import-mny')>()),
   mnyImportApi: {
     parse: (...args: any[]) => mockMnyParse(...args),
     start: (...args: any[]) => mockMnyStart(...args),

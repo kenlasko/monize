@@ -43,6 +43,31 @@ export interface MnyPreviewAccount {
   excludeFromNetWorth?: boolean;
 }
 
+/**
+ * The accounts the review step starts unticked: Money's watch accounts that
+ * hold nothing. A watch account tracks quotes, not money, so an empty one
+ * would only add a zero account (issue #1173 asked for watch accounts to start
+ * deselected; issue #2975 reported Money 2000's as two stray accounts). One
+ * with rows stays ticked, since leaving it out would turn its transfers into
+ * one-sided transactions. The box is the user's to tick again.
+ */
+export function defaultExcludedAccountHandles(
+  accounts: readonly MnyPreviewAccount[],
+): Set<number> {
+  return new Set(
+    accounts
+      .filter(
+        (account) =>
+          account.handle !== null &&
+          account.excludeFromNetWorth === true &&
+          account.transactionCount === 0 &&
+          account.investmentCount === 0 &&
+          account.openingBalance === 0,
+      )
+      .map((account) => account.handle as number),
+  );
+}
+
 export type MnyFrequency =
   | 'ONCE'
   | 'DAILY'
