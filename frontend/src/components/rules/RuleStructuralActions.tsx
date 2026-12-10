@@ -211,6 +211,21 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
             onChange({ ...part, amount, amountValue: null });
           }}
         />
+        {typed && (
+          <NumericInput
+            id={`${part.uid}-amount-value`}
+            label={percent ? t('partPercentValue') : t('partFixedValue')}
+            value={part.amountValue ?? undefined}
+            onChange={(value) => onChange({ ...part, amountValue: value ?? null })}
+            decimalPlaces={percent ? SPLIT_PERCENT_DECIMALS : fixedEntryDecimals(part.amountValue)}
+            min={0}
+            max={percent ? 100 : SPLIT_FIXED_MAX}
+            suffix={percent ? t('partPercentSuffix') : undefined}
+            error={amountError}
+          />
+        )}
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Select
           id={`${part.uid}-kind`}
           label={ts('columns.type')}
@@ -226,33 +241,18 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
             onChange({ ...part, kind, categoryId: '', transferAccountId: '', payeeId: '' });
           }}
         />
-      </div>
-      {typed && (
-        <NumericInput
-          id={`${part.uid}-amount-value`}
-          label={percent ? t('partPercentValue') : t('partFixedValue')}
-          value={part.amountValue ?? undefined}
-          onChange={(value) => onChange({ ...part, amountValue: value ?? null })}
-          decimalPlaces={percent ? SPLIT_PERCENT_DECIMALS : fixedEntryDecimals(part.amountValue)}
-          min={0}
-          max={percent ? 100 : SPLIT_FIXED_MAX}
-          suffix={percent ? t('partPercentSuffix') : undefined}
-          error={amountError}
-        />
-      )}
-      {part.kind === 'category' ? (
-        <Combobox
-          label={ts('columns.category')}
-          placeholder={ts('selectCategory')}
-          options={options.lineCategories}
-          value={part.categoryId}
-          onChange={(categoryId) => onChange({ ...part, categoryId })}
-          error={fieldError(`${at}.categoryId`)}
-          valueIsId
-          usePortal
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {part.kind === 'category' ? (
+          <Combobox
+            label={ts('columns.category')}
+            placeholder={ts('selectCategory')}
+            options={options.lineCategories}
+            value={part.categoryId}
+            onChange={(categoryId) => onChange({ ...part, categoryId })}
+            error={fieldError(`${at}.categoryId`)}
+            valueIsId
+            usePortal
+          />
+        ) : (
           <IconSelect
             id={`${part.uid}-account`}
             label={t('partAccount')}
@@ -261,6 +261,10 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
             error={fieldError(`${at}.transferAccountId`)}
             onChange={(e) => onChange({ ...part, transferAccountId: e.target.value })}
           />
+        )}
+      </div>
+      <div className={part.kind === 'transfer' ? 'grid grid-cols-1 gap-2 sm:grid-cols-2' : undefined}>
+        {part.kind === 'transfer' && (
           <Combobox
             label={t('partPayee')}
             placeholder={tx('placeholders.selectOrTypePayee')}
@@ -271,18 +275,18 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
             valueIsId
             usePortal
           />
-        </div>
-      )}
-      <Input
-        id={`${part.uid}-description`}
-        label={ts('columns.memo')}
-        type="text"
-        value={part.description}
-        placeholder={ts('memoPlaceholder')}
-        maxLength={MAX_RULE_SPLIT_DESCRIPTION_LENGTH}
-        error={fieldError(`${at}.description`)}
-        onChange={(e) => onChange({ ...part, description: e.target.value })}
-      />
+        )}
+        <Input
+          id={`${part.uid}-description`}
+          label={ts('columns.memo')}
+          type="text"
+          value={part.description}
+          placeholder={ts('memoPlaceholder')}
+          maxLength={MAX_RULE_SPLIT_DESCRIPTION_LENGTH}
+          error={fieldError(`${at}.description`)}
+          onChange={(e) => onChange({ ...part, description: e.target.value })}
+        />
+      </div>
       {partError && <p className="text-sm text-red-600 dark:text-red-400">{partError}</p>}
     </div>
   );
