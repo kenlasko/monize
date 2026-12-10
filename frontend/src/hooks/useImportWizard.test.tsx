@@ -3,6 +3,8 @@ import { renderHook, act, waitFor } from '@/test/render';
 
 import toast from 'react-hot-toast';
 import { useImportWizard } from './useImportWizard';
+import { AxiosError } from 'axios';
+import { BINARY_IMPORT_RESUME_KEY } from '@/lib/binary-import-resume';
 
 // --- Mocks ---
 const mockParseQif = vi.fn();
@@ -111,11 +113,13 @@ vi.mock('@/lib/errors', () => ({
 const mockMnyParse = vi.fn();
 const mockMnyStart = vi.fn();
 const mockMnyDiscard = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/lib/import-mny', () => ({
+const mockMnyGetJob = vi.fn();
+vi.mock('@/lib/import-mny', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/import-mny')>()),
   mnyImportApi: {
     parse: (...args: any[]) => mockMnyParse(...args),
     start: (...args: any[]) => mockMnyStart(...args),
-    getJob: vi.fn(),
+    getJob: (...args: any[]) => mockMnyGetJob(...args),
     discardStagedFile: (...args: any[]) => mockMnyDiscard(...args),
   },
 }));
@@ -2356,6 +2360,212 @@ describe('useImportWizard - .mny wipe confirmation', () => {
 
     expect(result.current.showMnyWipeConfirm).toBe(false);
     expect(mockMnyStart).not.toHaveBeenCalled();
+  });
+});
+
+describe('useImportWizard - a reload during a .mny import (issue #2975)', () => {
+  const JOB_ID = '7f8e2a4c-1b3d-4e5f-9a6b-0c1d2e3f4a5b';
+  const runningJob = {
+    id: JOB_ID,
+    status: 'running',
+    progress: { phase: 'transactions', processed: 10, total: 100 },
+    result: null,
+    errorKey: null,
+    retryable: false,
+    startedAt: null,
+    completedAt: null,
+  };
+  const mnyPreview = {
+    stagedFileId: 'staged-1',
+    filename: 'Monize test1.mny',
+    sizeBytes: 1024,
+    era: 'money2001',
+    passwordProtected: false,
+    baseCurrency: 'EUR',
+    accounts: [],
+    bills: [],
+    counts: {},
+    fileCounts: {},
+    missingTables: [],
+    missingFields: [],
+    warnings: [],
+    options: { wipeExistingData: false, accounts: [], bills: [] },
+  };
+
+  async function startImport() {
+    mockGetAllAccounts.mockResolvedValue([baseAccount()]);
+    mockMnyParse.mockResolvedValue(mnyPreview);
+    mockMnyStart.mockResolvedValue(runningJob);
+    mockMnyGetJob.mockResolvedValue(runningJob);
+
+    const rendered = renderHook(() => useImportWizard());
+    await waitFor(() => expect(rendered.result.current.accounts).toHaveLength(1));
+    await act(async () => {
+      await rendered.result.current.handleFileSelect(
+        fileEvent([makeFile('Monize test1.mny', 'binary')]),
+      );
+    });
+    await act(async () => {
+      await rendered.result.current.handleMnyStart();
+    });
+    return rendered;
+  }
+
+  it('remembers the running job and is back on it after a reload', async () => {
+    const first = await startImport();
+    expect(first.result.current.step).toBe('mnyImporting');
+    first.unmount();
+
+    // The reload: a fresh wizard with nothing but the tab's session.
+    const { result } = renderHook(() => useImportWizard());
+
+    await waitFor(() => expect(result.current.step).toBe('mnyImporting'));
+    expect(mockMnyGetJob).toHaveBeenCalledWith(JOB_ID);
+    expect(result.current.binary.job?.id).toBe(JOB_ID);
+    expect(result.current.mnyFileName).toBe('Monize test1.mny');
+    expect(result.current.binaryBaseCurrency).toBe('EUR');
+  });
+
+  it('drops a job the server no longer has, and stays on the upload step', async () => {
+    const first = await startImport();
+    first.unmount();
+    mockMnyGetJob.mockRejectedValue(
+      new AxiosError('Not Found', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 404,
+      } as never),
+    );
+
+    const { result } = renderHook(() => useImportWizard());
+
+    await waitFor(() =>
+      expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).toBeNull(),
+    );
+    expect(result.current.step).toBe('upload');
+  });
+
+  it('keeps the job for the next load when the backend is still unreachable', async () => {
+    const first = await startImport();
+    first.unmount();
+    mockMnyGetJob.mockRejectedValue(new AxiosError('Network Error'));
+
+    const { result } = renderHook(() => useImportWizard());
+
+    await waitFor(() => expect(mockMnyGetJob).toHaveBeenCalled());
+    expect(result.current.step).toBe('upload');
+    expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).not.toBeNull();
+  });
+
+  it('forgets the job when the user starts over', async () => {
+    const { result } = await startImport();
+    expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).not.toBeNull();
+
+    act(() => result.current.handleMnyDone());
+
+    expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).toBeNull();
+  });
+
+  it('shows a job that ended once, then forgets it', async () => {
+    const first = await startImport();
+    first.unmount();
+    mockMnyGetJob.mockResolvedValue({
+      ...runningJob,
+      status: 'failed',
+      errorKey: 'mnyJobStalled',
+      retryable: true,
+    });
+
+    const { result } = renderHook(() => useImportWizard());
+
+    await waitFor(() => expect(result.current.step).toBe('mnyImporting'));
+    expect(result.current.binary.job?.status).toBe('failed');
+    // Nothing to retry it with after a reload: Start over is the way on.
+    expect(result.current.binary.canRetry).toBe(false);
+    await waitFor(() =>
+      expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).toBeNull(),
+    );
+  });
+
+  it('does not take the page back from a file chosen while it was asking', async () => {
+    const first = await startImport();
+    first.unmount();
+    let answer: (job: typeof runningJob) => void = () => undefined;
+    mockMnyGetJob.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    mockParseQif.mockResolvedValue(baseParsedQif());
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockMnyGetJob).toHaveBeenCalledWith(JOB_ID));
+    await act(async () => {
+      await result.current.handleFiles([makeFile('statement.qif', 'data')]);
+    });
+    expect(result.current.step).toBe('selectAccount');
+
+    await act(async () => {
+      answer(runningJob);
+    });
+
+    expect(result.current.step).toBe('selectAccount');
+    expect(result.current.binary.job).toBeNull();
+  });
+
+  it('does not open the importing step when the answer lands while a new file is identified', async () => {
+    // Review finding: the answer arriving during file detection, before the
+    // binary hooks were reset, moved the wizard to the importing step; a new
+    // file that stopped early (two .mny files) left it there with no job.
+    const first = await startImport();
+    first.unmount();
+    let answer: (job: typeof runningJob) => void = () => undefined;
+    mockMnyGetJob.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockMnyGetJob).toHaveBeenCalledWith(JOB_ID));
+    await act(async () => {
+      const picked = result.current.handleFiles([
+        makeFile('a.mny', 'binary'),
+        makeFile('b.mny', 'binary'),
+      ]);
+      answer(runningJob);
+      await picked;
+    });
+
+    expect(result.current.step).toBe('upload');
+    expect(result.current.binary.job).toBeNull();
+    expect(result.current.binaryBaseCurrency).toBeNull();
+  });
+
+  it('leaves nothing polling when the answer lands while a refused file is checked', async () => {
+    // Review finding: an unrecognised .xml returns before the binary hooks
+    // are reset, so a resume answer landing during detection left the hook
+    // holding and polling a job no screen showed.
+    const first = await startImport();
+    first.unmount();
+    let answer: (job: typeof runningJob) => void = () => undefined;
+    mockMnyGetJob.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockMnyGetJob).toHaveBeenCalledWith(JOB_ID));
+    await act(async () => {
+      const picked = result.current.handleFiles([
+        makeFile('notes.xml', '<notes><note>hello</note></notes>'),
+      ]);
+      answer(runningJob);
+      await picked;
+    });
+
+    expect(result.current.step).toBe('upload');
+    expect(result.current.binary.job).toBeNull();
+    expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).toBeNull();
   });
 });
 

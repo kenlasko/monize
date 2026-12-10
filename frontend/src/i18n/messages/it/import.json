@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, valuta di base {currency}. I saldi qui sotto sono calcolati dal file stesso, così puoi confrontarli con Money prima di importare.",
     "era": {
       "money99": "formato Money 97-99",
-      "money2001": "formato Money 2001",
+      "money2001": "formato Money 2000/2001",
       "money2002": "formato Money 2002",
       "moneyPlus": "formato Money Plus / Sunset",
       "unknown": "versione di Money sconosciuta"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, one {# conto fa} other {# conti fanno}} riferimento a una valuta non definita nel file e usano la valuta di base.",
     "categoryFlattened": "{count, plural, one {# categoria superava} other {# categorie superavano}} i due livelli e sono state accorpate nella categoria principale.",
     "categoryTypeInferred": "Il contrassegno di entrata di Money mancava per {count, plural, one {# categoria} other {# categorie}}; entrata o uscita è stata dedotta dall'albero delle categorie.",
+    "categoryTypeOverridden": "Il contrassegno di entrata di Money era in contrasto con l'albero delle categorie per {count, plural, one {# categoria} other {# categorie}}; Monize ha seguito l'albero.",
     "degeneratePayeeSkipped": "{count, plural, one {# beneficiario fittizio} other {# beneficiari fittizi}} che Money conserva internamente sono stati saltati.",
     "unknownClassificationItem": "{count, plural, one {# transazione indicava un elemento di classificazione} other {# transazioni indicavano elementi di classificazione}} che il file non definisce e sono state importate senza quel tag.",
     "unusableTransaction": "{count, plural, one {# transazione non aveva} other {# transazioni non avevano}} un conto o una data utilizzabile e sono state saltate.",

@@ -57,15 +57,14 @@ describe("summarise", () => {
     expect(lines).toContain("  defaulted fields: CRNC.hidden");
   });
 
-  it("names the tables and fields a Money 2001 file cannot supply", () => {
+  it("names the fields a Money 2001 file cannot supply", () => {
     const lines = summarise(
       readMnyTables(openMnyFile(readMnyFixture("money2001"))),
     );
 
-    expect(lines).toContain(
-      "  bills:           not supported by this Money version",
-    );
-    expect(lines).toContain("  missing tables:  BILL");
+    // Its series, if it had any, would be TRN templates.
+    expect(lines).toContain("  bills:           0");
+    expect(lines).toContain("  missing tables:  none");
     expect(lines).toContain("  defaulted fields: CRNC.hidden, TRN.billSeries");
   });
 

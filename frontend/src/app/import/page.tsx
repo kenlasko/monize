@@ -25,6 +25,7 @@ import { useImportWizard } from '@/hooks/useImportWizard';
 import { discardSharedBundle, readSharedBundle } from '@/lib/share-inbox';
 import { isShareBundleId } from '@/lib/share-target';
 import { createLogger } from '@/lib/logger';
+import { FALLBACK_DEFAULT_CURRENCY } from '@/lib/default-currency';
 import { useAuthStore } from '@/store/authStore';
 import { formatCategoryPath } from './import-utils';
 
@@ -306,7 +307,7 @@ function ImportContent() {
           wizard.binary.job.result ? (
           <MnyVerificationReport
             result={wizard.binary.job.result}
-            currencyCode={wizard.binary.preview?.baseCurrency ?? 'USD'}
+            currencyCode={wizard.binaryBaseCurrency ?? FALLBACK_DEFAULT_CURRENCY}
             filename={wizard.mnyFileName}
             format={wizard.binaryFormat}
             onDone={wizard.handleMnyDone}
@@ -316,6 +317,7 @@ function ImportContent() {
             job={wizard.binary.job}
             isStarting={wizard.binary.isStarting}
             onRetry={wizard.binary.retry}
+            canRetry={wizard.binary.canRetry}
             onStartOver={wizard.handleMnyDone}
             format={wizard.binaryFormat}
           />

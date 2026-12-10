@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}、基準通貨 {currency}。以下の残高はファイル自体から計算しているため、インポート前に Money と照合できます。",
     "era": {
       "money99": "Money 97-99 形式",
-      "money2001": "Money 2001 形式",
+      "money2001": "Money 2000/2001 形式",
       "money2002": "Money 2002 形式",
       "moneyPlus": "Money Plus / Sunset 形式",
       "unknown": "不明な Money バージョン"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, other {# 件の口座}} がファイルに定義されていない通貨を参照しているため、基準通貨を使用します。",
     "categoryFlattened": "{count, plural, other {# 件のカテゴリ}} が 2 階層より深かったため、親カテゴリにまとめました。",
     "categoryTypeInferred": "{count, plural, other {# 件のカテゴリ}} に Money の収入フラグがなかったため、収入か支出かをカテゴリツリーから判断しました。",
+    "categoryTypeOverridden": "{count, plural, other {# 件のカテゴリ}} で Money の収入フラグがカテゴリツリーと食い違っていたため、Monize はカテゴリツリーに従いました。",
     "degeneratePayeeSkipped": "Money が内部的に保持している {count, plural, other {# 件のプレースホルダー支払先}} をスキップしました。",
     "unknownClassificationItem": "{count, plural, one {# 件の取引} other {# 件の取引}}がファイルに定義されていない分類項目を参照していたため、そのタグなしでインポートしました。",
     "unusableTransaction": "{count, plural, other {# 件の取引}} に口座または使用可能な日付がなかったため、スキップしました。",

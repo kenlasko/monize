@@ -11,6 +11,8 @@ interface MnyImportProgressProps {
   job: MnyImportJob | null;
   isStarting: boolean;
   onRetry: () => void;
+  /** False when the job cannot be started again from here (resumed after a reload). */
+  canRetry?: boolean;
   onStartOver: () => void;
   /** Which file format is importing; Money when omitted. */
   format?: BinaryImportFormat;
@@ -60,6 +62,7 @@ export function MnyImportProgress({
   job,
   isStarting,
   onRetry,
+  canRetry = true,
   onStartOver,
   format = MNY_FORMAT,
 }: MnyImportProgressProps) {
@@ -88,7 +91,7 @@ export function MnyImportProgress({
           <Button variant="outline" onClick={onStartOver}>
             {t('mnyImporting.startOver')}
           </Button>
-          {job.retryable && (
+          {job.retryable && canRetry && (
             <Button onClick={onRetry} isLoading={isStarting}>
               {t('mnyImporting.retry')}
             </Button>

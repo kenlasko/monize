@@ -275,9 +275,17 @@ together, per account.
   rebuilds the flags in the Money Plus layout (`tables/money99-transactions.ts`) and
   the mappers look actions up by format (`model/mny-actions.ts`,
   `model/mny-money99.ts`); `sample-money99.mny` asserts Money 99's own balances.
-  It has no `BILL` table either: `tables/money99-bills.ts` turns each `TRN`
+  It has no `BILL` table either: `tables/template-bills.ts` turns each `TRN`
   template that names a pending instance (`htrnSrc`) into the `BILL` row
   `mapBills` expects, which is also what keeps a scheduled transfer to one bill.
+- **Money 2000 and 2001 keep their series in `TRN` too.** An MSISAM file with no
+  `BILL` table stores each series as Money 99 does, a template plus one pending
+  instance dated at the next due date, but with its own `grftt` bits (0x9800 on
+  the instance in a German Money 2000 file). Read as postings, every series'
+  next occurrence imported as a real transaction (issue #2975). The instance is
+  found by the template's `htrnSrc` link, not by a bit
+  (`tables/read-transactions.ts`, `markPendingInstances`), and the series come
+  from the same `tables/template-bills.ts` reader.
   Recording a split in Money 99 rewrites the trades before it (quantities and
   prices), so its `SEC_SPLIT` rows are not even reported; and a CD is bought by
   amount, with no units, so it imports as units of 1 the way Money Plus stores it.
@@ -340,8 +348,13 @@ together, per account.
   829 investment transactions and left five cash sleeves thousands of dollars out. A currency is
   recognised by the `/GBPUS` symbol shape alone (`isCurrencyPseudoSecurity`), and currencies
   live in `CRNC`, not `SEC`.
-- **`CAT.lType` says income or expense directly** -- `{2, 3}` income, `{0, 1}` expense, `-1` the
-  two roots. Use `isIncomeCategoryType` and fall back to the root ancestor only for the roots.
+- **A category is the side of the root it hangs from** -- `CAT.lType` (`{2, 3}` income, `{0, 1}`
+  expense, `-1` the roots and some German categories) only votes. A clear majority of typed
+  categories decides a root, then its name, then its handle (130 income, 131 expense in every
+  file measured), then the opposite of the other root; two roots put on one side are settled by
+  their handles or not at all. A category's own `lType` answers only under an undecided root. The root names are localised (`EINNAHMEN`)
+  and a German file types `Versicherung` as income under the expense root, so neither the name
+  nor `lType` alone is safe (`incomeByRoot` in `map/map-reference.ts`; issue #2975).
 - **A `.mny` is a snapshot, so bill activity is measured from the file, not the clock.**
   `billActivityAnchor` anchors the horizon to the newest `BILL` instance the file holds,
   falling back to `asOf` for a file still in use. Judging against the import day meant the

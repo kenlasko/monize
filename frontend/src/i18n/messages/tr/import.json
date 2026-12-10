@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, temel para birimi {currency}. Aşağıdaki bakiyeler dosyanın kendisinden hesaplanır; böylece içe aktarmadan önce Money ile karşılaştırabilirsiniz.",
     "era": {
       "money99": "Money 97-99 biçimi",
-      "money2001": "Money 2001 biçimi",
+      "money2001": "Money 2000/2001 biçimi",
       "money2002": "Money 2002 biçimi",
       "moneyPlus": "Money Plus / Sunset biçimi",
       "unknown": "bilinmeyen Money sürümü"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, other {# hesap}} dosyada tanımlı olmayan bir para birimine başvuruyor ve temel para birimini kullanıyor.",
     "categoryFlattened": "{count, plural, other {# kategori}} iki düzeyden daha derindi ve üst kategorisine düzleştirildi.",
     "categoryTypeInferred": "{count, plural, other {# kategoride}} Money'nin gelir işareti eksikti; gelir mi gider mi olduğu kategori ağacından çıkarıldı.",
+    "categoryTypeOverridden": "{count, plural, other {# kategoride}} Money'nin gelir işareti kategori ağacıyla çelişiyordu; Monize kategori ağacını esas aldı.",
     "degeneratePayeeSkipped": "Money'nin içeride tuttuğu {count, plural, other {# yer tutucu alıcı}} atlandı.",
     "unknownClassificationItem": "{count, plural, one {# işlem, dosyada tanımlı olmayan bir sınıflandırma öğesine} other {# işlem, dosyada tanımlı olmayan sınıflandırma öğelerine}} atıfta bulundu ve bu etiket olmadan içe aktarıldı.",
     "unusableTransaction": "{count, plural, other {# işlemin}} hesabı ya da kullanılabilir tarihi yoktu ve atlandı.",

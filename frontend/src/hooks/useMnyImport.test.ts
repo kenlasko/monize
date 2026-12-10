@@ -5,7 +5,8 @@ import { useMnyImport } from './useMnyImport';
 import { mnyImportApi } from '@/lib/import-mny';
 import type { MnyImportJob, MnyPreview } from '@/lib/import-mny';
 
-vi.mock('@/lib/import-mny', () => ({
+vi.mock('@/lib/import-mny', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/import-mny')>()),
   mnyImportApi: {
     parse: vi.fn(),
     start: vi.fn(),
@@ -279,6 +280,47 @@ describe('useMnyImport', () => {
         'staged-1',
         expect.objectContaining({
           accounts: [{ handle: 2, include: false, currencyOverride: null }],
+        }),
+        undefined,
+      );
+    });
+
+    it('starts an empty watch account unticked and sends it as excluded', async () => {
+      const base = preview();
+      mockedApi.parse.mockResolvedValue(
+        preview({
+          accounts: [
+            ...base.accounts,
+            {
+              ...base.accounts[0],
+              key: 'acct-3',
+              handle: 3,
+              name: 'Anlagefavoriten - Depot',
+              accountType: 'INVESTMENT',
+              accountSubType: 'INVESTMENT_BROKERAGE',
+              transactionCount: 0,
+              finalBalance: 0,
+              excludeFromNetWorth: true,
+              linkedKey: null,
+            },
+          ],
+        }),
+      );
+      mockedApi.start.mockResolvedValue(job());
+      const { result } = renderHook(() => useMnyImport());
+      await act(async () => {
+        await result.current.upload(file);
+      });
+
+      expect([...result.current.excludedHandles]).toEqual([3]);
+
+      await act(async () => {
+        await result.current.start();
+      });
+      expect(mockedApi.start).toHaveBeenCalledWith(
+        'staged-1',
+        expect.objectContaining({
+          accounts: [{ handle: 3, include: false, currencyOverride: null }],
         }),
         undefined,
       );
@@ -855,5 +897,213 @@ describe('useMnyImport with another client', () => {
 
     expect(result.current.passwordPrompt).toBeNull();
     expect(result.current.uploadError).toEqual({ code: 'kmyEncryptedFile', message: 'encrypted' });
+  });
+});
+
+describe('useMnyImport resume', () => {
+  const JOB_ID = '7f8e2a4c-1b3d-4e5f-9a6b-0c1d2e3f4a5b';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('shows the job and polls it while it runs', async () => {
+    vi.useFakeTimers();
+    try {
+      mockedApi.getJob.mockResolvedValue(job({ id: JOB_ID, status: 'running' }));
+      const { result, unmount } = renderHook(() => useMnyImport());
+
+      await act(async () => {
+        await expect(result.current.resume(JOB_ID)).resolves.toMatchObject({
+          id: JOB_ID,
+        });
+      });
+      expect(result.current.job?.id).toBe(JOB_ID);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(mockedApi.getJob.mock.calls.length).toBeGreaterThan(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not poll a job that has already finished', async () => {
+    vi.useFakeTimers();
+    try {
+      mockedApi.getJob.mockResolvedValue(job({ id: JOB_ID, status: 'completed' }));
+      const { result, unmount } = renderHook(() => useMnyImport());
+
+      await act(async () => {
+        await result.current.resume(JOB_ID);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+
+      expect(mockedApi.getJob).toHaveBeenCalledTimes(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('resolves to null for a job the server no longer has', async () => {
+    mockedApi.getJob.mockRejectedValue(
+      new AxiosError('Not Found', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 404,
+      } as never),
+    );
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await expect(result.current.resume(JOB_ID)).resolves.toBeNull();
+    });
+    expect(result.current.job).toBeNull();
+  });
+
+  it('rejects when the backend cannot be reached', async () => {
+    mockedApi.getJob.mockRejectedValue(new AxiosError('Network Error'));
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await expect(result.current.resume(JOB_ID)).rejects.toBeInstanceOf(
+        AxiosError,
+      );
+    });
+  });
+
+  it.each([502, 503, 504])('rejects when the proxy answers %i', async (status) => {
+    mockedApi.getJob.mockRejectedValue(
+      new AxiosError('Bad Gateway', 'ERR_BAD_RESPONSE', undefined, undefined, {
+        status,
+      } as never),
+    );
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await expect(result.current.resume(JOB_ID)).rejects.toBeInstanceOf(
+        AxiosError,
+      );
+    });
+  });
+
+  it.each([
+    ['the throttle', 429],
+    ['a request timeout', 408],
+    ['a session that is refreshing', 401],
+  ])('rejects on a refusal from %s, which says nothing of the job', async (_label, status) => {
+    // Review finding: a reload's burst of requests can trip the per-minute
+    // throttle; a 429 used to make the tab forget a running import for good.
+    mockedApi.getJob.mockRejectedValue(
+      new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status,
+      } as never),
+    );
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await expect(result.current.resume(JOB_ID)).rejects.toBeInstanceOf(
+        AxiosError,
+      );
+    });
+  });
+
+  it('drops a poll answer that arrives after the hook was reset', async () => {
+    vi.useFakeTimers();
+    try {
+      mockedApi.getJob.mockResolvedValueOnce(
+        job({ id: JOB_ID, status: 'running' }),
+      );
+      const { result, unmount } = renderHook(() => useMnyImport());
+      await act(async () => {
+        await result.current.resume(JOB_ID);
+      });
+
+      let answer: (value: ReturnType<typeof job>) => void = () => undefined;
+      mockedApi.getJob.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }) as never,
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      act(() => result.current.reset());
+      await act(async () => {
+        answer(job({ id: JOB_ID, status: 'running' }));
+      });
+
+      expect(result.current.job).toBeNull();
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('resolves to null when the server refuses the job itself, so it is not asked again', async () => {
+    mockedApi.getJob.mockRejectedValue(
+      new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 403,
+      } as never),
+    );
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await expect(result.current.resume(JOB_ID)).resolves.toBeNull();
+    });
+  });
+
+  it('drops an answer that arrives after the hook was reset', async () => {
+    vi.useFakeTimers();
+    try {
+      let answer: (value: ReturnType<typeof job>) => void = () => undefined;
+      mockedApi.getJob.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }) as never,
+      );
+      const { result, unmount } = renderHook(() => useMnyImport());
+
+      let resumed: Promise<unknown> = Promise.resolve();
+      act(() => {
+        resumed = result.current.resume(JOB_ID);
+      });
+      act(() => result.current.reset());
+      await act(async () => {
+        answer(job({ id: JOB_ID, status: 'running' }));
+        await expect(resumed).resolves.toBeUndefined();
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+
+      expect(result.current.job).toBeNull();
+      expect(mockedApi.getJob).toHaveBeenCalledTimes(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offers no retry for a resumed job, which has no staged preview', async () => {
+    mockedApi.getJob.mockResolvedValue(
+      job({ id: JOB_ID, status: 'failed', retryable: true }),
+    );
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await result.current.resume(JOB_ID);
+    });
+    expect(result.current.canRetry).toBe(false);
+
+    await act(async () => {
+      await expect(result.current.retry()).resolves.toBe(false);
+    });
+    // The failure stays on screen rather than turning into a spinner.
+    expect(result.current.job?.status).toBe('failed');
+    expect(mockedApi.start).not.toHaveBeenCalled();
   });
 });

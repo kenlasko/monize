@@ -24,6 +24,8 @@ export const MNY_WARNING_CODES = [
   "categoryFlattened",
   /** `CAT.lType` was outside the confirmed set; income/expense came from the tree. */
   "categoryTypeInferred",
+  /** `CAT.lType` named the other side from the root it sits under; the tree won. */
+  "categoryTypeOverridden",
   /** A payee named `#`, `*` or blank: Money's degenerate rows, never imported. */
   "degeneratePayeeSkipped",
   /**

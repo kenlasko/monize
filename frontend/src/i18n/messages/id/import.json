@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, mata uang dasar {currency}. Saldo di bawah dihitung dari berkas itu sendiri, jadi Anda dapat membandingkannya dengan Money sebelum mengimpor.",
     "era": {
       "money99": "format Money 97-99",
-      "money2001": "format Money 2001",
+      "money2001": "format Money 2000/2001",
       "money2002": "format Money 2002",
       "moneyPlus": "format Money Plus / Sunset",
       "unknown": "versi Money tidak dikenal"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, other {# akun}} merujuk mata uang yang tidak didefinisikan berkas dan memakai mata uang dasar.",
     "categoryFlattened": "{count, plural, other {# kategori}} lebih dalam dari dua tingkat dan diratakan ke kategori induknya.",
     "categoryTypeInferred": "Penanda pemasukan dari Money tidak ada pada {count, plural, other {# kategori}}; pemasukan atau pengeluaran disimpulkan dari pohon kategori.",
+    "categoryTypeOverridden": "Penanda pemasukan dari Money bertentangan dengan pohon kategori pada {count, plural, other {# kategori}}; Monize mengikuti pohon kategori.",
     "degeneratePayeeSkipped": "{count, plural, other {# penerima pengganti}} yang disimpan Money secara internal dilewati.",
     "unknownClassificationItem": "{count, plural, one {# transaksi menyebut item klasifikasi} other {# transaksi menyebut item klasifikasi}} yang tidak didefinisikan dalam berkas, dan diimpor tanpa tag tersebut.",
     "unusableTransaction": "{count, plural, other {# transaksi}} tidak memiliki akun atau tanggal yang dapat dipakai dan dilewati.",

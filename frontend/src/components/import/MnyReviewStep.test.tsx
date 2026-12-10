@@ -400,6 +400,82 @@ describe('MnyReviewStep', () => {
     expect(screen.getByLabelText('Import TFSA - Cash')).toBeDisabled();
   });
 
+  it('shows and toggles both halves of a pair by the brokerage handle the server reads', () => {
+    // Issue #2975: the brokerage half of Money 2000's watch account starts
+    // unticked; its cash half used to stay ticked although the server drops
+    // the whole pair.
+    const pair = [
+      account({
+        key: 'acct-1',
+        handle: 1,
+        name: 'Anlagefavoriten - Depot',
+        accountType: 'INVESTMENT',
+        accountSubType: 'INVESTMENT_BROKERAGE',
+        linkedKey: 'acct-1-cash',
+      }),
+      account({
+        key: 'acct-1-cash',
+        handle: null,
+        name: 'Anlagefavoriten - Cash',
+        accountType: 'INVESTMENT',
+        accountSubType: 'INVESTMENT_CASH',
+        linkedKey: 'acct-1',
+      }),
+    ];
+    render(
+      <MnyReviewStep
+        {...defaultProps}
+        excludedHandles={new Set([1])}
+        preview={preview({ accounts: pair })}
+      />,
+    );
+
+    const cash = screen.getByLabelText('Import Anlagefavoriten - Cash');
+    expect(screen.getByLabelText('Import Anlagefavoriten - Depot')).not.toBeChecked();
+    expect(cash).not.toBeChecked();
+    expect(cash).toBeEnabled();
+
+    fireEvent.click(cash);
+    expect(defaultProps.onToggleAccount).toHaveBeenCalledWith(1);
+  });
+
+  it('shows and sets a pair\'s currency on the brokerage handle the server reads', () => {
+    // The server reads a pair's currency override from its brokerage handle
+    // only, so one chosen on the cash row under the cash row's own handle was
+    // silently ignored.
+    const pair = [
+      account({
+        key: 'acct-10',
+        handle: 10,
+        name: 'Depot',
+        accountType: 'INVESTMENT',
+        accountSubType: 'INVESTMENT_BROKERAGE',
+        linkedKey: 'acct-11',
+      }),
+      account({
+        key: 'acct-11',
+        handle: 11,
+        name: 'Depot - Cash',
+        accountType: 'INVESTMENT',
+        accountSubType: 'INVESTMENT_CASH',
+        linkedKey: 'acct-10',
+      }),
+    ];
+    render(
+      <MnyReviewStep
+        {...defaultProps}
+        currencyOverrides={new Map([[10, 'CAD']])}
+        preview={preview({ accounts: pair })}
+      />,
+    );
+
+    const cash = screen.getByLabelText('Currency for Depot - Cash');
+    expect(cash).toHaveValue('CAD');
+
+    fireEvent.change(cash, { target: { value: 'USD' } });
+    expect(defaultProps.onSetAccountCurrency).toHaveBeenCalledWith(10, null);
+  });
+
   describe('when the import could not be started', () => {
     it('says nothing while there is nothing to say', () => {
       render(<MnyReviewStep {...defaultProps} />);

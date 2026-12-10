@@ -137,6 +137,27 @@ describe('MnyImportProgress', () => {
       expect(defaultProps.onRetry).toHaveBeenCalled();
     });
 
+    it('hides Retry for a job picked up after a reload, which has nothing to retry with', () => {
+      render(
+        <MnyImportProgress
+          {...defaultProps}
+          canRetry={false}
+          job={job({
+            status: 'failed',
+            errorKey: 'mnyJobStalled',
+            retryable: true,
+          })}
+        />,
+      );
+
+      expect(
+        screen.queryByRole('button', { name: 'Try again' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Start over' }),
+      ).toBeInTheDocument();
+    });
+
     it('hides Retry when retrying the same bytes cannot help', () => {
       render(
         <MnyImportProgress

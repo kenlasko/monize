@@ -123,9 +123,30 @@ describe("EuroFixedFxProvider", () => {
         "2026-12-08",
         "2026-12-09",
         "2026-12-10",
-        "2026-12-11",
       ]);
       expect(late.every((point) => point.rate === 1.95583)).toBe(true);
+    });
+
+    it("stops at today, so a window reaching past it stores no future-dated rate", async () => {
+      const points = await provider.fetchDailySeries(
+        "ATS",
+        "EUR",
+        "2026-12-09",
+        "2026-12-17",
+      );
+
+      expect(points.map((point) => point.date)).toEqual([
+        "2026-12-09",
+        "2026-12-10",
+      ]);
+      expect(
+        await provider.fetchDailySeries(
+          "ATS",
+          "EUR",
+          "2026-12-11",
+          "2026-12-17",
+        ),
+      ).toEqual([]);
     });
 
     it("a window of only a weekend is answered, with nothing", async () => {

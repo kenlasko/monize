@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, tiền tệ cơ sở {currency}. Các số dư bên dưới được tính từ chính tệp đó, nên bạn có thể đối chiếu với Money trước khi nhập.",
     "era": {
       "money99": "định dạng Money 97-99",
-      "money2001": "định dạng Money 2001",
+      "money2001": "định dạng Money 2000/2001",
       "money2002": "định dạng Money 2002",
       "moneyPlus": "định dạng Money Plus / Sunset",
       "unknown": "phiên bản Money không xác định"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, other {# tài khoản}} tham chiếu một loại tiền tệ mà tệp không định nghĩa và dùng tiền tệ cơ sở.",
     "categoryFlattened": "{count, plural, other {# danh mục}} sâu hơn hai cấp và đã được gộp vào danh mục cha.",
     "categoryTypeInferred": "{count, plural, other {# danh mục}} thiếu cờ thu nhập của Money; thu hay chi được suy ra từ cây danh mục.",
+    "categoryTypeOverridden": "Cờ thu nhập của Money mâu thuẫn với cây danh mục ở {count, plural, other {# danh mục}}; Monize làm theo cây danh mục.",
     "degeneratePayeeSkipped": "{count, plural, other {# người nhận giữ chỗ}} mà Money lưu nội bộ đã bị bỏ qua.",
     "unknownClassificationItem": "{count, plural, one {# giao dịch tham chiếu đến mục phân loại} other {# giao dịch tham chiếu đến các mục phân loại}} mà tệp không định nghĩa, và đã được nhập mà không có thẻ đó.",
     "unusableTransaction": "{count, plural, other {# giao dịch}} không có tài khoản hoặc ngày dùng được và đã bị bỏ qua.",

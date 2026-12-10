@@ -4,6 +4,7 @@ import { MnyInvestmentData, readInvestmentData } from "./read-investments";
 import { MnyReferenceData, readReferenceData } from "./read-reference";
 import { MnyTransactionData, readTransactionData } from "./read-transactions";
 import { TableAvailability } from "./table-reader";
+import { recogniseUnflaggedWatchAccounts } from "./watch-accounts";
 
 /**
  * Reads every table the import needs out of an open Money file.
@@ -21,10 +22,19 @@ export interface MnyTables {
 }
 
 export function readMnyTables(db: MnyDatabase): MnyTables {
-  const reference = readReferenceData(db);
+  const read = readReferenceData(db);
   const transactions = readTransactionData(db);
   const investments = readInvestmentData(db);
   const bills = readBillData(db);
+  const reference: MnyReferenceData = {
+    ...read,
+    accounts: recogniseUnflaggedWatchAccounts(
+      read.accounts,
+      transactions.transactions,
+      investments.lots,
+      recordsColumn(read.availability, "ACCT", "watch"),
+    ),
+  };
 
   return {
     reference,
@@ -40,18 +50,38 @@ export function readMnyTables(db: MnyDatabase): MnyTables {
   };
 }
 
+/** Whether the file has `table` and a column for `field` in it. */
+function recordsColumn(
+  availability: readonly TableAvailability[],
+  table: string,
+  field: string,
+): boolean {
+  const entry = availability.find((candidate) => candidate.table === table);
+  return entry?.present === true && !entry.missingFields.includes(field);
+}
+
 /** Tables this Money version does not have at all. */
 export function missingTables(tables: MnyTables): string[] {
-  return tables.availability
-    .filter((entry) => !entry.present)
-    .map((entry) => entry.table);
+  // Two readers can read one table (`TRN` for transactions and, in a file
+  // without `BILL`, for its series), so a table is named once.
+  return [
+    ...new Set(
+      tables.availability
+        .filter((entry) => !entry.present)
+        .map((entry) => entry.table),
+    ),
+  ];
 }
 
 /** Fields that fell back to a default because no source column was present. */
 export function missingFields(tables: MnyTables): string[] {
-  return tables.availability
-    .filter((entry) => entry.present)
-    .flatMap((entry) =>
-      entry.missingFields.map((field) => `${entry.table}.${field}`),
-    );
+  return [
+    ...new Set(
+      tables.availability
+        .filter((entry) => entry.present)
+        .flatMap((entry) =>
+          entry.missingFields.map((field) => `${entry.table}.${field}`),
+        ),
+    ),
+  ];
 }

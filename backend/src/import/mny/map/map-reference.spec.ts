@@ -600,7 +600,7 @@ describe("mapCategories", () => {
   });
 
   describe("income classification", () => {
-    it("reads lType directly", () => {
+    it("files each category by its root, which its typed categories decide", () => {
       const result = mapCategories(
         tree([
           mnyCategory({
@@ -634,7 +634,7 @@ describe("mapCategories", () => {
       expect(result.warnings).toEqual([]);
     });
 
-    it("walks to the root ancestor when lType is outside the known set", () => {
+    it("settles untyped roots by the income root's name and says so", () => {
       const result = mapCategories(
         tree([
           mnyCategory({
@@ -660,6 +660,273 @@ describe("mapCategories", () => {
       expect(
         result.warnings.filter((w) => w.code === "categoryTypeInferred"),
       ).toHaveLength(2);
+    });
+  });
+
+  describe("a German file's roots (issue #2975)", () => {
+    // The tree German Money 2000 seeds: roots named EINNAHMEN / AUSGABEN, an
+    // interest category with no type of its own, and insurance filed under
+    // Ausgaben with an income type.
+    const germanTree = () =>
+      referenceData({
+        categories: [
+          mnyCategory({
+            handle: 131,
+            name: "AUSGABEN",
+            level: 0,
+            parent: null,
+            categoryType: -1,
+          }),
+          mnyCategory({
+            handle: 130,
+            name: "EINNAHMEN",
+            level: 0,
+            parent: null,
+            categoryType: -1,
+          }),
+          mnyCategory({
+            handle: 132,
+            name: "Eink. aus Kap.-Anlagen",
+            level: 1,
+            parent: 130,
+            categoryType: 3,
+          }),
+          mnyCategory({
+            handle: 204,
+            name: "Versicherung",
+            level: 1,
+            parent: 131,
+            categoryType: 3,
+          }),
+          mnyCategory({
+            handle: 259,
+            name: "Wohnung",
+            level: 1,
+            parent: 131,
+            categoryType: 0,
+          }),
+          mnyCategory({
+            handle: 264,
+            name: "Versicherungen",
+            level: 1,
+            parent: 131,
+            categoryType: 0,
+          }),
+          mnyCategory({
+            handle: 256,
+            name: "Zins",
+            level: 2,
+            parent: 132,
+            categoryType: -1,
+          }),
+        ],
+      });
+
+    it("files an untyped category under Einnahmen as income", () => {
+      const result = mapCategories(germanTree(), null);
+
+      expect(result.byHandle.get(256)).toMatchObject({
+        fullName: "Eink. aus Kap.-Anlagen:Zins",
+        isIncome: true,
+      });
+      expect(
+        result.warnings.filter((w) => w.code === "categoryTypeInferred"),
+      ).toEqual([
+        { code: "categoryTypeInferred", subject: "Zins", detail: "lType=-1" },
+      ]);
+    });
+
+    it("files a category by the root it hangs from, not a stray lType, and says so", () => {
+      const result = mapCategories(germanTree(), null);
+
+      expect(result.byHandle.get(204)!.isIncome).toBe(false);
+      expect(result.byHandle.get(132)!.isIncome).toBe(true);
+      expect(
+        result.warnings.filter((w) => w.code === "categoryTypeOverridden"),
+      ).toEqual([
+        {
+          code: "categoryTypeOverridden",
+          subject: "Versicherung",
+          detail: "lType=3",
+        },
+      ]);
+    });
+
+    it("says so when an implied parent's own type is overruled too", () => {
+      // Only a subcategory of Versicherung is referenced, so Versicherung is
+      // brought in as its parent: it is still overruled by Ausgaben.
+      const base = germanTree();
+      const result = mapCategories(
+        {
+          ...base,
+          categories: [
+            ...base.categories,
+            mnyCategory({
+              handle: 205,
+              name: "Haftpflicht",
+              level: 2,
+              parent: 204,
+              categoryType: 0,
+            }),
+          ],
+        },
+        new Set([205]),
+      );
+
+      expect(
+        result.categories.find((c) => c.fullName === "Versicherung"),
+      ).toMatchObject({ isIncome: false });
+      expect(
+        result.warnings.filter((w) => w.code === "categoryTypeOverridden"),
+      ).toEqual([
+        {
+          code: "categoryTypeOverridden",
+          subject: "Versicherung",
+          detail: "lType=3",
+        },
+      ]);
+    });
+
+    it("gives an implied parent under Einnahmen the income flag", () => {
+      const result = mapCategories(germanTree(), new Set([256]));
+
+      expect(
+        result.categories.find((c) => c.fullName === "Eink. aus Kap.-Anlagen"),
+      ).toMatchObject({ isIncome: true });
+    });
+  });
+
+  describe("a root its typed categories leave open", () => {
+    const root = (handle: number, name: string) =>
+      mnyCategory({ handle, name, level: 0, parent: null, categoryType: -1 });
+    const child = (handle: number, parent: number, categoryType: number) =>
+      mnyCategory({
+        handle,
+        name: `C${handle}`,
+        level: 1,
+        parent,
+        categoryType,
+      });
+    const incomeOf = (
+      categories: ReturnType<typeof mnyCategory>[],
+      handles: number[],
+    ) => {
+      const result = mapCategories(referenceData({ categories }), null);
+      return handles.map((handle) => result.byHandle.get(handle)!.isIncome);
+    };
+
+    it("is settled by a localised income root's name", () => {
+      // German and Spanish files whose income categories carry no type.
+      expect(
+        incomeOf(
+          [
+            root(1, "EINNAHMEN"),
+            root(2, "AUSGABEN"),
+            child(10, 1, -1),
+            child(20, 2, -1),
+          ],
+          [10, 20],
+        ),
+      ).toEqual([true, false]);
+      expect(
+        incomeOf(
+          [root(1, "INGRESOS"), root(2, "GASTOS"), child(10, 1, -1)],
+          [10],
+        ),
+      ).toEqual([true]);
+    });
+
+    it("is the opposite of the other root when that one is decided", () => {
+      // A French file: no name to go on, but DÉPENSES is plainly expense.
+      expect(
+        incomeOf(
+          [
+            root(1, "REVENUS"),
+            root(2, "DÉPENSES"),
+            child(10, 1, -1),
+            child(20, 2, 0),
+            child(21, 2, 1),
+          ],
+          [10, 20],
+        ),
+      ).toEqual([true, false]);
+    });
+
+    it("is not turned by a lone crossover among untyped categories", () => {
+      // One income-typed category in an expense root of untyped ones: a
+      // single vote decides nothing, so the root is the opposite of INCOME.
+      const categories = [
+        root(1, "INCOME"),
+        root(2, "EXPENSE"),
+        child(10, 1, 2),
+        child(11, 1, 3),
+        child(20, 2, 3),
+        child(21, 2, -1),
+        child(22, 2, -1),
+      ];
+
+      expect(incomeOf(categories, [20, 21, 22])).toEqual([false, false, false]);
+    });
+
+    it("is settled by Money's root handle when its name is not known", () => {
+      // A French file whose categories carry no type: neither name is
+      // listed, but Money's income root is hcat 130 in every file measured.
+      expect(
+        incomeOf(
+          [
+            root(130, "REVENUS"),
+            root(131, "DÉPENSES"),
+            child(10, 130, -1),
+            child(20, 131, -1),
+          ],
+          [10, 20],
+        ),
+      ).toEqual([true, false]);
+    });
+
+    it("lets the handles decide when the votes put both roots on one side", () => {
+      // An expense root pruned to two income-typed crossovers votes income,
+      // as the income root does; Money has one root of each.
+      const categories = [
+        root(130, "EINNAHMEN"),
+        root(131, "AUSGABEN"),
+        child(10, 130, 2),
+        child(11, 130, 3),
+        child(20, 131, 3),
+        child(21, 131, 3),
+        child(22, 131, -1),
+      ];
+
+      expect(incomeOf(categories, [10, 20, 22])).toEqual([true, false, false]);
+    });
+
+    it("decides neither root when both land on one side and the handles cannot say", () => {
+      const categories = [
+        root(1, "REVENUS"),
+        root(2, "DÉPENSES"),
+        child(10, 1, 2),
+        child(11, 1, 3),
+        child(20, 2, 3),
+        child(21, 2, 3),
+        child(22, 2, 0),
+      ];
+
+      // Each category's own type answers.
+      expect(incomeOf(categories, [10, 20, 22])).toEqual([true, true, false]);
+    });
+
+    it("leaves each category its own type when no root can be decided", () => {
+      expect(
+        incomeOf(
+          [
+            root(1, "REVENUS"),
+            root(2, "DÉPENSES"),
+            child(10, 1, 3),
+            child(20, 2, 0),
+          ],
+          [10, 20],
+        ),
+      ).toEqual([true, false]);
     });
   });
 

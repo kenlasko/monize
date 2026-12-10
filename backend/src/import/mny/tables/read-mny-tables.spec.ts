@@ -47,6 +47,8 @@ describe("readMnyTables", () => {
       "TRN.billSeries",
       "TRN_INV.interest",
     ],
+    // German Money 2000 (v8.0): no BILL table, so no bill series either.
+    money2000De: ["CRNC.hidden", "CRNC_EXCHG.historical", "TRN.billSeries"],
     // Money 2001 predates both the hidden-currency flag and bill series.
     money2001: ["CRNC.hidden", "TRN.billSeries"],
     money2001Pwd: ["CRNC.hidden", "TRN.billSeries"],
@@ -63,9 +65,12 @@ describe("readMnyTables", () => {
     );
   });
 
-  it("reports BILL as the only missing table on Money 2001", () => {
-    expect(missingTables(readMnyTables(open("money2001")))).toEqual(["BILL"]);
-  });
+  it.each(["money2000De", "money2001"] as const)(
+    "reports no missing table on %s, whose series live in TRN",
+    (fixture) => {
+      expect(missingTables(readMnyTables(open(fixture)))).toEqual([]);
+    },
+  );
 
   it.each(["money2002", "money2008"] as const)(
     "finds every table on %s",
@@ -239,11 +244,28 @@ describe("investment data", () => {
 });
 
 describe("bill data", () => {
-  it("reports Money 2001 as having no scheduled bills", () => {
+  it("reads Money 2001's bills from TRN, where it keeps none", () => {
     const { bills } = readMnyTables(open("money2001"));
 
-    expect(bills.supported).toBe(false);
+    expect(bills.supported).toBe(true);
+    expect(bills.availability.table).toBe("TRN");
     expect(bills.bills).toEqual([]);
+  });
+
+  it("reads German Money 2000's six series from their TRN templates", () => {
+    const { bills } = readMnyTables(open("money2000De"));
+
+    expect(bills.supported).toBe(true);
+    expect(
+      bills.bills.map((bill) => [bill.templateTransaction, bill.nextDue]),
+    ).toEqual([
+      [8, "2027-01-01"],
+      [10, "2027-01-05"],
+      [12, "2027-01-15"],
+      [14, "2027-03-01"],
+      [16, "2027-09-01"],
+      [18, "2027-01-08"],
+    ]);
   });
 
   it.each(["money2002", "money2008"] as const)(
@@ -252,4 +274,31 @@ describe("bill data", () => {
       expect(readMnyTables(open(fixture)).bills.supported).toBe(true);
     },
   );
+});
+
+describe("missingTables / missingFields", () => {
+  const trn = (present: boolean, missing: string[]) => ({
+    table: "TRN",
+    present,
+    rowCount: 0,
+    missingFields: missing,
+    resolvedColumns: {},
+  });
+
+  it("names a table two readers read once", () => {
+    // A file with no BILL reads TRN for its transactions and for its series.
+    const tables = {
+      availability: [trn(false, []), trn(false, [])],
+    } as unknown as Parameters<typeof missingTables>[0];
+
+    expect(missingTables(tables)).toEqual(["TRN"]);
+  });
+
+  it("names a field both readers default once", () => {
+    const tables = {
+      availability: [trn(true, ["date"]), trn(true, ["date", "frequency"])],
+    } as unknown as Parameters<typeof missingFields>[0];
+
+    expect(missingFields(tables)).toEqual(["TRN.date", "TRN.frequency"]);
+  });
 });

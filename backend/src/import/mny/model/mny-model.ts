@@ -367,12 +367,15 @@ export function isCurrencyPseudoSecurity(symbol: string): boolean {
 // ---------------------------------------------------------------------------
 
 /**
- * `CAT.lType` values. Confirmed across all three fixture vintages: -1 marks
- * the two roots, {0, 1} sit under EXPENSE and {2, 3} under INCOME, with no
- * crossover in 349 categories.
+ * `CAT.lType` values: {0, 1} expense, {2, 3} income, -1 untyped. In the
+ * English and Spanish fixtures -1 marks only the two roots and there is no
+ * crossover in 349 categories; a German Money 2000 file (issue #2975) also
+ * leaves some leaf categories at -1 and files an income-typed `Versicherung`
+ * under its expense root. So the root a category hangs from decides its side
+ * (`incomeByRoot` in `map/map-reference.ts`) and `lType` only votes.
  */
 export const MNY_CATEGORY_TYPE = {
-  /** The INCOME and EXPENSE roots themselves. */
+  /** No type: the two roots, and some leaf categories in German Money 2000. */
   ROOT: -1,
   EXPENSE: 0,
   EXPENSE_ALT: 1,
@@ -405,10 +408,10 @@ export function isClassificationItem(category: {
 }
 
 /**
- * Whether a category is income, from `lType` alone; null for the roots and for
- * codes outside the confirmed set, where the caller falls back to walking to
- * the root ancestor (`INCOME` `hcat` 130 versus `EXPENSE` 131 in every
- * fixture, though the handles are not guaranteed).
+ * Which side a `CAT.lType` code says a category is on; null for the roots and
+ * for codes outside the confirmed set. The mapper files a category by its root
+ * and uses this to vote on which root is income (`incomeByRoot`), because a
+ * German Money 2000 file has a category whose code disagrees with its root.
  */
 export function isIncomeCategoryType(categoryType: number): boolean | null {
   if (INCOME_TYPES.has(categoryType)) {

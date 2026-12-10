@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, base currency {currency}. Balances below are computed from the file itself, so you can check them against Money before importing.",
     "era": {
       "money99": "Money 97-99 format",
-      "money2001": "Money 2001 format",
+      "money2001": "Money 2000/2001 format",
       "money2002": "Money 2002 format",
       "moneyPlus": "Money Plus / Sunset format",
       "unknown": "unrecognized Money version"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, one {# account} other {# accounts}} referenced a currency the file does not define, and use the base currency.",
     "categoryFlattened": "{count, plural, one {# category} other {# categories}} were deeper than two levels and were flattened into their parent.",
     "categoryTypeInferred": "Money's income flag was missing for {count, plural, one {# category} other {# categories}}; income or expense came from the category tree.",
+    "categoryTypeOverridden": "Money's income flag disagreed with the category tree for {count, plural, one {# category} other {# categories}}; Monize followed the tree.",
     "degeneratePayeeSkipped": "{count, plural, one {# placeholder payee} other {# placeholder payees}} Money keeps internally were skipped.",
     "unknownClassificationItem": "{count, plural, one {# transaction named a classification item} other {# transactions named classification items}} the file does not define, and were imported without that tag.",
     "unusableTransaction": "{count, plural, one {# transaction} other {# transactions}} had no account or no usable date and were skipped.",

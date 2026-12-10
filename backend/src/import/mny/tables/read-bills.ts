@@ -1,16 +1,16 @@
 import { MnyBill } from "../model/mny-rows";
 import { toDate, toHandle, toInteger, toNumber } from "../model/mny-values";
 import { MnyDatabase } from "../msisam/open-mny";
-import { readMoney99Bills } from "./money99-bills";
+import { keepsSeriesInTransactions, readTemplateBills } from "./template-bills";
 import { RowSpec, TableAvailability, readTableByName } from "./table-reader";
 
 /**
  * Reader for `BILL`, Money's scheduled bills and deposits.
  *
- * Money 2001 has no `BILL` table. Its absence is reported, never thrown --
+ * Money 97-99 and the Money 2000 / 2001 MSISAM files have no `BILL` table --
  * assuming the Money Plus table set is what crash-looped the PR #192 proof of
- * concept on a Money 2001 file. Money 97-99 have none either, but keep their
- * series as `TRN` templates, which `readMoney99Bills` turns into `BILL` rows.
+ * concept on a Money 2001 file. They keep their series as `TRN` templates
+ * instead, which `readTemplateBills` turns into `BILL` rows.
  */
 
 const BILL_SPEC: RowSpec<MnyBill> = {
@@ -28,14 +28,14 @@ const BILL_SPEC: RowSpec<MnyBill> = {
 
 export interface MnyBillData {
   readonly bills: MnyBill[];
-  /** False for Money 2001 files, which predate scheduled bills. */
+  /** False only when neither `BILL` nor `TRN` could be read. */
   readonly supported: boolean;
   readonly availability: TableAvailability;
 }
 
 export function readBillData(db: MnyDatabase): MnyBillData {
-  if (db.format === "jet3") {
-    return readMoney99Bills(db);
+  if (keepsSeriesInTransactions(db)) {
+    return readTemplateBills(db);
   }
   const bills = readTableByName(db, "BILL", BILL_SPEC);
 

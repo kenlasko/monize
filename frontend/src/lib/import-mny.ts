@@ -41,6 +41,76 @@ export interface MnyPreviewAccount {
    * "no information" rather than crashing; absent draws no badge.
    */
   excludeFromNetWorth?: boolean;
+  /**
+   * The `key` of the other half of an investment pair. Optional for the same
+   * reason as above; absent reads every row as standing alone.
+   */
+  linkedKey?: string | null;
+}
+
+/**
+ * The handle that decides whether a row is imported. The server keeps or drops
+ * an investment pair as one, by its investment account's handle, so the cash
+ * half answers with the brokerage half's (null when the pair has none).
+ */
+export function selectionHandle(
+  account: MnyPreviewAccount,
+  accounts: readonly MnyPreviewAccount[],
+): number | null {
+  if (account.accountSubType !== 'INVESTMENT_CASH' || !account.linkedKey) {
+    return account.handle;
+  }
+  const brokerage = accounts.find((other) => other.key === account.linkedKey);
+  return brokerage?.handle ?? account.handle;
+}
+
+function holdsNothing(account: MnyPreviewAccount): boolean {
+  return (
+    account.transactionCount === 0 &&
+    account.investmentCount === 0 &&
+    account.openingBalance === 0
+  );
+}
+
+/**
+ * The accounts the review step starts unticked: Money's watch accounts that
+ * hold nothing. A watch account tracks quotes, not money, so an empty one
+ * would only add a zero account (issue #1173 asked for watch accounts to start
+ * deselected; issue #2975 reported Money 2000's as two stray accounts). One
+ * with rows stays ticked, since leaving it out would turn its transfers into
+ * one-sided transactions; a pair is judged on both halves, because the cash
+ * half's rows and balance are not counted on the brokerage half that decides
+ * it. The box is the user's to tick again.
+ */
+export function defaultExcludedAccountHandles(
+  accounts: readonly MnyPreviewAccount[],
+): Set<number> {
+  const byKey = new Map(accounts.map((account) => [account.key, account]));
+  return new Set(
+    accounts
+      .filter((account) => {
+        if (account.handle === null || account.excludeFromNetWorth !== true) {
+          return false;
+        }
+        if (selectionHandle(account, accounts) !== account.handle) {
+          return false;
+        }
+        // A brokerage half whose companion the server did not name (a backend
+        // from before `linkedKey`) cannot be judged on both halves: an absent
+        // field is no information, so the pair stays ticked.
+        if (
+          account.accountSubType === 'INVESTMENT_BROKERAGE' &&
+          account.linkedKey === undefined
+        ) {
+          return false;
+        }
+        const partner = account.linkedKey
+          ? byKey.get(account.linkedKey)
+          : undefined;
+        return holdsNothing(account) && (!partner || holdsNothing(partner));
+      })
+      .map((account) => account.handle as number),
+  );
 }
 
 export type MnyFrequency =

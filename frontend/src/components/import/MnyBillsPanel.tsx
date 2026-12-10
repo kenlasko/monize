@@ -11,7 +11,7 @@ interface MnyBillsPanelProps {
   bills: MnyPreviewBill[];
   /** Handles the user has ticked. Only these are imported. */
   selectedHandles: ReadonlySet<number>;
-  /** True when this Money version has no `BILL` table at all (Money 2001). */
+  /** True when the file has neither `BILL` nor the `TRN` templates older versions keep series in. */
   unsupported: boolean;
   /** Series the mapper could not use -- not the ones detected as inactive. */
   skipped: number;

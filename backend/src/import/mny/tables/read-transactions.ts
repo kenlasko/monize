@@ -10,9 +10,14 @@ import {
   toInteger,
   toOptionalText,
 } from "../model/mny-values";
+import { MNY_TRANSACTION_FLAG } from "../model/mny-model";
 import { MnyFileFormat } from "../model/mny-money99";
 import { MnyDatabase } from "../msisam/open-mny";
 import { adaptMoney99Transactions } from "./money99-transactions";
+import {
+  keepsSeriesInTransactions,
+  pendingInstanceHandles,
+} from "./template-bills";
 import { RowSpec, TableAvailability, readTableByName } from "./table-reader";
 
 /**
@@ -28,6 +33,11 @@ import { RowSpec, TableAvailability, readTableByName } from "./table-reader";
  * into the Money 2001+ shape here (`adaptMoney99Transactions`), so no mapper
  * has to know which format it is reading -- except for the action table, which
  * the mappers look up by `format`.
+ *
+ * A Money 2000 / 2001 MSISAM file has no `BILL` table either, and keeps each
+ * series' pending instance in `TRN` beside the postings, as Money 99 does. Its
+ * `grftt` bits for that are not Money 99's or Money Plus's, so the instance is
+ * found by the template's `htrnSrc` link instead (`markPendingInstances`).
  */
 
 const TRANSACTION_SPEC: RowSpec<MnyTransaction> = {
@@ -79,7 +89,17 @@ export function readTransactionData(db: MnyDatabase): MnyTransactionData {
   const rows =
     db.format === "jet3"
       ? adaptMoney99Transactions(transactions.rows, transfers.rows)
-      : { transactions: transactions.rows, transfers: transfers.rows };
+      : keepsSeriesInTransactions(db)
+        ? {
+            transactions: markPendingInstances(
+              transactions.rows,
+              splits.rows,
+              transfers.rows,
+              pendingInstanceHandles(db),
+            ),
+            transfers: transfers.rows,
+          }
+        : { transactions: transactions.rows, transfers: transfers.rows };
 
   return {
     format: db.format,
@@ -92,4 +112,52 @@ export function readTransactionData(db: MnyDatabase): MnyTransactionData {
       transfers.availability,
     ],
   };
+}
+
+/**
+ * Flags each series' pending instance as unposted, in the Money Plus layout
+ * `isUnpostedRow` reads, so no mapper imports it as a posting. The rest of the
+ * same unposted occurrence is flagged with it, as Money Plus flags every row
+ * of one itself: the `TRN_SPLIT` children of every flagged row, and the other
+ * side of every `TRN_XFER` pair a flagged row is in (a scheduled transfer's
+ * receiving leg, a split payment's loan-account leg), repeated until nothing
+ * new is reached, so a receiving leg that is itself split, and its children's
+ * own transfer legs, go with it. The walk only goes down a split, never up to
+ * a parent, so it cannot reach a posted row through a shared ancestor.
+ */
+export function markPendingInstances(
+  transactions: readonly MnyTransaction[],
+  splits: readonly MnyTransactionSplit[],
+  transfers: readonly MnyTransfer[],
+  pending: ReadonlySet<number>,
+): MnyTransaction[] {
+  if (pending.size === 0) {
+    return [...transactions];
+  }
+  const unposted = new Set(pending);
+  const links: Array<readonly [number, number]> = [];
+  for (const split of splits) {
+    if (split.parent !== null && split.child !== null) {
+      links.push([split.parent, split.child]);
+    }
+  }
+  for (const transfer of transfers) {
+    if (transfer.from !== null && transfer.to !== null) {
+      links.push([transfer.from, transfer.to], [transfer.to, transfer.from]);
+    }
+  }
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [from, to] of links) {
+      if (unposted.has(from) && !unposted.has(to)) {
+        unposted.add(to);
+        grew = true;
+      }
+    }
+  }
+  return transactions.map((row) =>
+    row.handle !== null && unposted.has(row.handle)
+      ? { ...row, flags: row.flags | MNY_TRANSACTION_FLAG.UNPOSTED }
+      : row,
+  );
 }

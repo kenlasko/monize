@@ -65,10 +65,11 @@ test.describe('Microsoft Money (.mny) import', () => {
     await expect(
       page.getByRole('heading', { name: /review your microsoft money file/i }),
     ).toBeVisible({ timeout: PARSE_TIMEOUT });
-    await expect(page.getByText(/Money 2001 format/i)).toBeVisible();
-    // Money 2001 predates the BILL table; the wizard says so rather than
-    // failing, which is the regression that crash-looped PR #192.
-    await expect(page.getByText(/has no BILL table/i)).toBeVisible();
+    await expect(page.getByText(/Money 2000\/2001 format/i)).toBeVisible();
+    // Money 2001 predates the BILL table and keeps its series in TRN, so the
+    // review reads them from there (none in this file) and reports no missing
+    // table; before #2975 it said "has no BILL table" here.
+    await expect(page.getByText(/has no BILL table/i)).toHaveCount(0);
 
     // One Money investment account becomes Monize's linked cash + brokerage
     // pair, and the cash side has no Money handle to untick.

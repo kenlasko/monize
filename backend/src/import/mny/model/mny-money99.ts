@@ -139,12 +139,12 @@ export const MONEY99_CASH_PAIR_ACTIONS: ReadonlySet<number> = new Set([
 
 /**
  * Columns the readers ask for that Money 97-99 never wrote, as
- * `<table>.<field>` (`missingFields`). Absent from every Money 99 file seen,
- * and the reader's default is what Money 99 means by leaving them out:
- * nothing is hidden, watched or a historical rate, a bill series is read
- * from `TRN` templates (`money99-bills.ts`), and accrued interest is not
- * recorded. Reporting them would tell the user about something they cannot
- * change.
+ * `<table>.<field>` (`missingFields`), absent from every Money 99 file seen.
+ * The reader's default is what those versions mean by leaving them out:
+ * nothing is hidden, watched or a historical rate, a bill series is read from
+ * `TRN` templates (`template-bills.ts`), and accrued interest is not recorded.
+ * Reporting them would tell the user about something they cannot change, so a
+ * Money 99 file does not.
  */
 export const MONEY99_ABSENT_FIELDS: ReadonlySet<string> = new Set([
   "CRNC.hidden",
@@ -152,6 +152,19 @@ export const MONEY99_ABSENT_FIELDS: ReadonlySet<string> = new Set([
   "ACCT.watch",
   "TRN.billSeries",
   "TRN_INV.interest",
+]);
+
+/**
+ * The same, measured on the Money 2000 / 2001 MSISAM files that predate
+ * `BILL`: the German Money 2000 file lacks all three, the `money2001` fixture
+ * the first and the last. Those files do write `ACCT.fWatch` and
+ * `TRN_INV.amtInt`, so a file of these versions missing either is still
+ * reported.
+ */
+export const MONEY2000_ABSENT_FIELDS: ReadonlySet<string> = new Set([
+  "CRNC.hidden",
+  "CRNC_EXCHG.historical",
+  "TRN.billSeries",
 ]);
 
 /** Employee stock option events. They move no cash and no shares. */

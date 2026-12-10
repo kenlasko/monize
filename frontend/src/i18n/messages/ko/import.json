@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, 기준 통화 {currency}. 아래 잔액은 파일 자체에서 계산한 값이므로 가져오기 전에 Money와 비교할 수 있습니다.",
     "era": {
       "money99": "Money 97-99 형식",
-      "money2001": "Money 2001 형식",
+      "money2001": "Money 2000/2001 형식",
       "money2002": "Money 2002 형식",
       "moneyPlus": "Money Plus / Sunset 형식",
       "unknown": "알 수 없는 Money 버전"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, other {#개 계정}}이 파일에 정의되지 않은 통화를 참조하여 기준 통화를 사용합니다.",
     "categoryFlattened": "{count, plural, other {#개 범주}}가 두 단계보다 깊어 상위 범주로 합쳤습니다.",
     "categoryTypeInferred": "{count, plural, other {#개 범주}}에 Money의 수입 표시가 없어 범주 트리에서 수입/지출을 판단했습니다.",
+    "categoryTypeOverridden": "{count, plural, other {#개 범주}}에서 Money의 수입 표시가 범주 트리와 맞지 않아 Monize는 범주 트리를 따랐습니다.",
     "degeneratePayeeSkipped": "Money가 내부적으로 유지하는 {count, plural, other {#개 자리표시 거래처}}를 건너뛰었습니다.",
     "unknownClassificationItem": "{count, plural, one {# 건의 거래} other {# 건의 거래}}가 파일에 정의되지 않은 분류 항목을 참조하여 해당 태그 없이 가져왔습니다.",
     "unusableTransaction": "{count, plural, other {#건 거래}}에 계정이나 사용 가능한 날짜가 없어 건너뛰었습니다.",

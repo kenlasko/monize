@@ -58,8 +58,13 @@ arrive as JavaScript `Date` objects and need no parsing.
 | `LOT` | Tax lots -- Money's authoritative record of share ownership |
 | `BILL` | Scheduled transaction instances |
 
-Not every table exists in every Money version. `BILL` is absent from Money 2001
-entirely, which is what crash-looped the proof of concept. Monize reads every
+Not every table exists in every Money version. `BILL` is absent from Money 2000
+and 2001 entirely, which is what crash-looped the proof of concept. Those
+versions keep a scheduled series as Money 97-99 do: a `TRN` recurrence template
+(`frq != -1`) whose `htrnSrc` names one pending instance, a `frq = -1` row dated
+at the next due date that is not in Money's register or its balance. The
+instance's `grftt` is not the Money Plus layout (0x9800 on a German Money 2000
+file, against 0x8800 on its template), so it is identified by the link. Monize reads every
 table through `getTableOrNull` and every column through a spec with a declared
 default, so an absent table yields zero rows and an absent column yields the
 default -- both reported rather than thrown (`tables/table-reader.ts`).
@@ -140,13 +145,22 @@ which are internal placeholders and never real payees.
 Sort by `nLevel` ascending when inserting, so parents exist before children.
 
 Every tree descends from one of two roots: `INCOME` (`hcat` 130) and `EXPENSE`
-(`hcat` 131), the only rows with `nLevel` 0 and a null `hcatParent`.
+(`hcat` 131), the only rows with `nLevel` 0 and a null `hcatParent`. The handles
+hold in every file measured whatever its language (`INGRESOS`/`GASTOS` in
+Spanish Money 99, `EINNAHMEN`/`AUSGABEN` in German Money 2000).
 
-> **Addition.** `lType` is missing from the original, and it is the clean signal
-> for income versus expense: `{2, 3}` income, `{0, 1}` expense, `-1` for the two
-> roots themselves. Cross-tabbed against root ancestry over 349 categories in
-> three Money vintages, there is no crossover. Root-ancestor classification is
-> the fallback for the roots, not the primary signal.
+> **Addition.** `lType` is missing from the original: `{2, 3}` income, `{0, 1}`
+> expense, `-1` for the two roots themselves. Cross-tabbed against root ancestry
+> over 349 categories in three Money vintages, there is no crossover, but a
+> German Money 2000 file (issue #2975) has two exceptions among Money's own
+> seeded categories: `Zins` under `EINNAHMEN` with `-1`, and `Versicherung`
+> (insurance) under `AUSGABEN` with `3`. The roots are named in the file's
+> language. So the root a category hangs from decides its side, and which root
+> is income is decided by a vote of the typed categories under each, with the
+> localised root names (`INCOME`, `INGRESOS`, `EINNAHMEN`), then the handles
+> 130 and 131, for a root the vote leaves open. Two roots put on the same side
+> are settled by their handles (`incomeByRoot` in
+> `backend/src/import/mny/map/map-reference.ts`).
 
 > **Addition.** `hct` is missing from the original too, and it is what keeps a
 > classification's items out of the category tree. Only `hct = 0` rows are
@@ -213,7 +227,7 @@ under the classification.
 | `dtOpen` / `dtClose` | Opened / closed dates |
 | `fClosed` | Closed flag |
 | `fFavorite` | Favourite flag |
-| `fWatch` | Watch-account flag ("Investments to Watch") -- imported as excluded from net worth |
+| `fWatch` | Watch-account flag ("Investments to Watch") -- imported as excluded from net worth. False on every row of a German Money 2000 file, whose watch account (`Anlagefavoriten`) is then recognised as the file's first account (the lowest `hacct`, which every watch account measured holds, since Money creates it with the file), and only when that account is an open investment account with no companion and nothing in it (`backend/src/import/mny/tables/watch-accounts.ts`). Money 97-99 has no `fWatch` column, and no account of theirs is recognised |
 | `hacctRel` | Linked account, meaningful for `at = 5` |
 | `mComment` | Free-text comment |
 

@@ -53,6 +53,8 @@ If you have been trying Monize out and want to start over from Money, the review
 - A CD, which Money 99 buys by amount, arrives as units worth 1 each.
 - Money 99 keeps only the latest exchange rate for each currency, so a trade of a security quoted in another currency, made before that rate's date, is converted at the market exchange rate for its date instead, and listed so you can check it.
 
+**Money 2000 and 2001 files import their recurring bills too.** They keep each schedule the way Money 99 does, with its next occurrence waiting beside your transactions; that occurrence becomes the bill's next due date rather than a transaction in the account.
+
 **`.mbf` backup archives are not supported.** Restore the backup in Money first and import the resulting `.mny`.
 
 **Check the file size limit if you self-host.** The default ceiling is 300 MB, set by `MNY_IMPORT_LIMIT_MB`. See [Troubleshooting the .mny Import](#troubleshooting-the-mny-import) if a large upload fails.
@@ -83,7 +85,7 @@ This step is worth the minute it takes.
 
 ![Review your Microsoft Money file: the file summary and the counts](images/import-mny-review.png)
 
-- The file summary names the detected Money format (Money 97-99, Money 2001, Money 2002, or Money Plus / Sunset) and the base currency. If the Money version lacks a table Monize reads (Money 2001 has no scheduled bills, for example), a note says what is skipped because of it.
+- The file summary names the detected Money format (Money 97-99, Money 2000/2001, Money 2002, or Money Plus / Sunset) and the base currency. If the file lacks a table Monize reads, a note says what is skipped because of it.
 - **Counts** for transactions (with the number of transfers linked), payees, categories, tags from classifications, accounts, securities, investment transactions (with share transfers), price history, exchange rates and scheduled bills are each shown against the total in the file, so "40 of 500 payees" is visible before rather than after.
 - **Every account** is listed with its type, currency, transaction count, opening balance and the **final balance computed from the Money file itself**. Compare a few against Money -- that same number is what the verification report reconciles against afterwards. A Money investment account appears as its two Monize halves, " - Cash" and " - Brokerage". An account Monize had to rename (two accounts sharing a name) shows its name in Money underneath, and closed, favourite and excluded-from-net-worth accounts are marked.
 - **Untick any account you do not want**, or use **Select all** / **Select none**. Closed accounts are included by default and stay closed; they still hold history worth keeping.
@@ -101,11 +103,11 @@ This step is worth the minute it takes.
 
 **Step 4: Start the import**
 
-Choose the [import options](#import-options) under the accounts, then click **Start import**. It runs on the server, so you can leave the page and come back. A large file takes a few minutes. The progress list shows which phase is running, with a row counter: preparing; accounts, categories and payees; transactions; investments; scheduled bills; prices and exchange rates; recalculating balances; verifying.
+Choose the [import options](#import-options) under the accounts, then click **Start import**. It runs on the server, so you can leave the page and come back: in the same browser tab, the import page opens on the running import again, even after a reload. A large file takes a few minutes. The progress list shows which phase is running, with a row counter: preparing; accounts, categories and payees; transactions; investments; scheduled bills; prices and exchange rates; recalculating balances; verifying.
 
 ![Importing your Money file: the progress of each phase](images/import-mny-progress.png)
 
-Only one import can run at a time for your account. If the server restarts mid-import, nothing is left half-written: **Try again** runs it again from the file you already uploaded, and **Start over** goes back to the upload step.
+Only one import can run at a time for your account. If the server restarts mid-import, nothing is left half-written: **Try again** runs it again from the file you already uploaded, and **Start over** goes back to the upload step. An import that failed and is shown again after a page reload offers only **Start over**, since the choices you made in the review step went with the page: upload the file again.
 
 **Step 5: Check the verification report**
 
@@ -136,7 +138,7 @@ With **Start fresh** ticked, **Start import** first opens **Remove Existing Data
 
 ### What Is Imported
 
-- **Accounts** of every type, with opening balances, currencies, and closed and favourite flags. A Money investment account becomes Monize's linked cash and brokerage pair, matching how Money itself stores them. Money's watch accounts ("Investments to Watch") are created excluded from net worth, since they track quotes rather than money you hold.
+- **Accounts** of every type, with opening balances, currencies, and closed and favourite flags. A Money investment account becomes Monize's linked cash and brokerage pair, matching how Money itself stores them. Money's watch accounts ("Investments to Watch", "Anlagefavoriten" in a German Money 2000 file) are created excluded from net worth, since they track quotes rather than money you hold. One that holds nothing, in either half of its pair, starts unticked in the review step; tick it if you want it anyway. The two halves of an investment pair are ticked and unticked together.
 - **Transactions**, including splits, reference numbers, memos, and the cleared/reconciled status of each. Voided transactions are imported as voided rather than dropped.
 - **Transfers**, using Money's own record of which two rows are the two sides. Nothing is matched by guesswork.
 - **Loan and mortgage payments**, with the principal leg wired to the loan account as a transfer split. Where the payments make it unambiguous, the loan's funding account, payment amount and interest category are filled in too. Money's **Pmt Num** arrives in the loan register's reference number column.
@@ -194,7 +196,7 @@ Nothing is written unless the whole import succeeds, so a failure leaves your da
 | "This file was already imported into your account" | Importing it again would duplicate its records. To replace them, start over with **Start fresh** ticked |
 | "The import saved your data, but a step after that failed" or "...stopped responding after it had already saved your data" | The records are in your account. Check your accounts before importing anything else; importing the same file again would duplicate them |
 | "That password does not open the Money file" | Money passwords are case sensitive -- check and retry |
-| "The import stopped responding" | The server restarted mid-import. Your file is still here: press **Try again** |
+| "The import stopped responding" | The server restarted mid-import. Your file is still here: press **Try again**. After a page reload, press **Start over** and upload the file again |
 | "The uploaded Money file is no longer available" | Uploaded files are kept 24 hours. Upload it again |
 | "An import is already running" | Wait for it to finish -- possibly in another tab |
 

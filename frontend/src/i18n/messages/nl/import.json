@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, basisvaluta {currency}. De saldi hieronder zijn uit het bestand zelf berekend, zodat u ze vóór het importeren met Money kunt vergelijken.",
     "era": {
       "money99": "Money 97-99-indeling",
-      "money2001": "Money 2001-indeling",
+      "money2001": "Money 2000/2001-indeling",
       "money2002": "Money 2002-indeling",
       "moneyPlus": "Money Plus-/Sunset-indeling",
       "unknown": "onbekende Money-versie"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, one {# rekening verwijst} other {# rekeningen verwijzen}} naar een valuta die het bestand niet definieert en gebruiken de basisvaluta.",
     "categoryFlattened": "{count, plural, one {# categorie was} other {# categorieën waren}} dieper dan twee niveaus en zijn samengevoegd in hun hoofdcategorie.",
     "categoryTypeInferred": "De inkomstenmarkering van Money ontbrak bij {count, plural, one {# categorie} other {# categorieën}}; inkomsten of uitgaven is uit de categoriestructuur afgeleid.",
+    "categoryTypeOverridden": "De inkomstenmarkering van Money sprak de categoriestructuur tegen bij {count, plural, one {# categorie} other {# categorieën}}; Monize heeft de categoriestructuur gevolgd.",
     "degeneratePayeeSkipped": "{count, plural, one {# tijdelijke begunstigde} other {# tijdelijke begunstigden}} die Money intern bewaart zijn overgeslagen.",
     "unknownClassificationItem": "{count, plural, one {# transactie verwees naar een classificatie-item} other {# transacties verwezen naar classificatie-items}} dat het bestand niet definieert en is zonder die tag geïmporteerd.",
     "unusableTransaction": "{count, plural, one {# transactie had} other {# transacties hadden}} geen rekening of geen bruikbare datum en zijn overgeslagen.",
