@@ -14,6 +14,7 @@ describe("markPendingInstances", () => {
 
     const marked = markPendingInstances(
       rows,
+      [],
       [{ from: 41, to: 40 }],
       new Set([9, 41]),
     );
@@ -31,7 +32,42 @@ describe("markPendingInstances", () => {
   it("leaves every row alone when no series is pending", () => {
     const rows = [mnyTransaction({ handle: 1 })];
 
-    expect(markPendingInstances(rows, [], new Set())).toEqual(rows);
+    expect(markPendingInstances(rows, [], [], new Set())).toEqual(rows);
+  });
+
+  it("flags a pending split's children and the far leg of a child's transfer", () => {
+    // A scheduled loan payment: instance 9 splits into interest (10) and a
+    // principal transfer (11) whose other side (50) sits in the loan account.
+    const rows = [
+      mnyTransaction({ handle: 9 }),
+      mnyTransaction({ handle: 10 }),
+      mnyTransaction({ handle: 11 }),
+      mnyTransaction({ handle: 50 }),
+      mnyTransaction({ handle: 60 }),
+      mnyTransaction({ handle: 61 }),
+    ];
+
+    const marked = markPendingInstances(
+      rows,
+      [
+        { parent: 9, child: 10, position: 0 },
+        { parent: 9, child: 11, position: 1 },
+        { parent: 60, child: 61, position: 0 },
+      ],
+      [{ from: 11, to: 50 }],
+      new Set([9]),
+    );
+
+    expect(marked.map((row) => [row.handle, isUnpostedRow(row.flags)])).toEqual(
+      [
+        [9, true],
+        [10, true],
+        [11, true],
+        [50, true],
+        [60, false],
+        [61, false],
+      ],
+    );
   });
 });
 
@@ -55,6 +91,38 @@ describe("readTransactionData", () => {
       [9, true],
       [2, false],
     ]);
+  });
+
+  it("leaves a row the template names alone unless it names the template back", () => {
+    // Row 2 is a real posting a template points at; only the instance whose
+    // own htrnSrc returns to the template is the pending occurrence.
+    const { transactions } = readTransactionData(
+      fakeMnyDatabase({
+        TRN: {
+          columns: COLUMNS,
+          rows: [
+            {
+              htrn: 8,
+              hacct: 2,
+              amt: "-850",
+              grftt: 34816,
+              frq: 3,
+              htrnSrc: 2,
+            },
+            {
+              htrn: 2,
+              hacct: 2,
+              amt: "-850",
+              grftt: 0,
+              frq: -1,
+              htrnSrc: null,
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(transactions.some((row) => isUnpostedRow(row.flags))).toBe(false);
   });
 
   it("leaves a file with a BILL table to its own flags", () => {

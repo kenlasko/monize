@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, base currency {currency}. Balances below are computed from the file itself, so you can check them against Money before importing.",
     "era": {
       "money99": "Money 97-99 format",
-      "money2001": "Money 2001 format",
+      "money2001": "Money 2000/2001 format",
       "money2002": "Money 2002 format",
       "moneyPlus": "Money Plus / Sunset format",
       "unknown": "unrecognized Money version"

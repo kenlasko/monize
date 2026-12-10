@@ -3,7 +3,7 @@ import { MnyBill } from "../model/mny-rows";
 import { toDate, toHandle, toInteger, toNumber } from "../model/mny-values";
 import { MnyDatabase } from "../msisam/open-mny";
 import type { MnyBillData } from "./read-bills";
-import { RowSpec, readTableByName } from "./table-reader";
+import { RowSpec, TableAvailability, readTableByName } from "./table-reader";
 
 /**
  * Scheduled bills of a Money file with no `BILL` table: Money 97-99 (Jet 3)
@@ -17,11 +17,13 @@ import { RowSpec, readTableByName } from "./table-reader";
  * their counterparts never qualify.
  *
  * Measured on two Money 99 files and on a German Money 2000 (v8.0) file
- * (issue #2975): six templates, each naming one `frq = -1` instance that sits
- * in `TRN` beside the postings, dated at the next due date and absent from
- * Money's register. The instance's `grftt` bits differ between the two formats
- * (Money 99 0x600, Money 2000 0x9800), which is why the link, not a bit, is
- * what this reads.
+ * (issue #2975): eleven templates across the three, each naming one
+ * `frq = -1` instance that sits in `TRN` beside the postings, in the same
+ * account, dated at the next due date, absent from Money's register, and whose
+ * own `htrnSrc` names the template back. A posted occurrence names nothing. The
+ * instance's `grftt` bits differ between the two formats (Money 99 0x600,
+ * Money 2000 0x9800), which is why the link, not a bit, is what this reads,
+ * and why a row is treated as pending only when the link runs both ways.
  *
  * Each series becomes the one `BILL` row the mappers would have read from a
  * Money 2002+ file: the template is both the series and its row, dated at the
@@ -31,7 +33,7 @@ import { RowSpec, readTableByName } from "./table-reader";
  * nothing filters on.
  */
 
-interface BillTemplate {
+interface TrnLink {
   readonly handle: number | null;
   readonly frequency: number;
   readonly occurrencesPerUnit: number;
@@ -39,7 +41,7 @@ interface BillTemplate {
   readonly pendingInstance: number | null;
 }
 
-const TEMPLATE_SPEC: RowSpec<BillTemplate> = {
+const TEMPLATE_SPEC: RowSpec<TrnLink> = {
   handle: { from: "htrn", as: toHandle },
   frequency: { from: "frq", as: (value) => toInteger(value, -1) },
   occurrencesPerUnit: { from: "cFrqInst", as: (value) => toNumber(value, 1) },
@@ -58,23 +60,58 @@ export function keepsSeriesInTransactions(db: MnyDatabase): boolean {
   return db.format === "jet3" || !db.hasTable("BILL");
 }
 
-function readTemplates(db: MnyDatabase) {
-  const templates = readTableByName(db, "TRN", TEMPLATE_SPEC);
-  return {
-    availability: templates.availability,
-    rows: templates.rows.filter(
-      (row) =>
-        row.handle !== null &&
-        isRecurrenceTemplate(row.frequency) &&
-        row.pendingInstance !== null,
-    ),
-  };
+interface TemplateRead {
+  readonly availability: TableAvailability;
+  /** The series' templates: a recurrence that names a pending instance. */
+  readonly templates: readonly TrnLink[];
+  /** The instances whose own `htrnSrc` names their template back. */
+  readonly pending: ReadonlySet<number>;
+}
+
+/**
+ * One decode of `TRN`'s link columns per opened file, shared by the bills
+ * reader and the transactions reader, which both need it.
+ */
+const templateReads = new WeakMap<MnyDatabase, TemplateRead>();
+
+function readTemplates(db: MnyDatabase): TemplateRead {
+  const cached = templateReads.get(db);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const read = readTableByName(db, "TRN", TEMPLATE_SPEC);
+  const byHandle = new Map<number, TrnLink>();
+  for (const row of read.rows) {
+    if (row.handle !== null) {
+      byHandle.set(row.handle, row);
+    }
+  }
+  const templates = read.rows.filter(
+    (row) =>
+      row.handle !== null &&
+      isRecurrenceTemplate(row.frequency) &&
+      row.pendingInstance !== null,
+  );
+  const pending = new Set<number>();
+  for (const template of templates) {
+    const instance = byHandle.get(template.pendingInstance as number);
+    if (
+      instance !== undefined &&
+      !isRecurrenceTemplate(instance.frequency) &&
+      instance.pendingInstance === template.handle
+    ) {
+      pending.add(instance.handle as number);
+    }
+  }
+  const result = { availability: read.availability, templates, pending };
+  templateReads.set(db, result);
+  return result;
 }
 
 export function readTemplateBills(db: MnyDatabase): MnyBillData {
   const templates = readTemplates(db);
 
-  const bills = templates.rows.map((row): MnyBill => ({
+  const bills = templates.templates.map((row): MnyBill => ({
     handle: row.handle,
     status: UNKNOWN_STATUS,
     frequency: row.frequency,
@@ -98,10 +135,10 @@ export function readTemplateBills(db: MnyDatabase): MnyBillData {
  * The `TRN` handles of every series' pending instance: the rows Money holds
  * for the next occurrence but has not posted. They are not in Money's
  * register or its balance, and importing them books each series' next
- * occurrence as a real transaction (issue #2975).
+ * occurrence as a real transaction (issue #2975). A row a template names
+ * that does not name the template back is left alone: hiding a real posting
+ * would short the account's balance with nothing to say so.
  */
 export function pendingInstanceHandles(db: MnyDatabase): ReadonlySet<number> {
-  return new Set(
-    readTemplates(db).rows.map((row) => row.pendingInstance as number),
-  );
+  return readTemplates(db).pending;
 }

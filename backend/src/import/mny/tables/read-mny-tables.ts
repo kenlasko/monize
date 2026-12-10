@@ -42,16 +42,26 @@ export function readMnyTables(db: MnyDatabase): MnyTables {
 
 /** Tables this Money version does not have at all. */
 export function missingTables(tables: MnyTables): string[] {
-  return tables.availability
-    .filter((entry) => !entry.present)
-    .map((entry) => entry.table);
+  // Two readers can read one table (`TRN` for transactions and, in a file
+  // without `BILL`, for its series), so a table is named once.
+  return [
+    ...new Set(
+      tables.availability
+        .filter((entry) => !entry.present)
+        .map((entry) => entry.table),
+    ),
+  ];
 }
 
 /** Fields that fell back to a default because no source column was present. */
 export function missingFields(tables: MnyTables): string[] {
-  return tables.availability
-    .filter((entry) => entry.present)
-    .flatMap((entry) =>
-      entry.missingFields.map((field) => `${entry.table}.${field}`),
-    );
+  return [
+    ...new Set(
+      tables.availability
+        .filter((entry) => entry.present)
+        .flatMap((entry) =>
+          entry.missingFields.map((field) => `${entry.table}.${field}`),
+        ),
+    ),
+  ];
 }

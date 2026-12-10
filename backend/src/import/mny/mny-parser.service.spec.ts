@@ -15,7 +15,9 @@ import { MappedBill, MappedTransactions } from "./model/mny-import-model";
 import {
   MnyParserService,
   computeExpectedBalances,
+  versionNeverWrote,
 } from "./mny-parser.service";
+import { fakeMnyDatabase } from "./__fixtures__/fake-mny-database";
 import { requestContextStorage } from "../../common/request-context";
 import { buildPreview } from "./mny-preview";
 
@@ -42,6 +44,31 @@ describe("the parse's default as-of day, seen in the expected balances", () => {
     const auckland = balance(parseIn("Pacific/Auckland"));
     const utc = balance(parseIn("UTC"));
     expect(Math.round((auckland - utc) * 100) / 100).toBe(78.81);
+  });
+});
+
+describe("versionNeverWrote", () => {
+  it("keeps quiet only about the columns each version is measured to lack", () => {
+    const money99 = versionNeverWrote(fakeMnyDatabase({}, "jet3"));
+    const money2000 = versionNeverWrote(
+      fakeMnyDatabase({ TRN: { columns: ["htrn"] } }),
+    );
+    const money2002 = versionNeverWrote(
+      fakeMnyDatabase({
+        TRN: { columns: ["htrn"] },
+        BILL: { columns: ["hbill"] },
+      }),
+    );
+
+    expect(money99.has("TRN_INV.interest")).toBe(true);
+    expect(money99.has("ACCT.watch")).toBe(true);
+    // Money 2000 / 2001 write both, so a file of theirs missing one says so.
+    expect([...money2000].sort()).toEqual([
+      "CRNC.hidden",
+      "CRNC_EXCHG.historical",
+      "TRN.billSeries",
+    ]);
+    expect(money2002.size).toBe(0);
   });
 });
 

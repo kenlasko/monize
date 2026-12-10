@@ -85,7 +85,7 @@ This step is worth the minute it takes.
 
 ![Review your Microsoft Money file: the file summary and the counts](images/import-mny-review.png)
 
-- The file summary names the detected Money format (Money 97-99, Money 2001, Money 2002, or Money Plus / Sunset) and the base currency. If the Money version lacks a table Monize reads (Money 2001 has no scheduled bills, for example), a note says what is skipped because of it.
+- The file summary names the detected Money format (Money 97-99, Money 2000/2001, Money 2002, or Money Plus / Sunset) and the base currency. If the file lacks a table Monize reads, a note says what is skipped because of it.
 - **Counts** for transactions (with the number of transfers linked), payees, categories, tags from classifications, accounts, securities, investment transactions (with share transfers), price history, exchange rates and scheduled bills are each shown against the total in the file, so "40 of 500 payees" is visible before rather than after.
 - **Every account** is listed with its type, currency, transaction count, opening balance and the **final balance computed from the Money file itself**. Compare a few against Money -- that same number is what the verification report reconciles against afterwards. A Money investment account appears as its two Monize halves, " - Cash" and " - Brokerage". An account Monize had to rename (two accounts sharing a name) shows its name in Money underneath, and closed, favourite and excluded-from-net-worth accounts are marked.
 - **Untick any account you do not want**, or use **Select all** / **Select none**. Closed accounts are included by default and stay closed; they still hold history worth keeping.

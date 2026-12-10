@@ -275,3 +275,30 @@ describe("bill data", () => {
     },
   );
 });
+
+describe("missingTables / missingFields", () => {
+  const trn = (present: boolean, missing: string[]) => ({
+    table: "TRN",
+    present,
+    rowCount: 0,
+    missingFields: missing,
+    resolvedColumns: {},
+  });
+
+  it("names a table two readers read once", () => {
+    // A file with no BILL reads TRN for its transactions and for its series.
+    const tables = {
+      availability: [trn(false, []), trn(false, [])],
+    } as unknown as Parameters<typeof missingTables>[0];
+
+    expect(missingTables(tables)).toEqual(["TRN"]);
+  });
+
+  it("names a field both readers default once", () => {
+    const tables = {
+      availability: [trn(true, ["date"]), trn(true, ["date", "frequency"])],
+    } as unknown as Parameters<typeof missingFields>[0];
+
+    expect(missingFields(tables)).toEqual(["TRN.date", "TRN.frequency"]);
+  });
+});

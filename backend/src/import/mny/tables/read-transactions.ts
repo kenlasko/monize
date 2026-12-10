@@ -93,6 +93,7 @@ export function readTransactionData(db: MnyDatabase): MnyTransactionData {
         ? {
             transactions: markPendingInstances(
               transactions.rows,
+              splits.rows,
               transfers.rows,
               pendingInstanceHandles(db),
             ),
@@ -115,27 +116,40 @@ export function readTransactionData(db: MnyDatabase): MnyTransactionData {
 
 /**
  * Flags each series' pending instance as unposted, in the Money Plus layout
- * `isUnpostedRow` reads, so no mapper imports it as a posting. A pending
- * scheduled transfer's other side is the same unposted occurrence, so a row
- * paired with an instance through `TRN_XFER` is flagged with it.
+ * `isUnpostedRow` reads, so no mapper imports it as a posting. The rest of the
+ * same unposted occurrence is flagged with it, as Money Plus flags every row
+ * of one itself: a split instance's `TRN_SPLIT` children, and the other side
+ * of each `TRN_XFER` pair the instance or one of its children is in (a
+ * scheduled transfer's receiving leg, a split payment's loan-account leg).
  */
 export function markPendingInstances(
   transactions: readonly MnyTransaction[],
+  splits: readonly MnyTransactionSplit[],
   transfers: readonly MnyTransfer[],
   pending: ReadonlySet<number>,
 ): MnyTransaction[] {
   if (pending.size === 0) {
     return [...transactions];
   }
-  const unposted = new Set(pending);
+  const occurrence = new Set(pending);
+  for (const split of splits) {
+    if (
+      split.parent !== null &&
+      split.child !== null &&
+      pending.has(split.parent)
+    ) {
+      occurrence.add(split.child);
+    }
+  }
+  const unposted = new Set(occurrence);
   for (const transfer of transfers) {
     if (transfer.from === null || transfer.to === null) {
       continue;
     }
-    if (pending.has(transfer.from)) {
+    if (occurrence.has(transfer.from)) {
       unposted.add(transfer.to);
     }
-    if (pending.has(transfer.to)) {
+    if (occurrence.has(transfer.to)) {
       unposted.add(transfer.from);
     }
   }

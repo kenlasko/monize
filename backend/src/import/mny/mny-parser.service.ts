@@ -35,7 +35,10 @@ import {
 import { billReferences, mapBills, selectedBills } from "./map/map-bills";
 import { mapLoans } from "./map/map-loans";
 import { crossCheckHoldings } from "./map/check-holdings";
-import { MONEY99_ABSENT_FIELDS } from "./model/mny-money99";
+import {
+  MONEY2000_ABSENT_FIELDS,
+  MONEY99_ABSENT_FIELDS,
+} from "./model/mny-money99";
 import { keepsSeriesInTransactions } from "./tables/template-bills";
 import {
   MappedAccounts,
@@ -233,6 +236,16 @@ export function detectEra(tables: MnyTables, db: MnyDatabase): MnyEra {
     return "moneyPlus";
   }
   return db.hasTable("BILL") ? "money2002" : "money2001";
+}
+
+const NO_FIELDS: ReadonlySet<string> = new Set();
+
+/** The columns this file's Money version never wrote, so their absence is not reported. */
+export function versionNeverWrote(db: MnyDatabase): ReadonlySet<string> {
+  if (db.format === "jet3") {
+    return MONEY99_ABSENT_FIELDS;
+  }
+  return keepsSeriesInTransactions(db) ? MONEY2000_ABSENT_FIELDS : NO_FIELDS;
 }
 
 /**
@@ -616,11 +629,7 @@ export class MnyParserService {
         // A column Money 97-2001 never had is not news to its user; the
         // field list above still names it for `mny:inspect`.
         ...defaultedFields
-          .filter(
-            (field) =>
-              !keepsSeriesInTransactions(db) ||
-              !MONEY99_ABSENT_FIELDS.has(field),
-          )
+          .filter((field) => !versionNeverWrote(db).has(field))
           .map((field) => ({
             code: "missingField" as const,
             subject: field,
