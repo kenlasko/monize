@@ -663,6 +663,93 @@ describe("mapCategories", () => {
     });
   });
 
+  describe("a German file's roots (issue #2975)", () => {
+    // The tree German Money 2000 seeds: roots named EINNAHMEN / AUSGABEN, an
+    // interest category with no type of its own, and insurance filed under
+    // Ausgaben with an income type.
+    const germanTree = () =>
+      referenceData({
+        categories: [
+          mnyCategory({
+            handle: 131,
+            name: "AUSGABEN",
+            level: 0,
+            parent: null,
+            categoryType: -1,
+          }),
+          mnyCategory({
+            handle: 130,
+            name: "EINNAHMEN",
+            level: 0,
+            parent: null,
+            categoryType: -1,
+          }),
+          mnyCategory({
+            handle: 132,
+            name: "Eink. aus Kap.-Anlagen",
+            level: 1,
+            parent: 130,
+            categoryType: 3,
+          }),
+          mnyCategory({
+            handle: 204,
+            name: "Versicherung",
+            level: 1,
+            parent: 131,
+            categoryType: 3,
+          }),
+          mnyCategory({
+            handle: 259,
+            name: "Wohnung",
+            level: 1,
+            parent: 131,
+            categoryType: 0,
+          }),
+          mnyCategory({
+            handle: 264,
+            name: "Versicherungen",
+            level: 1,
+            parent: 131,
+            categoryType: 0,
+          }),
+          mnyCategory({
+            handle: 256,
+            name: "Zins",
+            level: 2,
+            parent: 132,
+            categoryType: -1,
+          }),
+        ],
+      });
+
+    it("files an untyped category under Einnahmen as income", () => {
+      const result = mapCategories(germanTree(), null);
+
+      expect(result.byHandle.get(256)).toMatchObject({
+        fullName: "Eink. aus Kap.-Anlagen:Zins",
+        isIncome: true,
+      });
+      expect(result.warnings).toEqual([
+        { code: "categoryTypeInferred", subject: "Zins", detail: "lType=-1" },
+      ]);
+    });
+
+    it("files a category by the root it hangs from, not a stray lType", () => {
+      const result = mapCategories(germanTree(), null);
+
+      expect(result.byHandle.get(204)!.isIncome).toBe(false);
+      expect(result.byHandle.get(132)!.isIncome).toBe(true);
+    });
+
+    it("gives an implied parent under Einnahmen the income flag", () => {
+      const result = mapCategories(germanTree(), new Set([256]));
+
+      expect(
+        result.categories.find((c) => c.fullName === "Eink. aus Kap.-Anlagen"),
+      ).toMatchObject({ isIncome: true });
+    });
+  });
+
   describe("referenced-only filtering", () => {
     const withThree = () =>
       tree([

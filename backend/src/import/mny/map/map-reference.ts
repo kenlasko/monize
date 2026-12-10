@@ -45,7 +45,16 @@ const DEGENERATE_PAYEE = /^[#*.\-_\s]*$/;
 
 /** Money's two category roots, which are structure rather than categories. */
 const CATEGORY_ROOT_LEVEL = 0;
-const INCOME_ROOT_NAME = "INCOME";
+/**
+ * The income root's name in each language a fixture was written in: English,
+ * Spanish (`sample-money99.mny`) and German (issue #2975). Consulted only when
+ * no typed category under a root says which side it is (`incomeByRoot`).
+ */
+const INCOME_ROOT_NAMES: ReadonlySet<string> = new Set([
+  "INCOME",
+  "INGRESOS",
+  "EINNAHMEN",
+]);
 
 // ---------------------------------------------------------------------------
 // Currencies
@@ -406,6 +415,54 @@ export function ancestorsOf(
 }
 
 /**
+ * Whether each category root is Money's income root, keyed by root handle.
+ *
+ * Decided by the typed categories under it rather than by its name, which is
+ * in the file's language (`EINNAHMEN` / `AUSGABEN` in a German file, so
+ * comparing with "INCOME" filed every German category with no type of its
+ * own as an expense). Each category whose `lType` is income or expense votes
+ * for its root; the majority decides, and the localised names in
+ * `INCOME_ROOT_NAMES` settle a root with no typed category under it. A lone
+ * crossover is outvoted: German Money 2000 files `Versicherung` (insurance)
+ * under Ausgaben with an income `lType`, against 98 expense-typed categories
+ * under the same root.
+ */
+function incomeByRoot(
+  categories: readonly MnyCategory[],
+  byHandle: ReadonlyMap<number, MnyCategory>,
+): ReadonlyMap<number, boolean> {
+  const votes = new Map<number, number>();
+  const roots: MnyCategory[] = [];
+  for (const category of categories) {
+    if (category.handle === null || isClassificationItem(category)) {
+      continue;
+    }
+    if (category.parent === null && category.level <= CATEGORY_ROOT_LEVEL) {
+      roots.push(category);
+      continue;
+    }
+    const root = ancestorsOf(category, byHandle)[0];
+    const income = isIncomeCategoryType(category.categoryType);
+    if (root?.handle == null || income === null) {
+      continue;
+    }
+    votes.set(root.handle, (votes.get(root.handle) ?? 0) + (income ? 1 : -1));
+  }
+
+  return new Map(
+    roots.map((root) => {
+      const balance = votes.get(root.handle as number) ?? 0;
+      return [
+        root.handle as number,
+        balance === 0
+          ? INCOME_ROOT_NAMES.has(root.name.trim().toUpperCase())
+          : balance > 0,
+      ];
+    }),
+  );
+}
+
+/**
  * Maps `CAT` onto Monize's two-level tree.
  *
  * Money's own INCOME and EXPENSE roots are structure, not categories, so they
@@ -428,6 +485,15 @@ export function mapCategories(
       .filter((category) => category.handle !== null)
       .map((category) => [category.handle as number, category]),
   );
+  const rootIsIncome = incomeByRoot(reference.categories, byHandle);
+  /**
+   * A category is income when the root it hangs from is: Money's tree is
+   * what its register and reports show. Its own `lType` answers only when no
+   * root is reachable.
+   */
+  const isIncomeCategory = (category: MnyCategory): boolean | null =>
+    rootIsIncome.get(ancestorsOf(category, byHandle)[0]?.handle ?? -1) ??
+    isIncomeCategoryType(category.categoryType);
 
   const mappedByHandle = new Map<number, MappedCategory>();
   const unique = new Map<string, MappedCategory>();
@@ -472,19 +538,16 @@ export function mapCategories(
       });
     }
 
-    const explicitIncome = isIncomeCategoryType(category.categoryType);
-    const isIncome =
-      explicitIncome ??
-      (() => {
-        warnings.push({
-          code: "categoryTypeInferred",
-          subject: name,
-          detail: `lType=${category.categoryType}`,
-        });
-        return (
-          (ancestors[0]?.name.trim().toUpperCase() ?? "") === INCOME_ROOT_NAME
-        );
-      })();
+    // Money left the category's own type out (German Money 2000 seeds `Zins`
+    // with -1), so the tree is all there is to go on: say so.
+    if (isIncomeCategoryType(category.categoryType) === null) {
+      warnings.push({
+        code: "categoryTypeInferred",
+        subject: name,
+        detail: `lType=${category.categoryType}`,
+      });
+    }
+    const isIncome = isIncomeCategory(category) ?? false;
 
     const mappedCategory: MappedCategory = monizeParent
       ? {
@@ -524,12 +587,7 @@ export function mapCategories(
       parentName: null,
       name: parentName,
       fullName: parentName,
-      isIncome:
-        (row ? isIncomeCategoryType(row.categoryType) : null) ??
-        (row
-          ? (ancestorsOf(row, byHandle)[0]?.name.trim().toUpperCase() ?? "") ===
-            INCOME_ROOT_NAME
-          : false),
+      isIncome: (row ? isIncomeCategory(row) : null) ?? false,
     });
   }
 

@@ -405,10 +405,10 @@ export function isClassificationItem(category: {
 }
 
 /**
- * Whether a category is income, from `lType` alone; null for the roots and for
- * codes outside the confirmed set, where the caller falls back to walking to
- * the root ancestor (`INCOME` `hcat` 130 versus `EXPENSE` 131 in every
- * fixture, though the handles are not guaranteed).
+ * Which side a `CAT.lType` code says a category is on; null for the roots and
+ * for codes outside the confirmed set. The mapper files a category by its root
+ * and uses this to vote on which root is income (`incomeByRoot`), because a
+ * German Money 2000 file has a category whose code disagrees with its root.
  */
 export function isIncomeCategoryType(categoryType: number): boolean | null {
   if (INCOME_TYPES.has(categoryType)) {
