@@ -60,10 +60,11 @@ function legacyCodeOf(from: string, to: string): string | null {
  *
  * Every observation is euro-based (`{ from: "EUR", to: "ATS" }`) whichever
  * orientation was asked, so the legislated figure reaches `canonicalRateRow`
- * unrounded (decision 6). A series is one observation per weekday in the
- * window, at any date (decision 5); a latest or live rate is dated today, or
- * the Friday before on a weekend. No network call, so no breaker, and never a
- * `null`: this provider always answers.
+ * as stated (decision 6); a code that sorts before EUR is stored inverted, at
+ * ten decimal places. A series is one observation per weekday in the window,
+ * at any date up to today and none after it (decision 5); a latest or live
+ * rate is dated today, or the Friday before on a weekend. No network call, so
+ * no breaker, and a latest or live rate is never `null`.
  */
 @Injectable()
 export class EuroFixedFxProvider implements FxRateProvider {
@@ -100,8 +101,12 @@ export class EuroFixedFxProvider implements FxRateProvider {
       );
     }
     if (legacyCodeOf(from, to) === null) return [];
+    // Never past today: a rate is observed, not forecast (INV-FX-001), and the
+    // callers' windows reach a week beyond it (`getRateForDate`).
+    const today = todayYMD();
+    const last = end < today ? end : today;
     const points: FxObservation[] = [];
-    for (let date = start; date <= end; date = addDaysYMD(date, 1)) {
+    for (let date = start; date <= last; date = addDaysYMD(date, 1)) {
       if (isWeekend(date)) continue;
       const observation = this.observe(from, to, date);
       if (observation !== null) points.push(observation);

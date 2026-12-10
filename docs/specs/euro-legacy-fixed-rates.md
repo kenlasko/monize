@@ -65,13 +65,17 @@ instance on 2026-12-10:
    Section 6, open question 1.
 4. **Only against EUR.** A pair of two founding currencies (ATS/DEM) is
    carried but answered with nothing, so the chain moves on to Frankfurter's
-   market rates (to 2001 or 2002), which is the truth before 1999. A founding
-   currency against anything else (ATS/USD) is not carried. After the
+   market rates (to 2001 or 2002), which is the truth before 1999. From 1999
+   those market rates are a floating blend around the legislated cross rate
+   (open question 3). A founding currency against anything else (ATS/USD) is
+   not carried. After the
    currency's withdrawal no provider has ATS/USD; converting through the euro
    is open question 2.
 5. **Every weekday, any date.** A daily series is one observation per
    weekday in the window, at the fixed rate, however far before 1999 or after
-   2002 the window reaches. Weekdays match what Frankfurter stores
+   2002 the window reaches, and never after today: `getRateForDate` asks for a
+   week past its date, and a row dated in the future would be an observation
+   nobody made (INV-FX-001). Weekdays match what Frankfurter stores
    (`frankfurter-v2-provider.md` decision 3) and clear
    `MAX_OBSERVATION_GAP_DAYS`, so the gap planner sees the pair as covered;
    `resolveFxRate` carries Friday over the weekend. `fetchLatest` and
@@ -83,7 +87,10 @@ instance on 2026-12-10:
    figures. The provider answers `{ from: "EUR", to: "ATS", rate: 13.7603 }`
    whichever way round it was asked (`FxObservation` may come back in either
    orientation), so the exact figure reaches `canonicalRateRow`, which orients
-   it.
+   it. For the six codes that sort before EUR (ATS, BEF, DEM, ESP, FIM, FRF)
+   the stored row is the reciprocal, `roundFxRate(1 / rate)` at ten decimal
+   places (ATS to EUR 0.0726728342, a relative error below 1e-9); the other
+   five are stored exactly as legislated.
 7. **The UI names it.** Provider label "Euro conversion rates (fixed)",
    source label "Euro fixed rate". On the currency detail page its rows count
    under **Other** (`rateSourceGroup`), beside a Money import's: the named
@@ -159,13 +166,19 @@ GET {base}/rates?base=DEM&quotes=USD,EUR                            -> 200 []
    provider would need the chain to answer one pair from two observations.
    Rare in practice: a pre-euro balance is normally converted when the
    currency is withdrawn.
+3. **Two founding currencies from 1999.** ATS/DEM from 1999-01-01 is fixed at
+   1.95583 / 13.7603 (0.142135 DEM per ATS), but Frankfurter answers it with
+   its floating blend (0.14208 to 0.14241 in the first week of 1999, observed
+   2026-12-10) until 2001 and with nothing after. Answering the legislated
+   cross rate from 1999 and Frankfurter before it has the same shape as open
+   question 1: one window from two providers, split at a date.
 
 ## 7. Tests
 
 | Case | Where |
 | --- | --- |
 | Each fixed rate, euro-based, for either orientation asked | `euro-fixed-fx.provider.spec.ts` |
-| A series is every weekday in the window at the fixed rate, before 1999 and after 2002 | same |
+| A series is every weekday in the window at the fixed rate, before 1999 and after 2002, and none after today | same |
 | A latest or live rate on a weekend is dated the Friday before | same |
 | Two founding currencies, or a later member, answered with nothing | same |
 | Through the real chain: EUR/ATS from `euro_fixed`, ATS/USD and ATS/DEM from the next provider | same |
