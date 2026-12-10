@@ -22,6 +22,13 @@ const SPLIT_FIXED_MAX_DECIMALS = 8;
 /** `RULE_MONEY_ABS_MAX` on the server: a fixed amount stays below it. */
 export const SPLIT_FIXED_MAX = 10 ** 12;
 
+/**
+ * The suffix of a stored percentage (`"25%"`): part of the wire format the
+ * server parses, never shown to a person; the summary writes a percentage
+ * with `formatPercentTrimmed`.
+ */
+const STORED_PERCENT_SUFFIX = '%';
+
 const FIXED = /^\d{1,13}(?:\.\d{1,8})?$/;
 const PERCENT = /^(\d{1,3}(?:\.\d{1,2})?)%$/;
 
@@ -55,7 +62,9 @@ export function splitAmountToApi(part: EditorSplitAmount): string {
     return part.amountValue === null ? '' : plainDecimal(part.amountValue, SPLIT_FIXED_MAX_DECIMALS);
   }
   if (part.amount === SPLIT_PERCENT) {
-    return part.amountValue === null ? '' : `${plainDecimal(part.amountValue, SPLIT_PERCENT_DECIMALS)}%`;
+    return part.amountValue === null
+      ? ''
+      : plainDecimal(part.amountValue, SPLIT_PERCENT_DECIMALS) + STORED_PERCENT_SUFFIX;
   }
   return part.amount;
 }
