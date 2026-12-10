@@ -1547,9 +1547,9 @@ function InvestmentTransactionFormFields({
           : (actionIn(action, quantityPriceActions) || actionIn(action, quantityOnlyActions))
             ? data.quantity
             : undefined,
-        price: actionIn(action, quantityOnlyActions)
+        price: action === 'REMOVE_SHARES'
           ? undefined
-          : isSplit
+          : (isSplit || action === 'ADD_SHARES')
             ? (data.price && data.price > 0 ? data.price : undefined)
             : data.price,
         // The fees and taxes as lines, and the income category, each sent
@@ -2037,16 +2037,35 @@ function InvestmentTransactionFormFields({
       {/* A reinvestment's income category, under its shares */}
       {needsQuantityPrice && takesIncomeCategory && incomeCategoryPicker}
 
-      {/* Quantity only - for add/remove shares (no price, no cost basis impact) */}
+      {/* Quantity only - for add/remove shares. Add Shares may also state a
+          cost per share (its cost basis); blank leaves the cost unknown. */}
       {isQuantityOnly && (
-        <NumericInput
-          label={t('transactionForm.quantityShares')}
-          value={watchedQuantity || undefined}
-          onChange={(value) => setValue('quantity', value, { shouldValidate: true })}
-          decimalPlaces={8}
-          min={0}
-          error={errors.quantity?.message}
-        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <NumericInput
+            label={t('transactionForm.quantityShares')}
+            value={watchedQuantity || undefined}
+            onChange={(value) => setValue('quantity', value, { shouldValidate: true })}
+            decimalPlaces={8}
+            min={0}
+            error={errors.quantity?.message}
+          />
+          {watchedAction === 'ADD_SHARES' && (
+            <NumericInput
+              label={t('transactionForm.costPerShareOptional')}
+              prefix={currencySymbol}
+              value={watchedPrice || undefined}
+              onChange={(value) => setValue('price', value, { shouldValidate: true })}
+              decimalPlaces={6}
+              min={0}
+              error={errors.price?.message}
+            />
+          )}
+        </div>
+      )}
+      {watchedAction === 'ADD_SHARES' && (
+        <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">
+          {t('transactionForm.costPerShareHelp')}
+        </p>
       )}
 
       {/* What one unit of a program-linked bond is, under the quantity */}

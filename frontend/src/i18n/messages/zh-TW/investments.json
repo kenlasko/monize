@@ -274,6 +274,8 @@
     "selectSecurityOptional": "選擇證券（選填）...",
     "quantityShares": "數量（股數）",
     "pricePerShare": "每股價格",
+    "costPerShareOptional": "每股成本（選填）",
+    "costPerShareHelp": "成本未知時請留空。這些股份的損益將無法得知。",
     "accruedInterest": "應計利息",
     "accruedInterestHelp": "贖回時一併支付的利息。它記為利息收入，並與贖回款項作為一筆現金交易同時入帳 — 請勿為其另外新增交易。",
     "description": "描述（選填）",

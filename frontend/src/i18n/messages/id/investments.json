@@ -274,6 +274,8 @@
     "selectSecurityOptional": "Pilih sekuritas (opsional)...",
     "quantityShares": "Kuantitas (Lembar)",
     "pricePerShare": "Harga per Lembar",
+    "costPerShareOptional": "Biaya per lembar (opsional)",
+    "costPerShareHelp": "Kosongkan jika biaya tidak diketahui. Keuntungan atas lembar ini akan tidak diketahui.",
     "accruedInterest": "Bunga Akrual",
     "accruedInterestHelp": "Bunga yang dibayarkan bersama pencairan. Bunga dicatat sebagai pendapatan bunga dan masuk bersama hasil pencairan dalam satu entri kas — jangan menambahkan transaksi terpisah untuknya.",
     "description": "Deskripsi (opsional)",

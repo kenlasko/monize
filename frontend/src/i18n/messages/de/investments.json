@@ -274,6 +274,8 @@
     "selectSecurityOptional": "Wertpapier auswählen (optional)...",
     "quantityShares": "Menge (Anteile)",
     "pricePerShare": "Preis pro Anteil",
+    "costPerShareOptional": "Kosten pro Anteil (optional)",
+    "costPerShareHelp": "Leer lassen, wenn die Kosten unbekannt sind. Die Gewinne auf diese Anteile sind dann unbekannt.",
     "accruedInterest": "Aufgelaufene Zinsen",
     "accruedInterestHelp": "Zinsen, die bei der Einlösung ausgezahlt werden. Sie werden als Zinsertrag erfasst und fließen zusammen mit dem Erlös in einer einzigen Zahlung ein — erfassen Sie dafür keine separate Transaktion.",
     "description": "Beschreibung (optional)",

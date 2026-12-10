@@ -274,6 +274,8 @@
     "selectSecurityOptional": "Selecione o título (opcional)...",
     "quantityShares": "Quantidade (Ações)",
     "pricePerShare": "Preço por Ação",
+    "costPerShareOptional": "Custo por ação (opcional)",
+    "costPerShareHelp": "Deixe em branco se o custo for desconhecido. Os ganhos dessas ações ficarão desconhecidos.",
     "accruedInterest": "Juros corridos",
     "accruedInterestHelp": "Juros pagos com o resgate. São registados como rendimento de juros e chegam juntamente com o valor do resgate num único movimento de caixa — não adicione uma transação separada.",
     "description": "Descrição (opcional)",

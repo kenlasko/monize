@@ -274,6 +274,8 @@
     "selectSecurityOptional": "Seleziona il titolo (facoltativo)...",
     "quantityShares": "Quantità (azioni)",
     "pricePerShare": "Prezzo per azione",
+    "costPerShareOptional": "Costo per azione (facoltativo)",
+    "costPerShareHelp": "Lasciare vuoto se il costo è sconosciuto. I guadagni su queste azioni resteranno sconosciuti.",
     "accruedInterest": "Interessi maturati",
     "accruedInterestHelp": "Interessi corrisposti al rimborso. Vengono registrati come reddito da interessi e arrivano insieme al ricavato in un'unica voce di cassa: non aggiungere una transazione separata.",
     "description": "Descrizione (facoltativa)",

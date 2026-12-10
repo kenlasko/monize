@@ -274,6 +274,8 @@
     "selectSecurityOptional": "有価証券を選択（任意）...",
     "quantityShares": "数量（株数）",
     "pricePerShare": "1株あたりの価格",
+    "costPerShareOptional": "1株あたりの取得原価（任意）",
+    "costPerShareHelp": "原価が不明な場合は空欄のままにしてください。これらの株の損益は不明になります。",
     "accruedInterest": "経過利息",
     "accruedInterestHelp": "償還時に支払われる利息です。利息収入として記録され、償還代金とともに1件の現金取引として入金されます。別の取引を追加しないでください。",
     "description": "説明（任意）",

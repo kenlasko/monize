@@ -274,6 +274,8 @@
     "selectSecurityOptional": "Sélectionnez le titre (facultatif)...",
     "quantityShares": "Quantité (parts)",
     "pricePerShare": "Prix par part",
+    "costPerShareOptional": "Coût par part (facultatif)",
+    "costPerShareHelp": "Laissez vide si le coût est inconnu. Les gains sur ces parts sont alors inconnus.",
     "accruedInterest": "Intérêts courus",
     "accruedInterestHelp": "Intérêts versés lors du remboursement. Ils sont enregistrés comme revenus d'intérêts et arrivent avec le produit en une seule écriture de trésorerie — n'ajoutez pas de transaction distincte.",
     "description": "Description (facultatif)",

@@ -274,6 +274,8 @@
     "selectSecurityOptional": "Menkul kıymeti seçin (isteğe bağlı)...",
     "quantityShares": "Miktar (Hisse)",
     "pricePerShare": "Hisse Başı Fiyat",
+    "costPerShareOptional": "Hisse başına maliyet (isteğe bağlı)",
+    "costPerShareHelp": "Maliyet bilinmiyorsa boş bırakın. Bu hisselerin kazancı bilinmeyecektir.",
     "accruedInterest": "Birikmiş Faiz",
     "accruedInterestHelp": "İtfa ile birlikte ödenen faiz. Faiz geliri olarak kaydedilir ve anapara ile birlikte tek bir nakit kaydı olarak gelir — bunun için ayrı bir işlem eklemeyin.",
     "description": "Açıklama (isteğe bağlı)",
