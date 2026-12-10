@@ -203,6 +203,7 @@
     "columns": {
       "name": "Ayrıştırıcı",
       "status": "Durum",
+      "type": "Tür",
       "payee": "Alıcı",
       "actions": "Eylemler"
     },
@@ -259,7 +260,8 @@
       "later": "Şimdi değil"
     },
     "reparse": "E-postaları yeniden ayrıştır ({count})",
-    "kindTrade": "Aracı kurum işlemleri",
+    "kindTrade": "Aracı Kurum İşlemi",
+    "kindOrder": "Sipariş Makbuzu",
     "discardIgnore": "E-postalarını yok sayar",
     "discardDelete": "E-postalarını siler"
   },

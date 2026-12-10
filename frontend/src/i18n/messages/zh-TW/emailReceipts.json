@@ -203,6 +203,7 @@
     "columns": {
       "name": "解析器",
       "status": "狀態",
+      "type": "類型",
       "payee": "收款人",
       "actions": "操作"
     },
@@ -260,6 +261,7 @@
     },
     "reparse": "重新解析郵件（{count}）",
     "kindTrade": "證券交易",
+    "kindOrder": "訂單收據",
     "discardIgnore": "忽略其郵件",
     "discardDelete": "刪除其郵件"
   },

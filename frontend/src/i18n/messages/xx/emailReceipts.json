@@ -203,6 +203,7 @@
     "columns": {
       "name": "[XX-Profile-XX]",
       "status": "[XX-Status-XX]",
+      "type": "[XX-Type-XX]",
       "payee": "[XX-Payee-XX]",
       "actions": "[XX-Actions-XX]"
     },
@@ -259,7 +260,8 @@
       "later": "[XX-Not now-XX]"
     },
     "reparse": "[XX-Re-parse emails ({count})-XX]",
-    "kindTrade": "[XX-Brokerage trades-XX]",
+    "kindTrade": "[XX-Brokerage Trade-XX]",
+    "kindOrder": "[XX-Order Receipt-XX]",
     "discardIgnore": "[XX-Ignores its emails-XX]",
     "discardDelete": "[XX-Deletes its emails-XX]"
   },

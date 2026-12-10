@@ -203,6 +203,7 @@
     "columns": {
       "name": "프로필",
       "status": "상태",
+      "type": "유형",
       "payee": "수취인",
       "actions": "작업"
     },
@@ -260,6 +261,7 @@
     },
     "reparse": "메일 다시 분석 ({count})",
     "kindTrade": "증권 거래",
+    "kindOrder": "주문 영수증",
     "discardIgnore": "메일을 무시함",
     "discardDelete": "메일을 삭제함"
   },

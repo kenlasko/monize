@@ -203,6 +203,7 @@
     "columns": {
       "name": "Perfil",
       "status": "Estado",
+      "type": "Tipo",
       "payee": "Beneficiario",
       "actions": "Acciones"
     },
@@ -259,7 +260,8 @@
       "later": "Ahora no"
     },
     "reparse": "Volver a analizar los correos ({count})",
-    "kindTrade": "Operaciones bursátiles",
+    "kindTrade": "Operación bursátil",
+    "kindOrder": "Recibo de pedido",
     "discardIgnore": "Ignora sus correos",
     "discardDelete": "Elimina sus correos"
   },

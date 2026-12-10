@@ -247,6 +247,7 @@ export function ParsersSection({ wizardDomain = null, onWizardDomainChange, onOp
             <tr>
               <Th className="px-2 sm:px-4">{t('columns.name')}</Th>
               <Th className="px-2 sm:px-4">{t('columns.status')}</Th>
+              <Th className="px-2 sm:px-4">{t('columns.type')}</Th>
               <Th className="hidden px-2 sm:table-cell sm:px-4">{t('columns.payee')}</Th>
               <Th align="right" className="px-2 sm:px-4">
                 {t('columns.actions')}
@@ -277,13 +278,19 @@ export function ParsersSection({ wizardDomain = null, onWizardDomainChange, onOp
                       {t(`status.${parser.status}`)}
                     </Badge>
                     <Badge variant={parser.source === 'ai' ? 'purple' : 'gray'}>{t(`source.${parser.source}`)}</Badge>
-                    {/* A trade profile books investment transactions, not bank-transaction splits. */}
-                    {isTradeDefinition(parser.definition) && <Badge variant="blue">{t('kindTrade')}</Badge>}
                     {/* A profile for mail that is never wanted: it ignores or deletes what it matches. */}
                     {discardModeOf(parser.definition) === 'ignore' && <Badge variant="gray">{t('discardIgnore')}</Badge>}
                     {discardModeOf(parser.definition) === 'delete' && <Badge variant="red">{t('discardDelete')}</Badge>}
                     {!parser.definitionValid && <Badge variant="red">{t('invalid')}</Badge>}
                   </div>
+                </Td>
+                <Td className="px-2 align-top sm:px-4">
+                  {/* A trade profile books investment transactions, not bank-transaction splits. */}
+                  {isTradeDefinition(parser.definition) ? (
+                    <Badge variant="blue">{t('kindTrade')}</Badge>
+                  ) : (
+                    <Badge variant="gray">{t('kindOrder')}</Badge>
+                  )}
                 </Td>
                 <Td className="hidden px-2 align-top sm:table-cell sm:px-4">
                   {parser.payeeId === null ? (

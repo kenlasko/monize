@@ -203,6 +203,7 @@
     "columns": {
       "name": "プロフィール",
       "status": "ステータス",
+      "type": "種類",
       "payee": "支払先",
       "actions": "操作"
     },
@@ -260,6 +261,7 @@
     },
     "reparse": "メールを再解析 ({count})",
     "kindTrade": "証券取引",
+    "kindOrder": "注文レシート",
     "discardIgnore": "メールを無視",
     "discardDelete": "メールを削除"
   },

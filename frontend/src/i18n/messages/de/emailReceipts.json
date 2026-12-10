@@ -203,6 +203,7 @@
     "columns": {
       "name": "Profil",
       "status": "Status",
+      "type": "Typ",
       "payee": "Zahlungsempfänger",
       "actions": "Aktionen"
     },
@@ -260,6 +261,7 @@
     },
     "reparse": "E-Mails erneut auslesen ({count})",
     "kindTrade": "Wertpapierhandel",
+    "kindOrder": "Bestellbeleg",
     "discardIgnore": "Ignoriert seine E-Mails",
     "discardDelete": "Löscht seine E-Mails"
   },

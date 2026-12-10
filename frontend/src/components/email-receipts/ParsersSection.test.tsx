@@ -103,14 +103,22 @@ describe('ParsersSection', () => {
     exchangeRatesApi.getCurrencies.mockResolvedValue([]);
   });
 
-  it('marks a brokerage trade profile, and only that one', async () => {
+  it('shows the profile type in its own Type column, not among the status pills', async () => {
     api.list.mockResolvedValue([
       approved,
       makeParser({ id: 'p-t', name: 'Broker trades', definition: { version: 2, trade: { action: ['{action}'] } } }),
     ]);
     await renderSection();
-    expect(within(screen.getByRole('row', { name: /Broker trades/ })).getByText('Brokerage trades')).toBeInTheDocument();
-    expect(within(screen.getByRole('row', { name: /Allegro parser/ })).queryByText('Brokerage trades')).not.toBeInTheDocument();
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    expect(headers).toContain('Type');
+    const tradeRow = screen.getByRole('row', { name: /Broker trades/ });
+    const typeIndex = headers.indexOf('Type');
+    const tradeCell = within(tradeRow).getAllByRole('cell')[typeIndex];
+    expect(within(tradeCell).getByText('Brokerage Trade')).toBeInTheDocument();
+    expect(within(tradeRow).queryByText('Order Receipt')).not.toBeInTheDocument();
+    const orderRow = screen.getByRole('row', { name: /Allegro parser/ });
+    expect(within(within(orderRow).getAllByRole('cell')[typeIndex]).getByText('Order Receipt')).toBeInTheDocument();
+    expect(within(orderRow).queryByText('Brokerage Trade')).not.toBeInTheDocument();
   });
 
   it('lists each profile with its domains, status, source and payee', async () => {

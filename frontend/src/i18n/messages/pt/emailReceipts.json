@@ -203,6 +203,7 @@
     "columns": {
       "name": "Analisador",
       "status": "Estado",
+      "type": "Tipo",
       "payee": "Beneficiário",
       "actions": "Ações"
     },
@@ -259,7 +260,8 @@
       "later": "Agora não"
     },
     "reparse": "Voltar a analisar os e-mails ({count})",
-    "kindTrade": "Operações de bolsa",
+    "kindTrade": "Operação de bolsa",
+    "kindOrder": "Recibo de encomenda",
     "discardIgnore": "Ignora os seus e-mails",
     "discardDelete": "Elimina os seus e-mails"
   },
