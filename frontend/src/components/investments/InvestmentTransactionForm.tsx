@@ -1549,9 +1549,14 @@ function InvestmentTransactionFormFields({
             : undefined,
         price: action === 'REMOVE_SHARES'
           ? undefined
-          : (isSplit || action === 'ADD_SHARES')
-            ? (data.price && data.price > 0 ? data.price : undefined)
-            : data.price,
+          : action === 'ADD_SHARES'
+            // On an edit a blank cost is sent as 0: the server leaves an
+            // omitted price as stored, and stores a 0 on Add Shares unpriced,
+            // so this is how a person removes a cost they had entered.
+            ? (data.price && data.price > 0 ? data.price : transaction ? 0 : undefined)
+            : isSplit
+              ? (data.price && data.price > 0 ? data.price : undefined)
+              : data.price,
         // The fees and taxes as lines, and the income category, each sent
         // only when it says something the row does not: an unedited save
         // states neither, and no `commission` is ever sent beside them, so
@@ -2050,22 +2055,22 @@ function InvestmentTransactionFormFields({
             error={errors.quantity?.message}
           />
           {watchedAction === 'ADD_SHARES' && (
-            <NumericInput
-              label={t('transactionForm.costPerShareOptional')}
-              prefix={currencySymbol}
-              value={watchedPrice || undefined}
-              onChange={(value) => setValue('price', value, { shouldValidate: true })}
-              decimalPlaces={6}
-              min={0}
-              error={errors.price?.message}
-            />
+            <div>
+              <NumericInput
+                label={t('transactionForm.costPerShareOptional')}
+                prefix={currencySymbol}
+                value={watchedPrice || undefined}
+                onChange={(value) => setValue('price', value, { shouldValidate: true })}
+                decimalPlaces={6}
+                min={0}
+                error={errors.price?.message}
+              />
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {t('transactionForm.costPerShareHelp')}
+              </p>
+            </div>
           )}
         </div>
-      )}
-      {watchedAction === 'ADD_SHARES' && (
-        <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">
-          {t('transactionForm.costPerShareHelp')}
-        </p>
       )}
 
       {/* What one unit of a program-linked bond is, under the quantity */}
