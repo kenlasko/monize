@@ -1,3 +1,4 @@
+import { loadRuleSplitPlaces } from "./rule-split-places";
 import {
   BadRequestException,
   ConflictException,
@@ -611,6 +612,11 @@ export class TransactionRulesRunService {
     );
 
     const accounts = await loadRuleTargetAccounts(m, userId, [rule]);
+    const currencyPlaces = await loadRuleSplitPlaces(
+      m,
+      [rule],
+      units.map((unit) => unit.primary.currencyCode),
+    );
     const skipped: RuleRunSkippedRow[] = [];
     // Payee names looked up for this preview or commit; nothing is created here.
     const payeeLookups = new Map<string, PayeeResolution | null>();
@@ -648,6 +654,7 @@ export class TransactionRulesRunService {
         {
           crossOwnerTransferLeg: unit.crossOwnerTransferLeg,
           accounts,
+          currencyPlaces,
           transactionId: primary.id,
           priorSettlements: prior,
           // The other side the category write sets (INV-CATEGORY-002): a

@@ -161,6 +161,13 @@ export interface RulePlanContext {
    */
   readonly accounts?: RuleTargetAccounts;
   /**
+   * `currencies.decimal_places` by upper-case code, for the row's currency
+   * when a rule splits it by percentage (`loadRuleSplitPlaces`): the places a
+   * percentage part is rounded at. The planner does no I/O; absent, it rounds
+   * at the column default, 2.
+   */
+  readonly currencyPlaces?: ReadonlyMap<string, number>;
+  /**
    * The facts of each loan a `settle_loan_installment` names, by loan account
    * id, read by the caller (`RuleEffects.loanFactsLookups` says which).
    */
@@ -526,6 +533,11 @@ function structural(
     input.facts,
     input.context.accounts,
     input.captures,
+    input.facts.currencyCode === null
+      ? undefined
+      : input.context.currencyPlaces?.get(
+          input.facts.currencyCode.toUpperCase(),
+        ),
   );
   if (!planned.ok) return skip(state, action, planned.reason);
   const { structure } = planned;

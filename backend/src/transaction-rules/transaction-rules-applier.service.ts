@@ -8,6 +8,7 @@ import { AccountsService } from "../accounts/accounts.service";
 import { convertRowToTransfer } from "../transactions/convert-to-transfer";
 import { fitCategory, holderOfRow } from "../categories/category-fit";
 import { lockCategoryOwnerShared } from "../common/db/locks";
+import { loadRuleSplitPlaces } from "./rule-split-places";
 import {
   findCategoryPartner,
   writeCategoryPartner,
@@ -249,6 +250,7 @@ export type PlanRowContext = Pick<
   RulePlanContext,
   | "crossOwnerTransferLeg"
   | "accounts"
+  | "currencyPlaces"
   | "structuralNotAllowed"
   | "onEvaluate"
   | "transactionId"
@@ -374,12 +376,15 @@ export class TransactionRulesApplierService {
     if (rules.length === 0) return planRuleEffects(buildRuleFacts(input), []);
     const chains = await this.chainsFor(m, userId, rules, [input.categoryId]);
     const accounts = await loadRuleTargetAccounts(m, userId, rules);
+    const currencyPlaces = await loadRuleSplitPlaces(m, rules, [
+      input.currencyCode,
+    ]);
     return this.planResolved(
       userId,
       input,
       rules,
       chains,
-      { ...context, accounts },
+      { ...context, accounts, currencyPlaces },
       new Map(),
       // A plan for a row that may never be written reads unlocked.
       newLoanFactsSource(m, userId, {
@@ -669,6 +674,11 @@ export class TransactionRulesApplierService {
       userId,
       await loadRuleTargetAccounts(m, userId, rules),
     );
+    const currencyPlaces = await loadRuleSplitPlaces(
+      m,
+      rules,
+      rows.map((row) => row.currencyCode),
+    );
     const applied: AppliedRuleRow[] = [];
     const lookups: PayeeLookupCache = new Map();
     const placesCache: CurrencyPlacesCache = new Map();
@@ -697,6 +707,7 @@ export class TransactionRulesApplierService {
           {
             ...context,
             accounts,
+            currencyPlaces,
             ...(options.structuralNotAllowed
               ? { structuralNotAllowed: true }
               : {}),

@@ -9,6 +9,7 @@ import { RuleConditionNode } from "./rule-condition.types";
 import { loadAttachmentPresence } from "./rule-facts";
 import { CandidateUnit, loadCandidateUnits } from "./rule-run-candidates";
 import { RuleTargetAccounts } from "./rule-structure";
+import * as splitPlaces from "./rule-split-places";
 import { loadRuleTargetAccounts } from "./rule-target-accounts";
 import { TransactionRule } from "./transaction-rule.entity";
 import { toRuleResponses } from "./transaction-rule-view";
@@ -205,6 +206,31 @@ describe("TransactionRulesRunService: structural actions", () => {
     });
     expect(preview.labels.accounts[LOAN]).toBe("Loan account");
     expect(preview.skipped).toEqual([]);
+  });
+
+  it("rounds a percentage part at the places of the rows' currency", async () => {
+    // Places of 0, not the default 2, so the test sees them arrive.
+    const places = jest
+      .spyOn(splitPlaces, "loadRuleSplitPlaces")
+      .mockResolvedValue(new Map([["PLN", 0]]));
+    const byPercent: RuleAction[] = [
+      {
+        type: "split",
+        parts: [
+          { amount: "50%", categoryId: CAT },
+          { amount: "rest", transferAccountId: LOAN },
+        ],
+      },
+    ];
+    const { service } = setup([unit(row("a", -100.01))], byPercent);
+    const preview = await service.previewRun(USER, RULE_ID, {});
+    expect(places).toHaveBeenCalledTimes(1);
+    expect(places.mock.calls[0][2]).toEqual(["PLN"]);
+    expect(preview.matched[0].changes.structure?.after).toMatchObject({
+      kind: "split",
+      parts: [{ amount: -50 }, { amount: -50.01 }],
+    });
+    places.mockRestore();
   });
 
   it("shows a conversion as a transfer to the target", async () => {

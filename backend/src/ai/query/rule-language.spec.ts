@@ -31,7 +31,7 @@ describe("the rule language text", () => {
   it("writes the structural actions in the name form, never with ids", () => {
     expect(all).toContain("toAccountName|fromAccountName");
     expect(all).toContain("transferTo");
-    expect(all).toContain('amount:"{capture}"|"rest"');
+    expect(all).toContain('amount:"{capture}"|"120.50"|"25%"|"rest"');
     expect(all).not.toContain("transferAccountId");
   });
 

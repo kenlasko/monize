@@ -304,6 +304,10 @@ describe("validateRuleDefinition: error codes", () => {
           },
         ],
       ],
+      [
+        { all: [] },
+        [{ type: "split", parts: [{ amount: "60%" }, { amount: "25%" }] }],
+      ],
     ];
     for (const [c, a] of inputs) {
       for (const e of check(c, a)) seen.add(e.code);
