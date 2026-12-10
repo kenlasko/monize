@@ -285,12 +285,14 @@ export function MnyReviewStep({
             </thead>
             <tbody className="divide-y divide-border">
               {preview.accounts.map((account) => {
-                const handle = account.handle;
                 const selection = selectionHandle(account, preview.accounts);
                 const included = isIncluded(selection);
+                // The pair's currency is chosen once, on the handle the server
+                // reads, so the cash row shows and sets the brokerage's.
                 const currency =
-                  (handle !== null ? currencyOverrides.get(handle) : null) ??
-                  account.currencyCode;
+                  (selection !== null
+                    ? currencyOverrides.get(selection)
+                    : null) ?? account.currencyCode;
 
                 return (
                   <tr
@@ -345,16 +347,16 @@ export function MnyReviewStep({
                       <Select
                         value={currency}
                         onChange={(e) =>
-                          handle !== null &&
+                          selection !== null &&
                           onSetAccountCurrency(
-                            handle,
+                            selection,
                             e.target.value === account.currencyCode
                               ? null
                               : e.target.value,
                           )
                         }
                         options={currencyOptions}
-                        disabled={handle === null || !included}
+                        disabled={selection === null || !included}
                         aria-label={t('mnyReview.table.currencyForAccount', {
                           name: account.name,
                         })}

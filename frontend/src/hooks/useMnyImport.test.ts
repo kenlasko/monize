@@ -301,6 +301,7 @@ describe('useMnyImport', () => {
               transactionCount: 0,
               finalBalance: 0,
               excludeFromNetWorth: true,
+              linkedKey: null,
             },
           ],
         }),

@@ -11,12 +11,15 @@ import { MnyAccount, MnyLot, MnyTransaction } from "../model/mny-rows";
  * as an ordinary investment pair in the file's original currency.
  *
  * Only in a file that records `fWatch` and sets it on no account is one
- * recognised by shape: an investment account with no cash companion on either
- * side of `hacctRel`, a zero opening balance, and no `TRN` or `LOT` row. Money
- * keeps exactly one watch account, so the shape decides only when exactly one
- * account has it; two or more are ambiguous (an empty account the user opened
- * looks the same) and none is flagged. A Money 97-99 file has no `fWatch`
- * column at all and its accounts are left as they are.
+ * recognised, and only the file's first account: Money creates the watch
+ * account with the file, and every watch account measured (Money 2000, 2001,
+ * 2002, 2008 and the CD-redemption sample) is `hacct` 1, the lowest handle. It
+ * must also have the watch account's shape: an open investment account with no
+ * cash companion on either side of `hacctRel`, a zero opening balance, and no
+ * `TRN` or `LOT` row. An empty brokerage account the user opened later has a
+ * higher handle and is never taken for it; a watch account that holds rows is
+ * left as an ordinary pair, which is what the file says. A Money 97-99 file has
+ * no `fWatch` column at all and its accounts are left as they are.
  *
  * A wrong guess is not free: the account is created excluded from net worth,
  * and stays so until the user changes it. That is why the wizard shows it
@@ -44,9 +47,18 @@ export function recogniseUnflaggedWatchAccounts(
     }
   }
 
+  const handles = accounts
+    .map((account) => account.handle)
+    .filter((handle): handle is number => handle !== null);
+  if (handles.length === 0) {
+    return [...accounts];
+  }
+  const firstHandle = Math.min(...handles);
+
   const candidates = accounts.filter(
     (account) =>
-      account.handle !== null &&
+      account.handle === firstHandle &&
+      !account.closed &&
       account.type === MNY_ACCOUNT_TYPE.INVESTMENT &&
       account.relatedAccount === null &&
       !related.has(account.handle) &&

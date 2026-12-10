@@ -44,6 +44,25 @@ describe("recogniseUnflaggedWatchAccounts", () => {
     ]);
   });
 
+  it("takes the first account over a later empty one the user opened", () => {
+    // Money creates the watch account with the file, so it holds the lowest
+    // handle; an empty brokerage account opened later looks the same.
+    const newDepot = mnyAccount({
+      handle: 7,
+      type: MNY_ACCOUNT_TYPE.INVESTMENT,
+      name: "Neues Depot",
+    });
+
+    expect(
+      watchOf(
+        recogniseUnflaggedWatchAccounts([newDepot, favourites], [], [], true),
+      ),
+    ).toEqual([
+      [7, false],
+      [1, true],
+    ]);
+  });
+
   it("trusts the file when it flags a watch account itself", () => {
     const flagged = mnyAccount({ handle: 3, watch: true });
 
@@ -94,8 +113,14 @@ describe("recogniseUnflaggedWatchAccounts", () => {
       expect(isWatch([{ ...favourites, type: 0 }])).toBe(false);
     });
 
-    it("another account has the same shape, so neither can be told apart", () => {
-      // An empty account the user just opened looks exactly like it.
+    it("it is closed", () => {
+      expect(isWatch([{ ...favourites, closed: true }])).toBe(false);
+    });
+
+    it("it is not the file's first account", () => {
+      // Review finding: a Money 2000 file whose watch account holds rows,
+      // beside an empty brokerage account the user just opened. The new
+      // account has the watch account's shape but not its handle.
       const newDepot = mnyAccount({
         handle: 7,
         type: MNY_ACCOUNT_TYPE.INVESTMENT,
@@ -104,10 +129,16 @@ describe("recogniseUnflaggedWatchAccounts", () => {
 
       expect(
         watchOf(
-          recogniseUnflaggedWatchAccounts([favourites, newDepot], [], [], true),
+          recogniseUnflaggedWatchAccounts(
+            [favourites, chequing, newDepot],
+            [mnyTransaction({ handle: 1, account: 1 })],
+            [],
+            true,
+          ),
         ),
       ).toEqual([
         [1, false],
+        [2, false],
         [7, false],
       ]);
     });

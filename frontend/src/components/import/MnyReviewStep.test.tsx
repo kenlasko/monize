@@ -439,6 +439,43 @@ describe('MnyReviewStep', () => {
     expect(defaultProps.onToggleAccount).toHaveBeenCalledWith(1);
   });
 
+  it('shows and sets a pair\'s currency on the brokerage handle the server reads', () => {
+    // The server reads a pair's currency override from its brokerage handle
+    // only, so one chosen on the cash row under the cash row's own handle was
+    // silently ignored.
+    const pair = [
+      account({
+        key: 'acct-10',
+        handle: 10,
+        name: 'Depot',
+        accountType: 'INVESTMENT',
+        accountSubType: 'INVESTMENT_BROKERAGE',
+        linkedKey: 'acct-11',
+      }),
+      account({
+        key: 'acct-11',
+        handle: 11,
+        name: 'Depot - Cash',
+        accountType: 'INVESTMENT',
+        accountSubType: 'INVESTMENT_CASH',
+        linkedKey: 'acct-10',
+      }),
+    ];
+    render(
+      <MnyReviewStep
+        {...defaultProps}
+        currencyOverrides={new Map([[10, 'CAD']])}
+        preview={preview({ accounts: pair })}
+      />,
+    );
+
+    const cash = screen.getByLabelText('Currency for Depot - Cash');
+    expect(cash).toHaveValue('CAD');
+
+    fireEvent.change(cash, { target: { value: 'USD' } });
+    expect(defaultProps.onSetAccountCurrency).toHaveBeenCalledWith(10, null);
+  });
+
   describe('when the import could not be started', () => {
     it('says nothing while there is nothing to say', () => {
       render(<MnyReviewStep {...defaultProps} />);

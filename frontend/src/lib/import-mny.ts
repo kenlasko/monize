@@ -95,6 +95,15 @@ export function defaultExcludedAccountHandles(
         if (selectionHandle(account, accounts) !== account.handle) {
           return false;
         }
+        // A brokerage half whose companion the server did not name (a backend
+        // from before `linkedKey`) cannot be judged on both halves: an absent
+        // field is no information, so the pair stays ticked.
+        if (
+          account.accountSubType === 'INVESTMENT_BROKERAGE' &&
+          account.linkedKey === undefined
+        ) {
+          return false;
+        }
         const partner = account.linkedKey
           ? byKey.get(account.linkedKey)
           : undefined;

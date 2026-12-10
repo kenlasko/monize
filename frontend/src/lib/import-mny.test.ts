@@ -143,6 +143,7 @@ describe('defaultExcludedAccountHandles', () => {
     closed: false,
     favourite: false,
     excludeFromNetWorth: true,
+    linkedKey: null,
     ...overrides,
   });
 
@@ -185,6 +186,14 @@ describe('defaultExcludedAccountHandles', () => {
     ['an opening balance', { openingBalance: 50 }],
   ])('keeps a pair whose cash half holds %s', (_label, cash) => {
     expect(defaultExcludedAccountHandles(pair(cash))).toEqual(new Set());
+  });
+
+  it('keeps a brokerage half whose companion the server did not name', () => {
+    // A backend from before `linkedKey`: its cash half may hold rows the
+    // brokerage half cannot see, and dropping the brokerage drops the pair.
+    expect(
+      defaultExcludedAccountHandles([account({ linkedKey: undefined })]),
+    ).toEqual(new Set());
   });
 });
 

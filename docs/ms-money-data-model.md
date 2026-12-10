@@ -218,7 +218,7 @@ under the classification.
 | `dtOpen` / `dtClose` | Opened / closed dates |
 | `fClosed` | Closed flag |
 | `fFavorite` | Favourite flag |
-| `fWatch` | Watch-account flag ("Investments to Watch") -- imported as excluded from net worth. False on every row of a German Money 2000 file, whose watch account (`Anlagefavoriten`) is then recognised by shape: the one investment account with no companion and nothing in it, only when exactly one has that shape (`backend/src/import/mny/tables/watch-accounts.ts`). Money 97-99 has no `fWatch` column, and no account of theirs is recognised |
+| `fWatch` | Watch-account flag ("Investments to Watch") -- imported as excluded from net worth. False on every row of a German Money 2000 file, whose watch account (`Anlagefavoriten`) is then recognised as the file's first account (the lowest `hacct`, which every watch account measured holds, since Money creates it with the file), and only when that account is an open investment account with no companion and nothing in it (`backend/src/import/mny/tables/watch-accounts.ts`). Money 97-99 has no `fWatch` column, and no account of theirs is recognised |
 | `hacctRel` | Linked account, meaningful for `at = 5` |
 | `mComment` | Free-text comment |
 
