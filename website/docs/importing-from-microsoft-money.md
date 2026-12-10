@@ -32,11 +32,25 @@ The older route is to export one QIF file per account from Microsoft Money and i
 | **Verification** | Every account's balance is reconciled against the balance computed from the Money file | Manual comparison against Money |
 | **Merging into existing data** | Not supported in v1 -- import into an empty profile. The same file is refused a second time | Possible, but duplicates are your problem |
 
-**Use the direct `.mny` import.** It reads every Money version from Money 97 to Money Plus Sunset. Fall back to QIF only if the direct import cannot read your file -- for example a damaged file that Money itself can still open and export.
+**Use the direct `.mny` import.** It reads every Money version from Money 97 to Money Plus Sunset ([which versions have been tested](#tested-money-versions)). Fall back to QIF only if the direct import cannot read your file -- for example a damaged file that Money itself can still open and export.
 
 ---
 
 ## Part 1: Direct .mny Import (Recommended)
+
+### Tested Money Versions
+
+These Money versions have had files imported and checked against what Money itself shows: every account's balance, the transactions and the scheduled bills.
+
+| Money version | Status | Tested with |
+|---|---|---|
+| Money 99 | Tested | Sample files built from real Money 99 data (Spanish edition): bank and credit card accounts, splits, transfers, a loan with its payments, scheduled bills, and investments including a bond, a CD and stock splits |
+| Money 2000 | In Progress | A sample file from the German (Austrian) edition: accounts, transactions, transfers, scheduled bills and the watch account import with Money's own balances. Splits and investments are still being checked |
+| Money 2001 | Tested | Sample files, including one with a password set |
+| Money 2002 | Tested | A sample file |
+| Money Plus Sunset | Tested | Sample files, including a password-protected one, and a real 30-year profile of 56 accounts and about 37,000 transactions, with securities and price history |
+
+**A version that is not in the table is not unsupported.** The import reads every Money file format from Money 97 to Money Plus Sunset, but a version nobody has tested yet may need some work before its files import correctly. If yours is one of them, import it into an empty profile, compare the verification report with Money's own account balances, and report anything that differs through **Settings > Help & Support > Open an Issue**.
 
 ### Before You Start
 
