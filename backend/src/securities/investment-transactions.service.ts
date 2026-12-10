@@ -2574,9 +2574,16 @@ export class InvestmentTransactionsService {
         (existing.quantity !== null && existing.quantity !== undefined
           ? Number(existing.quantity)
           : undefined),
+      // A row this edit turns into an Add Shares keeps no price the edit does
+      // not state, as `update()` stores it.
       price:
         input.price ??
-        (existing.price !== null && existing.price !== undefined
+        (existing.price !== null &&
+        existing.price !== undefined &&
+        !(
+          input.action === InvestmentAction.ADD_SHARES &&
+          existing.action !== InvestmentAction.ADD_SHARES
+        )
           ? Number(existing.price)
           : undefined),
       // Only what the request states: an unstated commission is resolved
@@ -5841,12 +5848,19 @@ export class InvestmentTransactionsService {
       if (updateDto.quantity !== undefined)
         transaction.quantity = updateDto.quantity;
       if (updateDto.price !== undefined) transaction.price = updateDto.price;
-      // An Add Shares' price is its cost basis when positive; a `0` sent or a
-      // row turned into an Add Shares without one is stored unpriced.
+      // An Add Shares' price is its cost basis when positive; a `0` sent is
+      // stored unpriced. A row this edit turns into an Add Shares carries no
+      // price the edit did not state: the earlier action's price is not a
+      // cost basis anybody entered for these shares.
       if (updateDto.price !== undefined || transaction.action !== priorAction) {
         transaction.price =
-          storedShareAdditionPrice(transaction.action, transaction.price) ??
-          null;
+          storedShareAdditionPrice(
+            transaction.action,
+            updateDto.price === undefined &&
+              transaction.action === InvestmentAction.ADD_SHARES
+              ? null
+              : transaction.price,
+          ) ?? null;
       }
       transaction.commission = chargePlan.commission;
       transaction.incomeCategoryId = incomeCategoryId;

@@ -2682,6 +2682,32 @@ describe("InvestmentTransactionsService", () => {
       },
     );
 
+    it.each([
+      [undefined, null],
+      [30, 30],
+    ])(
+      "stores a BUY turned into an ADD_SHARES with the price %p as %p, never the BUY's own",
+      async (price, stored) => {
+        // The BUY's 50 was what a purchase cost; carried onto an Add Shares it
+        // would become a cost basis nobody entered for these shares.
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder({ ...mockBuyTransaction, price: 50 }),
+        );
+
+        await service.update(userId, transactionId, {
+          action: InvestmentAction.ADD_SHARES,
+          ...(price === undefined ? {} : { price }),
+        });
+
+        expect(investmentTransactionsRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({
+            action: InvestmentAction.ADD_SHARES,
+            price: stored,
+          }),
+        );
+      },
+    );
+
     /**
      * Invariant: the carve-out for rows that predate the rule keys on what the
      * edit *changes*, not on which fields the request carried.
@@ -9599,6 +9625,17 @@ describe("InvestmentTransactionsService", () => {
       // SELL credits cash.
       expect(preview.totalAmount).toBe(790.01);
       expect(preview.cashAmount).toBe(790.01);
+    });
+
+    it("previews a BUY turned into an ADD_SHARES without the BUY's price, as update() stores it", async () => {
+      const preview = await service.previewUpdateInvestmentTransaction(
+        userId,
+        transactionId,
+        { action: InvestmentAction.ADD_SHARES },
+      );
+
+      expect(preview.price).toBeNull();
+      expect(preview.totalAmount).toBe(0);
     });
 
     it("rejects when no field is provided", async () => {
