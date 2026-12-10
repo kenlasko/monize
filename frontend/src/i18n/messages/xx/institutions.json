@@ -52,7 +52,6 @@
   },
   "validation": {
     "nameRequired": "[XX-Name is required-XX]",
-    "websiteRequired": "[XX-Website is required-XX]",
     "websiteInvalid": "[XX-Enter a valid website (e.g. td.com)-XX]",
     "countryInvalid": "[XX-Use a 2-letter country code-XX]"
   },

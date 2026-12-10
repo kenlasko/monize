@@ -31,12 +31,13 @@ export class Institution {
   @Column({ type: "varchar", length: 255 })
   name: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: "https://www.td.com",
-    description: "Institution website (used to resolve the brand favicon)",
+    description:
+      "Institution website (used to resolve the brand favicon); null when none was given",
   })
-  @Column({ type: "text" })
-  website: string;
+  @Column({ type: "text", nullable: true })
+  website: string | null;
 
   @ApiPropertyOptional({
     example: "CA",

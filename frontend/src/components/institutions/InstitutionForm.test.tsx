@@ -71,6 +71,26 @@ describe('InstitutionForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('submits without a website', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<InstitutionForm onSubmit={onSubmit} onCancel={() => {}} />);
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Local Credit Union' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Create Institution'));
+    });
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        name: 'Local Credit Union',
+        website: '',
+        country: undefined,
+      }),
+    );
+  });
+
   it('rejects an invalid website', async () => {
     const onSubmit = vi.fn();
     render(<InstitutionForm onSubmit={onSubmit} onCancel={() => {}} />);

@@ -35,7 +35,7 @@ interface AccountInfoWidgetProps {
   currentBalance?: number;
   /** The account's institution, when assigned, for the logo + name. The
    *  optional website makes the logo a link to the institution's site. */
-  institution?: (InstitutionLogoData & { website?: string }) | null;
+  institution?: (InstitutionLogoData & { website?: string | null }) | null;
   /** Scheduled bills/deposits; the soonest for this account is surfaced. */
   scheduledTransactions?: ScheduledTransaction[];
   /** Bumped by the page on every reload so the loan projection refetches in lockstep. */

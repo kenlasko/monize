@@ -16,7 +16,7 @@ interface AccountInfoBarProps {
   account: Account;
   /** The same live balance the full widget shows. */
   currentBalance?: number;
-  institution?: (InstitutionLogoData & { website?: string }) | null;
+  institution?: (InstitutionLogoData & { website?: string | null }) | null;
   /** The accounts the caret beside the name may switch to. */
   switchableAccounts?: readonly Account[];
   onSwitchAccount?: (accountId: string) => void;

@@ -109,6 +109,32 @@ describe("InstitutionsService", () => {
       expect(actionHistory.record).toHaveBeenCalled();
     });
 
+    it("creates an institution with no website and looks up no favicon", async () => {
+      institutionsRepo.findOne.mockResolvedValue(null);
+
+      const result = await service.create(userId, {
+        name: "Local Credit Union",
+      });
+
+      expect(institutionsRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ website: null, userId }),
+      );
+      expect(logoService.fetchFavicon).not.toHaveBeenCalled();
+      expect(result.website).toBeNull();
+      expect(result.hasLogo).toBe(false);
+    });
+
+    it("treats an empty website string as none", async () => {
+      institutionsRepo.findOne.mockResolvedValue(null);
+
+      await service.create(userId, { name: "Local Credit Union", website: "" });
+
+      expect(institutionsRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ website: null }),
+      );
+      expect(logoService.fetchFavicon).not.toHaveBeenCalled();
+    });
+
     it("uppercases the country code", async () => {
       institutionsRepo.findOne.mockResolvedValue(null);
       await service.create(userId, {
@@ -231,6 +257,17 @@ describe("InstitutionsService", () => {
       const saved = institutionsRepo.save.mock.calls[0][0];
       expect(saved.website).toBe("https://newbank.com");
       expect(saved.hasLogo).toBe(true);
+    });
+
+    it("clears the website and the cached logo when the website is emptied", async () => {
+      institutionsRepo.findOne.mockResolvedValue(buildInstitution());
+
+      await service.update(userId, "inst-1", { website: "" });
+
+      expect(logoService.fetchFavicon).not.toHaveBeenCalled();
+      const saved = institutionsRepo.save.mock.calls[0][0];
+      expect(saved.website).toBeNull();
+      expect(saved.hasLogo).toBe(false);
     });
 
     it("does not re-fetch the favicon when the website is unchanged", async () => {

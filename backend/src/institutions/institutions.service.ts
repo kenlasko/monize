@@ -29,7 +29,7 @@ export interface InstitutionView {
   id: string;
   userId: string;
   name: string;
-  website: string;
+  website: string | null;
   country: string | null;
   hasLogo: boolean;
   logoFetchedAt: Date | null;
@@ -47,19 +47,6 @@ export class InstitutionsService {
     private logoService: FaviconService,
     private actionHistoryService: ActionHistoryService,
   ) {}
-
-  /**
-   * Normalise a user-entered website to an absolute https URL so it works both
-   * as a stored link and as input to the favicon resolver.
-   */
-  /**
-   * Shared with securities and payees; see `common/normalize-website`. An
-   * institution's website is required, so the empty cases the shared helper
-   * reports as null cannot arise here and the return stays a plain string.
-   */
-  private normalizeWebsite(website: string): string {
-    return normalizeWebsite(website) ?? "";
-  }
 
   private toView(
     institution: Institution,
@@ -144,12 +131,16 @@ export class InstitutionsService {
       );
     }
 
-    const website = this.normalizeWebsite(dto.website);
+    // Optional: an absent, null or empty website is stored as null (see
+    // `common/normalize-website`) and there is no favicon to look for.
+    const website = normalizeWebsite(dto.website) ?? null;
 
     // Best-effort: never fail creation because the favicon could not be
     // fetched. The HTTP fetch stays outside any transaction so a slow remote
     // host cannot hold a database connection open.
-    const logo = await this.logoService.fetchFavicon(website);
+    const logo = website
+      ? await this.logoService.fetchFavicon(website)
+      : null;
 
     const saved = await withScopedDb(this.dataSource, (m) => {
       const repo = m.getRepository(Institution);
@@ -271,10 +262,13 @@ export class InstitutionsService {
     // Re-resolve the favicon whenever the website changes. The HTTP fetch
     // happens before the save transaction so it never holds a connection.
     if (dto.website !== undefined) {
-      const website = this.normalizeWebsite(dto.website);
+      // "" or null clears the website, and with it the cached icon.
+      const website = normalizeWebsite(dto.website) ?? null;
       if (website !== institution.website) {
         institution.website = website;
-        const logo = await this.logoService.fetchFavicon(website);
+        const logo = website
+          ? await this.logoService.fetchFavicon(website)
+          : null;
         this.applyLogo(institution, logo);
       }
     }
@@ -348,7 +342,9 @@ export class InstitutionsService {
    */
   async refreshLogo(userId: string, id: string): Promise<InstitutionView> {
     const institution = await this.getOwnedEntity(userId, id);
-    const logo = await this.logoService.fetchFavicon(institution.website);
+    const logo = institution.website
+      ? await this.logoService.fetchFavicon(institution.website)
+      : null;
     this.applyLogo(institution, logo);
     const saved = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Institution).save(institution),

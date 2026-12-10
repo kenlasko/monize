@@ -2,7 +2,7 @@ export interface Institution {
   id: string;
   userId: string;
   name: string;
-  website: string;
+  website: string | null;
   country: string | null;
   hasLogo: boolean;
   logoFetchedAt: string | null;
@@ -13,7 +13,7 @@ export interface Institution {
 
 export interface CreateInstitutionData {
   name: string;
-  website: string;
+  website?: string;
   country?: string;
 }
 

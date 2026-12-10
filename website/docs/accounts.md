@@ -194,7 +194,7 @@ Each account can record the **financial institution** that holds it -- the bank,
 2. In the **Institution** field, select an existing institution, or type a new name to create one.
 3. Click **Create Account** or **Update Account**.
 
-On the **Financial Institutions** page, **New Institution** adds one with its **Name**, **Website**, and an optional two-letter **Country**. The logo is fetched automatically from the website. Each institution's **Accounts** action lists the accounts assigned to it, where you can add or remove accounts. Deleting an institution unassigns its accounts without deleting them.
+On the **Financial Institutions** page, **New Institution** adds one with its **Name**, an optional **Website**, and an optional two-letter **Country**. If you give a website, the logo is fetched automatically from it. Each institution's **Accounts** action lists the accounts assigned to it, where you can add or remove accounts. Deleting an institution unassigns its accounts without deleting them.
 
 ---
 

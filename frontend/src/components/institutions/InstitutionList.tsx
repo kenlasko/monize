@@ -107,6 +107,7 @@ function institutionCountryText(institution: Institution): string {
  * what keeps the row's press handlers from also acting on it.
  */
 function InstitutionWebsite({ institution }: { institution: Institution }) {
+  if (!institution.website) return null;
   const href = toSafeExternalUrl(institution.website);
   return href ? (
     <a

@@ -13,7 +13,7 @@ export interface AccountIdentityProps {
   account: Account;
   /** The account's institution, when assigned, for the logo + name. The
    *  optional website makes the logo a link to the institution's site. */
-  institution?: (InstitutionLogoData & { website?: string }) | null;
+  institution?: (InstitutionLogoData & { website?: string | null }) | null;
   /**
    * The accounts the Accounts filter currently offers -- already narrowed by
    * the Show Accounts (All/Active/Closed) toggle -- so the caret beside the

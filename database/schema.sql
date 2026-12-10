@@ -373,7 +373,7 @@ CREATE TABLE institutions (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,
-    website TEXT NOT NULL,
+    website TEXT, -- optional (NULL = none)
     country VARCHAR(2),
     logo_data BYTEA,
     logo_content_type VARCHAR(100),

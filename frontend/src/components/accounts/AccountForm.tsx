@@ -727,7 +727,7 @@ export function AccountForm({
   }, []);
 
   const institutionOptions = useMemo(
-    () => institutions.map((i) => ({ value: i.id, label: i.name, subtitle: i.website })),
+    () => institutions.map((i) => ({ value: i.id, label: i.name, subtitle: i.website ?? undefined })),
     [institutions],
   );
 
@@ -764,7 +764,7 @@ export function AccountForm({
 
   const handleInstitutionCreated = async (data: {
     name: string;
-    website: string;
+    website?: string;
     country?: string;
   }) => {
     try {

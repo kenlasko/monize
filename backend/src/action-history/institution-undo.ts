@@ -69,14 +69,11 @@ async function clearReplacedInstitutionLogo(
   manager: EntityManager,
   action: ActionHistory,
 ): Promise<void> {
-  const restored = action.beforeData?.website;
-  const replaced = action.afterData?.website;
-  if (
-    !action.entityId ||
-    typeof restored !== "string" ||
-    typeof replaced !== "string" ||
-    restored === replaced
-  ) {
+  // A website that is absent is null, so adding or removing one counts as a
+  // change here just as swapping one address for another does.
+  const restored = action.beforeData?.website ?? null;
+  const replaced = action.afterData?.website ?? null;
+  if (!action.entityId || restored === replaced) {
     return;
   }
   await manager.update(

@@ -18,9 +18,11 @@ const buildInstitutionSchema = (t: (key: string) => string) =>
     name: z.string().min(1, t('validation.nameRequired')).max(255),
     website: z
       .string()
-      .min(1, t('validation.websiteRequired'))
       .max(2048)
-      .refine(looksLikeWebAddress, t('validation.websiteInvalid')),
+      .refine(
+        (value) => value.trim() === '' || looksLikeWebAddress(value),
+        t('validation.websiteInvalid'),
+      ),
     country: z
       .union([
         z.literal(''),
@@ -63,7 +65,7 @@ export function InstitutionForm({
     defaultValues: institution
       ? {
           name: institution.name,
-          website: institution.website,
+          website: institution.website ?? '',
           country: institution.country || '',
         }
       : { name: initialName || '', website: '', country: '' },

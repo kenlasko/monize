@@ -5,6 +5,7 @@ import {
   MaxLength,
   IsUrl,
   Matches,
+  ValidateIf,
 } from "class-validator";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 
@@ -18,15 +19,19 @@ export class CreateInstitutionDto {
   @SanitizeHtml()
   name: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: "https://www.td.com",
     description:
-      "Institution website. Used to resolve the brand favicon. The protocol is optional (https is assumed).",
+      "Optional institution website. Used to resolve the brand favicon. The protocol is optional (https is assumed). An empty string or null means no website.",
   })
+  @IsOptional()
+  // A form cleared of its website sends "", which `@IsOptional` does not waive,
+  // so the URL check is skipped for it here and the service reads it as "none".
+  @ValidateIf((_o, value) => value !== null && value !== "")
   @IsString()
   @MaxLength(2048)
   @IsUrl({ require_protocol: false, require_tld: true })
-  website: string;
+  website?: string | null;
 
   @ApiPropertyOptional({
     example: "CA",

@@ -93,7 +93,7 @@ function InstitutionsContent() {
 
   const handleFormSubmit = async (data: {
     name: string;
-    website: string;
+    website?: string;
     country?: string;
   }) => {
     try {
@@ -130,7 +130,7 @@ function InstitutionsContent() {
       result = result.filter(
         (i) =>
           i.name.toLowerCase().includes(q) ||
-          i.website.toLowerCase().includes(q) ||
+          (i.website?.toLowerCase().includes(q) ?? false) ||
           (i.country?.toLowerCase().includes(q) ?? false),
       );
     }
@@ -138,7 +138,7 @@ function InstitutionsContent() {
       let cmp = 0;
       switch (sortField) {
         case 'website':
-          cmp = a.website.localeCompare(b.website, undefined, {
+          cmp = (a.website ?? '').localeCompare(b.website ?? '', undefined, {
             sensitivity: 'base',
           });
           break;
