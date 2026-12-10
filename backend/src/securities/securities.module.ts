@@ -24,6 +24,7 @@ import { QuoteTablePreviewController } from "./quote-table-preview.controller";
 import { QuoteProviderRegistry } from "./providers/quote-provider.registry";
 import { HoldingsService } from "./holdings.service";
 import { HoldingsDriftReportService } from "./holdings-drift-report.service";
+import { AddSharesBasisRefreshService } from "./add-shares-basis-refresh.service";
 import { InvestmentTransactionsService } from "./investment-transactions.service";
 import { TransferPairLinkService } from "./transfer-pair-link.service";
 import { PortfolioService } from "./portfolio.service";
@@ -91,6 +92,7 @@ import { BondsModule } from "../bonds/bonds.module";
     QuoteProviderRegistry,
     HoldingsService,
     HoldingsDriftReportService,
+    AddSharesBasisRefreshService,
     InvestmentTransactionsService,
     PortfolioCalculationService,
     PortfolioService,

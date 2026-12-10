@@ -53,9 +53,15 @@ fact). No new invariant ID: the rules below refine the realized-gain half of
      `resolveFxRate` (INV-FX-001): never a later rate, never an unboundedly old
      one. No rate means unknown, never 1.
 4. **Shares of unknown cost make every figure drawn on them unknown.**
-   `ADD_SHARES` / `REMOVE_SHARES` with a non-zero quantity, an unpriced
-   acquisition, an unconvertible return of capital and an unresolved transfer
-   mark the position's basis unknown until the position closes to zero. A
+   An unpriced `ADD_SHARES` or a `REMOVE_SHARES` with a non-zero quantity, an
+   unpriced acquisition, an unconvertible return of capital and an unresolved
+   transfer mark the position's basis unknown until the position closes to
+   zero. One row-level predicate decides the first,
+   `isUnknownCostShareMovement` (`backend/src/securities/investment-replay.util.ts`):
+   a `REMOVE_SHARES`, or an `ADD_SHARES` without a positive `price` (a stored
+   `0` included). A priced `ADD_SHARES` is an acquisition of
+   `acquisitionCost(row)`, as an own-row `TRANSFER_IN` is, with no cash and no
+   income (`docs/future-plans/add-shares-cost-basis.md`). A
    disposal drawn on an unknown basis has `costBasis` and `realizedGain` of
    `null`; its proceeds stay known.
 5. **A subtotal is not a total.** Where a total is `null` the known part goes in
@@ -74,7 +80,8 @@ fact). No new invariant ID: the rules below refine the realized-gain half of
 | Basis history | Proceeds currency | Result |
 | --- | --- | --- |
 | all priced, same currency as the report | the report's | complete gain |
-| holds an `ADD_SHARES` / `REMOVE_SHARES` lot | any | gain `null`, reason `quantity_only_action`, proceeds known |
+| holds an unpriced `ADD_SHARES` or a `REMOVE_SHARES` lot | any | gain `null`, reason `quantity_only_action`, proceeds known |
+| holds a priced `ADD_SHARES` lot, everything else priced | the report's | complete gain; the lot's basis is `quantity * price` |
 | holds an unpriced acquisition | any | gain `null`, reason `unpriced_acquisition` |
 | a basis row converts by rule 3 | the report's | complete gain in the report's currency |
 | a basis row has no usable rate | any | gain `null`, reason `mixed_basis_currency` |
@@ -90,10 +97,13 @@ fact). No new invariant ID: the rules below refine the realized-gain half of
 | some on an unknown basis | `null` | false | the sum over the known ones |
 | all on an unknown basis | `null` | false | `0` |
 
-A period that moves shares with `ADD_SHARES` / `REMOVE_SHARES` also reports
-`totalCapitalGain` and `unrealizedGain` as `null`: the value change includes
-shares that arrived or left with no cost or proceeds, so `endValue - startValue
-+ sells - buys` is not a gain.
+A period that moves shares with an unpriced `ADD_SHARES` or a `REMOVE_SHARES`
+also reports `totalCapitalGain` and `unrealizedGain` as `null`: the value
+change includes shares that arrived or left with no cost or proceeds, so
+`endValue - startValue + sells - buys` is not a gain. A priced `ADD_SHARES` is
+a flow at the market price on its date, as a `TRANSFER_IN` leg is: its stated
+cost is the basis, not the inflow, and with no price on the day the flow is
+unknown.
 
 ## 4. Numerical examples
 
@@ -106,6 +116,9 @@ shares that arrived or left with no cost or proceeds, so `endValue - startValue
 | 5 | as 3 with no USD to CAD rate on or before the buy date (within `FX_MAX_RATE_AGE_DAYS`) | 485 | cost `null`, gain `null`, reason `mixed_basis_currency`, proceeds 1,485 |
 | 6 | USD brokerage, USD security. `BUY` 10 @ 100 from CAD chequing at 1.35 (1,350 CAD). `SELL` 10 @ 110 into USD (rate 1) | 1,100 less 1,350 = loss 250 | basis 1,000 USD (native amount, no rate), gain 100 |
 | 7 | `BUY` 10 @ 100 plus 10 commission, `SELL` 10 @ 110 | | basis 1,010 in realized gains, lots replay and by period alike; gain 90 |
+| 8 | `ADD_SHARES` 100 @ 40, `BUY` 100 @ 50, `SELL` 100 @ 60 (6,000) | realized `null`, `quantity_only_action` | average cost 45: per sale cost 4,500, gain 1,500; the 100 left hold a basis of 4,500 in the lots replay, the holdings rebuild and the investment report; no income |
+| 9 | `ADD_SHARES` 10 @ 100 on a day the market closes at 120, period end 130 | by period: flows incomplete, total `null` | basis 1,000; by period `buys` 1,200 and total capital gain 100 |
+| 10 | as 1 with the `ADD_SHARES` price stored as `0` | | exactly as 1 |
 
 ## 5. Missing-data policy
 
@@ -133,6 +146,7 @@ shares that arrived or left with no cost or proceeds, so `endValue - startValue
 | Test | Fails on the old code because |
 | --- | --- |
 | realized gains: examples 1 and 2 | (1 already null; kept as the regression pin) |
+| realized gains, lots, by period, holdings rebuild and investment report: examples 8 to 10 | a priced `ADD_SHARES` was quantity-only everywhere |
 | by period: `ADD_SHARES` + `BUY` + `SELL` in one period and across periods | realized 3,500 with no flag |
 | by period: `REMOVE_SHARES` | the share count moved with no flag |
 | by period: examples 3, 5 and 6 | `buys` / `sells` in the settlement currency |

@@ -599,7 +599,7 @@ export class McpInvestmentsTools {
               price: numberArg(z.number().min(0).max(999999999999))
                 .optional()
                 .describe(
-                  "Price per share; with no quantity, a distribution's gross before fees and taxes. On ADD_SHARES, optional: the per-share cost basis of the shares added (no cash moves); omit it when the cost is unknown.",
+                  "Price per share; with no quantity, a distribution's gross before fees and taxes.",
                 ),
               commission: numberArg(z.number().min(0).max(999999999999))
                 .optional()
