@@ -274,6 +274,8 @@
     "selectSecurityOptional": "选择证券（可选）...",
     "quantityShares": "数量（股数）",
     "pricePerShare": "每股价格",
+    "costPerShareOptional": "每股成本（可选）",
+    "costPerShareHelp": "成本未知时请留空。这些股份的收益将未知。",
     "accruedInterest": "应计利息",
     "accruedInterestHelp": "赎回时一并支付的利息。它记为利息收入，并与赎回款项作为一笔现金交易同时到账 — 请勿为其单独添加交易。",
     "description": "描述（可选）",

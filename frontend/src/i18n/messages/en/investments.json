@@ -307,6 +307,8 @@
     "selectSecurityOptional": "Select the security (optional)...",
     "quantityShares": "Quantity (Shares)",
     "pricePerShare": "Price per Share",
+    "costPerShareOptional": "Cost per Share (optional)",
+    "costPerShareHelp": "Leave blank if the cost is unknown. The gains on these shares are then unknown.",
     "accruedInterest": "Accrued Interest",
     "accruedInterestHelp": "Interest paid out with the redemption. It is recorded as interest income and arrives with the proceeds in a single cash entry — do not add a separate transaction for it.",
     "description": "Description (optional)",

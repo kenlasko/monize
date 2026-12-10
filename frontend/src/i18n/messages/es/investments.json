@@ -274,6 +274,8 @@
     "selectSecurityOptional": "Selecciona el valor (opcional)...",
     "quantityShares": "Cantidad (Acciones)",
     "pricePerShare": "Precio por Acción",
+    "costPerShareOptional": "Costo por acción (opcional)",
+    "costPerShareHelp": "Déjelo en blanco si se desconoce el costo. Las ganancias de estas acciones quedarán desconocidas.",
     "accruedInterest": "Intereses devengados",
     "accruedInterestHelp": "Intereses pagados con el rescate. Se registran como ingresos por intereses y llegan junto con el importe en un único movimiento de efectivo: no añadas una transacción aparte.",
     "description": "Descripción (opcional)",

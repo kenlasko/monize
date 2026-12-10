@@ -610,6 +610,124 @@ describe('InvestmentTransactionForm', () => {
     expect('incomeCategoryId' in payload).toBe(false);
   });
 
+  it('shows the cost per share of a priced Add Shares row and sends it on save', async () => {
+    const transaction = {
+      id: 't1', accountId: 'a1', action: 'ADD_SHARES' as const, transactionDate: '2024-06-15',
+      quantity: 10, price: 12.5, commission: 0, totalAmount: 0,
+      description: 'Match', securityId: 'sec-1',
+    } as any;
+    render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
+    await waitFor(() => {
+      expect(screen.getByText('Update Transaction')).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText('Cost per Share (optional)')).toHaveValue('12.500000');
+    expect(screen.getByText(/gains on these shares are then unknown/)).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update Transaction'));
+    });
+    await waitFor(() => {
+      expect(investmentsApi.updateTransaction).toHaveBeenCalled();
+    });
+    const payload = vi.mocked(investmentsApi.updateTransaction).mock.calls[0][1] as any;
+    expect(payload.price).toBe(12.5);
+  });
+
+  it('sends 0 when the cost of a priced Add Shares row is cleared, so the server drops it', async () => {
+    const transaction = {
+      id: 't1', accountId: 'a1', action: 'ADD_SHARES' as const, transactionDate: '2024-06-15',
+      quantity: 10, price: 12.5, commission: 0, totalAmount: 0,
+      description: 'Match', securityId: 'sec-1',
+    } as any;
+    render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
+    await waitFor(() => {
+      expect(screen.getByText('Update Transaction')).toBeInTheDocument();
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Cost per Share (optional)'), { target: { value: '' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update Transaction'));
+    });
+    await waitFor(() => {
+      expect(investmentsApi.updateTransaction).toHaveBeenCalled();
+    });
+    const payload = vi.mocked(investmentsApi.updateTransaction).mock.calls[0][1] as any;
+    expect(payload.price).toBe(0);
+  });
+
+  const createAddShares = async (cost: string | null) => {
+    render(<InvestmentTransactionForm accounts={accounts} />);
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Transaction Type'), { target: { value: 'ADD_SHARES' } });
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Brokerage Account'), { target: { value: 'a1' } });
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Security'), { target: { value: 'sec-1' } });
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Quantity (Shares)'), { target: { value: '10' } });
+    });
+    if (cost !== null) {
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Cost per Share (optional)'), { target: { value: cost } });
+      });
+    }
+    await act(async () => {
+      fireEvent.click(screen.getByText('Create Transaction'));
+    });
+    await waitFor(() => {
+      expect(investmentsApi.createTransaction).toHaveBeenCalled();
+    });
+    return vi.mocked(investmentsApi.createTransaction).mock.calls[0][0] as any;
+  };
+
+  it('creates an Add Shares with a typed cost as its price', async () => {
+    const payload = await createAddShares('12.5');
+    expect(payload.action).toBe('ADD_SHARES');
+    expect(payload.price).toBe(12.5);
+  });
+
+  it('creates an Add Shares with a blank cost and no price', async () => {
+    const payload = await createAddShares(null);
+    expect(payload.action).toBe('ADD_SHARES');
+    expect(payload.price).toBeUndefined();
+  });
+
+  it('keeps an unpriced Add Shares row unpriced on edit (sends 0)', async () => {
+    const transaction = {
+      id: 't1', accountId: 'a1', action: 'ADD_SHARES' as const, transactionDate: '2024-06-15',
+      quantity: 10, price: null, commission: 0, totalAmount: 0,
+      description: 'Gift', securityId: 'sec-1',
+    } as any;
+    render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
+    await waitFor(() => {
+      expect(screen.getByText('Update Transaction')).toBeInTheDocument();
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update Transaction'));
+    });
+    await waitFor(() => {
+      expect(investmentsApi.updateTransaction).toHaveBeenCalled();
+    });
+    const payload = vi.mocked(investmentsApi.updateTransaction).mock.calls[0][1] as any;
+    expect(payload.price).toBe(0);
+  });
+
+  it('shows no cost per share for Remove Shares', async () => {
+    const transaction = {
+      id: 't1', accountId: 'a1', action: 'REMOVE_SHARES' as const, transactionDate: '2024-06-15',
+      quantity: 10, price: null, commission: 0, totalAmount: 0,
+      description: 'Fix', securityId: 'sec-1',
+    } as any;
+    render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
+    await waitFor(() => {
+      expect(screen.getByText('Update Transaction')).toBeInTheDocument();
+    });
+    expect(screen.queryByLabelText('Cost per Share (optional)')).not.toBeInTheDocument();
+  });
+
   it('shows funding account select for BUY action', async () => {
     render(<InvestmentTransactionForm accounts={accounts} />);
     await waitFor(() => {

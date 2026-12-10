@@ -274,6 +274,8 @@
     "selectSecurityOptional": "Wybierz papier wartościowy (opcjonalnie)...",
     "quantityShares": "Ilość (udziały)",
     "pricePerShare": "Cena za udział",
+    "costPerShareOptional": "Koszt za udział (opcjonalnie)",
+    "costPerShareHelp": "Pozostaw puste, jeśli koszt jest nieznany. Zysk z tych udziałów będzie wtedy nieznany.",
     "accruedInterest": "Odsetki naliczone",
     "accruedInterestHelp": "Odsetki wypłacone przy wykupie. Są księgowane jako przychód z odsetek i wpływają razem z kwotą wykupu jako jeden wpis gotówkowy — nie dodawaj dla nich osobnej transakcji.",
     "description": "Opis (opcjonalnie)",

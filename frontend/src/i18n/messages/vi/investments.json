@@ -274,6 +274,8 @@
     "selectSecurityOptional": "Chọn chứng khoán (không bắt buộc)...",
     "quantityShares": "Số lượng (Cổ phiếu)",
     "pricePerShare": "Giá mỗi cổ phiếu",
+    "costPerShareOptional": "Giá vốn mỗi cổ phiếu (tùy chọn)",
+    "costPerShareHelp": "Để trống nếu không biết giá vốn. Khi đó lãi/lỗ của các cổ phiếu này sẽ không xác định.",
     "accruedInterest": "Lãi dồn tích",
     "accruedInterestHelp": "Lãi được trả khi đáo hạn. Khoản này được ghi nhận là thu nhập lãi và về cùng tiền gốc trong một bút toán tiền mặt duy nhất — đừng thêm giao dịch riêng cho nó.",
     "description": "Mô tả (tùy chọn)",

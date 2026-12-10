@@ -214,7 +214,7 @@ For the biggest daily moves across your holdings at a glance, add the [Top Mover
 | **Reinvest Interest** | Interest reinvested as additional shares | No cash change |
 | **Reinvest Short-Term Cap Gain** / **Reinvest Long-Term Cap Gain** | A capital gain distribution reinvested as additional shares | No cash change |
 | **Stock Split** | Changes the number of shares (for example 2 new shares for every 1 old) | No cash change |
-| **Add Shares** / **Remove Shares** | Add or remove shares without a purchase or sale (for example a gift or a correction) | No cash change |
+| **Add Shares** / **Remove Shares** | Add or remove shares without a purchase or sale (for example a gift or a correction). Add Shares can carry an optional cost per share as its cost basis; without one the gains on those shares are unknown | No cash change |
 | **Redeem CD/Bond** | A bond or certificate of deposit paying back its principal, with any accrued interest | Cash increases |
 | **Transfer** | Move shares to another investment account, keeping their cost basis. The register shows the two sides as **Transfer Out** and **Transfer In** | No cash change |
 

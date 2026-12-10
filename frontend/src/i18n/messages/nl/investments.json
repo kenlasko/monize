@@ -274,6 +274,8 @@
     "selectSecurityOptional": "Selecteer het waardepapier (optioneel)...",
     "quantityShares": "Aantal (aandelen)",
     "pricePerShare": "Koers per aandeel",
+    "costPerShareOptional": "Kosten per aandeel (optioneel)",
+    "costPerShareHelp": "Laat leeg als de kosten onbekend zijn. De winst op deze aandelen is dan onbekend.",
     "accruedInterest": "Opgelopen rente",
     "accruedInterestHelp": "Rente die bij de aflossing wordt uitgekeerd. Deze wordt als rente-inkomsten vastgelegd en komt samen met de opbrengst binnen als één kasboeking — voeg er geen aparte transactie voor toe.",
     "description": "Omschrijving (optioneel)",
