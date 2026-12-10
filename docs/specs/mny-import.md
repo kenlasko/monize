@@ -661,10 +661,11 @@ $18,457.22 overdrawn where Money's own cash rows for that account net to $91.00,
 contribution. The signal is `TRN_XFER`: `act` 1 has a cash counterpart 2,015 times in 2,029 and
 `act` 3 has one 1,090 times in 1,090, while `act` 12 has one **zero** times in 92, exactly like
 the `act` 9 reinvestments. 82 of the 92 sit in the one RRSP whose `ACCT` row sets `fEmpMatch`.
-Mapped to REINVEST — a value and a position, no cash leg — the sleeve lands on Money's $91.00.
-It stays in `MNY_UNCONFIRMED_ACTIONS`: the effect is measured, and issue #1149 later supplied the
-name (Money's "Add Shares" activity), but Monize's REINVEST mapping remains a translation — chosen
-so the stated value survives as cost basis — so the rows stay visible in the verification report.
+Mapped to ADD_SHARES — a position and no cash leg, priced at `|amt| / qty` so the value
+survives as cost basis (issue #2966; a zero `amt` stays unpriced) — the sleeve lands on Money's
+$91.00. It left `MNY_UNCONFIRMED_ACTIONS` with that change: the effect is measured and issue
+#1149 supplied the name (Money's "Add Shares" activity). Rows imported earlier as REINVEST are
+not rewritten.
 
 **`SEC_SPLIT` ratios are not applied to positions, because Money does not apply them either.**
 Seven positions across two files prove it: the maintainer's brokerage bought 200 VTI before a 1:2

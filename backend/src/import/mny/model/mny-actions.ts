@@ -138,9 +138,10 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
   // for tax reporting. Each of these behaves financially exactly as its base
   // action does (see `baseInvestmentAction`).
   [MNY_ACTION.REINVEST_INTEREST, InvestmentAction.REINVEST_INTEREST],
-  // Value and quantity like a buy, cash like a reinvestment -- and REINVEST is
-  // the only Monize action that is both, so the cost basis survives.
-  [MNY_ACTION.CONTRIBUTION, InvestmentAction.REINVEST],
+  // Money's Add Shares: units with no cash and no income. The stated value
+  // becomes the per-share price, which an ADD_SHARES row keeps as cost basis
+  // (issue #2966); a zero value leaves the row unpriced.
+  [MNY_ACTION.CONTRIBUTION, InvestmentAction.ADD_SHARES],
   [MNY_ACTION.REMOVE_SHARES, InvestmentAction.REMOVE_SHARES],
   [MNY_ACTION.CAPITAL_GAIN, InvestmentAction.CAPITAL_GAIN],
   [MNY_ACTION.ADD_SHARES, InvestmentAction.ADD_SHARES],
@@ -165,14 +166,6 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
  * mapper must attach a warning to every transaction it maps through one of
  * these, so the verification report shows the user what was assumed.
  *
- * `CONTRIBUTION` is here because the file proves what it does -- to a
- * position, and to cash -- and issue #1149 supplies Money's name for it
- * ("Add Shares"), but Monize models it as REINVEST so the stated value
- * survives as cost basis; the warning keeps that translation reviewable,
- * because a REINVEST counts its value as reinvested income in the investment
- * reports, which an employer contribution or a gift of shares is not
- * (issue #2962 asked for it to graduate, and this is why it did not; #2963
- * lets ADD_SHARES carry a basis so it can).
  * The `act` 10 / 24 / 26 / 30 distribution family is the converse: each is
  * named by issue #1149's reporter against Money's own register and
  * corroborated by Money's QIF vocabulary, but no file available here carries
@@ -184,12 +177,12 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
  * already measured, so nothing about it is assumed any more. `act` 27 and 29
  * left it with issue #2962: a Money Plus file stores them exactly as it
  * stores the `act` 9 reinvestment they map like, and every holding and
- * balance they touched imported equal to Money's.
+ * balance they touched imported equal to Money's. `act` 12 left it with
+ * issue #2966: it maps to a priced Add Shares, which is what Money calls it.
  */
 export const MNY_UNCONFIRMED_ACTIONS: ReadonlySet<number> = new Set([
   MNY_ACTION.REINVEST_ALT,
   MNY_ACTION.CAPITAL_GAIN,
-  MNY_ACTION.CONTRIBUTION,
   MNY_ACTION.REINVEST_INTEREST,
   MNY_ACTION.ST_CAPITAL_GAINS_DIST,
   MNY_ACTION.LT_CAPITAL_GAINS_DIST,
