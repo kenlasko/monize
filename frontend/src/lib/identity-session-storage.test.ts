@@ -7,6 +7,7 @@ import {
   INTRADAY_CACHE_PREFIX,
 } from './identity-session-storage';
 import { LAST_TRANSACTION_CURRENCY_KEY } from './lastTransactionCurrency';
+import { BINARY_IMPORT_RESUME_KEY } from './binary-import-resume';
 import {
   LAST_TRANSACTION_DATE_KEY,
   LAST_INVESTMENT_TRANSACTION_DATE_KEY,
@@ -23,6 +24,7 @@ describe('clearIdentityScopedSessionStorage', () => {
         LAST_TRANSACTION_CURRENCY_KEY,
         LAST_TRANSACTION_DATE_KEY,
         LAST_INVESTMENT_TRANSACTION_DATE_KEY,
+        BINARY_IMPORT_RESUME_KEY,
       ].sort(),
     );
   });

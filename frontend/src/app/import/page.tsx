@@ -306,7 +306,7 @@ function ImportContent() {
           wizard.binary.job.result ? (
           <MnyVerificationReport
             result={wizard.binary.job.result}
-            currencyCode={wizard.binary.preview?.baseCurrency ?? 'USD'}
+            currencyCode={wizard.binaryBaseCurrency ?? 'USD'}
             filename={wizard.mnyFileName}
             format={wizard.binaryFormat}
             onDone={wizard.handleMnyDone}

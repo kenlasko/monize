@@ -899,3 +899,79 @@ describe('useMnyImport with another client', () => {
     expect(result.current.uploadError).toEqual({ code: 'kmyEncryptedFile', message: 'encrypted' });
   });
 });
+
+describe('useMnyImport resume', () => {
+  const JOB_ID = '7f8e2a4c-1b3d-4e5f-9a6b-0c1d2e3f4a5b';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('shows the job and polls it while it runs', async () => {
+    vi.useFakeTimers();
+    try {
+      mockedApi.getJob.mockResolvedValue(job({ id: JOB_ID, status: 'running' }));
+      const { result, unmount } = renderHook(() => useMnyImport());
+
+      await act(async () => {
+        await expect(result.current.resume(JOB_ID)).resolves.toMatchObject({
+          id: JOB_ID,
+        });
+      });
+      expect(result.current.job?.id).toBe(JOB_ID);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(mockedApi.getJob.mock.calls.length).toBeGreaterThan(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not poll a job that has already finished', async () => {
+    vi.useFakeTimers();
+    try {
+      mockedApi.getJob.mockResolvedValue(job({ id: JOB_ID, status: 'completed' }));
+      const { result, unmount } = renderHook(() => useMnyImport());
+
+      await act(async () => {
+        await result.current.resume(JOB_ID);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+
+      expect(mockedApi.getJob).toHaveBeenCalledTimes(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('resolves to null for a job the server no longer has', async () => {
+    mockedApi.getJob.mockRejectedValue(
+      new AxiosError('Not Found', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 404,
+      } as never),
+    );
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await expect(result.current.resume(JOB_ID)).resolves.toBeNull();
+    });
+    expect(result.current.job).toBeNull();
+  });
+
+  it('rejects when the backend cannot be reached', async () => {
+    mockedApi.getJob.mockRejectedValue(new AxiosError('Network Error'));
+    const { result } = renderHook(() => useMnyImport());
+
+    await act(async () => {
+      await expect(result.current.resume(JOB_ID)).rejects.toBeInstanceOf(
+        AxiosError,
+      );
+    });
+  });
+});

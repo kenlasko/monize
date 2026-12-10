@@ -1,4 +1,5 @@
 import { createLogger } from '@/lib/logger';
+import { BINARY_IMPORT_RESUME_KEY } from '@/lib/binary-import-resume';
 import { LAST_TRANSACTION_CURRENCY_KEY } from '@/lib/lastTransactionCurrency';
 import {
   LAST_TRANSACTION_DATE_KEY,
@@ -28,6 +29,7 @@ export const IDENTITY_SCOPED_SESSION_KEYS: readonly string[] = [
   LAST_TRANSACTION_DATE_KEY,
   LAST_INVESTMENT_TRANSACTION_DATE_KEY,
   LAST_TRANSACTION_CURRENCY_KEY,
+  BINARY_IMPORT_RESUME_KEY,
 ];
 
 export function clearAllIntradayCache(): void {

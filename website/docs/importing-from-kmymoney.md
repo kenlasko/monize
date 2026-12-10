@@ -76,7 +76,7 @@ This step is worth the minute it takes.
 
 **Step 3: Start the import**
 
-Choose the [import options](#import-options) under the accounts, then click **Start import**. It runs on the server, so you can leave the page and come back. A large file takes a few minutes. The progress list shows which phase is running, with a row counter: preparing; accounts, categories and payees; transactions; investments; scheduled transactions; prices and exchange rates; recalculating balances; verifying.
+Choose the [import options](#import-options) under the accounts, then click **Start import**. It runs on the server, so you can leave the page and come back: in the same browser tab, the import page opens on the running import again, even after a reload. A large file takes a few minutes. The progress list shows which phase is running, with a row counter: preparing; accounts, categories and payees; transactions; investments; scheduled transactions; prices and exchange rates; recalculating balances; verifying.
 
 Only one import can run at a time for your account. If the server restarts mid-import, nothing is left half-written: **Try again** runs it again from the file you already uploaded, and **Start over** goes back to the upload step.
 

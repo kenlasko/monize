@@ -59,6 +59,11 @@ import {
   MNY_FORMAT,
 } from '@/lib/binary-import-format';
 import {
+  forgetRunningImport,
+  readRunningImport,
+  rememberRunningImport,
+} from '@/lib/binary-import-resume';
+import {
   matchFilenameToAccount,
   buildCategoryMappings,
   buildAccountMappings,
@@ -157,9 +162,53 @@ export function useImportWizard() {
     start: startMny,
     options: mnyOptions,
   } = binary;
-  const { upload: uploadMny, reset: resetMny } = mny;
-  const { upload: uploadKmy, reset: resetKmy } = kmy;
+  const { upload: uploadMny, reset: resetMny, resume: resumeMny } = mny;
+  const { upload: uploadKmy, reset: resetKmy, resume: resumeKmy } = kmy;
   const [mnyFileName, setMnyFileName] = useState('');
+  // The base currency of a job picked up after a reload, which has no preview.
+  const [resumedBaseCurrency, setResumedBaseCurrency] = useState<string | null>(
+    null,
+  );
+  const binaryBaseCurrency =
+    binary.preview?.baseCurrency ?? resumedBaseCurrency;
+
+  // A reload mid-import (the backend-down banner does one by itself) put the
+  // wizard back on its upload screen while the job ran on. The job this tab
+  // was showing is remembered, and picked up again here.
+  useEffect(() => {
+    const saved = readRunningImport();
+    if (saved === null) return;
+    let cancelled = false;
+    const resume = saved.format === 'kmy' ? resumeKmy : resumeMny;
+    resume(saved.jobId)
+      .then((job) => {
+        if (cancelled) return;
+        if (job === null) {
+          forgetRunningImport();
+          return;
+        }
+        setBinaryFormatId(saved.format);
+        setMnyFileName(saved.fileName);
+        setResumedBaseCurrency(saved.baseCurrency);
+        setStep('mnyImporting');
+      })
+      // Still unreachable: the entry stays for the next load to try.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [resumeMny, resumeKmy]);
+
+  const runningJobId = step === 'mnyImporting' ? (binary.job?.id ?? null) : null;
+  useEffect(() => {
+    if (runningJobId === null || binaryBaseCurrency === null) return;
+    rememberRunningImport({
+      format: binaryFormatId,
+      jobId: runningJobId,
+      fileName: mnyFileName,
+      baseCurrency: binaryBaseCurrency,
+    });
+  }, [runningJobId, binaryFormatId, mnyFileName, binaryBaseCurrency]);
   const [showMnyWipeConfirm, setShowMnyWipeConfirm] = useState(false);
   const [importFiles, setImportFiles] = useState<ImportFileData[]>([]);
   const fileContent = importFiles[0]?.fileContent || '';
@@ -1464,6 +1513,7 @@ export function useImportWizard() {
     resetMny();
     resetKmy();
     setMnyFileName('');
+    setResumedBaseCurrency(null);
     setShowMnyWipeConfirm(false);
     setImportFiles([]);
     setStep('upload');
@@ -1505,7 +1555,7 @@ export function useImportWizard() {
     // Microsoft Money (.mny) and KMyMoney (.kmy, .xml): `binary` is the hook of
     // the file in the wizard, `binaryFormat` its descriptor; `mny` and `kmy`
     // are each format's own hook.
-    mny, kmy, binary, binaryFormat, mnyFileName, handleMnyPasswordSubmit, handleMnyStart, handleMnyDone,
+    mny, kmy, binary, binaryFormat, binaryBaseCurrency, mnyFileName, handleMnyPasswordSubmit, handleMnyStart, handleMnyDone,
     showMnyWipeConfirm, handleMnyImportClick, handleMnyWipeConfirm,
     cancelMnyWipeConfirm: () => setShowMnyWipeConfirm(false),
   };

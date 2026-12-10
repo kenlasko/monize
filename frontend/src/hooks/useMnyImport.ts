@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { getErrorCode, getErrorMessage } from '@/lib/errors';
+import { forgetRunningImport } from '@/lib/binary-import-resume';
 import {
   MnyImportJob,
   MnyImportOptionsInput,
@@ -70,6 +71,8 @@ export interface UseMnyImportResult {
   selectedBillHandles: ReadonlySet<number>;
   options: MnyImportOptionsInput;
   upload: (file: File, password?: string) => Promise<boolean>;
+  /** Shows and polls a job started before a reload; null when it is gone. */
+  resume: (jobId: string) => Promise<MnyImportJob | null>;
   /** Re-uploads the file already chosen, with the password just entered. */
   retryWithPassword: (password: string) => Promise<boolean>;
   toggleAccount: (handle: number) => void;
@@ -384,6 +387,31 @@ export function useMnyImport(
     [preview, startWith],
   );
 
+  /**
+   * Picks up a job this tab started before a reload: shows its current state
+   * and polls it until it ends. Resolves to the job, or null when the server no
+   * longer has it for this user (404). Any other failure rejects, so a backend
+   * that is still unreachable does not cost the user the way back.
+   */
+  const resume = useCallback(
+    async (jobId: string): Promise<MnyImportJob | null> => {
+      try {
+        const latest = await client.getJob(jobId);
+        setJob(latest);
+        if (latest.status !== 'completed' && latest.status !== 'failed') {
+          beginPolling(jobId);
+        }
+        return latest;
+      } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 404) {
+          return null;
+        }
+        throw error;
+      }
+    },
+    [beginPolling, client],
+  );
+
   /** A retry is a new job over the same staged file -- no re-upload. */
   const retry = useCallback(() => {
     setJob(null);
@@ -419,6 +447,9 @@ export function useMnyImport(
     setOptions({});
     pendingFile.current = null;
     wipePerformed.current = false;
+    // Start over and a new file both come through here: nothing is left for a
+    // reload to resume.
+    forgetRunningImport();
   }, [client, stopPolling]);
 
   return {
@@ -433,6 +464,7 @@ export function useMnyImport(
     selectedBillHandles,
     options,
     upload,
+    resume,
     retryWithPassword,
     toggleAccount,
     setAllAccounts,
