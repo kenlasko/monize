@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}，基准货币 {currency}。下面的余额是根据文件本身计算的，因此您可以在导入前与 Money 核对。",
     "era": {
       "money99": "Money 97-99 格式",
-      "money2001": "Money 2001 格式",
+      "money2001": "Money 2000/2001 格式",
       "money2002": "Money 2002 格式",
       "moneyPlus": "Money Plus / Sunset 格式",
       "unknown": "无法识别的 Money 版本"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, other {# 个账户}}引用了文件中未定义的货币，将使用基准货币。",
     "categoryFlattened": "{count, plural, other {# 个类别}}层级超过两层，已合并到其父类别。",
     "categoryTypeInferred": "{count, plural, other {# 个类别}}缺少 Money 的收入标记，收入或支出根据类别树推断。",
+    "categoryTypeOverridden": "{count, plural, other {# 个类别}}的 Money 收入标记与类别树不一致，Monize 以类别树为准。",
     "degeneratePayeeSkipped": "已跳过 Money 内部保留的 {count, plural, other {# 个占位收款人}}。",
     "unknownClassificationItem": "{count, plural, one {# 笔交易} other {# 笔交易}}引用了文件中未定义的分类项目，已在没有该标签的情况下导入。",
     "unusableTransaction": "{count, plural, other {# 笔交易}}没有账户或可用日期，已跳过。",

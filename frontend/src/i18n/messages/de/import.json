@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, Basiswährung {currency}. Die Salden unten werden aus der Datei selbst berechnet, sodass Sie sie vor dem Import mit Money vergleichen können.",
     "era": {
       "money99": "Money-97-99-Format",
-      "money2001": "Money-2001-Format",
+      "money2001": "Money-2000/2001-Format",
       "money2002": "Money-2002-Format",
       "moneyPlus": "Money-Plus-/Sunset-Format",
       "unknown": "unbekannte Money-Version"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, one {# Konto verweist} other {# Konten verweisen}} auf eine Währung, die die Datei nicht definiert, und verwenden die Basiswährung.",
     "categoryFlattened": "{count, plural, one {# Kategorie war} other {# Kategorien waren}} tiefer als zwei Ebenen und wurden in die übergeordnete Kategorie zusammengeführt.",
     "categoryTypeInferred": "Bei {count, plural, one {# Kategorie} other {# Kategorien}} fehlte das Einnahmen-Kennzeichen von Money; Einnahme oder Ausgabe wurde aus dem Kategoriebaum abgeleitet.",
+    "categoryTypeOverridden": "Bei {count, plural, one {# Kategorie} other {# Kategorien}} widersprach das Einnahmen-Kennzeichen von Money dem Kategoriebaum; Monize ist dem Kategoriebaum gefolgt.",
     "degeneratePayeeSkipped": "{count, plural, one {# Platzhalter-Zahlungsempfänger} other {# Platzhalter-Zahlungsempfänger}}, die Money intern führt, wurden übersprungen.",
     "unknownClassificationItem": "{count, plural, one {# Buchung nannte ein Klassifizierungselement} other {# Buchungen nannten Klassifizierungselemente}}, das die Datei nicht definiert, und wurde ohne dieses Tag importiert.",
     "unusableTransaction": "{count, plural, one {# Transaktion hatte} other {# Transaktionen hatten}} kein Konto oder kein verwendbares Datum und wurden übersprungen.",

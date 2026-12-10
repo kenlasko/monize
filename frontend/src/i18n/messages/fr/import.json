@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, devise de base {currency}. Les soldes ci-dessous sont calculés depuis le fichier lui-même, vous pouvez donc les comparer à Money avant d'importer.",
     "era": {
       "money99": "format Money 97-99",
-      "money2001": "format Money 2001",
+      "money2001": "format Money 2000/2001",
       "money2002": "format Money 2002",
       "moneyPlus": "format Money Plus / Sunset",
       "unknown": "version de Money inconnue"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, one {# compte référence} other {# comptes référencent}} une devise que le fichier ne définit pas et utilisent la devise de base.",
     "categoryFlattened": "{count, plural, one {# catégorie dépassait} other {# catégories dépassaient}} deux niveaux et ont été regroupées dans leur catégorie parente.",
     "categoryTypeInferred": "L'indicateur de revenu de Money manquait pour {count, plural, one {# catégorie} other {# catégories}} ; revenu ou dépense a été déduit de l'arborescence.",
+    "categoryTypeOverridden": "L'indicateur de revenu de Money contredisait l'arborescence pour {count, plural, one {# catégorie} other {# catégories}} ; Monize a suivi l'arborescence.",
     "degeneratePayeeSkipped": "{count, plural, one {# bénéficiaire fictif} other {# bénéficiaires fictifs}} que Money conserve en interne ont été ignorés.",
     "unknownClassificationItem": "{count, plural, one {# transaction désignait un élément de classification} other {# transactions désignaient des éléments de classification}} que le fichier ne définit pas et ont été importées sans ce tag.",
     "unusableTransaction": "{count, plural, one {# transaction n'avait} other {# transactions n'avaient}} ni compte ni date exploitable et ont été ignorées.",

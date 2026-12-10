@@ -421,7 +421,7 @@
     "fileSummary": "{filename} -- {era}, waluta bazowa {currency}. Poniższe salda są obliczone z samego pliku, więc możesz porównać je z Money przed importem.",
     "era": {
       "money99": "format Money 97-99",
-      "money2001": "format Money 2001",
+      "money2001": "format Money 2000/2001",
       "money2002": "format Money 2002",
       "moneyPlus": "format Money Plus / Sunset",
       "unknown": "nieznana wersja Money"
@@ -584,6 +584,7 @@
     "unknownCurrency": "{count, plural, one {# konto odwołuje się} few {# konta odwołują się} many {# kont odwołuje się} other {# konta odwołuje się}} do waluty niezdefiniowanej w pliku i używają waluty bazowej.",
     "categoryFlattened": "{count, plural, one {# kategoria była} few {# kategorie były} many {# kategorii było} other {# kategorii było}} głębsze niż dwa poziomy i zostały spłaszczone do kategorii nadrzędnej.",
     "categoryTypeInferred": "W {count, plural, one {# kategorii} few {# kategoriach} many {# kategoriach} other {# kategoriach}} brakowało znacznika przychodu z Money; przychód lub wydatek ustalono na podstawie drzewa kategorii.",
+    "categoryTypeOverridden": "W {count, plural, one {# kategorii} few {# kategoriach} many {# kategoriach} other {# kategoriach}} znacznik przychodu z Money był sprzeczny z drzewem kategorii; Monize kierował się drzewem kategorii.",
     "degeneratePayeeSkipped": "Pominięto {count, plural, one {# zastępczego odbiorcę} few {# zastępczych odbiorców} many {# zastępczych odbiorców} other {# zastępczych odbiorców}}, których Money przechowuje wewnętrznie.",
     "unknownClassificationItem": "{count, plural, one {# transakcja wskazywała element klasyfikacji} few {# transakcje wskazywały elementy klasyfikacji} many {# transakcji wskazywało elementy klasyfikacji} other {# transakcji wskazywało elementy klasyfikacji}}, których plik nie definiuje, i zostały zaimportowane bez tego tagu.",
     "unusableTransaction": "{count, plural, one {# transakcja nie miała} few {# transakcje nie miały} many {# transakcji nie miało} other {# transakcji nie miało}} konta ani użytecznej daty i zostały pominięte.",
