@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "振替先の口座は利用できません(削除済み、またはあなたのものではありません)",
       "transfer_currency_mismatch": "振替先の口座の通貨が異なります",
       "split_amount_unparseable": "テキスト内の金額を数値として読み取れませんでした",
+      "split_amount_precision": "金額の小数点以下の桁数が通貨の桁数を超えています",
       "split_sum_mismatch": "パーツの合計が金額と一致しません",
       "split_too_few_parts": "ゼロの金額を除くとパーツが 2 つ未満になります",
       "row_from_scheduled_posting": "ローンの予定支払いから記帳され、その返済はすでに支払われているため",

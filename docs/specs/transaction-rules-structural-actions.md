@@ -115,7 +115,10 @@ Stored:
   - `"{capture}"` naming a capture some `matches` leaf of the same rule
     defines;
   - a fixed magnitude, dot-separated with 0..8 decimals, more than 0 and below
-    `RULE_MONEY_ABS_MAX`: `"120.50"`;
+    `RULE_MONEY_ABS_MAX`: `"120.50"`. It has no currency of its own: it is
+    read in the matched row's currency, so `"100"` is 100 USD on a USD row and
+    100 JPY on a yen row; a rule over accounts in several currencies narrows
+    itself with an `accountId` or `currencyCode` condition;
   - a percentage of the row's amount, more than 0 and at most 100, 0..2
     decimals: `"25%"`, `"33.33%"`;
   - `"rest"`, whatever the other parts leave (at most one part).
@@ -222,6 +225,7 @@ Refusals, checked in this order, each a skipped action:
 | `transfer_account_unavailable` | a target account is not one the planner was given (missing, or not the owner's) |
 | `transfer_currency_mismatch` | a target account's currency differs from the row's (cross-currency is left to a person) |
 | `split_amount_unparseable` | a capture is missing or does not parse (3.5) |
+| `split_amount_precision` | a part (fixed or captured) has more decimals than the row currency's money precision (`moneyDecimalsFor`, 4 for every fiat): the split write would refuse the line (`assertAmountPrecision`), so the planner skips the action instead of letting the write throw and fail the create or import. A plan a write acts on reads the places `FOR KEY SHARE` and hands them to the write (`loadRuleSplitPlaces`, `seedPlacesCache`), so plan and write judge against the same places |
 | `split_sum_mismatch` | without `rest` (or a last percentage taking the remainder, 3.5a), the parts do not add up to the row's amount; with it, the others exceed it |
 | `split_too_few_parts` | fewer than two non-zero parts remain (zero parts are dropped) |
 

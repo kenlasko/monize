@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "轉帳帳戶無法使用(已刪除或不屬於您)",
       "transfer_currency_mismatch": "轉帳帳戶使用的幣別不同",
       "split_amount_unparseable": "其文字中的金額無法讀取為數字",
+      "split_amount_precision": "某個金額的小數位數超過了其貨幣的位數",
       "split_sum_mismatch": "各部分的總和與其金額不符",
       "split_too_few_parts": "去掉零金額後剩餘部分不足兩個",
       "row_from_scheduled_posting": "它是由該貸款的排程付款過帳的，該付款已償還這一期",

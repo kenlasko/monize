@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "das Überweisungskonto ist nicht verfügbar (gelöscht oder nicht Ihres)",
       "transfer_currency_mismatch": "das Überweisungskonto hat eine andere Währung",
       "split_amount_unparseable": "ein Betrag in ihrem Text ließ sich nicht als Zahl lesen",
+      "split_amount_precision": "ein Betrag hat mehr Nachkommastellen, als seine Währung führt",
       "split_sum_mismatch": "die Teile ergeben zusammen nicht ihren Betrag",
       "split_too_few_parts": "nach dem Weglassen von Nullbeträgen bleiben weniger als zwei Teile übrig",
       "row_from_scheduled_posting": "sie wurde aus der geplanten Zahlung des Darlehens gebucht, die die Rate bereits bezahlt hat",

@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "转账账户不可用(已删除或不属于你)",
       "transfer_currency_mismatch": "转账账户使用的币种不同",
       "split_amount_unparseable": "其文本中的金额无法读取为数字",
+      "split_amount_precision": "某个金额的小数位数超过了其货币的位数",
       "split_sum_mismatch": "各部分之和与其金额不符",
       "split_too_few_parts": "去掉零金额后剩余部分不足两个",
       "row_from_scheduled_posting": "它是由该贷款的计划付款过账的，该付款已偿还这一期",

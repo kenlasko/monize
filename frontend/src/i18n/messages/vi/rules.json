@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "tài khoản chuyển khoản không khả dụng (đã bị xóa hoặc không phải của bạn)",
       "transfer_currency_mismatch": "tài khoản chuyển khoản dùng loại tiền tệ khác",
       "split_amount_unparseable": "không đọc được một số tiền trong văn bản của nó thành số",
+      "split_amount_precision": "một số tiền có nhiều chữ số thập phân hơn đơn vị tiền tệ của nó cho phép",
       "split_sum_mismatch": "các phần cộng lại không bằng số tiền của nó",
       "split_too_few_parts": "còn ít hơn hai phần sau khi bỏ các số tiền bằng 0",
       "row_from_scheduled_posting": "nó đã được đăng từ khoản thanh toán theo lịch của khoản vay, khoản này đã thanh toán kỳ trả góp đó",

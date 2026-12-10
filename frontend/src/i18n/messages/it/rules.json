@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "il conto del trasferimento non è disponibile (eliminato o non è tuo)",
       "transfer_currency_mismatch": "il conto del trasferimento usa un'altra valuta",
       "split_amount_unparseable": "un importo nel suo testo non si può leggere come numero",
+      "split_amount_precision": "un importo ha più decimali di quanti ne preveda la sua valuta",
       "split_sum_mismatch": "le parti non sommano il suo importo",
       "split_too_few_parts": "restano meno di due parti dopo aver scartato gli importi zero",
       "row_from_scheduled_posting": "è stata registrata dal pagamento programmato del prestito, che ha già pagato la rata",

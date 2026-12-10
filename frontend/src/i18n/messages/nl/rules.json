@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "de overboekingsrekening is niet beschikbaar (verwijderd of niet van jou)",
       "transfer_currency_mismatch": "de overboekingsrekening heeft een andere valuta",
       "split_amount_unparseable": "een bedrag in de tekst kon niet als getal worden gelezen",
+      "split_amount_precision": "een bedrag heeft meer decimalen dan zijn valuta kent",
       "split_sum_mismatch": "de onderdelen vormen samen niet het bedrag",
       "split_too_few_parts": "er blijven minder dan twee onderdelen over nadat nulbedragen zijn weggelaten",
       "row_from_scheduled_posting": "ze is geboekt vanuit de geplande betaling van de lening, die de termijn al heeft betaald",

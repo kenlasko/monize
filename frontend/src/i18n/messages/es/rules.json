@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "la cuenta de la transferencia no está disponible (se eliminó o no es tuya)",
       "transfer_currency_mismatch": "la cuenta de la transferencia usa otra moneda",
       "split_amount_unparseable": "un importe de su texto no se pudo leer como número",
+      "split_amount_precision": "un importe tiene más decimales de los que admite su moneda",
       "split_sum_mismatch": "las partes no suman su importe",
       "split_too_few_parts": "quedan menos de dos partes al descartar los importes cero",
       "row_from_scheduled_posting": "se registró desde el pago programado del préstamo, que ya pagó la cuota",

@@ -1,3 +1,4 @@
+import { Currency } from "../currencies/entities/currency.entity";
 import { DataSource } from "typeorm";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
@@ -149,7 +150,19 @@ function setup(
     tags: {},
     rules: {},
   });
-  const { dataSource } = createScopedDbMocks([]);
+  // The row currency's places: read unlocked by a preview, FOR KEY SHARE by
+  // a commit (`loadRuleSplitPlaces`).
+  const { dataSource, manager } = createScopedDbMocks([
+    [
+      Currency,
+      {
+        find: jest.fn().mockResolvedValue([{ code: "PLN", decimalPlaces: 2 }]),
+        query: jest
+          .fn()
+          .mockResolvedValue([{ code: "PLN", decimal_places: 2 }]),
+      },
+    ],
+  ]);
   const service = new TransactionRulesRunService(
     dataSource as unknown as DataSource,
     {
@@ -159,7 +172,7 @@ function setup(
     { record: jest.fn() } as unknown as ActionHistoryService,
     { triggerDebouncedRecalc: jest.fn() } as never,
   );
-  return { service };
+  return { service, manager };
 }
 
 describe("TransactionRulesRunService: structural actions", () => {

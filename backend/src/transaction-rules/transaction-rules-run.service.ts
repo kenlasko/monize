@@ -1,4 +1,3 @@
-import { loadRuleSplitPlaces } from "./rule-split-places";
 import {
   BadRequestException,
   ConflictException,
@@ -47,6 +46,7 @@ import {
   loadRuleTargetAccounts,
   lockRuleTargetsFindUnavailable,
 } from "./rule-target-accounts";
+import { loadRuleSplitPlaces, seedPlacesCache } from "./rule-split-places";
 import { newLoanFactsSource } from "./rule-loan-facts";
 import {
   RuleApplicationRow,
@@ -80,6 +80,11 @@ interface Plan {
   /** Units whose rule asked for an AI review, changed or not (queued on commit only). */
   readonly asking: readonly PlannedUnit[];
   readonly tagsByRow: ReadonlyMap<string, readonly string[]>;
+  /**
+   * The row currencies' places the plan's splits were made at; read under the
+   * lock when the plan is the commit's, and then handed to the split writes.
+   */
+  readonly currencyPlaces: ReadonlyMap<string, number> | undefined;
 }
 
 /**
@@ -141,6 +146,7 @@ const STRUCTURAL_REFUSAL_REASONS: ReadonlySet<string> = new Set<
   "transfer_account_unavailable",
   "transfer_currency_mismatch",
   "split_amount_unparseable",
+  "split_amount_precision",
   "split_sum_mismatch",
   "split_too_few_parts",
   "row_from_scheduled_posting",
@@ -391,8 +397,14 @@ export class TransactionRulesRunService {
       // commit, never in here (INV-CACHE-001).
       const affectedAccountIds = new Set<string>();
       const settledScheduleIds = new Set<string>();
-      // Each currency's places are read once for the run, not once per row.
+      // Each currency's places are read once for the run, not once per row:
+      // the plan read them under the lock, and the writes check against those.
       const placesCache: CurrencyPlacesCache = new Map();
+      seedPlacesCache(
+        placesCache,
+        plan.currencyPlaces,
+        plan.writable.map(({ unit }) => unit.primary.currencyCode),
+      );
       for (const { unit, effects } of plan.writable) {
         const resolved = await this.applier.resolveCreatedPayee(
           m,
@@ -612,10 +624,13 @@ export class TransactionRulesRunService {
     );
 
     const accounts = await loadRuleTargetAccounts(m, userId, [rule]);
+    // The commit reads the places its split writes hold the parts to under
+    // their lock (INV-MONEY-001), so the plan refuses what the write would.
     const currencyPlaces = await loadRuleSplitPlaces(
       m,
       [rule],
       units.map((unit) => unit.primary.currencyCode),
+      { lock },
     );
     const skipped: RuleRunSkippedRow[] = [];
     // Payee names looked up for this preview or commit; nothing is created here.
@@ -764,6 +779,7 @@ export class TransactionRulesRunService {
       writable,
       asking,
       tagsByRow,
+      currencyPlaces,
     };
   }
 }

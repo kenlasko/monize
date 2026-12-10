@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "le compte du virement n'est pas disponible (supprimé ou n'est pas le vôtre)",
       "transfer_currency_mismatch": "le compte du virement utilise une autre devise",
       "split_amount_unparseable": "un montant de son texte n'a pas pu être lu comme un nombre",
+      "split_amount_precision": "un montant a plus de décimales que sa devise n'en compte",
       "split_sum_mismatch": "les parties ne totalisent pas son montant",
       "split_too_few_parts": "il reste moins de deux parties une fois les montants nuls écartés",
       "row_from_scheduled_posting": "elle a été enregistrée à partir du paiement programmé du prêt, qui a déjà payé l'échéance",

@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "the transfer account is not available (it was deleted or is not yours)",
       "transfer_currency_mismatch": "the transfer account uses another currency",
       "split_amount_unparseable": "an amount in its text could not be read as a number",
+      "split_amount_precision": "an amount has more decimal places than its currency carries",
       "split_sum_mismatch": "the parts do not add up to its amount",
       "split_too_few_parts": "fewer than two parts are left once zero amounts are dropped",
       "row_from_scheduled_posting": "it was posted from the loan's scheduled payment, which already paid the installment",

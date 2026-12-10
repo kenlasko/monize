@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "havale hesabı kullanılamıyor (silinmiş ya da size ait değil)",
       "transfer_currency_mismatch": "havale hesabı başka bir para birimi kullanıyor",
       "split_amount_unparseable": "metnindeki bir tutar sayı olarak okunamadı",
+      "split_amount_precision": "bir tutarın ondalık basamağı para biriminin desteklediğinden fazla",
       "split_sum_mismatch": "parçaların toplamı tutarına eşit değil",
       "split_too_few_parts": "sıfır tutarlar çıkarıldığında ikiden az parça kalıyor",
       "row_from_scheduled_posting": "kredinin taksidi zaten ödeyen zamanlanmış ödemesinden kaydedildi",

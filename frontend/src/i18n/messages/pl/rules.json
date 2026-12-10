@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "konto przelewu jest niedostępne (zostało usunięte lub nie należy do Ciebie)",
       "transfer_currency_mismatch": "konto przelewu ma inną walutę",
       "split_amount_unparseable": "kwoty z jej tekstu nie da się odczytać jako liczby",
+      "split_amount_precision": "kwota ma więcej miejsc po przecinku, niż obsługuje jej waluta",
       "split_sum_mismatch": "części nie sumują się do jej kwoty",
       "split_too_few_parts": "po pominięciu zerowych kwot zostaje mniej niż dwie części",
       "row_from_scheduled_posting": "została zaksięgowana z zaplanowanej płatności kredytu, która już zapłaciła tę ratę",

@@ -3,7 +3,12 @@ import {
   SettleLoanInstallmentAction,
   SplitAction,
 } from "./rule-action.types";
-import { MONEY_SCALE, sumMoney } from "../common/round.util";
+import {
+  MONEY_SCALE,
+  moneyDecimalsFor,
+  roundMoney,
+  sumMoney,
+} from "../common/round.util";
 import { parseRuleAmount } from "./rule-amount";
 import { RuleFacts } from "./rule-condition.types";
 import { GlobCaptures } from "./rule-glob-capture";
@@ -87,6 +92,7 @@ export type StructuralRefusal =
   | "transfer_account_unavailable"
   | "transfer_currency_mismatch"
   | "split_amount_unparseable"
+  | "split_amount_precision"
   | "split_sum_mismatch"
   | "split_too_few_parts"
   | LoanSettlementSkipReason;
@@ -244,6 +250,7 @@ function planSplit(
   const total = Math.abs(facts.amount ?? 0);
   const sign = (facts.amount ?? 0) < 0 ? -1 : 1;
   const places = percentPlaces(decimalPlaces);
+  const precision = moneyDecimalsFor(decimalPlaces);
   const amounts = action.parts.map((part) => parseSplitPartAmount(part.amount));
   const hasRest = amounts.some((amount) => amount?.kind === "rest");
   // Percentages that cover the whole row (every part is one, adding up to
@@ -264,6 +271,13 @@ function planSplit(
     }
     const magnitude = namedMagnitude(amount, captures, total, places);
     if (magnitude === null) return refused("split_amount_unparseable");
+    // The split write holds every line to the row currency's money precision
+    // (`assertAmountPrecision` in `validateSplits`) and throws past it, which
+    // would fail the whole create or import: a part it would refuse is
+    // refused here, as a skipped action, instead.
+    if (magnitude !== roundMoney(magnitude, precision)) {
+      return refused("split_amount_precision");
+    }
     magnitudes.push(magnitude);
     named = sumMoney([named, magnitude], MONEY_SCALE);
   }
@@ -308,8 +322,9 @@ export function settlementSharedRefusal(
  * (`facts` already reflects an earlier conversion or split). Pure; every
  * refusal is decided here, before anything is written (spec section 2).
  * `settle_loan_installment` plans through `rule-loan-settlement.ts`, which
- * needs the loan's facts. `decimalPlaces` is the row currency's, which a
- * split's percentage parts are rounded at.
+ * needs the loan's facts. `decimalPlaces` is the row currency's: a split's
+ * percentage parts are rounded at it, and no part may carry more decimals
+ * than its money precision (`moneyDecimalsFor`).
  */
 export function planStructure(
   action: ConvertToTransferAction | SplitAction,

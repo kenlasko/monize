@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "akun transfer tidak tersedia (sudah dihapus atau bukan milik Anda)",
       "transfer_currency_mismatch": "akun transfer memakai mata uang lain",
       "split_amount_unparseable": "jumlah dalam teksnya tidak dapat dibaca sebagai angka",
+      "split_amount_precision": "sebuah jumlah memiliki lebih banyak angka desimal daripada yang dimiliki mata uangnya",
       "split_sum_mismatch": "bagian-bagiannya tidak berjumlah sama dengan jumlahnya",
       "split_too_few_parts": "kurang dari dua bagian tersisa setelah jumlah nol dibuang",
       "row_from_scheduled_posting": "itu diposting dari pembayaran terjadwal pinjaman, yang sudah membayar angsuran itu",

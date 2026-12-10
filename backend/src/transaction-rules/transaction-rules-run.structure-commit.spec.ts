@@ -1,3 +1,4 @@
+import { Currency } from "../currencies/entities/currency.entity";
 import { DataSource } from "typeorm";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { repriceSettledLoanTemplates } from "../loan-installments/reprice-template";
@@ -181,7 +182,19 @@ function setup(units: CandidateUnit[], actions: RuleAction[]) {
   const triggerDebouncedRecalc = jest.fn().mockImplementation(() => {
     order.push("recalc");
   });
-  const { dataSource } = createScopedDbMocks([]);
+  // The row currency's places: read unlocked by a preview, FOR KEY SHARE by
+  // a commit (`loadRuleSplitPlaces`).
+  const { dataSource, manager } = createScopedDbMocks([
+    [
+      Currency,
+      {
+        find: jest.fn().mockResolvedValue([{ code: "PLN", decimalPlaces: 2 }]),
+        query: jest
+          .fn()
+          .mockResolvedValue([{ code: "PLN", decimal_places: 2 }]),
+      },
+    ],
+  ]);
   const service = new TransactionRulesRunService(
     dataSource as unknown as DataSource,
     {
@@ -191,7 +204,14 @@ function setup(units: CandidateUnit[], actions: RuleAction[]) {
     { record } as unknown as ActionHistoryService,
     { triggerDebouncedRecalc } as never,
   );
-  return { service, writeEffects, record, triggerDebouncedRecalc, order };
+  return {
+    service,
+    writeEffects,
+    record,
+    triggerDebouncedRecalc,
+    order,
+    manager,
+  };
 }
 
 describe("TransactionRulesRunService: committing a structural run", () => {
@@ -438,6 +458,32 @@ describe("TransactionRulesRunService: committing a structural run", () => {
       isTransfer: false,
       linkedTransactionId: null,
     });
+  });
+
+  it("plans the commit's split at places read FOR KEY SHARE, and hands them to the write", async () => {
+    const { service, writeEffects, manager } = setup(
+      [unit(row("a", -1500.75))],
+      SPLIT,
+    );
+    const currency = manager.getRepository(Currency) as unknown as {
+      find: jest.Mock;
+      query: jest.Mock;
+    };
+    const preview = await service.previewRun(USER, RULE_ID, {});
+    // The preview reads the places without a lock.
+    expect(currency.find).toHaveBeenCalledTimes(1);
+    expect(currency.query).not.toHaveBeenCalled();
+
+    await service.run(USER, RULE_ID, { fingerprint: preview.fingerprint });
+    // The commit reads them under the lock the split write holds them to
+    // (INV-MONEY-001), and the write checks against those, not a second read.
+    expect(currency.query).toHaveBeenCalledTimes(1);
+    expect(currency.query.mock.calls[0][0]).toContain("FOR KEY SHARE");
+    const placesCache = writeEffects.mock.calls[0][7] as Map<
+      string,
+      ReadonlyMap<string, number>
+    >;
+    expect(placesCache.get("PLN")?.get("PLN")).toBe(2);
   });
 
   const MANY = 1500;

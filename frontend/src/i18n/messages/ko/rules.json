@@ -482,6 +482,7 @@
       "transfer_account_unavailable": "이체 계좌를 사용할 수 없습니다(삭제되었거나 내 계좌가 아님)",
       "transfer_currency_mismatch": "이체 계좌의 통화가 다릅니다",
       "split_amount_unparseable": "텍스트의 금액을 숫자로 읽을 수 없습니다",
+      "split_amount_precision": "금액의 소수 자릿수가 통화의 자릿수보다 많습니다",
       "split_sum_mismatch": "부분의 합이 금액과 맞지 않습니다",
       "split_too_few_parts": "0 금액을 제외하면 부분이 2개 미만입니다",
       "row_from_scheduled_posting": "대출의 예약된 결제에서 등록되어 그 할부금이 이미 지불되었기 때문",

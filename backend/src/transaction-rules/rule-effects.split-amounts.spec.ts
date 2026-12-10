@@ -180,3 +180,57 @@ describe("planRuleEffects: split by percentages", () => {
     ]);
   });
 });
+
+describe("planRuleEffects: a part with more decimals than the row currency carries", () => {
+  it("skips a fixed part past the money precision instead of planning a write that would throw", () => {
+    const effects = plan(["12.12345", "rest"]);
+    expect(effects.changes.structure).toBeUndefined();
+    expect(skippedReasons(effects)).toEqual(["split_amount_precision"]);
+  });
+
+  it("holds a part to the fiat precision, 4, when the places are not known", () => {
+    expect(skippedReasons(plan(["12.12345", "rest"], {}, {}))).toEqual([
+      "split_amount_precision",
+    ]);
+    expect(amounts(plan(["12.1234", "rest"], {}, {}))).toEqual([
+      -12.1234, -137.8766,
+    ]);
+  });
+
+  it("plans a coin's eight decimals at the coin's places", () => {
+    expect(
+      amounts(
+        plan(
+          ["0.00002501", "rest"],
+          { amount: -0.001, currencyCode: "BTC" },
+          { currencyPlaces: new Map([["BTC", 8]]) },
+        ),
+      ),
+    ).toEqual([-0.00002501, -0.00097499]);
+  });
+
+  it("skips a captured amount past the money precision the same way", () => {
+    const effects = planRuleEffects(
+      row({ payeeText: "FEE 1.123456 X" }),
+      [
+        {
+          ...rule([
+            {
+              type: "split",
+              parts: [
+                { amount: "{fee}", categoryId: CAT_A },
+                { amount: "rest", categoryId: CAT_B },
+              ],
+            } as unknown as RuleAction,
+          ]),
+          condition: {
+            all: [{ field: "payeeText", op: "matches", value: "FEE {fee} X" }],
+          },
+        },
+      ],
+      { currencyPlaces: new Map([["USD", 2]]) },
+    );
+    expect(effects.trace[0].matched).toBe(true);
+    expect(skippedReasons(effects)).toEqual(["split_amount_precision"]);
+  });
+});

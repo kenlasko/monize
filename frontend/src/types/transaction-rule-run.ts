@@ -156,6 +156,7 @@ export const RULE_SKIP_REASONS = [
   'transfer_account_unavailable',
   'transfer_currency_mismatch',
   'split_amount_unparseable',
+  'split_amount_precision',
   'split_sum_mismatch',
   'split_too_few_parts',
   ...RULE_LOAN_SETTLEMENT_SKIP_REASONS,

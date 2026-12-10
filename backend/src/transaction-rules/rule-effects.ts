@@ -162,9 +162,10 @@ export interface RulePlanContext {
   readonly accounts?: RuleTargetAccounts;
   /**
    * `currencies.decimal_places` by upper-case code, for the row's currency
-   * when a rule splits it by percentage (`loadRuleSplitPlaces`): the places a
-   * percentage part is rounded at. The planner does no I/O; absent, it rounds
-   * at the column default, 2.
+   * when a rule splits it (`loadRuleSplitPlaces`): the places a percentage
+   * part is rounded at, and the money precision no part may exceed
+   * (`split_amount_precision`). The planner does no I/O; absent, it rounds at
+   * the column default, 2, and holds parts to the fiat precision, 4.
    */
   readonly currencyPlaces?: ReadonlyMap<string, number>;
   /**
