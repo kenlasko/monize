@@ -16,7 +16,7 @@ import {
   detectBrowserLocale,
   resolveLocale,
 } from '@/i18n/config';
-import { detectBrowserCurrency, FALLBACK_CURRENCY } from '@/lib/locale-currency';
+import { FALLBACK_CURRENCY } from '@/lib/locale-currency';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { preferenceCookieAttributes } from '@/lib/preference-cookie';
@@ -60,9 +60,9 @@ export function OnboardingPreferences({
   const [language, setLanguage] = useState(() =>
     resolveLocale(initialLanguage ?? detectBrowserLocale()),
   );
-  const [defaultCurrency, setDefaultCurrency] = useState(
-    () => detectBrowserCurrency() ?? FALLBACK_CURRENCY,
-  );
+  // monizeAUD starts every new account on AUD rather than guessing from the
+  // browser locale; the picker stays editable.
+  const [defaultCurrency, setDefaultCurrency] = useState(FALLBACK_CURRENCY);
   const [currencies, setCurrencies] = useState<CurrencyLookupResult[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 

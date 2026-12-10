@@ -8,7 +8,7 @@ import { withScopedDb } from "./db/scoped-db";
  *
  * It is a fallback, not a default in any meaningful sense: every aggregate has
  * to be denominated in *something* to be printable, and a user whose preference
- * row is missing entirely has stated nothing. `USD` because that is what
+ * row is missing entirely has stated nothing. `AUD` because that is what
  * `UserPreference.defaultCurrency` itself defaults to -- the fallback and the
  * column must agree, or the same user reads one currency before their row exists
  * and another after.
@@ -19,7 +19,7 @@ import { withScopedDb } from "./db/scoped-db";
  * Portfolio therefore reported the same user's money in two currencies, with no
  * conversion between them and nothing on either screen to say so.
  */
-export const FALLBACK_DEFAULT_CURRENCY = "USD";
+export const FALLBACK_DEFAULT_CURRENCY = "AUD";
 
 /**
  * The reporting currency for a preference row already in hand.
