@@ -7,6 +7,8 @@ import { Security } from "./entities/security.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { createFetchSyncMock } from "../test-helpers/job-claim-testing";
+import { FetchSyncService } from "../common/jobs/fetch-sync.service";
+import { AddSharesBasisRefreshService } from "./add-shares-basis-refresh.service";
 
 /**
  * RLS smoke for the securities module's cron entry points (task R3).
@@ -135,6 +137,65 @@ describe("securities module RLS context smoke (real withScopedDb)", () => {
     await expect(service.refreshAllPrices()).resolves.toMatchObject({
       totalSecurities: 0,
     });
+  });
+
+  it("AddSharesBasisRefreshService seeds the system context for the lease and each user's own for the rebuild", async () => {
+    const holdingRepo = {
+      find: jest.fn().mockResolvedValue([]),
+      save: jest.fn(async (row: unknown) => row),
+      create: jest.fn((row: unknown) => row),
+      remove: jest.fn(),
+    };
+    const { manager, dataSource } = createScopedDbMocks([
+      [Holding, holdingRepo],
+    ]);
+    manager.query.mockImplementation((sql: string) => {
+      if (/INSERT INTO fetch_sync/.test(sql)) {
+        return Promise.resolve([{ lease_token: "tok" }]);
+      }
+      if (/FROM investment_transactions/.test(sql)) {
+        return Promise.resolve([
+          { user_id: OWNER_ID, account_id: "acc-1", security_id: "sec-1" },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+    manager.find.mockImplementation((entity: unknown) =>
+      Promise.resolve(
+        entity === Account
+          ? [
+              {
+                id: "acc-1",
+                userId: OWNER_ID,
+                accountType: "INVESTMENT",
+                accountSubType: "INVESTMENT_BROKERAGE",
+              },
+            ]
+          : [],
+      ),
+    );
+    const service = new AddSharesBasisRefreshService(
+      dataSource as never,
+      new FetchSyncService(dataSource as never),
+      new HoldingsService({} as never, {} as never, dataSource as never),
+    );
+    const warnSpy = jest
+      .spyOn(service["logger"], "warn")
+      .mockImplementation(() => undefined);
+    jest.spyOn(service["logger"], "log").mockImplementation(() => undefined);
+
+    await service.refreshSafely("startup");
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    // The per-user rebuild read the ledger inside its withUserContext scope.
+    expect(manager.find).toHaveBeenCalledWith(
+      InvestmentTransaction,
+      expect.anything(),
+    );
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining("SET last_success_at = CURRENT_TIMESTAMP"),
+      expect.any(Array),
+    );
   });
 
   it("real withScopedDb still refuses a per-user path without its context", async () => {

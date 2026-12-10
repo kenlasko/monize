@@ -8,6 +8,7 @@ import {
   applyReturnOfCapital,
   baseInvestmentAction,
   HOLDING_QUANTITY_EPSILON,
+  isUnknownCostShareMovement,
   orderTransferOutBeforeIn,
   returnOfCapitalAmount,
 } from "./investment-replay.util";
@@ -101,8 +102,8 @@ export interface ReplayStep {
   /** The position's quantity after the row. */
   quantity: number;
   /**
-   * BUY, REINVEST and TRANSFER_IN: the cost that joined the basis, in the
-   * position's currency, or null when the row could not state one.
+   * BUY, REINVEST, TRANSFER_IN and a priced ADD_SHARES: the cost that joined
+   * the basis, in the position's currency, or null when the row could not state one.
    */
   acquired?: number | null;
   /** SELL (and REDEEM) and RETURN_OF_CAPITAL: what the row realized. */
@@ -390,6 +391,12 @@ export function replayPositionBasis(
       }
       case InvestmentAction.ADD_SHARES:
       case InvestmentAction.REMOVE_SHARES:
+        // A priced Add Shares states its cost basis: an acquisition from its
+        // own row, as an own-row TRANSFER_IN is, with no cash and no income.
+        if (!isUnknownCostShareMovement(tx)) {
+          acquire();
+          break;
+        }
         // Units with no cost in the ledger: not a zero-cost lot, an unknown one.
         position.quantity = applyActionToQuantity(
           position.quantity,

@@ -384,6 +384,39 @@ describe("HoldingsService", () => {
       expect(result.averageCost).toBe(0);
     });
 
+    it("adds a priced ADD_SHARES at its cost, as the full rebuild does (Add Shares example 2)", async () => {
+      investmentTransactionsRepository.find.mockResolvedValue([
+        {
+          id: "tx-add",
+          action: InvestmentAction.ADD_SHARES,
+          quantity: 100,
+          price: 40,
+          totalAmount: 0,
+          transactionDate: "2025-01-01",
+          createdAt: new Date("2025-01-01"),
+        },
+        {
+          id: "tx-buy",
+          action: InvestmentAction.BUY,
+          quantity: 100,
+          price: 50,
+          totalAmount: 5000,
+          transactionDate: "2025-01-05",
+          createdAt: new Date("2025-01-05"),
+        },
+      ]);
+
+      const result = await service.getHoldingAt(
+        "11111111-1111-1111-1111-111111111111",
+        "acc-1",
+        "sec-1",
+        "2025-03-01",
+      );
+
+      // (100 x 40 + 100 x 50) / 200.
+      expect(result).toEqual({ quantity: 200, averageCost: 45 });
+    });
+
     it("excludes the supplied transaction id (used by SPLIT edit preview)", async () => {
       investmentTransactionsRepository.find.mockResolvedValue([
         {
@@ -2037,6 +2070,69 @@ describe("HoldingsService", () => {
       );
       expect(result.holdingsCreated).toBe(1);
     });
+
+    /**
+     * Invariant: the stored average cost is the one the live replays compute
+     * for a priced ADD_SHARES (INV-HOLDING-002, Add Shares example 2), and an
+     * ADD_SHARES priced 0 is the unpriced one it always was.
+     * Minimal mutation: route a priced ADD_SHARES back through the
+     * quantity-only branch of `computeHoldingsMap`.
+     */
+    it.each([
+      // 100 @ 40 + 100 @ 50 = 9,000 for 200; 100 sold at the 45 average.
+      [40, 45],
+      // No cost joined: 5,000 for 200; 100 sold at 25 leaves 2,500 for 100.
+      [0, 25],
+      [null, 25],
+    ])(
+      "replays an ADD_SHARES priced %p into an average cost of %p",
+      async (price, averageCost) => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          {
+            id: "add",
+            accountId: "acc-1",
+            securityId: "sec-1",
+            action: InvestmentAction.ADD_SHARES,
+            quantity: 100,
+            price,
+            totalAmount: 0,
+            transactionDate: "2024-01-01",
+            createdAt: new Date("2024-01-01"),
+          },
+          {
+            id: "buy",
+            accountId: "acc-1",
+            securityId: "sec-1",
+            action: InvestmentAction.BUY,
+            quantity: 100,
+            price: 50,
+            totalAmount: 5000,
+            transactionDate: "2024-01-10",
+            createdAt: new Date("2024-01-10"),
+          },
+          {
+            id: "sell",
+            accountId: "acc-1",
+            securityId: "sec-1",
+            action: InvestmentAction.SELL,
+            quantity: 100,
+            price: 60,
+            totalAmount: 6000,
+            transactionDate: "2024-02-10",
+            createdAt: new Date("2024-02-10"),
+          },
+        ]);
+
+        await service.rebuildFromTransactions(
+          "11111111-1111-1111-1111-111111111111",
+        );
+
+        expect(mockQrRepo.create).toHaveBeenCalledWith(
+          expect.objectContaining({ quantity: 100, averageCost }),
+        );
+      },
+    );
 
     it("skips transactions without securityId", async () => {
       accountsRepository.find.mockResolvedValue([mockAccount]);

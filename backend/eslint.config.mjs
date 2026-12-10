@@ -255,6 +255,12 @@ const WITH_CONTEXT_ALLOWLIST = [
   // all, which is what makes the system context cheap to reason about here:
   // the widest thing it can do is log.
   "src/securities/holdings-drift-report.service.ts",
+  // The one-time post-upgrade rebuild of positions holding a priced Add Shares
+  // row (issue #2964, decision 4). The enumeration of those positions and the
+  // fetch_sync run-once lease are deployment-wide, so a system-context fan-out;
+  // each user's rebuild runs under withUserContext through the same
+  // rebuildScopesFromTransactions door every ledger write uses.
+  "src/securities/add-shares-basis-refresh.service.ts",
   // The market-index refresh is a deployment-wide cron with no request behind
   // it: the rows it writes are global reference data with no owner, exactly like
   // the exchange-rate refresh above.

@@ -511,17 +511,62 @@ export function basisAfterReturnOfCapital(
 }
 
 /**
- * Whether an action adds shares to a position without supplying a cost for
- * them. Basis-carrying replays must record that the basis they computed is
- * incomplete rather than treating the shares as free.
+ * Whether a row moves shares without the ledger saying what they cost: a
+ * `REMOVE_SHARES`, or an `ADD_SHARES` with no positive per-share `price`.
+ * Basis-carrying replays record that the basis they computed is incomplete
+ * rather than treating the shares as free.
+ *
+ * A priced `ADD_SHARES` is not one of them: its `price` is the cost basis of
+ * the shares it adds (an employer match, a gift, shares brought in from
+ * another broker), so it is an acquisition of `acquisitionCost(row)` with no
+ * cash leg. A stored `0` is the legacy blank, not a free lot, and stays
+ * unknown, exactly as `acquisitionCost` reads it.
+ *
+ * The one place the price test is written: every replay (the holdings
+ * rebuild, the as-of replay, the basis fold, the period flows, the investment
+ * report) switches on this or `isPricedShareAddition`, so they cannot
+ * disagree about the same row (INV-HOLDING-002,
+ * `docs/future-plans/add-shares-cost-basis.md`).
  */
-export function isQuantityOnlyAction(
-  action: InvestmentAction | string,
-): boolean {
+export function isUnknownCostShareMovement(tx: {
+  action: InvestmentAction | string;
+  price?: number | string | null;
+}): boolean {
+  if (tx.action === InvestmentAction.REMOVE_SHARES) return true;
+  if (tx.action !== InvestmentAction.ADD_SHARES) return false;
+  return !hasPositivePrice(tx.price);
+}
+
+/**
+ * Whether a row is an `ADD_SHARES` that states its cost basis: an acquisition
+ * of `acquisitionCost(row)`, with no cash leg and no income.
+ */
+export function isPricedShareAddition(tx: {
+  action: InvestmentAction | string;
+  price?: number | string | null;
+}): boolean {
   return (
-    action === InvestmentAction.ADD_SHARES ||
-    action === InvestmentAction.REMOVE_SHARES
+    tx.action === InvestmentAction.ADD_SHARES && !isUnknownCostShareMovement(tx)
   );
+}
+
+/**
+ * The price an `ADD_SHARES` write stores: a positive price as given, and
+ * anything else (absent, `0`) as `null`, so a row whose cost is unknown is
+ * never stored as a free one. Other actions keep the price they were given.
+ */
+export function storedShareAdditionPrice(
+  action: InvestmentAction | string,
+  price: number | null | undefined,
+): number | null | undefined {
+  if (action !== InvestmentAction.ADD_SHARES) return price;
+  return hasPositivePrice(price) ? price : null;
+}
+
+function hasPositivePrice(price: number | string | null | undefined): boolean {
+  if (price === null || price === undefined) return false;
+  const value = Number(price);
+  return Number.isFinite(value) && value > 0;
 }
 
 /**

@@ -45,6 +45,25 @@ caught and the loop continues. It is deliberately not awaited by
 `onApplicationBootstrap` and its failures are logged, never thrown: a diagnostic
 must not stop the application booting.
 
+## A one-time post-upgrade rebuild is decided, scoped and marked
+
+The drift report above never repairs. `AddSharesBasisRefreshService`
+(`securities/add-shares-basis-refresh.service.ts`, issue #2964) is the one
+boot-time pass that rewrites stored holdings, because the maintainer decided it
+(decision 4 of `docs/future-plans/add-shares-cost-basis.md`): the release that
+made a priced `ADD_SHARES` row a cost basis changes the replay of every
+position holding one, and nothing else would rewrite their stored
+`average_cost`. It rebuilds exactly those positions (account, security) through
+`rebuildScopesFromTransactions`, the door every ledger write uses, so a
+position the rule does not touch keeps its stored row. It follows the
+rate-history upgrade sweep's shape: `fetch_sync`'s
+`FetchSyncJob.AddSharesBasisRefresh` row is both the lease and the run-once
+marker (`last_success_at`, read by `hasSucceeded`), `withSystemContext` around
+the marker, the lease and the enumeration, `withUserContext` per user, one
+user's failure logged and the job left owed for the next boot. A rebuild is a
+projection, so a repeat writes the same figures. No cron: a pure database
+rebuild that failed is retried by the next start.
+
 ## Cleanup somebody is blocked on belongs on the request path
 
 Before choosing an interval, ask what the stale row *does* while it sits there. Only untidy: a schedule is the whole answer. But if it **refuses the user's next request** (a slot, a lock, a uniqueness guard), the interval is a lockout the user cannot end. Run the cleanup inside the transaction of the request about to be refused, scoped to that caller, and leave the cron as a cross-user backstop. `MnyImportJobService` is the worked example: `reapStaleJobsForUser` runs in `create` and the poll's `findOne`, so a dead import clears within one 1.5s poll, and `reapStaleJobs` dropped to hourly.

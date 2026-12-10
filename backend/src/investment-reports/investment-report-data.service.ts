@@ -22,7 +22,7 @@ import {
   investmentIncomeAmount,
   investmentIncomeReceived,
   reinvestedIncomeAmount,
-  isQuantityOnlyAction,
+  isUnknownCostShareMovement,
 } from "../securities/investment-replay.util";
 import { Account } from "../accounts/entities/account.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
@@ -816,11 +816,27 @@ export class InvestmentReportDataService {
         }
         break;
       }
-      default:
-        // ADD_SHARES / REMOVE_SHARES move units with no cost in the ledger.
-        if (isQuantityOnlyAction(tx.action) && quantity !== 0) {
-          state.basisKnown = false;
+      case InvestmentAction.ADD_SHARES:
+      case InvestmentAction.REMOVE_SHARES:
+        if (isUnknownCostShareMovement(tx)) {
+          // Units with no cost in the ledger: the basis is unknown.
+          if (quantity !== 0) state.basisKnown = false;
+        } else {
+          // A priced Add Shares states its basis. No cash moved and nothing
+          // was earned, so purchases and income are untouched; its inflow is
+          // the `capitalIn` every Add Shares already is.
+          const cost = securityCurrencyAcquisitionCost(tx);
+          if (cost !== null) state.costBasis += cost;
+          else state.basisKnown = false;
         }
+        state.quantity = applyActionToQuantity(
+          state.quantity,
+          tx.action,
+          quantity,
+        );
+        break;
+      default:
+        // SPLIT scales the position; cash actions leave it alone.
         state.quantity = applyActionToQuantity(
           state.quantity,
           tx.action,

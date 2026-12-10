@@ -1143,13 +1143,30 @@ Enforcement         One shared reducer, called by every surface.
                     holdings.service.ts and net-worth.service.ts (all three of its
                     reducers) call it rather than hand-rolling the fold. The old
                     disagreement (net-worth adding on SPLIT and omitting
-                    ADD_SHARES/REMOVE_SHARES) is gone.
+                    ADD_SHARES/REMOVE_SHARES) is gone. Whether a share
+                    movement carries a cost is one row-level predicate,
+                    isUnknownCostShareMovement (same file): a REMOVE_SHARES or
+                    an ADD_SHARES without a positive price. The holdings
+                    rebuild and as-of replay (holdings.service.ts), the basis
+                    fold (position-basis-replay.ts), the period flows
+                    (portfolio-calculation.service.ts) and the investment
+                    report (investment-report-data.service.ts) all switch on
+                    it, so a priced ADD_SHARES joins the basis at
+                    acquisitionCost(row) on every surface at once.
+                    AddSharesBasisRefreshService rebuilt, once per deployment,
+                    the stored positions holding such a row when the rule
+                    shipped (#2964).
 Concurrency scope   --
 Failure response    The holdings page and the historical net-worth charts report
                     one share count for a position after any split.
 Required tests      Source scan: securities/investment-replay.guard.spec.ts fails
                     on any SPLIT branch computing a quantity outside the reducer,
-                    a hand-listed disposal set, and a `quantity *=` anywhere.
+                    a hand-listed disposal set, a `quantity *=` anywhere, and
+                    an ADD_SHARES branch in one of the four basis folds that
+                    does not ask isUnknownCostShareMovement. Unit: the Add
+                    Shares examples (docs/specs/realized-gain-basis-and-currency.md
+                    examples 8 to 10) through the holdings rebuild, realized
+                    gains, lots, by period and the investment report.
 Status              enforced
 ```
 

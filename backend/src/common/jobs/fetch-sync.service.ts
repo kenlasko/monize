@@ -33,6 +33,12 @@ export const FetchSyncJob = {
    * `last_success_at` is what says the pass is no longer owed.
    */
   RateHistoryUpgradeSweep: "rate-history-upgrade-sweep",
+  /**
+   * The one-time rebuild of every stored position holding a priced Add Shares
+   * row, after the upgrade that made its price a cost basis
+   * (`AddSharesBasisRefreshService`). A run-once marker as well as a lease.
+   */
+  AddSharesBasisRefresh: "add-shares-basis-refresh",
 } as const;
 
 /**

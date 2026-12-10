@@ -1384,6 +1384,67 @@ describe("InvestmentReportDataService", () => {
     expect(rows[0].values.sales).toBe(6000);
   });
 
+  it.each([
+    // Add Shares example 2: 100 @ 40 and 100 @ 50 average 45; the sale of
+    // 100 at 60 realizes 1,500, and no income is recorded.
+    [40, { costBasis: 4500, averageCost: 45, realizedGains: 1500 }],
+    // Example 1, and a stored 0 replays exactly as no price.
+    [null, { costBasis: null, averageCost: null, realizedGains: null }],
+    [0, { costBasis: null, averageCost: null, realizedGains: null }],
+  ])(
+    "states the basis of shares added at a price of %p as the other replays do",
+    async (price, expected) => {
+      securitiesRepository.find.mockResolvedValue([
+        {
+          id: "sec1",
+          symbol: "AAA",
+          name: "Alpha",
+          securityType: "STOCK",
+          currencyCode: "USD",
+        },
+      ]);
+      holdingsRepository.find.mockResolvedValue([
+        holding({ quantity: 100, averageCost: 45 }),
+      ]);
+      txRepository.find.mockResolvedValue([
+        makeTx({
+          action: InvestmentAction.ADD_SHARES,
+          transactionDate: "2024-01-05",
+          quantity: 100,
+          price,
+          totalAmount: 0,
+        }),
+        makeTx({
+          action: InvestmentAction.BUY,
+          transactionDate: "2024-01-10",
+          quantity: 100,
+          price: 50,
+          totalAmount: 5000,
+        }),
+        makeTx({
+          action: InvestmentAction.SELL,
+          transactionDate: "2024-06-05",
+          quantity: 100,
+          price: 60,
+          totalAmount: 6000,
+        }),
+      ]);
+      manager.query.mockResolvedValue([
+        priceRow({ price_date: "2024-06-10", close_price: "60" }),
+      ]);
+
+      const { rows } = await service.computeHoldings(
+        "u1",
+        ["acc1"],
+        "2024-06-10",
+        "USD",
+      );
+      const v = rows[0].values;
+
+      expect(v).toMatchObject({ ...expected, income: 0, sales: 6000 });
+    },
+  );
+
   it("treats a return of capital as capital paid back, not income (#1800)", async () => {
     securitiesRepository.find.mockResolvedValue([
       {
