@@ -55,6 +55,17 @@ const INCOME_ROOT_NAMES: ReadonlySet<string> = new Set([
   "INGRESOS",
   "EINNAHMEN",
 ]);
+/**
+ * Money's root handles, the same in every file measured whatever its
+ * language: INCOME / INGRESOS / EINNAHMEN is `hcat` 130 and EXPENSE / GASTOS /
+ * AUSGABEN is 131 (Money 99 to 2008, English, Spanish and German). The last
+ * word on a root nothing else decides, and the tie-break when the other
+ * signals put both roots on one side.
+ */
+const ROOT_HANDLE_IS_INCOME: ReadonlyMap<number, boolean> = new Map([
+  [130, true],
+  [131, false],
+]);
 
 // ---------------------------------------------------------------------------
 // Currencies
@@ -415,23 +426,51 @@ export function ancestorsOf(
 }
 
 /**
- * Whether each category root is Money's income root, keyed by root handle.
+ * A root's typed categories decide it only by a clear majority: at least two
+ * of them, and twice as many on the winning side, so a few crossovers in a
+ * root of mostly untyped categories cannot turn the whole root.
+ */
+const ROOT_VOTE_MIN = 2;
+const ROOT_VOTE_MARGIN = 2;
+
+interface RootVotes {
+  income: number;
+  expense: number;
+}
+
+function voteVerdict({ income, expense }: RootVotes): boolean | null {
+  const winner = Math.max(income, expense);
+  const loser = Math.min(income, expense);
+  if (winner < ROOT_VOTE_MIN || winner < ROOT_VOTE_MARGIN * loser) {
+    return null;
+  }
+  return income > expense;
+}
+
+/**
+ * Whether each category root is Money's income root, keyed by root handle; a
+ * root absent from the map could not be decided.
  *
- * Decided by the typed categories under it rather than by its name, which is
- * in the file's language (`EINNAHMEN` / `AUSGABEN` in a German file, so
- * comparing with "INCOME" filed every German category with no type of its
+ * Decided first by the typed categories under it rather than by its name,
+ * which is in the file's language (`EINNAHMEN` / `AUSGABEN` in a German file,
+ * so comparing with "INCOME" filed every German category with no type of its
  * own as an expense). Each category whose `lType` is income or expense votes
- * for its root; the majority decides, and the localised names in
- * `INCOME_ROOT_NAMES` settle a root with no typed category under it. A lone
- * crossover is outvoted: German Money 2000 files `Versicherung` (insurance)
- * under Ausgaben with an income `lType`, against 98 expense-typed categories
- * under the same root.
+ * for its root and a clear majority decides (`voteVerdict`). A lone crossover
+ * is outvoted: German Money 2000 files `Versicherung` (insurance) under
+ * Ausgaben with an income `lType`, against 98 expense-typed categories under
+ * the same root. A root the votes leave open is settled by its name
+ * (`INCOME_ROOT_NAMES`), then by its handle (`ROOT_HANDLE_IS_INCOME`), then, in
+ * a file with two roots, as the opposite of the other one when that one is
+ * decided. Money has one income root and one expense root, so two roots put on
+ * the same side (an expense root pruned down to a few income-typed crossovers)
+ * contradict each other: the handles decide both when they can, and otherwise
+ * neither root decides and each category's own type answers.
  */
 function incomeByRoot(
   categories: readonly MnyCategory[],
   byHandle: ReadonlyMap<number, MnyCategory>,
 ): ReadonlyMap<number, boolean> {
-  const votes = new Map<number, number>();
+  const votes = new Map<number, RootVotes>();
   const roots: MnyCategory[] = [];
   for (const category of categories) {
     if (category.handle === null || isClassificationItem(category)) {
@@ -446,20 +485,50 @@ function incomeByRoot(
     if (root?.handle == null || income === null) {
       continue;
     }
-    votes.set(root.handle, (votes.get(root.handle) ?? 0) + (income ? 1 : -1));
+    const tally = votes.get(root.handle) ?? { income: 0, expense: 0 };
+    votes.set(
+      root.handle,
+      income
+        ? { ...tally, income: tally.income + 1 }
+        : { ...tally, expense: tally.expense + 1 },
+    );
   }
 
-  return new Map(
-    roots.map((root) => {
-      const balance = votes.get(root.handle as number) ?? 0;
-      return [
-        root.handle as number,
-        balance === 0
-          ? INCOME_ROOT_NAMES.has(root.name.trim().toUpperCase())
-          : balance > 0,
-      ];
-    }),
-  );
+  const decided = new Map<number, boolean>();
+  for (const root of roots) {
+    const handle = root.handle as number;
+    const verdict =
+      voteVerdict(votes.get(handle) ?? { income: 0, expense: 0 }) ??
+      (INCOME_ROOT_NAMES.has(root.name.trim().toUpperCase()) ? true : null) ??
+      ROOT_HANDLE_IS_INCOME.get(handle) ??
+      null;
+    if (verdict !== null) {
+      decided.set(handle, verdict);
+    }
+  }
+  if (roots.length !== 2) {
+    return decided;
+  }
+  const [first, second] = roots.map((root) => root.handle as number);
+  if (decided.size === 1) {
+    const [settled, open] = decided.has(first)
+      ? [first, second]
+      : [second, first];
+    decided.set(open, !decided.get(settled));
+  } else if (decided.size === 2 && decided.get(first) === decided.get(second)) {
+    const byHandle1 = ROOT_HANDLE_IS_INCOME.get(first);
+    const byHandle2 = ROOT_HANDLE_IS_INCOME.get(second);
+    decided.clear();
+    if (
+      byHandle1 !== undefined &&
+      byHandle2 !== undefined &&
+      byHandle1 !== byHandle2
+    ) {
+      decided.set(first, byHandle1);
+      decided.set(second, byHandle2);
+    }
+  }
+  return decided;
 }
 
 /**
@@ -488,12 +557,36 @@ export function mapCategories(
   const rootIsIncome = incomeByRoot(reference.categories, byHandle);
   /**
    * A category is income when the root it hangs from is: Money's tree is
-   * what its register and reports show. Its own `lType` answers only when no
-   * root is reachable.
+   * what its register and reports show. Its own `lType` answers only when the
+   * root is unreachable or undecided.
+   *
+   * Money left the category's own type out (German Money 2000 seeds `Zins`
+   * with -1), so the tree is all there is to go on: say so. A type that
+   * disagrees with the tree (German `Versicherung`, income-typed under
+   * Ausgaben) is overruled by it, and that is said too.
    */
-  const isIncomeCategory = (category: MnyCategory): boolean | null =>
-    rootIsIncome.get(ancestorsOf(category, byHandle)[0]?.handle ?? -1) ??
-    isIncomeCategoryType(category.categoryType);
+  const sideOf = (
+    category: MnyCategory,
+    root: MnyCategory | undefined,
+    subject: string,
+  ): boolean => {
+    const ownType = isIncomeCategoryType(category.categoryType);
+    const treeType = rootIsIncome.get(root?.handle ?? -1);
+    if (ownType === null) {
+      warnings.push({
+        code: "categoryTypeInferred",
+        subject,
+        detail: `lType=${category.categoryType}`,
+      });
+    } else if (treeType !== undefined && treeType !== ownType) {
+      warnings.push({
+        code: "categoryTypeOverridden",
+        subject,
+        detail: `lType=${category.categoryType}`,
+      });
+    }
+    return treeType ?? ownType ?? false;
+  };
 
   const mappedByHandle = new Map<number, MappedCategory>();
   const unique = new Map<string, MappedCategory>();
@@ -538,16 +631,7 @@ export function mapCategories(
       });
     }
 
-    // Money left the category's own type out (German Money 2000 seeds `Zins`
-    // with -1), so the tree is all there is to go on: say so.
-    if (isIncomeCategoryType(category.categoryType) === null) {
-      warnings.push({
-        code: "categoryTypeInferred",
-        subject: name,
-        detail: `lType=${category.categoryType}`,
-      });
-    }
-    const isIncome = isIncomeCategory(category) ?? false;
+    const isIncome = sideOf(category, ancestors[0], name);
 
     const mappedCategory: MappedCategory = monizeParent
       ? {
@@ -587,7 +671,9 @@ export function mapCategories(
       parentName: null,
       name: parentName,
       fullName: parentName,
-      isIncome: (row ? isIncomeCategory(row) : null) ?? false,
+      isIncome: row
+        ? sideOf(row, ancestorsOf(row, byHandle)[0], parentName)
+        : false,
     });
   }
 

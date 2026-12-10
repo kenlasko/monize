@@ -348,8 +348,13 @@ together, per account.
   829 investment transactions and left five cash sleeves thousands of dollars out. A currency is
   recognised by the `/GBPUS` symbol shape alone (`isCurrencyPseudoSecurity`), and currencies
   live in `CRNC`, not `SEC`.
-- **`CAT.lType` says income or expense directly** -- `{2, 3}` income, `{0, 1}` expense, `-1` the
-  two roots. Use `isIncomeCategoryType` and fall back to the root ancestor only for the roots.
+- **A category is the side of the root it hangs from** -- `CAT.lType` (`{2, 3}` income, `{0, 1}`
+  expense, `-1` the roots and some German categories) only votes. A clear majority of typed
+  categories decides a root, then its name, then its handle (130 income, 131 expense in every
+  file measured), then the opposite of the other root; two roots put on one side are settled by
+  their handles or not at all. A category's own `lType` answers only under an undecided root. The root names are localised (`EINNAHMEN`)
+  and a German file types `Versicherung` as income under the expense root, so neither the name
+  nor `lType` alone is safe (`incomeByRoot` in `map/map-reference.ts`; issue #2975).
 - **A `.mny` is a snapshot, so bill activity is measured from the file, not the clock.**
   `billActivityAnchor` anchors the horizon to the newest `BILL` instance the file holds,
   falling back to `asOf` for a file still in use. Judging against the import day meant the

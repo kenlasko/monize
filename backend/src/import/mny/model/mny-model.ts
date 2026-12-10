@@ -367,12 +367,15 @@ export function isCurrencyPseudoSecurity(symbol: string): boolean {
 // ---------------------------------------------------------------------------
 
 /**
- * `CAT.lType` values. Confirmed across all three fixture vintages: -1 marks
- * the two roots, {0, 1} sit under EXPENSE and {2, 3} under INCOME, with no
- * crossover in 349 categories.
+ * `CAT.lType` values: {0, 1} expense, {2, 3} income, -1 untyped. In the
+ * English and Spanish fixtures -1 marks only the two roots and there is no
+ * crossover in 349 categories; a German Money 2000 file (issue #2975) also
+ * leaves some leaf categories at -1 and files an income-typed `Versicherung`
+ * under its expense root. So the root a category hangs from decides its side
+ * (`incomeByRoot` in `map/map-reference.ts`) and `lType` only votes.
  */
 export const MNY_CATEGORY_TYPE = {
-  /** The INCOME and EXPENSE roots themselves. */
+  /** No type: the two roots, and some leaf categories in German Money 2000. */
   ROOT: -1,
   EXPENSE: 0,
   EXPENSE_ALT: 1,

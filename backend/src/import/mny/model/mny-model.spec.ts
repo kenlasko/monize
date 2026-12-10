@@ -428,7 +428,7 @@ describe("isIncomeCategoryType", () => {
   });
 
   it.each([[MNY_CATEGORY_TYPE.ROOT], [7]])(
-    "returns null for lType %p so the caller walks to the root",
+    "returns null for lType %p, which says nothing of the side",
     (categoryType) => {
       expect(isIncomeCategoryType(categoryType)).toBeNull();
     },

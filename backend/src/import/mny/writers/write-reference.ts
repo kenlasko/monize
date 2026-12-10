@@ -205,8 +205,8 @@ export interface WrittenCategories {
 /**
  * Creates the mapped categories, parents first.
  *
- * Money's income flag survives: it is read from `CAT.lType` by the mapper and
- * written here. The QIF path's shared entity creator hardcodes `isIncome: false`,
+ * Money's income flag survives: the mapper decides it from the category's root
+ * (its own `CAT.lType` where the root cannot say) and it is written here. The QIF path's shared entity creator hardcodes `isIncome: false`,
  * which is why this pipeline does not route through it.
  */
 export async function writeCategories(

@@ -377,7 +377,9 @@ each category's root ancestor across all three vintages gives no crossover in 34
 `-1` marks the two roots, `{0, 1}` sit under `EXPENSE`, `{2, 3}` under `INCOME`. So
 `isIncomeCategoryType` reads `lType` directly and returns null only for the roots, where the
 caller walks to the root ancestor. Open question 12.2 is answered, with the ancestor walk as the
-fallback rather than the primary signal.
+fallback rather than the primary signal. *Superseded for issue #2975:* a German Money 2000 file
+names its roots `EINNAHMEN` / `AUSGABEN` and types one category against its root, so the root
+now decides and `lType` votes on which side the root is (`backend/src/import/mny/README.md`).
 
 **`SEC.sct` codes are not stable across releases**, which weakens the design's "exclude `sct = 4`"
 rule for currency pseudo-securities. The same Amex index securities are `sct` 6 in Money
