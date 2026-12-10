@@ -1,16 +1,20 @@
 ---
 title: "Add Shares cost basis T1 (issue 2964): one row-level predicate, a scoped once-only refresh, and the guards it ran into"
 author: Node
-date: 2026-12-09
+date: 2026-12-10
 branch: claude/issue-2964
-scope: repo
-status: active
-src: agent
+cost: { minutes: 39, tokens: 368825 }
 touches:
-  - backend/src/securities/investment-replay.util.ts
-  - backend/src/securities/add-shares-basis-refresh.service.ts
+  - backend/src/securities/investment-transactions.service.spec.ts
   - backend/src/securities/investment-transactions.service.ts
+  - docs/release-notes/1.23.0.md
+  - backend/eslint.config.mjs
+  - backend/src/common/jobs/fetch-sync.service.ts
   - backend/src/mcp/tools/investments.tool.ts
+  - backend/src/securities/add-shares-basis-refresh.service.spec.ts
+  - backend/src/securities/add-shares-basis-refresh.service.ts
+  - backend/src/securities/rls-context-smoke.spec.ts
+  - backend/src/securities/securities.module.ts
 ---
 
 ## Decided
