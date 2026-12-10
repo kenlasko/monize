@@ -84,4 +84,10 @@ describe('splitPercentagesFit', () => {
   it('leaves a percentage still to be entered to its own error', () => {
     expect(splitPercentagesFit([percent(60), percent(null)])).toBe(true);
   });
+
+  it('leaves a part whose amount is still to be chosen out, as the server does', () => {
+    const blank = { amount: '', amountValue: null };
+    expect(splitPercentagesFit([percent(50), percent(50), blank])).toBe(true);
+    expect(splitPercentagesFit([percent(50), percent(40), blank])).toBe(false);
+  });
 });

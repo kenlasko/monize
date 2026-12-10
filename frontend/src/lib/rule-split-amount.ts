@@ -83,9 +83,12 @@ export function fixedEntryDecimals(value: number | null): number {
  * Whether the parts' percentages can be saved (the server's `SPLIT_PERCENT_TOTAL`):
  * with no percentage, always; when every part is a percentage, they add up to
  * exactly 100; otherwise they add up to less than 100 and one part takes the
- * rest. A percentage still to be entered is left to its own error.
+ * rest. A part whose amount is still to be chosen, or a percentage still to
+ * be entered, is left to its own error, as the server leaves a part it cannot
+ * read.
  */
-export function splitPercentagesFit(parts: readonly EditorSplitAmount[]): boolean {
+export function splitPercentagesFit(all: readonly EditorSplitAmount[]): boolean {
+  const parts = all.filter((part) => part.amount !== '');
   const percents = parts.filter((part) => part.amount === SPLIT_PERCENT);
   if (percents.length === 0) return true;
   const values = percents.flatMap((part) => (part.amountValue === null ? [] : [part.amountValue]));

@@ -326,6 +326,10 @@ describe('the structural actions', () => {
     expect(gaps([percent(60), percent(25)])).toEqual(total);
     expect(gaps([percent(60), percent(40), part({ amount: 'rest' })])).toEqual(total);
     expect(gaps([percent(60), part({ amount: 'fixed', amountValue: 10 })])).toEqual(total);
+    // A part still to be chosen gets its own error, not a misleading total.
+    expect(gaps([percent(50), percent(50), part({ amount: '' })])).toEqual([
+      { path: 'actions[0].parts[2].amount', code: 'VALUE_REQUIRED' },
+    ]);
   });
 
   it('refuses a second rest and a whitespace-only or overlong memo', () => {
