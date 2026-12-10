@@ -111,6 +111,9 @@ describe('ParsersSection', () => {
     await renderSection();
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
     expect(headers).toContain('Type');
+    // Type sits immediately right of the name and before Status.
+    expect(headers.indexOf('Type')).toBe(headers.indexOf('Profile') + 1);
+    expect(headers.indexOf('Status')).toBe(headers.indexOf('Type') + 1);
     const tradeRow = screen.getByRole('row', { name: /Broker trades/ });
     const typeIndex = headers.indexOf('Type');
     const tradeCell = within(tradeRow).getAllByRole('cell')[typeIndex];
