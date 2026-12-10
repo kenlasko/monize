@@ -163,6 +163,8 @@ A rule can hold one **Ask for an AI review**, and one of **Convert to transfer**
 
 **Split transaction** can divide every matching transaction the same way, without amounts in its text. For each part, choose **A fixed amount** and type it in **Fixed amount**, or **A percentage of the transaction** and type it in **Percentage**, and choose **The rest** for the part that takes what the others leave. Each part goes either to a **Category** or, as a **Transfer**, to an **Account**. For example, for a -150.00 insurance payment, 100.00 as Insurance, 30.00 as Fees and the rest as Other gives -100.00, -30.00 and -20.00.
 
+A fixed amount is in the transaction's own currency: 100.00 is 100 dollars on a dollar account and 100 yen on a yen account, so a rule that matches accounts in different currencies should be limited with an **Account** or **Currency** condition. A fixed amount can have no more decimal places than the transaction's currency carries (four for ordinary currencies); a rule whose amount has more leaves the transaction alone.
+
 Percentages must add up to exactly 100% when every part is a percentage; otherwise they must add up to less than 100% and one part must take the rest. A percentage is rounded to the cents of the transaction's currency, and when every part is a percentage the last one takes the rounding difference, so 33.33%, 33.33% and 33.34% of 100.00 are 33.33, 33.33 and 33.34. Fixed amounts that add up to more than the transaction, or to anything but its amount when no part takes the rest, leave the transaction alone. A part left with nothing is dropped, and a split needs at least two parts that are not.
 
 #### Splits from the Bank's Text
