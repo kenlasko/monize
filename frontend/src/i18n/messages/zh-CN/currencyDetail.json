@@ -39,6 +39,7 @@
     "yahooCrypto": "加密货币对 (Yahoo)",
     "frankfurter": "Frankfurter（欧洲央行）",
     "frankfurterV2": "Frankfurter（各国央行）",
+    "euroFixed": "欧元固定汇率",
     "mnyImport": "Money 导入",
     "kmyImport": "KMyMoney 导入",
     "transaction": "交易",

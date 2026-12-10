@@ -18,6 +18,7 @@
       "line": "Kursy z: {providers}",
       "separator": ", następnie ",
       "names": {
+        "euro_fixed": "Kursy przeliczeniowe euro (stałe)",
         "frankfurter_v2": "Frankfurter (kursy banków centralnych)",
         "yahoo": "Yahoo Finance",
         "crypto": "Pary kryptowalutowe (Yahoo)"

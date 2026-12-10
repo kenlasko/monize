@@ -18,6 +18,7 @@
       "line": "為替レートの取得元: {providers}",
       "separator": "、次に ",
       "names": {
+        "euro_fixed": "ユーロ換算レート（固定）",
         "frankfurter_v2": "Frankfurter（中央銀行レート）",
         "yahoo": "Yahoo Finance",
         "crypto": "暗号資産ペア (Yahoo)"

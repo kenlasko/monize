@@ -18,6 +18,7 @@
       "line": "Курсы от {providers}",
       "separator": ", затем ",
       "names": {
+        "euro_fixed": "Курсы пересчёта в евро (фиксированные)",
         "frankfurter_v2": "Frankfurter (курсы центральных банков)",
         "yahoo": "Yahoo Finance",
         "crypto": "Криптопары (Yahoo)"

@@ -18,6 +18,7 @@
       "line": "Tassi da {providers}",
       "separator": ", poi ",
       "names": {
+        "euro_fixed": "Tassi di conversione dell'euro (fissi)",
         "frankfurter_v2": "Frankfurter (tassi delle banche centrali)",
         "yahoo": "Yahoo Finance",
         "crypto": "Coppie cripto (Yahoo)"

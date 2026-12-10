@@ -18,6 +18,7 @@
       "line": "Koersen van {providers}",
       "separator": ", daarna ",
       "names": {
+        "euro_fixed": "Euro-omrekenkoersen (vast)",
         "frankfurter_v2": "Frankfurter (centralebankkoersen)",
         "yahoo": "Yahoo Finance",
         "crypto": "Cryptoparen (Yahoo)"

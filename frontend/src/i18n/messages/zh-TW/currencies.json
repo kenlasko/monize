@@ -18,6 +18,7 @@
       "line": "匯率來源：{providers}",
       "separator": "，其次 ",
       "names": {
+        "euro_fixed": "歐元換算匯率（固定）",
         "frankfurter_v2": "Frankfurter（各國央行匯率）",
         "yahoo": "Yahoo Finance",
         "crypto": "加密貨幣對 (Yahoo)"

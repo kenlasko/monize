@@ -39,6 +39,7 @@
     "yahooCrypto": "Krypto-Paare (Yahoo)",
     "frankfurter": "Frankfurter (EZB)",
     "frankfurterV2": "Frankfurter (Zentralbanken)",
+    "euroFixed": "Fester Euro-Kurs",
     "mnyImport": "Money-Import",
     "kmyImport": "KMyMoney-Import",
     "transaction": "Buchung",

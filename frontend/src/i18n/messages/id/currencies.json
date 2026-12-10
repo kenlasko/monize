@@ -18,6 +18,7 @@
       "line": "Kurs dari {providers}",
       "separator": ", lalu ",
       "names": {
+        "euro_fixed": "Kurs konversi euro (tetap)",
         "frankfurter_v2": "Frankfurter (kurs bank sentral)",
         "yahoo": "Yahoo Finance",
         "crypto": "Pasangan kripto (Yahoo)"
