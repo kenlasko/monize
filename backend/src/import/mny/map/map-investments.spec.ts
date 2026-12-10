@@ -806,7 +806,7 @@ describe("mapInvestments", () => {
      * 2,015 times in 2,029. Charging its value to the sleeve, as BUY does, left
      * one employer-matched RRSP $18,457.22 overdrawn against Money's own $91.00.
      */
-    it("gives act=12 a value and a position but no cash leg", () => {
+    it("maps act=12 to a priced Add Shares: basis kept, no cash, no income", () => {
       const result = mapInvestments(
         input({
           transactions: transactionData({
@@ -831,11 +831,45 @@ describe("mapInvestments", () => {
       );
 
       expect(result.transactions[0]).toMatchObject({
-        action: InvestmentAction.REINVEST,
+        action: InvestmentAction.ADD_SHARES,
         quantity: 37.706223,
-        totalAmount: 392.99,
+        price: 10.422418, // |amt| / qty, not the stored dPrice
+        totalAmount: 0,
         cashAmount: 0,
         cashAccountKey: null,
+        incomeCategoryHandle: null,
+      });
+      expect(
+        result.warnings.filter((w) => w.code === "unconfirmedInvestmentAction"),
+      ).toHaveLength(0);
+    });
+
+    it("leaves act=12 with a zero amount unpriced", () => {
+      const result = mapInvestments(
+        input({
+          transactions: transactionData({
+            transactions: [
+              invRow({
+                handle: 1,
+                action: MNY_ACTION.CONTRIBUTION,
+                amount: 0,
+              }),
+            ],
+          }),
+          investments: investmentData({
+            investmentDetails: [
+              mnyInvestmentDetail({ transaction: 1, quantity: 5, price: 0 }),
+            ],
+          }),
+        }),
+      );
+
+      expect(result.transactions[0]).toMatchObject({
+        action: InvestmentAction.ADD_SHARES,
+        quantity: 5,
+        price: null,
+        totalAmount: 0,
+        cashAmount: 0,
       });
     });
 

@@ -35,6 +35,7 @@ import {
 } from "../model/mny-model";
 import {
   hasInvestmentDetail,
+  MNY_ACTION,
   isUnconfirmedInvestmentAction,
   mapInvestmentAction,
 } from "../model/mny-actions";
@@ -259,6 +260,22 @@ function cashAmountOf(
   return CASH_OUT_ACTIONS.has(base) ? -magnitude : magnitude;
 }
 
+/**
+ * `act` 12 is Money's Add Shares: its stated value is the cost basis of the
+ * units, so the price is `|amt| / qty`. A zero `amt` (a true-up or sub-account
+ * transfer, which also carries a zero `dPrice`) stays unpriced rather than
+ * inventing a basis.
+ */
+function contributionPrice(
+  row: MnyTransaction,
+  quantity: number | null,
+): number | null {
+  if (row.amount === 0 || quantity === null) {
+    return null;
+  }
+  return positiveOrNull(Math.abs(row.amount) / quantity, PRICE_DECIMALS);
+}
+
 function positiveOrNull(value: number, decimals: number): number | null {
   const rounded = roundToDecimals(Math.abs(value), decimals);
   return rounded > 0 ? rounded : null;
@@ -451,7 +468,13 @@ function mapOne(
   const quantity = detail
     ? positiveOrNull(detail.quantity, QUANTITY_DECIMALS)
     : null;
-  const price = detail ? positiveOrNull(detail.price, PRICE_DECIMALS) : null;
+  const price =
+    action === InvestmentAction.ADD_SHARES &&
+    row.action === MNY_ACTION.CONTRIBUTION
+      ? contributionPrice(row, quantity)
+      : detail
+        ? positiveOrNull(detail.price, PRICE_DECIMALS)
+        : null;
   const commission = detail ? roundMoney(Math.abs(detail.commission)) : 0;
   const byAmount = isPurchaseByAmount(row, action, quantity, price, format);
 

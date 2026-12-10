@@ -312,8 +312,8 @@ together, per account.
 - **`act` 12 credits units that no cash pays for.** It opens lots with a value and a quantity,
   like a buy, but never has a `TRN_XFER` cash counterpart -- 0 times in 92, where `act` 1 has one
   2,015 times in 2,029 and `act` 3 1,090 times in 1,090. Mapping it to BUY charged the sleeve and
-  left an employer-matched RRSP $18,457.22 overdrawn against Money's own $91.00. REINVEST is the
-  action that has a value and a position but no cash leg.
+  left an employer-matched RRSP $18,457.22 overdrawn against Money's own $91.00. It maps to
+  ADD_SHARES, priced at `|amt| / qty` so the value stays as cost basis (unpriced when `amt` is 0).
 - **`act` 16 removes shares; it is not a sale.** Mapping it to SELL closes lots against a
   fabricated price and corrupts average cost. Direction always comes from `act` -- `TRN_INV.qty`
   is stored positive, so a quantity sign proves nothing.

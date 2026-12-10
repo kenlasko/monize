@@ -373,16 +373,17 @@ times in 1,090, while `act` 12 does so **zero** times in 92 -- exactly like the
 `fEmpMatch` set, which is what the units appear to be: an employer's side of a
 plan contribution, credited without passing through the member's cash.
 
-REINVEST is the Monize action that matches: a value and a position, no cash leg,
-cost basis preserved.
-
-Issue #1149 supplied Money's own name for the code: it is the "Add Shares"
-activity, which Money also uses for zero-quantity account true-ups and
-sub-account transfers that leave the parent account unchanged (those rows
-carry a price and a memo but move nothing, and import as valueless REINVEST
-rows). The REINVEST mapping is kept deliberately -- Monize's ADD_SHARES
-records shares with no cost, so mapping to it would discard the stated value
-that Money's Add Shares preserves as basis.
+Money's own name for the code is "Add Shares" (issue #1149), and ADD_SHARES is
+the Monize action that matches: a position, no cash leg, no income. The row's
+`TRN.amt` is the cost of the units, so the importer prices the row at
+`|amt| / qty` and Monize keeps that as cost basis (issue #2966, on the basis
+rule of `docs/future-plans/add-shares-cost-basis.md`). A zero `amt` -- Money
+also uses Add Shares for zero-quantity account true-ups and sub-account
+transfers, which carry a zero `dPrice` and a memo -- leaves the row unpriced,
+so its basis is unknown rather than invented. The code is no longer in
+`MNY_UNCONFIRMED_ACTIONS`: the effect is measured and the name is known.
+Until issue #2966 it imported as REINVEST to keep the basis, which counted the
+value as reinvested dividend income; rows imported that way are not rewritten.
 
 #### `act` 16 closes lots; it is not a sale
 

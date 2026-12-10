@@ -200,7 +200,7 @@ describe("mapInvestmentAction", () => {
     [MNY_ACTION.INTEREST, InvestmentAction.INTEREST],
     [MNY_ACTION.REINVEST, InvestmentAction.REINVEST],
     [MNY_ACTION.REINVEST_INTEREST, InvestmentAction.REINVEST_INTEREST],
-    [MNY_ACTION.CONTRIBUTION, InvestmentAction.REINVEST],
+    [MNY_ACTION.CONTRIBUTION, InvestmentAction.ADD_SHARES],
     [MNY_ACTION.REINVEST_ALT, InvestmentAction.REINVEST],
     [MNY_ACTION.CAPITAL_GAIN, InvestmentAction.CAPITAL_GAIN],
     [MNY_ACTION.ST_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_SHORT],
@@ -335,7 +335,6 @@ describe("mapInvestmentAction", () => {
     expect([...MNY_UNCONFIRMED_ACTIONS].sort((a, b) => a - b)).toEqual([
       MNY_ACTION.REINVEST_ALT,
       MNY_ACTION.REINVEST_INTEREST,
-      MNY_ACTION.CONTRIBUTION,
       MNY_ACTION.CAPITAL_GAIN,
       MNY_ACTION.ST_CAPITAL_GAINS_DIST,
       MNY_ACTION.LT_CAPITAL_GAINS_DIST,
