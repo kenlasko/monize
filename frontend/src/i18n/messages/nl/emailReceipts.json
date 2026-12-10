@@ -203,6 +203,7 @@
     "columns": {
       "name": "Profiel",
       "status": "Status",
+      "type": "Type",
       "payee": "Begunstigde",
       "actions": "Acties"
     },
@@ -259,7 +260,8 @@
       "later": "Niet nu"
     },
     "reparse": "E-mails opnieuw inlezen ({count})",
-    "kindTrade": "Beurstransacties",
+    "kindTrade": "Beurstransactie",
+    "kindOrder": "Orderbon",
     "discardIgnore": "Negeert zijn e-mails",
     "discardDelete": "Verwijdert zijn e-mails"
   },

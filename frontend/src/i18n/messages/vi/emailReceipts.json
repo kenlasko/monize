@@ -203,6 +203,7 @@
     "columns": {
       "name": "Trình phân tích",
       "status": "Trạng thái",
+      "type": "Loại",
       "payee": "Người nhận",
       "actions": "Thao tác"
     },
@@ -260,6 +261,7 @@
     },
     "reparse": "Phân tích lại email ({count})",
     "kindTrade": "Giao dịch chứng khoán",
+    "kindOrder": "Biên nhận đơn hàng",
     "discardIgnore": "Bỏ qua email của nó",
     "discardDelete": "Xóa email của nó"
   },

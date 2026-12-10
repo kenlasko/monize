@@ -203,6 +203,7 @@
     "columns": {
       "name": "Profile",
       "status": "Status",
+      "type": "Type",
       "payee": "Payee",
       "actions": "Actions"
     },
@@ -259,7 +260,8 @@
       "later": "Not now"
     },
     "reparse": "Re-parse emails ({count})",
-    "kindTrade": "Brokerage trades",
+    "kindTrade": "Brokerage Trade",
+    "kindOrder": "Order Receipt",
     "discardIgnore": "Ignores its emails",
     "discardDelete": "Deletes its emails"
   },

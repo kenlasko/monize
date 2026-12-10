@@ -203,6 +203,7 @@
     "columns": {
       "name": "Profilo",
       "status": "Stato",
+      "type": "Tipo",
       "payee": "Beneficiario",
       "actions": "Azioni"
     },
@@ -259,7 +260,8 @@
       "later": "Non ora"
     },
     "reparse": "Rianalizza le email ({count})",
-    "kindTrade": "Operazioni di borsa",
+    "kindTrade": "Operazione di borsa",
+    "kindOrder": "Ricevuta d'ordine",
     "discardIgnore": "Ignora le sue email",
     "discardDelete": "Elimina le sue email"
   },

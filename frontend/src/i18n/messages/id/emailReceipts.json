@@ -203,6 +203,7 @@
     "columns": {
       "name": "Profil",
       "status": "Status",
+      "type": "Jenis",
       "payee": "Penerima",
       "actions": "Tindakan"
     },
@@ -259,7 +260,8 @@
       "later": "Nanti saja"
     },
     "reparse": "Urai ulang surel ({count})",
-    "kindTrade": "Transaksi pialang",
+    "kindTrade": "Transaksi Pialang",
+    "kindOrder": "Tanda Terima Pesanan",
     "discardIgnore": "Mengabaikan surelnya",
     "discardDelete": "Menghapus surelnya"
   },

@@ -203,6 +203,7 @@
     "columns": {
       "name": "Parser",
       "status": "Status",
+      "type": "Typ",
       "payee": "Odbiorca",
       "actions": "Akcje"
     },
@@ -259,7 +260,8 @@
       "later": "Nie teraz"
     },
     "reparse": "Przeanalizuj ponownie wiadomości ({count})",
-    "kindTrade": "Transakcje maklerskie",
+    "kindTrade": "Transakcja maklerska",
+    "kindOrder": "Potwierdzenie zamówienia",
     "discardIgnore": "Ignoruje swoje wiadomości",
     "discardDelete": "Usuwa swoje wiadomości"
   },
