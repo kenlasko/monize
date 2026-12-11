@@ -92,6 +92,8 @@ export interface HealthScoreResult {
     percentUsed: number;
     impact: number;
     categoryGroup: string | null;
+    /** The group scored by: `categoryGroup`, else the category's mark's. */
+    effectiveCategoryGroup: string | null;
     /** The float line: the client names it in the reader's language. */
     isFloat?: true;
   }>;

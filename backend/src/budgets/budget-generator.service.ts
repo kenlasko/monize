@@ -23,7 +23,12 @@ import { TransactionSplit } from "../transactions/entities/transaction-split.ent
 import { Category } from "../categories/entities/category.entity";
 import { Budget } from "./entities/budget.entity";
 import {
+  groupOfMark,
+  loadEffectiveBudgetMarks,
+} from "./effective-budget-group.util";
+import {
   BudgetCategory,
+  CategoryGroup,
   RolloverType,
 } from "./entities/budget-category.entity";
 import {
@@ -91,6 +96,13 @@ export interface CategoryAnalysis {
    * of refunds lowers it). `average` is outflows only.
    */
   netAverage?: number;
+  /**
+   * The group a line for this category counts under when it names none of
+   * its own: its effective budget mark's, when that is NEED, WANT or SAVING.
+   * The wizard shows it as "Inherit (Necessary)"; a line is applied with no
+   * group of its own to inherit it (CT-6).
+   */
+  effectiveCategoryGroup?: CategoryGroup | null;
 }
 
 /**
@@ -241,6 +253,19 @@ export class BudgetGeneratorService {
         : {}),
     }));
     const rollups = this.buildRollups(allCategories, tree, profile);
+
+    const marks = await withScopedDb(this.dataSource, (m) =>
+      loadEffectiveBudgetMarks(
+        m,
+        userId,
+        [...allCategories, ...rollups].map((c) => c.categoryId),
+      ),
+    );
+    for (const c of [...allCategories, ...rollups]) {
+      (c as CategoryAnalysis).effectiveCategoryGroup = groupOfMark(
+        marks.get(c.categoryId),
+      );
+    }
 
     const transferAnalysisRaw = await this.getTransfersByDestination(
       userId,

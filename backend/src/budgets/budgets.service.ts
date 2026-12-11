@@ -93,6 +93,7 @@ import {
   convertingTotal,
   memoizedRateResolver,
 } from "../common/converting-total";
+import { resolveLineGroups } from "./effective-budget-group.util";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -524,6 +525,48 @@ export class BudgetsService {
     );
   }
 
+  /**
+   * The budget lines with their effective group (CT-6) set beside the raw
+   * `categoryGroup`, for an API response. Not for a record that is stored or
+   * diffed: the property is not a column.
+   */
+  async withEffectiveGroups<T extends BudgetCategory>(
+    userId: string,
+    lines: T[],
+  ): Promise<T[]> {
+    if (lines.length === 0) return lines;
+    const groups = await withScopedDb(this.dataSource, (m) =>
+      resolveLineGroups(m, userId, lines),
+    );
+    for (const line of lines) {
+      line.effectiveCategoryGroup = groups.get(line.id) ?? null;
+    }
+    return lines;
+  }
+
+  async withEffectiveGroup<T extends BudgetCategory>(
+    userId: string,
+    line: T,
+  ): Promise<T> {
+    await this.withEffectiveGroups(userId, [line]);
+    return line;
+  }
+
+  async findAllWithGroups(userId: string): Promise<Budget[]> {
+    const budgets = await this.findAll(userId);
+    await this.withEffectiveGroups(
+      userId,
+      budgets.flatMap((b) => b.categories ?? []),
+    );
+    return budgets;
+  }
+
+  async findOneWithGroups(userId: string, id: string): Promise<Budget> {
+    const budget = await this.findOne(userId, id);
+    await this.withEffectiveGroups(userId, budget.categories ?? []);
+    return budget;
+  }
+
   async findOne(userId: string, id: string): Promise<Budget> {
     const budget = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Budget).findOne({
@@ -718,7 +761,7 @@ export class BudgetsService {
     });
     // After the commit: the cached actuals were computed from the old lines.
     this.invalidateCategoryActuals(budgetId);
-    return saved;
+    return this.withEffectiveGroup(userId, saved);
   }
 
   /**
@@ -800,7 +843,7 @@ export class BudgetsService {
     });
     // After the commit: the page re-reads the summary straight after the add.
     this.invalidateCategoryActuals(budgetId);
-    return saved;
+    return this.withEffectiveGroup(userId, saved);
   }
 
   /**
@@ -880,7 +923,7 @@ export class BudgetsService {
     });
     // After the commit: the page re-reads the summary straight after the add.
     this.invalidateCategoryActuals(budgetId);
-    return saved;
+    return this.withEffectiveGroup(userId, saved);
   }
 
   async updateCategory(
@@ -947,7 +990,7 @@ export class BudgetsService {
       return repo.save(budgetCategory);
     });
     this.invalidateCategoryActuals(budgetId);
-    return saved;
+    return this.withEffectiveGroup(userId, saved);
   }
 
   private applyCategoryUpdate(
@@ -1065,7 +1108,7 @@ export class BudgetsService {
       return results;
     });
     this.invalidateCategoryActuals(budgetId);
-    return saved;
+    return this.withEffectiveGroups(userId, saved);
   }
 
   async getSummary(userId: string, budgetId: string): Promise<BudgetSummary> {

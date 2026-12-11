@@ -83,6 +83,13 @@ export class BudgetCategory {
   })
   categoryGroup: CategoryGroup | null;
 
+  /**
+   * Not a column: the group this line counts under, its own or else its
+   * category's budget mark's (CT-6). Set on an API response by
+   * `BudgetsService.withEffectiveGroups`.
+   */
+  effectiveCategoryGroup?: CategoryGroup | null;
+
   @Column({
     type: "decimal",
     precision: 24,
