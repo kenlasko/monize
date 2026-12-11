@@ -941,7 +941,11 @@
         "budgetPeriodBuckets": "预算期间资金桶",
         "investmentTransactionCharges": "投资费用和税费",
         "scheduledInvestmentCharges": "计划的投资费用和税费",
-        "deletedTransactions": "已删除的交易"
+        "deletedTransactions": "已删除的交易",
+        "kmySyncFiles": "已同步的 KMyMoney 文件",
+        "kmySyncEntities": "KMyMoney 同步映射",
+        "kmySyncTransactions": "已同步的 KMyMoney 交易",
+        "kmySyncTransactionRows": "已同步的 KMyMoney 行"
       },
       "delegationRowsLost": "无法恢复的共享访问条目：{count} 个。它们是其他用户在您某个账户上设置的授权、收藏或净资产排除。该账户不在备份中，或共享已被移除。请重新与该用户共享此账户。",
       "delegationRowsKept": "已保留的共享访问条目：{count} 个。与您共享账户的人在已恢复的账户上保留其访问权限、收藏和净资产排除。",

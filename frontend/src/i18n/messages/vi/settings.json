@@ -941,7 +941,11 @@
         "budgetPeriodBuckets": "Hũ kỳ ngân sách",
         "investmentTransactionCharges": "Phí và thuế đầu tư",
         "scheduledInvestmentCharges": "Phí và thuế đầu tư theo lịch",
-        "deletedTransactions": "Giao dịch đã xóa"
+        "deletedTransactions": "Giao dịch đã xóa",
+        "kmySyncFiles": "Tệp KMyMoney đã đồng bộ",
+        "kmySyncEntities": "Liên kết đồng bộ KMyMoney",
+        "kmySyncTransactions": "Giao dịch KMyMoney đã đồng bộ",
+        "kmySyncTransactionRows": "Dòng KMyMoney đã đồng bộ"
       },
       "delegationRowsLost": "Số mục truy cập chia sẻ không thể khôi phục: {count}. Đó là quyền được cấp, hoặc mục yêu thích hay mục loại trừ khỏi giá trị ròng mà người dùng khác đặt cho một trong các tài khoản của bạn. Tài khoản không có trong bản sao lưu, hoặc việc chia sẻ đã bị gỡ. Hãy chia sẻ lại tài khoản với người dùng đó.",
       "delegationRowsKept": "Số mục truy cập chia sẻ được giữ lại: {count}. Những người bạn chia sẻ tài khoản vẫn giữ quyền truy cập, mục yêu thích và mục loại trừ khỏi giá trị ròng trên các tài khoản đã khôi phục.",

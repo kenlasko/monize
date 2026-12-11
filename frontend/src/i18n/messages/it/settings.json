@@ -941,7 +941,11 @@
         "budgetPeriodBuckets": "Buste dei periodi del budget",
         "investmentTransactionCharges": "Commissioni e imposte sugli investimenti",
         "scheduledInvestmentCharges": "Commissioni e imposte sugli investimenti pianificati",
-        "deletedTransactions": "Transazioni eliminate"
+        "deletedTransactions": "Transazioni eliminate",
+        "kmySyncFiles": "File KMyMoney sincronizzati",
+        "kmySyncEntities": "Collegamenti di sincronizzazione KMyMoney",
+        "kmySyncTransactions": "Transazioni KMyMoney sincronizzate",
+        "kmySyncTransactionRows": "Righe KMyMoney sincronizzate"
       },
       "delegationRowsLost": "Voci di accesso condiviso che non è stato possibile ripristinare: {count}. Sono autorizzazioni, oppure preferiti o esclusioni dal patrimonio netto impostati da un altro utente su uno dei tuoi conti. Il conto non è nel backup, oppure la condivisione è stata rimossa. Condividi di nuovo il conto con quell'utente.",
       "delegationRowsKept": "Voci di accesso condiviso mantenute: {count}. Le persone con cui condividi conti mantengono accesso, preferiti ed esclusioni dal patrimonio netto sui conti ripristinati.",

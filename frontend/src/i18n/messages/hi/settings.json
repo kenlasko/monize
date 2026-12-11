@@ -941,7 +941,11 @@
         "budgetPeriodBuckets": "बजट अवधि बकेट",
         "investmentTransactionCharges": "निवेश शुल्क और कर",
         "scheduledInvestmentCharges": "निर्धारित निवेश शुल्क और कर",
-        "deletedTransactions": "हटाए गए लेनदेन"
+        "deletedTransactions": "हटाए गए लेनदेन",
+        "kmySyncFiles": "सिंक की गई KMyMoney फ़ाइलें",
+        "kmySyncEntities": "KMyMoney सिंक लिंक",
+        "kmySyncTransactions": "सिंक किए गए KMyMoney लेनदेन",
+        "kmySyncTransactionRows": "सिंक की गई KMyMoney पंक्तियाँ"
       },
       "delegationRowsLost": "पुनर्स्थापित न हो सकीं साझा पहुँच की प्रविष्टियाँ: {count}। ये अनुमतियाँ हैं, या किसी अन्य उपयोगकर्ता द्वारा आपके किसी खाते पर सेट किए गए पसंदीदा या शुद्ध संपत्ति से बहिष्करण हैं। खाता बैकअप में नहीं है, या साझाकरण हटा दिया गया था। उस उपयोगकर्ता के साथ खाता फिर से साझा करें।",
       "delegationRowsKept": "रखी गई साझा पहुँच की प्रविष्टियाँ: {count}। जिन लोगों के साथ आप खाते साझा करते हैं, वे पुनर्स्थापित खातों पर अपनी पहुँच, पसंदीदा और शुद्ध संपत्ति से बहिष्करण बनाए रखते हैं।",
