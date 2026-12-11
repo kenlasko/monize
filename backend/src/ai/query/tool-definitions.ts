@@ -321,6 +321,16 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
               "CAPITAL_GAIN_LONG",
               "REDEEM",
               "RETURN_OF_CAPITAL",
+              "SHORT_SELL",
+              "BUY_TO_COVER",
+              "CAPITAL_GAIN_MEDIUM",
+              "REINVEST_CAPITAL_GAIN_MEDIUM",
+              "MISC_INCOME",
+              "MISC_EXPENSE",
+              "OPTION_GRANT",
+              "OPTION_VEST",
+              "OPTION_EXERCISE",
+              "OPTION_EXPIRE",
             ],
           },
           description:
@@ -929,9 +939,9 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
   {
     name: "manage_investment_transactions",
     description:
-      "Create, update, or delete the user's brokerage/investment-account transactions (any type: buy, sell, dividend, interest, capital gain, return of capital, stock split, transfer in/out, dividend reinvestment, or share add/remove). This does NOT change anything immediately: it shows the user one or more confirmation cards they must explicitly approve before anything is saved. Use it only when the user clearly asks to record, edit, or delete an investment transaction in their latest message. Accepts NAMES for account, funding account, and security -- they are resolved internally (security matched by ticker symbol or name), so you do NOT need to look up IDs first. " +
+      "Create, update, or delete the user's brokerage/investment-account transactions (any type: buy, sell, dividend, interest, capital gain, return of capital, stock split, transfer in/out, dividend reinvestment, share add/remove, short sale and cover, other income or expense, or an employee stock option event). This does NOT change anything immediately: it shows the user one or more confirmation cards they must explicitly approve before anything is saved. Use it only when the user clearly asks to record, edit, or delete an investment transaction in their latest message. Accepts NAMES for account, funding account, and security -- they are resolved internally (security matched by ticker symbol or name), so you do NOT need to look up IDs first. " +
       "operation = 'create' | 'update' | 'delete'. Provide an 'items' array (1-25 rows). " +
-      "create: { accountName, action, date, security?, quantity?, price?, commission?, charges?, incomeCategory?, accruedInterest?, bondSeriesCode?, fundingAccountName?, description? } -- security is required for BUY, SELL, REDEEM, SPLIT, REINVEST (and the REINVEST_*/CAPITAL_GAIN_* refinements), ADD_SHARES, REMOVE_SHARES, and RETURN_OF_CAPITAL; optional for cash-only INTEREST. price is the per-share price, or for a DIVIDEND/INTEREST/CAPITAL_GAIN/RETURN_OF_CAPITAL with no quantity the GROSS amount the distribution paid, before fees and taxes. commission on such a distribution is the fees and taxes withheld from it: the cash deposited is price less commission, so a dividend of 100 with 15 withheld is price 100 and commission 15 (85 arrives), and one stated only as the cash that arrived is that amount as price with no commission. RETURN_OF_CAPITAL is a distribution that pays back part of the cost rather than income: it credits cash like a dividend and reduces the holding's cost basis, so never record it as a DIVIDEND. accruedInterest applies to REDEEM alone: it rides on the same cash movement and is recorded as a linked INTEREST transaction, so never record a second transaction for it. REDEEM of a security linked to a bond program (e.g. EDO): omit price and accruedInterest and name the series with bondSeriesCode when the account holds more than one -- the server fills price (principal returned per bond) and accruedInterest from the redemption split (net of any early-redemption fee), refuses the card when it cannot work the split out, and a price equal to the full payout per bond is split the same way; values you give for both are kept and the card flags a difference from the split. Buys debit, and sells/dividends/interest/capital gains/returns of capital credit, the brokerage's linked cash account automatically -- do not also record a separate cash transaction; fundingAccountName overrides which cash account is used. " +
+      "create: { accountName, action, date, security?, quantity?, price?, commission?, charges?, incomeCategory?, accruedInterest?, bondSeriesCode?, fundingAccountName?, description? } -- security is required for BUY, SELL, REDEEM, SPLIT, REINVEST (and the REINVEST_*/CAPITAL_GAIN_* refinements), ADD_SHARES, REMOVE_SHARES, RETURN_OF_CAPITAL and the OPTION_* events; optional for cash-only INTEREST. price is the per-share price, or for a DIVIDEND/INTEREST/CAPITAL_GAIN/RETURN_OF_CAPITAL with no quantity the GROSS amount the distribution paid, before fees and taxes. commission on such a distribution is the fees and taxes withheld from it: the cash deposited is price less commission, so a dividend of 100 with 15 withheld is price 100 and commission 15 (85 arrives), and one stated only as the cash that arrived is that amount as price with no commission. RETURN_OF_CAPITAL is a distribution that pays back part of the cost rather than income: it credits cash like a dividend and reduces the holding's cost basis, so never record it as a DIVIDEND. SHORT_SELL is a sale that may take the holding below zero (a short position) and BUY_TO_COVER the purchase that closes it; they move cash as SELL and BUY do. MISC_INCOME is other income a security paid, a distribution like a dividend. MISC_EXPENSE is an other expense of a security: state its amount as charges (or commission), with an Expense category per line; it is paid out of the cash account. OPTION_GRANT, OPTION_VEST, OPTION_EXERCISE and OPTION_EXPIRE record an employee stock option event on the option security (quantity = options, price = strike, both optional) and move no cash or shares. accruedInterest applies to REDEEM alone: it rides on the same cash movement and is recorded as a linked INTEREST transaction, so never record a second transaction for it. REDEEM of a security linked to a bond program (e.g. EDO): omit price and accruedInterest and name the series with bondSeriesCode when the account holds more than one -- the server fills price (principal returned per bond) and accruedInterest from the redemption split (net of any early-redemption fee), refuses the card when it cannot work the split out, and a price equal to the full payout per bond is split the same way; values you give for both are kept and the card flags a difference from the split. Buys debit, and sells/dividends/interest/capital gains/returns of capital credit, the brokerage's linked cash account automatically -- do not also record a separate cash transaction; fundingAccountName overrides which cash account is used. " +
       "update: { transactionId, action?, date?, security?, quantity?, price?, commission?, charges?, incomeCategory?, accruedInterest?, bondSeriesCode?, description? } -- provide only the fields to change (at least one); omitted fields keep their current value; the total and cash impact are recomputed. First call list_investment_transactions to obtain the transactionId. " +
       "delete: { transactionId } -- deleting one leg of a security transfer removes the paired leg too and reverses any linked cash impact. First call list_investment_transactions to obtain the transactionId. " +
       "approvalMode controls the confirmation: by default a batch of 6 or more items shows one card for the whole batch, while 1-5 items show one card per item the user approves separately. Pass 'individual' to force one card per item at any count. Ignored for a single item. Maximum 25 items per call; if the user pastes more, process the first 25 and tell them to send the rest. After calling this tool, briefly tell the user to review and approve the card(s); never claim the change was applied.",
@@ -978,6 +988,16 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
                   "CAPITAL_GAIN_LONG",
                   "REDEEM",
                   "RETURN_OF_CAPITAL",
+                  "SHORT_SELL",
+                  "BUY_TO_COVER",
+                  "CAPITAL_GAIN_MEDIUM",
+                  "REINVEST_CAPITAL_GAIN_MEDIUM",
+                  "MISC_INCOME",
+                  "MISC_EXPENSE",
+                  "OPTION_GRANT",
+                  "OPTION_VEST",
+                  "OPTION_EXERCISE",
+                  "OPTION_EXPIRE",
                 ],
                 description:
                   "create: transaction type (UPPER_SNAKE_CASE). update: new type (omit to keep).",
@@ -989,7 +1009,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
               security: {
                 type: "string",
                 description:
-                  "Security ticker symbol or name. create: required for BUY, SELL, REDEEM, SPLIT, REINVEST (and the REINVEST_*/CAPITAL_GAIN_* refinements), ADD_SHARES, REMOVE_SHARES, RETURN_OF_CAPITAL. Matched automatically to one of the user's securities.",
+                  "Security ticker symbol or name. create: required for BUY, SELL, REDEEM, SPLIT, REINVEST (and the REINVEST_*/CAPITAL_GAIN_*/short-sale refinements), ADD_SHARES, REMOVE_SHARES, RETURN_OF_CAPITAL, OPTION_*. Matched automatically to one of the user's securities.",
               },
               quantity: {
                 type: "number",
@@ -1030,7 +1050,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
                 type: "array",
                 maxItems: 20,
                 description:
-                  "create/update: the row's fees and taxes, one line each, in place of commission (commission, if also sent, must equal their sum). On an update the list REPLACES the row's lines; [] removes them; omit to leave them as they are. Taken by BUY, SELL, the distributions, REINVEST and RETURN_OF_CAPITAL. A broker statement's withholding tax is a TAX line; on a distribution the lines come off the deposit, as commission does.",
+                  "create/update: the row's fees and taxes, one line each, in place of commission (commission, if also sent, must equal their sum). On an update the list REPLACES the row's lines; [] removes them; omit to leave them as they are. Taken by BUY, SELL, the distributions, REINVEST, RETURN_OF_CAPITAL and MISC_EXPENSE (whose whole amount is its lines). A broker statement's withholding tax is a TAX line; on a distribution the lines come off the deposit, as commission does.",
                 items: {
                   type: "object",
                   properties: {

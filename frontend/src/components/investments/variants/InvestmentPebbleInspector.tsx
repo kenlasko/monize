@@ -22,7 +22,12 @@ import {
   investmentRowTotal,
   type InvestmentActionInfo,
 } from '@/components/investments/InvestmentTransactionListParts';
-import { cashDistributionGross, isCashDistribution, supportsAccruedInterest } from '@/lib/investment-actions';
+import {
+  actionMovesShares,
+  cashDistributionGross,
+  isCashDistribution,
+  supportsAccruedInterest,
+} from '@/lib/investment-actions';
 import { rowAmountCurrency, rowCommissionCurrency } from '@/lib/investment-row-currency';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { SecurityAvatar } from './SecurityAvatar';
@@ -108,8 +113,9 @@ export function InvestmentPebbleInspector({
       ? Number(tx.accruedInterest)
       : null;
   // As the row (issue #2902): a cash distribution moved no shares and its
-  // `price` is the amount paid, already the total; a SPLIT has a ratio, no price.
-  const movesShares = !isCashDistribution(tx.action);
+  // `price` is the amount paid, already the total, and an other expense or an
+  // option event moved none either; a SPLIT has a ratio, no price.
+  const movesShares = actionMovesShares(tx.action);
   const showPrice = movesShares && tx.action !== 'SPLIT';
   const showActions = !!onEdit || !!onDuplicate || !!onDeleteClick;
 

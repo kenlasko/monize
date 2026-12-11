@@ -19,12 +19,14 @@
 import { MnyImportError } from "./mny-errors";
 import {
   cashKeyByAccountKey,
+  categoryRootHandles,
   currencyCodesByHandle,
   mapAccounts,
 } from "./map/map-reference";
 import { mapTransactions } from "./map/map-transactions";
 import { mapClassificationTags } from "./map/map-classifications";
 import { mapSecurities, tradedSecurityHandles } from "./map/map-securities";
+import { securityTypesFor } from "./model/mny-actions";
 import { mapInvestments } from "./map/map-investments";
 import { resolveExchangeRates } from "./writers/write-prices";
 import {
@@ -193,6 +195,7 @@ export function mappingSummary(tables: MnyTables): string[] {
       tables.transactions.transactions,
       tables.investments.lots,
     ),
+    securityTypes: securityTypesFor(tables.transactions.actionCodes),
   });
   // Same order as the parser, for the same reason: the two mappers answer half
   // of "where does this trade's cash sit" each.
@@ -206,6 +209,7 @@ export function mappingSummary(tables: MnyTables): string[] {
       tables.reference.exchangeRates,
       currencyCodesByHandle(tables.reference),
     ),
+    categoryRoots: categoryRootHandles(tables.reference.categories),
   });
   const transactions = mapTransactions({
     transactions: tables.transactions,

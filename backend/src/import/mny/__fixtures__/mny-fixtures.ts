@@ -22,6 +22,10 @@ const FIXTURES = {
     tableCount: 44,
   },
   money2000De: { file: "sample-money2000-de.mny", tableCount: 60 },
+  money2000DeInvestments: {
+    file: "sample-money2000-de-investments.mny",
+    tableCount: 60,
+  },
   money2001: { file: "money2001.mny", tableCount: 66 },
   money2001Pwd: { file: "money2001-pwd.mny", tableCount: 66 },
   money2002: { file: "money2002.mny", tableCount: 86 },

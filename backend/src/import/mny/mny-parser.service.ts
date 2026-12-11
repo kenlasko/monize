@@ -18,6 +18,7 @@ import {
 } from "./tables/read-mny-tables";
 import {
   cashKeyByAccountKey,
+  categoryRootHandles,
   currencyCodesByHandle,
   mapAccounts,
   mapCategories,
@@ -26,6 +27,7 @@ import {
 import { mapTransactions } from "./map/map-transactions";
 import { mapClassificationTags } from "./map/map-classifications";
 import { mapSecurities, tradedSecurityHandles } from "./map/map-securities";
+import { securityTypesFor } from "./model/mny-actions";
 import { mapInvestments } from "./map/map-investments";
 import { resolveExchangeRates } from "./writers/write-prices";
 import {
@@ -472,6 +474,7 @@ export class MnyParserService {
         tables.transactions.transactions,
         tables.investments.lots,
       ),
+      securityTypes: securityTypesFor(tables.transactions.actionCodes),
     });
     // Investments first, then banking, then the cash sources banking found fed
     // back into the trades. A banking row Money paired with a trade is that
@@ -491,6 +494,7 @@ export class MnyParserService {
         currencyByHandle,
       ),
       marketRates: input.marketRates,
+      categoryRoots: categoryRootHandles(tables.reference.categories),
     });
     const transactions = mapTransactions({
       transactions: tables.transactions,

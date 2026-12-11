@@ -1251,7 +1251,15 @@ Enforcement         One shared reducer, called by every surface.
                     acquisitionCost(row) on every surface at once.
                     AddSharesBasisRefreshService rebuilt, once per deployment,
                     the stored positions holding such a row when the rule
-                    shipped (#2964).
+                    shipped (#2964). A refinement (SHORT_SELL, BUY_TO_COVER,
+                    the medium-term pair, MISC_INCOME) folds as its base
+                    through baseInvestmentAction, and the four OPTION_* events
+                    are in no share-moving set (#2975,
+                    docs/specs/money-investment-activities.md). Rows of one
+                    instant reach every fold through orderTransferOutBeforeIn,
+                    which moves only the transfer legs, so a same-instant
+                    import of a moved short is covered after its credit
+                    arrives.
 Concurrency scope   --
 Failure response    The holdings page and the historical net-worth charts report
                     one share count for a position after any split.

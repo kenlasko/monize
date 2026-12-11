@@ -674,6 +674,7 @@
     "fxRateUnavailable": "{{ date }} 没有从 {{ from }} 到 {{ to }} 的可用汇率。请以 {{ to }} 输入金额后再过账。",
     "investmentActionRequired": "计划投资交易需要投资操作",
     "actionRequiresSecurity": "操作 {{ action }} 需要证券",
+    "actionNotSchedulable": "无法安排操作 {{ action }}：其他费用和股票期权事件在发生时记录",
     "actionRequiresPositiveQuantity": "操作 {{ action }} 需要正数量",
     "actionRequiresPositivePrice": "操作 {{ action }} 需要正价格",
     "actionRequiresTotalAmount": "操作 {{ action }} 需要总金额",

@@ -87,7 +87,17 @@
       "CAPITAL_GAIN_SHORT": "短期资本收益",
       "CAPITAL_GAIN_LONG": "长期资本收益",
       "REDEEM": "赎回存单/债券",
-      "RETURN_OF_CAPITAL": "资本返还"
+      "RETURN_OF_CAPITAL": "资本返还",
+      "SHORT_SELL": "卖空",
+      "BUY_TO_COVER": "买入平仓",
+      "CAPITAL_GAIN_MEDIUM": "中期资本收益",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "中期资本收益再投资",
+      "MISC_INCOME": "其他收入",
+      "MISC_EXPENSE": "其他支出",
+      "OPTION_GRANT": "期权授予",
+      "OPTION_VEST": "期权归属",
+      "OPTION_EXERCISE": "期权行权",
+      "OPTION_EXPIRE": "期权到期"
     },
     "descriptions": {
       "createdAccount": "已创建账户\"{name}\"",

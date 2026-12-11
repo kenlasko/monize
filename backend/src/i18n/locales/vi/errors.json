@@ -674,6 +674,7 @@
     "fxRateUnavailable": "Không có tỷ giá từ {{ from }} sang {{ to }} vào {{ date }}. Hãy nhập số tiền bằng {{ to }} để đăng.",
     "investmentActionRequired": "Hành động đầu tư là bắt buộc cho giao tác đầu tư theo lịch",
     "actionRequiresSecurity": "Hành động {{ action }} yêu cầu chứng khoán",
+    "actionNotSchedulable": "Không thể lên lịch hành động {{ action }}: các chi phí khác và sự kiện quyền chọn cổ phiếu được ghi nhận khi chúng xảy ra",
     "actionRequiresPositiveQuantity": "Hành động {{ action }} yêu cầu số lượng dương",
     "actionRequiresPositivePrice": "Hành động {{ action }} yêu cầu giá dương",
     "actionRequiresTotalAmount": "Hành động {{ action }} yêu cầu tổng số tiền",

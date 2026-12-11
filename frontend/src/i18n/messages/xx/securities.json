@@ -331,7 +331,17 @@
       "CAPITAL_GAIN_SHORT": "[XX-Short-Term Capital Gain-XX]",
       "CAPITAL_GAIN_LONG": "[XX-Long-Term Capital Gain-XX]",
       "REDEEM": "[XX-Redeem CD/Bond-XX]",
-      "RETURN_OF_CAPITAL": "[XX-Return of Capital-XX]"
+      "RETURN_OF_CAPITAL": "[XX-Return of Capital-XX]",
+      "SHORT_SELL": "[XX-Short Sell-XX]",
+      "BUY_TO_COVER": "[XX-Buy to Cover-XX]",
+      "CAPITAL_GAIN_MEDIUM": "[XX-Medium-Term Capital Gain-XX]",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "[XX-Reinvest Medium-Term Cap Gain-XX]",
+      "MISC_INCOME": "[XX-Other Income-XX]",
+      "MISC_EXPENSE": "[XX-Other Expense-XX]",
+      "OPTION_GRANT": "[XX-Option Grant-XX]",
+      "OPTION_VEST": "[XX-Option Vest-XX]",
+      "OPTION_EXERCISE": "[XX-Option Exercise-XX]",
+      "OPTION_EXPIRE": "[XX-Option Expire-XX]"
     },
     "toasts": {
       "loadHistoryFailed": "[XX-Failed to load history-XX]",

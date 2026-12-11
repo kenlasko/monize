@@ -205,18 +205,23 @@ For the biggest daily moves across your holdings at a glance, add the [Top Mover
 |--------|-------------|-------------|
 | **Buy** | Purchase securities | Cash decreases |
 | **Sell** | Sell securities | Cash increases |
+| **Short Sell** | Sell shares you do not hold. The holding goes below zero (a short position) and the proceeds are held against it until you cover it; selling more than you hold sells your shares first and shorts only the rest | Cash increases |
+| **Buy to Cover** | Buy back the shares of a short position. The gain or loss (what the short sale brought in, less what the cover cost) is realized on the cover's date; any shares bought beyond the short are an ordinary holding | Cash decreases |
 | **Dividend** | Cash dividend received | Cash increases |
 | **Interest** | Interest income received | Cash increases |
 | **Capital Gain** | A capital gain distribution | Cash increases |
-| **Short-Term Capital Gain** / **Long-Term Capital Gain** | A capital gain distribution, by holding period | Cash increases |
+| **Short-Term Capital Gain** / **Medium-Term Capital Gain** / **Long-Term Capital Gain** | A capital gain distribution, by holding period | Cash increases |
+| **Other Income** | Other income a security paid you; it counts with your dividends | Cash increases |
 | **Return of Capital** | A distribution that returns part of your investment; it lowers your cost basis | Cash increases |
 | **Reinvest Dividend** | Dividend reinvested as additional shares | No cash change |
 | **Reinvest Interest** | Interest reinvested as additional shares | No cash change |
-| **Reinvest Short-Term Cap Gain** / **Reinvest Long-Term Cap Gain** | A capital gain distribution reinvested as additional shares | No cash change |
+| **Reinvest Short-Term Cap Gain** / **Reinvest Medium-Term Cap Gain** / **Reinvest Long-Term Cap Gain** | A capital gain distribution reinvested as additional shares | No cash change |
+| **Other Expense** | An expense of a security, such as a custody fee. Enter it as fee or tax lines, each with an optional Expense category; its total is their sum. The security is optional | Cash decreases |
 | **Stock Split** | Changes the number of shares (for example 2 new shares for every 1 old) | No cash change |
 | **Add Shares** / **Remove Shares** | Add or remove shares without a purchase or sale (for example a gift or a correction). Add Shares can carry an optional cost per share as its cost basis; without one the gains on those shares are unknown | No cash change |
 | **Redeem CD/Bond** | A bond or certificate of deposit paying back its principal, with any accrued interest | Cash increases |
 | **Transfer** | Move shares to another investment account, keeping their cost basis. The register shows the two sides as **Transfer Out** and **Transfer In** | No cash change |
+| **Option Grant** / **Option Vest** / **Option Exercise** / **Option Expire** | A record of an employee stock option event on the option security, with an optional number of options and strike price. It changes no holding and no balance | No cash change |
 
 ---
 

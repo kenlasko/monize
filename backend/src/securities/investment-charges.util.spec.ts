@@ -88,6 +88,56 @@ describe("investment charges (docs/specs/investment-charges.md)", () => {
         income: true,
         distribution: true,
       },
+      [InvestmentAction.SHORT_SELL]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.BUY_TO_COVER]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.CAPITAL_GAIN_MEDIUM]: {
+        lines: true,
+        income: true,
+        distribution: true,
+      },
+      [InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM]: {
+        lines: true,
+        income: true,
+        distribution: false,
+      },
+      [InvestmentAction.MISC_INCOME]: {
+        lines: true,
+        income: true,
+        distribution: true,
+      },
+      [InvestmentAction.MISC_EXPENSE]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.OPTION_GRANT]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.OPTION_VEST]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.OPTION_EXERCISE]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.OPTION_EXPIRE]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
       [InvestmentAction.INTEREST]: {
         lines: true,
         income: true,

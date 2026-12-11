@@ -113,6 +113,7 @@ describe("mapInvestments: same-day rows in Money's journal order (S1)", () => {
       securities,
       bills: [],
       exchangeRates: [],
+      categoryRoots: new Set(),
     });
 
     expect(result.transactions.map((r) => [r.handle, r.action])).toEqual([

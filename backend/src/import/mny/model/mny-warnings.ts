@@ -63,11 +63,6 @@ export const MNY_WARNING_CODES = [
    * shares times its price: a negative deposit, so the row is skipped.
    */
   "chargesExceedGross",
-  /**
-   * A Money 97-99 employee stock option grant, vesting or expiry. It moves no
-   * cash and no shares, and Monize has no model for an unexercised option.
-   */
-  "stockOptionNotImported",
   /** The row was mapped through an action whose meaning is inferred, not observed. */
   "unconfirmedInvestmentAction",
   /** A security-carrying `TRN` row with no `TRN_INV` detail and no way to infer one. */

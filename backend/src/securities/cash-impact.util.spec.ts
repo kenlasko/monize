@@ -36,6 +36,57 @@ describe("computeInvestmentCashImpact", () => {
     },
   );
 
+  // docs/specs/money-investment-activities.md (issue #2975).
+  it("moves a short sale and its cover as SELL and BUY do", () => {
+    expect(
+      computeInvestmentCashImpact(InvestmentAction.SHORT_SELL, 4, 25, 1),
+    ).toBe(99);
+    expect(
+      computeInvestmentCashImpact(InvestmentAction.BUY_TO_COVER, 4, 22, 1),
+    ).toBe(-89);
+  });
+
+  it("pays an other expense's charges out of the cash account, whatever its price", () => {
+    expect(
+      computeInvestmentCashImpact(InvestmentAction.MISC_EXPENSE, 0, 0, 25),
+    ).toBe(-25);
+    expect(
+      computeInvestmentCashImpact(
+        InvestmentAction.MISC_EXPENSE,
+        0,
+        0,
+        25,
+        0,
+        25,
+      ),
+    ).toBe(-25);
+  });
+
+  it("treats other income and the medium-term gain as distributions", () => {
+    expect(
+      computeInvestmentCashImpact(InvestmentAction.MISC_INCOME, 0, 12.5, 0),
+    ).toBe(12.5);
+    expect(
+      computeInvestmentCashImpact(
+        InvestmentAction.CAPITAL_GAIN_MEDIUM,
+        0,
+        10,
+        1,
+      ),
+    ).toBe(9);
+  });
+
+  it("moves no cash for a stock option event", () => {
+    for (const action of [
+      InvestmentAction.OPTION_GRANT,
+      InvestmentAction.OPTION_VEST,
+      InvestmentAction.OPTION_EXERCISE,
+      InvestmentAction.OPTION_EXPIRE,
+    ]) {
+      expect(computeInvestmentCashImpact(action, 10, 25, 0)).toBe(0);
+    }
+  });
+
   it("returns 0 for REINVEST (net-zero cash, holdings still update)", () => {
     expect(
       computeInvestmentCashImpact(InvestmentAction.REINVEST, 5, 10, 0),

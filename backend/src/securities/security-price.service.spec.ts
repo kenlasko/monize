@@ -3401,7 +3401,10 @@ describe("SecurityPriceService", () => {
           "reinvest_interest",
           "reinvest_capital_gain_short",
           "reinvest_capital_gain_long",
+          "reinvest_capital_gain_medium",
           "redeem",
+          "short_sell",
+          "buy_to_cover",
           "transfer_in",
           "transfer_out",
           // Not "bond_engine": a trade price is one lot's price, not the

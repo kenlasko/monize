@@ -51,6 +51,7 @@ import {
 } from "./entities/investment-transaction.entity";
 import { Security } from "./entities/security.entity";
 import {
+  actionRequiresSecurity,
   applyActionToQuantity,
   baseInvestmentAction,
   incomeKind,
@@ -718,26 +719,27 @@ export class InvestmentTransactionsService {
    * own. Neither belongs here.
    */
   private static readonly PRICED_ACQUISITIONS: ReadonlySet<InvestmentAction> =
-    new Set([
-      InvestmentAction.BUY,
-      InvestmentAction.REINVEST,
-      InvestmentAction.REINVEST_INTEREST,
-      InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
-      InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
-    ]);
+    new Set(
+      Object.values(InvestmentAction).filter((action) =>
+        [InvestmentAction.BUY, InvestmentAction.REINVEST].includes(
+          baseInvestmentAction(action) as InvestmentAction,
+        ),
+      ),
+    );
 
+  /** The actions whose row writes a transaction-derived price, refinements included. */
   private static readonly PRICE_ACTIONS: ReadonlySet<InvestmentAction> =
-    new Set([
-      InvestmentAction.BUY,
-      InvestmentAction.SELL,
-      InvestmentAction.REINVEST,
-      InvestmentAction.TRANSFER_IN,
-      InvestmentAction.TRANSFER_OUT,
-      InvestmentAction.REDEEM,
-      InvestmentAction.REINVEST_INTEREST,
-      InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
-      InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
-    ]);
+    new Set(
+      Object.values(InvestmentAction).filter((action) =>
+        [
+          InvestmentAction.BUY,
+          InvestmentAction.SELL,
+          InvestmentAction.REINVEST,
+          InvestmentAction.TRANSFER_IN,
+          InvestmentAction.TRANSFER_OUT,
+        ].includes(baseInvestmentAction(action) as InvestmentAction),
+      ),
+    );
 
   /**
    * Trigger net worth recalc for the given account and its linked cash account.
@@ -1563,19 +1565,7 @@ export class InvestmentTransactionsService {
       );
     }
 
-    if (
-      [
-        InvestmentAction.BUY,
-        InvestmentAction.SELL,
-        InvestmentAction.SPLIT,
-        InvestmentAction.REINVEST,
-        InvestmentAction.ADD_SHARES,
-        InvestmentAction.REMOVE_SHARES,
-        // A return of capital reduces one security's basis, so it must name it.
-        InvestmentAction.RETURN_OF_CAPITAL,
-      ].includes(baseInvestmentAction(createDto.action) as InvestmentAction) &&
-      !createDto.securityId
-    ) {
+    if (actionRequiresSecurity(createDto.action) && !createDto.securityId) {
       throw new BadRequestException(
         tr(
           "errors.securities.securityIdRequired",
@@ -2187,16 +2177,7 @@ export class InvestmentTransactionsService {
 
     // Mirror create()'s action-specific requirements so a preview rejected here
     // is exactly what the real write would reject.
-    const securityRequiredActions: InvestmentAction[] = [
-      InvestmentAction.BUY,
-      InvestmentAction.SELL,
-      InvestmentAction.SPLIT,
-      InvestmentAction.REINVEST,
-      InvestmentAction.ADD_SHARES,
-      InvestmentAction.REMOVE_SHARES,
-      InvestmentAction.RETURN_OF_CAPITAL,
-    ];
-    if (securityRequiredActions.includes(input.action) && !security) {
+    if (actionRequiresSecurity(input.action) && !security) {
       throw new BadRequestException(
         tr(
           "errors.securities.securityIdRequired",
@@ -3382,8 +3363,23 @@ export class InvestmentTransactionsService {
         }
         break;
 
+      case InvestmentAction.MISC_EXPENSE:
+        // Its charges, paid out of the cash account.
+        if (createCashSide && cashAccount) {
+          cashTransactionId = await this.writeCashTransactionInTransaction(
+            manager,
+            userId,
+            cashAccount,
+            transaction,
+            -Number(totalAmount),
+            existingCashTransactionId,
+          );
+        }
+        break;
+
       // REINVEST / SPLIT / TRANSFER_IN / TRANSFER_OUT / ADD_SHARES /
-      // REMOVE_SHARES move shares and no cash, so they have nothing to do here.
+      // REMOVE_SHARES move shares and no cash, and the OPTION_* events move
+      // neither, so they have nothing to do here.
     }
 
     if (cashTransactionId) {
@@ -3547,6 +3543,10 @@ export class InvestmentTransactionsService {
       );
     }
 
+    // Exact actions, not bases: the older refinements (REDEEM, the term'd
+    // gains, the REINVEST_* kinds) were saved in splits without a security,
+    // and a split rebuild recreates its lines through here. A short sale and
+    // its cover move shares, so they name the security as a sale does.
     const securityRequiredActions = [
       InvestmentAction.BUY,
       InvestmentAction.SELL,
@@ -3554,6 +3554,8 @@ export class InvestmentTransactionsService {
       InvestmentAction.DIVIDEND,
       InvestmentAction.CAPITAL_GAIN,
       InvestmentAction.RETURN_OF_CAPITAL,
+      InvestmentAction.SHORT_SELL,
+      InvestmentAction.BUY_TO_COVER,
     ];
     if (securityRequiredActions.includes(dto.action) && !dto.securityId) {
       throw new BadRequestException(
@@ -5801,23 +5803,11 @@ export class InvestmentTransactionsService {
       }
       if (updateDto.action !== undefined) {
         // M18: Re-validate security requirement when action changes
-        const securityRequiredActions = [
-          InvestmentAction.BUY,
-          InvestmentAction.SELL,
-          InvestmentAction.SPLIT,
-          InvestmentAction.REINVEST,
-          InvestmentAction.ADD_SHARES,
-          InvestmentAction.REMOVE_SHARES,
-          InvestmentAction.RETURN_OF_CAPITAL,
-        ];
         const effectiveSecurityId =
           updateDto.securityId !== undefined
             ? updateDto.securityId
             : transaction.securityId;
-        if (
-          securityRequiredActions.includes(updateDto.action) &&
-          !effectiveSecurityId
-        ) {
+        if (actionRequiresSecurity(updateDto.action) && !effectiveSecurityId) {
           throw new BadRequestException(
             tr(
               "errors.securities.securityIdRequired",
@@ -6719,8 +6709,9 @@ export class InvestmentTransactionsService {
 
     const summary = {
       totalTransactions: transactions.length,
-      totalBuys: transactions.filter((t) => t.action === InvestmentAction.BUY)
-        .length,
+      totalBuys: transactions.filter(
+        (t) => baseInvestmentAction(t.action) === InvestmentAction.BUY,
+      ).length,
       // Base-normalized so a CD/bond redemption counts as the sale it is, and
       // the short/long-term gain distributions land in the gains total.
       totalSells: transactions.filter(

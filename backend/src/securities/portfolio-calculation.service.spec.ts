@@ -858,6 +858,59 @@ describe("PortfolioCalculationService.calculateCapitalGainsByMonth", () => {
     expect(feb.unrealizedGain).toBe(500);
   });
 
+  // docs/specs/money-investment-activities.md section 2.1 (issue #2975).
+  it("counts a short sale's proceeds and its cover's cost as flows, and the cover's gain as realized", async () => {
+    // Sold short 10 at 100 in January, the price still 100 at month end;
+    // covered at 90 in March. Nothing was made in January; the 100 the short
+    // made is realized in March.
+    txRepo.find.mockResolvedValue([
+      makeTx({
+        id: "short",
+        action: InvestmentAction.SHORT_SELL,
+        transactionDate: "2024-01-15",
+        quantity: 10,
+        price: 100,
+        totalAmount: 1000,
+      }),
+      makeTx({
+        id: "cover",
+        action: InvestmentAction.BUY_TO_COVER,
+        transactionDate: "2024-03-15",
+        quantity: 10,
+        price: 90,
+        totalAmount: 900,
+      }),
+    ]);
+    priceRepo.query.mockResolvedValue(
+      priceRows([
+        { date: "2024-01-15", price: 100 },
+        { date: "2024-01-31", price: 100 },
+        { date: "2024-02-29", price: 95 },
+        { date: "2024-03-15", price: 90 },
+        { date: "2024-03-31", price: 90 },
+      ]),
+    );
+
+    const result = await service.calculateCapitalGainsByMonth(userId, {
+      startDate: "2024-01-01",
+      endDate: "2024-03-31",
+    });
+
+    const month = (m: string) => result.find((r) => r.month === m)!;
+    expect(month("2024-01")).toMatchObject({
+      sells: 1000,
+      totalCapitalGain: 0,
+      realizedGain: 0,
+    });
+    // February: the short's value moved from -1000 to -950.
+    expect(month("2024-02").totalCapitalGain).toBe(50);
+    expect(month("2024-03")).toMatchObject({
+      buys: 900,
+      totalCapitalGain: 50,
+      realizedGain: 100,
+    });
+  });
+
   it("nets a return of capital against the price it lowered (#1800)", async () => {
     // 100 shares bought at 50; in January the fund pays back 2 a share (200)
     // and its price falls from 50 to 48 by exactly that. Nothing was gained
@@ -5970,6 +6023,32 @@ describe("PortfolioCalculationService.computeInvestmentFlows", () => {
     );
     expect(params[3]).not.toContain(InvestmentAction.RETURN_OF_CAPITAL);
     expect(flows.get("acct-1")).toEqual({ buys: 1000, sells: 250, income: 40 });
+  });
+
+  it("counts an other expense with the purchases, so it is no withdrawal", async () => {
+    // Cash falls by the expense; were it in no term, net invested would fall
+    // with it and read the cost of holding as money taken out.
+    const rawQuery = jest.fn().mockResolvedValue([]);
+    const service = buildService([], {}, rawQuery);
+
+    await service.computeInvestmentFlows("user-1", ["acct-1"]);
+    await service.computeNetInvestmentFlowsInReporting(
+      "user-1",
+      ["acct-1"],
+      "USD",
+    );
+
+    const [flowsParams, reportingParams] = rawQuery.mock.calls
+      .filter(([sql]: [string]) => /SUM\(CASE/.test(sql))
+      .map(([, params]: [string, unknown[]]) => params);
+    expect(flowsParams[5]).toEqual(
+      expect.arrayContaining([
+        InvestmentAction.BUY,
+        InvestmentAction.BUY_TO_COVER,
+        InvestmentAction.MISC_EXPENSE,
+      ]),
+    );
+    expect(reportingParams[6]).toEqual(flowsParams[5]);
   });
 });
 

@@ -5,6 +5,8 @@ import {
   templateFaceValueOf,
 } from "../bonds/bond-adapters";
 import { seriesOnSaleSql } from "../bonds/bond-series-resolver";
+import { InvestmentAction } from "./entities/investment-transaction.entity";
+import { actionsWithBase } from "./investment-replay.util";
 
 /**
  * Why a security cannot be linked to a bond program (the engine prices a linked
@@ -84,8 +86,12 @@ const CASH_PRICED_TERMS_SQL = `(terms -> 'instrument' ->> 'marketability' = 'MAR
  * lot derivation (REMOVAL_EXCEEDS_SERIES). The link check read SELL before; it
  * no longer does.
  */
-const BAND_ACTIONS_SQL = `'BUY', 'REINVEST', 'REINVEST_INTEREST',
-                             'REINVEST_CAPITAL_GAIN_SHORT', 'REINVEST_CAPITAL_GAIN_LONG'`;
+const BAND_ACTIONS_SQL = actionsWithBase([
+  InvestmentAction.BUY,
+  InvestmentAction.REINVEST,
+])
+  .map((action) => `'${action}'`)
+  .join(", ");
 
 /** A trade whose price is outside the band of its face value. */
 export interface QuantityNotBonds {

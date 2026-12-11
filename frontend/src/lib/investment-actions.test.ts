@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { TransactionStatus } from '@/types/transaction';
+import type { InvestmentAction } from '@/types/investment';
 import {
+  actionMovesShares,
   baseInvestmentAction,
   CASH_INCOME_ACTIONS,
   INCOME_ACTIONS,
@@ -11,6 +13,7 @@ import {
   cashDistributionGross,
   embeddedLineEntryPrice,
   isCashDistribution,
+  isOptionEvent,
   investmentIncomeAmount,
   investmentRowHasEffect,
   redemptionTotalWithInterest,
@@ -23,10 +26,18 @@ describe('baseInvestmentAction', () => {
     expect(baseInvestmentAction('REDEEM')).toBe('SELL');
     expect(baseInvestmentAction('REINVEST_INTEREST')).toBe('REINVEST');
     expect(baseInvestmentAction('CAPITAL_GAIN_LONG')).toBe('CAPITAL_GAIN');
+    // Issue #2975.
+    expect(baseInvestmentAction('SHORT_SELL')).toBe('SELL');
+    expect(baseInvestmentAction('BUY_TO_COVER')).toBe('BUY');
+    expect(baseInvestmentAction('CAPITAL_GAIN_MEDIUM')).toBe('CAPITAL_GAIN');
+    expect(baseInvestmentAction('REINVEST_CAPITAL_GAIN_MEDIUM')).toBe('REINVEST');
+    expect(baseInvestmentAction('MISC_INCOME')).toBe('DIVIDEND');
   });
 
   it('leaves a base action alone', () => {
     expect(baseInvestmentAction('BUY')).toBe('BUY');
+    expect(baseInvestmentAction('MISC_EXPENSE')).toBe('MISC_EXPENSE');
+    expect(baseInvestmentAction('OPTION_GRANT')).toBe('OPTION_GRANT');
   });
 });
 
@@ -67,6 +78,7 @@ describe('incomeKind', () => {
     expect(incomeKind('REINVEST_INTEREST')).toBe('INTEREST');
     expect(incomeKind('REINVEST_CAPITAL_GAIN_SHORT')).toBe('CAPITAL_GAIN_SHORT');
     expect(incomeKind('REINVEST_CAPITAL_GAIN_LONG')).toBe('CAPITAL_GAIN_LONG');
+    expect(incomeKind('REINVEST_CAPITAL_GAIN_MEDIUM')).toBe('CAPITAL_GAIN_MEDIUM');
   });
 
   it('records a cash distribution as itself, and a trade as none', () => {
@@ -74,6 +86,11 @@ describe('incomeKind', () => {
     expect(incomeKind('CAPITAL_GAIN_LONG')).toBe('CAPITAL_GAIN_LONG');
     expect(incomeKind('BUY')).toBeNull();
     expect(incomeKind('SPLIT')).toBeNull();
+    expect(incomeKind('MISC_INCOME')).toBe('MISC_INCOME');
+    expect(incomeKind('CAPITAL_GAIN_MEDIUM')).toBe('CAPITAL_GAIN_MEDIUM');
+    // An other expense is not income, and an option event records none.
+    expect(incomeKind('MISC_EXPENSE')).toBeNull();
+    expect(incomeKind('OPTION_EXERCISE')).toBeNull();
   });
 
   it('buckets every distribution, cash or reinvested, under its base kind', () => {
@@ -82,6 +99,9 @@ describe('incomeKind', () => {
     expect(incomeBaseKind('REINVEST_CAPITAL_GAIN_LONG')).toBe('CAPITAL_GAIN');
     expect(incomeBaseKind('CAPITAL_GAIN_SHORT')).toBe('CAPITAL_GAIN');
     expect(incomeBaseKind('SELL')).toBeNull();
+    expect(incomeBaseKind('REINVEST_CAPITAL_GAIN_MEDIUM')).toBe('CAPITAL_GAIN');
+    // Other income counts with dividends where kinds collapse.
+    expect(incomeBaseKind('MISC_INCOME')).toBe('DIVIDEND');
   });
 
   it('records no income for a return of capital: it pays back cost (issue #1800)', () => {
@@ -104,41 +124,60 @@ describe('incomeKind', () => {
       expect(CASH_INCOME_ACTIONS).not.toContain(action);
       expect(INCOME_ACTIONS).toContain(action);
     }
-    expect(REINVESTED_INCOME_ACTIONS).toHaveLength(4);
+    expect(REINVESTED_INCOME_ACTIONS).toHaveLength(5);
   });
 });
 
 describe('what each action takes (docs/specs/investment-charges.md section 4)', () => {
-  // One row per action: a new action is a failing test here, not a silent default.
-  const table: Record<string, { lines: boolean; income: boolean }> = {
-    BUY: { lines: true, income: false },
-    SELL: { lines: true, income: false },
-    REDEEM: { lines: true, income: false },
-    DIVIDEND: { lines: true, income: true },
-    INTEREST: { lines: true, income: true },
-    CAPITAL_GAIN: { lines: true, income: true },
-    CAPITAL_GAIN_SHORT: { lines: true, income: true },
-    CAPITAL_GAIN_LONG: { lines: true, income: true },
-    RETURN_OF_CAPITAL: { lines: true, income: false },
-    REINVEST: { lines: true, income: true },
-    REINVEST_INTEREST: { lines: true, income: true },
-    REINVEST_CAPITAL_GAIN_SHORT: { lines: true, income: true },
-    REINVEST_CAPITAL_GAIN_LONG: { lines: true, income: true },
-    SPLIT: { lines: false, income: false },
-    ADD_SHARES: { lines: false, income: false },
-    REMOVE_SHARES: { lines: false, income: false },
-    TRANSFER_IN: { lines: false, income: false },
-    TRANSFER_OUT: { lines: false, income: false },
+  // One row per action: a new action is a type error here, not a silent default.
+  const table: Record<
+    InvestmentAction,
+    { lines: boolean; income: boolean; shares: boolean; distribution: boolean; option: boolean }
+  > = {
+    BUY: { lines: true, income: false, shares: true, distribution: false, option: false },
+    SELL: { lines: true, income: false, shares: true, distribution: false, option: false },
+    REDEEM: { lines: true, income: false, shares: true, distribution: false, option: false },
+    SHORT_SELL: { lines: true, income: false, shares: true, distribution: false, option: false },
+    BUY_TO_COVER: { lines: true, income: false, shares: true, distribution: false, option: false },
+    DIVIDEND: { lines: true, income: true, shares: false, distribution: true, option: false },
+    MISC_INCOME: { lines: true, income: true, shares: false, distribution: true, option: false },
+    INTEREST: { lines: true, income: true, shares: false, distribution: true, option: false },
+    CAPITAL_GAIN: { lines: true, income: true, shares: false, distribution: true, option: false },
+    CAPITAL_GAIN_SHORT: { lines: true, income: true, shares: false, distribution: true, option: false },
+    CAPITAL_GAIN_MEDIUM: { lines: true, income: true, shares: false, distribution: true, option: false },
+    CAPITAL_GAIN_LONG: { lines: true, income: true, shares: false, distribution: true, option: false },
+    RETURN_OF_CAPITAL: { lines: true, income: false, shares: false, distribution: true, option: false },
+    // An other expense is its charge lines and nothing else.
+    MISC_EXPENSE: { lines: true, income: false, shares: false, distribution: false, option: false },
+    REINVEST: { lines: true, income: true, shares: true, distribution: false, option: false },
+    REINVEST_INTEREST: { lines: true, income: true, shares: true, distribution: false, option: false },
+    REINVEST_CAPITAL_GAIN_SHORT: { lines: true, income: true, shares: true, distribution: false, option: false },
+    REINVEST_CAPITAL_GAIN_MEDIUM: { lines: true, income: true, shares: true, distribution: false, option: false },
+    REINVEST_CAPITAL_GAIN_LONG: { lines: true, income: true, shares: true, distribution: false, option: false },
+    SPLIT: { lines: false, income: false, shares: true, distribution: false, option: false },
+    ADD_SHARES: { lines: false, income: false, shares: true, distribution: false, option: false },
+    REMOVE_SHARES: { lines: false, income: false, shares: true, distribution: false, option: false },
+    TRANSFER_IN: { lines: false, income: false, shares: true, distribution: false, option: false },
+    TRANSFER_OUT: { lines: false, income: false, shares: true, distribution: false, option: false },
+    // The option events record history: no cash, no shares, no category.
+    OPTION_GRANT: { lines: false, income: false, shares: false, distribution: false, option: true },
+    OPTION_VEST: { lines: false, income: false, shares: false, distribution: false, option: true },
+    OPTION_EXERCISE: { lines: false, income: false, shares: false, distribution: false, option: true },
+    OPTION_EXPIRE: { lines: false, income: false, shares: false, distribution: false, option: true },
   };
+  const actions = Object.keys(table) as InvestmentAction[];
 
-  it.each(Object.keys(table))('%s', (action) => {
-    expect(actionTakesChargeLines(action as never)).toBe(table[action].lines);
-    expect(actionTakesIncomeCategory(action as never)).toBe(table[action].income);
+  it.each(actions)('%s', (action) => {
+    expect(actionTakesChargeLines(action)).toBe(table[action].lines);
+    expect(actionTakesIncomeCategory(action)).toBe(table[action].income);
+    expect(actionMovesShares(action)).toBe(table[action].shares);
+    expect(isCashDistribution(action)).toBe(table[action].distribution);
+    expect(isOptionEvent(action)).toBe(table[action].option);
   });
 
   it('covers every income action', () => {
     for (const action of INCOME_ACTIONS) {
-      expect(table[action]).toEqual({ lines: true, income: true });
+      expect(table[action]).toMatchObject({ lines: true, income: true });
     }
   });
 });

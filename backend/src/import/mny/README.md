@@ -289,6 +289,17 @@ together, per account.
   Recording a split in Money 99 rewrites the trades before it (quantities and
   prices), so its `SEC_SPLIT` rows are not even reported; and a CD is bought by
   amount, with no units, so it imports as units of 1 the way Money Plus stores it.
+- **Money 2000 and 2001 number `act` the Money 99 way, not Money Plus's.** Their
+  0 is a purchase and 1 a sale, so read through the Money Plus table every sale
+  imported as a purchase (issue #2975). The code space is picked per file
+  (`actionCodesOf`: MSISAM without `BILL`), and every one of Money's activities
+  maps to a Monize action of its own (`model/mny-money2000.ts`,
+  `docs/specs/money-investment-activities.md`). Two shapes are easy to get
+  wrong: an other expense is one charge line of its whole amount, never an
+  income category, which only Income categories may fill; and a short moved
+  between accounts is a share transfer running backwards, whose four rows an
+  import writes at one instant, so only the ids Money's journal order hands out
+  (`map/replay-order.ts`) keep the cover after the leg that brings its credit.
 - **`TRN` holds the payee in `lHpay` on Money Plus and `hpay` before it.** Reading one name only
   drops every payee on the other vintage. Column aliases belong in the reader spec, never in a
   mapper.

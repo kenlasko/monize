@@ -229,7 +229,7 @@ export class McpInvestmentsTools {
             .describe("Tickers, case-insensitive."),
           actions: z
             .array(z.nativeEnum(InvestmentAction))
-            .max(18)
+            .max(28)
             .optional()
             .describe("Narrow to these actions."),
           groupBy: z

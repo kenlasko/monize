@@ -1114,6 +1114,36 @@ describe('TransactionRow', () => {
     expect(screen.queryByText(/RETURN_OF_CAPITAL/)).not.toBeInTheDocument();
   });
 
+  it('names every investment action by its translated label, a Money-only one included', () => {
+    renderRow(
+      { density: 'normal' },
+      {
+        isSplit: true,
+        splits: [
+          {
+            id: 's2',
+            amount: -12,
+            kind: 'investment',
+            category: null,
+            transferAccount: null,
+            investmentTransaction: {
+              id: 'inv1',
+              action: 'MISC_EXPENSE',
+              securityId: 'sec1',
+              security: { id: 'sec1', symbol: 'XYZ', name: 'XYZ Fund' },
+              quantity: null,
+              price: null,
+              commission: 12,
+              exchangeRate: 1,
+            },
+          } as any,
+        ],
+      },
+    );
+    expect(screen.getByText(/Other Expense: XYZ:/)).toBeInTheDocument();
+    expect(screen.queryByText(/MISC_EXPENSE/)).not.toBeInTheDocument();
+  });
+
   it('falls back to raw action when investment split lacks a security', () => {
     renderRow(
       { density: 'normal' },

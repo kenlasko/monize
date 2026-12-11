@@ -285,6 +285,7 @@ export function transactionData(
 ): MnyTransactionData {
   return {
     format: "msisam",
+    actionCodes: "moneyPlus",
     transactions: [],
     splits: [],
     transfers: [],

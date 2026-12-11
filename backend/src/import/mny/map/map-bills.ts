@@ -1,4 +1,5 @@
 import { SplitKind } from "../../../transactions/entities/split-kind.enum";
+import { UNSCHEDULABLE_ACTIONS } from "../../../scheduled-transactions/scheduled-investment-actions";
 import {
   MappedAccounts,
   MappedBill,
@@ -366,9 +367,11 @@ function mapInvestmentTemplate(
   }
   const action = mapInvestmentAction(
     template.action,
-    context.input.transactions.format,
+    context.input.transactions.actionCodes,
   );
-  if (action === null) {
+  // An action no schedule takes is reported as an unusable bill, as an
+  // unknown one is, rather than written as a schedule the app refuses.
+  if (action === null || UNSCHEDULABLE_ACTIONS.has(action)) {
     return null;
   }
   const detail =

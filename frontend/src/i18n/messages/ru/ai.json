@@ -185,7 +185,17 @@
       "CAPITAL_GAIN_SHORT": "Краткосрочный прирост капитала",
       "CAPITAL_GAIN_LONG": "Долгосрочный прирост капитала",
       "REDEEM": "Погашение CD/облигации",
-      "RETURN_OF_CAPITAL": "Возврат капитала"
+      "RETURN_OF_CAPITAL": "Возврат капитала",
+      "SHORT_SELL": "Короткая продажа",
+      "BUY_TO_COVER": "Закрытие короткой позиции",
+      "CAPITAL_GAIN_MEDIUM": "Среднесрочный прирост капитала",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Реинвестирование среднесрочного прироста капитала",
+      "MISC_INCOME": "Прочие доходы",
+      "MISC_EXPENSE": "Прочие расходы",
+      "OPTION_GRANT": "Предоставление опционов",
+      "OPTION_VEST": "Вестинг опционов",
+      "OPTION_EXERCISE": "Исполнение опционов",
+      "OPTION_EXPIRE": "Истечение опционов"
     },
     "createSecurityTitle": "Создать эту ценную бумагу?",
     "createdSecurity": "Ценная бумага создана",

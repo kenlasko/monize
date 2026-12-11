@@ -32,7 +32,7 @@ const numericTransformer = {
 
 /**
  * The action vocabulary, including Microsoft Money's full distribution set
- * (issue #1149). Six of these are refinements of a base action: they move
+ * (issue #1149). Twelve of these are refinements of a base action: they move
  * shares and cash exactly as their base does, and exist so the *kind* of
  * income survives into the register and future tax reporting instead of being
  * collapsed at import time.
@@ -45,6 +45,11 @@ const numericTransformer = {
  * | CAPITAL_GAIN_SHORT | CAPITAL_GAIN | none | in | short-term gain distribution |
  * | CAPITAL_GAIN_LONG | CAPITAL_GAIN | none | in | long-term gain distribution |
  * | REDEEM | SELL | - | in | CD/bond redemption (accrued interest rides on a linked INTEREST companion) |
+ * | CAPITAL_GAIN_MEDIUM | CAPITAL_GAIN | none | in | medium-term gain distribution |
+ * | REINVEST_CAPITAL_GAIN_MEDIUM | REINVEST | + | none | medium-term gain, reinvested |
+ * | MISC_INCOME | DIVIDEND | none | in | other income from the security |
+ * | SHORT_SELL | SELL | - | in | a sale that may open a short position |
+ * | BUY_TO_COVER | BUY | + | out | a purchase that closes a short position |
  *
  * Every financial fold normalizes through `baseInvestmentAction`
  * (`securities/investment-replay.util.ts`) so a refinement cannot behave
@@ -56,6 +61,15 @@ const numericTransformer = {
  * pays back part of what the shares cost, so it reduces the position's cost
  * basis (`applyReturnOfCapital`), and only what exceeds the basis is a gain.
  * `docs/specs/return-of-capital.md` is the definition.
+ *
+ * MISC_EXPENSE and the four OPTION_* actions (issue #2975) are base actions
+ * too: an "other expense" is money the security cost that is not a trade, so
+ * its whole amount is its charge lines and it pays out of the cash account;
+ * an option event records a grant, vest, exercise or expiry of an employee
+ * stock option and moves neither cash nor shares. SHORT_SELL and BUY_TO_COVER
+ * differ from their base only in the cost-basis fold, which holds a short
+ * sale's proceeds as a credit until it is covered.
+ * `docs/specs/money-investment-activities.md` is the definition.
  */
 export enum InvestmentAction {
   BUY = "BUY",
@@ -76,6 +90,16 @@ export enum InvestmentAction {
   CAPITAL_GAIN_LONG = "CAPITAL_GAIN_LONG",
   REDEEM = "REDEEM",
   RETURN_OF_CAPITAL = "RETURN_OF_CAPITAL",
+  SHORT_SELL = "SHORT_SELL",
+  BUY_TO_COVER = "BUY_TO_COVER",
+  CAPITAL_GAIN_MEDIUM = "CAPITAL_GAIN_MEDIUM",
+  REINVEST_CAPITAL_GAIN_MEDIUM = "REINVEST_CAPITAL_GAIN_MEDIUM",
+  MISC_INCOME = "MISC_INCOME",
+  MISC_EXPENSE = "MISC_EXPENSE",
+  OPTION_GRANT = "OPTION_GRANT",
+  OPTION_VEST = "OPTION_VEST",
+  OPTION_EXERCISE = "OPTION_EXERCISE",
+  OPTION_EXPIRE = "OPTION_EXPIRE",
 }
 
 @Entity("investment_transactions")

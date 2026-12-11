@@ -185,7 +185,17 @@
       "CAPITAL_GAIN_SHORT": "Plusvalenza a breve termine",
       "CAPITAL_GAIN_LONG": "Plusvalenza a lungo termine",
       "REDEEM": "Rimborso CD/obbligazione",
-      "RETURN_OF_CAPITAL": "Rimborso di capitale"
+      "RETURN_OF_CAPITAL": "Rimborso di capitale",
+      "SHORT_SELL": "Vendita allo scoperto",
+      "BUY_TO_COVER": "Acquisto di ricopertura",
+      "CAPITAL_GAIN_MEDIUM": "Plusvalenza a medio termine",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Reinvestimento plusvalenza a medio termine",
+      "MISC_INCOME": "Altre entrate",
+      "MISC_EXPENSE": "Altre spese",
+      "OPTION_GRANT": "Assegnazione di opzioni",
+      "OPTION_VEST": "Maturazione di opzioni",
+      "OPTION_EXERCISE": "Esercizio di opzioni",
+      "OPTION_EXPIRE": "Scadenza di opzioni"
     },
     "createSecurityTitle": "Creare questo titolo?",
     "createdSecurity": "Titolo creato",

@@ -620,7 +620,13 @@ for foreign ones (`GB:VOD`, `US:VT`), and empty for many funds.
 > Amex index securities are `sct` 6 in Money 2001 and 2002 and `sct` 7 in Money
 > Plus, and `sct` 3 is a unit trust in one of them. Any fixed mapping mislabels
 > some file, so Monize deliberately leaves `securityType` null for the user to
-> set.
+> set. The one exception is a file numbered the Money 2000 way (an MSISAM file
+> without `BILL`): its codes 0 fund, 2 savings certificate, 3 stock, 4 bond and
+> 7 employee stock option were measured on a German Money 2000 file
+> (`MONEY2000_SECURITY_TYPE_BY_CODE`). Money 2001 files are numbered the same
+> way and cannot be told apart from Money 2000 ones, so they take that table
+> too, unmeasured; the only Money 2001 securities seen are indexes at `sct` 6,
+> which the table leaves unmapped.
 >
 > **`sct = 4` is a money-market fund, not a currency.** Money Plus's own
 > `sample.mny` files Vanguard, Merrill Lynch, Smith Barney and Woodgrove money
@@ -634,7 +640,7 @@ for foreign ones (`GB:VOD`, `US:VT`), and empty for many funds.
 > Currencies are not in `SEC` at all in any file measured -- they live in `CRNC`,
 > whose `szSymbol` always has the shape `/GBPUS`. That symbol shape is the entire
 > test Monize applies to a `SEC` row (`isCurrencyPseudoSecurity`); no `sct` code
-> is read for meaning anywhere.
+> is read to decide whether a row is a currency.
 
 ## SEC_SPLIT (stock splits)
 
@@ -768,6 +774,25 @@ security, a CD purchase carries no `qty` or `dPrice`, and `CRNC_EXCHG` holds a
 single rate per pair. The measured tables are in
 `docs/future-plans/mny-money99-import.md`; the code is
 `backend/src/import/mny/model/mny-money99.ts`.
+
+## Money 2000 and 2001 (MSISAM, no `BILL`)
+
+Money 2000 and 2001 write an encrypted MSISAM file, as Money 2002 onwards do,
+but number `TRN.act` the Money 97-99 way: 0 is a purchase and 1 a sale. Read
+through the Money Plus table every sale imported as a purchase (issue #2975). A
+file is read in this numbering when it is MSISAM and has no `BILL` table
+(`actionCodesOf`). A German Money 2000 file whose author recorded each of
+Money's investment activities once measured the code of every one but the
+reinvested medium-term gain (10, inferred, because Money refused to record
+it), and each maps to a Monize action of its own:
+the short sale and cover, the medium-term gain and its reinvestment, other
+income and other expense, and the four employee stock option events among
+them. A short position moved between accounts is a pair of codes (27 and 28)
+whose share counts run opposite to a plain transfer's. The table and its
+evidence are in `backend/src/import/mny/model/mny-money2000.ts`; what each
+action does is `docs/specs/money-investment-activities.md`. Where the codes
+overlap Money 99's they agree, so Money 99 files read through the same table,
+overridden by the codes measured on Money 99 itself (`mny-money99.ts`).
 
 ## Limitations of this reference
 

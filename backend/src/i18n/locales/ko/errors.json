@@ -674,6 +674,7 @@
     "fxRateUnavailable": "{{ date }}에 {{ from }}에서 {{ to }}로의 환율을 사용할 수 없습니다. 게시하려면 금액을 {{ to }}로 입력하세요.",
     "investmentActionRequired": "예약 투자 거래에는 투자 작업이 필요합니다",
     "actionRequiresSecurity": "{{ action }} 작업에는 증권이 필요합니다",
+    "actionNotSchedulable": "{{ action }} 작업은 예약할 수 없습니다. 기타 비용과 스톡옵션 이벤트는 발생할 때 기록합니다",
     "actionRequiresPositiveQuantity": "{{ action }} 작업에는 양수 수량이 필요합니다",
     "actionRequiresPositivePrice": "{{ action }} 작업에는 양수 가격이 필요합니다",
     "actionRequiresTotalAmount": "{{ action }} 작업에는 총액이 필요합니다",
