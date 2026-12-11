@@ -1,15 +1,20 @@
 ---
-title: A paginated list's page size cannot be unbounded (TypeORM binds every page id)
+title: "A paginated list's page size cannot be unbounded (TypeORM binds every page id)"
 author: Node
 date: 2026-12-11
 branch: claude/issue-2993
-cost: { minutes: 60, tokens: 250000 }
+cost: { minutes: 24, tokens: 147115 }
 touches:
+  - backend/src/common/dto/pagination-query.dto.spec.ts
   - backend/src/common/dto/pagination-query.dto.ts
-  - backend/src/transactions/transactions.controller.ts
-  - backend/src/securities/investment-transactions.controller.ts
-  - frontend/src/lib/api-page-limits.ts
-  - frontend/src/test/api-page-limits.test.ts
+  - backend/src/i18n/locales/de/errors.json
+  - backend/src/i18n/locales/en/errors.json
+  - backend/src/i18n/locales/es/errors.json
+  - backend/src/i18n/locales/fr/errors.json
+  - backend/src/i18n/locales/hi/errors.json
+  - backend/src/i18n/locales/id/errors.json
+  - backend/src/i18n/locales/it/errors.json
+  - backend/src/i18n/locales/ja/errors.json
 ---
 
 ## Decided
