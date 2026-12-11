@@ -68,7 +68,7 @@ export class KmySyncEntity {
   kind: KmySyncEntityKind;
 
   /** The KMyMoney id; a synthesized cash side is `<id>#cash`. */
-  @Column({ type: "varchar", length: 64, name: "kmy_id" })
+  @Column({ type: "varchar", length: 100, name: "kmy_id" })
   kmyId: string;
 
   @Column({ type: "uuid", name: "account_id", nullable: true })

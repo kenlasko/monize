@@ -158,7 +158,15 @@ export async function summarizeKmySync(
     const monize = ids ? summaryRow(rows, ids) : null;
     const account = monize ? accountById.get(monize.accountId) : undefined;
     const mapped = session.mappedGroups.get(outcome.key);
-    const kmyRow = mapped?.transactions[0];
+    // The KMyMoney row on the same account as the Monize row shown, so the
+    // two figures side by side are one row's (a transfer's legs differ).
+    const kmyRow =
+      mapped?.transactions.find(
+        (row) =>
+          monize !== null &&
+          session.mapped.accountIdByKey.get(row.accountKey) ===
+            monize.accountId,
+      ) ?? mapped?.transactions[0];
     const kmyInvestment = mapped?.investments[0];
     const summary: KmySyncRowSummary = {
       reason: outcome.kind === "conflict" ? outcome.reason : "deletedInKmy",
@@ -250,9 +258,15 @@ async function schedulesBehind(
 ): Promise<KmySyncScheduleBehind[]> {
   const mapped = session.mapped.billIdByHandle;
   if (mapped.size === 0) return [];
+  // The next occurrence's date, its override's when it has one: the date the
+  // schedule will actually post on (INV-OCCURRENCE-003), not the raw column.
   const rows = (await manager.query(
-    `SELECT id, name, TO_CHAR(next_due_date, 'YYYY-MM-DD') AS next_due_date
-       FROM scheduled_transactions WHERE id = ANY($1) AND user_id = $2`,
+    `SELECT s.id, s.name,
+            TO_CHAR(COALESCE(o.override_date, s.next_due_date), 'YYYY-MM-DD') AS next_due_date
+       FROM scheduled_transactions s
+       LEFT JOIN scheduled_transaction_overrides o
+         ON o.scheduled_transaction_id = s.id AND o.original_date = s.next_due_date
+      WHERE s.id = ANY($1) AND s.user_id = $2`,
     [[...new Set(mapped.values())], userId],
   )) as { id: string; name: string; next_due_date: string }[];
   const byId = new Map(rows.map((row) => [row.id, row]));

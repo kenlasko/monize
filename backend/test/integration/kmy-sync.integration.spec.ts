@@ -407,6 +407,27 @@ describe("kmy sync (integration)", () => {
     expect(splits.map((row) => Number(row.amount))).toEqual([-130, -50]);
   });
 
+  it("writes a mapped account's new rows in the Monize account's currency, whatever the wizard sends (6.4)", async () => {
+    // First import: Chequing (ordinal 6) imported as EUR.
+    await h.runKmy(bytes(book(FIRST)), {
+      accounts: [{ handle: 6, include: true, currencyOverride: "EUR" }],
+    });
+    // The sync sends no override, and even excludes the account.
+    const sync = await h.runKmy(bytes(book(SECOND)), {
+      accounts: [{ handle: 6, include: false, currencyOverride: null }],
+    });
+    expect(sync.status).toBe("completed");
+    expect(sync.result).toMatchObject({
+      accountsCreated: 0,
+      kmySync: { counts: { new: 1, updated: 1 } },
+    });
+    const currencies: { currency_code: string }[] = await dataSource.query(
+      `SELECT DISTINCT currency_code FROM transactions WHERE user_id = $1`,
+      [userId],
+    );
+    expect(currencies).toEqual([{ currency_code: "EUR" }]);
+  });
+
   it("gates a first import into a profile with unkeyed KMyMoney data, and writes with import alongside", async () => {
     // An import without keys leaves the keyless marker (4.3).
     const keyless = await h.runKmy(bytes(book(FIRST, { fileId: null })));

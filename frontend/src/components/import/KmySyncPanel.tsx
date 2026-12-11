@@ -54,18 +54,19 @@ export function KmySyncPanel({
   onSetOption,
 }: KmySyncPanelProps) {
   const t = useTranslations('import');
-  const { formatDate } = useDateFormat();
+  const { formatDate, formatDateTime } = useDateFormat();
   const { formatNumber, formatCurrency } = useNumberFormat();
   const choice = kmySyncStartChoice(options);
 
   const notice =
     sync.mode === 'sync' && sync.lastSyncedAt !== null
-      ? t('kmySync.knownFile', { date: formatDate(sync.lastSyncedAt.slice(0, 10)) })
+      ? t('kmySync.knownFile', { date: formatDateTime(sync.lastSyncedAt) })
       : sync.mode === 'withoutKeys'
         ? t('kmySync.noFileIdentity')
         : sync.otherFileSyncedAt !== null
           ? t('kmySync.otherFile', {
-              date: formatDate(sync.otherFileSyncedAt.slice(0, 10)),
+              // An instant, shown in the user's own time zone.
+              date: formatDateTime(sync.otherFileSyncedAt),
             })
           : t('kmySync.firstImport');
 

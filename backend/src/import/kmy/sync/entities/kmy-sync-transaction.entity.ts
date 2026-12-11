@@ -37,7 +37,7 @@ export class KmySyncTransaction {
   @JoinColumn({ name: "sync_file_id" })
   syncFile?: KmySyncFile;
 
-  @Column({ type: "varchar", length: 64, name: "kmy_transaction_id" })
+  @Column({ type: "varchar", length: 100, name: "kmy_transaction_id" })
   kmyTransactionId: string;
 
   /** The canonical form of 4.4 and 4.5; 1 in this release. */

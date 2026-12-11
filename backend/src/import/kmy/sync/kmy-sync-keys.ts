@@ -1,6 +1,23 @@
+import { createHash } from "node:crypto";
 import type { KmyAccount, KmyTransaction } from "../model/kmy-raw";
 import type { KmySyncSource } from "../../mny/model/import-source";
 import { KMY_SYNC_HASH_VERSION, kmySourceHash } from "./kmy-sync-source-hash";
+
+/** `kmy_sync_entities.kmy_id` and `kmy_sync_transactions.kmy_transaction_id`. */
+export const KMY_SYNC_ID_MAX_LENGTH = 100;
+
+/**
+ * A KMyMoney id as the key tables store it. The reader bounds an attribute
+ * only by its megabyte cap, so an id longer than the column (a converter's
+ * own scheme, a repeated id with its date, a `#cash` suffix) is stored as its
+ * SHA-256 instead: still deterministic, still unique, and never a failure at
+ * the end of an import that wrote everything else.
+ */
+export function kmySyncStoredId(id: string): string {
+  return id.length <= KMY_SYNC_ID_MAX_LENGTH
+    ? id
+    : `sha256:${createHash("sha256").update(id, "utf8").digest("hex")}`;
+}
 
 /**
  * The sync key of every transaction in the file, by ordinal (sync spec 4.3).
@@ -21,9 +38,11 @@ export function kmySyncKeys(
   return new Map(
     transactions.map((transaction) => [
       transaction.ordinal,
-      (uses.get(transaction.id) ?? 0) > 1
-        ? `${transaction.id}@${transaction.postDate ?? ""}`
-        : transaction.id,
+      kmySyncStoredId(
+        (uses.get(transaction.id) ?? 0) > 1
+          ? `${transaction.id}@${transaction.postDate ?? ""}`
+          : transaction.id,
+      ),
     ]),
   );
 }

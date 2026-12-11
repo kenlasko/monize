@@ -13,7 +13,10 @@ import type {
 } from "../mny/model/import-source";
 import { parseKmyBytes } from "./kmy-parse";
 import { KMY_MAX_XML_BYTES } from "./reader/kmy-limits";
-import { kmyMappedExclusions, previewKmySync } from "./sync/kmy-sync-preview";
+import {
+  kmyMappedAccountOptions,
+  previewKmySync,
+} from "./sync/kmy-sync-preview";
 import type { KmySyncResult } from "./sync/kmy-sync-summary";
 
 /**
@@ -66,23 +69,16 @@ export class KmyParserService implements ImportSourceParser {
       });
     const parsed = await parse(input.options);
 
-    // A sync always includes an account it mapped (docs/specs/kmymoney-sync.md
-    // 6.4): the wizard's exclusion applies to accounts not mapped yet. Rare,
-    // so the file is mapped a second time only when it happens.
-    const forced = await kmyMappedExclusions(
+    // A sync always includes an account it mapped, in that account's own
+    // currency (docs/specs/kmymoney-sync.md 6.4): the wizard's choices apply
+    // to accounts not mapped yet. The file is mapped a second time only when
+    // that changes an option.
+    const accounts = await kmyMappedAccountOptions(
       this.dataSource,
       input.userId,
       parsed,
     );
-    if (forced.size === 0) {
-      return parsed;
-    }
-    return parse({
-      ...input.options,
-      accounts: parsed.options.accounts.filter(
-        (entry) => !forced.has(entry.handle),
-      ),
-    });
+    return accounts === null ? parsed : parse({ ...input.options, accounts });
   }
 
   /** What the upload does as a sync, for the review step (sync spec 7). */

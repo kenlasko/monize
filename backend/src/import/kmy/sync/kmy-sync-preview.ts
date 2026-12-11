@@ -1,6 +1,8 @@
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../../../common/db/scoped-db";
 import type { MnyParsedFile } from "../../mny/mny-parser.service";
+import type { MnyAccountOption } from "../../mny/model/mny-import-options";
+import { kmySyncStoredId } from "./kmy-sync-keys";
 import { resolveKmySyncMode } from "./kmy-sync-mode";
 import { prepareKmySync } from "./kmy-sync-session";
 import { KmySyncResult, summarizeKmySync } from "./kmy-sync-summary";
@@ -27,19 +29,20 @@ export function previewKmySync(
 }
 
 /**
- * The excluded account handles a sync must include anyway (6.4): an account
- * this file's earlier imports mapped is always included, whatever the wizard
- * sent, so the next upload neither offers its rows again nor drops them.
+ * The account options a sync parses with (docs/specs/kmymoney-sync.md 6.4): an
+ * account this file's earlier imports mapped is always included, whatever the
+ * wizard sent or `importClosedAccounts` says, and in the Monize account's
+ * currency, so its new rows carry the currency of the account they land in
+ * (a currency code is derived from the account). Null when nothing changes.
  */
-export function kmyMappedExclusions(
+export function kmyMappedAccountOptions(
   dataSource: DataSource,
   userId: string,
   parsed: MnyParsedFile,
-): Promise<ReadonlySet<number>> {
+): Promise<MnyAccountOption[] | null> {
   const source = parsed.kmySync;
-  const excluded = parsed.options.accounts.filter((entry) => !entry.include);
-  if (!source || source.fileId === null || excluded.length === 0) {
-    return Promise.resolve(new Set());
+  if (!source || source.fileId === null) {
+    return Promise.resolve(null);
   }
   return withScopedDb(dataSource, async (manager) => {
     const resolution = await resolveKmySyncMode(
@@ -52,23 +55,49 @@ export function kmyMappedExclusions(
       },
     );
     if (resolution.syncFileId === null) {
-      return new Set<number>();
+      return null;
     }
     const rows = (await manager.query(
-      `SELECT kmy_id FROM kmy_sync_entities
-        WHERE sync_file_id = $1 AND kind = 'account'`,
+      `SELECT e.kmy_id, a.currency_code
+         FROM kmy_sync_entities e
+         JOIN accounts a ON a.id = e.account_id
+        WHERE e.sync_file_id = $1 AND e.kind = 'account'`,
       [resolution.syncFileId],
-    )) as { kmy_id: string }[];
-    const mapped = new Set(rows.map((row) => row.kmy_id));
-    return new Set(
-      excluded
-        .map((entry) => entry.handle)
-        .filter((handle) => {
-          const id = source.accountIdByHandle.get(handle);
-          return (
-            id !== undefined && (mapped.has(id) || mapped.has(`${id}#cash`))
-          );
-        }),
+    )) as { kmy_id: string; currency_code: string }[];
+    const currencyByKmyId = new Map(
+      rows.map((row) => [row.kmy_id, row.currency_code]),
     );
+
+    const current = parsed.options.accounts;
+    // What the first parse already wrote: an account included in the right
+    // currency needs nothing, so an ordinary sync maps the file once.
+    const parsedCurrencyById = new Map(
+      parsed.accounts.accounts.flatMap((account) =>
+        account.sourceId === undefined
+          ? []
+          : [[account.sourceId, account.currencyCode] as const],
+      ),
+    );
+    const forced = new Map<number, MnyAccountOption>();
+    for (const [handle, id] of source.accountIdByHandle) {
+      const currency =
+        currencyByKmyId.get(kmySyncStoredId(id)) ??
+        currencyByKmyId.get(kmySyncStoredId(`${id}#cash`));
+      if (currency === undefined || parsedCurrencyById.get(id) === currency) {
+        continue;
+      }
+      forced.set(handle, {
+        handle,
+        include: true,
+        currencyOverride: currency,
+      });
+    }
+    if (forced.size === 0) {
+      return null;
+    }
+    return [
+      ...current.filter((option) => !forced.has(option.handle)),
+      ...forced.values(),
+    ];
   });
 }

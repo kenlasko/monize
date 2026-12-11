@@ -4,6 +4,7 @@ import { INSERT_CHUNK_SIZE, chunk } from "../../mny/writers/chunk";
 import type { KmySyncEntityKind } from "./entities/kmy-sync-entity.entity";
 import type { KmySyncStoredKey } from "./kmy-sync-classify";
 import type { KmySyncRowIds } from "./kmy-sync-fingerprint";
+import { kmySyncStoredId } from "./kmy-sync-keys";
 
 /**
  * Reads and writes of the sync key tables (docs/specs/kmymoney-sync.md 4.3,
@@ -69,7 +70,9 @@ export async function recordKmySyncEntities(
 ): Promise<void> {
   const unique = [
     ...new Map(
-      records.map((record) => [`${record.kind}|${record.kmyId}`, record]),
+      records
+        .map((record) => ({ ...record, kmyId: kmySyncStoredId(record.kmyId) }))
+        .map((record) => [`${record.kind}|${record.kmyId}`, record] as const),
     ).values(),
   ];
   for (const kind of Object.keys(TARGET_COLUMN) as KmySyncEntityKind[]) {

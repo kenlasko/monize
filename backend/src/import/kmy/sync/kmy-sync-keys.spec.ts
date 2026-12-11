@@ -4,7 +4,13 @@ import {
 } from "../__fixtures__/kmy-raw-builders";
 import { mapKmyFile } from "../map/kmy-map-file";
 import { kmySourceHash } from "./kmy-sync-source-hash";
-import { kmySyncKeys, kmySyncSource, withSourceIds } from "./kmy-sync-keys";
+import {
+  KMY_SYNC_ID_MAX_LENGTH,
+  kmySyncKeys,
+  kmySyncSource,
+  kmySyncStoredId,
+  withSourceIds,
+} from "./kmy-sync-keys";
 
 const INPUT = {
   userDefaultCurrency: "CAD",
@@ -40,6 +46,36 @@ describe("kmySyncKeys", () => {
       "T1@2026-01-01",
       "T1@2026-01-02",
     ]);
+  });
+});
+
+describe("kmySyncStoredId", () => {
+  it("keeps an id that fits the column and hashes a longer one, stably", () => {
+    expect(kmySyncStoredId("T000000000000000001")).toBe("T000000000000000001");
+    const long = `T${"9".repeat(KMY_SYNC_ID_MAX_LENGTH)}`;
+    const stored = kmySyncStoredId(long);
+    expect(stored).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(stored.length).toBeLessThanOrEqual(KMY_SYNC_ID_MAX_LENGTH);
+    expect(kmySyncStoredId(long)).toBe(stored);
+    expect(kmySyncStoredId(`${long}#cash`)).not.toBe(stored);
+  });
+
+  it("stores a long repeated transaction id under its hashed key", () => {
+    const id = `T${"1".repeat(95)}`;
+    const keys = kmySyncKeys([
+      {
+        ...rawTransaction({ id, postDate: "2026-01-01", splits: [] }),
+        ordinal: 1,
+      },
+      {
+        ...rawTransaction({ id, postDate: "2026-01-02", splits: [] }),
+        ordinal: 2,
+      },
+    ]);
+    for (const key of keys.values()) {
+      expect(key.length).toBeLessThanOrEqual(KMY_SYNC_ID_MAX_LENGTH);
+    }
+    expect(new Set(keys.values()).size).toBe(2);
   });
 });
 

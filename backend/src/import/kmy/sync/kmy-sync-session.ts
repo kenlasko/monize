@@ -1,5 +1,10 @@
+import { BadRequestException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
-import { lockHoldingScope } from "../../../common/db/locks";
+import { tr } from "../../../i18n/translate";
+import {
+  lockAccountsForBalanceWrite,
+  lockHoldingScope,
+} from "../../../common/db/locks";
 import { applyAccountBalanceDelta } from "../../../accounts/accounts.service";
 import { FIAT_MONEY_DECIMALS, roundMoney } from "../../../common/round.util";
 import { todayYMD } from "../../../common/date-utils";
@@ -20,6 +25,7 @@ import type {
 import type { WrittenTags } from "../../mny/writers/write-tags";
 import type { WrittenSecurities } from "../../mny/writers/write-investments";
 import { KmySyncNeedsStartFreshError } from "../model/kmy-errors";
+import { kmySyncStoredId } from "./kmy-sync-keys";
 import type { KmySyncEntityKind } from "./entities/kmy-sync-entity.entity";
 import {
   KmySyncClassification,
@@ -103,7 +109,9 @@ function mappedOf(
   kind: KmySyncEntityKind,
   sourceId: string | undefined,
 ): string | undefined {
-  return sourceId === undefined ? undefined : entities.get(kind)?.get(sourceId);
+  return sourceId === undefined
+    ? undefined
+    : entities.get(kind)?.get(kmySyncStoredId(sourceId));
 }
 
 function mappedIds(
@@ -354,6 +362,16 @@ export async function prepareKmySync(
     },
   };
 
+  if (options.lock) {
+    await assertMappedAccountsWritable(manager, userId, parsed, mapped, [
+      ...view.transactions.transactions.map((row) => row.accountKey),
+      ...view.investments.transactions.flatMap((row) => [
+        row.accountKey,
+        ...(row.cashAccountKey === null ? [] : [row.cashAccountKey]),
+      ]),
+    ]);
+  }
+
   const payeeNameByHandle = await mappedPayeeNames(manager, parsed, mapped);
 
   return {
@@ -370,6 +388,56 @@ export async function prepareKmySync(
     ),
     warnings: straddling.warnings,
   };
+}
+
+/**
+ * The currency refusal `writeAccounts` makes for an existing account, made
+ * for a mapped one the sync writes new rows into, before the first write:
+ * rows in the file account's currency must not land in an account of another
+ * currency (a currency code is derived from the account). The parser already
+ * maps a mapped account in its Monize currency, so this fires only if the
+ * account changed between the parse and the job. A closed account is not
+ * refused: it keeps its Monize settings (6.4), and KMyMoney still writes to it.
+ */
+async function assertMappedAccountsWritable(
+  manager: EntityManager,
+  userId: string,
+  parsed: MnyParsedFile,
+  mapped: KmySyncMappedIds,
+  accountKeys: readonly string[],
+): Promise<void> {
+  const keys = [...new Set(accountKeys)].filter((key) =>
+    mapped.accountIdByKey.has(key),
+  );
+  if (keys.length === 0) return;
+  const rows = (await manager.query(
+    `SELECT id, name, currency_code
+       FROM accounts WHERE id = ANY($1) AND user_id = $2`,
+    [keys.map((key) => mapped.accountIdByKey.get(key)), userId],
+  )) as {
+    id: string;
+    name: string;
+    currency_code: string;
+  }[];
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  for (const key of keys) {
+    const account = parsed.accounts.accounts.find((row) => row.key === key);
+    const existing = byId.get(mapped.accountIdByKey.get(key) as string);
+    if (!account || !existing) continue;
+    if (existing.currency_code !== account.currencyCode) {
+      throw new BadRequestException(
+        tr(
+          "errors.import.kmyExistingAccountCurrency",
+          `The existing account "${existing.name}" uses ${existing.currency_code}, but the KMyMoney file account uses ${account.currencyCode}. Rename one of them, then import again.`,
+          {
+            name: existing.name,
+            existing: existing.currency_code,
+            file: account.currencyCode,
+          },
+        ),
+      );
+    }
+  }
 }
 
 /** The preview's read: the same Monize side, without the locks (5.1). */
@@ -692,6 +760,7 @@ export async function finishKmySync(
     session.resolution.mode === "sync"
       ? await creditNewRows(
           manager,
+          userId,
           [...groups.values()].flatMap((ids) => ids.transactionIds),
           [...session.mapped.accountIdByKey.values()],
           session.view.moneyPlaces,
@@ -710,6 +779,7 @@ export async function finishKmySync(
  */
 async function creditNewRows(
   manager: EntityManager,
+  userId: string,
   transactionIds: readonly string[],
   mappedAccountIds: readonly string[],
   moneyPlaces: ReadonlyMap<string, number> | undefined,
@@ -726,8 +796,19 @@ async function creditNewRows(
       GROUP BY t.account_id, t.currency_code`,
     [transactionIds, mappedAccountIds, todayYMD()],
   )) as { account_id: string; currency_code: string; delta: string }[];
+  // Ascending, through the shared lock, like every other balance writer
+  // (docs/concurrency-and-idempotency.md section 5): a concurrent transfer
+  // between two of these accounts cannot deadlock against the import.
+  await lockAccountsForBalanceWrite(
+    manager,
+    rows.map((row) => row.account_id),
+    userId,
+  );
   const moved = new Set<string>();
-  for (const row of rows) {
+  const ordered = [...rows].sort((a, b) =>
+    a.account_id < b.account_id ? -1 : a.account_id > b.account_id ? 1 : 0,
+  );
+  for (const row of ordered) {
     const places = moneyPlaces?.get(row.currency_code) ?? FIAT_MONEY_DECIMALS;
     const delta = roundMoney(Number(row.delta), places);
     if (delta === 0) continue;
