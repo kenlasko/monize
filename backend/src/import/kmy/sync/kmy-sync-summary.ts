@@ -271,6 +271,10 @@ async function schedulesBehind(
   if (mapped.size === 0) return [];
   // The next occurrence's date, its override's when it has one: the date the
   // schedule will actually post on (INV-OCCURRENCE-003), not the raw column.
+  // The same rule ScheduledOccurrenceService applies to place the next
+  // occurrence (the override whose original date is the cursor). Only the
+  // date is read, never an amount, so the occurrence service's pricing and
+  // provider dependencies are not pulled into the import for it.
   const rows = (await manager.query(
     `SELECT s.id, s.name,
             TO_CHAR(COALESCE(o.override_date, s.next_due_date), 'YYYY-MM-DD') AS next_due_date
