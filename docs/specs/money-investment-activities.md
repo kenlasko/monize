@@ -126,9 +126,11 @@ after the IN leg that hands over the credit.
 - A short sale whose proceeds cannot be converted into the position's
   currency leaves the credit unknown (`mixed_basis_currency`), and the cover's
   gain is `null`, never computed against a credit of zero.
-- A cover on a short whose credit is unknown (a short opened by a transfer
-  whose paired leg is outside the replay) realizes `null` with
-  `transferred_basis_unknown`.
+- A `TRANSFER_OUT` of shares never held opens a short only when its paired
+  `TRANSFER_IN` is in the replay and reduces a short there, the case the
+  oversell check allows. Otherwise it is the oversell legacy history can
+  hold: its units have no known cost (`quantity_only_action`) and a later
+  purchase is a purchase, not a cover.
 - An option event with no quantity or strike is stored as it is; nothing reads
   either.
 
@@ -151,7 +153,7 @@ import of the file writes the new actions.
 | Category reports | `investmentCategoryPostingsSql`: income actions post `+gross`; `MISC_EXPENSE`'s charge lines post `-amount`, as every charge line does |
 | Oversell check | section 2, invariant 2 |
 | Money (`.mny`) import | Money 99 and Money 2000 / 2001 codes map one to one (`mny-money99.ts`, `mny-money2000.ts`) |
-| QIF import | `ShtSell`, `CvrShrt`, `CGMid`, `ReinvMd`, `Grant`, `Vest`, `Exercise`, `Expire` map to them; `MiscInc` / `MiscExp` naming a security are `MISC_INCOME` / `MISC_EXPENSE`, and without one stay plain cash rows |
+| QIF import | `ShtSell`, `CvrShrt`, `CGMid`, `ReinvMd`, `Grant`, `Vest`, `Exercise`, `Expire` map to them; `MiscInc` / `MiscExp` naming a security are `MISC_INCOME` / `MISC_EXPENSE`, and without one stay plain cash rows; an option event the file gave an amount is still recorded with none, and the import result counts it (`optionEventsWithAmount`) so the person checks the cash |
 | Transaction form, AI assistant, MCP | each action offered with the fields in section 1 |
 | Scheduled transactions | the five refinements; an other expense and the option events are not scheduled |
 

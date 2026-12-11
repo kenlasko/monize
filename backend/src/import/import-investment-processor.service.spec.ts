@@ -1849,8 +1849,23 @@ describe("ImportInvestmentProcessorService", () => {
             ([e]: [unknown]) => e instanceof Transaction,
           ),
         ).toBe(false);
+        // The amount the file gave it moved nothing, so the person is told.
+        expect(ctx.importResult.optionEventsWithAmount).toBe(1);
       },
     );
+
+    it("does not count a stock option event the file gave no amount", async () => {
+      const ctx = makeContext();
+      await service.processTransaction(ctx, {
+        action: "Grant",
+        security: "Test Security",
+        quantity: 10,
+        date: "2025-01-15",
+        amount: 0,
+      });
+
+      expect(ctx.importResult.optionEventsWithAmount).toBeUndefined();
+    });
 
     it("Cash with transfer account is handled as a cash transfer, not an investment transaction", async () => {
       const ctx = makeContext();

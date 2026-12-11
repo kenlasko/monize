@@ -49,6 +49,8 @@ export interface BulkImportResult {
   categoriesNotFitting?: number;
   /** Distributions left without the non-Income category they mapped to, every file's. */
   incomeCategoriesNotFitting?: number;
+  /** Stock option events recorded although the file gave them an amount, every file's. */
+  optionEventsWithAmount?: number;
   fileResults: Array<{
     fileName: string;
     accountName: string;
@@ -61,6 +63,7 @@ export interface BulkImportResult {
     mergedTransfersDeleted?: number;
     categoriesNotFitting?: number;
     incomeCategoriesNotFitting?: number;
+    optionEventsWithAmount?: number;
     loanAccountsNeedingSetup?: Array<{
       accountId: string;
       accountName: string;

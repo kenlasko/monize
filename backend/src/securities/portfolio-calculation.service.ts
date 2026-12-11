@@ -2058,6 +2058,39 @@ export class PortfolioCalculationService {
           switch (baseInvestmentAction(tx.action)) {
             case InvestmentAction.BUY:
             case InvestmentAction.REINVEST:
+              // A cover of a short (spec money-investment-activities 2.1): its
+              // cost is money the period spent, as a purchase's is, and the
+              // gain it realizes is the credit relieved less that cost. Units
+              // bought beyond the short are an ordinary acquisition.
+              if (step.coverCost !== undefined) {
+                addAcquired(flows, step.coverCost);
+                addAcquired(flowsRep, stepRep?.coverCost);
+                if (step.acquired !== undefined) {
+                  addAcquired(flows, step.acquired);
+                  addAcquired(flowsRep, stepRep?.acquired);
+                }
+                const cover = step.disposal;
+                if (cover) {
+                  if (cover.realizedGain === null) {
+                    flows.realizedKnown = false;
+                  } else {
+                    flows.realized.addConverted(cover.realizedGain);
+                    flows.knownRealized.addConverted(cover.realizedGain);
+                  }
+                  const gain = disposalInReporting(
+                    cover,
+                    stepRep?.disposal,
+                  ).realizedGain;
+                  if (gain === null) {
+                    flowsRep.realizedKnown = false;
+                    if (cover.realizedGain !== null) lacksReplayRate();
+                  } else {
+                    flowsRep.realized.addConverted(gain);
+                    flowsRep.knownRealized.addConverted(gain);
+                  }
+                }
+                break;
+              }
               // Commission included: it is money the period spent acquiring,
               // so leaving it out of `buys` also inflated the period's
               // capital gain by the same amount it understated the basis.
@@ -2085,6 +2118,19 @@ export class PortfolioCalculationService {
               // A return of capital is capital coming back out, so it nets
               // against the value change as a sale's proceeds do, and only
               // what exceeds the basis is realized.
+              // A short sale's proceeds for the units it sold short arrived in
+              // cash but realized nothing: a flow, held against the short
+              // until it is covered.
+              if (step.shortProceeds !== undefined) {
+                if (step.shortProceeds === null) flows.flowsComplete = false;
+                else flows.sells.addConverted(step.shortProceeds);
+                if (stepRep?.shortProceeds == null) {
+                  flowsRep.flowsComplete = false;
+                  if (step.shortProceeds !== null) lacksReplayRate();
+                } else {
+                  flowsRep.sells.addConverted(stepRep.shortProceeds);
+                }
+              }
               const disposal = step.disposal;
               if (!disposal) break;
               if (disposal.proceeds === null) flows.flowsComplete = false;

@@ -213,20 +213,41 @@ describe("replayPositionBasis", () => {
       });
     });
 
-    it("does not know the gain of a short moved in whose other leg is not replayed", () => {
+    it("reads a transfer out of shares never held as an oversell, not a short, when its paired leg is not replayed", () => {
       const out = row(InvestmentAction.TRANSFER_OUT, 4, 0, {
         accountId: "acc2",
         linkedTransactionId: "elsewhere",
       });
-      const cover = row(InvestmentAction.BUY_TO_COVER, 4, 89, {
+      const buy = row(InvestmentAction.BUY, 4, 89, { accountId: "acc2" });
+
+      const { positions, steps } = replay([out, buy]);
+      expect(steps.get(out)?.disposal).toBeUndefined();
+      // The purchase is a purchase, not a cover with a gain of its own.
+      expect(steps.get(buy)?.disposal).toBeUndefined();
+      expect(positions.get("acc2:sec1")?.quantity).toBe(0);
+    });
+
+    it("reads an oversold transfer whose paired leg reduces no short as an oversell, not a short", () => {
+      // Legacy history missing a purchase in acc2: 4 move to acc1, which is
+      // not short, and a later purchase in acc2 is a purchase.
+      const out = row(InvestmentAction.TRANSFER_OUT, 4, 0, {
         accountId: "acc2",
+        createdAt: new Date(1000),
+      });
+      const into = row(InvestmentAction.TRANSFER_IN, 4, 0, {
+        createdAt: new Date(1000),
+        linkedTransactionId: out.id,
+      });
+      (out as { linkedTransactionId: string }).linkedTransactionId = into.id;
+      const buy = row(InvestmentAction.BUY, 4, 89, {
+        accountId: "acc2",
+        createdAt: new Date(2000),
       });
 
-      const { steps } = replay([out, cover]);
-      expect(steps.get(cover)?.disposal).toMatchObject({
-        gap: "transferred_basis_unknown",
-        realizedGain: null,
-      });
+      const { positions, steps } = replay([out, into, buy]);
+      expect(steps.get(buy)?.disposal).toBeUndefined();
+      expect(positions.get("acc2:sec1")?.quantity).toBe(0);
+      expect(positions.get("acc1:sec1")?.quantity).toBe(4);
     });
 
     it("still reads a plain sale of shares never held as an unknown basis", () => {

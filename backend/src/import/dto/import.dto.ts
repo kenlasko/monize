@@ -613,6 +613,12 @@ export class ImportResultDto {
 
   @ApiPropertyOptional({
     description:
+      "Employee stock option events (Grant, Vest, Exercise, Expire) imported as a record that moves no cash and no shares although the file stated an amount for them. Absent when zero.",
+  })
+  optionEventsWithAmount?: number;
+
+  @ApiPropertyOptional({
+    description:
       "Possible duplicates merged into the existing transaction they pair with. Absent when zero.",
   })
   duplicatesMerged?: number;

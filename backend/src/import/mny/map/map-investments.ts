@@ -1015,10 +1015,16 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
         .map((transaction) => transaction.payeeHandle)
         .filter((handle): handle is number => handle !== null),
     ),
+    // An income category, and the Expense category an other expense's
+    // charge line carries: with "referenced categories only" a category no
+    // row names is not created.
     referencedCategories: new Set(
       transactions
-        .map((transaction) => transaction.incomeCategoryHandle)
-        .filter((handle): handle is number => handle !== null),
+        .flatMap((transaction) => [
+          transaction.incomeCategoryHandle,
+          ...(transaction.charges ?? []).map((line) => line.categoryHandle),
+        ])
+        .filter((handle): handle is number => handle != null),
     ),
     transfersPaired: paired.paired,
     skipped,

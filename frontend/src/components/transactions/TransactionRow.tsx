@@ -2,6 +2,7 @@
 
 import { memo, useState, useRef, useEffect, useCallback, type JSX } from 'react';
 import { useTranslations } from 'next-intl';
+import { ACTION_LABEL_KEYS } from '@/components/securities/detail/bond-labels';
 import { figuresUnknown, unknownPairs } from '@/components/budgets/utils/line-completeness';
 import { useBudgetPartialReason } from '@/hooks/useBudgetPartialReason';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -50,30 +51,14 @@ const CAPSULE_CATEGORY_MAX_WIDTH = 'max-w-[240px]';
 
 const NO_HIDDEN_COLUMNS: ReadonlySet<string> = new Set();
 
-const INVESTMENT_ACTION_LABELS: Record<string, string> = {
-  BUY: 'Buy',
-  SELL: 'Sell',
-  DIVIDEND: 'Dividend',
-  INTEREST: 'Interest',
-  CAPITAL_GAIN: 'Capital Gain',
-  SPLIT: 'Split',
-  TRANSFER_IN: 'Transfer In',
-  TRANSFER_OUT: 'Transfer Out',
-  REINVEST: 'Reinvest',
-  ADD_SHARES: 'Add Shares',
-  REMOVE_SHARES: 'Remove Shares',
-  RETURN_OF_CAPITAL: 'Return of Capital',
-  SHORT_SELL: 'Short Sell',
-  BUY_TO_COVER: 'Buy to Cover',
-  CAPITAL_GAIN_MEDIUM: 'Medium-Term Capital Gain',
-  REINVEST_CAPITAL_GAIN_MEDIUM: 'Reinvest Medium-Term Cap Gain',
-  MISC_INCOME: 'Other Income',
-};
-
-function describeInvestmentSplit(split: TransactionSplit, uncategorizedLabel: string): string {
+function describeInvestmentSplit(
+  split: TransactionSplit,
+  uncategorizedLabel: string,
+  actionLabel: (action: string) => string,
+): string {
   const inv = split.investmentTransaction;
   if (!inv) return uncategorizedLabel;
-  const action = INVESTMENT_ACTION_LABELS[inv.action] || inv.action;
+  const action = actionLabel(inv.action);
   const symbol = inv.security?.symbol;
   return symbol ? `${action}: ${symbol}` : action;
 }
@@ -342,6 +327,12 @@ export const TransactionRow = memo(function TransactionRow({
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
   const tb = useTranslations('budgets');
+  const tInv = useTranslations('investments');
+  // An investment split names its action by the investment screens' own label.
+  const investmentActionLabel = (action: string): string => {
+    const key = ACTION_LABEL_KEYS[action];
+    return key === undefined ? action : tInv(`transactionList.${key}`);
+  };
   const partialReasonOf = useBudgetPartialReason();
   const { formatCurrency, formatPercent } = useNumberFormat();
   // Read-only amounts, grouped in the user's number locale (en-US unchanged).
@@ -837,7 +828,7 @@ export const TransactionRow = memo(function TransactionRow({
                       </span>
                     ) : split.investmentTransaction ? (
                       <span className="text-green-600 dark:text-green-400">
-                        {describeInvestmentSplit(split, t('list.row.uncategorized'))}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
+                        {describeInvestmentSplit(split, t('list.row.uncategorized'), investmentActionLabel)}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
                       </span>
                     ) : (
                       <>{(split.category ? (categoryLabelMap?.get(split.category.id) ?? split.category.name) : '') || t('list.row.uncategorized')}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}</>

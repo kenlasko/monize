@@ -416,6 +416,16 @@ export class ImportInvestmentProcessorService {
       ctx.importResult.incomeCategoriesNotFitting =
         (ctx.importResult.incomeCategoriesNotFitting ?? 0) + 1;
     }
+    // An option event is a record (docs/specs/money-investment-activities.md
+    // invariant 7): an amount the file gave it moved nothing here, so the
+    // person is told rather than finding a balance off by it.
+    if (
+      OPTION_EVENT_ACTIONS.includes(action) &&
+      Math.abs(Number(qifTx.amount) || 0) > 0
+    ) {
+      ctx.importResult.optionEventsWithAmount =
+        (ctx.importResult.optionEventsWithAmount ?? 0) + 1;
+    }
 
     // Holdings are NOT written per row. An import arrives in file order, which
     // is not date order, and an incremental average cost blended in file order

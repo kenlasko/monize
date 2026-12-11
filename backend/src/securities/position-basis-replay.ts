@@ -118,6 +118,19 @@ export interface ReplayStep {
     gap: ReplayedBasisGap | null;
     realizedGain: number | null;
   };
+  /**
+   * A short sale: the proceeds of the units it sold short, held as a credit
+   * rather than realized (`docs/specs/money-investment-activities.md` section
+   * 2.1), in the position's currency; null when they could not be converted.
+   * Cash the row moved that is in neither `acquired` nor `disposal`.
+   */
+  shortProceeds?: number | null;
+  /**
+   * A cover: what the units that closed the short cost, in the position's
+   * currency, or null when the row could not state it. Its gain is in
+   * `disposal`; units bought beyond the short are in `acquired`.
+   */
+  coverCost?: number | null;
 }
 
 export interface ReplayResult {
@@ -226,6 +239,31 @@ export function replayPositionBasis(
     }
     const market = rateFor(securityCurrency, target, tx.transactionDate);
     return market === null ? null : native * market;
+  };
+
+  const byId = new Map(transactions.map((row) => [row.id, row]));
+  // Whether a TRANSFER_OUT is the leg of a short moved in (spec section 2.2):
+  // its paired TRANSFER_IN is in this replay and reduces a position that is
+  // short as it is read, as the oversell check allows (`mayGoShort`). Any
+  // other transfer out of shares never held is the oversell it always was,
+  // and its units have no known cost.
+  const movesShortIn = (tx: InvestmentTransaction): boolean => {
+    const leg = tx.linkedTransactionId
+      ? byId.get(tx.linkedTransactionId)
+      : undefined;
+    if (
+      !leg ||
+      baseInvestmentAction(leg.action) !== InvestmentAction.TRANSFER_IN ||
+      leg.securityId !== tx.securityId
+    ) {
+      return false;
+    }
+    const source = entries.get(`${leg.accountId}:${leg.securityId}`);
+    return (
+      source !== undefined &&
+      source.short &&
+      source.quantity < -HOLDING_QUANTITY_EPSILON
+    );
   };
 
   for (const tx of orderTransferOutBeforeIn(transactions)) {
@@ -407,7 +445,7 @@ export function replayPositionBasis(
         const opensShort =
           tx.action === InvestmentAction.SHORT_SELL ||
           (baseInvestmentAction(tx.action) === InvestmentAction.TRANSFER_OUT &&
-            Boolean(tx.linkedTransactionId));
+            movesShortIn(tx));
         const held = Math.max(position.quantity, 0);
         let released = 0;
         let releasedAll = false;
@@ -458,6 +496,8 @@ export function replayPositionBasis(
             } else {
               position.costBasis -= proceeds * (1 - longShare);
             }
+            step.shortProceeds =
+              proceeds === null ? null : proceeds * (1 - longShare);
             if (longShare <= 0) break;
           }
           const longProceeds = proceeds === null ? null : proceeds * longShare;
@@ -629,6 +669,7 @@ function coverShort(
       ? basisBefore + creditRelieved
       : basisBefore + creditRelieved + longCost;
   step.acquired = covered < quantity ? longCost : undefined;
+  step.coverCost = coverCost;
   const gap =
     position.basisGap ??
     (position.creditPending ? "transferred_basis_unknown" : null) ??

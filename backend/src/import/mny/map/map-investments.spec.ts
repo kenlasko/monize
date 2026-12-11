@@ -1033,6 +1033,8 @@ describe("mapInvestments", () => {
             { kind: "FEE", amount: 0.6, categoryHandle: 131, memo: null },
           ],
         });
+        // Created even when only referenced categories are imported.
+        expect([...result.referencedCategories]).toEqual([131]);
         expect(result.warnings).toEqual([]);
       });
 
