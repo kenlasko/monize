@@ -1062,6 +1062,25 @@ export class UsersService {
     );
     deleted.importMappings = result[1] ?? 0;
 
+    // KMyMoney sync keys, the keyless marker included (docs/specs/kmymoney-sync.md
+    // 6.5): the rows they describe are gone, so the next KMyMoney import starts
+    // a new sync history and is not gated. Children first; they would cascade
+    // from the files anyway, but not from a mapped account this flow keeps.
+    await manager.query(
+      "DELETE FROM kmy_sync_transaction_rows WHERE user_id = $1",
+      [userId],
+    );
+    await manager.query(
+      "DELETE FROM kmy_sync_transactions WHERE user_id = $1",
+      [userId],
+    );
+    await manager.query("DELETE FROM kmy_sync_entities WHERE user_id = $1", [
+      userId,
+    ]);
+    await manager.query("DELETE FROM kmy_sync_files WHERE user_id = $1", [
+      userId,
+    ]);
+
     // AI data
     result = await manager.query("DELETE FROM ai_insights WHERE user_id = $1", [
       userId,

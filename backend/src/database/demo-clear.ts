@@ -39,6 +39,8 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["monte_carlo_scenarios", "user_id"],
   ["bank_sync_connections", "user_id"],
   ["import_jobs", "user_id"],
+  // Its entities, keys and key rows cascade from it.
+  ["kmy_sync_files", "user_id"],
   ["import_staged_files", "user_id"],
   ["import_column_mappings", "user_id"],
   ["email_receipts", "user_id"],
@@ -106,6 +108,10 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   gem_strategy_accounts: "cascades from gem_strategies",
   gem_strategy_assets: "cascades from gem_strategies",
   gem_strategy_signals: "cascades from gem_strategies",
+  kmy_sync_entities: "cascades from kmy_sync_files",
+  kmy_sync_transaction_rows:
+    "cascades from kmy_sync_transactions and kmy_sync_files",
+  kmy_sync_transactions: "cascades from kmy_sync_files",
   payee_aliases: "cascades from payees",
   payroll_deduction_rule_periods: "cascades from payroll_deduction_rules",
   payroll_deduction_rules: "cascades from scheduled_transactions",

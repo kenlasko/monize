@@ -373,6 +373,25 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "gemStrategySignals",
     scopeToUser: true,
   },
+  // KMyMoney sync keys: after every row they reference (accounts, categories,
+  // payees, tags, securities, schedules, transactions, investment rows),
+  // parents before children.
+  { table: "kmy_sync_files", countKey: "kmySyncFiles", scopeToUser: true },
+  {
+    table: "kmy_sync_entities",
+    countKey: "kmySyncEntities",
+    scopeToUser: true,
+  },
+  {
+    table: "kmy_sync_transactions",
+    countKey: "kmySyncTransactions",
+    scopeToUser: true,
+  },
+  {
+    table: "kmy_sync_transaction_rows",
+    countKey: "kmySyncTransactionRows",
+    scopeToUser: true,
+  },
   // The deleted-transactions audit: references only `users`, so any position is
   // FK-safe. Last, so the restore's own transaction inserts cannot match a
   // record by id (the AFTER INSERT trigger stamps `restored_at`).

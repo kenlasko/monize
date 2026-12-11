@@ -221,6 +221,10 @@ const FKLESS_PARENT_REFS: Record<string, ForeignKeyInfo> = {
  */
 const REQUIRED_NULLABLE_PARENTS = new Set([
   "transaction_attachments.transaction_id",
+  // ck_kmy_sync_entities_one_target: an `account` mapping names its account.
+  "kmy_sync_entities.account_id",
+  // ck_kmy_sync_transaction_rows_one_target: a key row names one row.
+  "kmy_sync_transaction_rows.transaction_id",
 ]);
 
 /**
@@ -282,6 +286,8 @@ const PRODUCTION_SHAPED_VALUES: Record<string, Record<string, unknown>> = {
   // chk_budget_buckets_target_type / chk_budget_period_buckets_target_type.
   budget_buckets: { target_type: "PERCENT" },
   budget_period_buckets: { target_type: "PERCENT" },
+  // ck_kmy_sync_entities_one_target: the kind names the one target set.
+  kmy_sync_entities: { kind: "account" },
 };
 
 /**
