@@ -530,6 +530,30 @@ describe("kmy sync (integration)", () => {
       ).toEqual(sync.counts);
     });
 
+    it("turns an update the preview showed into a conflict when Monize changes the row before the commit (5.1)", async () => {
+      await h.runKmy(bytes(book(FIRST)));
+      expect((await preview(book(SECOND))).sync.counts).toMatchObject({
+        updated: 1,
+        conflicts: 0,
+      });
+
+      // Edited in Monize after the preview and before the start.
+      await dataSource.query(
+        `UPDATE transactions SET description = 'paid early' WHERE user_id = $1 AND amount = -120`,
+        [userId],
+      );
+      const job = await h.runKmy(bytes(book(SECOND)));
+      expect(job.result).toMatchObject({
+        kmySync: {
+          counts: { updated: 0, conflicts: 1 },
+          conflicts: [{ reason: "changedInMonize" }],
+        },
+      });
+      expect(
+        (await rowsOf("Chequing")).find((row) => row.date === "2026-11-05"),
+      ).toMatchObject({ amount: "-120.00000000", description: "paid early" });
+    });
+
     it("names another synced file, a file without identity and the gate", async () => {
       await h.runKmy(bytes(book(FIRST)));
       const other = await preview(
