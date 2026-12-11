@@ -3868,3 +3868,64 @@ describe('TransactionList warranties', () => {
     expect(screen.queryByText('View warranties')).not.toBeInTheDocument();
   });
 });
+
+describe('TransactionList description fit (issue #2992)', () => {
+  // Description is drawn whenever the rows on screen leave it room, not from
+  // a fixed 1536px register. jsdom lays nothing out, so the register's
+  // geometry is stubbed: a table wider than its wrapper is no room.
+  const past = createTransaction({ id: 'past', transactionDate: '2020-01-01' });
+  const future = createTransaction({ id: 'future', transactionDate: '2099-01-01' });
+  const dividerSpan = () => Number(screen.getByText('Today').closest('td')!.getAttribute('colspan'));
+
+  const stubLayout = (overflow: number) => {
+    const spies = [
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200),
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(1200 + overflow),
+      vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList),
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 300 } as DOMRect),
+    ];
+    return () => spies.forEach((spy) => spy.mockRestore());
+  };
+
+  const renderRegister = () =>
+    render(
+      <TransactionList
+        transactions={[future, past]}
+        onEdit={vi.fn()}
+        onRefresh={vi.fn()}
+        sort={{ field: 'date', direction: 'desc' }}
+        onSortChange={vi.fn()}
+      />,
+    );
+
+  afterEach(() => {
+    cleanup();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it('keeps Description where the register has room for it', () => {
+    const restore = stubLayout(0);
+    try {
+      renderRegister();
+      expect(screen.getByRole('columnheader', { name: /description/i })).toBeInTheDocument();
+      expect(screen.getAllByText('Weekly groceries')).toHaveLength(2);
+      expect(dividerSpan()).toBe(11);
+    } finally {
+      restore();
+    }
+  });
+
+  it('leaves Description out, header, cells and span alike, where it would overflow the register', () => {
+    const restore = stubLayout(150);
+    try {
+      renderRegister();
+      expect(screen.queryByRole('columnheader', { name: /description/i })).not.toBeInTheDocument();
+      expect(screen.queryByText('Weekly groceries')).not.toBeInTheDocument();
+      expect(dividerSpan()).toBe(10);
+      // A squeeze is not the reader's choice: the Columns menu counts nothing hidden.
+      expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+});

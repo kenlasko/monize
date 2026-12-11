@@ -54,16 +54,23 @@
  *   `REGISTER_DESCRIPTION_CELL_FLEX`, so it absorbs whatever width the other
  *   columns leave and shrinks -- down to nothing -- before the table can
  *   outgrow its container. A lower-ranked column appearing must squeeze
- *   itself, never scroll a higher-ranked one out of view; and once even a
- *   squeezed Description is not worth having, the low tier removes it and
- *   Ref # together.
+ *   itself, never scroll a higher-ranked one out of view.
+ * - **Description is on screen whenever it has room, not from a fixed
+ *   width.** Its tier (`fits`) only says where it may start (the high tier's
+ *   900px); from there `useRegisterDescriptionFit` measures what the rows on
+ *   the CURRENT page leave it and drops it only while that is under
+ *   `REGISTER_DESCRIPTION_MIN_CONTENT_PX`. A fixed 1536px breakpoint dropped
+ *   it on a 1500px register while every other column sat padded with ~400px
+ *   of slack (issue #2992). No description sizes the column -- the yield
+ *   classes give it only what the others leave -- so a long description on
+ *   another page, or on this one, never decides whether it appears.
  * - **Payee outranks Description for width.** Description's `w-full` takes
- *   every pixel above the other columns' min-content, so from the low tier
- *   (where Description appears) the single-line payee name holds its column
- *   open to its full width, up to what the rest of the row leaves
- *   (`REGISTER_PAYEE_PRIORITY_SHARE`), and Description gets what is left.
- *   Below the low tier there is no Description to yield, and the name is
- *   bounded by `REGISTER_PAYEE_NAME_CAP`.
+ *   every pixel above the other columns' min-content, so from the width
+ *   Description may appear at (`PRIORITY_MIN_WIDTH_PX.fits`) the single-line
+ *   payee name holds its column open to its full width, up to what the rest
+ *   of the row leaves (`REGISTER_PAYEE_PRIORITY_SHARE`), and Description gets
+ *   what is left. Below that width there is no Description to yield, and the
+ *   name is bounded by `REGISTER_PAYEE_NAME_CAP`.
  * - **A long payee wraps or ellipsizes; it never widens the table.** Normal
  *   wraps the name onto more lines, Compact and Dense cut it to one line with
  *   an ellipsis (`registerPayeeLayout`). Either way the payee cell stops
@@ -109,6 +116,9 @@ export type RegisterColumnId = (typeof REGISTER_COLUMN_ORDER)[number];
  *
  * - `always`: part of what a register *is* -- visible at every width.
  * - `high`, `medium`, `low`: appear as the window widens, in that order.
+ * - `fits`: Description -- may appear from the high tier's width, and then
+ *   is on screen while the register leaves it room (measured, see
+ *   `useRegisterDescriptionFit`) rather than from a fixed width.
  * - `exceptPhones`: the Actions column -- everywhere but phone widths, where
  *   the long-press action sheet carries the same actions.
  */
@@ -117,6 +127,7 @@ export type RegisterColumnPriority =
   | 'high'
   | 'medium'
   | 'low'
+  | 'fits'
   | 'exceptPhones';
 
 export const REGISTER_COLUMN_PRIORITY: Record<
@@ -127,7 +138,7 @@ export const REGISTER_COLUMN_PRIORITY: Record<
   account: 'high',
   payee: 'always',
   category: 'high',
-  description: 'low',
+  description: 'fits',
   refNumber: 'low',
   tags: 'medium',
   attachments: 'low',
@@ -157,6 +168,7 @@ const PRIORITY_VISIBILITY: Record<RegisterColumnPriority, string> = {
   high: 'hidden @min-[900px]:table-cell',
   medium: 'hidden @min-[1280px]:table-cell',
   low: 'hidden @min-[1536px]:table-cell',
+  fits: 'hidden @min-[900px]:table-cell',
   exceptPhones: 'hidden @min-[480px]:table-cell',
 };
 
@@ -170,6 +182,7 @@ export const PRIORITY_MIN_WIDTH_PX: Record<RegisterColumnPriority, number> = {
   high: 900,
   medium: 1280,
   low: 1536,
+  fits: 900,
   exceptPhones: 480,
 };
 
@@ -202,6 +215,32 @@ export const REGISTER_TABLE_CONTAINER = '@container';
 export const REGISTER_DESCRIPTION_CELL_FLEX = 'w-full max-w-0';
 
 /**
+ * The least text width, in px, Description is kept on screen for: about a
+ * dozen characters of the cell's `text-sm`, enough to tell one note from
+ * another. Under it the column is a sliver of ellipses that costs the row
+ * its padding and tells the reader nothing, so `useRegisterDescriptionFit`
+ * leaves it out until the register has the room again. It is measured as the
+ * cell's content box (its width less its padding), so the same figure holds
+ * at every density.
+ */
+export const REGISTER_DESCRIPTION_MIN_CONTENT_PX = 96;
+
+/**
+ * How far the register must widen or narrow, in px, before a Description
+ * left out for want of room is tried again. Trying on every pixel of a window
+ * drag would redraw every row twice per pixel; the step bounds that, and
+ * each try is decided before the browser paints, so a try that still does not
+ * fit is never seen.
+ */
+export const REGISTER_DESCRIPTION_RETRY_STEP_PX = 32;
+
+/**
+ * The attribute that marks a register's description cells, so the fit can
+ * measure one without a ref on every row.
+ */
+export const REGISTER_DESCRIPTION_CELL_ATTR = 'data-register-description';
+
+/**
  * The width classes on the payee NAME (the button or div inside the payee
  * cell). The cap is never a fixed pixel figure -- a fixed cap is what kept
  * the longest payees truncated at 280px however wide the register grew. It
@@ -209,7 +248,7 @@ export const REGISTER_DESCRIPTION_CELL_FLEX = 'w-full max-w-0';
  *
  * `max(280px, 35cqw)`: never narrower than the old fixed cap, and growing
  * with the register so a wider window always shows more of the payee. From
- * the low tier, Compact and Dense replace it with
+ * the width Description may appear at, Compact and Dense replace it with
  * `REGISTER_PAYEE_PRIORITY_SHARE` (see `registerPayeeLayout`); at Normal the
  * name wraps inside whatever width the column gets, so the cap never binds
  * there.
@@ -264,11 +303,17 @@ export const REGISTER_PAYEE_NAME_CAP = 'sm:max-w-[max(280px,35cqw)]';
  * from 1536px up, and Payee wider than Description until the payee renders
  * in full.
  *
- * The 1536px repeats the low tier as a literal because Tailwind's scanner
- * only sees complete class names; the guard test holds the two equal.
+ * It switches on where Description may appear (`PRIORITY_MIN_WIDTH_PX.fits`),
+ * not where it used to appear (the low tier), since from there Description's
+ * `w-full` is what the payee competes with. Between 900px and ~1560px the
+ * bound is its 20cqw minimum, at most 4cqw above the payee's floor, so the
+ * claim costs the row no more than the floor already did at the low tier.
+ *
+ * The 900px repeats that width as a literal because Tailwind's scanner only
+ * sees complete class names; the guard test holds the two equal.
  */
 export const REGISTER_PAYEE_PRIORITY_SHARE =
-  '@min-[1536px]:w-max @min-[1536px]:max-w-[max(20cqw,calc(100cqw_-_1250px))]';
+  '@min-[900px]:w-max @min-[900px]:max-w-[max(20cqw,calc(100cqw_-_1250px))]';
 
 /**
  * How a payee name too long for its column gives way, by density -- the
@@ -294,7 +339,8 @@ export const REGISTER_PAYEE_PRIORITY_SHARE =
  *   (A `min-w-0` flex item does not do this: Chrome still counts its full
  *   width in the flex container's min-content.)
  *
- *   From the low tier that same property works against the payee, because
+ *   From where Description may appear (900px of register) that same
+ *   property works against the payee, because
  *   Description's `w-full` takes everything above the min-content and the
  *   payee sat at its floor. There the row turns back into a flex row and
  *   the name is `w-max` under `REGISTER_PAYEE_PRIORITY_SHARE`, so its
@@ -320,7 +366,7 @@ export function registerPayeeLayout(density: 'normal' | 'compact' | 'dense'): {
     ? { container: 'flex items-center gap-2 min-w-0', name: 'max-sm:truncate sm:wrap-anywhere' }
     : {
         container:
-          'flex items-center gap-2 min-w-0 sm:grid sm:grid-flow-col sm:auto-cols-[minmax(0,max-content)] @min-[1536px]:flex',
+          'flex items-center gap-2 min-w-0 sm:grid sm:grid-flow-col sm:auto-cols-[minmax(0,max-content)] @min-[900px]:flex',
         name: `truncate ${REGISTER_PAYEE_PRIORITY_SHARE}`,
       };
 }

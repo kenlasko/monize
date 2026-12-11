@@ -1,0 +1,189 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, act } from '@/test/render';
+import {
+  REGISTER_DESCRIPTION_MIN_CONTENT_PX,
+  REGISTER_DESCRIPTION_RETRY_STEP_PX,
+} from './register-columns';
+import { nextDescriptionSqueeze, useRegisterDescriptionFit } from './useRegisterDescriptionFit';
+
+/**
+ * Issue #2992: Description used to appear only on a register at least 1536px
+ * wide, so a 1500px register dropped it while every other column sat padded
+ * with slack. It is now drawn whenever the rows on screen leave it room.
+ * jsdom has no layout engine, so the geometry is stubbed per element.
+ */
+
+const MIN = REGISTER_DESCRIPTION_MIN_CONTENT_PX;
+const STEP = REGISTER_DESCRIPTION_RETRY_STEP_PX;
+
+describe('nextDescriptionSqueeze', () => {
+  it('keeps a drawn Description that has room', () => {
+    expect(nextDescriptionSqueeze(null, 1300, MIN, false)).toBeNull();
+    expect(nextDescriptionSqueeze(null, 1300, MIN + 200, false)).toBeNull();
+  });
+
+  it('leaves out a drawn Description under the minimum, remembering the width', () => {
+    expect(nextDescriptionSqueeze(null, 1300, MIN - 1, false)).toBe(1300);
+  });
+
+  it('leaves out a drawn Description that pushes the table past the register', () => {
+    // The header label holds the column open even when the cells could
+    // shrink, so a roomy cell is no proof the table fits.
+    expect(nextDescriptionSqueeze(null, 1182, MIN + 50, true)).toBe(1182);
+  });
+
+  it('decides nothing when no description cell is drawn or nothing is laid out', () => {
+    expect(nextDescriptionSqueeze(null, 800, null, true)).toBeNull();
+    expect(nextDescriptionSqueeze(null, 0, 10, true)).toBeNull();
+    expect(nextDescriptionSqueeze(1300, 0, null, false)).toBe(1300);
+  });
+
+  it('tries a left-out Description again once the register moves by the step, either way', () => {
+    expect(nextDescriptionSqueeze(1300, 1300 + STEP - 1, null, false)).toBe(1300);
+    expect(nextDescriptionSqueeze(1300, 1300 + STEP, null, false)).toBeNull();
+    // Narrowing too: a tier column dropping out can hand the room back.
+    expect(nextDescriptionSqueeze(1300, 1300 - STEP, null, false)).toBeNull();
+  });
+});
+
+// --- the hook against stubbed geometry ------------------------------------
+
+type Geometry = { width: number; overflow: number; cell: number | null };
+const geometry: Geometry = { width: 1300, overflow: 0, cell: 300 };
+
+let resize: (() => void) | null = null;
+class StubResizeObserver {
+  constructor(callback: () => void) {
+    resize = callback;
+  }
+  observe() {}
+  disconnect() {}
+  unobserve() {}
+}
+
+function Probe({ layoutKey, drawn = true }: { layoutKey: unknown; drawn?: boolean }) {
+  const { wrapperRef, squeezed } = useRegisterDescriptionFit(layoutKey);
+  const stubWrapper = (element: HTMLDivElement | null) => {
+    if (element) {
+      Object.defineProperty(element, 'clientWidth', { configurable: true, get: () => geometry.width });
+      Object.defineProperty(element, 'scrollWidth', { configurable: true, get: () => geometry.width + geometry.overflow });
+    }
+    wrapperRef(element);
+  };
+  const stubCell = (element: HTMLTableCellElement | null) => {
+    if (!element) return;
+    element.getClientRects = () =>
+      (geometry.cell === null ? [] : [{}]) as unknown as DOMRectList;
+    element.getBoundingClientRect = () => ({ width: geometry.cell ?? 0 }) as DOMRect;
+  };
+  return (
+    <div ref={stubWrapper}>
+      <span>{squeezed ? 'squeezed' : 'drawn'}</span>
+      <table>
+        <tbody>
+          <tr>
+            {drawn && !squeezed && (
+              <td ref={stubCell} data-register-description="" style={{ padding: 0 }}>
+                note
+              </td>
+            )}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+describe('useRegisterDescriptionFit', () => {
+  const original = globalThis.ResizeObserver;
+
+  afterEach(() => {
+    globalThis.ResizeObserver = original;
+    resize = null;
+    Object.assign(geometry, { width: 1300, overflow: 0, cell: 300 });
+  });
+
+  const stubObserver = () => {
+    globalThis.ResizeObserver = StubResizeObserver as unknown as typeof ResizeObserver;
+  };
+
+  it('draws Description while the register leaves it room', () => {
+    stubObserver();
+    render(<Probe layoutKey="page-1" />);
+    expect(screen.getByText('drawn')).toBeInTheDocument();
+  });
+
+  it('leaves it out before paint when the rows leave it under the minimum', () => {
+    stubObserver();
+    geometry.cell = MIN - 10;
+    render(<Probe layoutKey="page-1" />);
+    expect(screen.getByText('squeezed')).toBeInTheDocument();
+  });
+
+  it('leaves it out when it pushes the table past the register', () => {
+    stubObserver();
+    geometry.overflow = 120;
+    render(<Probe layoutKey="page-1" />);
+    expect(screen.getByText('squeezed')).toBeInTheDocument();
+  });
+
+  it('never squeezes what it cannot measure: no cell drawn, or no layout', () => {
+    stubObserver();
+    geometry.cell = 0;
+    geometry.width = 0;
+    const { rerender } = render(<Probe layoutKey="page-1" />);
+    expect(screen.getByText('drawn')).toBeInTheDocument();
+    Object.assign(geometry, { width: 1300, overflow: 700 });
+    rerender(<Probe layoutKey="page-1" drawn={false} />);
+    expect(screen.getByText('drawn')).toBeInTheDocument();
+  });
+
+  it('measures a new page afresh: what did not fit beside one page may fit beside the next', () => {
+    stubObserver();
+    geometry.cell = MIN - 10;
+    const { rerender } = render(<Probe layoutKey="page-1" />);
+    expect(screen.getByText('squeezed')).toBeInTheDocument();
+    geometry.cell = MIN + 100;
+    rerender(<Probe layoutKey="page-2" />);
+    expect(screen.getByText('drawn')).toBeInTheDocument();
+  });
+
+  it('follows the register as it is resized, retrying a squeeze once it moves by the step', () => {
+    stubObserver();
+    render(<Probe layoutKey="page-1" />);
+    expect(screen.getByText('drawn')).toBeInTheDocument();
+
+    // Narrowed until the cell is too small.
+    Object.assign(geometry, { width: 1200, cell: MIN - 20 });
+    act(() => resize?.());
+    expect(screen.getByText('squeezed')).toBeInTheDocument();
+
+    // A few pixels wider is not a reason to redraw every row.
+    Object.assign(geometry, { width: 1200 + STEP - 1, cell: MIN + 50 });
+    act(() => resize?.());
+    expect(screen.getByText('squeezed')).toBeInTheDocument();
+
+    // A step wider is, and the room is there now.
+    geometry.width = 1200 + STEP;
+    act(() => resize?.());
+    expect(screen.getByText('drawn')).toBeInTheDocument();
+  });
+
+  it('ignores a resize that changes only the height', () => {
+    stubObserver();
+    render(<Probe layoutKey="page-1" />);
+    act(() => resize?.());
+    const before = screen.getByText('drawn');
+    geometry.cell = MIN - 20; // would squeeze if measured
+    act(() => resize?.()); // same width as the first callback
+    expect(before).toHaveTextContent('drawn');
+  });
+
+  it('keeps Description drawn where there is no ResizeObserver', () => {
+    // @ts-expect-error -- removing the global to simulate an old engine
+    delete globalThis.ResizeObserver;
+    const spy = vi.fn();
+    render(<Probe layoutKey={spy} />);
+    expect(screen.getByText('drawn')).toBeInTheDocument();
+  });
+});

@@ -1267,10 +1267,10 @@ describe('TransactionRow long payee names', () => {
     expect(name.className).toContain('truncate');
     expect(name.className).not.toContain('wrap-anywhere');
     expect(name.parentElement!.className).toContain('auto-cols-[minmax(0,max-content)]');
-    // ...except from the tier where Description appears, where the payee
+    // ...except from the width where Description may appear, where the payee
     // holds its width before Description takes the rest.
     expect(name.className).toContain(REGISTER_PAYEE_PRIORITY_SHARE);
-    expect(name.parentElement!.className).toContain('@min-[1536px]:flex');
+    expect(name.parentElement!.className).toContain('@min-[900px]:flex');
   });
 });
 
