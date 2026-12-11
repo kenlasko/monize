@@ -72,7 +72,8 @@ the loan's rate history, original amount and term from its account KVPs (section
   and IBANs, cost centers, VAT settings, the asset-account hierarchy (Monize accounts are flat),
   schedule weekend rules and auto-enter.
 - Merging into a populated profile with transaction-level dedupe (same as Money: entity-level
-  find-or-create by name, file-level duplicate refusal by content hash, optional start-fresh wipe).
+  find-or-create by name, file-level duplicate refusal by content hash, optional start-fresh wipe). A
+  later upload of the same file syncing by KMyMoney id is specified in `docs/specs/kmymoney-sync.md`.
 - A password dialog. KMyMoney's only encryption is GPG over the whole file, which Monize does not
   decrypt.
 - Writing KMyMoney files.
