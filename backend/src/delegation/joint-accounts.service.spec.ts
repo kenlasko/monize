@@ -10,6 +10,8 @@ import {
 import { CrossOwnerAccessService } from "./cross-owner-access.service";
 import { Account } from "../accounts/entities/account.entity";
 import { Category } from "../categories/entities/category.entity";
+import { TaxForm } from "../tax-forms/entities/tax-form.entity";
+import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import { CategoryGroup } from "../categories/entities/category-group.entity";
 import { Payee } from "../payees/entities/payee.entity";
 import { User } from "../users/entities/user.entity";
@@ -42,6 +44,8 @@ describe("JointAccountsService", () => {
   let exclusionsRepo: Record<string, jest.Mock>;
   let categoriesRepo: Record<string, jest.Mock>;
   let categoryGroupsRepo: Record<string, jest.Mock>;
+  let taxFormsRepo: Record<string, jest.Mock>;
+  let taxFormLinesRepo: Record<string, jest.Mock>;
   let payeesRepo: Record<string, jest.Mock>;
   let manager: Record<string, jest.Mock>;
 
@@ -104,6 +108,8 @@ describe("JointAccountsService", () => {
     };
     categoriesRepo = { find: jest.fn().mockResolvedValue([]) };
     categoryGroupsRepo = { find: jest.fn().mockResolvedValue([]) };
+    taxFormsRepo = { find: jest.fn().mockResolvedValue([]) };
+    taxFormLinesRepo = { find: jest.fn().mockResolvedValue([]) };
     payeesRepo = { find: jest.fn().mockResolvedValue([]) };
     const scoped = createScopedDbMocks([
       [Currency, currencyPlacesRepoMock({ BTC: 8 })],
@@ -114,6 +120,8 @@ describe("JointAccountsService", () => {
       [DelegateNetWorthExclusion, exclusionsRepo as never],
       [Category, categoriesRepo as never],
       [CategoryGroup, categoryGroupsRepo as never],
+      [TaxForm, taxFormsRepo as never],
+      [TaxFormLine, taxFormLinesRepo as never],
       [Payee, payeesRepo as never],
     ]);
     manager = scoped.manager;
@@ -389,6 +397,10 @@ describe("JointAccountsService", () => {
     it("returns the OWNER's picker lists with the delegation capability flags", async () => {
       categoriesRepo.find.mockResolvedValue([{ id: "c1", name: "Groceries" }]);
       categoryGroupsRepo.find.mockResolvedValue([{ id: "g1", name: "Kids" }]);
+      taxFormsRepo.find.mockResolvedValue([{ id: "f1", name: "T1" }]);
+      taxFormLinesRepo.find.mockResolvedValue([
+        { id: "l1", taxFormId: "f1", name: "Rent" },
+      ]);
       payeesRepo.find.mockResolvedValue([{ id: "p1", name: "Metro" }]);
 
       const result = await service.jointReferenceData(GRANTEE, ACCOUNT_ID);
@@ -400,9 +412,25 @@ describe("JointAccountsService", () => {
       expect(categoryGroupsRepo.find).toHaveBeenCalledWith(
         expect.objectContaining({ where: { userId: OWNER } }),
       );
+      // The owner's tax forms and lines, and each category's tax fields.
+      expect(result.taxForms).toEqual([{ id: "f1", name: "T1" }]);
+      expect(result.taxFormLines).toEqual([
+        { id: "l1", taxFormId: "f1", name: "Rent" },
+      ]);
+      expect(taxFormsRepo.find).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: OWNER } }),
+      );
+      expect(taxFormLinesRepo.find).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: OWNER } }),
+      );
       expect(categoriesRepo.find).toHaveBeenCalledWith(
         expect.objectContaining({
-          select: expect.arrayContaining(["categoryGroupId", "abbreviation"]),
+          select: expect.arrayContaining([
+            "categoryGroupId",
+            "abbreviation",
+            "taxInclude",
+            "taxFormLineId",
+          ]),
         }),
       );
       expect(result.payees).toEqual([{ id: "p1", name: "Metro" }]);

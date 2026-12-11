@@ -51,3 +51,36 @@ export const BUDGET_MARKS_BY_CATEGORY_TYPE: Readonly<
 export function budgetMarkFits(mark: BudgetMark, type: CategoryType): boolean {
   return BUDGET_MARKS_BY_CATEGORY_TYPE[type].includes(mark);
 }
+
+/**
+ * The tax treatments each category type takes (CT-1,
+ * docs/future-plans/category-tax-groups.md section 6). A transfer category
+ * takes no TAX_PAID: an RRSP or IRA contribution is a deduction, not tax paid.
+ */
+export const TAX_TREATMENTS_BY_CATEGORY_TYPE: Readonly<
+  Record<CategoryType, readonly TaxTreatment[]>
+> = {
+  expense: ["DEDUCTIBLE", "CREDIT", "TAX_PAID", "INFORMATIONAL"],
+  transfer: ["DEDUCTIBLE", "CREDIT", "INFORMATIONAL"],
+  income: ["TAXABLE_INCOME", "NON_TAXABLE_INCOME", "INFORMATIONAL"],
+};
+
+/** Whether `treatment` fits a category of `type` (CT-1). */
+export function taxTreatmentFits(
+  treatment: TaxTreatment,
+  type: CategoryType,
+): boolean {
+  return TAX_TREATMENTS_BY_CATEGORY_TYPE[type].includes(treatment);
+}
+
+/** Whether `treatment` may carry a percentage (CT-3). */
+export function treatmentTakesPercentage(
+  treatment: TaxTreatment | null | undefined,
+): boolean {
+  return !!treatment && PERCENTAGE_TAX_TREATMENTS.includes(treatment);
+}
+
+/** The treatment ticking "Include on Tax Reports" defaults to. */
+export function defaultTaxTreatment(type: CategoryType): TaxTreatment {
+  return type === "income" ? "TAXABLE_INCOME" : "DEDUCTIBLE";
+}

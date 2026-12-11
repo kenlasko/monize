@@ -3,7 +3,10 @@ import {
   IsOptional,
   IsBoolean,
   IsIn,
+  IsNumber,
   IsUUID,
+  Max,
+  Min,
   MaxLength,
   Matches,
   ValidateIf,
@@ -11,7 +14,12 @@ import {
 import { Transform } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { CATEGORY_TYPES, CategoryType } from "../category-type.util";
-import { BUDGET_MARKS, BudgetMark } from "../category-tax.types";
+import {
+  BUDGET_MARKS,
+  BudgetMark,
+  TAX_TREATMENTS,
+  TaxTreatment,
+} from "../category-tax.types";
 import {
   SanitizeHtml,
   sanitizeHtmlString,
@@ -30,6 +38,9 @@ const abbreviationValue = ({ value }: { value: unknown }) => {
   const trimmed = sanitizeHtmlString(value).trim();
   return trimmed === "" ? null : trimmed;
 };
+
+/** Trimmed, HTML angle brackets stripped; nothing left is `null` (no copy). */
+const taxFormCopyValue = abbreviationValue;
 
 export class CreateCategoryDto {
   @ApiProperty({ description: "Category name" })
@@ -121,4 +132,69 @@ export class CreateCategoryDto {
   @IsString()
   @MaxLength(20)
   abbreviation?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Include on Tax Reports. Unticking keeps every other tax field",
+  })
+  @IsOptional()
+  @IsBoolean()
+  taxInclude?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Tax treatment: TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL on an income category; DEDUCTIBLE, CREDIT or INFORMATIONAL on an expense or transfer category, and TAX_PAID on an expense one. Ticking taxInclude without one sets TAXABLE_INCOME (income) or DEDUCTIBLE",
+    enum: TAX_TREATMENTS,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsIn(TAX_TREATMENTS)
+  taxTreatment?: TaxTreatment | null;
+
+  @ApiPropertyOptional({
+    description:
+      "The share claimable, above 0 and up to 100 with at most 2 decimals; only with DEDUCTIBLE or CREDIT (changing the treatment away clears it)",
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  @Max(100)
+  taxPercentage?: number | null;
+
+  @ApiPropertyOptional({
+    description:
+      "One of the user's tax forms; null or empty clears it and the line",
+    nullable: true,
+  })
+  @Transform(emptyAsNull)
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsUUID()
+  taxFormId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "A line of taxFormId; needs the form. Changing the form without naming a line clears the line",
+    nullable: true,
+  })
+  @Transform(emptyAsNull)
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsUUID()
+  taxFormLineId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Which copy of the form, such as "2"; trimmed, and empty clears it',
+    nullable: true,
+    maxLength: 50,
+  })
+  @Transform(taxFormCopyValue)
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  taxFormCopy?: string | null;
 }

@@ -66,6 +66,13 @@ import {
   assertBudgetMarkFits,
   assertCategoryGroupOwned,
   clearUnfitBudgetMarks,
+  clearUnfitTaxTreatments,
+  applyTaxToDescendants,
+  resolveCategoryTaxFields,
+  normalizeTaxFormCopy,
+  EMPTY_TAX_FIELDS,
+  type CategoryTaxFields,
+  type TaxAppliedToDescendants,
   isUniqueViolationOf,
   normalizeAbbreviation,
 } from "./category-classification";
@@ -84,6 +91,28 @@ export type CategoryWithInherited = Category & {
   effectiveIcon: string | null;
   effectiveAutoSign: boolean;
 };
+
+/** The six tax fields of a stored category. */
+function taxFieldsOf(category: Category): CategoryTaxFields {
+  return {
+    taxInclude: category.taxInclude,
+    taxTreatment: category.taxTreatment,
+    taxPercentage: category.taxPercentage,
+    taxFormId: category.taxFormId,
+    taxFormLineId: category.taxFormLineId,
+    taxFormCopy: category.taxFormCopy,
+  };
+}
+
+/** The tax fields a create sets: those that differ from a category with none. */
+function changedTaxFields(tax: CategoryTaxFields): Partial<CategoryTaxFields> {
+  return Object.fromEntries(
+    Object.entries(tax).filter(
+      ([key, value]) =>
+        value !== EMPTY_TAX_FIELDS[key as keyof CategoryTaxFields],
+    ),
+  );
+}
 
 @Injectable()
 export class CategoriesService {
@@ -128,6 +157,12 @@ export class CategoriesService {
       categoryGroupId,
       budgetMark,
       abbreviation: requestedAbbreviation,
+      taxInclude,
+      taxTreatment,
+      taxPercentage,
+      taxFormId,
+      taxFormLineId,
+      taxFormCopy,
       ...rest
     } = createCategoryDto;
     const abbreviation = normalizeAbbreviation(requestedAbbreviation) ?? null;
@@ -155,9 +190,26 @@ export class CategoriesService {
       if (abbreviation !== null) {
         await assertAbbreviationFree(m, userId, abbreviation);
       }
+      // The tax fields are checked against the type this create gives the
+      // category (CT-1 to CT-3); the line must belong to the form (CT-2).
+      const tax = await resolveCategoryTaxFields(
+        m,
+        userId,
+        EMPTY_TAX_FIELDS,
+        {
+          taxInclude,
+          taxTreatment,
+          taxPercentage,
+          taxFormId,
+          taxFormLineId,
+          taxFormCopy: normalizeTaxFormCopy(taxFormCopy),
+        },
+        type,
+      );
       const repo = m.getRepository(Category);
       const category = repo.create({
         ...rest,
+        ...changedTaxFields(tax),
         ...(categoryGroupId && { categoryGroupId }),
         ...(budgetMark && { budgetMark }),
         ...(abbreviation !== null && { abbreviation }),
@@ -637,7 +689,12 @@ export class CategoriesService {
     userId: string,
     id: string,
     updateCategoryDto: UpdateCategoryDto,
-  ): Promise<Category & { clearedValues: ClearedCategoryValue[] }> {
+  ): Promise<
+    Category & {
+      clearedValues: ClearedCategoryValue[];
+      taxAppliedToDescendants?: TaxAppliedToDescendants;
+    }
+  > {
     // A type change or a move takes the category-owner lock exclusive as the
     // first statement of its transaction, before any row lock, so a write that
     // sets a category on a row either finished before the holders are counted
@@ -646,13 +703,11 @@ export class CategoriesService {
     const mayRetype =
       updateCategoryDto.type !== undefined ||
       updateCategoryDto.parentId !== undefined;
-    const { saved, beforeData, clearedValues } = await withScopedDb(
-      this.dataSource,
-      async (m) => {
+    const { saved, beforeData, clearedValues, taxAppliedToDescendants } =
+      await withScopedDb(this.dataSource, async (m) => {
         if (mayRetype) await lockCategoryOwnerExclusive(m, userId);
         return this.updateUnderLock(userId, id, updateCategoryDto, m);
-      },
-    );
+      });
 
     this.actionHistoryService.record(userId, {
       entityType: "category",
@@ -672,7 +727,11 @@ export class CategoriesService {
       descriptionKey: "updatedCategory",
       descriptionParams: { name: saved.name },
     });
-    return { ...saved, clearedValues };
+    return {
+      ...saved,
+      clearedValues,
+      ...(taxAppliedToDescendants && { taxAppliedToDescendants }),
+    };
   }
 
   private async updateUnderLock(
@@ -684,6 +743,7 @@ export class CategoriesService {
     saved: Category;
     beforeData: Record<string, unknown>;
     clearedValues: ClearedCategoryValue[];
+    taxAppliedToDescendants?: TaxAppliedToDescendants;
   }> {
     const category = await this.findOneRow(userId, id);
     const beforeType = categoryTypeOf(category);
@@ -797,6 +857,24 @@ export class CategoriesService {
     this.applyBudgetMark(category, updateCategoryDto.budgetMark, newType, {
       retypedOrMoved: retyped || moved,
     });
+    Object.assign(
+      category,
+      await resolveCategoryTaxFields(
+        m,
+        userId,
+        taxFieldsOf(category),
+        {
+          taxInclude: updateCategoryDto.taxInclude,
+          taxTreatment: updateCategoryDto.taxTreatment,
+          taxPercentage: updateCategoryDto.taxPercentage,
+          taxFormId: updateCategoryDto.taxFormId,
+          taxFormLineId: updateCategoryDto.taxFormLineId,
+          taxFormCopy: normalizeTaxFormCopy(updateCategoryDto.taxFormCopy),
+        },
+        newType,
+        { retypedOrMoved: retyped || moved },
+      ),
+    );
     if (newType === "transfer" && (retyped || moved)) {
       await this.assertSubtreeNotHeld(userId, category, m);
     }
@@ -825,12 +903,33 @@ export class CategoriesService {
       // A mark the new type does not take, on the category or a descendant,
       // is cleared in this transaction and reported (CT-1).
       clearedValues = await clearUnfitBudgetMarks(m, userId, id);
-      if (clearedValues.some((c) => c.categoryId === id)) {
-        savedCategory.budgetMark = null;
+      clearedValues.push(...(await clearUnfitTaxTreatments(m, userId, id)));
+      for (const cleared of clearedValues) {
+        if (cleared.categoryId !== id) continue;
+        if (cleared.field === "budgetMark") savedCategory.budgetMark = null;
+        else {
+          savedCategory.taxTreatment = null;
+          savedCategory.taxPercentage = null;
+        }
       }
     }
 
-    return { saved: savedCategory, beforeData, clearedValues };
+    let taxAppliedToDescendants: TaxAppliedToDescendants | undefined;
+    if (updateCategoryDto.applyTaxToDescendants) {
+      taxAppliedToDescendants = await applyTaxToDescendants(
+        m,
+        userId,
+        id,
+        taxFieldsOf(savedCategory),
+      );
+    }
+
+    return {
+      saved: savedCategory,
+      beforeData,
+      clearedValues,
+      taxAppliedToDescendants,
+    };
   }
 
   /**

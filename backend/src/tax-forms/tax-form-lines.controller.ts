@@ -1,0 +1,136 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Request,
+  UseGuards,
+} from "@nestjs/common";
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from "@nestjs/swagger";
+import { AuthGuard } from "@nestjs/passport";
+import { TaxFormLinesService } from "./tax-form-lines.service";
+import { CreateTaxFormLineDto } from "./dto/create-tax-form-line.dto";
+import { UpdateTaxFormLineDto } from "./dto/update-tax-form-line.dto";
+import { DeleteTaxFormQueryDto } from "./dto/tax-form-query.dto";
+import {
+  AllowDelegate,
+  DelegateRequiresCapability,
+} from "../delegation/decorators/delegate-access.decorator";
+
+/**
+ * The lines of a tax form (docs/future-plans/category-tax-groups.md section
+ * 8.2); delegate and token access as `TaxFormsController`.
+ */
+@ApiTags("Tax forms")
+@Controller("tax-forms/:formId/lines")
+@UseGuards(AuthGuard("jwt"))
+@ApiBearerAuth()
+export class TaxFormLinesController {
+  constructor(private readonly linesService: TaxFormLinesService) {}
+
+  @Get()
+  @AllowDelegate()
+  @ApiOperation({ summary: "List a tax form's lines with category counts" })
+  @ApiParam({ name: "formId", description: "Tax form UUID" })
+  @ApiResponse({ status: 200, description: "Lines retrieved" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Tax form not found" })
+  findAll(@Request() req, @Param("formId", ParseUUIDPipe) formId: string) {
+    return this.linesService.findAll(req.user.id, formId);
+  }
+
+  @Post()
+  @AllowDelegate()
+  @DelegateRequiresCapability("categories", "create")
+  @ApiOperation({ summary: "Add a line to a tax form" })
+  @ApiParam({ name: "formId", description: "Tax form UUID" })
+  @ApiResponse({ status: 201, description: "Line created" })
+  @ApiResponse({ status: 400, description: "Bad request" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Tax form not found" })
+  @ApiResponse({ status: 409, description: "The form has that line" })
+  create(
+    @Request() req,
+    @Param("formId", ParseUUIDPipe) formId: string,
+    @Body() dto: CreateTaxFormLineDto,
+  ) {
+    return this.linesService.create(req.user.id, formId, dto);
+  }
+
+  @Get(":lineId")
+  @AllowDelegate()
+  @ApiOperation({ summary: "Get a tax form line" })
+  @ApiParam({ name: "formId", description: "Tax form UUID" })
+  @ApiParam({ name: "lineId", description: "Line UUID" })
+  @ApiResponse({ status: 200, description: "Line retrieved" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Line not found" })
+  findOne(
+    @Request() req,
+    @Param("formId", ParseUUIDPipe) formId: string,
+    @Param("lineId", ParseUUIDPipe) lineId: string,
+  ) {
+    return this.linesService.findOne(req.user.id, formId, lineId);
+  }
+
+  @Patch(":lineId")
+  @AllowDelegate()
+  @DelegateRequiresCapability("categories", "edit")
+  @ApiOperation({ summary: "Update a tax form line" })
+  @ApiParam({ name: "formId", description: "Tax form UUID" })
+  @ApiParam({ name: "lineId", description: "Line UUID" })
+  @ApiResponse({ status: 200, description: "Line updated" })
+  @ApiResponse({ status: 400, description: "Bad request" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Line not found" })
+  @ApiResponse({ status: 409, description: "The form has that line" })
+  update(
+    @Request() req,
+    @Param("formId", ParseUUIDPipe) formId: string,
+    @Param("lineId", ParseUUIDPipe) lineId: string,
+    @Body() dto: UpdateTaxFormLineDto,
+  ) {
+    return this.linesService.update(req.user.id, formId, lineId, dto);
+  }
+
+  @Delete(":lineId")
+  @AllowDelegate()
+  @DelegateRequiresCapability("categories", "delete")
+  @ApiOperation({
+    summary:
+      "Delete a tax form line; 409 with the category count when categories use it, unless clearReferences=true",
+  })
+  @ApiParam({ name: "formId", description: "Tax form UUID" })
+  @ApiParam({ name: "lineId", description: "Line UUID" })
+  @ApiResponse({
+    status: 200,
+    description: "Line deleted: { categoriesCleared }",
+  })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Line not found" })
+  @ApiResponse({ status: 409, description: "Categories use this line" })
+  remove(
+    @Request() req,
+    @Param("formId", ParseUUIDPipe) formId: string,
+    @Param("lineId", ParseUUIDPipe) lineId: string,
+    @Query() query: DeleteTaxFormQueryDto,
+  ) {
+    return this.linesService.remove(
+      req.user.id,
+      formId,
+      lineId,
+      query.clearReferences === true,
+    );
+  }
+}

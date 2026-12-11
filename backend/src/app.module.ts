@@ -34,6 +34,7 @@ import { AccountsModule } from "./accounts/accounts.module";
 import { TransactionsModule } from "./transactions/transactions.module";
 import { AttachmentsModule } from "./attachments/attachments.module";
 import { CategoriesModule } from "./categories/categories.module";
+import { TaxFormsModule } from "./tax-forms/tax-forms.module";
 import { CurrenciesModule } from "./currencies/currencies.module";
 import { SecuritiesModule } from "./securities/securities.module";
 import { PayeesModule } from "./payees/payees.module";
@@ -189,6 +190,7 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
     TransactionsModule,
     AttachmentsModule,
     CategoriesModule,
+    TaxFormsModule,
     PayeesModule,
     InstitutionsModule,
     CurrenciesModule,

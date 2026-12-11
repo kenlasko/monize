@@ -2439,6 +2439,12 @@ describe("UsersService", () => {
           q.includes("UPDATE accounts SET principal_category_id = NULL"),
         ),
       ).toBe(true);
+      // Tax forms go with the categories; their lines cascade.
+      expect(
+        queries.some((q: string) =>
+          q.includes("DELETE FROM tax_forms WHERE user_id"),
+        ),
+      ).toBe(true);
     });
 
     it("deletes payee_aliases when deleting payees", async () => {

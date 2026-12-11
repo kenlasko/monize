@@ -392,7 +392,19 @@
     "typeChangeHeldByInvestmentIncome": "[XX-{{ name }} must stay an Income category: an investment distribution reports its income under it. Reassign those distributions first.-XX]",
     "abbreviationTaken": "[XX-The abbreviation \"{{ abbreviation }}\" is already used by {{ name }}-XX]",
     "abbreviationTakenGeneric": "[XX-The abbreviation \"{{ abbreviation }}\" is already used by another category-XX]",
-    "budgetMarkMismatch": "[XX-{{ mark }} is not a budget mark for a {{ type }} category; use one of {{ allowed }}-XX]"
+    "budgetMarkMismatch": "[XX-{{ mark }} is not a budget mark for a {{ type }} category; use one of {{ allowed }}-XX]",
+    "taxTreatmentMismatch": "[XX-{{ treatment }} is not a tax treatment for a {{ type }} category; use one of {{ allowed }}-XX]",
+    "taxPercentageNotAllowed": "[XX-A tax percentage applies only to a deductible or credit treatment-XX]",
+    "taxFormLineNeedsForm": "[XX-A tax form line needs its tax form-XX]",
+    "taxFormLineMismatch": "[XX-Tax form line {{ id }} does not belong to the category's tax form-XX]"
+  },
+  "taxForms": {
+    "notFound": "[XX-Tax form {{ id }} not found-XX]",
+    "lineNotFound": "[XX-Tax form line {{ id }} not found-XX]",
+    "nameConflict": "[XX-A tax form named \"{{ name }}\" already exists-XX]",
+    "lineConflict": "[XX-This form already has a line \"{{ name }}\" with line number \"{{ lineNumber }}\"-XX]",
+    "inUse": "[XX-{{ count }} categories use this tax form; delete with clearReferences=true to clear them-XX]",
+    "lineInUse": "[XX-{{ count }} categories use this tax form line; delete with clearReferences=true to clear them-XX]"
   },
   "categoryGroups": {
     "notFound": "[XX-Category group {{ id }} not found-XX]",

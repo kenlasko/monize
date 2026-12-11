@@ -1184,6 +1184,12 @@ export class UsersService {
         [userId],
       );
       deleted.categoryGroups = result[1] ?? 0;
+      // Tax forms are reference data too; their lines cascade. Categories
+      // are gone, so no reference is left to clear.
+      result = await manager.query("DELETE FROM tax_forms WHERE user_id = $1", [
+        userId,
+      ]);
+      deleted.taxForms = result[1] ?? 0;
     }
 
     // Optional: delete exchange rates

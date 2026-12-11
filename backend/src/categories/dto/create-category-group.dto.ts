@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { sanitizeHtmlString } from "../../common/decorators/sanitize-html.decorator";
 
 /** HTML angle brackets stripped, then trimmed; a non-string is left for the validator. */
-const sanitizedTrimmed = ({ value }: { value: unknown }) =>
+export const sanitizedTrimmed = ({ value }: { value: unknown }) =>
   typeof value === "string" ? sanitizeHtmlString(value).trim() : value;
 
 /**

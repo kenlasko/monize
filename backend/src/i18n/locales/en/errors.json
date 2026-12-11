@@ -392,7 +392,19 @@
     "typeChangeHeldByInvestmentIncome": "{{ name }} must stay an Income category: an investment distribution reports its income under it. Reassign those distributions first.",
     "abbreviationTaken": "The abbreviation \"{{ abbreviation }}\" is already used by {{ name }}",
     "abbreviationTakenGeneric": "The abbreviation \"{{ abbreviation }}\" is already used by another category",
-    "budgetMarkMismatch": "{{ mark }} is not a budget mark for a {{ type }} category; use one of {{ allowed }}"
+    "budgetMarkMismatch": "{{ mark }} is not a budget mark for a {{ type }} category; use one of {{ allowed }}",
+    "taxTreatmentMismatch": "{{ treatment }} is not a tax treatment for a {{ type }} category; use one of {{ allowed }}",
+    "taxPercentageNotAllowed": "A tax percentage applies only to a deductible or credit treatment",
+    "taxFormLineNeedsForm": "A tax form line needs its tax form",
+    "taxFormLineMismatch": "Tax form line {{ id }} does not belong to the category's tax form"
+  },
+  "taxForms": {
+    "notFound": "Tax form {{ id }} not found",
+    "lineNotFound": "Tax form line {{ id }} not found",
+    "nameConflict": "A tax form named \"{{ name }}\" already exists",
+    "lineConflict": "This form already has a line \"{{ name }}\" with line number \"{{ lineNumber }}\"",
+    "inUse": "{{ count }} categories use this tax form; delete with clearReferences=true to clear them",
+    "lineInUse": "{{ count }} categories use this tax form line; delete with clearReferences=true to clear them"
   },
   "categoryGroups": {
     "notFound": "Category group {{ id }} not found",
