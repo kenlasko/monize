@@ -2106,6 +2106,32 @@ describe("UsersService", () => {
       expect(result).toHaveProperty("deleted");
     });
 
+    it("deletes the KMyMoney sync keys and the keyless marker, children first (sync spec 6.5)", async () => {
+      const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+
+      await service.deleteData("user-1", { password: "CorrectPass123!" });
+
+      const queries: string[] = mockQueryRunner.query.mock.calls.map(
+        (c) => c[0] as string,
+      );
+      const at = (table: string) =>
+        queries.findIndex((q) =>
+          q.includes(`DELETE FROM ${table} WHERE user_id`),
+        );
+      const order = [
+        "kmy_sync_transaction_rows",
+        "kmy_sync_transactions",
+        "kmy_sync_entities",
+        "kmy_sync_files",
+      ].map(at);
+      expect(order.every((index) => index >= 0)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+    });
+
     it("deletes optional data when flags are set", async () => {
       const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
       usersRepository.findOne.mockResolvedValue({

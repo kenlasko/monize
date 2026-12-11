@@ -519,9 +519,14 @@ Status              partial
 
 Residual (why `partial`): no failpoint case yet retries a sync that failed inside
 its write, and no two-connection case drives two writers at the key; both are
-named in `docs/specs/kmymoney-sync.md` section 11. A profile imported before the
-keys existed is not covered at all: the keyless marker gates its next KMyMoney
-import (spec 6.3) rather than matching it row by row.
+named in `docs/specs/kmymoney-sync.md` section 11. The keys' survival of a
+backup round-trip is wired (export, restore plan, restore references) and held
+by the restore guards, but no `backup-restore.integration.spec.ts` case restores
+a synced profile and syncs again; the start-fresh and delete-my-data wipes are
+covered by unit cases on their statements, not by an integration case that
+imports after them. A profile imported before the keys existed is not covered
+at all: the keyless marker gates its next KMyMoney import (spec 6.3) rather than
+matching it row by row.
 
 ### INV-IMPORT-006 -- a KMyMoney sync never overwrites a Monize change
 
@@ -560,9 +565,13 @@ Required tests      Unit: kmy-sync-classify.spec.ts rows 4 to 9 and the shape
 Status              partial
 ```
 
-Residual (why `partial`): the two-connection case of a Monize edit committed
-between the preview and the commit (spec section 11) is not written yet; the
-classifier's order makes it a conflict, but no test drives it through the lock.
+Residual (why `partial`): a Monize edit between the preview and the commit is
+covered sequentially ("turns an update the preview showed into a conflict"), not
+by a second connection committing while the sync waits on the lock. The straddling
+share transfer of spec 5.6 is covered by unit cases only (kmy-sync-session.spec.ts),
+with no investment file driven through the job; and that `current_balance`
+before the post-commit recompute equals the recompute's is shown per delta in
+kmy-sync-update.spec.ts, not asserted on a real account between the two.
 
 ## Bank sync
 

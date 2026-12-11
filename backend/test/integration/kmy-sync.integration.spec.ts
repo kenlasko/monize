@@ -342,7 +342,7 @@ describe("kmy sync (integration)", () => {
     );
   });
 
-  it("moves a balance by a row's change in contribution: future into the past, and made VOID", async () => {
+  it("moves a balance by a row's change in contribution: into the past, into the future, and reconciled", async () => {
     const future: Row[] = [
       FIRST[0],
       { n: 5, date: "2099-01-01", amount: "-1000/100", category: "A000011" },
@@ -354,6 +354,10 @@ describe("kmy sync (integration)", () => {
     const moved: Row[] = [FIRST[0], { ...future[1], date: "2026-11-20" }];
     await h.runKmy(bytes(book(moved)));
     expect(await h.balanceOf("Chequing")).toBeCloseTo(-55, 4);
+
+    // And back into the future: what it contributed comes out again.
+    await h.runKmy(bytes(book(future)));
+    expect(await h.balanceOf("Chequing")).toBeCloseTo(-45, 4);
 
     // Made VOID in KMyMoney is not a status KMyMoney has; a reconcile flag is.
     // A row KMyMoney marks reconciled is RECONCILED in Monize and then never
@@ -375,6 +379,51 @@ describe("kmy sync (integration)", () => {
     );
     expect(fourth.result).toMatchObject({
       kmySync: { counts: { conflicts: 1 } },
+    });
+  });
+
+  it("reads a payee rename as no Monize edit, and a payee merge as one (4.5)", async () => {
+    const withPayee: Row[] = FIRST.map((row) =>
+      row.n === 2 ? { ...row, payee: "P000001" } : row,
+    );
+    await h.runKmy(bytes(book(withPayee)));
+    // A rename rewrites payee_name on every row the payee holds, as
+    // PayeesService does: not part of the fingerprint.
+    await dataSource.query(
+      `UPDATE payees SET name = 'Corner Market Ltd' WHERE user_id = $1`,
+      [userId],
+    );
+    await dataSource.query(
+      `UPDATE transactions SET payee_name = 'Corner Market Ltd'
+        WHERE user_id = $1 AND payee_id IS NOT NULL`,
+      [userId],
+    );
+    const renamed = withPayee.map((row) =>
+      row.n === 2 ? { ...row, amount: "-12100/100" } : row,
+    );
+    const afterRename = await h.runKmy(bytes(book(renamed)));
+    expect(afterRename.result).toMatchObject({
+      kmySync: { counts: { updated: 1, conflicts: 0 } },
+    });
+
+    // A merge points the row at another payee: a Monize edit.
+    const [{ id: other }]: { id: string }[] = await dataSource.query(
+      `INSERT INTO payees (user_id, name) VALUES ($1, 'Utilities') RETURNING id`,
+      [userId],
+    );
+    await dataSource.query(
+      `UPDATE transactions SET payee_id = $2 WHERE user_id = $1 AND payee_id IS NOT NULL`,
+      [userId, other],
+    );
+    const merged = renamed.map((row) =>
+      row.n === 2 ? { ...row, amount: "-12200/100" } : row,
+    );
+    const afterMerge = await h.runKmy(bytes(book(merged)));
+    expect(afterMerge.result).toMatchObject({
+      kmySync: {
+        counts: { updated: 0, conflicts: 1 },
+        conflicts: [{ reason: "changedInMonize" }],
+      },
     });
   });
 
