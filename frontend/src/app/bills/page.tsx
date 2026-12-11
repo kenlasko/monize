@@ -59,6 +59,7 @@ import { projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast
 import { loadFutureTransactions } from '@/lib/future-transactions';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
+import { useBillsSort } from '@/hooks/useBillsSort';
 import { combineTotals, isComplete, sumConverted } from '@/lib/currency-total';
 import { getDecimalPlacesForCurrency } from '@/lib/format';
 import { Modal } from '@/components/ui/Modal';
@@ -147,7 +148,7 @@ function BillsContent() {
   const financialToday = useFinancialToday();
   // The reader's reporting currency and the converter into it. The monthly net
   // spans one currency or none (issue #1247).
-  const { conversionToDefault, defaultCurrency, ratesUnavailable } =
+  const { conversionToDefault, convertToDefault, defaultCurrency, ratesUnavailable } =
     useExchangeRates();
   // The page's last successful answer, read once: drawn at once on a return
   // while the mount load below replaces it with the current one.
@@ -562,9 +563,9 @@ function BillsContent() {
     [scheduledTransactions, accounts]
   );
 
-  // Filter by type and the Name/Payee/Account/Category filters, then sort by
-  // effective date (considering overrides)
-  const filteredTransactions = useMemo(() => {
+  // Filter by type and the Name/Payee/Account/Category filters; the order is
+  // the list's sort, below.
+  const shownTransactions = useMemo(() => {
     const byType = scheduledTransactions.filter((t) => {
       if (filterType === 'bills') return billKind(t) === 'bill';
       if (filterType === 'deposits') return billKind(t) === 'deposit';
@@ -578,11 +579,7 @@ function BillsContent() {
       ? []
       : scheduledTransactions.filter((t) => t.id === linkedBillId);
 
-    return [...shown, ...linked].sort((a, b) => {
-      const dateA = a.nextOverride?.overrideDate || a.nextDueDate || '';
-      const dateB = b.nextOverride?.overrideDate || b.nextDueDate || '';
-      return dateA.localeCompare(dateB);
-    });
+    return [...shown, ...linked];
   }, [scheduledTransactions, filterType, filters.filterState, linkedBillId]);
 
   // How many schedules each type segment would show, for its label. The same
@@ -596,6 +593,17 @@ function BillsContent() {
     [scheduledTransactions],
   );
 
+  const categoryColorMap = useMemo(() => buildCategoryColorMap(categories), [categories]);
+  const categoryLabelMap = useMemo(() => buildCategoryLabelMap(categories), [categories]);
+
+  // The list's order, any column, remembered in this browser; next due first
+  // by default.
+  const {
+    sorted: filteredTransactions,
+    sort: listSort,
+    changeSort: changeListSort,
+  } = useBillsSort(shownTransactions, convertToDefault, categoryLabelMap);
+
   // The list as drawn -- its filters and its order -- written to CSV. The rows
   // are already loaded, so there is no request to wait on.
   const handleExport = useCallback(() => {
@@ -608,8 +616,6 @@ function BillsContent() {
     toast.success(t('toolbar.exported', { count: filteredTransactions.length }));
   }, [filteredTransactions, t]);
 
-  const categoryColorMap = useMemo(() => buildCategoryColorMap(categories), [categories]);
-  const categoryLabelMap = useMemo(() => buildCategoryLabelMap(categories), [categories]);
 
   // Calculate summary stats in a single pass (exclude transfers from bills/deposits)
   const summary = useMemo(() => {
@@ -923,6 +929,8 @@ function BillsContent() {
                   categoryColorMap={categoryColorMap}
                   categoryLabelMap={categoryLabelMap}
                   highlightId={highlightId}
+                  sort={listSort}
+                  onSortChange={changeListSort}
                 />
               )}
             </div>

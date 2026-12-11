@@ -6,6 +6,7 @@
       "category": "カテゴリ",
       "amount": "金額",
       "schedule": "スケジュール",
+      "lastPaid": "最終支払日",
       "auto": "自動投稿",
       "actions": "操作"
     },

@@ -6,6 +6,7 @@
       "category": "Categoria",
       "amount": "Montante",
       "schedule": "Agendamento",
+      "lastPaid": "Último pagamento",
       "auto": "Lançamento automático",
       "actions": "Ações"
     },

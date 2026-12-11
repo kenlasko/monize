@@ -47,9 +47,19 @@ describe('buildBillsCsvRows', () => {
       'CAD',
       'MONTHLY',
       '2026-02-15',
+      '',
       'No',
       'Yes',
     ]);
+  });
+
+  it('writes the day the schedule last posted, empty when it never has', () => {
+    const [paid, never] = buildBillsCsvRows([
+      schedule({ lastPostedDate: '2026-01-15' }),
+      schedule({ lastPostedDate: null }),
+    ]);
+    expect(paid[column('Last Paid')]).toBe('2026-01-15');
+    expect(never[column('Last Paid')]).toBe('');
   });
 
   it('writes the next occurrence an override moved and re-priced, not the template', () => {

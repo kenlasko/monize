@@ -6,6 +6,7 @@
       "category": "Catégorie",
       "amount": "Montant",
       "schedule": "Planification",
+      "lastPaid": "Dernier paiement",
       "auto": "Enregistrement automatique",
       "actions": "Actions"
     },

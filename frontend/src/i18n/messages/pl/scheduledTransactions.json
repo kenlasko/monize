@@ -6,6 +6,7 @@
       "category": "Kategoria",
       "amount": "Kwota",
       "schedule": "Harmonogram",
+      "lastPaid": "Ostatnia płatność",
       "auto": "Auto-księgowanie",
       "actions": "Akcje"
     },

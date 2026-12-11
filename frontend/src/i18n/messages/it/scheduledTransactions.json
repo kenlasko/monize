@@ -6,6 +6,7 @@
       "category": "Categoria",
       "amount": "Importo",
       "schedule": "Pianificazione",
+      "lastPaid": "Ultimo pagamento",
       "auto": "Registrazione automatica",
       "actions": "Azioni"
     },

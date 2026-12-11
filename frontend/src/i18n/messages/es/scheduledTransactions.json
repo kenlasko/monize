@@ -6,6 +6,7 @@
       "category": "Categoría",
       "amount": "Monto",
       "schedule": "Programación",
+      "lastPaid": "Último pago",
       "auto": "Registro automático",
       "actions": "Acciones"
     },

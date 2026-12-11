@@ -6,6 +6,7 @@
       "category": "Category",
       "amount": "Amount",
       "schedule": "Schedule",
+      "lastPaid": "Last Paid",
       "auto": "Auto-Post",
       "actions": "Actions"
     },

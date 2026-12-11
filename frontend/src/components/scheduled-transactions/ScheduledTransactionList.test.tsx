@@ -128,6 +128,79 @@ describe('ScheduledTransactionList', () => {
     expect(screen.getByText('Actions')).toBeInTheDocument();
   });
 
+  it('places the Last Paid column between Schedule and Auto-Post', () => {
+    render(<ScheduledTransactionList transactions={[createTransaction()]} />);
+    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent?.replace(/[\u2195\u2191\u2193]/g, '').trim());
+    const lastPaid = headers.indexOf('Last Paid');
+    expect(lastPaid).toBeGreaterThan(-1);
+    expect(headers[lastPaid - 1]).toBe('Schedule');
+    expect(headers[lastPaid + 1]).toBe('Auto-Post');
+  });
+
+  it('shows the date the schedule last posted under Last Paid', () => {
+    const { container } = render(
+      <ScheduledTransactionList transactions={[createTransaction({ lastPostedDate: '2026-11-15' })]} />,
+    );
+    expect(container.querySelector('.ui-sched-last-paid')?.textContent).toBe('2026-11-15');
+  });
+
+  it('sorts from every column header and marks the column in force', () => {
+    const onSortChange = vi.fn();
+    render(
+      <ScheduledTransactionList
+        transactions={[createTransaction()]}
+        sort={{ field: 'lastPaid', direction: 'desc' }}
+        onSortChange={onSortChange}
+      />,
+    );
+    const lastPaid = screen.getByRole('columnheader', { name: /Last Paid/ });
+    expect(lastPaid).toHaveAttribute('aria-sort', 'descending');
+    expect(screen.getByRole('columnheader', { name: /Schedule/ })).toHaveAttribute('aria-sort', 'none');
+    fireEvent.click(lastPaid);
+    expect(onSortChange).toHaveBeenCalledWith('lastPaid');
+    for (const label of ['Name / Payee', 'Account', 'Category', 'Amount', 'Schedule', 'Auto-Post']) {
+      fireEvent.click(screen.getByRole('columnheader', { name: new RegExp(label) }));
+    }
+    expect(onSortChange.mock.calls.map(([field]) => field)).toEqual([
+      'lastPaid',
+      'name',
+      'account',
+      'category',
+      'amount',
+      'schedule',
+      'autoPost',
+    ]);
+  });
+
+  it('draws plain column labels when nothing handles a sort', () => {
+    render(<ScheduledTransactionList transactions={[createTransaction()]} />);
+    for (const header of screen.getAllByRole('columnheader')) {
+      expect(header).not.toHaveAttribute('aria-sort');
+      expect(header).not.toHaveAttribute('tabindex');
+    }
+  });
+
+  it('groups same-day rows only while the list runs in date order', () => {
+    const due = futureDate(5);
+    const rows = [
+      createTransaction({ id: 'a', name: 'A', nextDueDate: due }),
+      createTransaction({ id: 'b', name: 'B', nextDueDate: due }),
+    ];
+    const { container, rerender } = render(<ScheduledTransactionList transactions={rows} />);
+    expect(container.querySelectorAll('[data-same-day]')).toHaveLength(1);
+    rerender(
+      <ScheduledTransactionList transactions={rows} sort={{ field: 'name', direction: 'asc' }} />,
+    );
+    expect(container.querySelectorAll('[data-same-day]')).toHaveLength(0);
+  });
+
+  it('shows a dash under Last Paid for a schedule that has never posted', () => {
+    const { container } = render(
+      <ScheduledTransactionList transactions={[createTransaction({ lastPostedDate: null })]} />,
+    );
+    expect(container.querySelector('.ui-sched-last-paid')?.textContent).toBe('\u2014');
+  });
+
   it('renders multiple transactions', () => {
     const transactions = [
       createTransaction({ id: 's1', name: 'Netflix' }),
