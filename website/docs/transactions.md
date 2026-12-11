@@ -227,6 +227,8 @@ Click a column header to sort by it, and again to reverse the order. The running
 
 The **Columns** button above the list shows or hides columns; you can also right-click a column header (or long-press it on a phone) to hide it. Your choice is remembered in this browser. Default columns for every browser are set under **Settings -> Preferences -> Default Views**.
 
+On a narrower window some columns are left out so that the amount, balance and status stay in view. **Description** is shown whenever the transactions on the page leave it room for a useful amount of text, and takes whatever width the other columns do not need; hiding a column you do not use, or a more compact density, gives it more room.
+
 ![The Columns menu](images/transactions-columns-menu.png)
 
 ### Display Density
