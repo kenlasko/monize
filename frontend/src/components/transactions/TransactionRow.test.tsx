@@ -1267,11 +1267,25 @@ describe('TransactionRow long payee names', () => {
     expect(name.className).toContain('truncate');
     expect(name.className).not.toContain('wrap-anywhere');
     expect(name.parentElement!.className).toContain('auto-cols-[minmax(0,max-content)]');
-    // ...except from the tier where Description appears, where the payee
+    // ...except from the width where Description may appear, where the payee
     // holds its width before Description takes the rest.
     expect(name.className).toContain(REGISTER_PAYEE_PRIORITY_SHARE);
-    expect(name.parentElement!.className).toContain('@min-[1536px]:flex');
+    expect(name.parentElement!.className).toContain('@min-[900px]:flex');
   });
+
+  it.each(['compact', 'dense'] as const)(
+    'keeps the plain cap at %s density when the row draws no Description',
+    (density) => {
+      // Hidden by the reader, by Folio or for want of room: there is nothing
+      // for the payee to outrank, and the claim would cut it to 20cqw.
+      renderRow({ density, hidden: new Set(['description']) });
+      const name = screen.getByText('Coffee Co');
+      expect(name.className).toContain('truncate');
+      expect(name.className).not.toContain(REGISTER_PAYEE_PRIORITY_SHARE);
+      expect(name.parentElement!.className).not.toContain('@min-[900px]:flex');
+      expect(name.parentElement!.className).toContain('auto-cols-[minmax(0,max-content)]');
+    },
+  );
 });
 
 describe('TransactionRow compact dates (the day/month view)', () => {

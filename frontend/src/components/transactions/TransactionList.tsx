@@ -78,6 +78,7 @@ import { FolioRegisterFoot } from './variants/FolioRegisterFoot';
 import { FolioDayRow } from './variants/FolioDayRow';
 import { useIsLgUp } from '@/hooks/useIsMobile';
 import { toastTransactionsDeleted } from './deleted-toast';
+import { useRegisterDescriptionFit } from './useRegisterDescriptionFit';
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -720,11 +721,25 @@ export function TransactionList({
     (isSingleAccountView || startingBalance !== undefined) && sortedByDate;
   // Group rows only mean something while the rows run in date order.
   const groupedByDate = splitAmount && sortedByDate;
+  // Description is drawn whenever the rows on THIS page leave it room, not
+  // from a fixed register width (issue #2992): the fit measures it after each
+  // commit and on every resize. The key is everything that moves the other
+  // columns' widths, so a new page or a column shown again is measured afresh.
+  const descriptionLayoutKey = useMemo(
+    () => [transactions, hiddenColumns, density, isSingleAccountView, showRunningBalance, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
+    [transactions, hiddenColumns, density, isSingleAccountView, showRunningBalance, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
+  );
+  const { wrapperRef: registerWrapperRef, squeezed: descriptionSqueezed } =
+    useRegisterDescriptionFit(descriptionLayoutKey);
   // Folio prints the memo inline after the payee, so its Description column
-  // is not drawn. The chooser still reads the reader's own set.
+  // is not drawn; nor is a Description the register has no room for. The
+  // chooser still reads the reader's own set.
   const tableHidden = useMemo<ReadonlySet<string>>(
-    () => (splitAmount ? new Set([...hiddenColumns, 'description']) : hiddenColumns),
-    [splitAmount, hiddenColumns],
+    () =>
+      splitAmount || descriptionSqueezed
+        ? new Set([...hiddenColumns, 'description'])
+        : hiddenColumns,
+    [splitAmount, descriptionSqueezed, hiddenColumns],
   );
   // Whether the TABLE draws a column: the rows' set, so a header cell and
   // every colSpan agree with the cells the rows render. Folio leaves out
@@ -1034,7 +1049,7 @@ export function TransactionList({
           }
         />
       ) : (
-      <div className={`overflow-x-auto ${REGISTER_TABLE_CONTAINER}`}>
+      <div ref={registerWrapperRef} className={`overflow-x-auto ${REGISTER_TABLE_CONTAINER}`}>
         <table className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${splitAmount ? 'ui-register' : ''}`}>
           {/* On a phone the wrapped card labels its own values, so the full
               column header is dropped -- but the two controls that live in the

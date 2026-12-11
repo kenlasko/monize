@@ -175,6 +175,8 @@ export function createTransaction(
     status?: string;
     /** A cheque or confirmation number, as the search's `ref:` field reads it. */
     referenceNumber?: string;
+    /** The row's memo, shown in the register's Description column. */
+    description?: string;
   },
 ): Promise<CreatedTransaction> {
   return api.post<CreatedTransaction>('/transactions', {
@@ -187,6 +189,7 @@ export function createTransaction(
     ...(data.categoryId !== undefined ? { categoryId: data.categoryId } : {}),
     ...(data.status !== undefined ? { status: data.status } : {}),
     ...(data.referenceNumber !== undefined ? { referenceNumber: data.referenceNumber } : {}),
+    ...(data.description !== undefined ? { description: data.description } : {}),
   });
 }
 

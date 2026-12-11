@@ -5,6 +5,7 @@ import {
   PRIORITY_MIN_WIDTH_PX,
   REGISTER_TABLE_CONTAINER,
   REGISTER_DESCRIPTION_CELL_FLEX,
+  REGISTER_DESCRIPTION_CELL_ATTR,
   REGISTER_PAYEE_CELL_FLOOR,
   REGISTER_PAYEE_NAME_CAP,
   REGISTER_PAYEE_PRIORITY_SHARE,
@@ -125,7 +126,7 @@ describe('the register column contract', () => {
       account: 'high',
       payee: 'always',
       category: 'high',
-      description: 'low',
+      description: 'fits',
       refNumber: 'low',
       tags: 'medium',
       attachments: 'low',
@@ -145,6 +146,10 @@ describe('the register column contract', () => {
     expect(PRIORITY_MIN_WIDTH_PX.always).toBe(0);
     expect(PRIORITY_MIN_WIDTH_PX.high).toBeLessThan(PRIORITY_MIN_WIDTH_PX.medium);
     expect(PRIORITY_MIN_WIDTH_PX.medium).toBeLessThan(PRIORITY_MIN_WIDTH_PX.low);
+    // Description may start no later than the high tier: from there whether
+    // it is drawn is measured against the rows on screen (issue #2992), and a
+    // fixed breakpoint above that is what dropped it beside ~400px of slack.
+    expect(PRIORITY_MIN_WIDTH_PX.fits).toBeLessThanOrEqual(PRIORITY_MIN_WIDTH_PX.high);
     // And the classes agree with the table the assertion above trusted. They
     // must be CONTAINER-QUERY variants (`@min-[...]`): a viewport variant
     // measures the window, which overstates the register's width by the page
@@ -211,6 +216,27 @@ describe('the register column contract', () => {
       descriptionCellLine!.includes('REGISTER_DESCRIPTION_CELL_FLEX'),
       'the description cell carries the yield classes',
     ).toBe(true);
+    // And the mark the fit measures: a description cell without it is never
+    // measured, so a Description with no room would overflow the register.
+    expect(REGISTER_DESCRIPTION_CELL_ATTR).toBe('data-register-description');
+    expect(
+      descriptionCellLine!.includes(`${REGISTER_DESCRIPTION_CELL_ATTR}=""`),
+      'the description cell carries the attribute the fit measures',
+    ).toBe(true);
+  });
+
+  it('measures whether Description has room on the register it yields in', () => {
+    // Description is drawn from its tier on whenever the rows on screen leave
+    // it room; the fit needs the register's scroll wrapper to measure, and
+    // folds a squeeze into the table's hidden set like Folio's memo.
+    const list = withoutComments(
+      REGISTER_SOURCES['/src/components/transactions/TransactionList.tsx'],
+    );
+    expect(list).toMatch(/useRegisterDescriptionFit\(/);
+    expect(list).toMatch(
+      /<div ref=\{registerWrapperRef\} className=\{`overflow-x-auto \$\{REGISTER_TABLE_CONTAINER\}`\}>/,
+    );
+    expect(list).toMatch(/splitAmount \|\| descriptionSqueezed/);
   });
 
   it('lets the payee outrank Description for width', () => {
@@ -228,21 +254,28 @@ describe('the register column contract', () => {
     // what its own min-content claims. The priority share is that claim: the
     // name's full width (`w-max`) up to everything but a reserve for the rest
     // of the row, never less than a share. It switches on exactly where
-    // Description appears (the literal must repeat the low tier, since
+    // Description may appear (the literal must repeat that width, since
     // Tailwind's scanner only sees complete class names). Its minimum sits
     // above the floor's share or it adds nothing, and below a quarter of the
     // register, because Description can only yield down to its padding and a
     // larger claim at 1536px overflows the table and hides Amount again; the
     // reserve is what keeps the growing part inside the register.
     const priority = REGISTER_PAYEE_PRIORITY_SHARE.match(
-      /^@min-\[(\d+)px\]:w-max @min-\[(\d+)px\]:max-w-\[max\((\d+)cqw,calc\(100cqw_-_(\d+)px\)\)\]$/,
+      /^@min-\[(\d+)px\]:w-max @min-\[(\d+)px\]:max-w-\[max\((\d+)px,(\d+)cqw,calc\(100cqw_-_(\d+)px\)\)\]$/,
     );
     expect(priority, 'full width up to what the row leaves, from a container width').toBeTruthy();
-    const [, widthAt, capAt, share, reservePx] = priority!.map(Number);
-    expect(widthAt, 'the claim starts exactly where Description appears').toBe(
-      PRIORITY_MIN_WIDTH_PX.low,
+    const [, widthAt, capAt, minPx, share, reservePx] = priority!.map(Number);
+    // From 900px, 20cqw is narrower than the payee column's own px floor, so
+    // a share alone would ellipsize the name inside a cell with room for it
+    // (a 200px name in a 240px cell at a 1000px register). The claim is
+    // never below the floor's px minimum, nor the old fixed cap's.
+    const cellFloorPx = Number(REGISTER_PAYEE_CELL_FLOOR.match(/max\((\d+)px/)![1]);
+    expect(minPx, 'the claim never cuts the name inside its own cell').toBeGreaterThanOrEqual(cellFloorPx);
+    expect(minPx, 'nor shorter than the old fixed cap').toBeGreaterThanOrEqual(floorPx);
+    expect(widthAt, 'the claim starts exactly where Description may appear').toBe(
+      PRIORITY_MIN_WIDTH_PX.fits,
     );
-    expect(capAt, 'and is bounded from the same width').toBe(PRIORITY_MIN_WIDTH_PX.low);
+    expect(capAt, 'and is bounded from the same width').toBe(PRIORITY_MIN_WIDTH_PX.fits);
     const floorShare = Number(REGISTER_PAYEE_CELL_FLOOR.match(/(\d+)cqw/)![1]);
     expect(share, 'the claim gives the payee more than its floor').toBeGreaterThan(floorShare);
     expect(share, 'and leaves the other columns their room').toBeLessThan(25);
@@ -283,18 +316,28 @@ describe('the register column contract', () => {
     // sticky Actions column (issue #1470). Normal wraps: `wrap-anywhere`, not
     // `break-words`, is what lowers the min-content. Compact and Dense keep
     // one line inside `minmax(0, max-content)` tracks, whose min-content is 0.
-    const normal = registerPayeeLayout('normal');
+    const normal = registerPayeeLayout('normal', true);
+    expect(registerPayeeLayout('normal', false)).toEqual(normal);
     expect(normal.name.split(' ')).toContain('sm:wrap-anywhere');
     expect(normal.name.split(' ')).not.toContain('truncate');
     for (const density of ['compact', 'dense'] as const) {
-      const layout = registerPayeeLayout(density);
-      expect(layout.name).toContain('truncate');
-      expect(layout.container.split(' ')).toContain('sm:grid');
-      expect(layout.container).toContain('sm:auto-cols-[minmax(0,max-content)]');
-      // From the low tier the payee outranks Description instead: a flex row
-      // and a name whose min-content claims its width up to the share.
-      expect(layout.container).toContain(`@min-[${PRIORITY_MIN_WIDTH_PX.low}px]:flex`);
-      expect(layout.name).toContain(REGISTER_PAYEE_PRIORITY_SHARE);
+      for (const drawn of [true, false]) {
+        const layout = registerPayeeLayout(density, drawn);
+        expect(layout.name).toContain('truncate');
+        expect(layout.container.split(' ')).toContain('sm:grid');
+        expect(layout.container).toContain('sm:auto-cols-[minmax(0,max-content)]');
+      }
+      // From where Description may appear, and only while the row draws
+      // one, the payee outranks it instead: a flex row and a name whose
+      // min-content claims its width up to the share.
+      const beside = registerPayeeLayout(density, true);
+      expect(beside.container).toContain(`@min-[${PRIORITY_MIN_WIDTH_PX.fits}px]:flex`);
+      expect(beside.name).toContain(REGISTER_PAYEE_PRIORITY_SHARE);
+      // With no Description there is nothing to outrank: the claim would cut
+      // the name to 20cqw under its 35cqw cap and hold the column open.
+      const alone = registerPayeeLayout(density, false);
+      expect(alone.container).not.toContain(':flex');
+      expect(alone.name).not.toContain(REGISTER_PAYEE_PRIORITY_SHARE);
     }
     // Normal wraps the name inside whatever width the column gets.
     expect(normal.name).not.toContain(REGISTER_PAYEE_PRIORITY_SHARE);
@@ -306,8 +349,10 @@ describe('the register column contract', () => {
     // Dense. So nothing that lowers the min-content may apply unprefixed.
     expect(normal.name).toContain('max-sm:truncate');
     expect(normal.name).not.toMatch(/(^|\s)wrap-anywhere/);
-    for (const density of ['normal', 'compact', 'dense'] as const) {
-      const layout = registerPayeeLayout(density);
+    for (const [density, drawn] of [
+      ['normal', true], ['compact', true], ['dense', true], ['compact', false], ['dense', false],
+    ] as const) {
+      const layout = registerPayeeLayout(density, drawn);
       expect(layout.container.split(' ')).toContain('flex');
       expect(layout.container).not.toMatch(/(^|\s)(grid|grid-flow-col|auto-cols-\S+)(\s|$)/);
     }
@@ -317,7 +362,7 @@ describe('the register column contract', () => {
     const row = withoutComments(
       REGISTER_SOURCES['/src/components/transactions/TransactionRow.tsx'],
     );
-    expect(row).toContain('registerPayeeLayout(density)');
+    expect(row).toContain("registerPayeeLayout(density, isVisible('description'))");
     expect(row).not.toMatch(/truncate \$\{REGISTER_PAYEE_NAME_CAP\}/);
     expect(row.match(/\$\{payeeLayout\.name\} \$\{REGISTER_PAYEE_NAME_CAP\}/g) ?? []).toHaveLength(2);
   });

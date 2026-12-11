@@ -330,7 +330,7 @@ export const TransactionRow = memo(function TransactionRow({
   // True for every column not hidden, structural ones included; the register
   // column guard reads the `isVisible('<id>') &&` gates out of this file.
   const isVisible = (id: string) => !hidden.has(id);
-  const payeeLayout = registerPayeeLayout(density);
+  const payeeLayout = registerPayeeLayout(density, isVisible('description'));
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
   const tb = useTranslations('budgets');
@@ -921,9 +921,11 @@ export const TransactionRow = memo(function TransactionRow({
       </td>
       {/* The column that yields: it takes whatever width the content-sized
           columns leave and shrinks first when there is none, so its arrival
-          can never push Status off the visible edge of the register. */}
+          can never push Status off the visible edge of the register. The
+          data attribute is what the list's description fit measures
+          (REGISTER_DESCRIPTION_CELL_ATTR). */}
       {isVisible('description') && (
-        <td className={`${cellPadding} text-sm text-gray-500 dark:text-gray-400 ${registerColumnClass('description')} ${REGISTER_DESCRIPTION_CELL_FLEX}`}>
+        <td data-register-description="" className={`${cellPadding} text-sm text-gray-500 dark:text-gray-400 ${registerColumnClass('description')} ${REGISTER_DESCRIPTION_CELL_FLEX}`}>
           <div
             className={`truncate ${isVoid ? 'line-through' : ''}`}
             title={transaction.description || undefined}
