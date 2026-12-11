@@ -40,6 +40,7 @@ export type SearchField =
   | "payee"
   | "memo"
   | "cat"
+  | "group"
   | "tag"
   | "account"
   | "ref"
@@ -133,6 +134,7 @@ export const TRANSACTION_SEARCH_VOCABULARY: SearchVocabulary = {
     desc: "memo",
     cat: "cat",
     category: "cat",
+    group: "group",
     tag: "tag",
     account: "account",
     ref: "ref",
@@ -142,7 +144,15 @@ export const TRANSACTION_SEARCH_VOCABULARY: SearchVocabulary = {
     is: "is",
     has: "has",
   },
-  textFields: new Set(["payee", "memo", "cat", "tag", "account", "ref"]),
+  textFields: new Set([
+    "payee",
+    "memo",
+    "cat",
+    "group",
+    "tag",
+    "account",
+    "ref",
+  ]),
   numberFields: new Set(["amount"]),
   enumValues: SEARCH_ENUM_VALUES,
   hashReference: true,

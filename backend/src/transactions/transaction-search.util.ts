@@ -210,6 +210,34 @@ function categoryArms(ctx: ClauseContext, match: TextMatch): string {
   );
 }
 
+/**
+ * A category's EFFECTIVE group name matches: its own group, else the nearest
+ * ancestor's (`category-effective.util.ts`). The chain climbs only while no
+ * group has been found, so the one row with a group is the nearest; the depth
+ * cap guards a cyclic parent chain.
+ */
+function effectiveGroupExists(
+  categoryIdColumn: string,
+  alias: string,
+  match: TextMatch,
+): string {
+  return (
+    `EXISTS (WITH RECURSIVE ${alias}_chain(parent_id, group_id, depth) AS (` +
+    `SELECT ${alias}_c.parent_id, ${alias}_c.category_group_id, 0 FROM categories ${alias}_c WHERE ${alias}_c.id = ${categoryIdColumn} ` +
+    `UNION ALL ` +
+    `SELECT ${alias}_p.parent_id, ${alias}_p.category_group_id, ${alias}_ch.depth + 1 FROM ${alias}_chain ${alias}_ch JOIN categories ${alias}_p ON ${alias}_p.id = ${alias}_ch.parent_id WHERE ${alias}_ch.group_id IS NULL AND ${alias}_ch.depth < 20) ` +
+    `SELECT 1 FROM ${alias}_chain ${alias}_x JOIN category_groups ${alias}_g ON ${alias}_g.id = ${alias}_x.group_id WHERE ${match(`${alias}_g.name`)})`
+  );
+}
+
+function groupArms(ctx: ClauseContext, match: TextMatch): string {
+  return anyOf(
+    ctx,
+    [effectiveGroupExists(`${ctx.t}.category_id`, "search_eg", match)],
+    [effectiveGroupExists(`${SPLIT_ROW}.category_id`, "search_sg", match)],
+  );
+}
+
 function tagArms(ctx: ClauseContext, match: TextMatch): string {
   return anyOf(
     ctx,
@@ -411,6 +439,8 @@ function termCondition(ctx: ClauseContext, term: SearchTerm): string {
       return memoArms(ctx, textMatch(ctx, term));
     case "cat":
       return categoryArms(ctx, textMatch(ctx, term));
+    case "group":
+      return groupArms(ctx, textMatch(ctx, term));
     case "tag":
       return tagArms(ctx, textMatch(ctx, term));
     case "account":

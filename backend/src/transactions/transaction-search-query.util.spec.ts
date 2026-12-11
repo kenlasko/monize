@@ -170,6 +170,21 @@ describe("parseTransactionSearch", () => {
         [{ field: "cat", op: "contains", value: "Gas", negated: false }],
       ],
       [
+        "group:auto",
+        [{ field: "group", op: "contains", value: "auto", negated: false }],
+      ],
+      [
+        '-group:="Automobile Expenses"',
+        [
+          {
+            field: "group",
+            op: "exact",
+            value: "Automobile Expenses",
+            negated: true,
+          },
+        ],
+      ],
+      [
         "-cat:gas",
         [{ field: "cat", op: "contains", value: "gas", negated: true }],
       ],

@@ -166,6 +166,7 @@ describe("buildTransactionSearchWhere", () => {
       ["payee:x", ["transaction.payeeName", "search_p.name", "search_la.name"]],
       ["memo:x", ["transaction.description", "search_sx.memo"]],
       ["cat:x", ["search_c.name", "search_sc.name"]],
+      ["group:x", ["search_eg_g.name", "search_sg_g.name"]],
       ["tag:x", ["search_tg.name", "search_stg.name"]],
       ["account:x", ["search_a.name"]],
       ["ref:x", ["transaction.referenceNumber"]],
@@ -179,6 +180,8 @@ describe("buildTransactionSearchWhere", () => {
         "search_sx.memo",
         "search_c.name",
         "search_sc.name",
+        "search_eg_g.name",
+        "search_sg_g.name",
         "search_tg.name",
         "search_stg.name",
         "search_a.name",
@@ -187,6 +190,37 @@ describe("buildTransactionSearchWhere", () => {
       for (const column of all) {
         expect(sql.includes(`${column} ILIKE`)).toBe(columns.includes(column));
       }
+    });
+
+    describe("group:", () => {
+      it("contains, matching the effective group through the parent chain", () => {
+        const { sql, params } = build("group:auto");
+        expect(params).toEqual({ srch0: "%auto%" });
+        expect(sql).toContain("WITH RECURSIVE search_eg_chain");
+        expect(sql).toContain("search_eg_g.name ILIKE :srch0");
+        expect(sql).toContain("search_sg_g.name ILIKE :srch0");
+        expect(sql).toContain("category_group_id");
+      });
+
+      it("matches exactly, trimmed and case-insensitively", () => {
+        const { sql, params } = build('group:="Automobile Expenses"');
+        expect(params).toEqual({ srch0: "Automobile Expenses" });
+        expect(sql).toContain("btrim(search_eg_g.name) ILIKE :srch0");
+      });
+
+      it("globs", () => {
+        const { sql, params } = build("group:auto*");
+        expect(params).toEqual({ srch0: "auto%" });
+        expect(sql).toContain("search_eg_g.name ILIKE :srch0");
+      });
+
+      it("negates", () => {
+        expect(build("-group:auto").sql).toMatch(/^\(NOT COALESCE\(/);
+      });
+
+      it("bounds the ancestor climb", () => {
+        expect(build("group:x").sql).toContain("depth < 20");
+      });
     });
 
     it("compares an exact reference through the reference key", () => {
