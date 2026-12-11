@@ -163,7 +163,7 @@ Measured with `npm run mny:inspect -- <file> --table <T> --rows 600` on four fil
 | Group names | Not stored in the file. They are a string table in Money's `obres.dll`: entry *i* is expense id *i* for 0-37 (blank at 5, 16 and 23). Income id 32768+k is entry 38+k for k 0-2 and entry 39+k for k of 4 and above. | Parsed from the Money Plus install; checked against all 31 income categories in the three files. |
 | `CAT.lType` | Mark as: 0 Necessary, 1 Discretionary, 2 Regular income, 3 Irregular income, -1 the roots. | Parking is 1 ("Discretionary" in the screenshot). No file has a mark that conflicts with its income/expense root. |
 | `CAT.fTax` | Include on Tax Reports | 70 of 330 in Ken's file; 0 of 137 in the German file |
-| `TXSRC` | `srct` 1: `lHsrc` is a category handle, `txn` a tax-line refnum, `txcpy` the form copy (1 = the default copy) | 72 of 72 and 41 of 41 rows resolve to a category |
+| `TXSRC` | `srct` 1: `lHsrc` is a category handle, `txn` a tax-line refnum, `txcpy` the form copy (1 = the default copy). `srct` 3 rows (9 in `money2008.mny` and `money2001.mny`) name neither a category nor an account and are ignored. | 72 of 72 and 41 of 41 rows resolve to a category |
 | `txn` | Edition-specific. US Money uses TXF refnums 256-685 (`tax.tbl`, 428 refs); Canadian lines are 701-795 (`taxCDN.tbl`, 89 refs). The German edition reuses numbers from the US range with other meanings: 574 is capital income in German, Form 4835 "CCC loans" in US; 607 is salary in German, US "Med savings contrib". | Ken's file: 31 distinct codes, all resolve in the US or CA table, with meanings matching the categories (460 W-2 Salary on Wages & Salary; 715 T1 line 127 on Capital Gains). |
 | `CAT.szAls`, `CAT.mComment` | Abbreviation, Comment | Ken's file: 2 abbreviations ("EM", "do"), 1 comment |
 | `DHD.lcid` | File locale | Ken's 4105 (en-CA), sample 1033 (en-US), German 3079 (de-AT), Spanish fixture 3082 |
@@ -217,7 +217,7 @@ For each file with no catalogue, one form is created, named "Microsoft Money tax
 3. **Canadian line numbers.** Money's Canadian table uses the 1998 three-digit T1 lines (104); CRA has used five digits since 2019 (10400). *Default: import the five-digit form (append "00" to three-digit T1 lines) and keep Money's number in `external_ref`.*
 4. **Catalogue provenance.** Line names in `tax.tbl` and `taxCDN.tbl` are Microsoft's text. *Default: embed refnum, form and line number as facts, and write line names from the public IRS and CRA form titles. Ken to confirm, or accept Money's names as they are.*
 5. **German, Spanish and other editions.** No catalogue is available. *Default: neutral lines (10.4). If the #2975 reporter can share German Money's tax table file, add a DE catalogue as a follow-up task.*
-6. **Income id 32771** (Mid-Term or Long-Term Cap Gains) appears in no measured file. *Default: Long-Term Cap Gains, flagged in code. Ken can confirm by setting a test category in Money.*
+6. **Income id 32771** (Mid-Term or Long-Term Cap Gains) appears only in `money2002.mny` (lcid 2057), on "Investment Income : Capital Gains", which does not say which. *Default: Long-Term Cap Gains, flagged in code. Ken can confirm by setting a test category in Money.*
 7. **Money's `DATEV` and `EINUEB` columns** in German files (accounting codes and the EÜR mapping). *Default: out of scope.*
 
 ## 14. Scope cuts

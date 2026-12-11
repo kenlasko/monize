@@ -167,7 +167,7 @@ B2 and B3 are independent; so are B4 to B7 once their dependency is in. I1 can s
 - `mny-inspect.ts` gains a "category attributes" summary block.
 
 **Acceptance.**
-- On `money2008.mny`: the groups, marks and 3 tax lines import.
+- On `money2008.mny`: the groups and marks import, and its 39 category links (srct 1; 9 further TXSRC rows have srct 3 and are not category links) give 26 US lines on 7 forms and 43 tax categories: 19 TAXABLE_INCOME, 18 DEDUCTIBLE, 6 TAX_PAID.
 - On `sample-money2000-de.mny`: 21 neutral lines on one form, 41 categories linked, `tax_include` false on all (CT-4, CT-8), and German group names when the importing user's language is German.
 - Fixture-wide tests: every `lConcept` is in the table or -1/-2; every `lType` is in -1..3. Remember that a new fixture joins every fixture-wide test.
 - A manual run on Ken's file (not committed): the section 10.2 counts (77 / 29 / 40 / 8, 10 forms, 2 abbreviations, 1 comment), quoted in the PR.
