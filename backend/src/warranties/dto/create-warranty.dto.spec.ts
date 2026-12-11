@@ -1,3 +1,4 @@
+import { PAGINATION_MAX_LIMIT } from "../../common/dto/pagination-query.dto";
 import { ValidationPipe } from "@nestjs/common";
 import { plainToInstance } from "class-transformer";
 import { validateSync } from "class-validator";
@@ -314,6 +315,7 @@ describe("ListWarrantiesDto", () => {
     [{ sort: "price" }, "sort"],
     [{ archived: "yes" }, "archived"],
     [{ limit: "0" }, "limit"],
+    [{ limit: String(PAGINATION_MAX_LIMIT + 1) }, "limit"],
     [{ q: ["a", "b"] }, "q"],
     [{ transactionId: "not-a-uuid" }, "transactionId"],
   ])("refuses %j", (query, property) => {

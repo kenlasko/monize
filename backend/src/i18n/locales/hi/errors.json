@@ -13,6 +13,7 @@
     "requiredForProvider": "{{ provider }} प्रदाता के लिए \"{{ param }}\" का मान आवश्यक है",
     "isTooLong": "\"{{ param }}\" का मान बहुत लंबा है",
     "maxLength": "\"{{ param }}\" का मान {{ max }} अक्षरों से अधिक नहीं होना चाहिए",
+    "mustNotExceed": "\"{{ param }}\" का मान {{ max }} से अधिक नहीं होना चाहिए",
     "mustBeUrl": "\"{{ param }}\" का मान एक मान्य HTTP या HTTPS URL होना चाहिए",
     "mustBeExternalUrl": "\"{{ param }}\" का मान एक मान्य HTTP या HTTPS URL होना चाहिए जो इस सर्वर के बाहर के होस्ट की ओर इशारा करता हो",
     "eitherRequired": "\"{{ param }}\" या \"{{ other }}\" में से किसी एक का मान आवश्यक है",

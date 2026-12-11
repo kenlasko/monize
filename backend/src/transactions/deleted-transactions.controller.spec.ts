@@ -1,3 +1,4 @@
+import { PAGINATION_MAX_LIMIT } from "../common/dto/pagination-query.dto";
 import "reflect-metadata";
 import { PATH_METADATA, GUARDS_METADATA } from "@nestjs/common/constants";
 import { validate } from "class-validator";
@@ -87,6 +88,7 @@ describe("DeletedTransactionsQueryDto", () => {
 
   it("accepts a page size of the caller's choosing past the old 200 cap (#2993)", async () => {
     expect(await check({ limit: "5000" })).toEqual([]);
+    expect(await check({ limit: String(PAGINATION_MAX_LIMIT) })).toEqual([]);
     expect(
       plainToInstance(DeletedTransactionsQueryDto, { limit: "5000" }).limit,
     ).toBe(5000);
@@ -96,6 +98,7 @@ describe("DeletedTransactionsQueryDto", () => {
     ["a calendar date that does not exist", { from: "2026-02-30" }],
     ["a malformed date", { to: "yesterday" }],
     ["a non-UUID account", { accountId: "abc" }],
+    ["a page size over the cap", { limit: String(PAGINATION_MAX_LIMIT + 1) }],
     ["a page size below one", { limit: "0" }],
     ["a fractional page size", { limit: "2.5" }],
     ["a page below one", { page: "0" }],

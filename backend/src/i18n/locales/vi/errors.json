@@ -13,6 +13,7 @@
     "requiredForProvider": "Nhà cung cấp {{ provider }} yêu cầu giá trị cho \"{{ param }}\"",
     "isTooLong": "Giá trị của \"{{ param }}\" quá dài",
     "maxLength": "Giá trị của \"{{ param }}\" không được vượt quá {{ max }} ký tự",
+    "mustNotExceed": "Giá trị của \"{{ param }}\" không được vượt quá {{ max }}",
     "mustBeUrl": "Giá trị của \"{{ param }}\" phải là URL HTTP hoặc HTTPS hợp lệ",
     "mustBeExternalUrl": "Giá trị của \"{{ param }}\" phải là URL HTTP hoặc HTTPS hợp lệ trỏ tới một host bên ngoài máy chủ này",
     "eitherRequired": "Cần có giá trị cho \"{{ param }}\" hoặc \"{{ other }}\"",

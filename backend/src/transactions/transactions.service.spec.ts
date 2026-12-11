@@ -4912,10 +4912,10 @@ describe("TransactionsService", () => {
         undefined,
         undefined,
         1,
-        999999,
+        5000,
       );
 
-      expect(mockQb.take).toHaveBeenCalledWith(999999);
+      expect(mockQb.take).toHaveBeenCalledWith(5000);
     });
 
     it("clamps a page size past the ceiling to PAGINATION_MAX_LIMIT", async () => {

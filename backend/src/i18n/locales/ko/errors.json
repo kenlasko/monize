@@ -13,6 +13,7 @@
     "requiredForProvider": "{{ provider }} 제공자에는 \"{{ param }}\" 값이 필요합니다",
     "isTooLong": "\"{{ param }}\" 값이 너무 깁니다",
     "maxLength": "\"{{ param }}\" 값은 {{ max }}자를 초과할 수 없습니다",
+    "mustNotExceed": "\"{{ param }}\" 값은 {{ max }}을(를) 초과할 수 없습니다",
     "mustBeUrl": "\"{{ param }}\" 값은 유효한 HTTP 또는 HTTPS URL이어야 합니다",
     "mustBeExternalUrl": "\"{{ param }}\" 값은 이 서버 외부의 호스트를 가리키는 유효한 HTTP 또는 HTTPS URL이어야 합니다",
     "eitherRequired": "\"{{ param }}\" 또는 \"{{ other }}\" 중 하나의 값이 필요합니다",

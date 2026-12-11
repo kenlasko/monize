@@ -3,6 +3,7 @@ import {
   type FloatRegisterFilter,
 } from "../budgets/budget-float-register";
 import {
+  assertPageLimitWithinMax,
   buildPaginationMeta,
   clampPagination,
   PAGINATION_LIMIT_DESCRIPTION,
@@ -631,6 +632,7 @@ export class TransactionsController {
           ),
         );
       }
+      assertPageLimitWithinMax(limitNum);
     }
 
     if (targetTransactionId && !UUID_REGEX.test(targetTransactionId)) {
@@ -671,8 +673,7 @@ export class TransactionsController {
       floatCategoryId,
     });
     if (listing === null) {
-      // The same page size a listing with rows would report: past the
-      // ceiling, the clamped one.
+      // The same page and page size a listing with rows would report.
       const empty = clampPagination(
         page ? parseInt(page, 10) : undefined,
         limit ? parseInt(limit, 10) : undefined,

@@ -236,7 +236,7 @@ when the same user signs in again and the device is online.
 
 `queryTransactionsOffline(db, params)` answers `GET /transactions` in the
 `PaginatedTransactions` shape. Supported: `accountId`, `accountIds`,
-`startDate`, `endDate`, `page` (default 1), `limit` (default 50, cap 200),
+`startDate`, `endDate`, `page` (default 1), `limit` (default 50, cap `PAGINATION_MAX_LIMIT`),
 `sortBy: 'date'`, `sortDirection` (default `desc`). Order is
 `compareRegisterOrder`, mirroring `applyRegisterOrder`: date by direction,
 `createdAt` by direction, `amount` in the opposite direction, `id` by

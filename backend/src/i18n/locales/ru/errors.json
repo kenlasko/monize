@@ -13,6 +13,7 @@
     "requiredForProvider": "Для провайдера {{ provider }} требуется значение \"{{ param }}\"",
     "isTooLong": "Значение \"{{ param }}\" слишком длинное",
     "maxLength": "Значение \"{{ param }}\" не должно превышать {{ max }} символов",
+    "mustNotExceed": "Значение \"{{ param }}\" не должно превышать {{ max }}",
     "mustBeUrl": "Значение \"{{ param }}\" должно быть корректным URL HTTP или HTTPS",
     "mustBeExternalUrl": "Значение \"{{ param }}\" должно быть корректным URL HTTP или HTTPS, указывающим на хост вне этого сервера",
     "eitherRequired": "Требуется значение \"{{ param }}\" либо \"{{ other }}\"",

@@ -13,6 +13,7 @@
     "requiredForProvider": "Для постачальника {{ provider }} потрібне значення \"{{ param }}\"",
     "isTooLong": "Значення \"{{ param }}\" задовге",
     "maxLength": "Значення \"{{ param }}\" не може перевищувати {{ max }} символів",
+    "mustNotExceed": "Значення \"{{ param }}\" не може перевищувати {{ max }}",
     "mustBeUrl": "Значення \"{{ param }}\" має бути коректним URL HTTP або HTTPS",
     "mustBeExternalUrl": "Значення \"{{ param }}\" має бути коректним URL HTTP або HTTPS, що вказує на хост поза цим сервером",
     "eitherRequired": "Потрібне значення \"{{ param }}\" або \"{{ other }}\"",

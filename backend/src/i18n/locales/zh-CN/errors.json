@@ -13,6 +13,7 @@
     "requiredForProvider": "{{ provider }} 提供方需要 \"{{ param }}\" 的值",
     "isTooLong": "\"{{ param }}\" 的值过长",
     "maxLength": "\"{{ param }}\" 的值不能超过 {{ max }} 个字符",
+    "mustNotExceed": "\"{{ param }}\" 的值不能超过 {{ max }}",
     "mustBeUrl": "\"{{ param }}\" 的值必须是有效的 HTTP 或 HTTPS URL",
     "mustBeExternalUrl": "\"{{ param }}\" 的值必须是指向本服务器之外主机的有效 HTTP 或 HTTPS URL",
     "eitherRequired": "必须提供 \"{{ param }}\" 或 \"{{ other }}\" 之一的值",

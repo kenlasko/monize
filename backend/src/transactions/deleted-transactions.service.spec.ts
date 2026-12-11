@@ -179,9 +179,9 @@ describe("DeletedTransactionsService", () => {
   it("serves the caller's page size past the old 200 cap (#2993)", async () => {
     const { service, query } = setup([rawRow()]);
 
-    await service.list(USER, { limit: 100000 });
+    await service.list(USER, { limit: 5000 });
 
-    expect(query.mock.calls[0][1].slice(-2)).toEqual([100000, 0]);
+    expect(query.mock.calls[0][1].slice(-2)).toEqual([5000, 0]);
   });
 
   it("clamps a page size past the ceiling to PAGINATION_MAX_LIMIT", async () => {

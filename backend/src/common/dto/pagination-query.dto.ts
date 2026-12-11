@@ -1,6 +1,8 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsInt, IsOptional, Min } from "class-validator";
+import { BadRequestException } from "@nestjs/common";
+import { IsInt, IsOptional, Max, Min } from "class-validator";
+import { tr } from "../../i18n/translate";
 
 /**
  * Standard pagination envelope for paginated list responses.
@@ -23,18 +25,34 @@ export interface PaginatedResult<T> {
 }
 
 /**
- * A caller sets its own page size: any positive integer is accepted (issue
- * #2993). This ceiling is not a policy cap and nothing is refused for passing
- * it; {@link clampPagination} clamps a larger request to it, and the
- * envelope's `limit` reports the size actually used, so a client still pages
- * correctly. It sits far past any personal ledger and keeps the offset
- * `(page - 1) * limit` an exact integer the database accepts.
+ * The largest page any paged list serves (issue #2993). A caller picks its own
+ * page size up to this; a larger `limit` is refused with a 400, never clamped.
+ *
+ * It is a real ceiling, not a policy number: a joined listing paged with
+ * TypeORM's `skip`/`take` (`GET /transactions`, `GET /investment-transactions`)
+ * fetches a page with one bind parameter per row id, and PostgreSQL takes at
+ * most 65,535 per statement, so a page near that size is a 500. One request
+ * also hydrates every row it returns in memory. Read a longer history by
+ * walking the pages.
+ *
+ * Written without a digit separator: `frontend/src/test/api-page-limits.test.ts`
+ * reads it with a plain digit pattern.
  */
-export const PAGINATION_MAX_LIMIT = 1_000_000;
+export const PAGINATION_MAX_LIMIT = 10000;
 export const PAGINATION_DEFAULT_LIMIT = 50;
 
+/**
+ * The largest page number accepted: past it the offset `(page - 1) * limit`
+ * would leave the integers JavaScript holds exactly (and, further on,
+ * PostgreSQL's bigint). No list has rows that far, so {@link clampPagination}
+ * clamps a larger page to it and the caller gets an empty page, not a 500.
+ */
+export const PAGINATION_MAX_PAGE = Math.floor(
+  Number.MAX_SAFE_INTEGER / PAGINATION_MAX_LIMIT,
+);
+
 /** Swagger text for a `limit` parameter that pages through {@link clampPagination}. */
-export const PAGINATION_LIMIT_DESCRIPTION = `Number of items per page: any positive integer (default: ${PAGINATION_DEFAULT_LIMIT}). A request past ${PAGINATION_MAX_LIMIT} is served at ${PAGINATION_MAX_LIMIT}; the response's pagination.limit is the size used.`;
+export const PAGINATION_LIMIT_DESCRIPTION = `Number of items per page, from 1 to ${PAGINATION_MAX_LIMIT} (default: ${PAGINATION_DEFAULT_LIMIT})`;
 
 /**
  * Mixin DTO for endpoints that accept `?page=` and `?limit=`. Endpoints can
@@ -42,37 +60,56 @@ export const PAGINATION_LIMIT_DESCRIPTION = `Number of items per page: any posit
  *
  * `page` defaults to 1, `limit` defaults to {@link PAGINATION_DEFAULT_LIMIT},
  * and the caller-provided values are clamped via {@link clampPagination}.
- * `limit` has no `@Max`: the page size is the caller's choice.
  */
 export class PaginationQueryDto {
   @ApiPropertyOptional({
     description: "1-based page number",
     minimum: 1,
+    maximum: PAGINATION_MAX_PAGE,
     default: 1,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(PAGINATION_MAX_PAGE)
   page?: number;
 
   @ApiPropertyOptional({
     description: PAGINATION_LIMIT_DESCRIPTION,
     minimum: 1,
+    maximum: PAGINATION_MAX_LIMIT,
     default: PAGINATION_DEFAULT_LIMIT,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(PAGINATION_MAX_LIMIT)
   limit?: number;
+}
+
+/**
+ * Refuse a `?limit=` past {@link PAGINATION_MAX_LIMIT}, for a controller that
+ * parses the raw string itself rather than through {@link PaginationQueryDto}.
+ */
+export function assertPageLimitWithinMax(limit: number): void {
+  if (limit > PAGINATION_MAX_LIMIT) {
+    throw new BadRequestException(
+      tr(
+        "errors.params.mustNotExceed",
+        `The value of "limit" must not exceed ${PAGINATION_MAX_LIMIT}`,
+        { param: "limit", max: PAGINATION_MAX_LIMIT },
+      ),
+    );
+  }
 }
 
 /**
  * Clamp caller-supplied pagination inputs into safe defaults. Returns the
  * safe `page`, `limit`, and `skip` (offset) values to use for the query.
  *
- * - `page` is clamped to at least 1.
+ * - `page` is clamped between 1 and {@link PAGINATION_MAX_PAGE}.
  * - `limit` is clamped between 1 and {@link PAGINATION_MAX_LIMIT} (or a
  *   caller-specified `maxLimit`, for a list whose rows are costly to build).
  * - Missing values fall back to defaults.
@@ -84,7 +121,10 @@ export function clampPagination(
 ): { page: number; limit: number; skip: number } {
   const defaultLimit = options.defaultLimit ?? PAGINATION_DEFAULT_LIMIT;
   const maxLimit = options.maxLimit ?? PAGINATION_MAX_LIMIT;
-  const safePage = Math.max(1, Math.floor(page ?? 1));
+  const safePage = Math.min(
+    PAGINATION_MAX_PAGE,
+    Math.max(1, Math.floor(page ?? 1)),
+  );
   const requested = Math.floor(limit ?? defaultLimit);
   const safeLimit = Math.min(maxLimit, Math.max(1, requested));
   return { page: safePage, limit: safeLimit, skip: (safePage - 1) * safeLimit };

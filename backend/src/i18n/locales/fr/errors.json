@@ -13,6 +13,7 @@
     "requiredForProvider": "Une valeur pour \"{{ param }}\" est requise pour le fournisseur {{ provider }}",
     "isTooLong": "La valeur de \"{{ param }}\" est trop longue",
     "maxLength": "La valeur de \"{{ param }}\" ne doit pas dépasser {{ max }} caractères",
+    "mustNotExceed": "La valeur de \"{{ param }}\" ne doit pas dépasser {{ max }}",
     "mustBeUrl": "La valeur de \"{{ param }}\" doit être une URL HTTP ou HTTPS valide",
     "mustBeExternalUrl": "La valeur de \"{{ param }}\" doit être une URL HTTP ou HTTPS valide pointant vers un hôte extérieur à ce serveur",
     "eitherRequired": "Une valeur pour \"{{ param }}\" ou \"{{ other }}\" est requise",

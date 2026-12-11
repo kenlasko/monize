@@ -1016,13 +1016,35 @@ describe("TransactionsController", () => {
       expect(mockService.findAll.mock.calls[0][7]).toBe(5000);
     });
 
-    it("reports the clamped page size on a delegate's empty listing", async () => {
+    it("accepts a page size of exactly PAGINATION_MAX_LIMIT", async () => {
+      mockService.findAll.mockResolvedValue({ data: [], total: 0 });
+      const args: unknown[] = [mockReq, ...Array(28).fill(undefined)];
+      args[10] = String(PAGINATION_MAX_LIMIT);
+
+      await (controller.findAll as (...a: unknown[]) => Promise<unknown>)(
+        ...args,
+      );
+
+      expect(mockService.findAll.mock.calls[0][7]).toBe(PAGINATION_MAX_LIMIT);
+    });
+
+    it("refuses a page size past PAGINATION_MAX_LIMIT before reading anything", async () => {
+      const args: unknown[] = [mockReq, ...Array(28).fill(undefined)];
+      args[10] = String(PAGINATION_MAX_LIMIT + 1);
+
+      await expect(
+        (controller.findAll as (...a: unknown[]) => Promise<unknown>)(...args),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockService.findAll).not.toHaveBeenCalled();
+    });
+
+    it("reports the requested page and page size on a delegate's empty listing", async () => {
       const delegateReq = {
         user: { id: "owner-1", isActing: true, delegationId: "del-1" },
       };
       const args: unknown[] = [delegateReq, ...Array(28).fill(undefined)];
       args[9] = "2";
-      args[10] = String(PAGINATION_MAX_LIMIT + 1);
+      args[10] = "5000";
 
       const result = await (
         controller.findAll as (...a: unknown[]) => Promise<unknown>
@@ -1032,7 +1054,7 @@ describe("TransactionsController", () => {
         data: [],
         pagination: {
           page: 2,
-          limit: PAGINATION_MAX_LIMIT,
+          limit: 5000,
           total: 0,
           totalPages: 0,
           hasMore: false,

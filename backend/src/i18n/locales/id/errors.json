@@ -13,6 +13,7 @@
     "requiredForProvider": "Penyedia {{ provider }} memerlukan nilai \"{{ param }}\"",
     "isTooLong": "Nilai \"{{ param }}\" terlalu panjang",
     "maxLength": "Nilai \"{{ param }}\" tidak boleh lebih dari {{ max }} karakter",
+    "mustNotExceed": "Nilai \"{{ param }}\" tidak boleh lebih dari {{ max }}",
     "mustBeUrl": "Nilai \"{{ param }}\" harus berupa URL HTTP atau HTTPS yang valid",
     "mustBeExternalUrl": "Nilai \"{{ param }}\" harus berupa URL HTTP atau HTTPS yang valid dan mengarah ke host di luar server ini",
     "eitherRequired": "Nilai \"{{ param }}\" atau \"{{ other }}\" wajib diisi",

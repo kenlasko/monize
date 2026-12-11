@@ -1,12 +1,17 @@
-import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { API_MAX_PAGE_LIMIT, REFRESH_SELECTED_MAX_IDS } from '@/lib/api-page-limits';
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  API_MAX_PAGE_LIMIT,
+  REFRESH_SELECTED_MAX_IDS,
+} from "@/lib/api-page-limits";
 
 /**
  * No call site may ask a paged endpoint for more rows than it accepts.
  *
- * The server does not clamp an over-cap `limit`, it rejects the request, and
+ * The server does not clamp an over-cap `limit`, it rejects the request (past
+ * `PAGINATION_MAX_LIMIT`; the app's own page size is the smaller
+ * `API_MAX_PAGE_LIMIT`, and this scan holds call sites to that), and
  * every one of these calls sits behind a `.catch()` that degrades to an empty
  * list. So the 400 never surfaces as an error -- it surfaces as a number that
  * is quietly, permanently zero. That is issue #1229 (the recurring-charges
@@ -23,13 +28,13 @@ import { API_MAX_PAGE_LIMIT, REFRESH_SELECTED_MAX_IDS } from '@/lib/api-page-lim
  * because a test around the one component that was fixed cannot catch the next
  * instance, and there was always a next instance.
  */
-const sources = import.meta.glob('/src/**/*.{ts,tsx}', {
-  query: '?raw',
+const sources = import.meta.glob("/src/**/*.{ts,tsx}", {
+  query: "?raw",
   eager: true,
-  import: 'default',
+  import: "default",
 }) as Record<string, string>;
 
-const REPO_ROOT = join(__dirname, '..', '..', '..');
+const REPO_ROOT = join(__dirname, "..", "..", "..");
 
 /**
  * The client methods that reach a capped endpoint, and the parameter that
@@ -38,10 +43,14 @@ const REPO_ROOT = join(__dirname, '..', '..', '..');
  * fails on the first request exactly as a raw one does.
  */
 const CAPPED_CALLS = [
-  { object: 'transactionsApi', method: 'getAll', key: 'limit' },
-  { object: 'transactionsApi', method: 'getAllPages', key: 'pageSize' },
-  { object: 'investmentsApi', method: 'getTransactions', key: 'limit' },
-  { object: 'investmentsApi', method: 'getAllTransactionPages', key: 'pageSize' },
+  { object: "transactionsApi", method: "getAll", key: "limit" },
+  { object: "transactionsApi", method: "getAllPages", key: "pageSize" },
+  { object: "investmentsApi", method: "getTransactions", key: "limit" },
+  {
+    object: "investmentsApi",
+    method: "getAllTransactionPages",
+    key: "pageSize",
+  },
 ] as const;
 
 /**
@@ -67,7 +76,9 @@ const KNOWN_VIOLATIONS: {
 
 /** Source files only: a test legitimately contains the call it asserts on. */
 function productionSources(): [string, string][] {
-  return Object.entries(sources).filter(([path]) => !/\.test\.tsx?$/.test(path));
+  return Object.entries(sources).filter(
+    ([path]) => !/\.test\.tsx?$/.test(path),
+  );
 }
 
 /**
@@ -76,8 +87,12 @@ function productionSources(): [string, string][] {
  * the method is tolerated because that is how the formatter writes these:
  * `transactionsApi\n  .getAll({ ... })`.
  */
-function callArguments(source: string, object: string, method: string): string[] {
-  const opener = new RegExp(`\\b${object}\\s*\\.\\s*${method}\\s*\\(`, 'g');
+function callArguments(
+  source: string,
+  object: string,
+  method: string,
+): string[] {
+  const opener = new RegExp(`\\b${object}\\s*\\.\\s*${method}\\s*\\(`, "g");
   const found: string[] = [];
   let match = opener.exec(source);
   while (match !== null) {
@@ -85,8 +100,8 @@ function callArguments(source: string, object: string, method: string): string[]
     let depth = 0;
     let end = open;
     for (; end < source.length; end++) {
-      if (source[end] === '(') depth++;
-      else if (source[end] === ')' && --depth === 0) break;
+      if (source[end] === "(") depth++;
+      else if (source[end] === ")" && --depth === 0) break;
     }
     found.push(source.slice(open + 1, end));
     opener.lastIndex = end;
@@ -97,7 +112,9 @@ function callArguments(source: string, object: string, method: string): string[]
 
 /** Numeric literals given to `key` inside one call's arguments. */
 function literalsFor(args: string, key: string): number[] {
-  return [...args.matchAll(new RegExp(`\\b${key}\\s*:\\s*(\\d+)`, 'g'))].map((m) => Number(m[1]));
+  return [...args.matchAll(new RegExp(`\\b${key}\\s*:\\s*(\\d+)`, "g"))].map(
+    (m) => Number(m[1]),
+  );
 }
 
 interface Offence {
@@ -130,18 +147,20 @@ function isKnown(offence: Offence): boolean {
   );
 }
 
-describe('paged endpoints are never asked for more than they accept', () => {
-  it('has no new over-cap call site', () => {
+describe("paged endpoints are never asked for more than they accept", () => {
+  it("has no new over-cap call site", () => {
     const offenders = overCapCallSites()
       .filter((offence) => !isKnown(offence))
-      .map((o) => `${o.path}: ${o.object}.${o.method}({ ${o.key}: ${o.value} })`);
+      .map(
+        (o) => `${o.path}: ${o.object}.${o.method}({ ${o.key}: ${o.value} })`,
+      );
 
     // The server answers 400, the call site's .catch() turns that into an empty
     // list, and the user reads a zero. Walk the pages or narrow the query.
     expect(offenders).toEqual([]);
   });
 
-  it('lists no known violation that has already been fixed', () => {
+  it("lists no known violation that has already been fixed", () => {
     const live = overCapCallSites();
     const stale = KNOWN_VIOLATIONS.filter(
       (known) =>
@@ -152,7 +171,10 @@ describe('paged endpoints are never asked for more than they accept', () => {
             offence.method === known.method &&
             offence.key === known.key,
         ),
-    ).map((known) => `${known.path}: ${known.object}.${known.method} -- fixed by ${known.fix}`);
+    ).map(
+      (known) =>
+        `${known.path}: ${known.object}.${known.method} -- fixed by ${known.fix}`,
+    );
 
     // A known violation is a defect being tracked, not a permitted one. Once
     // its fix lands the entry is wrong, and leaving it behind would quietly
@@ -160,55 +182,70 @@ describe('paged endpoints are never asked for more than they accept', () => {
     expect(stale).toEqual([]);
   });
 
-  it('still finds the calls it polices, so the scan cannot pass by accident', () => {
+  it("still finds the calls it polices, so the scan cannot pass by accident", () => {
     // Were a client method renamed, both checks above would sweep an empty set
     // and report success. This fails first and says what to update.
     const missing = CAPPED_CALLS.filter(
       ({ object, method }) =>
-        !productionSources().some(([, content]) => callArguments(content, object, method).length),
+        !productionSources().some(
+          ([, content]) => callArguments(content, object, method).length,
+        ),
     ).map(({ object, method }) => `${object}.${method}`);
 
     expect(missing).toEqual([]);
   });
 });
 
-describe('the client cap matches the caps the server enforces', () => {
+describe("the client page size stays within the ceiling the server enforces", () => {
   /**
-   * The server states this ceiling twice, in two unrelated shapes, and neither
-   * knows about the other: a shared DTO constant, and a hand-written check in
-   * the investment register's controller whose 400 message spells the number
-   * out in prose. Both are read here so a change to either fails against the
-   * client rather than reaching a user as a swallowed 400.
+   * The server's ceiling is `PAGINATION_MAX_LIMIT`: the DTOs of the deleted
+   * transactions and warranty lists bound `limit` with it, and the two
+   * controllers that parse `limit` by hand (`GET /transactions`,
+   * `GET /investment-transactions`) refuse through `assertPageLimitWithinMax`.
+   * The client's own page size may be smaller (issue #2993 raised the server's
+   * ceiling and kept the app at 200) but never larger, so a change on either
+   * side fails here rather than reaching a user as a swallowed 400.
    */
   function backendSource(relativePath: string): string {
-    return readFileSync(join(REPO_ROOT, relativePath), 'utf8');
+    return readFileSync(join(REPO_ROOT, relativePath), "utf8");
   }
 
-  it('matches PAGINATION_MAX_LIMIT on GET /transactions', () => {
-    const dto = backendSource('backend/src/common/dto/pagination-query.dto.ts');
-    const declared = /export const PAGINATION_MAX_LIMIT\s*=\s*(\d+)/.exec(dto);
+  it("is at most PAGINATION_MAX_LIMIT", () => {
+    const dto = backendSource("backend/src/common/dto/pagination-query.dto.ts");
+    const declared =
+      /export const PAGINATION_MAX_LIMIT\s*=\s*(\d[\d_]*)\s*;/.exec(dto);
 
-    expect(declared, 'PAGINATION_MAX_LIMIT not found -- update this test').toBeTruthy();
-    expect(Number(declared![1])).toBe(API_MAX_PAGE_LIMIT);
+    expect(
+      declared,
+      "PAGINATION_MAX_LIMIT not found -- update this test",
+    ).toBeTruthy();
+    expect(API_MAX_PAGE_LIMIT).toBeLessThanOrEqual(
+      Number(declared![1].replace(/_/g, "")),
+    );
   });
 
-  it('matches the hand-written cap on GET /investment-transactions', () => {
-    const controller = backendSource(
-      'backend/src/securities/investment-transactions.controller.ts',
-    );
-    const declared = /limitNum\s*>\s*(\d+)/.exec(controller);
-
-    expect(declared, 'the limit check was rewritten -- update this test').toBeTruthy();
-    expect(Number(declared![1])).toBe(API_MAX_PAGE_LIMIT);
+  it.each([
+    "backend/src/transactions/transactions.controller.ts",
+    "backend/src/securities/investment-transactions.controller.ts",
+  ])("%s refuses an over-cap limit through the same ceiling", (path) => {
+    expect(
+      /assertPageLimitWithinMax\(limitNum\)/.test(backendSource(path)),
+      "the limit check was rewritten -- update this test",
+    ).toBe(true);
   });
 
   // The selected-price refresh refuses a longer list outright; the client
   // batches by this number, so a raised or lowered cap must move both.
-  it('matches the id cap on POST /securities/prices/refresh/selected', () => {
-    const dto = backendSource('backend/src/securities/dto/refresh-security-prices.dto.ts');
+  it("matches the id cap on POST /securities/prices/refresh/selected", () => {
+    const dto = backendSource(
+      "backend/src/securities/dto/refresh-security-prices.dto.ts",
+    );
     const declared = /@ArrayMaxSize\((\d+)\)/.exec(dto);
 
-    expect(declared, '@ArrayMaxSize not found -- update this test').toBeTruthy();
+    expect(
+      declared,
+      "@ArrayMaxSize not found -- update this test",
+    ).toBeTruthy();
     expect(Number(declared![1])).toBe(REFRESH_SELECTED_MAX_IDS);
   });
 });

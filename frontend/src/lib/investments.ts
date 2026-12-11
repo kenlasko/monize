@@ -1,12 +1,12 @@
-import apiClient from './api';
-import { Account } from '@/types/account';
-import { TransactionStatus } from '@/types/transaction';
+import apiClient from "./api";
+import { Account } from "@/types/account";
+import { TransactionStatus } from "@/types/transaction";
 /**
  * Mirrors `BACKFILL_RANGES` in the backend's `backfill-prices-query.dto.ts`.
  * The server validates against its own allowlist; this keeps a caller from
  * sending a range the DTO would reject.
  */
-export type BackfillRange = '1y' | '2y' | '5y' | '10y' | 'ytd' | 'max';
+export type BackfillRange = "1y" | "2y" | "5y" | "10y" | "ytd" | "max";
 import {
   PortfolioSummary,
   PortfolioValuation,
@@ -38,8 +38,8 @@ import {
   InvestmentRegisterFilterOptions,
   PortfolioTagSummary,
   QuoteTablePreview,
-} from '@/types/investment';
-import { IntradayBreakdown } from '@/types/net-worth';
+} from "@/types/investment";
+import { IntradayBreakdown } from "@/types/net-worth";
 import type {
   BondInstrumentSummary,
   BondProgramSummary,
@@ -56,17 +56,20 @@ import type {
   BondRefreshProgress,
   SecurityBondScenarios,
   SecurityBondValuation,
-} from '@/types/bond';
+} from "@/types/bond";
 import {
   clearAllCache,
   dedupe,
   invalidateBalanceCaches,
   invalidateCache,
   invalidateScheduledFxReadModel,
-} from './apiCache';
-import { API_MAX_PAGE_LIMIT, REFRESH_SELECTED_MAX_IDS } from './api-page-limits';
-import { PORTFOLIO_VALUATION_TIMEOUT_MS } from './constants';
-import type { InvestmentTransactionSortField } from './investment-transaction-sort';
+} from "./apiCache";
+import {
+  API_MAX_PAGE_LIMIT,
+  REFRESH_SELECTED_MAX_IDS,
+} from "./api-page-limits";
+import { PORTFOLIO_VALUATION_TIMEOUT_MS } from "./constants";
+import type { InvestmentTransactionSortField } from "./investment-transaction-sort";
 
 /**
  * Two legs of one share transfer that the ledger never paired.
@@ -122,10 +125,10 @@ export const investmentsApi = {
     accountIds?: string[],
   ): Promise<UnlinkedTransferPair[]> => {
     const response = await apiClient.get<UnlinkedTransferPair[]>(
-      '/investment-transactions/unlinked-transfer-pairs',
+      "/investment-transactions/unlinked-transfer-pairs",
       {
         params: accountIds?.length
-          ? { accountIds: accountIds.join(',') }
+          ? { accountIds: accountIds.join(",") }
           : undefined,
       },
     );
@@ -141,61 +144,106 @@ export const investmentsApi = {
     outTransactionId: string;
     inTransactionId: string;
   }): Promise<void> => {
-    await apiClient.post(
-      '/investment-transactions/link-transfer-pair',
-      params,
-    );
+    await apiClient.post("/investment-transactions/link-transfer-pair", params);
     // The pairing rewrote both holdings' stored basis.
     clearAllCache();
   },
 
   // Get portfolio summary
-  getPortfolioSummary: async (accountIds?: string[]): Promise<PortfolioSummary> => {
-    const cacheKey = `investments:summary:${accountIds?.join(',') || 'all'}`;
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<PortfolioSummary>('/portfolio/summary', {
-        params: accountIds && accountIds.length > 0 ? { accountIds: accountIds.join(',') } : undefined,
-        timeout: PORTFOLIO_VALUATION_TIMEOUT_MS,
-      });
-      return response.data;
-    }, 60_000);
+  getPortfolioSummary: async (
+    accountIds?: string[],
+  ): Promise<PortfolioSummary> => {
+    const cacheKey = `investments:summary:${accountIds?.join(",") || "all"}`;
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<PortfolioSummary>(
+          "/portfolio/summary",
+          {
+            params:
+              accountIds && accountIds.length > 0
+                ? { accountIds: accountIds.join(",") }
+                : undefined,
+            timeout: PORTFOLIO_VALUATION_TIMEOUT_MS,
+          },
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
   // The portfolio's value and holdings now, without the since-inception
   // returns: for a surface that shows no return and should not wait for them.
-  getPortfolioValuation: async (accountIds?: string[]): Promise<PortfolioValuation> => {
-    const cacheKey = `investments:valuation:${accountIds?.join(',') || 'all'}`;
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<PortfolioValuation>('/portfolio/valuation', {
-        params: accountIds && accountIds.length > 0 ? { accountIds: accountIds.join(',') } : undefined,
-        timeout: PORTFOLIO_VALUATION_TIMEOUT_MS,
-      });
-      return response.data;
-    }, 60_000);
+  getPortfolioValuation: async (
+    accountIds?: string[],
+  ): Promise<PortfolioValuation> => {
+    const cacheKey = `investments:valuation:${accountIds?.join(",") || "all"}`;
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<PortfolioValuation>(
+          "/portfolio/valuation",
+          {
+            params:
+              accountIds && accountIds.length > 0
+                ? { accountIds: accountIds.join(",") }
+                : undefined,
+            timeout: PORTFOLIO_VALUATION_TIMEOUT_MS,
+          },
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
   // Get asset allocation
-  getAssetAllocation: async (accountIds?: string[]): Promise<AssetAllocation> => {
-    const cacheKey = `investments:allocation:${accountIds?.join(',') || 'all'}`;
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<AssetAllocation>('/portfolio/allocation', {
-        params: accountIds && accountIds.length > 0 ? { accountIds: accountIds.join(',') } : undefined,
-      });
-      return response.data;
-    }, 60_000);
+  getAssetAllocation: async (
+    accountIds?: string[],
+  ): Promise<AssetAllocation> => {
+    const cacheKey = `investments:allocation:${accountIds?.join(",") || "all"}`;
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<AssetAllocation>(
+          "/portfolio/allocation",
+          {
+            params:
+              accountIds && accountIds.length > 0
+                ? { accountIds: accountIds.join(",") }
+                : undefined,
+          },
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
   // Get portfolio "exposure by tag" allocation. Overlapping exposure: a
   // multi-tagged holding counts in full under each tag, so percentages can sum
   // to more than 100%.
-  getAllocationByTag: async (accountIds?: string[]): Promise<AssetAllocation> => {
-    const cacheKey = `investments:allocation-by-tag:${accountIds?.join(',') || 'all'}`;
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<AssetAllocation>('/portfolio/allocation/by-tag', {
-        params: accountIds && accountIds.length > 0 ? { accountIds: accountIds.join(',') } : undefined,
-      });
-      return response.data;
-    }, 60_000);
+  getAllocationByTag: async (
+    accountIds?: string[],
+  ): Promise<AssetAllocation> => {
+    const cacheKey = `investments:allocation-by-tag:${accountIds?.join(",") || "all"}`;
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<AssetAllocation>(
+          "/portfolio/allocation/by-tag",
+          {
+            params:
+              accountIds && accountIds.length > 0
+                ? { accountIds: accountIds.join(",") }
+                : undefined,
+          },
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
   // What the portfolio's held securities are tagged with: the KEY:VALUE keys
@@ -207,16 +255,23 @@ export const investmentsApi = {
   getPortfolioTagSummary: async (
     accountIds?: string[],
   ): Promise<PortfolioTagSummary> => {
-    const cacheKey = `investments:tag-keys:${accountIds?.join(',') || 'all'}`;
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<PortfolioTagSummary>('/portfolio/tag-keys', {
-        params:
-          accountIds && accountIds.length > 0
-            ? { accountIds: accountIds.join(',') }
-            : undefined,
-      });
-      return response.data;
-    }, 60_000);
+    const cacheKey = `investments:tag-keys:${accountIds?.join(",") || "all"}`;
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<PortfolioTagSummary>(
+          "/portfolio/tag-keys",
+          {
+            params:
+              accountIds && accountIds.length > 0
+                ? { accountIds: accountIds.join(",") }
+                : undefined,
+          },
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
   // Get portfolio allocation aggregated by the value of one KEY:VALUE tag key
@@ -226,21 +281,25 @@ export const investmentsApi = {
     key: string,
     accountIds?: string[],
   ): Promise<AssetAllocation> => {
-    const cacheKey = `investments:allocation-by-tag-key:${key}:${accountIds?.join(',') || 'all'}`;
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<AssetAllocation>(
-        '/portfolio/allocation/by-tag-key',
-        {
-          params: {
-            key,
-            ...(accountIds && accountIds.length > 0
-              ? { accountIds: accountIds.join(',') }
-              : {}),
+    const cacheKey = `investments:allocation-by-tag-key:${key}:${accountIds?.join(",") || "all"}`;
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<AssetAllocation>(
+          "/portfolio/allocation/by-tag-key",
+          {
+            params: {
+              key,
+              ...(accountIds && accountIds.length > 0
+                ? { accountIds: accountIds.join(",") }
+                : {}),
+            },
           },
-        },
-      );
-      return response.data;
-    }, 60_000);
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
   // Suggest a description and website for a security from the Yahoo provider
@@ -259,7 +318,7 @@ export const investmentsApi = {
       symbol: string;
       description: string | null;
       website: string | null;
-    }>('/securities/profile-description', {
+    }>("/securities/profile-description", {
       params: { symbol, ...(exchange ? { exchange } : {}) },
     });
     return response.data;
@@ -267,9 +326,9 @@ export const investmentsApi = {
 
   // Get all investment accounts
   getInvestmentAccounts: async (): Promise<Account[]> => {
-    const cacheKey = 'investments:accounts';
+    const cacheKey = "investments:accounts";
     return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<Account[]>('/portfolio/accounts');
+      const response = await apiClient.get<Account[]>("/portfolio/accounts");
       return response.data;
     });
   },
@@ -278,7 +337,7 @@ export const investmentsApi = {
   // Bypasses apiCache; the chart caches in sessionStorage instead so a manual
   // Refresh can selectively invalidate just the intraday entries.
   getIntradayValue: async (params: {
-    range: '1d' | '1w' | 'mtd' | '1m';
+    range: "1d" | "1w" | "mtd" | "1m";
     accountIds?: string;
     displayCurrency?: string;
   }): Promise<{
@@ -304,9 +363,9 @@ export const investmentsApi = {
        */
       sessionClose?: true;
     }>;
-    interval: '1m' | '2m' | '5m' | '15m' | '30m' | '60m' | '90m';
+    interval: "1m" | "2m" | "5m" | "15m" | "30m" | "60m" | "90m";
     currency: string;
-    range: '1d' | '1w' | 'mtd' | '1m';
+    range: "1d" | "1w" | "mtd" | "1m";
     fetchedAt: string;
     skippedSymbols: string[];
     failedSymbols: string[];
@@ -320,7 +379,9 @@ export const investmentsApi = {
     /** The securities behind `pricesComplete: false`. */
     unpricedSecurityIds?: string[];
   }> => {
-    const response = await apiClient.get('/portfolio/intraday-value', { params });
+    const response = await apiClient.get("/portfolio/intraday-value", {
+      params,
+    });
     return response.data;
   },
 
@@ -329,12 +390,12 @@ export const investmentsApi = {
   // metadata as getIntradayValue so the caller can apply identical fallback
   // handling. Backend caches for 60s; not cached in sessionStorage here.
   getIntradayBreakdown: async (params: {
-    range: '1d' | '1w' | 'mtd' | '1m';
+    range: "1d" | "1w" | "mtd" | "1m";
     accountIds?: string;
     displayCurrency?: string;
   }): Promise<IntradayBreakdown> => {
     const response = await apiClient.get<IntradayBreakdown>(
-      '/portfolio/intraday-breakdown',
+      "/portfolio/intraday-breakdown",
       { params },
     );
     return response.data;
@@ -342,16 +403,22 @@ export const investmentsApi = {
 
   // Get top movers (daily price changes)
   getTopMovers: async (): Promise<TopMover[]> => {
-    const cacheKey = 'investments:topMovers';
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<TopMover[]>('/portfolio/top-movers');
-      return response.data;
-    }, 60_000);
+    const cacheKey = "investments:topMovers";
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<TopMover[]>(
+          "/portfolio/top-movers",
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
   // Get all holdings
   getHoldings: async (accountId?: string): Promise<Holding[]> => {
-    const response = await apiClient.get<Holding[]>('/holdings', {
+    const response = await apiClient.get<Holding[]>("/holdings", {
       params: accountId ? { accountId } : undefined,
     });
     return response.data;
@@ -369,7 +436,7 @@ export const investmentsApi = {
       holdingsCreated: number;
       holdingsUpdated: number;
       holdingsDeleted: number;
-    }>('/holdings/rebuild');
+    }>("/holdings/rebuild");
     // Rebuilt holdings revalue every brokerage account the Accounts page and
     // the dashboard total read, not only the investment reads.
     invalidateBalanceCaches();
@@ -388,7 +455,7 @@ export const investmentsApi = {
     const response = await apiClient.get<{
       quantity: number;
       averageCost: number;
-    }>('/holdings/at', { params });
+    }>("/holdings/at", { params });
     return response.data;
   },
 
@@ -417,15 +484,17 @@ export const investmentsApi = {
     needsChargeReview?: boolean;
     /** The column the register is sorted by; absent is the date, newest first. */
     sortBy?: InvestmentTransactionSortField;
-    sortDirection?: 'asc' | 'desc';
+    sortDirection?: "asc" | "desc";
   }): Promise<PaginatedInvestmentTransactions> => {
     const { securityIds, ...rest } = params ?? {};
     const response = await apiClient.get<PaginatedInvestmentTransactions>(
-      '/investment-transactions',
+      "/investment-transactions",
       {
         params: {
           ...rest,
-          ...(securityIds?.length ? { securityIds: securityIds.join(',') } : {}),
+          ...(securityIds?.length
+            ? { securityIds: securityIds.join(",") }
+            : {}),
         },
       },
     );
@@ -436,9 +505,10 @@ export const investmentsApi = {
    * Every investment transaction matching the filter, walked a page at a time.
    *
    * The counterpart to `transactionsApi.getAllPages`, and it exists for the
-   * same reason: `GET /investment-transactions` rejects a `limit` above
-   * {@link API_MAX_PAGE_LIMIT} with a 400 rather than clamping it, so a caller
-   * that wants more than one page walks the pages. Reaching for a bigger
+   * same reason: the app pages at {@link API_MAX_PAGE_LIMIT}, and
+   * `GET /investment-transactions` rejects a `limit` above the server's ceiling
+   * with a 400 rather than clamping it, so a caller that wants more than one
+   * page walks the pages. Reaching for a bigger
    * `limit` produces a request the server refuses, which every caller here
    * degrades into an empty list -- a figure that reads as a confident zero.
    *
@@ -456,12 +526,12 @@ export const investmentsApi = {
     accountIds?: string;
     displayCurrency?: string;
   }): Promise<DailyMovementsResponse> => {
-    const cacheKey = `investments:daily-movements:${params.startDate}:${params.endDate}:${params.accountIds ?? ''}:${params.displayCurrency ?? ''}`;
+    const cacheKey = `investments:daily-movements:${params.startDate}:${params.endDate}:${params.accountIds ?? ""}:${params.displayCurrency ?? ""}`;
     return dedupe(
       cacheKey,
       async () => {
         const response = await apiClient.get<DailyMovementsResponse>(
-          '/portfolio/daily-movements',
+          "/portfolio/daily-movements",
           { params },
         );
         return response.data;
@@ -476,12 +546,12 @@ export const investmentsApi = {
     accountIds?: string;
     displayCurrency?: string;
   }): Promise<DailyMovementDetailResponse> => {
-    const cacheKey = `investments:daily-movements:detail:${params.date}:${params.accountIds ?? ''}:${params.displayCurrency ?? ''}`;
+    const cacheKey = `investments:daily-movements:detail:${params.date}:${params.accountIds ?? ""}:${params.displayCurrency ?? ""}`;
     return dedupe(
       cacheKey,
       async () => {
         const response = await apiClient.get<DailyMovementDetailResponse>(
-          '/portfolio/daily-movements/detail',
+          "/portfolio/daily-movements/detail",
           { params },
         );
         return response.data;
@@ -529,8 +599,10 @@ export const investmentsApi = {
     accountIds?: string[],
   ): Promise<InvestmentRegisterFilterOptions> => {
     const response = await apiClient.get<InvestmentRegisterFilterOptions>(
-      '/investment-transactions/filter-options',
-      { params: accountIds?.length ? { accountIds: accountIds.join(',') } : {} },
+      "/investment-transactions/filter-options",
+      {
+        params: accountIds?.length ? { accountIds: accountIds.join(",") } : {},
+      },
     );
     return response.data;
   },
@@ -542,7 +614,7 @@ export const investmentsApi = {
     endDate?: string;
   }): Promise<RealizedGainEntry[]> => {
     const response = await apiClient.get<RealizedGainEntry[]>(
-      '/investment-transactions/realized-gains',
+      "/investment-transactions/realized-gains",
       { params },
     );
     return response.data;
@@ -553,10 +625,10 @@ export const investmentsApi = {
     accountIds?: string;
     startDate: string;
     endDate: string;
-    granularity?: 'month' | 'day';
+    granularity?: "month" | "day";
   }): Promise<CapitalGainEntry[]> => {
     const response = await apiClient.get<CapitalGainEntry[]>(
-      '/investment-transactions/capital-gains',
+      "/investment-transactions/capital-gains",
       { params },
     );
     return response.data;
@@ -567,7 +639,7 @@ export const investmentsApi = {
     data: CreateInvestmentTransactionData,
   ): Promise<InvestmentTransaction> => {
     const response = await apiClient.post<InvestmentTransaction>(
-      '/investment-transactions',
+      "/investment-transactions",
       data,
     );
     invalidateBalanceCaches();
@@ -592,7 +664,7 @@ export const investmentsApi = {
     const response = await apiClient.post<{
       transferOut: InvestmentTransaction;
       transferIn: InvestmentTransaction;
-    }>('/investment-transactions/transfer-security', data);
+    }>("/investment-transactions/transfer-security", data);
     invalidateBalanceCaches();
     return response.data;
   },
@@ -603,7 +675,7 @@ export const investmentsApi = {
     // destinationAccountId is only used when editing a security-transfer leg,
     // to reroute the paired leg's account. securityId null clears the row's
     // security; omitted, it is left as it is.
-    data: Omit<Partial<CreateInvestmentTransactionData>, 'securityId'> & {
+    data: Omit<Partial<CreateInvestmentTransactionData>, "securityId"> & {
       securityId?: string | null;
       destinationAccountId?: string;
     },
@@ -659,7 +731,7 @@ export const investmentsApi = {
 
   // Get all securities
   getSecurities: async (includeInactive = false): Promise<Security[]> => {
-    const response = await apiClient.get<Security[]>('/securities', {
+    const response = await apiClient.get<Security[]>("/securities", {
       params: includeInactive ? { includeInactive: true } : undefined,
     });
     return response.data;
@@ -667,18 +739,29 @@ export const investmentsApi = {
 
   // Get favourite securities with latest price and daily change (for the dashboard widget)
   getFavouriteSecurities: async (): Promise<FavouriteSecurityQuote[]> => {
-    const cacheKey = 'investments:favouriteSecurities';
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<FavouriteSecurityQuote[]>('/securities/favourites');
-      return response.data;
-    }, 60_000);
+    const cacheKey = "investments:favouriteSecurities";
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<FavouriteSecurityQuote[]>(
+          "/securities/favourites",
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
   // Toggle a security's favourite flag. Invalidates the cached favourites list
   // so the dashboard widget reflects the change on next load.
-  setSecurityFavourite: async (id: string, isFavourite: boolean): Promise<Security> => {
-    const response = await apiClient.patch<Security>(`/securities/${id}`, { isFavourite });
-    invalidateCache('investments:favouriteSecurities');
+  setSecurityFavourite: async (
+    id: string,
+    isFavourite: boolean,
+  ): Promise<Security> => {
+    const response = await apiClient.patch<Security>(`/securities/${id}`, {
+      isFavourite,
+    });
+    invalidateCache("investments:favouriteSecurities");
     return response.data;
   },
 
@@ -692,21 +775,25 @@ export const investmentsApi = {
   // for the security detail page. Deliberately uncached: it is the page's
   // primary data, and a stale position after a trade would be misleading.
   getSecurityDetail: async (id: string): Promise<SecurityDetail> => {
-    const response = await apiClient.get<SecurityDetail>(`/securities/${id}/detail`);
+    const response = await apiClient.get<SecurityDetail>(
+      `/securities/${id}/detail`,
+    );
     return response.data;
   },
 
   // Country names for the manual ETF/fund allocation picker: canonical list
   // plus any custom countries the user has saved, base-currency country first.
   getCountryOptions: async (): Promise<string[]> => {
-    const response = await apiClient.get<string[]>('/securities/country-options');
+    const response = await apiClient.get<string[]>(
+      "/securities/country-options",
+    );
     return response.data;
   },
 
   // Asset-class names for the manual ETF/fund allocation picker: exactly the
   // free-text classes the user has already saved on a security.
   getAssetOptions: async (): Promise<string[]> => {
-    const response = await apiClient.get<string[]>('/securities/asset-options');
+    const response = await apiClient.get<string[]>("/securities/asset-options");
     return response.data;
   },
 
@@ -716,10 +803,10 @@ export const investmentsApi = {
   deleteAssetOption: async (
     name: string,
   ): Promise<{ name: string; removedFrom: number }> => {
-    const response = await apiClient.delete<{ name: string; removedFrom: number }>(
-      '/securities/asset-options',
-      { params: { name } },
-    );
+    const response = await apiClient.delete<{
+      name: string;
+      removedFrom: number;
+    }>("/securities/asset-options", { params: { name } });
     // The class leaves every security's weightings, which the asset-class
     // breakdown and allocation views are computed from.
     invalidateBalanceCaches();
@@ -728,14 +815,17 @@ export const investmentsApi = {
 
   // Create security
   createSecurity: async (data: CreateSecurityData): Promise<Security> => {
-    const response = await apiClient.post<Security>('/securities', data);
+    const response = await apiClient.post<Security>("/securities", data);
     // A link to a bond program makes the server write engine prices.
-    if (data.bondProgramId !== undefined) invalidateCache('investments:');
+    if (data.bondProgramId !== undefined) invalidateCache("investments:");
     return response.data;
   },
 
   // Update security
-  updateSecurity: async (id: string, data: Partial<CreateSecurityData>): Promise<Security> => {
+  updateSecurity: async (
+    id: string,
+    data: Partial<CreateSecurityData>,
+  ): Promise<Security> => {
     const response = await apiClient.patch<Security>(`/securities/${id}`, data);
     // Issue #1167: the scheduled-transaction read model (`scheduled:all`) carries
     // server-derived, current-settlement-pair FX fields
@@ -757,7 +847,9 @@ export const investmentsApi = {
 
   // Deactivate security
   deactivateSecurity: async (id: string): Promise<Security> => {
-    const response = await apiClient.post<Security>(`/securities/${id}/deactivate`);
+    const response = await apiClient.post<Security>(
+      `/securities/${id}/deactivate`,
+    );
     // The portfolio values only active securities: an inactive holding is unpriced.
     invalidateBalanceCaches();
     return response.data;
@@ -765,7 +857,9 @@ export const investmentsApi = {
 
   // Activate security
   activateSecurity: async (id: string): Promise<Security> => {
-    const response = await apiClient.post<Security>(`/securities/${id}/activate`);
+    const response = await apiClient.post<Security>(
+      `/securities/${id}/activate`,
+    );
     // The portfolio values only active securities: an inactive holding is unpriced.
     invalidateBalanceCaches();
     return response.data;
@@ -781,13 +875,13 @@ export const investmentsApi = {
 
   // Get security IDs that have investment transactions
   getUsedSecurityIds: async (): Promise<string[]> => {
-    const response = await apiClient.get<string[]>('/securities/used');
+    const response = await apiClient.get<string[]>("/securities/used");
     return response.data;
   },
 
   // Search securities
   searchSecurities: async (query: string): Promise<Security[]> => {
-    const response = await apiClient.get<Security[]>('/securities/search', {
+    const response = await apiClient.get<Security[]>("/securities/search", {
       params: { q: query },
     });
     return response.data;
@@ -795,9 +889,12 @@ export const investmentsApi = {
 
   /** Read a web page's price table the way the html_table provider will; stores nothing. */
   previewQuoteTable: async (url: string): Promise<QuoteTablePreview> => {
-    const response = await apiClient.post<QuoteTablePreview>('/quote-tables/preview', {
-      url,
-    });
+    const response = await apiClient.post<QuoteTablePreview>(
+      "/quote-tables/preview",
+      {
+        url,
+      },
+    );
     return response.data;
   },
 
@@ -805,24 +902,24 @@ export const investmentsApi = {
   lookupSecurity: async (
     query: string,
     preferredExchanges?: string[],
-    provider?: 'yahoo' | 'msn' | 'auto',
+    provider?: "yahoo" | "msn" | "auto",
   ): Promise<{
     symbol: string;
     name: string;
     exchange: string | null;
     securityType: string | null;
     currencyCode: string | null;
-    provider?: 'yahoo' | 'msn';
+    provider?: "yahoo" | "msn";
     msnInstrumentId?: string | null;
   } | null> => {
     const params: Record<string, string> = { q: query };
     if (preferredExchanges && preferredExchanges.length > 0) {
-      params.exchanges = preferredExchanges.join(',');
+      params.exchanges = preferredExchanges.join(",");
     }
     if (provider) {
       params.provider = provider;
     }
-    const response = await apiClient.get('/securities/lookup', {
+    const response = await apiClient.get("/securities/lookup", {
       params,
     });
     return response.data;
@@ -831,7 +928,7 @@ export const investmentsApi = {
   lookupSecurityCandidates: async (
     query: string,
     preferredExchanges?: string[],
-    provider?: 'yahoo' | 'msn' | 'lse' | 'deutsche_boerse' | 'auto',
+    provider?: "yahoo" | "msn" | "lse" | "deutsche_boerse" | "auto",
   ): Promise<
     Array<{
       symbol: string;
@@ -839,18 +936,18 @@ export const investmentsApi = {
       exchange: string | null;
       securityType: string | null;
       currencyCode: string | null;
-      provider?: 'yahoo' | 'msn' | 'lse' | 'deutsche_boerse';
+      provider?: "yahoo" | "msn" | "lse" | "deutsche_boerse";
       msnInstrumentId?: string | null;
     }>
   > => {
     const params: Record<string, string> = { q: query };
     if (preferredExchanges && preferredExchanges.length > 0) {
-      params.exchanges = preferredExchanges.join(',');
+      params.exchanges = preferredExchanges.join(",");
     }
     if (provider) {
       params.provider = provider;
     }
-    const response = await apiClient.get('/securities/lookup/candidates', {
+    const response = await apiClient.get("/securities/lookup/candidates", {
       params,
     });
     return response.data || [];
@@ -873,9 +970,13 @@ export const investmentsApi = {
     // The default 10s axios timeout is too short for this endpoint -- it
     // hits Yahoo Finance once per active security and can easily exceed
     // 10s for larger catalogs. Give it 2 minutes.
-    const response = await apiClient.post('/securities/prices/refresh', undefined, {
-      timeout: 120_000,
-    });
+    const response = await apiClient.post(
+      "/securities/prices/refresh",
+      undefined,
+      {
+        timeout: 120_000,
+      },
+    );
     // A stored close values every holding, so it moves every portfolio total
     // and every investment account's market value, not only `investments:`.
     invalidateBalanceCaches();
@@ -886,20 +987,28 @@ export const investmentsApi = {
   // REFRESH_SELECTED_MAX_IDS ids and refuses a longer list, so a longer one is
   // sent in consecutive batches (one after another, not at once: each batch
   // asks a quote provider once per security) and the answers are added up.
-  refreshSelectedPrices: async (securityIds: string[]): Promise<SelectedPriceRefreshResult> => {
+  refreshSelectedPrices: async (
+    securityIds: string[],
+  ): Promise<SelectedPriceRefreshResult> => {
     const batches: string[][] = [];
-    for (let start = 0; start < securityIds.length; start += REFRESH_SELECTED_MAX_IDS) {
+    for (
+      let start = 0;
+      start < securityIds.length;
+      start += REFRESH_SELECTED_MAX_IDS
+    ) {
       batches.push(securityIds.slice(start, start + REFRESH_SELECTED_MAX_IDS));
     }
     let combined: SelectedPriceRefreshResult | null = null;
     try {
       for (const batch of batches.length > 0 ? batches : [securityIds]) {
         const response = await apiClient.post<SelectedPriceRefreshResult>(
-          '/securities/prices/refresh/selected',
+          "/securities/prices/refresh/selected",
           { securityIds: batch },
           { timeout: 120_000 },
         );
-        combined = combined ? addPriceRefreshResults(combined, response.data) : response.data;
+        combined = combined
+          ? addPriceRefreshResults(combined, response.data)
+          : response.data;
       }
     } finally {
       // Only when a price was actually written. A refresh that updated nothing
@@ -944,7 +1053,7 @@ export const investmentsApi = {
 
   // Get price update status
   getPriceStatus: async (): Promise<{ lastUpdated: string | null }> => {
-    const response = await apiClient.get('/securities/prices/status');
+    const response = await apiClient.get("/securities/prices/status");
     return response.data;
   },
 
@@ -956,7 +1065,7 @@ export const investmentsApi = {
     const response = await apiClient.get<{
       yahoo: { ready: boolean };
       msn: { ready: boolean };
-    }>('/securities/providers/status');
+    }>("/securities/providers/status");
     return response.data;
   },
 
@@ -968,7 +1077,9 @@ export const investmentsApi = {
     return response.data;
   },
 
-  getSecurityDocuments: async (securityId: string): Promise<SecurityDocument[]> => {
+  getSecurityDocuments: async (
+    securityId: string,
+  ): Promise<SecurityDocument[]> => {
     const response = await apiClient.get<SecurityDocument[]>(
       `/securities/${securityId}/documents`,
     );
@@ -1021,18 +1132,25 @@ export const investmentsApi = {
     securityId: string,
     options: { startDate?: string; endDate?: string; limit?: number } = {},
   ): Promise<SecurityPrice[]> => {
-    const { startDate = '', endDate = '', limit } = options;
-    const cacheKey = `investments:prices:${securityId}:${startDate}:${endDate}:${limit ?? ''}`;
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<SecurityPrice[]>(`/securities/${securityId}/prices`, {
-        params: {
-          ...(startDate ? { startDate } : {}),
-          ...(endDate ? { endDate } : {}),
-          ...(limit !== undefined ? { limit } : {}),
-        },
-      });
-      return response.data;
-    }, 60_000);
+    const { startDate = "", endDate = "", limit } = options;
+    const cacheKey = `investments:prices:${securityId}:${startDate}:${endDate}:${limit ?? ""}`;
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<SecurityPrice[]>(
+          `/securities/${securityId}/prices`,
+          {
+            params: {
+              ...(startDate ? { startDate } : {}),
+              ...(endDate ? { endDate } : {}),
+              ...(limit !== undefined ? { limit } : {}),
+            },
+          },
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
   /**
@@ -1040,11 +1158,17 @@ export const investmentsApi = {
    * the picker can grey out an index that cannot yet be drawn.
    */
   getMarketIndexes: async (): Promise<MarketIndex[]> => {
-    const cacheKey = 'investments:market-indexes';
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<MarketIndex[]>('/investments/performance/indexes');
-      return response.data;
-    }, 300_000);
+    const cacheKey = "investments:market-indexes";
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<MarketIndex[]>(
+          "/investments/performance/indexes",
+        );
+        return response.data;
+      },
+      300_000,
+    );
   },
 
   /**
@@ -1061,11 +1185,15 @@ export const investmentsApi = {
     endDate?: string;
   }): Promise<PerformanceComparison> => {
     const response = await apiClient.get<PerformanceComparison>(
-      '/investments/performance/comparison',
+      "/investments/performance/comparison",
       {
         params: {
-          ...(params.securityIds?.length ? { securityIds: params.securityIds.join(',') } : {}),
-          ...(params.indexCodes?.length ? { indexCodes: params.indexCodes.join(',') } : {}),
+          ...(params.securityIds?.length
+            ? { securityIds: params.securityIds.join(",") }
+            : {}),
+          ...(params.indexCodes?.length
+            ? { indexCodes: params.indexCodes.join(",") }
+            : {}),
           ...(params.startDate ? { startDate: params.startDate } : {}),
           ...(params.endDate ? { endDate: params.endDate } : {}),
         },
@@ -1077,14 +1205,16 @@ export const investmentsApi = {
   // The catalog's programs, for the security form's program picker. Reference
   // data, identical for every user, so it is not cached per user here.
   listBondPrograms: async (): Promise<BondProgramSummary[]> => {
-    const response = await apiClient.get<BondProgramSummary[]>('/bonds/programs');
+    const response =
+      await apiClient.get<BondProgramSummary[]>("/bonds/programs");
     return response.data;
   },
 
   // The bond catalog's series, for the transaction form's series picker.
   // Reference data, identical for every user, so it is not cached per user here.
   listBondInstruments: async (): Promise<BondInstrumentSummary[]> => {
-    const response = await apiClient.get<BondInstrumentSummary[]>('/bonds/instruments');
+    const response =
+      await apiClient.get<BondInstrumentSummary[]>("/bonds/instruments");
     return response.data;
   },
 
@@ -1095,7 +1225,7 @@ export const investmentsApi = {
     seriesCode: string,
   ): Promise<FetchBondSeriesResult> => {
     const response = await apiClient.post<FetchBondSeriesResult>(
-      '/bonds/instruments/fetch',
+      "/bonds/instruments/fetch",
       { countryCode, seriesCode },
     );
     return response.data;
@@ -1111,9 +1241,11 @@ export const investmentsApi = {
   ): Promise<BondOffer> => {
     const params: Record<string, string> = { countryCode };
     if (assume && assume.length > 0) {
-      params.assume = assume.map((a) => `${a.benchmarkId}:${a.value}`).join(',');
+      params.assume = assume
+        .map((a) => `${a.benchmarkId}:${a.value}`)
+        .join(",");
     }
-    const response = await apiClient.get<BondOffer>('/bonds/offer', { params });
+    const response = await apiClient.get<BondOffer>("/bonds/offer", { params });
     return response.data;
   },
 
@@ -1125,7 +1257,9 @@ export const investmentsApi = {
   ): Promise<BondHistory> => {
     const params: Record<string, string> = { countryCode };
     if (programCode) params.programCode = programCode;
-    const response = await apiClient.get<BondHistory>('/bonds/history', { params });
+    const response = await apiClient.get<BondHistory>("/bonds/history", {
+      params,
+    });
     return response.data;
   },
 
@@ -1163,7 +1297,10 @@ export const investmentsApi = {
   // The auctions of the security's program the issuer lists around `date`. Read
   // from the issuer's site and charged against the fetch allowance: asked only
   // when the person asks, never on opening a form. Nothing is stored.
-  getBondAuctions: async (securityId: string, date: string): Promise<BondAuctions> => {
+  getBondAuctions: async (
+    securityId: string,
+    date: string,
+  ): Promise<BondAuctions> => {
     const response = await apiClient.get<BondAuctions>(
       `/bonds/securities/${securityId}/auctions`,
       { params: { date } },
@@ -1201,7 +1338,12 @@ export const investmentsApi = {
     const { excludeTransactionId, ...rest } = params;
     const response = await apiClient.get<BondRedemptionSplit>(
       `/bonds/securities/${securityId}/redemption-split`,
-      { params: { ...rest, ...(excludeTransactionId ? { excludeTransactionId } : {}) } },
+      {
+        params: {
+          ...rest,
+          ...(excludeTransactionId ? { excludeTransactionId } : {}),
+        },
+      },
     );
     return response.data;
   },
@@ -1241,7 +1383,7 @@ export const investmentsApi = {
       {
         params: {
           benchmarkId,
-          values: values.join(','),
+          values: values.join(","),
           ...(asOf ? { asOf } : {}),
         },
       },
@@ -1251,7 +1393,9 @@ export const investmentsApi = {
 
   // How far the server's synchronous fetch for a bond program has got. Polled
   // while a Refresh runs, so it is never cached.
-  getBondRefreshProgress: async (programId: string): Promise<BondRefreshProgress> => {
+  getBondRefreshProgress: async (
+    programId: string,
+  ): Promise<BondRefreshProgress> => {
     const response = await apiClient.get<BondRefreshProgress>(
       `/bonds/programs/${programId}/refresh-progress`,
     );
@@ -1275,65 +1419,117 @@ export const investmentsApi = {
   },
 
   // Create a manual price entry for a security
-  createSecurityPrice: async (securityId: string, data: CreateSecurityPriceData): Promise<SecurityPrice> => {
-    const response = await apiClient.post<SecurityPrice>(`/securities/${securityId}/prices`, data);
+  createSecurityPrice: async (
+    securityId: string,
+    data: CreateSecurityPriceData,
+  ): Promise<SecurityPrice> => {
+    const response = await apiClient.post<SecurityPrice>(
+      `/securities/${securityId}/prices`,
+      data,
+    );
     // A stored close values every holding, so every total is stale, not only the price reads.
     invalidateBalanceCaches();
     return response.data;
   },
 
   // Update a price entry
-  updateSecurityPrice: async (securityId: string, priceId: number, data: Partial<CreateSecurityPriceData>): Promise<SecurityPrice> => {
-    const response = await apiClient.patch<SecurityPrice>(`/securities/${securityId}/prices/${priceId}`, data);
+  updateSecurityPrice: async (
+    securityId: string,
+    priceId: number,
+    data: Partial<CreateSecurityPriceData>,
+  ): Promise<SecurityPrice> => {
+    const response = await apiClient.patch<SecurityPrice>(
+      `/securities/${securityId}/prices/${priceId}`,
+      data,
+    );
     invalidateBalanceCaches();
     return response.data;
   },
 
   // Delete a price entry
-  deleteSecurityPrice: async (securityId: string, priceId: number): Promise<void> => {
+  deleteSecurityPrice: async (
+    securityId: string,
+    priceId: number,
+  ): Promise<void> => {
     await apiClient.delete(`/securities/${securityId}/prices/${priceId}`);
     invalidateBalanceCaches();
   },
 
   // Get sector weightings
-  getSectorWeightings: async (accountIds?: string[], securityIds?: string[]): Promise<SectorWeightingResult> => {
+  getSectorWeightings: async (
+    accountIds?: string[],
+    securityIds?: string[],
+  ): Promise<SectorWeightingResult> => {
     const params: Record<string, string> = {};
-    if (accountIds && accountIds.length > 0) params.accountIds = accountIds.join(',');
-    if (securityIds && securityIds.length > 0) params.securityIds = securityIds.join(',');
-    const cacheKey = `investments:sectorWeightings:${params.accountIds || 'all'}:${params.securityIds || 'all'}`;
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<SectorWeightingResult>('/portfolio/sector-weightings', {
-        params: Object.keys(params).length > 0 ? params : undefined,
-      });
-      return response.data;
-    }, 60_000);
+    if (accountIds && accountIds.length > 0)
+      params.accountIds = accountIds.join(",");
+    if (securityIds && securityIds.length > 0)
+      params.securityIds = securityIds.join(",");
+    const cacheKey = `investments:sectorWeightings:${params.accountIds || "all"}:${params.securityIds || "all"}`;
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<SectorWeightingResult>(
+          "/portfolio/sector-weightings",
+          {
+            params: Object.keys(params).length > 0 ? params : undefined,
+          },
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
-  getCountryWeightings: async (accountIds?: string[], securityIds?: string[]): Promise<CountryWeightingResult> => {
+  getCountryWeightings: async (
+    accountIds?: string[],
+    securityIds?: string[],
+  ): Promise<CountryWeightingResult> => {
     const params: Record<string, string> = {};
-    if (accountIds && accountIds.length > 0) params.accountIds = accountIds.join(',');
-    if (securityIds && securityIds.length > 0) params.securityIds = securityIds.join(',');
-    const cacheKey = `investments:countryWeightings:${params.accountIds || 'all'}:${params.securityIds || 'all'}`;
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<CountryWeightingResult>('/portfolio/country-weightings', {
-        params: Object.keys(params).length > 0 ? params : undefined,
-      });
-      return response.data;
-    }, 60_000);
+    if (accountIds && accountIds.length > 0)
+      params.accountIds = accountIds.join(",");
+    if (securityIds && securityIds.length > 0)
+      params.securityIds = securityIds.join(",");
+    const cacheKey = `investments:countryWeightings:${params.accountIds || "all"}:${params.securityIds || "all"}`;
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<CountryWeightingResult>(
+          "/portfolio/country-weightings",
+          {
+            params: Object.keys(params).length > 0 ? params : undefined,
+          },
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 
   // Asset-class look-through: funds split by the manual asset allocation saved
   // on the security, everything else placed by security type.
-  getAssetClassWeightings: async (accountIds?: string[], securityIds?: string[]): Promise<AssetClassWeightingResult> => {
+  getAssetClassWeightings: async (
+    accountIds?: string[],
+    securityIds?: string[],
+  ): Promise<AssetClassWeightingResult> => {
     const params: Record<string, string> = {};
-    if (accountIds && accountIds.length > 0) params.accountIds = accountIds.join(',');
-    if (securityIds && securityIds.length > 0) params.securityIds = securityIds.join(',');
-    const cacheKey = `investments:assetClassWeightings:${params.accountIds || 'all'}:${params.securityIds || 'all'}`;
-    return dedupe(cacheKey, async () => {
-      const response = await apiClient.get<AssetClassWeightingResult>('/portfolio/asset-class-weightings', {
-        params: Object.keys(params).length > 0 ? params : undefined,
-      });
-      return response.data;
-    }, 60_000);
+    if (accountIds && accountIds.length > 0)
+      params.accountIds = accountIds.join(",");
+    if (securityIds && securityIds.length > 0)
+      params.securityIds = securityIds.join(",");
+    const cacheKey = `investments:assetClassWeightings:${params.accountIds || "all"}:${params.securityIds || "all"}`;
+    return dedupe(
+      cacheKey,
+      async () => {
+        const response = await apiClient.get<AssetClassWeightingResult>(
+          "/portfolio/asset-class-weightings",
+          {
+            params: Object.keys(params).length > 0 ? params : undefined,
+          },
+        );
+        return response.data;
+      },
+      60_000,
+    );
   },
 };

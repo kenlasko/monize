@@ -13,6 +13,7 @@
     "requiredForProvider": "{{ provider }} プロバイダーでは \"{{ param }}\" の値が必須です",
     "isTooLong": "\"{{ param }}\" の値が長すぎます",
     "maxLength": "\"{{ param }}\" の値は {{ max }} 文字を超えてはいけません",
+    "mustNotExceed": "\"{{ param }}\" の値は {{ max }} を超えてはいけません",
     "mustBeUrl": "\"{{ param }}\" の値は有効な HTTP または HTTPS の URL でなければなりません",
     "mustBeExternalUrl": "\"{{ param }}\" の値は、このサーバー外のホストを指す有効な HTTP または HTTPS の URL でなければなりません",
     "eitherRequired": "\"{{ param }}\" または \"{{ other }}\" のいずれかの値が必須です",

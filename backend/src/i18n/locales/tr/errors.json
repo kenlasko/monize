@@ -13,6 +13,7 @@
     "requiredForProvider": "{{ provider }} sağlayıcısı için \"{{ param }}\" değeri zorunludur",
     "isTooLong": "\"{{ param }}\" değeri çok uzun",
     "maxLength": "\"{{ param }}\" değeri {{ max }} karakteri geçmemelidir",
+    "mustNotExceed": "\"{{ param }}\" değeri {{ max }} değerini geçmemelidir",
     "mustBeUrl": "\"{{ param }}\" değeri geçerli bir HTTP veya HTTPS URL'si olmalıdır",
     "mustBeExternalUrl": "\"{{ param }}\" değeri, bu sunucunun dışındaki bir ana bilgisayara işaret eden geçerli bir HTTP veya HTTPS URL'si olmalıdır",
     "eitherRequired": "\"{{ param }}\" veya \"{{ other }}\" değerlerinden biri zorunludur",

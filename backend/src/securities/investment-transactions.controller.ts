@@ -39,7 +39,10 @@ import {
 } from "../delegation/decorators/delegate-access.decorator";
 import { DelegationService } from "../delegation/delegation.service";
 import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
-import { PAGINATION_LIMIT_DESCRIPTION } from "../common/dto/pagination-query.dto";
+import {
+  assertPageLimitWithinMax,
+  PAGINATION_LIMIT_DESCRIPTION,
+} from "../common/dto/pagination-query.dto";
 import { assertStringParam, parseUuids } from "../common/query-param-utils";
 import {
   INVESTMENT_SEARCH_ENUM_VALUES,
@@ -387,6 +390,7 @@ export class InvestmentTransactionsController {
           ),
         );
       }
+      assertPageLimitWithinMax(limitNum);
     }
 
     // M15: Validate action against enum values
