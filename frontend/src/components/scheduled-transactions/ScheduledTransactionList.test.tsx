@@ -172,6 +172,14 @@ describe('ScheduledTransactionList', () => {
     ]);
   });
 
+  it('draws plain column labels when nothing handles a sort', () => {
+    render(<ScheduledTransactionList transactions={[createTransaction()]} />);
+    for (const header of screen.getAllByRole('columnheader')) {
+      expect(header).not.toHaveAttribute('aria-sort');
+      expect(header).not.toHaveAttribute('tabindex');
+    }
+  });
+
   it('groups same-day rows only while the list runs in date order', () => {
     const due = futureDate(5);
     const rows = [

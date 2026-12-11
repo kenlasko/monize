@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { occurrencePin } from '@/lib/scheduled-effective-amount';
+import { lastPaidDate } from '@/lib/bills-sort';
 import { getErrorMessage } from '@/lib/errors';
 import { parseLocalDate } from '@/lib/utils';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -296,5 +297,25 @@ export function ScheduledEmptyState() {
       description={t('list.empty.subtitle')}
       help="bills"
     />
+  );
+}
+
+/**
+ * What the Last Paid column shows, in BOTH layouts: the day the schedule last
+ * posted (`lastPaidDate`), or the muted em dash the other columns draw for
+ * "none" when it never has.
+ */
+export function ScheduledLastPaid({
+  transaction,
+  formatDate,
+}: {
+  transaction: ScheduledTransaction;
+  formatDate: (date: string) => string;
+}) {
+  const date = lastPaidDate(transaction);
+  return date ? (
+    <>{formatDate(date)}</>
+  ) : (
+    <span className="text-xs text-gray-400 dark:text-gray-500">{'\u2014'}</span>
   );
 }

@@ -165,7 +165,7 @@ A **modified** badge counts the upcoming occurrences you have changed (see [Over
 
 ### The Bar Above the List
 
-The bar directly above the column headers starts with the **Table** and **Calendar** buttons and, just right of them, how many schedules the filters leave (**Showing 5 of 12 bills and deposits**, not shown on a phone). At its right-hand end, **Export** downloads the list as it is filtered to a CSV file, with each schedule's next occurrence amount and due date, and the density button sets how much fits on screen.
+The bar directly above the column headers starts with the **Table** and **Calendar** buttons and, just right of them, how many schedules the filters leave (**Showing 5 of 12 bills and deposits**, not shown on a phone). At its right-hand end, **Export** downloads the list as it is filtered to a CSV file, with each schedule's next occurrence amount and due date and the day it was last paid, and the density button sets how much fits on screen.
 
 ### Calendar View
 

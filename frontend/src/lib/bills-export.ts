@@ -4,6 +4,7 @@ import {
   nextOccurrenceEffectiveAmount,
 } from '@/lib/scheduled-effective-amount';
 import { transferCsvLabel } from '@/lib/transfer-label';
+import { lastPaidDate } from '@/lib/bills-sort';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 
 /**
@@ -29,6 +30,7 @@ export const BILLS_CSV_HEADERS = [
   'Currency',
   'Frequency',
   'Next Due Date',
+  'Last Paid',
   'Auto-Post',
   'Active',
 ];
@@ -77,6 +79,7 @@ export function buildBillsCsvRows(
       next.currencyCode,
       st.frequency,
       st.nextDueDate ? nextOccurrenceDueDate(st) : '',
+      lastPaidDate(st) ?? '',
       st.autoPost ? 'Yes' : 'No',
       st.isActive ? 'Yes' : 'No',
     ];

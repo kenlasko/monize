@@ -36,6 +36,7 @@ import {
   runScheduledAction,
   scheduledConfirmConfig,
   ScheduledEmptyState,
+  ScheduledLastPaid,
   useDueDateStatus,
   useScheduledAmountFormatter,
   type ConfirmAction,
@@ -46,6 +47,7 @@ import { ScheduledTransactionListHead } from '@/components/scheduled-transaction
 import {
   autoPostState,
   DEFAULT_BILLS_SORT,
+  scheduledCategoryText,
   type BillsSort,
   type BillsSortField,
 } from '@/lib/bills-sort';
@@ -123,20 +125,28 @@ function ScheduledCategoryMarker({
   const tTransactions = useTranslations('transactions');
   const cap = bounded ? ' max-w-full' : '';
   const bound = (n: ReactNode) => (bounded ? <span className="truncate">{n}</span> : n);
-  const investmentLabel = t('form.tabs.investment');
   const transferAccountName = transaction.transferAccount?.name;
+  // The words the sort ranks by (`scheduledCategoryText`), so the order and
+  // the chip cannot disagree.
+  const text = scheduledCategoryText(
+    transaction,
+    {
+      investment: t('form.tabs.investment'),
+      transfer: t('form.tabs.transfer'),
+      split: (count) => t('list.splitBadge', { count }),
+    },
+    categoryLabel,
+  );
   return transaction.isInvestment ? (
     <Badge
       className={`${badgePadding}${cap} bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200`}
       title={
         transaction.investmentSecurity
           ? `${transaction.investmentAction || ''} ${transaction.investmentSecurity.symbol || transaction.investmentSecurity.name}`.trim()
-          : transaction.investmentAction || investmentLabel
+          : (text ?? undefined)
       }
     >
-      {bound(transaction.investmentSecurity?.symbol
-        ? `${transaction.investmentAction || investmentLabel}: ${transaction.investmentSecurity.symbol}`
-        : transaction.investmentAction || investmentLabel)}
+      {bound(text)}
     </Badge>
   ) : transaction.isTransfer ? (
     <Badge
@@ -154,7 +164,7 @@ function ScheduledCategoryMarker({
           : undefined
       }
     >
-      {bound(t('form.tabs.transfer'))}
+      {bound(text)}
     </Badge>
   ) : transaction.isSplit ? (
     <Badge
@@ -164,7 +174,7 @@ function ScheduledCategoryMarker({
         ?.map((s) => s.category?.name || tTransactions('list.row.uncategorized'))
         .join(', ')}
     >
-      {bound(t('list.splitBadge', { count: transaction.splits?.length || 0 }))}
+      {bound(text)}
     </Badge>
   ) : transaction.category ? (
     <Badge
@@ -173,7 +183,7 @@ function ScheduledCategoryMarker({
       // `truncate` with a `title`, and copying the truncation without the
       // recovery leaves the one surface that shows a category unable to
       // read it. The tier chip is uncut, so it keeps no attribute at all.
-      title={bounded ? (categoryLabel ?? transaction.category.name) : undefined}
+      title={bounded ? (text ?? undefined) : undefined}
       style={{
         backgroundColor: categoryColor
           ? `color-mix(in srgb, ${categoryColor} 15%, var(--category-bg-base, #e5e7eb))`
@@ -183,7 +193,7 @@ function ScheduledCategoryMarker({
           : 'var(--category-text-base, #6b7280)',
       }}
     >
-      {bound(categoryLabel ?? transaction.category.name)}
+      {bound(text)}
     </Badge>
   ) : (
     <span className="text-xs text-gray-400 dark:text-gray-500">{'\u2014'}</span>
@@ -259,25 +269,6 @@ function ScheduledAutoMarker({
     <Badge variant="green" className={badgePadding}>
       {t('list.autoPostBadge')}
     </Badge>
-  ) : (
-    <span className="text-xs text-gray-400 dark:text-gray-500">{'\u2014'}</span>
-  );
-}
-
-/**
- * What the Last Paid column shows, in BOTH layouts: the day the schedule last
- * posted, or the muted em dash the other columns draw for "none" when it never
- * has.
- */
-function ScheduledLastPaid({
-  transaction,
-  formatDate,
-}: {
-  transaction: ScheduledTransaction;
-  formatDate: (date: string) => string;
-}) {
-  return transaction.lastPostedDate ? (
-    <>{formatDate(transaction.lastPostedDate)}</>
   ) : (
     <span className="text-xs text-gray-400 dark:text-gray-500">{'\u2014'}</span>
   );
@@ -841,11 +832,9 @@ interface ScheduledTransactionListProps {
   highlightId?: string | null;
   /** The order the rows arrive in (the page sorts them); the headers show it. */
   sort?: BillsSort;
-  /** A header click; absent, the headers still show the order but do nothing. */
+  /** A header click; absent, the headers are plain labels. */
   onSortChange?: (field: BillsSortField) => void;
 }
-
-const NO_SORT_CHANGE = () => {};
 
 export function ScheduledTransactionList({
   transactions,
@@ -857,7 +846,7 @@ export function ScheduledTransactionList({
   categoryLabelMap,
   highlightId,
   sort = DEFAULT_BILLS_SORT,
-  onSortChange = NO_SORT_CHANGE,
+  onSortChange,
 }: ScheduledTransactionListProps) {
   const t = useTranslations('scheduledTransactions');
   const frequencyLabel = useFrequencyLabel();

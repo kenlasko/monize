@@ -20,7 +20,8 @@ interface ScheduledTransactionListHeadProps {
   wrapped: boolean;
   headerPadding: string;
   sort: BillsSort;
-  onSortChange: (field: BillsSortField) => void;
+  /** Absent on a list that does not sort: plain labels, and no chips. */
+  onSortChange?: (field: BillsSortField) => void;
 }
 
 /**
@@ -77,6 +78,10 @@ export function ScheduledTransactionListHead({
   const ordered: BillsColumn<BillsSortField>[] = Object.values(columns);
 
   if (wrapped) {
+    // The card labels its own values, so without sorting there is nothing in
+    // this header to keep, and a column label over the one card cell would
+    // misdescribe it.
+    if (!onSortChange) return null;
     return (
       <thead className="bg-gray-50 dark:bg-gray-800">
         <tr
@@ -104,19 +109,26 @@ export function ScheduledTransactionListHead({
   return (
     <thead className="bg-gray-50 dark:bg-gray-800">
       <tr>
-        {ordered.map((column) => (
-          <SortableHeader<BillsSortField>
-            key={column.field}
-            field={column.field}
-            sortField={sort.field}
-            sortDirection={sort.direction}
-            onSort={onSortChange}
-            align={column.align}
-            className={`${headerPadding} ${HEADER_TEXT} ${column.className}`}
-          >
-            {column.label}
-          </SortableHeader>
-        ))}
+        {ordered.map((column) => {
+          const className = `${headerPadding} ${HEADER_TEXT} ${column.className}`;
+          return onSortChange ? (
+            <SortableHeader<BillsSortField>
+              key={column.field}
+              field={column.field}
+              sortField={sort.field}
+              sortDirection={sort.direction}
+              onSort={onSortChange}
+              align={column.align}
+              className={className}
+            >
+              {column.label}
+            </SortableHeader>
+          ) : (
+            <th key={column.field} className={className}>
+              {column.label}
+            </th>
+          );
+        })}
         <th className={`${headerPadding} ${HEADER_TEXT} text-right hidden min-[480px]:table-cell sticky right-0 bg-gray-50 dark:bg-gray-800`}>
           {t('list.columns.actions')}
         </th>

@@ -70,6 +70,15 @@ export function autoPostState(st: ScheduledTransaction): AutoPostState {
   return scheduleAutoPosts ? 'on' : 'off';
 }
 
+/**
+ * The day the schedule last posted (`last_posted_date`), as a calendar date,
+ * or `null` when it never has. Read once for the Last Paid cell, the sort and
+ * the export.
+ */
+export function lastPaidDate(st: ScheduledTransaction): string | null {
+  return st.lastPostedDate ? String(st.lastPostedDate).split('T')[0] : null;
+}
+
 /** Ascending runs from posted by hand to posted automatically. */
 const AUTO_POST_RANK: Record<AutoPostState, number> = {
   off: 0,
@@ -115,7 +124,7 @@ function sortValue(
     case 'schedule':
       return nextOccurrenceDueDate(st);
     case 'lastPaid':
-      return st.lastPostedDate ? String(st.lastPostedDate).split('T')[0] : null;
+      return lastPaidDate(st);
     case 'autoPost':
       return AUTO_POST_RANK[autoPostState(st)];
   }
@@ -138,16 +147,24 @@ export function sortBills(
   context: BillsSortContext,
 ): ScheduledTransaction[] {
   const sign = sort.direction === 'asc' ? 1 : -1;
-  return [...rows].sort((a, b) => {
-    const av = sortValue(a, sort.field, context);
-    const bv = sortValue(b, sort.field, context);
+  // Each row's keys are worked out once, not once per comparison: a
+  // conversion with no rate logs, and would log O(n log n) times.
+  const keyed = rows.map((st) => ({
+    st,
+    value: sortValue(st, sort.field, context),
+    due: nextOccurrenceDueDate(st),
+  }));
+  keyed.sort((a, b) => {
+    const av = a.value;
+    const bv = b.value;
     if (av === null && bv !== null) return 1;
     if (bv === null && av !== null) return -1;
     const primary = av === null || bv === null ? 0 : sign * compareKnown(av, bv);
     if (primary !== 0) return primary;
-    const byDate = compareKnown(nextOccurrenceDueDate(a), nextOccurrenceDueDate(b));
-    return byDate !== 0 ? byDate : compareKnown(a.name, b.name);
+    const byDate = compareKnown(a.due, b.due);
+    return byDate !== 0 ? byDate : compareKnown(a.st.name, b.st.name);
   });
+  return keyed.map((k) => k.st);
 }
 
 /** The translated words the Category column draws for a row that has no category of its own. */
