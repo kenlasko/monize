@@ -234,7 +234,7 @@ When a staged uploader sits beside an existing shared-document list, its
 `pendingHint` describes the upload step even with no pending files; an empty
 selection does not mean the group has no saved attachments. The shared-expense
 file journey checks that distinction after saving and reloading a document.
-Four rules the viewer holds, each with a test:
+The rules the viewer holds, each with a test:
 
 - **Bytes come through `attachmentsApi.fetchBytes`**, never a bare `<img src>`
   or `fetch`: the axios client's 401-refresh interceptor is the only thing that
@@ -280,6 +280,17 @@ Four rules the viewer holds, each with a test:
   staged list already did. Which controls the toolbar offers likewise comes
   from the metadata, not from the bytes in flight, or they appear late and
   shift the picture underneath.
+- **Fit to screen and Actual size apply to an image and a PDF alike.** For a
+  PDF they are two scales passed to `PdfPages` (`fit`), never two layouts: Fit
+  draws each page at the body's width, Actual size at its printed size
+  (`PDF_CSS_UNITS`, 96/72 CSS px per point, through `PdfPageScale` in
+  `pdf-engine.ts`), and a page drawn at the other scale is resized to its new
+  box and redrawn when on screen. Wider than the body, it scrolls sideways
+  (`max-w-none`) rather than shrinking back to Fit.
+- **The panel is as tall as the viewport allows** (`Modal`'s
+  `fixedHeight="viewport"`, the viewport less the backdrop inset), not the
+  56rem ceiling a form dialog's `fixedHeight` keeps: a page to read is what a
+  tall monitor's height is for.
 - **A phone gets the whole viewport through `Modal`'s `fullScreenOnPhone`**,
   spelled with `max-sm:` variants so the base classes every other dialog
   relies on are untouched. The layout is a CSS question, so it is not

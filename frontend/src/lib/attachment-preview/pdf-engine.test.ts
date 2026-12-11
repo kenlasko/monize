@@ -3,6 +3,7 @@ import {
   clampPixelRatio,
   MAX_PAGE_PIXELS,
   openPdf,
+  PDF_CSS_UNITS,
   PDFJS_STANDARD_FONTS_URL,
   PDFJS_WORKER_URL,
 } from './pdf-engine';
@@ -64,7 +65,7 @@ describe('pdf-engine', () => {
   it('sizes the canvas for the pixel ratio and draws at the CSS width', async () => {
     const handle = await openPdf(new Uint8Array([1]).buffer);
     const canvas = { width: 0, height: 0, style: {} } as HTMLCanvasElement;
-    await handle.renderPage(2, canvas, 200, 2).done;
+    await handle.renderPage(2, canvas, { kind: 'width', cssWidth: 200 }, 2).done;
 
     expect(document.getPage).toHaveBeenCalledWith(2);
     // 400pt wide page drawn at 200 CSS px is scale 0.5: 200 x 400 CSS px.
@@ -77,10 +78,23 @@ describe('pdf-engine', () => {
     );
   });
 
+  it('draws a page at its printed size at Actual size, whatever the container', async () => {
+    const handle = await openPdf(new Uint8Array([1]).buffer);
+    // 400pt is 400 * 96/72 CSS px, the width a placeholder is given.
+    expect(handle.actualWidth).toBeCloseTo(400 * PDF_CSS_UNITS);
+    const canvas = { width: 0, height: 0, style: {} } as HTMLCanvasElement;
+    await handle.renderPage(1, canvas, { kind: 'actual' }, 1).done;
+
+    expect(page.getViewport).toHaveBeenLastCalledWith({ scale: PDF_CSS_UNITS });
+    // 400 x 800 pt at 96/72 is 533.33 x 1066.67 CSS px.
+    expect(canvas.style.width).toBe('533px');
+    expect(canvas.style.height).toBe('1066px');
+  });
+
   it('sends no transform at ratio 1', async () => {
     const handle = await openPdf(new Uint8Array([1]).buffer);
     const canvas = { width: 0, height: 0, style: {} } as HTMLCanvasElement;
-    await handle.renderPage(1, canvas, 200, 1).done;
+    await handle.renderPage(1, canvas, { kind: 'width', cssWidth: 200 }, 1).done;
     expect(render).toHaveBeenCalledWith(
       expect.objectContaining({ transform: undefined }),
     );
@@ -96,7 +110,7 @@ describe('pdf-engine', () => {
     });
     const handle = await openPdf(new Uint8Array([1]).buffer);
     const canvas = { width: 0, height: 0, style: {} } as HTMLCanvasElement;
-    const job = handle.renderPage(1, canvas, 200, 1);
+    const job = handle.renderPage(1, canvas, { kind: 'width', cssWidth: 200 }, 1);
     // Let getPage resolve so the task exists to be cancelled.
     await Promise.resolve();
     await Promise.resolve();

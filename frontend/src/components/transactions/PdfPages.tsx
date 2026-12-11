@@ -4,9 +4,16 @@ import { RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { createLogger } from '@/lib/logger';
-import type { PdfHandle, PdfPageRender } from '@/lib/attachment-preview/pdf-engine';
+import type {
+  PdfHandle,
+  PdfPageRender,
+  PdfPageScale,
+} from '@/lib/attachment-preview/pdf-engine';
 
 const logger = createLogger('PdfPages');
+
+/** Fit to screen draws a page at the container's width; Actual size at its printed size. */
+export type PdfFit = 'fit' | 'actual';
 
 /** How far outside the scroller a page is drawn before the reader reaches it. */
 const PRERENDER_MARGIN = '400px 0px';
@@ -26,10 +33,17 @@ const PRERENDER_MARGIN = '400px 0px';
  * bounds the cost is the number of pages on screen, not the length of the
  * document. Releasing a page keeps its measured box, so nothing moves under
  * the reader when it goes blank and is redrawn.
+ *
+ * **Fit to screen and Actual size are two scales, not two layouts.** At Fit a
+ * page is as wide as the container; at Actual size it is its printed size
+ * (`PDF_CSS_UNITS` per point), wider than the container on a small screen, and
+ * the scroller scrolls sideways. A page is redrawn whenever the scale it was
+ * drawn at is no longer the one asked for.
  */
 export function PdfPages({
   bytes,
   scrollRootRef,
+  fit = 'fit',
 }: {
   bytes: ArrayBuffer;
   /**
@@ -38,19 +52,23 @@ export function PdfPages({
    * correct but cannot pre-draw the page just below the fold.
    */
   scrollRootRef?: RefObject<HTMLElement | null>;
+  /** Which scale to draw the pages at; Fit to screen by default. */
+  fit?: PdfFit;
 }) {
   const t = useTranslations('attachments');
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
   const handleRef = useRef<PdfHandle | null>(null);
-  /** Which width each drawn page was drawn at, so a resize redraws it. */
-  const drawnRef = useRef<Map<number, number>>(new Map());
+  /** Which scale each drawn page was drawn at (`scaleKey`), so a resize or a
+   *  switch between Fit and Actual size redraws it. */
+  const drawnRef = useRef<Map<number, string>>(new Map());
   // Both are keyed to the bytes they describe, so a new document shows the
   // loading state on the render it arrives, without a reset in an effect.
   const [opened, setOpened] = useState<{
     bytes: ArrayBuffer;
     pageCount: number;
     aspectRatio: number;
+    actualWidth: number;
   } | null>(null);
   const [failure, setFailure] = useState<ArrayBuffer | null>(null);
   const [width, setWidth] = useState<number | null>(null);
@@ -59,6 +77,10 @@ export function PdfPages({
   const document = opened?.bytes === bytes ? opened : null;
   const pageCount = document?.pageCount ?? null;
   const failed = failure === bytes;
+  // Fit needs the container measured first; Actual size does not. The key
+  // names the scale a page is drawn at, so a page is redrawn when it changes.
+  const scaleKey =
+    fit === 'actual' ? 'actual' : width === null ? null : `w${width}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +98,7 @@ export function PdfPages({
           bytes,
           pageCount: handle.numPages,
           aspectRatio: handle.aspectRatio,
+          actualWidth: handle.actualWidth,
         });
       } catch (error) {
         if (cancelled) return;
@@ -106,18 +129,23 @@ export function PdfPages({
   // have. A run of zero-height canvases all intersect at once, and the very
   // first visibility report would then name every page in the document --
   // which is the eager render this component exists to avoid. Layout, not
-  // effect, so it lands before the observer's first callback.
+  // effect, so it lands before the observer's first callback. A page drawn at
+  // another scale is resized too, so switching Fit and Actual size measures
+  // what is on screen against the boxes it is about to have.
   useLayoutEffect(() => {
-    if (document === null || width === null) return;
-    const height = Math.round(width * document.aspectRatio);
+    if (document === null || scaleKey === null) return;
+    const pageWidth = Math.round(
+      fit === 'actual' ? document.actualWidth : (width ?? 0),
+    );
+    const height = Math.round(pageWidth * document.aspectRatio);
     for (let page = 1; page <= document.pageCount; page++) {
-      if (drawnRef.current.has(page)) continue;
+      if (drawnRef.current.get(page) === scaleKey) continue;
       const canvas = canvasRefs.current[page - 1];
       if (!canvas) continue;
-      canvas.style.width = `${width}px`;
+      canvas.style.width = `${pageWidth}px`;
       canvas.style.height = `${height}px`;
     }
-  }, [document, width]);
+  }, [document, scaleKey, fit, width]);
 
   useEffect(() => {
     if (pageCount === null) return;
@@ -148,7 +176,11 @@ export function PdfPages({
 
   useEffect(() => {
     const handle = handleRef.current;
-    if (!handle || pageCount === null || width === null) return;
+    if (!handle || pageCount === null || scaleKey === null) return;
+    const scale: PdfPageScale =
+      fit === 'actual'
+        ? { kind: 'actual' }
+        : { kind: 'width', cssWidth: width ?? 0 };
     let cancelled = false;
     let current: PdfPageRender | null = null;
 
@@ -168,10 +200,10 @@ export function PdfPages({
     (async () => {
       for (const page of visible) {
         if (cancelled) return;
-        if (drawnRef.current.get(page) === width) continue;
+        if (drawnRef.current.get(page) === scaleKey) continue;
         const canvas = canvasRefs.current[page - 1];
         if (!canvas) continue;
-        current = handle.renderPage(page, canvas, width, ratio);
+        current = handle.renderPage(page, canvas, scale, ratio);
         try {
           await current.done;
         } catch (error) {
@@ -181,14 +213,14 @@ export function PdfPages({
           return;
         }
         if (cancelled) return;
-        drawnRef.current.set(page, width);
+        drawnRef.current.set(page, scaleKey);
       }
     })();
     return () => {
       cancelled = true;
       current?.cancel();
     };
-  }, [bytes, pageCount, width, visible]);
+  }, [bytes, pageCount, scaleKey, fit, width, visible]);
 
   return (
     <div ref={containerRef} className="w-full">
@@ -218,7 +250,11 @@ export function PdfPages({
                 page: index + 1,
                 total: pageCount,
               })}
-              className="mx-auto mb-3 block max-w-full bg-white shadow"
+              // At Actual size a page wider than the scroller overflows it
+              // and the scroller scrolls sideways, rather than shrinking it.
+              className={`mx-auto mb-3 block bg-white shadow ${
+                fit === 'actual' ? 'max-w-none' : 'max-w-full'
+              }`}
             />
           ))}
         </>

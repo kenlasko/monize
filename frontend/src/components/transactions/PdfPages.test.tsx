@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, waitFor } from '@/test/render';
 import { PdfPages } from './PdfPages';
-import { openPdf } from '@/lib/attachment-preview/pdf-engine';
+import { openPdf, type PdfPageScale } from '@/lib/attachment-preview/pdf-engine';
 
 vi.mock('@/lib/attachment-preview/pdf-engine', () => ({
   openPdf: vi.fn(),
@@ -63,14 +63,14 @@ async function show(pages: number[]) {
 
 function handleOf(numPages: number) {
   const renderPage = vi.fn(
-    (_page: number, canvas: HTMLCanvasElement, _width: number, _ratio: number) => {
+    (_page: number, canvas: HTMLCanvasElement, _scale: PdfPageScale, _ratio: number) => {
       // A real render allocates a backing store; the release path zeroes it.
       canvas.width = 100;
       return { done: Promise.resolve(), cancel: vi.fn() };
     },
   );
   const destroy = vi.fn(() => Promise.resolve());
-  return { numPages, aspectRatio: 1.4, renderPage, destroy };
+  return { numPages, aspectRatio: 1.4, actualWidth: 816, renderPage, destroy };
 }
 
 describe('PdfPages', () => {
@@ -86,14 +86,15 @@ describe('PdfPages', () => {
 
   const bytes = new Uint8Array([1, 2, 3]).buffer;
 
-  async function mount(numPages: number) {
+  async function mount(numPages: number, fit?: 'fit' | 'actual') {
     const handle = handleOf(numPages);
     mockOpen.mockResolvedValue(handle);
     let unmount: () => void = () => {};
+    let rerender: (ui: React.ReactElement) => void = () => {};
     await act(async () => {
-      ({ unmount } = render(<PdfPages bytes={bytes} />));
+      ({ unmount, rerender } = render(<PdfPages bytes={bytes} fit={fit} />));
     });
-    return { handle, unmount };
+    return { handle, unmount, rerender };
   }
 
   it('lists every page and labels each one', async () => {
@@ -119,7 +120,50 @@ describe('PdfPages', () => {
     await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
     expect(handle.renderPage.mock.calls[0][0]).toBe(1);
     expect(handle.renderPage.mock.calls[1][0]).toBe(2);
-    expect(handle.renderPage.mock.calls[0][2]).toBe(600);
+    expect(handle.renderPage.mock.calls[0][2]).toEqual({ kind: 'width', cssWidth: 600 });
+  });
+
+  it('sizes and draws the pages at their printed size at Actual size', async () => {
+    const { handle } = await mount(3, 'actual');
+    const page3 = screen.getByRole('img', { name: 'Page 3 of 3' }) as HTMLCanvasElement;
+    // The document's own width, not the 600px container.
+    expect(page3.style.width).toBe('816px');
+    expect(page3.style.height).toBe('1142px');
+    // Wider than the scroller, so it must not be shrunk back to fit.
+    expect(page3.className).toContain('max-w-none');
+    expect(page3.className).not.toContain('max-w-full');
+
+    await show([1]);
+    await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+    expect(handle.renderPage.mock.calls[0][2]).toEqual({ kind: 'actual' });
+  });
+
+  it('redraws what is on screen when the reader switches between Fit and Actual size', async () => {
+    const { handle, rerender } = await mount(3);
+    await show([1]);
+    await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+    const page2 = screen.getByRole('img', { name: 'Page 2 of 3' }) as HTMLCanvasElement;
+    expect(page2.className).toContain('max-w-full');
+
+    await act(async () => {
+      rerender(<PdfPages bytes={bytes} fit="actual" />);
+    });
+    await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
+    expect(handle.renderPage.mock.calls[1]).toEqual([
+      1,
+      expect.anything(),
+      { kind: 'actual' },
+      expect.any(Number),
+    ]);
+    // An undrawn page takes the box it will have at the new scale.
+    expect(page2.style.width).toBe('816px');
+
+    await act(async () => {
+      rerender(<PdfPages bytes={bytes} fit="fit" />);
+    });
+    await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(3));
+    expect(handle.renderPage.mock.calls[2][2]).toEqual({ kind: 'width', cssWidth: 600 });
+    expect(page2.style.width).toBe('600px');
   });
 
   /**

@@ -135,8 +135,14 @@ interface ModalProps {
    *  The body is always wrapped here, with the `padding` asked for. It scrolls
    *  only as a last resort, when a viewport is too short for what the caller
    *  gave a floor to. Off by default; combined with `fullScreenOnPhone` the
-   *  phone gets the whole viewport. Centre variant only. */
-  fixedHeight?: boolean;
+   *  phone gets the whole viewport. Centre variant only.
+   *
+   *  `'viewport'` is the same column made as tall as the viewport less the
+   *  backdrop's `p-4` inset, with no 56rem ceiling: for a surface whose body is
+   *  something to look at rather than a form -- an attachment preview -- where
+   *  a tall monitor's extra height is the point, not empty space under a
+   *  short form. */
+  fixedHeight?: boolean | 'viewport';
   /** Sit near the top of the screen instead of centred, so a panel whose height
    *  follows its content does not move its top edge as the content changes. The
    *  panel starts 4dvh down; a caller that scrolls its own content caps it at
@@ -396,7 +402,9 @@ export function Modal({
 
   const isDrawer = variant === 'drawer-left';
   const fillPhone = fullScreenOnPhone && !isDrawer;
-  const fixed = fixedHeight && !isDrawer;
+  const fixed = fixedHeight !== false && !isDrawer;
+  const fixedHeightClass =
+    fixedHeight === 'viewport' ? 'h-[calc(100dvh-2rem)]' : 'h-[min(90vh,56rem)]';
 
   // Backdrop alignment: drawer pins its panel to the left edge; the default
   // centers the card with padding.
@@ -429,7 +437,7 @@ export function Modal({
     ? `bg-white dark:bg-gray-800 shadow-xl dark:shadow-gray-700/50 h-full w-[85%] max-w-sm ${overflowClass} outline-none transition-transform duration-200 ease-out translate-x-0 starting:-translate-x-full motion-reduce:transition-none ${className}`
     : `ui-dialog bg-white dark:bg-gray-800 rounded-(--ui-radius-dialog) shadow-xl dark:shadow-gray-700/50 ${maxWidthClasses[maxWidth]} w-full ${
         fixed
-          ? `h-[min(90vh,56rem)] flex flex-col ${allowOverflow ? 'overflow-visible' : 'overflow-hidden'}`
+          ? `${fixedHeightClass} flex flex-col ${allowOverflow ? 'overflow-visible' : 'overflow-hidden'}`
           : `max-h-[calc(100dvh-2rem)] ${overflowClass}`
       } outline-none transition duration-200 ease-out opacity-100 scale-100 starting:opacity-0 starting:scale-95 motion-reduce:transition-none${fillPhone ? ' max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none' : ''} ${className}`;
 

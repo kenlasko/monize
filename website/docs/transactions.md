@@ -113,7 +113,7 @@ Every transaction can carry files -- receipts, invoices, statements. In the form
 - **Scan document** takes a photo with your phone's camera (or picks one on a desktop), finds the page in it, and lets you straighten it, drag its corners, and choose a colour, greyscale, or black-and-white finish before attaching it. The original photo is kept beside the clean copy
 - On a new transaction the files are uploaded when you save it
 
-Click an attachment to preview it inside Monize: images at **Fit to screen** or **Actual size**, PDFs page by page, with **Download** at the bottom.
+Click an attachment to preview it inside Monize, in a window as tall as your screen. Images and PDFs both offer **Fit to screen** or **Actual size**: a PDF is shown page by page, fitted to the window's width or at its printed size, scrolling sideways when a page is wider than the window. **Download** is at the bottom.
 
 ![A hotel bill paid in euros, with its invoice attached](images/transaction-attachments.png)
 
