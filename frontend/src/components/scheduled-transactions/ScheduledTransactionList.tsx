@@ -8,7 +8,6 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useLocalizedAmount } from '@/hooks/useLocalizedAmount';
 import { getDecimalPlacesForCurrency } from '@/lib/format';
 import {
-  nextOccurrenceAutoPosts,
   estimatedOccurrenceOriginalAmount,
   nextOccurrenceDueDate,
   occurrenceFollowsEstimate,
@@ -43,6 +42,13 @@ import {
   type ConfirmState,
   type DueDateStatus,
 } from '@/components/scheduled-transactions/ScheduledTransactionListParts';
+import { ScheduledTransactionListHead } from '@/components/scheduled-transactions/ScheduledTransactionListHead';
+import {
+  autoPostState,
+  DEFAULT_BILLS_SORT,
+  type BillsSort,
+  type BillsSortField,
+} from '@/lib/bills-sort';
 
 /**
  * Cash impact of a scheduled transaction occurrence, taking nextOverride into
@@ -230,9 +236,9 @@ function ScheduledAutoMarker({
 }) {
   const t = useTranslations('scheduledTransactions');
   const { formatDate } = useDateFormat();
-  const scheduleAutoPosts = transaction.autoPost && !transaction.amountIsEstimated;
-  const nextAutoPosts = nextOccurrenceAutoPosts(transaction);
-  if (transaction.isActive && nextAutoPosts !== scheduleAutoPosts) {
+  const state = autoPostState(transaction);
+  if (state === 'nextOn' || state === 'nextOff') {
+    const nextAutoPosts = state === 'nextOn';
     const date = formatDate(nextOccurrenceDueDate(transaction));
     const label = nextAutoPosts ? t('list.autoPostNextOnBadge') : t('list.autoPostNextOffBadge');
     const help = nextAutoPosts
@@ -249,7 +255,7 @@ function ScheduledAutoMarker({
   }
   // The schedule's own setting as the cron reads it: an estimated schedule
   // never auto-posts, whatever a legacy `auto_post` says.
-  return scheduleAutoPosts ? (
+  return state === 'on' ? (
     <Badge variant="green" className={badgePadding}>
       {t('list.autoPostBadge')}
     </Badge>
@@ -646,6 +652,15 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
                     dueDateStatus={null}
                     stackedLines=""
                   />
+                  {/* Under the schedule rather than in a slot of its own: a
+                      date is short, and a third slot on this line would take
+                      width from the account name beside it. */}
+                  <div className="mt-1">
+                    <CellLabel>{t('list.columns.lastPaid')}</CellLabel>
+                    <div className="ui-sched-last-paid text-sm text-gray-900 dark:text-gray-100">
+                      {transaction.lastPostedDate ? formatDate(transaction.lastPostedDate) : '\u2014'}
+                    </div>
+                  </div>
                 </div>
                 <div className="min-w-0">
                   <CellLabel>{t('list.columns.account')}</CellLabel>
@@ -805,7 +820,13 @@ interface ScheduledTransactionListProps {
   categoryLabelMap?: Map<string, string>;
   /** Scheduled-transaction id to flash/scroll to (deep-link target). */
   highlightId?: string | null;
+  /** The order the rows arrive in (the page sorts them); the headers show it. */
+  sort?: BillsSort;
+  /** A header click; absent, the headers still show the order but do nothing. */
+  onSortChange?: (field: BillsSortField) => void;
 }
+
+const NO_SORT_CHANGE = () => {};
 
 export function ScheduledTransactionList({
   transactions,
@@ -816,6 +837,8 @@ export function ScheduledTransactionList({
   categoryColorMap,
   categoryLabelMap,
   highlightId,
+  sort = DEFAULT_BILLS_SORT,
+  onSortChange = NO_SORT_CHANGE,
 }: ScheduledTransactionListProps) {
   const t = useTranslations('scheduledTransactions');
   const frequencyLabel = useFrequencyLabel();
@@ -882,44 +905,12 @@ export function ScheduledTransactionList({
   return (
     <div className="overflow-x-auto">
       <table className={TABLE_CLASS}>
-        {/* On a phone at Normal density the card labels its own values, so the
-            column header is dropped outright rather than replaced by a slim
-            one. This header holds NOTHING interactive: these `<th>`s are plain
-            labels, the list has no sort control and no `SortField` of its own
-            (the Bills page owns ordering and filtering), and the density toggle
-            lives on the page above -- so a slim header would have no control to
-            carry, and a column label over one cell holding every column at once
-            would misdescribe it to a screen reader. */}
-        {!wrapped && (
-        <thead className="bg-gray-50 dark:bg-gray-800">
-          <tr>
-            <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th`}>
-              {t('list.columns.namePayee')}
-            </th>
-            <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th hidden sm:table-cell`}>
-              {t('list.columns.account')}
-            </th>
-            <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th hidden md:table-cell`}>
-              {t('list.columns.category')}
-            </th>
-            <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th`}>
-              {t('list.columns.amount')}
-            </th>
-            <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th hidden sm:table-cell`}>
-              {t('list.columns.schedule')}
-            </th>
-            <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th hidden lg:table-cell`}>
-              {t('list.columns.lastPaid')}
-            </th>
-            <th className={`${headerPadding} text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th hidden md:table-cell`}>
-              {t('list.columns.auto')}
-            </th>
-            <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th hidden min-[480px]:table-cell sticky right-0 bg-gray-50 dark:bg-gray-800`}>
-              {t('list.columns.actions')}
-            </th>
-          </tr>
-        </thead>
-        )}
+        <ScheduledTransactionListHead
+          wrapped={wrapped}
+          headerPadding={headerPadding}
+          sort={sort}
+          onSortChange={onSortChange}
+        />
         <tbody className={`bg-white dark:bg-gray-900 ${TABLE_BODY_CLASS}`}>
           {transactions.map((transaction, index) => (
             <ScheduledTransactionRow
@@ -930,6 +921,8 @@ export function ScheduledTransactionList({
               cellPadding={cellPadding}
               index={index}
               sameDay={
+                // Days group only while the rows run in date order.
+                sort.field === 'schedule' &&
                 index > 0 &&
                 nextOccurrenceDueDate(transactions[index - 1]) === nextOccurrenceDueDate(transaction)
               }

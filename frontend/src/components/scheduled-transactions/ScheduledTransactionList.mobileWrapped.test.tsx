@@ -317,29 +317,48 @@ describe('the bills list on a phone', () => {
     expect(other.className).not.toContain('animate-highlight-flash');
   });
 
-  it('drops the column header rather than replacing it with a slim one', () => {
-    // Unlike every other converted list, this header holds NOTHING interactive:
-    // the tier `<th>`s are plain labels, and the list has no sort control and no
-    // `SortField` of its own -- the Bills page owns ordering and filtering, and
-    // the density toggle sits on the page above. So there is no control to
-    // carry into a slim header, and a free-standing column label over the one
-    // card cell would misdescribe it to a screen reader.
+  it('replaces the column header with a strip of sort chips, one per column', () => {
+    // The header holds the sort controls, so the card drops the column labels
+    // (they would misdescribe the one card cell) but keeps every control: a
+    // header that holds controls is replaced, never hidden.
+    setPhoneViewport(true);
+    useDensityStore.setState({ densities: { bills: 'normal' } });
+    const onSortChange = vi.fn();
+
+    renderList([makeSchedule()], {
+      sort: { field: 'lastPaid', direction: 'asc' },
+      onSortChange,
+    });
+
+    const strip = screen.getByRole('row', { name: 'Sort by' });
+    const chips = within(strip).getAllByRole('columnheader');
+    expect(chips.map((chip) => chip.textContent?.replace(/[\u2195\u2191\u2193]/g, '').trim())).toEqual([
+      'Name / Payee',
+      'Account',
+      'Category',
+      'Amount',
+      'Schedule',
+      'Last Paid',
+      'Auto-Post',
+    ]);
+    expect(within(strip).getByRole('columnheader', { name: /Last Paid/ })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    );
+    fireEvent.click(within(strip).getByRole('columnheader', { name: /Amount/ }));
+    expect(onSortChange).toHaveBeenCalledWith('amount');
+  });
+
+  it('shows Last Paid under the schedule on the card', () => {
     setPhoneViewport(true);
     useDensityStore.setState({ densities: { bills: 'normal' } });
 
-    const { container } = renderList([makeSchedule()]);
+    const { container } = renderList([makeSchedule({ lastPostedDate: '2026-11-15' })]);
 
-    expect(container.querySelector('thead')).toBeNull();
-    expect(container.querySelectorAll('th')).toHaveLength(0);
-    // And the tier header really has no control, so nothing was lost with it.
-    // Addressed by the `onClick`/`cursor-pointer` a sortable header would carry,
-    // not by position: an interleaved unsortable column breaks a prefix
-    // assumption silently.
-    setPhoneViewport(false);
-    const { container: tier } = renderList([makeSchedule()]);
-    expect(tier.querySelectorAll('thead th').length).toBeGreaterThan(1);
-    expect(tier.querySelectorAll('thead th[class*="cursor-pointer"]')).toHaveLength(0);
-    expect(tier.querySelectorAll('thead button')).toHaveLength(0);
+    const value = container.querySelector('tbody .ui-sched-last-paid');
+    expect(value?.textContent).toBe('2026-11-15');
+    // Captioned, as every other value on the card is.
+    expect(value?.previousElementSibling?.textContent).toBe('Last Paid');
   });
 
   it('lets the name, the account and the category chip yield rather than widen the table', () => {
