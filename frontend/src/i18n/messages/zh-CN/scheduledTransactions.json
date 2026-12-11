@@ -6,6 +6,7 @@
       "category": "分类",
       "amount": "金额",
       "schedule": "计划",
+      "lastPaid": "上次支付",
       "auto": "自动过账",
       "actions": "操作"
     },

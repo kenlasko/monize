@@ -6,6 +6,7 @@
       "category": "類別",
       "amount": "金額",
       "schedule": "排程",
+      "lastPaid": "上次付款",
       "auto": "自動過帳",
       "actions": "動作"
     },

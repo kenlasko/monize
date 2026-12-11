@@ -6,6 +6,7 @@
       "category": "Kategori",
       "amount": "Jumlah",
       "schedule": "Jadwal",
+      "lastPaid": "Terakhir Dibayar",
       "auto": "Posting Otomatis",
       "actions": "Tindakan"
     },

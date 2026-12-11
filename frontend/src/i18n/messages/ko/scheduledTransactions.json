@@ -6,6 +6,7 @@
       "category": "카테고리",
       "amount": "금액",
       "schedule": "일정",
+      "lastPaid": "마지막 결제",
       "auto": "자동 게시",
       "actions": "작업"
     },

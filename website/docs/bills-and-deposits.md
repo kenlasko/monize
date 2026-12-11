@@ -147,6 +147,7 @@ Below the forecast, the list shows all scheduled transactions with:
 | **Category** | The category, the transfer's destination, or a **Split** badge |
 | **Amount** | The amount of the next occurrence |
 | **Schedule** | The next due date with an **Overdue**, **Due Today**, or **Due Soon** (within a week) badge, the frequency, and how many occurrences are left |
+| **Last Paid** | The day the schedule last posted a transaction, or a dash if it never has. Shown on wider screens |
 | **Auto-Post** | **On** when the schedule posts itself. **Next on** marks a bill you post by hand whose next occurrence is set to post itself, and **Next off** an auto-posting bill whose next occurrence is left for you to post; the help icon beside either says which date it is |
 | **Actions** | **Post Transaction**, **Skip Occurrence**, **Edit Occurrence**, **Edit Schedule**, and **Delete** |
 

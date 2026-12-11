@@ -6,6 +6,7 @@
       "category": "Kategori",
       "amount": "Miktar",
       "schedule": "Program",
+      "lastPaid": "Son Ödeme",
       "auto": "Otomatik kayıt",
       "actions": "İşlemler"
     },

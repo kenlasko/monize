@@ -6,6 +6,7 @@
       "category": "Categorie",
       "amount": "Bedrag",
       "schedule": "Schema",
+      "lastPaid": "Laatst betaald",
       "auto": "Automatisch boeken",
       "actions": "Acties"
     },

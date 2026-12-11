@@ -6,6 +6,7 @@
       "category": "Kategorie",
       "amount": "Betrag",
       "schedule": "Zeitplan",
+      "lastPaid": "Zuletzt bezahlt",
       "auto": "Automatisch buchen",
       "actions": "Aktionen"
     },

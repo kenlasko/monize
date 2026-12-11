@@ -128,6 +128,29 @@ describe('ScheduledTransactionList', () => {
     expect(screen.getByText('Actions')).toBeInTheDocument();
   });
 
+  it('places the Last Paid column between Schedule and Auto-Post', () => {
+    render(<ScheduledTransactionList transactions={[createTransaction()]} />);
+    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
+    const lastPaid = headers.indexOf('Last Paid');
+    expect(lastPaid).toBeGreaterThan(-1);
+    expect(headers[lastPaid - 1]).toBe('Schedule');
+    expect(headers[lastPaid + 1]).toBe('Auto-Post');
+  });
+
+  it('shows the date the schedule last posted under Last Paid', () => {
+    const { container } = render(
+      <ScheduledTransactionList transactions={[createTransaction({ lastPostedDate: '2026-11-15' })]} />,
+    );
+    expect(container.querySelector('.ui-sched-last-paid')?.textContent).toBe('2026-11-15');
+  });
+
+  it('shows a dash under Last Paid for a schedule that has never posted', () => {
+    const { container } = render(
+      <ScheduledTransactionList transactions={[createTransaction({ lastPostedDate: null })]} />,
+    );
+    expect(container.querySelector('.ui-sched-last-paid')?.textContent).toBe('\u2014');
+  });
+
   it('renders multiple transactions', () => {
     const transactions = [
       createTransaction({ id: 's1', name: 'Netflix' }),

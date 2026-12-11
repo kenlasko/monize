@@ -774,6 +774,11 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
         />
       </td>
 
+      {/* Last paid: the day the schedule last posted, or a dash if never */}
+      <td className={`${cellPadding} ui-sched-last-paid whitespace-nowrap text-sm text-gray-900 dark:text-gray-100 hidden lg:table-cell`}>
+        {transaction.lastPostedDate ? formatDate(transaction.lastPostedDate) : '\u2014'}
+      </td>
+
       {/* Auto-post */}
       <td className={`${cellPadding} ui-sched-auto text-center hidden md:table-cell`}>
         <ScheduledAutoMarker transaction={transaction} badgePadding={badgePadding} />
@@ -902,6 +907,9 @@ export function ScheduledTransactionList({
             </th>
             <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th hidden sm:table-cell`}>
               {t('list.columns.schedule')}
+            </th>
+            <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th hidden lg:table-cell`}>
+              {t('list.columns.lastPaid')}
             </th>
             <th className={`${headerPadding} text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th hidden md:table-cell`}>
               {t('list.columns.auto')}

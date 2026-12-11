@@ -6,6 +6,7 @@
       "category": "Danh mục",
       "amount": "Số tiền",
       "schedule": "Lịch",
+      "lastPaid": "Thanh toán gần nhất",
       "auto": "Tự động đăng",
       "actions": "Hành động"
     },
