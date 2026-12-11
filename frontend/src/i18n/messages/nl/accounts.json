@@ -54,6 +54,13 @@
     },
     "accountCount": "{filtered} van {total} rekeningen",
     "groupCount": "{count, plural, one {# rekening} other {# rekeningen}}",
+    "groupBy": {
+      "label": "Rekeningen groeperen op",
+      "type": "Op type",
+      "institution": "Op instelling",
+      "noInstitution": "Geen instelling",
+      "unnamedInstitution": "Instelling zonder naam"
+    },
     "columns": {
       "accountName": "Rekeningnaam",
       "type": "Type",

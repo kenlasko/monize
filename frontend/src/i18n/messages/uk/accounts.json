@@ -54,6 +54,13 @@
     },
     "accountCount": "{filtered} з {total} рахунків",
     "groupCount": "{count, plural, one {# рахунок} other {# рахунків}}",
+    "groupBy": {
+      "label": "Групувати рахунки за",
+      "type": "За типом",
+      "institution": "За установою",
+      "noInstitution": "Без установи",
+      "unnamedInstitution": "Установа без назви"
+    },
     "columns": {
       "accountName": "Назва рахунку",
       "type": "Тип",

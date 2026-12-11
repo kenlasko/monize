@@ -201,7 +201,9 @@ On the **Financial Institutions** page, **New Institution** adds one with its **
 
 ## Account List
 
-The Accounts page lists all your accounts grouped by type, each group with its own subtotal.
+The Accounts page lists all your accounts grouped by type or by institution, each group with its own subtotal.
+
+The switch above the table, beside the row density button, chooses the grouping: **By Type** (the default) or **By Institution**. Institutions are listed by name, each heading led by the institution's logo, and accounts with no institution are gathered under **No Institution** at the end. A [joint account](shared-access.md#joint-accounts) held at an institution you cannot see is grouped under that institution's name, or under **Institution Not Named** when it has none to show. Click a group's heading to fold it; each grouping remembers its own folded groups, and the grouping you pick is remembered in this browser.
 
 ![The Accounts page](images/accounts-list.png)
 
@@ -249,7 +251,7 @@ The filters above the list narrow down which accounts are shown. On a phone, eac
 A counter beside the filters shows how many accounts match, in the form **"X of Y accounts"**. When the filters match nothing, a **Clear Filters** action resets them all at once.
 
 > [!NOTE]
-> Your filter and row density choices are remembered between visits.
+> Your filter, grouping and row density choices are remembered between visits.
 
 When you leave the Accounts page and come back, by **Back** or by its tab, the list is drawn at once from what it last showed and refreshed underneath, and the page returns to where you had scrolled. The same is true of Transactions, Bills & Deposits, Investments, Reports and Budgets.
 

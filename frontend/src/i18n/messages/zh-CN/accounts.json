@@ -54,6 +54,13 @@
     },
     "accountCount": "{total} 个账户中的 {filtered} 个",
     "groupCount": "{count, plural, one {# 个账户} other {# 个账户}}",
+    "groupBy": {
+      "label": "账户分组方式",
+      "type": "按类型",
+      "institution": "按机构",
+      "noInstitution": "无机构",
+      "unnamedInstitution": "未命名机构"
+    },
     "columns": {
       "accountName": "账户名称",
       "type": "类型",

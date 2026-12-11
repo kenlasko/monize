@@ -8,9 +8,10 @@ import { sumProvisionalCounts } from '@/lib/provisional-amount';
 import { MoneyFigure } from '@/components/ui/MoneyFigure';
 import { TABLE_CLASS, TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Account, AccountType } from '@/types/account';
 import { Institution } from '@/types/institution';
+import { InstitutionLogo } from '@/components/institutions/InstitutionLogo';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { accountsApi } from '@/lib/accounts';
 import { invalidateBalanceCaches } from '@/lib/apiCache';
@@ -41,6 +42,16 @@ import { formatAccountType } from '@/lib/account-utils';
 import { buildLogicalAccounts, holdingsValuationIncomplete, ownBalance, type LogicalAccount } from '@/lib/logical-accounts';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { DensityToggleBar } from '@/components/ui/DensityToggle';
+import { AccountGroupBySelector } from './AccountGroupBySelector';
+import {
+  DEFAULT_ACCOUNT_GROUP_BY,
+  institutionGroupKey,
+  institutionGroupLabel,
+  normalizeAccountGroupBy,
+  orderInstitutionGroupKeys,
+  pruneCollapsedInstitutionGroups,
+  type AccountGroupBy,
+} from './account-grouping';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useViewDefault } from '@/hooks/useViewDefault';
@@ -80,6 +91,7 @@ const STORAGE_KEYS = {
   sortField: 'accounts.filter.sortField',
   sortDirection: 'accounts.filter.sortDirection',
   collapsedGroups: 'accounts.filter.collapsedGroups',
+  groupBy: 'accounts.groupBy',
 };
 
 /**
@@ -196,16 +208,20 @@ function GroupHeaderLabel({
   label,
   count,
   isCollapsed,
+  institution,
   labelClassName = '',
 }: {
   label: string;
   count: string;
   isCollapsed: boolean;
+  /** An institution group's institution, whose logo leads the name. */
+  institution?: Institution;
   labelClassName?: string;
 }) {
   return (
     <>
       <ChevronDownIcon className={`w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform ${isCollapsed ? '-rotate-90' : ''}`} aria-hidden="true" />
+      {institution && <InstitutionLogo institution={institution} size={16} className="shrink-0" />}
       <span className={`font-semibold text-gray-700 dark:text-gray-200 ${labelClassName}`}>{label}</span>
       <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{count}</span>
     </>
@@ -321,19 +337,28 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
     getStoredValue<string>(STORAGE_KEYS.search, '')
   );
 
-  // Collapsed account-type groups - initialize from localStorage
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<AccountGroupType>>(() => {
-    const stored = getStoredValue<AccountGroupType[]>(STORAGE_KEYS.collapsedGroups, [],);
+  // What the group headers are: account type (the default) or institution.
+  // A view setting, not a filter, so Clear leaves it alone.
+  const [storedGroupBy, setGroupBy] = useLocalStorage<AccountGroupBy>(
+    STORAGE_KEYS.groupBy,
+    DEFAULT_ACCOUNT_GROUP_BY,
+  );
+  const groupBy = normalizeAccountGroupBy(storedGroupBy);
+
+  // Collapsed groups, initialized from localStorage. Holds both account-type keys and `institution:<id>` keys, so each grouping
+  // remembers its own folded headers.
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => {
+    const stored = getStoredValue<string[]>(STORAGE_KEYS.collapsedGroups, [],);
     return new Set(stored);
   },);
 
-  const toggleGroup = useCallback((type: AccountGroupType) => {
+  const toggleGroup = useCallback((key: string) => {
     setCollapsedGroups((prev) => {
       const next = new Set(prev);
-      if (next.has(type)) {
-        next.delete(type);
+      if (next.has(key)) {
+        next.delete(key);
       } else {
-        next.add(type);
+        next.add(key);
       }
       return next;
     });
@@ -364,12 +389,21 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
     localStorage.setItem(STORAGE_KEYS.sortDirection, JSON.stringify(sortDirection));
   }, [sortDirection]);
 
+  // The institution groups the reader's accounts can form, for pruning folded
+  // groups that no longer exist (an institution deleted, or its accounts moved).
+  const liveInstitutionGroupKeys = useMemo(
+    () => new Set(accounts.map(institutionGroupKey)),
+    [accounts],
+  );
+
   useEffect(() => {
     localStorage.setItem(
       STORAGE_KEYS.collapsedGroups,
-      JSON.stringify(Array.from(collapsedGroups)),
+      JSON.stringify(
+        pruneCollapsedInstitutionGroups(Array.from(collapsedGroups), liveInstitutionGroupKeys),
+      ),
     );
-  }, [collapsedGroups]);
+  }, [collapsedGroups, liveInstitutionGroupKeys]);
 
   // Long-press opens a per-row action sheet on mobile (and via right-click).
   const [contextAccount, setContextAccount] = useState<Account | null>(null);
@@ -563,33 +597,60 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
     return map;
   }, [institutions]);
 
-  // Group logical accounts by account type. A pair no longer needs adjacency
-  // ordering -- it is one entry.
+  const locale = useLocale();
+
+  // Group logical accounts by account type or by institution. A pair no longer
+  // needs adjacency ordering -- it is one entry, grouped by its primary. Each
+  // group carries the name its header shows.
   const groupedAccounts = useMemo(() => {
-    const groups = new Map<AccountGroupType, LogicalAccount[]>();
+    const institutionFallbacks = {
+      none: t('list.groupBy.noInstitution'),
+      unnamed: t('list.groupBy.unnamedInstitution'),
+    };
+    const groups = new Map<string, { label: string; institution?: Institution; accounts: LogicalAccount[] }>();
     for (const logical of filteredAndSortedAccounts) {
-      const existing = groups.get(accountGroup(logical.primary));
+      const account = logical.primary;
+      const key = groupBy === 'institution' ? institutionGroupKey(account) : accountGroup(account);
+      const existing = groups.get(key);
       if (existing) {
-        existing.push(logical);
+        existing.accounts.push(logical);
       } else {
-        groups.set(accountGroup(logical.primary), [logical]);
+        groups.set(key, {
+          label:
+            groupBy === 'institution'
+              ? institutionGroupLabel(account, institutionsById, institutionFallbacks)
+              : groupLabel(accountGroup(account)),
+          institution:
+            groupBy === 'institution' && account.institutionId
+              ? institutionsById.get(account.institutionId)
+              : undefined,
+          accounts: [logical],
+        });
       }
     }
 
-    const result: { type: AccountGroupType; accounts: LogicalAccount[] }[] = [];
+    const result: { key: string; label: string; institution?: Institution; accounts: LogicalAccount[] }[] = [];
+    if (groupBy === 'institution') {
+      const labelOf = (key: string) => groups.get(key)?.label ?? '';
+      for (const key of orderInstitutionGroupKeys(groups.keys(), labelOf, locale)) {
+        const group = groups.get(key);
+        if (group) result.push({ key, ...group });
+      }
+      return result;
+    }
     for (const type of ACCOUNT_TYPE_ORDER) {
-      const list = groups.get(type);
-      if (list && list.length > 0) {
-        result.push({ type, accounts: list });
+      const group = groups.get(type);
+      if (group) {
+        result.push({ key: type, ...group });
         groups.delete(type);
       }
     }
     // Append any unrecognised types last (defensive against new enum values).
-    for (const [type, list] of groups) {
-      if (list.length > 0) result.push({ type, accounts: list });
+    for (const [key, group] of groups) {
+      result.push({ key, ...group });
     }
     return result;
-  }, [filteredAndSortedAccounts]);
+  }, [filteredAndSortedAccounts, groupBy, institutionsById, groupLabel, locale, t]);
 
   // Per-group total balance, converted into the user's default currency.
   // Brokerage accounts use their portfolio market value (matching the page
@@ -604,8 +665,8 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
     // A group total is partial when one of its accounts has no rate to the
     // display currency; `sumConverted` keeps the subtotal and the missing pairs
     // together so the header can mark it instead of quietly under-reporting.
-    const totals = new Map<AccountGroupType, ConvertedTotal & { provisionalCount: number }>();
-    for (const { type, accounts: groupAccounts } of groupedAccounts) {
+    const totals = new Map<string, ConvertedTotal & { provisionalCount: number }>();
+    for (const { key, accounts: groupAccounts } of groupedAccounts) {
       // Sum over each entity's underlying ledgers (a brokerage pair is primary
       // plus its cash sub-account) so the arithmetic is exactly what it was
       // when the pair was two rows. An unpriced holding is already excluded
@@ -637,7 +698,7 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
         (account) => account.currencyCode,
         conversionToDefault,
       );
-      totals.set(type, {
+      totals.set(key, {
         ...converted,
         excludedCount: converted.excludedCount + unknownCount,
         // Every member's balance is in the total, so every member's estimates.
@@ -651,20 +712,22 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
   // indices so AccountRow alternation continues to look right across groups.
   const renderItems = useMemo(() => {
     type Item =
-      | { kind: 'header'; type: AccountGroupType; count: number; total: ConvertedTotal; provisionalCount: number; isCollapsed: boolean }
+      | { kind: 'header'; key: string; label: string; institution?: Institution; count: number; total: ConvertedTotal; provisionalCount: number; isCollapsed: boolean }
       | { kind: 'row'; logical: LogicalAccount; index: number };
     const items: Item[] = [];
     let rowIndex = 0;
-    for (const { type, accounts: groupAccounts } of groupedAccounts) {
-      const isCollapsed = collapsedGroups.has(type);
+    for (const { key, label, institution, accounts: groupAccounts } of groupedAccounts) {
+      const isCollapsed = collapsedGroups.has(key);
       items.push({
         kind: 'header',
-        type,
+        key,
+        label,
+        institution,
         // One entry per account the user has -- a pair counts once, which is
         // what `countLogicalAccounts` counted when these were two rows.
         count: groupAccounts.length,
-        total: groupTotals.get(type) ?? EMPTY_CONVERTED_TOTAL,
-        provisionalCount: groupTotals.get(type)?.provisionalCount ?? 0,
+        total: groupTotals.get(key) ?? EMPTY_CONVERTED_TOTAL,
+        provisionalCount: groupTotals.get(key)?.provisionalCount ?? 0,
         isCollapsed,
       });
       if (!isCollapsed) {
@@ -942,7 +1005,10 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
               type, status, last reconciled and the unreconciled count at once, so naming this header after any one of
               them would misdescribe the column to a screen reader. Each button
               names itself with the label of the field it sorts by. */}
-        <DensityToggleBar view="accounts" />
+        <DensityToggleBar
+          view="accounts"
+          start={<AccountGroupBySelector value={groupBy} onChange={setGroupBy} />}
+        />
         <div ref={setTableWrapper} className={`overflow-x-auto ${ACCOUNT_TABLE_CONTAINER}`}>
         <table className={TABLE_CLASS}>
           {/* The one column is always sorted by something, and `aria-sort`
@@ -1057,9 +1123,9 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
             {renderItems.map((item) =>
               item.kind === 'header' ? (
                 <tr
-                  key={`group-${item.type}`}
+                  key={`group-${item.key}`}
                   className="ui-ledger-group group bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer select-none"
-                  onClick={() => toggleGroup(item.type)}
+                  onClick={() => toggleGroup(item.key)}
                   aria-expanded={!item.isCollapsed}
                 >
                   {/* A grid, not a flex row, and for the reason the card
@@ -1083,7 +1149,8 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm">
                         <div className="flex items-center gap-2 min-w-0">
                           <GroupHeaderLabel
-                            label={groupLabel(item.type)}
+                            label={item.label}
+                            institution={item.institution}
                             count={t('list.groupCount', { count: item.count })}
                             isCollapsed={item.isCollapsed}
                             labelClassName="truncate"
@@ -1103,7 +1170,8 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
                   <td className={cellPadding}>
                     <div className="flex items-center gap-2 min-w-0 text-sm">
                       <GroupHeaderLabel
-                        label={groupLabel(item.type)}
+                        label={item.label}
+                        institution={item.institution}
                         count={t('list.groupCount', { count: item.count })}
                         isCollapsed={item.isCollapsed}
                       />
