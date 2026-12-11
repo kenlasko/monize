@@ -88,13 +88,11 @@ describe("TaxFormsController", () => {
     });
   });
 
-  it("is not opened to personal access tokens", () => {
-    expect(
-      Reflect.getMetadata(ALLOW_PAT_KEY, TaxFormsController),
-    ).toBeUndefined();
-    expect(
-      Reflect.getMetadata(ALLOW_PAT_KEY, TaxFormLinesController),
-    ).toBeUndefined();
+  it("is opened to personal access tokens, like /categories", () => {
+    expect(Reflect.getMetadata(ALLOW_PAT_KEY, TaxFormsController)).toBe(true);
+    expect(Reflect.getMetadata(ALLOW_PAT_KEY, TaxFormLinesController)).toBe(
+      true,
+    );
   });
 });
 
