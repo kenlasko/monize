@@ -23,15 +23,15 @@
 
 | ID | Package | Depends on | Class | Status |
 |---|---|---|---|---|
-| WP1 | Reader `kmm-id`, `sourceId` on the mapped model, source hash | spec | inert | [ ] |
-| WP2 | Migration, schema, entities, RLS, backup, support backup, references, wipe | spec | inert | [ ] |
-| WP3 | Fingerprint, mode resolver, classifier, key store | WP1, WP2 | inert | [ ] |
-| WP4 | Sync mode in the commit | WP3 | live (backend) | [ ] |
-| WP5 | Sync preview | WP4 | live (backend) | [ ] |
-| WP6 | Frontend and website page | WP5 | live | [ ] |
-| WP7 | Translations | WP6 | none | [ ] |
+| WP1 | Reader `kmm-id`, `sourceId` on the mapped model, source hash | spec | inert | [x] |
+| WP2 | Migration, schema, entities, RLS, backup, support backup, references, wipe | spec | inert | [x] |
+| WP3 | Fingerprint, mode resolver, classifier, key store | WP1, WP2 | inert | [x] |
+| WP4 | Sync mode in the commit | WP3 | live (backend) | [x] |
+| WP5 | Sync preview | WP4 | live (backend) | [x] |
+| WP6 | Frontend and website page | WP5 | live | [x] |
+| WP7 | Translations | WP6 | none | [x] |
 | WP8 | e2e | WP6 | none | [ ] |
-| WP9 | Invariants INV-IMPORT-005/006, import spec cross-references, READMEs | WP4 | none | [ ] |
+| WP9 | Invariants INV-IMPORT-005/006, import spec cross-references, READMEs | WP4 | none | [x] |
 
 ---
 

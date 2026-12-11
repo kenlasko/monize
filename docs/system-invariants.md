@@ -60,6 +60,8 @@ implied.
 | INV-IMPORT-002 | A retry never double-imports | partial |
 | INV-IMPORT-003 | A category collision does not abort an import | enforced |
 | INV-IMPORT-004 | A possible duplicate is never written without the person's decision | enforced |
+| INV-IMPORT-005 | A KMyMoney transaction is written at most once per sync file | partial |
+| INV-IMPORT-006 | A KMyMoney sync never overwrites a Monize change | partial |
 | INV-BANKSYNC-001 | A bank transaction is imported into a Monize account at most once | partial |
 | INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
@@ -383,7 +385,11 @@ Status              partial
 
 Residual (why `partial`): the key is the exact bytes. A Money file saved again
 between two exports differs byte for byte and is not recognised, so its second
-import still duplicates (no source-record key exists on an imported row, DR-S09-04);
+import still duplicates (no source-record key exists on an imported row, DR-S09-04).
+A KMyMoney file with a file identity is keyed by its transactions instead
+(INV-IMPORT-005): a re-saved file syncs, and a sync records no content hash;
+a KMyMoney file without one still duplicates and is gated the next time
+(`docs/specs/kmymoney-sync.md` 6.3);
 a "delete my data" from Settings removes the rows but not the keys, so the file is
 refused until the person imports it with "replace existing data"; and committed
 jobs from before migration 20261022061534 are keyed only where their staged file
@@ -476,6 +482,87 @@ Status              enforced
 
 The specification is `docs/specs/import-duplicate-review.md`. Not covered: the
 Microsoft Money and multi-account QIF imports, and investment rows.
+
+### INV-IMPORT-005 -- a KMyMoney transaction is written at most once per sync file
+
+```text
+Statement           For one KMyMoney file (its kmm-id) of one user, a KMyMoney
+                    transaction produces its Monize rows at most once, across a
+                    retry, a repeated upload of the same or a re-saved file, and
+                    a concurrent writer.
+Source of truth     kmy_sync_transactions(sync_file_id, kmy_transaction_id) and
+                    kmy_sync_transaction_rows (migration 20261211020105)
+Enforcement         The unique constraint uq_kmy_sync_transactions_key, written
+                    inside writeAll's one transaction by a plain INSERT
+                    (insertKmySyncKeys, backend/src/import/kmy/sync/kmy-sync-store.ts)
+                    after the group's rows: a conflict aborts the whole import
+                    transaction. prepareKmySync classifies every transaction of
+                    the file against the stored keys first, so a key already
+                    stored is never passed to the writers (classifyKmySync,
+                    kmy-sync-classify.ts, docs/specs/kmymoney-sync.md 5.2). A
+                    sync records no content_sha256 (markDataCommitted's
+                    recordContentHash), so its keys, not the bytes, are its
+                    retry guarantee (spec 6.6).
+Concurrency scope   per user and sync file, under INV-IMPORT-001's one active
+                    import
+Retry semantics     Safe: a failed write rolled its keys back with its rows; a
+                    committed one is found by its keys and every group reads
+                    unchanged.
+Failure response    The import job fails and nothing of it is written.
+Required tests      Unit: kmy-sync-classify.spec.ts (every truth-table row).
+                    Integration: backend/test/integration/kmy-sync.integration.spec.ts
+                    "records a key per written group on a first import, and a
+                    second upload of the same file writes nothing" and the spec
+                    5.5 example's third upload.
+Status              partial
+```
+
+Residual (why `partial`): no failpoint case yet retries a sync that failed inside
+its write, and no two-connection case drives two writers at the key; both are
+named in `docs/specs/kmymoney-sync.md` section 11. A profile imported before the
+keys existed is not covered at all: the keyless marker gates its next KMyMoney
+import (spec 6.3) rather than matching it row by row.
+
+### INV-IMPORT-006 -- a KMyMoney sync never overwrites a Monize change
+
+```text
+Statement           A group of Monize rows a KMyMoney transaction produced is
+                    updated from the file only when nobody changed it in Monize
+                    since it was written or last acknowledged, none of its rows
+                    is RECONCILED, it holds no investment row, and the new
+                    mapping has the same shape; otherwise nothing of the group is
+                    written and the difference is reported once.
+Source of truth     kmy_sync_transactions.monize_fingerprint and row_count, and
+                    the rows themselves
+Enforcement         prepareKmySync (kmy-sync-session.ts) locks the differing
+                    groups in the order of spec 6.2 (lockKmySyncGroups: accounts
+                    ascending, then transactions and splits FOR UPDATE ascending)
+                    and re-reads their fingerprint under the locks
+                    (fingerprintKmySyncGroup, kmy-sync-fingerprint.ts, numerics
+                    and dates as text) before classifyKmySync decides; only a
+                    group whose fingerprint equals the stored one, with no
+                    RECONCILED row and a same-shape pairing (planKmySyncUpdate,
+                    kmy-sync-shape.ts), reaches applyKmySyncUpdates
+                    (kmy-sync-update.ts), which writes only the columns 5.3 lets
+                    differ and moves balances by the change in contribution
+                    through applyAccountBalanceDelta.
+Concurrency scope   per group, under the locks of 6.2
+Retry semantics     A conflict is acknowledged in the same transaction (5.4), so
+                    a retry or a later upload reports nothing new.
+Failure response    The group is kept as Monize has it and listed in the result.
+Required tests      Unit: kmy-sync-classify.spec.ts rows 4 to 9 and the shape
+                    cases. Integration: kmy-sync.integration.spec.ts "keeps
+                    Monize's version of a row both sides changed", "reports a
+                    reconciled row and a row deleted in Monize as conflicts",
+                    the contribution and transfer-split cases, and the two
+                    connection case that an unchanged group's lock is not
+                    waited on.
+Status              partial
+```
+
+Residual (why `partial`): the two-connection case of a Monize edit committed
+between the preview and the commit (spec section 11) is not written yet; the
+classifier's order makes it a conflict, but no test drives it through the lock.
 
 ## Bank sync
 

@@ -1,6 +1,7 @@
 # Spec: KMyMoney sync (incremental re-import of a whole KMyMoney file)
 
-Status: **draft for approval.** Scope from issue kenlasko/monize#2977 ("Incremental KMyMoney Import /
+Status: **approved; implemented** (issue kenlasko/monize#2982, work packages WP1 to WP7 and WP9 of
+`docs/future-plans/kmymoney-sync-tasks.md`). Scope from issue kenlasko/monize#2977 ("Incremental KMyMoney Import /
 Synchronization"). The maintainer agreed the eight recommendations on the issue: the existing import
 screen detects a file it has seen and syncs; the match is kept in new key tables; a profile imported
 before this feature needs one start-fresh import; an edit made in KMyMoney is applied only to a row

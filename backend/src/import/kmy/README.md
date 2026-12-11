@@ -19,6 +19,12 @@ The user guide is `website/docs/importing-from-kmymoney.md`.
   only replaces the parser. Where shared code needed to know the format, the change is an optional field
   or a defaulted parameter (spec 4.9), with one exception: `MnyStagingService.remove` takes the route's
   format as a required argument, and the Money route passes `"mny"`. Money's behaviour is unchanged.
+- `sync/` is the KMyMoney sync (`docs/specs/kmymoney-sync.md`): the source hash and sync keys the mapper
+  attaches (`sourceId` on every mapped row and entity), the four key tables' entities, the mode
+  resolver, the fingerprint read from the database, the pure classifier and shape pairing, the key
+  store and locks, the in-place updates, and the session `MnyImportService.writeAll` calls before its
+  first write (`prepareKmySync`) and before `markDataCommitted` (`finishKmySync`). The preview runs
+  the same session over an unlocked read (`previewKmySync`). Only `sync/` touches the key tables.
 
 ## Rules carried from the Money README (spec 4.1)
 
