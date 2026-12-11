@@ -34,6 +34,11 @@ import type { SecurityType } from "../../../securities/security-enums";
 
 export interface MappedAccount {
   /**
+   * The KMyMoney id this entity came from, the key a sync maps it by (sync spec
+   * 4.3, 6.4). Absent on the Money path.
+   */
+  readonly sourceId?: string;
+  /**
    * Identity within this import. A Money account maps to `acct-<hacct>`; the
    * cash side Monize requires for an investment account that has no Money
    * companion is `acct-<hacct>-cash`.
@@ -95,6 +100,11 @@ export interface MappedAccounts {
 // ---------------------------------------------------------------------------
 
 export interface MappedCategory {
+  /**
+   * The KMyMoney id this entity came from, the key a sync maps it by (sync spec
+   * 4.3, 6.4). Absent on the Money path.
+   */
+  readonly sourceId?: string;
   /** `CAT.hcat`. */
   readonly handle: number;
   /** Monize parent name, or null for a top-level category. */
@@ -132,6 +142,11 @@ export interface MappedPayeeContact {
 }
 
 export interface MappedPayee {
+  /**
+   * The KMyMoney id this entity came from, the key a sync maps it by (sync spec
+   * 4.3, 6.4). Absent on the Money path.
+   */
+  readonly sourceId?: string;
   readonly handle: number;
   readonly name: string;
   /**
@@ -157,6 +172,11 @@ export interface MappedPayee {
  * the imported tags group under the classification they came from.
  */
 export interface MappedTag {
+  /**
+   * The KMyMoney id this entity came from, the key a sync maps it by (sync spec
+   * 4.3, 6.4). Absent on the Money path.
+   */
+  readonly sourceId?: string;
   /** `CAT.hcat` of the classification item. */
   readonly handle: number;
   /** Tag name Monize will use, within the `tags.name` column width. */
@@ -221,6 +241,12 @@ export interface MappedSplit {
 }
 
 export interface MappedTransaction {
+  /**
+   * The KMyMoney transaction id this row came from: every row one KMyMoney
+   * transaction produced shares it, and a sync keys the group by it (sync spec
+   * 3, 4.3). Absent on the Money path.
+   */
+  readonly sourceId?: string;
   /** Pre-generated UUID: transfer pairs and splits reference it before insert. */
   readonly id: string;
   /** `TRN.htrn`, for warnings and for pairing. */
@@ -380,6 +406,11 @@ export interface MnyImportedTrade {
 // ---------------------------------------------------------------------------
 
 export interface MappedSecurity {
+  /**
+   * The KMyMoney id this entity came from, the key a sync maps it by (sync spec
+   * 4.3, 6.4). Absent on the Money path.
+   */
+  readonly sourceId?: string;
   /** `SEC.hsec`. */
   readonly handle: number;
   /**
@@ -413,6 +444,12 @@ export interface MappedSecurities {
 }
 
 export interface MappedInvestmentTransaction {
+  /**
+   * The KMyMoney transaction id this row came from: every row one KMyMoney
+   * transaction produced shares it, and a sync keys the group by it (sync spec
+   * 3, 4.3). Absent on the Money path.
+   */
+  readonly sourceId?: string;
   /** Pre-generated UUID, so a share-transfer pair is wired before insert. */
   readonly id: string;
   /** `TRN.htrn`, or null for a `SEC_SPLIT`-derived SPLIT row. */
@@ -609,6 +646,11 @@ export interface MappedBillInvestment {
  * direction (design section 3, issue 2 -- 1,844 rows, ~20 real bills).
  */
 export interface MappedBill {
+  /**
+   * The KMyMoney id this entity came from, the key a sync maps it by (sync spec
+   * 4.3, 6.4). Absent on the Money path.
+   */
+  readonly sourceId?: string;
   /** Representative `BILL.hbill`; the wizard's selection key. */
   readonly handle: number;
   /** `BILL.hbillHead`, or the row's own handle when the file has no series. */

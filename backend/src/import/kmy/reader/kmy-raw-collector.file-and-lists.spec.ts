@@ -48,8 +48,27 @@ describe("KmyRawCollector", () => {
         appVersion: "synthetic",
         creationDate: "2024-01-01",
         lastModified: "2024-05-01T12:00:00+00:00",
+        fileId: null,
       });
       expect(file.baseCurrency).toBe("USD");
+    });
+
+    it.each([
+      [
+        "{0A1B2C3D-4E5F-4071-8293-A4B5C6D7E8F9}",
+        "0a1b2c3d-4e5f-4071-8293-a4b5c6d7e8f9",
+      ],
+      [
+        "0a1b2c3d-4e5f-4071-8293-a4b5c6d7e8f9",
+        "0a1b2c3d-4e5f-4071-8293-a4b5c6d7e8f9",
+      ],
+      ["{not-a-uuid}", null],
+      ["{0a1b2c3d4e5f40718293a4b5c6d7e8f9}", null],
+      ["", null],
+    ])("reads kmm-id %s as %s", (value, expected) => {
+      expect(
+        collect(kmyFile({ kvp: { "kmm-id": value } })).fileInfo.fileId,
+      ).toBe(expected);
     });
 
     it.each([

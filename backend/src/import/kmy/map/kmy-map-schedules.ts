@@ -165,6 +165,7 @@ class ScheduleMapper {
     const memo = [shape.memo, template.memo].find((text) => text.trim() !== "");
     this.bills.push({
       handle: schedule.ordinal,
+      sourceId: schedule.id,
       seriesKey: schedule.ordinal,
       status: schedule.type,
       name:

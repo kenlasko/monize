@@ -14,6 +14,12 @@ export interface KmyFileInfo {
   appVersion: string | null;
   creationDate: string | null;
   lastModified: string | null;
+  /**
+   * The file-level `kmm-id` (`MyMoneyFile::storageId`), braces stripped and
+   * lowercased; null when absent or not an 8-4-4-4-12 hex uuid. The identity a
+   * sync keys on (sync spec 4.1).
+   */
+  fileId: string | null;
 }
 
 export interface KmyInstitution {

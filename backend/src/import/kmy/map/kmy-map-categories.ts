@@ -68,6 +68,7 @@ export function mapKmyCategories(
     const path = chain.map((link) => link.ordinal).join("/");
     return {
       handle: account.ordinal,
+      sourceId: account.id,
       parentName:
         chain.length > 1
           ? chain
@@ -89,6 +90,7 @@ export function mapKmyCategories(
     ) {
       categories.push({
         handle: account.ordinal,
+        sourceId: account.id,
         parentName: null,
         name: categoryName(account),
         fullName: String(account.ordinal),

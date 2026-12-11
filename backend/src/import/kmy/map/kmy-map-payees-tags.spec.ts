@@ -56,8 +56,8 @@ describe("mapKmyPayees (spec 5.5)", () => {
   it("imports every payee when nothing filters, unique by name case-insensitively", () => {
     const result = mapKmyPayees(raw, null);
     expect(result.payees).toEqual([
-      { handle: 1, name: "Corner Market" },
-      { handle: 2, name: "City Power" },
+      { handle: 1, sourceId: "P1", name: "Corner Market" },
+      { handle: 2, sourceId: "P2", name: "City Power" },
     ]);
     expect(result.nameByHandle.get(3)).toBe("corner market");
     expect(result.skipped).toBe(1);
@@ -65,7 +65,9 @@ describe("mapKmyPayees (spec 5.5)", () => {
 
   it("imports only referenced payees and warns once per payee, and per field list, with details Monize has no field for", () => {
     const result = mapKmyPayees(raw, new Set([2]));
-    expect(result.payees).toEqual([{ handle: 2, name: "City Power" }]);
+    expect(result.payees).toEqual([
+      { handle: 2, sourceId: "P2", name: "City Power" },
+    ]);
     expect(result.skipped).toBe(3);
     expect(result.warnings).toEqual([
       { code: "payeeMatchingDisabled", subject: "City Power" },
@@ -114,8 +116,13 @@ describe("mapKmyPayees: matching rules as aliases (spec 5.5.1, 5.5.5)", () => {
       rawPayee("P2", "City Power", key(["CITY POWER"])),
     ]);
     expect(result.payees).toEqual([
-      { handle: 1, name: "Corner Market" },
-      { handle: 2, name: "City Power", aliases: ["*CITY POWER*"] },
+      { handle: 1, sourceId: "P1", name: "Corner Market" },
+      {
+        handle: 2,
+        sourceId: "P2",
+        name: "City Power",
+        aliases: ["*CITY POWER*"],
+      },
     ]);
     expect(result.warnings).toEqual([
       { code: "payeeMatchingDisabled", subject: "Corner Market" },
@@ -185,6 +192,7 @@ describe("mapKmyPayees: matching rules as aliases (spec 5.5.1, 5.5.5)", () => {
     expect(result.payees).toEqual([
       {
         handle: 1,
+        sourceId: "P1",
         name: "Amazon",
         aliases: ["*AMAZON*", "AMZN*", "*AMZN MKTP*"],
       },
@@ -221,7 +229,7 @@ describe("mapKmyPayees: matching rules as aliases (spec 5.5.1, 5.5.5)", () => {
       new Set([2]),
     );
     expect(result.payees).toEqual([
-      { handle: 2, name: "B", aliases: ["*BBB*"] },
+      { handle: 2, sourceId: "P2", name: "B", aliases: ["*BBB*"] },
     ]);
     expect(result.warnings).toEqual([]);
   });
@@ -357,7 +365,7 @@ describe("mapKmyPayees: default category (spec 5.5.2)", () => {
       [rawPayee("P1", "A", { defaultAccountId: "A1" }), rawPayee("P2", "B")],
       new Set([2]),
     );
-    expect(result.payees).toEqual([{ handle: 2, name: "B" }]);
+    expect(result.payees).toEqual([{ handle: 2, sourceId: "P2", name: "B" }]);
     expect(result.warnings).toEqual([
       { code: "payeeMatchingDisabled", subject: "B" },
     ]);

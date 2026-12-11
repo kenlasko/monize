@@ -55,6 +55,21 @@ import type { KmyAttributes, KmyXmlEvents } from "./kmy-xml-tokenize";
 const R = "KMYMONEY-FILE";
 const STANDARD_PREFIX = "AStd::";
 const BASE_CURRENCY_KEY = "kmm-baseCurrency";
+const FILE_ID_KEY = "kmm-id";
+const FILE_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * `kmm-id` as the sync keys on it (sync spec 4.1): braces stripped, lowercased,
+ * and null unless it is then an 8-4-4-4-12 hex uuid.
+ */
+export function normalizeKmyFileId(value: string | undefined): string | null {
+  if (value === undefined) {
+    return null;
+  }
+  const bare = value.trim().replace(/^\{/, "").replace(/\}$/, "").toLowerCase();
+  return FILE_ID_PATTERN.test(bare) ? bare : null;
+}
 const MATCHED_TX_KEY = "kmm-matched-tx";
 const DEFAULT_FIX_VERSION = 12;
 
@@ -111,6 +126,8 @@ export class KmyRawCollector implements KmyXmlEvents {
   private lastModified: string | null = null;
   /** `kmm-baseCurrency` from the file-level key/value pairs; the last wins. */
   private baseCurrencyKvp: string | undefined;
+  /** `kmm-id` from the same pairs; the last wins. */
+  private fileIdKvp: string | undefined;
 
   private readonly institutions: KmyInstitution[] = [];
   private readonly payees: KmyPayee[] = [];
@@ -182,6 +199,8 @@ export class KmyRawCollector implements KmyXmlEvents {
       case `${R}/KEYVALUEPAIRS/PAIR`:
         if (attr(attributes, "key") === BASE_CURRENCY_KEY) {
           this.baseCurrencyKvp = attr(attributes, "value");
+        } else if (attr(attributes, "key") === FILE_ID_KEY) {
+          this.fileIdKvp = attr(attributes, "value");
         }
         break;
 
@@ -465,6 +484,7 @@ export class KmyRawCollector implements KmyXmlEvents {
       appVersion: this.appVersion,
       creationDate: this.creationDate,
       lastModified: this.lastModified,
+      fileId: normalizeKmyFileId(this.fileIdKvp),
     };
     return {
       fileInfo,

@@ -322,6 +322,8 @@ export function rawInstitution(
 
 export interface RawFileInit {
   fixVersion?: number;
+  /** The normalised `kmm-id`; default none. */
+  fileId?: string | null;
   baseCurrency?: string | null;
   institutions?: KmyInstitution[];
   payees?: KmyPayee[];
@@ -355,6 +357,7 @@ export function rawFile(init: RawFileInit = {}): KmyRawFile {
       appVersion: null,
       creationDate: null,
       lastModified: null,
+      fileId: init.fileId ?? null,
     },
     baseCurrency: init.baseCurrency === undefined ? "USD" : init.baseCurrency,
     institutions: numbered(init.institutions ?? []),

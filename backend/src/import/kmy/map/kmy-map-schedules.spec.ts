@@ -89,6 +89,7 @@ describe("mapKmySchedules: the worked example (spec 5.10.3)", () => {
     expect(result.bills).toEqual([
       {
         handle: 1,
+        sourceId: "SCH1",
         seriesKey: 1,
         status: 1,
         name: "Electricity",

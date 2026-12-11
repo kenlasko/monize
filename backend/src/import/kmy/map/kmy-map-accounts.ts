@@ -288,6 +288,8 @@ export function mapKmyAccounts(input: MapKmyAccountsInput): KmyAccountMapping {
           ...shared,
           key: cashKey,
           handle: cash ? cash.ordinal : null,
+          // Sync spec 6.4: the companion's own id, else the synthesized side's.
+          sourceId: cash ? cash.id : `${account.id}#cash`,
           name: uniqueName(fitName(base, ` - ${cashSuffix()}`), taken),
           moneyName: cash ? fileName(cash) : moneyName,
           accountSubType: AccountSubType.INVESTMENT_CASH,
@@ -297,6 +299,7 @@ export function mapKmyAccounts(input: MapKmyAccountsInput): KmyAccountMapping {
           ...shared,
           key: brokerageKey,
           handle: account.ordinal,
+          sourceId: account.id,
           name: uniqueName(fitName(base, ` - ${brokerageSuffix()}`), taken),
           moneyName,
           accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
@@ -342,6 +345,7 @@ export function mapKmyAccounts(input: MapKmyAccountsInput): KmyAccountMapping {
     mapped.push({
       key,
       handle: account.ordinal,
+      sourceId: account.id,
       name,
       moneyName,
       accountType,
