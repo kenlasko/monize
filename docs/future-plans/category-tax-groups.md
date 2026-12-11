@@ -1,0 +1,228 @@
+# Category groups, budget marks and tax reporting
+
+> Status: **proposal**. Design decisions 1-12 were made by Ken on 2026-12-11; open questions in section 13 carry a recorded default. Companion task list: [`category-tax-groups-tasks.md`](./category-tax-groups-tasks.md).
+
+## 1. Goal
+
+Give a Monize category every option Microsoft Money's category dialog offers, except "Assign cash flow transactions": Abbreviation, Comment, Category Group, "Mark as" for budgeting and trending, and "Include on Tax Reports" with a tax form, form line and form copy. Users create and manage tax forms and lines under Tools, Taxes. The Tax Summary report is rebuilt on these fields and no longer guesses from category names. A Money `.mny` import carries all of it across.
+
+## 2. What exists
+
+| Area | Today | Where |
+|---|---|---|
+| Category | name, description, icon, colour, type (income/expense/transfer), parent | `backend/src/categories/entities/category.entity.ts` |
+| Need/Want/Saving | per budget line, nullable; drives the 50/30/20 summary and the Budget Health Score (a NEED line over budget weighs 1.5) | `backend/src/budgets/entities/budget-category.entity.ts`, `backend/src/budgets/budget-health-reports.service.ts` |
+| Tax Summary | deductibility guessed from a hard-coded keyword list matched against category names ("medical", "rrsp", "tuition"...) | `backend/src/built-in-reports/tax-recurring-reports.service.ts` (`getTaxSummary`) |
+| Tools, Taxes | card page with one tool, Payroll Deductions; owner-only nav link | the Taxes page (route /taxes), `frontend/src/lib/nav-links.ts` |
+| Create-from-dropdown | `Combobox` `onCreateNew`, as the payee picker uses | `frontend/src/components/ui/Combobox.tsx` |
+| Register drill and attachment search | `buildReportRegisterHref`, `has:attachment` search term | `frontend/src/lib/transactions-href.ts`, `backend/src/transactions/transaction-search.util.ts` |
+| Money import | reads `CAT.fTax`, then drops it; `szAls`, `mComment`, `lConcept`, `lType` and `TXSRC` are not read | `backend/src/import/mny/tables/read-reference.ts` |
+| QIF import | parses the category `T` (tax-related) and `R` (tax schedule) fields, then drops them | `backend/src/import/qif-parser.ts` |
+
+## 3. Product decisions (Ken, 2026-12-11)
+
+1. **Mark as** is a category field. Its values are Necessary, Discretionary and Savings for expense and transfer categories, and Regular income and Irregular income for income categories. A budget line's Need/Want/Saving defaults to its category's mark. A line can still be set explicitly. Income marks do not touch budget lines.
+2. **Category groups** are user-defined named groups that cut across the parent/child tree. A category belongs to at most one group. A category with no group of its own takes its nearest ancestor's. Groups are created inline from the category form's dropdown and managed from the Categories page.
+3. **Tax treatment.** Ticking "Include on Tax Reports" enables a Treatment field: Taxable income, Non-taxable income, Deductible expense, Tax credit, Tax paid, or Informational. Deductible and credit carry an optional percentage (for example meals at 50%). Ken did not ask for Tax paid; section 13 Q1 covers it.
+4. **No starter tax-form sets.** Users build their own forms and lines, inline or under Tools, Taxes. Import creates forms and lines from the file.
+5. **Tax lines belong to a form.** A line can only be picked after a form, and only from that form's lines. Both are optional on an included category.
+6. **Abbreviation** is a new optional field. Money's Comment maps to the existing description.
+7. **Tax Summary** groups by treatment, then form (and copy), then line, then category. It applies percentages, has an Unassigned bucket, and drills to the register. CSV export continues. Each line shows receipt coverage with a missing-receipts drill. The tax year can start on any month and day.
+8. **Groups appear** on the Categories page (group-by and filter), in reports (group-by and filter), in transaction search (`group:`), and in the MCP and AI tools.
+9. **Money import** migrates every field above (Ken, mid-session). It was measured on Ken's file and on the German files from issue #2975 (section 10).
+10. The keyword list is removed from the report. It survives only as an opt-in "Suggest tax categories" helper under Tools, Taxes, so existing users are not left with an empty report and no way forward.
+11. Tax fields do not inherit from a parent; they are set per category, as in Money. The form offers "Apply to N subcategories" when saving tax settings on a parent.
+12. Tax settings survive unticking "Include on Tax Reports". The fields grey out, as in Money, and the values stay. Import relies on this: 7 categories in Ken's file and all 41 in the German file have a line with `fTax` off.
+
+## 4. Definitions
+
+- **Effective group** of a category: its own `category_group_id`, else that of its nearest ancestor that has one, else none.
+- **Effective mark**: the same walk over `budget_mark`.
+- **Effective budget group** of a budget line: the line's own `category_group` when set; else its category's effective mark when that is NEED, WANT or SAVING; else none.
+- **Tax-included category**: `tax_include = true`. Only these reach the Tax Summary's sections.
+- **Claimable amount**: the category's net amount times `tax_percentage / 100` when the treatment is DEDUCTIBLE or CREDIT and a percentage is set; otherwise the net amount.
+- **Tax year N**: from (N, start month, start day) up to the day before the same date in N+1. It is labelled "N" when it starts on 1 January and "N-(N+1)" otherwise.
+
+## 5. Data model
+
+New tables, each with `user_id`, the standard RLS policy (`docs/row-level-security-contract.md`) and backup coverage (`docs/backup-restore-contract.md`):
+
+| Table | Columns |
+|---|---|
+| `category_groups` | `id`, `user_id`, `name` varchar(255), `description` text null, `created_at`. Unique `(user_id, lower(name))`. |
+| `tax_forms` | `id`, `user_id`, `name` varchar(255), `description` text null, `jurisdiction` varchar(50) null (free text such as "CA", "US", "DE"), `external_ref` varchar(50) null, `created_at`. Unique `(user_id, lower(name))`. |
+| `tax_form_lines` | `id`, `user_id`, `tax_form_id` (FK, cascade), `line_number` varchar(50) null, `name` varchar(255), `external_ref` varchar(50) null (for example `TXF:460`), `created_at`. Unique `(id, tax_form_id)` for the composite FK; unique `(tax_form_id, lower(coalesce(line_number,'')), lower(name))`. |
+
+New columns on `categories`:
+
+| Column | Type | Rule |
+|---|---|---|
+| `category_group_id` | uuid null | FK `category_groups`, ON DELETE SET NULL |
+| `budget_mark` | varchar(20) null | CHECK in NEED, WANT, SAVING, REGULAR_INCOME, IRREGULAR_INCOME |
+| `abbreviation` | varchar(20) null | unique per user on `lower(abbreviation)` where not null |
+| `tax_include` | boolean not null default false | |
+| `tax_treatment` | varchar(20) null | CHECK in TAXABLE_INCOME, NON_TAXABLE_INCOME, DEDUCTIBLE, CREDIT, TAX_PAID, INFORMATIONAL |
+| `tax_percentage` | numeric(5,2) null | CHECK `> 0 AND <= 100`; non-null only when the treatment is DEDUCTIBLE or CREDIT |
+| `tax_form_id` | uuid null | FK `tax_forms`, ON DELETE SET NULL |
+| `tax_form_line_id` | uuid null | composite FK `(tax_form_line_id, tax_form_id)` to `tax_form_lines (id, tax_form_id)`, ON DELETE SET NULL (`tax_form_line_id`) |
+| `tax_form_copy` | varchar(50) null | free text, such as "2" or "Rental: Main St" |
+
+On `user_preferences`: `tax_year_start_month` smallint default 1 (1-12) and `tax_year_start_day` smallint default 1 (1-31, clamped to the month's length).
+
+The budget line column `budget_categories.category_group` keeps its type. Its NULL changes meaning from "no group" to "inherit", which section 7 (CT-6) covers.
+
+## 6. Allowed values by category type
+
+| Category type | `budget_mark` | `tax_treatment` |
+|---|---|---|
+| expense | NEED, WANT, SAVING | DEDUCTIBLE, CREDIT, TAX_PAID, INFORMATIONAL |
+| transfer | NEED, WANT, SAVING | DEDUCTIBLE, CREDIT, INFORMATIONAL |
+| income | REGULAR_INCOME, IRREGULAR_INCOME | TAXABLE_INCOME, NON_TAXABLE_INCOME, INFORMATIONAL |
+
+Ticking "Include on Tax Reports" defaults the treatment to TAXABLE_INCOME for an income category and DEDUCTIBLE otherwise. Transfer categories are allowed because an RRSP or IRA contribution is a transfer, and it is the most common Canadian deduction.
+
+## 7. Invariants (plan-local IDs)
+
+| ID | Statement | Mechanism |
+|---|---|---|
+| CT-1 | A category's mark and treatment fit its type (section 6). | Service validation on write. A move that changes a category's type, along with its descendants', clears the marks and treatments that no longer fit, and the response lists them. |
+| CT-2 | A category's tax line belongs to its tax form. | Composite FK. A line without a form is rejected. |
+| CT-3 | A percentage exists only on DEDUCTIBLE or CREDIT. | CHECK, plus a service-side clear when the treatment changes. |
+| CT-4 | Tax settings are kept when `tax_include` is false. Only the Tax Summary reads `tax_include`. | No code path clears the tax fields on untick. |
+| CT-5 | An abbreviation resolves to exactly one category of its owner. | Partial unique index. |
+| CT-6 | A budget line's effective group is computed in one place, so the 50/30/20 summary, the Health Score and the wizard agree. | A single helper beside `budget-health-reports.service.ts`; every reader calls it. |
+| CT-7 | The Tax Summary counts a transfer only on its outgoing leg, and only when that leg's category is tax-included. | The query adds transfer rows filtered to the debit leg. |
+| CT-8 | Import never invents a tax meaning it cannot resolve. An unknown edition or refnum keeps the grouping under neutral names, with a warning. | Section 10.4 |
+| CT-9 | Groups, forms and lines are reference data owned by the ledger owner, and joint-account grantees see them as they see the owner's categories. | The same policy as `backend/src/categories/joint-categories.service.ts` |
+
+## 8. Data contracts
+
+### 8.1 Category read and write
+
+Every category response adds: `categoryGroupId`, `effectiveCategoryGroupId`, `effectiveCategoryGroupName`, `budgetMark`, `effectiveBudgetMark`, `abbreviation`, `taxInclude`, `taxTreatment`, `taxPercentage`, `taxFormId`, `taxFormLineId`, `taxFormCopy`. Create and update accept the non-effective fields. `applyTaxToDescendants: true` on update copies `taxInclude`, `taxTreatment`, `taxPercentage`, `taxFormId`, `taxFormLineId` and `taxFormCopy` to every descendant that the treatment fits (CT-1), and reports how many changed.
+
+### 8.2 Groups, forms, lines
+
+- `GET/POST/PATCH/DELETE /category-groups`. A list item carries `categoryCount`. Delete clears the reference on the group's categories (ON DELETE SET NULL); the UI names the count before deleting.
+- `GET/POST/PATCH/DELETE /tax-forms` and `/tax-forms/:id/lines`. `GET /tax-forms?search=` matches the form name, line name and line number, for the dropdown search. Deleting a form or line that is in use answers 409 with the category count unless `?clearReferences=true`.
+
+### 8.3 Tax Summary response (replaces the current `TaxSummaryResponse` shape)
+
+```
+taxYear: { year, label, startDate, endDate }
+currency, missingCurrencies, excludedCount            (unchanged meaning)
+sections: [{
+  treatment,
+  total, claimable,
+  forms: [{
+    formId | null, formName | null, copy | null,
+    total, claimable,
+    lines: [{
+      lineId | null, lineNumber | null, lineName | null,
+      total, claimable, transactionCount, withAttachmentCount,
+      categories: [{ categoryId, name, percentage | null, total, claimable,
+                     transactionCount, withAttachmentCount }]
+    }]
+  }]
+}]
+totals: { taxableIncome, nonTaxableIncome, deductible, deductibleClaimable,
+          credit, creditClaimable, taxPaid }   each as { headline, known }, like today's totals
+untrackedCategoryCount: number  (expense/income categories with activity in the year that are not tax-included)
+```
+
+Amounts are signed by direction within their section: income positive, spending positive as spent, and a refund lowers its category (INV-REPORT-004). The FX handling (whole groups per category, INV-FX-001) is unchanged. Receipt coverage counts distinct register transactions (`transactions.id`) behind each row, with or without at least one `transaction_attachments` row. Investment postings count toward the amounts and toward neither coverage count. The legacy fields `incomeBySource`, `deductibleExpenses` and `allExpenses` stay until task C1, computed the old way, so the deploy order is free.
+
+### 8.4 Search and reports
+
+- Transaction search: `group:<name>` matches transactions whose category, or one of whose split categories, has that effective group. `group:=<name>` is exact. The same contains/exact rule as the other fields.
+- Custom reports: `GroupByType.CATEGORY_GROUP`, plus a `categoryGroupIds` filter. Built-in Spending by Category and Income vs Expenses gain a group filter and a "by group" toggle.
+- MCP: `list_categories` returns the section 8.1 fields. `generate_report` accepts `categoryGroups` (names, resolved like category names). The tax summary becomes reachable through `generate_report` when it is not already.
+
+## 9. Tax Summary truth table
+
+| Category | tax_include | treatment | % | net in year | Section | total | claimable |
+|---|---|---|---|---|---|---|---|
+| Salary | true | TAXABLE_INCOME | - | +80,000 | Taxable income | 80,000 | 80,000 |
+| Dining : Client meals | true | DEDUCTIBLE | 50 | -1,200 | Deductible | 1,200 | 600 |
+| Healthcare : Dental | true | CREDIT | - | -900, refund +100 | Tax credit | 800 | 800 |
+| RRSP (transfer, outgoing leg) | true | DEDUCTIBLE | - | -5,000 | Deductible | 5,000 | 5,000 |
+| RRSP (same transfer, incoming leg) | true | DEDUCTIBLE | - | +5,000 | not counted (CT-7) | - | - |
+| Taxes : Federal | true | TAX_PAID | - | -12,000 | Tax paid | 12,000 | 12,000 |
+| Groceries | false | DEDUCTIBLE (kept) | - | -7,000 | not shown; counted in `untrackedCategoryCount` | - | - |
+| Donations | true | DEDUCTIBLE, no form | - | -300 | Deductible, form "Unassigned" | 300 | 300 |
+
+## 10. Money import
+
+### 10.1 Measured layout (2026-12-11)
+
+Measured with `npm run mny:inspect -- <file> --table <T> --rows 600` on four files: Ken's file (Money Plus, `DHD.lcid` 4105 en-CA, 330 CAT rows, 72 TXSRC rows), Money's own `sample.mny` (lcid 1033), and the German Money 2000 files from issue #2975 (`backend/src/import/mny/__fixtures__/sample-money2000-de.mny`, lcid 3079, 137 CAT rows, 41 TXSRC rows).
+
+| Money | Meaning | Evidence |
+|---|---|---|
+| `CAT.lConcept` | Category group id, from a fixed built-in list. Expense groups are 0-37; income groups are 32768 and up. -1 and -2 mean no group. | Every value in all three files falls in the list. Ken's screenshot shows Automobile : Parking in group "Automobile Expenses", and `lConcept` is 26. Ids are the same in the German file; only the names are translated. |
+| Group names | Not stored in the file. They are a string table in Money's `obres.dll`: entry *i* is expense id *i* for 0-37 (blank at 5, 16 and 23). Income id 32768+k is entry 38+k for k 0-2 and entry 39+k for k of 4 and above. | Parsed from the Money Plus install; checked against all 31 income categories in the three files. |
+| `CAT.lType` | Mark as: 0 Necessary, 1 Discretionary, 2 Regular income, 3 Irregular income, -1 the roots. | Parking is 1 ("Discretionary" in the screenshot). No file has a mark that conflicts with its income/expense root. |
+| `CAT.fTax` | Include on Tax Reports | 70 of 330 in Ken's file; 0 of 137 in the German file |
+| `TXSRC` | `srct` 1: `lHsrc` is a category handle, `txn` a tax-line refnum, `txcpy` the form copy (1 = the default copy) | 72 of 72 and 41 of 41 rows resolve to a category |
+| `txn` | Edition-specific. US Money uses TXF refnums 256-685 (`tax.tbl`, 428 refs); Canadian lines are 701-795 (`taxCDN.tbl`, 89 refs). The German edition reuses numbers from the US range with other meanings: 574 is capital income in German, Form 4835 "CCC loans" in US; 607 is salary in German, US "Med savings contrib". | Ken's file: 31 distinct codes, all resolve in the US or CA table, with meanings matching the categories (460 W-2 Salary on Wages & Salary; 715 T1 line 127 on Capital Gains). |
+| `CAT.szAls`, `CAT.mComment` | Abbreviation, Comment | Ken's file: 2 abbreviations ("EM", "do"), 1 comment |
+| `DHD.lcid` | File locale | Ken's 4105 (en-CA), sample 1033 (en-US), German 3079 (de-AT), Spanish fixture 3082 |
+
+### 10.2 Mapping
+
+- **Groups.** One Monize group per distinct `lConcept` in use, named from an embedded id table. Names are translated through Monize's own i18n catalogue in the importing user's language (English source text from the table above). An existing group with the same name is reused.
+- **Mark.** `lType` 0, 1, 2 and 3 map to NEED, WANT, REGULAR_INCOME and IRREGULAR_INCOME. A mark that does not fit the imported category's type (CT-1) is dropped with a warning.
+- **Abbreviation** comes from `szAls`. A case-insensitive duplicate keeps the lowest `hcat` and warns. **Comment**: `mComment` fills `description` when it is empty.
+- **Tax.** `tax_include` = `fTax`. From `TXSRC`, the edition catalogue (10.3) supplies the form name, line number, line name and `external_ref`. One `tax_forms` row is created per form, and one `tax_form_lines` row per refnum in use. `txcpy` above 1 becomes `tax_form_copy` = that number. Treatment, when the catalogue row's sign is E and its form is a withholding form (W-2, 1099-G withholding, 1099R withholding) or the category's group is one of 2, 4, 6 or 7 (state, federal, Medicare and Social Security taxes): TAX_PAID. Otherwise DEDUCTIBLE for expense categories and TAXABLE_INCOME for income. On Ken's file this gives 77 tax categories (fTax on, or a line): 29 TAXABLE_INCOME, 40 DEDUCTIBLE, and 8 TAX_PAID (Taxes : Federal Income Tax, State/Provincial, CPP/QPP Contributions, EI Premiums, Local Income Tax, Social Security Tax, State Income Tax, Medicare Tax). They use 10 forms: Schedule A 22, W-2 15, Form 2441 12, Form 1040 9, Schedule B 4, 1099-G 3, T1 General 3, 1099R 2, Schedule C 1, Schedule E 1.
+- **Form names.** A US form takes its `tax.tbl` header name ("Schedule A", "W-2"). Canadian headers name T1 sections ("Total Income", "Net income"), so every Canadian line goes on one form, "T1 General", and the line number comes from the `Line` column (`1998:T1:104`).
+
+### 10.3 Edition catalogues
+
+| `lcid` | Catalogue |
+|---|---|
+| 1033 (en-US) | US (TXF refnums) |
+| 4105 (en-CA) | US + CA (Money Plus ships both; Ken's file uses both) |
+| any other | none: section 10.4 |
+
+The catalogue is a static TypeScript table of refnum, form, line number, line name and sign, generated once from the Money Plus install's `WebCache/tax.tbl` and `taxCDN.tbl`. Section 13 Q4 covers the provenance question.
+
+### 10.4 Unknown edition or refnum (CT-8)
+
+For each file with no catalogue, one form is created, named "Microsoft Money tax lines" with `jurisdiction` set to the locale tag. It gets one line per distinct refnum, named "Line <txn>", with `external_ref` `MNY:<lcid>:<txn>`. Categories that share a refnum share the line, so renaming the line once fixes all of them. The treatment follows the category type only. The import report lists these lines under a warning. For the German file that means one form with 21 lines.
+
+## 11. Frontend structure
+
+- **Category form** (`frontend/src/components/categories/CategoryForm.tsx`): new fields Abbreviation and Category group (Combobox with create), then a "Budgeting and trending" Mark-as select filtered by type, then a "Tax" section: Include checkbox, Treatment, Percentage, Tax form (Combobox: search across forms and lines, create), Form line (filtered by the form, create), Form copy. Tax fields grey out when the box is unticked (CT-4). Saving tax settings on a parent with children offers "Apply to N subcategories".
+- **Categories page**: group-by Category group, a group filter, Group and Tax columns that can be hidden (the hideable-columns pattern), and a "Manage groups" dialog.
+- **Tools, Taxes**: a second card, "Tax forms & lines" (route /taxes/forms). Two panes: forms list, and the selected form's lines with category counts. Also a "Suggest tax categories" action that proposes ticking categories that match the old keyword list, applied only after the user confirms.
+- **Budgets**: the line form shows "Inherit (Necessary)" as the empty choice; the wizard pre-fills from the effective mark.
+- **Tax Summary** (`frontend/src/components/reports/TaxSummaryReport.tsx`): a tax-year picker that honours the preference, collapsible sections, Total and Claimable columns, and a coverage pill such as "12 of 15 with receipts". Clicking a line or category drills via `buildReportRegisterHref`; the missing-receipts drill adds `-has:attachment`. An empty state links to the category settings and the suggester. The CSV is one row per category with section, form, copy and line columns.
+- **Settings**: tax-year start month and day, under regional preferences.
+
+## 12. Test matrix
+
+| Layer | Cases |
+|---|---|
+| Category service | every section 6 cell, accepted and rejected; the CT-1 clear on a type-changing move; CT-2 line-form mismatch; CT-3 percentage on a non-deductible treatment; CT-5 duplicate abbreviation; effective group and mark through two ancestors; `applyTaxToDescendants` skipping a descendant the treatment does not fit |
+| Budgets | effective budget group: explicit line, inherited, income mark ignored; the Health Score and 50/30/20 totals equal before and after for a user with no marks |
+| Tax Summary | the section 9 table row for row; a split transaction with two tax categories; a foreign-currency row with no rate (excluded whole, named); a tax year starting 6 April; receipt coverage with one attachment on a split parent |
+| Money import | the 10.1 facts as fixture-wide tests (lConcept in the table, lType 0-3, TXSRC resolving); kasko-derived row builders for TAX_PAID and copy; German fixture: 21 neutral lines and no catalogue lookups; the Spanish fixture's lcid with no catalogue |
+| Search and reports | `group:` contains and exact, split-category match; CATEGORY_GROUP group-by totals equal the category totals summed |
+| Frontend | category form field visibility by type and tick state; create-new group, form and line; the forms manager; the Tax Summary drill hrefs |
+
+## 13. Open questions (recorded defaults)
+
+1. **TAX_PAID** is a sixth treatment, beyond the five Ken agreed to, so withholding and instalments have a home and the report can show tax paid. *Default: keep.*
+2. **A budget line cannot opt out** to "no group" when its category is marked. *Default: no opt-out; set the line to another group instead.*
+3. **Canadian line numbers.** Money's Canadian table uses the 1998 three-digit T1 lines (104); CRA has used five digits since 2019 (10400). *Default: import the five-digit form (append "00" to three-digit T1 lines) and keep Money's number in `external_ref`.*
+4. **Catalogue provenance.** Line names in `tax.tbl` and `taxCDN.tbl` are Microsoft's text. *Default: embed refnum, form and line number as facts, and write line names from the public IRS and CRA form titles. Ken to confirm, or accept Money's names as they are.*
+5. **German, Spanish and other editions.** No catalogue is available. *Default: neutral lines (10.4). If the #2975 reporter can share German Money's tax table file, add a DE catalogue as a follow-up task.*
+6. **Income id 32771** (Mid-Term or Long-Term Cap Gains) appears in no measured file. *Default: Long-Term Cap Gains, flagged in code. Ken can confirm by setting a test category in Money.*
+7. **Money's `DATEV` and `EINUEB` columns** in German files (accounting codes and the EÜR mapping). *Default: out of scope.*
+
+## 14. Scope cuts
+
+- "Assign cash flow transactions" (Ken).
+- Starter tax-form sets (Ken). Import and user-built only.
+- TXF file export, and a per-transaction or per-split tax override.
+- Money budgets (`BGT`, `BGT_BKT`, `BGT_ITM`) and Money's category `grfFlags` (values 0, 1 and 2 observed; meaning unknown, not shown in the dialog).
