@@ -29,6 +29,8 @@ A comprehensive personal finance management application built with NestJS and Ne
 
 ### [**Live Demo**](https://demo.monize.net) | [**Documentation**](https://www.monize.net/docs/) | [**Release Notes**](docs/release-notes/) | [**Screenshots**](#screenshots)
 
+<a href="https://buymeacoffee.com/kenlasko"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"/></a>
+
 </div>
 
 ### Three looks: Standard, Folio and Pebble
