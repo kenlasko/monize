@@ -4,15 +4,21 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   ValidateIf,
 } from "class-validator";
 import { ReportQueryDto } from "./report-query.dto";
 import { splitCsv } from "../../common/helpers/split-csv";
+import {
+  CATEGORY_GROUP_FILTER_ID,
+  MAX_CATEGORY_GROUP_FILTER_IDS,
+} from "../../reports/category-group-scope";
 
 /** Surrounding whitespace is a paste artifact, never part of a tag key or value. */
 const trimmed = ({ value }: { value: unknown }) =>
@@ -81,4 +87,32 @@ export class SpendingByCategoryQueryDto extends ReportQueryDto {
   @IsNotEmpty()
   @MaxLength(100)
   tagValue?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Category group ids (comma-separated) to restrict the report to, matched " +
+      "against each row's effective group; 'none' matches rows with no group " +
+      "or no category.",
+    type: [String],
+  })
+  @IsOptional()
+  @Transform(splitCsv)
+  @IsArray()
+  @ArrayMaxSize(MAX_CATEGORY_GROUP_FILTER_IDS)
+  @IsString({ each: true })
+  @Matches(CATEGORY_GROUP_FILTER_ID, {
+    each: true,
+    message: "categoryGroupIds must hold category group UUIDs or 'none'",
+  })
+  categoryGroupIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "categoryGroup adds categoryGroups (spending by effective group) and " +
+      "lists data per category without roll-up. Defaults to category.",
+    enum: ["category", "categoryGroup"],
+  })
+  @IsOptional()
+  @IsIn(["category", "categoryGroup"])
+  groupBy?: "category" | "categoryGroup";
 }

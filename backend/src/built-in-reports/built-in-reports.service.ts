@@ -1,7 +1,13 @@
 import { Injectable } from "@nestjs/common";
-import { SpendingReportsService } from "./spending-reports.service";
+import {
+  SpendingReportsService,
+  type SpendingByCategoryOptions,
+} from "./spending-reports.service";
 import type { YearOverYearWindow } from "./year-over-year-window";
-import { IncomeReportsService } from "./income-reports.service";
+import {
+  IncomeReportsService,
+  type IncomeVsExpensesOptions,
+} from "./income-reports.service";
 import { ComparisonReportsService } from "./comparison-reports.service";
 import {
   AnomalyReportsService,
@@ -13,10 +19,6 @@ import { DataQualityReportsService } from "./data-quality-reports.service";
 import { MonthlyComparisonService } from "./monthly-comparison.service";
 import { MonthlyCategoryBreakdownService } from "./monthly-category-breakdown.service";
 import { CashFlowSankeyService } from "./cash-flow-sankey.service";
-import type {
-  IncomeExpenseBucket,
-  WeekStartsOn,
-} from "./income-expense-buckets";
 import {
   SpendingByCategoryResponse,
   SpendingByPayeeResponse,
@@ -57,12 +59,7 @@ export class BuiltInReportsService {
     userId: string,
     startDate: string | undefined,
     endDate: string,
-    options?: {
-      rollupToParent?: boolean;
-      accountIds?: string[];
-      tagKey?: string;
-      tagValue?: string;
-    },
+    options?: SpendingByCategoryOptions,
   ): Promise<SpendingByCategoryResponse> {
     return this.spendingReports.getSpendingByCategory(
       userId,
@@ -110,13 +107,7 @@ export class BuiltInReportsService {
     userId: string,
     startDate: string | undefined,
     endDate: string,
-    options?: {
-      accountIds?: string[];
-      bucket?: IncomeExpenseBucket;
-      weekStartsOn?: WeekStartsOn;
-      tagKey?: string;
-      transferScopeAccountIds?: string[];
-    },
+    options?: IncomeVsExpensesOptions,
   ): Promise<IncomeVsExpensesResponse> {
     return this.incomeReports.getIncomeVsExpenses(
       userId,

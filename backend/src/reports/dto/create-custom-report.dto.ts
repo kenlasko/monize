@@ -1,4 +1,5 @@
 import {
+  ArrayMaxSize,
   IsString,
   IsOptional,
   IsEnum,
@@ -32,6 +33,10 @@ import {
   TableColumn,
   SortDirection,
 } from "../entities/custom-report.entity";
+import {
+  CATEGORY_GROUP_FILTER_ID,
+  MAX_CATEGORY_GROUP_FILTER_IDS,
+} from "../category-group-scope";
 
 @ValidatorConstraint({ name: "isStringOrStringArray", async: false })
 class IsStringOrStringArray implements ValidatorConstraintInterface {
@@ -120,6 +125,24 @@ export class ReportFiltersDto {
   @ValidateNested({ each: true })
   @Type(() => FilterGroupDto)
   filterGroups?: FilterGroupDto[];
+
+  @ApiPropertyOptional({
+    description:
+      "Category group ids to restrict the report to, matched against each " +
+      "line's EFFECTIVE group (its category's own, else its nearest " +
+      "ancestor's); 'none' matches lines with no group or no category. " +
+      "ANDed with every other filter, filter groups included.",
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_CATEGORY_GROUP_FILTER_IDS)
+  @IsString({ each: true })
+  @Matches(CATEGORY_GROUP_FILTER_ID, {
+    each: true,
+    message: "categoryGroupIds must hold category group UUIDs or 'none'",
+  })
+  categoryGroupIds?: string[];
 }
 
 export class ReportConfigDto {

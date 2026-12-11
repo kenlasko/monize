@@ -111,6 +111,47 @@ describe("BuiltInReportsController", () => {
     });
   });
 
+  describe("category group options", () => {
+    const groupQuery = {
+      startDate: "2024-01-01",
+      endDate: "2024-12-31",
+      categoryGroupIds: ["none"],
+      groupBy: "categoryGroup",
+    };
+
+    it("passes Spending by Category's group filter and grouping through", async () => {
+      mockService.getSpendingByCategory.mockResolvedValue({ data: [] });
+
+      await controller.getSpendingByCategory(mockReq, groupQuery as any);
+
+      expect(mockService.getSpendingByCategory).toHaveBeenCalledWith(
+        "user-1",
+        "2024-01-01",
+        "2024-12-31",
+        expect.objectContaining({
+          categoryGroupIds: ["none"],
+          groupBy: "categoryGroup",
+        }),
+      );
+    });
+
+    it("passes Income vs Expenses' group filter and grouping through", async () => {
+      mockService.getIncomeVsExpenses.mockResolvedValue({ data: [] });
+
+      await controller.getIncomeVsExpenses(mockReq, groupQuery as any);
+
+      expect(mockService.getIncomeVsExpenses).toHaveBeenCalledWith(
+        "user-1",
+        "2024-01-01",
+        "2024-12-31",
+        expect.objectContaining({
+          categoryGroupIds: ["none"],
+          groupBy: "categoryGroup",
+        }),
+      );
+    });
+  });
+
   describe("getSpendingByPayee()", () => {
     it("delegates to service with userId, startDate, and endDate", async () => {
       const query = { startDate: "2024-01-01", endDate: "2024-12-31" };

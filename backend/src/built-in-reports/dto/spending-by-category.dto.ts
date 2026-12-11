@@ -36,6 +36,34 @@ export class CategorySpendingItem {
   tradingCharges?: number | null;
 }
 
+/**
+ * One effective category group of Spending by Category, asked for with
+ * `groupBy=categoryGroup` (docs/future-plans/category-tax-groups.md section
+ * 8.4): the fold of the `data` rows `categoryIds` names, so `total` is
+ * exactly what those rows add up to.
+ */
+export class CategoryGroupSpendingItem {
+  /** The group, or `null` for "No group" (and Uncategorized). */
+  @ApiProperty({ example: "uuid-456", nullable: true })
+  categoryGroupId: string | null;
+
+  /** The group's name; `null` for "No group", which the client names. */
+  @ApiProperty({ example: "Household", nullable: true })
+  categoryGroupName: string | null;
+
+  /** As {@link CategorySpendingItem.total}: the part that converted. */
+  @ApiProperty({ example: 1500.5 })
+  total: number;
+
+  /** Present exactly when the category rows carry shares. */
+  @ApiPropertyOptional({ example: 37.5 })
+  percentage?: number;
+
+  /** The `data` rows' `categoryId`s this group sums (`null` is Uncategorized). */
+  @ApiProperty({ type: [String], nullable: true })
+  categoryIds: (string | null)[];
+}
+
 export class SpendingByCategoryResponse {
   /** Present on reports that retain fully refunded and net-credit expense categories. */
   @ApiPropertyOptional({ example: true })
@@ -92,4 +120,11 @@ export class SpendingByCategoryResponse {
   /** How many aggregate rows were left out, by any cause. */
   @ApiProperty({ example: 0 })
   excludedCount: number;
+
+  /**
+   * Spending by effective category group, largest first; present only with
+   * `groupBy=categoryGroup`, when `data` lists leaf categories (no roll-up).
+   */
+  @ApiPropertyOptional({ type: [CategoryGroupSpendingItem] })
+  categoryGroups?: CategoryGroupSpendingItem[];
 }

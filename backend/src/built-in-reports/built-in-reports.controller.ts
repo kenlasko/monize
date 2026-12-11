@@ -67,6 +67,8 @@ export class BuiltInReportsController {
         accountIds: query.accountIds,
         tagKey: query.tagKey,
         tagValue: query.tagValue,
+        categoryGroupIds: query.categoryGroupIds,
+        groupBy: query.groupBy,
       },
     );
   }
@@ -133,6 +135,8 @@ export class BuiltInReportsController {
         weekStartsOn: query.weekStartsOn as WeekStartsOn | undefined,
         tagKey: query.tagKey,
         transferScopeAccountIds: query.transferScopeAccountIds,
+        categoryGroupIds: query.categoryGroupIds,
+        groupBy: query.groupBy,
       },
     );
   }

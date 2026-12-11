@@ -32,6 +32,7 @@ import {
   IncomeBySourceResponse,
   IncomeSourceItem,
   IncomeExpensePeriodItem,
+  IncomeExpenseCategoryGroupBucket,
   IncomeExpenseTagBucket,
   IncomeExpenseTagPeriodItem,
   IncomeVsExpensesResponse,
@@ -57,6 +58,13 @@ import {
   tagValuesArrayExpr,
   transactionTagValuesArrayExpr,
 } from "./tag-values-sql";
+import {
+  CategoryGroupFilter,
+  CategoryGroupScope,
+  categoryGroupFilterSql,
+  loadCategoryGroupScope,
+  NO_CATEGORY_GROUP,
+} from "../reports/category-group-scope";
 
 /**
  * Investment scope is LINKAGE, never account type (INV-REPORT-001, issue #1257):
@@ -76,6 +84,28 @@ const INVESTMENT_EXCLUSION_NO_SPLITS = investmentExclusionSql({
   accountAlias: "a",
   transactionAlias: "t",
 });
+
+/** Income vs Expenses' options (the full report, the widget and Cash Flow). */
+export interface IncomeVsExpensesOptions {
+  accountIds?: string[];
+  bucket?: IncomeExpenseBucket;
+  weekStartsOn?: WeekStartsOn;
+  tagKey?: string;
+  transferScopeAccountIds?: string[];
+  /**
+   * Effective category group ids, or `"none"`, to restrict every row to
+   * (docs/future-plans/category-tax-groups.md section 8.4).
+   */
+  categoryGroupIds?: string[];
+  /** `"categoryGroup"` adds `categoryGroups`, the figures by effective group. */
+  groupBy?: "categoryGroup";
+}
+
+/** A ledger or postings row of the window query, by category when asked. */
+type RawCategoryPeriodAggregate = RawPeriodAggregate & {
+  category_id?: string | null;
+  trading_charges?: string | null;
+};
 
 /** One period's converted income and expenses, each before it is rounded. */
 export interface IncomeExpensePeriodAggregates {
@@ -319,13 +349,7 @@ export class IncomeReportsService {
     userId: string,
     startDate: string | undefined,
     endDate: string,
-    options: {
-      accountIds?: string[];
-      bucket?: IncomeExpenseBucket;
-      weekStartsOn?: WeekStartsOn;
-      tagKey?: string;
-      transferScopeAccountIds?: string[];
-    } = {},
+    options: IncomeVsExpensesOptions = {},
   ): Promise<IncomeVsExpensesResponse> {
     const {
       accountIds,
@@ -333,13 +357,42 @@ export class IncomeReportsService {
       weekStartsOn = 1,
       tagKey,
       transferScopeAccountIds,
+      categoryGroupIds,
     } = options;
-    const { response, periods } = await this.incomeVsExpensesWindow(
+    const byGroup = options.groupBy === "categoryGroup";
+    // The effective groups, resolved once (section 4 of the plan) for the
+    // filter of every query below and the grouping alike.
+    const groupScope =
+      byGroup || (categoryGroupIds?.length ?? 0) > 0
+        ? await withScopedDb(this.dataSource, (m) =>
+            loadCategoryGroupScope(m, userId),
+          )
+        : undefined;
+    const groupFilter =
+      groupScope && categoryGroupIds && categoryGroupIds.length > 0
+        ? groupScope.filterFor(categoryGroupIds)
+        : undefined;
+    const window = await this.incomeVsExpensesWindow(
       userId,
       startDate,
       endDate,
-      { accountIds, bucket, weekStartsOn },
+      { accountIds, bucket, weekStartsOn, groupFilter, byCategory: byGroup },
     );
+    const { periods } = window;
+    const response =
+      byGroup && groupScope
+        ? {
+            ...window.response,
+            categoryGroups: this.categoryGroupBuckets(
+              window,
+              groupScope,
+              bucket,
+              startDate,
+              endDate,
+              weekStartsOn,
+            ),
+          }
+        : window.response;
 
     const trimmedTagKey = tagKey?.trim();
     if (!trimmedTagKey) {
@@ -351,13 +404,83 @@ export class IncomeReportsService {
       userId,
       startDate,
       endDate,
-      { accountIds, bucket, weekStartsOn, transferScopeAccountIds },
+      {
+        accountIds,
+        bucket,
+        weekStartsOn,
+        transferScopeAccountIds,
+        groupFilter,
+      },
       trimmedTagKey,
       response.currency,
       periods,
     );
 
     return { ...response, tagKey: trimmedTagKey, buckets };
+  }
+
+  /**
+   * The window's figures by effective category group, each group's rows
+   * through {@link summarizePeriodRows}, the one algorithm the All figure
+   * runs: a group's income and expenses are those of its categories' rows,
+   * and the groups' figures add up to the All figure's. As in a tag-key
+   * breakdown (I4), a rate a group's rows lack leaves only that group's
+   * period out, and only that group's totals unknown. Uncategorized rows are
+   * in "No group" (`categoryGroupId` null).
+   */
+  private categoryGroupBuckets(
+    window: {
+      rows: readonly RawCategoryPeriodAggregate[];
+      rateConverter: ReportConverter;
+      places: number;
+    },
+    groupScope: CategoryGroupScope,
+    bucket: IncomeExpenseBucket,
+    startDate: string | undefined,
+    endDate: string,
+    weekStartsOn: WeekStartsOn,
+  ): IncomeExpenseCategoryGroupBucket[] {
+    const keyOf = (row: RawCategoryPeriodAggregate) =>
+      groupScope.keyOf(row.category_id);
+    const convert = wholeGroups(
+      window.rows,
+      window.rateConverter,
+      (row) => `${keyOf(row)}|${row.period_start}|${row.currency_code}`,
+      (row) => [
+        toMoneyNumber(row.income, MONEY_SCALE),
+        toMoneyNumber(row.expenses, MONEY_SCALE),
+      ],
+    );
+    const rowsByGroup = new Map<string, RawCategoryPeriodAggregate[]>();
+    for (const row of window.rows) {
+      const key = keyOf(row);
+      rowsByGroup.set(key, [...(rowsByGroup.get(key) ?? []), row]);
+    }
+    return Array.from(rowsByGroup.entries(), ([key, rows]) => {
+      const { data, totals, missingCurrencies, excludedCount } =
+        this.summarizePeriodRows(
+          rows,
+          bucket,
+          startDate,
+          endDate,
+          weekStartsOn,
+          convert,
+          window.places,
+        );
+      return {
+        categoryGroupId: key === NO_CATEGORY_GROUP ? null : key,
+        categoryGroupName: groupScope.nameOf(key),
+        data,
+        totals,
+        missingCurrencies,
+        excludedCount,
+      };
+    }).sort(
+      (a, b) =>
+        Number(a.categoryGroupId === null) -
+          Number(b.categoryGroupId === null) ||
+        (a.categoryGroupName ?? "").localeCompare(b.categoryGroupName ?? ""),
+    );
   }
 
   /**
@@ -377,10 +500,13 @@ export class IncomeReportsService {
     response: IncomeVsExpensesResponse;
     periods: ReadonlyMap<string, IncomeExpensePeriodAggregates>;
   }> {
-    return this.incomeVsExpensesWindow(userId, startDate, endDate, {
-      bucket: "month",
-      weekStartsOn: 1,
-    });
+    const { response, periods } = await this.incomeVsExpensesWindow(
+      userId,
+      startDate,
+      endDate,
+      { bucket: "month", weekStartsOn: 1 },
+    );
+    return { response, periods };
   }
 
   /** The All bucket of `getIncomeVsExpenses`, with its periods' aggregates. */
@@ -392,12 +518,20 @@ export class IncomeReportsService {
       accountIds?: string[];
       bucket: IncomeExpenseBucket;
       weekStartsOn: WeekStartsOn;
+      /** Only the rows whose category a category group filter admits. */
+      groupFilter?: CategoryGroupFilter;
+      /** Also group the rows by category, for a breakdown by group. */
+      byCategory?: boolean;
     },
   ): Promise<{
     response: IncomeVsExpensesResponse;
     periods: ReadonlyMap<string, IncomeExpensePeriodAggregates>;
+    rows: readonly RawCategoryPeriodAggregate[];
+    rateConverter: ReportConverter;
+    places: number;
   }> {
-    const { accountIds, bucket, weekStartsOn } = options;
+    const { accountIds, bucket, weekStartsOn, groupFilter, byCategory } =
+      options;
     const defaultCurrency =
       await this.currencyService.getDefaultCurrency(userId);
     const places = await this.currencyService.getReportPlaces(defaultCurrency);
@@ -425,9 +559,16 @@ export class IncomeReportsService {
       -readonly [K in keyof PostingFilter]: PostingFilter[K];
     } = { user: "$1", to: "$2" };
 
+    // By category only when a group breakdown asks: absent, the SQL is
+    // exactly what it was.
+    const ledgerCategory = "COALESCE(ts.category_id, t.category_id)";
+    const categoryColumn = (expr: string) =>
+      byCategory ? `\n        ${expr} as category_id,` : "";
+    const categoryGroupBy = (expr: string) => (byCategory ? `, ${expr}` : "");
+
     let query = `
       SELECT
-        ${bucketStart} as period_start,
+        ${bucketStart} as period_start,${categoryColumn(ledgerCategory)}
         t.currency_code,
         ${rateBasisColumnsSql(currencyParam)},
         SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "COALESCE(ts.amount, t.amount)", IncomeExpenseSide.Income)} THEN COALESCE(ts.amount, t.amount) ELSE 0 END) as income,
@@ -456,6 +597,16 @@ export class IncomeReportsService {
       params.push(accountIds);
     }
 
+    // The category group filter, on each row's own (leaf) category; a
+    // posting always has one.
+    let postingGroupFilter = "";
+    if (groupFilter) {
+      const groupParam = `$${params.length + 1}`;
+      query += ` AND ${categoryGroupFilterSql(ledgerCategory, groupParam, groupFilter)}`;
+      postingGroupFilter = `\n        AND p.category_id = ANY(${groupParam}::uuid[])`;
+      params.push(groupFilter.categoryIds);
+    }
+
     // The categorized charges and distributions of investment transactions,
     // whose cash rows the ledger half excludes by linkage
     // (`docs/specs/investment-charges.md` section 9.3, INV-CHARGE-005).
@@ -465,10 +616,10 @@ export class IncomeReportsService {
       offsetParam,
     );
     query += `
-      GROUP BY ${bucketStart}, t.currency_code, ${RATE_BASIS_GROUP_BY}
+      GROUP BY ${bucketStart}${categoryGroupBy(ledgerCategory)}, t.currency_code, ${RATE_BASIS_GROUP_BY}
       UNION ALL
       SELECT
-        ${postingBucket} as period_start,
+        ${postingBucket} as period_start,${categoryColumn("p.category_id")}
         p.currency_code,
         ${rateBasisColumnsSql(currencyParam, "p")},
         SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "p.amount", IncomeExpenseSide.Income)} THEN p.amount ELSE 0 END) as income,
@@ -476,19 +627,23 @@ export class IncomeReportsService {
         ${TRADING_CHARGES_SQL}
       FROM ${investmentCategoryPostingsSql()} p
       JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-      WHERE ${postingFilterSql("p", postingFilter)}
-      GROUP BY ${postingBucket}, p.currency_code, ${RATE_BASIS_GROUP_BY}
+      WHERE ${postingFilterSql("p", postingFilter)}${postingGroupFilter}
+      GROUP BY ${postingBucket}${categoryGroupBy("p.category_id")}, p.currency_code, ${RATE_BASIS_GROUP_BY}
       ORDER BY period_start
     `;
 
-    const rawResults: RawPeriodAggregate[] = await withScopedDb(
+    const rawResults: RawCategoryPeriodAggregate[] = await withScopedDb(
       this.dataSource,
       (m) => m.query(query, params),
     );
 
+    const rateConverter = await this.currencyService.buildConverter(
+      rawResults,
+      defaultCurrency,
+    );
     const convert = wholeGroups(
       rawResults,
-      await this.currencyService.buildConverter(rawResults, defaultCurrency),
+      rateConverter,
       (row) => `${row.period_start}|${row.currency_code}`,
       (row) => [
         toMoneyNumber(row.income, MONEY_SCALE),
@@ -510,9 +665,7 @@ export class IncomeReportsService {
     // basis or a realized gain (spec section 10), converted as their period
     // converted; unknown while the totals are.
     const trading = new FxAggregate();
-    for (const row of rawResults as (RawPeriodAggregate & {
-      trading_charges?: string | null;
-    })[]) {
+    for (const row of rawResults) {
       if (row.trading_charges == null) continue;
       const part = convert(
         toMoneyNumber(row.trading_charges, MONEY_SCALE),
@@ -529,7 +682,7 @@ export class IncomeReportsService {
       missingCurrencies,
       excludedCount,
     };
-    return { response, periods };
+    return { response, periods, rows: rawResults, rateConverter, places };
   }
 
   /**
@@ -708,13 +861,20 @@ export class IncomeReportsService {
       bucket: IncomeExpenseBucket;
       weekStartsOn: WeekStartsOn;
       transferScopeAccountIds?: string[];
+      /** The window's category group filter, on every query alike. */
+      groupFilter?: CategoryGroupFilter;
     },
     tagKey: string,
     defaultCurrency: string,
     allPeriods: ReadonlyMap<string, IncomeExpensePeriodAggregates>,
   ): Promise<IncomeExpenseTagBucket[]> {
-    const { accountIds, bucket, weekStartsOn, transferScopeAccountIds } =
-      windowOptions;
+    const {
+      accountIds,
+      bucket,
+      weekStartsOn,
+      transferScopeAccountIds,
+      groupFilter,
+    } = windowOptions;
     const places = await this.currencyService.getReportPlaces(defaultCurrency);
     // The accounts a tagged transfer is judged against (spec 10.8 and 10.8.1):
     // the account filter when there is one; otherwise the boundary the client
@@ -775,6 +935,15 @@ export class IncomeReportsService {
       valuePostingFilter.accountIds = `$${valueParams.length + 1}`;
       valueParams.push(accountIds);
     }
+    // The category group filter, as the All query applies it, so the value
+    // buckets still add up to the All bucket.
+    let valuePostingGroupFilter = "";
+    if (groupFilter) {
+      const groupParam = `$${valueParams.length + 1}`;
+      valueQuery += ` AND ${categoryGroupFilterSql("COALESCE(ts.category_id, t.category_id)", groupParam, groupFilter)}`;
+      valuePostingGroupFilter = ` AND p.category_id = ANY(${groupParam}::uuid[])`;
+      valueParams.push(groupFilter.categoryIds);
+    }
 
     // The All bucket holds the investment postings (spec 9.3); a posting has
     // no tag, so it falls into the untagged bucket here and the buckets still
@@ -795,7 +964,7 @@ export class IncomeReportsService {
           NULL::text[] as tag_values
         FROM ${investmentCategoryPostingsSql()} p
         JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-        WHERE ${postingFilterSql("p", valuePostingFilter)}
+        WHERE ${postingFilterSql("p", valuePostingFilter)}${valuePostingGroupFilter}
       )
       SELECT
         tb.period_start,
@@ -889,6 +1058,11 @@ export class IncomeReportsService {
           AND t.account_id = ANY(${accountsParam})
           AND (lt.id IS NULL OR NOT (lt.account_id = ANY(${accountsParam})))`;
     }
+    // A transfer leg's own category, under the window's group filter.
+    if (groupFilter) {
+      wholeFlowQuery += ` AND ${categoryGroupFilterSql("t.category_id", `$${wholeFlowParams.length + 1}`, groupFilter)}`;
+      wholeFlowParams.push(groupFilter.categoryIds);
+    }
 
     wholeFlowQuery += `
       )
@@ -953,6 +1127,10 @@ export class IncomeReportsService {
       splitFlowQuery += `
           AND t.account_id = ANY(${accountsParam})
           AND NOT (ts.transfer_account_id = ANY(${accountsParam}))`;
+    }
+    if (groupFilter) {
+      splitFlowQuery += ` AND ${categoryGroupFilterSql("ts.category_id", `$${splitFlowParams.length + 1}`, groupFilter)}`;
+      splitFlowParams.push(groupFilter.categoryIds);
     }
 
     splitFlowQuery += `

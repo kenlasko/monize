@@ -54,6 +54,14 @@ import {
   TransferMeasure,
 } from "./entities/custom-report.entity";
 import { aggregationConfig, resolveReportConfig } from "./report-config";
+import {
+  CategoryGroupFilter,
+  CategoryGroupScope,
+  categoryGroupScope,
+  loadCategoryGroupScope,
+  NO_CATEGORY_GROUP,
+  NO_CATEGORY_GROUP_LABEL,
+} from "./category-group-scope";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Category } from "../categories/entities/category.entity";
@@ -474,6 +482,17 @@ export class ReportsService {
       overrides?.endDate || report.config.customEndDate,
     );
 
+    // The effective category groups, resolved once for the whole report
+    // (section 4 of docs/future-plans/category-tax-groups.md): read by the
+    // group filter's query and by the CATEGORY_GROUP grouping alike.
+    const byGroup = report.groupBy === GroupByType.CATEGORY_GROUP;
+    const groupScope =
+      byGroup || (report.filters.categoryGroupIds?.length ?? 0) > 0
+        ? await withScopedDb(this.dataSource, (m) =>
+            loadCategoryGroupScope(m, userId),
+          )
+        : undefined;
+
     // Query transactions with filters
     const { transactions: selected, truncated } =
       await this.getFilteredTransactions(
@@ -482,6 +501,7 @@ export class ReportsService {
         endDate,
         report.filters,
         report.config,
+        groupScope,
       );
     // A split parent reached the aggregators whatever its own sign, so its lines
     // are narrowed here, where each line's own amount and kind are readable.
@@ -518,6 +538,7 @@ export class ReportsService {
       categoryMap,
       payeeMap,
       converter,
+      groupScope,
     );
     // For BUDGET_VARIANCE metric with CATEGORY grouping, enrich with budget data
     if (
@@ -791,12 +812,27 @@ export class ReportsService {
     return [...new Set(named)];
   }
 
+  /**
+   * The category ids the report's `categoryGroupIds` filter admits, read off
+   * the scope resolved once for the execution; `undefined` when the report
+   * has no such filter.
+   */
+  private categoryGroupFilter(
+    filters: CustomReport["filters"],
+    groupScope?: CategoryGroupScope,
+  ): CategoryGroupFilter | undefined {
+    const keys = filters.categoryGroupIds ?? [];
+    if (keys.length === 0 || !groupScope) return undefined;
+    return groupScope.filterFor(keys);
+  }
+
   private async getFilteredTransactions(
     userId: string,
     startDate: string,
     endDate: string,
     filters: CustomReport["filters"],
     config: ReportConfig,
+    groupScope?: CategoryGroupScope,
   ): Promise<{ transactions: Transaction[]; truncated: boolean }> {
     return withScopedDb(this.dataSource, async (m) => {
       const queryBuilder = m
@@ -952,6 +988,28 @@ export class ReportsService {
         });
       }
 
+      // The category group filter, on each line's own category: a split line
+      // by its line's, so only the lines in the named groups are hydrated, as
+      // the category filter narrows them. ANDed with every filter above.
+      const groupFilter = this.categoryGroupFilter(filters, groupScope);
+      if (groupFilter) {
+        const lineCategory =
+          "CASE WHEN transaction.isSplit THEN splits.categoryId ELSE transaction.categoryId END";
+        queryBuilder.andWhere(
+          new Brackets((scope) => {
+            scope.where(
+              groupFilter.categoryIds.length > 0
+                ? `${lineCategory} IN (:...reportGroupCategoryIds)`
+                : "1 = 0",
+              { reportGroupCategoryIds: groupFilter.categoryIds },
+            );
+            if (groupFilter.includeUncategorized) {
+              scope.orWhere(`${lineCategory} IS NULL`);
+            }
+          }),
+        );
+      }
+
       // Select the posting that supplies the amount. A split parent can carry
       // both directions and both category types in the same transaction.
       const amount =
@@ -1016,6 +1074,7 @@ export class ReportsService {
         endDate,
         filters,
         config,
+        groupFilter,
       );
       // One row set, in date order, under one limit: each read holds its
       // earliest REPORT_ROW_LIMIT + 1 rows, so the earliest REPORT_ROW_LIMIT
@@ -1055,9 +1114,12 @@ export class ReportsService {
     endDate: string,
     filters: CustomReport["filters"],
     config: ReportConfig,
+    groupFilter?: CategoryGroupFilter,
   ): Promise<Transaction[]> {
     if (config.transferMeasure) return [];
     if (config.categoryType === ReportCategoryType.UNCATEGORIZED) return [];
+    // A posting always has a category, so only the named categories match.
+    if (groupFilter && groupFilter.categoryIds.length === 0) return [];
     const params: unknown[] = [userId, startDate, endDate];
     const bind = (value: unknown) => {
       params.push(value);
@@ -1097,6 +1159,11 @@ export class ReportsService {
           `p.category_id = ANY(${bind(filters.categoryIds)}::uuid[])`,
         );
       }
+    }
+    if (groupFilter) {
+      clauses.push(
+        `p.category_id = ANY(${bind(groupFilter.categoryIds)}::uuid[])`,
+      );
     }
     if (config.direction === DirectionFilter.INCOMING) {
       clauses.push("p.amount > 0");
@@ -1345,6 +1412,7 @@ export class ReportsService {
     categoryMap: Map<string, Category>,
     payeeMap: Map<string, Payee>,
     conv: RowConverter,
+    groupScope?: CategoryGroupScope,
   ): ReportRow[] {
     const metric = config.metric;
     switch (groupBy) {
@@ -1357,6 +1425,15 @@ export class ReportsService {
           config,
           categoryMap,
           conv,
+        );
+      case GroupByType.CATEGORY_GROUP:
+        return this.aggregateByCategory(
+          transactions,
+          metric,
+          config,
+          categoryMap,
+          conv,
+          groupScope ?? categoryGroupScope([], new Map()),
         );
       case GroupByType.TAG:
         return this.aggregateByTag(transactions, config, conv);
@@ -1594,14 +1671,26 @@ export class ReportsService {
     ];
   }
 
+  /**
+   * By category, or, given `groups`, by each category's effective group
+   * (GroupByType.CATEGORY_GROUP). One code path: a line is added to its own
+   * category's cell either way, and only the key of the group the cell sits in
+   * differs, so each category settles exactly as the CATEGORY report settles
+   * it (its signed net, its own FX eligibility) and a group's figure is the
+   * sum of its categories' figures. A group counts the lines of its
+   * categories, as a category counts its own.
+   */
   private aggregateByCategory(
     transactions: Transaction[],
     metric: MetricType,
     config: ReportConfig,
     categoryMap: Map<string, Category>,
     conv: RowConverter,
+    groups?: CategoryGroupScope,
   ): ReportRow[] {
-    const budgetVariance = metric === MetricType.BUDGET_VARIANCE;
+    // A budget plans categories, never groups: a group's variance is read as
+    // a payee's or a month's is.
+    const budgetVariance = metric === MetricType.BUDGET_VARIANCE && !groups;
     const cells = createNetCells(
       config.direction,
       metric,
@@ -1614,7 +1703,8 @@ export class ReportsService {
     // under "Uncategorized" spending (re-audit F-CUSTOM-001).
     for (const tx of transactions) {
       for (const line of netLinesOf(tx, true, !!config.transferMeasure)) {
-        cells.add(line.category, line, conv.convertLine(line, tx));
+        const key = groups ? groups.keyOf(line.category) : line.category;
+        cells.add(key, line, conv.convertLine(line, tx));
       }
     }
     const dataMap = cells.settle(
@@ -1631,29 +1721,20 @@ export class ReportsService {
     const whole = shareDenominator(dataMap, config);
 
     const result: ReportRow[] = [];
-    for (const [categoryId, data] of dataMap) {
-      const category = categoryMap.get(categoryId);
-      const parent = category?.parentId
-        ? categoryMap.get(category.parentId)
-        : null;
-      const label = category
-        ? parent
-          ? `${parent.name}: ${category.name}`
-          : category.name
-        : config.transferMeasure
-          ? // Legs holding no category, never ordinary uncategorized rows.
-            "No category"
-          : "Uncategorized";
+    for (const [key, data] of dataMap) {
       // Keep a category with unpriced spending distinct from a budget with no activity.
       const actualIncomplete = budgetVariance && data.incomplete;
+      const { label, color } = groups
+        ? { label: this.categoryGroupLabel(key, groups), color: undefined }
+        : this.categoryRowLabel(key, categoryMap, config);
       result.push({
         point: {
-          id: categoryId,
+          id: key,
           label,
           ...(actualIncomplete
             ? { value: null, incomplete: true as const }
             : this.groupFigure(data, metric, conv, config)),
-          color: category?.color || undefined,
+          color,
           percentage:
             actualIncomplete || !whole ? undefined : shareOf(data.agg, whole),
           count: data.count,
@@ -1663,6 +1744,37 @@ export class ReportsService {
     }
 
     return byValueDescending(result);
+  }
+
+  /**
+   * A CATEGORY_GROUP row's label: the group's name, or "No group" for the
+   * lines with none (a group deleted mid-run has no name either).
+   */
+  private categoryGroupLabel(key: string, groups: CategoryGroupScope): string {
+    return key === NO_CATEGORY_GROUP
+      ? NO_CATEGORY_GROUP_LABEL
+      : (groups.nameOf(key) ?? NO_CATEGORY_GROUP_LABEL);
+  }
+
+  /** A CATEGORY row's label and colour. */
+  private categoryRowLabel(
+    categoryId: string,
+    categoryMap: Map<string, Category>,
+    config: ReportConfig,
+  ): Pick<AggregatedDataPoint, "label" | "color"> {
+    const category = categoryMap.get(categoryId);
+    const parent = category?.parentId
+      ? categoryMap.get(category.parentId)
+      : null;
+    const label = category
+      ? parent
+        ? `${parent.name}: ${category.name}`
+        : category.name
+      : config.transferMeasure
+        ? // Legs holding no category, never ordinary uncategorized rows.
+          "No category"
+        : "Uncategorized";
+    return { label, color: category?.color || undefined };
   }
 
   private aggregateByPayee(
@@ -1942,7 +2054,8 @@ export class ReportsService {
         (filters?.accountIds?.length ?? 0) > 0 ||
         (filters?.payeeIds?.length ?? 0) > 0 ||
         !!filters?.searchText ||
-        (filters?.filterGroups?.length ?? 0) > 0;
+        (filters?.filterGroups?.length ?? 0) > 0 ||
+        (filters?.categoryGroupIds?.length ?? 0) > 0;
       const seen = new Set(data.map((row) => row.point.id));
       let includesLinkedIncome = false;
       for (const bc of budget.categories || []) {

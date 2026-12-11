@@ -6064,6 +6064,7 @@ describe("ReportsService", () => {
           ["account", { accountIds: ["acc-1"] }],
           ["payee", { payeeIds: ["payee-1"] }],
           ["search", { searchText: "market" }],
+          ["category group", { categoryGroupIds: ["none"] }],
         ])("adds no zero rows under an %s filter", async (_n, filters) => {
           const result = await run(filters);
           expect(labels(result)).toEqual(["Groceries"]);

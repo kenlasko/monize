@@ -38,6 +38,12 @@ export enum GroupByType {
   WEEK = "WEEK",
   DAY = "DAY",
   TAG = "TAG",
+  /**
+   * By the category's EFFECTIVE group (its own, else its nearest ancestor's),
+   * a split line by its own category, with a "No group" row
+   * (docs/future-plans/category-tax-groups.md section 8.4).
+   */
+  CATEGORY_GROUP = "CATEGORY_GROUP",
 }
 
 export enum MetricType {
@@ -107,6 +113,12 @@ export interface ReportFilters {
   payeeIds?: string[];
   searchText?: string;
   filterGroups?: FilterGroup[];
+  /**
+   * Effective category group ids, or `"none"` for "No group"
+   * (`NO_CATEGORY_GROUP`): only lines whose category's effective group is
+   * named. ANDed with the other filters, filter groups included.
+   */
+  categoryGroupIds?: string[];
 }
 
 /**
