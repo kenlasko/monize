@@ -39,7 +39,7 @@ describe("KmyImportController", () => {
   let staging: Record<string, jest.Mock>;
   let jobs: Record<string, jest.Mock>;
   let importService: Record<string, jest.Mock>;
-  let parser: { parse: jest.Mock };
+  let parser: { parse: jest.Mock; previewSync: jest.Mock };
   let controller: KmyImportController;
   const realParser = new KmyParserService({} as never);
 
@@ -59,7 +59,10 @@ describe("KmyImportController", () => {
       start: jest.fn(),
       importAsOf: jest.fn().mockResolvedValue("2026-04-01"),
     };
-    parser = { parse: jest.fn() };
+    parser = {
+      parse: jest.fn(),
+      previewSync: jest.fn().mockResolvedValue({ mode: "firstImport" }),
+    };
     // Delegate to the real mapper, with the database read stubbed out.
     parser.parse.mockImplementation(async (input) => {
       return parseKmyBytes({
@@ -93,6 +96,12 @@ describe("KmyImportController", () => {
       expect(preview.sourceFormat).toBe("kmy");
       expect(preview.stagedFileId).toBe("staged-1");
       expect(preview.kmyFile?.container).toBe("gzip");
+      // The sync view, from the parsed file the preview shows.
+      expect(preview.kmySync).toEqual({ mode: "firstImport" });
+      expect(parser.previewSync).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({ sourceFormat: "kmy" }),
+      );
     });
 
     it("accepts any extension; the container decides", async () => {

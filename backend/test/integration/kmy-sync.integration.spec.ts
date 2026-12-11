@@ -9,6 +9,8 @@ import {
   toKmyBytes,
 } from "@/import/kmy/__fixtures__/kmy-xml-builders";
 import { readKmyFixture } from "@/import/kmy/__fixtures__/kmy-fixtures";
+import { KmyParserService } from "@/import/kmy/kmy-parser.service";
+import { withUserContext } from "@/common/db/with-context";
 import { useKmyImportHarness } from "../helpers/kmy-import-harness";
 
 /**
@@ -485,5 +487,88 @@ describe("kmy sync (integration)", () => {
       await runner.rollbackTransaction();
       await runner.release();
     }
+  });
+
+  describe("the preview (spec 7)", () => {
+    const preview = async (xml: string, options = {}) => {
+      const parser = h.module.get(KmyParserService);
+      return withUserContext(userId, async () => {
+        const parsed = await parser.parse({
+          userId,
+          buffer: toKmyBytes(xml, "gzip"),
+          filename: "book.kmy",
+          options,
+        });
+        return { parsed, sync: await parser.previewSync(userId, parsed) };
+      });
+    };
+
+    it("counts what the commit then does, when nothing changes in between", async () => {
+      expect((await preview(book(FIRST))).sync).toMatchObject({
+        mode: "firstImport",
+        needsStartFresh: false,
+        counts: { new: 3 },
+      });
+      await h.runKmy(bytes(book(FIRST)));
+
+      const { sync } = await preview(book(SECOND));
+      expect(sync).toMatchObject({
+        mode: "sync",
+        counts: {
+          new: 1,
+          updated: 1,
+          unchanged: 1,
+          conflicts: 0,
+          deletedInKmy: 1,
+        },
+      });
+      expect(sync.lastSyncedAt).not.toBeNull();
+      const job = await h.runKmy(bytes(book(SECOND)));
+      expect(
+        (job.result as unknown as { kmySync: { counts: unknown } }).kmySync
+          .counts,
+      ).toEqual(sync.counts);
+    });
+
+    it("names another synced file, a file without identity and the gate", async () => {
+      await h.runKmy(bytes(book(FIRST)));
+      const other = await preview(
+        book(FIRST, { fileId: "{11111111-2222-4333-8444-555555555555}" }),
+      );
+      expect(other.sync).toMatchObject({
+        mode: "firstImport",
+        needsStartFresh: false,
+      });
+      expect(other.sync.otherFileSyncedAt).not.toBeNull();
+
+      await h.runKmy(bytes(book(FIRST, { fileId: null })), {
+        importAlongside: true,
+      });
+      expect((await preview(book(FIRST, { fileId: null }))).sync).toMatchObject(
+        {
+          mode: "withoutKeys",
+          needsStartFresh: true,
+        },
+      );
+    });
+
+    it("includes a mapped account the wizard excluded (spec 6.4)", async () => {
+      const exclude = {
+        accounts: [{ handle: 6, include: false, currencyOverride: null }],
+      };
+      // Not mapped yet: the exclusion applies.
+      expect(
+        (await preview(book(FIRST), exclude)).parsed.accounts.accounts.map(
+          (account) => account.name,
+        ),
+      ).not.toContain("Chequing");
+      await h.runKmy(bytes(book(FIRST)));
+      const excluded = await preview(book(SECOND), exclude);
+      // Chequing is account ordinal 6 (after the five standard roots).
+      expect(
+        excluded.parsed.accounts.accounts.map((account) => account.name),
+      ).toContain("Chequing");
+      expect(excluded.sync.counts).toMatchObject({ new: 1, updated: 1 });
+    });
   });
 });

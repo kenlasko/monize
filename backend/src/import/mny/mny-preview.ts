@@ -1,3 +1,4 @@
+import type { KmySyncResult } from "../kmy/sync/kmy-sync-summary";
 import {
   AccountSubType,
   AccountType,
@@ -137,6 +138,11 @@ export interface MnyPreview {
   readonly sourceFormat?: "kmy";
   /** Set only for a KMyMoney file. */
   readonly kmyFile?: KmyFileSummary;
+  /**
+   * KMyMoney only: what this upload does as a sync (mode, counts, conflicts,
+   * deletions), docs/specs/kmymoney-sync.md section 7.
+   */
+  readonly kmySync?: KmySyncResult;
   /**
    * Names too long for their column, which the wizard offers to rename; the
    * names the import would use are in `options.renames`. Set only for a

@@ -37,6 +37,11 @@ export interface KmySyncSource {
   readonly hashVersion: number;
   /** Sync key -> source hash, every transaction of the file. */
   readonly sourceHashes: ReadonlyMap<string, string>;
+  /**
+   * Account ordinal (the handle `options.accounts` names) -> its KMyMoney id,
+   * every account of the file: a mapped account is always included (6.4).
+   */
+  readonly accountIdByHandle: ReadonlyMap<number, string>;
 }
 
 export interface ImportSourceParseInput {

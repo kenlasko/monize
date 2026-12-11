@@ -379,6 +379,11 @@ function* mapKmyFileSteps(
       lastModified: raw.fileInfo.lastModified,
       asOf,
     },
-    kmySync: kmySyncSource(raw.fileInfo.fileId, raw.transactions, syncKeys),
+    kmySync: kmySyncSource(
+      raw.fileInfo.fileId,
+      raw.transactions,
+      syncKeys,
+      raw.accounts,
+    ),
   };
 }

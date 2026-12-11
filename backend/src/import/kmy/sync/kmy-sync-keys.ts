@@ -1,4 +1,4 @@
-import type { KmyTransaction } from "../model/kmy-raw";
+import type { KmyAccount, KmyTransaction } from "../model/kmy-raw";
 import type { KmySyncSource } from "../../mny/model/import-source";
 import { KMY_SYNC_HASH_VERSION, kmySourceHash } from "./kmy-sync-source-hash";
 
@@ -33,6 +33,7 @@ export function kmySyncSource(
   fileId: string | null,
   transactions: readonly KmyTransaction[],
   keys: ReadonlyMap<number, string>,
+  accounts: readonly KmyAccount[] = [],
 ): KmySyncSource {
   const sourceHashes = new Map<string, string>();
   for (const transaction of transactions) {
@@ -42,7 +43,14 @@ export function kmySyncSource(
       sourceHashes.set(key, hash);
     }
   }
-  return { fileId, hashVersion: KMY_SYNC_HASH_VERSION, sourceHashes };
+  return {
+    fileId,
+    hashVersion: KMY_SYNC_HASH_VERSION,
+    sourceHashes,
+    accountIdByHandle: new Map(
+      accounts.map((account) => [account.ordinal, account.id]),
+    ),
+  };
 }
 
 /**
