@@ -60,7 +60,10 @@ row. The Money mapper specs run unchanged.
 - New migration `database/migrations/<UTC timestamp>_kmy_sync_keys.sql` (prefix from
   `date -u +%Y%m%d%H%M%S`): the four tables of spec 4.3 with their indexes, check constraints,
   `CREATE POLICY` (Direct, the uniform `user_id` form with the `(SELECT app_current_user_id())`
-  initplan) and `ENABLE ROW LEVEL SECURITY`; idempotent throughout. The same in `database/schema.sql`.
+  initplan) and `ENABLE ROW LEVEL SECURITY`; the partial unique index for the keyless marker; and the
+  marker's backfill, one `INSERT ... SELECT DISTINCT user_id FROM import_jobs WHERE source_format =
+  'kmy' AND data_committed ... ON CONFLICT DO NOTHING`; idempotent throughout. The same tables and
+  indexes in `database/schema.sql` (the backfill is data, so it is not).
 - New entities under `backend/src/import/kmy/sync/entities/`, registered with the import module.
 - `backend/src/accounts/account-references.ts`: `kmy_sync_entities.account_id` as `part`. Check whether
   the categories, payees, tags, securities and scheduled-transactions deletes have a reference
@@ -68,10 +71,12 @@ row. The Money mapper specs run unchanged.
 - `backend/src/backup/export-table-queries.ts`: an export query per table; the restore inserts them
   after the rows they reference. `backend/src/backup/support-backup/support-backup-rules.ts`: spec 9.
 - `backend/src/database/demo-clear.ts`: the four tables.
-- `UsersService.deleteData`: delete the four tables (children first) with the rest.
+- `UsersService.deleteData`: delete the four tables (children first) with the rest, the keyless
+  marker included.
 
 **Tests.** `npm run test:integration -- rls-enforcement`, `-- backup-restore`, `-- support-backup`
-(each alone); the migration lints; `scripts/verify-schema.sh`.
+(each alone); the migration lints; `scripts/verify-schema.sh`; an integration case for the backfill
+(spec 11).
 
 **Observe.** The tables exist, are empty, and every guard is green without an allowlist change beyond
 the plan's "Reviewed decisions".
@@ -80,14 +85,17 @@ the plan's "Reviewed decisions".
 
 **Edit (new files under `backend/src/import/kmy/sync/`).**
 - `kmy-sync-fingerprint.ts`: `fingerprintKmySyncGroup(manager, rowIds)` (spec 4.5), numerics and dates
-  read as text.
-- `kmy-sync-mode.ts`: `resolveKmySyncMode(manager, userId, fileId, wipe)` (spec 4.2), including the
-  "committed KMyMoney import with no sync file" test over `import_jobs`.
+  read as text, no `payee_name`, split `kind` and `linked_transaction_id` included.
+- `kmy-sync-mode.ts`: `resolveKmySyncMode(manager, userId, fileId, options)` (spec 4.2): the sync
+  file for the `kmm-id`, the keyless marker, the job's `wipeExistingData`, and from them the mode and
+  whether the job is gated (spec 6.3). It never reads `import_jobs`.
 - `kmy-sync-classify.ts`: `classifyKmySync(...)`, pure, spec 5.2 and 5.3; returns per-transaction
   outcomes and the summaries of spec 7.
-- `kmy-sync-store.ts`: read keys and entity maps for a sync file; lock a set of groups' rows
-  `FOR UPDATE` in id order; insert keys and rows; refresh or acknowledge a key; set and clear
-  `source_deleted_at`.
+- `kmy-sync-store.ts`: read keys, source hashes, linked-row counts and entity maps for a sync file
+  without reading transaction rows (spec 5.1); take the locks of spec 6.2 for the differing groups only,
+  in its order (holdings advisory lock, accounts ascending, transactions ascending, splits ascending);
+  insert keys and rows, including a transfer split's far row (spec 3); refresh or acknowledge a key;
+  set and clear `source_deleted_at`; insert the keyless marker.
 
 **Tests.** `kmy-sync-classify.spec.ts`: one case per row of spec 5.2, plus shape cases for 5.3. A new
 `backend/test/integration/kmy-sync.integration.spec.ts` for the fingerprint (spec 11) and the store.
@@ -96,17 +104,20 @@ the plan's "Reviewed decisions".
 
 **Edit.** `MnyImportService.writeAll` / `runImport` and `MnyImportJobService`, gated on
 `parsed.sourceFormat === "kmy"`, the Money path untouched:
-- resolve the mode inside the write transaction; refuse a gated start (spec 6.3, `kmySyncNeedsStartFresh`,
-  `importAlongside` on `MnyImportOptionsDto`) before any write;
+- resolve the mode inside the write transaction; a gated job throws the non-retryable
+  `KmySyncNeedsStartFreshError` before any write (spec 6.3, errorKey `kmySyncNeedsStartFresh`,
+  `importAlongside` on `MnyImportOptionsDto`); the start path is untouched;
 - entity maps before the reference writers (spec 6.4); writers see only unmapped entities;
 - lock and classify (spec 5.1); write `new` groups through the existing writers (spec 6.1), with the
   straddling-transfer rule (spec 5.6);
-- in-place updates (spec 6.2) in a new `kmy-sync-update.ts`, balance deltas atomic and rounded;
+- in-place updates (spec 6.2) in a new `kmy-sync-update.ts`: the far rows of transfer splits, and
+  balance moves as the rounded change in contribution (`LEDGER_MOVEMENT_PREDICATE`, `todayYMD()`),
+  each through the atomic `UPDATE`;
 - acknowledgements and `source_deleted_at` (spec 5.4);
 - prices `DO NOTHING` in sync mode (a parameter on `writeSecurityPrices`), payee extras and loans for
   new entities only, closures for new accounts only, opening-balance report (spec 6.5);
-- keys recorded on a first import too; no `content_sha256` on a sync job and the start-time exemption
-  (spec 6.6);
+- keys recorded on a first import too; the keyless marker on an import without keys; a parameter on
+  `markDataCommitted` so a sync job records no `content_sha256` (spec 6.6);
 - the counts and lists on `MnyImportResult`.
 
 **Tests.** `kmy-sync.integration.spec.ts`: every integration row of spec 11 that does not need the

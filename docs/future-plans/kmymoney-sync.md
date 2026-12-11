@@ -24,8 +24,11 @@ that nobody changed in Monize, reports the rest, and deletes nothing (issue #297
 - Everything is additive for the Money path: a new optional field or a defaulted parameter, and the
   Money specs run unchanged.
 - **One migration**, four tables (spec 4.3), with its RLS policies and `ENABLE ROW LEVEL SECURITY` in
-  the same file and `database/schema.sql` in the same commit (`database/CLAUDE.md`). No change to an
-  existing table's columns.
+  the same file and `database/schema.sql` in the same commit (`database/CLAUDE.md`), plus the
+  backfill of the keyless marker (spec 4.3). No change to an existing table's columns: in particular
+  no `kmm-id` column on `import_staged_files`, because the mode, the gate and the content-hash choice
+  are all decided inside the job, which re-parses the staged bytes anyway (spec 4.2, 6.3, 6.6). The
+  start path (`MnyImportJobService.create`) does not change.
 - **No dependency** is added; SHA-256 is `node:crypto`. If a WP finds it needs one, it stops and asks.
 - **No new environment variable.**
 - No new `withUserContext` / `withSystemContext` call site: everything runs inside the import job's
@@ -67,7 +70,7 @@ that nobody changed in Monize, reports the rest, and deletes nothing (issue #297
    classifier (spec 5.2, 5.3), and the store that reads keys and writes them.
 4. **Commit** (WP4): sync mode in `writeAll`: entity maps (spec 6.4), the new-group subset through the
    existing writers, in-place updates (spec 6.2), acknowledgements (spec 5.4), price `DO NOTHING`,
-   the gated start and the content-hash exemption (spec 6.3, 6.6), key recording on a first import,
+   the gated job and no content hash on a sync job (spec 6.3, 6.6), key recording on a first import,
    result counts.
 5. **Preview** (WP5): `KmySyncPreview` in the parse response, from the same classifier.
 6. **Frontend** (WP6): the sync panel in the review step, the gated start, the result summary, English
