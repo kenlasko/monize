@@ -65,12 +65,12 @@ export function ScheduledTransactionListHead({
     lastPaid: {
       field: 'lastPaid',
       label: t('list.columns.lastPaid'),
-      className: 'text-left hidden lg:table-cell',
+      className: 'text-left whitespace-nowrap hidden lg:table-cell',
     },
     autoPost: {
       field: 'autoPost',
       label: t('list.columns.auto'),
-      className: 'text-center hidden md:table-cell',
+      className: 'text-center whitespace-nowrap hidden md:table-cell',
       align: 'center',
     },
   };

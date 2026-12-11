@@ -265,6 +265,25 @@ function ScheduledAutoMarker({
 }
 
 /**
+ * What the Last Paid column shows, in BOTH layouts: the day the schedule last
+ * posted, or the muted em dash the other columns draw for "none" when it never
+ * has.
+ */
+function ScheduledLastPaid({
+  transaction,
+  formatDate,
+}: {
+  transaction: ScheduledTransaction;
+  formatDate: (date: string) => string;
+}) {
+  return transaction.lastPostedDate ? (
+    <>{formatDate(transaction.lastPostedDate)}</>
+  ) : (
+    <span className="text-xs text-gray-400 dark:text-gray-500">{'\u2014'}</span>
+  );
+}
+
+/**
  * What the Schedule column shows, in BOTH layouts: the next due date (with the
  * slot's own date struck through when an override moved the occurrence), then
  * the frequency, the occurrences remaining and the "N modified" chip.
@@ -658,7 +677,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
                   <div className="mt-1">
                     <CellLabel>{t('list.columns.lastPaid')}</CellLabel>
                     <div className="ui-sched-last-paid text-sm text-gray-900 dark:text-gray-100">
-                      {transaction.lastPostedDate ? formatDate(transaction.lastPostedDate) : '\u2014'}
+                      <ScheduledLastPaid transaction={transaction} formatDate={formatDate} />
                     </div>
                   </div>
                 </div>
@@ -791,7 +810,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
 
       {/* Last paid: the day the schedule last posted, or a dash if never */}
       <td className={`${cellPadding} ui-sched-last-paid whitespace-nowrap text-sm text-gray-900 dark:text-gray-100 hidden lg:table-cell`}>
-        {transaction.lastPostedDate ? formatDate(transaction.lastPostedDate) : '\u2014'}
+        <ScheduledLastPaid transaction={transaction} formatDate={formatDate} />
       </td>
 
       {/* Auto-post */}
