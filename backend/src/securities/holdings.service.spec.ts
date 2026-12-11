@@ -319,6 +319,39 @@ describe("HoldingsService", () => {
       expect(result.averageCost).toBe(10);
     });
 
+    it("keeps a cover's cost out of the long position it leaves (spec 2.1)", async () => {
+      // Short 10, then buy 15 at 10: ten settle the short, and only the five
+      // beyond it, at 50, are the long position's basis.
+      investmentTransactionsRepository.find.mockResolvedValue([
+        {
+          id: "tx-1",
+          action: InvestmentAction.SHORT_SELL,
+          quantity: 10,
+          price: 50,
+          transactionDate: "2025-01-01",
+          createdAt: new Date("2025-01-01"),
+        },
+        {
+          id: "tx-2",
+          action: InvestmentAction.BUY_TO_COVER,
+          quantity: 15,
+          price: 10,
+          transactionDate: "2025-02-01",
+          createdAt: new Date("2025-02-01"),
+        },
+      ]);
+
+      const result = await service.getHoldingAt(
+        "11111111-1111-1111-1111-111111111111",
+        "acc-1",
+        "sec-1",
+        "2025-03-01",
+      );
+
+      expect(result.quantity).toBe(5);
+      expect(result.averageCost).toBe(10);
+    });
+
     it("multiplies by a split ratio rather than adding it", async () => {
       investmentTransactionsRepository.find.mockResolvedValue([
         {
@@ -1179,6 +1212,44 @@ describe("HoldingsService", () => {
       );
 
       expect(found).toEqual([]);
+    });
+
+    it("replays a covered short's long remainder at only the units beyond the short", async () => {
+      const covered = [
+        {
+          id: "tx-short",
+          accountId: "acc-1",
+          securityId: "sec-1",
+          action: InvestmentAction.SHORT_SELL,
+          transactionDate: "2026-01-01",
+          quantity: 10,
+          price: 50,
+          commission: 0,
+          createdAt: new Date("2026-04-01T00:00:00.000Z"),
+        },
+        {
+          id: "tx-cover",
+          accountId: "acc-1",
+          securityId: "sec-1",
+          action: InvestmentAction.BUY_TO_COVER,
+          transactionDate: "2026-02-01",
+          quantity: 15,
+          price: 10,
+          commission: 0,
+          createdAt: new Date("2026-04-01T00:00:00.000Z"),
+        },
+      ];
+      stubReads([{ ...mockHolding, quantity: 5, averageCost: 30 }], covered);
+
+      const found = await service.findLedgerDiscrepancies(
+        USER,
+        mockQueryRunner.manager as never,
+      );
+
+      // The whole 150 blended into five shares read 30 a share.
+      expect(found).toHaveLength(1);
+      expect(found[0].replayedQuantity).toBeCloseTo(5, 8);
+      expect(found[0].replayedAverageCost).toBeCloseTo(10, 8);
     });
 
     it("still reports a short position whose stored average a rebuild would change", async () => {

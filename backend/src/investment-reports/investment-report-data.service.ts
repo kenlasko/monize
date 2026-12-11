@@ -114,6 +114,12 @@ interface ReplayState {
   basisKnown: boolean;
   /** False once a sale drew on an unknown basis: `realizedGains` is then a subtotal. */
   realizedKnown: boolean;
+  /**
+   * A short a SHORT_SELL opened (`docs/specs/money-investment-activities.md`
+   * section 2.1): the quantity is below zero and `costBasis` is minus the
+   * credit its proceeds hold, as `replayPositionBasis` folds it.
+   */
+  short: boolean;
   lastTransactionDate: string | null;
 }
 
@@ -720,6 +726,7 @@ export class InvestmentReportDataService {
       realizedGains: 0,
       basisKnown: true,
       realizedKnown: true,
+      short: false,
       lastTransactionDate: null,
     };
   }
@@ -741,6 +748,15 @@ export class InvestmentReportDataService {
       case InvestmentAction.BUY:
       case InvestmentAction.TRANSFER_IN:
       case InvestmentAction.REINVEST: {
+        if (
+          baseInvestmentAction(tx.action) === InvestmentAction.BUY &&
+          state.short &&
+          state.quantity < 0 &&
+          quantity > HOLDING_QUANTITY_EPSILON
+        ) {
+          this.coverShort(state, tx, quantity, totalAmount);
+          break;
+        }
         // The acquisition commission is part of the basis a later disposal is
         // measured against -- omitting it reported the commission as realized
         // gain in this report's gain columns too. `null` means the row cannot
@@ -777,10 +793,24 @@ export class InvestmentReportDataService {
           state.quantity > 0 ? state.costBasis / state.quantity : 0;
         const costSold = sellQty * avgCost;
         state.costBasis -= costSold;
-        // The whole sale comes off, as in the holdings rebuild (INV-HOLDING-002);
-        // the part the position did not hold has no known cost.
-        if (sellQty < quantity - HOLDING_QUANTITY_EPSILON)
+        // A short sale's units beyond those held open a short: their share of
+        // the proceeds is a credit the position holds until a cover, not a
+        // gain (spec 2.1).
+        const shortUnits =
+          tx.action === InvestmentAction.SHORT_SELL ? quantity - sellQty : 0;
+        const credit =
+          shortUnits > HOLDING_QUANTITY_EPSILON && quantity > 0
+            ? (totalAmount * shortUnits) / quantity
+            : 0;
+        if (shortUnits > HOLDING_QUANTITY_EPSILON) {
+          state.costBasis -= credit;
+          state.short = true;
+        } else if (sellQty < quantity - HOLDING_QUANTITY_EPSILON) {
+          // The whole sale comes off, as in the holdings rebuild
+          // (INV-HOLDING-002); the part the position did not hold has no
+          // known cost.
           state.basisKnown = false;
+        }
         state.quantity = applyActionToQuantity(
           state.quantity,
           tx.action,
@@ -789,7 +819,7 @@ export class InvestmentReportDataService {
         // Base-normalized: a REDEEM realizes its proceeds like the sale it is.
         if (baseInvestmentAction(tx.action) === InvestmentAction.SELL) {
           state.sales += totalAmount;
-          state.realizedGains += totalAmount - costSold;
+          state.realizedGains += totalAmount - credit - costSold;
           if (!state.basisKnown) state.realizedKnown = false;
         }
         break;
@@ -801,6 +831,13 @@ export class InvestmentReportDataService {
         // and a return is measured on what arrived (INV-CHARGE-002).
         state.income += investmentIncomeAmount(tx);
         state.incomeReceived += investmentIncomeReceived(tx);
+        break;
+      case InvestmentAction.MISC_EXPENSE:
+        // An other expense charged to the position is what it cost to hold:
+        // the gain and the returns count it against what arrived, as the
+        // period returns do (`incomeBetween`). Its charge is already in
+        // `commissions`; the Income column, at the gross, is untouched.
+        state.incomeReceived -= totalAmount;
         break;
       case InvestmentAction.RETURN_OF_CAPITAL: {
         // Not income: it pays back cost, so it comes off the basis, and only
@@ -852,6 +889,36 @@ export class InvestmentReportDataService {
       state.costBasis = 0;
       state.basisKnown = true;
     }
+    if (state.quantity >= 0) state.short = false;
+  }
+
+  /**
+   * A purchase on a short (spec 2.1), as `replayPositionBasis` folds it: the
+   * units that cover relieve their share of the credit and realize it less
+   * their cost; any beyond the short join the long position at the rest.
+   */
+  private coverShort(
+    state: ReplayState,
+    tx: InvestmentTransaction,
+    quantity: number,
+    totalAmount: number,
+  ): void {
+    const shortUnits = -state.quantity;
+    const covered = Math.min(quantity, shortUnits);
+    const creditRelieved = (-state.costBasis * covered) / shortUnits;
+    const cost = securityCurrencyAcquisitionCost(tx);
+    if (cost === null) {
+      state.costBasis += creditRelieved;
+      state.basisKnown = false;
+      state.realizedKnown = false;
+    } else {
+      const coverCost = (cost * covered) / quantity;
+      state.costBasis += creditRelieved + (cost - coverCost);
+      state.realizedGains += creditRelieved - coverCost;
+      if (!state.basisKnown) state.realizedKnown = false;
+    }
+    state.purchases += totalAmount;
+    state.quantity = applyActionToQuantity(state.quantity, tx.action, quantity);
   }
 
   /**

@@ -96,6 +96,43 @@ function acquiredBasis(
 }
 
 /**
+ * Whether a row takes a position short as the cost-basis replay reads one
+ * (`replayPositionBasis`, `docs/specs/money-investment-activities.md` section
+ * 2): a short sale, or a linked TRANSFER_OUT (a short moved out, which the
+ * oversell check let below zero only as one), leaving the position below zero.
+ * A position below zero only because history oversold it is not a short.
+ */
+function opensShortPosition(
+  tx: InvestmentTransaction,
+  quantityAfter: number,
+): boolean {
+  return (
+    quantityAfter < -HOLDING_QUANTITY_EPSILON &&
+    (tx.action === InvestmentAction.SHORT_SELL ||
+      (baseInvestmentAction(tx.action) === InvestmentAction.TRANSFER_OUT &&
+        !!tx.linkedTransactionId))
+  );
+}
+
+/**
+ * The part of an acquiring row's cost that buys units beyond a short it
+ * covers first. The units that cover settle the short and their cost goes
+ * against its credit (`coverShort`), so only the rest joins the long position
+ * left after it, in the replay's proportion.
+ */
+function costBeyondShort(
+  cost: number,
+  quantity: number,
+  quantityBefore: number,
+  short: boolean,
+): number {
+  if (!short || quantityBefore >= -HOLDING_QUANTITY_EPSILON) return cost;
+  if (quantity <= HOLDING_QUANTITY_EPSILON) return cost;
+  const beyond = Math.max(0, quantity + quantityBefore);
+  return (cost * beyond) / quantity;
+}
+
+/**
  * How many days back the hourly matured-holdings cron looks for a row dated in
  * the past, so a run missed on the row's day (outage, restart) still applies it.
  */
@@ -221,10 +258,14 @@ export class HoldingsService {
 
     let qty = 0;
     let totalCost = 0;
+    // Whether the position is a short (`opensShortPosition`), whose cover's
+    // cost does not join the long position after it.
+    let short = false;
     for (const tx of transactions) {
       if (tx.transactionDate >= asOfDate) break;
       if (excludeTransactionId && tx.id === excludeTransactionId) continue;
       const txQty = Number(tx.quantity) || 0;
+      const qtyBefore = qty;
       switch (baseInvestmentAction(tx.action)) {
         case InvestmentAction.BUY:
         case InvestmentAction.REINVEST: {
@@ -239,7 +280,9 @@ export class HoldingsService {
             commission: tx.commission,
             totalAmount: tx.totalAmount,
           });
-          if (cost !== null) totalCost += cost;
+          if (cost !== null) {
+            totalCost += costBeyondShort(cost, txQty, qtyBefore, short);
+          }
           qty += txQty;
           break;
         }
@@ -255,7 +298,9 @@ export class HoldingsService {
             commission: tx.commission,
             totalAmount: tx.totalAmount,
           });
-          if (cost !== null) totalCost += cost;
+          if (cost !== null) {
+            totalCost += costBeyondShort(cost, txQty, qtyBefore, short);
+          }
           qty += txQty;
           break;
         }
@@ -291,6 +336,8 @@ export class HoldingsService {
           qty = applyActionToQuantity(qty, tx.action, txQty);
           break;
       }
+      if (opensShortPosition(tx, qty)) short = true;
+      if (qty >= -HOLDING_QUANTITY_EPSILON) short = false;
     }
 
     if (Math.abs(qty) < 1e-8) {
@@ -590,25 +637,23 @@ export class HoldingsService {
       // history oversold it is no short to move. A linked TRANSFER_OUT here is
       // read as a moved short without following its own pair: it was stored
       // past this same check.
+      // In the replay's order, which moves a transfer's legs within an
+      // instant (`orderTransferOutBeforeIn`), so the position at the leg is
+      // the one the replay sees there.
       let before = 0;
       let short = false;
-      for (const row of ledger) {
+      for (const row of orderTransferOutBeforeIn(ledger)) {
         if (row.id === leg.id) {
           return short && before < -HOLDING_QUANTITY_EPSILON;
         }
         if (!SHARE_MOVING_ACTIONS.includes(row.action)) continue;
-        const after = applyActionToQuantity(
+        before = applyActionToQuantity(
           before,
           row.action,
           Number(row.quantity) || 0,
         );
-        const opensShort =
-          row.action === InvestmentAction.SHORT_SELL ||
-          (baseInvestmentAction(row.action) === InvestmentAction.TRANSFER_OUT &&
-            !!row.linkedTransactionId);
-        if (opensShort && after < -HOLDING_QUANTITY_EPSILON) short = true;
-        if (after >= -HOLDING_QUANTITY_EPSILON) short = false;
-        before = after;
+        if (opensShortPosition(row, before)) short = true;
+        if (before >= -HOLDING_QUANTITY_EPSILON) short = false;
       }
       return false;
     });
@@ -770,6 +815,10 @@ export class HoldingsService {
     // which the IN leg names in `linkedTransactionId`; it holds only OUT legs
     // that relieved ALL their units, and a caller may pass its own map to read
     // what each leg released.
+    // The positions that are shorts (`opensShortPosition`), by
+    // `${accountId}:${securityId}`: a cover's cost does not join the long
+    // position after it.
+    const shorts = new Set<string>();
     for (const tx of orderTransferOutBeforeIn(transactions)) {
       // A return of capital moves no shares but does move the basis, so it is
       // the one cash action this fold must read.
@@ -801,6 +850,7 @@ export class HoldingsService {
         accountHoldings.set(tx.securityId, { quantity: 0, totalCost: 0 });
       }
       const holding = accountHoldings.get(tx.securityId)!;
+      const shortKey = `${tx.accountId}:${tx.securityId}`;
 
       // The position before this row, for the basis a TRANSFER_OUT relieves.
       const quantityBefore = holding.quantity;
@@ -809,6 +859,10 @@ export class HoldingsService {
       // relieved, when that leg is in this fold and relieved every unit.
       // Otherwise (the OUT leg is outside the rows or VOID, or the source held
       // fewer units than it moved) it falls back to its own row's price.
+      // An acquisition's cost as the position takes it: on a short, only the
+      // units beyond the short (`costBeyondShort`).
+      const beyondShort = (cost: number): number =>
+        costBeyondShort(cost, quantity, quantityBefore, shorts.has(shortKey));
       const carried =
         baseInvestmentAction(tx.action) === InvestmentAction.TRANSFER_IN &&
         tx.linkedTransactionId
@@ -839,7 +893,7 @@ export class HoldingsService {
         // as gain on the disposal (P5-006). Prices here are in the security's
         // currency, as is `averageCost`, so the row's rate is not applied.
         const cost = acquiredBasis(tx, carried);
-        if (cost !== null) holding.totalCost += cost;
+        if (cost !== null) holding.totalCost += beyondShort(cost);
       } else if (holding.quantity > 0) {
         // Relieve basis proportionally, for at most the shares actually held.
         const avgCost = holding.totalCost / holding.quantity;
@@ -852,6 +906,10 @@ export class HoldingsService {
         tx.action,
         quantity,
       );
+      if (opensShortPosition(tx, holding.quantity)) shorts.add(shortKey);
+      if (holding.quantity >= -HOLDING_QUANTITY_EPSILON) {
+        shorts.delete(shortKey);
+      }
 
       // What a TRANSFER_OUT relieved, kept for its paired IN leg -- only when
       // the source held every unit the leg moved (A26-M22).

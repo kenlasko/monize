@@ -109,8 +109,10 @@ export async function writeSecurities(
       symbol: security.symbol,
       name: security.name,
       // Money's `sct` codes are not stable across releases, so the type is
-      // left for the user rather than guessed (design 6.3). A source whose
-      // format does name the type (KMyMoney) supplies it.
+      // left for the user rather than guessed (design 6.3), except where a
+      // version's codes are measured (`securityTypesFor`: Money 2000 / 2001
+      // numbering). A source whose format names the type (KMyMoney) supplies
+      // it.
       securityType: security.securityType ?? null,
       exchange: null,
       currencyCode: security.currencyCode,

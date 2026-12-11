@@ -151,6 +151,8 @@ import of the file writes the new actions.
 | Share counts everywhere | `applyActionToQuantity` through the base action; options are not in `SHARE_MOVING_ACTIONS` |
 | Cash rows | `computeInvestmentCashImpact` through the base action; `MISC_EXPENSE` pays out; options move none |
 | Cost basis, realized gains, capital gains by period | `replayPositionBasis`, sections 2.1 and 2.2 |
+| Stored holdings and the as-of position | `computeHoldingsMap` and `getHoldingAt` add a purchase's cost on a short only for the units beyond it (`costBeyondShort`), as the replay does |
+| Investment report | its own fold holds a short sale's credit and realizes it on the cover (section 2.1); a short moved between accounts reads as unknown there, the report folding one account at a time |
 | Income surfaces | `CASH_INCOME_ACTIONS` and `incomeKind` include the medium-term pair and `MISC_INCOME` |
 | Category reports | `investmentCategoryPostingsSql`: income actions post `+gross`; `MISC_EXPENSE`'s charge lines post `-amount`, as every charge line does |
 | Net invested, per-position returns | `MISC_EXPENSE` counts with the purchases (`computeInvestmentFlows`), a cost of holding and no withdrawal, and comes off a position's return (`incomeBetween`) |
