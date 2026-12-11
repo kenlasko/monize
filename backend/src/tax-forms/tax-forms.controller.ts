@@ -19,6 +19,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { AuthGuard } from "@nestjs/passport";
+import { AllowPat } from "../auth/pat-access/pat-access.decorator";
 import { TaxFormsService } from "./tax-forms.service";
 import { CreateTaxFormDto } from "./dto/create-tax-form.dto";
 import { UpdateTaxFormDto } from "./dto/update-tax-form.dto";
@@ -41,6 +42,7 @@ import {
  * the reviewed list in `src/auth/guards/pat-access.routes.guard.spec.ts`.
  */
 @ApiTags("Tax forms")
+@AllowPat()
 @Controller("tax-forms")
 @UseGuards(AuthGuard("jwt"))
 @ApiBearerAuth()

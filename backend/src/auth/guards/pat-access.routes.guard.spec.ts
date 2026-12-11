@@ -60,6 +60,8 @@ const PAT_CONTROLLERS = [
   "securities/securities.controller.ts",
   "strategies/gem-strategy.controller.ts",
   "tags/tags.controller.ts",
+  "tax-forms/tax-form-lines.controller.ts",
+  "tax-forms/tax-forms.controller.ts",
   "transaction-rules/transaction-rules.controller.ts",
   "transactions/transactions.controller.ts",
   "warranties/warranties.controller.ts",

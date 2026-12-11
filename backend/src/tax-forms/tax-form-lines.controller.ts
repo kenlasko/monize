@@ -19,6 +19,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { AuthGuard } from "@nestjs/passport";
+import { AllowPat } from "../auth/pat-access/pat-access.decorator";
 import { TaxFormLinesService } from "./tax-form-lines.service";
 import { CreateTaxFormLineDto } from "./dto/create-tax-form-line.dto";
 import { UpdateTaxFormLineDto } from "./dto/update-tax-form-line.dto";
@@ -33,6 +34,7 @@ import {
  * 8.2); delegate and token access as `TaxFormsController`.
  */
 @ApiTags("Tax forms")
+@AllowPat()
 @Controller("tax-forms/:formId/lines")
 @UseGuards(AuthGuard("jwt"))
 @ApiBearerAuth()
