@@ -42,6 +42,12 @@ export interface KmySyncSource {
    * every account of the file: a mapped account is always included (6.4).
    */
   readonly accountIdByHandle: ReadonlyMap<number, string>;
+  /**
+   * Sync keys of the opening-balance transactions folded into an account's
+   * opening balance (no row): recorded with no rows, so a later upload in
+   * which the fold no longer applies does not write them a second time.
+   */
+  readonly foldedKeys: ReadonlySet<string>;
 }
 
 export interface ImportSourceParseInput {

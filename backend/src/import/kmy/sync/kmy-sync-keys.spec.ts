@@ -31,7 +31,7 @@ describe("kmySyncKeys", () => {
     ]);
   });
 
-  it("suffixes an id the file repeats with its post date", () => {
+  it("keeps the bare id for the first copy and suffixes a later one with its post date", () => {
     const transactions = [
       {
         ...rawTransaction({ id: "T1", postDate: "2026-01-01", splits: [] }),
@@ -43,9 +43,11 @@ describe("kmySyncKeys", () => {
       },
     ];
     expect([...kmySyncKeys(transactions).values()]).toEqual([
-      "T1@2026-01-01",
+      "T1",
       "T1@2026-01-02",
     ]);
+    // Without the later copy, the first keeps its key.
+    expect([...kmySyncKeys([transactions[0]]).values()]).toEqual(["T1"]);
   });
 });
 

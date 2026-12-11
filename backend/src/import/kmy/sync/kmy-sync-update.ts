@@ -1,5 +1,6 @@
 import { EntityManager } from "typeorm";
 import { todayYMD } from "../../../common/date-utils";
+import { roundFxRate } from "../../../common/fx-entry.util";
 import { applyAccountBalanceDelta } from "../../../accounts/accounts.service";
 import { LEDGER_MOVEMENT_PREDICATE } from "../../../common/ledger-balance.sql";
 import { FIAT_MONEY_DECIMALS, roundMoney } from "../../../common/round.util";
@@ -94,7 +95,10 @@ export async function applyKmySyncUpdates(
         {
           transactionDate: mapped.transactionDate,
           amount: roundMoney(mapped.amount, places),
-          exchangeRate: mapped.exchangeRate,
+          exchangeRate:
+            mapped.exchangeRate === null
+              ? null
+              : roundFxRate(mapped.exchangeRate),
           status: mapped.status,
           reconciledDate: mapped.reconciledDate ?? null,
           payeeId:

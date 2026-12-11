@@ -428,6 +428,48 @@ describe("kmy sync (integration)", () => {
     expect(currencies).toEqual([{ currency_code: "EUR" }]);
   });
 
+  it("does not write a folded opening balance again when a later upload no longer folds it", async () => {
+    const equity = kmyAccount(
+      {
+        id: "A000099",
+        name: "Opening Balances",
+        type: 16,
+        parentaccount: "AStd::Equity",
+      },
+      { kvp: { OpeningBalanceAccount: "Yes" } },
+    );
+    const opening = kmyTransaction(
+      [
+        leg("S0001", "A000001", "100000/100"),
+        leg("S0002", "A000099", "-100000/100"),
+      ],
+      { id: kmyTxId(50), postdate: "2026-10-01" },
+    );
+    const withOpening = (rows: Row[]) =>
+      book(rows, { transfers: [opening] }).replace(
+        "</ACCOUNTS>",
+        `${equity}</ACCOUNTS>`,
+      );
+
+    const first = await h.runKmy(bytes(withOpening(FIRST)));
+    expect(first.status).toBe("completed");
+    expect(first.result).toMatchObject({ kmySync: { counts: { new: 3 } } });
+    expect(await h.balanceOf("Chequing")).toBeCloseTo(2835, 4);
+
+    // A transaction dated before the opening balance: it is no longer folded.
+    const earlier: Row[] = [
+      { n: 60, date: "2026-09-15", amount: "-500/100", category: "A000010" },
+      ...FIRST,
+    ];
+    const sync = await h.runKmy(bytes(withOpening(earlier)));
+    expect(sync.status).toBe("completed");
+    expect(sync.result).toMatchObject({
+      kmySync: { counts: { new: 1, updated: 0, conflicts: 0 } },
+    });
+    // 2835 - 5: the opening 1000 is not written a second time.
+    expect(await h.balanceOf("Chequing")).toBeCloseTo(2830, 4);
+  });
+
   it("gates a first import into a profile with unkeyed KMyMoney data, and writes with import alongside", async () => {
     // An import without keys leaves the keyless marker (4.3).
     const keyless = await h.runKmy(bytes(book(FIRST, { fileId: null })));

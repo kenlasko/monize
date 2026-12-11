@@ -384,6 +384,7 @@ function* mapKmyFileSteps(
       raw.transactions,
       syncKeys,
       raw.accounts,
+      opening.folded,
     ),
   };
 }

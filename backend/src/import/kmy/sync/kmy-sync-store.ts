@@ -223,25 +223,34 @@ export async function lockKmySyncGroups(
   manager: EntityManager,
   userId: string,
   groups: readonly KmySyncRowIds[],
+  /**
+   * Every other account the sync may move a balance in (the mapped accounts
+   * new rows can land in), locked in the same ascending pass, so no later
+   * statement of the import takes an account lock out of order.
+   */
+  otherAccountIds: readonly string[] = [],
 ): Promise<void> {
   const transactionIds = [
     ...new Set(groups.flatMap((group) => group.transactionIds)),
   ].sort();
+  const accounts =
+    transactionIds.length === 0
+      ? []
+      : ((await manager.query(
+          `SELECT account_id AS id FROM transactions WHERE id = ANY($1)
+           UNION
+           SELECT transfer_account_id AS id FROM transaction_splits
+            WHERE transaction_id = ANY($1) AND transfer_account_id IS NOT NULL`,
+          [transactionIds],
+        )) as { id: string }[]);
+  await lockAccountsForBalanceWrite(
+    manager,
+    [...accounts.map((row) => row.id), ...otherAccountIds],
+    userId,
+  );
   if (transactionIds.length === 0) {
     return;
   }
-  const accounts = (await manager.query(
-    `SELECT account_id AS id FROM transactions WHERE id = ANY($1)
-     UNION
-     SELECT transfer_account_id AS id FROM transaction_splits
-      WHERE transaction_id = ANY($1) AND transfer_account_id IS NOT NULL`,
-    [transactionIds],
-  )) as { id: string }[];
-  await lockAccountsForBalanceWrite(
-    manager,
-    accounts.map((row) => row.id),
-    userId,
-  );
   await manager.query(
     `SELECT id FROM transactions
       WHERE id = ANY($1) AND user_id = $2

@@ -24,24 +24,27 @@ export function kmySyncStoredId(id: string): string {
  *
  * A key is the KMyMoney transaction id. The reader keeps two transactions
  * that share an id under different post dates (its collapse is by post date
- * and id, as KMyMoney's own map is), so an id the file repeats is suffixed
- * with its post date: the key stays unique and deterministic, and neither copy
- * claims the other's rows.
+ * and id, as KMyMoney's own map is), so a copy after the first in the file is
+ * suffixed with its post date: the key stays unique and deterministic, and
+ * the first copy keeps the bare id whether or not a later one comes or goes.
  */
 export function kmySyncKeys(
   transactions: readonly KmyTransaction[],
 ): ReadonlyMap<number, string> {
-  const uses = new Map<string, number>();
+  const first = new Map<string, number>();
   for (const transaction of transactions) {
-    uses.set(transaction.id, (uses.get(transaction.id) ?? 0) + 1);
+    const seen = first.get(transaction.id);
+    if (seen === undefined || transaction.ordinal < seen) {
+      first.set(transaction.id, transaction.ordinal);
+    }
   }
   return new Map(
     transactions.map((transaction) => [
       transaction.ordinal,
       kmySyncStoredId(
-        (uses.get(transaction.id) ?? 0) > 1
-          ? `${transaction.id}@${transaction.postDate ?? ""}`
-          : transaction.id,
+        first.get(transaction.id) === transaction.ordinal
+          ? transaction.id
+          : `${transaction.id}@${transaction.postDate ?? ""}`,
       ),
     ]),
   );
@@ -53,6 +56,7 @@ export function kmySyncSource(
   transactions: readonly KmyTransaction[],
   keys: ReadonlyMap<number, string>,
   accounts: readonly KmyAccount[] = [],
+  folded: ReadonlySet<number> = new Set(),
 ): KmySyncSource {
   const sourceHashes = new Map<string, string>();
   for (const transaction of transactions) {
@@ -68,6 +72,11 @@ export function kmySyncSource(
     sourceHashes,
     accountIdByHandle: new Map(
       accounts.map((account) => [account.ordinal, account.id]),
+    ),
+    foldedKeys: new Set(
+      [...folded]
+        .map((ordinal) => keys.get(ordinal))
+        .filter((key): key is string => key !== undefined),
     ),
   };
 }

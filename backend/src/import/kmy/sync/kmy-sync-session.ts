@@ -91,6 +91,8 @@ export interface KmySyncSession {
   readonly plans: readonly KmySyncUpdatePlan[];
   /** Commit-time warnings (5.6). */
   readonly warnings: readonly MnyWarning[];
+  /** The sync keys the sync file already holds. */
+  readonly storedKeys: ReadonlySet<string>;
 }
 
 export interface KmySyncMappedIds {
@@ -196,13 +198,20 @@ async function lockAndReadDiffering(
   manager: EntityManager,
   userId: string,
   differing: readonly KmySyncStoredKey[],
+  mappedAccountIds: readonly string[],
 ): Promise<Map<string, KmySyncMonizeGroup>> {
   const keyRows = await readKmySyncKeyRows(
     manager,
     differing.map((key) => key.id),
   );
   // Lock, then decide (CONC-011): the fingerprints are read under the locks.
-  await lockKmySyncGroups(manager, userId, [...keyRows.values()]);
+  // The mapped accounts new rows may land in are locked in the same pass.
+  await lockKmySyncGroups(
+    manager,
+    userId,
+    [...keyRows.values()],
+    mappedAccountIds,
+  );
   const rows = await readKmySyncRows(manager, {
     transactionIds: [...keyRows.values()].flatMap((ids) => ids.transactionIds),
     investmentIds: [...keyRows.values()].flatMap((ids) => ids.investmentIds),
@@ -273,7 +282,9 @@ export async function prepareKmySync(
   const fileHashes = source?.sourceHashes ?? new Map<string, string>();
   const differing = kmySyncDifferingKeys(fileHashes, hashVersion, stored);
   const monize = options.lock
-    ? await lockAndReadDiffering(manager, userId, differing)
+    ? await lockAndReadDiffering(manager, userId, differing, [
+        ...new Set(mapped.accountIdByKey.values()),
+      ])
     : await readDiffering(manager, differing);
 
   const classification = classifyKmySync({
@@ -387,6 +398,7 @@ export async function prepareKmySync(
       outcome.kind === "updated" ? [outcome.plan] : [],
     ),
     warnings: straddling.warnings,
+    storedKeys: new Set(stored.keys()),
   };
 }
 
@@ -720,6 +732,23 @@ export async function finishKmySync(
       sourceHash: hash,
       fingerprint: kmySyncFingerprintOf(kmySyncGroupOf(rows, ids)),
       rows: ids,
+    });
+  }
+  // A folded opening balance is keyed with no rows (row 12 still writes
+  // nothing): if a later upload no longer folds it, its key says it is
+  // already in the account's opening balance.
+  const empty: KmySyncRowIds = { transactionIds: [], investmentIds: [] };
+  for (const key of session.view.kmySync?.foldedKeys ?? []) {
+    const hash = hashes.get(key);
+    if (hash === undefined || groups.has(key) || session.storedKeys.has(key)) {
+      continue;
+    }
+    inserts.push({
+      kmyTransactionId: key,
+      hashVersion: session.hashVersion,
+      sourceHash: hash,
+      fingerprint: kmySyncFingerprintOf(kmySyncGroupOf(rows, empty)),
+      rows: empty,
     });
   }
   await insertKmySyncKeys(manager, userId, syncFileId, inserts);

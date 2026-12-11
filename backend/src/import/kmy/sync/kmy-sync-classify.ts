@@ -148,6 +148,12 @@ export function classifyKmySync(
       outcomes.push({ kind: "unchanged", key, stored, clearDeleted });
       continue;
     }
+    if (stored.rowCount === 0 && !input.mappedGroups.has(key)) {
+      // A folded opening balance, still folded: it is the account's opening
+      // balance, whose difference is reported on its own (6.5).
+      outcomes.push({ kind: "unchanged", key, stored, clearDeleted });
+      continue;
+    }
     const conflict = (reason: KmySyncConflictReason): KmySyncOutcome => ({
       kind: "conflict",
       key,
