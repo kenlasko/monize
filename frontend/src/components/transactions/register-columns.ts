@@ -226,11 +226,13 @@ export const REGISTER_DESCRIPTION_CELL_FLEX = 'w-full max-w-0';
 export const REGISTER_DESCRIPTION_MIN_CONTENT_PX = 96;
 
 /**
- * How far the register must widen or narrow, in px, before a Description
- * left out for want of room is tried again. Trying on every pixel of a window
- * drag would redraw every row twice per pixel; the step bounds that, and
- * each try is decided before the browser paints, so a try that still does not
- * fit is never seen.
+ * How far the register must widen, in px, before a Description left out for
+ * want of room is tried again (narrowing retries only across a tier
+ * breakpoint, where a column dropping out hands room back). Each try swaps
+ * the table's hidden set, so every row on the page renders, and again if it
+ * still does not fit: trying on every pixel of a window drag would do that
+ * per pixel, and the step bounds it to once per 32px of widening. Each try is
+ * decided before the browser paints, so one that does not fit is never seen.
  */
 export const REGISTER_DESCRIPTION_RETRY_STEP_PX = 32;
 
@@ -305,15 +307,20 @@ export const REGISTER_PAYEE_NAME_CAP = 'sm:max-w-[max(280px,35cqw)]';
  *
  * It switches on where Description may appear (`PRIORITY_MIN_WIDTH_PX.fits`),
  * not where it used to appear (the low tier), since from there Description's
- * `w-full` is what the payee competes with. Between 900px and ~1560px the
- * bound is its 20cqw minimum, at most 4cqw above the payee's floor, so the
- * claim costs the row no more than the floor already did at the low tier.
+ * `w-full` is what the payee competes with. That reaches registers where
+ * 20cqw is narrower than the payee column's own 240px floor (below 1500px),
+ * so the bound also carries `REGISTER_PAYEE_NAME_CAP`'s 280px minimum: the
+ * name beside a Description is never cut shorter than the old fixed cap, nor
+ * than its own cell. Where that claim leaves Description no room, the table
+ * overflows and `useRegisterDescriptionFit` leaves Description out, and the
+ * payee goes back to its uncapped grid: Description only ever gets what the
+ * payee does not need.
  *
  * The 900px repeats that width as a literal because Tailwind's scanner only
  * sees complete class names; the guard test holds the two equal.
  */
 export const REGISTER_PAYEE_PRIORITY_SHARE =
-  '@min-[900px]:w-max @min-[900px]:max-w-[max(20cqw,calc(100cqw_-_1250px))]';
+  '@min-[900px]:w-max @min-[900px]:max-w-[max(280px,20cqw,calc(100cqw_-_1250px))]';
 
 /**
  * How a payee name too long for its column gives way, by density -- the

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, act } from '@/test/render';
 import {
+  PRIORITY_MIN_WIDTH_PX,
   REGISTER_DESCRIPTION_MIN_CONTENT_PX,
   REGISTER_DESCRIPTION_RETRY_STEP_PX,
 } from './register-columns';
@@ -38,11 +39,23 @@ describe('nextDescriptionSqueeze', () => {
     expect(nextDescriptionSqueeze(1300, 0, null, false)).toBe(1300);
   });
 
-  it('tries a left-out Description again once the register moves by the step, either way', () => {
+  it('tries a left-out Description again once the register widens by the step', () => {
     expect(nextDescriptionSqueeze(1300, 1300 + STEP - 1, null, false)).toBe(1300);
     expect(nextDescriptionSqueeze(1300, 1300 + STEP, null, false)).toBeNull();
-    // Narrowing too: a tier column dropping out can hand the room back.
-    expect(nextDescriptionSqueeze(1300, 1300 - STEP, null, false)).toBeNull();
+  });
+
+  it('retries on narrowing only across a tier breakpoint, where a column hands room back', () => {
+    const medium = PRIORITY_MIN_WIDTH_PX.medium;
+    const low = PRIORITY_MIN_WIDTH_PX.low;
+    // Within a tier, narrower is never roomier: no retry, however far.
+    expect(nextDescriptionSqueeze(1500, 1300, null, false)).toBe(1500);
+    expect(nextDescriptionSqueeze(1300, medium, null, false)).toBe(1300);
+    // Across one, Tags (or Ref # and Attachments) drop out: retry.
+    expect(nextDescriptionSqueeze(medium, medium - 1, null, false)).toBeNull();
+    expect(nextDescriptionSqueeze(low + 10, low - 5, null, false)).toBeNull();
+    // Description's own width is not one: below it the tier hides it anyway.
+    expect(nextDescriptionSqueeze(PRIORITY_MIN_WIDTH_PX.fits, PRIORITY_MIN_WIDTH_PX.fits - 1, null, false))
+      .toBe(PRIORITY_MIN_WIDTH_PX.fits);
   });
 });
 

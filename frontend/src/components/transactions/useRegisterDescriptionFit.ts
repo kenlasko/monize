@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  PRIORITY_MIN_WIDTH_PX,
   REGISTER_DESCRIPTION_CELL_ATTR,
   REGISTER_DESCRIPTION_MIN_CONTENT_PX,
   REGISTER_DESCRIPTION_RETRY_STEP_PX,
@@ -22,9 +23,12 @@ import {
  *   label still holds the column at its own width (~150px at Normal), so
  *   where the other columns already fill the register, Description would
  *   push Status and Actions out of view rather than shrink;
- * - left out and the register has moved by the retry step either way -> try
- *   again (a column appearing at a tier can take the room back, so the fit is
- *   not monotonic in width and narrowing is a reason to retry too);
+ * - left out and the register has widened by the retry step -> try again;
+ * - left out and the register has narrowed across a tier breakpoint -> try
+ *   again: a tier column dropping out hands its room back, so the fit is not
+ *   monotonic in width. Narrowing within a tier never gives Description more
+ *   room, and each try redraws every row, so a window dragged narrower does
+ *   not retry on every step;
  * - otherwise unchanged.
  */
 export function nextDescriptionSqueeze(
@@ -40,10 +44,20 @@ export function nextDescriptionSqueeze(
       ? registerWidth
       : null;
   }
-  return Math.abs(registerWidth - squeezedAt) >= REGISTER_DESCRIPTION_RETRY_STEP_PX
-    ? null
-    : squeezedAt;
+  if (registerWidth - squeezedAt >= REGISTER_DESCRIPTION_RETRY_STEP_PX) return null;
+  const crossedTier = TIER_BREAKPOINTS_PX.some(
+    (breakpoint) => registerWidth < breakpoint && breakpoint <= squeezedAt,
+  );
+  return crossedTier ? null : squeezedAt;
 }
+
+/**
+ * The register widths above Description's own where a column appears or
+ * goes, from the tier table, so the list cannot drift from the tiers.
+ */
+const TIER_BREAKPOINTS_PX: readonly number[] = [
+  ...new Set(Object.values(PRIORITY_MIN_WIDTH_PX)),
+].filter((width) => width > PRIORITY_MIN_WIDTH_PX.fits);
 
 /** The text width of the first drawn description cell, or `null`. */
 function descriptionContentWidth(wrapper: HTMLElement): number | null {

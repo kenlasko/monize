@@ -261,10 +261,17 @@ describe('the register column contract', () => {
     // larger claim at 1536px overflows the table and hides Amount again; the
     // reserve is what keeps the growing part inside the register.
     const priority = REGISTER_PAYEE_PRIORITY_SHARE.match(
-      /^@min-\[(\d+)px\]:w-max @min-\[(\d+)px\]:max-w-\[max\((\d+)cqw,calc\(100cqw_-_(\d+)px\)\)\]$/,
+      /^@min-\[(\d+)px\]:w-max @min-\[(\d+)px\]:max-w-\[max\((\d+)px,(\d+)cqw,calc\(100cqw_-_(\d+)px\)\)\]$/,
     );
     expect(priority, 'full width up to what the row leaves, from a container width').toBeTruthy();
-    const [, widthAt, capAt, share, reservePx] = priority!.map(Number);
+    const [, widthAt, capAt, minPx, share, reservePx] = priority!.map(Number);
+    // From 900px, 20cqw is narrower than the payee column's own px floor, so
+    // a share alone would ellipsize the name inside a cell with room for it
+    // (a 200px name in a 240px cell at a 1000px register). The claim is
+    // never below the floor's px minimum, nor the old fixed cap's.
+    const cellFloorPx = Number(REGISTER_PAYEE_CELL_FLOOR.match(/max\((\d+)px/)![1]);
+    expect(minPx, 'the claim never cuts the name inside its own cell').toBeGreaterThanOrEqual(cellFloorPx);
+    expect(minPx, 'nor shorter than the old fixed cap').toBeGreaterThanOrEqual(floorPx);
     expect(widthAt, 'the claim starts exactly where Description may appear').toBe(
       PRIORITY_MIN_WIDTH_PX.fits,
     );
