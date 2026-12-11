@@ -28,6 +28,39 @@ export const PDFJS_STANDARD_FONTS_URL = '/vendor/pdfjs/standard_fonts/';
  */
 export const MAX_PAGE_PIXELS = 4_000_000;
 
+/**
+ * CSS pixels per PDF point. A PDF measures its pages in points (1/72 inch) and
+ * CSS in pixels of 1/96 inch, so a page shown at its printed size is drawn at
+ * this scale -- the same 100% the pdf.js viewer and a browser's own PDF viewer
+ * call "Actual size".
+ */
+export const PDF_CSS_UNITS = 96 / 72;
+
+/**
+ * How big a page is drawn, each page by its own dimensions so a landscape page
+ * in a portrait document keeps its proportions:
+ *
+ * - `fit` (Fit to screen): the whole page inside a `cssWidth` x `cssHeight`
+ *   box, as an image is fitted with `object-contain`. `cssHeight` is `null`
+ *   when there is no height to fit inside, and the page then fits the width.
+ * - `actual` (Actual size): the page's printed size, whatever the box.
+ */
+export type PdfPageScale =
+  | { kind: 'fit'; cssWidth: number; cssHeight: number | null }
+  | { kind: 'actual' };
+
+/** The pdf.js viewport scale for a page `pageWidth` x `pageHeight` points. */
+export function viewportScale(
+  scale: PdfPageScale,
+  pageWidth: number,
+  pageHeight: number,
+): number {
+  if (scale.kind === 'actual') return PDF_CSS_UNITS;
+  const byWidth = scale.cssWidth / pageWidth;
+  if (scale.cssHeight === null || pageHeight <= 0) return byWidth;
+  return Math.min(byWidth, scale.cssHeight / pageHeight);
+}
+
 export interface PdfPageRender {
   /** Resolves when the page is drawn, or when the render was cancelled. */
   done: Promise<void>;
@@ -48,13 +81,19 @@ export interface PdfHandle {
    */
   aspectRatio: number;
   /**
-   * Draw one page into `canvas` at `cssWidth` CSS pixels wide, sizing the
+   * The first page's width in CSS pixels at its printed size, which sizes an
+   * undrawn page at Actual size the way `aspectRatio` does at Fit. The same
+   * one-page approximation: the drawn page takes its own size.
+   */
+  actualWidth: number;
+  /**
+   * Draw one page into `canvas` at the width `scale` asks for, sizing the
    * canvas itself for the device's pixel ratio.
    */
   renderPage(
     pageNumber: number,
     canvas: HTMLCanvasElement,
-    cssWidth: number,
+    scale: PdfPageScale,
     devicePixelRatio: number,
   ): PdfPageRender;
   destroy(): Promise<void>;
@@ -95,7 +134,8 @@ export async function openPdf(bytes: ArrayBuffer): Promise<PdfHandle> {
     numPages: document.numPages,
     aspectRatio:
       firstViewport.width > 0 ? firstViewport.height / firstViewport.width : 1,
-    renderPage(pageNumber, canvas, cssWidth, devicePixelRatio) {
+    actualWidth: firstViewport.width * PDF_CSS_UNITS,
+    renderPage(pageNumber, canvas, scale, devicePixelRatio) {
       let cancelled = false;
       let task: RenderTask | null = null;
       const done = document
@@ -103,7 +143,9 @@ export async function openPdf(bytes: ArrayBuffer): Promise<PdfHandle> {
         .then((page) => {
           if (cancelled) return;
           const base = page.getViewport({ scale: 1 });
-          const viewport = page.getViewport({ scale: cssWidth / base.width });
+          const viewport = page.getViewport({
+            scale: viewportScale(scale, base.width, base.height),
+          });
           const ratio = clampPixelRatio(
             viewport.width,
             viewport.height,

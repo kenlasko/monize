@@ -16,8 +16,10 @@ vi.mock('@/lib/download', () => ({ downloadBlob: vi.fn() }));
 
 /** The PDF renderer has its own suite; here it only has to be handed the bytes. */
 vi.mock('./PdfPages', () => ({
-  PdfPages: ({ bytes }: { bytes: ArrayBuffer }) => (
-    <div data-testid="pdf-pages">{bytes.byteLength}</div>
+  PdfPages: ({ bytes, fit }: { bytes: ArrayBuffer; fit?: string }) => (
+    <div data-testid="pdf-pages" data-fit={fit}>
+      {bytes.byteLength}
+    </div>
   ),
 }));
 
@@ -193,7 +195,22 @@ describe('AttachmentPreviewDialog', () => {
     await open(saved({ id: 'pdf-1', filename: 'invoice.pdf', contentType: 'application/pdf' }));
     const pages = await screen.findByTestId('pdf-pages');
     expect(pages).toHaveTextContent(String(bytesOf('pdf-1').byteLength));
-    expect(screen.queryByRole('button', { name: 'Fit to screen' })).not.toBeInTheDocument();
+    expect(pages).toHaveAttribute('data-fit', 'fit');
+  });
+
+  it('switches a PDF between fitting the screen and its actual size', async () => {
+    await open(saved({ id: 'pdf-1', filename: 'invoice.pdf', contentType: 'application/pdf' }));
+    const pages = await screen.findByTestId('pdf-pages');
+    const fit = screen.getByRole('button', { name: 'Fit to screen' });
+    const actual = screen.getByRole('button', { name: 'Actual size' });
+    expect(fit).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(actual);
+    expect(actual).toHaveAttribute('aria-pressed', 'true');
+    expect(pages).toHaveAttribute('data-fit', 'actual');
+
+    fireEvent.click(fit);
+    expect(pages).toHaveAttribute('data-fit', 'fit');
   });
 
   it('says so for a type it cannot draw', async () => {
@@ -261,10 +278,12 @@ describe('AttachmentPreviewDialog', () => {
     expect(primaries).toHaveLength(0);
   });
 
-  it('pads its heading as a fixed-height panel, so the title is not flush with the edge', async () => {
+  it('is as tall as the viewport allows, and pads its heading so the title is not flush with the edge', async () => {
     await open(saved());
     const dialog = screen.getByRole('dialog');
-    expect(dialog.className).toContain('h-[min(90vh,56rem)]');
+    // The full viewport less the backdrop inset, not the 56rem form ceiling.
+    expect(dialog.className).toContain('h-[calc(100dvh-2rem)]');
+    expect(dialog.className).not.toContain('h-[min(90vh,56rem)]');
     const heading = screen.getByRole('heading', { name: 'receipt.png' });
     expect(heading.parentElement!.className).toContain('px-4');
   });
@@ -352,9 +371,17 @@ describe('AttachmentPreviewDialog', () => {
       ).toBeInTheDocument();
     });
 
-    it('offers none on a PDF', async () => {
+    it('offers them on a PDF while it is still loading', async () => {
       fetchBytes.mockReturnValue(new Promise(() => {}));
       await open(saved({ filename: 'invoice.pdf', contentType: 'application/pdf' }));
+      expect(
+        screen.getByRole('button', { name: 'Fit to screen' }),
+      ).toBeInTheDocument();
+    });
+
+    it('offers none on a file that is neither an image nor a PDF', async () => {
+      fetchBytes.mockReturnValue(new Promise(() => {}));
+      await open(saved({ filename: 'notes.txt', contentType: 'text/plain' }));
       expect(
         screen.queryByRole('button', { name: 'Fit to screen' }),
       ).not.toBeInTheDocument();

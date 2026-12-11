@@ -13,7 +13,7 @@ import {
 import { attachmentDownloadUrl } from '@/lib/attachments';
 import { downloadBlob } from '@/lib/download';
 import type { Attachment } from '@/types/attachment';
-import { PdfPages } from './PdfPages';
+import { PdfPages, type PdfFit } from './PdfPages';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 
 /**
@@ -29,7 +29,7 @@ export type PreviewTarget =
   | { kind: 'file'; file: File; original?: File };
 
 type Variant = 'enhanced' | 'original';
-type Fit = 'fit' | 'actual';
+type Fit = PdfFit;
 
 function targetName(target: PreviewTarget): string {
   return target.kind === 'saved' ? target.attachment.filename : target.file.name;
@@ -92,8 +92,14 @@ function sourceFor(target: PreviewTarget, variant: Variant): PreviewSource {
  * the server names the file through Content-Disposition, since the list does
  * not carry the original's own filename.
  *
+ * Both offer Fit to screen and Actual size: an image fits inside the body or
+ * shows at its own pixels; a PDF's pages fit the body's width or show at their
+ * printed size, scrolling sideways when wider than the dialog.
+ *
  * On a phone the dialog fills the viewport (`fullScreenOnPhone`); on anything
- * wider it is the ordinary centred card, tall enough to read a page.
+ * wider it is the centred card made as tall as the viewport allows
+ * (`fixedHeight="viewport"`), since what it shows is a page to read and a tall
+ * monitor's height is worth having.
  */
 export function AttachmentPreviewDialog({
   isOpen,
@@ -139,7 +145,9 @@ export function AttachmentPreviewDialog({
   const isPdf = ready?.contentType === 'application/pdf';
   // Drawn from the metadata so the toolbar does not move while bytes load; the
   // loaded type still decides what the body actually renders.
-  const showZoom = target !== null && (expectedKind(target, variant) === 'image' || isImage);
+  const expected = target === null ? null : expectedKind(target, variant);
+  const showZoom =
+    expected === 'image' || expected === 'pdf' || isImage || isPdf;
 
   // Object URLs for the image, made from the bytes on screen and revoked when
   // they change. Guarded for environments (jsdom) without createObjectURL.
@@ -204,7 +212,7 @@ export function AttachmentPreviewDialog({
       maxWidth="6xl"
       pushHistory
       fullScreenOnPhone
-      fixedHeight
+      fixedHeight="viewport"
       footer={
         <>
           {download}
@@ -302,7 +310,7 @@ export function AttachmentPreviewDialog({
           />
         )}
         {ready && isPdf && (
-          <PdfPages bytes={ready.bytes} scrollRootRef={bodyRef} />
+          <PdfPages bytes={ready.bytes} scrollRootRef={bodyRef} fit={fit} />
         )}
         {ready && !isImage && !isPdf && (
           <p className="text-center text-sm text-gray-600 dark:text-gray-300">
