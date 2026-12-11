@@ -1,3 +1,7 @@
+import {
+  PAGINATION_MAX_LIMIT,
+  PAGINATION_MAX_PAGE,
+} from "../common/dto/pagination-query.dto";
 import { Test, TestingModule } from "@nestjs/testing";
 import { BadRequestException } from "@nestjs/common";
 import {
@@ -482,7 +486,23 @@ describe("InvestmentTransactionsController", () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it("rejects limit exceeding 200", async () => {
+    it("accepts a page size of the caller's choosing past the old 200 cap (#2993)", async () => {
+      service.findAll.mockResolvedValue({ data: [], total: 0 });
+
+      await controller.findAll(
+        req,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        "5000",
+      );
+
+      // The sixth service argument is the page size.
+      expect(service.findAll.mock.calls[0][5]).toBe(5000);
+    });
+
+    it("refuses a page size past PAGINATION_MAX_LIMIT before reading anything", async () => {
       await expect(
         controller.findAll(
           req,
@@ -490,7 +510,34 @@ describe("InvestmentTransactionsController", () => {
           undefined,
           undefined,
           undefined,
-          "500",
+          String(PAGINATION_MAX_LIMIT + 1),
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(service.findAll).not.toHaveBeenCalled();
+    });
+
+    it("refuses a page past PAGINATION_MAX_PAGE before reading anything", async () => {
+      await expect(
+        controller.findAll(
+          req,
+          undefined,
+          undefined,
+          undefined,
+          String(PAGINATION_MAX_PAGE + 1),
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(service.findAll).not.toHaveBeenCalled();
+    });
+
+    it("still rejects a page size below one", async () => {
+      await expect(
+        controller.findAll(
+          req,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          "0",
         ),
       ).rejects.toThrow(BadRequestException);
     });

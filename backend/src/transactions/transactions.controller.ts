@@ -2,6 +2,13 @@ import {
   FLOAT_FILTER_UNCATEGORIZED,
   type FloatRegisterFilter,
 } from "../budgets/budget-float-register";
+import {
+  assertPageLimitWithinMax,
+  assertPageWithinMax,
+  buildPaginationMeta,
+  clampPagination,
+  PAGINATION_LIMIT_DESCRIPTION,
+} from "../common/dto/pagination-query.dto";
 import { IncomeExpenseSide } from "../common/income-expense-posting";
 import {
   applyDecorators,
@@ -552,7 +559,7 @@ export class TransactionsController {
   @ApiQuery({
     name: "limit",
     required: false,
-    description: "Number of transactions per page (default: 50, max: 200)",
+    description: PAGINATION_LIMIT_DESCRIPTION,
   })
   @ApiQuery({
     name: "targetTransactionId",
@@ -614,6 +621,7 @@ export class TransactionsController {
           ),
         );
       }
+      assertPageWithinMax(pageNum);
     }
 
     if (limit !== undefined) {
@@ -626,11 +634,7 @@ export class TransactionsController {
           ),
         );
       }
-      if (limitNum > 200) {
-        throw new BadRequestException(
-          tr("errors.transactions.limitMax200", "limit must not exceed 200"),
-        );
-      }
+      assertPageLimitWithinMax(limitNum);
     }
 
     if (targetTransactionId && !UUID_REGEX.test(targetTransactionId)) {
@@ -671,17 +675,14 @@ export class TransactionsController {
       floatCategoryId,
     });
     if (listing === null) {
-      const safeLimit = limit ? parseInt(limit, 10) : 50;
-      const safePage = page ? parseInt(page, 10) : 1;
+      // The same page and page size a listing with rows would report.
+      const empty = clampPagination(
+        page ? parseInt(page, 10) : undefined,
+        limit ? parseInt(limit, 10) : undefined,
+      );
       return {
         data: [],
-        pagination: {
-          page: safePage,
-          limit: safeLimit,
-          total: 0,
-          totalPages: 0,
-          hasMore: false,
-        },
+        pagination: buildPaginationMeta(empty.page, empty.limit, 0),
       };
     }
 

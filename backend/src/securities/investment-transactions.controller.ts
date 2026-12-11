@@ -39,6 +39,11 @@ import {
 } from "../delegation/decorators/delegate-access.decorator";
 import { DelegationService } from "../delegation/delegation.service";
 import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
+import {
+  assertPageLimitWithinMax,
+  assertPageWithinMax,
+  PAGINATION_LIMIT_DESCRIPTION,
+} from "../common/dto/pagination-query.dto";
 import { assertStringParam, parseUuids } from "../common/query-param-utils";
 import {
   INVESTMENT_SEARCH_ENUM_VALUES,
@@ -238,7 +243,7 @@ export class InvestmentTransactionsController {
   @ApiQuery({
     name: "limit",
     required: false,
-    description: "Number of transactions per page (default: 50, max: 200)",
+    description: PAGINATION_LIMIT_DESCRIPTION,
   })
   @ApiQuery({
     name: "symbol",
@@ -375,6 +380,7 @@ export class InvestmentTransactionsController {
           ),
         );
       }
+      assertPageWithinMax(pageNum);
     }
     if (limit !== undefined) {
       const limitNum = parseInt(limit, 10);
@@ -386,11 +392,7 @@ export class InvestmentTransactionsController {
           ),
         );
       }
-      if (limitNum > 200) {
-        throw new BadRequestException(
-          tr("errors.securities.limitMax200", "limit must not exceed 200"),
-        );
-      }
+      assertPageLimitWithinMax(limitNum);
     }
 
     // M15: Validate action against enum values

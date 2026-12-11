@@ -199,7 +199,8 @@ export const transactionsApi = {
    * Fetch every transaction matching the filters by walking the paginated
    * endpoint until `hasMore=false`. The dashboard uses this for the trend
    * chart where partial-page data would render wrong totals. Defaults to
-   * the maximum page size (200) so the round-trip count stays low.
+   * the app's page size (API_MAX_PAGE_LIMIT, 200) so the round-trip count
+   * stays low.
    *
    * A page cap and an empty-page guard bound the loop: if the backend ever
    * reports `hasMore=true` without returning new rows (a count/offset bug or a

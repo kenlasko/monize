@@ -436,9 +436,10 @@ export const investmentsApi = {
    * Every investment transaction matching the filter, walked a page at a time.
    *
    * The counterpart to `transactionsApi.getAllPages`, and it exists for the
-   * same reason: `GET /investment-transactions` rejects a `limit` above
-   * {@link API_MAX_PAGE_LIMIT} with a 400 rather than clamping it, so a caller
-   * that wants more than one page walks the pages. Reaching for a bigger
+   * same reason: the app pages at {@link API_MAX_PAGE_LIMIT}, and
+   * `GET /investment-transactions` rejects a `limit` above the server's ceiling
+   * with a 400 rather than clamping it, so a caller that wants more than one
+   * page walks the pages. Reaching for a bigger
    * `limit` produces a request the server refuses, which every caller here
    * degrades into an empty list -- a figure that reads as a confident zero.
    *

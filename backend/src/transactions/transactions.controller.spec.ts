@@ -1,4 +1,8 @@
 import { IncomeExpenseSide } from "../common/income-expense-posting";
+import {
+  PAGINATION_MAX_LIMIT,
+  PAGINATION_MAX_PAGE,
+} from "../common/dto/pagination-query.dto";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import type { Response } from "express";
@@ -994,22 +998,82 @@ describe("TransactionsController", () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it("rejects limit exceeding 200", async () => {
+    it("accepts a page size of the caller's choosing past the old 200 cap (#2993)", async () => {
+      mockService.findAll.mockResolvedValue({ data: [], total: 0 });
+
+      await controller.findAll(
+        mockReq,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        "5000",
+      );
+
+      // The eighth service argument is the page size.
+      expect(mockService.findAll.mock.calls[0][7]).toBe(5000);
+    });
+
+    it("accepts a page size of exactly PAGINATION_MAX_LIMIT", async () => {
+      mockService.findAll.mockResolvedValue({ data: [], total: 0 });
+      const args: unknown[] = [mockReq, ...Array(28).fill(undefined)];
+      args[10] = String(PAGINATION_MAX_LIMIT);
+
+      await (controller.findAll as (...a: unknown[]) => Promise<unknown>)(
+        ...args,
+      );
+
+      expect(mockService.findAll.mock.calls[0][7]).toBe(PAGINATION_MAX_LIMIT);
+    });
+
+    it("refuses a page size past PAGINATION_MAX_LIMIT before reading anything", async () => {
+      const args: unknown[] = [mockReq, ...Array(28).fill(undefined)];
+      args[10] = String(PAGINATION_MAX_LIMIT + 1);
+
       await expect(
-        controller.findAll(
-          mockReq,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          "201",
-        ),
+        (controller.findAll as (...a: unknown[]) => Promise<unknown>)(...args),
       ).rejects.toThrow(BadRequestException);
+      expect(mockService.findAll).not.toHaveBeenCalled();
+    });
+
+    it("refuses a page past PAGINATION_MAX_PAGE before reading anything", async () => {
+      const args: unknown[] = [mockReq, ...Array(28).fill(undefined)];
+      args[9] = String(PAGINATION_MAX_PAGE + 1);
+
+      await expect(
+        (controller.findAll as (...a: unknown[]) => Promise<unknown>)(...args),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockService.findAll).not.toHaveBeenCalled();
+    });
+
+    it("reports the requested page and page size on a delegate's empty listing", async () => {
+      const delegateReq = {
+        user: { id: "owner-1", isActing: true, delegationId: "del-1" },
+      };
+      const args: unknown[] = [delegateReq, ...Array(28).fill(undefined)];
+      args[9] = "2";
+      args[10] = "5000";
+
+      const result = await (
+        controller.findAll as (...a: unknown[]) => Promise<unknown>
+      )(...args);
+
+      expect(result).toEqual({
+        data: [],
+        pagination: {
+          page: 2,
+          limit: 5000,
+          total: 0,
+          totalPages: 0,
+          hasMore: false,
+        },
+      });
+      expect(mockService.findAll).not.toHaveBeenCalled();
     });
 
     it("rejects invalid startDate format", async () => {

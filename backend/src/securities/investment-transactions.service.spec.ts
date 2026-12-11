@@ -1,3 +1,4 @@
+import { PAGINATION_MAX_LIMIT } from "../common/dto/pagination-query.dto";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   createScopedDbMocks,
@@ -2211,7 +2212,7 @@ describe("InvestmentTransactionsService", () => {
       expect(result.pagination.limit).toBe(50);
     });
 
-    it("caps limit at 200", async () => {
+    it("serves the caller's page size past the old 200 cap (#2993)", async () => {
       const mockQB = createMockQueryBuilder([], 0);
       investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
         mockQB,
@@ -2226,8 +2227,27 @@ describe("InvestmentTransactionsService", () => {
         500,
       );
 
-      expect(mockQB.take).toHaveBeenCalledWith(200);
-      expect(result.pagination.limit).toBe(200);
+      expect(mockQB.take).toHaveBeenCalledWith(500);
+      expect(result.pagination.limit).toBe(500);
+    });
+
+    it("clamps a page size past the ceiling to PAGINATION_MAX_LIMIT", async () => {
+      const mockQB = createMockQueryBuilder([], 0);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        mockQB,
+      );
+
+      const result = await service.findAll(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        1,
+        PAGINATION_MAX_LIMIT + 1,
+      );
+
+      expect(mockQB.take).toHaveBeenCalledWith(PAGINATION_MAX_LIMIT);
+      expect(result.pagination.limit).toBe(PAGINATION_MAX_LIMIT);
     });
 
     it("calculates hasMore correctly when there are more pages", async () => {

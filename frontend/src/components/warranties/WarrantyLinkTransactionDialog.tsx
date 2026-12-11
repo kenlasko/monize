@@ -29,7 +29,7 @@ const logger = createLogger('WarrantyLinkTransactionDialog');
  */
 export const LINK_PICK_DAYS_BEFORE = 3;
 export const LINK_PICK_DAYS_AFTER = 14;
-/** One bounded page at the server's ceiling; a longer list is narrowed with the search box or the dates, not paged. */
+/** One bounded page at the app's page size; a longer list is narrowed with the search box or the dates, not paged. */
 export const LINK_PICK_PAGE_SIZE = API_MAX_PAGE_LIMIT;
 /** How long the typed search rests before it becomes a request. */
 export const LINK_PICK_SEARCH_DEBOUNCE_MS = 300;

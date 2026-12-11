@@ -1,8 +1,15 @@
+import { BadRequestException } from "@nestjs/common";
+import { plainToInstance } from "class-transformer";
+import { validate } from "class-validator";
 import {
+  assertPageLimitWithinMax,
+  assertPageWithinMax,
   buildPaginationMeta,
   clampPagination,
   PAGINATION_DEFAULT_LIMIT,
   PAGINATION_MAX_LIMIT,
+  PAGINATION_MAX_PAGE,
+  PaginationQueryDto,
 } from "./pagination-query.dto";
 
 describe("clampPagination", () => {
@@ -24,8 +31,39 @@ describe("clampPagination", () => {
     expect(clampPagination(1, -10).limit).toBe(1);
   });
 
-  it("caps limit at PAGINATION_MAX_LIMIT", () => {
-    expect(clampPagination(1, 1000).limit).toBe(PAGINATION_MAX_LIMIT);
+  it("serves a page size of the caller's choosing past the old 200 cap (#2993)", () => {
+    expect(clampPagination(1, 1000).limit).toBe(1000);
+    expect(clampPagination(3, 5000)).toEqual({
+      page: 3,
+      limit: 5000,
+      skip: 10000,
+    });
+  });
+
+  it("clamps a page past PAGINATION_MAX_PAGE so the offset stays an exact integer", () => {
+    const clamped = clampPagination(1e20, PAGINATION_MAX_LIMIT);
+
+    expect(clamped.page).toBe(PAGINATION_MAX_PAGE);
+    expect(Number.isSafeInteger(clamped.skip)).toBe(true);
+  });
+
+  it("keeps the offset of the last page at the largest page size exact", () => {
+    expect(
+      Number.isSafeInteger(
+        clampPagination(PAGINATION_MAX_PAGE, PAGINATION_MAX_LIMIT).skip,
+      ),
+    ).toBe(true);
+  });
+
+  it("stays below the 65,535 bind parameters a TypeORM-paged list spends one per row on", () => {
+    expect(PAGINATION_MAX_LIMIT).toBeLessThan(65535);
+  });
+
+  it("clamps a page size past the ceiling to PAGINATION_MAX_LIMIT", () => {
+    expect(clampPagination(1, PAGINATION_MAX_LIMIT + 1).limit).toBe(
+      PAGINATION_MAX_LIMIT,
+    );
+    expect(clampPagination(1, 1e23).limit).toBe(PAGINATION_MAX_LIMIT);
   });
 
   it("honors caller-supplied maxLimit", () => {
@@ -80,5 +118,58 @@ describe("buildPaginationMeta", () => {
 
   it("normalizes negative totals to 0", () => {
     expect(buildPaginationMeta(1, 10, -5).total).toBe(0);
+  });
+});
+
+describe("assertPageLimitWithinMax", () => {
+  it("accepts a page size up to PAGINATION_MAX_LIMIT", () => {
+    expect(() => assertPageLimitWithinMax(5000)).not.toThrow();
+    expect(() => assertPageLimitWithinMax(PAGINATION_MAX_LIMIT)).not.toThrow();
+  });
+
+  it("refuses a page size past PAGINATION_MAX_LIMIT, naming the ceiling", () => {
+    expect(() => assertPageLimitWithinMax(PAGINATION_MAX_LIMIT + 1)).toThrow(
+      new BadRequestException(
+        `The value of "limit" must not exceed ${PAGINATION_MAX_LIMIT}`,
+      ),
+    );
+  });
+});
+
+describe("PaginationQueryDto", () => {
+  const check = (raw: Record<string, unknown>) =>
+    validate(plainToInstance(PaginationQueryDto, raw));
+
+  it("accepts a page size of the caller's choosing up to the ceiling (#2993)", async () => {
+    expect(await check({ limit: "5000" })).toEqual([]);
+    expect(await check({ limit: String(PAGINATION_MAX_LIMIT) })).toEqual([]);
+  });
+
+  it.each([
+    [
+      "a page size past the ceiling",
+      { limit: String(PAGINATION_MAX_LIMIT + 1) },
+    ],
+    [
+      "a page past PAGINATION_MAX_PAGE",
+      { page: String(PAGINATION_MAX_PAGE + 1) },
+    ],
+    ["a page size below one", { limit: "0" }],
+  ])("refuses %s", async (_name, raw) => {
+    expect((await check(raw)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("assertPageWithinMax", () => {
+  it("accepts a page up to PAGINATION_MAX_PAGE", () => {
+    expect(() => assertPageWithinMax(PAGINATION_MAX_PAGE)).not.toThrow();
+  });
+
+  it("refuses a page past PAGINATION_MAX_PAGE, naming the ceiling", () => {
+    expect(() => assertPageWithinMax(PAGINATION_MAX_PAGE + 1)).toThrow(
+      new BadRequestException(
+        `The value of "page" must not exceed ${PAGINATION_MAX_PAGE}`,
+      ),
+    );
   });
 });
