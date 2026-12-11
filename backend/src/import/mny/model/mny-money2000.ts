@@ -1,4 +1,5 @@
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
+import type { SecurityType } from "../../../securities/security-enums";
 
 /**
  * Microsoft Money 2000 / 2001 investment action codes (`TRN.act`).
@@ -186,4 +187,25 @@ export const MONEY2000_SHORT_ACTIONS: ReadonlySet<number> = new Set([
 /** Codes mapped through a name the file does not settle. */
 export const MONEY2000_UNCONFIRMED_ACTIONS: ReadonlySet<number> = new Set([
   MONEY2000_ACTION.RETURN_OF_CAPITAL,
+]);
+
+/**
+ * Money 2000's security types (`SEC.sct`), measured on the same fixture: each
+ * of its securities was created with the type its name says. Codes the file
+ * does not show stay unmapped and import with no type, as every other
+ * version's do (`sct` codes move between releases; see `mapSecurities`).
+ */
+export const MONEY2000_SECURITY_TYPE_BY_CODE: ReadonlyMap<
+  number,
+  SecurityType
+> = new Map<number, SecurityType>([
+  // "Investmentfonds": the reporter's real Pictet fund read as no type.
+  [0, "MUTUAL_FUND"],
+  // "Sparbrief": a savings certificate, Monize's GIC.
+  [2, "GIC"],
+  [3, "STOCK"],
+  // "Industrieobligation": a corporate bond.
+  [4, "BOND"],
+  // "Mitarbeiteraktienoption": an employee stock option.
+  [7, "OPTION"],
 ]);

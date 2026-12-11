@@ -560,6 +560,26 @@ describe("MnyParserService", () => {
       ).not.toEqual(expect.arrayContaining([24]));
     });
 
+    // The reporter's real fund imported with no type (issue #2975).
+    it("gives each security Money 2000's own type", () => {
+      expect(
+        parse()
+          .securities.securities.map((security) => [
+            security.name,
+            security.securityType,
+          ])
+          .sort(),
+      ).toEqual([
+        ["Fictional Coupon Bond", "BOND"],
+        ["Fictional Employee Option", "OPTION"],
+        ["Fictional Fractional Fund", "MUTUAL_FUND"],
+        ["Fictional Round Trip Equity", "STOCK"],
+        ["Fictional Savings Certificate #2", "GIC"],
+        ["Fictional Savings Certificate", "GIC"],
+        ["Fictional Short Equity", "STOCK"],
+      ]);
+    });
+
     it("reports what it could not hold, and nothing it could", () => {
       const parsed = parse();
 

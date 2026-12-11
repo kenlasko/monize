@@ -4,8 +4,10 @@ import {
   MONEY99_CASH_ONLY_ACTIONS,
   MONEY99_STOCK_OPTION_ACTIONS,
 } from "./mny-money99";
+import type { SecurityType } from "../../../securities/security-enums";
 import {
   MONEY2000_ACTION_BY_CODE,
+  MONEY2000_SECURITY_TYPE_BY_CODE,
   MONEY2000_CASH_ONLY_ACTIONS,
   MONEY2000_SHORT_ACTIONS,
   MONEY2000_STOCK_OPTION_ACTIONS,
@@ -315,4 +317,18 @@ export function hasInvestmentDetail(
   codes: MnyActionCodes,
 ): boolean {
   return !CASH_ONLY_ACTIONS_BY_CODES[codes].has(act);
+}
+
+const NO_SECURITY_TYPES: ReadonlyMap<number, SecurityType> = new Map();
+
+/**
+ * The Monize security type for each `SEC.sct` code this numbering is known to
+ * use. Only Money 2000's are measured; the others import with no type.
+ */
+export function securityTypesFor(
+  codes: MnyActionCodes,
+): ReadonlyMap<number, SecurityType> {
+  return codes === "money2000"
+    ? MONEY2000_SECURITY_TYPE_BY_CODE
+    : NO_SECURITY_TYPES;
 }

@@ -55,11 +55,33 @@ describe("mapSecurities", () => {
         moneySymbol: "VOO",
         name: "Vanguard S&P 500",
         currencyCode: "GBP",
+        securityType: null,
         skipPriceUpdates: false,
       },
     ]);
     expect(result.byHandle.get(7)?.symbol).toBe("VOO");
     expect(result.warnings).toHaveLength(0);
+  });
+
+  it("types a security through the version's own sct table, and only there", () => {
+    const result = mapHeld({
+      ...base,
+      securityTypes: new Map([[0, "MUTUAL_FUND"]]),
+      securities: [
+        mnySecurity({ handle: 1, symbol: "FUND", securityType: 0 }),
+        mnySecurity({ handle: 2, symbol: "IDX", securityType: 6 }),
+      ],
+    });
+
+    expect(
+      result.securities.map((security) => [
+        security.symbol,
+        security.securityType,
+      ]),
+    ).toEqual([
+      ["FUND", "MUTUAL_FUND"],
+      ["IDX", null],
+    ]);
   });
 
   it("falls back to the base currency when the security names none", () => {

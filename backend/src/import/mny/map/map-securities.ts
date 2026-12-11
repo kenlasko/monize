@@ -2,6 +2,7 @@ import { MnyLot, MnySecurity, MnyTransaction } from "../model/mny-rows";
 import { MappedSecurities, MappedSecurity } from "../model/mny-import-model";
 import { isCurrencyPseudoSecurity } from "../model/mny-model";
 import { MnyWarning } from "../model/mny-warnings";
+import type { SecurityType } from "../../../securities/security-enums";
 
 /**
  * `SEC` mapped onto Monize securities.
@@ -33,10 +34,12 @@ import { MnyWarning } from "../model/mny-warnings";
  * so the whole quarter is left behind. `dedupePrices` keys off the imported
  * securities, so their price history drops out with them.
  *
- * `SEC.sct` is deliberately **not** mapped onto Monize's `securityType`: the
- * same Amex index securities are `sct` 6 in Money 2001/2002 and 7 in Money Plus,
- * so any mapping would mislabel some file. The column stays null and the user
- * can set it.
+ * `SEC.sct` is read only through a table measured for the file's version
+ * (`securityTypes`): the same Amex index securities are `sct` 6 in Money
+ * 2001/2002 and 7 in Money Plus, so one table for every file would mislabel
+ * some. Money 2000's is measured (`MONEY2000_SECURITY_TYPE_BY_CODE`); for any
+ * other version, or a code its table lacks, the column stays null and the
+ * user can set it.
  */
 
 /** `securities.symbol` is `varchar(20)`. */
@@ -130,6 +133,8 @@ export interface MapSecuritiesInput {
    * in the file. Securities outside it are Money's watch list, not holdings.
    */
   readonly activeHandles: ReadonlySet<number>;
+  /** `SEC.sct` -> type for this file's version (`securityTypesFor`); absent, none. */
+  readonly securityTypes?: ReadonlyMap<number, SecurityType>;
 }
 
 /**
@@ -217,6 +222,7 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
       moneySymbol,
       name: name === "" ? symbol : name,
       currencyCode: securityCurrency(row, input, warnings, name || symbol),
+      securityType: input.securityTypes?.get(row.securityType) ?? null,
       skipPriceUpdates: generated,
     };
 
