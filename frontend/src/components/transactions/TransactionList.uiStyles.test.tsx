@@ -634,6 +634,13 @@ describe('Pebble register', () => {
     expect(within(screen.getByRole('complementary')).getByText('Grocery Store')).toBeTruthy();
   });
 
+  it('shows the reference number in the inspector only when the row has one', () => {
+    renderList({ transactions: rows.map((r) => (r.id === 'b' ? { ...r, referenceNumber: 'CHQ-1042' } : r)) });
+    expect(within(screen.getByRole('complementary')).queryByText('CHQ-1042')).toBeNull();
+    fireEvent.click(screen.getAllByTestId('pebble-row')[1]);
+    expect(within(screen.getByRole('complementary')).getByText('CHQ-1042')).toBeTruthy();
+  });
+
   it('redraws only the rows whose inspected state changed when another row is clicked', () => {
     renderList();
     rowFigureRenders.count = 0;
