@@ -1,0 +1,25 @@
+---
+title: A paginated list's page size cannot be unbounded (TypeORM binds every page id)
+author: Node
+date: 2026-12-11
+branch: claude/issue-2993
+cost: { minutes: 60, tokens: 250000 }
+touches:
+  - backend/src/common/dto/pagination-query.dto.ts
+  - backend/src/transactions/transactions.controller.ts
+  - backend/src/securities/investment-transactions.controller.ts
+  - frontend/src/lib/api-page-limits.ts
+  - frontend/src/test/api-page-limits.test.ts
+---
+
+## Decided
+Issue #2993 lifts the 200-row page cap on the `{ data, pagination }` lists (transactions, investment transactions, deleted transactions, warranties). The first cut set PAGINATION_MAX_LIMIT to 1,000,000 and clamped past it; review found it unservable, and the ceiling, the over-ceiling behaviour and the web client's page size went to the maintainer as questions.
+
+## Tried and ruled out
+An effectively unlimited ceiling. TransactionsService.findAll and InvestmentTransactionsService.findAll page a joined query with `.skip().take()`. For UUID keys TypeORM then runs a second query with `IN (:...orm_distinct_ids)`, binding one parameter per row (node_modules/typeorm/query-builder/SelectQueryBuilder.js). PostgreSQL takes at most 65,535 bind parameters, so a page of roughly 65k rows or more is a 500. A raw-SQL list (deleted transactions) has no such limit.
+
+## Watch out
+- frontend/src/test/api-page-limits.test.ts pins the client's API_MAX_PAGE_LIMIT equal to PAGINATION_MAX_LIMIT, read with `(\d+)`, so `1_000_000` reads as 1. It also reads the investment controller's hand-written `limitNum > N` check.
+- API_MAX_PAGE_LIMIT is also the warranty link dialog's visible page size and the page-walk size of getAllPages, so raising the server cap does not mean the client should follow.
+- `page` has no upper bound, so `(page - 1) * limit` can overflow PostgreSQL's bigint; a larger limit makes that easier to reach.
+- Removing the limitMax200 keys means deleting them from every locale, xx included, to keep locales.parity.spec.ts green.
