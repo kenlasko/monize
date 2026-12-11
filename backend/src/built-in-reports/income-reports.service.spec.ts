@@ -17,6 +17,7 @@ import {
   FIXTURE_TX_DATE,
   rateIndexOf,
 } from "../test-helpers/report-rate-testing";
+import { CATEGORY_TAX_DEFAULTS } from "../test-helpers/category-testing";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -46,6 +47,7 @@ describe("IncomeReportsService", () => {
     categoryType: "income",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-03"),
   };
 
@@ -62,6 +64,7 @@ describe("IncomeReportsService", () => {
     categoryType: "income",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-01"),
   };
 
@@ -78,6 +81,7 @@ describe("IncomeReportsService", () => {
     categoryType: "income",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-02"),
   };
 
@@ -368,6 +372,7 @@ describe("IncomeReportsService", () => {
         categoryType: "income",
         autoSign: null,
         isSystem: false,
+        ...CATEGORY_TAX_DEFAULTS,
         createdAt: new Date(),
       }));
       scopedManager.query.mockResolvedValue(rawResults);

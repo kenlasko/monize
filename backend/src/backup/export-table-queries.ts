@@ -378,6 +378,20 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM calendar_day_notes WHERE user_id = $1 ORDER BY note_date",
     },
     {
+      // Before categories, which reference groups, forms and lines; a line
+      // after the form it belongs to.
+      key: "category_groups",
+      sql: "SELECT * FROM category_groups WHERE user_id = $1 ORDER BY name, id",
+    },
+    {
+      key: "tax_forms",
+      sql: "SELECT * FROM tax_forms WHERE user_id = $1 ORDER BY name, id",
+    },
+    {
+      key: "tax_form_lines",
+      sql: "SELECT * FROM tax_form_lines WHERE user_id = $1 ORDER BY tax_form_id, line_number, name, id",
+    },
+    {
       key: "categories",
       sql: "SELECT * FROM categories WHERE user_id = $1 ORDER BY parent_id NULLS FIRST, name",
     },

@@ -26,6 +26,7 @@ import {
   FIXTURE_TX_DATE,
   rateIndexOf,
 } from "../test-helpers/report-rate-testing";
+import { CATEGORY_TAX_DEFAULTS } from "../test-helpers/category-testing";
 
 /** The window `yearsToCompare` years ending this year, as the controller resolves it. */
 const lastYears = (years: number) => {
@@ -62,6 +63,7 @@ describe("BuiltInReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-01"),
   };
 
@@ -78,6 +80,7 @@ describe("BuiltInReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-02"),
   };
 
@@ -94,6 +97,7 @@ describe("BuiltInReportsService", () => {
     categoryType: "income",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-03"),
   };
 
@@ -110,6 +114,7 @@ describe("BuiltInReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-04"),
   };
 
@@ -333,6 +338,7 @@ describe("BuiltInReportsService", () => {
         categoryType: "expense",
         autoSign: null,
         isSystem: false,
+        ...CATEGORY_TAX_DEFAULTS,
         createdAt: new Date(),
       }));
       scopedManager.query.mockResolvedValue(rawResults);
@@ -646,6 +652,7 @@ describe("BuiltInReportsService", () => {
         categoryType: "income",
         autoSign: null,
         isSystem: false,
+        ...CATEGORY_TAX_DEFAULTS,
         createdAt: new Date(),
       }));
       scopedManager.query.mockResolvedValue(rawResults);
@@ -833,6 +840,7 @@ describe("BuiltInReportsService", () => {
         categoryType: "expense",
         autoSign: null,
         isSystem: false,
+        ...CATEGORY_TAX_DEFAULTS,
         createdAt: new Date(),
       }));
 
@@ -1141,6 +1149,7 @@ describe("BuiltInReportsService", () => {
         categoryType: "expense",
         autoSign: null,
         isSystem: false,
+        ...CATEGORY_TAX_DEFAULTS,
         createdAt: new Date(),
       }));
 

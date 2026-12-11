@@ -1,0 +1,78 @@
+import type { RefRule, UniqueTextKey } from "./support-backup-integrity";
+
+/**
+ * The scrub rules of the category group and tax form references
+ * (docs/future-plans/category-tax-groups.md section 5), kept apart from
+ * `support-backup-integrity.ts`, which is at the repository's 800-line
+ * ceiling, and merged into its `REFS` by `withRefs` (called from `withSharedSupportRefs`) and into its masked-name
+ * dedupe by `UNIQUE_MASKED_TEXT`.
+ *
+ * Every key is composite: a group or a form with its owner, a line with its
+ * form. A category's group, form and line are optional, so a missing one
+ * clears the link; a line cannot outlive its form (NOT NULL, CASCADE), so a
+ * missing form drops the line.
+ */
+const CATEGORY_TAX_REFS: Record<string, RefRule[]> = {
+  categories: [
+    {
+      column: "category_group_id",
+      refTable: "category_groups",
+      onMissing: "null",
+      scope: ["user_id"],
+    },
+    {
+      column: "tax_form_id",
+      refTable: "tax_forms",
+      onMissing: "null",
+      scope: ["user_id"],
+    },
+    {
+      column: "tax_form_line_id",
+      refTable: "tax_form_lines",
+      onMissing: "null",
+      scope: ["tax_form_id"],
+    },
+  ],
+  tax_form_lines: [
+    {
+      column: "tax_form_id",
+      refTable: "tax_forms",
+      onMissing: "dropRow",
+      scope: ["user_id"],
+    },
+  ],
+};
+
+/** `core` with the category group and tax form rules appended per table. */
+export function withRefs(
+  core: Record<string, RefRule[]>,
+): Record<string, RefRule[]> {
+  return Object.fromEntries(
+    [...new Set([...Object.keys(core), ...Object.keys(CATEGORY_TAX_REFS)])].map(
+      (table) => [
+        table,
+        [...(core[table] ?? []), ...(CATEGORY_TAX_REFS[table] ?? [])],
+      ],
+    ),
+  );
+}
+
+/**
+ * The masked names these tables hold under a case-insensitive UNIQUE index
+ * (`dedupeMaskedText`): a group's and a form's per owner, a line's per form.
+ * The line's index also spans its line number, which is kept unmasked; the
+ * dedupe groups by form alone, which suffixes a name the number already kept
+ * apart but never misses a collision.
+ */
+export const UNIQUE_MASKED_TEXT: Record<string, UniqueTextKey[]> = {
+  category_groups: [{ column: "name", caseInsensitive: true, maxLen: 255 }],
+  tax_forms: [{ column: "name", caseInsensitive: true, maxLen: 255 }],
+  tax_form_lines: [
+    {
+      column: "name",
+      groupBy: ["tax_form_id"],
+      caseInsensitive: true,
+      maxLen: 255,
+    },
+  ],
+};

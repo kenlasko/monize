@@ -86,6 +86,11 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "calendarDayNotes",
     scopeToUser: true,
   },
+  // Before `categories`, which references all three (ON DELETE SET NULL); a
+  // line after the form it belongs to (NOT NULL, ON DELETE CASCADE).
+  { table: "category_groups", countKey: "categoryGroups", scopeToUser: true },
+  { table: "tax_forms", countKey: "taxForms", scopeToUser: true },
+  { table: "tax_form_lines", countKey: "taxFormLines", scopeToUser: true },
   { table: "categories", countKey: "categories", scopeToUser: true },
   { table: "payees", countKey: "payees", scopeToUser: true },
   { table: "payee_aliases", countKey: "payeeAliases", scopeToUser: true },
