@@ -203,7 +203,7 @@ On the **Financial Institutions** page, **New Institution** adds one with its **
 
 The Accounts page lists all your accounts grouped by type or by institution, each group with its own subtotal.
 
-The switch above the table, beside the row density button, chooses the grouping: **By Type** (the default) or **By Institution**. Institutions are listed by name, and accounts with no institution are gathered under **No Institution** at the end. A [joint account](shared-access.md#joint-accounts) held at an institution you cannot see is grouped under that institution's name, or under **Institution Not Named** when it has none to show. Click a group's heading to fold it; each grouping remembers its own folded groups, and the grouping you pick is remembered in this browser.
+The switch above the table, beside the row density button, chooses the grouping: **By Type** (the default) or **By Institution**. Institutions are listed by name, each heading led by the institution's logo, and accounts with no institution are gathered under **No Institution** at the end. A [joint account](shared-access.md#joint-accounts) held at an institution you cannot see is grouped under that institution's name, or under **Institution Not Named** when it has none to show. Click a group's heading to fold it; each grouping remembers its own folded groups, and the grouping you pick is remembered in this browser.
 
 ![The Accounts page](images/accounts-list.png)
 
