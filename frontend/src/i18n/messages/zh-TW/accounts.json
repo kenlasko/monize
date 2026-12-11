@@ -54,6 +54,12 @@
     },
     "accountCount": "{filtered} / {total} 個科目",
     "groupCount": "{count, plural, one {# 個科目} other {# 個科目}}",
+    "groupBy": {
+      "label": "帳戶分組方式",
+      "type": "依類型",
+      "institution": "依機構",
+      "noInstitution": "無機構"
+    },
     "columns": {
       "accountName": "科目名稱",
       "type": "類型",

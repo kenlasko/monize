@@ -54,6 +54,12 @@
     },
     "accountCount": "{total} 件中 {filtered} 件の勘定科目",
     "groupCount": "{count, plural, one {# 件の勘定科目} other {# 件の勘定科目}}",
+    "groupBy": {
+      "label": "勘定科目のグループ化",
+      "type": "種類別",
+      "institution": "金融機関別",
+      "noInstitution": "金融機関なし"
+    },
     "columns": {
       "accountName": "勘定科目名",
       "type": "種類",

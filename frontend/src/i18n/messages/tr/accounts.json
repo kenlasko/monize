@@ -54,6 +54,12 @@
     },
     "accountCount": "{total} hesaptan {filtered} tanesi",
     "groupCount": "{count, plural, one {# hesap} other {# hesap}}",
+    "groupBy": {
+      "label": "Hesapları gruplandır",
+      "type": "Türe Göre",
+      "institution": "Kuruma Göre",
+      "noInstitution": "Kurum Yok"
+    },
     "columns": {
       "accountName": "Hesap Adı",
       "type": "Tür",

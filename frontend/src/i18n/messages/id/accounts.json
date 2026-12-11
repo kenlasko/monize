@@ -54,6 +54,12 @@
     },
     "accountCount": "{filtered} dari {total} akun",
     "groupCount": "{count, plural, one {# akun} other {# akun}}",
+    "groupBy": {
+      "label": "Kelompokkan akun menurut",
+      "type": "Menurut Jenis",
+      "institution": "Menurut Lembaga",
+      "noInstitution": "Tanpa Lembaga"
+    },
     "columns": {
       "accountName": "Nama Akun",
       "type": "Jenis",

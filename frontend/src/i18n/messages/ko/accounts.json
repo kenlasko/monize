@@ -54,6 +54,12 @@
     },
     "accountCount": "{total}개 중 {filtered}개 계정",
     "groupCount": "{count, plural, one {계정 #개} other {계정 #개}}",
+    "groupBy": {
+      "label": "계좌 그룹 기준",
+      "type": "유형별",
+      "institution": "금융기관별",
+      "noInstitution": "금융기관 없음"
+    },
     "columns": {
       "accountName": "계정명",
       "type": "유형",

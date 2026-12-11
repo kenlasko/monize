@@ -54,6 +54,12 @@
     },
     "accountCount": "{filtered} из {total} счетов",
     "groupCount": "{count, plural, one {# счёт} other {# счетов}}",
+    "groupBy": {
+      "label": "Группировать счета по",
+      "type": "По типу",
+      "institution": "По учреждению",
+      "noInstitution": "Без учреждения"
+    },
     "columns": {
       "accountName": "Название счёта",
       "type": "Тип",

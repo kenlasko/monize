@@ -54,6 +54,12 @@
     },
     "accountCount": "{filtered} de {total} contas",
     "groupCount": "{count, plural, one {# conta} other {# contas}}",
+    "groupBy": {
+      "label": "Agrupar contas por",
+      "type": "Por tipo",
+      "institution": "Por instituição",
+      "noInstitution": "Sem instituição"
+    },
     "columns": {
       "accountName": "Nome da Conta",
       "type": "Tipo",

@@ -54,6 +54,12 @@
     },
     "accountCount": "{filtered} trong {total} tài khoản",
     "groupCount": "{count, plural, one {# tài khoản} other {# tài khoản}}",
+    "groupBy": {
+      "label": "Nhóm tài khoản theo",
+      "type": "Theo loại",
+      "institution": "Theo tổ chức",
+      "noInstitution": "Không có tổ chức"
+    },
     "columns": {
       "accountName": "Tên tài khoản",
       "type": "Loại",
