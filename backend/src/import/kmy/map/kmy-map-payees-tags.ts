@@ -48,6 +48,8 @@ export function unsupportedDetails(payee: KmyPayee): string[] {
 
 interface PayeeGroup {
   readonly handle: number;
+  /** The first member's KMyMoney id: the group's key for a sync (6.4). */
+  readonly sourceId: string;
   readonly name: string;
   readonly key: string;
   readonly members: {
@@ -175,6 +177,7 @@ export function mapKmyPayees(
     const key = name.toLowerCase();
     const group = groups.get(key) ?? {
       handle: payee.ordinal,
+      sourceId: payee.id,
       name,
       key,
       members: [],
@@ -215,6 +218,7 @@ export function mapKmyPayees(
     );
     return {
       handle: group.handle,
+      sourceId: group.sourceId,
       name: group.name,
       ...(aliases.length > 0 ? { aliases } : {}),
       ...(defaultCategoryHandle !== undefined ? { defaultCategoryHandle } : {}),
@@ -247,6 +251,7 @@ export function mapKmyTags(
     // in case become one tag and both handles map to it.
     const mapped = unique.get(name.toLowerCase()) ?? {
       handle: tag.ordinal,
+      sourceId: tag.id,
       name,
     };
     unique.set(name.toLowerCase(), mapped);

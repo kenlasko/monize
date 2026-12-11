@@ -441,6 +441,49 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
       onMissing: "null",
     },
   ],
+  // KMyMoney sync keys: a mapping or a key row without its target means
+  // nothing, and each CHECK wants exactly one target.
+  kmy_sync_entities: [
+    {
+      column: "sync_file_id",
+      refTable: "kmy_sync_files",
+      onMissing: "dropRow",
+    },
+    { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
+    { column: "category_id", refTable: "categories", onMissing: "dropRow" },
+    { column: "payee_id", refTable: "payees", onMissing: "dropRow" },
+    { column: "tag_id", refTable: "tags", onMissing: "dropRow" },
+    { column: "security_id", refTable: "securities", onMissing: "dropRow" },
+    {
+      column: "scheduled_transaction_id",
+      refTable: "scheduled_transactions",
+      onMissing: "dropRow",
+    },
+  ],
+  kmy_sync_transactions: [
+    {
+      column: "sync_file_id",
+      refTable: "kmy_sync_files",
+      onMissing: "dropRow",
+    },
+  ],
+  kmy_sync_transaction_rows: [
+    {
+      column: "sync_transaction_id",
+      refTable: "kmy_sync_transactions",
+      onMissing: "dropRow",
+    },
+    {
+      column: "transaction_id",
+      refTable: "transactions",
+      onMissing: "dropRow",
+    },
+    {
+      column: "investment_transaction_id",
+      refTable: "investment_transactions",
+      onMissing: "dropRow",
+    },
+  ],
 });
 
 /**

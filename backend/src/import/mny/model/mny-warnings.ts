@@ -237,6 +237,12 @@ export const MNY_WARNING_CODES = [
    * amounts unchanged and without that category.
    */
   "investmentCategoryNotHeld",
+  /**
+   * KMyMoney sync: one half of a share transfer is new and the other was
+   * written by an earlier sync, so the new half is written unpaired
+   * (docs/specs/kmymoney-sync.md 5.6).
+   */
+  "kmySyncTransferPartnerSynced",
 ] as const;
 
 export type MnyWarningCode = (typeof MNY_WARNING_CODES)[number];

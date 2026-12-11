@@ -581,6 +581,7 @@
     "kmyXmlTooLarge": "Bu KMyMoney dosyası, açıldıktan sonra {{ limit }} MB içe aktarma sınırından büyük.",
     "kmyTooManyRecords": "Bu KMyMoney dosyası, Monize'nin tek bir dosyadan içe aktardığından daha fazla kayıt içeriyor.",
     "kmyMappingFailed": "Monize bu KMyMoney dosyasını dönüştüremedi. Bu, dosyanızın değil Monize'nin bir hatasıdır ve hiçbir şey kaydedilmedi. Lütfen bildirin.",
+    "kmySyncNeedsStartFresh": "Bu profilde, Monize KMyMoney dosyalarını eşitleyebilmeden önce içe aktarılmış KMyMoney verileri zaten var; bu yüzden bu dosyayı içe aktarmak onları kopyalayabilir. Sıfırdan başlayın ya da bunun farklı bir KMyMoney dosyası olduğunu onaylayıp mevcut verilerin yanına içe aktarın.",
     "kmyNotAKmyMoneyFile": "Bu dosya bir KMyMoney dosyası değil. KMyMoney'in kaydettiği .kmy veya .xml dosyasını seçin. KMyMoney verileriniz bir SQL veritabanındaysa, önce KMyMoney'de açıp Dosya, Farklı Kaydet ile .kmy dosyası olarak kaydedin.",
     "kmyEncryptedFile": "Bu KMyMoney dosyası GPG ile şifrelenmiş ve Monize onu açamaz. KMyMoney'de şifrelemeyi kapatıp (Ayarlar, KMyMoney'i Yapılandır, Şifreleme) dosyayı yeniden kaydedin ya da bir kopyanın şifresini gpg -d ile çözün, ardından onu içe aktarın.",
     "kmySqliteDatabase": "Bu bir KMyMoney SQL veritabanı. KMyMoney'de açın, Dosya, Farklı Kaydet'i seçin, KMyMoney (.kmy) biçimini belirleyin ve kaydedilen dosyayı içe aktarın.",

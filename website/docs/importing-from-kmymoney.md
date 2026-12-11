@@ -28,9 +28,9 @@ The import follows the same flow as the [Microsoft Money import](importing-from-
 
 **Nothing needs closing, and nothing is changed.** Monize reads the copy you upload and never writes to your KMyMoney file. Making a spare copy of years of finances still costs nothing.
 
-**Import into an empty profile.** The import does not merge at the transaction level. It creates what the file describes; an account of the same name that already exists receives the file's transactions without Monize working out which ones it already has. On a profile with data you will get duplicates. If you have been trying Monize out and want to start over, the review step offers **Start fresh**, which runs the same Delete My Data operation as **Settings > Danger Zone** before the import begins. It asks you to type a confirmation word and re-enter your password, and it cannot be undone.
+**Import into an empty profile the first time.** The first import creates what the file describes; an account of the same name that already exists receives the file's transactions without Monize working out which ones it already has, so on a profile with data entered some other way you will get duplicates. If you have been trying Monize out and want to start over, the review step offers **Start fresh**, which runs the same Delete My Data operation as **Settings > Danger Zone** before the import begins. It asks you to type a confirmation word and re-enter your password, and it cannot be undone.
 
-**Import the same file once.** Monize refuses a file whose exact bytes it already imported into your account, so a second click cannot double your data. Saving an unchanged file again in KMyMoney writes different bytes, so a re-saved copy is not recognised as the same file and would import a second time. To import a file again, use **Start fresh**.
+**Upload the same file again whenever you like.** Monize remembers the KMyMoney file it imported, so a later upload of that file is a sync: only what changed in KMyMoney is imported. See [Syncing Again](#syncing-again). Uploading the exact bytes of a first import a second time is refused, since they hold nothing new.
 
 **Check the file size limits if you self-host.** The uploaded file may be up to 300 MB by default, set by `MNY_IMPORT_LIMIT_MB`. A `.kmy` is compressed, so a second limit applies to what it holds: at most 100 MB of XML once uncompressed (about 200,000 transactions of ordinary size; a real file of 120,000 transactions is 59 MB), and at most 600,000 records. These two limits are fixed and cannot be changed. See [Troubleshooting the KMyMoney Import](#troubleshooting-the-kmymoney-import) if a large upload fails.
 
@@ -196,6 +196,30 @@ Each of the items above that exists in your file is counted in the **Notes about
 
 ---
 
+## Syncing Again
+
+If you keep using KMyMoney while moving to Monize, save your file in KMyMoney and upload it again, as often as you like. KMyMoney has no "export changes" option, so the whole file is uploaded; Monize recognises it by the file identity KMyMoney stores in it, and the review step says **You synced this KMyMoney file on** the date of the last sync.
+
+A sync:
+
+- **adds** the transactions Monize has not seen;
+- **updates** a transaction KMyMoney changed since the last sync, provided nobody changed it in Monize, it is not reconciled in Monize, it is not an investment transaction, and its splits and accounts are the same. The account balances move by exactly what changed;
+- **keeps Monize's version** of a transaction changed on both sides, or one whose splits or account changed in KMyMoney, and lists it under **Transactions kept as they are in Monize** with what KMyMoney now has, so you can bring it into line by hand. Each is listed once;
+- **keeps** a transaction deleted in KMyMoney, and lists it once under **Transactions deleted in KMyMoney**. Nothing in Monize is ever deleted by a sync;
+- leaves a transaction KMyMoney did not change alone, whatever you did to it in Monize;
+- creates accounts, categories, payees, tags, securities and scheduled transactions that are new in KMyMoney. The ones Monize already has keep your Monize settings, and a rename in KMyMoney does not create a second one;
+- adds prices and exchange rates for dates Monize does not have. A price Monize already has for a date is kept.
+
+The review step shows the counts (**New**, **Updated**, **Unchanged**, **Kept as in Monize**, **Deleted in KMyMoney**) before you start, and the result shows them again with the lists. It also names any account whose opening balance differs between the two, and any scheduled transaction whose next due date in KMyMoney is later than in Monize: do not post an occurrence KMyMoney already entered, or it would arrive again as a new transaction on the next sync. A kept or deleted transaction is a legitimate difference in the balance verification.
+
+**A file without an identity cannot be synced.** A file KMyMoney itself wrote since version 4 has one. If the review step says the file has no file identity, open it in KMyMoney 5 and save it, then upload the saved file.
+
+**A profile imported before syncing existed.** If your profile already holds KMyMoney data imported before this release, Monize cannot tell which of its transactions a file holds. The review step then asks how to import the file: **Start fresh** (pre-selected) deletes your existing data first, so the file's transactions are not duplicated, and **This is a different KMyMoney file** imports it beside your existing data. **Start import** waits until one is chosen. You need to do this once; every upload after that syncs.
+
+**Two KMyMoney files.** Uploading a different KMyMoney file imports it beside the one you synced, and the review step says so. Each file syncs on its own.
+
+---
+
 ## Known Limitations
 
 **Stock-split precision.** KMyMoney multiplies your share balance by the split ratio and rounds the result to the security's own fraction. Monize stores ratios to 8 decimal places and keeps fractions of a share. Two things can therefore differ by a tiny amount: a ratio such as 1-for-3 that cannot be written exactly, and a split that leaves a fraction of a share KMyMoney rounded away. Each such split is listed in the notes so a holdings difference arrives already explained. Monize also checks each split against the prices around it, and tells you when a split looks inverted compared with them; it never changes the ratio itself, so check it against your statement.
@@ -226,7 +250,7 @@ Each of the items above that exists in your file is counted in the **Notes about
 
 **Securities sharing a symbol.** Monize's symbols are unique, so the second security with the same symbol gets a suffix (`VOO-2`) and a note. A security with no symbol gets a generated placeholder and is excluded from automatic price updates.
 
-**No merge, no de-duplication.** See [Before You Start](#before-you-start).
+**A first import does not merge with data entered another way.** See [Before You Start](#before-you-start). Later uploads of the same file sync; see [Syncing Again](#syncing-again).
 
 **A failure after the data was saved says so.** If an import fails after its records were written (a final check, for example), the wizard tells you the records are in your account and does not offer to try again: importing the same file again would duplicate them. Check your accounts before importing anything else.
 
@@ -252,7 +276,7 @@ Then:
 5. **Check your payee aliases** in **Payees** for the ones the notes named as overlapping, and add by hand any matching rule that was skipped.
 6. **Check net worth** on the Dashboard against your KMyMoney net worth report.
 
-If the result is not what you wanted, re-run the import with **Start fresh** ticked.
+If the result is not what you wanted, re-run the import with **Start fresh** ticked. To bring in later changes from KMyMoney, upload the file again: it syncs (see [Syncing Again](#syncing-again)).
 
 ---
 
@@ -275,7 +299,8 @@ Nothing is written unless the whole import succeeds, so a failure leaves your da
 | "Monize could not convert this KMyMoney file." | This is a fault in Monize, not in your file, and nothing was saved. Please report it, with the file's version from the review step if you can |
 | "The existing account ... is closed, so the KMyMoney file cannot be merged into it." | An account of that name already exists in Monize and is closed. Reopen or rename it, then import again |
 | "The existing account ... uses X, but the KMyMoney file account uses Y." | Rename one of the two accounts, then import again |
-| "This file was already imported into your account" | Importing it again would duplicate its records. To replace them, start over with **Start fresh** ticked |
+| "This file was already imported into your account" | These exact bytes were the first import of this file. Save the file again in KMyMoney after any change and upload that: it syncs. To replace everything, start over with **Start fresh** ticked |
+| "This profile already holds KMyMoney data imported before Monize could sync a KMyMoney file" | Nothing was saved. Upload the file again and choose **Start fresh**, or confirm that this is a different KMyMoney file to import it alongside your existing data (see [Syncing Again](#syncing-again)) |
 | "The import saved your data, but a step after that failed" or "...stopped responding after it had already saved your data" | The records are in your account. Check your accounts before importing anything else; importing the same file again would duplicate them |
 | "The import stopped responding" | The server restarted mid-import. Your file is still here: press **Try again**. After a page reload, press **Start over** and upload the file again |
 | "The uploaded KMyMoney file is no longer available." | Uploaded files are kept 24 hours. Upload it again |

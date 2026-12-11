@@ -25,6 +25,31 @@ export interface KmyFileSummary {
   readonly asOf: string;
 }
 
+/**
+ * What a KMyMoney sync needs from the parsed file (sync spec 4.1, 4.4): the
+ * file's identity and, for every transaction in it, its source hash, keyed by
+ * the sync key the mapped rows carry as `sourceId`.
+ */
+export interface KmySyncSource {
+  /** The normalised `kmm-id`; null when the file has none. */
+  readonly fileId: string | null;
+  /** The canonical form the hashes were computed in. */
+  readonly hashVersion: number;
+  /** Sync key -> source hash, every transaction of the file. */
+  readonly sourceHashes: ReadonlyMap<string, string>;
+  /**
+   * Account ordinal (the handle `options.accounts` names) -> its KMyMoney id,
+   * every account of the file: a mapped account is always included (6.4).
+   */
+  readonly accountIdByHandle: ReadonlyMap<number, string>;
+  /**
+   * Sync keys of the opening-balance transactions folded into an account's
+   * opening balance (no row): recorded with no rows, so a later upload in
+   * which the fold no longer applies does not write them a second time.
+   */
+  readonly foldedKeys: ReadonlySet<string>;
+}
+
 export interface ImportSourceParseInput {
   readonly userId: string;
   /** Staged or uploaded bytes, as they arrived. Not mutated. */

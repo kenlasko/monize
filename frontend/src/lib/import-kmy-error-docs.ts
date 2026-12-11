@@ -12,6 +12,7 @@ const KMY_ERROR_DOCS_LINKS: Record<string, DocsLink> = {
   kmyXmlTooLarge: 'importKmyTroubleshooting',
   kmyTooManyRecords: 'importKmyTroubleshooting',
   kmyMappingFailed: 'importKmyTroubleshooting',
+  kmySyncNeedsStartFresh: 'importKmyTroubleshooting',
   kmyNotAKmyMoneyFile: 'importKmyTroubleshooting',
   kmyEncryptedFile: 'importKmyTroubleshooting',
   kmySqliteDatabase: 'importKmyTroubleshooting',

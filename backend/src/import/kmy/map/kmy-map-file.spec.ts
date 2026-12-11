@@ -234,9 +234,10 @@ describe("mapKmyFile: the reference's section 18 file", () => {
       (c) => c.name === "Electricity",
     );
     expect(parsed.payees.payees).toEqual([
-      { handle: 1, name: "Corner Market" },
+      { handle: 1, sourceId: "P000001", name: "Corner Market" },
       {
         handle: 2,
+        sourceId: "P000002",
         name: "City Power",
         aliases: ["*CITY POWER*"],
         defaultCategoryHandle: electricity?.handle,

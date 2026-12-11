@@ -21,6 +21,7 @@ import {
 import { MnyBillsPanel } from './MnyBillsPanel';
 import { MnyNameFixesPanel, hasBlankRename } from './MnyNameFixesPanel';
 import { MnyWarningsPanel } from './MnyWarningsPanel';
+import { KmySyncPanel, kmySyncStartBlocked } from './KmySyncPanel';
 import { Th } from '@/components/ui/Table';
 
 interface MnyReviewStepProps {
@@ -90,10 +91,21 @@ export function MnyReviewStep({
   // row's box reads and toggles that handle (`selectionHandle`).
   const isIncluded = (selection: number | null) =>
     selection === null || !excludedHandles.has(selection);
-  const includedCount = preview.accounts.filter((account) =>
-    isIncluded(selectionHandle(account, preview.accounts)),
+  // A KMyMoney sync always imports an account an earlier import of this file
+  // mapped, in its Monize currency (docs/specs/kmymoney-sync.md 6.4), so its
+  // box shows what will happen rather than offering a choice the server
+  // overrides.
+  const mappedKeys = new Set(preview.kmySync?.mappedAccountKeys ?? []);
+  const includedCount = preview.accounts.filter(
+    (account) =>
+      mappedKeys.has(account.key) ||
+      isIncluded(selectionHandle(account, preview.accounts)),
   ).length;
   const blankRename = hasBlankRename(preview.nameFixes, options.renames);
+  // A sync describes itself by its own counts; the whole-file ones below
+  // would count rows the import will not write (sync spec 7).
+  const isSync = preview.kmySync?.mode === 'sync';
+  const startBlocked = kmySyncStartBlocked(preview.kmySync, options);
 
   return (
     // Wider than the rest of the wizard on purpose: this step carries the
@@ -132,45 +144,57 @@ export function MnyReviewStep({
         </div>
       )}
 
+      {/* What this KMyMoney upload does as a sync, and a gated start's choice */}
+      {preview.kmySync && (
+        <KmySyncPanel
+          sync={preview.kmySync}
+          variant="preview"
+          options={options}
+          onSetOption={onSetOption}
+        />
+      )}
+
       {/* Counts */}
-      <div className="mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <SummaryTile
-          label={t('mnyReview.counts.transactions')}
-          value={String(counts.transactionsToCreate)}
-          detail={t('mnyReview.counts.transfersLinked', {
-            count: counts.transfersToLink,
-          })}
-        />
-        <SummaryTile
-          label={t('mnyReview.counts.payees')}
-          value={String(counts.payeesToCreate)}
-          detail={t('mnyReview.counts.ofTotal', { total: counts.payeesInFile })}
-        />
-        <SummaryTile
-          label={t('mnyReview.counts.categories')}
-          value={String(counts.categoriesToCreate)}
-          detail={t('mnyReview.counts.ofTotal', {
-            total: counts.categoriesInFile,
-          })}
-        />
-        <SummaryTile
-          label={t('mnyReview.counts.accounts')}
-          value={String(includedCount)}
-          detail={t('mnyReview.counts.ofTotal', {
-            total: preview.accounts.length,
-          })}
-        />
-        {counts.tagsInFile > 0 && (
+      {!isSync && (
+        <div className="mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
           <SummaryTile
-            label={t(format.copy.countsTags)}
-            value={String(counts.tagsToCreate)}
-            detail={t('mnyReview.counts.ofTotal', { total: counts.tagsInFile })}
+            label={t('mnyReview.counts.transactions')}
+            value={String(counts.transactionsToCreate)}
+            detail={t('mnyReview.counts.transfersLinked', {
+              count: counts.transfersToLink,
+            })}
           />
-        )}
-      </div>
+          <SummaryTile
+            label={t('mnyReview.counts.payees')}
+            value={String(counts.payeesToCreate)}
+            detail={t('mnyReview.counts.ofTotal', { total: counts.payeesInFile })}
+          />
+          <SummaryTile
+            label={t('mnyReview.counts.categories')}
+            value={String(counts.categoriesToCreate)}
+            detail={t('mnyReview.counts.ofTotal', {
+              total: counts.categoriesInFile,
+            })}
+          />
+          <SummaryTile
+            label={t('mnyReview.counts.accounts')}
+            value={String(includedCount)}
+            detail={t('mnyReview.counts.ofTotal', {
+              total: preview.accounts.length,
+            })}
+          />
+          {counts.tagsInFile > 0 && (
+            <SummaryTile
+              label={t(format.copy.countsTags)}
+              value={String(counts.tagsToCreate)}
+              detail={t('mnyReview.counts.ofTotal', { total: counts.tagsInFile })}
+            />
+          )}
+        </div>
+      )}
 
       {/* Investments */}
-      {counts.securitiesToCreate > 0 && (
+      {!isSync && counts.securitiesToCreate > 0 && (
         <div className="mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
           <SummaryTile
             label={t('mnyReview.counts.securities')}
@@ -286,7 +310,8 @@ export function MnyReviewStep({
             <tbody className="divide-y divide-border">
               {preview.accounts.map((account) => {
                 const selection = selectionHandle(account, preview.accounts);
-                const included = isIncluded(selection);
+                const mapped = mappedKeys.has(account.key);
+                const included = mapped || isIncluded(selection);
                 // The pair's currency is chosen once, on the handle the server
                 // reads, so the cash row shows and sets the brokerage's.
                 const currency =
@@ -303,7 +328,7 @@ export function MnyReviewStep({
                       <input
                         type="checkbox"
                         checked={included}
-                        disabled={selection === null}
+                        disabled={selection === null || mapped}
                         onChange={() =>
                           selection !== null && onToggleAccount(selection)
                         }
@@ -325,6 +350,11 @@ export function MnyReviewStep({
                       {account.favourite && (
                         <span className="ml-2 inline-block px-1.5 py-0.5 text-xs bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300 rounded">
                           {t('mnyReview.table.favourite')}
+                        </span>
+                      )}
+                      {mapped && (
+                        <span className="block text-xs text-muted-foreground">
+                          {t('kmySync.mappedAccount')}
                         </span>
                       )}
                       {account.excludeFromNetWorth && (
@@ -356,7 +386,7 @@ export function MnyReviewStep({
                           )
                         }
                         options={currencyOptions}
-                        disabled={selection === null || !included}
+                        disabled={selection === null || !included || mapped}
                         aria-label={t('mnyReview.table.currencyForAccount', {
                           name: account.name,
                         })}
@@ -526,7 +556,7 @@ export function MnyReviewStep({
         <Button
           onClick={onImport}
           isLoading={isLoading}
-          disabled={includedCount === 0 || blankRename}
+          disabled={includedCount === 0 || blankRename || startBlocked}
         >
           {t('mnyReview.startImport')}
         </Button>

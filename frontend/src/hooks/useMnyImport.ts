@@ -204,7 +204,14 @@ export function useMnyImport(
       try {
         const parsed = await client.parse(file, password);
         setPreview(parsed);
-        setOptions(parsed.options);
+        // A KMyMoney file into a profile with unkeyed KMyMoney data needs a
+        // choice before it starts: "start fresh" is pre-ticked, and "import
+        // alongside" is the alternative (docs/specs/kmymoney-sync.md 6.3).
+        setOptions(
+          parsed.kmySync?.needsStartFresh === true
+            ? { ...parsed.options, wipeExistingData: true }
+            : parsed.options,
+        );
         setExcludedHandles(defaultExcludedAccountHandles(parsed.accounts));
         setCurrencyOverrides(new Map());
         // Detected-active candidates start ticked: the detection is the

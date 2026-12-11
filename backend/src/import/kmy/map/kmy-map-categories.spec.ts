@@ -55,6 +55,7 @@ describe("mapKmyCategories (spec 5.4)", () => {
     const equity = result.categories.find((c) => c.handle === 11);
     expect(equity).toEqual({
       handle: 11,
+      sourceId: "E",
       parentName: null,
       name: "Opening Balances",
       fullName: "11",

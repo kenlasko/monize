@@ -19,6 +19,8 @@ describe("KmyParserService", () => {
     const manager = {
       getRepository: (entity: { name: string }) =>
         entity.name === "Currency" ? currencies : userPreferences,
+      // The sync's own read (no sync file: nothing to force).
+      query: jest.fn().mockResolvedValue([]),
     };
     mockedScopedDb.mockImplementation(((
       _ds: unknown,
@@ -29,7 +31,7 @@ describe("KmyParserService", () => {
 
   afterEach(() => jest.resetAllMocks());
 
-  it("reads the preference and the coins in one scoped read", async () => {
+  it("reads the preference and the coins in one scoped read, then the sync file in another", async () => {
     userPreferences.findOne.mockResolvedValue({ defaultCurrency: "CAD" });
     currencies.find.mockResolvedValue([{ code: "BTC", decimalPlaces: 8 }]);
 
@@ -39,7 +41,9 @@ describe("KmyParserService", () => {
       filename: "a.kmy",
     });
 
-    expect(mockedScopedDb).toHaveBeenCalledTimes(1);
+    // The second read needs the file's kmm-id, which only the parse knows
+    // (docs/specs/kmymoney-sync.md 6.4).
+    expect(mockedScopedDb).toHaveBeenCalledTimes(2);
     expect(userPreferences.findOne).toHaveBeenCalledWith({
       where: { userId: "user-1" },
     });

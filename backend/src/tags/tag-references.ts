@@ -59,9 +59,14 @@ export const TAG_REFERENCES = {
     listSql:
       "SELECT g.id, count(*)::int AS count FROM security_tags x JOIN tags g ON g.id = x.tag_id WHERE g.user_id = $1 GROUP BY g.id",
   },
+  // A KMyMoney sync's mapping of its tag id (docs/specs/kmymoney-sync.md
+  // 4.3): the tag's own bookkeeping, not a row that carries it, so it goes
+  // with the tag and is not counted.
+  "kmy_sync_entities.tag_id": { policy: "part" },
 } as const satisfies Record<
   string,
-  { policy: "clear"; kind: TagReferenceKind; sql: string; listSql: string }
+  | { policy: "clear"; kind: TagReferenceKind; sql: string; listSql: string }
+  | { policy: "part" }
 >;
 
 /**
@@ -108,7 +113,9 @@ export function findTagReferences(
 ): Promise<RecordInUseEntry[]> {
   // A UUID is valid in either case; JSON keeps it lowercase and LIKE is exact.
   return countReferences(m, userId, tagId.toLowerCase(), [
-    ...Object.values(TAG_REFERENCES),
+    ...Object.values(TAG_REFERENCES).flatMap((ref) =>
+      ref.policy === "clear" ? [ref] : [],
+    ),
     ...JSON_REFERENCES,
   ]);
 }
@@ -181,7 +188,9 @@ export function countTagUsage(
   userId: string,
 ): Promise<Map<string, number>> {
   return countReferencesById(m, userId, [
-    ...Object.values(TAG_REFERENCES).map((r) => r.listSql),
+    ...Object.values(TAG_REFERENCES).flatMap((r) =>
+      r.policy === "clear" ? [r.listSql] : [],
+    ),
     ...JSON_REFERENCES.map((r) => r.listSql),
   ]);
 }

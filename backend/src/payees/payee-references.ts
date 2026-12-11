@@ -17,6 +17,7 @@ import {
 import { AI_REVIEW_PROPOSAL_PAYEE_ID_PATHS } from "../ai-review/ai-review-proposal-paths";
 import { affectedRowCount } from "../common/db/query-result";
 import { PayeeAlias } from "./entities/payee-alias.entity";
+import { KmySyncEntity } from "../import/kmy/sync/entities/kmy-sync-entity.entity";
 import {
   PayeeJsonMoves,
   repointPayeeJsonReferences,
@@ -80,6 +81,17 @@ export const PAYEE_REFERENCE_MOVES = {
     (
       await m.update(
         PayeeAlias,
+        { payeeId: sourcePayeeId, userId },
+        { payeeId: target.id },
+      )
+    ).affected ?? 0,
+  // ON DELETE CASCADE: a KMyMoney sync's mapping of its payee id follows the
+  // merge, so the next sync uses the surviving payee rather than re-creating
+  // the merged one by name (docs/specs/kmymoney-sync.md 6.4).
+  "kmy_sync_entities.payee_id": async (m, { userId, sourcePayeeId, target }) =>
+    (
+      await m.update(
+        KmySyncEntity,
         { payeeId: sourcePayeeId, userId },
         { payeeId: target.id },
       )
@@ -161,7 +173,10 @@ export async function reassignPayeeReferences(
   return { ...moved, json };
 }
 
-type CountedColumn = Exclude<PayeeReferenceColumn, "payee_aliases.payee_id">;
+type CountedColumn = Exclude<
+  PayeeReferenceColumn,
+  "payee_aliases.payee_id" | "kmy_sync_entities.payee_id"
+>;
 
 /** What blocks deleting a payee: one entry per kind of row still pointing at it. */
 export type PayeeReferenceKind =

@@ -134,12 +134,17 @@ export class KmyImportController {
       sourceFormat: "kmy",
     });
 
-    return buildPreview({
-      parsed,
-      stagedFileId: staged.id,
-      filename: staged.filename,
-      sizeBytes: staged.sizeBytes,
-    });
+    return {
+      ...buildPreview({
+        parsed,
+        stagedFileId: staged.id,
+        filename: staged.filename,
+        sizeBytes: staged.sizeBytes,
+      }),
+      // What the upload does as a sync, from the classifier the commit runs
+      // again under its locks (docs/specs/kmymoney-sync.md 7).
+      kmySync: await this.parser.previewSync(req.user.id, parsed),
+    };
   }
 
   @Post("start")

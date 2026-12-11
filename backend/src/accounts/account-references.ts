@@ -130,6 +130,8 @@ export const ACCOUNT_REFERENCES = {
   "loan_scenarios.account_id": { policy: "part" },
   "loan_rate_changes.account_id": { policy: "part" },
   "loan_fees.account_id": { policy: "part" },
+  // A KMyMoney sync's mapping of its account id (docs/specs/kmymoney-sync.md 4.3).
+  "kmy_sync_entities.account_id": { policy: "part" },
 } as const satisfies Record<
   string,
   | { policy: "refuse"; kind: AccountReferenceKind; sql: string }

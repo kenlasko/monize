@@ -213,9 +213,14 @@ export async function writeCategories(
   manager: EntityManager,
   userId: string,
   categories: readonly MappedCategory[],
+  /**
+   * Full name -> id of categories already resolved elsewhere (a KMyMoney
+   * sync's mapped ones), so a new child finds its mapped parent.
+   */
+  known: ReadonlyMap<string, string> = new Map(),
 ): Promise<WrittenCategories> {
   const repo = manager.getRepository(Category);
-  const idByFullName = new Map<string, string>();
+  const idByFullName = new Map<string, string>(known);
   let created = 0;
 
   const existing = await repo.find({

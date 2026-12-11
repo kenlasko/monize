@@ -50,6 +50,7 @@ describe("readKmyFile", () => {
           appVersion: "synthetic",
           creationDate: "2024-01-01",
           lastModified: "2024-05-01T12:00:00+00:00",
+          fileId: "00000000-0000-4000-8000-000000000000",
         });
         expect(file.baseCurrency).toBe("USD");
       });

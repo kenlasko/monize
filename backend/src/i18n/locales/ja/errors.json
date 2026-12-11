@@ -581,6 +581,7 @@
     "kmyXmlTooLarge": "この KMyMoney ファイルは、展開するとインポート上限の {{ limit }} MB を超えます。",
     "kmyTooManyRecords": "この KMyMoney ファイルには、Monize が 1 つのファイルからインポートできる件数を超えるレコードが含まれています。",
     "kmyMappingFailed": "Monize がこの KMyMoney ファイルを変換できませんでした。これはファイルではなく Monize の不具合で、何も保存されていません。ご報告ください。",
+    "kmySyncNeedsStartFresh": "このプロファイルには、Monize が KMyMoney ファイルを同期できるようになる前にインポートされた KMyMoney データがすでにあるため、このファイルをインポートすると重複する可能性があります。最初からやり直すか、別の KMyMoney ファイルであることを確認して既存のデータに加えてインポートしてください。",
     "kmyNotAKmyMoneyFile": "このファイルは KMyMoney ファイルではありません。KMyMoney が保存する .kmy または .xml ファイルを選択してください。KMyMoney のデータが SQL データベースにある場合は、KMyMoney で開き、「ファイル」の「名前を付けて保存」で先に .kmy ファイルとして保存してください。",
     "kmyEncryptedFile": "この KMyMoney ファイルは GPG で暗号化されており、Monize では開けません。KMyMoney で暗号化をオフにして (設定、KMyMoney の設定、暗号化) ファイルを保存し直すか、コピーを gpg -d で復号してからインポートしてください。",
     "kmySqliteDatabase": "これは KMyMoney の SQL データベースです。KMyMoney で開き、「ファイル」の「名前を付けて保存」で KMyMoney (.kmy) 形式を選んで保存し、保存したファイルをインポートしてください。",

@@ -105,6 +105,14 @@ export class MnyImportOptionsDto {
   @IsBoolean()
   wipeExistingData?: boolean;
 
+  @ApiPropertyOptional({
+    description:
+      "KMyMoney: this file is a different KMyMoney book from the unkeyed KMyMoney data the profile already holds, so import it alongside instead of starting fresh.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  importAlongside?: boolean;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()

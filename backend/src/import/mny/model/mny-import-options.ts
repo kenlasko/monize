@@ -59,6 +59,12 @@ export interface MnyImportOptions {
    * Default false: the importer itself never deletes anything.
    */
   readonly wipeExistingData: boolean;
+  /**
+   * KMyMoney: the person confirmed this file is a different KMyMoney book from
+   * the one this profile already holds unkeyed data of, so a gated first import
+   * may write beside it (docs/specs/kmymoney-sync.md 6.3). Default false.
+   */
+  readonly importAlongside: boolean;
   /** Create only payees an imported transaction actually references. */
   readonly referencedOnlyPayees: boolean;
   /** Create only categories an imported transaction or split references. */
@@ -92,6 +98,7 @@ export interface MnyImportOptions {
 
 export const DEFAULT_MNY_IMPORT_OPTIONS: MnyImportOptions = {
   wipeExistingData: false,
+  importAlongside: false,
   referencedOnlyPayees: true,
   referencedOnlyCategories: true,
   importClosedAccounts: true,

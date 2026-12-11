@@ -13,6 +13,11 @@ import type {
 } from "../mny/model/import-source";
 import { parseKmyBytes } from "./kmy-parse";
 import { KMY_MAX_XML_BYTES } from "./reader/kmy-limits";
+import {
+  kmyMappedAccountOptions,
+  previewKmySync,
+} from "./sync/kmy-sync-preview";
+import type { KmySyncResult } from "./sync/kmy-sync-summary";
 
 /**
  * The KMyMoney side of the shared parser seam. Reads the two things the pure
@@ -48,18 +53,36 @@ export class KmyParserService implements ImportSourceParser {
         };
       });
 
-    return parseKmyBytes({
-      bytes: input.buffer,
-      filename: input.filename,
-      maxXmlBytes: KMY_MAX_XML_BYTES,
-      options: input.options,
-      userDefaultCurrency,
-      phoneRegion,
-      coinDecimals,
-      // The day post-processing computes `current_balance` at (`todayYMD`,
-      // the request's time zone where there is one), so the file's figures
-      // and the database's are cut off on one date.
-      asOf: input.asOf ?? todayYMD(),
-    });
+    const parse = (options: ImportSourceParseInput["options"]) =>
+      parseKmyBytes({
+        bytes: input.buffer,
+        filename: input.filename,
+        maxXmlBytes: KMY_MAX_XML_BYTES,
+        options,
+        userDefaultCurrency,
+        phoneRegion,
+        coinDecimals,
+        // The day post-processing computes `current_balance` at (`todayYMD`,
+        // the request's time zone where there is one), so the file's figures
+        // and the database's are cut off on one date.
+        asOf: input.asOf ?? todayYMD(),
+      });
+    const parsed = await parse(input.options);
+
+    // A sync always includes an account it mapped, in that account's own
+    // currency (docs/specs/kmymoney-sync.md 6.4): the wizard's choices apply
+    // to accounts not mapped yet. The file is mapped a second time only when
+    // that changes an option.
+    const accounts = await kmyMappedAccountOptions(
+      this.dataSource,
+      input.userId,
+      parsed,
+    );
+    return accounts === null ? parsed : parse({ ...input.options, accounts });
+  }
+
+  /** What the upload does as a sync, for the review step (sync spec 7). */
+  previewSync(userId: string, parsed: MnyParsedFile): Promise<KmySyncResult> {
+    return previewKmySync(this.dataSource, userId, parsed);
   }
 }

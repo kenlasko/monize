@@ -1,6 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { todayYMD } from "../../common/date-utils";
-import type { ImportSourceFormat, KmyFileSummary } from "./model/import-source";
+import type {
+  ImportSourceFormat,
+  KmyFileSummary,
+  KmySyncSource,
+} from "./model/import-source";
 import {
   MnyDatabase,
   openDecryptedMnyFile,
@@ -193,6 +197,8 @@ export interface MnyParsedFile {
   readonly moneyPlaces?: ReadonlyMap<string, number>;
   /** KMyMoney container facts; absent for a Money file. */
   readonly kmyFile?: KmyFileSummary;
+  /** KMyMoney sync identity and source hashes; absent for a Money file. */
+  readonly kmySync?: KmySyncSource;
   /** Names too long for their column (KMyMoney); absent for a Money file. */
   readonly nameFixes?: MnyNameFixes;
 }

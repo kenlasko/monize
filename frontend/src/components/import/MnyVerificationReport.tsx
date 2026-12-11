@@ -8,6 +8,7 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { MnyAccountVerification, MnyImportResult } from '@/lib/import-mny';
 import { AccountType } from '@/types/account';
 import { MnyWarningsPanel } from './MnyWarningsPanel';
+import { KmySyncPanel } from './KmySyncPanel';
 import { Th } from '@/components/ui/Table';
 import { BinaryImportFormat, MNY_FORMAT } from '@/lib/binary-import-format';
 
@@ -185,6 +186,9 @@ export function MnyVerificationReport({
           />
         )}
       </div>
+
+      {/* What a KMyMoney sync did, from the commit's own classification */}
+      {result.kmySync && <KmySyncPanel sync={result.kmySync} variant="result" />}
 
       {result.existingDataRemoved && (
         <p className="mb-6 text-sm text-muted-foreground">

@@ -52,6 +52,11 @@ import { mapKmyTransactionsSteps } from "./kmy-map-transactions";
 import { Steps, runSteps, runStepsYielding } from "./kmy-steps";
 import { foldOpeningBalances } from "./kmy-opening-balances";
 import { KmyMapContext } from "./kmy-row-builder";
+import {
+  kmySyncKeys,
+  kmySyncSource,
+  withSourceIds,
+} from "../sync/kmy-sync-keys";
 
 /**
  * Raw KMyMoney model to the shared import model (spec section 5), with the
@@ -147,10 +152,18 @@ function* mapKmyFileSteps(
     { ...context, securities },
     opening.folded,
   );
-  const investments = trading.investments;
+  // Every row carries its KMyMoney transaction's sync key (sync spec 4.3).
+  const syncKeys = kmySyncKeys(raw.transactions);
+  const investments = {
+    ...trading.investments,
+    transactions: withSourceIds(trading.investments.transactions, syncKeys),
+  };
   const transactions: MappedTransactions = {
     ...banking.transactions,
-    transactions: [...banking.transactions.transactions, ...trading.cashRows],
+    transactions: withSourceIds(
+      [...banking.transactions.transactions, ...trading.cashRows],
+      syncKeys,
+    ),
     referencedPayees: union(
       banking.transactions.referencedPayees,
       trading.cashReferences.payees,
@@ -366,5 +379,12 @@ function* mapKmyFileSteps(
       lastModified: raw.fileInfo.lastModified,
       asOf,
     },
+    kmySync: kmySyncSource(
+      raw.fileInfo.fileId,
+      raw.transactions,
+      syncKeys,
+      raw.accounts,
+      opening.folded,
+    ),
   };
 }

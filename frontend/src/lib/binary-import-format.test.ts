@@ -104,6 +104,7 @@ describe('binary import format descriptors', () => {
       'sharesRounded',
       'loanTermsNotImported',
       'investmentCategoryNotHeld',
+      'kmySyncTransferPartnerSynced',
     ]);
   });
 

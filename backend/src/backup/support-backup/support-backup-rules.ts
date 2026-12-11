@@ -9,6 +9,7 @@ import {
   scaleQty,
 } from "./support-backup-rule-kinds";
 import { BUDGET_RULES } from "./support-backup-rules.budgets";
+import { KMY_SYNC_RULES } from "./support-backup-rules.kmy-sync";
 import { LOAN_RULES } from "./support-backup-rules.loans";
 import { PLANNING_RULES } from "./support-backup-rules.planning";
 import { WARRANTY_RULES } from "./support-backup-rules.warranties";
@@ -32,6 +33,7 @@ export { ALWAYS_EXCLUDED_TABLES } from "./support-backup-exclusions";
 
 export const RULES: Record<string, TableRules> = {
   ...SHARED_RULES,
+  ...KMY_SYNC_RULES,
   // How many Google Places requests a month cost, and nothing else: a user id
   // (kept as an FK everywhere here), a YYYY-MM, and a counter. Nothing about
   // it names a payee, so nothing needs masking -- and the count is exactly

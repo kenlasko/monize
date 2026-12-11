@@ -31,6 +31,11 @@ import { AI_REVIEW_PROPOSAL_CATEGORY_ID_PATHS } from "../ai-review/ai-review-pro
  */
 export const CATEGORY_REFERENCES = {
   "categories.parent_id": { policy: "part" },
+  // A KMyMoney sync's mapping of its category (a KMyMoney account id,
+  // docs/specs/kmymoney-sync.md 6.4): a delete with a reassign target moves
+  // it to the target (CategoriesService.remove), a plain delete takes it with
+  // the category and the next sync finds the category by name.
+  "kmy_sync_entities.category_id": { policy: "part" },
   "payees.default_category_id": { policy: "clear" },
   "transactions.category_id": {
     policy: "refuse",

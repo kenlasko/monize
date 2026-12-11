@@ -581,6 +581,7 @@
     "kmyXmlTooLarge": "Berkas KMyMoney itu lebih besar dari batas impor {{ limit }} MB setelah diekstrak.",
     "kmyTooManyRecords": "Berkas KMyMoney itu memuat lebih banyak catatan daripada yang diimpor Monize dari satu berkas.",
     "kmyMappingFailed": "Monize tidak dapat mengonversi berkas KMyMoney ini. Ini kesalahan di Monize, bukan di berkas Anda, dan tidak ada yang disimpan. Mohon laporkan.",
+    "kmySyncNeedsStartFresh": "Profil ini sudah berisi data KMyMoney yang diimpor sebelum Monize dapat menyinkronkan berkas KMyMoney, sehingga mengimpor berkas ini dapat menggandakannya. Mulai dari awal, atau konfirmasikan bahwa ini berkas KMyMoney yang berbeda dan impor di samping data yang ada.",
     "kmyNotAKmyMoneyFile": "Berkas itu bukan berkas KMyMoney. Pilih berkas .kmy atau .xml yang disimpan KMyMoney. Jika data KMyMoney Anda ada di database SQL, buka di KMyMoney dan gunakan Berkas, Simpan Sebagai untuk menyimpannya lebih dulu sebagai berkas .kmy.",
     "kmyEncryptedFile": "Berkas KMyMoney itu dienkripsi dengan GPG, yang tidak dapat dibuka Monize. Di KMyMoney, matikan enkripsi (Pengaturan, Konfigurasi KMyMoney, Enkripsi) lalu simpan berkas lagi, atau dekripsi salinannya dengan gpg -d, kemudian impor.",
     "kmySqliteDatabase": "Itu adalah database SQL KMyMoney. Buka di KMyMoney, pilih Berkas, Simpan Sebagai, pilih format KMyMoney (.kmy), lalu impor berkas yang tersimpan.",

@@ -141,6 +141,7 @@ export function mapKmySecurities(
 
     const mapped: MappedSecurity = {
       handle: security.ordinal,
+      sourceId: security.id,
       symbol,
       moneySymbol,
       name: label,

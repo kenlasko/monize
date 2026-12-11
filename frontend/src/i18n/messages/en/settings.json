@@ -950,7 +950,11 @@
         "budgetPeriodBuckets": "Budget period buckets",
         "investmentTransactionCharges": "Investment fees and taxes",
         "scheduledInvestmentCharges": "Scheduled investment fees and taxes",
-        "deletedTransactions": "Deleted transactions"
+        "deletedTransactions": "Deleted transactions",
+        "kmySyncFiles": "KMyMoney files synced",
+        "kmySyncEntities": "KMyMoney sync links",
+        "kmySyncTransactions": "KMyMoney synced transactions",
+        "kmySyncTransactionRows": "KMyMoney synced rows"
       }
     },
     "storedBackups": {

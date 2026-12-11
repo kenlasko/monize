@@ -152,6 +152,7 @@ export const KMY_WARNING_CODES: readonly string[] = [
   'sharesRounded',
   'loanTermsNotImported',
   'investmentCategoryNotHeld',
+  'kmySyncTransferPartnerSynced',
 ];
 
 /**
@@ -168,6 +169,7 @@ export const KMY_ERROR_CODES: readonly string[] = [
   'kmyXmlTooLarge',
   'kmyTooManyRecords',
   'kmyMappingFailed',
+  'kmySyncNeedsStartFresh',
   'kmyStagedFileMissing',
 ];
 

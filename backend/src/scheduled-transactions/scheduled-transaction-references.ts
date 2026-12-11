@@ -24,4 +24,6 @@ export const SCHEDULED_TRANSACTION_REFERENCES = {
     policy: "part",
   },
   "scheduled_investment_charges.scheduled_transaction_id": { policy: "part" },
+  // A KMyMoney sync's mapping of its schedule id (docs/specs/kmymoney-sync.md 4.3).
+  "kmy_sync_entities.scheduled_transaction_id": { policy: "part" },
 } as const satisfies Record<string, { policy: "part" | "clear" }>;

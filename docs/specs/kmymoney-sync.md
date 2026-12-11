@@ -1,6 +1,7 @@
 # Spec: KMyMoney sync (incremental re-import of a whole KMyMoney file)
 
-Status: **draft for approval.** Scope from issue kenlasko/monize#2977 ("Incremental KMyMoney Import /
+Status: **approved; implemented** (issue kenlasko/monize#2982, work packages WP1 to WP7 and WP9 of
+`docs/future-plans/kmymoney-sync-tasks.md`). Scope from issue kenlasko/monize#2977 ("Incremental KMyMoney Import /
 Synchronization"). The maintainer agreed the eight recommendations on the issue: the existing import
 screen detects a file it has seen and syncs; the match is kept in new key tables; a profile imported
 before this feature needs one start-fresh import; an edit made in KMyMoney is applied only to a row
@@ -134,7 +135,7 @@ CREATE TABLE kmy_sync_entities (
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   sync_file_id UUID NOT NULL REFERENCES kmy_sync_files(id) ON DELETE CASCADE,
   kind VARCHAR(20) NOT NULL,                 -- account | category | payee | tag | security | schedule
-  kmy_id VARCHAR(64) NOT NULL,               -- e.g. A000123; a synthesized cash side is A000123#cash
+  kmy_id VARCHAR(100) NOT NULL,              -- e.g. A000123; a synthesized cash side is A000123#cash
   account_id UUID REFERENCES accounts(id) ON DELETE CASCADE,
   category_id UUID REFERENCES categories(id) ON DELETE CASCADE,
   payee_id UUID REFERENCES payees(id) ON DELETE CASCADE,
@@ -149,7 +150,7 @@ CREATE TABLE kmy_sync_transactions (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   sync_file_id UUID NOT NULL REFERENCES kmy_sync_files(id) ON DELETE CASCADE,
-  kmy_transaction_id VARCHAR(64) NOT NULL,
+  kmy_transaction_id VARCHAR(100) NOT NULL,
   hash_version SMALLINT NOT NULL,            -- canonical form of 4.4 and 4.5; 1 in this release
   source_hash CHAR(64) NOT NULL,
   monize_fingerprint CHAR(64) NOT NULL,
@@ -190,6 +191,10 @@ the table, as the comment on `bank_sync_imported_transactions` explains). Each n
 (`backend/src/accounts/account-references.ts`): the mapping is the account's own bookkeeping and goes
 with it; a delete is still refused by the account's transactions.
 
+A transaction's key is its KMyMoney id; a second copy of an id the reader keeps under another post
+date is keyed `<id>@<postDate>`, the first copy in the file keeping the bare id. An id (or key) longer
+than the 100-character key columns is stored as `sha256:<hex>` of it.
+
 `transactions.external_id` is **not** used: it is the API's idempotency key, unique per account, and
 cannot carry the file identity, the hashes or a group spanning two accounts.
 
@@ -213,7 +218,7 @@ the version 1 function to compare stored version 1 hashes; a version it cannot c
 
 ### 4.5 Monize fingerprint (canonical form, version 1)
 
-Read from the database by one function (`fingerprintKmySyncGroup`), used both when a group is written
+Read from the database by one path (`readKmySyncRows`, then `kmySyncFingerprintOf` over the group), used both when a group is written
 and when it is classified, never from the mapped model. Rows in id order; for each:
 
 - `transactions`: `account_id`, `TO_CHAR(transaction_date, 'YYYY-MM-DD')`, `amount::text`,
@@ -279,6 +284,12 @@ Evaluated top to bottom; the first matching row wins. "Rows present" is the numb
 | 10 | no | yes, `source_deleted_at` null, rows present > 0 | | | `deletedInKmy` | `source_deleted_at` set |
 | 11 | no | yes, otherwise | | | nothing | nothing |
 | 12 | yes, and the mapper writes no row for it (an opening-balance transaction folded into the account, a skipped or unimported row, an account the person excluded) | no | | | not a sync outcome, and not counted as `new` | nothing; the import's own warnings say why, as today |
+
+An opening-balance transaction folded into its account's opening balance (row 12) is the one
+exception to "no key": the commit records its key with no rows, so a later upload in which the fold no
+longer applies (a transaction dated before it was added) finds it `unchanged` instead of writing it a
+second time; a still-folded key whose hash changed is `unchanged` too, its difference being the
+opening balance's own report (6.5).
 
 Rows 1 and 12 are disjoint by the mapper's output, so the order between them does not matter. A
 stored key whose transaction the mapper now writes no row for (its account excluded since, say) is a
@@ -375,8 +386,9 @@ other write of the job, and following `docs/concurrency-and-idempotency.md` sect
    follows there). In-place updates never touch an investment row (5.2 row 7), so this lock is the
    new rows' and the rebuild's.
 2. The accounts every differing group's rows are on, and the transfer accounts of their splits, read
-   unlocked first and then locked with `lockAccountsForBalanceWrite(manager, ids, userId)`, ascending
-   by id.
+   unlocked first, together with the mapped accounts a row whose key is not stored lands in (6.5
+   credits those in place), locked with `lockAccountsForBalanceWrite(manager, ids, userId)` in one
+   ascending pass. A mapped account the sync writes nothing new into is not locked.
 3. The groups' `transactions` rows, `SELECT ... FOR UPDATE` ascending by id; then their
    `transaction_splits`, ascending by id.
 
@@ -497,6 +509,7 @@ interface KmySyncPreview {
   lastSyncedAt: string | null;           // ISO, sync mode only
   otherFileSyncedAt: string | null;      // 4.2 kmySyncOtherFile
   needsStartFresh: boolean;              // 6.3: the keyless marker is present and the mode is not sync
+  mappedAccountKeys: readonly string[];  // 6.4: accounts always imported, in their Monize currency
   counts: { new: number; updated: number; unchanged: number; conflicts: number; deletedInKmy: number };
   conflicts: readonly KmySyncRowSummary[];   // at most 200, sorted by date then account
   deletedInKmy: readonly KmySyncRowSummary[]; // at most 200
@@ -505,7 +518,7 @@ interface KmySyncPreview {
 }
 interface KmySyncRowSummary {
   reason: "deletedInMonize" | "changedInMonize" | "reconciledInMonize" | "investmentChanged" | "shapeChanged" | "deletedInKmy";
-  date: string; accountName: string; amount: number; currencyCode: string; payeeName: string | null;
+  date: string; accountName: string; amount: number | null; currencyCode: string; payeeName: string | null;
   kmyDate: string | null; kmyAmount: number | null; kmyPayeeName: string | null; // what KMyMoney now has
 }
 ```

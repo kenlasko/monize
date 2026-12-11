@@ -158,6 +158,31 @@ describe('useMnyImport', () => {
       expect(result.current.options.referencedOnlyPayees).toBe(true);
     });
 
+    it('pre-ticks start fresh when a KMyMoney start is gated (sync spec 6.3)', async () => {
+      mockedApi.parse.mockResolvedValue(
+        preview({
+          kmySync: {
+            mode: 'firstImport',
+            lastSyncedAt: null,
+            otherFileSyncedAt: null,
+            needsStartFresh: true,
+            counts: { new: 3, updated: 0, unchanged: 0, conflicts: 0, deletedInKmy: 0 },
+            conflicts: [],
+            deletedInKmy: [],
+            openingBalanceDiffers: [],
+            schedulesBehind: [],
+          },
+        }),
+      );
+      const { result } = renderHook(() => useMnyImport());
+
+      await act(async () => {
+        await result.current.upload(file);
+      });
+
+      expect(result.current.options.wipeExistingData).toBe(true);
+    });
+
     it('prompts for a password when the file is protected', async () => {
       mockedApi.parse.mockRejectedValue(apiError('mnyPasswordRequired'));
       const { result } = renderHook(() => useMnyImport());

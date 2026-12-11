@@ -437,6 +437,11 @@ export interface BackupData {
   gem_strategy_accounts: Record<string, unknown>[];
   gem_strategy_assets: Record<string, unknown>[];
   gem_strategy_signals: Record<string, unknown>[];
+  /** Absent from an artifact written before the KMyMoney sync existed. */
+  kmy_sync_files?: Record<string, unknown>[];
+  kmy_sync_entities?: Record<string, unknown>[];
+  kmy_sync_transactions?: Record<string, unknown>[];
+  kmy_sync_transaction_rows?: Record<string, unknown>[];
 }
 
 /** A backup's tables addressed by name, for the paths that walk them generically. */

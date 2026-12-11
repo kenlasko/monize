@@ -54,6 +54,23 @@ export async function deleteAllUserData(
     userId,
   ]);
 
+  // KMyMoney sync keys: the entities, keys and key rows cascade from the
+  // files, and from the rows they map; deleted first, children first, so the
+  // order does not depend on the cascades.
+  await manager.query(
+    "DELETE FROM kmy_sync_transaction_rows WHERE user_id = $1",
+    [userId],
+  );
+  await manager.query("DELETE FROM kmy_sync_transactions WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query("DELETE FROM kmy_sync_entities WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query("DELETE FROM kmy_sync_files WHERE user_id = $1", [
+    userId,
+  ]);
+
   // GEM strategies (accounts, assets and signals cascade on strategy delete,
   // but are deleted explicitly first so the order is self-documenting)
   await manager.query("DELETE FROM gem_strategy_signals WHERE user_id = $1", [

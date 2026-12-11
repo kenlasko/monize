@@ -3206,6 +3206,106 @@ CREATE INDEX idx_bank_sync_imported_transactions_transaction
     ON bank_sync_imported_transactions(transaction_id)
     WHERE transaction_id IS NOT NULL;
 
+-- KMyMoney sync keys (20261211020105_kmy_sync_keys.sql,
+-- docs/specs/kmymoney-sync.md section 4.3): which Monize rows each KMyMoney id
+-- of each KMyMoney file produced. A NULL kmm_file_id is the keyless marker
+-- (at most one per user): the profile holds KMyMoney data no key describes,
+-- which gates a first import into it (spec 6.3). Every target is ON DELETE
+-- CASCADE, so an entity or row deleted in Monize reads as unmapped.
+CREATE TABLE kmy_sync_files (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kmm_file_id VARCHAR(36),
+    last_synced_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_kmy_sync_files_user_file UNIQUE (user_id, kmm_file_id)
+);
+
+CREATE UNIQUE INDEX uq_kmy_sync_files_user_keyless
+    ON kmy_sync_files(user_id) WHERE kmm_file_id IS NULL;
+
+CREATE TABLE kmy_sync_entities (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    sync_file_id UUID NOT NULL REFERENCES kmy_sync_files(id) ON DELETE CASCADE,
+    kind VARCHAR(20) NOT NULL,
+    kmy_id VARCHAR(100) NOT NULL,
+    account_id UUID REFERENCES accounts(id) ON DELETE CASCADE,
+    category_id UUID REFERENCES categories(id) ON DELETE CASCADE,
+    payee_id UUID REFERENCES payees(id) ON DELETE CASCADE,
+    tag_id UUID REFERENCES tags(id) ON DELETE CASCADE,
+    security_id UUID REFERENCES securities(id) ON DELETE CASCADE,
+    scheduled_transaction_id UUID REFERENCES scheduled_transactions(id) ON DELETE CASCADE,
+    CONSTRAINT ck_kmy_sync_entities_one_target CHECK (
+        num_nonnulls(account_id, category_id, payee_id, tag_id, security_id,
+                     scheduled_transaction_id) = 1
+        AND CASE kind
+            WHEN 'account' THEN account_id IS NOT NULL
+            WHEN 'category' THEN category_id IS NOT NULL
+            WHEN 'payee' THEN payee_id IS NOT NULL
+            WHEN 'tag' THEN tag_id IS NOT NULL
+            WHEN 'security' THEN security_id IS NOT NULL
+            WHEN 'schedule' THEN scheduled_transaction_id IS NOT NULL
+            ELSE false
+        END
+    ),
+    CONSTRAINT uq_kmy_sync_entities_key UNIQUE (sync_file_id, kind, kmy_id)
+);
+
+CREATE INDEX idx_kmy_sync_entities_user
+    ON kmy_sync_entities(user_id);
+CREATE INDEX idx_kmy_sync_entities_account
+    ON kmy_sync_entities(account_id) WHERE account_id IS NOT NULL;
+CREATE INDEX idx_kmy_sync_entities_category
+    ON kmy_sync_entities(category_id) WHERE category_id IS NOT NULL;
+CREATE INDEX idx_kmy_sync_entities_payee
+    ON kmy_sync_entities(payee_id) WHERE payee_id IS NOT NULL;
+CREATE INDEX idx_kmy_sync_entities_tag
+    ON kmy_sync_entities(tag_id) WHERE tag_id IS NOT NULL;
+CREATE INDEX idx_kmy_sync_entities_security
+    ON kmy_sync_entities(security_id) WHERE security_id IS NOT NULL;
+CREATE INDEX idx_kmy_sync_entities_schedule
+    ON kmy_sync_entities(scheduled_transaction_id)
+    WHERE scheduled_transaction_id IS NOT NULL;
+
+CREATE TABLE kmy_sync_transactions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    sync_file_id UUID NOT NULL REFERENCES kmy_sync_files(id) ON DELETE CASCADE,
+    kmy_transaction_id VARCHAR(100) NOT NULL,
+    hash_version SMALLINT NOT NULL,
+    source_hash CHAR(64) NOT NULL,
+    monize_fingerprint CHAR(64) NOT NULL,
+    row_count SMALLINT NOT NULL,
+    source_deleted_at TIMESTAMPTZ,
+    synced_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT uq_kmy_sync_transactions_key UNIQUE (sync_file_id, kmy_transaction_id)
+);
+
+CREATE INDEX idx_kmy_sync_transactions_user
+    ON kmy_sync_transactions(user_id);
+
+CREATE TABLE kmy_sync_transaction_rows (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    sync_transaction_id UUID NOT NULL REFERENCES kmy_sync_transactions(id) ON DELETE CASCADE,
+    transaction_id UUID REFERENCES transactions(id) ON DELETE CASCADE,
+    investment_transaction_id UUID REFERENCES investment_transactions(id) ON DELETE CASCADE,
+    CONSTRAINT ck_kmy_sync_transaction_rows_one_target
+        CHECK (num_nonnulls(transaction_id, investment_transaction_id) = 1)
+);
+
+CREATE INDEX idx_kmy_sync_transaction_rows_user
+    ON kmy_sync_transaction_rows(user_id);
+CREATE INDEX idx_kmy_sync_transaction_rows_key
+    ON kmy_sync_transaction_rows(sync_transaction_id);
+CREATE INDEX idx_kmy_sync_transaction_rows_transaction
+    ON kmy_sync_transaction_rows(transaction_id)
+    WHERE transaction_id IS NOT NULL;
+CREATE INDEX idx_kmy_sync_transaction_rows_investment
+    ON kmy_sync_transaction_rows(investment_transaction_id)
+    WHERE investment_transaction_id IS NOT NULL;
+
 CREATE TRIGGER update_bank_sync_credentials_updated_at BEFORE UPDATE ON bank_sync_credentials FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_bank_sync_connections_updated_at BEFORE UPDATE ON bank_sync_connections FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_bank_sync_accounts_updated_at BEFORE UPDATE ON bank_sync_accounts FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
@@ -4979,6 +5079,10 @@ DECLARE
         'investment_transaction_charges',
         'investment_transactions',
         'job_claims',
+        'kmy_sync_entities',
+        'kmy_sync_files',
+        'kmy_sync_transaction_rows',
+        'kmy_sync_transactions',
         'loan_fees',
         'loan_rate_changes',
         'loan_scenarios',

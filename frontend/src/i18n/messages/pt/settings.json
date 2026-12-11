@@ -941,7 +941,11 @@
         "budgetPeriodBuckets": "Cofres do período do orçamento",
         "investmentTransactionCharges": "Comissões e impostos de investimento",
         "scheduledInvestmentCharges": "Comissões e impostos de investimento agendados",
-        "deletedTransactions": "Transações eliminadas"
+        "deletedTransactions": "Transações eliminadas",
+        "kmySyncFiles": "Ficheiros do KMyMoney sincronizados",
+        "kmySyncEntities": "Ligações de sincronização do KMyMoney",
+        "kmySyncTransactions": "Transações do KMyMoney sincronizadas",
+        "kmySyncTransactionRows": "Linhas do KMyMoney sincronizadas"
       },
       "delegationRowsLost": "Entradas de acesso partilhado que não foi possível restaurar: {count}. São permissões, ou favoritos ou exclusões do património líquido definidos por outro utilizador numa das suas contas. A conta não está na cópia de segurança, ou a partilha foi removida. Partilhe de novo a conta com esse utilizador.",
       "delegationRowsKept": "Entradas de acesso partilhado mantidas: {count}. As pessoas com quem partilha contas mantêm o acesso, os favoritos e as exclusões do património líquido nas contas restauradas.",

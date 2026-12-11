@@ -941,7 +941,11 @@
         "budgetPeriodBuckets": "Bolsillos de períodos del presupuesto",
         "investmentTransactionCharges": "Comisiones e impuestos de inversión",
         "scheduledInvestmentCharges": "Comisiones e impuestos de inversión programados",
-        "deletedTransactions": "Transacciones eliminadas"
+        "deletedTransactions": "Transacciones eliminadas",
+        "kmySyncFiles": "Archivos de KMyMoney sincronizados",
+        "kmySyncEntities": "Vínculos de sincronización de KMyMoney",
+        "kmySyncTransactions": "Transacciones de KMyMoney sincronizadas",
+        "kmySyncTransactionRows": "Filas de KMyMoney sincronizadas"
       },
       "delegationRowsLost": "Entradas de acceso compartido que no se pudieron restaurar: {count}. Son permisos, o favoritos o exclusiones del patrimonio neto que otro usuario definió en una de sus cuentas. La cuenta no está en la copia de seguridad, o se quitó el uso compartido. Vuelva a compartir la cuenta con ese usuario.",
       "delegationRowsKept": "Entradas de acceso compartido que se conservaron: {count}. Las personas con las que comparte cuentas mantienen su acceso, favoritos y exclusiones del patrimonio neto en las cuentas restauradas.",

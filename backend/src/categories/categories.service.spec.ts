@@ -1844,6 +1844,28 @@ describe("CategoriesService", () => {
         ]);
       });
 
+      it("moves a KMyMoney sync's mapping to the target, and leaves it on uncategorized", async () => {
+        txManager.query.mockImplementation((sql: string) =>
+          Promise.resolve(
+            sql.startsWith("SELECT id FROM accounts") ? [] : [{ count: 0 }],
+          ),
+        );
+
+        await service.remove("user-1", "cat-1", "cat-2");
+        expect(txManager.query).toHaveBeenCalledWith(
+          expect.stringContaining(
+            "UPDATE kmy_sync_entities SET category_id = $1",
+          ),
+          ["cat-2", "user-1", "cat-1"],
+        );
+
+        txManager.query.mockClear();
+        await service.remove("user-1", "cat-1", "uncategorized");
+        expect(calls().some((sql) => sql.includes("kmy_sync_entities"))).toBe(
+          false,
+        );
+      });
+
       it("uncategorized clears the categories with null", async () => {
         txManager.query.mockImplementation((sql: string) =>
           Promise.resolve(

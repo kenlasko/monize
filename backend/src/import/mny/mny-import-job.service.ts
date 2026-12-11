@@ -651,20 +651,27 @@ export class MnyImportJobService {
     manager: EntityManager,
     jobId: string,
     attemptToken: string,
+    /**
+     * Whether to record the staged bytes' hash, which refuses a second import
+     * of the same bytes. False for a KMyMoney sync (docs/specs/kmymoney-sync.md
+     * 6.6): its keys are its retry guarantee, and a re-upload of its bytes is a
+     * no-op by key rather than a refusal.
+     */
+    recordContentHash = true,
   ): Promise<void> {
     let updated: unknown;
     try {
       updated = await manager.query(
         `UPDATE import_jobs
             SET data_committed = true,
-                content_sha256 = (
+                content_sha256 = CASE WHEN $3::boolean THEN (
                   SELECT f.sha256 FROM import_staged_files f
                    WHERE f.id = import_jobs.staged_file_id
                      AND f.user_id = import_jobs.user_id
-                )
+                ) ELSE NULL END
           WHERE id = $1 AND status = 'running' AND attempt_token = $2
           RETURNING id`,
-        [jobId, attemptToken],
+        [jobId, attemptToken, recordContentHash],
       );
     } catch (error) {
       if (isCommittedContentConflict(error)) {

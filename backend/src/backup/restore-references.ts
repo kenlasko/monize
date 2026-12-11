@@ -223,6 +223,21 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     strategy_id: "gem_strategies",
     target_security_id: "securities",
   },
+  kmy_sync_entities: {
+    sync_file_id: "kmy_sync_files",
+    account_id: "accounts",
+    category_id: "categories",
+    payee_id: "payees",
+    tag_id: "tags",
+    security_id: "securities",
+    scheduled_transaction_id: "scheduled_transactions",
+  },
+  kmy_sync_transactions: { sync_file_id: "kmy_sync_files" },
+  kmy_sync_transaction_rows: {
+    sync_transaction_id: "kmy_sync_transactions",
+    transaction_id: "transactions",
+    investment_transaction_id: "investment_transactions",
+  },
 };
 
 /**
