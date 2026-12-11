@@ -76,6 +76,7 @@
     "statementDue": "还款到期日",
     "closed": "已关闭",
     "editAria": "编辑账户设置",
+    "reconcileAria": "账户对账",
     "collapseAria": "隐藏账户信息",
     "showAccountNumber": "显示账户号码",
     "hideAccountNumber": "隐藏账户号码",

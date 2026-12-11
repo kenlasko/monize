@@ -76,6 +76,7 @@
     "statementDue": "Vencimento do Pagamento",
     "closed": "Fechada",
     "editAria": "Editar definições da conta",
+    "reconcileAria": "Reconciliar conta",
     "collapseAria": "Ocultar informações da conta",
     "showAccountNumber": "Mostrar número da conta",
     "hideAccountNumber": "Ocultar número da conta",

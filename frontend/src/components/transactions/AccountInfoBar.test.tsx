@@ -103,6 +103,26 @@ describe('AccountInfoBar', () => {
     expect(onExpand).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the reconcile screen from the reconcile icon, right of the edit icon, desktop only', () => {
+    render(<AccountInfoBar account={makeAccount()} onEdit={vi.fn()} onExpand={vi.fn()} />);
+    const reconcile = screen.getByLabelText('Reconcile account');
+    expect(reconcile).toHaveClass('hidden', 'lg:inline-flex');
+    expect(screen.getByLabelText('Edit account settings').nextElementSibling).toBe(reconcile);
+    fireEvent.click(reconcile);
+    expect(mockPush).toHaveBeenCalledWith('/reconcile?accountId=a-1');
+  });
+
+  it.each([
+    ['a closed account', { isClosed: true }],
+    ['a joint account', { isJoint: true }],
+    ['a brokerage with no cash ledger', { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE' }],
+  ])('offers no reconcile icon on %s', (_label, overrides) => {
+    render(
+      <AccountInfoBar account={makeAccount(overrides as Partial<Account>)} onEdit={vi.fn()} onExpand={vi.fn()} />,
+    );
+    expect(screen.queryByLabelText('Reconcile account')).not.toBeInTheDocument();
+  });
+
   it('draws no card of its own when floating: the floating bar provides the surface', () => {
     render(<AccountInfoBar account={makeAccount()} onEdit={vi.fn()} onExpand={vi.fn()} floating />);
     const bar = screen.getByTestId('account-info-floating-bar');

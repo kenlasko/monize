@@ -76,6 +76,7 @@
     "statementDue": "Fecha de pago",
     "closed": "Cerrada",
     "editAria": "Editar configuración de cuenta",
+    "reconcileAria": "Conciliar cuenta",
     "collapseAria": "Ocultar información de cuenta",
     "showAccountNumber": "Mostrar número de cuenta",
     "hideAccountNumber": "Ocultar número de cuenta",

@@ -321,7 +321,7 @@ The fields are `payee`, `memo` (the description), `cat`, `tag`, `account`, `ref`
 
 When you filter the list to a single **account**, **payee**, or **category**, an **info panel** appears beside the chart summarizing it:
 
-- **Account** -- the current balance, type, account number, currency, credit limit or interest rate, and the next scheduled payment; for loans and mortgages, the current payment, estimated payoff, and remaining interest. A caret beside the name switches to another account (each marked with its institution's logo, in a menu tall enough on a desktop to show every account without scrolling), and an icon opens the account's [detail page](accounts.md#account-detail-pages)
+- **Account** -- the current balance, type, account number, currency, credit limit or interest rate, and the next scheduled payment; for loans and mortgages, the current payment, estimated payoff, and remaining interest. A caret beside the name switches to another account (each marked with its institution's logo, in a menu tall enough on a desktop to show every account without scrolling), an icon opens the account's [detail page](accounts.md#account-detail-pages), and the check-mark icon to the right of the pencil opens [reconciliation](accounts.md#account-reconciliation) for the account (it is not shown for a closed or joint account, or a brokerage account with no cash of its own)
 - **Payee** -- total spent, income, the number of transactions, the average amount, the last transaction, the default category, the next bill, the top categories, and a detected recurring pattern
 - **Category** -- the total, this month's budget, the monthly average, subcategories, top payees, and the next scheduled transaction
 
@@ -329,7 +329,7 @@ When you filter the list to a single **account**, **payee**, or **category**, an
 
 Each panel can be edited from its pencil icon, and collapsed so the chart uses the full width.
 
-A collapsed account panel becomes a slim bar above the chart, with the account's name, the caret that switches accounts, and the institution on the left, and its current balance on the right; the chevron at its end opens the panel again. On a desktop the bar also keeps the details and edit icons. The account panel stays on screen when you hide the chart: on a desktop it shows as the same bar, and on a phone it stays open until you collapse it with its own chevron.
+A collapsed account panel becomes a slim bar above the chart, with the account's name, the caret that switches accounts, and the institution on the left, and its current balance on the right; the chevron at its end opens the panel again. On a desktop the bar also keeps the details, edit and reconcile icons. The account panel stays on screen when you hide the chart: on a desktop it shows as the same bar, and on a phone it stays open until you collapse it with its own chevron.
 
 ![The account panel collapsed into a bar above the balance history](images/transactions-account-bar.png)
 

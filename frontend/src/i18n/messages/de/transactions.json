@@ -76,6 +76,7 @@
     "statementDue": "Fälligkeit",
     "closed": "Geschlossen",
     "editAria": "Kontoeinstellungen bearbeiten",
+    "reconcileAria": "Konto abgleichen",
     "collapseAria": "Kontoinformationen ausblenden",
     "showAccountNumber": "Kontonummer anzeigen",
     "hideAccountNumber": "Kontonummer ausblenden",

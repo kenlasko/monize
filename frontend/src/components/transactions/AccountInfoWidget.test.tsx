@@ -195,6 +195,26 @@ describe('AccountInfoWidget', () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the reconcile screen from the reconcile icon, right of the edit icon', () => {
+    render(<AccountInfoWidget account={makeAccount({ id: 'chq-7' })} onEdit={vi.fn()} onCollapse={vi.fn()} />);
+    const reconcile = screen.getByLabelText('Reconcile account');
+    expect(screen.getByLabelText('Edit account settings').nextElementSibling).toBe(reconcile);
+    fireEvent.click(reconcile);
+    expect(mockPush).toHaveBeenCalledWith('/reconcile?accountId=chq-7');
+  });
+
+  it.each([
+    ['a closed account', { isClosed: true }],
+    ['a joint account', { isJoint: true }],
+    ['a brokerage with no cash ledger', { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE' }],
+  ])('offers no reconcile icon on %s', (_label, overrides) => {
+    render(
+      <AccountInfoWidget account={makeAccount(overrides as Partial<Account>)} onEdit={vi.fn()} onCollapse={vi.fn()} />,
+    );
+    expect(screen.queryByLabelText('Reconcile account')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Edit account settings')).toBeInTheDocument();
+  });
+
   it('calls onCollapse when the collapse button is clicked', () => {
     const onCollapse = vi.fn();
     render(<AccountInfoWidget account={makeAccount()} onEdit={vi.fn()} onCollapse={onCollapse} />);
