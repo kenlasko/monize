@@ -835,7 +835,7 @@ export const TransactionRow = memo(function TransactionRow({
                         {describeInvestmentSplit(split, t('list.row.uncategorized'))}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
                       </span>
                     ) : (
-                      <>{split.category?.name || t('list.row.uncategorized')}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}</>
+                      <>{(split.category ? (categoryLabelMap?.get(split.category.id) ?? split.category.name) : '') || t('list.row.uncategorized')}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}</>
                     )}
                   </div>
                 ))}

@@ -3616,6 +3616,43 @@ describe('TransactionsPage', () => {
       expect(rows[1]).toEqual(['2026-02-02', 'Checking', 'Employer', 'Salary', 'Monthly pay', '', 3000, 'USD', 'CLEARED']);
     });
 
+    it('exports the full Parent: Child category on plain, split and transfer rows', async () => {
+      const base = { transactionDate: '2026-02-01', status: 'UNRECONCILED', payee: null, payeeName: null, account: { name: 'Checking' }, description: null, tags: [], currencyCode: 'USD', linkedTransaction: null, splits: [], isSplit: false, isTransfer: false };
+      const exportRows = [
+        { ...base, id: 'tx-1', amount: -5, category: { id: 'cat-3', name: 'Sub Category' } },
+        { ...base, id: 'tx-2', amount: -9, category: null, isSplit: true, splits: [
+          { amount: -4, category: { id: 'cat-3', name: 'Sub Category' }, transferAccount: null },
+          { amount: -5, category: { id: 'cat-1', name: 'Salary' }, transferAccount: null },
+        ] },
+        { ...base, id: 'tx-3', amount: -7, category: { id: 'cat-3', name: 'Sub Category' }, isTransfer: true, linkedTransaction: { account: { name: 'Savings' } } },
+      ];
+      mockGetAll.mockResolvedValue({
+        data: [exportRows[0]],
+        pagination: { page: 1, totalPages: 1, total: 1 },
+        startingBalance: 0,
+      });
+      mockGetAllForExport.mockResolvedValue(exportRows);
+      mockGetAllCategories.mockResolvedValue(mockCategories);
+
+      render(<TransactionsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('tx-count')).toHaveTextContent('1 transactions');
+      });
+      await waitFor(() => {
+        expect(mockGetAllCategories).toHaveBeenCalled();
+      });
+
+      fireEvent.click(screen.getByTestId('export-btn'));
+      await waitFor(() => {
+        expect(mockExportToCsv).toHaveBeenCalledTimes(1);
+      });
+
+      const rows = mockExportToCsv.mock.calls[0][2];
+      expect(rows[0][3]).toBe('Groceries: Sub Category');
+      expect(rows[1][3]).toBe('Groceries: Sub Category; Salary');
+      expect(rows[2][3]).toMatch(/^Groceries: Sub Category; /);
+    });
+
     it('exports every filtered row in one request instead of walking the pages (issue #2198)', async () => {
       // Walking the paged list from the page took a request per 50 rows, and
       // a 26,000-row ledger ran into the API's 100-a-minute throttle.
