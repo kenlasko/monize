@@ -135,7 +135,7 @@ CREATE TABLE kmy_sync_entities (
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   sync_file_id UUID NOT NULL REFERENCES kmy_sync_files(id) ON DELETE CASCADE,
   kind VARCHAR(20) NOT NULL,                 -- account | category | payee | tag | security | schedule
-  kmy_id VARCHAR(64) NOT NULL,               -- e.g. A000123; a synthesized cash side is A000123#cash
+  kmy_id VARCHAR(100) NOT NULL,              -- e.g. A000123; a synthesized cash side is A000123#cash
   account_id UUID REFERENCES accounts(id) ON DELETE CASCADE,
   category_id UUID REFERENCES categories(id) ON DELETE CASCADE,
   payee_id UUID REFERENCES payees(id) ON DELETE CASCADE,
@@ -150,7 +150,7 @@ CREATE TABLE kmy_sync_transactions (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   sync_file_id UUID NOT NULL REFERENCES kmy_sync_files(id) ON DELETE CASCADE,
-  kmy_transaction_id VARCHAR(64) NOT NULL,
+  kmy_transaction_id VARCHAR(100) NOT NULL,
   hash_version SMALLINT NOT NULL,            -- canonical form of 4.4 and 4.5; 1 in this release
   source_hash CHAR(64) NOT NULL,
   monize_fingerprint CHAR(64) NOT NULL,
@@ -190,6 +190,10 @@ the table, as the comment on `bank_sync_imported_transactions` explains). Each n
 `accounts(id)` is classified `part` in `ACCOUNT_REFERENCES`
 (`backend/src/accounts/account-references.ts`): the mapping is the account's own bookkeeping and goes
 with it; a delete is still refused by the account's transactions.
+
+A transaction's key is its KMyMoney id; a second copy of an id the reader keeps under another post
+date is keyed `<id>@<postDate>`, the first copy in the file keeping the bare id. An id (or key) longer
+than the 100-character key columns is stored as `sha256:<hex>` of it.
 
 `transactions.external_id` is **not** used: it is the API's idempotency key, unique per account, and
 cannot carry the file identity, the hashes or a group spanning two accounts.
@@ -280,6 +284,12 @@ Evaluated top to bottom; the first matching row wins. "Rows present" is the numb
 | 10 | no | yes, `source_deleted_at` null, rows present > 0 | | | `deletedInKmy` | `source_deleted_at` set |
 | 11 | no | yes, otherwise | | | nothing | nothing |
 | 12 | yes, and the mapper writes no row for it (an opening-balance transaction folded into the account, a skipped or unimported row, an account the person excluded) | no | | | not a sync outcome, and not counted as `new` | nothing; the import's own warnings say why, as today |
+
+An opening-balance transaction folded into its account's opening balance (row 12) is the one
+exception to "no key": the commit records its key with no rows, so a later upload in which the fold no
+longer applies (a transaction dated before it was added) finds it `unchanged` instead of writing it a
+second time; a still-folded key whose hash changed is `unchanged` too, its difference being the
+opening balance's own report (6.5).
 
 Rows 1 and 12 are disjoint by the mapper's output, so the order between them does not matter. A
 stored key whose transaction the mapper now writes no row for (its account excluded since, say) is a
