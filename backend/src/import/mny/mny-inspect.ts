@@ -21,7 +21,9 @@ import {
   cashKeyByAccountKey,
   currencyCodesByHandle,
   mapAccounts,
+  mapCategories,
 } from "./map/map-reference";
+import { mapCategoryAttributes } from "./map/map-category-attributes";
 import { mapTransactions } from "./map/map-transactions";
 import { mapClassificationTags } from "./map/map-classifications";
 import { mapSecurities, tradedSecurityHandles } from "./map/map-securities";
@@ -388,6 +390,60 @@ export function mappingSummary(tables: MnyTables): string[] {
   ];
 }
 
+/** `value xN, ...` over a list, most frequent first. */
+function tally(values: readonly string[]): string {
+  const counts = new Map<string, number>();
+  for (const value of values) {
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return (
+    [...counts]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([value, count]) => `${value} x${count}`)
+      .join(", ") || "none"
+  );
+}
+
+/**
+ * What the category dialog's other settings map to over the whole tree:
+ * groups, Mark as, abbreviations, comments and tax lines
+ * (`docs/future-plans/category-tax-groups.md` section 10). The tax counts are
+ * the ones a manual run on a real file is checked against, since such a file
+ * is never committed.
+ */
+export function categoryAttributesSummary(tables: MnyTables): string[] {
+  const attributes = mapCategoryAttributes({
+    reference: tables.reference,
+    categories: mapCategories(tables.reference, null),
+  });
+  const all = [...attributes.byHandle.values()];
+  const taxed = all.filter((category) => category.taxTreatment !== null);
+  const formName = new Map(
+    attributes.forms.map((form) => [form.key, form.name]),
+  );
+  const { linked, unlinked, otherSourceTypes } = attributes.taxSources;
+
+  return [
+    "category attributes:",
+    `  locale (lcid):   ${tables.reference.defaults?.localeId ?? "unknown"} (tax catalogue: ${attributes.editions.length > 0 ? attributes.editions.join(" + ") : "none, neutral lines"})`,
+    `  groups used:     ${attributes.groups.length}${attributes.groups.length > 0 ? ` (${attributes.groups.map((group) => `${group.id} ${group.name}`).join(", ")})` : ""}`,
+    `  marks:           ${tally(all.flatMap((category) => (category.budgetMark ? [category.budgetMark] : [])))}`,
+    `  abbreviations:   ${all.filter((category) => category.abbreviation !== null).length}`,
+    `  comments:        ${all.filter((category) => category.comment !== null).length}`,
+    `  tax categories:  ${taxed.length} (${tally(taxed.map((category) => category.taxTreatment as string))}); ${all.filter((category) => category.taxInclude).length} with Include on Tax Reports`,
+    `  tax forms:       ${attributes.forms.length} (${tally(all.flatMap((category) => (category.tax ? [formName.get(category.tax.formKey) ?? category.tax.formKey] : [])))})`,
+    `  tax lines:       ${attributes.lines.length}`,
+    tables.reference.taxSourcesAvailability.present
+      ? `  TXSRC rows:      ${linked} linked, ${unlinked} for categories not imported, ${otherSourceTypes} of another srct`
+      : "  TXSRC rows:      no TXSRC table in this Money version",
+    `  warnings:${attributes.warnings.length > 0 ? "" : "        none"}`,
+    ...summarizeWarnings(attributes.warnings).map(
+      (warning) =>
+        `    ${warning.code.padEnd(32)} ${String(warning.count).padStart(6)}  ${warning.samples.join(", ")}`,
+    ),
+  ];
+}
+
 /** Formats the report as lines so the shape is testable without stdout capture. */
 export function inspect(
   buffer: Buffer,
@@ -445,6 +501,8 @@ export function inspect(
       ...signSummary(tables, db),
       "",
       ...mappingSummary(tables),
+      "",
+      ...categoryAttributesSummary(tables),
     );
     mappedAt = Date.now();
     sample();

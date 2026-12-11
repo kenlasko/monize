@@ -112,6 +112,28 @@ export const MNY_WARNING_CODES = [
    * Monize's rate history and provider instead.
    */
   "crossCurrencyTradeMarketRate",
+  /**
+   * `CAT.lType` gave a Mark as that does not fit the category's resolved type
+   * (an income mark on an expense category), or a code outside 0-3; the
+   * category imports without a mark (category-tax-groups plan section 6).
+   */
+  "categoryMarkDropped",
+  /** `CAT.lConcept` named a group id outside Money's built-in list; the category imports with no group. */
+  "unknownCategoryGroup",
+  /**
+   * Two categories share an abbreviation (`CAT.szAls`), ignoring case; the one
+   * with the lowest `hcat` keeps it and the others import without one.
+   */
+  "duplicateCategoryAbbreviation",
+  /** A category has more than one `TXSRC` row; the lowest `htxsrc` wins. */
+  "duplicateCategoryTaxLine",
+  /**
+   * A tax line whose meaning this file's edition of Money does not tell
+   * (no catalogue for its `DHD.lcid`, or a refnum the catalogue lacks). It
+   * imports as a neutral "Line <n>" on the form "Microsoft Money tax lines",
+   * for the user to rename (plan section 10.4).
+   */
+  "neutralTaxLine",
   /** A KMyMoney account or security uses a currency code Monize cannot hold; its rows are skipped. */
   "unsupportedCurrencyCode",
   /** A transaction with a single split cannot balance and is imported as far as it can be. */
