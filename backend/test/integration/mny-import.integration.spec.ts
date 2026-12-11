@@ -1619,14 +1619,16 @@ describe("mny writers (integration)", () => {
     it("does not re-create the schedule on a second import of the same file", async () => {
       const { mappedBills, billInput } = await setup("2026-08-01");
 
-      await inTransaction((manager) =>
+      const first = await inTransaction((manager) =>
         writeBills(manager, userId, { ...billInput, bills: mappedBills.bills }),
       );
       const second = await inTransaction((manager) =>
         writeBills(manager, userId, { ...billInput, bills: mappedBills.bills }),
       );
 
-      expect(second).toEqual({ created: 0, reused: 1 });
+      expect(second).toMatchObject({ created: 0, reused: 1 });
+      // The reused bill resolves to the schedule the first import created.
+      expect([...second.idByHandle]).toEqual([...first.idByHandle]);
       await expect(
         dataSource
           .getRepository(ScheduledTransaction)
