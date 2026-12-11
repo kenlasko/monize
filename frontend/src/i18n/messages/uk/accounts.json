@@ -58,7 +58,8 @@
       "label": "Групувати рахунки за",
       "type": "За типом",
       "institution": "За установою",
-      "noInstitution": "Без установи"
+      "noInstitution": "Без установи",
+      "unnamedInstitution": "Установа без назви"
     },
     "columns": {
       "accountName": "Назва рахунку",

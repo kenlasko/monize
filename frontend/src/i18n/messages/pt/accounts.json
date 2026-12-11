@@ -58,7 +58,8 @@
       "label": "Agrupar contas por",
       "type": "Por tipo",
       "institution": "Por instituição",
-      "noInstitution": "Sem instituição"
+      "noInstitution": "Sem instituição",
+      "unnamedInstitution": "Instituição sem nome"
     },
     "columns": {
       "accountName": "Nome da Conta",

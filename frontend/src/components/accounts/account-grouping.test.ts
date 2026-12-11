@@ -1,11 +1,16 @@
 import { describe, it, expect } from 'vitest';
+import type { Account } from '@/types/account';
+import type { Institution } from '@/types/institution';
 import {
   NO_INSTITUTION_GROUP_KEY,
   institutionGroupKey,
-  institutionIdOfGroupKey,
+  institutionGroupLabel,
   normalizeAccountGroupBy,
   orderInstitutionGroupKeys,
 } from './account-grouping';
+
+const account = (institutionId: string | null, institution: string | null = null) =>
+  ({ institutionId, institution }) as Account;
 
 describe('account-grouping', () => {
   it('normalizes a stored grouping, defaulting to type', () => {
@@ -15,18 +20,21 @@ describe('account-grouping', () => {
     expect(normalizeAccountGroupBy(null)).toBe('type');
   });
 
-  it('keys an account by a known institution, else the no-institution group', () => {
-    const known = new Set(['i1']);
-    expect(institutionGroupKey('i1', known)).toBe('institution:i1');
-    expect(institutionGroupKey('i2', known)).toBe(NO_INSTITUTION_GROUP_KEY);
-    expect(institutionGroupKey(null, known)).toBe(NO_INSTITUTION_GROUP_KEY);
-    expect(institutionGroupKey(undefined, new Map([['i1', {}]]))).toBe(NO_INSTITUTION_GROUP_KEY);
+  it('keys an account by its institution id, its legacy name, or none, never colliding with a type', () => {
+    expect(institutionGroupKey(account('i1'))).toBe('institution:i1');
+    expect(institutionGroupKey(account(null, 'Old Bank'))).toBe('institution:name:Old Bank');
+    expect(institutionGroupKey(account(null))).toBe(NO_INSTITUTION_GROUP_KEY);
+    expect(NO_INSTITUTION_GROUP_KEY.startsWith('institution:')).toBe(true);
   });
 
-  it('reads the institution id back out of a key', () => {
-    expect(institutionIdOfGroupKey('institution:i1')).toBe('i1');
-    expect(institutionIdOfGroupKey(NO_INSTITUTION_GROUP_KEY)).toBeNull();
-    expect(institutionIdOfGroupKey('CHEQUING')).toBeNull();
+  it('labels an unresolvable institution apart from having none', () => {
+    const byId = new Map<string, Institution>([['i1', { id: 'i1', name: 'Acme' } as Institution]]);
+    const fallbacks = { none: 'None', unnamed: 'Unnamed' };
+    expect(institutionGroupLabel(account('i1', 'Stale'), byId, fallbacks)).toBe('Acme');
+    expect(institutionGroupLabel(account('i2', 'Owner Bank'), byId, fallbacks)).toBe('Owner Bank');
+    expect(institutionGroupLabel(account('i2'), byId, fallbacks)).toBe('Unnamed');
+    expect(institutionGroupLabel(account(null, 'Old Bank'), byId, fallbacks)).toBe('Old Bank');
+    expect(institutionGroupLabel(account(null), byId, fallbacks)).toBe('None');
   });
 
   it('orders institutions by name, case-insensitively and numerically, with none last', () => {

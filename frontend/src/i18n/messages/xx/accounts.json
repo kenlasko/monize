@@ -58,7 +58,8 @@
       "label": "[XX-Group accounts by-XX]",
       "type": "[XX-By Type-XX]",
       "institution": "[XX-By Institution-XX]",
-      "noInstitution": "[XX-No Institution-XX]"
+      "noInstitution": "[XX-No Institution-XX]",
+      "unnamedInstitution": "[XX-Institution Not Named-XX]"
     },
     "columns": {
       "accountName": "[XX-Account Name-XX]",

@@ -58,7 +58,8 @@
       "label": "Konten gruppieren nach",
       "type": "Nach Typ",
       "institution": "Nach Institut",
-      "noInstitution": "Kein Institut"
+      "noInstitution": "Kein Institut",
+      "unnamedInstitution": "Institut ohne Namen"
     },
     "columns": {
       "accountName": "Kontoname",

@@ -58,7 +58,8 @@
       "label": "계좌 그룹 기준",
       "type": "유형별",
       "institution": "금융기관별",
-      "noInstitution": "금융기관 없음"
+      "noInstitution": "금융기관 없음",
+      "unnamedInstitution": "이름 없는 금융기관"
     },
     "columns": {
       "accountName": "계정명",

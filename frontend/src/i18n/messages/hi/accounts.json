@@ -58,7 +58,8 @@
       "label": "खातों को समूहित करें",
       "type": "प्रकार के अनुसार",
       "institution": "संस्थान के अनुसार",
-      "noInstitution": "कोई संस्थान नहीं"
+      "noInstitution": "कोई संस्थान नहीं",
+      "unnamedInstitution": "बिना नाम का संस्थान"
     },
     "columns": {
       "accountName": "खाते का नाम",

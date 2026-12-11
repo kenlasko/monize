@@ -58,7 +58,8 @@
       "label": "Rekeningen groeperen op",
       "type": "Op type",
       "institution": "Op instelling",
-      "noInstitution": "Geen instelling"
+      "noInstitution": "Geen instelling",
+      "unnamedInstitution": "Instelling zonder naam"
     },
     "columns": {
       "accountName": "Rekeningnaam",

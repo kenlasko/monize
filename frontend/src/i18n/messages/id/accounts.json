@@ -58,7 +58,8 @@
       "label": "Kelompokkan akun menurut",
       "type": "Menurut Jenis",
       "institution": "Menurut Lembaga",
-      "noInstitution": "Tanpa Lembaga"
+      "noInstitution": "Tanpa Lembaga",
+      "unnamedInstitution": "Lembaga Tanpa Nama"
     },
     "columns": {
       "accountName": "Nama Akun",

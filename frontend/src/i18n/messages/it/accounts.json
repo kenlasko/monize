@@ -58,7 +58,8 @@
       "label": "Raggruppa i conti per",
       "type": "Per tipo",
       "institution": "Per istituto",
-      "noInstitution": "Nessun istituto"
+      "noInstitution": "Nessun istituto",
+      "unnamedInstitution": "Istituto senza nome"
     },
     "columns": {
       "accountName": "Nome conto",

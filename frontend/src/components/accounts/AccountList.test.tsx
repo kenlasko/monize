@@ -3464,8 +3464,10 @@ describe('AccountList', () => {
       createAccount({ id: 'a2', name: 'Zed Card', accountType: 'CREDIT_CARD', institutionId: 'i-zed', currentBalance: -40 }),
       createAccount({ id: 'a3', name: 'Acme Sav', accountType: 'SAVINGS', institutionId: 'i-acme', currentBalance: 50 }),
       createAccount({ id: 'a4', name: 'Wallet', accountType: 'CASH', institutionId: null, currentBalance: 7 }),
-      // An institution the reader cannot see (a joint account's owner's).
-      createAccount({ id: 'a5', name: 'Joint', accountType: 'CHEQUING', institutionId: 'i-other', currentBalance: 3 }),
+      // An institution the reader cannot look up (a joint account's owner's):
+      // named from the account's own text, never filed as having none.
+      createAccount({ id: 'a5', name: 'Joint', accountType: 'CHEQUING', institutionId: 'i-other', institution: 'Other Bank', currentBalance: 3 }),
+      createAccount({ id: 'a6', name: 'Mystery', accountType: 'CHEQUING', institutionId: 'i-gone', currentBalance: 2 }),
     ];
     const renderList = () =>
       render(
@@ -3487,23 +3489,28 @@ describe('AccountList', () => {
       const group = screen.getByRole('group', { name: 'Group accounts by' });
       expect(within(group).getByRole('button', { name: 'By Type' })).toHaveAttribute('aria-pressed', 'true');
       expect(within(group).getByRole('button', { name: 'By Institution' })).toHaveAttribute('aria-pressed', 'false');
-      expect(headerTexts()).toHaveLength(4);
+      expect(headerTexts()).toHaveLength(4); // Chequing, Cash, Savings, Credit Card
       expect(headerTexts().some((h) => h.includes('Zed Bank'))).toBe(false);
     });
 
-    it('groups by institution in name order, with unknown institutions last, and totals each group', () => {
+    it('groups by institution in name order, with no institution last, and totals each group', () => {
       renderList();
       fireEvent.click(screen.getByRole('button', { name: 'By Institution' }));
 
       const headers = headerTexts();
-      expect(headers).toHaveLength(3);
+      expect(headers).toHaveLength(5);
       expect(headers[0]).toContain('Acme Credit Union');
       expect(headers[0]).toContain('$50.00');
-      expect(headers[1]).toContain('Zed Bank');
-      expect(headers[1]).toContain('2 accounts');
-      expect(headers[1]).toContain('$60.00');
-      expect(headers[2]).toContain('No Institution');
-      expect(headers[2]).toContain('$10.00');
+      expect(headers[1]).toContain('Institution Not Named');
+      expect(headers[1]).toContain('$2.00');
+      expect(headers[2]).toContain('Other Bank');
+      expect(headers[2]).toContain('$3.00');
+      expect(headers[3]).toContain('Zed Bank');
+      expect(headers[3]).toContain('2 accounts');
+      expect(headers[3]).toContain('$60.00');
+      expect(headers[4]).toContain('No Institution');
+      expect(headers[4]).toContain('1 account');
+      expect(headers[4]).toContain('$7.00');
       expect(localStorage.getItem('accounts.groupBy')).toBe(JSON.stringify('institution'));
     });
 

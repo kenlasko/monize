@@ -58,7 +58,8 @@
       "label": "帳戶分組方式",
       "type": "依類型",
       "institution": "依機構",
-      "noInstitution": "無機構"
+      "noInstitution": "無機構",
+      "unnamedInstitution": "未命名機構"
     },
     "columns": {
       "accountName": "科目名稱",

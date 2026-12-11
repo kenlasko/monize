@@ -58,7 +58,8 @@
       "label": "勘定科目のグループ化",
       "type": "種類別",
       "institution": "金融機関別",
-      "noInstitution": "金融機関なし"
+      "noInstitution": "金融機関なし",
+      "unnamedInstitution": "名前のない金融機関"
     },
     "columns": {
       "accountName": "勘定科目名",

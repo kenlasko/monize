@@ -58,7 +58,8 @@
       "label": "Group accounts by",
       "type": "By Type",
       "institution": "By Institution",
-      "noInstitution": "No Institution"
+      "noInstitution": "No Institution",
+      "unnamedInstitution": "Institution Not Named"
     },
     "columns": {
       "accountName": "Account Name",

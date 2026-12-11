@@ -58,7 +58,8 @@
       "label": "账户分组方式",
       "type": "按类型",
       "institution": "按机构",
-      "noInstitution": "无机构"
+      "noInstitution": "无机构",
+      "unnamedInstitution": "未命名机构"
     },
     "columns": {
       "accountName": "账户名称",

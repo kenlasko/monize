@@ -58,7 +58,8 @@
       "label": "Hesapları gruplandır",
       "type": "Türe Göre",
       "institution": "Kuruma Göre",
-      "noInstitution": "Kurum Yok"
+      "noInstitution": "Kurum Yok",
+      "unnamedInstitution": "Adsız Kurum"
     },
     "columns": {
       "accountName": "Hesap Adı",

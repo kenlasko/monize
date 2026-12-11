@@ -1,3 +1,7 @@
+import type { Account } from '@/types/account';
+import type { Institution } from '@/types/institution';
+import { INSTITUTION_NONE, institutionKeyFor } from '@/components/reports/account-balances/grouping';
+
 /**
  * How the Accounts list groups its rows: by account type (the default) or by
  * the institution each account is held at. The choice is a view setting, not a
@@ -16,29 +20,40 @@ export function normalizeAccountGroupBy(value: unknown): AccountGroupBy {
     : DEFAULT_ACCOUNT_GROUP_BY;
 }
 
+/**
+ * Prefixed so an institution group can never collide with an account-type
+ * group key in the collapsed-groups set they share.
+ */
 const INSTITUTION_GROUP_PREFIX = 'institution:';
 
-/**
- * The group of accounts with no institution, or with one the reader cannot see
- * (a joint account's institution belongs to its owner). Prefixed so it can
- * never collide with an account-type group key in the collapsed-groups set.
- */
-export const NO_INSTITUTION_GROUP_KEY = `${INSTITUTION_GROUP_PREFIX}none`;
+/** The group of accounts filed under no institution at all. */
+export const NO_INSTITUTION_GROUP_KEY = `${INSTITUTION_GROUP_PREFIX}${INSTITUTION_NONE}`;
 
-/** The group key of an account when grouping by institution. */
-export function institutionGroupKey(
-  institutionId: string | null | undefined,
-  knownInstitutionIds: ReadonlySet<string> | ReadonlyMap<string, unknown>,
-): string {
-  return institutionId && knownInstitutionIds.has(institutionId)
-    ? `${INSTITUTION_GROUP_PREFIX}${institutionId}`
-    : NO_INSTITUTION_GROUP_KEY;
+/**
+ * The group key of an account when grouping by institution: the same buckets
+ * the Account Balances report uses (`institutionKeyFor`), so an account whose
+ * institution the reader cannot look up (a joint account's owner's, or a
+ * failed institutions fetch) keeps its own group instead of being filed as
+ * having none.
+ */
+export function institutionGroupKey(account: Account): string {
+  return `${INSTITUTION_GROUP_PREFIX}${institutionKeyFor(account)}`;
 }
 
-/** The institution id inside a group key, or `null` for the no-institution group. */
-export function institutionIdOfGroupKey(key: string): string | null {
-  if (key === NO_INSTITUTION_GROUP_KEY || !key.startsWith(INSTITUTION_GROUP_PREFIX)) return null;
-  return key.slice(INSTITUTION_GROUP_PREFIX.length);
+/**
+ * The header name of an account's institution group: the institution's name,
+ * else the account's own legacy institution text, else `unnamed`. "No
+ * institution" is only for an account filed under none.
+ */
+export function institutionGroupLabel(
+  account: Account,
+  institutionsById: ReadonlyMap<string, Institution>,
+  fallbacks: { none: string; unnamed: string },
+): string {
+  const key = institutionKeyFor(account);
+  if (key === INSTITUTION_NONE) return fallbacks.none;
+  const named = account.institutionId ? institutionsById.get(account.institutionId)?.name : undefined;
+  return named ?? account.institution ?? fallbacks.unnamed;
 }
 
 /**

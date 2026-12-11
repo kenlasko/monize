@@ -58,7 +58,8 @@
       "label": "Regrouper les comptes par",
       "type": "Par type",
       "institution": "Par établissement",
-      "noInstitution": "Aucun établissement"
+      "noInstitution": "Aucun établissement",
+      "unnamedInstitution": "Établissement sans nom"
     },
     "columns": {
       "accountName": "Nom du compte",

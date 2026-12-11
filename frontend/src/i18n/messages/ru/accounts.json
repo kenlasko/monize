@@ -58,7 +58,8 @@
       "label": "Группировать счета по",
       "type": "По типу",
       "institution": "По учреждению",
-      "noInstitution": "Без учреждения"
+      "noInstitution": "Без учреждения",
+      "unnamedInstitution": "Учреждение без названия"
     },
     "columns": {
       "accountName": "Название счёта",
