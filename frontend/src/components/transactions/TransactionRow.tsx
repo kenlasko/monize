@@ -330,7 +330,7 @@ export const TransactionRow = memo(function TransactionRow({
   // True for every column not hidden, structural ones included; the register
   // column guard reads the `isVisible('<id>') &&` gates out of this file.
   const isVisible = (id: string) => !hidden.has(id);
-  const payeeLayout = registerPayeeLayout(density);
+  const payeeLayout = registerPayeeLayout(density, isVisible('description'));
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
   const tb = useTranslations('budgets');

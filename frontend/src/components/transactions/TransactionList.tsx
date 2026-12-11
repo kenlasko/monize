@@ -726,8 +726,8 @@ export function TransactionList({
   // commit and on every resize. The key is everything that moves the other
   // columns' widths, so a new page or a column shown again is measured afresh.
   const descriptionLayoutKey = useMemo(
-    () => [transactions, hiddenColumns, density, isSingleAccountView, showRunningBalance, showFxColumns, selectionMode],
-    [transactions, hiddenColumns, density, isSingleAccountView, showRunningBalance, showFxColumns, selectionMode],
+    () => [transactions, hiddenColumns, density, isSingleAccountView, showRunningBalance, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
+    [transactions, hiddenColumns, density, isSingleAccountView, showRunningBalance, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
   );
   const { wrapperRef: registerWrapperRef, squeezed: descriptionSqueezed } =
     useRegisterDescriptionFit(descriptionLayoutKey);

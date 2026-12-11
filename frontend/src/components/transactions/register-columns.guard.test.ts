@@ -309,18 +309,28 @@ describe('the register column contract', () => {
     // sticky Actions column (issue #1470). Normal wraps: `wrap-anywhere`, not
     // `break-words`, is what lowers the min-content. Compact and Dense keep
     // one line inside `minmax(0, max-content)` tracks, whose min-content is 0.
-    const normal = registerPayeeLayout('normal');
+    const normal = registerPayeeLayout('normal', true);
+    expect(registerPayeeLayout('normal', false)).toEqual(normal);
     expect(normal.name.split(' ')).toContain('sm:wrap-anywhere');
     expect(normal.name.split(' ')).not.toContain('truncate');
     for (const density of ['compact', 'dense'] as const) {
-      const layout = registerPayeeLayout(density);
-      expect(layout.name).toContain('truncate');
-      expect(layout.container.split(' ')).toContain('sm:grid');
-      expect(layout.container).toContain('sm:auto-cols-[minmax(0,max-content)]');
-      // From the low tier the payee outranks Description instead: a flex row
-      // and a name whose min-content claims its width up to the share.
-      expect(layout.container).toContain(`@min-[${PRIORITY_MIN_WIDTH_PX.fits}px]:flex`);
-      expect(layout.name).toContain(REGISTER_PAYEE_PRIORITY_SHARE);
+      for (const drawn of [true, false]) {
+        const layout = registerPayeeLayout(density, drawn);
+        expect(layout.name).toContain('truncate');
+        expect(layout.container.split(' ')).toContain('sm:grid');
+        expect(layout.container).toContain('sm:auto-cols-[minmax(0,max-content)]');
+      }
+      // From where Description may appear, and only while the row draws
+      // one, the payee outranks it instead: a flex row and a name whose
+      // min-content claims its width up to the share.
+      const beside = registerPayeeLayout(density, true);
+      expect(beside.container).toContain(`@min-[${PRIORITY_MIN_WIDTH_PX.fits}px]:flex`);
+      expect(beside.name).toContain(REGISTER_PAYEE_PRIORITY_SHARE);
+      // With no Description there is nothing to outrank: the claim would cut
+      // the name to 20cqw under its 35cqw cap and hold the column open.
+      const alone = registerPayeeLayout(density, false);
+      expect(alone.container).not.toContain(':flex');
+      expect(alone.name).not.toContain(REGISTER_PAYEE_PRIORITY_SHARE);
     }
     // Normal wraps the name inside whatever width the column gets.
     expect(normal.name).not.toContain(REGISTER_PAYEE_PRIORITY_SHARE);
@@ -332,8 +342,10 @@ describe('the register column contract', () => {
     // Dense. So nothing that lowers the min-content may apply unprefixed.
     expect(normal.name).toContain('max-sm:truncate');
     expect(normal.name).not.toMatch(/(^|\s)wrap-anywhere/);
-    for (const density of ['normal', 'compact', 'dense'] as const) {
-      const layout = registerPayeeLayout(density);
+    for (const [density, drawn] of [
+      ['normal', true], ['compact', true], ['dense', true], ['compact', false], ['dense', false],
+    ] as const) {
+      const layout = registerPayeeLayout(density, drawn);
       expect(layout.container.split(' ')).toContain('flex');
       expect(layout.container).not.toMatch(/(^|\s)(grid|grid-flow-col|auto-cols-\S+)(\s|$)/);
     }
@@ -343,7 +355,7 @@ describe('the register column contract', () => {
     const row = withoutComments(
       REGISTER_SOURCES['/src/components/transactions/TransactionRow.tsx'],
     );
-    expect(row).toContain('registerPayeeLayout(density)');
+    expect(row).toContain("registerPayeeLayout(density, isVisible('description'))");
     expect(row).not.toMatch(/truncate \$\{REGISTER_PAYEE_NAME_CAP\}/);
     expect(row.match(/\$\{payeeLayout\.name\} \$\{REGISTER_PAYEE_NAME_CAP\}/g) ?? []).toHaveLength(2);
   });

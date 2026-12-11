@@ -62,10 +62,13 @@ function descriptionContentWidth(wrapper: HTMLElement): number | null {
  * the register's edge, and leaves it out otherwise.
  *
  * `layoutKey` is anything whose change can move the other columns' widths
- * (the page of rows, density, the reader's hidden set, the Account column):
- * a new key forgets a squeeze, so the next commit measures again. The
- * measurement after a commit runs in a layout effect, before the browser
- * paints, so a Description that still does not fit is never drawn.
+ * (the page of rows, density, the reader's hidden set, the Account column,
+ * the UI style, the category labels): a new key forgets a squeeze, so the
+ * next commit measures again. That measurement runs in a layout effect,
+ * before the browser paints, so a Description that still does not fit is
+ * never drawn. The register is measured again when its width changes, when
+ * its wrapper is mounted afresh, and once the page's web fonts have loaded
+ * (text set in a fallback font has other widths).
  *
  * Returns the callback ref for the register's scroll wrapper (the
  * `@container` the tiers measure) and whether Description is squeezed out.
@@ -104,11 +107,33 @@ export function useRegisterDescriptionFit(layoutKey: unknown): {
     }
   }, []);
 
-  // After every commit that draws Description, measure it before paint.
+  // After a commit that draws Description on a new layout, measure it before
+  // paint. `layoutKey` is a dependency for what it stands for, not read here.
   useLayoutEffect(() => {
     squeezedAtRef.current = squeezedAt;
     if (wrapper && squeezedAt === null) evaluate(wrapper);
-  });
+  }, [wrapper, squeezedAt, layoutKey, evaluate]);
+
+  // Once the web fonts are in, every width may have moved without the
+  // register's own width changing: measure a drawn Description, retry a
+  // squeezed one.
+  useEffect(() => {
+    const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+    if (!wrapper || !fonts?.ready) return;
+    let live = true;
+    void fonts.ready.then(() => {
+      if (!live) return;
+      if (squeezedAtRef.current === null) {
+        evaluate(wrapper);
+      } else {
+        squeezedAtRef.current = null;
+        setSqueezedAt(null);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [wrapper, evaluate]);
 
   // And whenever the register itself changes width.
   useEffect(() => {
@@ -125,5 +150,20 @@ export function useRegisterDescriptionFit(layoutKey: unknown): {
     return () => observer.disconnect();
   }, [wrapper, evaluate]);
 
-  return { wrapperRef: setWrapper, squeezed: squeezedAt !== null };
+  // A wrapper mounted afresh (the table branch coming back after the phone
+  // card, Pebble or an empty page) is measured afresh, not under the last
+  // one's squeeze. Only a DIFFERENT element resets: a caller whose ref
+  // callback is a new function each render has the same element detached and
+  // reattached every commit, and resetting on that would undo every squeeze.
+  const attachedRef = useRef<HTMLDivElement | null>(null);
+  const wrapperRef = useCallback((element: HTMLDivElement | null) => {
+    setWrapper(element);
+    if (element && element !== attachedRef.current) {
+      attachedRef.current = element;
+      squeezedAtRef.current = null;
+      setSqueezedAt(null);
+    }
+  }, []);
+
+  return { wrapperRef, squeezed: squeezedAt !== null };
 }

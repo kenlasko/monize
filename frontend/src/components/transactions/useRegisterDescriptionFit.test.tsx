@@ -61,7 +61,15 @@ class StubResizeObserver {
   unobserve() {}
 }
 
-function Probe({ layoutKey, drawn = true }: { layoutKey: unknown; drawn?: boolean }) {
+function Probe({
+  layoutKey,
+  drawn = true,
+  wrapperKey = 'table',
+}: {
+  layoutKey: unknown;
+  drawn?: boolean;
+  wrapperKey?: string;
+}) {
   const { wrapperRef, squeezed } = useRegisterDescriptionFit(layoutKey);
   const stubWrapper = (element: HTMLDivElement | null) => {
     if (element) {
@@ -77,7 +85,7 @@ function Probe({ layoutKey, drawn = true }: { layoutKey: unknown; drawn?: boolea
     element.getBoundingClientRect = () => ({ width: geometry.cell ?? 0 }) as DOMRect;
   };
   return (
-    <div ref={stubWrapper}>
+    <div key={wrapperKey} ref={stubWrapper}>
       <span>{squeezed ? 'squeezed' : 'drawn'}</span>
       <table>
         <tbody>
@@ -177,6 +185,49 @@ describe('useRegisterDescriptionFit', () => {
     geometry.cell = MIN - 20; // would squeeze if measured
     act(() => resize?.()); // same width as the first callback
     expect(before).toHaveTextContent('drawn');
+  });
+
+  it('measures a wrapper mounted afresh, not under the last one\'s squeeze', () => {
+    stubObserver();
+    geometry.cell = MIN - 10;
+    const { rerender } = render(<Probe layoutKey="page-1" />);
+    expect(screen.getByText('squeezed')).toBeInTheDocument();
+    // The table branch comes back (after the phone card, say) at the same
+    // width and on the same rows, but with room now.
+    geometry.cell = MIN + 100;
+    rerender(<Probe layoutKey="page-1" wrapperKey="table-again" />);
+    expect(screen.getByText('drawn')).toBeInTheDocument();
+  });
+
+  it('measures again once the web fonts have loaded', async () => {
+    stubObserver();
+    let loaded: () => void = () => {};
+    const ready = new Promise<void>((resolve) => {
+      loaded = resolve;
+    });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    try {
+      geometry.cell = MIN - 10; // the fallback font's widths
+      render(<Probe layoutKey="page-1" />);
+      expect(screen.getByText('squeezed')).toBeInTheDocument();
+      geometry.cell = MIN + 100; // the web font's
+      await act(async () => {
+        loaded();
+        await ready;
+      });
+      expect(screen.getByText('drawn')).toBeInTheDocument();
+
+      // And a drawn Description that the loaded font no longer fits goes.
+      geometry.cell = MIN - 10;
+      Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: Promise.resolve() } });
+      const { unmount } = render(<Probe layoutKey="other" wrapperKey="second" />);
+      // Measured before paint against the narrow cell already.
+      expect(screen.getAllByText('squeezed').length).toBeGreaterThan(0);
+      unmount();
+    } finally {
+      // @ts-expect-error -- jsdom has no FontFaceSet; restore its absence
+      delete document.fonts;
+    }
   });
 
   it('keeps Description drawn where there is no ResizeObserver', () => {

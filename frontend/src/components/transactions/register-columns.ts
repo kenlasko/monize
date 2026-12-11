@@ -345,7 +345,9 @@ export const REGISTER_PAYEE_PRIORITY_SHARE =
  *   payee sat at its floor. There the row turns back into a flex row and
  *   the name is `w-max` under `REGISTER_PAYEE_PRIORITY_SHARE`, so its
  *   min-content is its full width up to that bound: Payee is sized before
- *   Description is.
+ *   Description is. Only while the row draws a Description
+ *   (`descriptionDrawn`): without one there is nothing to outrank, and the
+ *   claim would only shorten the name and hold the column open.
  *
  * **Below `sm` (phones) none of this applies**: the name is a plain
  * `truncate` in a flex row, as it was before, so its min-content holds the
@@ -358,15 +360,23 @@ export const REGISTER_PAYEE_PRIORITY_SHARE =
  * payee: the table overflowed a 1280px register by 259px at Normal and 115px
  * at Compact before, 0px at both after.
  */
-export function registerPayeeLayout(density: 'normal' | 'compact' | 'dense'): {
+export function registerPayeeLayout(
+  density: 'normal' | 'compact' | 'dense',
+  descriptionDrawn: boolean,
+): {
   container: string;
   name: string;
 } {
-  return density === 'normal'
-    ? { container: 'flex items-center gap-2 min-w-0', name: 'max-sm:truncate sm:wrap-anywhere' }
-    : {
-        container:
-          'flex items-center gap-2 min-w-0 sm:grid sm:grid-flow-col sm:auto-cols-[minmax(0,max-content)] @min-[900px]:flex',
-        name: `truncate ${REGISTER_PAYEE_PRIORITY_SHARE}`,
-      };
+  if (density === 'normal') {
+    return { container: 'flex items-center gap-2 min-w-0', name: 'max-sm:truncate sm:wrap-anywhere' };
+  }
+  const grid =
+    'flex items-center gap-2 min-w-0 sm:grid sm:grid-flow-col sm:auto-cols-[minmax(0,max-content)]';
+  // The claim is only against Description, so it applies only where the row
+  // draws one: with Description hidden by the reader, by Folio or for want of
+  // room, a claim would cut the name to 20cqw under a 35cqw cap and hold the
+  // column open with nothing left to yield.
+  return descriptionDrawn
+    ? { container: `${grid} @min-[900px]:flex`, name: `truncate ${REGISTER_PAYEE_PRIORITY_SHARE}` }
+    : { container: grid, name: 'truncate' };
 }
