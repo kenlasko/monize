@@ -68,7 +68,10 @@ describe("BASIS_CHARGE_ACTIONS", () => {
         InvestmentAction.REINVEST_INTEREST,
         InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
         InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
+        InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
         InvestmentAction.RETURN_OF_CAPITAL,
+        InvestmentAction.SHORT_SELL,
+        InvestmentAction.BUY_TO_COVER,
       ].sort(),
     );
   });

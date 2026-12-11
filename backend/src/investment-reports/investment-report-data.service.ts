@@ -753,7 +753,9 @@ export class InvestmentReportDataService {
           tx.action,
           quantity,
         );
-        if (tx.action === InvestmentAction.BUY) state.purchases += totalAmount;
+        if (baseInvestmentAction(tx.action) === InvestmentAction.BUY) {
+          state.purchases += totalAmount;
+        }
         if (baseInvestmentAction(tx.action) === InvestmentAction.REINVEST) {
           // A reinvested distribution is income as surely as a cash one, so
           // `value + income - cost` nets the reinvestment to the distribution

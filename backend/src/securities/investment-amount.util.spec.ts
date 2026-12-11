@@ -50,6 +50,40 @@ describe("investment-amount.util", () => {
     });
   });
 
+  // docs/specs/money-investment-activities.md (issue #2975).
+  describe("an other expense", () => {
+    const expense = {
+      action: InvestmentAction.MISC_EXPENSE,
+      quantity: null,
+      price: null,
+      commission: 25,
+    };
+
+    it("is its charges and nothing else", () => {
+      expect(actionCarriesTotal(InvestmentAction.MISC_EXPENSE)).toBe(true);
+      expect(deriveInvestmentTotal(expense)).toBe(25);
+      expect(
+        deriveInvestmentTotal({ ...expense, quantity: 3, price: 10 }),
+      ).toBe(25);
+    });
+
+    it("keeps its charges as its total whatever total a caller sends", () => {
+      expect(
+        resolveInvestmentAmounts({ ...expense, totalAmount: 40 }).totalAmount,
+      ).toBe(25);
+    });
+
+    it("re-derives from its charges when an edit sends a different total", () => {
+      expect(
+        resolveEditedInvestmentAmounts({
+          prior: { ...expense, totalAmount: 25 },
+          next: { ...expense, commission: 30 },
+          stated: { totalAmount: 40 },
+        }).totalAmount,
+      ).toBe(30);
+    });
+  });
+
   describe("derivePriceFromTotal", () => {
     // The statement's figure: 141 shares realised 820.9081, which is not
     // 141 x 5.82 (= 820.62). The price is what the total says it was.

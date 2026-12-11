@@ -18,6 +18,11 @@ export const EMBEDDED_INVESTMENT_SPLIT_ACTIONS: ReadonlySet<InvestmentAction> =
     InvestmentAction.REINVEST_INTEREST,
     InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
     InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
+    InvestmentAction.CAPITAL_GAIN_MEDIUM,
+    InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
+    InvestmentAction.MISC_INCOME,
+    InvestmentAction.SHORT_SELL,
+    InvestmentAction.BUY_TO_COVER,
     // Cash in like a dividend; the basis reduction is the replay's, not the split's.
     InvestmentAction.RETURN_OF_CAPITAL,
   ]);
@@ -33,7 +38,7 @@ export function isInvestmentActionAllowedInSplit(
  * before any FX conversion. Used by transaction-split validation to ensure the
  * embedded investment split's amount matches the implied cash side.
  *
- * Negative = cash leaves the brokerage cash account (BUY).
+ * Negative = cash leaves the brokerage cash account (BUY, MISC_EXPENSE).
  * Positive = cash arrives in the brokerage cash account (SELL, DIVIDEND,
  *            RETURN_OF_CAPITAL, etc).
  * Zero     = no cash side (REINVEST and the share-only actions).
@@ -78,6 +83,9 @@ export function computeInvestmentCashImpact(
     case InvestmentAction.RETURN_OF_CAPITAL:
       // Gross less charges, the deposit (INV-CHARGE-002).
       return stated === null ? (q || 1) * p - c : stated;
+    case InvestmentAction.MISC_EXPENSE:
+      // Its charges, paid out of the cash account.
+      return stated === null ? -c : -stated;
     case InvestmentAction.REINVEST:
       return 0;
     default:

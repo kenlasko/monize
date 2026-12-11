@@ -156,11 +156,11 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   manage_payees: 2860,
   generate_report: 2800,
   get_portfolio_summary: 2880,
-  list_investment_transactions: 2720,
+  list_investment_transactions: 2890,
   list_capital_gains: 2050,
   lookup_securities: 1340,
   manage_securities: 3912,
-  manage_investment_transactions: 4917,
+  manage_investment_transactions: 5090,
   list_upcoming_bills: 2510,
   calculate: 2000,
   get_budget_status: 2550,
@@ -204,7 +204,16 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // manage_securities 4,075 -> 3,912, cap 4,080 -> 3,912. Total 70,231 ->
 // 69,905 (69,896 measured; 70,222 was measured before the change, so the
 // 9-byte margin is kept).
-const TOTAL_BYTE_BUDGET = 69_905;
+//
+// Raised by the measured bytes, as for #2662 (issue #2975, the owner asked for
+// a 1:1 match of Microsoft Money's investment activities): the action enum
+// both investment tools carry gained the ten actions Monize lacked (short sale
+// and cover, the medium-term gain and its reinvestment, other income and
+// expense, four stock option events), and no sentence of prose was added to
+// either tool. list_investment_transactions 2,720 -> 2,884 bytes measured, cap
+// 2,720 -> 2,890; manage_investment_transactions 4,917 -> 5,082, cap 4,917 ->
+// 5,090. Total 69,905 -> 70,260 (70,251 measured, the 9-byte margin kept).
+const TOTAL_BYTE_BUDGET = 70_260;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

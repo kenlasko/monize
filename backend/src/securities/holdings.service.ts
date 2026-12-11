@@ -441,6 +441,14 @@ export class HoldingsService {
    * within the in-scope accounts. Same rationale: editing a 2026 trade in
    * security A should never surface a 2009 oversell of security B that
    * existed before this edit.
+   *
+   * A short position is the one way below zero
+   * (`docs/specs/money-investment-activities.md` section 2): a SHORT_SELL may
+   * take a position there, and so may a TRANSFER_OUT whose paired TRANSFER_IN
+   * reduces a short in the other account (a short moved between accounts).
+   * A row that leaves a short where it was or raises it (a partial cover, a
+   * split scaling it) is not an oversell. Anything else that takes a position
+   * below zero, a SELL included, is refused.
    */
   async validateNoNegativeHoldingsHistory(
     userId: string,
@@ -505,7 +513,19 @@ export class HoldingsService {
       if (!SHARE_MOVING_ACTIONS.includes(tx.action)) continue;
       const next = applyActionToQuantity(current, tx.action, quantity);
 
-      if (next < -0.00000001) {
+      // Only a row that takes the position lower can oversell it: a cover of
+      // part of a short leaves it below zero and is not refused, and a split
+      // scales a short that is already there.
+      const lowers = next < current - HOLDING_QUANTITY_EPSILON;
+      const scalesShort =
+        baseInvestmentAction(tx.action) === InvestmentAction.SPLIT &&
+        current < -HOLDING_QUANTITY_EPSILON;
+      if (
+        next < -0.00000001 &&
+        lowers &&
+        !scalesShort &&
+        !(await this.mayGoShort(userId, manager, tx, transactions))
+      ) {
         const symbol = tx.security?.symbol || "this security";
         throw new BadRequestException(
           tr(
@@ -518,6 +538,64 @@ export class HoldingsService {
 
       balances.set(key, next);
     }
+  }
+
+  /**
+   * Whether `tx` may take its position below zero: a short sale, or the leg
+   * of a short moved in from another account, whose paired TRANSFER_IN
+   * reduces a position that was short just before it.
+   */
+  private async mayGoShort(
+    userId: string,
+    manager: EntityManager | undefined,
+    tx: InvestmentTransaction,
+    loaded: readonly InvestmentTransaction[],
+  ): Promise<boolean> {
+    if (tx.action === InvestmentAction.SHORT_SELL) return true;
+    if (
+      baseInvestmentAction(tx.action) !== InvestmentAction.TRANSFER_OUT ||
+      !tx.linkedTransactionId
+    ) {
+      return false;
+    }
+    return this.inScope(manager, async (m) => {
+      const leg =
+        loaded.find((row) => row.id === tx.linkedTransactionId) ??
+        (await m.getRepository(InvestmentTransaction).findOne({
+          where: {
+            id: tx.linkedTransactionId as string,
+            userId,
+            status: NON_VOID_INVESTMENT_STATUS,
+          },
+        }));
+      if (
+        !leg ||
+        baseInvestmentAction(leg.action) !== InvestmentAction.TRANSFER_IN ||
+        leg.securityId !== tx.securityId
+      ) {
+        return false;
+      }
+      const ledger = await m.getRepository(InvestmentTransaction).find({
+        where: {
+          userId,
+          accountId: leg.accountId,
+          securityId: leg.securityId as string,
+          status: NON_VOID_INVESTMENT_STATUS,
+        },
+        order: INVESTMENT_REPLAY_ORDER,
+      });
+      let before = 0;
+      for (const row of ledger) {
+        if (row.id === leg.id) return before < -HOLDING_QUANTITY_EPSILON;
+        if (!SHARE_MOVING_ACTIONS.includes(row.action)) continue;
+        before = applyActionToQuantity(
+          before,
+          row.action,
+          Number(row.quantity) || 0,
+        );
+      }
+      return false;
+    });
   }
 
   /**

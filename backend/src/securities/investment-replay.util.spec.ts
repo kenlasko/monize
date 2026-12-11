@@ -201,15 +201,18 @@ describe("applyActionToQuantity", () => {
 });
 
 describe("FUNDING_ACCOUNT_ACTIONS", () => {
-  it("is exactly BUY, SELL and the sale-like REDEEM", () => {
+  it("is exactly BUY, SELL and their refinements", () => {
     // REDEEM's base is SELL, so its proceeds route to a funding account the
     // same way -- the form offers the field for it, and a set without it
-    // would silently clear what the form stored (issues #1149 + #1154).
+    // would silently clear what the form stored (issues #1149 + #1154). A
+    // short sale and a cover are a sale and a purchase (issue #2975).
     expect([...FUNDING_ACCOUNT_ACTIONS].sort()).toEqual(
       [
         InvestmentAction.BUY,
         InvestmentAction.SELL,
         InvestmentAction.REDEEM,
+        InvestmentAction.SHORT_SELL,
+        InvestmentAction.BUY_TO_COVER,
       ].sort(),
     );
   });
@@ -451,6 +454,19 @@ describe("INVESTED_FLOW_KIND_BY_BASE_ACTION", () => {
       REINVEST_CAPITAL_GAIN_LONG: "reinvestedIncome",
       // A split is a ratio: no value crosses anything.
       SPLIT: "none",
+      // Issue #2975: each Money refinement is on its base's side.
+      SHORT_SELL: "capitalOut",
+      BUY_TO_COVER: "capitalIn",
+      CAPITAL_GAIN_MEDIUM: "income",
+      MISC_INCOME: "income",
+      REINVEST_CAPITAL_GAIN_MEDIUM: "reinvestedIncome",
+      // An other expense leaves the cash beside the securities, not them.
+      MISC_EXPENSE: "none",
+      // An option event records history and moves nothing.
+      OPTION_GRANT: "none",
+      OPTION_VEST: "none",
+      OPTION_EXERCISE: "none",
+      OPTION_EXPIRE: "none",
     });
   });
 });
@@ -485,6 +501,18 @@ describe("incomeKind", () => {
       SPLIT: null,
       // A return of capital pays back cost; it is not income of any kind.
       RETURN_OF_CAPITAL: null,
+      CAPITAL_GAIN_MEDIUM: "CAPITAL_GAIN_MEDIUM",
+      REINVEST_CAPITAL_GAIN_MEDIUM: "CAPITAL_GAIN_MEDIUM",
+      // Other income is income of its own kind; its base counts it a dividend.
+      MISC_INCOME: "MISC_INCOME",
+      SHORT_SELL: null,
+      BUY_TO_COVER: null,
+      // An other expense is a cost, not negative income.
+      MISC_EXPENSE: null,
+      OPTION_GRANT: null,
+      OPTION_VEST: null,
+      OPTION_EXERCISE: null,
+      OPTION_EXPIRE: null,
     });
   });
 
@@ -494,7 +522,7 @@ describe("incomeKind", () => {
     for (const action of REINVESTED_INCOME_ACTIONS) {
       expect(CASH_INCOME_ACTIONS).not.toContain(action);
     }
-    expect(REINVESTED_INCOME_ACTIONS).toHaveLength(4);
+    expect(REINVESTED_INCOME_ACTIONS).toHaveLength(5);
   });
 });
 
@@ -628,6 +656,24 @@ describe("orderTransferOutBeforeIn", () => {
       "out-instant",
       "in-later-instant",
       "out-late",
+    ]);
+  });
+
+  it("keeps every other row of the instant in its place, on either side of the legs", () => {
+    // A short sale, the IN leg of the short moved out, its OUT leg, and the
+    // cover in the destination: the cover stays after both legs, so the credit
+    // the IN leg hands over is there when it is covered (issue #2975).
+    const rows = [
+      row("sale", InvestmentAction.SHORT_SELL),
+      row("in", InvestmentAction.TRANSFER_IN),
+      row("out", InvestmentAction.TRANSFER_OUT),
+      row("cover", InvestmentAction.BUY_TO_COVER),
+    ];
+    expect(orderTransferOutBeforeIn(rows).map((r) => r.id)).toEqual([
+      "sale",
+      "out",
+      "in",
+      "cover",
     ]);
   });
 

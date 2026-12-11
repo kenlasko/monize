@@ -49,6 +49,7 @@ import {
   resolveFxRate,
 } from "../common/time-series/fx-rate-resolver";
 import {
+  actionsWithBase,
   baseInvestmentAction,
   CASH_INCOME_ACTIONS,
   INVESTMENT_REPLAY_ORDER,
@@ -885,7 +886,7 @@ export class PortfolioCalculationService {
     }[] = await withScopedDb(this.dataSource, async (m) =>
       m.query(
         `SELECT account_id,
-                COALESCE(SUM(CASE WHEN action = 'BUY' THEN total_amount * exchange_rate ELSE 0 END), 0) as buys,
+                COALESCE(SUM(CASE WHEN action = ANY($6) THEN total_amount * exchange_rate ELSE 0 END), 0) as buys,
                 COALESCE(SUM(CASE WHEN action = ANY($3) THEN total_amount * exchange_rate ELSE 0 END), 0) as sells,
                 COALESCE(SUM(CASE WHEN action = ANY($4) THEN total_amount * exchange_rate ELSE 0 END), 0) as income
          FROM investment_transactions
@@ -902,13 +903,14 @@ export class PortfolioCalculationService {
           // a future refinement cannot fall out of this aggregate silently.
           // A return of capital is capital coming back out, as a sale's
           // proceeds are: it is cash in the sleeve that no deposit put there.
-          [
+          actionsWithBase([
             InvestmentAction.SELL,
-            InvestmentAction.REDEEM,
             InvestmentAction.RETURN_OF_CAPITAL,
-          ],
+          ]),
           CASH_INCOME_ACTIONS,
           await userTodayYMD(m, userId),
+          // A purchase, a cover included.
+          actionsWithBase([InvestmentAction.BUY]),
         ],
       ),
     );
@@ -959,7 +961,7 @@ export class PortfolioCalculationService {
                   AS settlement_currency,
                 it.exchange_rate::text AS exchange_rate,
                 COALESCE(SUM(CASE
-                  WHEN it.action = 'BUY' THEN it.total_amount
+                  WHEN it.action = ANY($7) THEN it.total_amount
                   WHEN it.action = ANY($3) OR it.action = ANY($4) THEN -it.total_amount
                   ELSE 0
                 END), 0) AS flow
@@ -979,15 +981,15 @@ export class PortfolioCalculationService {
           userId,
           [...accountIds],
           // The same lists `computeInvestmentFlows` sums.
-          [
+          actionsWithBase([
             InvestmentAction.SELL,
-            InvestmentAction.REDEEM,
             InvestmentAction.RETURN_OF_CAPITAL,
-          ],
+          ]),
           CASH_INCOME_ACTIONS,
           // Only a brokerage settles in its linked cash account.
           AccountSubType.INVESTMENT_BROKERAGE,
           today,
+          actionsWithBase([InvestmentAction.BUY]),
         ],
       );
       for (const accountId of accountIds) result.set(accountId, 0);
