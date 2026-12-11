@@ -116,6 +116,9 @@ const SCHEDULABLE_INVESTMENT_ACTIONS: InvestmentAction[] = [
   'CAPITAL_GAIN_SHORT', 'CAPITAL_GAIN_LONG', 'REDEEM',
   // A fund's regular return of capital (issue #1800).
   'RETURN_OF_CAPITAL',
+  // Money's remaining refinements (issue #2975), schedulable like their base.
+  // The other expense and the option events are not schedulable.
+  'SHORT_SELL', 'BUY_TO_COVER', 'CAPITAL_GAIN_MEDIUM', 'REINVEST_CAPITAL_GAIN_MEDIUM', 'MISC_INCOME',
 ];
 
 const buildScheduledTransactionSchema = (t: (key: string) => string) => z.object({
@@ -985,10 +988,10 @@ export function ScheduledTransactionForm({
     // not submitted: a security carried into INTEREST would settle the cash in
     // the security's currency, and a funding account carried out of BUY/SELL
     // would misroute it (issue #1154 review).
-    if (!SECURITY_REQUIRED_ACTIONS.includes(nextAction)) {
+    if (!SECURITY_REQUIRED_ACTIONS.includes(baseInvestmentAction(nextAction))) {
       setInvestmentSecurityId('');
     }
-    if (!FUNDING_ACCOUNT_ACTIONS.includes(nextAction)) {
+    if (!FUNDING_ACCOUNT_ACTIONS.includes(baseInvestmentAction(nextAction))) {
       setInvestmentFundingAccountId('');
     }
     if (
@@ -1524,7 +1527,8 @@ export function ScheduledTransactionForm({
           // security-specific INTEREST survives a later presentation-only edit
           // instead of being destroyed by every save (issue #1154 re-review).
           // Both membership checks are base-normalized so the Money-vocabulary
-          // refinements (REDEEM, CAPITAL_GAIN_SHORT/LONG, REINVEST_*) behave
+          // refinements (REDEEM, SHORT_SELL, BUY_TO_COVER, MISC_INCOME,
+          // CAPITAL_GAIN_*, REINVEST_*) behave
           // exactly as their base action (issue #1149).
           investmentSecurityId: SECURITY_REQUIRED_ACTIONS.includes(baseInvestmentAction(investmentAction))
             ? investmentSecurityId || undefined

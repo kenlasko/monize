@@ -596,7 +596,6 @@
     "duplicateSecuritySymbol": "{count, plural, other {# 檔證券}}與另一檔共用代號；為維持區分，較晚者已重新命名。",
     "generatedSecuritySymbol": "{count, plural, other {# 檔證券}}在 Money 中沒有代號，因此產生了預留代號，並維持價格更新為關閉。",
     "unknownInvestmentAction": "{count, plural, other {# 筆投資交易}}使用了 Monize 無法辨識的動作，已略過。",
-    "stockOptionNotImported": "{count, plural, other {# 個員工股票選擇權事件}}（授予、既得與到期）既不涉及現金也不涉及股份，未匯入。",
     "unconfirmedInvestmentAction": "{count, plural, other {# 筆投資交易}}使用了語意靠推斷而非有文件佐證的 Money 動作，請與 Money 核對。",
     "missingInvestmentDetail": "{count, plural, other {# 筆投資交易}}在檔案中沒有股數明細，僅依其現金金額匯入。",
     "investmentAccountMismatch": "{count, plural, other {# 筆投資交易}}位於非投資帳戶中，已略過。",

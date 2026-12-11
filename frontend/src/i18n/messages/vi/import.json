@@ -596,7 +596,6 @@
     "duplicateSecuritySymbol": "{count, plural, other {# chứng khoán}} dùng chung mã với chứng khoán khác; những mã sau đã được đổi tên để giữ riêng biệt.",
     "generatedSecuritySymbol": "{count, plural, other {# chứng khoán}} không có mã trong Money, nên một mã tạm đã được tạo và việc cập nhật giá được tắt.",
     "unknownInvestmentAction": "{count, plural, other {# giao dịch đầu tư}} dùng một thao tác mà Monize không nhận ra và đã bị bỏ qua.",
-    "stockOptionNotImported": "{count, plural, other {# sự kiện quyền chọn cổ phiếu cho nhân viên}} (cấp, hưởng quyền và hết hạn) không di chuyển tiền hay cổ phiếu nên không được nhập.",
     "unconfirmedInvestmentAction": "{count, plural, other {# giao dịch đầu tư}} dùng một thao tác Money có ý nghĩa được suy đoán chứ không được ghi nhận; hãy đối chiếu với Money.",
     "missingInvestmentDetail": "{count, plural, other {# giao dịch đầu tư}} không có chi tiết cổ phiếu trong tệp và chỉ được nhập theo số tiền mặt.",
     "investmentAccountMismatch": "{count, plural, other {# giao dịch đầu tư}} nằm trong tài khoản không phải tài khoản đầu tư và đã bị bỏ qua.",

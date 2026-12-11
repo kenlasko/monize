@@ -30,7 +30,24 @@ export type InvestmentAction =
   // Return of capital (issue #1800): a base action of its own. Its cash arrives
   // like a dividend's and no shares move, but it is not income -- it pays back
   // part of the cost, so the server takes it off the position's cost basis.
-  | 'RETURN_OF_CAPITAL';
+  | 'RETURN_OF_CAPITAL'
+  // Microsoft Money's remaining activities (issue #2975,
+  // docs/specs/money-investment-activities.md). Five refinements, which move
+  // shares and cash exactly as their base does ...
+  | 'SHORT_SELL'
+  | 'BUY_TO_COVER'
+  | 'CAPITAL_GAIN_MEDIUM'
+  | 'REINVEST_CAPITAL_GAIN_MEDIUM'
+  | 'MISC_INCOME'
+  // ... an expense of a security paid out of the cash account, whose amount is
+  // its charge lines ...
+  | 'MISC_EXPENSE'
+  // ... and the employee stock option events, which record history and move
+  // neither cash nor shares.
+  | 'OPTION_GRANT'
+  | 'OPTION_VEST'
+  | 'OPTION_EXERCISE'
+  | 'OPTION_EXPIRE';
 
 export type QuoteProviderName = 'yahoo' | 'msn' | 'lse' | 'deutsche_boerse' | 'html_table';
 
@@ -967,8 +984,12 @@ export interface CreateInvestmentTransactionData {
   fundingAccountId?: string | null;
   action: InvestmentAction;
   transactionDate: string;
-  quantity?: number;
-  price?: number;
+  /**
+   * Null clears a stored figure on an update: an option event's count and
+   * strike are optional, so an emptied field says so.
+   */
+  quantity?: number | null;
+  price?: number | null;
   /**
    * What the trade actually came to, in the security's currency: commission
    * included on an acquisition, deducted on a disposal, accrued interest left

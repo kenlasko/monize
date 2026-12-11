@@ -130,7 +130,18 @@ export const ACTION_COLORS: Record<string, string> = {
   CAPITAL_GAIN_SHORT: 'text-purple-600 dark:text-purple-400',
   CAPITAL_GAIN_LONG: 'text-purple-600 dark:text-purple-400',
   REDEEM: 'text-red-600 dark:text-red-400',
+  REINVEST_CAPITAL_GAIN_MEDIUM: 'text-indigo-600 dark:text-indigo-400',
+  CAPITAL_GAIN_MEDIUM: 'text-purple-600 dark:text-purple-400',
+  MISC_INCOME: 'text-blue-600 dark:text-blue-400',
+  SHORT_SELL: 'text-red-600 dark:text-red-400',
+  BUY_TO_COVER: 'text-green-600 dark:text-green-400',
   RETURN_OF_CAPITAL: 'text-cyan-600 dark:text-cyan-400',
+  MISC_EXPENSE: 'text-orange-600 dark:text-orange-400',
+  // The option events move nothing; one colour for the four.
+  OPTION_GRANT: 'text-amber-600 dark:text-amber-400',
+  OPTION_VEST: 'text-amber-600 dark:text-amber-400',
+  OPTION_EXERCISE: 'text-amber-600 dark:text-amber-400',
+  OPTION_EXPIRE: 'text-amber-600 dark:text-amber-400',
 };
 
 export interface InvestmentActionInfo {
@@ -166,6 +177,16 @@ export function useInvestmentActionInfo(): (action: string) => InvestmentActionI
     CAPITAL_GAIN_LONG: { label: t('transactionList.actionCapitalGainLong'), shortLabel: 'LCap', color: ACTION_COLORS.CAPITAL_GAIN_LONG },
     REDEEM: { label: t('transactionList.actionRedeem'), shortLabel: 'Rdm', color: ACTION_COLORS.REDEEM },
     RETURN_OF_CAPITAL: { label: t('transactionList.actionReturnOfCapital'), shortLabel: 'RoC', color: ACTION_COLORS.RETURN_OF_CAPITAL },
+    REINVEST_CAPITAL_GAIN_MEDIUM: { label: t('transactionList.actionReinvestCapitalGainMedium'), shortLabel: 'RMcg', color: ACTION_COLORS.REINVEST_CAPITAL_GAIN_MEDIUM },
+    CAPITAL_GAIN_MEDIUM: { label: t('transactionList.actionCapitalGainMedium'), shortLabel: 'MCap', color: ACTION_COLORS.CAPITAL_GAIN_MEDIUM },
+    MISC_INCOME: { label: t('transactionList.actionMiscIncome'), shortLabel: 'Inc', color: ACTION_COLORS.MISC_INCOME },
+    SHORT_SELL: { label: t('transactionList.actionShortSell'), shortLabel: 'Short', color: ACTION_COLORS.SHORT_SELL },
+    BUY_TO_COVER: { label: t('transactionList.actionBuyToCover'), shortLabel: 'Cover', color: ACTION_COLORS.BUY_TO_COVER },
+    MISC_EXPENSE: { label: t('transactionList.actionMiscExpense'), shortLabel: 'Exp', color: ACTION_COLORS.MISC_EXPENSE },
+    OPTION_GRANT: { label: t('transactionList.actionOptionGrant'), shortLabel: 'Grant', color: ACTION_COLORS.OPTION_GRANT },
+    OPTION_VEST: { label: t('transactionList.actionOptionVest'), shortLabel: 'Vest', color: ACTION_COLORS.OPTION_VEST },
+    OPTION_EXERCISE: { label: t('transactionList.actionOptionExercise'), shortLabel: 'Exer', color: ACTION_COLORS.OPTION_EXERCISE },
+    OPTION_EXPIRE: { label: t('transactionList.actionOptionExpire'), shortLabel: 'Expd', color: ACTION_COLORS.OPTION_EXPIRE },
   };
   return (action: string) =>
     labels[action] || {

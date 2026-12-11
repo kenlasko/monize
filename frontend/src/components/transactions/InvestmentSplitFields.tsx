@@ -104,6 +104,16 @@ const ACTION_LABELS: Record<InvestmentAction, string> = {
   CAPITAL_GAIN_LONG: 'Long-Term Capital Gain',
   REDEEM: 'Redeem CD/Bond',
   RETURN_OF_CAPITAL: 'Return of Capital',
+  SHORT_SELL: 'Short Sell',
+  BUY_TO_COVER: 'Buy to Cover',
+  CAPITAL_GAIN_MEDIUM: 'Medium-Term Capital Gain',
+  REINVEST_CAPITAL_GAIN_MEDIUM: 'Reinvest Medium-Term Cap Gain',
+  MISC_INCOME: 'Other Income',
+  MISC_EXPENSE: 'Other Expense',
+  OPTION_GRANT: 'Option Grant',
+  OPTION_VEST: 'Option Vest',
+  OPTION_EXERCISE: 'Option Exercise',
+  OPTION_EXPIRE: 'Option Expire',
 };
 
 const ACTIONS_NEEDING_SECURITY: ReadonlySet<InvestmentAction> = new Set([

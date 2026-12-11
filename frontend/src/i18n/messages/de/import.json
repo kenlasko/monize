@@ -596,7 +596,6 @@
     "duplicateSecuritySymbol": "{count, plural, one {# Wertpapier teilt} other {# Wertpapiere teilen}} sich ein Symbol mit einem anderen; die späteren wurden umbenannt, damit sie getrennt bleiben.",
     "generatedSecuritySymbol": "{count, plural, one {# Wertpapier hat} other {# Wertpapiere haben}} in Money kein Symbol, daher wurde ein Platzhalter erzeugt und Kursaktualisierungen deaktiviert.",
     "unknownInvestmentAction": "{count, plural, one {# Investitionstransaktion verwendete} other {# Investitionstransaktionen verwendeten}} eine Aktion, die Monize nicht kennt, und wurden übersprungen.",
-    "stockOptionNotImported": "{count, plural, one {# Ereignis zu Mitarbeiteraktienoptionen} other {# Ereignisse zu Mitarbeiteraktienoptionen}} (Zuteilung, Unverfallbarkeit und Verfall) bewegten weder Geld noch Anteile und wurden nicht importiert.",
     "unconfirmedInvestmentAction": "{count, plural, one {# Investitionstransaktion verwendete} other {# Investitionstransaktionen verwendeten}} eine Money-Aktion, deren Bedeutung abgeleitet und nicht dokumentiert ist; prüfen Sie sie gegen Money.",
     "missingInvestmentDetail": "{count, plural, one {# Investitionstransaktion hatte} other {# Investitionstransaktionen hatten}} keine Anteilsangaben in der Datei und wurden nur mit ihrem Geldbetrag importiert.",
     "investmentAccountMismatch": "{count, plural, one {# Investitionstransaktion lag} other {# Investitionstransaktionen lagen}} in einem Konto, das kein Depotkonto ist, und wurden übersprungen.",

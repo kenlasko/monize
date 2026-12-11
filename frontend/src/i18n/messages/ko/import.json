@@ -596,7 +596,6 @@
     "duplicateSecuritySymbol": "{count, plural, other {증권 #개}}가 다른 증권과 심볼을 공유했습니다. 서로 구분되도록 나중 것의 이름을 바꿨습니다.",
     "generatedSecuritySymbol": "{count, plural, other {증권 #개}}에 Money의 심볼이 없어 임시 심볼을 만들고 가격 업데이트는 꺼 두었습니다.",
     "unknownInvestmentAction": "{count, plural, other {투자 거래 #건}}이 Monize가 인식하지 못하는 작업을 사용해 건너뛰었습니다.",
-    "stockOptionNotImported": "{count, plural, other {직원 스톡옵션 이벤트 #건}}(부여, 베스팅, 만료)은 현금이나 주식을 움직이지 않아 가져오지 않았습니다.",
     "unconfirmedInvestmentAction": "{count, plural, other {투자 거래 #건}}이 의미가 문서화되지 않고 추정된 Money 작업을 사용했습니다. Money와 대조해 확인하세요.",
     "missingInvestmentDetail": "{count, plural, other {투자 거래 #건}}에 파일상 주식 명세가 없어 현금 금액으로만 가져왔습니다.",
     "investmentAccountMismatch": "{count, plural, other {투자 거래 #건}}이 투자 계정이 아닌 계정에 있어 건너뛰었습니다.",

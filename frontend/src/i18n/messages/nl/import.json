@@ -596,7 +596,6 @@
     "duplicateSecuritySymbol": "{count, plural, one {# effect deelt} other {# effecten delen}} een symbool met een ander; de latere zijn hernoemd zodat ze gescheiden blijven.",
     "generatedSecuritySymbol": "{count, plural, one {# effect heeft} other {# effecten hebben}} geen symbool in Money, dus is er een tijdelijk symbool gemaakt en zijn koersupdates uit gelaten.",
     "unknownInvestmentAction": "{count, plural, one {# beleggingstransactie gebruikte} other {# beleggingstransacties gebruikten}} een actie die Monize niet herkent en zijn overgeslagen.",
-    "stockOptionNotImported": "{count, plural, one {# gebeurtenis rond werknemersaandelenopties} other {# gebeurtenissen rond werknemersaandelenopties}} (toekenning, vesting en vervaldatum) verplaatsten geen geld of aandelen en zijn niet geïmporteerd.",
     "unconfirmedInvestmentAction": "{count, plural, one {# beleggingstransactie gebruikte} other {# beleggingstransacties gebruikten}} een Money-actie waarvan de betekenis is afgeleid en niet gedocumenteerd; controleer ze tegen Money.",
     "missingInvestmentDetail": "{count, plural, one {# beleggingstransactie had} other {# beleggingstransacties hadden}} geen aandelengegevens in het bestand en zijn alleen op hun geldbedrag geïmporteerd.",
     "investmentAccountMismatch": "{count, plural, one {# beleggingstransactie stond} other {# beleggingstransacties stonden}} op een rekening die geen beleggingsrekening is en zijn overgeslagen.",

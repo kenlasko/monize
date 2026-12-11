@@ -15,7 +15,7 @@ import {
   registerGroupLabel,
 } from '@/components/transactions/register-style-data';
 import { InvestmentChargePills } from '@/components/investments/InvestmentChargePills';
-import { isCashDistribution } from '@/lib/investment-actions';
+import { actionMovesShares } from '@/lib/investment-actions';
 import {
   buildInvestmentTxActions,
   InvestmentPriceValue,
@@ -112,9 +112,10 @@ function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, inspected, p, a
   // "<shares> @ <price>" reads as a trade at a per-share price, which only a
   // row that moved shares at a price is. A cash distribution moves no shares
   // and its `price` field holds the amount paid, already the row's total, so
-  // it shows neither (issue #2902); a SPLIT records a ratio and no price, so
+  // it shows neither (issue #2902), and nor does an other expense or an option
+  // event, which move none either; a SPLIT records a ratio and no price, so
   // it shows the ratio alone.
-  const shareless = isCashDistribution(tx.action);
+  const shareless = !actionMovesShares(tx.action);
   const showShares = isVisible('shares') && !shareless;
   const showPrice = isVisible('price') && !shareless && tx.action !== 'SPLIT';
   return (

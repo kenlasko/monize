@@ -15,6 +15,11 @@ export const EMBEDDED_INVESTMENT_SPLIT_ACTIONS: ReadonlyArray<InvestmentAction> 
   'REINVEST_INTEREST',
   'REINVEST_CAPITAL_GAIN_SHORT',
   'REINVEST_CAPITAL_GAIN_LONG',
+  'CAPITAL_GAIN_MEDIUM',
+  'REINVEST_CAPITAL_GAIN_MEDIUM',
+  'MISC_INCOME',
+  'SHORT_SELL',
+  'BUY_TO_COVER',
   // Cash in like a dividend; the basis reduction is the server's replay.
   'RETURN_OF_CAPITAL',
 ];
@@ -47,6 +52,9 @@ export function computeInvestmentCashImpact(
     case 'RETURN_OF_CAPITAL':
       // The deposit is the gross less its fees and taxes, as on the server.
       return (q || 1) * p - c;
+    case 'MISC_EXPENSE':
+      // An other expense is its charges, paid out of the cash account.
+      return -c;
     case 'REINVEST':
       return 0;
     default:

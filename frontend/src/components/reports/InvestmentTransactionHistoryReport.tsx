@@ -131,6 +131,16 @@ export function InvestmentTransactionHistoryReport() {
     CAPITAL_GAIN_LONG: t('investmentTransactions.actionCapitalGainLong'),
     REDEEM: t('investmentTransactions.actionRedeem'),
     RETURN_OF_CAPITAL: t('investmentTransactions.actionReturnOfCapital'),
+    SHORT_SELL: t('investmentTransactions.actionShortSell'),
+    BUY_TO_COVER: t('investmentTransactions.actionBuyToCover'),
+    CAPITAL_GAIN_MEDIUM: t('investmentTransactions.actionCapitalGainMedium'),
+    REINVEST_CAPITAL_GAIN_MEDIUM: t('investmentTransactions.actionReinvestCapitalGainMedium'),
+    MISC_INCOME: t('investmentTransactions.actionMiscIncome'),
+    MISC_EXPENSE: t('investmentTransactions.actionMiscExpense'),
+    OPTION_GRANT: t('investmentTransactions.actionOptionGrant'),
+    OPTION_VEST: t('investmentTransactions.actionOptionVest'),
+    OPTION_EXERCISE: t('investmentTransactions.actionOptionExercise'),
+    OPTION_EXPIRE: t('investmentTransactions.actionOptionExpire'),
   }), [t]);
 
   const actionOptions = useMemo(

@@ -596,7 +596,6 @@
     "duplicateSecuritySymbol": "{count, plural, one {# security shares} other {# securities share}} a symbol with another; the later ones were renamed so they stay separate.",
     "generatedSecuritySymbol": "{count, plural, one {# security has} other {# securities have}} no symbol in Money, so a placeholder was generated and price updates left off.",
     "unknownInvestmentAction": "{count, plural, one {# investment transaction} other {# investment transactions}} used an action Monize does not recognize and were skipped.",
-    "stockOptionNotImported": "{count, plural, one {# employee stock option event} other {# employee stock option events}} (grants, vesting and expiry) moved no cash or shares and were not imported.",
     "unconfirmedInvestmentAction": "{count, plural, one {# investment transaction} other {# investment transactions}} used a Money action whose meaning is inferred rather than documented; check them against Money.",
     "missingInvestmentDetail": "{count, plural, one {# investment transaction} other {# investment transactions}} had no share detail in the file and were imported for their cash amount only.",
     "investmentAccountMismatch": "{count, plural, one {# investment transaction} other {# investment transactions}} sat in an account that is not an investment account and were skipped.",

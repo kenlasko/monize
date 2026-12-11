@@ -63,6 +63,11 @@ const INVESTMENT_ACTION_LABELS: Record<string, string> = {
   ADD_SHARES: 'Add Shares',
   REMOVE_SHARES: 'Remove Shares',
   RETURN_OF_CAPITAL: 'Return of Capital',
+  SHORT_SELL: 'Short Sell',
+  BUY_TO_COVER: 'Buy to Cover',
+  CAPITAL_GAIN_MEDIUM: 'Medium-Term Capital Gain',
+  REINVEST_CAPITAL_GAIN_MEDIUM: 'Reinvest Medium-Term Cap Gain',
+  MISC_INCOME: 'Other Income',
 };
 
 function describeInvestmentSplit(split: TransactionSplit, uncategorizedLabel: string): string {

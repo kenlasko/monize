@@ -605,4 +605,96 @@ describe('fees, taxes and the income category in the investment form', () => {
       expect(payload.totalAmount).toBe(100);
     });
   });
+  describe('the other expense and the option events (issue #2975)', () => {
+    /** An other expense of 12.50: one fee line, no shares and no price. */
+    const miscExpense = (over: Partial<InvestmentTransaction> = {}) =>
+      dividend({
+        action: 'MISC_EXPENSE',
+        quantity: null,
+        price: null,
+        commission: 12.5,
+        totalAmount: 12.5,
+        grossAmount: null,
+        incomeCategoryId: null,
+        incomeCategory: null,
+        charges: [charge({ id: 'l1', kind: 'FEE', amount: 12.5, categoryId: 'cat-wht' })],
+        ...over,
+      } as any);
+
+    it('opens an other expense on its charge lines alone, totalled, with no shares, price or income category', async () => {
+      await openEdit(miscExpense());
+      expect(table().getAllByLabelText(/^Amount of fee or tax/)).toHaveLength(1);
+      expect(screen.queryByLabelText('Quantity (Shares)')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Price per Share')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Gross Amount')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Income Category')).not.toBeInTheDocument();
+      expect(screen.getByTestId('misc-expense-total')).toHaveTextContent('$12.50');
+    });
+
+    it('saves an other expense as its lines, clearing any quantity or price the row carried, with no total of its own', async () => {
+      // A row edited into an other expense from a trade keeps neither figure.
+      await openEdit(miscExpense({ quantity: 3, price: 5 }));
+      await act(async () => {
+        fireEvent.change(table().getByLabelText('Amount of fee or tax 1'), { target: { value: '15' } });
+      });
+      expect(screen.getByTestId('misc-expense-total')).toHaveTextContent('$15.00');
+
+      const payload = await save();
+      expect(payload.action).toBe('MISC_EXPENSE');
+      expect(payload.charges).toEqual([{ kind: 'FEE', amount: 15, categoryId: 'cat-wht', memo: null }]);
+      expect(payload.quantity).toBeNull();
+      expect(payload.price).toBeNull();
+      expect(payload.totalAmount).toBeUndefined();
+      expect(payload.commission).toBeUndefined();
+      expect(payload.incomeCategoryId).toBeUndefined();
+    });
+
+    it('refuses an other expense with no charge line, saying why', async () => {
+      await openEdit(miscExpense({ commission: 0, totalAmount: 0, charges: [] }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Update Transaction' }));
+      });
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('fee or tax line')),
+      );
+      expect(api.updateTransaction).not.toHaveBeenCalled();
+    });
+
+    /** A grant of 100 options at a strike of 12.50. */
+    const optionGrant = (over: Partial<InvestmentTransaction> = {}) =>
+      dividend({
+        action: 'OPTION_GRANT',
+        quantity: 100,
+        price: 12.5,
+        commission: 0,
+        totalAmount: 0,
+        grossAmount: null,
+        incomeCategoryId: null,
+        incomeCategory: null,
+        charges: [],
+        ...over,
+      } as any);
+
+    it('opens an option event on its count and strike, with no cash fields', async () => {
+      await openEdit(optionGrant());
+      expect(Number((screen.getByLabelText('Number of Options (optional)') as HTMLInputElement).value)).toBe(100);
+      expect(Number((screen.getByLabelText('Strike Price (optional)') as HTMLInputElement).value)).toBe(12.5);
+      expect(screen.queryByText('Fees and Taxes')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Income Category')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('total-amount-summary')).not.toBeInTheDocument();
+    });
+
+    it('saves an option event\'s count and strike and nothing about cash, and clears an emptied strike', async () => {
+      await openEdit(optionGrant());
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Strike Price (optional)'), { target: { value: '' } });
+      });
+      const payload = await save();
+      expect(payload).toMatchObject({ action: 'OPTION_GRANT', quantity: 100, price: null });
+      expect(payload.totalAmount).toBeUndefined();
+      expect(payload.fundingAccountId).toBeUndefined();
+      expect(payload.charges).toBeUndefined();
+      expect(payload.exchangeRate).toBeUndefined();
+    });
+  });
 });

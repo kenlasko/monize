@@ -596,7 +596,6 @@
     "duplicateSecuritySymbol": "{count, plural, one {# titre partage} other {# titres partagent}} un symbole avec un autre ; les suivants ont été renommés pour rester distincts.",
     "generatedSecuritySymbol": "{count, plural, one {# titre n'a} other {# titres n'ont}} pas de symbole dans Money : un symbole provisoire a été créé et la mise à jour des cours laissée désactivée.",
     "unknownInvestmentAction": "{count, plural, one {# transaction de placement utilisait} other {# transactions de placement utilisaient}} une action que Monize ne reconnaît pas et ont été ignorées.",
-    "stockOptionNotImported": "{count, plural, one {# événement d'options sur actions des salariés} other {# événements d'options sur actions des salariés}} (attributions, acquisition des droits et expiration) n'ont déplacé ni liquidités ni actions et n'ont pas été importés.",
     "unconfirmedInvestmentAction": "{count, plural, one {# transaction de placement utilisait} other {# transactions de placement utilisaient}} une action Money dont le sens est déduit et non documenté ; vérifiez-les avec Money.",
     "missingInvestmentDetail": "{count, plural, one {# transaction de placement n'avait} other {# transactions de placement n'avaient}} aucun détail de parts dans le fichier et ont été importées uniquement pour leur montant en espèces.",
     "investmentAccountMismatch": "{count, plural, one {# transaction de placement se trouvait} other {# transactions de placement se trouvaient}} dans un compte qui n'est pas un compte de placement et ont été ignorées.",
