@@ -853,10 +853,9 @@ describe('TransactionRow', () => {
       expect(screen.getByTitle('Groceries')).toHaveTextContent('Groceries');
     });
 
-    it('keeps the short name in the other styles capsule', () => {
+    it('names the full Parent: Child in the standard style capsule too', () => {
       renderRow({ uiStyle: 'standard', categoryLabelMap: labels }, child);
-      expect(screen.getByTitle('Groceries')).toHaveTextContent('Groceries');
-      expect(screen.queryByText('Food: Groceries')).not.toBeInTheDocument();
+      expect(screen.getByTitle('Food: Groceries')).toHaveTextContent('Food: Groceries');
     });
   });
 

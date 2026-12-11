@@ -1675,21 +1675,25 @@ function TransactionsContent() {
         // which it is not). Each line is labelled from its own amount, so the
         // two legs of one transfer read "To" and "From" respectively.
         const transferName = tx.linkedTransaction?.account?.name;
+        // "Parent: Child", as the register shows it; the joined row carries
+        // only the category's own name.
+        const categoryLabel = (c?: { id: string; name: string } | null) =>
+          c ? (filters.categoryLabelMap.get(c.id) ?? c.name) : undefined;
         const categoryCell = tx.isSplit && tx.splits
           ? tx.splits
               .map(s =>
                 s.transferAccount
                   ? transferCsvLabel(s.transferAccount.name, s.amount)
-                  : s.category?.name || 'Uncategorized',
+                  : categoryLabel(s.category) || 'Uncategorized',
               )
               .join('; ')
           : tx.isTransfer && transferName
             // A transfer can also carry a spending category, which the register
             // shows beside the arrow; keep both rather than dropping one.
-            ? [tx.category?.name, transferCsvLabel(transferName, tx.amount)]
+            ? [categoryLabel(tx.category), transferCsvLabel(transferName, tx.amount)]
                 .filter(Boolean)
                 .join('; ')
-            : (tx.category?.name ?? '');
+            : (categoryLabel(tx.category) ?? '');
 
         return [
           tx.transactionDate,
@@ -1719,7 +1723,7 @@ function TransactionsContent() {
     } finally {
       setIsExporting(false);
     }
-  }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, t]);
+  }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.categoryLabelMap, t]);
 
   return (
     <PageLayout>

@@ -8,6 +8,11 @@ interface NamedRef {
   name: string;
 }
 
+/** A category keeps its id so the file can name the full "Parent: Child". */
+interface CategoryRef extends NamedRef {
+  id: string;
+}
+
 /**
  * One register row as the Transactions page's CSV export reads it: only the
  * columns the file is built from, so a whole filtered register fits in one
@@ -31,12 +36,12 @@ export interface TransactionExportRow {
   isTransfer: boolean;
   account: NamedRef | null;
   payee: NamedRef | null;
-  category: NamedRef | null;
+  category: CategoryRef | null;
   tags: NamedRef[];
   linkedTransaction: { account: NamedRef | null } | null;
   splits: {
     amount: number;
-    category: NamedRef | null;
+    category: CategoryRef | null;
     transferAccount: NamedRef | null;
   }[];
 }
@@ -45,6 +50,12 @@ function namedRef(
   entity: { name: string } | null | undefined,
 ): NamedRef | null {
   return entity ? { name: entity.name } : null;
+}
+
+function categoryRef(
+  entity: { id: string; name: string } | null | undefined,
+): CategoryRef | null {
+  return entity ? { id: entity.id, name: entity.name } : null;
 }
 
 export function toTransactionExportRow(tx: Transaction): TransactionExportRow {
@@ -60,14 +71,14 @@ export function toTransactionExportRow(tx: Transaction): TransactionExportRow {
     isTransfer: tx.isTransfer,
     account: namedRef(tx.account),
     payee: namedRef(tx.payee),
-    category: namedRef(tx.category),
+    category: categoryRef(tx.category),
     tags: (tx.tags ?? []).map((tag) => ({ name: tag.name })),
     linkedTransaction: tx.linkedTransaction
       ? { account: namedRef(tx.linkedTransaction.account) }
       : null,
     splits: (tx.splits ?? []).map((split) => ({
       amount: split.amount,
-      category: namedRef(split.category),
+      category: categoryRef(split.category),
       transferAccount: namedRef(split.transferAccount),
     })),
   };
