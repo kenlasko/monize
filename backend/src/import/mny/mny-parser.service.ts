@@ -18,6 +18,7 @@ import {
 } from "./tables/read-mny-tables";
 import {
   cashKeyByAccountKey,
+  categoryRootHandles,
   currencyCodesByHandle,
   mapAccounts,
   mapCategories,
@@ -491,6 +492,7 @@ export class MnyParserService {
         currencyByHandle,
       ),
       marketRates: input.marketRates,
+      categoryRoots: categoryRootHandles(tables.reference.categories),
     });
     const transactions = mapTransactions({
       transactions: tables.transactions,

@@ -1,7 +1,11 @@
 import { mnyTransaction } from "../__fixtures__/mny-row-builders";
 import { fakeMnyDatabase } from "../__fixtures__/fake-mny-database";
 import { isUnpostedRow } from "../model/mny-model";
-import { markPendingInstances, readTransactionData } from "./read-transactions";
+import {
+  actionCodesOf,
+  markPendingInstances,
+  readTransactionData,
+} from "./read-transactions";
 
 describe("markPendingInstances", () => {
   it("flags each pending instance and the other side of a pending transfer", () => {
@@ -191,5 +195,84 @@ describe("readTransactionData", () => {
     );
 
     expect(transactions.some((row) => isUnpostedRow(row.flags))).toBe(false);
+  });
+});
+
+describe("actionCodesOf", () => {
+  it("reads a Jet 3 file in Money 99's numbering", () => {
+    expect(actionCodesOf(fakeMnyDatabase({}, "jet3"))).toBe("money99");
+  });
+
+  // Issue #2975: Money 2000 writes MSISAM but numbers its actions as Money 99
+  // does, so its sales were read as Money Plus purchases.
+  it("reads an MSISAM file without BILL in Money 2000's numbering", () => {
+    expect(actionCodesOf(fakeMnyDatabase({ TRN: { columns: ["htrn"] } }))).toBe(
+      "money2000",
+    );
+  });
+
+  it("reads an MSISAM file with BILL in Money Plus's numbering", () => {
+    expect(
+      actionCodesOf(
+        fakeMnyDatabase({
+          TRN: { columns: ["htrn"] },
+          BILL: { columns: ["hbill"] },
+        }),
+      ),
+    ).toBe("moneyPlus");
+  });
+});
+
+describe("readTransactionData, other income in Money 2000", () => {
+  // INV-13 of the issue #2975 fixture: act 12 on the fund, paired through
+  // TRN_XFER with the checking account's row that carries the amount.
+  const TABLES = {
+    TRN: {
+      columns: ["htrn", "hacct", "dt", "amt", "hsec", "act", "hcat", "frq"],
+      rows: [
+        {
+          htrn: 22,
+          hacct: 3,
+          amt: "0.8",
+          hsec: 57,
+          act: 12,
+          hcat: 130,
+          frq: -1,
+        },
+        {
+          htrn: 23,
+          hacct: 2,
+          amt: "0.8",
+          hsec: null,
+          act: -1,
+          hcat: null,
+          frq: -1,
+        },
+      ],
+    },
+    TRN_XFER: {
+      columns: ["htrnFrom", "htrnLink"],
+      rows: [{ htrnFrom: 22, htrnLink: 23 }],
+    },
+  };
+
+  it("keeps the cash row as an ordinary transaction with the category", () => {
+    const data = readTransactionData(fakeMnyDatabase(TABLES));
+
+    expect(data.actionCodes).toBe("money2000");
+    expect(
+      data.transactions.map((row) => [row.handle, row.category, row.security]),
+    ).toEqual([[23, 130, null]]);
+    expect(data.transfers).toEqual([]);
+  });
+
+  it("leaves a Money Plus file's act 12, which is Add Shares there", () => {
+    const data = readTransactionData(
+      fakeMnyDatabase({ ...TABLES, BILL: { columns: ["hbill"] } }),
+    );
+
+    expect(data.actionCodes).toBe("moneyPlus");
+    expect(data.transactions.map((row) => row.handle)).toEqual([22, 23]);
+    expect(data.transfers).toHaveLength(1);
   });
 });

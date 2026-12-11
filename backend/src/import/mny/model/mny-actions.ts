@@ -2,14 +2,30 @@ import { InvestmentAction } from "../../../securities/entities/investment-transa
 import {
   MONEY99_ACTION_BY_CODE,
   MONEY99_CASH_ONLY_ACTIONS,
-  MnyFileFormat,
+  MONEY99_STOCK_OPTION_ACTIONS,
 } from "./mny-money99";
+import {
+  MONEY2000_ACTION_BY_CODE,
+  MONEY2000_CASH_ONLY_ACTIONS,
+  MONEY2000_SHORT_ACTIONS,
+  MONEY2000_STOCK_OPTION_ACTIONS,
+  MONEY2000_UNCONFIRMED_ACTIONS,
+} from "./mny-money2000";
 
 /**
  * Money's investment action codes (`TRN.act`) and the Monize action each maps
  * to. Split out of `mny-model.ts` when Money 97-99 support made the lookups
- * format-dependent; the format's own tables are in `mny-money99.ts`.
+ * version-dependent; the older numberings' own tables are in `mny-money99.ts`
+ * and `mny-money2000.ts`.
  */
+
+/**
+ * Which numbering a file's `TRN.act` codes are in. It is not the file format:
+ * Money 2000 and 2001 write the same MSISAM file as Money Plus but number
+ * their actions as Money 99 does, so a sale in one is a purchase in the
+ * other. `actionCodesOf` decides it per file.
+ */
+export type MnyActionCodes = "money99" | "money2000" | "moneyPlus";
 
 /**
  * Money investment action codes.
@@ -208,11 +224,42 @@ const CASH_ONLY_ACTIONS: ReadonlySet<number> = new Set([
   MNY_ACTION.LT_CAPITAL_GAINS_DIST,
 ]);
 
+const ACTION_TABLES: Record<
+  MnyActionCodes,
+  ReadonlyMap<number, InvestmentAction>
+> = {
+  money99: MONEY99_ACTION_BY_CODE,
+  money2000: MONEY2000_ACTION_BY_CODE,
+  moneyPlus: ACTION_BY_CODE,
+};
+
+const UNCONFIRMED_ACTIONS: Record<MnyActionCodes, ReadonlySet<number>> = {
+  // Every Money 97-99 code that maps at all was measured.
+  money99: new Set(),
+  money2000: MONEY2000_UNCONFIRMED_ACTIONS,
+  moneyPlus: MNY_UNCONFIRMED_ACTIONS,
+};
+
+const CASH_ONLY_ACTIONS_BY_CODES: Record<
+  MnyActionCodes,
+  ReadonlySet<number>
+> = {
+  money99: MONEY99_CASH_ONLY_ACTIONS,
+  money2000: MONEY2000_CASH_ONLY_ACTIONS,
+  moneyPlus: CASH_ONLY_ACTIONS,
+};
+
+const STOCK_OPTION_ACTIONS: Record<MnyActionCodes, ReadonlySet<number>> = {
+  money99: MONEY99_STOCK_OPTION_ACTIONS,
+  money2000: MONEY2000_STOCK_OPTION_ACTIONS,
+  moneyPlus: new Set(),
+};
+
 /**
  * The Monize action for a Money `act` code, or null when the code is unknown.
  * Unknown codes are skipped and counted, never guessed. The table depends on
- * the file's format: Money 97-99 number their actions differently, and their
- * SELL (1) is Money Plus's BUY.
+ * the file's numbering: Money 97-2001 number their actions differently, and
+ * their SELL (1) is Money Plus's BUY.
  *
  * Direction always comes from the action -- `TRN_INV.qty` is stored positive,
  * so inferring buy-versus-sell from a quantity sign silently corrupts
@@ -220,22 +267,40 @@ const CASH_ONLY_ACTIONS: ReadonlySet<number> = new Set([
  */
 export function mapInvestmentAction(
   act: number,
-  format: MnyFileFormat,
+  codes: MnyActionCodes,
 ): InvestmentAction | null {
-  const table = format === "jet3" ? MONEY99_ACTION_BY_CODE : ACTION_BY_CODE;
-  return table.get(act) ?? null;
+  return ACTION_TABLES[codes].get(act) ?? null;
 }
 
 /**
  * True when `act` is mapped through a meaning that is inferred rather than
- * measured (`MNY_UNCONFIRMED_ACTIONS`). Every Money 97-99 code that maps at all
- * was measured, so none of them is.
+ * measured (`MNY_UNCONFIRMED_ACTIONS`, `MONEY2000_UNCONFIRMED_ACTIONS`).
  */
 export function isUnconfirmedInvestmentAction(
   act: number,
-  format: MnyFileFormat,
+  codes: MnyActionCodes,
 ): boolean {
-  return format === "msisam" && MNY_UNCONFIRMED_ACTIONS.has(act);
+  return UNCONFIRMED_ACTIONS[codes].has(act);
+}
+
+/**
+ * True for an employee stock option grant, vesting, exercise or expiry: it
+ * moves no cash and no shares, and Monize has no model for an option.
+ */
+export function isStockOptionAction(
+  act: number,
+  codes: MnyActionCodes,
+): boolean {
+  return STOCK_OPTION_ACTIONS[codes].has(act);
+}
+
+/**
+ * True for a short sale, a buy to cover or a short position's transfer.
+ * Monize has no short position, so they import as plain share and cash
+ * movements and are reported.
+ */
+export function isShortSaleAction(act: number, codes: MnyActionCodes): boolean {
+  return codes === "money2000" && MONEY2000_SHORT_ACTIONS.has(act);
 }
 
 /**
@@ -247,9 +312,7 @@ export function isUnconfirmedInvestmentAction(
  */
 export function hasInvestmentDetail(
   act: number,
-  format: MnyFileFormat,
+  codes: MnyActionCodes,
 ): boolean {
-  const cashOnly =
-    format === "jet3" ? MONEY99_CASH_ONLY_ACTIONS : CASH_ONLY_ACTIONS;
-  return !cashOnly.has(act);
+  return !CASH_ONLY_ACTIONS_BY_CODES[codes].has(act);
 }

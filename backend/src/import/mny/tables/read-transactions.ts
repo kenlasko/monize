@@ -12,8 +12,13 @@ import {
 } from "../model/mny-values";
 import { MNY_TRANSACTION_FLAG } from "../model/mny-model";
 import { MnyFileFormat } from "../model/mny-money99";
+import { MONEY2000_CASH_PAIR_ACTIONS } from "../model/mny-money2000";
+import { MnyActionCodes } from "../model/mny-actions";
 import { MnyDatabase } from "../msisam/open-mny";
-import { adaptMoney99Transactions } from "./money99-transactions";
+import {
+  adaptMoney99Transactions,
+  collapseCashPairs,
+} from "./money99-transactions";
 import {
   keepsSeriesInTransactions,
   pendingInstanceHandles,
@@ -73,36 +78,55 @@ const TRANSFER_SPEC: RowSpec<MnyTransfer> = {
 };
 
 export interface MnyTransactionData {
-  /** Which code space `TRN.act` is in; see `mapInvestmentAction`. */
+  /** The file's on-disk format: Money 97-99's Jet 3, or MSISAM. */
   readonly format: MnyFileFormat;
+  /** Which numbering `TRN.act` is in; see `mapInvestmentAction`. */
+  readonly actionCodes: MnyActionCodes;
   readonly transactions: MnyTransaction[];
   readonly splits: MnyTransactionSplit[];
   readonly transfers: MnyTransfer[];
   readonly availability: readonly TableAvailability[];
 }
 
+/**
+ * Which numbering the file's `TRN.act` codes are in. Money 97-99 is its own;
+ * an MSISAM file without `BILL` is Money 2000 or 2001, numbered as Money 99
+ * is (`mny-money2000.ts` has the evidence); every other MSISAM file is Money
+ * Plus numbered. The same `BILL` test that tells Money 2002 from 2001
+ * (`detectEra`, `keepsSeriesInTransactions`).
+ */
+export function actionCodesOf(db: MnyDatabase): MnyActionCodes {
+  if (db.format === "jet3") {
+    return "money99";
+  }
+  return keepsSeriesInTransactions(db) ? "money2000" : "moneyPlus";
+}
+
 export function readTransactionData(db: MnyDatabase): MnyTransactionData {
   const transactions = readTableByName(db, "TRN", TRANSACTION_SPEC);
   const splits = readTableByName(db, "TRN_SPLIT", SPLIT_SPEC);
   const transfers = readTableByName(db, "TRN_XFER", TRANSFER_SPEC);
+  const actionCodes = actionCodesOf(db);
 
   const rows =
     db.format === "jet3"
       ? adaptMoney99Transactions(transactions.rows, transfers.rows)
-      : keepsSeriesInTransactions(db)
-        ? {
-            transactions: markPendingInstances(
+      : actionCodes === "money2000"
+        ? collapseCashPairs(
+            markPendingInstances(
               transactions.rows,
               splits.rows,
               transfers.rows,
               pendingInstanceHandles(db),
             ),
-            transfers: transfers.rows,
-          }
+            transfers.rows,
+            MONEY2000_CASH_PAIR_ACTIONS,
+          )
         : { transactions: transactions.rows, transfers: transfers.rows };
 
   return {
     format: db.format,
+    actionCodes,
     transactions: rows.transactions,
     splits: splits.rows,
     transfers: rows.transfers,

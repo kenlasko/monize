@@ -83,28 +83,28 @@ describe("Money 97-99 action codes", () => {
     [MONEY99_ACTION.ADD_SHARES, InvestmentAction.ADD_SHARES],
     [MONEY99_ACTION.REMOVE_SHARES, InvestmentAction.REMOVE_SHARES],
   ])("maps act %i to %s", (act, expected) => {
-    expect(mapInvestmentAction(act, "jet3")).toBe(expected);
+    expect(mapInvestmentAction(act, "money99")).toBe(expected);
   });
 
   it("does not read the Money Plus meaning of a shared code", () => {
-    expect(mapInvestmentAction(1, "msisam")).toBe(InvestmentAction.BUY);
-    expect(mapInvestmentAction(1, "jet3")).toBe(InvestmentAction.SELL);
-    expect(mapInvestmentAction(4, "msisam")).toBe(InvestmentAction.INTEREST);
-    expect(mapInvestmentAction(4, "jet3")).toBe(InvestmentAction.DIVIDEND);
-    expect(mapInvestmentAction(2, "msisam")).toBe(InvestmentAction.SELL);
-    expect(mapInvestmentAction(2, "jet3")).toBe(InvestmentAction.INTEREST);
+    expect(mapInvestmentAction(1, "moneyPlus")).toBe(InvestmentAction.BUY);
+    expect(mapInvestmentAction(1, "money99")).toBe(InvestmentAction.SELL);
+    expect(mapInvestmentAction(4, "moneyPlus")).toBe(InvestmentAction.INTEREST);
+    expect(mapInvestmentAction(4, "money99")).toBe(InvestmentAction.DIVIDEND);
+    expect(mapInvestmentAction(2, "moneyPlus")).toBe(InvestmentAction.SELL);
+    expect(mapInvestmentAction(2, "money99")).toBe(InvestmentAction.INTEREST);
   });
 
   it.each([3, 9, 12, 13, 17, 18, 19, 20, 22])(
     "leaves act %i unmapped",
     (act) => {
-      expect(mapInvestmentAction(act, "jet3")).toBeNull();
+      expect(mapInvestmentAction(act, "money99")).toBeNull();
     },
   );
 
   it("reports no Money 99 code as unconfirmed", () => {
-    expect(isUnconfirmedInvestmentAction(14, "msisam")).toBe(true);
-    expect(isUnconfirmedInvestmentAction(14, "jet3")).toBe(false);
+    expect(isUnconfirmedInvestmentAction(14, "moneyPlus")).toBe(true);
+    expect(isUnconfirmedInvestmentAction(14, "money99")).toBe(false);
   });
 
   it.each([
@@ -116,6 +116,6 @@ describe("Money 97-99 action codes", () => {
     [MONEY99_ACTION.BUY, true],
     [MONEY99_ACTION.REINVEST, true],
   ])("act %i has a TRN_INV row: %s", (act, expected) => {
-    expect(hasInvestmentDetail(act, "jet3")).toBe(expected);
+    expect(hasInvestmentDetail(act, "money99")).toBe(expected);
   });
 });

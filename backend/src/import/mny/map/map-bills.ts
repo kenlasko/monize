@@ -366,7 +366,7 @@ function mapInvestmentTemplate(
   }
   const action = mapInvestmentAction(
     template.action,
-    context.input.transactions.format,
+    context.input.transactions.actionCodes,
   );
   if (action === null) {
     return null;

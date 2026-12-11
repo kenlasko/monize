@@ -19,6 +19,7 @@
 import { MnyImportError } from "./mny-errors";
 import {
   cashKeyByAccountKey,
+  categoryRootHandles,
   currencyCodesByHandle,
   mapAccounts,
 } from "./map/map-reference";
@@ -206,6 +207,7 @@ export function mappingSummary(tables: MnyTables): string[] {
       tables.reference.exchangeRates,
       currencyCodesByHandle(tables.reference),
     ),
+    categoryRoots: categoryRootHandles(tables.reference.categories),
   });
   const transactions = mapTransactions({
     transactions: tables.transactions,

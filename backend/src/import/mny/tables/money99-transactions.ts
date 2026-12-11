@@ -4,6 +4,11 @@ import {
 } from "../model/mny-money99";
 import { MnyTransaction, MnyTransfer } from "../model/mny-rows";
 
+interface AdaptedTransactions {
+  transactions: MnyTransaction[];
+  transfers: MnyTransfer[];
+}
+
 /**
  * Money 97-99 `TRN` and `TRN_XFER` rows, rewritten into the shape the mappers
  * read from a Money 2001+ file.
@@ -13,25 +18,41 @@ import { MnyTransaction, MnyTransfer } from "../model/mny-rows";
  * - **`grftt` uses another bit layout.** Each row's flags are rebuilt in the
  *   Money Plus layout (`translateMoney99Flags`), so `isVoided`,
  *   `isUnpostedRow` and `isLoanPaymentTemplate` read a Money 99 row correctly.
- * - **Other income and other expenses are a transfer pair.** Money 99 records
- *   one as an investment row carrying the security and the category, paired
- *   through `TRN_XFER` with a plain row in the cash account that carries the
- *   amount. Monize has no investment action for either, so the investment row
- *   is dropped and the cash row stands alone as an ordinary transaction, taking
- *   the category from its partner. A row with no cash partner is left as it
- *   is, and the investment mapper reports its action as unknown.
+ * - **Other income and other expenses are a transfer pair** (`collapseCashPairs`).
  */
 export function adaptMoney99Transactions(
   transactions: readonly MnyTransaction[],
   transfers: readonly MnyTransfer[],
-): { transactions: MnyTransaction[]; transfers: MnyTransfer[] } {
-  const translated = transactions.map((row) => ({
-    ...row,
-    flags: translateMoney99Flags(row.flags),
-  }));
+): AdaptedTransactions {
+  return collapseCashPairs(
+    transactions.map((row) => ({
+      ...row,
+      flags: translateMoney99Flags(row.flags),
+    })),
+    transfers,
+    MONEY99_CASH_PAIR_ACTIONS,
+  );
+}
 
+/**
+ * Money 97-2001 record other income and other expenses as an investment row
+ * carrying the security and the category, paired through `TRN_XFER` with a
+ * plain row in the cash account that carries the amount. Monize has no
+ * investment action for either, so the investment row is dropped and the cash
+ * row stands alone as an ordinary transaction, taking the category from its
+ * partner. A row with no cash partner is left as it is, and the investment
+ * mapper reports its action as unknown.
+ *
+ * `pairActions` is the version's own pair of codes: 12 and 13 in Money 99
+ * and Money 2000 alike, measured in each.
+ */
+export function collapseCashPairs(
+  transactions: readonly MnyTransaction[],
+  transfers: readonly MnyTransfer[],
+  pairActions: ReadonlySet<number>,
+): AdaptedTransactions {
   const byHandle = new Map(
-    translated
+    transactions
       .filter((row) => row.handle !== null)
       .map((row) => [row.handle as number, row]),
   );
@@ -45,11 +66,11 @@ export function adaptMoney99Transactions(
 
   const dropped = new Set<number>();
   const standalone = new Map<number, MnyTransaction>();
-  for (const row of translated) {
+  for (const row of transactions) {
     if (
       row.handle === null ||
       row.security === null ||
-      !MONEY99_CASH_PAIR_ACTIONS.has(row.action)
+      !pairActions.has(row.action)
     ) {
       continue;
     }
@@ -70,7 +91,7 @@ export function adaptMoney99Transactions(
   }
 
   return {
-    transactions: translated
+    transactions: transactions
       .filter((row) => row.handle === null || !dropped.has(row.handle))
       .map((row) =>
         row.handle === null ? row : (standalone.get(row.handle) ?? row),

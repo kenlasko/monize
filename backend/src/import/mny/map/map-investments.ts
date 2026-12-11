@@ -35,14 +35,13 @@ import {
 } from "../model/mny-model";
 import {
   hasInvestmentDetail,
+  isShortSaleAction,
+  isStockOptionAction,
   MNY_ACTION,
   isUnconfirmedInvestmentAction,
   mapInvestmentAction,
 } from "../model/mny-actions";
-import {
-  MONEY99_STOCK_OPTION_ACTIONS,
-  MnyFileFormat,
-} from "../model/mny-money99";
+import { MnyFileFormat } from "../model/mny-money99";
 import { MnyBill, MnyTransaction } from "../model/mny-rows";
 import { MnyWarning, MnyWarningRow } from "../model/mny-warnings";
 import { MnyInvestmentData } from "../tables/read-investments";
@@ -125,6 +124,11 @@ export interface MapInvestmentsInput {
    * file. Absent on a first read, which reports what it needs as `rateGaps`.
    */
   readonly marketRates?: MnyMarketRates;
+  /**
+   * Money's category roots (`categoryRootHandles`). A trade filed under one
+   * has no category to lose, so it is not reported as losing one.
+   */
+  readonly categoryRoots: ReadonlySet<number>;
 }
 
 interface Context {
@@ -274,6 +278,35 @@ function contributionPrice(
     return null;
   }
   return positiveOrNull(Math.abs(row.amount) / quantity, PRICE_DECIMALS);
+}
+
+/**
+ * The price of a sale or redemption Money stored without one, from its total
+ * (INV-TRADE-001: the executed total is the fact, the price derives from it).
+ * Money 2000 redeems a bond at par with `TRN_INV.dPrice` empty and the units
+ * and the cash both stated; without this the row would show no price at all.
+ * Null for any other action, or when the row has no units or no total.
+ */
+function disposalPrice(
+  action: InvestmentAction,
+  totalAmount: number,
+  quantity: number | null,
+  commission: number,
+): number | null {
+  if (
+    baseInvestmentAction(action) !== InvestmentAction.SELL ||
+    quantity === null ||
+    totalAmount <= 0
+  ) {
+    return null;
+  }
+  const derived = derivePriceFromTotal({
+    action,
+    totalAmount,
+    quantity,
+    commission,
+  });
+  return derived === null ? null : positiveOrNull(derived, PRICE_DECIMALS);
 }
 
 function positiveOrNull(value: number, decimals: number): number | null {
@@ -463,13 +496,14 @@ function mapOne(
 ): MappedInvestmentTransaction[] {
   const handle = row.handle as number;
   const detail = context.detailByHandle.get(handle);
-  const format = context.input.transactions.format;
+  const { format, actionCodes } = context.input.transactions;
 
   const quantity = detail
     ? positiveOrNull(detail.quantity, QUANTITY_DECIMALS)
     : null;
   const price =
     action === InvestmentAction.ADD_SHARES &&
+    actionCodes === "moneyPlus" &&
     row.action === MNY_ACTION.CONTRIBUTION
       ? contributionPrice(row, quantity)
       : detail
@@ -478,7 +512,7 @@ function mapOne(
   const commission = detail ? roundMoney(Math.abs(detail.commission)) : 0;
   const byAmount = isPurchaseByAmount(row, action, quantity, price, format);
 
-  if (!detail && !byAmount && hasInvestmentDetail(row.action, format)) {
+  if (!detail && !byAmount && hasInvestmentDetail(row.action, actionCodes)) {
     // The cash figure on the TRN row is still real, so the row imports without
     // a share movement rather than being dropped or having one invented.
     context.warnings.push({
@@ -524,6 +558,8 @@ function mapOne(
   // The cash leg settles in the account's currency, so it is worked out from
   // the account-currency total before any conversion into the security's.
   const cashAmount = cashAmountOf(mappedAction, totalAmount, accruedInterest);
+  const tradePrice =
+    price ?? disposalPrice(mappedAction, totalAmount, quantity, commission);
   const ids = context.journalIds.get(handle) as JournalIds;
   const id = ids.id;
   const currencyCode =
@@ -533,7 +569,7 @@ function mapOne(
     {
       action: mappedAction,
       quantity,
-      price,
+      price: tradePrice,
       commission,
       accruedInterest,
       totalAmount,
@@ -553,7 +589,12 @@ function mapOne(
   // hold it, and it is reported. One on a row that moves no cash (an added
   // share) was never held anywhere, and still is not.
   const takesIncomeCategory = actionTakesIncomeCategory(mappedAction);
-  if (row.category !== null && !takesIncomeCategory && cashAmount !== 0) {
+  if (
+    row.category !== null &&
+    !context.input.categoryRoots.has(row.category) &&
+    !takesIncomeCategory &&
+    cashAmount !== 0
+  ) {
     context.warnings.push({
       code: "investmentCategoryNotHeld",
       subject: `htrn=${handle}`,
@@ -737,16 +778,19 @@ export function pairShareTransfers(
  * mattered: a ratio of exactly 1 changes no position, and a security the import
  * left behind has no position to change.
  *
- * A Money 97-99 file is not surfaced at all, because there the reason is
+ * A Money 97-2001 file is not surfaced at all, because there the reason is
  * measured rather than inferred: recording a split rewrites the trades before
  * it. Two copies of the same Money 99 file, before and after a 1:2 AMZN split
  * was recorded, differ by exactly that -- every AMZN `TRN_INV.qty` and
  * `LOT.qty` doubled, every `TRN_INV.dPrice` and quote halved, the other
- * securities untouched. The positions read from the file already include the
- * split, so a warning would only send the user to check a correct number.
+ * securities untouched. Money 2000 does the same (issue #2975): its author's
+ * copy from before a 2:1 split holds the fund purchase as 3.125 at 32.00, the
+ * later file as 6.25 at 16.00, with the date, fee and cash unchanged. The
+ * positions read from the file already include the split, so a warning would
+ * only send the user to check a correct number.
  */
 function reportUnappliedSplits(context: Context): void {
-  if (context.input.transactions.format === "jet3") {
+  if (context.input.transactions.actionCodes !== "moneyPlus") {
     return;
   }
   const { securitySplits, splitSecurities } = context.input.investments;
@@ -898,10 +942,10 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
       continue;
     }
 
-    const format = input.transactions.format;
-    if (format === "jet3" && MONEY99_STOCK_OPTION_ACTIONS.has(row.action)) {
-      // An option grant, vesting or expiry moves no cash and no shares, and
-      // Monize has no model for an unexercised option.
+    const codes = input.transactions.actionCodes;
+    if (isStockOptionAction(row.action, codes)) {
+      // An option grant, vesting, exercise or expiry moves no cash and no
+      // shares, and Monize has no model for an option.
       skipped += 1;
       warnings.push({
         code: "stockOptionNotImported",
@@ -912,7 +956,7 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
       continue;
     }
 
-    const action = mapInvestmentAction(row.action, format);
+    const action = mapInvestmentAction(row.action, codes);
     if (action === null) {
       skipped += 1;
       warnings.push({
@@ -924,9 +968,21 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
       continue;
     }
 
-    if (isUnconfirmedInvestmentAction(row.action, format)) {
+    if (isUnconfirmedInvestmentAction(row.action, codes)) {
       warnings.push({
         code: "unconfirmedInvestmentAction",
+        subject: `htrn=${row.handle}`,
+        detail: `act=${row.action}`,
+        row: warningRow(row, input),
+      });
+    }
+
+    if (isShortSaleAction(row.action, codes)) {
+      // Imported as the sale, purchase or share movement it is in share and
+      // cash terms; the position runs below zero between the sale and the
+      // cover, and the gain is not worked out as a short sale's.
+      warnings.push({
+        code: "shortSaleImported",
         subject: `htrn=${row.handle}`,
         detail: `act=${row.action}`,
         row: warningRow(row, input),
