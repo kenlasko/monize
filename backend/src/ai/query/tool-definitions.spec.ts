@@ -261,6 +261,16 @@ describe("FINANCIAL_TOOLS", () => {
       expect(props.type.enum).toContain("net_worth_history");
       expect(props.type.enum).toContain("month_comparison");
     });
+
+    it("takes category groups by name and a group-by", () => {
+      const tool = FINANCIAL_TOOLS.find((t) => t.name === "generate_report")!;
+      const props = tool.inputSchema.properties as Record<
+        string,
+        Record<string, unknown>
+      >;
+      expect(props.categoryGroups.type).toBe("array");
+      expect(props.groupBy.enum).toEqual(["categoryGroup"]);
+    });
   });
 
   describe("get_portfolio_summary", () => {

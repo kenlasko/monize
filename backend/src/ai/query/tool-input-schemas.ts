@@ -355,6 +355,10 @@ export const generateReportSchema = z.object({
   months: positiveIntSchema(1, 24).optional(),
   // month_comparison only: month to compare vs the previous month.
   month: reportMonthSchema.optional(),
+  // spending_by_category and income_vs_expenses only: group names, and the
+  // by-group totals. Any other type is refused by the executor.
+  categoryGroups: z.array(z.string().max(100)).max(20).optional(),
+  groupBy: z.enum(["categoryGroup"]).optional(),
 });
 
 export const SCHEDULED_KINDS = [

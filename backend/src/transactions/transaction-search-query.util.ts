@@ -32,7 +32,7 @@ export const MAX_SEARCH_LENGTH = 200;
  */
 export const SEARCH_SYNTAX_SUMMARY =
   'Words ANDed; "phrase"; -x excludes; f:x contains, f:=x exact, * wildcard. ' +
-  "f: payee memo account tag amount cat date status ref is has. " +
+  "f: payee memo account tag amount cat group date status ref is has. " +
   "#10=ref:=10; amount:>5; date:2026-03";
 export const MAX_SEARCH_TERMS = 12;
 

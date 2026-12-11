@@ -1176,6 +1176,19 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
           description:
             "month_comparison only: month to compare in YYYY-MM format (e.g. 2026-01). Omit to default to the previous complete month.",
         },
+        categoryGroups: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 20,
+          description:
+            'spending_by_category and income_vs_expenses only: restrict to these category groups, by name (case-insensitive; "No group" for ungrouped). An unknown name is refused.',
+        },
+        groupBy: {
+          type: "string",
+          enum: ["categoryGroup"],
+          description:
+            "spending_by_category and income_vs_expenses only: add the totals by category group.",
+        },
       },
       required: ["type"],
     },

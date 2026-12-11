@@ -210,6 +210,7 @@ describe("ToolExecutorService", () => {
     };
 
     categories = {
+      resolveCategoryGroupNames: jest.fn(),
       getLlmCategories: jest.fn().mockResolvedValue({
         categories: [
           {
@@ -2411,9 +2412,46 @@ describe("ToolExecutorService", () => {
         userId,
         "2026-01-01",
         "2026-01-31",
+        undefined,
       );
       expect(result.sources[0].type).toBe("report");
       expect(result.summary).toContain("spending_by_category");
+    });
+
+    it("generate_report resolves categoryGroups by name and passes the group-by", async () => {
+      categories.resolveCategoryGroupNames.mockResolvedValueOnce(["g1"]);
+      await service.execute(userId, "generate_report", {
+        type: "spending_by_category",
+        startDate: "2026-01-01",
+        endDate: "2026-01-31",
+        categoryGroups: ["essentials"],
+        groupBy: "categoryGroup",
+      });
+      expect(builtInReports.getSpendingByCategory).toHaveBeenCalledWith(
+        userId,
+        "2026-01-01",
+        "2026-01-31",
+        { categoryGroupIds: ["g1"], groupBy: "categoryGroup" },
+      );
+    });
+
+    it("generate_report refuses an unknown group name and a type without groups", async () => {
+      categories.resolveCategoryGroupNames.mockRejectedValueOnce(
+        new BadRequestException('No category group named "Nope".'),
+      );
+      const unknown = await service.execute(userId, "generate_report", {
+        type: "income_vs_expenses",
+        categoryGroups: ["Nope"],
+      });
+      expect(unknown.isError).toBe(true);
+      expect(unknown.summary).toContain("Nope");
+      const wrongType = await service.execute(userId, "generate_report", {
+        type: "monthly_trend",
+        categoryGroups: ["Essentials"],
+      });
+      expect(wrongType.isError).toBe(true);
+      expect(builtInReports.getIncomeVsExpenses).not.toHaveBeenCalled();
+      expect(builtInReports.getMonthlySpendingTrend).not.toHaveBeenCalled();
     });
 
     it("generate_report names the missing rate and where to fix it in the summary (INV-FX-001)", async () => {

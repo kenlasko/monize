@@ -83,6 +83,7 @@ describe("generate_report reads the report's figures at the currency's places (i
         ) => spending.getSpendingByCategory(...args),
       } as never,
       {} as never,
+      {} as never,
     );
     const handlers: Record<string, (...args: any[]) => any> = {};
     tool.register({

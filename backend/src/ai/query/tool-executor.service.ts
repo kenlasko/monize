@@ -69,6 +69,7 @@ import {
 } from "../../ai-review/ai-review-work.types";
 import { AccountType } from "../../accounts/entities/account.entity";
 import { CategoriesService } from "../../categories/categories.service";
+import { resolveCategoryGroupReportOptions } from "./category-group-report-args";
 import {
   type LlmQueryDirection,
   TransactionAnalyticsService,
@@ -3658,6 +3659,15 @@ export class ToolExecutorService {
       };
     }
 
+    const groupScope = await resolveCategoryGroupReportOptions(
+      this.categoriesService,
+      userId,
+      type,
+      input as { categoryGroups?: string[]; groupBy?: string },
+    );
+    if ("error" in groupScope) return this.toolError(groupScope.error);
+    const groupOptions = groupScope.options;
+
     const defaults = getDefaultDateRange(today);
     const startDate = (input.startDate as string) ?? defaults.startDate;
     const endDate = (input.endDate as string) ?? defaults.endDate;
@@ -3669,6 +3679,7 @@ export class ToolExecutorService {
           userId,
           startDate,
           endDate,
+          groupOptions,
         );
         break;
       case "spending_by_payee":
@@ -3683,6 +3694,7 @@ export class ToolExecutorService {
           userId,
           startDate,
           endDate,
+          groupOptions,
         );
         break;
       case "monthly_trend":

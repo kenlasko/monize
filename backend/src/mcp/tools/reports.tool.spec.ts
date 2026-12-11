@@ -1,3 +1,4 @@
+import { BadRequestException } from "@nestjs/common";
 import { SharedReviewService } from "../../shared-expenses/shared-review.service";
 import { sharedReviewMock } from "../../shared-expenses/__fixtures__/shared-review";
 import { McpReportsTools } from "./reports.tool";
@@ -9,6 +10,7 @@ describe("McpReportsTools", () => {
   let sharedReview: ReturnType<typeof sharedReviewMock>;
   let reportsService: Record<string, jest.Mock>;
   let netWorthService: Record<string, jest.Mock>;
+  let categoriesService: Record<string, jest.Mock>;
   let server: { registerTool: jest.Mock };
   let ctx: McpTestContext;
   const handlers: Record<string, (...args: any[]) => any> = {};
@@ -27,11 +29,14 @@ describe("McpReportsTools", () => {
       getLlmHistory: jest.fn(),
     };
 
+    categoriesService = { resolveCategoryGroupNames: jest.fn() };
+
     sharedReview = sharedReviewMock();
     tool = new McpReportsTools(
       sharedReview as unknown as SharedReviewService,
       reportsService as any,
       netWorthService as any,
+      categoriesService as any,
     );
 
     server = {
@@ -109,6 +114,7 @@ describe("McpReportsTools", () => {
           "u1",
           "2026-10-29",
           "2026-11-28",
+          undefined,
         );
       } finally {
         jest.useRealTimers();
@@ -131,6 +137,7 @@ describe("McpReportsTools", () => {
         "u1",
         "2025-01-01",
         "2025-01-31",
+        undefined,
       );
       expect(result.isError).toBeUndefined();
     });
@@ -229,7 +236,58 @@ describe("McpReportsTools", () => {
         "u1",
         expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        undefined,
       );
+    });
+
+    it("resolves categoryGroups by name and groups by category group", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read" });
+      categoriesService.resolveCategoryGroupNames.mockResolvedValue(["g1"]);
+      reportsService.getIncomeVsExpenses.mockResolvedValue({ data: [] });
+      await handlers["generate_report"](
+        {
+          type: "income_vs_expenses",
+          startDate: "2025-01-01",
+          endDate: "2025-01-31",
+          categoryGroups: ["Essentials"],
+          groupBy: "categoryGroup",
+        },
+        ctx,
+      );
+      expect(categoriesService.resolveCategoryGroupNames).toHaveBeenCalledWith(
+        "u1",
+        ["Essentials"],
+      );
+      expect(reportsService.getIncomeVsExpenses).toHaveBeenCalledWith(
+        "u1",
+        "2025-01-01",
+        "2025-01-31",
+        { categoryGroupIds: ["g1"], groupBy: "categoryGroup" },
+      );
+    });
+
+    it("refuses an unknown group name without running the report", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read" });
+      categoriesService.resolveCategoryGroupNames.mockRejectedValue(
+        new BadRequestException('No category group named "Nope".'),
+      );
+      const result = await handlers["generate_report"](
+        { type: "spending_by_category", categoryGroups: ["Nope"] },
+        ctx,
+      );
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain("Nope");
+      expect(reportsService.getSpendingByCategory).not.toHaveBeenCalled();
+    });
+
+    it("refuses categoryGroups on a report that cannot take them", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read" });
+      const result = await handlers["generate_report"](
+        { type: "spending_by_payee", categoryGroups: ["Essentials"] },
+        ctx,
+      );
+      expect(result.isError).toBe(true);
+      expect(reportsService.getSpendingByPayee).not.toHaveBeenCalled();
     });
 
     it("returns error when no user context", async () => {

@@ -21,6 +21,8 @@ import {
   getDefaultPreviousMonth,
   numberArg,
 } from "../../common/tool-schemas";
+import { CategoriesService } from "../../categories/categories.service";
+import { resolveCategoryGroupReportOptions } from "../../ai/query/category-group-report-args";
 import { generateReportOutput } from "../tool-output-schemas";
 import { READ_ONLY } from "../mcp-annotations";
 
@@ -30,6 +32,7 @@ export class McpReportsTools {
     private readonly sharedReview: SharedReviewService,
     private readonly reportsService: BuiltInReportsService,
     private readonly netWorthService: NetWorthService,
+    private readonly categoriesService: CategoriesService,
   ) {}
 
   register(server: McpServer) {
@@ -78,6 +81,17 @@ export class McpReportsTools {
             .describe(
               "month_comparison: YYYY-MM. Defaults to the previous complete month.",
             ),
+          categoryGroups: z
+            .array(z.string().max(100))
+            .max(20)
+            .optional()
+            .describe(
+              'Category group names to keep ("No group" = ungrouped). Only spending_by_category and income_vs_expenses.',
+            ),
+          groupBy: z
+            .enum(["categoryGroup"])
+            .optional()
+            .describe("categoryGroup adds totals by group (same two reports)."),
         }),
         outputSchema: generateReportOutput,
       },
@@ -120,6 +134,15 @@ export class McpReportsTools {
             );
           }
 
+          const groupScope = await resolveCategoryGroupReportOptions(
+            this.categoriesService,
+            user.userId,
+            args.type,
+            args,
+          );
+          if ("error" in groupScope) return toolError(groupScope.error);
+          const groupOptions = groupScope.options;
+
           const defaults = getDefaultDateRange(todayYMD());
           const startDate = args.startDate ?? defaults.startDate;
           const endDate = args.endDate ?? defaults.endDate;
@@ -130,6 +153,7 @@ export class McpReportsTools {
                 user.userId,
                 startDate,
                 endDate,
+                groupOptions,
               );
               break;
             case "spending_by_payee":
@@ -144,6 +168,7 @@ export class McpReportsTools {
                 user.userId,
                 startDate,
                 endDate,
+                groupOptions,
               );
               break;
             case "monthly_trend":

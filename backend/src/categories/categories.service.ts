@@ -8,6 +8,13 @@ import { tr, translateInLocale } from "../i18n/translate";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
 import { IsNull, DataSource, EntityManager } from "typeorm";
 import { Category } from "./entities/category.entity";
+import { CategoryGroup } from "./entities/category-group.entity";
+import {
+  NO_CATEGORY_GROUP,
+  NO_CATEGORY_GROUP_LABEL,
+} from "../reports/category-group-scope";
+import { TaxForm } from "../tax-forms/entities/tax-form.entity";
+import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   defaultCategoryNameKey,
@@ -83,7 +90,11 @@ import {
   loadCategoryGroupNames,
   resolveEffectiveCategoryValues,
 } from "./category-effective.util";
-import { budgetMarkFits } from "./category-tax.types";
+import {
+  budgetMarkFits,
+  type BudgetMark,
+  type TaxTreatment,
+} from "./category-tax.types";
 
 /** A category as the single-category read answers it. */
 export type CategoryWithInherited = Category & {
@@ -112,6 +123,17 @@ function changedTaxFields(tax: CategoryTaxFields): Partial<CategoryTaxFields> {
         value !== EMPTY_TAX_FIELDS[key as keyof CategoryTaxFields],
     ),
   );
+}
+
+/** A category's tax reporting as the LLM tools read it: names, never ids. */
+export interface LlmCategoryTax {
+  include: boolean;
+  treatment: TaxTreatment | null;
+  percentage: number | null;
+  form: string | null;
+  /** "<line number> <line name>", or the name when the line has no number. */
+  line: string | null;
+  copy: string | null;
 }
 
 @Injectable()
@@ -544,6 +566,15 @@ export class CategoriesService {
       /** income, expense or transfer: a Transfer category goes only on a transfer. */
       type: CategoryType;
       transactionCount: number;
+      /** The effective group's name (the category's own, else its nearest ancestor's). */
+      group: string | null;
+      /** True when `group` is an ancestor's, not this category's own. */
+      groupInherited: boolean;
+      /** The effective budget mark (own, else inherited). */
+      budgetMark: BudgetMark | null;
+      abbreviation: string | null;
+      /** Present only for a category with tax reporting on or a treatment kept. */
+      tax?: LlmCategoryTax;
     }>;
     totalCount: number;
   }> {
@@ -570,6 +601,10 @@ export class CategoriesService {
       filtered = filtered.filter((c) => matchIds.has(c.id));
     }
 
+    const taxNames = filtered.some((c) => c.taxFormId)
+      ? await this.loadTaxFormNames(userId)
+      : { forms: new Map<string, string>(), lines: new Map<string, string>() };
+
     const categories = filtered
       .map((c) => {
         const parentName = c.parentId
@@ -582,6 +617,27 @@ export class CategoriesService {
           qualifiedName: qualifiedCategoryName(c.name, parentName),
           type: categoryTypeOf(c),
           transactionCount: c.transactionCount,
+          group: c.effectiveCategoryGroupName,
+          groupInherited:
+            c.categoryGroupId === null && c.effectiveCategoryGroupId !== null,
+          budgetMark: c.effectiveBudgetMark,
+          abbreviation: c.abbreviation,
+          ...(c.taxInclude || c.taxTreatment
+            ? {
+                tax: {
+                  include: c.taxInclude,
+                  treatment: c.taxTreatment,
+                  percentage: c.taxPercentage,
+                  form: c.taxFormId
+                    ? (taxNames.forms.get(c.taxFormId) ?? null)
+                    : null,
+                  line: c.taxFormLineId
+                    ? (taxNames.lines.get(c.taxFormLineId) ?? null)
+                    : null,
+                  copy: c.taxFormCopy,
+                },
+              }
+            : {}),
         };
       })
       .sort((a, b) => {
@@ -598,6 +654,64 @@ export class CategoriesService {
       categories,
       totalCount: categories.length,
     };
+  }
+
+  /**
+   * The ids of the category groups a tool names, matched case-insensitively
+   * against the user's own (tools take names, never ids). "No group" is the
+   * report filter's `none` key, unless the user has a group of that name. An
+   * unknown name is refused with that name only: the message lists none of
+   * the user's other groups.
+   */
+  async resolveCategoryGroupNames(
+    userId: string,
+    names: readonly string[],
+  ): Promise<string[]> {
+    const groups = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(CategoryGroup).find({ where: { userId } }),
+    );
+    const byName = new Map(
+      groups.map((g) => [g.name.trim().toLowerCase(), g.id]),
+    );
+    const ids = new Set<string>();
+    for (const raw of names) {
+      const key = raw.trim().toLowerCase();
+      const id =
+        byName.get(key) ??
+        (key === NO_CATEGORY_GROUP_LABEL.toLowerCase() ||
+        key === NO_CATEGORY_GROUP
+          ? NO_CATEGORY_GROUP
+          : undefined);
+      if (!id) {
+        throw new BadRequestException(
+          `No category group named "${raw.trim().slice(0, 100)}". Use a group name list_categories returns, or "No group".`,
+        );
+      }
+      ids.add(id);
+    }
+    return [...ids];
+  }
+
+  /** Form names by id and line labels ("3 Rent") by id, for the LLM shape. */
+  private async loadTaxFormNames(userId: string): Promise<{
+    forms: Map<string, string>;
+    lines: Map<string, string>;
+  }> {
+    return withScopedDb(this.dataSource, async (m) => {
+      const forms = await m.getRepository(TaxForm).find({ where: { userId } });
+      const lines = await m
+        .getRepository(TaxFormLine)
+        .find({ where: { userId } });
+      return {
+        forms: new Map(forms.map((f) => [f.id, f.name])),
+        lines: new Map(
+          lines.map((l) => [
+            l.id,
+            l.lineNumber ? `${l.lineNumber} ${l.name}` : l.name,
+          ]),
+        ),
+      };
+    });
   }
 
   /**

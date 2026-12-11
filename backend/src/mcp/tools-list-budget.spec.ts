@@ -204,7 +204,15 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // manage_securities 4,075 -> 3,912, cap 4,080 -> 3,912. Total 70,231 ->
 // 69,905 (69,896 measured; 70,222 was measured before the change, so the
 // 9-byte margin is kept).
-const TOTAL_BYTE_BUDGET = 69_905;
+//
+// Raised, as a reviewed decision approved by the owner on 2026-12-11
+// (category groups, docs/future-plans/category-tax-groups.md): generate_report
+// takes `categoryGroups` (a bounded list of group names) and
+// `groupBy: "categoryGroup"` for the two category reports, and
+// list_transactions' search syntax names the `group` field. Trimming could not
+// fit them without dropping one input. generate_report stays under its own
+// cap. Total 69,905 -> 70,257 (70,248 measured, the 9-byte margin kept).
+const TOTAL_BYTE_BUDGET = 70_257;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

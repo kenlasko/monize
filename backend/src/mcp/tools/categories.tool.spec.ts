@@ -30,6 +30,33 @@ describe("McpCategoriesTools", () => {
   });
 
   describe("list_categories", () => {
+    it("passes the group, inherited flag, mark and tax names through", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read" });
+      const row = {
+        id: "c1",
+        name: "Rent",
+        qualifiedName: "Home: Rent",
+        group: "Essentials",
+        groupInherited: true,
+        budgetMark: "NEED",
+        abbreviation: null,
+        tax: {
+          include: true,
+          treatment: "DEDUCTIBLE",
+          percentage: 50,
+          form: "T2125",
+          line: "8860 Rent",
+          copy: null,
+        },
+      };
+      categoriesService.getLlmCategories.mockResolvedValue({
+        categories: [row],
+        totalCount: 1,
+      });
+      const result = await handlers["list_categories"]({}, ctx);
+      expect(result.structuredContent.categories[0]).toMatchObject(row);
+    });
+
     it("returns error when no user context", async () => {
       ctx.setUser(undefined);
       const result = await handlers["list_categories"]({}, ctx);
