@@ -766,6 +766,7 @@
     "openingBalance": "{account}: {kmyAmount} in KMyMoney, {monizeAmount} in Monize. Monize houdt zijn eigen saldo aan.",
     "schedulesHeading": "Geplande transacties die achterlopen op KMyMoney",
     "scheduleBehind": "{name}: volgende vervaldatum {kmyDate} in KMyMoney, {monizeDate} in Monize. Boek geen termijn die KMyMoney al heeft ingevoerd.",
+    "mappedAccount": "Gesynchroniseerd met KMyMoney: wordt altijd geïmporteerd, in de valuta van deze rekening.",
     "resultHeading": "Wat de synchronisatie heeft gedaan",
     "verificationNote": "Een transactie die blijft zoals ze in Monize is, of die is behouden nadat KMyMoney haar verwijderde, is een terecht verschil in de saldocontrole hieronder."
   },

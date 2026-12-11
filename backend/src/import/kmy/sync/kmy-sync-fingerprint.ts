@@ -317,13 +317,3 @@ export function kmySyncFingerprintOf(group: KmySyncDbGroup): string {
   ]);
   return createHash("sha256").update(canonical, "utf8").digest("hex");
 }
-
-/** `fingerprintKmySyncGroup` of the spec: read, then hash, one group. */
-export async function fingerprintKmySyncGroup(
-  manager: EntityManager,
-  ids: KmySyncRowIds,
-): Promise<string> {
-  return kmySyncFingerprintOf(
-    kmySyncGroupOf(await readKmySyncRows(manager, ids), ids),
-  );
-}

@@ -68,6 +68,19 @@ describe('KmySyncPanel', () => {
     ).toBeInTheDocument();
   });
 
+  it('leaves an unknown Monize amount blank rather than zero', () => {
+    render(
+      <KmySyncPanel
+        sync={sync({
+          conflicts: [{ ...sync().conflicts[0], reason: 'investmentChanged', amount: null }],
+        })}
+        variant="preview"
+      />,
+    );
+    expect(screen.getByText('Investment transaction')).toBeInTheDocument();
+    expect(screen.queryByText(/^\$?0\.00/)).not.toBeInTheDocument();
+  });
+
   it('says when a list is capped', () => {
     render(
       <KmySyncPanel

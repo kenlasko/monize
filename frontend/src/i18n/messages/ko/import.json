@@ -766,6 +766,7 @@
     "openingBalance": "{account}: KMyMoney에서는 {kmyAmount}, Monize에서는 {monizeAmount}입니다. Monize는 자체 값을 유지합니다.",
     "schedulesHeading": "KMyMoney보다 뒤처진 예약된 거래",
     "scheduleBehind": "{name}: 다음 예정일이 KMyMoney에서는 {kmyDate}, Monize에서는 {monizeDate}입니다. KMyMoney에서 이미 입력한 회차는 기록하지 마세요.",
+    "mappedAccount": "KMyMoney와 동기화됨: 항상 이 계좌의 통화로 가져옵니다.",
     "resultHeading": "동기화 결과",
     "verificationNote": "Monize의 내용대로 유지한 거래나 KMyMoney에서 삭제된 후에도 유지한 거래는 아래 잔액 확인에서 정당한 차이입니다."
   },

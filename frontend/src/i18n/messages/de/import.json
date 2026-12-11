@@ -766,6 +766,7 @@
     "openingBalance": "{account}: {kmyAmount} in KMyMoney, {monizeAmount} in Monize. Monize behält seinen eigenen.",
     "schedulesHeading": "Terminierte Buchungen, die hinter KMyMoney zurückliegen",
     "scheduleBehind": "{name}: nächste Fälligkeit {kmyDate} in KMyMoney, {monizeDate} in Monize. Buchen Sie kein Vorkommen, das KMyMoney bereits erfasst hat.",
+    "mappedAccount": "Mit KMyMoney synchronisiert: wird immer importiert, in der Währung dieses Kontos.",
     "resultHeading": "Was die Synchronisierung getan hat",
     "verificationNote": "Eine Transaktion, die wie in Monize belassen oder nach dem Löschen in KMyMoney behalten wurde, ist bei der Saldoprüfung unten eine berechtigte Abweichung."
   },

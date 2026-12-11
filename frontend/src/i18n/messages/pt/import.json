@@ -766,6 +766,7 @@
     "openingBalance": "{account}: {kmyAmount} no KMyMoney, {monizeAmount} no Monize. O Monize mantém o seu.",
     "schedulesHeading": "Transações agendadas atrasadas em relação ao KMyMoney",
     "scheduleBehind": "{name}: próximo vencimento em {kmyDate} no KMyMoney, {monizeDate} no Monize. Não lance uma ocorrência que o KMyMoney já registou.",
+    "mappedAccount": "Sincronizada com o KMyMoney: é sempre importada, na moeda desta conta.",
     "resultHeading": "O que a sincronização fez",
     "verificationNote": "Uma transação mantida como está no Monize, ou mantida depois de o KMyMoney a ter eliminado, é uma diferença legítima na verificação de saldos abaixo."
   },

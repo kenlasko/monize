@@ -282,9 +282,12 @@ export async function prepareKmySync(
   const fileHashes = source?.sourceHashes ?? new Map<string, string>();
   const differing = kmySyncDifferingKeys(fileHashes, hashVersion, stored);
   const monize = options.lock
-    ? await lockAndReadDiffering(manager, userId, differing, [
-        ...new Set(mapped.accountIdByKey.values()),
-      ])
+    ? await lockAndReadDiffering(
+        manager,
+        userId,
+        differing,
+        newRowAccountIds(parsed, stored, mapped),
+      )
     : await readDiffering(manager, differing);
 
   const classification = classifyKmySync({
@@ -383,7 +386,12 @@ export async function prepareKmySync(
     ]);
   }
 
-  const payeeNameByHandle = await mappedPayeeNames(manager, parsed, mapped);
+  const payeeNameByHandle = await mappedPayeeNames(
+    manager,
+    userId,
+    parsed,
+    mapped,
+  );
 
   return {
     resolution,
@@ -452,6 +460,39 @@ async function assertMappedAccountsWritable(
   }
 }
 
+/**
+ * The mapped accounts a sync may credit with new rows (6.5): those of every
+ * row whose key is not stored yet, known before any lock because the stored
+ * keys are. Locked with the differing groups' accounts in one ascending pass
+ * (6.2 lock 2), so `creditNewRows` takes no account lock out of order and an
+ * account the sync writes nothing new into is not held for the whole job.
+ */
+export function newRowAccountIds(
+  parsed: MnyParsedFile,
+  stored: ReadonlyMap<string, KmySyncStoredKey>,
+  mapped: KmySyncMappedIds,
+): string[] {
+  const unstored = (sourceId: string | undefined) =>
+    sourceId !== undefined && !stored.has(sourceId);
+  const keys = [
+    ...parsed.transactions.transactions
+      .filter((row) => unstored(row.sourceId))
+      .map((row) => row.accountKey),
+    ...parsed.investments.transactions
+      .filter((row) => unstored(row.sourceId))
+      .flatMap((row) => [row.accountKey, row.cashAccountKey]),
+  ];
+  return [
+    ...new Set(
+      keys
+        .map((key) =>
+          key === null ? undefined : mapped.accountIdByKey.get(key),
+        )
+        .filter((id): id is string => id !== undefined),
+    ),
+  ];
+}
+
 /** The preview's read: the same Monize side, without the locks (5.1). */
 async function readDiffering(
   manager: EntityManager,
@@ -482,6 +523,7 @@ async function readDiffering(
  */
 async function mappedPayeeNames(
   manager: EntityManager,
+  userId: string,
   parsed: MnyParsedFile,
   mapped: KmySyncMappedIds,
 ): Promise<Map<number, string>> {
@@ -491,8 +533,8 @@ async function mappedPayeeNames(
     return names;
   }
   const rows = (await manager.query(
-    `SELECT id, name FROM payees WHERE id = ANY($1)`,
-    [ids],
+    `SELECT id, name FROM payees WHERE id = ANY($1) AND user_id = $2`,
+    [ids, userId],
   )) as { id: string; name: string }[];
   const nameById = new Map(rows.map((row) => [row.id, row.name]));
   for (const [handle, name] of parsed.payees.nameByHandle) {

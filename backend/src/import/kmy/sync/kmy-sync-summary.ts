@@ -34,7 +34,8 @@ export interface KmySyncRowSummary {
   /** What Monize has (YYYY-MM-DD, its account, amount and payee). */
   readonly date: string;
   readonly accountName: string;
-  readonly amount: number;
+  /** Null when Monize has no figure: every row gone, or no investment total. */
+  readonly amount: number | null;
   readonly currencyCode: string;
   readonly payeeName: string | null;
   /** What KMyMoney now has; null for a transaction it deleted. */
@@ -64,6 +65,12 @@ export interface KmySyncResult {
   readonly otherFileSyncedAt: string | null;
   /** The keyless marker is present and the mode is not sync (spec 6.3). */
   readonly needsStartFresh: boolean;
+  /**
+   * Keys of the parsed accounts an earlier import of this file mapped: always
+   * imported, in the Monize account's currency (6.4), so the review step shows
+   * their box ticked and fixed.
+   */
+  readonly mappedAccountKeys: readonly string[];
   readonly counts: KmySyncCounts;
   readonly conflicts: readonly KmySyncRowSummary[];
   readonly deletedInKmy: readonly KmySyncRowSummary[];
@@ -89,7 +96,7 @@ function summaryRow(
 ): {
   date: string;
   accountId: string;
-  amount: number;
+  amount: number | null;
   currencyCode: string;
   payeeName: string | null;
 } | null {
@@ -111,7 +118,10 @@ function summaryRow(
     ? {
         date: investment.transactionDate,
         accountId: investment.accountId,
-        amount: Number(investment.totalAmount ?? 0),
+        amount:
+          investment.totalAmount === null
+            ? null
+            : Number(investment.totalAmount),
         currencyCode: "",
         payeeName: null,
       }
@@ -172,7 +182,7 @@ export async function summarizeKmySync(
       reason: outcome.kind === "conflict" ? outcome.reason : "deletedInKmy",
       date: monize?.date ?? "",
       accountName: account?.name ?? "",
-      amount: monize?.amount ?? 0,
+      amount: monize?.amount ?? null,
       currencyCode: monize?.currencyCode || account?.currency_code || "",
       payeeName: monize?.payeeName ?? null,
       kmyDate:
@@ -191,6 +201,7 @@ export async function summarizeKmySync(
     lastSyncedAt: session.resolution.lastSyncedAt,
     otherFileSyncedAt: session.resolution.otherFileSyncedAt,
     needsStartFresh: session.resolution.needsStartFresh,
+    mappedAccountKeys: [...session.mapped.accountIdByKey.keys()],
     counts: session.classification.counts,
     conflicts: conflicts.sort(byDateThenAccount).slice(0, KMY_SYNC_LIST_LIMIT),
     deletedInKmy: deletedInKmy

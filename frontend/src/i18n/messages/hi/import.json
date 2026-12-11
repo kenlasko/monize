@@ -766,6 +766,7 @@
     "openingBalance": "{account}: KMyMoney में {kmyAmount}, Monize में {monizeAmount}। Monize अपना शेष रखता है।",
     "schedulesHeading": "KMyMoney से पीछे चल रहे निर्धारित लेन-देन",
     "scheduleBehind": "{name}: अगली देय तिथि KMyMoney में {kmyDate}, Monize में {monizeDate}। ऐसी घटना पोस्ट न करें जिसे KMyMoney पहले ही दर्ज कर चुका है।",
+    "mappedAccount": "KMyMoney के साथ सिंक किया गया: हमेशा इस खाते की मुद्रा में इंपोर्ट होता है।",
     "resultHeading": "सिंक ने क्या किया",
     "verificationNote": "Monize में जैसा है वैसा रखा गया लेन-देन, या KMyMoney द्वारा हटाए जाने के बाद रखा गया लेन-देन, नीचे शेष जाँच में एक वैध अंतर है।"
   },

@@ -932,6 +932,17 @@ export class CategoriesService {
         await this.assertReassignTargetFits(m, userId, id, target);
         const result = await this.reassignCategoryRows(m, userId, id, target);
         if (hasMovedRows(result.moved)) movedRows = result.moved;
+        // A KMyMoney sync's mapping follows the category it was merged into,
+        // as a payee merge's does, so the next sync does not re-create the
+        // deleted one by name (docs/specs/kmymoney-sync.md 6.4). Left on a
+        // plain delete, where the mapping goes with the category.
+        if (target !== null) {
+          await m.query(
+            `UPDATE kmy_sync_entities SET category_id = $1
+              WHERE user_id = $2 AND category_id = $3`,
+            [target, userId, id],
+          );
+        }
       } else {
         // A plain delete clears the investment charge lines and distributions
         // that hold the category (spec section 8). Cleared here rather than

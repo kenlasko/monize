@@ -766,6 +766,7 @@
     "openingBalance": "{account}: {kmyAmount} w KMyMoney, {monizeAmount} w Monize. Monize zachowuje własne.",
     "schedulesHeading": "Zaplanowane transakcje opóźnione względem KMyMoney",
     "scheduleBehind": "{name}: następny termin {kmyDate} w KMyMoney, {monizeDate} w Monize. Nie księguj wystąpienia, które KMyMoney już wprowadził.",
+    "mappedAccount": "Synchronizowane z KMyMoney: zawsze importowane, w walucie tego konta.",
     "resultHeading": "Co zrobiła synchronizacja",
     "verificationNote": "Transakcja zachowana tak, jak jest w Monize, lub zachowana po usunięciu jej w KMyMoney, to uzasadniona różnica w poniższej kontroli sald."
   },

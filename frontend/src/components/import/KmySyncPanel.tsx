@@ -266,7 +266,9 @@ function RowList({
                 <td className="px-3 py-2">{row.accountName}</td>
                 <td className="px-3 py-2">{row.payeeName ?? ''}</td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">
-                  {row.date ? formatCurrency(row.amount, row.currencyCode) : ''}
+                  {row.amount !== null
+                    ? formatCurrency(row.amount, row.currencyCode)
+                    : ''}
                 </td>
                 <td className="px-3 py-2 whitespace-nowrap">
                   {row.kmyDate !== null && row.kmyAmount !== null

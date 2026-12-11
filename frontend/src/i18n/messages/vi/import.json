@@ -766,6 +766,7 @@
     "openingBalance": "{account}: {kmyAmount} trong KMyMoney, {monizeAmount} trong Monize. Monize giữ số dư của mình.",
     "schedulesHeading": "Giao dịch theo lịch chậm hơn KMyMoney",
     "scheduleBehind": "{name}: hạn tiếp theo là {kmyDate} trong KMyMoney, {monizeDate} trong Monize. Đừng ghi sổ một kỳ mà KMyMoney đã nhập.",
+    "mappedAccount": "Đã đồng bộ với KMyMoney: luôn được nhập, theo đơn vị tiền tệ của tài khoản này.",
     "resultHeading": "Kết quả đồng bộ",
     "verificationNote": "Một giao dịch được giữ nguyên như trong Monize, hoặc được giữ lại sau khi KMyMoney đã xóa, là một chênh lệch hợp lệ trong phần kiểm tra số dư bên dưới."
   },

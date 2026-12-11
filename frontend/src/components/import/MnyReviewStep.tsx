@@ -91,8 +91,15 @@ export function MnyReviewStep({
   // row's box reads and toggles that handle (`selectionHandle`).
   const isIncluded = (selection: number | null) =>
     selection === null || !excludedHandles.has(selection);
-  const includedCount = preview.accounts.filter((account) =>
-    isIncluded(selectionHandle(account, preview.accounts)),
+  // A KMyMoney sync always imports an account an earlier import of this file
+  // mapped, in its Monize currency (docs/specs/kmymoney-sync.md 6.4), so its
+  // box shows what will happen rather than offering a choice the server
+  // overrides.
+  const mappedKeys = new Set(preview.kmySync?.mappedAccountKeys ?? []);
+  const includedCount = preview.accounts.filter(
+    (account) =>
+      mappedKeys.has(account.key) ||
+      isIncluded(selectionHandle(account, preview.accounts)),
   ).length;
   const blankRename = hasBlankRename(preview.nameFixes, options.renames);
   // A sync describes itself by its own counts; the whole-file ones below
@@ -303,7 +310,8 @@ export function MnyReviewStep({
             <tbody className="divide-y divide-border">
               {preview.accounts.map((account) => {
                 const selection = selectionHandle(account, preview.accounts);
-                const included = isIncluded(selection);
+                const mapped = mappedKeys.has(account.key);
+                const included = mapped || isIncluded(selection);
                 // The pair's currency is chosen once, on the handle the server
                 // reads, so the cash row shows and sets the brokerage's.
                 const currency =
@@ -320,7 +328,7 @@ export function MnyReviewStep({
                       <input
                         type="checkbox"
                         checked={included}
-                        disabled={selection === null}
+                        disabled={selection === null || mapped}
                         onChange={() =>
                           selection !== null && onToggleAccount(selection)
                         }
@@ -342,6 +350,11 @@ export function MnyReviewStep({
                       {account.favourite && (
                         <span className="ml-2 inline-block px-1.5 py-0.5 text-xs bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300 rounded">
                           {t('mnyReview.table.favourite')}
+                        </span>
+                      )}
+                      {mapped && (
+                        <span className="block text-xs text-muted-foreground">
+                          {t('kmySync.mappedAccount')}
                         </span>
                       )}
                       {account.excludeFromNetWorth && (
@@ -373,7 +386,7 @@ export function MnyReviewStep({
                           )
                         }
                         options={currencyOptions}
-                        disabled={selection === null || !included}
+                        disabled={selection === null || !included || mapped}
                         aria-label={t('mnyReview.table.currencyForAccount', {
                           name: account.name,
                         })}

@@ -538,7 +538,7 @@ Enforcement         prepareKmySync (kmy-sync-session.ts) locks the differing
                     groups in the order of spec 6.2 (lockKmySyncGroups: accounts
                     ascending, then transactions and splits FOR UPDATE ascending)
                     and re-reads their fingerprint under the locks
-                    (fingerprintKmySyncGroup, kmy-sync-fingerprint.ts, numerics
+                    (readKmySyncRows then kmySyncFingerprintOf, kmy-sync-fingerprint.ts, numerics
                     and dates as text) before classifyKmySync decides; only a
                     group whose fingerprint equals the stored one, with no
                     RECONCILED row and a same-shape pairing (planKmySyncUpdate,

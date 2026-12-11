@@ -766,6 +766,7 @@
     "openingBalance": "{account}: {kmyAmount} in KMyMoney, {monizeAmount} in Monize. Monize keeps its own.",
     "schedulesHeading": "Scheduled transactions behind KMyMoney",
     "scheduleBehind": "{name}: next due {kmyDate} in KMyMoney, {monizeDate} in Monize. Do not post an occurrence KMyMoney already entered.",
+    "mappedAccount": "Synced with KMyMoney: always imported, in this account's currency.",
     "resultHeading": "What the sync did",
     "verificationNote": "A transaction kept as it is in Monize, or kept after KMyMoney deleted it, is a legitimate difference in the balance check below."
   },

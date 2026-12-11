@@ -311,7 +311,8 @@ export interface KmySyncRowSummary {
   /** What Monize has; `date` is YYYY-MM-DD, empty when every row is gone. */
   date: string;
   accountName: string;
-  amount: number;
+  /** Null when Monize has no figure (every row gone, or no investment total). */
+  amount: number | null;
   currencyCode: string;
   payeeName: string | null;
   /** What KMyMoney now has; null for a transaction it deleted. */
@@ -341,6 +342,11 @@ export interface KmySyncResult {
   otherFileSyncedAt: string | null;
   /** The start needs "start fresh" or "import alongside". */
   needsStartFresh: boolean;
+  /**
+   * Keys of the preview accounts an earlier import of this file mapped: always
+   * imported, in the Monize account's currency. Absent from an older backend.
+   */
+  mappedAccountKeys?: string[];
   counts: KmySyncCounts;
   conflicts: KmySyncRowSummary[];
   deletedInKmy: KmySyncRowSummary[];

@@ -218,7 +218,7 @@ the version 1 function to compare stored version 1 hashes; a version it cannot c
 
 ### 4.5 Monize fingerprint (canonical form, version 1)
 
-Read from the database by one function (`fingerprintKmySyncGroup`), used both when a group is written
+Read from the database by one path (`readKmySyncRows`, then `kmySyncFingerprintOf` over the group), used both when a group is written
 and when it is classified, never from the mapped model. Rows in id order; for each:
 
 - `transactions`: `account_id`, `TO_CHAR(transaction_date, 'YYYY-MM-DD')`, `amount::text`,
@@ -386,8 +386,9 @@ other write of the job, and following `docs/concurrency-and-idempotency.md` sect
    follows there). In-place updates never touch an investment row (5.2 row 7), so this lock is the
    new rows' and the rebuild's.
 2. The accounts every differing group's rows are on, and the transfer accounts of their splits, read
-   unlocked first and then locked with `lockAccountsForBalanceWrite(manager, ids, userId)`, ascending
-   by id.
+   unlocked first, together with the mapped accounts a row whose key is not stored lands in (6.5
+   credits those in place), locked with `lockAccountsForBalanceWrite(manager, ids, userId)` in one
+   ascending pass. A mapped account the sync writes nothing new into is not locked.
 3. The groups' `transactions` rows, `SELECT ... FOR UPDATE` ascending by id; then their
    `transaction_splits`, ascending by id.
 
@@ -508,6 +509,7 @@ interface KmySyncPreview {
   lastSyncedAt: string | null;           // ISO, sync mode only
   otherFileSyncedAt: string | null;      // 4.2 kmySyncOtherFile
   needsStartFresh: boolean;              // 6.3: the keyless marker is present and the mode is not sync
+  mappedAccountKeys: readonly string[];  // 6.4: accounts always imported, in their Monize currency
   counts: { new: number; updated: number; unchanged: number; conflicts: number; deletedInKmy: number };
   conflicts: readonly KmySyncRowSummary[];   // at most 200, sorted by date then account
   deletedInKmy: readonly KmySyncRowSummary[]; // at most 200
@@ -516,7 +518,7 @@ interface KmySyncPreview {
 }
 interface KmySyncRowSummary {
   reason: "deletedInMonize" | "changedInMonize" | "reconciledInMonize" | "investmentChanged" | "shapeChanged" | "deletedInKmy";
-  date: string; accountName: string; amount: number; currencyCode: string; payeeName: string | null;
+  date: string; accountName: string; amount: number | null; currencyCode: string; payeeName: string | null;
   kmyDate: string | null; kmyAmount: number | null; kmyPayeeName: string | null; // what KMyMoney now has
 }
 ```

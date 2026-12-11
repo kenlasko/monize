@@ -766,6 +766,7 @@
     "openingBalance": "{account}: KMyMoney では {kmyAmount}、Monize では {monizeAmount}。Monize の残高を維持します。",
     "schedulesHeading": "KMyMoney より遅れている定期取引",
     "scheduleBehind": "{name}: 次回期日は KMyMoney では {kmyDate}、Monize では {monizeDate} です。KMyMoney で入力済みの回は計上しないでください。",
+    "mappedAccount": "KMyMoney と同期済み: 常にこの口座の通貨でインポートされます。",
     "resultHeading": "同期の結果",
     "verificationNote": "Monize の内容を維持した取引や、KMyMoney で削除された後も残した取引は、以下の残高チェックで正当な差異となります。"
   },

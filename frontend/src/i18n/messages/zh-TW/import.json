@@ -766,6 +766,7 @@
     "openingBalance": "{account}：KMyMoney 中為 {kmyAmount}，Monize 中為 {monizeAmount}。Monize 保留自己的餘額。",
     "schedulesHeading": "落後於 KMyMoney 的排程交易",
     "scheduleBehind": "{name}：KMyMoney 中下次到期為 {kmyDate}，Monize 中為 {monizeDate}。請勿過帳 KMyMoney 已輸入的期次。",
+    "mappedAccount": "已與 KMyMoney 同步：一律匯入，並使用此帳戶的幣別。",
     "resultHeading": "同步結果",
     "verificationNote": "依 Monize 中現狀保留的交易，或在 KMyMoney 刪除後仍保留的交易，在下面的餘額核對中屬於合理差異。"
   },

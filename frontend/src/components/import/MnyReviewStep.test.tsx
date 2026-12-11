@@ -586,6 +586,26 @@ describe('MnyReviewStep with a KMyMoney import', () => {
       expect(screen.queryByText('Transactions', { selector: 'div' })).not.toBeInTheDocument();
     });
 
+    it('shows a mapped account ticked and fixed, since the sync always imports it', () => {
+      const onToggleAccount = vi.fn();
+      render(
+        <MnyReviewStep
+          {...props}
+          preview={kmyPreview({
+            kmySync: { ...syncResult, mappedAccountKeys: ['acct-1'] },
+          })}
+          excludedHandles={new Set([1])}
+          onToggleAccount={onToggleAccount}
+        />,
+      );
+
+      const box = screen.getByRole('checkbox', { name: /Savings \(2\)/ });
+      expect(box).toBeChecked();
+      expect(box).toBeDisabled();
+      expect(screen.getByText(/Synced with KMyMoney: always imported/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Start import/ })).toBeEnabled();
+    });
+
     it('keeps the start disabled until a gated start has a choice', () => {
       const gated = kmyPreview({
         kmySync: { ...syncResult, mode: 'firstImport', needsStartFresh: true },

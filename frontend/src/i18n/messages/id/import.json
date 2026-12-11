@@ -766,6 +766,7 @@
     "openingBalance": "{account}: {kmyAmount} di KMyMoney, {monizeAmount} di Monize. Monize mempertahankan miliknya sendiri.",
     "schedulesHeading": "Transaksi terjadwal yang tertinggal dari KMyMoney",
     "scheduleBehind": "{name}: jatuh tempo berikutnya {kmyDate} di KMyMoney, {monizeDate} di Monize. Jangan posting kemunculan yang sudah dicatat KMyMoney.",
+    "mappedAccount": "Disinkronkan dengan KMyMoney: selalu diimpor, dalam mata uang akun ini.",
     "resultHeading": "Yang dilakukan sinkronisasi",
     "verificationNote": "Transaksi yang dipertahankan seperti di Monize, atau dipertahankan setelah KMyMoney menghapusnya, merupakan selisih yang sah dalam pemeriksaan saldo di bawah."
   },

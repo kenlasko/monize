@@ -766,6 +766,7 @@
     "openingBalance": "{account}: {kmyAmount} в KMyMoney, {monizeAmount} в Monize. Monize сохраняет свой.",
     "schedulesHeading": "Запланированные операции, отстающие от KMyMoney",
     "scheduleBehind": "{name}: следующий срок {kmyDate} в KMyMoney, {monizeDate} в Monize. Не проводите платёж, который KMyMoney уже внёс.",
+    "mappedAccount": "Синхронизирован с KMyMoney: всегда импортируется, в валюте этого счёта.",
     "resultHeading": "Что сделала синхронизация",
     "verificationNote": "Операция, оставленная в том виде, как она есть в Monize, или сохранённая после удаления в KMyMoney, даёт допустимое расхождение в проверке балансов ниже."
   },

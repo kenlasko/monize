@@ -766,6 +766,7 @@
     "openingBalance": "{account}: KMyMoney'de {kmyAmount}, Monize'de {monizeAmount}. Monize kendi bakiyesini korur.",
     "schedulesHeading": "KMyMoney'in gerisinde kalan zamanlanmış işlemler",
     "scheduleBehind": "{name}: sonraki vade KMyMoney'de {kmyDate}, Monize'de {monizeDate}. KMyMoney'in zaten girdiği bir ödemeyi kaydetmeyin.",
+    "mappedAccount": "KMyMoney ile eşitlendi: her zaman bu hesabın para biriminde içe aktarılır.",
     "resultHeading": "Eşitlemenin yaptıkları",
     "verificationNote": "Monize'deki hâliyle korunan ya da KMyMoney sildikten sonra korunan bir işlem, aşağıdaki bakiye kontrolünde meşru bir farktır."
   },
