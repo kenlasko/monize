@@ -32,7 +32,8 @@
       "ANNUAL": "Annual rollover"
     },
     "groupOptions": {
-      "none": "None",
+      "inherit": "Inherit ({group})",
+      "inheritNone": "Inherit (none)",
       "NEED": "Need",
       "WANT": "Want",
       "SAVING": "Saving"

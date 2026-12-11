@@ -152,6 +152,12 @@ export interface BudgetCategory {
   } | null;
   isTransfer: boolean;
   categoryGroup: CategoryGroup | null;
+  /**
+   * The group the line counts in: its own `categoryGroup`, else the group its
+   * category's Mark as names (`null` when neither). Read this, never the raw
+   * `categoryGroup`, to bucket a line.
+   */
+  effectiveCategoryGroup: CategoryGroup | null;
   amount: number;
   isIncome: boolean;
   rolloverType: RolloverType;
@@ -243,6 +249,8 @@ export interface CategoryAnalysis {
    * float counts it. `average` is outflows only.
    */
   netAverage?: number;
+  /** The group the category's Mark as names (`null` when none): what a line starts on. */
+  effectiveCategoryGroup?: CategoryGroup | null;
 }
 
 /**
@@ -670,6 +678,8 @@ export interface HealthScoreCategoryDetail {
   percentUsed: number;
   impact: number;
   categoryGroup: string | null;
+  /** The group the line counts in (its own, else its category's mark). */
+  effectiveCategoryGroup?: CategoryGroup | null;
   /** The float line; `categoryName` is then the server's English name. */
   isFloat?: boolean;
 }

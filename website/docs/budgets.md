@@ -66,7 +66,7 @@ An account can be ticked under **Transfers In (Income)** or under **Transfers / 
 
 Use the profile buttons (**Comfortable**, **On Track**, **Aggressive**) at the top to switch the suggested amounts for all categories at once. The totals at the bottom show **Total Income**, **Total Expenses**, **Transfers**, and **Remaining**.
 
-For **50/30/20** budgets, each expense row also has a Need / Want / Saving picker, and a **50/30/20 Allocation** box compares what you have assigned to each group against its target.
+For **50/30/20** budgets, each expense row also has a Need / Want / Saving picker, and a **50/30/20 Allocation** box compares what you have assigned to each group against its target. A row starts in the group its category's **Mark as** names (Necessary, Discretionary or Savings), shown on the picker; a category with no mark starts as a Need (a Saving for a Transfer category). Choosing a group yourself sets that row explicitly, so a later change to the category's mark no longer moves it.
 
 For **Bucket** budgets, a **Buckets** panel above the category tables holds your buckets (see [Buckets](#buckets)), pre-filled with the **Three Buckets** preset the first time, and each ticked expense or transfer row has a **Bucket** select to choose the bucket it belongs to, or **Unassigned**. A tally shows how much each bucket's categories add up to.
 
@@ -505,7 +505,7 @@ Below the settings, **Category Allocations** lists the budget's **Income** and *
 | **Rollover Type** | None, Monthly, Quarterly, or Annual (see [Rollover Rules](#rollover-rules)) |
 | **Rollover Cap (optional)** | The most that can accumulate; shown when the category rolls over |
 | **Flex Group (optional)** | The flex group this category belongs to |
-| **Category Group (50/30/20)** | Need, Want, or Saving |
+| **Category Group (50/30/20)** | Need, Want, or Saving. The empty choice reads **Inherit (Need)**, **Inherit (Want)**, **Inherit (Saving)** or **Inherit (none)**: the line takes the group its category's **Mark as** names (a parent's mark applies to subcategories that have none of their own), and follows the category if you change the mark later. An income mark gives no group. Choosing a group overrides the category; choosing Inherit again removes the override. The 50/30/20 Allocation and the Health Score use the same effective group |
 | **Bucket** | The bucket the category belongs to, or **Unassigned**; shown on Bucket budgets for expense categories (see [Buckets](#buckets)) |
 | **Warning at (%)** / **Critical at (%)** | This category's own alert thresholds |
 | **Notes (optional)** | Your own notes about the category budget |
