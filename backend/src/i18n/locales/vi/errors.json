@@ -581,6 +581,7 @@
     "kmyXmlTooLarge": "Tệp KMyMoney đó, sau khi giải nén, lớn hơn giới hạn nhập {{ limit }} MB.",
     "kmyTooManyRecords": "Tệp KMyMoney đó chứa nhiều bản ghi hơn mức Monize nhập từ một tệp.",
     "kmyMappingFailed": "Monize không thể chuyển đổi tệp KMyMoney này. Đây là lỗi của Monize, không phải của tệp của bạn, và chưa có gì được lưu. Vui lòng báo cáo lỗi này.",
+    "kmySyncNeedsStartFresh": "Hồ sơ này đã có dữ liệu KMyMoney được nhập trước khi Monize có thể đồng bộ tệp KMyMoney, nên nhập tệp này có thể làm trùng lặp dữ liệu đó. Hãy bắt đầu lại, hoặc xác nhận đây là một tệp KMyMoney khác và nhập nó bên cạnh dữ liệu hiện có.",
     "kmyNotAKmyMoneyFile": "Tệp đó không phải là tệp KMyMoney. Hãy chọn tệp .kmy hoặc .xml mà KMyMoney lưu. Nếu dữ liệu KMyMoney của bạn nằm trong cơ sở dữ liệu SQL, hãy mở nó trong KMyMoney và dùng File, Save As để lưu thành tệp .kmy trước.",
     "kmyEncryptedFile": "Tệp KMyMoney đó được mã hóa bằng GPG và Monize không thể mở. Trong KMyMoney, hãy tắt mã hóa (Settings, Configure KMyMoney, Encryption) rồi lưu lại tệp, hoặc giải mã một bản sao bằng gpg -d, sau đó nhập bản đó.",
     "kmySqliteDatabase": "Đó là cơ sở dữ liệu SQL của KMyMoney. Hãy mở nó trong KMyMoney, chọn File, Save As, chọn định dạng KMyMoney (.kmy) rồi nhập tệp đã lưu.",

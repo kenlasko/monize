@@ -581,6 +581,7 @@
     "kmyXmlTooLarge": "이 KMyMoney 파일은 압축을 풀면 가져오기 한도인 {{ limit }} MB보다 큽니다.",
     "kmyTooManyRecords": "이 KMyMoney 파일에는 Monize가 파일 하나에서 가져오는 한도보다 많은 레코드가 들어 있습니다.",
     "kmyMappingFailed": "Monize가 이 KMyMoney 파일을 변환하지 못했습니다. 파일이 아니라 Monize의 결함이며 아무것도 저장되지 않았습니다. 문제를 신고해 주세요.",
+    "kmySyncNeedsStartFresh": "이 프로필에는 Monize가 KMyMoney 파일을 동기화할 수 있기 전에 가져온 KMyMoney 데이터가 이미 있으므로, 이 파일을 가져오면 데이터가 중복될 수 있습니다. 새로 시작하거나, 다른 KMyMoney 파일임을 확인하고 기존 데이터와 함께 가져오세요.",
     "kmyNotAKmyMoneyFile": "이 파일은 KMyMoney 파일이 아닙니다. KMyMoney가 저장하는 .kmy 또는 .xml 파일을 선택하세요. KMyMoney 데이터가 SQL 데이터베이스에 있다면 KMyMoney에서 열고 파일, 다른 이름으로 저장을 사용해 먼저 .kmy 파일로 저장하세요.",
     "kmyEncryptedFile": "이 KMyMoney 파일은 GPG로 암호화되어 있어 Monize에서 열 수 없습니다. KMyMoney에서 암호화를 끄고(설정, KMyMoney 구성, 암호화) 파일을 다시 저장하거나, 사본을 gpg -d로 복호화한 뒤 가져오세요.",
     "kmySqliteDatabase": "KMyMoney SQL 데이터베이스입니다. KMyMoney에서 열고 파일, 다른 이름으로 저장에서 KMyMoney (.kmy) 형식을 선택해 저장한 다음, 저장한 파일을 가져오세요.",

@@ -581,6 +581,7 @@
     "kmyXmlTooLarge": "Dit KMyMoney-bestand is na uitpakken groter dan de importlimiet van {{ limit }} MB.",
     "kmyTooManyRecords": "Dit KMyMoney-bestand bevat meer records dan Monize uit één bestand importeert.",
     "kmyMappingFailed": "Monize kon dit KMyMoney-bestand niet omzetten. Dit is een fout in Monize, niet in uw bestand, en er is niets opgeslagen. Meld het alstublieft.",
+    "kmySyncNeedsStartFresh": "Dit profiel bevat al KMyMoney-gegevens die zijn geïmporteerd voordat Monize een KMyMoney-bestand kon synchroniseren, dus het importeren van dit bestand kan ze verdubbelen. Begin opnieuw, of bevestig dat dit een ander KMyMoney-bestand is en importeer het ernaast.",
     "kmyNotAKmyMoneyFile": "Dit bestand is geen KMyMoney-bestand. Kies het .kmy- of .xml-bestand dat KMyMoney opslaat. Staan uw KMyMoney-gegevens in een SQL-database, open die dan in KMyMoney en gebruik Bestand, Opslaan als om ze eerst als .kmy-bestand op te slaan.",
     "kmyEncryptedFile": "Dit KMyMoney-bestand is met GPG versleuteld, wat Monize niet kan openen. Schakel in KMyMoney de versleuteling uit (Instellingen, KMyMoney configureren, Versleuteling) en sla het bestand opnieuw op, of ontsleutel een kopie met gpg -d en importeer die.",
     "kmySqliteDatabase": "Dit is een KMyMoney-SQL-database. Open deze in KMyMoney, kies Bestand, Opslaan als, selecteer de indeling KMyMoney (.kmy) en importeer het opgeslagen bestand.",

@@ -581,6 +581,7 @@
     "kmyXmlTooLarge": "Ese archivo de KMyMoney supera el límite de importación de {{ limit }} MB una vez descomprimido.",
     "kmyTooManyRecords": "Ese archivo de KMyMoney contiene más registros de los que Monize importa de un solo archivo.",
     "kmyMappingFailed": "Monize no pudo convertir este archivo de KMyMoney. Se trata de un fallo de Monize, no de su archivo, y no se guardó nada. Por favor, infórmelo.",
+    "kmySyncNeedsStartFresh": "Este perfil ya contiene datos de KMyMoney importados antes de que Monize pudiera sincronizar un archivo de KMyMoney, por lo que importar este archivo podría duplicarlos. Empiece de cero o confirme que se trata de otro archivo de KMyMoney e impórtelo junto a sus datos.",
     "kmyNotAKmyMoneyFile": "Ese archivo no es un archivo de KMyMoney. Elija el archivo .kmy o .xml que guarda KMyMoney. Si sus datos de KMyMoney están en una base de datos SQL, ábrala en KMyMoney y use Archivo, Guardar como para guardarla primero como archivo .kmy.",
     "kmyEncryptedFile": "Ese archivo de KMyMoney está cifrado con GPG, que Monize no puede abrir. En KMyMoney, desactive el cifrado (Ajustes, Configurar KMyMoney, Cifrado) y guarde el archivo de nuevo, o descifre una copia con gpg -d y luego impórtela.",
     "kmySqliteDatabase": "Esa es una base de datos SQL de KMyMoney. Ábrala en KMyMoney, elija Archivo, Guardar como, seleccione el formato KMyMoney (.kmy) e importe el archivo guardado.",

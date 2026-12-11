@@ -581,6 +581,7 @@
     "kmyXmlTooLarge": "该 KMyMoney 文件解压后超过 {{ limit }} MB 的导入上限。",
     "kmyTooManyRecords": "该 KMyMoney 文件包含的记录数超过了 Monize 单个文件的导入上限。",
     "kmyMappingFailed": "Monize 无法转换该 KMyMoney 文件。这是 Monize 的故障，不是您的文件有问题，且未保存任何内容。请反馈此问题。",
+    "kmySyncNeedsStartFresh": "您的 Monize 数据中已有在 Monize 支持同步 KMyMoney 文件之前导入的 KMyMoney 数据，因此导入此文件可能会造成重复。请从零开始，或确认这是另一个 KMyMoney 文件并在现有数据之外另行导入。",
     "kmyNotAKmyMoneyFile": "该文件不是 KMyMoney 文件。请选择 KMyMoney 保存的 .kmy 或 .xml 文件。如果您的 KMyMoney 数据在 SQL 数据库中，请先在 KMyMoney 中打开它，并通过“文件”→“另存为”将其保存为 .kmy 文件。",
     "kmyEncryptedFile": "该 KMyMoney 文件已用 GPG 加密，Monize 无法打开。请在 KMyMoney 中关闭加密（“设置”→“配置 KMyMoney”→“加密”）后重新保存文件，或用 gpg -d 解密一份副本，然后导入该副本。",
     "kmySqliteDatabase": "这是 KMyMoney SQL 数据库。请在 KMyMoney 中打开它，选择“文件”→“另存为”，选取 KMyMoney (.kmy) 格式，然后导入保存的文件。",
