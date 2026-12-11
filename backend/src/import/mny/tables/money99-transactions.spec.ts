@@ -45,69 +45,20 @@ describe("adaptMoney99Transactions", () => {
     expect(isUnpostedRow(transactions[1].flags)).toBe(true);
   });
 
-  it("imports other income as the cash row alone, carrying the investment row's category", () => {
-    const { transactions, transfers } = adaptMoney99Transactions(
-      otherIncomePair().transactions,
-      otherIncomePair().transfers,
-    );
-
-    expect(transactions).toEqual([
-      expect.objectContaining({
-        handle: 88,
-        account: 3,
-        linkedAccount: null,
-        security: null,
-        category: 130,
-        amount: 10,
-      }),
-    ]);
-    expect(transfers).toEqual([]);
-  });
-
-  it("collapses other expenses the same way, keeping the cash row's sign", () => {
-    const { transactions } = adaptMoney99Transactions(
-      [
-        mnyTransaction({
-          handle: 89,
-          account: 2,
-          security: 57,
-          category: 140,
-          action: MONEY99_ACTION.OTHER_EXPENSE,
-          amount: 10,
-        }),
-        mnyTransaction({ handle: 90, account: 3, amount: -10 }),
-      ],
-      [mnyTransfer({ from: 90, to: 89 })],
-    );
-
-    expect(transactions).toEqual([
-      expect.objectContaining({ handle: 90, amount: -10, category: 140 }),
-    ]);
-  });
-
-  it("keeps a category the cash row already has", () => {
+  // Issue #2975: other income and other expense import as MISC_INCOME and
+  // MISC_EXPENSE, whose cash leg is the pair's cash row, as a dividend's is.
+  it("keeps other income and its cash row as the pair Money wrote", () => {
     const pair = otherIncomePair();
-    const { transactions } = adaptMoney99Transactions(
-      [pair.transactions[0], { ...pair.transactions[1], category: 7 }],
-      pair.transfers,
-    );
+    const result = adaptMoney99Transactions(pair.transactions, pair.transfers);
 
-    expect(transactions[0].category).toBe(7);
-  });
-
-  it("leaves an other-income row with no cash partner for the investment mapper", () => {
-    const pair = otherIncomePair();
-    const { transactions } = adaptMoney99Transactions(
-      [pair.transactions[0]],
-      [],
-    );
-
-    expect(transactions).toEqual([
-      expect.objectContaining({ handle: 87, security: 57 }),
+    expect(result.transactions).toEqual([
+      expect.objectContaining({ handle: 87, security: 57, category: 130 }),
+      expect.objectContaining({ handle: 88, account: 3, amount: 10 }),
     ]);
+    expect(result.transfers).toEqual(pair.transfers);
   });
 
-  it("leaves every other transfer pair alone, a dividend's included", () => {
+  it("leaves a dividend's transfer pair alone", () => {
     const rows = [
       mnyTransaction({
         handle: 53,

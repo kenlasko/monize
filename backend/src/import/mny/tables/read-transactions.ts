@@ -12,13 +12,9 @@ import {
 } from "../model/mny-values";
 import { MNY_TRANSACTION_FLAG } from "../model/mny-model";
 import { MnyFileFormat } from "../model/mny-money99";
-import { MONEY2000_CASH_PAIR_ACTIONS } from "../model/mny-money2000";
 import { MnyActionCodes } from "../model/mny-actions";
 import { MnyDatabase } from "../msisam/open-mny";
-import {
-  adaptMoney99Transactions,
-  collapseCashPairs,
-} from "./money99-transactions";
+import { adaptMoney99Transactions } from "./money99-transactions";
 import {
   keepsSeriesInTransactions,
   pendingInstanceHandles,
@@ -112,16 +108,15 @@ export function readTransactionData(db: MnyDatabase): MnyTransactionData {
     db.format === "jet3"
       ? adaptMoney99Transactions(transactions.rows, transfers.rows)
       : actionCodes === "money2000"
-        ? collapseCashPairs(
-            markPendingInstances(
+        ? {
+            transactions: markPendingInstances(
               transactions.rows,
               splits.rows,
               transfers.rows,
               pendingInstanceHandles(db),
             ),
-            transfers.rows,
-            MONEY2000_CASH_PAIR_ACTIONS,
-          )
+            transfers: transfers.rows,
+          }
         : { transactions: transactions.rows, transfers: transfers.rows };
 
   return {

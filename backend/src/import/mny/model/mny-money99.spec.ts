@@ -82,6 +82,12 @@ describe("Money 97-99 action codes", () => {
     [MONEY99_ACTION.CAPITAL_GAIN, InvestmentAction.CAPITAL_GAIN],
     [MONEY99_ACTION.ADD_SHARES, InvestmentAction.ADD_SHARES],
     [MONEY99_ACTION.REMOVE_SHARES, InvestmentAction.REMOVE_SHARES],
+    // Issue #2975: one Monize action per Money activity.
+    [MONEY99_ACTION.OTHER_INCOME, InvestmentAction.MISC_INCOME],
+    [MONEY99_ACTION.OTHER_EXPENSE, InvestmentAction.MISC_EXPENSE],
+    [MONEY99_ACTION.OPTION_GRANT, InvestmentAction.OPTION_GRANT],
+    [MONEY99_ACTION.OPTION_VEST, InvestmentAction.OPTION_VEST],
+    [MONEY99_ACTION.OPTION_EXPIRE, InvestmentAction.OPTION_EXPIRE],
   ])("maps act %i to %s", (act, expected) => {
     expect(mapInvestmentAction(act, "money99")).toBe(expected);
   });
@@ -95,16 +101,21 @@ describe("Money 97-99 action codes", () => {
     expect(mapInvestmentAction(2, "money99")).toBe(InvestmentAction.INTEREST);
   });
 
-  it.each([3, 9, 12, 13, 17, 18, 19, 20, 22])(
-    "leaves act %i unmapped",
-    (act) => {
-      expect(mapInvestmentAction(act, "money99")).toBeNull();
-    },
-  );
+  it.each([24, 29, 31])("leaves act %i unmapped", (act) => {
+    expect(mapInvestmentAction(act, "money99")).toBeNull();
+  });
 
-  it("reports no Money 99 code as unconfirmed", () => {
+  it("reports only the codes read by their Money 2000 meaning as unconfirmed", () => {
     expect(isUnconfirmedInvestmentAction(14, "moneyPlus")).toBe(true);
     expect(isUnconfirmedInvestmentAction(14, "money99")).toBe(false);
+    for (const act of Object.values(MONEY99_ACTION)) {
+      expect([act, isUnconfirmedInvestmentAction(act, "money99")]).toEqual([
+        act,
+        false,
+      ]);
+    }
+    expect(isUnconfirmedInvestmentAction(3, "money99")).toBe(true);
+    expect(isUnconfirmedInvestmentAction(17, "money99")).toBe(true);
   });
 
   it.each([

@@ -491,10 +491,13 @@ describe("MnyParserService", () => {
         [11, InvestmentAction.DIVIDEND, null, null, 2.5, 2.5],
         [13, InvestmentAction.REINVEST, 0.25, 16, 4, 0],
         [14, InvestmentAction.CAPITAL_GAIN_SHORT, null, null, 1.25, 1.25],
-        [16, InvestmentAction.CAPITAL_GAIN, null, null, 1.5, 1.5],
+        [16, InvestmentAction.CAPITAL_GAIN_MEDIUM, null, null, 1.5, 1.5],
         [18, InvestmentAction.CAPITAL_GAIN_LONG, null, null, 1.75, 1.75],
         [20, InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT, 0.125, 16, 2, 0],
         [21, InvestmentAction.REINVEST_CAPITAL_GAIN_LONG, 0.375, 16, 6, 0],
+        // Other income and expense: the expense's amount is its one fee line.
+        [22, InvestmentAction.MISC_INCOME, null, null, 0.8, 0.8],
+        [24, InvestmentAction.MISC_EXPENSE, null, null, 0.6, -0.6],
         [26, InvestmentAction.RETURN_OF_CAPITAL, null, null, 1, 1],
         [28, InvestmentAction.REINVEST_INTEREST, 10, 1, 10, 0],
         // Redeemed at par with no price in the file: priced from the total.
@@ -505,10 +508,15 @@ describe("MnyParserService", () => {
         [34, InvestmentAction.TRANSFER_IN, 1, null, 0, 0],
         // The short sale, the short position's move from B to A (B's count
         // rises, A's falls) and the cover.
-        [35, InvestmentAction.SELL, 4, 25, 99, 99],
+        [35, InvestmentAction.SHORT_SELL, 4, 25, 99, 99],
         [37, InvestmentAction.TRANSFER_IN, 4, null, 0, 0],
         [38, InvestmentAction.TRANSFER_OUT, 4, null, 0, 0],
-        [39, InvestmentAction.BUY, 4, 22, 89, -89],
+        [39, InvestmentAction.BUY_TO_COVER, 4, 22, 89, -89],
+        // The option events: recorded, no cash, the strike as the price.
+        [41, InvestmentAction.OPTION_GRANT, 12, 15, 0, 0],
+        [42, InvestmentAction.OPTION_VEST, 12, null, 0, 0],
+        [43, InvestmentAction.OPTION_EXPIRE, 7, null, 0, 0],
+        [44, InvestmentAction.OPTION_EXERCISE, 5, 29.33745, 0, 0],
         [46, InvestmentAction.BUY, 200, 1, 200, -200],
         // The certificate renewal: redeemed with 6.00 interest, the 206.00
         // reinvested in the new certificate.
@@ -542,22 +550,33 @@ describe("MnyParserService", () => {
       expect(codes(parsed)).not.toContain("holdingsMismatch");
     });
 
-    it("imports other income and expenses as the checking account's own rows", () => {
+    it("imports other income and expense as the fund's own rows, cash through the checking account", () => {
       const parsed = parse();
-      const cashRows = parsed.transactions.transactions.filter(
-        (row) => row.handle === 23 || row.handle === 25,
-      );
+      const trade = (handle: number) =>
+        parsed.investments.transactions.find((row) => row.handle === handle);
 
-      expect(cashRows.map((row) => [row.handle, row.amount])).toEqual([
-        [23, 0.8],
-        [25, -0.6],
+      // Each adopts Money's checking-account row as its cash leg.
+      expect(
+        [22, 24].map((handle) => [
+          trade(handle)?.cashTransactionId !== null,
+          trade(handle)?.incomeCategoryHandle ?? null,
+          trade(handle)?.charges?.map((line) => [line.kind, line.amount]) ??
+            null,
+        ]),
+      ).toEqual([
+        [true, 130, null],
+        [true, null, [["FEE", 0.6]]],
       ]);
+    });
+
+    it("writes no zero-amount transfer beside the option exercise", () => {
+      const parsed = parse();
+
       expect(
-        parsed.investments.transactions.map((trade) => trade.handle),
-      ).not.toEqual(expect.arrayContaining([22]));
-      expect(
-        parsed.investments.transactions.map((trade) => trade.handle),
-      ).not.toEqual(expect.arrayContaining([24]));
+        parsed.transactions.transactions
+          .filter((row) => row.amount === 0)
+          .map((row) => row.handle),
+      ).toEqual([]);
     });
 
     // The reporter's real fund imported with no type (issue #2975).
@@ -583,8 +602,6 @@ describe("MnyParserService", () => {
     it("reports what it could not hold, and nothing it could", () => {
       const parsed = parse();
 
-      expect(count(parsed, "stockOptionNotImported")).toBe(4);
-      expect(count(parsed, "shortSaleImported")).toBe(4);
       expect(count(parsed, "unconfirmedInvestmentAction")).toBe(1);
       expect(codes(parsed)).not.toContain("unknownInvestmentAction");
       expect(codes(parsed)).not.toContain("missingInvestmentDetail");
@@ -664,24 +681,25 @@ describe("MnyParserService", () => {
       }
     });
 
-    it("imports other income and expenses as categorized cash rows, not trades", () => {
+    // Issue #2975: one Monize action per Money activity.
+    it("imports other income and expenses as the security's own rows", () => {
       const parsed = parse();
-      const otherIncome = parsed.transactions.transactions.find(
-        (row) => row.handle === 88,
-      );
+      const trade = (handle: number) =>
+        parsed.investments.transactions.find((row) => row.handle === handle);
 
-      expect(otherIncome).toMatchObject({
-        amount: 10,
-        isTransfer: false,
-        linkedTransactionId: null,
-      });
-      expect(otherIncome?.categoryHandle).not.toBeNull();
-      expect(handles(parsed).has(90)).toBe(true);
-      const tradeHandles = parsed.investments.transactions.map(
-        (trade) => trade.handle,
-      );
-      expect(tradeHandles).not.toContain(87);
-      expect(tradeHandles).not.toContain(89);
+      expect([trade(87)?.action, trade(87)?.cashAmount]).toEqual([
+        InvestmentAction.MISC_INCOME,
+        10,
+      ]);
+      expect(trade(87)?.incomeCategoryHandle).not.toBeNull();
+      expect([trade(89)?.action, trade(89)?.cashAmount]).toEqual([
+        InvestmentAction.MISC_EXPENSE,
+        -10,
+      ]);
+      expect(trade(89)?.charges?.map((line) => line.kind)).toEqual(["FEE"]);
+      // Their sleeve-side cash rows are the trades' own legs, written once.
+      expect(handles(parsed).has(88)).toBe(false);
+      expect(handles(parsed).has(90)).toBe(false);
     });
 
     it("offers each scheduled series once, from its paying leg", () => {
@@ -709,12 +727,19 @@ describe("MnyParserService", () => {
       ]);
     });
 
-    it("skips the stock option events with one named warning each", () => {
-      const codes = parse().warnings.map((warning) => warning.code);
+    it("imports the stock option events as rows of their own", () => {
+      const parsed = parse();
+      const codes = parsed.warnings.map((warning) => warning.code);
 
       expect(
-        codes.filter((code) => code === "stockOptionNotImported"),
-      ).toHaveLength(9);
+        parsed.investments.transactions
+          .filter((trade) => trade.action.startsWith("OPTION_"))
+          .map((trade) => [trade.action, trade.cashAmount]),
+      ).toEqual([
+        [InvestmentAction.OPTION_GRANT, 0],
+        ...Array.from({ length: 7 }, () => [InvestmentAction.OPTION_VEST, 0]),
+        [InvestmentAction.OPTION_EXPIRE, 0],
+      ]);
       expect(codes).not.toContain("unknownInvestmentAction");
       expect(codes).not.toContain("unconfirmedInvestmentAction");
     });

@@ -256,14 +256,17 @@ describe("readTransactionData, other income in Money 2000", () => {
     },
   };
 
-  it("keeps the cash row as an ordinary transaction with the category", () => {
+  it("keeps the investment row and its cash row, the pair a MISC_INCOME imports from", () => {
     const data = readTransactionData(fakeMnyDatabase(TABLES));
 
     expect(data.actionCodes).toBe("money2000");
     expect(
       data.transactions.map((row) => [row.handle, row.category, row.security]),
-    ).toEqual([[23, 130, null]]);
-    expect(data.transfers).toEqual([]);
+    ).toEqual([
+      [22, 130, 57],
+      [23, null, null],
+    ]);
+    expect(data.transfers).toHaveLength(1);
   });
 
   it("leaves a Money Plus file's act 12, which is Add Shares there", () => {

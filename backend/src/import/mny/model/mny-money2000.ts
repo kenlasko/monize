@@ -46,16 +46,20 @@ export const MONEY2000_ACTION = {
   /** "Kurzfr. Kap.gewinn wieder anl.": reinvested short-term gain. */
   REINVEST_ST_CAPITAL_GAINS: 9,
   /**
-   * "Mittelfr. Kursgewinne wieder anl." is not here: Money 2000 refused to
-   * record one ("invalid activity") however it was entered, so no file shows
-   * how it is stored. Code 10 is the gap between 9 and 11, and stays unmapped
-   * rather than guessed.
+   * "Mittelfr. Kursgewinne wieder anl.": reinvested medium-term gain. Money
+   * 2000 refused to record one ("invalid activity") however it was entered, so
+   * no file shows it; 10 is the gap between the short-term 9 and the long-term
+   * 11, as 7 is between 6 and 8. Inferred, so it is reported.
    */
+  REINVEST_MT_CAPITAL_GAINS: 10,
   /** "Langfr. Kap.gewinn wieder anl.": reinvested long-term gain. */
   REINVEST_LT_CAPITAL_GAINS: 11,
-  /** "Sonstige Einkünfte": cash in through a cash row; no shares. */
+  /**
+   * "Sonstige Einkünfte": cash in, no shares. The investment row carries the
+   * security and the category and pairs through `TRN_XFER` with the cash row.
+   */
   OTHER_INCOME: 12,
-  /** "Sonstige Ausgaben": cash out through a cash row; no shares. */
+  /** "Sonstige Ausgaben": cash out, no shares; stored as `OTHER_INCOME` is. */
   OTHER_EXPENSE: 13,
   /**
    * "Rendite": cash in, no `TRN_INV` row, no lot. The file's author read it as
@@ -112,9 +116,10 @@ export const MONEY2000_ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> =
       MONEY2000_ACTION.ST_CAPITAL_GAINS_DIST,
       InvestmentAction.CAPITAL_GAIN_SHORT,
     ],
-    // Monize has no medium-term bucket; the generic capital gain names no term
-    // rather than claiming one.
-    [MONEY2000_ACTION.MT_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN],
+    [
+      MONEY2000_ACTION.MT_CAPITAL_GAINS_DIST,
+      InvestmentAction.CAPITAL_GAIN_MEDIUM,
+    ],
     [
       MONEY2000_ACTION.LT_CAPITAL_GAINS_DIST,
       InvestmentAction.CAPITAL_GAIN_LONG,
@@ -124,17 +129,24 @@ export const MONEY2000_ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> =
       InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
     ],
     [
+      MONEY2000_ACTION.REINVEST_MT_CAPITAL_GAINS,
+      InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
+    ],
+    [
       MONEY2000_ACTION.REINVEST_LT_CAPITAL_GAINS,
       InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
     ],
+    [MONEY2000_ACTION.OTHER_INCOME, InvestmentAction.MISC_INCOME],
+    [MONEY2000_ACTION.OTHER_EXPENSE, InvestmentAction.MISC_EXPENSE],
     [MONEY2000_ACTION.RETURN_OF_CAPITAL, InvestmentAction.RETURN_OF_CAPITAL],
     [MONEY2000_ACTION.ADD_SHARES, InvestmentAction.ADD_SHARES],
     [MONEY2000_ACTION.REMOVE_SHARES, InvestmentAction.REMOVE_SHARES],
-    // Monize has no short position of its own: the sale and the cover import
-    // as the share and cash movements they are, and are reported
-    // (`MONEY2000_SHORT_ACTIONS`).
-    [MONEY2000_ACTION.SHORT_SELL, InvestmentAction.SELL],
-    [MONEY2000_ACTION.BUY_TO_COVER, InvestmentAction.BUY],
+    [MONEY2000_ACTION.SHORT_SELL, InvestmentAction.SHORT_SELL],
+    [MONEY2000_ACTION.BUY_TO_COVER, InvestmentAction.BUY_TO_COVER],
+    [MONEY2000_ACTION.OPTION_GRANT, InvestmentAction.OPTION_GRANT],
+    [MONEY2000_ACTION.OPTION_VEST, InvestmentAction.OPTION_VEST],
+    [MONEY2000_ACTION.OPTION_EXERCISE, InvestmentAction.OPTION_EXERCISE],
+    [MONEY2000_ACTION.OPTION_EXPIRE, InvestmentAction.OPTION_EXPIRE],
     [MONEY2000_ACTION.REDEEM_CD_BOND, InvestmentAction.REDEEM],
     // The two halves of a share transfer import as Add / Remove Shares, which
     // `pairShareTransfers` then links into TRANSFER_IN / TRANSFER_OUT, exactly
@@ -142,7 +154,10 @@ export const MONEY2000_ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> =
     [MONEY2000_ACTION.TRANSFER_IN, InvestmentAction.ADD_SHARES],
     [MONEY2000_ACTION.TRANSFER_OUT, InvestmentAction.REMOVE_SHARES],
     // A short position moving between accounts moves the share counts the
-    // other way round: the receiving account's count falls.
+    // other way round: the receiving account's count falls. Paired, the
+    // receiving account's leg is the TRANSFER_OUT that takes it short and the
+    // sending account's the TRANSFER_IN that closes its short
+    // (`docs/specs/money-investment-activities.md` section 2.2).
     [MONEY2000_ACTION.SHORT_TRANSFER_IN, InvestmentAction.REMOVE_SHARES],
     [MONEY2000_ACTION.SHORT_TRANSFER_OUT, InvestmentAction.ADD_SHARES],
   ]);
@@ -159,33 +174,9 @@ export const MONEY2000_CASH_ONLY_ACTIONS: ReadonlySet<number> = new Set([
   MONEY2000_ACTION.RETURN_OF_CAPITAL,
 ]);
 
-/**
- * Other income and other expenses: imported as the cash row's own categorized
- * transaction, as Money 99's are (`collapseCashPairs`).
- */
-export const MONEY2000_CASH_PAIR_ACTIONS: ReadonlySet<number> = new Set([
-  MONEY2000_ACTION.OTHER_INCOME,
-  MONEY2000_ACTION.OTHER_EXPENSE,
-]);
-
-/** Employee stock option events: no cash and no shares Monize can hold. */
-export const MONEY2000_STOCK_OPTION_ACTIONS: ReadonlySet<number> = new Set([
-  MONEY2000_ACTION.OPTION_GRANT,
-  MONEY2000_ACTION.OPTION_VEST,
-  MONEY2000_ACTION.OPTION_EXERCISE,
-  MONEY2000_ACTION.OPTION_EXPIRE,
-]);
-
-/** Short-sale activities, imported as plain sales and purchases and reported. */
-export const MONEY2000_SHORT_ACTIONS: ReadonlySet<number> = new Set([
-  MONEY2000_ACTION.SHORT_SELL,
-  MONEY2000_ACTION.BUY_TO_COVER,
-  MONEY2000_ACTION.SHORT_TRANSFER_IN,
-  MONEY2000_ACTION.SHORT_TRANSFER_OUT,
-]);
-
 /** Codes mapped through a name the file does not settle. */
 export const MONEY2000_UNCONFIRMED_ACTIONS: ReadonlySet<number> = new Set([
+  MONEY2000_ACTION.REINVEST_MT_CAPITAL_GAINS,
   MONEY2000_ACTION.RETURN_OF_CAPITAL,
 ]);
 

@@ -25,6 +25,7 @@ import { Security } from "@/securities/entities/security.entity";
 import { SecurityPrice } from "@/securities/entities/security-price.entity";
 import { Holding } from "@/securities/entities/holding.entity";
 import { InvestmentTransaction } from "@/securities/entities/investment-transaction.entity";
+import { INVESTMENT_REPLAY_ORDER } from "@/securities/investment-replay.util";
 import { HoldingsService } from "@/securities/holdings.service";
 import { TransactionRulesApplierService } from "@/transaction-rules/transaction-rules-applier.service";
 import { ExchangeRate } from "@/currencies/entities/exchange-rate.entity";
@@ -2237,7 +2238,9 @@ describe("mny writers (integration)", () => {
           .getRepository(InvestmentTransaction)
           .find({
             where: { userId },
-            order: { transactionDate: "ASC", createdAt: "ASC" },
+            // Replay order: an import writes the rows in one statement, so
+            // the id (handed out in Money's journal order) is what orders a day.
+            order: INVESTMENT_REPLAY_ORDER,
           });
         const actionsOf = (name: string) =>
           rows
@@ -2262,6 +2265,56 @@ describe("mny writers (integration)", () => {
             .result!.warnings.map((warning) => warning.code)
             .filter((code) => code === "unknownInvestmentAction"),
         ).toEqual([]);
+
+        // One Monize action per Money activity (issue #2975,
+        // docs/specs/money-investment-activities.md), none collapsed into
+        // another and none left out.
+        expect(new Set(rows.map((row) => row.action))).toEqual(
+          new Set([
+            "BUY",
+            "SELL",
+            "INTEREST",
+            "DIVIDEND",
+            "REINVEST",
+            "CAPITAL_GAIN_SHORT",
+            "CAPITAL_GAIN_MEDIUM",
+            "CAPITAL_GAIN_LONG",
+            "REINVEST_CAPITAL_GAIN_SHORT",
+            "REINVEST_CAPITAL_GAIN_LONG",
+            "MISC_INCOME",
+            "MISC_EXPENSE",
+            "RETURN_OF_CAPITAL",
+            "REINVEST_INTEREST",
+            "REDEEM",
+            "ADD_SHARES",
+            "REMOVE_SHARES",
+            "TRANSFER_OUT",
+            "TRANSFER_IN",
+            "SHORT_SELL",
+            "BUY_TO_COVER",
+            "OPTION_GRANT",
+            "OPTION_VEST",
+            "OPTION_EXERCISE",
+            "OPTION_EXPIRE",
+          ]),
+        );
+        // The short sold in Depot-B, moved to Depot-A and covered there:
+        // both positions end at zero, and the options moved no shares.
+        expect(actionsOf("Fictional Short Equity")).toEqual([
+          "SHORT_SELL",
+          "TRANSFER_IN",
+          "TRANSFER_OUT",
+          "BUY_TO_COVER",
+        ]);
+        expect(actionsOf("Fictional Employee Option")).toEqual([
+          "OPTION_GRANT",
+          "OPTION_VEST",
+          "OPTION_EXERCISE",
+          "OPTION_EXPIRE",
+        ]);
+        const expense = rows.find((row) => row.action === "MISC_EXPENSE");
+        expect(Number(expense!.totalAmount)).toBe(0.6);
+        expect(Number(expense!.commission)).toBe(0.6);
       });
 
       it("creates the securities the file shows activity for", async () => {

@@ -984,38 +984,71 @@ describe("mapInvestments", () => {
         expect(result.warnings).toEqual([]);
       });
 
-      it("imports a short sale as a sale, and says so", () => {
+      it("imports a short sale as a short sale, with no warning", () => {
         const result = money2000(
           { action: MONEY2000_ACTION.SHORT_SELL, amount: 99 },
           { investments: detail({ quantity: 4, price: 25, commission: 1 }) },
         );
 
         expect(result.transactions[0]).toMatchObject({
-          action: InvestmentAction.SELL,
+          action: InvestmentAction.SHORT_SELL,
           quantity: 4,
           cashAmount: 99,
         });
-        expect(result.warnings).toEqual([
-          {
-            code: "shortSaleImported",
-            subject: "htrn=1",
-            detail: `act=${MONEY2000_ACTION.SHORT_SELL}`,
-            row: expect.objectContaining({ handle: 1 }),
-          },
-        ]);
+        expect(result.warnings).toEqual([]);
       });
 
-      it("skips an option exercise, which Money recorded with no cash", () => {
+      it("imports an option exercise as a record of it, with no cash", () => {
+        const result = money2000(
+          { action: MONEY2000_ACTION.OPTION_EXERCISE, amount: 0 },
+          { investments: detail({ quantity: 5, price: 29.5 }) },
+        );
+
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.OPTION_EXERCISE,
+          quantity: 5,
+          price: 29.5,
+          totalAmount: 0,
+          cashAmount: 0,
+          cashAccountKey: null,
+        });
+        expect(result.skipped).toBe(0);
+        expect(result.warnings).toEqual([]);
+      });
+
+      it("imports an other expense as one fee line of its amount, under its category", () => {
         const result = money2000({
-          action: MONEY2000_ACTION.OPTION_EXERCISE,
-          amount: 0,
+          action: MONEY2000_ACTION.OTHER_EXPENSE,
+          amount: 0.6,
+          category: 131,
         });
 
-        expect(result.transactions).toHaveLength(0);
-        expect(result.skipped).toBe(1);
-        expect(result.warnings.map((warning) => warning.code)).toEqual([
-          "stockOptionNotImported",
-        ]);
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.MISC_EXPENSE,
+          commission: 0.6,
+          totalAmount: 0.6,
+          cashAmount: -0.6,
+          incomeCategoryHandle: null,
+          charges: [
+            { kind: "FEE", amount: 0.6, categoryHandle: 131, memo: null },
+          ],
+        });
+        expect(result.warnings).toEqual([]);
+      });
+
+      it("imports other income as a distribution under its income category", () => {
+        const result = money2000({
+          action: MONEY2000_ACTION.OTHER_INCOME,
+          amount: 0.8,
+          category: 130,
+        });
+
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.MISC_INCOME,
+          totalAmount: 0.8,
+          cashAmount: 0.8,
+          incomeCategoryHandle: 130,
+        });
       });
 
       it("prices a redemption Money stored without a price from its total", () => {
@@ -1223,19 +1256,16 @@ describe("mapInvestments", () => {
         expect(result.warnings).toEqual([]);
       });
 
-      it("skips an employee stock option event with its own warning", () => {
+      it("imports an employee stock option event as a record of it", () => {
         const result = money99({ action: MONEY99_ACTION.OPTION_VEST });
 
-        expect(result.transactions).toHaveLength(0);
-        expect(result.skipped).toBe(1);
-        expect(result.warnings).toEqual([
-          {
-            code: "stockOptionNotImported",
-            subject: "htrn=1",
-            detail: `act=${MONEY99_ACTION.OPTION_VEST}`,
-            row: expect.objectContaining({ handle: 1 }),
-          },
-        ]);
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.OPTION_VEST,
+          totalAmount: 0,
+          cashAmount: 0,
+        });
+        expect(result.skipped).toBe(0);
+        expect(result.warnings).toEqual([]);
       });
 
       it("reads a Money Plus stock option code as an unknown action", () => {

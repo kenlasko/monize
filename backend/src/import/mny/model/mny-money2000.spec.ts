@@ -1,8 +1,6 @@
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
 import {
   hasInvestmentDetail,
-  isShortSaleAction,
-  isStockOptionAction,
   isUnconfirmedInvestmentAction,
   mapInvestmentAction,
 } from "./mny-actions";
@@ -21,7 +19,10 @@ describe("Money 2000 action codes", () => {
       MONEY2000_ACTION.ST_CAPITAL_GAINS_DIST,
       InvestmentAction.CAPITAL_GAIN_SHORT,
     ],
-    [MONEY2000_ACTION.MT_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN],
+    [
+      MONEY2000_ACTION.MT_CAPITAL_GAINS_DIST,
+      InvestmentAction.CAPITAL_GAIN_MEDIUM,
+    ],
     [
       MONEY2000_ACTION.LT_CAPITAL_GAINS_DIST,
       InvestmentAction.CAPITAL_GAIN_LONG,
@@ -31,14 +32,24 @@ describe("Money 2000 action codes", () => {
       InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
     ],
     [
+      MONEY2000_ACTION.REINVEST_MT_CAPITAL_GAINS,
+      InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
+    ],
+    [
       MONEY2000_ACTION.REINVEST_LT_CAPITAL_GAINS,
       InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
     ],
+    [MONEY2000_ACTION.OTHER_INCOME, InvestmentAction.MISC_INCOME],
+    [MONEY2000_ACTION.OTHER_EXPENSE, InvestmentAction.MISC_EXPENSE],
     [MONEY2000_ACTION.RETURN_OF_CAPITAL, InvestmentAction.RETURN_OF_CAPITAL],
     [MONEY2000_ACTION.ADD_SHARES, InvestmentAction.ADD_SHARES],
     [MONEY2000_ACTION.REMOVE_SHARES, InvestmentAction.REMOVE_SHARES],
-    [MONEY2000_ACTION.SHORT_SELL, InvestmentAction.SELL],
-    [MONEY2000_ACTION.BUY_TO_COVER, InvestmentAction.BUY],
+    [MONEY2000_ACTION.SHORT_SELL, InvestmentAction.SHORT_SELL],
+    [MONEY2000_ACTION.BUY_TO_COVER, InvestmentAction.BUY_TO_COVER],
+    [MONEY2000_ACTION.OPTION_GRANT, InvestmentAction.OPTION_GRANT],
+    [MONEY2000_ACTION.OPTION_VEST, InvestmentAction.OPTION_VEST],
+    [MONEY2000_ACTION.OPTION_EXERCISE, InvestmentAction.OPTION_EXERCISE],
+    [MONEY2000_ACTION.OPTION_EXPIRE, InvestmentAction.OPTION_EXPIRE],
     [MONEY2000_ACTION.REDEEM_CD_BOND, InvestmentAction.REDEEM],
     [MONEY2000_ACTION.TRANSFER_IN, InvestmentAction.ADD_SHARES],
     [MONEY2000_ACTION.TRANSFER_OUT, InvestmentAction.REMOVE_SHARES],
@@ -68,58 +79,44 @@ describe("Money 2000 action codes", () => {
     }
   });
 
-  it.each([
-    // Never recorded: Money 2000 refused the activity outright.
-    10,
-    // The cash pairs and the option events are handled before the lookup.
-    MONEY2000_ACTION.OTHER_INCOME,
-    MONEY2000_ACTION.OTHER_EXPENSE,
-    MONEY2000_ACTION.OPTION_GRANT,
-    MONEY2000_ACTION.OPTION_VEST,
-    MONEY2000_ACTION.OPTION_EXERCISE,
-    MONEY2000_ACTION.OPTION_EXPIRE,
-    24,
-    29,
-  ])("leaves act %i unmapped", (act) => {
+  it.each([24, 29])("leaves act %i unmapped", (act) => {
     expect(mapInvestmentAction(act, "money2000")).toBeNull();
   });
 
-  it("reports only Return of Capital, whose name is inferred", () => {
+  // Issue #2975: one Monize action for each Money activity.
+  it("gives every Money 2000 activity an action of its own", () => {
+    const mapped = Object.values(MONEY2000_ACTION).map((act) =>
+      mapInvestmentAction(act, "money2000"),
+    );
+    expect(mapped).not.toContain(null);
+  });
+
+  it("reports the inferred reinvested medium-term gain and Return of Capital", () => {
     const unconfirmed = Object.values(MONEY2000_ACTION).filter((act) =>
       isUnconfirmedInvestmentAction(act, "money2000"),
     );
 
-    expect(unconfirmed).toEqual([MONEY2000_ACTION.RETURN_OF_CAPITAL]);
+    expect(unconfirmed).toEqual([
+      MONEY2000_ACTION.REINVEST_MT_CAPITAL_GAINS,
+      MONEY2000_ACTION.RETURN_OF_CAPITAL,
+    ]);
   });
 
-  it.each([
-    MONEY2000_ACTION.OPTION_GRANT,
-    MONEY2000_ACTION.OPTION_VEST,
-    MONEY2000_ACTION.OPTION_EXERCISE,
-    MONEY2000_ACTION.OPTION_EXPIRE,
-  ])("treats act %i as a stock option event", (act) => {
-    expect(isStockOptionAction(act, "money2000")).toBe(true);
-    expect(isStockOptionAction(act, "moneyPlus")).toBe(false);
-  });
-
-  it("keeps Money 99's option events, and not the exercise it never had", () => {
-    expect(isStockOptionAction(MONEY99_ACTION.OPTION_GRANT, "money99")).toBe(
-      true,
+  it("reads a code only Money 2000 shows by its Money 2000 meaning in a Money 99 file, and reports it", () => {
+    expect(mapInvestmentAction(MONEY2000_ACTION.SHORT_SELL, "money99")).toBe(
+      InvestmentAction.SHORT_SELL,
     );
     expect(
-      isStockOptionAction(MONEY2000_ACTION.OPTION_EXERCISE, "money99"),
+      isUnconfirmedInvestmentAction(MONEY2000_ACTION.SHORT_SELL, "money99"),
+    ).toBe(true);
+    expect(
+      isUnconfirmedInvestmentAction(MONEY99_ACTION.OPTION_GRANT, "money99"),
     ).toBe(false);
-  });
-
-  it.each([
-    MONEY2000_ACTION.SHORT_SELL,
-    MONEY2000_ACTION.BUY_TO_COVER,
-    MONEY2000_ACTION.SHORT_TRANSFER_IN,
-    MONEY2000_ACTION.SHORT_TRANSFER_OUT,
-  ])("reports act %i as a short sale in Money 2000 only", (act) => {
-    expect(isShortSaleAction(act, "money2000")).toBe(true);
-    expect(isShortSaleAction(act, "moneyPlus")).toBe(false);
-    expect(isShortSaleAction(act, "money99")).toBe(false);
+    // Measured in the Spanish file as a capital gain; Money 2000's 14 is a
+    // return of capital.
+    expect(mapInvestmentAction(MONEY99_ACTION.CAPITAL_GAIN, "money99")).toBe(
+      InvestmentAction.CAPITAL_GAIN,
+    );
   });
 
   it.each([

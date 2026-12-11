@@ -39,7 +39,10 @@ import {
 } from "../common/round.util";
 import { resolveFxRateOrNull } from "../common/fx-entry.util";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
-import { baseInvestmentAction } from "../securities/investment-replay.util";
+import {
+  baseInvestmentAction,
+  OPTION_EVENT_ACTIONS,
+} from "../securities/investment-replay.util";
 import {
   deriveInvestmentTotal,
   derivePriceFromTotal,
@@ -152,7 +155,8 @@ export class ImportInvestmentProcessorService {
     // Quicken's cash-only actions have no Monize investment action: they are
     // plain cash transactions in the cash account and write no investment row.
     // (Withdrw/Contrib naming a mapped account were routed above as transfers.)
-    const cashOnlySign = qifCashOnlySign(qifActionRaw);
+    const hasSecurity = Boolean(qifTx.security);
+    const cashOnlySign = qifCashOnlySign(qifActionRaw, hasSecurity);
     if (cashOnlySign !== undefined) {
       const amount = qifTx.amount || 0;
       await this.processCashTransfer(
@@ -171,7 +175,7 @@ export class ImportInvestmentProcessorService {
     }
 
     const qifAction = (qifTx.action || "").toLowerCase();
-    const mapped = qifInvestmentAction(qifAction);
+    const mapped = qifInvestmentAction(qifAction, hasSecurity);
     // A named action the map does not know (NReprice, NStkDiv, a typo) is
     // refused, not stored as a BUY that spends cash. The row's savepoint rolls
     // back and the file's errorMessages name it. An empty action (no N line)
@@ -228,23 +232,56 @@ export class ImportInvestmentProcessorService {
     // columns as a FEE and a TAX line, else the one commission (QIF `O`) as
     // one FEE line, none on an action that takes none. A file names no
     // category for either.
-    const charges = resolveImportedCharges({
-      action,
-      commission: qifTx.commission || 0,
-      incomeCategoryId,
-      ...(Array.isArray(qifTx.charges)
-        ? {
-            charges: (
-              qifTx.charges as { kind: InvestmentChargeKind; amount: number }[]
-            ).map((line) => ({
-              kind: line.kind,
-              amount: line.amount,
-              categoryId: null,
-              memo: null,
-            })),
-          }
-        : {}),
-    });
+    // An other expense (MiscExp naming a security) is one charge line of the
+    // whole amount, under the file's category when it is an Expense one
+    // (INV-CHARGE-004), else uncategorized; never a refusal.
+    const expenseCategoryId =
+      action === InvestmentAction.MISC_EXPENSE
+        ? await categoryIdForInvestmentHolder(
+            ctx.manager,
+            ctx.userId,
+            qifTx.category && !qifTx.isTransfer
+              ? (ctx.categoryMap.get(qifTx.category) ?? null)
+              : null,
+            "investmentCharge",
+          )
+        : null;
+    const charges =
+      action === InvestmentAction.MISC_EXPENSE
+        ? resolveImportedCharges({
+            action,
+            charges: [
+              {
+                kind: InvestmentChargeKind.FEE,
+                amount: roundMoney(
+                  Math.abs(qifTx.amount || 0),
+                  FIAT_MONEY_DECIMALS,
+                ),
+                categoryId: expenseCategoryId,
+                memo: null,
+              },
+            ],
+          })
+        : resolveImportedCharges({
+            action,
+            commission: qifTx.commission || 0,
+            incomeCategoryId,
+            ...(Array.isArray(qifTx.charges)
+              ? {
+                  charges: (
+                    qifTx.charges as {
+                      kind: InvestmentChargeKind;
+                      amount: number;
+                    }[]
+                  ).map((line) => ({
+                    kind: line.kind,
+                    amount: line.amount,
+                    categoryId: null,
+                    memo: null,
+                  })),
+                }
+              : {}),
+          });
     const commission = charges.commission;
     // A QIF `T`/`$` amount is what the trade actually came to.
     // The trade total is in the security's currency, fiat by construction
@@ -291,10 +328,14 @@ export class ImportInvestmentProcessorService {
         price,
         commission,
       });
+    } else if (base === InvestmentAction.MISC_EXPENSE) {
+      // Its total is its charges: the cash it paid out.
+      totalAmount = commission;
     } else if (
       base === InvestmentAction.SPLIT ||
       base === InvestmentAction.ADD_SHARES ||
-      base === InvestmentAction.REMOVE_SHARES
+      base === InvestmentAction.REMOVE_SHARES ||
+      OPTION_EVENT_ACTIONS.includes(base as InvestmentAction)
     ) {
       totalAmount = 0;
     }
@@ -691,6 +732,7 @@ export class ImportInvestmentProcessorService {
       InvestmentAction.INTEREST,
       InvestmentAction.CAPITAL_GAIN,
       InvestmentAction.RETURN_OF_CAPITAL,
+      InvestmentAction.MISC_EXPENSE,
     ];
 
     // Base-normalized: REDEEM and the term'd gain distributions move cash as
@@ -703,8 +745,12 @@ export class ImportInvestmentProcessorService {
       return;
     }
 
+    // Money out for a purchase (a cover included) and an other expense.
+    const base = baseInvestmentAction(action);
     const cashAmountInSecurityCurrency =
-      action === InvestmentAction.BUY ? -totalAmount : totalAmount;
+      base === InvestmentAction.BUY || base === InvestmentAction.MISC_EXPENSE
+        ? -totalAmount
+        : totalAmount;
 
     let securitySymbol = "Unknown";
     let securityCurrency: string | null = null;

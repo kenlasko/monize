@@ -4,7 +4,11 @@ import {
 } from "../../../securities/investment-charges.util";
 import { AccountSubType } from "../../../accounts/entities/account.entity";
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
-import { baseInvestmentAction } from "../../../securities/investment-replay.util";
+import { InvestmentChargeKind } from "../../../securities/entities/investment-transaction-charge.entity";
+import {
+  baseInvestmentAction,
+  OPTION_EVENT_ACTIONS,
+} from "../../../securities/investment-replay.util";
 import {
   disposalCashAmount,
   proceedsExcludingAccruedInterest,
@@ -35,8 +39,6 @@ import {
 } from "../model/mny-model";
 import {
   hasInvestmentDetail,
-  isShortSaleAction,
-  isStockOptionAction,
   MNY_ACTION,
   isUnconfirmedInvestmentAction,
   mapInvestmentAction,
@@ -90,7 +92,13 @@ const ZERO_TOTAL_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
   InvestmentAction.TRANSFER_IN,
   InvestmentAction.TRANSFER_OUT,
   InvestmentAction.SPLIT,
+  // An option event records history and moves neither cash nor shares.
+  ...OPTION_EVENT_ACTIONS,
 ]);
+
+const ZERO_CASH_OPTION_EVENTS: ReadonlySet<InvestmentAction> = new Set(
+  OPTION_EVENT_ACTIONS,
+);
 
 /**
  * Actions that never touch the cash sleeve. A reinvested distribution has a
@@ -105,6 +113,7 @@ const NO_CASH_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
 /** Cash leaves the sleeve; every other cash-moving action pays into it. */
 const CASH_OUT_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
   InvestmentAction.BUY,
+  InvestmentAction.MISC_EXPENSE,
 ]);
 
 export interface MapInvestmentsInput {
@@ -512,7 +521,13 @@ function mapOne(
   const commission = detail ? roundMoney(Math.abs(detail.commission)) : 0;
   const byAmount = isPurchaseByAmount(row, action, quantity, price, format);
 
-  if (!detail && !byAmount && hasInvestmentDetail(row.action, actionCodes)) {
+  if (
+    !detail &&
+    !byAmount &&
+    hasInvestmentDetail(row.action, actionCodes) &&
+    // An option event moves nothing a missing detail could lose.
+    !ZERO_CASH_OPTION_EVENTS.has(action)
+  ) {
     // The cash figure on the TRN row is still real, so the row imports without
     // a share movement rather than being dropped or having one invented.
     context.warnings.push({
@@ -564,13 +579,16 @@ function mapOne(
   const id = ids.id;
   const currencyCode =
     context.input.accounts.currencyByHandle.get(row.account as number) ?? "";
+  // An other expense is its charges: the whole amount is one fee line,
+  // under the row's category (`docs/specs/money-investment-activities.md`).
+  const isExpense = mappedAction === InvestmentAction.MISC_EXPENSE;
   const converted = convertToSecurityCurrency(
     row,
     {
       action: mappedAction,
       quantity,
       price: tradePrice,
-      commission,
+      commission: isExpense ? totalAmount : commission,
       accruedInterest,
       totalAmount,
     },
@@ -593,6 +611,7 @@ function mapOne(
     row.category !== null &&
     !context.input.categoryRoots.has(row.category) &&
     !takesIncomeCategory &&
+    !isExpense &&
     cashAmount !== 0
   ) {
     context.warnings.push({
@@ -636,6 +655,18 @@ function mapOne(
     status,
     payeeHandle: row.payee,
     incomeCategoryHandle: takesIncomeCategory ? row.category : null,
+    ...(isExpense
+      ? {
+          charges: [
+            {
+              kind: InvestmentChargeKind.FEE,
+              amount: converted.commission,
+              categoryHandle: row.category,
+              memo: null,
+            },
+          ],
+        }
+      : {}),
     description: row.memo,
     linkedInvestmentId: companionId,
     tagHandles: transactionTagHandles(row),
@@ -943,19 +974,6 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
     }
 
     const codes = input.transactions.actionCodes;
-    if (isStockOptionAction(row.action, codes)) {
-      // An option grant, vesting, exercise or expiry moves no cash and no
-      // shares, and Monize has no model for an option.
-      skipped += 1;
-      warnings.push({
-        code: "stockOptionNotImported",
-        subject: `htrn=${row.handle}`,
-        detail: `act=${row.action}`,
-        row: warningRow(row, input),
-      });
-      continue;
-    }
-
     const action = mapInvestmentAction(row.action, codes);
     if (action === null) {
       skipped += 1;
@@ -971,18 +989,6 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
     if (isUnconfirmedInvestmentAction(row.action, codes)) {
       warnings.push({
         code: "unconfirmedInvestmentAction",
-        subject: `htrn=${row.handle}`,
-        detail: `act=${row.action}`,
-        row: warningRow(row, input),
-      });
-    }
-
-    if (isShortSaleAction(row.action, codes)) {
-      // Imported as the sale, purchase or share movement it is in share and
-      // cash terms; the position runs below zero between the sale and the
-      // cover, and the gain is not worked out as a short sale's.
-      warnings.push({
-        code: "shortSaleImported",
         subject: `htrn=${row.handle}`,
         detail: `act=${row.action}`,
         row: warningRow(row, input),

@@ -769,6 +769,25 @@ single rate per pair. The measured tables are in
 `docs/future-plans/mny-money99-import.md`; the code is
 `backend/src/import/mny/model/mny-money99.ts`.
 
+## Money 2000 and 2001 (MSISAM, no `BILL`)
+
+Money 2000 and 2001 write an encrypted MSISAM file, as Money 2002 onwards do,
+but number `TRN.act` the Money 97-99 way: 0 is a purchase and 1 a sale. Read
+through the Money Plus table every sale imported as a purchase (issue #2975). A
+file is read in this numbering when it is MSISAM and has no `BILL` table
+(`actionCodesOf`). A German Money 2000 file whose author recorded each of
+Money's investment activities once measured the code of every one but the
+reinvested medium-term gain (10, inferred, because Money refused to record
+it), and each maps to a Monize action of its own:
+the short sale and cover, the medium-term gain and its reinvestment, other
+income and other expense, and the four employee stock option events among
+them. A short position moved between accounts is a pair of codes (27 and 28)
+whose share counts run opposite to a plain transfer's. The table and its
+evidence are in `backend/src/import/mny/model/mny-money2000.ts`; what each
+action does is `docs/specs/money-investment-activities.md`. Where the codes
+overlap Money 99's they agree, so Money 99 files read through the same table,
+overridden by the codes measured on Money 99 itself (`mny-money99.ts`).
+
 ## Limitations of this reference
 
 - Written against a small corpus. The five committed sample files

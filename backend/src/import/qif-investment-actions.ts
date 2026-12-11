@@ -27,12 +27,11 @@ const INVESTMENT_ACTIONS: Readonly<Record<string, InvestmentAction>> = {
   div: InvestmentAction.DIVIDEND,
   intinc: InvestmentAction.INTEREST,
   // Quicken/Money distinguish the term of a capital-gain distribution and
-  // whether it was reinvested; Monize carries the full vocabulary (issue
-  // #1149), so nothing is collapsed. CGMid/ReinvMd have no Monize term
-  // refinement and keep the base action.
+  // whether it was reinvested; Monize carries the full vocabulary (issues
+  // #1149 and #2975), so nothing is collapsed.
   cglong: InvestmentAction.CAPITAL_GAIN_LONG,
   cgshort: InvestmentAction.CAPITAL_GAIN_SHORT,
-  cgmid: InvestmentAction.CAPITAL_GAIN,
+  cgmid: InvestmentAction.CAPITAL_GAIN_MEDIUM,
   stksplit: InvestmentAction.SPLIT,
   shrsin: InvestmentAction.TRANSFER_IN,
   shrsout: InvestmentAction.TRANSFER_OUT,
@@ -40,18 +39,20 @@ const INVESTMENT_ACTIONS: Readonly<Record<string, InvestmentAction>> = {
   reinvint: InvestmentAction.REINVEST_INTEREST,
   reinvlg: InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
   reinvsh: InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
-  reinvmd: InvestmentAction.REINVEST,
+  reinvmd: InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
   // Quicken-specific actions (cash-only ones are CASH_ONLY_SIGN above)
   // Return of capital is not a dividend: it comes off the basis (#1800).
   rtrncap: InvestmentAction.RETURN_OF_CAPITAL,
-  shtsell: InvestmentAction.SELL,
-  cvrshrt: InvestmentAction.BUY,
+  shtsell: InvestmentAction.SHORT_SELL,
+  cvrshrt: InvestmentAction.BUY_TO_COVER,
   xin: InvestmentAction.TRANSFER_IN,
   xout: InvestmentAction.TRANSFER_OUT,
-  exercise: InvestmentAction.BUY,
-  expire: InvestmentAction.REMOVE_SHARES,
-  grant: InvestmentAction.ADD_SHARES,
-  vest: InvestmentAction.ADD_SHARES,
+  // Employee stock option events are recorded, and move neither cash nor
+  // shares (`docs/specs/money-investment-activities.md`).
+  exercise: InvestmentAction.OPTION_EXERCISE,
+  expire: InvestmentAction.OPTION_EXPIRE,
+  grant: InvestmentAction.OPTION_GRANT,
+  vest: InvestmentAction.OPTION_VEST,
   // Emitted by the CSV parser (CANONICAL_TO_QIF_ACTION in csv-parser.ts)
   // for uncosted share adjustments; not part of the QIF vocabulary.
   addshares: InvestmentAction.ADD_SHARES,
@@ -68,22 +69,42 @@ function own<T>(
 }
 
 /**
+ * Quicken's other income and other expense, when the row names a security:
+ * income or an expense of that security, an investment row of its own. With
+ * no security they stay the plain cash rows of `CASH_ONLY_SIGN`.
+ */
+const SECURITY_MISC_ACTIONS: Readonly<Record<string, InvestmentAction>> = {
+  miscinc: InvestmentAction.MISC_INCOME,
+  miscexp: InvestmentAction.MISC_EXPENSE,
+};
+
+/**
  * The cash leg's sign of a Quicken cash-only action (MiscExp, MiscInc, Cash,
  * ...), which writes a plain cash row and no investment row; `undefined` for
- * any other action.
+ * any other action, and for MiscInc / MiscExp naming a security, which are
+ * investment rows (`qifInvestmentAction`).
  */
-export function qifCashOnlySign(action: string): -1 | 0 | 1 | undefined {
-  return own(CASH_ONLY_SIGN, action.toLowerCase().replace(/x$/, ""));
+export function qifCashOnlySign(
+  action: string,
+  hasSecurity = false,
+): -1 | 0 | 1 | undefined {
+  const key = action.toLowerCase().replace(/x$/, "");
+  if (hasSecurity && own(SECURITY_MISC_ACTIONS, key) !== undefined) {
+    return undefined;
+  }
+  return own(CASH_ONLY_SIGN, key);
 }
 
 /** The Monize action a QIF investment action maps to, or `null` when none. */
-export function qifInvestmentAction(action: string): InvestmentAction | null {
+export function qifInvestmentAction(
+  action: string,
+  hasSecurity = false,
+): InvestmentAction | null {
   const lowered = action.toLowerCase();
-  return (
-    own(INVESTMENT_ACTIONS, lowered.replace(/x$/, "")) ??
-    own(INVESTMENT_ACTIONS, lowered) ??
-    null
-  );
+  const table = hasSecurity
+    ? { ...INVESTMENT_ACTIONS, ...SECURITY_MISC_ACTIONS }
+    : INVESTMENT_ACTIONS;
+  return own(table, lowered.replace(/x$/, "")) ?? own(table, lowered) ?? null;
 }
 
 /**

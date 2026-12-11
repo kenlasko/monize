@@ -2,15 +2,13 @@ import { InvestmentAction } from "../../../securities/entities/investment-transa
 import {
   MONEY99_ACTION_BY_CODE,
   MONEY99_CASH_ONLY_ACTIONS,
-  MONEY99_STOCK_OPTION_ACTIONS,
+  MONEY99_UNCONFIRMED_ACTIONS,
 } from "./mny-money99";
 import type { SecurityType } from "../../../securities/security-enums";
 import {
   MONEY2000_ACTION_BY_CODE,
   MONEY2000_SECURITY_TYPE_BY_CODE,
   MONEY2000_CASH_ONLY_ACTIONS,
-  MONEY2000_SHORT_ACTIONS,
-  MONEY2000_STOCK_OPTION_ACTIONS,
   MONEY2000_UNCONFIRMED_ACTIONS,
 } from "./mny-money2000";
 
@@ -236,8 +234,8 @@ const ACTION_TABLES: Record<
 };
 
 const UNCONFIRMED_ACTIONS: Record<MnyActionCodes, ReadonlySet<number>> = {
-  // Every Money 97-99 code that maps at all was measured.
-  money99: new Set(),
+  // The codes read by their Money 2000 meaning.
+  money99: MONEY99_UNCONFIRMED_ACTIONS,
   money2000: MONEY2000_UNCONFIRMED_ACTIONS,
   moneyPlus: MNY_UNCONFIRMED_ACTIONS,
 };
@@ -249,12 +247,6 @@ const CASH_ONLY_ACTIONS_BY_CODES: Record<
   money99: MONEY99_CASH_ONLY_ACTIONS,
   money2000: MONEY2000_CASH_ONLY_ACTIONS,
   moneyPlus: CASH_ONLY_ACTIONS,
-};
-
-const STOCK_OPTION_ACTIONS: Record<MnyActionCodes, ReadonlySet<number>> = {
-  money99: MONEY99_STOCK_OPTION_ACTIONS,
-  money2000: MONEY2000_STOCK_OPTION_ACTIONS,
-  moneyPlus: new Set(),
 };
 
 /**
@@ -283,26 +275,6 @@ export function isUnconfirmedInvestmentAction(
   codes: MnyActionCodes,
 ): boolean {
   return UNCONFIRMED_ACTIONS[codes].has(act);
-}
-
-/**
- * True for an employee stock option grant, vesting, exercise or expiry: it
- * moves no cash and no shares, and Monize has no model for an option.
- */
-export function isStockOptionAction(
-  act: number,
-  codes: MnyActionCodes,
-): boolean {
-  return STOCK_OPTION_ACTIONS[codes].has(act);
-}
-
-/**
- * True for a short sale, a buy to cover or a short position's transfer.
- * Monize has no short position, so they import as plain share and cash
- * movements and are reported.
- */
-export function isShortSaleAction(act: number, codes: MnyActionCodes): boolean {
-  return codes === "money2000" && MONEY2000_SHORT_ACTIONS.has(act);
 }
 
 /**

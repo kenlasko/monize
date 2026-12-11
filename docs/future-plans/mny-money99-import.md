@@ -89,7 +89,7 @@ The test file's EUR->USD rate is 112 (the author's typo), so cross-currency trad
 
 - **D1 Fixture.** The second test file is committed as `backend/src/import/mny/__fixtures__/sample-money99.mny` (1.2 MB, fabricated data), with its author's permission.
 - **D2 Other income / other expenses (`act` 12, 13).** Money's cash-companion row imports as an ordinary categorized transaction in the cash account, taking the investment row's category, and no investment transaction is created. Monize has no misc-income action; the QIF importer maps both to `INTEREST`, which records an expense as income. A row with no cash partner stays an `unknownInvestmentAction`.
-- **D3 Employee stock options (`act` 19, 20, 22).** Skipped, each with a `stockOptionNotImported` warning rather than `unknownInvestmentAction`. They move no cash and no shares.
+- **D3 Employee stock options (`act` 19, 20, 22).** Skipped, each with a `stockOptionNotImported` warning rather than `unknownInvestmentAction`. They move no cash and no shares. *Superseded for issue #2975:* Monize now has an action for each Money investment activity, so `act` 12 and 13 import as `MISC_INCOME` and `MISC_EXPENSE` (D2 above no longer applies) and 19, 20 and 22 as `OPTION_GRANT`, `OPTION_VEST` and `OPTION_EXPIRE`, record-only rows that move no cash or shares (`docs/specs/money-investment-activities.md`).
 - **D4 Legacy euro currencies (DEM, ESP, FRF and the rest).** Out of scope until a file shows how Money 99 stores them. The converter relabels them as EUR, saying Money 99 quoted them numerically in euros; neither test file has one.
 
 ## The first real file (2026-10-27)

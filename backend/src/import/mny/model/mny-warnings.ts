@@ -63,18 +63,6 @@ export const MNY_WARNING_CODES = [
    * shares times its price: a negative deposit, so the row is skipped.
    */
   "chargesExceedGross",
-  /**
-   * A Money 97-2001 employee stock option grant, vesting, exercise or expiry.
-   * It moves no cash and no shares, and Monize has no model for an option.
-   */
-  "stockOptionNotImported",
-  /**
-   * A Money 2000 short sale, buy to cover or short-position transfer. Monize
-   * has no short position, so it imports as the plain sale, purchase or share
-   * movement it is: the holding runs below zero until the cover, and the gain
-   * is not worked out as a short sale's.
-   */
-  "shortSaleImported",
   /** The row was mapped through an action whose meaning is inferred, not observed. */
   "unconfirmedInvestmentAction",
   /** A security-carrying `TRN` row with no `TRN_INV` detail and no way to infer one. */
