@@ -141,7 +141,8 @@ interface ModalProps {
    *  backdrop's `p-4` inset, with no 56rem ceiling: for a surface whose body is
    *  something to look at rather than a form -- an attachment preview -- where
    *  a tall monitor's extra height is the point, not empty space under a
-   *  short form. */
+   *  short form. With `anchorTop` the backdrop's top inset is `4dvh`, so the
+   *  panel is `96dvh - 1rem` and still ends inside the viewport. */
   fixedHeight?: boolean | 'viewport';
   /** Sit near the top of the screen instead of centred, so a panel whose height
    *  follows its content does not move its top edge as the content changes. The
@@ -403,8 +404,14 @@ export function Modal({
   const isDrawer = variant === 'drawer-left';
   const fillPhone = fullScreenOnPhone && !isDrawer;
   const fixed = fixedHeight !== false && !isDrawer;
+  // `'viewport'` is the viewport less the backdrop's insets, which `anchorTop`
+  // changes at the top.
   const fixedHeightClass =
-    fixedHeight === 'viewport' ? 'h-[calc(100dvh-2rem)]' : 'h-[min(90vh,56rem)]';
+    fixedHeight !== 'viewport'
+      ? 'h-[min(90vh,56rem)]'
+      : anchorTop
+        ? 'h-[calc(96dvh-1rem)]'
+        : 'h-[calc(100dvh-2rem)]';
 
   // Backdrop alignment: drawer pins its panel to the left edge; the default
   // centers the card with padding.

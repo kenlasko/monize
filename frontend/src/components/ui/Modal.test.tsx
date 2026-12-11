@@ -916,6 +916,14 @@ describe('Modal header, footer and body', () => {
       expect(body.className).toContain('min-h-0');
     });
 
+    it('ends inside the viewport at the viewport height when anchored to the top', () => {
+      // The anchored backdrop starts the panel 4dvh down, not 1rem.
+      open({ fixedHeight: 'viewport', anchorTop: true });
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.className).toContain('h-[calc(96dvh-1rem)]');
+      expect(dialog.className).not.toContain('h-[calc(100dvh-2rem)]');
+    });
+
     it('is ignored by the drawer variant', () => {
       open({ fixedHeight: true, variant: 'drawer-left' });
       const dialog = screen.getByRole('dialog');
