@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor, act, within, cleanup } from '@/test
 import * as nextNavigation from 'next/navigation';
 import { AccountList } from './AccountList';
 import { Account } from '@/types/account';
+import type { Institution } from '@/types/institution';
 import type { UserPreferences } from '@/types/auth';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { accountsApi } from '@/lib/accounts';
@@ -3442,6 +3443,92 @@ describe('AccountList', () => {
       fireEvent.click(densityButton); // dense
 
       expect(screen.queryByTitle('Delete')).not.toBeInTheDocument();
+    });
+  });
+  describe('grouping by institution', () => {
+    const institution = (id: string, name: string): Institution => ({
+      id,
+      userId: 'user-1',
+      name,
+      website: '',
+      country: null,
+      hasLogo: false,
+      logoFetchedAt: null,
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+      accountCount: 0,
+    });
+    const institutions = [institution('i-zed', 'Zed Bank'), institution('i-acme', 'Acme Credit Union')];
+    const accounts = [
+      createAccount({ id: 'a1', name: 'Zed Cheq', accountType: 'CHEQUING', institutionId: 'i-zed', currentBalance: 100 }),
+      createAccount({ id: 'a2', name: 'Zed Card', accountType: 'CREDIT_CARD', institutionId: 'i-zed', currentBalance: -40 }),
+      createAccount({ id: 'a3', name: 'Acme Sav', accountType: 'SAVINGS', institutionId: 'i-acme', currentBalance: 50 }),
+      createAccount({ id: 'a4', name: 'Wallet', accountType: 'CASH', institutionId: null, currentBalance: 7 }),
+      // An institution the reader cannot see (a joint account's owner's).
+      createAccount({ id: 'a5', name: 'Joint', accountType: 'CHEQUING', institutionId: 'i-other', currentBalance: 3 }),
+    ];
+    const renderList = () =>
+      render(
+        <AccountList
+          accounts={accounts}
+          institutions={institutions}
+          onEdit={mockOnEdit}
+          defaultCurrency="CAD"
+          convertToDefault={exchangeMocks.convertToDefault}
+          conversionToDefault={exactly(exchangeMocks.convertToDefault)}
+          onRefresh={mockOnRefresh}
+        />,
+      );
+    const headerTexts = () =>
+      Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[aria-expanded]')).map((tr) => tr.textContent ?? '');
+
+    it('groups by account type until the reader picks Institution', () => {
+      renderList();
+      const group = screen.getByRole('group', { name: 'Group accounts by' });
+      expect(within(group).getByRole('button', { name: 'By Type' })).toHaveAttribute('aria-pressed', 'true');
+      expect(within(group).getByRole('button', { name: 'By Institution' })).toHaveAttribute('aria-pressed', 'false');
+      expect(headerTexts()).toHaveLength(4);
+      expect(headerTexts().some((h) => h.includes('Zed Bank'))).toBe(false);
+    });
+
+    it('groups by institution in name order, with unknown institutions last, and totals each group', () => {
+      renderList();
+      fireEvent.click(screen.getByRole('button', { name: 'By Institution' }));
+
+      const headers = headerTexts();
+      expect(headers).toHaveLength(3);
+      expect(headers[0]).toContain('Acme Credit Union');
+      expect(headers[0]).toContain('$50.00');
+      expect(headers[1]).toContain('Zed Bank');
+      expect(headers[1]).toContain('2 accounts');
+      expect(headers[1]).toContain('$60.00');
+      expect(headers[2]).toContain('No Institution');
+      expect(headers[2]).toContain('$10.00');
+      expect(localStorage.getItem('accounts.groupBy')).toBe(JSON.stringify('institution'));
+    });
+
+    it('restores the remembered grouping and folds an institution group on its own', () => {
+      localStorage.setItem('accounts.groupBy', JSON.stringify('institution'));
+      renderList();
+      expect(screen.getByRole('button', { name: 'By Institution' })).toHaveAttribute('aria-pressed', 'true');
+
+      const zedHeader = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[aria-expanded]')).find((tr) =>
+        tr.textContent?.includes('Zed Bank'),
+      )!;
+      fireEvent.click(zedHeader);
+      expect(screen.queryByText('Zed Cheq')).not.toBeInTheDocument();
+      expect(screen.getByText('Acme Sav')).toBeInTheDocument();
+      expect(JSON.parse(localStorage.getItem('accounts.filter.collapsedGroups')!)).toEqual(['institution:i-zed']);
+
+      // The type grouping does not inherit the institution's fold.
+      fireEvent.click(screen.getByRole('button', { name: 'By Type' }));
+      expect(screen.getByText('Zed Cheq')).toBeInTheDocument();
+    });
+
+    it('reads an unrecognised stored grouping as by type', () => {
+      localStorage.setItem('accounts.groupBy', JSON.stringify('payee'));
+      renderList();
+      expect(screen.getByRole('button', { name: 'By Type' })).toHaveAttribute('aria-pressed', 'true');
     });
   });
 });
