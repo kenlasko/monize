@@ -274,14 +274,14 @@ describe("mapCategoryAttributes", () => {
           key: "TXF:461",
           formKey: "W-2",
           lineNumber: "2",
-          name: "Federal withholding",
+          name: "Federal income tax withheld",
           externalRef: "TXF:461",
         },
         {
           key: "TXF:463",
           formKey: "W-2",
           lineNumber: "19",
-          name: "Local withholding",
+          name: "Local income tax withheld",
           externalRef: "TXF:463",
         },
       ]);

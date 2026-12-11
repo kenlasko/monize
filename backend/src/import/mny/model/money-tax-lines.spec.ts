@@ -37,12 +37,45 @@ describe("Money tax-line catalogues", () => {
       edition: "US",
       formName: "W-2",
       lineNumber: "1",
-      name: "Salary",
+      name: "Wages, tips and other compensation",
       sign: "I",
       allowsCopies: true,
       externalRef: "TXF:460",
     });
     expect(moneyTaxCatalogueFor(1033)?.line(461)?.sign).toBe("E");
+  });
+
+  it("names lines in plain words of the public form, not Money's abbreviations", () => {
+    expect(moneyTaxCatalogueFor(1033)?.line(484)?.name).toBe(
+      "Medical and dental expenses",
+    );
+    expect(moneyTaxCatalogueFor(1033)?.line(507)?.name).toBe(
+      "Federal income tax withheld, spouse",
+    );
+    expect(moneyTaxCatalogueFor(4105)?.line(706)?.name).toBe(
+      "CPP or QPP benefits",
+    );
+    // Two refnums on one form line stay distinguishable.
+    expect(moneyTaxCatalogueFor(1033)?.line(476)?.name).toBe(
+      "Pension distributions, taxable",
+    );
+    expect(moneyTaxCatalogueFor(1033)?.line(478)?.name).toBe(
+      "IRA distributions, taxable",
+    );
+
+    // A word cut short with a period ("hosp.", "ben.") is Money's caption style.
+    const abbreviated = /[A-Za-z]\.(?=[\s,/)-]|$)/;
+    const offenders = [...moneyTaxLines("US"), ...moneyTaxLines("CA")]
+      .filter(
+        ({ name }) =>
+          name.length === 0 ||
+          name.length > 80 ||
+          name !== name.trim() ||
+          name.endsWith(".") ||
+          abbreviated.test(name),
+      )
+      .map(({ refnum, name }) => `${refnum} ${name}`);
+    expect(offenders).toEqual([]);
   });
 
   it("files a line under the header above it, not the form its Line column names", () => {

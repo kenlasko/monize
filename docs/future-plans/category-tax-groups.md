@@ -215,7 +215,7 @@ For each file with no catalogue, one form is created, named "Microsoft Money tax
 1. **TAX_PAID** is a sixth treatment, beyond the five Ken agreed to, so withholding and instalments have a home and the report can show tax paid. *Default: keep.*
 2. **A budget line cannot opt out** to "no group" when its category is marked. *Default: no opt-out; set the line to another group instead.*
 3. **Canadian line numbers.** Money's Canadian table uses the 1998 three-digit T1 lines (104); CRA has used five digits since 2019 (10400). *Default: import the five-digit form (append "00" to three-digit T1 lines) and keep Money's number in `external_ref`.*
-4. **Catalogue provenance.** Line names in `tax.tbl` and `taxCDN.tbl` are Microsoft's text. *Default: embed refnum, form and line number as facts, and write line names from the public IRS and CRA form titles. Ken to confirm, or accept Money's names as they are.*
+4. **Catalogue provenance.** Line names in `tax.tbl` and `taxCDN.tbl` are Microsoft's text. *Decided (Ken, 2026-12-11): replace. Names are written from the public IRS and CRA form lines; refnum, form and line number remain the measured facts.*
 5. **German, Spanish and other editions.** No catalogue is available. *Default: neutral lines (10.4). If the #2975 reporter can share German Money's tax table file, add a DE catalogue as a follow-up task.*
 6. **Income id 32771** (Mid-Term or Long-Term Cap Gains) appears only in `money2002.mny` (lcid 2057), on "Investment Income : Capital Gains", which does not say which. *Default: Long-Term Cap Gains, flagged in code. Ken can confirm by setting a test category in Money.*
 7. **Money's `DATEV` and `EINUEB` columns** in German files (accounting codes and the EÜR mapping). *Default: out of scope.*
