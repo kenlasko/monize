@@ -41,6 +41,7 @@ import { DelegationService } from "../delegation/delegation.service";
 import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
 import {
   assertPageLimitWithinMax,
+  assertPageWithinMax,
   PAGINATION_LIMIT_DESCRIPTION,
 } from "../common/dto/pagination-query.dto";
 import { assertStringParam, parseUuids } from "../common/query-param-utils";
@@ -379,6 +380,7 @@ export class InvestmentTransactionsController {
           ),
         );
       }
+      assertPageWithinMax(pageNum);
     }
     if (limit !== undefined) {
       const limitNum = parseInt(limit, 10);

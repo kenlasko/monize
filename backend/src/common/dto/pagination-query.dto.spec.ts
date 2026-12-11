@@ -3,6 +3,7 @@ import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import {
   assertPageLimitWithinMax,
+  assertPageWithinMax,
   buildPaginationMeta,
   clampPagination,
   PAGINATION_DEFAULT_LIMIT,
@@ -156,5 +157,19 @@ describe("PaginationQueryDto", () => {
     ["a page size below one", { limit: "0" }],
   ])("refuses %s", async (_name, raw) => {
     expect((await check(raw)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("assertPageWithinMax", () => {
+  it("accepts a page up to PAGINATION_MAX_PAGE", () => {
+    expect(() => assertPageWithinMax(PAGINATION_MAX_PAGE)).not.toThrow();
+  });
+
+  it("refuses a page past PAGINATION_MAX_PAGE, naming the ceiling", () => {
+    expect(() => assertPageWithinMax(PAGINATION_MAX_PAGE + 1)).toThrow(
+      new BadRequestException(
+        `The value of "page" must not exceed ${PAGINATION_MAX_PAGE}`,
+      ),
+    );
   });
 });

@@ -34,9 +34,6 @@ export interface PaginatedResult<T> {
  * most 65,535 per statement, so a page near that size is a 500. One request
  * also hydrates every row it returns in memory. Read a longer history by
  * walking the pages.
- *
- * Written without a digit separator: `frontend/src/test/api-page-limits.test.ts`
- * reads it with a plain digit pattern.
  */
 export const PAGINATION_MAX_LIMIT = 10000;
 export const PAGINATION_DEFAULT_LIMIT = 50;
@@ -44,8 +41,10 @@ export const PAGINATION_DEFAULT_LIMIT = 50;
 /**
  * The largest page number accepted: past it the offset `(page - 1) * limit`
  * would leave the integers JavaScript holds exactly (and, further on,
- * PostgreSQL's bigint). No list has rows that far, so {@link clampPagination}
- * clamps a larger page to it and the caller gets an empty page, not a 500.
+ * PostgreSQL's bigint), a 500. A larger page is refused with a 400, as a
+ * larger `limit` is: by `@Max` on the DTOs and {@link assertPageWithinMax} in
+ * the controllers that parse `page` by hand. {@link clampPagination} also
+ * clamps it, so a caller that skipped the check still cannot overflow.
  */
 export const PAGINATION_MAX_PAGE = Math.floor(
   Number.MAX_SAFE_INTEGER / PAGINATION_MAX_LIMIT,
@@ -89,20 +88,32 @@ export class PaginationQueryDto {
   limit?: number;
 }
 
+function assertWithin(param: "page" | "limit", value: number, max: number) {
+  if (value > max) {
+    throw new BadRequestException(
+      tr(
+        "errors.params.mustNotExceed",
+        `The value of "${param}" must not exceed ${max}`,
+        { param, max },
+      ),
+    );
+  }
+}
+
 /**
  * Refuse a `?limit=` past {@link PAGINATION_MAX_LIMIT}, for a controller that
  * parses the raw string itself rather than through {@link PaginationQueryDto}.
  */
 export function assertPageLimitWithinMax(limit: number): void {
-  if (limit > PAGINATION_MAX_LIMIT) {
-    throw new BadRequestException(
-      tr(
-        "errors.params.mustNotExceed",
-        `The value of "limit" must not exceed ${PAGINATION_MAX_LIMIT}`,
-        { param: "limit", max: PAGINATION_MAX_LIMIT },
-      ),
-    );
-  }
+  assertWithin("limit", limit, PAGINATION_MAX_LIMIT);
+}
+
+/**
+ * Refuse a `?page=` past {@link PAGINATION_MAX_PAGE}, for a controller that
+ * parses the raw string itself rather than through {@link PaginationQueryDto}.
+ */
+export function assertPageWithinMax(page: number): void {
+  assertWithin("page", page, PAGINATION_MAX_PAGE);
 }
 
 /**

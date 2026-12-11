@@ -1,5 +1,8 @@
 import { IncomeExpenseSide } from "../common/income-expense-posting";
-import { PAGINATION_MAX_LIMIT } from "../common/dto/pagination-query.dto";
+import {
+  PAGINATION_MAX_LIMIT,
+  PAGINATION_MAX_PAGE,
+} from "../common/dto/pagination-query.dto";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import type { Response } from "express";
@@ -1031,6 +1034,16 @@ describe("TransactionsController", () => {
     it("refuses a page size past PAGINATION_MAX_LIMIT before reading anything", async () => {
       const args: unknown[] = [mockReq, ...Array(28).fill(undefined)];
       args[10] = String(PAGINATION_MAX_LIMIT + 1);
+
+      await expect(
+        (controller.findAll as (...a: unknown[]) => Promise<unknown>)(...args),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockService.findAll).not.toHaveBeenCalled();
+    });
+
+    it("refuses a page past PAGINATION_MAX_PAGE before reading anything", async () => {
+      const args: unknown[] = [mockReq, ...Array(28).fill(undefined)];
+      args[9] = String(PAGINATION_MAX_PAGE + 1);
 
       await expect(
         (controller.findAll as (...a: unknown[]) => Promise<unknown>)(...args),

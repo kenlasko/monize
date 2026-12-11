@@ -1,4 +1,7 @@
-import { PAGINATION_MAX_LIMIT } from "../common/dto/pagination-query.dto";
+import {
+  PAGINATION_MAX_LIMIT,
+  PAGINATION_MAX_PAGE,
+} from "../common/dto/pagination-query.dto";
 import { Test, TestingModule } from "@nestjs/testing";
 import { BadRequestException } from "@nestjs/common";
 import {
@@ -508,6 +511,19 @@ describe("InvestmentTransactionsController", () => {
           undefined,
           undefined,
           String(PAGINATION_MAX_LIMIT + 1),
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(service.findAll).not.toHaveBeenCalled();
+    });
+
+    it("refuses a page past PAGINATION_MAX_PAGE before reading anything", async () => {
+      await expect(
+        controller.findAll(
+          req,
+          undefined,
+          undefined,
+          undefined,
+          String(PAGINATION_MAX_PAGE + 1),
         ),
       ).rejects.toThrow(BadRequestException);
       expect(service.findAll).not.toHaveBeenCalled();

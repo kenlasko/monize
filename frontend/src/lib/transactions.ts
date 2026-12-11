@@ -1,9 +1,6 @@
-import {
-  budgetFloatParams,
-  type BudgetFloatFilter,
-} from "@/lib/budget-float-filter";
-import apiClient from "./api";
-import type { TransactionSortField } from "./transaction-sort";
+import { budgetFloatParams, type BudgetFloatFilter } from '@/lib/budget-float-filter';
+import apiClient from './api';
+import type { TransactionSortField } from './transaction-sort';
 import {
   Transaction,
   TransactionSplit,
@@ -34,9 +31,9 @@ import {
   DeletedTransactionsQuery,
   PaginatedDeletedTransactions,
   UnsplitCashLegPreview,
-} from "@/types/transaction";
-import { dedupe, invalidateBalanceCaches } from "./apiCache";
-import { API_MAX_PAGE_LIMIT } from "./api-page-limits";
+} from '@/types/transaction';
+import { dedupe, invalidateBalanceCaches } from './apiCache';
+import { API_MAX_PAGE_LIMIT } from './api-page-limits';
 
 /** Convert array filter params to comma-separated strings for the API. */
 function buildFilterParams(params?: {
@@ -52,38 +49,35 @@ function buildFilterParams(params?: {
   const result: Record<string, string | undefined> = {};
 
   if (params?.accountIds && params.accountIds.length > 0) {
-    result.accountIds = params.accountIds.join(",");
+    result.accountIds = params.accountIds.join(',');
   } else if (params?.accountId) {
     result.accountId = params.accountId;
   }
 
   if (params?.categoryIds && params.categoryIds.length > 0) {
-    result.categoryIds = params.categoryIds.join(",");
+    result.categoryIds = params.categoryIds.join(',');
   } else if (params?.categoryId) {
     result.categoryId = params.categoryId;
   }
 
   if (params?.payeeIds && params.payeeIds.length > 0) {
-    result.payeeIds = params.payeeIds.join(",");
+    result.payeeIds = params.payeeIds.join(',');
   } else if (params?.payeeId) {
     result.payeeId = params.payeeId;
   }
 
   if (params?.tagIds && params.tagIds.length > 0) {
-    result.tagIds = params.tagIds.join(",");
+    result.tagIds = params.tagIds.join(',');
   }
 
-  if (
-    params?.originalCurrencyCodes &&
-    params.originalCurrencyCodes.length > 0
-  ) {
-    result.originalCurrencyCodes = params.originalCurrencyCodes.join(",");
+  if (params?.originalCurrencyCodes && params.originalCurrencyCodes.length > 0) {
+    result.originalCurrencyCodes = params.originalCurrencyCodes.join(',');
   }
 
   return result;
 }
 
-export type IncomeExpenseSide = "income" | "expense";
+export type IncomeExpenseSide = 'income' | 'expense';
 
 export interface TransactionsGetAllParams {
   reportSide?: IncomeExpenseSide;
@@ -120,13 +114,13 @@ export interface TransactionsGetAllParams {
    * (by date, newest first), which is what every other caller wants.
    */
   sortBy?: TransactionSortField;
-  sortDirection?: "asc" | "desc";
+  sortDirection?: 'asc' | 'desc';
 }
 
 /** The register's filters, without the paging a single page adds. */
 export type TransactionsRegisterFilterParams = Omit<
   TransactionsGetAllParams,
-  "page" | "limit" | "targetTransactionId"
+  'page' | 'limit' | 'targetTransactionId'
 >;
 
 /** The register's filters as the API reads them, shared by the list and its export. */
@@ -140,10 +134,7 @@ function buildRegisterFilterParams(params?: TransactionsRegisterFilterParams) {
     search: params?.search,
     amountFrom: params?.amountFrom,
     amountTo: params?.amountTo,
-    statuses:
-      params?.statuses && params.statuses.length > 0
-        ? params.statuses.join(",")
-        : undefined,
+    statuses: params?.statuses && params.statuses.length > 0 ? params.statuses.join(',') : undefined,
     tagKey: params?.tagKey || undefined,
     tagKeyOp: params?.tagKey ? params?.tagKeyOp : undefined,
     tagKeyValue: params?.tagKey ? params?.tagKeyValue || undefined : undefined,
@@ -156,27 +147,20 @@ function buildRegisterFilterParams(params?: TransactionsRegisterFilterParams) {
 export const transactionsApi = {
   // Create a new transaction
   create: async (data: CreateTransactionData): Promise<Transaction> => {
-    const response = await apiClient.post<Transaction>("/transactions", data);
+    const response = await apiClient.post<Transaction>('/transactions', data);
     invalidateBalanceCaches();
     return response.data;
   },
 
   // The audit of deleted transactions. Never cached: a delete must show on the
   // next read, and nothing here invalidates it.
-  getDeleted: async (
-    params?: DeletedTransactionsQuery,
-  ): Promise<PaginatedDeletedTransactions> => {
-    const response = await apiClient.get<PaginatedDeletedTransactions>(
-      "/transactions/deleted",
-      { params },
-    );
+  getDeleted: async (params?: DeletedTransactionsQuery): Promise<PaginatedDeletedTransactions> => {
+    const response = await apiClient.get<PaginatedDeletedTransactions>('/transactions/deleted', { params });
     return response.data;
   },
 
   // Get paginated transactions with optional filters
-  getAll: async (
-    params?: TransactionsGetAllParams,
-  ): Promise<PaginatedTransactions> => {
+  getAll: async (params?: TransactionsGetAllParams): Promise<PaginatedTransactions> => {
     const apiParams = {
       ...buildRegisterFilterParams(params),
       page: params?.page,
@@ -184,13 +168,10 @@ export const transactionsApi = {
       targetTransactionId: params?.targetTransactionId,
     };
 
-    const response = await apiClient.get<PaginatedTransactions>(
-      "/transactions",
-      {
-        params: apiParams,
-        timeout: 60000,
-      },
-    );
+    const response = await apiClient.get<PaginatedTransactions>('/transactions', {
+      params: apiParams,
+      timeout: 60000,
+    });
     return response.data;
   },
 
@@ -204,7 +185,7 @@ export const transactionsApi = {
     params?: TransactionsRegisterFilterParams,
   ): Promise<TransactionExportRow[]> => {
     const response = await apiClient.get<{ data: TransactionExportRow[] }>(
-      "/transactions/export",
+      '/transactions/export',
       {
         params: buildRegisterFilterParams(params),
         // The whole register in one response; a large ledger takes a while.
@@ -258,16 +239,13 @@ export const transactionsApi = {
     payeeId?: string;
     payeeName?: string;
   }): Promise<Transaction[]> => {
-    const response = await apiClient.get<Transaction[]>(
-      "/transactions/recent",
-      {
-        params: {
-          limit: params?.limit ?? 5,
-          payeeId: params?.payeeId,
-          payeeName: params?.payeeName,
-        },
+    const response = await apiClient.get<Transaction[]>('/transactions/recent', {
+      params: {
+        limit: params?.limit ?? 5,
+        payeeId: params?.payeeId,
+        payeeName: params?.payeeName,
       },
-    );
+    });
     return response.data;
   },
 
@@ -278,14 +256,8 @@ export const transactionsApi = {
   },
 
   // Update transaction
-  update: async (
-    id: string,
-    data: UpdateTransactionData,
-  ): Promise<Transaction> => {
-    const response = await apiClient.patch<Transaction>(
-      `/transactions/${id}`,
-      data,
-    );
+  update: async (id: string, data: UpdateTransactionData): Promise<Transaction> => {
+    const response = await apiClient.patch<Transaction>(`/transactions/${id}`, data);
     invalidateBalanceCaches();
     return response.data;
   },
@@ -298,28 +270,21 @@ export const transactionsApi = {
 
   // Mark transaction as cleared/uncleared
   markCleared: async (id: string, isCleared: boolean): Promise<Transaction> => {
-    const response = await apiClient.post<Transaction>(
-      `/transactions/${id}/clear`,
-      {
-        isCleared,
-      },
-    );
+    const response = await apiClient.post<Transaction>(`/transactions/${id}/clear`, {
+      isCleared,
+    });
     return response.data;
   },
 
   // Reconcile transaction
   reconcile: async (id: string): Promise<Transaction> => {
-    const response = await apiClient.post<Transaction>(
-      `/transactions/${id}/reconcile`,
-    );
+    const response = await apiClient.post<Transaction>(`/transactions/${id}/reconcile`);
     return response.data;
   },
 
   // Unreconcile transaction
   unreconcile: async (id: string): Promise<Transaction> => {
-    const response = await apiClient.post<Transaction>(
-      `/transactions/${id}/unreconcile`,
-    );
+    const response = await apiClient.post<Transaction>(`/transactions/${id}/unreconcile`);
     return response.data;
   },
 
@@ -327,24 +292,16 @@ export const transactionsApi = {
   // balance moves, but every balance surface's provisional count does, so the
   // cached balance reads are dropped as after any other write to a leg.
   confirmAmount: async (id: string): Promise<Transaction> => {
-    const response = await apiClient.post<Transaction>(
-      `/transactions/${id}/confirm-amount`,
-    );
+    const response = await apiClient.post<Transaction>(`/transactions/${id}/confirm-amount`);
     invalidateBalanceCaches();
     return response.data;
   },
 
   // Update transaction status
-  updateStatus: async (
-    id: string,
-    status: TransactionStatus,
-  ): Promise<Transaction> => {
-    const response = await apiClient.patch<Transaction>(
-      `/transactions/${id}/status`,
-      {
-        status,
-      },
-    );
+  updateStatus: async (id: string, status: TransactionStatus): Promise<Transaction> => {
+    const response = await apiClient.patch<Transaction>(`/transactions/${id}/status`, {
+      status,
+    });
     invalidateBalanceCaches();
     return response.data;
   },
@@ -380,13 +337,10 @@ export const transactionsApi = {
       ...(params?.investmentPostings ? { investmentPostings: true } : {}),
     };
 
-    const response = await apiClient.get<TransactionSummary>(
-      "/transactions/summary",
-      {
-        params: apiParams,
-        timeout: 60000,
-      },
-    );
+    const response = await apiClient.get<TransactionSummary>('/transactions/summary', {
+      params: apiParams,
+      timeout: 60000,
+    });
     return response.data;
   },
 
@@ -397,14 +351,11 @@ export const transactionsApi = {
    */
   getFirstTransactionDate: async (): Promise<string | null> =>
     dedupe(
-      "transactions:first-date",
+      'transactions:first-date',
       async () => {
-        const response = await apiClient.get<TransactionSummary>(
-          "/transactions/summary",
-          {
-            timeout: 60000,
-          },
-        );
+        const response = await apiClient.get<TransactionSummary>('/transactions/summary', {
+          timeout: 60000,
+        });
         return response.data.firstTransactionDate ?? null;
       },
       600_000,
@@ -412,7 +363,7 @@ export const transactionsApi = {
 
   // Get totals grouped by category or payee under the same filters as the summary
   getGroupedTotals: async (params: {
-    groupBy: "category" | "payee";
+    groupBy: 'category' | 'payee';
     accountIds?: string[];
     startDate?: string;
     endDate?: string;
@@ -442,13 +393,10 @@ export const transactionsApi = {
       includeUnreconciledBeforeStart: params.includeUnreconciledBeforeStart,
     };
 
-    const response = await apiClient.get<GroupedTotal[]>(
-      "/transactions/grouped-totals",
-      {
-        params: apiParams,
-        timeout: 60000,
-      },
-    );
+    const response = await apiClient.get<GroupedTotal[]>('/transactions/grouped-totals', {
+      params: apiParams,
+      timeout: 60000,
+    });
     return response.data;
   },
 
@@ -480,7 +428,7 @@ export const transactionsApi = {
     };
 
     const response = await apiClient.get<GroupedTotal[]>(
-      "/transactions/tag-key-breakdown",
+      '/transactions/tag-key-breakdown',
       { params: apiParams, timeout: 60000 },
     );
     return response.data;
@@ -504,20 +452,15 @@ export const transactionsApi = {
     startDate: string;
     endDate: string;
   }): Promise<RecurringChargeInfo[]> => {
-    const response = await apiClient.get<RecurringChargeInfo[]>(
-      "/transactions/recurring-charges",
-      {
-        params: {
-          payeeIds: params.payeeIds?.length
-            ? params.payeeIds.join(",")
-            : undefined,
-          accountId: params.accountId,
-          startDate: params.startDate,
-          endDate: params.endDate,
-        },
-        timeout: 60000,
+    const response = await apiClient.get<RecurringChargeInfo[]>('/transactions/recurring-charges', {
+      params: {
+        payeeIds: params.payeeIds?.length ? params.payeeIds.join(',') : undefined,
+        accountId: params.accountId,
+        startDate: params.startDate,
+        endDate: params.endDate,
       },
-    );
+      timeout: 60000,
+    });
     return response.data;
   },
 
@@ -549,13 +492,10 @@ export const transactionsApi = {
       ...(params?.investmentPostings ? { investmentPostings: true } : {}),
     };
 
-    const response = await apiClient.get<MonthlyTotal[]>(
-      "/transactions/monthly-totals",
-      {
-        params: apiParams,
-        timeout: 60000,
-      },
-    );
+    const response = await apiClient.get<MonthlyTotal[]>('/transactions/monthly-totals', {
+      params: apiParams,
+      timeout: 60000,
+    });
     return response.data;
   },
 
@@ -563,7 +503,7 @@ export const transactionsApi = {
   // currency the transaction was paid in (for the account-detail fees section)
   getFxFeeSummary: async (accountId: string): Promise<FxFeeMonthlyTotal[]> => {
     const response = await apiClient.get<FxFeeMonthlyTotal[]>(
-      "/transactions/fx-fee-summary",
+      '/transactions/fx-fee-summary',
       { params: { accountId }, timeout: 60000 },
     );
     return response.data;
@@ -575,18 +515,15 @@ export const transactionsApi = {
     accountIds: readonly string[],
     currencyCodes?: readonly string[],
   ): Promise<FxFeeTotals> => {
-    const response = await apiClient.get<FxFeeTotals>(
-      "/transactions/fx-fee-totals",
-      {
-        params: {
-          accountIds: accountIds.join(","),
-          ...(currencyCodes && currencyCodes.length > 0
-            ? { currencyCodes: currencyCodes.join(",") }
-            : {}),
-        },
-        timeout: 60000,
+    const response = await apiClient.get<FxFeeTotals>('/transactions/fx-fee-totals', {
+      params: {
+        accountIds: accountIds.join(','),
+        ...(currencyCodes && currencyCodes.length > 0
+          ? { currencyCodes: currencyCodes.join(',') }
+          : {}),
       },
-    );
+      timeout: 60000,
+    });
     return response.data;
   },
 
@@ -630,10 +567,7 @@ export const transactionsApi = {
   },
 
   // Remove a split from a transaction
-  deleteSplit: async (
-    transactionId: string,
-    splitId: string,
-  ): Promise<void> => {
+  deleteSplit: async (transactionId: string, splitId: string): Promise<void> => {
     await apiClient.delete(`/transactions/${transactionId}/splits/${splitId}`);
     invalidateBalanceCaches();
   },
@@ -642,18 +576,13 @@ export const transactionsApi = {
 
   // Create a transfer between two accounts
   createTransfer: async (data: CreateTransferData): Promise<TransferResult> => {
-    const response = await apiClient.post<TransferResult>(
-      "/transactions/transfer",
-      data,
-    );
+    const response = await apiClient.post<TransferResult>('/transactions/transfer', data);
     invalidateBalanceCaches();
     return response.data;
   },
 
   // Get the linked transaction for a transfer
-  getLinkedTransaction: async (
-    transactionId: string,
-  ): Promise<Transaction | null> => {
+  getLinkedTransaction: async (transactionId: string): Promise<Transaction | null> => {
     const response = await apiClient.get<Transaction | null>(
       `/transactions/${transactionId}/linked`,
     );
@@ -763,10 +692,8 @@ export const transactionsApi = {
     accountIds?: string[],
   ): Promise<RegisterFilterOptions> => {
     const response = await apiClient.get<RegisterFilterOptions>(
-      "/transactions/filter-options",
-      {
-        params: accountIds?.length ? { accountIds: accountIds.join(",") } : {},
-      },
+      '/transactions/filter-options',
+      { params: accountIds?.length ? { accountIds: accountIds.join(',') } : {} },
     );
     return response.data;
   },
@@ -774,7 +701,7 @@ export const transactionsApi = {
   // Accounts the user reconciles that still have outstanding register rows
   getStaleUnreconciled: async (): Promise<StaleUnreconciledSummary> => {
     const response = await apiClient.get<StaleUnreconciledSummary>(
-      "/transactions/reconcile/stale",
+      '/transactions/reconcile/stale',
     );
     return response.data;
   },
@@ -793,14 +720,8 @@ export const transactionsApi = {
     return response.data;
   },
 
-  previewReportBulk: async (
-    action: "update" | "delete",
-    data: BulkUpdateData,
-  ): Promise<ReportBulkPreview> => {
-    const response = await apiClient.post<ReportBulkPreview>(
-      `/transactions/bulk-${action}/preview`,
-      data,
-    );
+  previewReportBulk: async (action: 'update' | 'delete', data: BulkUpdateData): Promise<ReportBulkPreview> => {
+    const response = await apiClient.post<ReportBulkPreview>(`/transactions/bulk-${action}/preview`, data);
     return response.data;
   },
 
@@ -811,13 +732,10 @@ export const transactionsApi = {
    * narrowly in documented cases (INV-REGISTER-002).
    */
   countBulkSelection: async (
-    selection: Pick<
-      BulkUpdateData,
-      "mode" | "transactionIds" | "filters" | "excludedIds"
-    >,
+    selection: Pick<BulkUpdateData, 'mode' | 'transactionIds' | 'filters' | 'excludedIds'>,
   ): Promise<number> => {
     const response = await apiClient.post<{ count: number }>(
-      "/transactions/bulk-selection/count",
+      '/transactions/bulk-selection/count',
       selection,
     );
     // The count itself writes nothing. It is read only to confirm the bulk
@@ -831,7 +749,7 @@ export const transactionsApi = {
   // Bulk update transactions
   bulkUpdate: async (data: BulkUpdateData): Promise<BulkUpdateResult> => {
     const response = await apiClient.post<BulkUpdateResult>(
-      "/transactions/bulk-update",
+      '/transactions/bulk-update',
       data,
     );
     invalidateBalanceCaches();
@@ -841,7 +759,7 @@ export const transactionsApi = {
   // Bulk delete transactions
   bulkDelete: async (data: BulkDeleteData): Promise<BulkDeleteResult> => {
     const response = await apiClient.post<BulkDeleteResult>(
-      "/transactions/bulk-delete",
+      '/transactions/bulk-delete',
       data,
     );
     invalidateBalanceCaches();

@@ -4,6 +4,7 @@ import {
 } from "../budgets/budget-float-register";
 import {
   assertPageLimitWithinMax,
+  assertPageWithinMax,
   buildPaginationMeta,
   clampPagination,
   PAGINATION_LIMIT_DESCRIPTION,
@@ -620,6 +621,7 @@ export class TransactionsController {
           ),
         );
       }
+      assertPageWithinMax(pageNum);
     }
 
     if (limit !== undefined) {
