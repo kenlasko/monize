@@ -1,6 +1,7 @@
 import type { AccountHoldings, HoldingWithMarketValue } from '@/types/investment';
 import type { SortState } from '@/hooks/useSortableTable';
 import type { HoldingsColumn } from '@/lib/holdings-phone-grid';
+import { compareKnown } from '@/lib/helpers/compare-known';
 
 /** Every column of the holdings table sorts: Symbol plus the seven figure columns. */
 export type HoldingsSortField = 'symbol' | HoldingsColumn;
@@ -114,10 +115,6 @@ function sortValue(
   }
 }
 
-function compareKnown(a: string | number, b: string | number): number {
-  if (typeof a === 'number' && typeof b === 'number') return a - b;
-  return String(a).localeCompare(String(b), undefined, { sensitivity: 'base', numeric: true });
-}
 
 /**
  * One account's holdings in the table's order, as a new array. An unknown

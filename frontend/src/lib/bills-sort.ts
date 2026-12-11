@@ -5,6 +5,7 @@ import {
   nextOccurrenceDueDate,
   nextOccurrenceEffectiveAmount,
 } from '@/lib/scheduled-effective-amount';
+import { compareKnown } from '@/lib/helpers/compare-known';
 
 /** Every column of the Bills & Deposits list sorts, in the order they are drawn. */
 export const BILLS_SORT_FIELDS = [
@@ -130,10 +131,6 @@ function sortValue(
   }
 }
 
-function compareKnown(a: string | number, b: string | number): number {
-  if (typeof a === 'number' && typeof b === 'number') return a - b;
-  return String(a).localeCompare(String(b), undefined, { sensitivity: 'base', numeric: true });
-}
 
 /**
  * The schedules in the list's order, as a new array. A value that is unknown
