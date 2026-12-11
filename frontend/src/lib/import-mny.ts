@@ -259,6 +259,12 @@ export interface MnyNameFixes {
 
 export interface MnyImportOptions {
   wipeExistingData: boolean;
+  /**
+   * KMyMoney: this file is a different book from the unkeyed KMyMoney data the
+   * profile already holds, so it is imported beside it. Absent from an older
+   * backend's preview.
+   */
+  importAlongside?: boolean;
   referencedOnlyPayees: boolean;
   referencedOnlyCategories: boolean;
   importClosedAccounts: boolean;
@@ -288,6 +294,69 @@ export interface KmyFileSummary {
   asOf: string;
 }
 
+/** What KMyMoney's upload is for this profile; mirrors the backend `KmySyncMode`. */
+export type KmySyncMode = 'sync' | 'firstImport' | 'withoutKeys';
+
+export type KmySyncReason =
+  | 'deletedInMonize'
+  | 'changedInMonize'
+  | 'reconciledInMonize'
+  | 'investmentChanged'
+  | 'shapeChanged'
+  | 'deletedInKmy';
+
+/** One transaction a sync kept in Monize's version; mirrors `KmySyncRowSummary`. */
+export interface KmySyncRowSummary {
+  reason: KmySyncReason;
+  /** What Monize has; `date` is YYYY-MM-DD, empty when every row is gone. */
+  date: string;
+  accountName: string;
+  amount: number;
+  currencyCode: string;
+  payeeName: string | null;
+  /** What KMyMoney now has; null for a transaction it deleted. */
+  kmyDate: string | null;
+  kmyAmount: number | null;
+  kmyPayeeName: string | null;
+}
+
+export interface KmySyncCounts {
+  new: number;
+  updated: number;
+  unchanged: number;
+  conflicts: number;
+  deletedInKmy: number;
+}
+
+/**
+ * What a KMyMoney upload does as a sync, in the preview and in the result
+ * (docs/specs/kmymoney-sync.md section 7). Lists are capped at 200; counts are
+ * exact.
+ */
+export interface KmySyncResult {
+  mode: KmySyncMode;
+  /** ISO, sync mode only. */
+  lastSyncedAt: string | null;
+  /** ISO: another KMyMoney file this profile synced. */
+  otherFileSyncedAt: string | null;
+  /** The start needs "start fresh" or "import alongside". */
+  needsStartFresh: boolean;
+  counts: KmySyncCounts;
+  conflicts: KmySyncRowSummary[];
+  deletedInKmy: KmySyncRowSummary[];
+  openingBalanceDiffers: Array<{
+    accountName: string;
+    kmyAmount: number;
+    monizeAmount: number;
+    currencyCode: string;
+  }>;
+  schedulesBehind: Array<{
+    name: string;
+    kmyNextDueDate: string;
+    monizeNextDueDate: string;
+  }>;
+}
+
 export interface MnyPreview {
   stagedFileId: string;
   filename: string;
@@ -307,6 +376,8 @@ export interface MnyPreview {
   /** Set only for a KMyMoney file; absent means a Money file. */
   sourceFormat?: 'kmy';
   kmyFile?: KmyFileSummary;
+  /** KMyMoney only: what this upload does as a sync. */
+  kmySync?: KmySyncResult;
   /** Names too long for Monize, which the review step offers to rename; KMyMoney only. */
   nameFixes?: MnyNameFixes;
 }
@@ -375,6 +446,8 @@ export interface MnyImportResult {
   payeeContactDetailsSet?: number;
   /** KMyMoney only: the day the figures in `verification` and `holdings` are cut off at. */
   fileAsOf?: string;
+  /** KMyMoney only: what the import did as a sync, from the commit's own classification. */
+  kmySync?: KmySyncResult;
   pricesImported: number;
   exchangeRatesImported: number;
   billsCreated: number;

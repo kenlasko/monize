@@ -566,6 +566,50 @@ describe('MnyReviewStep with a KMyMoney import', () => {
 
   beforeEach(() => vi.clearAllMocks());
 
+  describe('as a sync (docs/specs/kmymoney-sync.md 7)', () => {
+    const syncResult = {
+      mode: 'sync' as const,
+      lastSyncedAt: '2026-11-30T12:00:00.000Z',
+      otherFileSyncedAt: null,
+      needsStartFresh: false,
+      counts: { new: 2, updated: 0, unchanged: 5, conflicts: 0, deletedInKmy: 0 },
+      conflicts: [],
+      deletedInKmy: [],
+      openingBalanceDiffers: [],
+      schedulesBehind: [],
+    };
+
+    it('shows the sync panel and hides the whole-file counts', () => {
+      render(<MnyReviewStep {...props} preview={kmyPreview({ kmySync: syncResult })} />);
+
+      expect(screen.getByRole('heading', { name: 'Syncing with KMyMoney' })).toBeInTheDocument();
+      expect(screen.queryByText('Transactions', { selector: 'div' })).not.toBeInTheDocument();
+    });
+
+    it('keeps the start disabled until a gated start has a choice', () => {
+      const gated = kmyPreview({
+        kmySync: { ...syncResult, mode: 'firstImport', needsStartFresh: true },
+      });
+      const { rerender } = render(
+        <MnyReviewStep
+          {...props}
+          preview={gated}
+          options={{ ...props.options, wipeExistingData: false }}
+        />,
+      );
+      expect(screen.getByRole('button', { name: /Start import/ })).toBeDisabled();
+
+      rerender(
+        <MnyReviewStep
+          {...props}
+          preview={gated}
+          options={{ ...props.options, importAlongside: true }}
+        />,
+      );
+      expect(screen.getByRole('button', { name: /Start import/ })).toBeEnabled();
+    });
+  });
+
   it('heads the step and summarises the file by its format version, with no era', () => {
     render(<MnyReviewStep {...props} />);
 
