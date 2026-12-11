@@ -76,6 +76,7 @@
     "statementDue": "Échéance",
     "closed": "Fermé",
     "editAria": "Modifier les paramètres du compte",
+    "reconcileAria": "Rapprocher le compte",
     "collapseAria": "Masquer les informations du compte",
     "showAccountNumber": "Afficher le numéro de compte",
     "hideAccountNumber": "Masquer le numéro de compte",

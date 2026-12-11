@@ -76,6 +76,7 @@
     "statementDue": "Дата платежу",
     "closed": "Закритий",
     "editAria": "Редагувати налаштування рахунку",
+    "reconcileAria": "Звірити рахунок",
     "collapseAria": "Приховати інформацію про рахунок",
     "showAccountNumber": "Показати номер рахунку",
     "hideAccountNumber": "Приховати номер рахунку",

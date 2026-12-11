@@ -76,6 +76,7 @@
     "statementDue": "납부 기한",
     "closed": "마감됨",
     "editAria": "계정 설정 편집",
+    "reconcileAria": "계좌 조정",
     "collapseAria": "계정 정보 숨기기",
     "showAccountNumber": "계정 번호 표시",
     "hideAccountNumber": "계정 번호 숨기기",

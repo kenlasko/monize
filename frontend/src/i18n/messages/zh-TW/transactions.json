@@ -76,6 +76,7 @@
     "statementDue": "付款到期",
     "closed": "已關閉",
     "editAria": "編輯科目設定",
+    "reconcileAria": "帳戶對帳",
     "collapseAria": "隱藏科目資訊",
     "showAccountNumber": "顯示科目號碼",
     "hideAccountNumber": "隱藏科目號碼",

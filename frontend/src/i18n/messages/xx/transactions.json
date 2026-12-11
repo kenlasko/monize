@@ -76,6 +76,7 @@
     "statementDue": "[XX-Payment Due-XX]",
     "closed": "[XX-Closed-XX]",
     "editAria": "[XX-Edit account settings-XX]",
+    "reconcileAria": "[XX-Reconcile account-XX]",
     "collapseAria": "[XX-Hide account info-XX]",
     "showAccountNumber": "[XX-Show account number-XX]",
     "hideAccountNumber": "[XX-Hide account number-XX]",

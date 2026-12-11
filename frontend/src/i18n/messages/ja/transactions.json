@@ -76,6 +76,7 @@
     "statementDue": "支払期日",
     "closed": "閉鎖済み",
     "editAria": "口座設定を編集",
+    "reconcileAria": "口座を照合",
     "collapseAria": "口座情報を非表示",
     "showAccountNumber": "口座番号を表示",
     "hideAccountNumber": "口座番号を非表示",

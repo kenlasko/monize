@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { EntitySwitcher } from '@/components/ui/EntitySwitcher';
 import { useAccountSwitcherItems } from '@/hooks/useAccountSwitcherItems';
 import { toSafeExternalUrl } from '@/lib/external-url';
+import { reconcileLedgerOf } from '@/components/accounts/AccountRow';
 
 export interface AccountIdentityProps {
   account: Account;
@@ -134,4 +135,15 @@ export function AccountIdentity({
  */
 export function accountWidgetBalance(account: Account, currentBalance?: number): number {
   return currentBalance ?? (Number(account.currentBalance) || 0);
+}
+
+/**
+ * The ledger the widget's Reconcile icon opens, or null when the icon is
+ * hidden. Same rule as the Accounts page's Reconcile action: a closed account,
+ * a joint account (only its owner reconciles) and a brokerage with no cash
+ * ledger of its own have nothing here to reconcile.
+ */
+export function accountWidgetReconcileTargetId(account: Account): string | null {
+  if (account.isClosed || account.isJoint) return null;
+  return reconcileLedgerOf(account)?.id ?? null;
 }

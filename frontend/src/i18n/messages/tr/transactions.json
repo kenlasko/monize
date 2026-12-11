@@ -76,6 +76,7 @@
     "statementDue": "Ödeme Vadesi",
     "closed": "Kapalı",
     "editAria": "Hesap ayarlarını düzenle",
+    "reconcileAria": "Hesap mutabakatı",
     "collapseAria": "Hesap bilgisini gizle",
     "showAccountNumber": "Hesap numarasını göster",
     "hideAccountNumber": "Hesap numarasını gizle",

@@ -76,6 +76,7 @@
     "statementDue": "Termin płatności",
     "closed": "Zamknięte",
     "editAria": "Edytuj ustawienia konta",
+    "reconcileAria": "Uzgodnij konto",
     "collapseAria": "Ukryj informacje o koncie",
     "showAccountNumber": "Pokaż numer konta",
     "hideAccountNumber": "Ukryj numer konta",

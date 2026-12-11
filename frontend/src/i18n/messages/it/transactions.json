@@ -76,6 +76,7 @@
     "statementDue": "Scadenza pagamento",
     "closed": "Chiuso",
     "editAria": "Modifica impostazioni conto",
+    "reconcileAria": "Riconcilia conto",
     "collapseAria": "Nascondi info conto",
     "showAccountNumber": "Mostra numero di conto",
     "hideAccountNumber": "Nascondi numero di conto",

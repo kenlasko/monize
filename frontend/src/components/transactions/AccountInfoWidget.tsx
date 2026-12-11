@@ -21,7 +21,12 @@ import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { useLoanProjection } from '@/hooks/useLoanProjection';
 import { InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
-import { AccountIdentity, accountWidgetBalance } from '@/components/transactions/AccountIdentity';
+import { ActionIcon } from '@/components/ui/row-actions/ActionIcon';
+import {
+  AccountIdentity,
+  accountWidgetBalance,
+  accountWidgetReconcileTargetId,
+} from '@/components/transactions/AccountIdentity';
 import { getNextScheduled } from '@/lib/scheduled-utils';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { ProvisionalMark } from '@/components/ui/ProvisionalMark';
@@ -100,6 +105,7 @@ export function AccountInfoWidget({
 
   const isCreditCard = account.accountType === 'CREDIT_CARD';
   const balance = accountWidgetBalance(account, currentBalance);
+  const reconcileTargetId = accountWidgetReconcileTargetId(account);
 
   // The soonest active scheduled bill/deposit booked against this account.
   const nextPayment = useMemo(
@@ -257,6 +263,18 @@ export function AccountInfoWidget({
           >
             <PencilSquareIcon className="h-5 w-5" />
           </button>
+          {reconcileTargetId && (
+            <button
+              type="button"
+              onClick={() => router.push(`/reconcile?accountId=${reconcileTargetId}`)}
+              aria-label={t('accountWidget.reconcileAria')}
+              title={t('accountWidget.reconcileAria')}
+              className="text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded p-1"
+            >
+              {/* The Accounts page's Reconcile icon. */}
+              <ActionIcon name="reconcile" className="h-5 w-5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onCollapse}

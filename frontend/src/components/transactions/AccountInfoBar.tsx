@@ -10,7 +10,12 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ProvisionalMark } from '@/components/ui/ProvisionalMark';
 import { InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
-import { AccountIdentity, accountWidgetBalance } from '@/components/transactions/AccountIdentity';
+import { ActionIcon } from '@/components/ui/row-actions/ActionIcon';
+import {
+  AccountIdentity,
+  accountWidgetBalance,
+  accountWidgetReconcileTargetId,
+} from '@/components/transactions/AccountIdentity';
 
 interface AccountInfoBarProps {
   account: Account;
@@ -44,7 +49,7 @@ const ICON_BUTTON_CLASS =
  * The slim, full-width bar the Account Info widget folds into on the
  * Transactions page: the account's logo, name and institution on the left, its
  * current balance on the right, with the caret beside the name that switches
- * accounts. A desktop adds the details and edit icons; a phone keeps only the
+ * accounts. A desktop adds the details, edit and reconcile icons; a phone keeps only the
  * expand chevron.
  */
 export function AccountInfoBar({
@@ -63,6 +68,7 @@ export function AccountInfoBar({
   const router = useRouter();
   const { formatCurrency } = useNumberFormat();
   const balance = accountWidgetBalance(account, currentBalance);
+  const reconcileTargetId = accountWidgetReconcileTargetId(account);
 
   return (
     <div
@@ -106,6 +112,17 @@ export function AccountInfoBar({
           >
             <PencilSquareIcon className="h-5 w-5" aria-hidden="true" />
           </button>
+          {reconcileTargetId && (
+            <button
+              type="button"
+              onClick={() => router.push(`/reconcile?accountId=${reconcileTargetId}`)}
+              aria-label={t('accountWidget.reconcileAria')}
+              title={t('accountWidget.reconcileAria')}
+              className={`hidden lg:inline-flex ${ICON_BUTTON_CLASS}`}
+            >
+              <ActionIcon name="reconcile" className="h-5 w-5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onExpand}
