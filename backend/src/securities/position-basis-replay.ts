@@ -361,7 +361,13 @@ export function replayPositionBasis(
 
     switch (baseInvestmentAction(tx.action)) {
       case InvestmentAction.BUY:
-        if (position.short && position.quantity < 0) {
+        // A purchase of no units (a fee-only row) covers nothing: its cost
+        // is the position's like any other purchase's.
+        if (
+          position.short &&
+          position.quantity < 0 &&
+          quantity > HOLDING_QUANTITY_EPSILON
+        ) {
           coverShort(tx, position, step, quantity, acquire);
           break;
         }

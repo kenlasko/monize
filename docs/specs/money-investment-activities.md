@@ -59,7 +59,9 @@ ignored. It is not modelled with an income category, which the
 2. **Only a short may hold fewer than no shares.** The oversell check
    (`validateNoNegativeHoldingsHistory`) accepts a row that takes a position
    lower, below zero, only when it is a `SHORT_SELL`, or a `TRANSFER_OUT` whose
-   paired `TRANSFER_IN` reduces a short in the other account (section 2.2). A
+   paired `TRANSFER_IN` reduces a short in the other account (section 2.2): a
+   position a short sale or a moved short took below zero, as the fold reads
+   one, not one only oversold by older history. A
    row that leaves a short where it was or raises it (a partial cover) is not
    an oversell, and nor is a split scaling a short. A `SELL`, `REMOVE_SHARES`
    or unpaired `TRANSFER_OUT` that would oversell is still refused.
@@ -151,11 +153,13 @@ import of the file writes the new actions.
 | Cost basis, realized gains, capital gains by period | `replayPositionBasis`, sections 2.1 and 2.2 |
 | Income surfaces | `CASH_INCOME_ACTIONS` and `incomeKind` include the medium-term pair and `MISC_INCOME` |
 | Category reports | `investmentCategoryPostingsSql`: income actions post `+gross`; `MISC_EXPENSE`'s charge lines post `-amount`, as every charge line does |
+| Net invested, per-position returns | `MISC_EXPENSE` counts with the purchases (`computeInvestmentFlows`), a cost of holding and no withdrawal, and comes off a position's return (`incomeBetween`) |
+| Split transactions | the refinements of a split-allowed base, plus `MISC_INCOME`; a short sale and its cover name their security; `MISC_EXPENSE` and the option events are not offered in a split |
 | Oversell check | section 2, invariant 2 |
 | Money (`.mny`) import | Money 99 and Money 2000 / 2001 codes map one to one (`mny-money99.ts`, `mny-money2000.ts`) |
 | QIF import | `ShtSell`, `CvrShrt`, `CGMid`, `ReinvMd`, `Grant`, `Vest`, `Exercise`, `Expire` map to them; `MiscInc` / `MiscExp` naming a security are `MISC_INCOME` / `MISC_EXPENSE`, and without one stay plain cash rows; an option event the file gave an amount is still recorded with none, and the import result counts it (`optionEventsWithAmount`) so the person checks the cash |
 | Transaction form, AI assistant, MCP | each action offered with the fields in section 1 |
-| Scheduled transactions | the five refinements; an other expense and the option events are not scheduled |
+| Scheduled transactions | the five refinements; an other expense and the option events are refused (`UNSCHEDULABLE_ACTIONS`), and a Money bill template naming one is skipped as an unusable bill |
 
 ## 6. Tests
 

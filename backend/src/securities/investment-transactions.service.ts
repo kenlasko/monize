@@ -3543,8 +3543,10 @@ export class InvestmentTransactionsService {
       );
     }
 
-    // A split line names its security for every action it allows, a
-    // distribution included, so the line says what paid it.
+    // Exact actions, not bases: the older refinements (REDEEM, the term'd
+    // gains, the REINVEST_* kinds) were saved in splits without a security,
+    // and a split rebuild recreates its lines through here. A short sale and
+    // its cover move shares, so they name the security as a sale does.
     const securityRequiredActions = [
       InvestmentAction.BUY,
       InvestmentAction.SELL,
@@ -3552,13 +3554,10 @@ export class InvestmentTransactionsService {
       InvestmentAction.DIVIDEND,
       InvestmentAction.CAPITAL_GAIN,
       InvestmentAction.RETURN_OF_CAPITAL,
+      InvestmentAction.SHORT_SELL,
+      InvestmentAction.BUY_TO_COVER,
     ];
-    if (
-      securityRequiredActions.includes(
-        baseInvestmentAction(dto.action) as InvestmentAction,
-      ) &&
-      !dto.securityId
-    ) {
+    if (securityRequiredActions.includes(dto.action) && !dto.securityId) {
       throw new BadRequestException(
         tr(
           "errors.securities.securityIdRequired",

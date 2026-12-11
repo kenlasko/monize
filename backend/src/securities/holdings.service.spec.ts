@@ -2739,6 +2739,29 @@ describe("HoldingsService", () => {
         ).resolves.toBeUndefined();
       });
 
+      it("refuses one whose paired leg reduces a position only oversold, not short", async () => {
+        // The cost-basis replay reads no short there either: a plain SELL took
+        // it below zero (history from before this check), so there is no
+        // credit to move and the transfer out is an oversell.
+        const out = row("out", InvestmentAction.TRANSFER_OUT, 4, "2024-03-01", {
+          accountId: "acc-2",
+          linkedTransactionId: "in",
+        });
+        const back = row("in", InvestmentAction.TRANSFER_IN, 4, "2024-03-01", {
+          linkedTransactionId: "out",
+        });
+        const oversold = row("s", InvestmentAction.SELL, 4, "2024-02-01");
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find
+          .mockResolvedValueOnce([out, back])
+          // The paired leg's own account, replayed up to it.
+          .mockResolvedValueOnce([oversold, back]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).rejects.toThrow(/negative/i);
+      });
+
       it("refuses a transfer out of shares never held whose paired leg is not a short", async () => {
         const out = row("out", InvestmentAction.TRANSFER_OUT, 4, "2024-03-01", {
           accountId: "acc-2",

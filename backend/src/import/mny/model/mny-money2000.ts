@@ -185,6 +185,13 @@ export const MONEY2000_UNCONFIRMED_ACTIONS: ReadonlySet<number> = new Set([
  * of its securities was created with the type its name says. Codes the file
  * does not show stay unmapped and import with no type, as every other
  * version's do (`sct` codes move between releases; see `mapSecurities`).
+ *
+ * The table is used for every file numbered the Money 2000 way, which takes in
+ * Money 2001: nothing in the file tells the two apart. Money 2001 is not
+ * measured. The one 2001 file on hand (`money2001.mny`) holds only index
+ * securities, at `sct` 6, which this table leaves unmapped, so nothing seen
+ * contradicts it, but a 2001 file using 0, 2, 3, 4 or 7 for another type
+ * would import that type wrongly. A person can change it on the security.
  */
 export const MONEY2000_SECURITY_TYPE_BY_CODE: ReadonlyMap<
   number,

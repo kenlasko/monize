@@ -1,5 +1,8 @@
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
-import { actionsWithBase as basesIn } from "../securities/investment-replay.util";
+import {
+  actionsWithBase as basesIn,
+  OPTION_EVENT_ACTIONS,
+} from "../securities/investment-replay.util";
 
 /**
  * Which investment fields a scheduled investment action requires, as data.
@@ -50,4 +53,15 @@ export const AMOUNT_ONLY_ACTIONS = actionsWithBase([
   InvestmentAction.INTEREST,
   InvestmentAction.CAPITAL_GAIN,
   InvestmentAction.RETURN_OF_CAPITAL,
+]);
+
+/**
+ * The actions a schedule refuses (issue #2975). An other expense is its charge
+ * lines, which a schedule does not hold, and a stock option event is a record
+ * of something that happened, not a payment that recurs. The schedule form
+ * offers neither, and a Money bill template naming one is not imported.
+ */
+export const UNSCHEDULABLE_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
+  InvestmentAction.MISC_EXPENSE,
+  ...OPTION_EVENT_ACTIONS,
 ]);

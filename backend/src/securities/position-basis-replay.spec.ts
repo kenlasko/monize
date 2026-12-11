@@ -128,6 +128,19 @@ describe("replayPositionBasis", () => {
       expect(steps.get(cover)?.acquired).toBe(22);
     });
 
+    it("keeps the cost of a purchase of no units on a short, covering nothing", () => {
+      const sale = row(InvestmentAction.SHORT_SELL, 4, 99);
+      const fee = row(InvestmentAction.BUY, 0, 25, { price: 25 });
+
+      const { positions, steps } = replay([sale, fee]);
+      expect(positions.get("acc1:sec1")).toMatchObject({
+        quantity: -4,
+        costBasis: -74,
+      });
+      expect(steps.get(fee)?.disposal).toBeUndefined();
+      expect(steps.get(fee)?.acquired).toBe(25);
+    });
+
     it("sells the held shares first and shorts only the rest", () => {
       const buy = row(InvestmentAction.BUY, 2, 41);
       const sale = row(InvestmentAction.SHORT_SELL, 4, 99);

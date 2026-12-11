@@ -1002,6 +1002,46 @@ describe("mapBills", () => {
         detail: "act=42",
       });
     });
+
+    it.each([
+      [13, "an other expense"],
+      [19, "a stock option grant"],
+    ])(
+      "skips and warns on a template for act %s, %s, which no schedule takes",
+      (act) => {
+        const result = mapBills(
+          input({
+            bills: billData({
+              bills: [
+                mnyBill({
+                  handle: 7,
+                  nextDue: AS_OF,
+                  templateTransaction: 500,
+                }),
+              ],
+            }),
+            transactions: transactionData({
+              actionCodes: "money2000",
+              transactions: [
+                template({
+                  handle: 500,
+                  account: 10,
+                  security: 1,
+                  action: act,
+                }),
+              ],
+            }),
+          }),
+        );
+
+        expect(result.bills).toEqual([]);
+        expect(result.skipped).toBe(1);
+        expect(result.warnings[0]).toMatchObject({
+          code: "unusableBill",
+          detail: `act=${act}`,
+        });
+      },
+    );
   });
 });
 

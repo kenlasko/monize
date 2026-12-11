@@ -909,8 +909,12 @@ export class PortfolioCalculationService {
           ]),
           CASH_INCOME_ACTIONS,
           await userTodayYMD(m, userId),
-          // A purchase, a cover included.
-          actionsWithBase([InvestmentAction.BUY]),
+          // A purchase, a cover included, and an other expense: cash the
+          // holding cost, as a commission is, not cash taken out of the sleeve.
+          actionsWithBase([
+            InvestmentAction.BUY,
+            InvestmentAction.MISC_EXPENSE,
+          ]),
         ],
       ),
     );
@@ -989,7 +993,10 @@ export class PortfolioCalculationService {
           // Only a brokerage settles in its linked cash account.
           AccountSubType.INVESTMENT_BROKERAGE,
           today,
-          actionsWithBase([InvestmentAction.BUY]),
+          actionsWithBase([
+            InvestmentAction.BUY,
+            InvestmentAction.MISC_EXPENSE,
+          ]),
         ],
       );
       for (const accountId of accountIds) result.set(accountId, 0);

@@ -6024,6 +6024,32 @@ describe("PortfolioCalculationService.computeInvestmentFlows", () => {
     expect(params[3]).not.toContain(InvestmentAction.RETURN_OF_CAPITAL);
     expect(flows.get("acct-1")).toEqual({ buys: 1000, sells: 250, income: 40 });
   });
+
+  it("counts an other expense with the purchases, so it is no withdrawal", async () => {
+    // Cash falls by the expense; were it in no term, net invested would fall
+    // with it and read the cost of holding as money taken out.
+    const rawQuery = jest.fn().mockResolvedValue([]);
+    const service = buildService([], {}, rawQuery);
+
+    await service.computeInvestmentFlows("user-1", ["acct-1"]);
+    await service.computeNetInvestmentFlowsInReporting(
+      "user-1",
+      ["acct-1"],
+      "USD",
+    );
+
+    const [flowsParams, reportingParams] = rawQuery.mock.calls
+      .filter(([sql]: [string]) => /SUM\(CASE/.test(sql))
+      .map(([, params]: [string, unknown[]]) => params);
+    expect(flowsParams[5]).toEqual(
+      expect.arrayContaining([
+        InvestmentAction.BUY,
+        InvestmentAction.BUY_TO_COVER,
+        InvestmentAction.MISC_EXPENSE,
+      ]),
+    );
+    expect(reportingParams[6]).toEqual(flowsParams[5]);
+  });
 });
 
 describe("PortfolioCalculationService bounds flows at the user's day (#2365)", () => {

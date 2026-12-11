@@ -956,6 +956,10 @@ export class InvestmentReportDataService {
         // A return is measured on the net that arrived, which is what the
         // total of a distribution and of a return of capital is.
         income += Number(tx.totalAmount) || 0;
+      } else if (tx.action === InvestmentAction.MISC_EXPENSE) {
+        // An other expense charged to the position is what it cost to hold:
+        // its total is the cash it paid out.
+        income -= Number(tx.totalAmount) || 0;
       }
     }
     return income;

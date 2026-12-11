@@ -543,7 +543,7 @@ export class HoldingsService {
   /**
    * Whether `tx` may take its position below zero: a short sale, or the leg
    * of a short moved in from another account, whose paired TRANSFER_IN
-   * reduces a position that was short just before it.
+   * reduces a short position (a short sale's, not an oversold one) there.
    */
   private async mayGoShort(
     userId: string,
@@ -584,15 +584,31 @@ export class HoldingsService {
         },
         order: INVESTMENT_REPLAY_ORDER,
       });
+      // The position the leg arrives in must be a short, as the cost-basis
+      // replay reads one (`replayPositionBasis`): below zero because a short
+      // sale, or a short moved in, took it there. One below zero only because
+      // history oversold it is no short to move. A linked TRANSFER_OUT here is
+      // read as a moved short without following its own pair: it was stored
+      // past this same check.
       let before = 0;
+      let short = false;
       for (const row of ledger) {
-        if (row.id === leg.id) return before < -HOLDING_QUANTITY_EPSILON;
+        if (row.id === leg.id) {
+          return short && before < -HOLDING_QUANTITY_EPSILON;
+        }
         if (!SHARE_MOVING_ACTIONS.includes(row.action)) continue;
-        before = applyActionToQuantity(
+        const after = applyActionToQuantity(
           before,
           row.action,
           Number(row.quantity) || 0,
         );
+        const opensShort =
+          row.action === InvestmentAction.SHORT_SELL ||
+          (baseInvestmentAction(row.action) === InvestmentAction.TRANSFER_OUT &&
+            !!row.linkedTransactionId);
+        if (opensShort && after < -HOLDING_QUANTITY_EPSILON) short = true;
+        if (after >= -HOLDING_QUANTITY_EPSILON) short = false;
+        before = after;
       }
       return false;
     });

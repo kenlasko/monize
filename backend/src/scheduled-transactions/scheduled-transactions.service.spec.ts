@@ -6276,6 +6276,28 @@ describe("ScheduledTransactionsService", () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it.each([
+      "MISC_EXPENSE",
+      "OPTION_GRANT",
+      "OPTION_VEST",
+      "OPTION_EXERCISE",
+      "OPTION_EXPIRE",
+    ])("validateInvestmentFields refuses to schedule %s", async (action) => {
+      accountsService.findOne.mockResolvedValue({
+        id: "acc-inv",
+        userId,
+        accountSubType: "INVESTMENT_BROKERAGE",
+        currencyCode: "USD",
+      });
+
+      await expect(
+        service.create(userId, {
+          ...investmentBaseDto,
+          investmentAction: action as any,
+        }),
+      ).rejects.toThrow(`Action ${action} cannot be scheduled`);
+    });
+
     it("validateInvestmentFields rejects ADD_SHARES without quantity", async () => {
       accountsService.findOne.mockResolvedValue({
         id: "acc-inv",
