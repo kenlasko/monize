@@ -49,6 +49,12 @@ function canonicalV1(transaction: KmyTransaction): string {
   ]);
 }
 
+/** Every canonical form this release can compute, by version. */
+const CANONICAL_FORMS: ReadonlyMap<
+  number,
+  (transaction: KmyTransaction) => string
+> = new Map([[1, canonicalV1]]);
+
 /**
  * The hex SHA-256 of `transaction`'s canonical form at `version`, or null when
  * this release cannot compute that version.
@@ -57,10 +63,11 @@ export function kmySourceHash(
   transaction: KmyTransaction,
   version: number = KMY_SYNC_HASH_VERSION,
 ): string | null {
-  if (version !== 1) {
+  const canonical = CANONICAL_FORMS.get(version);
+  if (canonical === undefined) {
     return null;
   }
   return createHash("sha256")
-    .update(canonicalV1(transaction), "utf8")
+    .update(canonical(transaction), "utf8")
     .digest("hex");
 }

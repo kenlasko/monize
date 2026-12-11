@@ -1,3 +1,4 @@
+import { tokenHashesEqual } from "../../../auth/crypto.util";
 import { TransactionStatus } from "../../../transactions/entities/transaction.entity";
 import type { KmySyncDbGroup } from "./kmy-sync-fingerprint";
 import {
@@ -105,7 +106,12 @@ function hashDiffers(
 ): boolean {
   // A stored version this release does not write cannot be compared: it is
   // treated as changed, and 5.3 only updates a row Monize has not touched.
-  return stored.hashVersion !== hashVersion || stored.sourceHash !== fileHash;
+  // One constant-time comparison of version and hash together, the codebase's
+  // one way to compare hashes (tokenHashesEqual).
+  return !tokenHashesEqual(
+    `${stored.hashVersion}:${stored.sourceHash}`,
+    `${hashVersion}:${fileHash}`,
+  );
 }
 
 /**
@@ -166,7 +172,10 @@ export function classifyKmySync(
       continue;
     }
     const monize = input.monize.get(key);
-    if (!monize || monize.fingerprint !== stored.monizeFingerprint) {
+    if (
+      !monize ||
+      !tokenHashesEqual(monize.fingerprint, stored.monizeFingerprint)
+    ) {
       outcomes.push(conflict("changedInMonize"));
       continue;
     }
