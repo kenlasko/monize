@@ -455,6 +455,10 @@ interface ExportNamedRef {
   name: string;
 }
 
+interface ExportCategoryRef extends ExportNamedRef {
+  id: string;
+}
+
 /**
  * One row of `GET /transactions/export`: only the fields the Transactions
  * page's CSV is built from, in the full row's nesting, so a whole filtered
@@ -474,12 +478,12 @@ export interface TransactionExportRow {
   isTransfer: boolean;
   account: ExportNamedRef | null;
   payee: ExportNamedRef | null;
-  category: ExportNamedRef | null;
+  category: ExportCategoryRef | null;
   tags: ExportNamedRef[];
   linkedTransaction: { account: ExportNamedRef | null } | null;
   splits: {
     amount: number | string;
-    category: ExportNamedRef | null;
+    category: ExportCategoryRef | null;
     transferAccount: ExportNamedRef | null;
   }[];
 }

@@ -62,13 +62,13 @@ describe("toTransactionExportRow", () => {
       isTransfer: false,
       account: { name: "Chequing" },
       payee: { name: "Cafe" },
-      category: { name: "Dining" },
+      category: { id: "cat-1", name: "Dining" },
       tags: [{ name: "work" }],
       linkedTransaction: null,
       splits: [
         {
           amount: "-20.0000",
-          category: { name: "Groceries" },
+          category: { id: "cat-2", name: "Groceries" },
           transferAccount: null,
         },
         {

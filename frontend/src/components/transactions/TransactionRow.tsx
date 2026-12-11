@@ -45,6 +45,9 @@ import type { UiStyle } from '@/lib/ui-styles';
 /** Folio's category is plain text with the room to name the whole "Parent: Child". */
 const LEDGER_CATEGORY_MAX_WIDTH = 'max-w-[24rem]';
 
+/** The capsule's room for "Parent: Child". */
+const CAPSULE_CATEGORY_MAX_WIDTH = 'max-w-[240px]';
+
 const NO_HIDDEN_COLUMNS: ReadonlySet<string> = new Set();
 
 const INVESTMENT_ACTION_LABELS: Record<string, string> = {
@@ -363,13 +366,12 @@ export const TransactionRow = memo(function TransactionRow({
   const categoryIcon = transaction.category
     ? (categoryIconMap?.get(transaction.category.id) ?? transaction.category.icon)
     : null;
-  // Folio's ledger text has the room for the whole path; the capsule does not.
+  // Every style names the whole "Parent: Child" path; the capsule is wider
+  // than it was so the path fits, and truncates with the title as a fallback.
   const categoryPillName = transaction.category
-    ? splitAmount
-      ? (categoryLabelMap?.get(transaction.category.id) ?? transaction.category.name)
-      : transaction.category.name
+    ? (categoryLabelMap?.get(transaction.category.id) ?? transaction.category.name)
     : '';
-  const ledgerMaxWidth = splitAmount ? LEDGER_CATEGORY_MAX_WIDTH : undefined;
+  const ledgerMaxWidth = splitAmount ? LEDGER_CATEGORY_MAX_WIDTH : CAPSULE_CATEGORY_MAX_WIDTH;
 
   // Phone + Normal density: one wrapped card per row instead of the tier
   // table's cells (see the `wrapped` prop). It is a LAYOUT mode, not a
@@ -514,7 +516,7 @@ export const TransactionRow = memo(function TransactionRow({
                       color={categoryColor}
                       icon={categoryIcon}
                       density={density}
-                      maxWidthClass={ledgerMaxWidth ?? 'max-w-[160px]'}
+                      maxWidthClass={ledgerMaxWidth}
                       title={
                         onCategoryClick
                           ? t('list.row.filterByCategory', { name: categoryPillName })
@@ -767,7 +769,7 @@ export const TransactionRow = memo(function TransactionRow({
                 color={categoryColor}
                 icon={categoryIcon}
                 density={density}
-                maxWidthClass={ledgerMaxWidth ?? 'max-w-[140px]'}
+                maxWidthClass={ledgerMaxWidth}
                 title={
                   onCategoryClick
                     ? t('list.row.filterByCategory', { name: categoryPillName })
