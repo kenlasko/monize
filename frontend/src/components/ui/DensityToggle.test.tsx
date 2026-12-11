@@ -87,6 +87,18 @@ describe('DensityToggle', () => {
   });
 
   describe('DensityToggleBar', () => {
+    it('puts a start control at the left edge and keeps the toggle at the right', () => {
+      const { container } = renderToggle(
+        <DensityToggleBar view="transactions" start={<span data-testid="start">Group</span>} />,
+      );
+      const bar = container.querySelector('div');
+
+      expect(bar?.className).toContain('justify-between');
+      expect(bar?.className).not.toContain('justify-end');
+      expect(bar?.firstElementChild).toBe(screen.getByTestId('start'));
+      expect(bar?.lastElementChild?.tagName).toBe('BUTTON');
+    });
+
     it('right-aligns the toggle on a ruled-off header strip', () => {
       const { container } = renderToggle(<DensityToggleBar view="transactions" />);
       const bar = container.querySelector('div');

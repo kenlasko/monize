@@ -7,6 +7,7 @@ import {
   institutionGroupLabel,
   normalizeAccountGroupBy,
   orderInstitutionGroupKeys,
+  pruneCollapsedInstitutionGroups,
 } from './account-grouping';
 
 const account = (institutionId: string | null, institution: string | null = null) =>
@@ -56,5 +57,14 @@ describe('account-grouping', () => {
       NO_INSTITUTION_GROUP_KEY,
     ]);
     expect(orderInstitutionGroupKeys(['institution:c'], (k) => names[k], 'en')).toEqual(['institution:c']);
+  });
+
+  it('prunes only institution keys no account forms, and nothing for an empty list', () => {
+    const collapsed = ['CHEQUING', 'institution:i1', 'institution:gone', 'institution:name:Old'];
+    expect(pruneCollapsedInstitutionGroups(collapsed, new Set(['institution:i1']))).toEqual([
+      'CHEQUING',
+      'institution:i1',
+    ]);
+    expect(pruneCollapsedInstitutionGroups(collapsed, new Set())).toEqual(collapsed);
   });
 });

@@ -72,3 +72,18 @@ export function orderInstitutionGroupKeys(
   const sorted = named.sort((a, b) => collator.compare(labelOf(a), labelOf(b)) || a.localeCompare(b));
   return hasNone ? [...sorted, NO_INSTITUTION_GROUP_KEY] : sorted;
 }
+
+/**
+ * The folded groups worth remembering: every account-type key, and only the
+ * institution keys some account can still form. An empty account list proves
+ * nothing (it may not have loaded), so it prunes nothing.
+ */
+export function pruneCollapsedInstitutionGroups(
+  collapsed: readonly string[],
+  liveInstitutionKeys: ReadonlySet<string>,
+): string[] {
+  if (liveInstitutionKeys.size === 0) return [...collapsed];
+  return collapsed.filter(
+    (key) => !key.startsWith(INSTITUTION_GROUP_PREFIX) || liveInstitutionKeys.has(key),
+  );
+}

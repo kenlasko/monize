@@ -97,10 +97,17 @@ export function DensityToggle({
 /**
  * The strip a table hangs its toggle from: right-aligned, on the table's own
  * header ground, ruled off from the rows below. Seven lists repeated it.
+ *
+ * `start` is a control that shares the strip, drawn at its left edge with the
+ * toggle kept at the right (the Accounts list's grouping switch), so a list
+ * that needs one more control does not copy the strip's chrome.
  */
-export function DensityToggleBar({ view }: { view: DensityView }) {
+export function DensityToggleBar({ view, start }: { view: DensityView; start?: React.ReactNode }) {
   return (
-    <div className="flex justify-end p-2 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+    <div
+      className={`flex items-center ${start ? 'justify-between gap-2' : 'justify-end'} p-2 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800`}
+    >
+      {start}
       <DensityToggle view={view} />
     </div>
   );

@@ -3532,6 +3532,77 @@ describe('AccountList', () => {
       expect(screen.getByText('Zed Cheq')).toBeInTheDocument();
     });
 
+    it('files a brokerage pair under its main account\'s institution, once, with both legs in the total', () => {
+      localStorage.setItem('accounts.groupBy', JSON.stringify('institution'));
+      render(
+        <AccountList
+          accounts={[
+            createAccount({ id: 'z1', name: 'Zed Cheq', accountType: 'CHEQUING', institutionId: 'i-zed', currentBalance: 100 }),
+            createAccount({
+              id: 'broker-1',
+              name: 'TFSA - Brokerage',
+              accountType: 'INVESTMENT',
+              accountSubType: 'INVESTMENT_BROKERAGE',
+              linkedAccountId: 'cash-1',
+              institutionId: 'i-zed',
+              currentBalance: 0,
+            }),
+            // The cash half names another institution: the pair still
+            // follows its brokerage, and never forms a group of its own.
+            createAccount({
+              id: 'cash-1',
+              name: 'TFSA - Cash',
+              accountType: 'INVESTMENT',
+              accountSubType: 'INVESTMENT_CASH',
+              linkedAccountId: 'broker-1',
+              institutionId: 'i-acme',
+              currentBalance: 25,
+            }),
+          ]}
+          institutions={institutions}
+          brokerageMarketValues={new Map([['broker-1', 400]])}
+          onEdit={mockOnEdit}
+          defaultCurrency="CAD"
+          convertToDefault={exchangeMocks.convertToDefault}
+          conversionToDefault={exactly(exchangeMocks.convertToDefault)}
+          onRefresh={mockOnRefresh}
+        />,
+      );
+
+      const headers = headerTexts();
+      expect(headers).toHaveLength(1);
+      expect(headers[0]).toContain('Zed Bank');
+      expect(headers[0]).toContain('2 accounts');
+      expect(headers[0]).toContain('$525.00');
+    });
+
+    it('leads an institution header with the institution\'s logo, and no other header', () => {
+      localStorage.setItem('accounts.groupBy', JSON.stringify('institution'));
+      renderList();
+      const zedHeader = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[aria-expanded]')).find((tr) =>
+        tr.textContent?.includes('Zed Bank'),
+      )!;
+      const noneHeader = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[aria-expanded]')).find((tr) =>
+        tr.textContent?.includes('No Institution'),
+      )!;
+      // With no cached favicon the logo is its badge: the institution's initial.
+      const badge = zedHeader.querySelector('span.rounded-full[aria-hidden="true"]');
+      expect(badge).toHaveTextContent('Z');
+      expect(noneHeader.querySelector('span.rounded-full')).toBeNull();
+    });
+
+    it('forgets a folded institution group no account can form any more', () => {
+      localStorage.setItem(
+        'accounts.filter.collapsedGroups',
+        JSON.stringify(['SAVINGS', 'institution:i-zed', 'institution:i-deleted']),
+      );
+      renderList();
+      expect(JSON.parse(localStorage.getItem('accounts.filter.collapsedGroups')!)).toEqual([
+        'SAVINGS',
+        'institution:i-zed',
+      ]);
+    });
+
     it('reads an unrecognised stored grouping as by type', () => {
       localStorage.setItem('accounts.groupBy', JSON.stringify('payee'));
       renderList();
