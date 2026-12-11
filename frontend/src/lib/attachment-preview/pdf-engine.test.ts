@@ -65,7 +65,7 @@ describe('pdf-engine', () => {
   it('sizes the canvas for the pixel ratio and draws at the CSS width', async () => {
     const handle = await openPdf(new Uint8Array([1]).buffer);
     const canvas = { width: 0, height: 0, style: {} } as HTMLCanvasElement;
-    await handle.renderPage(2, canvas, { kind: 'width', cssWidth: 200 }, 2).done;
+    await handle.renderPage(2, canvas, { kind: 'fit', cssWidth: 200, cssHeight: null }, 2).done;
 
     expect(document.getPage).toHaveBeenCalledWith(2);
     // 400pt wide page drawn at 200 CSS px is scale 0.5: 200 x 400 CSS px.
@@ -76,6 +76,19 @@ describe('pdf-engine', () => {
     expect(render).toHaveBeenCalledWith(
       expect.objectContaining({ canvas, transform: [2, 0, 0, 2, 0, 0] }),
     );
+  });
+
+  it('fits the whole page inside the box at Fit, by whichever side is tighter', async () => {
+    const handle = await openPdf(new Uint8Array([1]).buffer);
+    const canvas = { width: 0, height: 0, style: {} } as HTMLCanvasElement;
+    // A 400 x 800 pt page in a 600 x 400 box: the height binds, scale 0.5.
+    await handle.renderPage(1, canvas, { kind: 'fit', cssWidth: 600, cssHeight: 400 }, 1).done;
+    expect(canvas.style.width).toBe('200px');
+    expect(canvas.style.height).toBe('400px');
+    // The same page in a 300 x 2000 box: the width binds, scale 0.75.
+    await handle.renderPage(1, canvas, { kind: 'fit', cssWidth: 300, cssHeight: 2000 }, 1).done;
+    expect(canvas.style.width).toBe('300px');
+    expect(canvas.style.height).toBe('600px');
   });
 
   it('draws a page at its printed size at Actual size, whatever the container', async () => {
@@ -94,7 +107,7 @@ describe('pdf-engine', () => {
   it('sends no transform at ratio 1', async () => {
     const handle = await openPdf(new Uint8Array([1]).buffer);
     const canvas = { width: 0, height: 0, style: {} } as HTMLCanvasElement;
-    await handle.renderPage(1, canvas, { kind: 'width', cssWidth: 200 }, 1).done;
+    await handle.renderPage(1, canvas, { kind: 'fit', cssWidth: 200, cssHeight: null }, 1).done;
     expect(render).toHaveBeenCalledWith(
       expect.objectContaining({ transform: undefined }),
     );
@@ -110,7 +123,7 @@ describe('pdf-engine', () => {
     });
     const handle = await openPdf(new Uint8Array([1]).buffer);
     const canvas = { width: 0, height: 0, style: {} } as HTMLCanvasElement;
-    const job = handle.renderPage(1, canvas, { kind: 'width', cssWidth: 200 }, 1);
+    const job = handle.renderPage(1, canvas, { kind: 'fit', cssWidth: 200, cssHeight: null }, 1);
     // Let getPage resolve so the task exists to be cancelled.
     await Promise.resolve();
     await Promise.resolve();

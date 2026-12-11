@@ -280,13 +280,18 @@ The rules the viewer holds, each with a test:
   staged list already did. Which controls the toolbar offers likewise comes
   from the metadata, not from the bytes in flight, or they appear late and
   shift the picture underneath.
-- **Fit to screen and Actual size apply to an image and a PDF alike.** For a
-  PDF they are two scales passed to `PdfPages` (`fit`), never two layouts: Fit
-  draws each page at the body's width, Actual size at its printed size
+- **Fit to screen and Actual size apply to an image and a PDF alike, and mean
+  the same thing for both.** For a PDF they are two scales passed to
+  `PdfPages` (`fit`), never two layouts. Fit puts the whole page inside the
+  body, as `object-contain` does an image: no wider than the body and no taller
+  than its content box less the page-count line, so one page reads without
+  scrolling. Fit-to-width under that label drew a desktop page larger than
+  Actual size and taller than the screen. Actual size is the printed size
   (`PDF_CSS_UNITS`, 96/72 CSS px per point, through `PdfPageScale` in
-  `pdf-engine.ts`), and a page drawn at the other scale is resized to its new
-  box and redrawn when on screen. Wider than the body, it scrolls sideways
-  (`max-w-none`) rather than shrinking back to Fit.
+  `pdf-engine.ts`); wider than the body, it scrolls sideways (`max-w-none`)
+  rather than shrinking back to Fit. A page drawn at the other scale is resized
+  to its new box and redrawn when on screen, and the scroll offset moves so the
+  reader stays the same distance into the same page.
 - **The panel is as tall as the viewport allows** (`Modal`'s
   `fixedHeight="viewport"`, the viewport less the backdrop inset), not the
   56rem ceiling a form dialog's `fixedHeight` keeps: a page to read is what a

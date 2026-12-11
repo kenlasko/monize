@@ -37,17 +37,28 @@ export const MAX_PAGE_PIXELS = 4_000_000;
 export const PDF_CSS_UNITS = 96 / 72;
 
 /**
- * How wide a page is drawn: stretched or shrunk to a CSS width (Fit to
- * screen), or at its own printed size (Actual size), each page by its own
- * dimensions so a landscape page in a portrait document keeps its size.
+ * How big a page is drawn, each page by its own dimensions so a landscape page
+ * in a portrait document keeps its proportions:
+ *
+ * - `fit` (Fit to screen): the whole page inside a `cssWidth` x `cssHeight`
+ *   box, as an image is fitted with `object-contain`. `cssHeight` is `null`
+ *   when there is no height to fit inside, and the page then fits the width.
+ * - `actual` (Actual size): the page's printed size, whatever the box.
  */
 export type PdfPageScale =
-  | { kind: 'width'; cssWidth: number }
+  | { kind: 'fit'; cssWidth: number; cssHeight: number | null }
   | { kind: 'actual' };
 
-/** The pdf.js viewport scale for a page `pageWidth` points wide. */
-export function viewportScale(scale: PdfPageScale, pageWidth: number): number {
-  return scale.kind === 'actual' ? PDF_CSS_UNITS : scale.cssWidth / pageWidth;
+/** The pdf.js viewport scale for a page `pageWidth` x `pageHeight` points. */
+export function viewportScale(
+  scale: PdfPageScale,
+  pageWidth: number,
+  pageHeight: number,
+): number {
+  if (scale.kind === 'actual') return PDF_CSS_UNITS;
+  const byWidth = scale.cssWidth / pageWidth;
+  if (scale.cssHeight === null || pageHeight <= 0) return byWidth;
+  return Math.min(byWidth, scale.cssHeight / pageHeight);
 }
 
 export interface PdfPageRender {
@@ -133,7 +144,7 @@ export async function openPdf(bytes: ArrayBuffer): Promise<PdfHandle> {
           if (cancelled) return;
           const base = page.getViewport({ scale: 1 });
           const viewport = page.getViewport({
-            scale: viewportScale(scale, base.width),
+            scale: viewportScale(scale, base.width, base.height),
           });
           const ratio = clampPixelRatio(
             viewport.width,

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { useRef } from 'react';
 import { render, screen, act, waitFor } from '@/test/render';
-import { PdfPages } from './PdfPages';
+import { PdfPages, type PdfFit } from './PdfPages';
 import { openPdf, type PdfPageScale } from '@/lib/attachment-preview/pdf-engine';
 
 vi.mock('@/lib/attachment-preview/pdf-engine', () => ({
@@ -10,12 +11,25 @@ vi.mock('@/lib/attachment-preview/pdf-engine', () => ({
 const mockOpen = openPdf as ReturnType<typeof vi.fn>;
 const OriginalResizeObserver = globalThis.ResizeObserver;
 
-/** Reports a 600px-wide container as soon as it is observed. */
-class WideResizeObserver {
+/** What the stub reports: the pages' container is `containerWidth` wide, and
+ *  the scroller (`data-testid="scroller"`) has a `scrollerHeight` content box. */
+let containerWidth = 600;
+let scrollerHeight = 0;
+
+/** Reports the sizes above as soon as an element is observed. */
+class SizedResizeObserver {
   constructor(private readonly callback: ResizeObserverCallback) {}
-  observe() {
+  observe(element: Element) {
+    const isScroller = (element as HTMLElement).dataset.testid === 'scroller';
     this.callback(
-      [{ contentRect: { width: 600 } } as ResizeObserverEntry],
+      [
+        {
+          contentRect: {
+            width: containerWidth,
+            height: isScroller ? scrollerHeight : 0,
+          },
+        } as ResizeObserverEntry,
+      ],
       this as unknown as ResizeObserver,
     );
   }
@@ -76,7 +90,9 @@ function handleOf(numPages: number) {
 describe('PdfPages', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    globalThis.ResizeObserver = WideResizeObserver as unknown as typeof ResizeObserver;
+    containerWidth = 600;
+    scrollerHeight = 0;
+    globalThis.ResizeObserver = SizedResizeObserver as unknown as typeof ResizeObserver;
     stubIntersectionObserver();
   });
   afterEach(() => {
@@ -95,6 +111,26 @@ describe('PdfPages', () => {
       ({ unmount, rerender } = render(<PdfPages bytes={bytes} fit={fit} />));
     });
     return { handle, unmount, rerender };
+  }
+
+  /** The pages inside a scroller, as the preview dialog lays them out. */
+  function InScroller({ fit }: { fit?: PdfFit }) {
+    const ref = useRef<HTMLDivElement>(null);
+    return (
+      <div ref={ref} data-testid="scroller">
+        <PdfPages bytes={bytes} scrollRootRef={ref} fit={fit} />
+      </div>
+    );
+  }
+
+  async function mountInScroller(numPages: number, fit?: PdfFit) {
+    const handle = handleOf(numPages);
+    mockOpen.mockResolvedValue(handle);
+    let rerender: (ui: React.ReactElement) => void = () => {};
+    await act(async () => {
+      ({ rerender } = render(<InScroller fit={fit} />));
+    });
+    return { handle, rerender };
   }
 
   it('lists every page and labels each one', async () => {
@@ -120,7 +156,7 @@ describe('PdfPages', () => {
     await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
     expect(handle.renderPage.mock.calls[0][0]).toBe(1);
     expect(handle.renderPage.mock.calls[1][0]).toBe(2);
-    expect(handle.renderPage.mock.calls[0][2]).toEqual({ kind: 'width', cssWidth: 600 });
+    expect(handle.renderPage.mock.calls[0][2]).toEqual({ kind: 'fit', cssWidth: 600, cssHeight: null });
   });
 
   it('sizes and draws the pages at their printed size at Actual size', async () => {
@@ -142,8 +178,10 @@ describe('PdfPages', () => {
     const { handle, rerender } = await mount(3);
     await show([1]);
     await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+    const page1 = screen.getByRole('img', { name: 'Page 1 of 3' }) as HTMLCanvasElement;
     const page2 = screen.getByRole('img', { name: 'Page 2 of 3' }) as HTMLCanvasElement;
     expect(page2.className).toContain('max-w-full');
+    expect(page1.style.width).toBe('600px');
 
     await act(async () => {
       rerender(<PdfPages bytes={bytes} fit="actual" />);
@@ -155,15 +193,98 @@ describe('PdfPages', () => {
       { kind: 'actual' },
       expect.any(Number),
     ]);
-    // An undrawn page takes the box it will have at the new scale.
+    // An undrawn page takes the box it will have at the new scale, and so
+    // does one drawn at the other scale: the stub draws pixels but sets no
+    // size, so this box is the one laid out before the redraw.
     expect(page2.style.width).toBe('816px');
+    expect(page1.style.width).toBe('816px');
 
     await act(async () => {
       rerender(<PdfPages bytes={bytes} fit="fit" />);
     });
     await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(3));
-    expect(handle.renderPage.mock.calls[2][2]).toEqual({ kind: 'width', cssWidth: 600 });
+    expect(handle.renderPage.mock.calls[2][2]).toEqual({ kind: 'fit', cssWidth: 600, cssHeight: null });
     expect(page2.style.width).toBe('600px');
+  });
+
+  describe('Fit to screen fits the whole page inside the scroller', () => {
+    // Less the page-count line above the first page: no height in jsdom, but
+    // jsdom's default stylesheet gives a <p> a 16px (1em) bottom margin.
+    const LINE = 16;
+
+    it('by its width when the scroller is taller than the page', async () => {
+      scrollerHeight = 1000 + LINE;
+      const { handle } = await mountInScroller(2);
+      const page1 = screen.getByRole('img', { name: 'Page 1 of 2' }) as HTMLCanvasElement;
+      // 600px wide at 1.4 is 840px tall, inside 1000px.
+      expect(page1.style.width).toBe('600px');
+      expect(page1.style.height).toBe('840px');
+
+      await show([1]);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+      expect(handle.renderPage.mock.calls[0][2]).toEqual({
+        kind: 'fit',
+        cssWidth: 600,
+        cssHeight: 1000,
+      });
+    });
+
+    it('by its height when the scroller is wider than the page is tall', async () => {
+      containerWidth = 1100;
+      scrollerHeight = 800 + LINE;
+      const { handle } = await mountInScroller(2);
+      const page1 = screen.getByRole('img', { name: 'Page 1 of 2' }) as HTMLCanvasElement;
+      // 1100px wide would be 1540px tall; 800 / 1.4 is 571px wide instead.
+      expect(page1.style.width).toBe('571px');
+      expect(parseFloat(page1.style.height)).toBeLessThanOrEqual(800);
+      expect(parseFloat(page1.style.height)).toBeGreaterThanOrEqual(799);
+
+      await show([1]);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+      expect(handle.renderPage.mock.calls[0][2]).toEqual({
+        kind: 'fit',
+        cssWidth: 1100,
+        cssHeight: 800,
+      });
+    });
+  });
+
+  it('keeps the reader on the same place in the same page when the scale changes', async () => {
+    scrollerHeight = 1000;
+    const { rerender } = await mountInScroller(3);
+    const scroller = screen.getByTestId('scroller');
+    let scrollTop = 0;
+    Object.defineProperty(scroller, 'scrollTop', {
+      configurable: true,
+      get: () => scrollTop,
+      set: (value: number) => {
+        scrollTop = value;
+      },
+    });
+    // jsdom has no layout: stack the pages by their own box heights, under
+    // a scroller whose top edge is at 0.
+    const rect = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLCanvasElement) {
+        let top = -scrollTop;
+        for (const canvas of Array.from(scroller.querySelectorAll('canvas'))) {
+          if (canvas === this) break;
+          top += parseFloat(canvas.style.height) || 0;
+        }
+        const height = parseFloat(this.style.height) || 0;
+        return { top, bottom: top + height, height } as DOMRect;
+      });
+    try {
+      // Fit pages are 840px tall: halfway into page 2.
+      scrollTop = 840 + 420;
+      await act(async () => {
+        rerender(<InScroller fit="actual" />);
+      });
+      // Actual size pages are 1142px tall: still halfway into page 2.
+      expect(scrollTop).toBe(1142 + 571);
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   /**
