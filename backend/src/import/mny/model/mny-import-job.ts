@@ -1,4 +1,5 @@
 import { MnyWarningSummary } from "./mny-warnings";
+import type { KmySyncResult } from "../../kmy/sync/kmy-sync-summary";
 
 /**
  * The shape of a background import job as the wizard sees it.
@@ -129,6 +130,11 @@ export interface MnyImportResult {
   readonly categoriesNotFitting?: number;
   /** Payee aliases written (KMyMoney file only; absent for Money). */
   readonly payeeAliasesCreated?: number;
+  /**
+   * KMyMoney only: what the upload did as a sync, from the commit's own
+   * classification (docs/specs/kmymoney-sync.md 7).
+   */
+  readonly kmySync?: KmySyncResult;
   /**
    * KMyMoney only: the date the file's figures in `verification` and
    * `holdings` are computed at, the commit's own day (`todayYMD`, the same

@@ -78,4 +78,5 @@ export const KMY_WARNING_CODES: readonly MnyWarningCode[] = [
   "sharesRounded",
   "loanTermsNotImported",
   "investmentCategoryNotHeld",
+  "kmySyncTransferPartnerSynced",
 ];

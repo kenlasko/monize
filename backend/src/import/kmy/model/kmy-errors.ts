@@ -14,7 +14,8 @@ export type KmyErrorCode =
   | "kmyCorruptFile"
   | "kmyXmlTooLarge"
   | "kmyTooManyRecords"
-  | "kmyMappingFailed";
+  | "kmyMappingFailed"
+  | "kmySyncNeedsStartFresh";
 
 export class KmyImportError extends MnyImportError<KmyErrorCode> {}
 
@@ -93,6 +94,23 @@ export class KmyMappingFailedError extends KmyImportError {
       "kmyMappingFailed",
       `KMyMoney file could not be mapped: ${cause instanceof Error ? cause.message : String(cause)}`,
       cause,
+    );
+  }
+}
+
+/**
+ * A first import (or an import without keys) into a profile that holds
+ * KMyMoney data no sync key describes, started with neither "start fresh" nor
+ * "import alongside" (docs/specs/kmymoney-sync.md 6.3). Thrown inside the
+ * import's transaction before anything is written, so the job fails with
+ * `kmySyncNeedsStartFresh`, `dataCommitted` false, and is not retryable: the
+ * same options would be refused again.
+ */
+export class KmySyncNeedsStartFreshError extends KmyImportError {
+  constructor() {
+    super(
+      "kmySyncNeedsStartFresh",
+      "This profile holds KMyMoney data imported before sync keys existed; start fresh or import alongside",
     );
   }
 }

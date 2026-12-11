@@ -52,6 +52,12 @@ import { applyRlsPolicies } from "./rls-setup";
 
 /** Every table a KMyMoney import writes, in delete order. */
 export const KMY_TABLES = [
+  // The sync keys first: a keyless marker left by one case would gate the
+  // next case's import (docs/specs/kmymoney-sync.md 6.3).
+  "kmy_sync_transaction_rows",
+  "kmy_sync_transactions",
+  "kmy_sync_entities",
+  "kmy_sync_files",
   "holdings",
   "investment_transactions",
   "transaction_split_tags",

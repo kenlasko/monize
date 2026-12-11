@@ -409,7 +409,11 @@ describe("MnyImportService", () => {
     });
     mockedWritePrices.mockResolvedValue(11);
     mockedWriteRates.mockResolvedValue(5);
-    mockedWriteBills.mockResolvedValue({ created: 0, reused: 0 });
+    mockedWriteBills.mockResolvedValue({
+      created: 0,
+      reused: 0,
+      idByHandle: new Map(),
+    });
     mockedWriteLoans.mockResolvedValue({ updated: 0 });
 
     holdingsService = {
@@ -860,6 +864,8 @@ describe("MnyImportService", () => {
         expect.anything(),
         "job-1",
         context.attemptToken,
+        // A Money file always records its content hash.
+        true,
       );
       // Inside the transaction, before it commits -- which is what makes the
       // checkpoint land with the rows rather than after them.
@@ -1664,7 +1670,11 @@ describe("MnyImportService", () => {
 
     it("writes only the bills the wizard selected", async () => {
       withBills([7]);
-      mockedWriteBills.mockResolvedValue({ created: 1, reused: 0 });
+      mockedWriteBills.mockResolvedValue({
+        created: 1,
+        reused: 0,
+        idByHandle: new Map(),
+      });
 
       const result = await service.runImport(
         "user-1",
@@ -2103,14 +2113,22 @@ describe("MnyImportService", () => {
 
         expect(rulesApplier.applyToNew).toHaveBeenCalledTimes(1);
         expect(query).toHaveBeenCalled();
-        const firstQuery = Math.min(...query.mock.invocationCallOrder);
+        // The sync's own reads and writes (kmy_sync_*) aside.
+        const extras = query.mock.calls
+          .map((call, index) => ({
+            sql: String(call[0]),
+            params: call[1] as unknown[],
+            order: query.mock.invocationCallOrder[index],
+          }))
+          .filter((call) => !call.sql.includes("kmy_sync_"));
+        const firstQuery = extras[0].order;
         expect(firstQuery).toBeGreaterThan(
           rulesApplier.applyToNew.mock.invocationCallOrder[0],
         );
         expect(firstQuery).toBeLessThan(
           mockedWriteSecurities.mock.invocationCallOrder[0],
         );
-        expect(query.mock.calls[0][1][0]).toBe("payee-1");
+        expect(extras[0].params[0]).toBe("payee-1");
       });
 
       it("adds its warnings and counts to the KMyMoney result", async () => {

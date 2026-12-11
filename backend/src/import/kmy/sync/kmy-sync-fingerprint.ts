@@ -227,6 +227,7 @@ export async function readKmySyncRows(
   }
 
   for (const batch of chunk([...new Set(ids.investmentIds)], READ_CHUNK)) {
+    // includes VOID: a record read -- the group's rows, whatever their status.
     const rows = (await manager.query(
       `SELECT id, account_id, action, TO_CHAR(transaction_date, 'YYYY-MM-DD') AS transaction_date,
               security_id, quantity::text AS quantity, price::text AS price,

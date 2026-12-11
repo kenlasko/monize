@@ -93,6 +93,18 @@ import {
   writeSecurityPrices,
 } from "./writers/write-prices";
 import { preferredCurrency } from "../../common/default-currency.util";
+import {
+  KmySyncSession,
+  finishKmySync,
+  mergeKmyAccounts,
+  mergeKmyCategories,
+  mergeKmyPayees,
+  mergeKmySecurities,
+  mergeKmyTags,
+  prepareKmySync,
+} from "../kmy/sync/kmy-sync-session";
+import { applyKmySyncUpdates } from "../kmy/sync/kmy-sync-update";
+import { KmySyncResult, summarizeKmySync } from "../kmy/sync/kmy-sync-summary";
 
 /**
  * Runs a `.mny` import: staged bytes in, Monize rows and a verification report
@@ -525,6 +537,7 @@ export class MnyImportService {
         ? {
             ...(parsed.kmyFile ? { fileAsOf: parsed.kmyFile.asOf } : {}),
             payeeAliasesCreated: written.payeeExtras.aliasesCreated,
+            ...(written.kmySync ? { kmySync: written.kmySync } : {}),
             payeeDefaultCategoriesSet: written.payeeExtras.defaultCategoriesSet,
             payeeContactDetailsSet: written.payeeExtras.contactDetailsSet,
           }
@@ -617,6 +630,8 @@ export class MnyImportService {
     /** Schedules a settlement rule claimed on, repriced after the commit. */
     settledScheduleIds: ReadonlySet<string>;
     payeeExtras: WrittenPayeeExtras;
+    /** KMyMoney only: what the sync did (docs/specs/kmymoney-sync.md 7). */
+    kmySync?: KmySyncResult;
   }> {
     return withScopedDb(this.dataSource, async (manager) => {
       await context.reportProgress({
@@ -625,25 +640,45 @@ export class MnyImportService {
         total: parsed.accounts.accounts.length,
       });
 
-      const accounts = await writeAccounts(
-        manager,
-        userId,
-        parsed.accounts.accounts,
-        parsed.sourceFormat ?? "mny",
+      // KMyMoney: the mode, the gate, the entity maps, the locks and the
+      // classification, before the first write (docs/specs/kmymoney-sync.md
+      // 6). `file` is what the writers write: the mapped entities and the
+      // groups already in Monize taken out. A Money file is written whole.
+      const kmy: KmySyncSession | null =
+        parsed.sourceFormat === "kmy"
+          ? await prepareKmySync(manager, userId, parsed)
+          : null;
+      const file = kmy?.view ?? parsed;
+      const payeeNameByHandle =
+        kmy?.payeeNameByHandle ?? parsed.payees.nameByHandle;
+
+      const accounts = mergeKmyAccounts(
+        kmy,
+        await writeAccounts(
+          manager,
+          userId,
+          file.accounts.accounts,
+          parsed.sourceFormat ?? "mny",
+        ),
       );
-      const categories = await writeCategories(
-        manager,
-        userId,
-        parsed.categories.categories,
+      const categories = mergeKmyCategories(
+        kmy,
+        await writeCategories(
+          manager,
+          userId,
+          file.categories.categories,
+          kmy?.mapped.categoryIdByFullName,
+        ),
       );
-      const payees = await writePayees(manager, userId, parsed.payees.payees);
+      const payees = mergeKmyPayees(
+        kmy,
+        await writePayees(manager, userId, file.payees.payees),
+      );
       // Money's classifications, as tags: find-or-create by name like the
       // payees, so a second import merges rather than duplicates.
-      const tags = await writeTags(
-        manager,
-        this.tags,
-        userId,
-        parsed.tags.tags,
+      const tags = mergeKmyTags(
+        kmy,
+        await writeTags(manager, this.tags, userId, file.tags.tags),
       );
 
       await context.reportProgress({
@@ -670,29 +705,46 @@ export class MnyImportService {
       // a second pool connection, and the wizard only polls every 1500 ms.
       const reportTransactions = throttleProgress(context.reportProgress);
       const transactions = await writeTransactions(manager, userId, {
-        transactions: parsed.transactions.transactions,
+        transactions: file.transactions.transactions,
         accountIdByKey: accounts.idByKey,
         categoryIdByHandle,
         transferCategoryIds,
         payeeIdByHandle,
-        payeeNameByHandle: parsed.payees.nameByHandle,
+        payeeNameByHandle,
         tagIdByHandle: tags.idByHandle,
         onProgress: (processed, total) =>
           reportTransactions({ phase: "transactions", processed, total }),
         ...(parsed.moneyPlaces ? { moneyPlaces: parsed.moneyPlaces } : {}),
       });
 
+      // KMyMoney sync: the groups KMyMoney changed and Monize did not, in
+      // place, under the locks `prepareKmySync` took (spec 6.2).
+      const updated = kmy
+        ? await applyKmySyncUpdates(manager, kmy.plans, {
+            categoryIdByHandle,
+            transferCategoryIds,
+            payeeIdByHandle,
+            payeeNameByHandle,
+            tagIdByHandle: tags.idByHandle,
+            ...(parsed.moneyPlaces ? { moneyPlaces: parsed.moneyPlaces } : {}),
+          })
+        : { rows: [], affectedAccountIds: new Set<string>() };
+
       // Transaction rules (design 6.3): one bulk pass over the regular rows just
       // inserted, in this transaction. Transfers and the cash rows a trade
-      // adopts are not evaluated.
+      // adopts are not evaluated. A row a sync updated is an imported row
+      // again, so it joins the pass (spec 6.2).
       const ruleResult = await applyImportRules(
         manager,
         this.rulesApplier,
         userId,
         {
-          transactions: parsed.transactions.transactions,
-          writtenTransactionIds: transactions.writtenTransactionIds,
-          payeeNameByHandle: parsed.payees.nameByHandle,
+          transactions: [...file.transactions.transactions, ...updated.rows],
+          writtenTransactionIds: new Set([
+            ...transactions.writtenTransactionIds,
+            ...updated.rows.map((row) => row.id),
+          ]),
+          payeeNameByHandle,
           investmentCashTransactionIds: new Set(
             [...parsed.transactions.investmentCashSources.values()]
               .map((source) => source.transactionId)
@@ -706,7 +758,8 @@ export class MnyImportService {
       // assigned (the pass resolves names through aliases). A no-op, without a
       // query, for a payee list that carries none (every Money file).
       const payeeExtras = await writePayeeExtras(manager, userId, {
-        payees: parsed.payees.payees,
+        // KMyMoney sync: only the payees it did not already map (spec 6.4).
+        payees: file.payees.payees,
         payeeIdByName: payees.idByName,
         categoryIdByHandle,
       });
@@ -718,13 +771,12 @@ export class MnyImportService {
       });
 
       const reportInvestments = throttleProgress(context.reportProgress);
-      const securities = await writeSecurities(
-        manager,
-        userId,
-        parsed.securities.securities,
+      const securities = mergeKmySecurities(
+        kmy,
+        await writeSecurities(manager, userId, file.securities.securities),
       );
       const investments = await writeInvestments(manager, userId, {
-        transactions: parsed.investments.transactions,
+        transactions: file.investments.transactions,
         accountIdByKey: accounts.idByKey,
         securityIdByHandle: securities.idByHandle,
         categoryIdByHandle,
@@ -737,7 +789,7 @@ export class MnyImportService {
           categoryIdByHandle,
         ),
         payeeIdByHandle,
-        payeeNameByHandle: parsed.payees.nameByHandle,
+        payeeNameByHandle,
         symbolByHandle: new Map(
           parsed.securities.securities.map((security) => [
             security.handle,
@@ -770,7 +822,7 @@ export class MnyImportService {
 
       // Only the wizard's selection is written: an unchecked bill must be
       // absent from the database, never created inactive.
-      const billsToWrite = selectedBills(parsed.bills, parsed.options.bills);
+      const billsToWrite = selectedBills(file.bills, parsed.options.bills);
       await context.reportProgress({
         phase: "bills",
         processed: 0,
@@ -783,7 +835,7 @@ export class MnyImportService {
         bills: billsToWrite,
         accountIdByKey: accounts.idByKey,
         payeeIdByHandle,
-        payeeNameByHandle: parsed.payees.nameByHandle,
+        payeeNameByHandle,
         categoryIdByHandle,
         transferCategoryIds,
         securityIdByHandle: securities.idByHandle,
@@ -817,6 +869,8 @@ export class MnyImportService {
             (processed, total) =>
               reportPrices({ phase: "prices", processed, total }),
             priceSource,
+            // A sync keeps a close already stored for a date (spec 6.5).
+            kmy?.resolution.mode === "sync",
           )
         : 0;
       const exchangeRatesImported = parsed.options.importExchangeRates
@@ -829,7 +883,7 @@ export class MnyImportService {
         : 0;
 
       await writeLoans(manager, userId, {
-        loans: parsed.loans.loans,
+        loans: file.loans.loans,
         accountIdByKey: accounts.idByKey,
         categoryIdByHandle,
       });
@@ -872,9 +926,27 @@ export class MnyImportService {
       await applyDeferredClosures(
         manager,
         userId,
-        parsed.accounts.accounts,
+        file.accounts.accounts,
         accounts.idByKey,
       );
+
+      // KMyMoney: record the mappings and keys, refresh and acknowledge, after
+      // every write and the rules pass (spec 4.5, 5.4, 6.1).
+      const synced = kmy
+        ? await finishKmySync(manager, userId, kmy, {
+            accountIdByKey: accounts.idByKey,
+            categoryIdByFullName: categories.idByFullName,
+            payeeIdByName: payees.idByName,
+            tagIdByHandle: tags.idByHandle,
+            securityIdByHandle: securities.idByHandle,
+            billIdByHandle: bills.idByHandle,
+            writtenTransactionIds: transactions.writtenTransactionIds,
+          })
+        : null;
+      const kmySync =
+        kmy && synced
+          ? await summarizeKmySync(manager, userId, parsed, kmy)
+          : undefined;
 
       const result = {
         accountIdByKey: accounts.idByKey,
@@ -891,7 +963,7 @@ export class MnyImportService {
         investmentTransactionsCreated:
           investments.investmentTransactionsCreated,
         bondRowsWithoutSeries: investments.bondRowsWithoutSeries,
-        investmentWarnings: investments.warnings,
+        investmentWarnings: [...investments.warnings, ...(kmy?.warnings ?? [])],
         categoriesNotFitting: transactions.categoriesNotFitting,
         billsCreated: bills.created,
         pricesImported,
@@ -903,9 +975,13 @@ export class MnyImportService {
           // Accounts a structural rule action credited: recomputed and
           // refreshed with the rest after the commit.
           ...ruleResult.affectedAccountIds,
+          // Accounts a sync updated or added rows to in place (spec 6.2).
+          ...updated.affectedAccountIds,
+          ...(synced?.affectedAccountIds ?? []),
         ]),
         settledScheduleIds: ruleResult.settledScheduleIds,
         payeeExtras,
+        ...(kmySync ? { kmySync } : {}),
       };
 
       // Last statement before commit, and both halves of the fence in one
@@ -920,10 +996,14 @@ export class MnyImportService {
       // financial history. And because the checkpoint commits with the rows it
       // describes, a rollback leaves it false: past this point a stalled job
       // must not be offered Retry, because the ledger already holds this file.
+      //
+      // A KMyMoney sync records no content hash (spec 6.6): decided here, in
+      // the same transaction as the mode.
       await this.jobs.markDataCommitted(
         manager,
         context.jobId,
         context.attemptToken,
+        kmy?.resolution.mode !== "sync",
       );
 
       return result;

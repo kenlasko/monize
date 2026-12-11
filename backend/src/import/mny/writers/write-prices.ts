@@ -109,6 +109,12 @@ export async function writeSecurityPrices(
   securityIdByHandle: ReadonlyMap<number, string>,
   onProgress?: (processed: number, total: number) => Promise<void>,
   source: ImportPriceSource = MNY_PRICE_SOURCE,
+  /**
+   * Keep a close already stored for a date (`DO NOTHING`) instead of
+   * overwriting it with the file's: a KMyMoney sync, where a provider's close
+   * wins (docs/specs/kmymoney-sync.md 6.5). Default false, the first import.
+   */
+  keepExisting = false,
 ): Promise<number> {
   const rows = dedupePrices(prices, securityIdByHandle);
   let processed = 0;
@@ -124,8 +130,12 @@ export async function writeSecurityPrices(
       `INSERT INTO security_prices (security_id, price_date, close_price, source)
             VALUES ${values}
        ON CONFLICT (security_id, price_date)
-       DO UPDATE SET close_price = EXCLUDED.close_price,
-                     source = EXCLUDED.source`,
+       ${
+         keepExisting
+           ? "DO NOTHING"
+           : `DO UPDATE SET close_price = EXCLUDED.close_price,
+                     source = EXCLUDED.source`
+       }`,
       batch.flatMap((row) => [
         row.securityId,
         row.priceDate,

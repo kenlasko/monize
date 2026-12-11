@@ -69,6 +69,11 @@ export const KMY_ERROR_MESSAGES: Record<
       "errors.import.kmyMappingFailed",
       "Monize could not convert this KMyMoney file. This is a fault in Monize, not in your file, and nothing was saved. Please report it.",
     ),
+  kmySyncNeedsStartFresh: () =>
+    tr(
+      "errors.import.kmySyncNeedsStartFresh",
+      "This profile already holds KMyMoney data imported before Monize could sync a KMyMoney file, so importing this file could duplicate it. Start fresh, or confirm that this is a different KMyMoney file and import it alongside.",
+    ),
   kmyXmlTooLarge: (limitMb) =>
     tr(
       "errors.import.kmyXmlTooLarge",

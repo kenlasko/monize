@@ -42,6 +42,8 @@ export interface WrittenBills {
   readonly created: number;
   /** Bills matched to a schedule that already existed, so not re-created. */
   readonly reused: number;
+  /** Bill handle -> the schedule it created or matched. */
+  readonly idByHandle: ReadonlyMap<number, string>;
 }
 
 /** Identity a re-import recognises: same account, name, amount and cadence. */
@@ -64,14 +66,16 @@ export async function writeBills(
   let created = 0;
   let reused = 0;
 
+  const idByHandle = new Map<number, string>();
   const existing = await repo.find({
     where: { userId },
     select: ["id", "accountId", "name", "amount", "frequency"],
   });
-  const existingKeys = new Set(
-    existing.map((row) =>
+  const existingKeys = new Map(
+    existing.map((row) => [
       reuseKey(row.accountId, row.name, Number(row.amount), row.frequency),
-    ),
+      row.id,
+    ]),
   );
 
   for (const bill of input.bills) {
@@ -83,11 +87,12 @@ export async function writeBills(
     }
 
     const key = reuseKey(accountId, bill.name, bill.amount, bill.frequency);
-    if (existingKeys.has(key)) {
+    const already = existingKeys.get(key);
+    if (already !== undefined) {
+      idByHandle.set(bill.handle, already);
       reused += 1;
       continue;
     }
-    existingKeys.add(key);
 
     const payeeId =
       bill.payeeHandle === null
@@ -127,6 +132,8 @@ export async function writeBills(
         : (input.accountIdByKey.get(fundingKey) ?? null);
 
     const id = randomUUID();
+    existingKeys.set(key, id);
+    idByHandle.set(bill.handle, id);
     await repo.insert({
       id,
       userId,
@@ -190,5 +197,5 @@ export async function writeBills(
     created += 1;
   }
 
-  return { created, reused };
+  return { created, reused, idByHandle };
 }
