@@ -240,3 +240,50 @@ describe("loadQualifiedCategoryNames", () => {
     ]).toEqual(["Food"]);
   });
 });
+
+describe("resolveCategoryNamePaths: abbreviations (CT-5)", () => {
+  const WITH_CODES = [
+    { id: "bills", name: "Bills", parentId: null, abbreviation: null },
+    {
+      id: "bills-cell",
+      name: "Cell Phone",
+      parentId: "bills",
+      abbreviation: "CELL",
+    },
+    { id: "groceries", name: "Groceries", parentId: null, abbreviation: "gr" },
+    {
+      id: "hydro",
+      name: "Hydro",
+      parentId: "bills",
+      abbreviation: "Groceries",
+    },
+    { id: "food", name: "Food", parentId: null, abbreviation: null },
+    { id: "dining", name: "Dining Out", parentId: "food", abbreviation: "do" },
+  ];
+
+  it("resolves an exact abbreviation, ignoring case, when no name matches", () => {
+    expect(resolveOne("GR", WITH_CODES)).toEqual({
+      input: "GR",
+      id: "groceries",
+      candidates: [],
+    });
+    expect(resolveOne("cell", WITH_CODES).id).toBe("bills-cell");
+  });
+
+  it("lets a name win over another category's abbreviation, so a name emitted resolves back", () => {
+    expect(resolveOne("Groceries", WITH_CODES).id).toBe("groceries");
+    expect(resolveOne("Bills: Hydro", WITH_CODES).id).toBe("hydro");
+  });
+
+  it("never matches a part of an abbreviation", () => {
+    expect(resolveOne("g", WITH_CODES)).toEqual(
+      expect.objectContaining({ id: null, failure: "unknown" }),
+    );
+  });
+
+  it("is unknown for a caller that did not load abbreviations", () => {
+    expect(resolveOne("gr")).toEqual(
+      expect.objectContaining({ id: null, failure: "unknown" }),
+    );
+  });
+});

@@ -1,3 +1,5 @@
+import type { CategoryType } from "./category-type.util";
+
 /**
  * The values a category's budget mark and tax treatment may hold
  * (docs/future-plans/category-tax-groups.md sections 5 and 6). Each list is the
@@ -30,3 +32,22 @@ export const PERCENTAGE_TAX_TREATMENTS: readonly TaxTreatment[] = [
   "DEDUCTIBLE",
   "CREDIT",
 ];
+
+/**
+ * The budget marks each category type takes (CT-1,
+ * docs/future-plans/category-tax-groups.md section 6): Necessary,
+ * Discretionary and Savings for an expense or a transfer category, Regular and
+ * Irregular income for an income one.
+ */
+export const BUDGET_MARKS_BY_CATEGORY_TYPE: Readonly<
+  Record<CategoryType, readonly BudgetMark[]>
+> = {
+  expense: ["NEED", "WANT", "SAVING"],
+  transfer: ["NEED", "WANT", "SAVING"],
+  income: ["REGULAR_INCOME", "IRREGULAR_INCOME"],
+};
+
+/** Whether `mark` fits a category of `type` (CT-1). */
+export function budgetMarkFits(mark: BudgetMark, type: CategoryType): boolean {
+  return BUDGET_MARKS_BY_CATEGORY_TYPE[type].includes(mark);
+}

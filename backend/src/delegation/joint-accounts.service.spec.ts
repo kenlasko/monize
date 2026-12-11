@@ -10,6 +10,7 @@ import {
 import { CrossOwnerAccessService } from "./cross-owner-access.service";
 import { Account } from "../accounts/entities/account.entity";
 import { Category } from "../categories/entities/category.entity";
+import { CategoryGroup } from "../categories/entities/category-group.entity";
 import { Payee } from "../payees/entities/payee.entity";
 import { User } from "../users/entities/user.entity";
 import { AccountDelegate } from "./entities/account-delegate.entity";
@@ -40,6 +41,7 @@ describe("JointAccountsService", () => {
   let usersRepo: Record<string, jest.Mock>;
   let exclusionsRepo: Record<string, jest.Mock>;
   let categoriesRepo: Record<string, jest.Mock>;
+  let categoryGroupsRepo: Record<string, jest.Mock>;
   let payeesRepo: Record<string, jest.Mock>;
   let manager: Record<string, jest.Mock>;
 
@@ -101,6 +103,7 @@ describe("JointAccountsService", () => {
       delete: jest.fn(),
     };
     categoriesRepo = { find: jest.fn().mockResolvedValue([]) };
+    categoryGroupsRepo = { find: jest.fn().mockResolvedValue([]) };
     payeesRepo = { find: jest.fn().mockResolvedValue([]) };
     const scoped = createScopedDbMocks([
       [Currency, currencyPlacesRepoMock({ BTC: 8 })],
@@ -110,6 +113,7 @@ describe("JointAccountsService", () => {
       [User, usersRepo as never],
       [DelegateNetWorthExclusion, exclusionsRepo as never],
       [Category, categoriesRepo as never],
+      [CategoryGroup, categoryGroupsRepo as never],
       [Payee, payeesRepo as never],
     ]);
     manager = scoped.manager;
@@ -384,12 +388,23 @@ describe("JointAccountsService", () => {
 
     it("returns the OWNER's picker lists with the delegation capability flags", async () => {
       categoriesRepo.find.mockResolvedValue([{ id: "c1", name: "Groceries" }]);
+      categoryGroupsRepo.find.mockResolvedValue([{ id: "g1", name: "Kids" }]);
       payeesRepo.find.mockResolvedValue([{ id: "p1", name: "Metro" }]);
 
       const result = await service.jointReferenceData(GRANTEE, ACCOUNT_ID);
 
       // The owner's rows as read: no derived income flag beside the type.
       expect(result.categories).toEqual([{ id: "c1", name: "Groceries" }]);
+      // The owner's groups, read as the owner's categories are (CT-9).
+      expect(result.categoryGroups).toEqual([{ id: "g1", name: "Kids" }]);
+      expect(categoryGroupsRepo.find).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: OWNER } }),
+      );
+      expect(categoriesRepo.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          select: expect.arrayContaining(["categoryGroupId", "abbreviation"]),
+        }),
+      );
       expect(result.payees).toEqual([{ id: "p1", name: "Metro" }]);
       expect(result.payeesCanCreate).toBe(true);
       expect(result.categoriesCanCreate).toBe(false);
@@ -411,6 +426,7 @@ describe("JointAccountsService", () => {
         service.jointReferenceData(GRANTEE, ACCOUNT_ID),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(categoriesRepo.find).not.toHaveBeenCalled();
+      expect(categoryGroupsRepo.find).not.toHaveBeenCalled();
       expect(payeesRepo.find).not.toHaveBeenCalled();
     });
   });

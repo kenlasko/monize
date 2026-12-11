@@ -1,4 +1,5 @@
 import { Category } from "../entities/category.entity";
+import type { EffectiveCategoryValues } from "../category-effective.util";
 import { LargestMissingRates } from "../../built-in-reports/largest-transaction-fx";
 
 /**
@@ -83,11 +84,12 @@ export interface CategoryDetailStats {
  * `categoryIds=[id]`.
  */
 export interface CategoryDetailDto {
-  category: Category & {
-    effectiveColor: string | null;
-    effectiveIcon: string | null;
-    effectiveAutoSign: boolean;
-  };
+  category: Category &
+    EffectiveCategoryValues & {
+      effectiveColor: string | null;
+      effectiveIcon: string | null;
+      effectiveAutoSign: boolean;
+    };
   stats: CategoryDetailStats;
   accounts: CategoryAccountBreakdownRow[];
   /** Largest in the reporting currency; null when none, or when a rate is missing. */

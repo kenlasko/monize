@@ -16,6 +16,7 @@ import { todayYMD } from "../common/date-utils";
 import { tr } from "../i18n/translate";
 import { Account } from "../accounts/entities/account.entity";
 import { Category } from "../categories/entities/category.entity";
+import { CategoryGroup } from "../categories/entities/category-group.entity";
 import { Payee } from "../payees/entities/payee.entity";
 import { User } from "../users/entities/user.entity";
 import { AccountDelegate } from "./entities/account-delegate.entity";
@@ -476,8 +477,12 @@ export class JointAccountsService {
         | "color"
         | "categoryType"
         | "isSystem"
+        | "categoryGroupId"
+        | "abbreviation"
       >
     >;
+    /** The owner's category groups, as the owner's categories are (CT-9). */
+    categoryGroups: Array<Pick<CategoryGroup, "id" | "name">>;
     payees: Array<Pick<Payee, "id" | "name" | "defaultCategoryId">>;
     payeesCanCreate: boolean;
     categoriesCanCreate: boolean;
@@ -496,7 +501,7 @@ export class JointAccountsService {
 
     // Readable in the grantee's own session: the migration-134
     // delegation-scoped read arms cover these tables under enforcement.
-    const [categories, payees] = await withScopedDb(
+    const [categories, categoryGroups, payees] = await withScopedDb(
       this.dataSource,
       async (manager) => {
         const ownerCategories = await manager.getRepository(Category).find({
@@ -509,7 +514,15 @@ export class JointAccountsService {
             "color",
             "categoryType",
             "isSystem",
+            "categoryGroupId",
+            "abbreviation",
           ],
+          order: { name: "ASC" },
+        });
+        // Groups carry the same delegation read arm as categories (B1).
+        const ownerGroups = await manager.getRepository(CategoryGroup).find({
+          where: { userId: access.ownerUserId },
+          select: ["id", "name"],
           order: { name: "ASC" },
         });
         const ownerPayees = await manager.getRepository(Payee).find({
@@ -517,12 +530,13 @@ export class JointAccountsService {
           select: ["id", "name", "defaultCategoryId"],
           order: { name: "ASC" },
         });
-        return [ownerCategories, ownerPayees] as const;
+        return [ownerCategories, ownerGroups, ownerPayees] as const;
       },
     );
 
     return {
       categories,
+      categoryGroups,
       payees,
       payeesCanCreate: !!delegation?.payeesCanCreate,
       categoriesCanCreate: !!delegation?.categoriesCanCreate,

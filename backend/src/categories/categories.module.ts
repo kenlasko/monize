@@ -1,6 +1,7 @@
 import { Module, forwardRef } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { Category } from "./entities/category.entity";
+import { CategoryGroup } from "./entities/category-group.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Payee } from "../payees/entities/payee.entity";
@@ -11,6 +12,8 @@ import { CategoriesService } from "./categories.service";
 import { JointCategoriesService } from "./joint-categories.service";
 import { CategoryDetailService } from "./category-detail.service";
 import { CategoriesController } from "./categories.controller";
+import { CategoryGroupsService } from "./category-groups.service";
+import { CategoryGroupsController } from "./category-groups.controller";
 import { ActionHistoryModule } from "../action-history/action-history.module";
 import { DelegationModule } from "../delegation/delegation.module";
 
@@ -18,6 +21,7 @@ import { DelegationModule } from "../delegation/delegation.module";
   imports: [
     TypeOrmModule.forFeature([
       Category,
+      CategoryGroup,
       Transaction,
       TransactionSplit,
       Payee,
@@ -34,8 +38,13 @@ import { DelegationModule } from "../delegation/delegation.module";
     // load orders -- see `src/module-graph.spec.ts`.
     forwardRef(() => DelegationModule),
   ],
-  providers: [CategoriesService, CategoryDetailService, JointCategoriesService],
-  controllers: [CategoriesController],
-  exports: [CategoriesService],
+  providers: [
+    CategoriesService,
+    CategoryDetailService,
+    JointCategoriesService,
+    CategoryGroupsService,
+  ],
+  controllers: [CategoriesController, CategoryGroupsController],
+  exports: [CategoriesService, CategoryGroupsService],
 })
 export class CategoriesModule {}

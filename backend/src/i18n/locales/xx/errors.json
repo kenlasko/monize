@@ -389,7 +389,14 @@
     "reassignOwnerOnly": "[XX-Only the owner can move transactions to another category-XX]",
     "inUse": "[XX-Category \"{{ name }}\" cannot be deleted: it is still used by {{ summary }}. Reassign or remove these first.-XX]",
     "typeChangeHeldByInvestmentCharge": "[XX-{{ name }} must stay an Expense category: a fee or a tax on an investment transaction uses it. Reassign those charges first.-XX]",
-    "typeChangeHeldByInvestmentIncome": "[XX-{{ name }} must stay an Income category: an investment distribution reports its income under it. Reassign those distributions first.-XX]"
+    "typeChangeHeldByInvestmentIncome": "[XX-{{ name }} must stay an Income category: an investment distribution reports its income under it. Reassign those distributions first.-XX]",
+    "abbreviationTaken": "[XX-The abbreviation \"{{ abbreviation }}\" is already used by {{ name }}-XX]",
+    "abbreviationTakenGeneric": "[XX-The abbreviation \"{{ abbreviation }}\" is already used by another category-XX]",
+    "budgetMarkMismatch": "[XX-{{ mark }} is not a budget mark for a {{ type }} category; use one of {{ allowed }}-XX]"
+  },
+  "categoryGroups": {
+    "notFound": "[XX-Category group {{ id }} not found-XX]",
+    "nameConflict": "[XX-A category group named \"{{ name }}\" already exists-XX]"
   },
   "common": {
     "invalidUuid": "[XX-Invalid UUID: {{ id }}-XX]",

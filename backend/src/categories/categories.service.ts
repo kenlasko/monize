@@ -58,6 +58,32 @@ import {
   isIncomeCategory,
   isTransferCategory,
 } from "./category-type.util";
+import {
+  ABBREVIATION_UNIQUE_INDEX,
+  ClearedCategoryValue,
+  abbreviationConflict,
+  assertAbbreviationFree,
+  assertBudgetMarkFits,
+  assertCategoryGroupOwned,
+  clearUnfitBudgetMarks,
+  isUniqueViolationOf,
+  normalizeAbbreviation,
+} from "./category-classification";
+import {
+  EffectiveCategoryValues,
+  loadCategoryAncestry,
+  loadCategoryEffectiveSources,
+  loadCategoryGroupNames,
+  resolveEffectiveCategoryValues,
+} from "./category-effective.util";
+import { budgetMarkFits } from "./category-tax.types";
+
+/** A category as the single-category read answers it. */
+export type CategoryWithInherited = Category & {
+  effectiveColor: string | null;
+  effectiveIcon: string | null;
+  effectiveAutoSign: boolean;
+};
 
 @Injectable()
 export class CategoriesService {
@@ -97,25 +123,48 @@ export class CategoriesService {
     createCategoryDto: CreateCategoryDto,
     options?: { beforeWrite?: (m: EntityManager) => Promise<void> },
   ): Promise<Category> {
-    const { type: requestedType, ...rest } = createCategoryDto;
+    const {
+      type: requestedType,
+      categoryGroupId,
+      budgetMark,
+      abbreviation: requestedAbbreviation,
+      ...rest
+    } = createCategoryDto;
+    const abbreviation = normalizeAbbreviation(requestedAbbreviation) ?? null;
 
     const saved = await withScopedDb(this.dataSource, async (m) => {
       if (options?.beforeWrite) await options.beforeWrite(m);
       let type: CategoryType = requestedType ?? "expense";
       if (createCategoryDto.parentId) {
-        // Joins this transaction: `findOne`'s own withScopedDb is nested.
-        const parent = await this.findOne(userId, createCategoryDto.parentId);
+        // Joins this transaction: the nested withScopedDb is joined.
+        const parent = await this.findOneRow(
+          userId,
+          createCategoryDto.parentId,
+        );
         const parentType = categoryTypeOf(parent);
         this.assertChildTypeMatches(requestedType, parentType, parent.name);
         type = parentType;
       }
+      // Group, mark and abbreviation are refused here, before the INSERT
+      // (CT-1, CT-5); the composite foreign key and the unique index hold
+      // the same rules against a race.
+      if (categoryGroupId) {
+        await assertCategoryGroupOwned(m, userId, categoryGroupId);
+      }
+      if (budgetMark) assertBudgetMarkFits(budgetMark, type);
+      if (abbreviation !== null) {
+        await assertAbbreviationFree(m, userId, abbreviation);
+      }
       const repo = m.getRepository(Category);
       const category = repo.create({
         ...rest,
+        ...(categoryGroupId && { categoryGroupId }),
+        ...(budgetMark && { budgetMark }),
+        ...(abbreviation !== null && { abbreviation }),
         categoryType: type,
         userId,
       });
-      return repo.save(category);
+      return this.saveCategory(() => repo.save(category), abbreviation);
     });
 
     this.actionHistoryService.record(userId, {
@@ -138,6 +187,28 @@ export class CategoriesService {
       descriptionParams: { name: saved.name },
     });
     return saved;
+  }
+
+  /**
+   * Save a category on the write's manager; a concurrent write of the same
+   * abbreviation loses on the partial unique index (CT-5) and is answered
+   * with the same 409 the pre-check gives.
+   */
+  private async saveCategory<T>(
+    save: () => Promise<T>,
+    abbreviation: string | null,
+  ): Promise<T> {
+    try {
+      return await save();
+    } catch (error) {
+      if (
+        abbreviation !== null &&
+        isUniqueViolationOf(error, ABBREVIATION_UNIQUE_INDEX)
+      ) {
+        throw abbreviationConflict(abbreviation);
+      }
+      throw error;
+    }
   }
 
   /**
@@ -231,7 +302,13 @@ export class CategoriesService {
     // The usage counts cost a query per reference kind; only the list pages
     // that show them ask (`GET /categories?usage=true`).
     options: { withUsage?: boolean } = {},
-  ): Promise<(Category & { transactionCount: number; usageCount?: number })[]> {
+  ): Promise<
+    (Category &
+      EffectiveCategoryValues & {
+        transactionCount: number;
+        usageCount?: number;
+      })[]
+  > {
     const categoriesWithCounts = await withScopedDb(
       this.dataSource,
       async (m) => {
@@ -283,8 +360,17 @@ export class CategoriesService {
           ? await countCategoryUsage(m, userId)
           : undefined;
 
+        // Effective group and mark: one walk over the list, and one query
+        // for the group names only when a category has a group of its own.
+        const groupNames = await loadCategoryGroupNames(m, userId, categories);
+        const effective = resolveEffectiveCategoryValues(
+          categories,
+          groupNames,
+        );
+
         return categories.map((category) => ({
           ...category,
+          ...(effective.get(category.id) as EffectiveCategoryValues),
           transactionCount: countMap.get(category.id) || 0,
           ...(usageMap && { usageCount: usageMap.get(category.id) || 0 }),
         }));
@@ -340,19 +426,37 @@ export class CategoriesService {
     userId: string,
     type: CategoryType,
   ): Promise<
-    (Category & {
-      effectiveColor: string | null;
-      effectiveIcon: string | null;
-    })[]
+    (Category &
+      EffectiveCategoryValues & {
+        effectiveColor: string | null;
+        effectiveIcon: string | null;
+      })[]
   > {
-    const categories = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Category).find({
-        where: { userId, categoryType: type },
-        order: { name: "ASC" },
-      }),
+    const { categories, ancestry, groupNames } = await withScopedDb(
+      this.dataSource,
+      async (m) => {
+        const ofType = await m.getRepository(Category).find({
+          where: { userId, categoryType: type },
+          order: { name: "ASC" },
+        });
+        // An ancestor may be of another type (a child keeps its type until it
+        // or an ancestor moves), so the walk reads the whole tree: one query.
+        const tree =
+          ofType.length === 0
+            ? { sources: [], groupNames: new Map<string, string>() }
+            : await loadCategoryEffectiveSources(m, userId);
+        return {
+          categories: ofType,
+          ancestry: tree.sources,
+          groupNames: tree.groupNames,
+        };
+      },
     );
-
-    return this.resolveInheritedAttributes(categories);
+    const effective = resolveEffectiveCategoryValues(ancestry, groupNames);
+    return this.resolveInheritedAttributes(categories).map((c) => ({
+      ...c,
+      ...(effective.get(c.id) as EffectiveCategoryValues),
+    }));
   }
 
   /**
@@ -444,16 +548,41 @@ export class CategoriesService {
     };
   }
 
+  /**
+   * One category with its inherited colour, icon and auto-sign, and its
+   * effective group and budget mark (one ancestry query).
+   */
   async findOne(
     userId: string,
     id: string,
-  ): Promise<
-    Category & {
-      effectiveColor: string | null;
-      effectiveIcon: string | null;
-      effectiveAutoSign: boolean;
-    }
-  > {
+  ): Promise<CategoryWithInherited & EffectiveCategoryValues> {
+    return withScopedDb(this.dataSource, async (m) => {
+      const category = await this.findOneRow(userId, id);
+      const { chain, groupNames } = await loadCategoryAncestry(m, userId, id);
+      const effective = resolveEffectiveCategoryValues(
+        chain.length > 0 ? chain : [category],
+        groupNames,
+      );
+      return {
+        ...category,
+        ...(effective.get(id) ?? {
+          effectiveCategoryGroupId: category.categoryGroupId,
+          effectiveCategoryGroupName: null,
+          effectiveBudgetMark: category.budgetMark,
+        }),
+      };
+    });
+  }
+
+  /**
+   * One category with its inherited colour, icon and auto-sign: what the
+   * service's own writes read (the category and a parent), without the
+   * effective-value query.
+   */
+  private async findOneRow(
+    userId: string,
+    id: string,
+  ): Promise<CategoryWithInherited> {
     return withScopedDb(this.dataSource, async (m) => {
       const repo = m.getRepository(Category);
       const category = await repo.findOne({
@@ -508,7 +637,7 @@ export class CategoriesService {
     userId: string,
     id: string,
     updateCategoryDto: UpdateCategoryDto,
-  ): Promise<Category> {
+  ): Promise<Category & { clearedValues: ClearedCategoryValue[] }> {
     // A type change or a move takes the category-owner lock exclusive as the
     // first statement of its transaction, before any row lock, so a write that
     // sets a category on a row either finished before the holders are counted
@@ -517,7 +646,7 @@ export class CategoriesService {
     const mayRetype =
       updateCategoryDto.type !== undefined ||
       updateCategoryDto.parentId !== undefined;
-    const { saved, beforeData } = await withScopedDb(
+    const { saved, beforeData, clearedValues } = await withScopedDb(
       this.dataSource,
       async (m) => {
         if (mayRetype) await lockCategoryOwnerExclusive(m, userId);
@@ -543,7 +672,7 @@ export class CategoriesService {
       descriptionKey: "updatedCategory",
       descriptionParams: { name: saved.name },
     });
-    return saved;
+    return { ...saved, clearedValues };
   }
 
   private async updateUnderLock(
@@ -551,8 +680,12 @@ export class CategoriesService {
     id: string,
     updateCategoryDto: UpdateCategoryDto,
     m: EntityManager,
-  ): Promise<{ saved: Category; beforeData: Record<string, unknown> }> {
-    const category = await this.findOne(userId, id);
+  ): Promise<{
+    saved: Category;
+    beforeData: Record<string, unknown>;
+    clearedValues: ClearedCategoryValue[];
+  }> {
+    const category = await this.findOneRow(userId, id);
     const beforeType = categoryTypeOf(category);
     const beforeData = {
       name: category.name,
@@ -582,7 +715,7 @@ export class CategoriesService {
           ),
         );
       }
-      await this.findOne(userId, updateCategoryDto.parentId);
+      await this.findOneRow(userId, updateCategoryDto.parentId);
 
       // H16: Check for circular parent reference through the hierarchy
       const allCategories = await withScopedDb(this.dataSource, (m) =>
@@ -625,6 +758,12 @@ export class CategoriesService {
       updateCategoryDto.parentId !== category.parentId;
     if (updateCategoryDto.parentId !== undefined)
       category.parentId = updateCategoryDto.parentId;
+    const abbreviation = await this.applyGroupAndAbbreviation(
+      userId,
+      category,
+      updateCategoryDto,
+      m,
+    );
 
     // A moved category takes its new parent's type, and so does its whole
     // subtree (INV-CATEGORY-003). One that stays where it is keeps its own
@@ -634,7 +773,7 @@ export class CategoriesService {
     let newType: CategoryType = beforeType;
     if (category.parentId) {
       if (moved) {
-        const parent = await this.findOne(userId, category.parentId);
+        const parent = await this.findOneRow(userId, category.parentId);
         newType = categoryTypeOf(parent);
         this.assertChildTypeMatches(
           updateCategoryDto.type,
@@ -642,7 +781,7 @@ export class CategoriesService {
           parent.name,
         );
       } else if (updateCategoryDto.type !== undefined) {
-        const parent = await this.findOne(userId, category.parentId);
+        const parent = await this.findOneRow(userId, category.parentId);
         this.assertChildTypeMatches(
           updateCategoryDto.type,
           categoryTypeOf(parent),
@@ -655,6 +794,9 @@ export class CategoriesService {
     category.categoryType = newType;
 
     const retyped = newType !== beforeType;
+    this.applyBudgetMark(category, updateCategoryDto.budgetMark, newType, {
+      retypedOrMoved: retyped || moved,
+    });
     if (newType === "transfer" && (retyped || moved)) {
       await this.assertSubtreeNotHeld(userId, category, m);
     }
@@ -673,12 +815,76 @@ export class CategoriesService {
     // Pass the explicit entity target: findOne returns a plain object
     // (spread with effectiveColor), not a Category instance, so the
     // single-arg form would throw CannotDetermineEntityError.
-    const savedCategory = await m.save(Category, category);
+    const savedCategory = await this.saveCategory(
+      () => m.save(Category, category),
+      abbreviation,
+    );
+    let clearedValues: ClearedCategoryValue[] = [];
     if (retyped || moved) {
       await this.updateDescendantTypes(userId, id, newType, m);
+      // A mark the new type does not take, on the category or a descendant,
+      // is cleared in this transaction and reported (CT-1).
+      clearedValues = await clearUnfitBudgetMarks(m, userId, id);
+      if (clearedValues.some((c) => c.categoryId === id)) {
+        savedCategory.budgetMark = null;
+      }
     }
 
-    return { saved: savedCategory, beforeData };
+    return { saved: savedCategory, beforeData, clearedValues };
+  }
+
+  /**
+   * Apply a requested group and abbreviation to `category`, refusing before
+   * any write a group that is not the caller's and an abbreviation another
+   * category holds (CT-5). Returns the abbreviation the save writes, for its
+   * conflict message. A value equal to the stored one is no change and is
+   * not looked up again.
+   */
+  private async applyGroupAndAbbreviation(
+    userId: string,
+    category: Category,
+    dto: UpdateCategoryDto,
+    m: EntityManager,
+  ): Promise<string | null> {
+    if (
+      dto.categoryGroupId !== undefined &&
+      (dto.categoryGroupId ?? null) !== category.categoryGroupId
+    ) {
+      if (dto.categoryGroupId) {
+        await assertCategoryGroupOwned(m, userId, dto.categoryGroupId);
+      }
+      category.categoryGroupId = dto.categoryGroupId ?? null;
+    }
+    const abbreviation = normalizeAbbreviation(dto.abbreviation);
+    if (abbreviation !== undefined && abbreviation !== category.abbreviation) {
+      if (abbreviation !== null) {
+        await assertAbbreviationFree(m, userId, abbreviation, category.id);
+      }
+      category.abbreviation = abbreviation;
+    }
+    return category.abbreviation;
+  }
+
+  /**
+   * Apply a requested budget mark against the type the category will have
+   * (CT-1). A mark the type does not take is refused, except the stored mark
+   * resent unchanged by a form beside a move or a type change: that one is
+   * left for `clearUnfitBudgetMarks`, which clears it and reports it.
+   */
+  private applyBudgetMark(
+    category: Category,
+    requested: UpdateCategoryDto["budgetMark"],
+    newType: CategoryType,
+    options: { retypedOrMoved: boolean },
+  ): void {
+    if (requested === undefined) return;
+    if (requested !== null && !budgetMarkFits(requested, newType)) {
+      const resent = requested === category.budgetMark;
+      if (!(resent && options.retypedOrMoved)) {
+        assertBudgetMarkFits(requested, newType);
+      }
+    }
+    category.budgetMark = requested;
   }
 
   /**
@@ -826,7 +1032,7 @@ export class CategoriesService {
    * refusal rolls the move back and a refused delete has moved nothing.
    */
   async remove(userId: string, id: string, reassignTo?: string): Promise<void> {
-    const category = await this.findOne(userId, id);
+    const category = await this.findOneRow(userId, id);
 
     if (category.isSystem) {
       throw new BadRequestException(
@@ -1010,7 +1216,7 @@ export class CategoriesService {
     userId: string,
     categoryId: string,
   ): Promise<{ count: number; movableCount: number }> {
-    await this.findOne(userId, categoryId);
+    await this.findOneRow(userId, categoryId);
 
     return withScopedDb(this.dataSource, async (m) => {
       const used = (await findCategoryReferences(m, userId, categoryId)).filter(
@@ -1045,7 +1251,7 @@ export class CategoriesService {
     investmentChargesUpdated: number;
     investmentIncomeUpdated: number;
   }> {
-    await this.findOne(userId, fromCategoryId);
+    await this.findOneRow(userId, fromCategoryId);
 
     // M22: All UPDATE operations run in a single transaction.
     return withScopedDb(this.dataSource, async (m) => {

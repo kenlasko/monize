@@ -31,6 +31,7 @@ import {
   movedRowsOf,
   redoMovedRows,
 } from "../categories/category-moved-rows";
+import { clearUnfitBudgetMarks } from "../categories/category-classification";
 import {
   restoreAccountIdInWidgetConfig,
   stripAccountIdsFromWidgetConfig,
@@ -3113,6 +3114,12 @@ export class ActionHistoryService {
       action.action === "delete" ? movedRowsOf(action.beforeData) : null;
     if (!moved) {
       await this.undoSimpleEntity(action, manager, Category, "categories");
+      // An edit replayed back may restore a parent or a type, re-typing the
+      // subtree: a budget mark the restored type does not take is cleared in
+      // the same transaction, as the edit itself clears one (CT-1).
+      if (action.action === "update" && action.entityId) {
+        await clearUnfitBudgetMarks(manager, action.userId, action.entityId);
+      }
       return;
     }
     const { movedRows: _movedRows, ...snapshot } = action.beforeData ?? {};

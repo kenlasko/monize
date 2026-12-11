@@ -1366,6 +1366,9 @@ describe("CategoriesService", () => {
         effectiveColor: null,
         effectiveIcon: null,
         effectiveAutoSign: true,
+        effectiveCategoryGroupId: null,
+        effectiveCategoryGroupName: null,
+        effectiveBudgetMark: null,
       });
       expect(categoriesRepository.findOne).toHaveBeenCalledWith({
         where: { id: "cat-1", userId: "user-1" },

@@ -41,9 +41,10 @@ export async function resolveParserCategoryNames(
   );
   if (wanted.length === 0) return input;
   const result: Record<string, unknown> = { ...input };
-  const categories: CategoryNameRef[] = await m
-    .getRepository(Category)
-    .find({ where: { userId }, select: ["id", "name", "parentId"] });
+  const categories: CategoryNameRef[] = await m.getRepository(Category).find({
+    where: { userId },
+    select: ["id", "name", "parentId", "abbreviation"],
+  });
   for (const field of wanted) {
     const value = input[field.name];
     delete result[field.name];

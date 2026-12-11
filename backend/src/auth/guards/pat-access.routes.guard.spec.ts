@@ -30,6 +30,7 @@ const PAT_CONTROLLERS = [
   "built-in-reports/built-in-reports.controller.ts",
   "calendar/calendar-day-notes.controller.ts",
   "categories/categories.controller.ts",
+  "categories/category-groups.controller.ts",
   "currencies/currencies.controller.ts",
   "email-receipts/parsers/email-receipt-parsers.controller.ts",
   "email-receipts/receipts/email-receipts.controller.ts",

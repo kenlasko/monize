@@ -830,7 +830,7 @@ export class TransactionRuleToolPrepService {
       await withScopedDb(this.dataSource, async (m) => {
         const categories = await m.getRepository(Category).find({
           where: { userId },
-          select: ["id", "name", "parentId"],
+          select: ["id", "name", "parentId", "abbreviation"],
         });
         for (const match of resolveCategoryNamePaths(
           categories,

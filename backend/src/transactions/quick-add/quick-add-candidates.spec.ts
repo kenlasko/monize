@@ -108,9 +108,27 @@ describe("loadQuickAddCandidates", () => {
       { payeeId: "p-inactive", alias: "OLD*" },
     ]);
     s.categories.find.mockResolvedValue([
-      { id: "c1", name: "Food", parentId: null, categoryType: "expense" },
-      { id: "c2", name: "Coffee", parentId: "c1", categoryType: "expense" },
-      { id: "c3", name: "Salary", parentId: null, categoryType: "income" },
+      {
+        id: "c1",
+        name: "Food",
+        parentId: null,
+        categoryType: "expense",
+        abbreviation: null,
+      },
+      {
+        id: "c2",
+        name: "Coffee",
+        parentId: "c1",
+        categoryType: "expense",
+        abbreviation: "cof",
+      },
+      {
+        id: "c3",
+        name: "Salary",
+        parentId: null,
+        categoryType: "income",
+        abbreviation: null,
+      },
     ]);
     s.preferences.findOne.mockResolvedValue({
       numberFormat: "de-DE",
@@ -148,14 +166,27 @@ describe("loadQuickAddCandidates", () => {
       },
     ]);
     expect(loaded.categories).toEqual([
-      { id: "c1", name: "Food", path: "Food", categoryType: "expense" },
+      {
+        id: "c1",
+        name: "Food",
+        path: "Food",
+        categoryType: "expense",
+        abbreviation: null,
+      },
       {
         id: "c2",
         name: "Coffee",
         path: "Food: Coffee",
         categoryType: "expense",
+        abbreviation: "cof",
       },
-      { id: "c3", name: "Salary", path: "Salary", categoryType: "income" },
+      {
+        id: "c3",
+        name: "Salary",
+        path: "Salary",
+        categoryType: "income",
+        abbreviation: null,
+      },
     ]);
     expect(loaded.numberFormat).toBe("de-DE");
     expect(loaded.dateFormat).toBe("DD.MM.YYYY");

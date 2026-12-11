@@ -2155,6 +2155,12 @@ describe("UsersService", () => {
       expect(
         queries.some((q: string) => q.includes("DELETE FROM categories")),
       ).toBe(true);
+      // The groups go with the categories they group.
+      expect(
+        queries.some((q: string) =>
+          q.includes("DELETE FROM category_groups WHERE user_id = $1"),
+        ),
+      ).toBe(true);
       expect(
         queries.some((q: string) => q.includes("DELETE FROM payees WHERE")),
       ).toBe(true);

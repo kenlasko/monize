@@ -4724,6 +4724,40 @@ describe("ActionHistoryService", () => {
       expect(fields).not.toHaveProperty("isIncome");
     });
 
+    it("clears, in the undo's transaction, a budget mark the restored type does not take (CT-1)", async () => {
+      const action = {
+        ...mockAction,
+        entityType: "category",
+        action: "update",
+        entityId: "cat-1",
+        beforeData: { name: "Bonus", parentId: "salary" },
+        afterData: { name: "Bonus", parentId: "groceries" },
+      };
+      mockRepository.findOne.mockResolvedValue(action);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockImplementation((sql: string) =>
+        Promise.resolve(
+          String(sql).includes("FOR UPDATE OF c")
+            ? [
+                {
+                  id: "cat-1",
+                  name: "Bonus",
+                  category_type: "income",
+                  budget_mark: "NEED",
+                },
+              ]
+            : [],
+        ),
+      );
+
+      await service.undo(userId);
+
+      const clear = mockQueryRunner.query.mock.calls.find(([sql]: [string]) =>
+        String(sql).startsWith("UPDATE categories SET budget_mark = NULL"),
+      );
+      expect(clear?.[1]).toEqual(["cat-1", userId, "NEED"]);
+    });
+
     it("undoes an account edit without writing derived or lifecycle columns back (A26-H06)", async () => {
       const action = {
         ...mockAction,
