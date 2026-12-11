@@ -1,4 +1,5 @@
 import { IncomeExpenseSide } from "../common/income-expense-posting";
+import { PAGINATION_MAX_LIMIT } from "../common/dto/pagination-query.dto";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import type { Response } from "express";
@@ -994,22 +995,50 @@ describe("TransactionsController", () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it("rejects limit exceeding 200", async () => {
-      await expect(
-        controller.findAll(
-          mockReq,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          "201",
-        ),
-      ).rejects.toThrow(BadRequestException);
+    it("accepts a page size of the caller's choosing past the old 200 cap (#2993)", async () => {
+      mockService.findAll.mockResolvedValue({ data: [], total: 0 });
+
+      await controller.findAll(
+        mockReq,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        "5000",
+      );
+
+      // The eighth service argument is the page size.
+      expect(mockService.findAll.mock.calls[0][7]).toBe(5000);
+    });
+
+    it("reports the clamped page size on a delegate's empty listing", async () => {
+      const delegateReq = {
+        user: { id: "owner-1", isActing: true, delegationId: "del-1" },
+      };
+      const args: unknown[] = [delegateReq, ...Array(28).fill(undefined)];
+      args[9] = "2";
+      args[10] = String(PAGINATION_MAX_LIMIT + 1);
+
+      const result = await (
+        controller.findAll as (...a: unknown[]) => Promise<unknown>
+      )(...args);
+
+      expect(result).toEqual({
+        data: [],
+        pagination: {
+          page: 2,
+          limit: PAGINATION_MAX_LIMIT,
+          total: 0,
+          totalPages: 0,
+          hasMore: false,
+        },
+      });
+      expect(mockService.findAll).not.toHaveBeenCalled();
     });
 
     it("rejects invalid startDate format", async () => {

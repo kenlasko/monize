@@ -85,11 +85,19 @@ describe("DeletedTransactionsQueryDto", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("accepts a page size of the caller's choosing past the old 200 cap (#2993)", async () => {
+    expect(await check({ limit: "5000" })).toEqual([]);
+    expect(
+      plainToInstance(DeletedTransactionsQueryDto, { limit: "5000" }).limit,
+    ).toBe(5000);
+  });
+
   it.each([
     ["a calendar date that does not exist", { from: "2026-02-30" }],
     ["a malformed date", { to: "yesterday" }],
     ["a non-UUID account", { accountId: "abc" }],
-    ["a page size over the cap", { limit: "201" }],
+    ["a page size below one", { limit: "0" }],
+    ["a fractional page size", { limit: "2.5" }],
     ["a page below one", { page: "0" }],
     ["an oversized search", { search: "x".repeat(101) }],
   ])("refuses %s", async (_name, raw) => {

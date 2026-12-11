@@ -482,7 +482,23 @@ describe("InvestmentTransactionsController", () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it("rejects limit exceeding 200", async () => {
+    it("accepts a page size of the caller's choosing past the old 200 cap (#2993)", async () => {
+      service.findAll.mockResolvedValue({ data: [], total: 0 });
+
+      await controller.findAll(
+        req,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        "5000",
+      );
+
+      // The sixth service argument is the page size.
+      expect(service.findAll.mock.calls[0][5]).toBe(5000);
+    });
+
+    it("still rejects a page size below one", async () => {
       await expect(
         controller.findAll(
           req,
@@ -490,7 +506,7 @@ describe("InvestmentTransactionsController", () => {
           undefined,
           undefined,
           undefined,
-          "500",
+          "0",
         ),
       ).rejects.toThrow(BadRequestException);
     });

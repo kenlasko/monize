@@ -301,12 +301,19 @@ describe("ListWarrantiesDto", () => {
     expect(dto.page).toBe(2);
   });
 
+  it("accepts a page size of the caller's choosing past the old 200 cap (#2993)", () => {
+    expect(refusedOn(ListWarrantiesDto, { limit: "5000" })).toEqual([]);
+    expect(plainToInstance(ListWarrantiesDto, { limit: "5000" }).limit).toBe(
+      5000,
+    );
+  });
+
   it.each([
     [{ status: "soon" }, "status"],
     [{ status: ["active", "expired"] }, "status"],
     [{ sort: "price" }, "sort"],
     [{ archived: "yes" }, "archived"],
-    [{ limit: "500" }, "limit"],
+    [{ limit: "0" }, "limit"],
     [{ q: ["a", "b"] }, "q"],
     [{ transactionId: "not-a-uuid" }, "transactionId"],
   ])("refuses %j", (query, property) => {

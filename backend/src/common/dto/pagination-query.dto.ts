@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsInt, IsOptional, Max, Min } from "class-validator";
+import { IsInt, IsOptional, Min } from "class-validator";
 
 /**
  * Standard pagination envelope for paginated list responses.
@@ -23,11 +23,18 @@ export interface PaginatedResult<T> {
 }
 
 /**
- * Maximum page size any endpoint may return. Caps blast radius regardless
- * of what an individual endpoint claims its limit is.
+ * A caller sets its own page size: any positive integer is accepted (issue
+ * #2993). This ceiling is not a policy cap and nothing is refused for passing
+ * it; {@link clampPagination} clamps a larger request to it, and the
+ * envelope's `limit` reports the size actually used, so a client still pages
+ * correctly. It sits far past any personal ledger and keeps the offset
+ * `(page - 1) * limit` an exact integer the database accepts.
  */
-export const PAGINATION_MAX_LIMIT = 200;
+export const PAGINATION_MAX_LIMIT = 1_000_000;
 export const PAGINATION_DEFAULT_LIMIT = 50;
+
+/** Swagger text for a `limit` parameter that pages through {@link clampPagination}. */
+export const PAGINATION_LIMIT_DESCRIPTION = `Number of items per page: any positive integer (default: ${PAGINATION_DEFAULT_LIMIT}). A request past ${PAGINATION_MAX_LIMIT} is served at ${PAGINATION_MAX_LIMIT}; the response's pagination.limit is the size used.`;
 
 /**
  * Mixin DTO for endpoints that accept `?page=` and `?limit=`. Endpoints can
@@ -35,6 +42,7 @@ export const PAGINATION_DEFAULT_LIMIT = 50;
  *
  * `page` defaults to 1, `limit` defaults to {@link PAGINATION_DEFAULT_LIMIT},
  * and the caller-provided values are clamped via {@link clampPagination}.
+ * `limit` has no `@Max`: the page size is the caller's choice.
  */
 export class PaginationQueryDto {
   @ApiPropertyOptional({
@@ -49,16 +57,14 @@ export class PaginationQueryDto {
   page?: number;
 
   @ApiPropertyOptional({
-    description: "Maximum number of items per page",
+    description: PAGINATION_LIMIT_DESCRIPTION,
     minimum: 1,
-    maximum: PAGINATION_MAX_LIMIT,
     default: PAGINATION_DEFAULT_LIMIT,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(PAGINATION_MAX_LIMIT)
   limit?: number;
 }
 
@@ -68,7 +74,7 @@ export class PaginationQueryDto {
  *
  * - `page` is clamped to at least 1.
  * - `limit` is clamped between 1 and {@link PAGINATION_MAX_LIMIT} (or a
- *   caller-specified `maxLimit`).
+ *   caller-specified `maxLimit`, for a list whose rows are costly to build).
  * - Missing values fall back to defaults.
  */
 export function clampPagination(

@@ -14,7 +14,7 @@ import {
 
 import {
   PAGINATION_DEFAULT_LIMIT,
-  PAGINATION_MAX_LIMIT,
+  PAGINATION_LIMIT_DESCRIPTION,
 } from "../../common/dto/pagination-query.dto";
 import { WARRANTY_STATUSES, WarrantyStatus } from "../warranty-status.util";
 
@@ -97,14 +97,13 @@ export class ListWarrantiesDto {
   page?: number;
 
   @ApiPropertyOptional({
+    description: PAGINATION_LIMIT_DESCRIPTION,
     minimum: 1,
-    maximum: PAGINATION_MAX_LIMIT,
     default: PAGINATION_DEFAULT_LIMIT,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(PAGINATION_MAX_LIMIT)
   limit?: number;
 }

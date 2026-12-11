@@ -39,6 +39,7 @@ import {
 } from "../delegation/decorators/delegate-access.decorator";
 import { DelegationService } from "../delegation/delegation.service";
 import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
+import { PAGINATION_LIMIT_DESCRIPTION } from "../common/dto/pagination-query.dto";
 import { assertStringParam, parseUuids } from "../common/query-param-utils";
 import {
   INVESTMENT_SEARCH_ENUM_VALUES,
@@ -238,7 +239,7 @@ export class InvestmentTransactionsController {
   @ApiQuery({
     name: "limit",
     required: false,
-    description: "Number of transactions per page (default: 50, max: 200)",
+    description: PAGINATION_LIMIT_DESCRIPTION,
   })
   @ApiQuery({
     name: "symbol",
@@ -384,11 +385,6 @@ export class InvestmentTransactionsController {
             "errors.securities.limitPositiveInteger",
             "limit must be a positive integer",
           ),
-        );
-      }
-      if (limitNum > 200) {
-        throw new BadRequestException(
-          tr("errors.securities.limitMax200", "limit must not exceed 200"),
         );
       }
     }

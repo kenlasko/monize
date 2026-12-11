@@ -1,3 +1,4 @@
+import { PAGINATION_MAX_LIMIT } from "../common/dto/pagination-query.dto";
 import { Test, TestingModule } from "@nestjs/testing";
 import * as chargeLines from "../securities/investment-charge-lines";
 import { Currency } from "../currencies/entities/currency.entity";
@@ -4897,7 +4898,7 @@ describe("TransactionsService", () => {
       expect(mockQb.take).toHaveBeenCalledWith(1);
     });
 
-    it("clamps limit to maximum 200", async () => {
+    it("serves the caller's page size past the old 200 cap (#2993)", async () => {
       const mockQb = createMockQueryBuilder();
       mockQb.getManyAndCount.mockResolvedValue([[], 0]);
       transactionsRepository.createQueryBuilder.mockReturnValue(mockQb);
@@ -4914,7 +4915,27 @@ describe("TransactionsService", () => {
         999999,
       );
 
-      expect(mockQb.take).toHaveBeenCalledWith(200);
+      expect(mockQb.take).toHaveBeenCalledWith(999999);
+    });
+
+    it("clamps a page size past the ceiling to PAGINATION_MAX_LIMIT", async () => {
+      const mockQb = createMockQueryBuilder();
+      mockQb.getManyAndCount.mockResolvedValue([[], 0]);
+      transactionsRepository.createQueryBuilder.mockReturnValue(mockQb);
+      investmentTxRepository.find.mockResolvedValue([]);
+
+      await service.findAll(
+        "user-1",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        1,
+        PAGINATION_MAX_LIMIT + 1,
+      );
+
+      expect(mockQb.take).toHaveBeenCalledWith(PAGINATION_MAX_LIMIT);
     });
 
     it("filters by accountIds", async () => {

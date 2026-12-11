@@ -24,8 +24,20 @@ describe("clampPagination", () => {
     expect(clampPagination(1, -10).limit).toBe(1);
   });
 
-  it("caps limit at PAGINATION_MAX_LIMIT", () => {
-    expect(clampPagination(1, 1000).limit).toBe(PAGINATION_MAX_LIMIT);
+  it("serves a page size of the caller's choosing past the old 200 cap (#2993)", () => {
+    expect(clampPagination(1, 1000).limit).toBe(1000);
+    expect(clampPagination(3, 5000)).toEqual({
+      page: 3,
+      limit: 5000,
+      skip: 10000,
+    });
+  });
+
+  it("clamps a page size past the ceiling to PAGINATION_MAX_LIMIT", () => {
+    expect(clampPagination(1, PAGINATION_MAX_LIMIT + 1).limit).toBe(
+      PAGINATION_MAX_LIMIT,
+    );
+    expect(clampPagination(1, 1e23).limit).toBe(PAGINATION_MAX_LIMIT);
   });
 
   it("honors caller-supplied maxLimit", () => {

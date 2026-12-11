@@ -1,3 +1,4 @@
+import { PAGINATION_MAX_LIMIT } from "../common/dto/pagination-query.dto";
 import { DeletedTransactionsService } from "./deleted-transactions.service";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { requestContextStorage } from "../common/request-context";
@@ -175,12 +176,20 @@ describe("DeletedTransactionsService", () => {
     ]);
   });
 
-  it("clamps an oversized page size", async () => {
+  it("serves the caller's page size past the old 200 cap (#2993)", async () => {
     const { service, query } = setup([rawRow()]);
 
     await service.list(USER, { limit: 100000 });
 
-    expect(query.mock.calls[0][1].slice(-2)).toEqual([200, 0]);
+    expect(query.mock.calls[0][1].slice(-2)).toEqual([100000, 0]);
+  });
+
+  it("clamps a page size past the ceiling to PAGINATION_MAX_LIMIT", async () => {
+    const { service, query } = setup([rawRow()]);
+
+    await service.list(USER, { limit: PAGINATION_MAX_LIMIT + 1 });
+
+    expect(query.mock.calls[0][1].slice(-2)).toEqual([PAGINATION_MAX_LIMIT, 0]);
   });
 
   it("counts the filter itself for a page past the end", async () => {
