@@ -674,6 +674,7 @@
     "fxRateUnavailable": "{{ date }} को {{ from }} से {{ to }} के लिए कोई विनिमय दर उपलब्ध नहीं है। इसे पोस्ट करने के लिए राशि {{ to }} में दर्ज करें।",
     "investmentActionRequired": "अनुसूचित निवेश लेनदेन के लिए निवेश क्रिया आवश्यक है",
     "actionRequiresSecurity": "क्रिया {{ action }} के लिए एक प्रतिभूति आवश्यक है",
+    "actionNotSchedulable": "कार्रवाई {{ action }} शेड्यूल नहीं की जा सकती: अन्य खर्च और स्टॉक ऑप्शन घटनाएँ होने पर ही दर्ज की जाती हैं",
     "actionRequiresPositiveQuantity": "क्रिया {{ action }} के लिए एक सकारात्मक मात्रा आवश्यक है",
     "actionRequiresPositivePrice": "क्रिया {{ action }} के लिए एक सकारात्मक मूल्य आवश्यक है",
     "actionRequiresTotalAmount": "क्रिया {{ action }} के लिए कुल राशि आवश्यक है",

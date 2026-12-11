@@ -185,7 +185,17 @@
       "CAPITAL_GAIN_SHORT": "短期資本利得",
       "CAPITAL_GAIN_LONG": "長期資本利得",
       "REDEEM": "贖回定存單/債券",
-      "RETURN_OF_CAPITAL": "資本返還"
+      "RETURN_OF_CAPITAL": "資本返還",
+      "SHORT_SELL": "放空",
+      "BUY_TO_COVER": "買入回補",
+      "CAPITAL_GAIN_MEDIUM": "中期資本利得",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "中期資本利得再投資",
+      "MISC_INCOME": "其他收入",
+      "MISC_EXPENSE": "其他支出",
+      "OPTION_GRANT": "認股權授予",
+      "OPTION_VEST": "認股權既得",
+      "OPTION_EXERCISE": "認股權行使",
+      "OPTION_EXPIRE": "認股權到期"
     },
     "createSecurityTitle": "建立此證券？",
     "createdSecurity": "證券已建立",

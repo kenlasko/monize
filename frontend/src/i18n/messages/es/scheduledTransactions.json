@@ -239,7 +239,17 @@
       "CAPITAL_GAIN_SHORT": "Ganancia de capital a corto plazo",
       "CAPITAL_GAIN_LONG": "Ganancia de capital a largo plazo",
       "REDEEM": "Rescate de CD/bono",
-      "RETURN_OF_CAPITAL": "Devolución de capital"
+      "RETURN_OF_CAPITAL": "Devolución de capital",
+      "SHORT_SELL": "Venta en corto",
+      "BUY_TO_COVER": "Compra para cubrir",
+      "CAPITAL_GAIN_MEDIUM": "Ganancia de capital a medio plazo",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Reinversión de ganancias a medio plazo",
+      "MISC_INCOME": "Otros ingresos",
+      "MISC_EXPENSE": "Otros gastos",
+      "OPTION_GRANT": "Concesión de opciones",
+      "OPTION_VEST": "Consolidación de opciones",
+      "OPTION_EXERCISE": "Ejercicio de opciones",
+      "OPTION_EXPIRE": "Vencimiento de opciones"
     },
     "submitCreate": "Crear",
     "submitUpdate": "Actualizar",

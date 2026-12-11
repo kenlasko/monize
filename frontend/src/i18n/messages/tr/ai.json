@@ -185,7 +185,17 @@
       "CAPITAL_GAIN_SHORT": "Kısa Vadeli Sermaye Kazancı",
       "CAPITAL_GAIN_LONG": "Uzun Vadeli Sermaye Kazancı",
       "REDEEM": "CD/Tahvil İtfası",
-      "RETURN_OF_CAPITAL": "Sermaye iadesi"
+      "RETURN_OF_CAPITAL": "Sermaye iadesi",
+      "SHORT_SELL": "Açığa Sat",
+      "BUY_TO_COVER": "Açığı Kapat",
+      "CAPITAL_GAIN_MEDIUM": "Orta Vadeli Sermaye Kazancı",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Orta Vadeli Kazancı Yeniden Yatır",
+      "MISC_INCOME": "Diğer Gelir",
+      "MISC_EXPENSE": "Diğer Gider",
+      "OPTION_GRANT": "Opsiyon Tahsisi",
+      "OPTION_VEST": "Opsiyon Hak Kazanımı",
+      "OPTION_EXERCISE": "Opsiyon Kullanımı",
+      "OPTION_EXPIRE": "Opsiyon Sona Ermesi"
     },
     "createSecurityTitle": "Bu menkul kıymet oluşturulsun mu?",
     "createdSecurity": "Menkul kıymet oluşturuldu",

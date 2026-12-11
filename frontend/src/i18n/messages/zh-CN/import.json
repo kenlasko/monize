@@ -376,6 +376,7 @@
     "importMoreFiles": "导入更多文件",
     "categoriesNotFitting": "{count, plural, one {# transaction was} other {# transactions were}} imported without a category: the category in the file is a Transfer category, which goes only on a transfer.",
     "incomeCategoriesNotFitting": "{count, plural, other {# 笔股息、利息或资本利得付款导入时没有收入类别：文件中的类别在这里不是收入类别。请为每一笔选择一个收入类别，使其计入您的类别报告。}}",
+    "optionEventsWithAmount": "{count, plural, other {# 个股票期权事件（授予、归属、行权或到期）在文件中带有金额。Monize 记录期权事件时不移动现金或股份，因此请检查现金余额，并单独记录任何股份购买。}}",
     "bondRowsWithoutSeries": "{count, plural, other {有 # 笔债券买入在没有系列的情况下导入。请在该证券的债券批次中选择系列。}}",
     "skipReasonKeptExisting": "已改为保留您现有的交易",
     "skipReasonPossibleDuplicate": "看起来与账户中已有的交易相似",

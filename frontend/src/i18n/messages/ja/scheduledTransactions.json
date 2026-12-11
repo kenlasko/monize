@@ -239,7 +239,17 @@
       "CAPITAL_GAIN_SHORT": "短期キャピタルゲイン",
       "CAPITAL_GAIN_LONG": "長期キャピタルゲイン",
       "REDEEM": "CD・債券の償還",
-      "RETURN_OF_CAPITAL": "資本の払い戻し"
+      "RETURN_OF_CAPITAL": "資本の払い戻し",
+      "SHORT_SELL": "空売り",
+      "BUY_TO_COVER": "買い戻し",
+      "CAPITAL_GAIN_MEDIUM": "中期キャピタルゲイン",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "中期キャピタルゲインの再投資",
+      "MISC_INCOME": "その他の収入",
+      "MISC_EXPENSE": "その他の支出",
+      "OPTION_GRANT": "オプション付与",
+      "OPTION_VEST": "オプション権利確定",
+      "OPTION_EXERCISE": "オプション行使",
+      "OPTION_EXPIRE": "オプション失効"
     },
     "submitCreate": "作成",
     "submitUpdate": "更新",

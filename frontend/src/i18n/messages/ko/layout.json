@@ -87,7 +87,17 @@
       "CAPITAL_GAIN_SHORT": "단기 자본이득",
       "CAPITAL_GAIN_LONG": "장기 자본이득",
       "REDEEM": "CD/채권 상환",
-      "RETURN_OF_CAPITAL": "자본 환급"
+      "RETURN_OF_CAPITAL": "자본 환급",
+      "SHORT_SELL": "공매도",
+      "BUY_TO_COVER": "환매수",
+      "CAPITAL_GAIN_MEDIUM": "중기 자본이득",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "중기 자본이득 재투자",
+      "MISC_INCOME": "기타 수익",
+      "MISC_EXPENSE": "기타 지출",
+      "OPTION_GRANT": "옵션 부여",
+      "OPTION_VEST": "옵션 가득",
+      "OPTION_EXERCISE": "옵션 행사",
+      "OPTION_EXPIRE": "옵션 만료"
     },
     "descriptions": {
       "createdAccount": "계정 \"{name}\" 생성됨",

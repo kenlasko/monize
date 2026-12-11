@@ -674,6 +674,7 @@
     "fxRateUnavailable": "Non è disponibile alcun tasso di cambio da {{ from }} a {{ to }} il {{ date }}. Inserisci l'importo in {{ to }} per registrarla.",
     "investmentActionRequired": "L'azione di investimento è obbligatoria per le transazioni di investimento pianificate",
     "actionRequiresSecurity": "L'azione {{ action }} richiede un titolo",
+    "actionNotSchedulable": "L'azione {{ action }} non può essere pianificata: le altre spese e gli eventi di stock option si registrano quando avvengono",
     "actionRequiresPositiveQuantity": "L'azione {{ action }} richiede una quantità positiva",
     "actionRequiresPositivePrice": "L'azione {{ action }} richiede un prezzo positivo",
     "actionRequiresTotalAmount": "L'azione {{ action }} richiede un importo totale",

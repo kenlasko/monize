@@ -185,7 +185,17 @@
       "CAPITAL_GAIN_SHORT": "Kortetermijnkapitaalwinst",
       "CAPITAL_GAIN_LONG": "Langetermijnkapitaalwinst",
       "REDEEM": "CD/obligatie aflossen",
-      "RETURN_OF_CAPITAL": "Kapitaalterugbetaling"
+      "RETURN_OF_CAPITAL": "Kapitaalterugbetaling",
+      "SHORT_SELL": "Short verkopen",
+      "BUY_TO_COVER": "Dekkingsaankoop",
+      "CAPITAL_GAIN_MEDIUM": "Middellangetermijnkapitaalwinst",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Middellangetermijnwinst herbeleggen",
+      "MISC_INCOME": "Overige inkomsten",
+      "MISC_EXPENSE": "Overige uitgaven",
+      "OPTION_GRANT": "Toekenning van opties",
+      "OPTION_VEST": "Vesting van opties",
+      "OPTION_EXERCISE": "Uitoefening van opties",
+      "OPTION_EXPIRE": "Verval van opties"
     },
     "createSecurityTitle": "Dit effect aanmaken?",
     "createdSecurity": "Effect aangemaakt",

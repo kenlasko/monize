@@ -376,6 +376,7 @@
     "importMoreFiles": "Impor File Lainnya",
     "categoriesNotFitting": "{count, plural, one {# transaction was} other {# transactions were}} imported without a category: the category in the file is a Transfer category, which goes only on a transfer.",
     "incomeCategoriesNotFitting": "{count, plural, other {# pembayaran dividen, bunga, atau keuntungan modal diimpor tanpa kategori pemasukan: kategori di file bukan kategori pemasukan di sini. Pilih kategori pemasukan pada masing-masing agar dihitung dalam laporan kategori Anda.}}",
+    "optionEventsWithAmount": "{count, plural, other {# peristiwa opsi saham (pemberian, vesting, pelaksanaan, atau kedaluwarsa) memiliki jumlah di dalam file. Monize mencatat peristiwa opsi tanpa memindahkan kas atau saham, jadi periksa saldo kas dan catat pembelian saham secara terpisah.}}",
     "bondRowsWithoutSeries": "{count, plural, other {# pembelian obligasi diimpor tanpa seri. Pilih serinya di lot obligasi sekuritas.}}",
     "skipReasonKeptExisting": "Transaksi Anda yang sudah ada dipertahankan sebagai gantinya",
     "skipReasonPossibleDuplicate": "Mirip dengan transaksi yang sudah ada di akun",

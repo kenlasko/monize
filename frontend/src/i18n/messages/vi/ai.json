@@ -185,7 +185,17 @@
       "CAPITAL_GAIN_SHORT": "Lãi vốn ngắn hạn",
       "CAPITAL_GAIN_LONG": "Lãi vốn dài hạn",
       "REDEEM": "Đáo hạn CD/trái phiếu",
-      "RETURN_OF_CAPITAL": "Hoàn vốn"
+      "RETURN_OF_CAPITAL": "Hoàn vốn",
+      "SHORT_SELL": "Bán khống",
+      "BUY_TO_COVER": "Mua bù bán khống",
+      "CAPITAL_GAIN_MEDIUM": "Lãi vốn trung hạn",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Tái đầu tư lãi vốn trung hạn",
+      "MISC_INCOME": "Thu nhập khác",
+      "MISC_EXPENSE": "Chi phí khác",
+      "OPTION_GRANT": "Cấp quyền chọn",
+      "OPTION_VEST": "Thụ hưởng quyền chọn",
+      "OPTION_EXERCISE": "Thực hiện quyền chọn",
+      "OPTION_EXPIRE": "Hết hạn quyền chọn"
     },
     "createSecurityTitle": "Tạo chứng khoán này?",
     "createdSecurity": "Đã tạo chứng khoán",
