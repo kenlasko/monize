@@ -537,8 +537,9 @@ export interface ImportResult {
    */
   incomeCategoriesNotFitting?: number;
   /**
-   * QIF categories whose tax schedule (`R`) the US catalogue does not know, so
-   * the import gave them a neutral line instead of guessing. Absent when zero.
+   * QIF categories whose tax schedule (`R`) neither the US nor the Canadian
+   * catalogue knows, so the import gave them a neutral line instead of
+   * guessing. Absent when zero.
    */
   neutralTaxLines?: number;
   /**

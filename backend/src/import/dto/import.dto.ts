@@ -613,7 +613,7 @@ export class ImportResultDto {
 
   @ApiPropertyOptional({
     description:
-      "Categories whose QIF tax schedule (`R`) names a TXF refnum the US catalogue does not have, so the import gave them a neutral line on a form of its own rather than guess a meaning. Absent when zero.",
+      "Categories whose QIF tax schedule (`R`) names a TXF refnum neither the US nor the Canadian catalogue has, so the import gave them a neutral line on a form of its own rather than guess a meaning. Absent when zero.",
   })
   neutralTaxLines?: number;
 
