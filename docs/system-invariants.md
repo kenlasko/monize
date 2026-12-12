@@ -8157,7 +8157,9 @@ Enforcement         confirmWriteMany, the only confirmation door, applies
                     more than one action card, an action that is missing, has
                     no string type or has an unknown type, any delete_* action
                     or merge_payee (a merge deletes the payee merged away;
-                    `deletesRecords`), or a batch_actions,
+                    `deletesRecords`), a payee edit or batch row carrying
+                    applyCategoryToTransactions (a backfill recategorizes
+                    many rows; `recategorizesRows`), or a batch_actions,
                     create_transactions, create_investment_transactions or
                     run_transaction_rule card; the first three holding exactly
                     one row and not deleting count as a single write) throws

@@ -693,6 +693,40 @@ describe("needsHumanAnswer", () => {
       [item({ type: "update_payee", addAliases: ["ROSSMANN*"] })],
       false,
     ],
+    // A backfill recategorizes every uncategorized row of the payee, the
+    // write run_transaction_rule makes (#3008 review).
+    [
+      "a single payee edit carrying a backfill",
+      [
+        item({
+          type: "update_payee",
+          applyCategoryToTransactions: "uncategorized",
+        }),
+      ],
+      true,
+    ],
+    [
+      "a one-row batch of payee edits carrying a backfill",
+      [
+        item({
+          type: "batch_actions",
+          operation: "update_payee",
+          rows: [{ applyCategoryToTransactions: "uncategorized" }],
+        }),
+      ],
+      true,
+    ],
+    [
+      "a one-row batch of payee edits with no backfill",
+      [
+        item({
+          type: "batch_actions",
+          operation: "update_payee",
+          rows: [{ payeeId: "p1" }],
+        }),
+      ],
+      false,
+    ],
   ])("is decided for %s", (_label, items, expected) => {
     expect(needsHumanAnswer(items)).toBe(expected);
   });

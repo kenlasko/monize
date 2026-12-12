@@ -452,6 +452,41 @@ describe("McpPayeesTools", () => {
       );
     });
 
+    it("refuses a backfill no human answered, as it recategorizes many rows", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read,write" });
+      elicitInput.mockRejectedValue(
+        Object.assign(new Error("Method not found"), { code: -32601 }),
+      );
+      actionBuilder.buildUpdatePayee.mockReturnValue({
+        type: "update_payee",
+        preview: { name: "Biedronka", transactionsToCategorize: 270 },
+        descriptor: {
+          type: "update_payee",
+          payeeId: "p2",
+          name: "Biedronka",
+          defaultCategoryId: "cat-g",
+          applyCategoryToTransactions: "uncategorized",
+        },
+      });
+
+      const result = await handlers["manage_payees"](
+        {
+          operation: "update",
+          items: [
+            {
+              name: "Biedronka",
+              categoryName: "Groceries",
+              applyCategoryToUncategorized: true,
+            },
+          ],
+        },
+        ctx,
+      );
+
+      expect(payeesService.update).not.toHaveBeenCalled();
+      expect(result.isError).toBe(true);
+    });
+
     it("shows the alias edit and backfill on the confirmation card", async () => {
       ctx.setUser({ userId: "u1", scopes: "read,write" });
       server.server.getClientCapabilities.mockReturnValue({
