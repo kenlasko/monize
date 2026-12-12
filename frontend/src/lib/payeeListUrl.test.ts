@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_PAYEE_LIST_STATE, parsePayeeListState, payeeListQuery } from './payeeListUrl';
+import { DEFAULT_PAYEE_LIST_STATE, parsePayeeListState, payeeListHref, payeeListQuery, rememberPayeeListQuery } from './payeeListUrl';
 
 describe('payeeListUrl', () => {
   it('reads an empty query string as the defaults', () => {
@@ -32,5 +32,13 @@ describe('payeeListUrl', () => {
   it('round-trips a non-default state', () => {
     const state = { page: 4, search: 'A & B', status: 'all' as const, category: 'uncategorizedTransactions' as const };
     expect(parsePayeeListState(new URLSearchParams(payeeListQuery(state)))).toEqual(state);
+  });
+
+  it('links back to plain /payees until the list remembers a query', () => {
+    expect(payeeListHref()).toBe('/payees');
+    rememberPayeeListQuery('page=2&q=Gas');
+    expect(payeeListHref()).toBe('/payees?page=2&q=Gas');
+    rememberPayeeListQuery('');
+    expect(payeeListHref()).toBe('/payees');
   });
 });

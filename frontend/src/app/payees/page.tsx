@@ -39,7 +39,7 @@ import { PAGE_SIZE } from '@/lib/constants';
 import { useHighlightParam } from '@/hooks/useHighlightTarget';
 import { useMobileAddAction } from '@/store/mobileAddActionStore';
 import { searchIncludes } from '@/lib/helpers/search-match';
-import { parsePayeeListState, payeeListQuery } from '@/lib/payeeListUrl';
+import { parsePayeeListState, payeeListQuery, rememberPayeeListQuery } from '@/lib/payeeListUrl';
 
 const logger = createLogger('Payees');
 
@@ -276,6 +276,7 @@ function PayeesContent() {
   const listQuery = payeeListQuery({ page: displayPage, search: searchQuery, status: statusFilter, category: categoryFilter });
   const writtenQueryRef = useRef(payeeListQuery(initialListState));
   useEffect(() => {
+    rememberPayeeListQuery(listQuery);
     if (listQuery === writtenQueryRef.current) return;
     writtenQueryRef.current = listQuery;
     router.replace(listQuery ? `/payees?${listQuery}` : '/payees', { scroll: false });

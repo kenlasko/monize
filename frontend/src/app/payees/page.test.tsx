@@ -4,6 +4,7 @@ import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
 import PayeesPage from './page';
 import { SEGMENTED_TOOLBAR_GROUP_CLASS, toolbarSegmentClass } from '@/components/ui/segmented-control';
 import toast from 'react-hot-toast';
+import { payeeListHref } from '@/lib/payeeListUrl';
 
 // Mock next/image
 vi.mock('next/image', () => ({
@@ -664,6 +665,8 @@ describe('PayeesPage', () => {
 
       expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument();
       expect(mockRouterReplace).toHaveBeenLastCalledWith('/payees?page=2', { scroll: false });
+      // The detail page's own Back button returns here too.
+      expect(payeeListHref()).toBe('/payees?page=2');
     });
 
     it('opens on the page, search and filters the URL names (Back from a payee)', async () => {

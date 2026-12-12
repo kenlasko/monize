@@ -1,4 +1,5 @@
 import type { PayeeCategoryFilter, PayeeStatusFilter } from '@/types/payee';
+import { readPageSnapshot, writePageSnapshot } from '@/lib/page-snapshot';
 
 /**
  * The Payees list's page, search and filters, kept in its URL so the browser's
@@ -44,4 +45,21 @@ export function payeeListQuery(state: PayeeListState): string {
   if (state.category !== DEFAULT_PAYEE_LIST_STATE.category) params.set('category', state.category);
   if (state.page !== DEFAULT_PAYEE_LIST_STATE.page) params.set('page', String(state.page));
   return params.toString();
+}
+
+const LIST_QUERY_SNAPSHOT_KEY = 'payees-list-query';
+
+/**
+ * Remember the list's current query string, so a payee's detail page can send
+ * its own "Back to payees" button to the same page of the same list. Kept in
+ * the page-snapshot store: memory only, and cleared on logout.
+ */
+export function rememberPayeeListQuery(query: string): void {
+  writePageSnapshot(LIST_QUERY_SNAPSHOT_KEY, query);
+}
+
+/** The Payees list as it was last seen on this tab, or plain `/payees`. */
+export function payeeListHref(): string {
+  const query = readPageSnapshot<string>(LIST_QUERY_SNAPSHOT_KEY);
+  return query ? `/payees?${query}` : '/payees';
 }
