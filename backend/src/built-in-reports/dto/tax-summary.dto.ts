@@ -132,6 +132,15 @@ export class TaxSummaryResponse {
   /** Income and expense categories with activity in the year that are not tax-included. */
   untrackedCategoryCount: number;
 
+  /**
+   * Transfers under a tax-included DEDUCTIBLE or CREDIT category that the
+   * summary left out because the account they went into is not one of the
+   * owner's tax-advantaged accounts (CT-7): a transfer between two unflagged
+   * accounts, or into somebody else's account. A withdrawal from a
+   * tax-advantaged account is never counted and is not in this number.
+   */
+  uncountedTransferCount: number;
+
   /** Reporting currency every figure above is expressed in. */
   currency: string;
 

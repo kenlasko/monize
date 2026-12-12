@@ -99,6 +99,7 @@ function response(
       taxPaid: known(0),
     },
     untrackedCategoryCount: 3,
+    uncountedTransferCount: 0,
     currency: "CAD",
     missingCurrencies: [],
     excludedCount: 0,
@@ -148,6 +149,7 @@ describe("toLlmTaxSummary", () => {
       taxPaid: 0,
     });
     expect(result).not.toHaveProperty("knownSubtotals");
+    expect(result).not.toHaveProperty("uncountedTransferCount");
     expect(result).not.toHaveProperty("omittedCategories");
     expect(result.sections[0]).toEqual({
       treatment: "DEDUCTIBLE",
@@ -324,5 +326,11 @@ describe("toLlmTaxSummary", () => {
     expect(
       result.sections[0].forms[0].lines[0].categories.map((c) => c.name),
     ).not.toContain("C0");
+  });
+
+  it("says how many deductible or credit transfers were left out (CT-7)", () => {
+    const result = toLlmTaxSummary(response({ uncountedTransferCount: 2 }));
+
+    expect(result.uncountedTransferCount).toBe(2);
   });
 });

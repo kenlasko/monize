@@ -178,7 +178,8 @@ export class TaxRecurringReportsService {
         COALESCE(ts.amount, t.amount) as amount,
         t.id as transaction_id,
         (att.transaction_id IS NOT NULL) as has_attachment,
-        false as transfer_leg
+        false as transfer_leg,
+        false as transfer_uncounted
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -204,12 +205,22 @@ export class TaxRecurringReportsService {
         p.amount,
         NULL::uuid as transaction_id,
         false as has_attachment,
-        false as transfer_leg
+        false as transfer_leg,
+        false as transfer_uncounted
       FROM ${investmentCategoryPostingsSql()} p
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
       UNION ALL
       -- CT-7: a transfer counts once, on its outgoing (negative) leg, and only
-      -- when that leg's category is tax-included. A whole transfer row ...
+      -- when that leg's category is tax-included. Under a DEDUCTIBLE or CREDIT
+      -- category it counts only when it moves money from an account that is
+      -- not tax-advantaged into one of the owner's that is: a leg leaving a
+      -- tax-advantaged account (a withdrawal, or a move between two of them)
+      -- is never read, and one into an unflagged account, or into an account
+      -- of somebody else's (a cross-owner transfer, whose other side may not be
+      -- visible), comes back as transfer_uncounted so the report can say how
+      -- many it left out. A whole transfer row reaches its other account
+      -- through its linked row: a plain transfer's mirror leg, or the split
+      -- parent a counterpart row links to ...
       SELECT
         t.category_id,
         t.currency_code,
@@ -217,23 +228,33 @@ export class TaxRecurringReportsService {
         t.amount,
         t.id as transaction_id,
         (att.transaction_id IS NOT NULL) as has_attachment,
-        true as transfer_leg
+        true as transfer_leg,
+        (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
+          AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted
       FROM transactions t
       JOIN categories tc ON tc.id = t.category_id AND tc.tax_include = true
       LEFT JOIN accounts a ON a.id = t.account_id
+      LEFT JOIN transactions lt ON lt.id = t.linked_transaction_id
+        AND lt.user_id = $1
+      LEFT JOIN accounts da ON da.id = lt.account_id AND da.user_id = $1
       LEFT JOIN attached att ON att.transaction_id = t.id
       WHERE t.user_id = $1
         AND t.transaction_date >= $2
         AND t.transaction_date <= $3
         AND t.is_transfer = true
         AND t.amount < 0
+        AND (tc.tax_treatment IS NULL
+          OR tc.tax_treatment NOT IN ('DEDUCTIBLE', 'CREDIT')
+          OR COALESCE(a.is_tax_advantaged, false) = false)
         AND (t.status IS NULL OR t.status != 'VOID')
         AND t.parent_transaction_id IS NULL
         AND ${INVESTMENT_EXCLUSION_NO_SPLITS}
         AND ${assetValueChangeExclusionSql("t")}
       UNION ALL
       -- ... or a split's transfer line, counted on its parent's account and
-      -- register transaction, at the line's own amount (INV-REPORT-006).
+      -- register transaction, at the line's own amount (INV-REPORT-006). Its
+      -- own account is the parent's, its other account the line's
+      -- transfer_account_id; the same tax-advantaged rule applies.
       SELECT
         ts.category_id,
         t.currency_code,
@@ -241,17 +262,24 @@ export class TaxRecurringReportsService {
         ts.amount,
         t.id as transaction_id,
         (att.transaction_id IS NOT NULL) as has_attachment,
-        true as transfer_leg
+        true as transfer_leg,
+        (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
+          AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted
       FROM transactions t
       JOIN transaction_splits ts ON ts.transaction_id = t.id
       JOIN categories tc ON tc.id = ts.category_id AND tc.tax_include = true
       LEFT JOIN accounts a ON a.id = t.account_id
+      LEFT JOIN accounts da ON da.id = ts.transfer_account_id
+        AND da.user_id = $1
       LEFT JOIN attached att ON att.transaction_id = t.id
       WHERE t.user_id = $1
         AND t.transaction_date >= $2
         AND t.transaction_date <= $3
         AND ts.transfer_account_id IS NOT NULL
         AND ts.amount < 0
+        AND (tc.tax_treatment IS NULL
+          OR tc.tax_treatment NOT IN ('DEDUCTIBLE', 'CREDIT')
+          OR COALESCE(a.is_tax_advantaged, false) = false)
         AND (t.status IS NULL OR t.status != 'VOID')
         AND t.parent_transaction_id IS NULL
         AND ${INVESTMENT_EXCLUSION}

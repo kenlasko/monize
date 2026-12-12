@@ -77,6 +77,11 @@ export interface LlmTaxSummary {
   knownSubtotals?: Record<keyof TaxSummaryTotals, number>;
   sections: LlmTaxSection[];
   untrackedCategoryCount: number;
+  /**
+   * Deductible or credit transfers left out because the account they went
+   * into is not marked tax-advantaged; present only when there are any.
+   */
+  uncountedTransferCount?: number;
   categoryCount: number;
   truncated: boolean;
   omittedCategories?: number;
@@ -210,6 +215,9 @@ export function toLlmTaxSummary(
         }),
     sections,
     untrackedCategoryCount: response.untrackedCategoryCount,
+    ...(response.uncountedTransferCount > 0
+      ? { uncountedTransferCount: response.uncountedTransferCount }
+      : {}),
     categoryCount,
     truncated: omittedCount > 0,
     ...omitted(omittedCount),

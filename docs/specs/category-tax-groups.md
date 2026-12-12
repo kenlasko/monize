@@ -91,7 +91,7 @@ Ticking "Include on Tax Reports" defaults the treatment to TAXABLE_INCOME for an
 | CT-4 | Tax settings are kept when `tax_include` is false. Only the Tax Summary reads `tax_include`. | No code path clears the tax fields on untick. |
 | CT-5 | An abbreviation resolves to exactly one category of its owner. | Partial unique index. |
 | CT-6 | A budget line's effective group is computed in one place, so the 50/30/20 summary, the Health Score and the wizard agree. | A single helper beside `budget-health-reports.service.ts`; every reader calls it. |
-| CT-7 | The Tax Summary counts a transfer only on its outgoing leg, and only when that leg's category is tax-included. | The query adds transfer rows filtered to the debit leg. |
+| CT-7 | The Tax Summary counts a transfer only on its outgoing leg, and only when that leg's category is tax-included. Under a DEDUCTIBLE or CREDIT category it counts only when the leg moves money from an account that is not tax-advantaged into one of the owner's that is (`accounts.is_tax_advantaged`); a leg leaving a tax-advantaged account never counts, and one into an unflagged account, or into another person's, is left out and counted in `uncountedTransferCount`. | The query adds transfer rows filtered to the debit leg, drops a DEDUCTIBLE or CREDIT leg out of a flagged account, and marks one whose other account (the linked row's account, or a split line's `transfer_account_id`, on the same ledger) is not flagged. |
 | CT-8 | Import never invents a tax meaning it cannot resolve. An unknown edition or refnum keeps the grouping under neutral names, with a warning. | Section 10.4 |
 | CT-9 | Groups, forms and lines are reference data owned by the ledger owner, and joint-account grantees see them as they see the owner's categories. | The same policy as `backend/src/categories/joint-categories.service.ts` |
 
@@ -142,6 +142,7 @@ sections: [{
 totals: { taxableIncome, nonTaxableIncome, deductible, deductibleClaimable,
           credit, creditClaimable, taxPaid }   each as { headline, known }, like today's totals
 untrackedCategoryCount: number  (expense/income categories with activity in the year that are not tax-included)
+uncountedTransferCount: number  (tax-included DEDUCTIBLE/CREDIT transfers left out because the account they went into is not one of the owner's tax-advantaged accounts, CT-7)
 ```
 
 Amounts are signed by direction within their section: income positive, spending positive as spent, and a refund lowers its category (INV-REPORT-004). The FX handling (whole groups per category, INV-FX-001) is unchanged. Receipt coverage counts distinct register transactions (`transactions.id`) behind each row, with or without at least one `transaction_attachments` row. Investment postings count toward the amounts and toward neither coverage count. The legacy fields `incomeBySource`, `deductibleExpenses` and `allExpenses` were removed with the old keyword guess; the response carries only the shape above.
@@ -159,8 +160,11 @@ Amounts are signed by direction within their section: income positive, spending 
 | Salary | true | TAXABLE_INCOME | - | +80,000 | Taxable income | 80,000 | 80,000 |
 | Dining : Client meals | true | DEDUCTIBLE | 50 | -1,200 | Deductible | 1,200 | 600 |
 | Healthcare : Dental | true | CREDIT | - | -900, refund +100 | Tax credit | 800 | 800 |
-| RRSP (transfer, outgoing leg) | true | DEDUCTIBLE | - | -5,000 | Deductible | 5,000 | 5,000 |
+| RRSP (transfer, outgoing leg, chequing into the flagged RRSP) | true | DEDUCTIBLE | - | -5,000 | Deductible | 5,000 | 5,000 |
 | RRSP (same transfer, incoming leg) | true | DEDUCTIBLE | - | +5,000 | not counted (CT-7) | - | - |
+| RRSP withdrawal (outgoing leg in the flagged RRSP) | true | DEDUCTIBLE | - | -2,000 | not counted, not in `uncountedTransferCount` (CT-7) | - | - |
+| RRSP to TFSA (both flagged) | true | DEDUCTIBLE | - | -1,000 | not counted, not in `uncountedTransferCount` (CT-7) | - | - |
+| RRSP (chequing to an unflagged savings account) | true | DEDUCTIBLE | - | -500 | not counted; counted in `uncountedTransferCount` and named in the report's note | - | - |
 | Taxes : Federal | true | TAX_PAID | - | -12,000 | Tax paid | 12,000 | 12,000 |
 | Groceries | false | DEDUCTIBLE (kept) | - | -7,000 | not shown; counted in `untrackedCategoryCount` | - | - |
 | Donations | true | DEDUCTIBLE, no form | - | -300 | Deductible, form "Unassigned" | 300 | 300 |
@@ -219,7 +223,7 @@ For each file with no catalogue, one form is created, named "Microsoft Money tax
 |---|---|
 | Category service | every section 6 cell, accepted and rejected; the CT-1 clear on a type-changing move; CT-2 line-form mismatch; CT-3 percentage on a non-deductible treatment; CT-5 duplicate abbreviation; effective group and mark through two ancestors; `applyTaxToDescendants` skipping a descendant the treatment does not fit |
 | Budgets | effective budget group: explicit line, inherited, income mark ignored; the Health Score and 50/30/20 totals equal before and after for a user with no marks |
-| Tax Summary | the section 9 table row for row; a split transaction with two tax categories; a foreign-currency row with no rate (excluded whole, named); a tax year starting 6 April; receipt coverage with one attachment on a split parent |
+| Tax Summary | the section 9 table row for row, the tax-advantaged rows through a whole transfer and a split's transfer line; a split transaction with two tax categories; a foreign-currency row with no rate (excluded whole, named); a tax year starting 6 April; receipt coverage with one attachment on a split parent |
 | Money import | the 10.1 facts as fixture-wide tests (lConcept in the table, lType 0-3, TXSRC resolving); kasko-derived row builders for TAX_PAID and copy; German fixture: 21 neutral lines and no catalogue lookups; the Spanish fixture's lcid with no catalogue |
 | Search and reports | `group:` contains and exact, split-category match; CATEGORY_GROUP group-by totals equal the category totals summed |
 | Frontend | category form field visibility by type and tick state; create-new group, form and line; the forms manager; the Tax Summary drill hrefs |
@@ -247,9 +251,9 @@ Every task of the retired task list is built. What remains open:
 
 **Decided, scheduled for later**
 
-- **CT-7 and withdrawals.** The Tax Summary counts any outgoing transfer leg under a tax-included category, so an RRSP withdrawal categorised under "RRSP contributions" counts as deductible. Decided 2026-12-12: a tax-advantaged account flag, counting only a leg that moves money into a flagged account; scheduled as issue #3002.
-
 **Built after the plan was retired**
+
+- **CT-7 and withdrawals** (issue #3002). The Tax Summary counted any outgoing transfer leg under a tax-included category, so an RRSP withdrawal categorised under "RRSP contributions" counted as deductible. Decided 2026-12-12 (Ken): a tax-advantaged account flag, `accounts.is_tax_advantaged`, like Money's tax-deferred account setting, set in the account form on every type that holds money. A DEDUCTIBLE or CREDIT transfer counts only from an unflagged account into a flagged one of the owner's. Rejected: an account-type heuristic (an HSA or RESP held as a savings account, and RRSP-to-TFSA moves) and a per-category account link (set up per category, and the Money import cannot fill it). A **cross-owner transfer** (the other account belongs to someone else, and may not be visible under row-level security) is not counted and is counted in `uncountedTransferCount`: the owner's ledger cannot see whether the money reached a tax-advantaged account. TAXABLE_INCOME, NON_TAXABLE_INCOME, TAX_PAID and INFORMATIONAL keep the outgoing-leg rule. The demo RRSP is flagged. The Money import does not set the flag: `ACCT.fTaxRel` and `ACCT.fRetirement` exist in every edition measured but are false on every fixture row, so which one is Money's tax-deferred setting is unmeasured (`docs/ms-money-data-model.md`, "ACCT").
 
 - **Canadian refnums for QIF.** QIF import resolves a refnum against the combined US and Canada catalogue; the two ranges do not overlap, so no locale is needed.
 - **Drill-down from Income vs Expenses group rows** (`group:="Name"`, or `-group:*` for No group), and from a custom report saved with several groups, through the transaction search's value list `group:="A"|"B"` (`docs/specs/advanced-search.md` section 4.1).
