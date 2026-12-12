@@ -376,7 +376,7 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
               onChange={(e) => weekStartsOn.set(Number(e.target.value))}
             />
 
-            <fieldset>
+            <fieldset {...tourAnchor(TOUR_ANCHORS.settingsTaxYearStart)}>
               <legend className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 {t('taxYearStartLabel')}
               </legend>

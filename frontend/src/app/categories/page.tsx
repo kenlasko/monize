@@ -39,6 +39,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage } from '@/lib/errors';
 import { searchIncludes } from '@/lib/helpers/search-match';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const logger = createLogger('Categories');
 
@@ -244,7 +245,9 @@ function CategoriesContent() {
               <Button variant="outline" onClick={() => setShowGroupsDialog(true)}>
                 {t('page.manageGroupsButton')}
               </Button>
-              <Button onClick={openCreate}>{t('page.newButton')}</Button>
+              <Button onClick={openCreate} {...tourAnchor(TOUR_ANCHORS.categoriesNewButton)}>
+                {t('page.newButton')}
+              </Button>
             </div>
           }
         />
@@ -335,10 +338,14 @@ function CategoriesContent() {
         </div>
 
         {/* Form Modal */}
-        <Modal isOpen={showForm} onClose={close} {...modalProps} maxWidth="lg" className="p-6">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">
-            {isEditing ? t('page.modalTitleEdit') : t('page.modalTitleNew')}
-          </h2>
+        <Modal
+          isOpen={showForm}
+          onClose={close}
+          {...modalProps}
+          maxWidth="5xl"
+          className="p-6"
+          title={isEditing ? t('page.modalTitleEdit') : t('page.modalTitleNew')}
+        >
           <CategoryForm
             category={editingItem}
             categories={categories}

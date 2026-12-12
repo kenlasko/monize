@@ -10,6 +10,7 @@ function managerWith(live: {
   forms?: string[];
   lines?: Array<{ id: string; formId: string }>;
   takenAbbreviations?: string[];
+  payeeAbbreviations?: string[];
 }): EntityManager {
   const query = jest.fn(async (sql: string, params: unknown[]) => {
     if (sql.includes("FROM category_groups")) {
@@ -25,13 +26,19 @@ function managerWith(live: {
         ? [{}]
         : [];
     }
+    if (sql.includes("FROM payees")) {
+      // Folded on both sides, as the SQL folds.
+      const wanted = (params[1] as string[]).map((w) => w.toLowerCase());
+      return (live.payeeAbbreviations ?? [])
+        .filter((a) => wanted.includes(a.toLowerCase()))
+        .map((abbreviation) => ({ name: "A payee", abbreviation }));
+    }
     if (sql.includes("FROM categories")) {
-      const wanted = String(params[1]).toLowerCase();
-      return (live.takenAbbreviations ?? []).some(
-        (a) => a.toLowerCase() === wanted,
-      )
-        ? [{}]
-        : [];
+      // Folded on both sides, as the SQL folds.
+      const wanted = (params[1] as string[]).map((w) => w.toLowerCase());
+      return (live.takenAbbreviations ?? [])
+        .filter((a) => wanted.includes(a.toLowerCase()))
+        .map((abbreviation) => ({ name: "A category", abbreviation }));
     }
     throw new Error(`unexpected query: ${sql}`);
   });
@@ -115,6 +122,18 @@ describe("withLiveCategoryReferences", () => {
       forms: ["f1"],
       lines: [{ id: "l1", formId: "f1" }],
       takenAbbreviations: ["rn"],
+    });
+    await expect(
+      withLiveCategoryReferences(m, "u1", "c1", full),
+    ).resolves.toEqual({ ...full, abbreviation: null });
+  });
+
+  it("drops an abbreviation a payee has taken since (PAYEE-ABBR-1), ignoring case", async () => {
+    const m = managerWith({
+      groups: ["g1"],
+      forms: ["f1"],
+      lines: [{ id: "l1", formId: "f1" }],
+      payeeAbbreviations: ["rn"],
     });
     await expect(
       withLiveCategoryReferences(m, "u1", "c1", full),

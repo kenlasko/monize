@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "Pelaporan pajak",
+        "steps": {
+          "welcome": {
+            "title": "Pelaporan pajak, sesuai keinginan Anda",
+            "body": "Beri tahu Monize kategori mana yang masuk ke pajak Anda, formulir dan baris mana untuk masing-masing, dan akun mana yang bebas pajak. Laporan **Ringkasan Pajak** menjumlahkan semuanya untuk tahun pajak Anda. Tur ini menunjukkan letak setiap pengaturan."
+          },
+          "taxFormsCard": {
+            "title": "Formulir & baris pajak",
+            "body": "Di **Alat**, **Pajak**, kartu ini memuat formulir pajak yang Anda laporkan. Monize tidak menyertakan formulir bawaan, jadi Anda menambahkan formulir yang Anda ajukan."
+          },
+          "formsAndLines": {
+            "title": "Formulir dan barisnya",
+            "body": "Tambahkan formulir di sebelah kiri, seperti **T1 General** atau **Schedule A**, lalu pilih formulir itu untuk menambahkan barisnya di sebelah kanan, dengan nomor baris jika formulirnya punya. Setiap formulir dan baris menunjukkan berapa kategori yang memakainya. Menghapusnya tidak pernah menghapus kategori; kategori hanya kehilangan tautannya."
+          },
+          "suggest": {
+            "title": "Mulai lebih cepat",
+            "body": "**Sarankan kategori pajak** menampilkan kategori pengeluaran yang namanya tampak terkait pajak, seperti biaya medis atau sumbangan amal, yang belum masuk laporan pajak. Tidak ada yang berubah sampai Anda mencentang yang diinginkan dan memilih **Sertakan**."
+          },
+          "openCategory": {
+            "title": "Buka kategori",
+            "body": "Klik **+ Kategori Baru**, atau pilih **Edit** pada kategori yang sudah ada. Tur berlanjut setelah formulir terbuka."
+          },
+          "categoryTax": {
+            "title": "Bagian Pajak",
+            "body": "Centang **Sertakan di laporan pajak**, lalu pilih **Perlakuan pajak**: penghasilan kena pajak atau tidak kena pajak, dapat dikurangkan, kredit, pajak yang dibayar, atau informasi. Kategori yang dapat dikurangkan atau kredit bisa mengklaim sebagian jumlahnya saja melalui **Persentase**. Pilih **Formulir pajak** dan **Baris formulir** (keduanya bisa dibuat langsung di sini), dan gunakan **Salinan formulir** untuk memisahkan salinan yang berbeda, misalnya satu per properti sewaan. Pada kategori induk, **Terapkan ke subkategori** menyalin pengaturan ini ke bawah."
+          },
+          "closeCategory": {
+            "title": "Simpan atau batal",
+            "body": "Klik **Buat Kategori** atau **Perbarui Kategori** untuk menyimpan perubahan, atau **Batal** untuk membiarkan kategori seperti semula."
+          },
+          "openAccount": {
+            "title": "Tandai akun bebas pajak Anda",
+            "body": "Pilih **Edit** pada akun pensiun atau tabungan seperti RRSP, IRA, atau HSA. Sakelar ini muncul pada akun yang menyimpan uang, bukan pada kartu kredit atau pinjaman. Tur berlanjut setelah sakelar tampil di layar."
+          },
+          "taxAdvantaged": {
+            "title": "Bebas pajak",
+            "body": "Aktifkan ini untuk akun yang mendapat perlakuan pajak khusus. Transfer yang dapat dikurangkan atau kredit, seperti setoran RRSP, hanya dihitung saat uang masuk **ke** salah satu akun ini, sehingga penarikan tidak pernah dihitung sebagai potongan."
+          },
+          "closeAccount": {
+            "title": "Simpan atau batal",
+            "body": "Klik **Perbarui Akun** untuk menyimpan perubahan, atau **Batal** untuk membiarkan akun seperti semula."
+          },
+          "taxYearStart": {
+            "title": "Kapan tahun pajak Anda dimulai",
+            "body": "Biarkan **1 Januari** untuk tahun pajak kalender, atau pilih tanggal mulai lain, seperti 6 April untuk tahun pajak Inggris. Ringkasan Pajak mengikuti tanggal ini."
+          },
+          "summaryToolbar": {
+            "title": "Ringkasan Pajak",
+            "body": "Di **Laporan**, **Ringkasan Pajak** mencakup satu tahun pajak setiap kali. Pilih tahunnya di sini, lalu ekspor sebagai CSV atau PDF untuk diserahkan ke konsultan pajak Anda."
+          },
+          "summaryBody": {
+            "title": "Isi laporan",
+            "body": "Total per perlakuan ada di bagian atas. Di bawahnya, setiap bagian mengelompokkan kategori Anda menurut formulir pajak dan baris, dengan **Total**, jumlah **Dapat diklaim** setelah persentase, dan di **Kuitansi**, berapa transaksi yang memiliki kuitansi terlampir. Klik baris atau kategori untuk melihat transaksinya, atau jumlah kuitansi untuk menemukan transaksi yang masih belum punya kuitansi."
+          },
+          "done": {
+            "title": "Siap untuk musim pajak",
+            "body": "Ringkasan Pajak hanya untuk referensi, jadi cocokkan dengan formulir resmi Anda. Putar ulang tur ini kapan saja dari **Pengaturan**, di bagian **Tur Berpandu**."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

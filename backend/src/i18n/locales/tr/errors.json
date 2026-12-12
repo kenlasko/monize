@@ -412,6 +412,12 @@
     "nameConflict": "\"{{ name }}\" adlı bir kategori grubu zaten var",
     "unknownName": "\"{{ name }}\" adlı kategori grubu yok. list_categories'in döndürdüğü bir grup adını veya \"Grup yok\" değerini kullanın."
   },
+  "abbreviations": {
+    "taken": "\"{{ abbreviation }}\" kısaltması zaten başka bir alacaklı veya kategori tarafından kullanılıyor",
+    "takenAny": "Bu kısaltmalardan biri zaten başka bir alacaklı veya kategori tarafından kullanılıyor",
+    "takenByCategory": "\"{{ abbreviation }}\" kısaltması zaten {{ name }} kategorisi tarafından kullanılıyor",
+    "takenByPayee": "\"{{ abbreviation }}\" kısaltması zaten {{ name }} alacaklısı tarafından kullanılıyor"
+  },
   "common": {
     "invalidUuid": "Geçersiz UUID: {{ id }}",
     "invalidCategoryId": "Geçersiz kategori kimliği: {{ id }}",

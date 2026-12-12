@@ -238,6 +238,47 @@ describe('CategoryForm icon field', () => {
   });
 });
 
+describe('CategoryForm inherited icon', () => {
+  const parent = { id: 'p1', name: 'Food', parentId: null, categoryType: 'expense' as const, icon: 'utensils', effectiveIcon: 'utensils' };
+  const bare = { id: 'p2', name: 'Misc', parentId: null, categoryType: 'expense' as const, icon: null, effectiveIcon: null };
+  const child = (icon: string) =>
+    ({ id: 'c1', name: 'Dining', parentId: 'p1', categoryType: 'expense' as const, description: '', color: '', icon }) as any;
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  const onCancel = vi.fn();
+
+  it('shows the parent icon on a subcategory with none, and says the parent supplies it', () => {
+    render(<CategoryForm category={child('')} categories={[parent, bare] as any[]} onSubmit={onSubmit} onCancel={onCancel} />);
+    expect(screen.getByTestId('icon-picker-inherited')).toBeInTheDocument();
+    expect(screen.getByText('Using the icon of Food. Pick another to override it.')).toBeInTheDocument();
+  });
+
+  it('names "No icon" as inheriting from the parent and points back to it on an override', async () => {
+    const { container } = render(
+      <CategoryForm category={child('car')} categories={[parent, bare] as any[]} onSubmit={onSubmit} onCancel={onCancel} />,
+    );
+    expect(screen.getByText('Choose "No icon (inherit from parent)" to use the icon of Food again.')).toBeInTheDocument();
+    const trigger = screen.getByText('Icon').parentElement!.querySelector('button')!;
+    await act(async () => { fireEvent.click(trigger); });
+    await act(async () => { fireEvent.click(screen.getByText('No icon (inherit from parent)')); });
+    expect((container.querySelector('input[name="icon"]') as HTMLInputElement).value).toBe('');
+    expect(screen.getByText('Using the icon of Food. Pick another to override it.')).toBeInTheDocument();
+  });
+
+  it('shows no hint for an own icon when the parent has none to go back to', () => {
+    const misc = { ...child('car'), parentId: 'p2' };
+    render(<CategoryForm category={misc} categories={[parent, bare] as any[]} onSubmit={onSubmit} onCancel={onCancel} />);
+    expect(screen.queryByText(/use the icon of Misc again/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Misc has no icon/)).not.toBeInTheDocument();
+  });
+
+  it('says so when the parent has no icon to inherit', () => {
+    const misc = { ...child(''), parentId: 'p2' };
+    render(<CategoryForm category={misc} categories={[parent, bare] as any[]} onSubmit={onSubmit} onCancel={onCancel} />);
+    expect(screen.queryByTestId('icon-picker-inherited')).toBeNull();
+    expect(screen.getByText('Misc has no icon, so this category has none unless you pick one.')).toBeInTheDocument();
+  });
+});
+
 describe('CategoryForm automatic sign', () => {
   const parent = {
     id: 'p1', name: 'Food', parentId: null, categoryType: 'expense' as const,
@@ -417,7 +458,10 @@ describe('CategoryForm automatic sign', () => {
       );
       const treatment = screen.getByLabelText('Tax treatment') as HTMLSelectElement;
       expect(treatment).not.toBeDisabled();
-      await act(async () => { fireEvent.click(screen.getByLabelText('Include on tax reports')); });
+      const include = screen.getByRole('switch', { name: 'Include on tax reports' });
+      expect(include).toHaveAttribute('aria-checked', 'true');
+      await act(async () => { fireEvent.click(include); });
+      expect(include).toHaveAttribute('aria-checked', 'false');
       expect(treatment).toBeDisabled();
       expect(screen.getByLabelText('Form copy')).toBeDisabled();
       await act(async () => { fireEvent.click(submitButton()); });
@@ -476,7 +520,9 @@ describe('CategoryForm automatic sign', () => {
         await act(async () => { fireEvent.change(input, { target: { value: text } }); });
         await act(async () => { fireEvent.click(screen.getByText(`Create "${text}"`)); });
       };
+      // A typed group is created from the Create row at once, as a payee is.
       await create('No group', 'Home');
+      expect(screen.queryByRole('dialog', { name: 'New category group' })).not.toBeInTheDocument();
       await create('Search forms and lines, or type a new form', 'Form 9');
       await create('Search lines, or type a new line', 'Line 9');
 
@@ -492,7 +538,23 @@ describe('CategoryForm automatic sign', () => {
       const child = base({ id: 'c2', name: 'Rent', parentId: 'p1' });
       await renderEdit(child, [parent, child]);
       expect(screen.getByText('Inherited from parent: Housing')).toBeInTheDocument();
-      expect(screen.getByText('Inherited from parent: Necessary')).toBeInTheDocument();
+      const mark = screen.getByLabelText('Mark as (budgeting and trending)') as HTMLSelectElement;
+      expect(mark.value).toBe('');
+      expect(mark.selectedOptions[0].textContent).toBe('Necessary (inherited from parent)');
+      expect(screen.getByText('Inherited from Home. Choose another mark to override it.')).toBeInTheDocument();
+      await act(async () => { fireEvent.change(mark, { target: { value: 'WANT' } }); });
+      expect(
+        screen.getByText('Choose "Necessary (inherited from parent)" to use the mark of Home again.'),
+      ).toBeInTheDocument();
+    });
+
+    it('keeps the plain inherit option when the parent has no mark', async () => {
+      const parent = base({ id: 'p1', name: 'Home' });
+      const child = base({ id: 'c2', name: 'Rent', parentId: 'p1' });
+      await renderEdit(child, [parent, child]);
+      const mark = screen.getByLabelText('Mark as (budgeting and trending)') as HTMLSelectElement;
+      expect(mark.selectedOptions[0].textContent).toBe('Inherit from parent');
+      expect(screen.queryByText(/Choose another mark/)).not.toBeInTheDocument();
     });
 
     it('offers "apply to subcategories" only on a parent and sends the flag', async () => {
@@ -500,7 +562,10 @@ describe('CategoryForm automatic sign', () => {
       const kids = [base({ id: 'k1', name: 'Rent', parentId: 'p1' }), base({ id: 'k2', name: 'Fix', parentId: 'p1' })];
       const onSubmit = vi.fn().mockResolvedValue({ taxAppliedToDescendants: { changed: 2, skippedCategoryIds: [] } });
       await renderEdit(parent, [parent, ...kids], onSubmit);
-      await act(async () => { fireEvent.click(screen.getByLabelText('Apply to 2 subcategories')); });
+      const apply = screen.getByRole('switch', { name: 'Apply to 2 subcategories' });
+      expect(apply).toHaveAttribute('aria-checked', 'false');
+      await act(async () => { fireEvent.click(apply); });
+      expect(apply).toHaveAttribute('aria-checked', 'true');
       await act(async () => { fireEvent.click(submitButton()); });
       expect(lastSubmit(onSubmit).applyTaxToDescendants).toBe(true);
       expect(toast.success).toHaveBeenCalledWith('Tax settings applied to 2 subcategories');

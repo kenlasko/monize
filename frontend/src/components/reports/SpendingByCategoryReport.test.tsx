@@ -61,8 +61,12 @@ vi.mock("@/components/ui/DateRangeSelector", () => ({
 }));
 
 vi.mock("@/components/ui/ChartViewToggle", () => ({
-  ChartViewToggle: ({ onChange }: any) => (
-    <div data-testid="chart-view-toggle">
+  ChartViewToggle: ({ onChange, options, disabledOptions }: any) => (
+    <div
+      data-testid="chart-view-toggle"
+      data-options={(options ?? []).join(",")}
+      data-disabled-options={(disabledOptions ?? []).join(",")}
+    >
       <button data-testid="toggle-bar" onClick={() => onChange("bar")}>Bar</button>
       <button data-testid="toggle-pie" onClick={() => onChange("pie")}>Pie</button>
       <button data-testid="toggle-table" onClick={() => onChange("table")}>Table</button>
@@ -1034,6 +1038,34 @@ describe("SpendingByCategoryReport: a reload is not the previous answer", () => 
           expect.objectContaining({ categoryGroupIds: ["g-1"] }),
         );
       });
+    });
+
+    it("places the group picker directly after the account picker", async () => {
+      render(<SpendingByCategoryReport />);
+      const picker = await screen.findByLabelText("Category groups");
+      const accounts = screen.getByRole("button", { name: "Filter by account" });
+      const pair = picker.closest("div.flex") as HTMLElement;
+      expect(pair.contains(accounts)).toBe(true);
+      expect(pair.querySelector('[role="group"]')).toBeNull();
+    });
+
+    it("keeps every view option in the toolbar when a group's share is unknown, disabling pie", async () => {
+      mockGetCategories.mockResolvedValue([cat("c-1", null, "g-1")]);
+      const report = byGroupReport(["c-1"]);
+      mockGetSpendingByCategory.mockResolvedValue({
+        ...report,
+        categoryGroups: report.categoryGroups.map((g) => ({ ...g, percentage: undefined })),
+      });
+      render(<SpendingByCategoryReport />);
+      const toggle = await screen.findByTestId("chart-view-toggle");
+      expect(toggle).toHaveAttribute("data-options", "pie,bar,table");
+      await act(async () => {
+        fireEvent.click(await screen.findByRole("button", { name: "By group" }));
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId("chart-view-toggle")).toHaveAttribute("data-disabled-options", "pie");
+      });
+      expect(screen.getByTestId("chart-view-toggle")).toHaveAttribute("data-options", "pie,bar,table");
     });
 
     it("asks for groupBy=categoryGroup and renders the group rows, naming No group", async () => {

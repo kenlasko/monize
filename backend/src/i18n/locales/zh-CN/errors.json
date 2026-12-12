@@ -412,6 +412,12 @@
     "nameConflict": "名为“{{ name }}”的分类分组已存在",
     "unknownName": "没有名为“{{ name }}”的分类分组。请使用 list_categories 返回的分组名称，或 \"No group\"。"
   },
+  "abbreviations": {
+    "taken": "缩写“{{ abbreviation }}”已被其他收款人或类别使用",
+    "takenAny": "其中一个缩写已被其他收款人或类别使用",
+    "takenByCategory": "缩写“{{ abbreviation }}”已被类别 {{ name }} 使用",
+    "takenByPayee": "缩写“{{ abbreviation }}”已被收款人 {{ name }} 使用"
+  },
   "common": {
     "invalidUuid": "无效的 UUID：{{ id }}",
     "invalidCategoryId": "无效的分类 ID：{{ id }}",

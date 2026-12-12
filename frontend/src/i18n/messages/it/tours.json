@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "Report fiscali",
+        "steps": {
+          "welcome": {
+            "title": "Report fiscali, a modo tuo",
+            "body": "Indica a Monize quali categorie vanno nella tua dichiarazione, su quale modulo e riga va ciascuna e quali conti sono fiscalmente agevolati. Il report **Riepilogo imposte** somma tutto per il tuo anno fiscale. Questo tour ti mostra dove si trova ogni impostazione."
+          },
+          "taxFormsCard": {
+            "title": "Moduli e righe fiscali",
+            "body": "In **Strumenti**, **Tasse**, questa scheda contiene i moduli fiscali che compili. Monize non include moduli propri, quindi aggiungi quelli che presenti."
+          },
+          "formsAndLines": {
+            "title": "I moduli e le loro righe",
+            "body": "Aggiungi un modulo a sinistra, come **T1 General** o **Schedule A**, poi sceglilo per aggiungere le sue righe a destra, con un numero di riga se il modulo ne ha uno. Ogni modulo e riga mostra quante categorie lo usano. Eliminarne uno non elimina mai una categoria; la categoria perde solo il collegamento."
+          },
+          "suggest": {
+            "title": "Parti avvantaggiato",
+            "body": "**Suggerisci categorie fiscali** elenca le categorie di spesa il cui nome sembra legato alle tasse, come spese mediche o donazioni benefiche, che non sono ancora nei report fiscali. Non cambia nulla finché non spunti quelle che vuoi e scegli **Includi**."
+          },
+          "openCategory": {
+            "title": "Apri una categoria",
+            "body": "Fai clic su **+ Nuova categoria**, oppure scegli **Modifica** su una categoria esistente. Il tour continua quando il modulo si apre."
+          },
+          "categoryTax": {
+            "title": "La sezione fiscale",
+            "body": "Spunta **Includi nei report fiscali**, poi scegli il **Trattamento fiscale**: reddito imponibile o non imponibile, deducibile, credito, imposta pagata o informativo. Una categoria deducibile o di credito può richiedere solo una parte del suo importo tramite **Percentuale**. Scegli il **Modulo fiscale** e la **Riga del modulo** (puoi crearli entrambi direttamente qui) e usa **Copia del modulo** per tenere distinte copie separate, ad esempio una per ogni immobile in affitto. Su una categoria principale, **Applica alle sottocategorie** copia queste impostazioni verso il basso."
+          },
+          "closeCategory": {
+            "title": "Salva o annulla",
+            "body": "Fai clic su **Crea categoria** o **Aggiorna categoria** per mantenere le modifiche, oppure su **Annulla** per lasciare la categoria com'era."
+          },
+          "openAccount": {
+            "title": "Segna i conti fiscalmente agevolati",
+            "body": "Scegli **Modifica** su un conto pensionistico o di risparmio come un RRSP, IRA o HSA. L'interruttore compare sui conti che contengono denaro, non su carte di credito o prestiti. Il tour continua quando è sullo schermo."
+          },
+          "taxAdvantaged": {
+            "title": "Fiscalmente agevolato",
+            "body": "Attivalo per i conti che godono di un trattamento fiscale. Un trasferimento deducibile o di credito, come un versamento in un RRSP, viene conteggiato solo quando il denaro entra **in** uno di questi conti, quindi un prelievo non viene mai conteggiato come deduzione."
+          },
+          "closeAccount": {
+            "title": "Salva o annulla",
+            "body": "Fai clic su **Aggiorna conto** per mantenere la modifica, oppure su **Annulla** per lasciare il conto com'era."
+          },
+          "taxYearStart": {
+            "title": "Quando inizia il tuo anno fiscale",
+            "body": "Lascia **1° gennaio** per un anno fiscale solare, oppure scegli un'altra data di inizio, come il 6 aprile per un anno fiscale britannico. Il Riepilogo imposte segue questa data."
+          },
+          "summaryToolbar": {
+            "title": "Il Riepilogo imposte",
+            "body": "In **Report**, il **Riepilogo imposte** copre un anno fiscale alla volta. Scegli qui l'anno ed esportalo in CSV o PDF da consegnare al tuo consulente fiscale."
+          },
+          "summaryBody": {
+            "title": "Cosa mostra il report",
+            "body": "In alto ci sono i totali per trattamento. Sotto, ogni sezione raggruppa le tue categorie per modulo fiscale e riga, con un **Totale**, l'importo **Richiedibile** dopo l'eventuale percentuale e, in **Ricevute**, quante transazioni hanno una ricevuta allegata. Fai clic su una riga o una categoria per vederne le transazioni, oppure sul numero di ricevute per trovare quelle ancora senza ricevuta."
+          },
+          "done": {
+            "title": "Pronto per le tasse",
+            "body": "Il Riepilogo imposte è solo un riferimento, quindi confrontalo con i tuoi moduli ufficiali. Rivedi questo tour quando vuoi da **Impostazioni**, in **Tour guidati**."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

@@ -13,6 +13,7 @@ import {
 import { DataSource, In } from "typeorm";
 import { I18nService } from "nestjs-i18n";
 import { withScopedDb } from "../../common/db/scoped-db";
+import { lockAbbreviationNamespace } from "../../common/db/locks";
 import {
   withRequestSource,
   withUserContext,
@@ -695,6 +696,12 @@ export class MnyImportService {
     kmySync?: KmySyncResult;
   }> {
     return withScopedDb(this.dataSource, async (manager) => {
+      // A file that writes payee or category abbreviations meets the namespace
+      // trigger after locking rows of its own, so its lock comes first, before
+      // any row lock this long transaction takes (PAYEE-ABBR-1).
+      if (writesAbbreviations(parsed)) {
+        await lockAbbreviationNamespace(manager, userId);
+      }
       await context.reportProgress({
         phase: "reference",
         processed: 0,
@@ -826,10 +833,11 @@ export class MnyImportService {
         },
       );
 
-      // KMyMoney payee aliases, default categories and contact details: after
-      // the rule pass, so this import's own rows keep the payee KMyMoney
-      // assigned (the pass resolves names through aliases). A no-op, without a
-      // query, for a payee list that carries none (every Money file).
+      // KMyMoney payee aliases, default categories and contact details, and
+      // Money payee abbreviations: after the rule pass, so this import's own
+      // rows keep the payee KMyMoney assigned (the pass resolves names through
+      // aliases). A no-op, without a query, for a payee list that carries
+      // none of them.
       const payeeExtras = await writePayeeExtras(manager, userId, {
         // KMyMoney sync: only the payees it did not already map (spec 6.4).
         payees: file.payees.payees,
@@ -1253,4 +1261,15 @@ export class MnyImportService {
     );
     return preferredCurrency(preference);
   }
+}
+
+/** Whether the file sets any payee or category abbreviation. */
+export function writesAbbreviations(parsed: MnyParsedFile): boolean {
+  if (parsed.payees.payees.some((p) => (p.abbreviations?.length ?? 0) > 0)) {
+    return true;
+  }
+  for (const attributes of parsed.categoryAttributes?.byHandle.values() ?? []) {
+    if (attributes.abbreviation !== null) return true;
+  }
+  return false;
 }

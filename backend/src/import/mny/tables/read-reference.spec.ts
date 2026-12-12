@@ -16,19 +16,19 @@ describe("readReferenceData", () => {
   it("reads payees, which are empty in every sample file", () => {
     const db = fakeMnyDatabase({
       PAY: {
-        columns: ["hpay", "szFull", "fHidden"],
+        columns: ["hpay", "szFull", "fHidden", "szAls"],
         rows: [
-          { hpay: 4, szFull: "  Acme Ltd  ", fHidden: false },
-          { hpay: 5, szFull: "#", fHidden: true },
+          { hpay: 4, szFull: "  Acme Ltd  ", fHidden: false, szAls: " ac " },
+          { hpay: 5, szFull: "#", fHidden: true, szAls: "" },
         ],
       },
     });
 
     expect(readReferenceData(db).payees).toEqual([
-      { handle: 4, name: "Acme Ltd", hidden: false },
+      { handle: 4, name: "Acme Ltd", hidden: false, abbreviation: "ac" },
       // Degenerate names survive the reader; filtering them is the mapper's
       // job, so the preview can report how many were skipped.
-      { handle: 5, name: "#", hidden: true },
+      { handle: 5, name: "#", hidden: true, abbreviation: null },
     ]);
   });
 

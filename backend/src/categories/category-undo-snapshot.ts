@@ -1,5 +1,6 @@
 import { EntityManager } from "typeorm";
 import { returnedRows } from "../common/db/query-result";
+import { findAbbreviationHolder } from "../common/abbreviation-namespace";
 import { Category } from "./entities/category.entity";
 import type { DescendantTaxFields } from "./category-classification";
 import {
@@ -84,11 +85,12 @@ export async function withLiveCategoryReferences(
     if (!line) next.taxFormLineId = null;
   }
   if (next.abbreviation) {
-    const [taken] = await manager.query(
-      `SELECT 1 FROM categories
-        WHERE user_id = $1 AND LOWER(abbreviation) = LOWER($2)
-          AND ($3::uuid IS NULL OR id <> $3::uuid)`,
-      [userId, next.abbreviation, categoryId],
+    // Another category or a payee may hold it now (PAYEE-ABBR-1).
+    const taken = await findAbbreviationHolder(
+      manager,
+      userId,
+      [next.abbreviation],
+      { categoryId: categoryId ?? undefined },
     );
     if (taken) next.abbreviation = null;
   }

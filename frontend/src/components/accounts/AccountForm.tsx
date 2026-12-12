@@ -1609,7 +1609,10 @@ export function AccountForm({
       )}
 
       {accountTypeTakesTaxAdvantaged(watchedAccountType) && (
-        <div className="flex items-start gap-3 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600">
+        <div
+          className="flex items-start gap-3 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600"
+          {...tourAnchor(TOUR_ANCHORS.accountTaxAdvantaged)}
+        >
           <Controller
             name="isTaxAdvantaged"
             control={control}

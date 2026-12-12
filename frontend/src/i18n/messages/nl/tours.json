@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "Belastingrapportage",
+        "steps": {
+          "welcome": {
+            "title": "Belastingrapportage op jouw manier",
+            "body": "Vertel Monize welke categorieën in je belastingaangifte horen, op welk formulier en welke regel elk ervan komt, en welke rekeningen fiscaal voordelig zijn. Het rapport **Belastingoverzicht** telt alles op voor je belastingjaar. Deze rondleiding laat zien waar elke instelling staat."
+          },
+          "taxFormsCard": {
+            "title": "Belastingformulieren en regels",
+            "body": "Onder **Hulpmiddelen**, **Belastingen** bevat deze kaart de belastingformulieren waarop je aangifte doet. Monize levert zelf geen formulieren mee, dus je voegt de formulieren toe die je indient."
+          },
+          "formsAndLines": {
+            "title": "Formulieren en hun regels",
+            "body": "Voeg links een formulier toe, zoals **T1 General** of **Schedule A**, en kies het daarna om rechts de regels toe te voegen, met een regelnummer als het formulier dat heeft. Bij elk formulier en elke regel zie je hoeveel categorieën het gebruiken. Als je er een verwijdert, wordt nooit een categorie verwijderd; de categorie verliest alleen de koppeling."
+          },
+          "suggest": {
+            "title": "Een vliegende start",
+            "body": "**Belastingcategorieën voorstellen** toont uitgavencategorieën waarvan de naam met belasting te maken lijkt te hebben, zoals medische kosten of giften, die nog niet in belastingrapporten staan. Er verandert niets totdat je de gewenste aanvinkt en **opnemen** kiest."
+          },
+          "openCategory": {
+            "title": "Open een categorie",
+            "body": "Klik op **+ Nieuwe categorie**, of kies **Bewerken** bij een bestaande categorie. De rondleiding gaat verder zodra het formulier opent."
+          },
+          "categoryTax": {
+            "title": "Het belastinggedeelte",
+            "body": "Vink **Opnemen in belastingrapporten** aan en kies dan de **Fiscale behandeling**: belastbaar of onbelast inkomen, aftrekbaar, heffingskorting, betaalde belasting of informatief. Een aftrekbare categorie of kortingscategorie kan via **Percentage** maar een deel van het bedrag claimen. Kies het **Belastingformulier** en de **Formulierregel** (die kun je allebei hier meteen aanmaken), en gebruik **Formulierkopie** om aparte exemplaren gescheiden te houden, bijvoorbeeld één per verhuurpand. Bij een bovenliggende categorie kopieert **Toepassen op subcategorieën** deze instellingen naar beneden."
+          },
+          "closeCategory": {
+            "title": "Opslaan of annuleren",
+            "body": "Klik op **Categorie aanmaken** of **Categorie bijwerken** om je wijzigingen te bewaren, of op **Annuleren** om de categorie te laten zoals ze was."
+          },
+          "openAccount": {
+            "title": "Markeer je fiscaal voordelige rekeningen",
+            "body": "Kies **Bewerken** bij een pensioen- of spaarrekening, zoals een RRSP, IRA of HSA. De schakelaar verschijnt bij rekeningen met geld erop, niet bij creditcards of leningen. De rondleiding gaat verder zodra hij in beeld is."
+          },
+          "taxAdvantaged": {
+            "title": "Fiscaal voordelig",
+            "body": "Zet dit aan voor rekeningen met een fiscale behandeling. Een aftrekbare overboeking of kortingsoverboeking, zoals een RRSP-inleg, telt alleen mee als het geld **naar** een van deze rekeningen gaat, zodat een opname nooit als aftrek wordt meegeteld."
+          },
+          "closeAccount": {
+            "title": "Opslaan of annuleren",
+            "body": "Klik op **Rekening bijwerken** om de wijziging te bewaren, of op **Annuleren** om de rekening te laten zoals ze was."
+          },
+          "taxYearStart": {
+            "title": "Wanneer je belastingjaar begint",
+            "body": "Laat **1 januari** staan voor een belastingjaar gelijk aan het kalenderjaar, of kies een andere begindatum, zoals 6 april voor een Brits belastingjaar. Het Belastingoverzicht volgt deze datum."
+          },
+          "summaryToolbar": {
+            "title": "Het Belastingoverzicht",
+            "body": "In **Rapporten** beslaat het **Belastingoverzicht** telkens één belastingjaar. Kies hier het jaar en exporteer het als CSV of PDF voor je belastingadviseur."
+          },
+          "summaryBody": {
+            "title": "Wat het rapport laat zien",
+            "body": "Bovenaan staan de totalen per behandeling. Daaronder groepeert elke sectie je categorieën per belastingformulier en regel, met een **Totaal**, het bedrag onder **Claimbaar** na een eventueel percentage, en onder **Bonnen** hoeveel transacties een bon als bijlage hebben. Klik op een regel of categorie om de transacties te zien, of op het aantal bonnen om de transacties te vinden waar nog een bon ontbreekt."
+          },
+          "done": {
+            "title": "Klaar voor de belastingaangifte",
+            "body": "Het Belastingoverzicht is alleen ter referentie, dus controleer het aan de hand van je officiële formulieren. Speel deze rondleiding op elk moment opnieuw af via **Instellingen**, onder **Begeleide rondleidingen**."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

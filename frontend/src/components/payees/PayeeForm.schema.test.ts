@@ -154,4 +154,22 @@ describe('payee form schema', () => {
       false,
     );
   });
+
+  it('accepts up to ten abbreviations of up to twenty characters', () => {
+    const ten = Array.from({ length: 10 }, (_, i) => `${i}`.padEnd(20, 'x')).join(', ');
+    expect(parse({ abbreviations: ten }).success).toBe(true);
+    expect(parse({ abbreviations: '' }).success).toBe(true);
+  });
+
+  it('rejects an eleventh abbreviation and an over-long one with the localized message', () => {
+    const eleven = Array.from({ length: 11 }, (_, i) => `a${i}`).join(',');
+    expect(parse({ abbreviations: eleven }).error?.issues[0]).toMatchObject({
+      path: ['abbreviations'],
+      message: 'validation.abbreviationsTooMany',
+    });
+    expect(parse({ abbreviations: 'x'.repeat(21) }).error?.issues[0]).toMatchObject({
+      path: ['abbreviations'],
+      message: 'validation.abbreviationTooLong',
+    });
+  });
 });

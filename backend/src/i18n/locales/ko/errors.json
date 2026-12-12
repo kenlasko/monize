@@ -412,6 +412,12 @@
     "nameConflict": "\"{{ name }}\" 카테고리 그룹이 이미 있습니다",
     "unknownName": "\"{{ name }}\" 카테고리 그룹이 없습니다. list_categories가 반환하는 그룹 이름 또는 \"No group\"을 사용하세요"
   },
+  "abbreviations": {
+    "taken": "약어 \"{{ abbreviation }}\"은(는) 이미 다른 수취인 또는 카테고리에서 사용 중입니다",
+    "takenAny": "이 약어 중 하나가 이미 다른 수취인 또는 카테고리에서 사용 중입니다",
+    "takenByCategory": "약어 \"{{ abbreviation }}\"은(는) 이미 카테고리 {{ name }}에서 사용 중입니다",
+    "takenByPayee": "약어 \"{{ abbreviation }}\"은(는) 이미 수취인 {{ name }}에서 사용 중입니다"
+  },
   "common": {
     "invalidUuid": "유효하지 않은 UUID입니다: {{ id }}",
     "invalidCategoryId": "유효하지 않은 카테고리 ID입니다: {{ id }}",

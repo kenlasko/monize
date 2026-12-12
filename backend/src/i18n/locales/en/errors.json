@@ -412,6 +412,12 @@
     "nameConflict": "A category group named \"{{ name }}\" already exists",
     "unknownName": "No category group named \"{{ name }}\". Use a group name list_categories returns, or \"No group\"."
   },
+  "abbreviations": {
+    "taken": "The abbreviation \"{{ abbreviation }}\" is already used by another payee or category",
+    "takenAny": "One of these abbreviations is already used by another payee or category",
+    "takenByCategory": "The abbreviation \"{{ abbreviation }}\" is already used by the category {{ name }}",
+    "takenByPayee": "The abbreviation \"{{ abbreviation }}\" is already used by the payee {{ name }}"
+  },
   "common": {
     "invalidUuid": "Invalid UUID: {{ id }}",
     "invalidCategoryId": "Invalid category ID: {{ id }}",

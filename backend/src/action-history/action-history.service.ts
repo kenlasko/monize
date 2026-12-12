@@ -77,6 +77,7 @@ import { withResolvedMortgageTypeProperty } from "../accounts/legacy-mortgage-ty
 import { withResolvedCategoryTypeProperty } from "../categories/legacy-income-flag.util";
 import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
+import { withLivePayeeAbbreviations } from "../payees/payee-abbreviations.util";
 import { Tag } from "../tags/entities/tag.entity";
 import { stripTagFromSchedules } from "../tags/tag-references";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
@@ -97,7 +98,11 @@ import {
   isActionHistoryEntityType,
   undoNotSupportedFor,
 } from "./action-history-entity-type";
-import { acquireAdvisoryLock, LockScope } from "../common/db/locks";
+import {
+  acquireAdvisoryLock,
+  LockScope,
+  lockAbbreviationNamespace,
+} from "../common/db/locks";
 import { withSystemContext } from "../common/db/with-context";
 import {
   runOutsideActiveScopedManager,
@@ -696,6 +701,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "email",
     "phone",
     "is_active",
+    "abbreviations",
     "created_at",
   ]),
   tags: new Set([
@@ -1080,6 +1086,30 @@ export class ActionHistoryService {
     );
   }
 
+  /**
+   * A replayed payee or category may write abbreviations through the namespace
+   * trigger, whose lock comes before the history lock (PAYEE-ABBR-1). The
+   * entry is peeked before either lock, so only a payee's or a category's
+   * replay waits for it (a Money import holds it for its whole transaction);
+   * an entry that changes in between still replays, the trigger taking the
+   * lock itself.
+   */
+  private async lockNamespaceForReplay(
+    manager: EntityManager,
+    userId: string,
+    isUndone: boolean,
+    order: "ASC" | "DESC",
+  ): Promise<void> {
+    const next = await manager.getRepository(ActionHistory).findOne({
+      where: { userId, isUndone },
+      order: { createdAt: order },
+      select: { id: true, entityType: true },
+    });
+    if (next?.entityType === "payee" || next?.entityType === "category") {
+      await lockAbbreviationNamespace(manager, userId);
+    }
+  }
+
   async undo(userId: string): Promise<UndoRedoResult> {
     // One transaction from the read to the mark, behind a per-user advisory
     // lock (taken first, before any row lock): two concurrent undos queue here,
@@ -1087,6 +1117,7 @@ export class ActionHistoryService {
     const { action, afterCommit } = await withScopedDb(
       this.dataSource,
       async (manager) => {
+        await this.lockNamespaceForReplay(manager, userId, false, "DESC");
         await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
         const found = await manager.getRepository(ActionHistory).findOne({
           where: { userId, isUndone: false },
@@ -1124,6 +1155,7 @@ export class ActionHistoryService {
     const { action, afterCommit } = await withScopedDb(
       this.dataSource,
       async (manager) => {
+        await this.lockNamespaceForReplay(manager, userId, true, "ASC");
         await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
         const found = await manager.getRepository(ActionHistory).findOne({
           where: { userId, isUndone: true },
@@ -1177,7 +1209,20 @@ export class ActionHistoryService {
         await this.undoCategory(action, manager);
         return this.movedNothing();
       case "payee":
-        await this.undoSimpleEntity(action, manager, Payee, "payees");
+        await this.undoSimpleEntity(
+          {
+            ...action,
+            beforeData: await withLivePayeeAbbreviations(
+              manager,
+              action.userId,
+              action.entityId,
+              action.beforeData,
+            ),
+          },
+          manager,
+          Payee,
+          "payees",
+        );
         return this.movedNothing();
       case "tag":
         await this.undoSimpleEntity(action, manager, Tag, "tags");

@@ -54,6 +54,7 @@ import {
 import { qualifiedCategoryName } from "./category-name.util";
 import { searchIncludes } from "../common/helpers/search-match";
 import {
+  lockAbbreviationNamespace,
   lockCategoryOwnerExclusive,
   lockCategoryOwnerShared,
 } from "../common/db/locks";
@@ -71,6 +72,7 @@ import {
 } from "./category-type.util";
 import {
   ABBREVIATION_UNIQUE_INDEX,
+  CATEGORY_ABBREVIATION_TAKEN,
   ClearedCategoryValue,
   type ClearedCategoryValueRecord,
   publicClearedValue,
@@ -102,6 +104,10 @@ import {
   type BudgetMark,
   type TaxTreatment,
 } from "./category-tax.types";
+import {
+  abbreviationTaken,
+  isAbbreviationNamespaceViolation,
+} from "../common/abbreviation-namespace";
 
 /** A category as the single-category read answers it. */
 export type CategoryWithInherited = Category & {
@@ -197,6 +203,8 @@ export class CategoriesService {
     const abbreviation = normalizeAbbreviation(requestedAbbreviation) ?? null;
 
     const saved = await withScopedDb(this.dataSource, async (m) => {
+      // Before any other lock: the namespace trigger takes it too (PAYEE-ABBR-1).
+      if (abbreviation !== null) await lockAbbreviationNamespace(m, userId);
       if (options?.beforeWrite) await options.beforeWrite(m);
       let type: CategoryType = requestedType ?? "expense";
       if (createCategoryDto.parentId) {
@@ -288,6 +296,15 @@ export class CategoriesService {
         isUniqueViolationOf(error, ABBREVIATION_UNIQUE_INDEX)
       ) {
         throw abbreviationConflict(abbreviation);
+      }
+      // A payee took the code between the pre-check and the write
+      // (PAYEE-ABBR-1): the namespace trigger refused it.
+      if (abbreviation !== null && isAbbreviationNamespaceViolation(error)) {
+        throw abbreviationTaken(
+          CATEGORY_ABBREVIATION_TAKEN,
+          abbreviation,
+          null,
+        );
       }
       throw error;
     }
@@ -837,6 +854,11 @@ export class CategoriesService {
       taxAppliedToDescendants,
       descendantTaxIds,
     } = await withScopedDb(this.dataSource, async (m) => {
+      // A new abbreviation takes the namespace lock before the owner lock and
+      // every row lock, the order the namespace trigger needs (PAYEE-ABBR-1).
+      if (normalizeAbbreviation(updateCategoryDto.abbreviation)) {
+        await lockAbbreviationNamespace(m, userId);
+      }
       if (mayRetype) await lockCategoryOwnerExclusive(m, userId);
       return this.updateUnderLock(userId, id, updateCategoryDto, m);
     });

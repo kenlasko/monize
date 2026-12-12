@@ -1673,5 +1673,42 @@ describe('Combobox', () => {
       await typeQuery('gro');
       await waitFor(() => expect(listed()).toEqual(['Grocery Store']));
     });
+
+    describe('several abbreviations on one option (a payee)', () => {
+      const payees = [
+        { value: 'p1', label: 'Hardware Hut' },
+        { value: 'p2', label: 'Home Depot', abbreviation: ['hd', 'Depot'] },
+        { value: 'p3', label: 'Dining Room', abbreviation: [] },
+      ];
+
+      async function typePayee(value: string) {
+        render(<Combobox options={payees} onChange={onChange} />);
+        const input = screen.getByRole('textbox');
+        fireEvent.focus(input);
+        await new Promise((r) => setTimeout(r, 150));
+        fireEvent.change(input, { target: { value } });
+        return input;
+      }
+
+      it.each(['HD', 'depot'])('lists the option first when its abbreviation %s is typed, ignoring case', async (typed) => {
+        await typePayee(typed);
+        await waitFor(() => expect(listed()[0]).toContain('Home Depot'));
+      });
+
+      it('picks the abbreviated option with Enter', async () => {
+        const input = await typePayee('hd');
+        await waitFor(() => expect(listed()[0]).toContain('Home Depot'));
+        fireEvent.keyDown(input, { key: 'Enter' });
+        expect(onChange).toHaveBeenCalledWith('p2', 'Home Depot');
+      });
+
+      it('shows every abbreviation beside the label, and nothing for an empty list', () => {
+        render(<Combobox options={payees} onChange={onChange} />);
+        fireEvent.focus(screen.getByRole('textbox'));
+        const row = (label: string) => screen.getByText(label).closest('[data-option-index]')!;
+        expect(row('Home Depot')).toHaveTextContent('Home Depothd, Depot');
+        expect(row('Dining Room')).toHaveTextContent(/^Dining Room$/);
+      });
+    });
   });
 });

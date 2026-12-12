@@ -87,6 +87,10 @@
   },
   "form": {
     "nameLabel": "Name des Zahlungsempfängers",
+    "abbreviationsLabel": "Abkürzungen (optional)",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Eine dieser Abkürzungen wird bereits von einem anderen Zahlungsempfänger oder einer anderen Kategorie verwendet",
+    "abbreviationsHelp": "Kurzcodes, die diesen Zahlungsempfänger aufrufen, wenn sie in einer Buchung oder bei der Schnellerfassung eingegeben werden. Trennen Sie sie durch Kommas; jede muss unter Ihren Zahlungsempfängern und Kategorien eindeutig sein.",
     "categoryLabel": "Standardkategorie",
     "notesLabel": "Notizen (optional)",
     "websiteLabel": "Website",
@@ -301,7 +305,9 @@
     "nameRequired": "Name des Zahlungsempfängers ist erforderlich",
     "emailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein",
     "phoneInvalid": "Geben Sie eine gültige Telefonnummer ein",
-    "phoneNeedsCountryCode": "Ländervorwahl hinzufügen, zum Beispiel +1 206 448 8762"
+    "phoneNeedsCountryCode": "Ländervorwahl hinzufügen, zum Beispiel +1 206 448 8762",
+    "abbreviationsTooMany": "Ein Zahlungsempfänger kann höchstens 10 Abkürzungen haben",
+    "abbreviationTooLong": "Jede Abkürzung darf höchstens 20 Zeichen lang sein"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "Standardkategorien zuweisen?",

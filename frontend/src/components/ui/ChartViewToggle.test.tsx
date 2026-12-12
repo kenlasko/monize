@@ -58,4 +58,21 @@ describe('ChartViewToggle', () => {
     );
     expect(container.firstChild).toHaveClass('my-custom-class');
   });
+  it('draws a disabled option in place and ignores clicks on it', () => {
+    const onChange = vi.fn();
+    render(
+      <ChartViewToggle
+        value="bar"
+        onChange={onChange}
+        options={['pie', 'bar', 'table']}
+        disabledOptions={['pie']}
+      />
+    );
+    const pieBtn = screen.getByTitle('Pie Chart');
+    expect(pieBtn).toBeDisabled();
+    expect(screen.getAllByRole('button')).toHaveLength(3);
+    fireEvent.click(pieBtn);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByTitle('Table')).not.toBeDisabled();
+  });
 });

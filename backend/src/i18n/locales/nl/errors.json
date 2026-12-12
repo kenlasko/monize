@@ -412,6 +412,12 @@
     "nameConflict": "Er bestaat al een categoriegroep met de naam \"{{ name }}\"",
     "unknownName": "Geen categoriegroep met de naam \"{{ name }}\". Gebruik een groepsnaam die list_categories teruggeeft, of \"No group\"."
   },
+  "abbreviations": {
+    "taken": "De afkorting \"{{ abbreviation }}\" wordt al gebruikt door een andere begunstigde of categorie",
+    "takenAny": "Een van deze afkortingen wordt al gebruikt door een andere begunstigde of categorie",
+    "takenByCategory": "De afkorting \"{{ abbreviation }}\" wordt al gebruikt door de categorie {{ name }}",
+    "takenByPayee": "De afkorting \"{{ abbreviation }}\" wordt al gebruikt door de begunstigde {{ name }}"
+  },
   "common": {
     "invalidUuid": "Ongeldige UUID: {{ id }}",
     "invalidCategoryId": "Ongeldig categorie-ID: {{ id }}",

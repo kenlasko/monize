@@ -87,6 +87,10 @@
   },
   "form": {
     "nameLabel": "Nazwa odbiorcy",
+    "abbreviationsLabel": "Skróty (opcjonalnie)",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Jeden z tych skrótów jest już używany przez innego odbiorcę lub inną kategorię",
+    "abbreviationsHelp": "Krótkie kody, które przywołują tego odbiorcę po wpisaniu w transakcji lub w szybkim dodawaniu. Oddziel je przecinkami; każdy musi być unikalny wśród Twoich odbiorców i kategorii.",
     "categoryLabel": "Domyślna kategoria",
     "notesLabel": "Notatki (opcjonalnie)",
     "websiteLabel": "Strona internetowa",
@@ -301,7 +305,9 @@
     "nameRequired": "Nazwa odbiorcy jest wymagana",
     "emailInvalid": "Wprowadź prawidłowy adres e-mail",
     "phoneInvalid": "Wprowadź prawidłowy numer telefonu",
-    "phoneNeedsCountryCode": "Dodaj numer kierunkowy kraju, na przykład +1 206 448 8762"
+    "phoneNeedsCountryCode": "Dodaj numer kierunkowy kraju, na przykład +1 206 448 8762",
+    "abbreviationsTooMany": "Odbiorca może mieć najwyżej 10 skrótów",
+    "abbreviationTooLong": "Każdy skrót może mieć najwyżej 20 znaków"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "Przypisać domyślne kategorie?",

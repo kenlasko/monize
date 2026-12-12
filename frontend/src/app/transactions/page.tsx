@@ -137,6 +137,7 @@ import { useViewMode, type ViewMode } from '@/store/viewModeStore';
 import { useRegisterCalendarMonth } from '@/hooks/useRegisterCalendarMonth';
 import { firstRegisterRowInMonth } from '@/lib/register-month-landing';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { isPayeeAbbreviationTaken } from '@/lib/payee-abbreviations';
 
 const logger = createLogger('Transactions');
 
@@ -1148,6 +1149,8 @@ function TransactionsContent() {
       setEditingPayee(undefined);
       setPayees(prev => prev.map(p => p.id === updated.id ? updated : p));
     } catch (error) {
+      // The form shows a taken abbreviation on its own field.
+      if (isPayeeAbbreviationTaken(error)) throw error;
       showErrorToast(error, t('toasts.payeeUpdateFailed'));
     }
   };
@@ -1994,7 +1997,7 @@ function TransactionsContent() {
         <AccountFormModal formModal={accountModal} onSaved={loadAllData} />
 
         {/* Category Edit Modal (same form as the Categories page) */}
-        <Modal isOpen={categoryModal.showForm} onClose={categoryModal.close} {...categoryModal.modalProps} maxWidth="lg" className="p-6" title={t('page.editModal.editCategoryTitle')}>
+        <Modal isOpen={categoryModal.showForm} onClose={categoryModal.close} {...categoryModal.modalProps} maxWidth="5xl" className="p-6" title={t('page.editModal.editCategoryTitle')}>
           <CategoryForm
             category={categoryModal.editingItem}
             categories={categories}

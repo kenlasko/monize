@@ -87,6 +87,10 @@
   },
   "form": {
     "nameLabel": "Nome do Beneficiário",
+    "abbreviationsLabel": "Abreviações (opcional)",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Uma destas abreviações já é usada por outro favorecido ou outra categoria",
+    "abbreviationsHelp": "Códigos curtos que mostram este favorecido quando digitados em uma transação ou na Adição rápida. Separe-os com vírgulas; cada um precisa ser único entre seus favorecidos e categorias.",
     "categoryLabel": "Categoria Padrão",
     "notesLabel": "Notas (opcional)",
     "websiteLabel": "Site",
@@ -301,7 +305,9 @@
     "nameRequired": "O nome do beneficiário é obrigatório",
     "emailInvalid": "Informe um endereço de e-mail válido",
     "phoneInvalid": "Informe um número de telefone válido",
-    "phoneNeedsCountryCode": "Adicione o código do país, por exemplo +1 206 448 8762"
+    "phoneNeedsCountryCode": "Adicione o código do país, por exemplo +1 206 448 8762",
+    "abbreviationsTooMany": "Um favorecido pode ter no máximo 10 abreviações",
+    "abbreviationTooLong": "Cada abreviação pode ter no máximo 20 caracteres"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "Aplicar categorias padrão?",

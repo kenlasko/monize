@@ -412,6 +412,12 @@
     "nameConflict": "Grupa kategorii o nazwie \"{{ name }}\" już istnieje",
     "unknownName": "Brak grupy kategorii o nazwie \"{{ name }}\". Użyj nazwy grupy zwróconej przez list_categories lub \"No group\"."
   },
+  "abbreviations": {
+    "taken": "Skrót „{{ abbreviation }}” jest już używany przez innego odbiorcę lub inną kategorię",
+    "takenAny": "Jeden z tych skrótów jest już używany przez innego odbiorcę lub inną kategorię",
+    "takenByCategory": "Skrót „{{ abbreviation }}” jest już używany przez kategorię {{ name }}",
+    "takenByPayee": "Skrót „{{ abbreviation }}” jest już używany przez odbiorcę {{ name }}"
+  },
   "common": {
     "invalidUuid": "Nieprawidłowy UUID: {{ id }}",
     "invalidCategoryId": "Nieprawidłowy identyfikator kategorii: {{ id }}",

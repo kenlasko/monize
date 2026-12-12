@@ -807,13 +807,13 @@ describe("ActionHistoryService", () => {
         await service[which](userId);
 
         expect(mockDataSource.transaction).toHaveBeenCalledTimes(1);
-        expect(order[0]).toBe("lock");
-        expect(order.indexOf("read")).toBe(1);
+        // A peek at the entry, then the history lock, then the read it
+        // replays; a tag's replay takes no abbreviation-namespace lock.
+        expect(order.slice(0, 3)).toEqual(["read", "lock", "read"]);
         expect(order[order.length - 1]).toBe("mark");
-        expect(advisoryOnly(mockQueryRunner.query.mock.calls)[0][1]).toEqual([
-          11,
-          userId,
-        ]);
+        const advisory = advisoryOnly(mockQueryRunner.query.mock.calls);
+        expect(advisory).toHaveLength(1);
+        expect(advisory[0][1]).toEqual([11, userId]);
       },
     );
 
@@ -822,6 +822,20 @@ describe("ActionHistoryService", () => {
       await expect(service.undo(userId)).rejects.toThrow(NotFoundException);
       expect(advisoryOnly(mockQueryRunner.query.mock.calls)).toHaveLength(1);
     });
+
+    it.each(["payee", "category"])(
+      "takes the abbreviation-namespace lock before the history lock to replay a %s",
+      async (entityType) => {
+        mockRepository.findOne.mockResolvedValueOnce({ id: "a1", entityType });
+        mockRepository.findOne.mockResolvedValueOnce(null);
+        await expect(service.undo(userId)).rejects.toThrow(NotFoundException);
+        const advisory = advisoryOnly(mockQueryRunner.query.mock.calls);
+        expect(advisory.map(([, params]) => params)).toEqual([
+          [13, userId],
+          [11, userId],
+        ]);
+      },
+    );
   });
 
   describe("status restore of an edit undone later (#2709 M-3, M-17)", () => {

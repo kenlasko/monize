@@ -13,15 +13,17 @@ interface ReportCategoryGroupControlsProps {
 }
 
 /**
- * The category-group multi-select ("No group" included) and the "By category /
- * By group" switch a built-in report carries beside its other filters. Renders
+ * The category-group multi-select ("No group" included) a built-in report
+ * places directly after its account picker. Its trigger has a fixed narrow
+ * width and a short placeholder, so choosing groups or switching the view never
+ * reflows the toolbar; the open list grows to its longest group name. Renders
  * nothing for a user with no groups.
  */
-export function ReportCategoryGroupControls({ state }: ReportCategoryGroupControlsProps) {
+export function ReportCategoryGroupSelect({ state }: ReportCategoryGroupControlsProps) {
   const t = useTranslations('reports');
   if (!state.available) return null;
   return (
-    <>
+    <div className="w-24 shrink-0">
       <MultiSelect
         ariaLabel={t('customReport.labelCategoryGroups')}
         options={[
@@ -30,31 +32,43 @@ export function ReportCategoryGroupControls({ state }: ReportCategoryGroupContro
         ]}
         value={state.groupIds}
         onChange={state.setGroupIds}
-        placeholder={t('customReport.categoryGroupsPlaceholder')}
+        placeholder={t('categoryGroupReport.groupsPlaceholder')}
         showSearch={false}
+        menuFitsOptions
       />
-      <div
-        role="group"
-        aria-label={t('categoryGroupReport.viewLabel')}
-        className={SEGMENTED_GROUP_CLASS}
+    </div>
+  );
+}
+
+/**
+ * The "By category / By group" switch a built-in report carries beside its view
+ * toggle. Renders nothing for a user with no groups.
+ */
+export function ReportCategoryGroupViewSwitch({ state }: ReportCategoryGroupControlsProps) {
+  const t = useTranslations('reports');
+  if (!state.available) return null;
+  return (
+    <div
+      role="group"
+      aria-label={t('categoryGroupReport.viewLabel')}
+      className={SEGMENTED_GROUP_CLASS}
+    >
+      <button
+        type="button"
+        aria-pressed={!state.byGroup}
+        className={segmentClass(!state.byGroup)}
+        onClick={() => state.setByGroup(false)}
       >
-        <button
-          type="button"
-          aria-pressed={!state.byGroup}
-          className={segmentClass(!state.byGroup)}
-          onClick={() => state.setByGroup(false)}
-        >
-          {t('categoryGroupReport.byCategory')}
-        </button>
-        <button
-          type="button"
-          aria-pressed={state.byGroup}
-          className={segmentClass(state.byGroup)}
-          onClick={() => state.setByGroup(true)}
-        >
-          {t('categoryGroupReport.byGroup')}
-        </button>
-      </div>
-    </>
+        {t('categoryGroupReport.byCategory')}
+      </button>
+      <button
+        type="button"
+        aria-pressed={state.byGroup}
+        className={segmentClass(state.byGroup)}
+        onClick={() => state.setByGroup(true)}
+      >
+        {t('categoryGroupReport.byGroup')}
+      </button>
+    </div>
   );
 }

@@ -25,7 +25,7 @@ const TAX_TOOLS = [
     key: 'taxForms',
     href: '/taxes/forms',
     Icon: DocumentTextIcon,
-    anchor: undefined,
+    anchor: tourAnchor(TOUR_ANCHORS.taxesTaxForms),
   },
 ] as const;
 

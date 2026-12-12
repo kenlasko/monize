@@ -168,6 +168,8 @@ export const RULES: Record<string, TableRules> = {
     contact_lookup_source: keep,
     is_active: keep,
     created_at: keep,
+    // A short form of the masked name ("hd" for Home Depot); NOT NULL.
+    abbreviations: konst([]),
   },
   payee_aliases: {
     id: keep,
