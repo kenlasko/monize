@@ -21,7 +21,7 @@ jest.mock("../common/db/scoped-db", () =>
 
 /**
  * Category groups, budget marks and abbreviations on the category writes
- * (docs/future-plans/category-tax-groups.md sections 6 to 8.1: CT-1, CT-5,
+ * (docs/specs/category-tax-groups.md sections 6 to 8.1: CT-1, CT-5,
  * effective values). The database half -- the unique index, the composite
  * foreign key and the type-change clear against real rows -- is
  * `test/integration/category-groups.integration.spec.ts`.

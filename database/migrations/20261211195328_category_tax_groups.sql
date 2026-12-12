@@ -1,5 +1,5 @@
 -- Category groups, budget marks and tax reporting, schema only
--- (docs/future-plans/category-tax-groups.md sections 5 to 7).
+-- (docs/specs/category-tax-groups.md sections 5 to 7).
 --
 -- Three user-owned reference tables: category_groups, tax_forms and
 -- tax_form_lines (a line belongs to one form). Categories gain a group, a

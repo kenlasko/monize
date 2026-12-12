@@ -192,7 +192,7 @@ function TaxSummaryBody({ response }: { response: TaxSummaryResponse }) {
 }
 
 /**
- * The Tax Summary (docs/future-plans/category-tax-groups.md section 11): the
+ * The Tax Summary (docs/specs/category-tax-groups.md section 11): the
  * categories included on tax reports for one tax year, by treatment, form and
  * copy, line and category, every figure the server's.
  */

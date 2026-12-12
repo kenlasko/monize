@@ -1,7 +1,7 @@
 import type { TaxTreatment } from "../../categories/category-tax.types";
 
 /**
- * The tax year a summary covers (docs/future-plans/category-tax-groups.md
+ * The tax year a summary covers (docs/specs/category-tax-groups.md
  * section 4): from the user's start month and day in `year` up to the day
  * before the same date in `year + 1`, the start day clamped to the month's
  * length. Labelled "N" when it starts on 1 January, else "N-(N+1)".

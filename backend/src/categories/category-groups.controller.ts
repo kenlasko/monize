@@ -29,7 +29,7 @@ import {
 } from "../delegation/decorators/delegate-access.decorator";
 
 /**
- * Category groups (docs/future-plans/category-tax-groups.md section 8.2).
+ * Category groups (docs/specs/category-tax-groups.md section 8.2).
  * Groups are category reference data, so a delegate reaches them exactly as
  * they reach categories: read freely, and write only with the delegation's
  * categories capability of the same operation.

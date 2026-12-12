@@ -15,7 +15,7 @@ import { createTestCategory } from "../helpers/test-factories";
 
 /**
  * QIF `T` (tax-related) and `R` (TXF refnum) on a `!Type:Cat` record reach the
- * category's tax settings (docs/future-plans/category-tax-groups.md sections
+ * category's tax settings (docs/specs/category-tax-groups.md sections
  * 10.3 and 10.4), filling blanks only.
  */
 describe("QIF category tax settings (integration)", () => {

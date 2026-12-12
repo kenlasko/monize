@@ -20,7 +20,7 @@ jest.mock("../common/db/scoped-db", () =>
 );
 
 /**
- * Tax Summary v2 (docs/future-plans/category-tax-groups.md sections 8.3, 9
+ * Tax Summary v2 (docs/specs/category-tax-groups.md sections 8.3, 9
  * and 12): the sections, the claimable figures, receipt coverage, the tax
  * year and the FX gaps, over the rows the query returns. What the query
  * itself selects (CT-7's outgoing leg, the coverage join) is held by

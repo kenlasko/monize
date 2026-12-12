@@ -8,7 +8,7 @@ export const sanitizedTrimmed = ({ value }: { value: unknown }) =>
   typeof value === "string" ? sanitizeHtmlString(value).trim() : value;
 
 /**
- * A user-defined category group (docs/future-plans/category-tax-groups.md
+ * A user-defined category group (docs/specs/category-tax-groups.md
  * section 8.2). The name is unique per owner, case-insensitively.
  */
 export class CreateCategoryGroupDto {

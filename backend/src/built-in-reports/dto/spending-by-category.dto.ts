@@ -38,7 +38,7 @@ export class CategorySpendingItem {
 
 /**
  * One effective category group of Spending by Category, asked for with
- * `groupBy=categoryGroup` (docs/future-plans/category-tax-groups.md section
+ * `groupBy=categoryGroup` (docs/specs/category-tax-groups.md section
  * 8.4): the fold of the `data` rows `categoryIds` names, so `total` is
  * exactly what those rows add up to. A group whose rows all lacked a rate is
  * listed too, with a zero `total` and its gap, so it is never silently absent.

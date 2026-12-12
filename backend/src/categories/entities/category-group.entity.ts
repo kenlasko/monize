@@ -11,7 +11,7 @@ import { User } from "../../users/entities/user.entity";
 
 /**
  * A user-defined group of categories that cuts across the parent/child tree
- * (docs/future-plans/category-tax-groups.md section 5). A category belongs to
+ * (docs/specs/category-tax-groups.md section 5). A category belongs to
  * at most one, and one with none of its own takes its nearest ancestor's.
  *
  * `(id, user_id)` is unique so a category can reference a group of its own

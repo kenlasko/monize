@@ -177,7 +177,7 @@ Spanish Money 99, `EINNAHMEN`/`AUSGABEN` in German Money 2000).
 Measured on four files: the maintainer's Money Plus file (`DHD.lcid` 4105,
 330 `CAT` rows, 72 `TXSRC` rows), Money's own `sample.mny` (1033) and the German
 Money 2000 files from issue #2975 (3079, 137 `CAT` rows, 41 `TXSRC` rows). The
-plan that records the measurements is `docs/future-plans/category-tax-groups.md`
+plan that records the measurements is `docs/specs/category-tax-groups.md`
 section 10; the code is `backend/src/import/mny/model/money-category-groups.ts`,
 `money-tax-lines.ts` and `map/map-category-attributes.ts`.
 

@@ -94,7 +94,7 @@ export interface IncomeVsExpensesOptions {
   transferScopeAccountIds?: string[];
   /**
    * Effective category group ids, or `"none"`, to restrict every row to
-   * (docs/future-plans/category-tax-groups.md section 8.4).
+   * (docs/specs/category-tax-groups.md section 8.4).
    */
   categoryGroupIds?: string[];
   /** `"categoryGroup"` adds `categoryGroups`, the figures by effective group. */

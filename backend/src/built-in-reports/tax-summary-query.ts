@@ -20,7 +20,7 @@ import type { TaxSummaryResponse } from "./dto/tax-summary.dto";
 /**
  * The rows the Tax Summary's read returns (getTaxSummary in
  * tax-recurring-reports.service.ts) and the section 8.3 sections built from
- * them (docs/future-plans/category-tax-groups.md).
+ * them (docs/specs/category-tax-groups.md).
  */
 
 /** One posting the Tax Summary reads. */

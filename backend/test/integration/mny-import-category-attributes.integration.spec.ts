@@ -47,7 +47,7 @@ import { createTestCategory } from "../helpers/test-factories";
 
 /**
  * Money's category groups, marks and tax lines, imported end to end
- * (docs/future-plans/category-tax-groups.md section 10, task I1): a real
+ * (docs/specs/category-tax-groups.md section 10, task I1): a real
  * fixture through `MnyImportService` into a fresh user on a real database,
  * where the composite same-owner foreign keys and the line-belongs-to-form key
  * (CT-2) decide, then the same file again into the same user, which must

@@ -139,7 +139,7 @@ export class TaxRecurringReportsService {
     const places = await this.currencyService.getReportPlaces(defaultCurrency);
 
     // The tax year runs from the user's start month and day (section 4 of
-    // docs/future-plans/category-tax-groups.md); 1 January when unset.
+    // docs/specs/category-tax-groups.md); 1 January when unset.
     const preference = await withScopedDb(this.dataSource, (m) =>
       m.findOne(UserPreference, { where: { userId } }),
     );

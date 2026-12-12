@@ -7,7 +7,7 @@ import {
   createTestUserDirect,
 } from "../helpers/integration-setup";
 
-// docs/future-plans/category-tax-groups.md sections 5 and 7 (task B1): the
+// docs/specs/category-tax-groups.md sections 5 and 7 (task B1): the
 // foreign keys and CHECKs that hold a category's group, form and line. Raw
 // SQL, so a write that bypasses every service is covered too. The harness
 // builds the tables from the entities and replays the migration's composite

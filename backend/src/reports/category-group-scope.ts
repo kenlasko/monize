@@ -7,7 +7,7 @@ import {
 
 /**
  * The "No group" key of a category-group report and filter
- * (docs/future-plans/category-tax-groups.md section 8.4): a line whose
+ * (docs/specs/category-tax-groups.md section 8.4): a line whose
  * category has no effective group, or that has no category at all. A pseudo-id
  * beside the group UUIDs, as `"uncategorized"` is beside category ids.
  */

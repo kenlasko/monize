@@ -22,7 +22,7 @@ export interface CategoryGroupWithCount {
 }
 
 /**
- * User-defined category groups (docs/future-plans/category-tax-groups.md
+ * User-defined category groups (docs/specs/category-tax-groups.md
  * sections 3 decision 2, 5 and 8.2). A group is reference data of its owner;
  * a category names at most one, and one naming none takes its nearest
  * ancestor's (`category-effective.util.ts`). Deleting a group leaves its

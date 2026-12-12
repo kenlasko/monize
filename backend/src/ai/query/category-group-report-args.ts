@@ -2,7 +2,7 @@ import { BadRequestException } from "@nestjs/common";
 
 /**
  * The `generate_report` arguments that scope a report to category groups, for
- * the AI Assistant and the MCP tool alike (docs/future-plans/
+ * the AI Assistant and the MCP tool alike (docs/specs/
  * category-tax-groups.md section 8.4). Only these two reports take them.
  */
 export const CATEGORY_GROUP_REPORT_TYPES: readonly string[] = [

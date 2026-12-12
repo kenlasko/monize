@@ -1,6 +1,6 @@
 /**
  * Microsoft Money's built-in category groups (`CAT.lConcept`), for the `.mny`
- * import (`docs/future-plans/category-tax-groups.md` sections 10.1 and 10.2).
+ * import (`docs/specs/category-tax-groups.md` sections 10.1 and 10.2).
  *
  * A `.mny` file stores only the group id; the names are a string table in
  * Money's `obres.dll`. This table was GENERATED once from the Money Plus

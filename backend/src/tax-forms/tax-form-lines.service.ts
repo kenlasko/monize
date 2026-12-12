@@ -17,7 +17,7 @@ import { TaxFormLineWithCount } from "./tax-forms.service";
 import { compareTaxFormLines } from "./tax-line-order";
 
 /**
- * The lines of a tax form (docs/future-plans/category-tax-groups.md section
+ * The lines of a tax form (docs/specs/category-tax-groups.md section
  * 8.2). A line belongs to one form of its owner for life; a category names a
  * line only together with its form (CT-2).
  */

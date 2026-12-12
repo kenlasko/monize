@@ -2,7 +2,7 @@ import type { RefRule, UniqueTextKey } from "./support-backup-integrity";
 
 /**
  * The scrub rules of the category group and tax form references
- * (docs/future-plans/category-tax-groups.md section 5), kept apart from
+ * (docs/specs/category-tax-groups.md section 5), kept apart from
  * `support-backup-integrity.ts`, which is at the repository's 800-line
  * ceiling, and merged into its `REFS` by `withRefs` (called from `withSharedSupportRefs`) and into its masked-name
  * dedupe by `UNIQUE_MASKED_TEXT`.

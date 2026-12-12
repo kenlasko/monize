@@ -10,7 +10,7 @@ import {
 } from "./quick-add.types";
 
 /**
- * A category's abbreviation in Quick Add (docs/future-plans/category-tax-groups.md
+ * A category's abbreviation in Quick Add (docs/specs/category-tax-groups.md
  * task B2): a word typed exactly as it, ignoring case, names that category
  * before any name read on the same span.
  */

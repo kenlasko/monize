@@ -3,7 +3,7 @@ import { invalidateCache } from './apiCache';
 import type { TaxForm, TaxFormInput, TaxFormLine, TaxFormLineInput } from '@/types/tax-form';
 
 /**
- * Tax forms and their lines (docs/future-plans/category-tax-groups.md section
+ * Tax forms and their lines (docs/specs/category-tax-groups.md section
  * 8.2). Never cached: the counts move whenever a category is saved. Deleting a
  * form or line with `clearReferences` clears it from categories, so that
  * delete drops the cached categories. Without `clearReferences` a 409 means

@@ -143,7 +143,7 @@ and import the resulting `.mny`.
   that carried the item in Money carries the tag in Monize. Only items a
   transaction actually uses are created; the review step shows how many of the
   file's items that is.
-- **Category settings** (plan: `docs/future-plans/category-tax-groups.md`
+- **Category settings** (plan: `docs/specs/category-tax-groups.md`
   section 10). Each category brings the fields of Money's category dialog:
   - **Group.** Money's category group (`CAT.lConcept`) becomes a Monize
     category group, one per group in use, named in your language. A group with

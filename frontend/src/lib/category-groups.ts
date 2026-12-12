@@ -3,7 +3,7 @@ import type { CategoryGroup, CategoryGroupInput } from "@/types/category";
 import { invalidateCache } from "./apiCache";
 
 /**
- * Category groups (docs/future-plans/category-tax-groups.md section 8.2). A
+ * Category groups (docs/specs/category-tax-groups.md section 8.2). A
  * group's name rides on every category response (`effectiveCategoryGroupName`)
  * and deleting one clears it from its categories, so each write drops the
  * cached categories. The list is never cached: its counts move whenever a

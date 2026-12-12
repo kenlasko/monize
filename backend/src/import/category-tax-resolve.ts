@@ -4,7 +4,7 @@ import { returnedRows } from "../common/db/query-result";
 /**
  * Find-or-create of the reference rows a category's tax settings point at,
  * shared by the importers that write them (the Money import and the QIF
- * import, docs/future-plans/category-tax-groups.md section 10).
+ * import, docs/specs/category-tax-groups.md section 10).
  *
  * A group or form is matched by case-insensitive name, a line by form, line
  * number and name, each as the unique index compares it. A concurrent insert of

@@ -24,7 +24,7 @@ jest.mock("../common/db/scoped-db", () =>
 
 /**
  * Spending by Category's category-group filter and `groupBy=categoryGroup`
- * (docs/future-plans/category-tax-groups.md section 8.4, task B6).
+ * (docs/specs/category-tax-groups.md section 8.4, task B6).
  */
 describe("SpendingReportsService category groups", () => {
   const G_HOME = "11111111-1111-4111-8111-111111111111";

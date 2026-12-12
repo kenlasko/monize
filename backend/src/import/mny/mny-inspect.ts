@@ -407,7 +407,7 @@ function tally(values: readonly string[]): string {
 /**
  * What the category dialog's other settings map to over the whole tree:
  * groups, Mark as, abbreviations, comments and tax lines
- * (`docs/future-plans/category-tax-groups.md` section 10). The tax counts are
+ * (`docs/specs/category-tax-groups.md` section 10). The tax counts are
  * the ones a manual run on a real file is checked against, since such a file
  * is never committed.
  */

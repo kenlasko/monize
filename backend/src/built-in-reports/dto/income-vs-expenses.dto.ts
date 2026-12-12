@@ -126,7 +126,7 @@ export const UNTAGGED_TAG_BUCKET_ID = "__untagged__";
  */
 /**
  * One effective category group of Income vs Expenses, asked for with
- * `groupBy=categoryGroup` (docs/future-plans/category-tax-groups.md section
+ * `groupBy=categoryGroup` (docs/specs/category-tax-groups.md section
  * 8.4): the figures of the rows whose category's effective group it is,
  * through the same per-currency conversion and completeness path as the
  * top-level figures, so the groups add up to them when every rate is known.

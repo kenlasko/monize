@@ -66,7 +66,7 @@ export interface SpendingByCategoryParams extends ReportQueryParams {
   /**
    * Keep only rows whose category's effective group is one of these; the
    * pseudo-id `none` is the rows with no group or no category
-   * (docs/future-plans/category-tax-groups.md section 8.4).
+   * (docs/specs/category-tax-groups.md section 8.4).
    */
   categoryGroupIds?: string[];
   /**

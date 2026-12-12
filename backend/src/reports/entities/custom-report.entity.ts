@@ -41,7 +41,7 @@ export enum GroupByType {
   /**
    * By the category's EFFECTIVE group (its own, else its nearest ancestor's),
    * a split line by its own category, with a "No group" row
-   * (docs/future-plans/category-tax-groups.md section 8.4).
+   * (docs/specs/category-tax-groups.md section 8.4).
    */
   CATEGORY_GROUP = "CATEGORY_GROUP",
 }

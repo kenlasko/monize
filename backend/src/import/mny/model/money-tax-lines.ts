@@ -1,6 +1,6 @@
 /**
  * Microsoft Money's tax-line catalogues, for the `.mny` import
- * (`docs/future-plans/category-tax-groups.md` sections 10.2 and 10.3).
+ * (`docs/specs/category-tax-groups.md` sections 10.2 and 10.3).
  *
  * `TXSRC.txn` names a tax line by refnum, and the refnum means something only
  * in the edition of Money that wrote the file: German Money reuses numbers from

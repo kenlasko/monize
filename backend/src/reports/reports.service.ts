@@ -483,7 +483,7 @@ export class ReportsService {
     );
 
     // The effective category groups, resolved once for the whole report
-    // (section 4 of docs/future-plans/category-tax-groups.md): read by the
+    // (section 4 of docs/specs/category-tax-groups.md): read by the
     // group filter's query and by the CATEGORY_GROUP grouping alike.
     const byGroup = report.groupBy === GroupByType.CATEGORY_GROUP;
     const groupScope =

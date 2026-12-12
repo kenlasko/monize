@@ -37,7 +37,7 @@ jest.mock("../common/db/scoped-db", () =>
 
 /**
  * GroupByType.CATEGORY_GROUP and the `categoryGroupIds` filter
- * (docs/future-plans/category-tax-groups.md sections 4 and 8.4, task B6).
+ * (docs/specs/category-tax-groups.md sections 4 and 8.4, task B6).
  */
 describe("ReportsService category groups", () => {
   const G_HOME = "11111111-1111-4111-8111-111111111111";

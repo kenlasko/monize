@@ -28,7 +28,7 @@ import type {
 } from "./dto/tax-summary.dto";
 
 /**
- * The Tax Summary's sections (docs/future-plans/category-tax-groups.md
+ * The Tax Summary's sections (docs/specs/category-tax-groups.md
  * sections 7 to 9): the tax-included categories (CT-4) by treatment, then
  * form and copy, then line, each node's figures folded from its categories'
  * aggregates and rounded once when read (INV-REPORT-005).

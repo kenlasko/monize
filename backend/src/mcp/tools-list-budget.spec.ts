@@ -206,7 +206,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // 9-byte margin is kept).
 //
 // Raised, as a reviewed decision approved by the owner on 2026-12-11
-// (category groups, docs/future-plans/category-tax-groups.md): generate_report
+// (category groups, docs/specs/category-tax-groups.md): generate_report
 // takes `categoryGroups` (a bounded list of group names) and
 // `groupBy: "categoryGroup"` for the two category reports, and
 // list_transactions' search syntax names the `group` field. Trimming could not

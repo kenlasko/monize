@@ -21,7 +21,7 @@ import {
   createTestUserDirect,
 } from "../helpers/integration-setup";
 
-// docs/future-plans/category-tax-groups.md task B3: tax forms, lines and the
+// docs/specs/category-tax-groups.md task B3: tax forms, lines and the
 // category tax fields through the services, against the real unique indexes,
 // the composite foreign keys, the B1 trigger and the row locks.
 describe("Tax forms, lines and category tax fields (integration)", () => {

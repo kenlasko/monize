@@ -1184,7 +1184,7 @@ export class UsersService {
       );
       deleted.categories = result[1] ?? 0;
       // The groups are the categories' reference data and go with them
-      // (docs/future-plans/category-tax-groups.md section 5).
+      // (docs/specs/category-tax-groups.md section 5).
       result = await manager.query(
         "DELETE FROM category_groups WHERE user_id = $1",
         [userId],

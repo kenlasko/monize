@@ -35,7 +35,7 @@ interface CategoryTaxFieldsProps {
 }
 
 /**
- * The category form's Tax section (docs/future-plans/category-tax-groups.md
+ * The category form's Tax section (docs/specs/category-tax-groups.md
  * section 11). Unticking "Include on tax reports" only greys the fields out:
  * their values are kept (CT-4).
  */

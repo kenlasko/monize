@@ -25,7 +25,7 @@ import {
 
 /**
  * The checks every write of a category's group, budget mark and abbreviation
- * goes through (docs/future-plans/category-tax-groups.md sections 6 and 7:
+ * goes through (docs/specs/category-tax-groups.md sections 6 and 7:
  * CT-1, CT-5). Each takes the write's own manager, so a refusal runs inside
  * the transaction that would have written and nothing is written before it.
  */
@@ -239,7 +239,7 @@ export function assertTaxTreatmentFits(
   );
 }
 
-/** The six tax fields of a category (docs/future-plans/category-tax-groups.md section 5). */
+/** The six tax fields of a category (docs/specs/category-tax-groups.md section 5). */
 export interface CategoryTaxFields {
   taxInclude: boolean;
   taxTreatment: TaxTreatment | null;
@@ -269,7 +269,7 @@ export const normalizeTaxFormCopy = normalizeOptionalText;
  * The tax fields a write leaves on a category of `type`, from the stored
  * ones (`current`) and the request, refusing before any write what the
  * rules forbid. Every read takes the write's own manager (CT-1 to CT-4,
- * docs/future-plans/category-tax-groups.md sections 3 and 6):
+ * docs/specs/category-tax-groups.md sections 3 and 6):
  *
  * - the treatment must fit the type, except the stored treatment resent
  *   unchanged beside a move or a type change, which `clearUnfitTaxTreatments`
@@ -489,7 +489,7 @@ export interface DescendantTaxChange {
 
 /**
  * Copy the six tax fields of `source` to every descendant whose type its
- * treatment fits (CT-1, docs/future-plans/category-tax-groups.md section
+ * treatment fits (CT-1, docs/specs/category-tax-groups.md section
  * 8.1); a descendant it does not fit is skipped and named. A source with no
  * treatment fits every type. The descendants are locked before they are
  * read, and a row already holding the values is not rewritten.

@@ -2,7 +2,7 @@ import type { CategoryType } from "./category-type.util";
 
 /**
  * The values a category's budget mark and tax treatment may hold
- * (docs/future-plans/category-tax-groups.md sections 5 and 6). Each list is the
+ * (docs/specs/category-tax-groups.md sections 5 and 6). Each list is the
  * CHECK on `categories` in `database/schema.sql`; which values fit which
  * category type is the service's rule (CT-1), not the column's.
  */
@@ -35,7 +35,7 @@ export const PERCENTAGE_TAX_TREATMENTS: readonly TaxTreatment[] = [
 
 /**
  * The budget marks each category type takes (CT-1,
- * docs/future-plans/category-tax-groups.md section 6): Necessary,
+ * docs/specs/category-tax-groups.md section 6): Necessary,
  * Discretionary and Savings for an expense or a transfer category, Regular and
  * Irregular income for an income one.
  */
@@ -54,7 +54,7 @@ export function budgetMarkFits(mark: BudgetMark, type: CategoryType): boolean {
 
 /**
  * The tax treatments each category type takes (CT-1,
- * docs/future-plans/category-tax-groups.md section 6). A transfer category
+ * docs/specs/category-tax-groups.md section 6). A transfer category
  * takes no TAX_PAID: an RRSP or IRA contribution is a deduction, not tax paid.
  */
 export const TAX_TREATMENTS_BY_CATEGORY_TYPE: Readonly<

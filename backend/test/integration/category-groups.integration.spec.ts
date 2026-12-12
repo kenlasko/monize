@@ -11,7 +11,7 @@ import {
   createTestUserDirect,
 } from "../helpers/integration-setup";
 
-// docs/future-plans/category-tax-groups.md task B2: category groups, budget
+// docs/specs/category-tax-groups.md task B2: category groups, budget
 // marks and abbreviations through the services, against the real unique
 // indexes, the composite foreign key and the type triggers (CT-1, CT-5).
 describe("Category groups, marks and abbreviations (integration)", () => {

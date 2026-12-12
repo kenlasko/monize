@@ -13,7 +13,7 @@ import { TaxFormLine } from "./tax-form-line.entity";
 
 /**
  * A tax form the user reports categories on, such as "Schedule A" or
- * "T1 General" (docs/future-plans/category-tax-groups.md section 5). Users
+ * "T1 General" (docs/specs/category-tax-groups.md section 5). Users
  * build their own; a Money import creates them from the file.
  *
  * `(id, user_id)` is unique so a line or a category can reference a form of

@@ -12,7 +12,7 @@ import { daysInMonth } from '@/lib/helpers/days-in-month';
 
 /**
  * Client helpers for the Tax Summary report
- * (docs/future-plans/category-tax-groups.md sections 8.3 and 11). Every figure
+ * (docs/specs/category-tax-groups.md sections 8.3 and 11). Every figure
  * is the server's; nothing here adds money.
  */
 

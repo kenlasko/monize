@@ -33,7 +33,7 @@ import {
  * Writes the category dialog's other settings -- group, Mark as,
  * abbreviation, comment, Include on Tax Reports and the tax form, line and
  * copy -- onto the categories `writeCategories` just created or matched
- * (docs/future-plans/category-tax-groups.md section 10.2). Runs on the
+ * (docs/specs/category-tax-groups.md section 10.2). Runs on the
  * import's own manager, so it commits or rolls back with the rest.
  *
  * **Fill blanks only.** A category may already have existed (a re-import, or

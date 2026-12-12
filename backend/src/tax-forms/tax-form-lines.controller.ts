@@ -30,7 +30,7 @@ import {
 } from "../delegation/decorators/delegate-access.decorator";
 
 /**
- * The lines of a tax form (docs/future-plans/category-tax-groups.md section
+ * The lines of a tax form (docs/specs/category-tax-groups.md section
  * 8.2); delegate and token access as `TaxFormsController`.
  */
 @ApiTags("Tax forms")

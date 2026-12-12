@@ -284,7 +284,7 @@ CREATE INDEX idx_accounts_institution ON accounts(institution_id);
 
 -- ---------------------------------------------------------------------------
 -- Category groups and tax forms (20261211195328_category_tax_groups.sql,
--- docs/future-plans/category-tax-groups.md section 5): user-owned reference
+-- docs/specs/category-tax-groups.md section 5): user-owned reference
 -- data a category points at. Every reference into these tables is a composite
 -- foreign key on (id, user_id), so no row can name another user's group, form
 -- or line, and a category's line is keyed on (line, form), so it always belongs
@@ -352,7 +352,7 @@ CREATE TABLE categories (
     is_system BOOLEAN DEFAULT false, -- system categories can't be deleted
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     -- Category groups, budget marks and tax reporting
-    -- (docs/future-plans/category-tax-groups.md sections 5 to 7).
+    -- (docs/specs/category-tax-groups.md sections 5 to 7).
     category_group_id UUID,
     budget_mark VARCHAR(20),
     abbreviation VARCHAR(20),

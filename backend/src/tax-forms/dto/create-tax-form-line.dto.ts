@@ -5,7 +5,7 @@ import { sanitizedTrimmed } from "../../categories/dto/create-category-group.dto
 import { sanitizedTrimmedOrNull } from "./create-tax-form.dto";
 
 /**
- * One line of a tax form (docs/future-plans/category-tax-groups.md section
+ * One line of a tax form (docs/specs/category-tax-groups.md section
  * 8.2). A form's lines are unique on number and name, ignoring case.
  */
 export class CreateTaxFormLineDto {

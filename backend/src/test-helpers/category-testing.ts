@@ -2,7 +2,7 @@ import type { Category } from "../categories/entities/category.entity";
 
 /**
  * The group, mark and tax columns of a category that has none of them set
- * (docs/future-plans/category-tax-groups.md section 5): what a row written
+ * (docs/specs/category-tax-groups.md section 5): what a row written
  * before the feature, or one the user never edited, holds. Spread into a
  * `Category` fixture so the fixture stays a whole row.
  */

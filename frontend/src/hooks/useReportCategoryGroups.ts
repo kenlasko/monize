@@ -25,7 +25,7 @@ export interface ReportCategoryGroups {
 
 /**
  * The category-group filter and "By category / By group" view of a built-in
- * report (docs/future-plans/category-tax-groups.md section 8.4). Both are
+ * report (docs/specs/category-tax-groups.md section 8.4). Both are
  * session state, like the report's tag key: the account filter is the stored
  * choice, and a stored group id could outlive its group.
  */

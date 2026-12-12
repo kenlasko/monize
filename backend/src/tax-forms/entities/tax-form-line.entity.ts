@@ -11,7 +11,7 @@ import { User } from "../../users/entities/user.entity";
 import { TaxForm } from "./tax-form.entity";
 
 /**
- * One line of a tax form (docs/future-plans/category-tax-groups.md section 5).
+ * One line of a tax form (docs/specs/category-tax-groups.md section 5).
  * A line belongs to one form of its own owner: the form reference is the
  * composite `(tax_form_id, user_id)` key, as `bank_sync_provider_requests`
  * references its credential.

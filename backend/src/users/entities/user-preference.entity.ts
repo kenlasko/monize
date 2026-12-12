@@ -212,7 +212,7 @@ export class UserPreference {
   recentTransactionsLimit: number;
 
   // The tax year starts on this month (1-12) and day (1-31, clamped to the
-  // month's length by the reader); docs/future-plans/category-tax-groups.md
+  // month's length by the reader); docs/specs/category-tax-groups.md
   // section 4.
   @Column({ name: "tax_year_start_month", type: "smallint", default: 1 })
   taxYearStartMonth: number;

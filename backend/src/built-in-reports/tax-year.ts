@@ -26,7 +26,7 @@ function startOf(year: number, month: number, day: number): string {
 
 /**
  * Tax year `year` for a year starting on `startMonth` / `startDay`
- * (docs/future-plans/category-tax-groups.md section 4): from that date in
+ * (docs/specs/category-tax-groups.md section 4): from that date in
  * `year` up to the day before it in `year + 1`. The day is clamped to each
  * month's length on its own year, so a year starting 29 February starts on
  * the 28th in a common year and still ends the day before the next start.

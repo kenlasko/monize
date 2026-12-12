@@ -3,7 +3,7 @@ import type { BudgetMark } from "./category-tax.types";
 
 /**
  * A category's effective group and effective budget mark
- * (docs/future-plans/category-tax-groups.md section 4): its own value, else
+ * (docs/specs/category-tax-groups.md section 4): its own value, else
  * that of its nearest ancestor that has one, else none. Written once, here;
  * the category list, the category detail and every later reader (budgets,
  * reports, search) take these values from this file rather than walking the

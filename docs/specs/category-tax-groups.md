@@ -1,6 +1,6 @@
 # Category groups, budget marks and tax reporting
 
-> Status: **proposal**. Design decisions 1-12 were made by Ken on 2026-12-11; open questions in section 13 carry a recorded default. Companion task list: [`category-tax-groups-tasks.md`](./category-tax-groups-tasks.md).
+Specification of category groups, budget marks and tax reporting: every option Microsoft Money's category dialog offers except "Assign cash flow transactions" (Abbreviation, Comment, Category Group, "Mark as" for budgeting and trending, "Include on Tax Reports" with a tax form, form line and form copy), user-managed tax forms and lines under Tools, Taxes, a Tax Summary rebuilt on those fields, and a Money `.mny` import that carries all of it across. The design decisions of section 3 were made by Ken on 2026-12-11 and the feature shipped from branch `feat/category-tax-groups` on 2026-12-11 and 2026-12-12, one task at a time. Section 13 records how each open question was answered, and section 15 holds what is still open. The plan is retired and this document is kept as the specification the code is held to.
 
 ## 1. Goal
 
@@ -81,7 +81,7 @@ The budget line column `budget_categories.category_group` keeps its type. Its NU
 
 Ticking "Include on Tax Reports" defaults the treatment to TAXABLE_INCOME for an income category and DEDUCTIBLE otherwise. Transfer categories are allowed because an RRSP or IRA contribution is a transfer, and it is the most common Canadian deduction.
 
-## 7. Invariants (plan-local IDs)
+## 7. Invariants (spec-local IDs)
 
 | ID | Statement | Mechanism |
 |---|---|---|
@@ -144,7 +144,7 @@ totals: { taxableIncome, nonTaxableIncome, deductible, deductibleClaimable,
 untrackedCategoryCount: number  (expense/income categories with activity in the year that are not tax-included)
 ```
 
-Amounts are signed by direction within their section: income positive, spending positive as spent, and a refund lowers its category (INV-REPORT-004). The FX handling (whole groups per category, INV-FX-001) is unchanged. Receipt coverage counts distinct register transactions (`transactions.id`) behind each row, with or without at least one `transaction_attachments` row. Investment postings count toward the amounts and toward neither coverage count. The legacy fields `incomeBySource`, `deductibleExpenses` and `allExpenses` stay until task C1, computed the old way, so the deploy order is free.
+Amounts are signed by direction within their section: income positive, spending positive as spent, and a refund lowers its category (INV-REPORT-004). The FX handling (whole groups per category, INV-FX-001) is unchanged. Receipt coverage counts distinct register transactions (`transactions.id`) behind each row, with or without at least one `transaction_attachments` row. Investment postings count toward the amounts and toward neither coverage count. The legacy fields `incomeBySource`, `deductibleExpenses` and `allExpenses` were removed with the old keyword guess; the response carries only the shape above.
 
 ### 8.4 Search and reports
 
@@ -224,15 +224,15 @@ For each file with no catalogue, one form is created, named "Microsoft Money tax
 | Search and reports | `group:` contains and exact, split-category match; CATEGORY_GROUP group-by totals equal the category totals summed |
 | Frontend | category form field visibility by type and tick state; create-new group, form and line; the forms manager; the Tax Summary drill hrefs |
 
-## 13. Open questions (recorded defaults)
+## 13. Open questions (as answered)
 
-1. **TAX_PAID** is a sixth treatment, beyond the five Ken agreed to, so withholding and instalments have a home and the report can show tax paid. *Default: keep.*
-2. **A budget line cannot opt out** to "no group" when its category is marked. *Default: no opt-out; set the line to another group instead.*
-3. **Canadian line numbers.** Money's Canadian table uses the 1998 three-digit T1 lines (104); CRA has used five digits since 2019 (10400). *Default: import the five-digit form (append "00" to three-digit T1 lines) and keep Money's number in `external_ref`.*
-4. **Catalogue provenance.** Line names in `tax.tbl` and `taxCDN.tbl` are Microsoft's text. *Decided (Ken, 2026-12-11): replace. Names are written from the public IRS and CRA form lines; refnum, form and line number remain the measured facts.*
-5. **German, Spanish and other editions.** No catalogue is available. *Default: neutral lines (10.4). If the #2975 reporter can share German Money's tax table file, add a DE catalogue as a follow-up task.*
-6. **Income id 32771** (Mid-Term or Long-Term Cap Gains) appears only in `money2002.mny` (lcid 2057), on "Investment Income : Capital Gains", which does not say which. *Default: Long-Term Cap Gains, flagged in code. Ken can confirm by setting a test category in Money.*
-7. **Money's `DATEV` and `EINUEB` columns** in German files (accounting codes and the EÜR mapping). *Default: out of scope.*
+1. **TAX_PAID** is kept as a sixth treatment, beyond the five Ken agreed to, so withholding and instalments have a home and the report can show tax paid (section 6, section 10.2).
+2. **A budget line cannot opt out** to "no group" when its category is marked. As built, a line with no group of its own always inherits the category's effective mark (`backend/src/budgets/effective-budget-group.util.ts`); to leave the mark, set the line to another group.
+3. **Canadian line numbers** are imported in the five-digit form CRA has used since 2019: a three-digit 1998 T1 line gains "00" (104 becomes 10400), and Money's own number stays in `external_ref` (`backend/src/import/mny/model/money-tax-lines.ts`).
+4. **Catalogue provenance.** Decided (Ken, 2026-12-11): replace. The names in the embedded catalogue are written from the public IRS and CRA form lines; refnum, form and line number remain the measured facts.
+5. **German, Spanish and other editions** have no catalogue and take neutral lines (section 10.4). A German catalogue stays a follow-up that needs the German Money tax table file from the #2975 reporter.
+6. **Income id 32771** (Mid-Term or Long-Term Cap Gains) is mapped to Long-Term Cap Gains and flagged as an assumption in `backend/src/import/mny/model/money-category-groups.ts`. Ken can confirm it by setting a test category in Money.
+7. **Money's `DATEV` and `EINUEB` columns** in German files (accounting codes and the EÜR mapping) are out of scope and are not read.
 
 ## 14. Scope cuts
 
@@ -240,3 +240,26 @@ For each file with no catalogue, one form is created, named "Microsoft Money tax
 - Starter tax-form sets (Ken). Import and user-built only.
 - TXF file export, and a per-transaction or per-split tax override.
 - Money budgets (`BGT`, `BGT_BKT`, `BGT_ITM`) and Money's category `grfFlags` (values 0, 1 and 2 observed; meaning unknown, not shown in the dialog).
+
+## 15. Follow-ups
+
+Every task of the retired task list is built. What remains open:
+
+**Pending owner decision**
+
+- **CT-7 and withdrawals.** The Tax Summary counts any outgoing transfer leg under a tax-included category, so an RRSP withdrawal categorised under "RRSP contributions" would count as deductible. Whether to restrict this (for example to legs into a registered account, or by a per-category direction) is for Ken to decide.
+
+**Not built**
+
+- **Canadian refnum catalogue for QIF.** QIF import resolves US refnums only.
+- **Drill-down from Income vs Expenses group rows**, and from a custom report saved with several groups.
+- **Verification-contract cells** that `docs/verification-contract.md` marks "required (not yet met)": the CT-1, CT-4 and CT-6 source scans (INV-CATEGORY-005, -008 and -010) and the CT-9 delegate-read integration case (INV-CATEGORY-011).
+- **A German tax catalogue** (question 5), if the #2975 reporter can share the table file.
+
+**Screenshots to refresh** (`docs/` and website images that predate the feature)
+
+- Categories: categories-page.png, categories-edit-dialog.png.
+- Taxes: taxes-page.png, plus new shots for Tax forms & lines and Suggest tax categories.
+- Budgets: budget-wizard-step2.png, budget-category-edit.png, budget-health-velocity.png.
+- Settings: settings-preferences.png and settings-preferences.light.png.
+- Reports and search: custom-report-builder.png, report-filter-builder.png, report-spending-category.png, report-income-expenses.png, transactions-search.png.

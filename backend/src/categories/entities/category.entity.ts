@@ -73,7 +73,7 @@ export class Category {
   isSystem: boolean;
 
   // Category groups, budget marks and tax reporting
-  // (docs/future-plans/category-tax-groups.md sections 5 to 7). The three
+  // (docs/specs/category-tax-groups.md sections 5 to 7). The three
   // references are plain columns, not relations: each is a composite foreign
   // key in `database/schema.sql` with `ON DELETE SET NULL (column)`, which
   // TypeORM cannot declare (it would null `user_id` or `tax_form_id` too). The

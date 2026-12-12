@@ -41,7 +41,7 @@ export interface TaxFormWithLines {
 }
 
 /**
- * User-defined tax forms (docs/future-plans/category-tax-groups.md sections
+ * User-defined tax forms (docs/specs/category-tax-groups.md sections
  * 3 decisions 4 and 5, 5 and 8.2). Forms are reference data of their owner; a
  * category names at most one, and a line only of that form (CT-2).
  */

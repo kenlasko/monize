@@ -29,7 +29,7 @@ const CATEGORY_ABBREVIATION_MAX_LENGTH = 20;
  * The category dialog's other settings -- group, Mark as, abbreviation,
  * comment, Include on Tax Reports and the tax form, line and copy -- mapped
  * for every Money category that becomes a Monize category
- * (`docs/future-plans/category-tax-groups.md` section 10.2). Pure: the groups,
+ * (`docs/specs/category-tax-groups.md` section 10.2). Pure: the groups,
  * forms and lines to create come back as lists, keyed so a writer can
  * find-or-create each once and resolve the keys on the categories to ids.
  */

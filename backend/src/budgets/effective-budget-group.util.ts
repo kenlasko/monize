@@ -7,7 +7,7 @@ import type { BudgetMark } from "../categories/category-tax.types";
 import { CategoryGroup } from "./entities/budget-category.entity";
 
 /**
- * A budget line's effective group (docs/future-plans/category-tax-groups.md
+ * A budget line's effective group (docs/specs/category-tax-groups.md
  * section 4, CT-6): its own `category_group` when set, else its category's
  * effective budget mark when that is NEED, WANT or SAVING, else none. An
  * income mark never gives a group. Every reader of a line's group (the Health

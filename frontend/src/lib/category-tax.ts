@@ -3,7 +3,7 @@ import type { BudgetMark, TaxTreatment } from "@/types/category";
 
 /**
  * Which budget marks and tax treatments each category type takes (CT-1,
- * docs/future-plans/category-tax-groups.md section 6). Mirrors the backend's
+ * docs/specs/category-tax-groups.md section 6). Mirrors the backend's
  * `category-tax.types.ts`.
  */
 export const BUDGET_MARKS_BY_TYPE: Readonly<

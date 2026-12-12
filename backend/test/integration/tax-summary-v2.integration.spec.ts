@@ -16,7 +16,7 @@ import {
 import { createTestAccount } from "../helpers/test-factories";
 
 /**
- * Tax Summary v2 against the real query (docs/future-plans/category-tax-groups.md
+ * Tax Summary v2 against the real query (docs/specs/category-tax-groups.md
  * task B5): a tax year starting 6 April, CT-7's outgoing transfer leg (a whole
  * transfer and a split's transfer line), VOID left out, and receipt coverage
  * from one aggregate over `transaction_attachments`, a split parent's receipt

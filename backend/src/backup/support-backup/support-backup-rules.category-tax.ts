@@ -2,7 +2,7 @@ import { TableRules, drop, keep, mask } from "./support-backup-rule-kinds";
 
 /**
  * The de-identification rules of category groups, tax forms and their lines
- * (docs/future-plans/category-tax-groups.md section 5).
+ * (docs/specs/category-tax-groups.md section 5).
  *
  * In their own file because `support-backup-rules.ts` is near the repository's
  * 800-line ceiling. Merged back into the one `RULES` map, so the golden test

@@ -53,7 +53,7 @@ export interface SpendingByCategoryOptions {
   tagValue?: string;
   /**
    * Effective category group ids, or `"none"`, to restrict the rows to
-   * (docs/future-plans/category-tax-groups.md section 8.4).
+   * (docs/specs/category-tax-groups.md section 8.4).
    */
   categoryGroupIds?: string[];
   /**

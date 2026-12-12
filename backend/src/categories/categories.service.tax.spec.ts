@@ -18,7 +18,7 @@ jest.mock("../common/db/scoped-db", () =>
 );
 
 /**
- * Tax fields on the category writes (docs/future-plans/category-tax-groups.md
+ * Tax fields on the category writes (docs/specs/category-tax-groups.md
  * sections 3, 6 to 8.1: CT-1 to CT-4, `applyTaxToDescendants`). The database
  * half is `test/integration/tax-forms.integration.spec.ts`.
  */

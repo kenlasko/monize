@@ -26,7 +26,7 @@ import {
 
 /**
  * Writes a QIF `!Type:Cat` record's tax settings onto the category it
- * created or matched (docs/future-plans/category-tax-groups.md sections 10.3
+ * created or matched (docs/specs/category-tax-groups.md sections 10.3
  * and 10.4).
  *
  * `T` ticks "Include on Tax Reports". `R` is a TXF refnum, which Quicken and

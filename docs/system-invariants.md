@@ -10762,7 +10762,7 @@ Status              partial
 
 The database refuses an unknown value but not a pairing with the wrong type,
 so a write that skips the helpers (a new importer, a raw query) can store a
-misfit. Plan: docs/future-plans/category-tax-groups.md section 7, CT-1.
+misfit. Plan: docs/specs/category-tax-groups.md section 7, CT-1.
 
 ### INV-CATEGORY-006 -- a category's tax line belongs to its tax form
 

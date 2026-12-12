@@ -30,7 +30,7 @@ import {
 
 /**
  * Reports by effective category group against PostgreSQL
- * (docs/future-plans/category-tax-groups.md section 8.4, task B6): the group
+ * (docs/specs/category-tax-groups.md section 8.4, task B6): the group
  * filter's SQL on the custom report's query builder and on the built-in
  * reports' raw queries, a split line matched and grouped by its own category,
  * and a grandchild under its grandparent's group.

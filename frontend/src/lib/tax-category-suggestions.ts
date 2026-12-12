@@ -3,7 +3,7 @@ import type { Category } from '@/types/category';
 
 /**
  * Words that mark a category as likely tax deductible. Moved here from the
- * backend's tax report (docs/future-plans/category-tax-groups.md section 197),
+ * backend's tax report (docs/specs/category-tax-groups.md section 197),
  * which no longer guesses: the user ticks the categories to include.
  */
 export const TAX_DEDUCTIBLE_KEYWORDS = [
