@@ -89,6 +89,18 @@ test("report-income-expenses", async () => {
   await docShot(page, "report-income-expenses");
 });
 
+test("report-tax-summary", async () => {
+  // The tax year that holds today, from the demo's tax-included categories:
+  // taxable income, credits, the home-office deduction and tax paid.
+  await openReport(
+    "tax-summary",
+    page.getByRole("heading", { name: /^Tax year / }),
+  );
+  await expect(page.getByText("Tax credits claimable")).toBeVisible();
+  await top();
+  await docShot(page, "report-tax-summary");
+});
+
 test("report-tag-breakdown", async () => {
   await openReport("income-vs-expenses");
   await page.getByRole("combobox").first().selectOption({ label: "project" });
@@ -121,15 +133,16 @@ test("report-monthly-breakdown-transfers", async () => {
   // A Transfer category and one transfer under it, seeded for this picture and
   // removed afterwards so no other picture shows them.
   const api = apiFor(page);
-  const accounts = await api.get<
-    { id: string; accountType: string; currencyCode: string }[]
-  >("/accounts");
+  const accounts =
+    await api.get<{ id: string; accountType: string; currencyCode: string }[]>(
+      "/accounts",
+    );
   const from = accounts.find((a) => a.accountType === "CHEQUING");
   const to = accounts.find(
-    (a) =>
-      a.accountType === "SAVINGS" && a.currencyCode === from?.currencyCode,
+    (a) => a.accountType === "SAVINGS" && a.currencyCode === from?.currencyCode,
   );
-  if (!from || !to) throw new Error("The demo data has no chequing and savings pair.");
+  if (!from || !to)
+    throw new Error("The demo data has no chequing and savings pair.");
   const category = await api.post<{ id: string }>("/categories", {
     name: "Savings contributions",
     type: "transfer",

@@ -8,7 +8,7 @@
 
 Open **Tools > Taxes**. Each tool is a card; click one to open it. Taxes is available to the account owner only: it is not in the Tools menu while you are acting for someone else through [Shared Access](shared-access.md).
 
-![The Taxes page with its Payroll Deductions card](images/taxes-page.png)
+![The Taxes page with its two tool cards, Payroll Deductions and Tax forms & lines](images/taxes-page.png)
 
 | Tool | What it does |
 |------|--------------|
@@ -23,6 +23,8 @@ Open **Tools > Taxes > Tax forms & lines** to keep the list of tax forms you rep
 
 The page has two panes. **Forms** lists your forms; click a form's name to select it, and its lines appear in the **Lines** pane. Every form and every line shows how many categories use it.
 
+![The Tax forms & lines page with the T1 General form selected: its lines, such as the RRSP deduction, charitable donations and eligible medical expenses, each with its line number and the number of categories that use it](images/taxes-forms-lines.png)
+
 | To | Do this |
 |----|---------|
 | Add a form | Type a name under **Forms** and click **Add form**. Names are unique, ignoring case |
@@ -36,6 +38,8 @@ If categories use the form or line you delete, the confirmation says how many. C
 ### Suggest Tax Categories
 
 Click **Suggest tax categories** to see the expense categories whose names look tax related (medical, donation, tuition, RRSP and similar) and that are not yet included on tax reports. Every box starts unticked: tick the categories you want and click **Include**. Only the ticked categories change, and only to be included on tax reports; their other settings stay as they are.
+
+![The Suggest tax categories dialog listing education and health categories that are not yet on tax reports, with two of them ticked](images/taxes-suggest-categories.png)
 
 ---
 

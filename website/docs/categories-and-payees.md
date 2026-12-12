@@ -47,6 +47,8 @@ Above the list, **Group by** switches between **None** (the plain category tree)
 
 A category group gathers categories that belong together (for example **Household** or **Work**) so reports and budgets can use them. A category names at most one group, and a subcategory with none of its own takes its parent's. Click **Manage groups** at the top of the Categories page to open the groups dialog:
 
+![The Manage category groups dialog listing five groups, such as Home, Car and Wellbeing, each with the number of categories that name it](images/categories-groups-dialog.png)
+
 - The list shows every group with the number of categories that name it.
 - Type a name and click **Add group** to create one. Group names are unique, ignoring capitals; a name already in use is refused with a message beside the field.
 - **Rename** edits a name in place; the change shows on every category in the group.
@@ -89,7 +91,7 @@ The form also holds the fields below the category's colour, icon and description
 - **Tax** holds the category's tax settings. Tick **Include on tax reports** to use them; unticking greys the fields out but keeps what you entered. **Tax treatment** offers only the choices that fit the type (for example Taxable income for an income category, Deductible, Credit or Tax paid for an expense), and **Percentage** appears for Deductible and Credit only. **Tax form** searches your forms by form name, line name or line number, and creates a new form from what you type. **Form line** lists only the chosen form's lines and can create one the same way; changing the form clears the line. **Form copy** names which copy of the form the category belongs to, such as `2` or `Rental: Main St`.
 - On a category that has subcategories, **Apply to N subcategories** copies the tax settings to all of them when you save, skipping any whose type the treatment does not fit, and a message tells you how many changed.
 
-![The Edit Category dialog for a subcategory, with its type, colour and automatic sign inherited from its parent](images/categories-edit-dialog.png)
+![The Edit Category dialog for the Gifts & Donations category: its abbreviation, category group, Discretionary mark and Tax section set to a credit on a line of the T1 General form](images/categories-edit-dialog.png)
 
 #### Deleting a Category
 

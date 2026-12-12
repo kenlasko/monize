@@ -51,6 +51,11 @@ import { demoReports } from "./demo-seed-data/reports";
 import { demoPreferences } from "./demo-seed-data/preferences";
 import { demoTags, demoTagsFor } from "./demo-seed-data/tags";
 import {
+  demoCategoryClassifications,
+  demoCategoryGroups,
+  demoTaxForms,
+} from "./demo-seed-data/category-tax";
+import {
   demoWarranties,
   warrantyPurchaseDate,
 } from "./demo-seed-data/warranties";
@@ -196,6 +201,7 @@ export class DemoSeedService {
     const referenceDate = new Date();
     const coinSeeded = await this.seedCryptoRates();
     const categoryMap = await this.seedCategories(userId);
+    await this.seedCategoryClassification(userId, categoryMap);
     const institutionMap = await this.seedInstitutions(userId);
     const accountMap = await this.seedAccounts(
       userId,
@@ -297,6 +303,90 @@ export class DemoSeedService {
 
     this.logger.log(`Seeded ${categoryMap.size} categories`);
     return categoryMap;
+  }
+
+  /**
+   * The demo's category groups, budget marks, abbreviations and tax settings
+   * (`demo-seed-data/category-tax.ts`), written onto the categories
+   * `seedCategories` made. Forms and lines go first, then one UPDATE per
+   * classified category; `category-tax.spec.ts` holds the data to the
+   * classification checks the service applies (CT-1 to CT-5), which a raw
+   * write does not run.
+   */
+  private async seedCategoryClassification(
+    userId: string,
+    categoryMap: Map<string, string>,
+  ): Promise<void> {
+    this.logger.log("Seeding demo category groups and tax forms");
+
+    const groupIds = new Map<string, string>();
+    for (const group of demoCategoryGroups) {
+      const [row] = await withScopedDb(this.dataSource, (manager) =>
+        manager.query(
+          `INSERT INTO category_groups (user_id, name, description)
+           VALUES ($1, $2, $3) RETURNING id`,
+          [userId, group.name, group.description],
+        ),
+      );
+      groupIds.set(group.name, row.id);
+    }
+
+    const formIds = new Map<string, string>();
+    const lineIds = new Map<string, string>();
+    for (const form of demoTaxForms) {
+      const [formRow] = await withScopedDb(this.dataSource, (manager) =>
+        manager.query(
+          `INSERT INTO tax_forms (user_id, name, jurisdiction, external_ref)
+           VALUES ($1, $2, $3, $4) RETURNING id`,
+          [userId, form.name, form.jurisdiction, form.externalRef],
+        ),
+      );
+      formIds.set(form.name, formRow.id);
+      for (const line of form.lines) {
+        const [lineRow] = await withScopedDb(this.dataSource, (manager) =>
+          manager.query(
+            `INSERT INTO tax_form_lines
+               (user_id, tax_form_id, line_number, name, external_ref)
+             VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+            [userId, formRow.id, line.lineNumber, line.name, line.externalRef],
+          ),
+        );
+        lineIds.set(`${form.name}|${line.lineNumber}`, lineRow.id);
+      }
+    }
+
+    for (const c of demoCategoryClassifications) {
+      const categoryId = categoryMap.get(c.path);
+      if (!categoryId) continue;
+      const tax = c.tax;
+      await withScopedDb(this.dataSource, (manager) =>
+        manager.query(
+          `UPDATE categories SET
+             category_group_id = $3, budget_mark = $4, abbreviation = $5,
+             tax_include = $6, tax_treatment = $7, tax_percentage = $8,
+             tax_form_id = $9, tax_form_line_id = $10
+           WHERE id = $1 AND user_id = $2`,
+          [
+            categoryId,
+            userId,
+            c.group ? (groupIds.get(c.group) ?? null) : null,
+            c.mark ?? null,
+            c.abbreviation ?? null,
+            !!tax,
+            tax?.treatment ?? null,
+            tax?.percentage ?? null,
+            tax ? (formIds.get(tax.form) ?? null) : null,
+            tax?.lineNumber
+              ? (lineIds.get(`${tax.form}|${tax.lineNumber}`) ?? null)
+              : null,
+          ],
+        ),
+      );
+    }
+
+    this.logger.log(
+      `Seeded ${groupIds.size} category groups, ${formIds.size} tax forms and ${lineIds.size} lines`,
+    );
   }
 
   /**

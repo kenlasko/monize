@@ -307,7 +307,51 @@ test("taxes-page", async () => {
     "/taxes",
     page.getByRole("heading", { name: "Payroll Deductions" }),
   );
+  // Both tools are cards: Payroll Deductions and Tax forms & lines.
+  await expect(
+    page.getByRole("heading", { name: "Tax forms & lines" }),
+  ).toBeVisible();
   await docShot(page, "taxes-page");
+});
+
+/** The Tax forms & lines page, with the demo's T1 General selected. */
+async function openForms(): Promise<void> {
+  await go(
+    page,
+    "/taxes/forms",
+    page.getByRole("button", { name: "Show lines of T1 General" }),
+  );
+  await page.getByRole("button", { name: "Show lines of T1 General" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Lines: T1 General" }),
+  ).toBeVisible();
+  await expect(page.getByText("RRSP deduction", { exact: true })).toBeVisible();
+  await waitForReady(page);
+}
+
+test("taxes-forms-lines", async () => {
+  await openForms();
+  await docShot(page, "taxes-forms-lines");
+});
+
+test("taxes-suggest-categories", async () => {
+  // The helper opened and two boxes ticked; nothing is applied.
+  await openForms();
+  await page.getByRole("button", { name: "Suggest tax categories" }).click();
+  const dialog = page.getByRole("dialog", { name: "Suggest tax categories" });
+  const tuition = dialog.getByRole("checkbox", {
+    name: "Include Education: Tuition on tax reports",
+  });
+  await expect(tuition).toBeVisible({ timeout: 30_000 });
+  await tuition.check();
+  await dialog
+    .getByRole("checkbox", {
+      name: "Include Education: Courses on tax reports",
+    })
+    .check();
+  await waitForReady(page);
+  await docShot(page, "taxes-suggest-categories", dialog);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
 });
 
 test("taxes-payroll-list", async () => {
