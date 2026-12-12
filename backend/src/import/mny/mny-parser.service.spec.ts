@@ -354,6 +354,73 @@ describe("MnyParserService", () => {
     });
   });
 
+  describe("category groups, marks and tax lines", () => {
+    it("maps them for the categories it imports, every category when asked (money2008.mny)", () => {
+      const parsed = service.parse({
+        buffer: readMnyFixture("money2008"),
+        userDefaultCurrency: "USD",
+        options: { referencedOnlyCategories: false },
+      });
+      const attributes = parsed.categoryAttributes!;
+      const treatments = [...attributes.byHandle.values()]
+        .map((category) => category.taxTreatment)
+        .filter((treatment) => treatment !== null);
+
+      expect(attributes.editions).toEqual(["US"]);
+      expect(attributes.taxSources.linked).toBe(39);
+      expect(attributes.forms).toHaveLength(7);
+      expect(attributes.lines).toHaveLength(26);
+      expect(treatments).toHaveLength(43);
+      expect(treatments.filter((t) => t === "TAXABLE_INCOME")).toHaveLength(19);
+      expect(treatments.filter((t) => t === "DEDUCTIBLE")).toHaveLength(18);
+      expect(treatments.filter((t) => t === "TAX_PAID")).toHaveLength(6);
+      expect(attributes.groups.length).toBeGreaterThan(0);
+    });
+
+    it("maps none for a category the import leaves out", () => {
+      // money2008.mny has no banking rows, so by default no category is
+      // referenced and none is imported.
+      const parsed = service.parse({
+        buffer: readMnyFixture("money2008"),
+        userDefaultCurrency: "USD",
+      });
+
+      expect(parsed.categories.categories).toHaveLength(0);
+      expect(parsed.categoryAttributes!.byHandle.size).toBe(0);
+      expect(parsed.categoryAttributes!.forms).toEqual([]);
+    });
+
+    it("names groups and neutral lines in the language it is given, and reports the neutral lines (sample-money2000-de.mny)", () => {
+      const parsed = service.parse({
+        buffer: readMnyFixture("money2000De"),
+        userDefaultCurrency: "EUR",
+        options: { referencedOnlyCategories: false },
+        translate: (key, fallback) => `de:${key}:${fallback}`,
+      });
+      const attributes = parsed.categoryAttributes!;
+
+      expect(attributes.forms).toHaveLength(1);
+      expect(attributes.forms[0].name).toBe(
+        "de:categories.moneyTaxLines.neutralForm:Microsoft Money tax lines",
+      );
+      expect(attributes.lines).toHaveLength(21);
+      expect(attributes.taxSources.linked).toBe(41);
+      expect(
+        attributes.groups.every((group) =>
+          group.name.startsWith("de:categories.moneyGroups.g"),
+        ),
+      ).toBe(true);
+      expect(
+        [...attributes.byHandle.values()].some(
+          (category) => category.taxInclude,
+        ),
+      ).toBe(false);
+      expect(
+        parsed.warnings.filter((warning) => warning.code === "neutralTaxLine"),
+      ).toHaveLength(21);
+    });
+  });
+
   describe("money2001.mny", () => {
     it("degrades gracefully over the tables it does not have", () => {
       const parsed = service.parse({

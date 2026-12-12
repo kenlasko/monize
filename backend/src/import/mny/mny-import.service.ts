@@ -11,6 +11,7 @@ import {
   forwardRef,
 } from "@nestjs/common";
 import { DataSource, In } from "typeorm";
+import { I18nService } from "nestjs-i18n";
 import { withScopedDb } from "../../common/db/scoped-db";
 import {
   withRequestSource,
@@ -29,7 +30,8 @@ import { UserPreference } from "../../users/entities/user-preference.entity";
 import { UsersService } from "../../users/users.service";
 import { CurrenciesService } from "../../currencies/currencies.service";
 import { roundMoney, roundToDecimals } from "../../common/round.util";
-import { tr } from "../../i18n/translate";
+import { tr, translateInLocale } from "../../i18n/translate";
+import { resolveUserEmailLocale } from "../../i18n/resolve-user-email-locale";
 import { ImportPostProcessingService } from "../import-post-processing.service";
 import { TransactionRulesApplierService } from "../../transaction-rules/transaction-rules-applier.service";
 import { TagsService } from "../../tags/tags.service";
@@ -85,6 +87,11 @@ import { writeBills } from "./writers/write-bills";
 import { throttleProgress } from "./writers/progress-throttle";
 import { writeLoans } from "./writers/write-loans";
 import { writeTags } from "./writers/write-tags";
+import {
+  WrittenCategoryAttributes,
+  writeCategoryAttributes,
+} from "./writers/write-category-attributes";
+import { MoneyTextTranslator } from "./model/money-category-groups";
 import { selectedBills } from "./map/map-bills";
 import {
   KMY_PRICE_SOURCE,
@@ -171,7 +178,41 @@ export class MnyImportService {
     @Optional()
     @Inject(KMY_SOURCE_PARSER)
     private readonly kmyParser?: ImportSourceParser,
+    // Global in the app; absent, the names an import writes from Money's
+    // built-in text stay in English.
+    @Optional()
+    private readonly i18n?: I18nService,
   ) {}
+
+  /**
+   * Translates Money's built-in text -- category group names and neutral tax
+   * lines -- into the importing user's stored language (else the request's,
+   * else English), as the default categories are seeded. The preview and the
+   * job both parse with it, so the preview names what the job writes. A failed
+   * read only leaves the names in English.
+   */
+  async categoryTextTranslator(
+    userId: string,
+  ): Promise<MoneyTextTranslator | undefined> {
+    const i18n = this.i18n;
+    if (!i18n) {
+      return undefined;
+    }
+    try {
+      const lang = await withScopedDb(this.dataSource, (m) =>
+        resolveUserEmailLocale(m.getRepository(UserPreference), userId),
+      );
+      return (key, fallback, args) =>
+        translateInLocale(i18n, lang, key, fallback, args);
+    } catch (error) {
+      this.logger.warn(
+        `Could not read the language of user ${userId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return undefined;
+    }
+  }
 
   /**
    * The zone an import is dated in: the request's when valid, else the user's
@@ -414,9 +455,11 @@ export class MnyImportService {
         asOf,
       });
     } else {
+      const translate = await this.categoryTextTranslator(userId);
       parsed = await this.parser.parse({
         buffer: bytes,
         options,
+        ...(translate ? { translate } : {}),
         // Staged bytes are stored decrypted, so the password is spent on the
         // parse request and never persisted. Decrypting them again would
         // re-encrypt them -- see `openDecryptedMnyFile`.
@@ -514,6 +557,8 @@ export class MnyImportService {
       // Investment categories of a type their row cannot hold, which only
       // the merge into existing categories shows.
       ...written.investmentWarnings,
+      // Abbreviations and marks an existing category refused.
+      ...(written.categoryAttributes?.warnings ?? []),
     ];
 
     return {
@@ -532,6 +577,22 @@ export class MnyImportService {
         : {}),
       ...(written.categoriesNotFitting > 0
         ? { categoriesNotFitting: written.categoriesNotFitting }
+        : {}),
+      ...(written.categoryAttributes
+        ? {
+            categoryAttributes: {
+              groupsCreated: written.categoryAttributes.groupsCreated,
+              groupsReused: written.categoryAttributes.groupsReused,
+              taxFormsCreated: written.categoryAttributes.taxFormsCreated,
+              taxFormsReused: written.categoryAttributes.taxFormsReused,
+              taxFormLinesCreated:
+                written.categoryAttributes.taxFormLinesCreated,
+              taxFormLinesReused: written.categoryAttributes.taxFormLinesReused,
+              categoriesUpdated: written.categoryAttributes.categoriesUpdated,
+              taxCategoriesSet: written.categoryAttributes.taxCategoriesSet,
+              taxCategoriesKept: written.categoryAttributes.taxCategoriesKept,
+            },
+          }
         : {}),
       ...(parsed.sourceFormat === "kmy"
         ? {
@@ -630,6 +691,8 @@ export class MnyImportService {
     /** Schedules a settlement rule claimed on, repriced after the commit. */
     settledScheduleIds: ReadonlySet<string>;
     payeeExtras: WrittenPayeeExtras;
+    /** Money only: groups, marks and tax settings (category-tax-groups plan 10.2). */
+    categoryAttributes?: WrittenCategoryAttributes;
     /** KMyMoney only: what the sync did (docs/specs/kmymoney-sync.md 7). */
     kmySync?: KmySyncResult;
   }> {
@@ -670,6 +733,18 @@ export class MnyImportService {
           kmy?.mapped.categoryIdByFullName,
         ),
       );
+      // The category dialog's other settings, onto the categories just
+      // written or matched: groups, then forms, then lines, then the
+      // categories, filling only what each row leaves blank. A KMyMoney file
+      // has none.
+      const categoryAttributes = parsed.categoryAttributes
+        ? await writeCategoryAttributes(
+            manager,
+            userId,
+            parsed.categoryAttributes,
+            categories.idByFullName,
+          )
+        : undefined;
       const payees = mergeKmyPayees(
         kmy,
         await writePayees(manager, userId, file.payees.payees),
@@ -981,6 +1056,7 @@ export class MnyImportService {
         ]),
         settledScheduleIds: ruleResult.settledScheduleIds,
         payeeExtras,
+        ...(categoryAttributes ? { categoryAttributes } : {}),
         ...(kmySync ? { kmySync } : {}),
       };
 

@@ -58,6 +58,7 @@ describe("MnyImportController", () => {
     importService = {
       start: jest.fn(),
       importAsOf: jest.fn().mockResolvedValue("2026-04-01"),
+      categoryTextTranslator: jest.fn().mockResolvedValue(undefined),
     };
 
     controller = new MnyImportController(
@@ -109,6 +110,27 @@ describe("MnyImportController", () => {
         );
         expect(parse).toHaveBeenCalledWith(
           expect.objectContaining({ asOf: "2026-04-01" }),
+        );
+      } finally {
+        parse.mockRestore();
+      }
+    });
+
+    it("parses with the translator the job will use, so the preview names what the job writes", async () => {
+      const translate = (_key: string, fallback: string) => `de:${fallback}`;
+      importService.categoryTextTranslator.mockResolvedValue(translate);
+      const parse = jest.spyOn(MnyMarketRateService.prototype, "parse");
+      try {
+        await controller.parse(
+          USER,
+          uploadedFile("money2008.mny", readMnyFixture("money2008")),
+          {},
+        );
+        expect(importService.categoryTextTranslator).toHaveBeenCalledWith(
+          "user-1",
+        );
+        expect(parse).toHaveBeenCalledWith(
+          expect.objectContaining({ translate }),
         );
       } finally {
         parse.mockRestore();

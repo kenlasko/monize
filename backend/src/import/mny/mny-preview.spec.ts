@@ -87,6 +87,33 @@ describe("buildPreview source-format fields", () => {
     expect(kmy.counts.payeeDefaultCategoriesToSet).toBe(1);
   });
 
+  it("counts the groups, forms, lines and tax categories a Money file brings", () => {
+    const money2008 = new MnyParserService().parse({
+      buffer: readMnyFixture("money2008"),
+      userDefaultCurrency: "USD",
+      options: { referencedOnlyCategories: false },
+    });
+
+    const { counts } = buildPreview({ ...input, parsed: money2008 });
+
+    expect(counts).toMatchObject({
+      categoryGroupsToImport: money2008.categoryAttributes!.groups.length,
+      taxFormsToImport: 7,
+      taxFormLinesToImport: 26,
+      taxCategoriesToImport: 43,
+    });
+  });
+
+  it("leaves the category attribute counts off a file without them (KMyMoney)", () => {
+    const { counts } = buildPreview({
+      ...input,
+      parsed: { ...parsed, categoryAttributes: undefined },
+    });
+
+    expect(counts).not.toHaveProperty("taxFormsToImport");
+    expect(counts).not.toHaveProperty("categoryGroupsToImport");
+  });
+
   it("takes finalBalance from fileBalances when present, else expectedBalances", () => {
     const key = parsed.accounts.accounts[0].key;
     const fromMapped = buildPreview({ ...input, parsed });
