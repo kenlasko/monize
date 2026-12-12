@@ -35,9 +35,22 @@ Navigate to **Tools > Categories** to access the category management page.
 
 ![The Categories page: totals for all, income, expense and top-level categories above the category tree, each row with its icon, type, count of uses and actions](images/categories-page.png)
 
-Four cards at the top count your **Total Categories**, **Income Categories**, **Expense Categories** and **Top-Level** categories. Below them, **Search categories** finds a category by name (a matching subcategory brings its parent along, and a matching parent brings all of its subcategories), and the **All**, **Expenses**, **Income** and **Transfer** buttons narrow the list by type.
+Four cards at the top count your **Total Categories**, **Income Categories**, **Expense Categories** and **Top-Level** categories. Below them, **Search categories** finds a category by name (a matching subcategory brings its parent along, and a matching parent brings all of its subcategories), and the **All**, **Expenses**, **Income** and **Transfer** buttons narrow the list by type. The **All groups** menu narrows it to the [category groups](#category-groups) you tick, or to **No group** for categories in none.
 
-The list shows each category's icon and colour, its **Name**, its **Type**, its **Count** (transactions plus every scheduled transaction, budget line, rule or other record that uses it, the same records that make a delete refuse) and its **Description**. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the record. Click a row to open the category's [detail page](#category-detail-page); click the category's name to see its transactions instead (see [Viewing a Category's Transactions](#viewing-a-categorys-transactions)). **Edit** and **Delete** are at the end of each row (on a phone, press and hold the row, or right-click it, to open its actions).
+The list shows each category's icon and colour, its **Name**, its **Type**, its **Count** (transactions plus every scheduled transaction, budget line, rule or other record that uses it, the same records that make a delete refuse) and its **Description**. Beside them, the **Group** column names the category's [group](#category-groups): in plain text when the category has its own, and in muted italics (read out as "inherited") when it takes its parent's. The **Tax** column shows how the category counts on tax reports, such as **Deductible 50%** or **Taxable income**, and stays empty for a category that is not included in tax reports. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the record. Click a row to open the category's [detail page](#category-detail-page); click the category's name to see its transactions instead (see [Viewing a Category's Transactions](#viewing-a-categorys-transactions)). **Edit** and **Delete** are at the end of each row (on a phone, press and hold the row, or right-click it, to open its actions).
+
+#### Grouping and Columns
+
+Above the list, **Group by** switches between **None** (the plain category tree) and **Category group**. Grouped, the list becomes one section per group in name order, then **No group**, each with its count of categories; a category sits under the group it ends up with, its own or its parent's, and its subcategories stay beneath it. The **Columns** menu next to it hides the **Group** and **Tax** columns. The choice is kept in this browser, and **Settings > Preferences > Default views** sets the default for your other browsers.
+
+#### Category Groups
+
+A category group gathers categories that belong together (for example **Household** or **Work**) so reports and budgets can use them. A category names at most one group, and a subcategory with none of its own takes its parent's. Click **Manage groups** at the top of the Categories page to open the groups dialog:
+
+- The list shows every group with the number of categories that name it.
+- Type a name and click **Add group** to create one. Group names are unique, ignoring capitals; a name already in use is refused with a message beside the field.
+- **Rename** edits a name in place; the change shows on every category in the group.
+- **Delete** asks you to confirm, saying how many categories will lose the group. The categories themselves are kept, and so are their transactions.
 
 #### Creating a Category
 

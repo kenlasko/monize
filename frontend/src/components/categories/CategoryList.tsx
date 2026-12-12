@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useRouter } from 'next/navigation';
 import { TagIcon } from '@heroicons/react/24/outline';
-import { Category } from '@/types/category';
+import { Category, type TaxTreatment } from '@/types/category';
 import { CategoryGlyph } from '@/components/categories/CategoryGlyph';
 import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 import { categoriesApi } from '@/lib/categories';
@@ -28,6 +28,11 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { CellLabel, SortableTh, Th } from '@/components/ui/Table';
+import { ColumnChooserMenu, type ColumnChooserItem } from '@/components/ui/ColumnChooserMenu';
+import { useHiddenColumns } from '@/hooks/useHiddenColumns';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
+import type { HideableColumn } from '@/lib/hidden-columns';
 
 const logger = createLogger('CategoryList');
 
@@ -90,6 +95,18 @@ const SORT_FIELDS: readonly SortField[] = (
   Object.keys(SORT_FIELD_ORDER) as SortField[]
 ).sort((a, b) => SORT_FIELD_ORDER[a] - SORT_FIELD_ORDER[b]);
 
+/** How the list files its rows: one tree, or one tree per category group. */
+export type CategoryGroupBy = 'none' | 'group';
+const GROUP_BY_VALUES: readonly CategoryGroupBy[] = ['none', 'group'];
+const GROUP_BY_STORAGE_KEY = 'monize-categories-group-by';
+
+type CategoryColumn = HideableColumn<'categories'>;
+
+/** A list entry: a section header of the group-by view, or a category row. */
+type ListItem =
+  | { kind: 'header'; key: string; name: string | null; count: number }
+  | { kind: 'row'; category: Category & { _level: number }; index: number };
+
 const TYPE_PILL_CLASS: Record<CategoryType, string> = {
   income: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
   expense: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
@@ -115,6 +132,46 @@ function CategoryTypePill({ category, density }: { category: Category; density: 
   );
 }
 
+/**
+ * The group a category is filed under. Its own is plain text; one inherited
+ * from an ancestor is muted and italic, with a screen-reader note, so the two
+ * read apart without relying on style alone.
+ */
+function CategoryGroupCell({ category }: { category: Category }) {
+  const t = useTranslations('categories');
+  const name = category.effectiveCategoryGroupName;
+  if (!name) return null;
+  const inherited = !category.categoryGroupId;
+  if (!inherited) return <span className="text-gray-600 dark:text-gray-400">{name}</span>;
+  return (
+    <span
+      className="italic text-gray-400 dark:text-gray-500"
+      title={t('list.groupInheritedHint')}
+    >
+      {name}
+      <span className="sr-only"> {t('list.groupInheritedSr')}</span>
+    </span>
+  );
+}
+
+/**
+ * The short tax treatment, such as "Deductible 50%". Nothing for a category
+ * left off the tax reports, whatever settings it still holds.
+ */
+function CategoryTaxCell({ category }: { category: Category }) {
+  const t = useTranslations('categories');
+  const { formatPercentTrimmed } = useNumberFormat();
+  const treatment: TaxTreatment | null | undefined = category.taxTreatment;
+  if (!category.taxInclude || !treatment) return null;
+  const percentage = category.taxPercentage;
+  if ((treatment === 'DEDUCTIBLE' || treatment === 'CREDIT') && percentage != null) {
+    return (
+      <>{t(`list.taxTreatmentPercent.${treatment}`, { percent: formatPercentTrimmed(Number(percentage)) })}</>
+    );
+  }
+  return <>{t(`list.taxTreatment.${treatment}`)}</>;
+}
+
 interface CategoryRowProps {
   category: Category & { _level?: number };
   density: DensityLevel;
@@ -135,6 +192,8 @@ interface CategoryRowProps {
    * long-press (and right-click) sheet these same row handlers open carries.
    */
   wrapped?: boolean;
+  /** The hidden columns (`useHiddenColumns('categories').hidden`); a column in it is not drawn. */
+  hidden: ReadonlySet<CategoryColumn>;
 }
 
 const CategoryRow = memo(function CategoryRow({
@@ -148,7 +207,9 @@ const CategoryRow = memo(function CategoryRow({
   getRowHandlers,
   isHighlighted,
   wrapped = false,
+  hidden,
 }: CategoryRowProps) {
+  const isVisible = (id: CategoryColumn) => !hidden.has(id);
   const { formatNumber } = useNumberFormat();
   const t = useTranslations('categories');
   const tc = useTranslations('common');
@@ -230,6 +291,25 @@ const CategoryRow = memo(function CategoryRow({
                   </div>
                 )}
               </div>
+              {((isVisible('group') && category.effectiveCategoryGroupName) ||
+                (isVisible('tax') && category.taxInclude && category.taxTreatment)) && (
+                <div className="col-span-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  {isVisible('group') && category.effectiveCategoryGroupName && (
+                    <div>
+                      <CellLabel>{t('list.colGroup')}</CellLabel>
+                      <CategoryGroupCell category={category} />
+                    </div>
+                  )}
+                  {isVisible('tax') && category.taxInclude && category.taxTreatment && (
+                    <div>
+                      <CellLabel>{t('list.colTax')}</CellLabel>
+                      <span className="text-gray-600 dark:text-gray-400">
+                        <CategoryTaxCell category={category} />
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </td>
@@ -258,6 +338,16 @@ const CategoryRow = memo(function CategoryRow({
       <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-600 dark:text-gray-400 hidden md:table-cell`}>
         {formatNumber(category.usageCount ?? category.transactionCount ?? 0, 0)}
       </td>
+      {isVisible('group') && (
+        <td className={`${cellPadding} whitespace-nowrap text-sm hidden md:table-cell`}>
+          <CategoryGroupCell category={category} />
+        </td>
+      )}
+      {isVisible('tax') && (
+        <td className={`${cellPadding} whitespace-nowrap text-sm text-gray-600 dark:text-gray-400 hidden lg:table-cell`}>
+          <CategoryTaxCell category={category} />
+        </td>
+      )}
       {density === 'normal' && (
         <td className={`${cellPadding}`}>
           <div className="text-sm text-gray-500 dark:text-gray-400 max-w-xs truncate">
@@ -324,6 +414,18 @@ export function CategoryList({
   const sortField = propSortField ?? localSortField;
   const sortDirection = propSortDirection ?? localSortDirection;
 
+
+  const [storedGroupBy, setGroupBy] = useLocalStorage<CategoryGroupBy>(GROUP_BY_STORAGE_KEY, 'none');
+  const groupBy: CategoryGroupBy = GROUP_BY_VALUES.includes(storedGroupBy) ? storedGroupBy : 'none';
+  const { hidden: hiddenColumns, isVisible, hide, show, showAll, hideable } = useHiddenColumns('categories');
+  const columnItems = useMemo<ColumnChooserItem<CategoryColumn>[]>(
+    () =>
+      hideable.map((id) => ({
+        id,
+        label: id === 'group' ? t('list.colGroup') : t('list.colTax'),
+      })),
+    [hideable, t],
+  );
 
   const { cellPadding, headerPadding } = useTableDensity(density);
   // On a phone, density picks the LAYOUT rather than only the row height: at
@@ -418,18 +520,59 @@ export function CategoryList({
     });
   }, [sortField, sortDirection]);
 
-  // Build tree structure with sorting
-  const treeCategories = useMemo(() => {
-    const buildTree = (parentId: string | null = null, level: number = 0): (Category & { _level: number })[] => {
-      const children = categories.filter((c) => c.parentId === parentId);
-      const sorted = sortCategories(children);
-      return sorted.flatMap((category) => [
-        { ...category, _level: level },
-        ...buildTree(category.id, level + 1),
-      ]);
-    };
-    return buildTree();
-  }, [categories, sortCategories]);
+  // The rows as trees, sorted among siblings. A category whose parent is not
+  // in `list` (a filter or a group section dropped it) starts a tree of its
+  // own, so it never vanishes for want of its parent.
+  const buildTrees = useCallback(
+    (list: Category[]): (Category & { _level: number })[] => {
+      const ids = new Set(list.map((c) => c.id));
+      const byParent = new Map<string | null, Category[]>();
+      for (const c of list) {
+        const key = c.parentId && ids.has(c.parentId) ? c.parentId : null;
+        byParent.set(key, [...(byParent.get(key) ?? []), c]);
+      }
+      const walk = (parentId: string | null, level: number): (Category & { _level: number })[] =>
+        sortCategories(byParent.get(parentId) ?? []).flatMap((category) => [
+          { ...category, _level: level },
+          ...walk(category.id, level + 1),
+        ]);
+      return walk(null, 0);
+    },
+    [sortCategories],
+  );
+
+  // One tree, or (grouped) one section per effective category group in name
+  // order and a final "No group" one.
+  const items = useMemo<ListItem[]>(() => {
+    // `index` counts rows only, so the striping skips the section headers.
+    let next = 0;
+    const row = (category: Category & { _level: number }): ListItem => ({
+      kind: 'row',
+      category,
+      index: next++,
+    });
+    if (groupBy !== 'group') return buildTrees(categories).map(row);
+    const sections = new Map<string | null, { name: string | null; members: Category[] }>();
+    for (const c of categories) {
+      const id = c.effectiveCategoryGroupId ?? null;
+      const section = sections.get(id) ?? { name: id ? (c.effectiveCategoryGroupName ?? '') : null, members: [] };
+      section.members.push(c);
+      sections.set(id, section);
+    }
+    const ordered = [...sections.entries()].sort(([ida, a], [idb, b]) =>
+      ida === null ? 1 : idb === null ? -1 : (a.name ?? '').localeCompare(b.name ?? ''),
+    );
+    return ordered.flatMap(([id, section]) => [
+      { kind: 'header', key: id ?? 'none', name: section.name, count: section.members.length } as ListItem,
+      ...buildTrees(section.members).map(row),
+    ]);
+  }, [categories, groupBy, buildTrees]);
+
+  // The columns a tier row draws (CSS hides some below a breakpoint, which
+  // only makes a header span wider than it needs to).
+  const colSpan = wrapped
+    ? 1
+    : 4 + (isVisible('group') ? 1 : 0) + (isVisible('tax') ? 1 : 0) + (density === 'normal' ? 1 : 0);
 
   if (categories.length === 0) {
     const icon = <TagIcon />;
@@ -476,7 +619,33 @@ export function CategoryList({
   return (
     <div>
       {/* Density toggle */}
-      <DensityToggleBar view="categories" />
+      <DensityToggleBar
+        view="categories"
+        start={
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label={t('list.groupByLabel')} className={SEGMENTED_GROUP_CLASS}>
+              {GROUP_BY_VALUES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => setGroupBy(option)}
+                  aria-pressed={groupBy === option}
+                  className={segmentClass(groupBy === option)}
+                >
+                  {option === 'group' ? t('list.groupByGroup') : t('list.groupByNone')}
+                </button>
+              ))}
+            </div>
+            <ColumnChooserMenu
+              columns={columnItems}
+              hidden={hiddenColumns}
+              onHide={hide}
+              onShow={show}
+              onShowAll={showAll}
+            />
+          </div>
+        }
+      />
       <div className="overflow-x-auto">
         <table className="ui-table ui-list-ledger ui-list-categories min-w-full divide-y divide-gray-200 dark:divide-gray-700">
           {/* On a phone the wrapped card labels its own values, so the column
@@ -518,6 +687,12 @@ export function CategoryList({
               <SortableTh {...sortProps} field="count" align="right" className={`${headerPadding} hidden md:table-cell`}>
                 {sortFieldLabels.count}
               </SortableTh>
+              {isVisible('group') && (
+                <Th className={`${headerPadding} hidden md:table-cell`}>{t('list.colGroup')}</Th>
+              )}
+              {isVisible('tax') && (
+                <Th className={`${headerPadding} hidden lg:table-cell`}>{t('list.colTax')}</Th>
+              )}
               {density === 'normal' && (
                 <Th className={headerPadding}>{t('list.colDescription')}</Th>
               )}
@@ -528,7 +703,25 @@ export function CategoryList({
             )}
           </thead>
           <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
-            {treeCategories.map((category: Category & { _level?: number }, index) => (
+            {items.map((item) => {
+              if (item.kind === 'header') {
+                return (
+                  <tr key={`group-${item.key}`} className="bg-gray-100 dark:bg-gray-800">
+                    <th
+                      scope="colgroup"
+                      colSpan={colSpan}
+                      className={`${cellPadding} text-left text-sm font-semibold text-gray-700 dark:text-gray-200`}
+                    >
+                      {item.name ?? t('list.noGroup')}
+                      <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">
+                        {t('list.groupSectionCount', { count: item.count })}
+                      </span>
+                    </th>
+                  </tr>
+                );
+              }
+              const { category, index } = item;
+              return (
               <CategoryRow
                 key={category.id}
                 category={category}
@@ -541,8 +734,10 @@ export function CategoryList({
                 getRowHandlers={getRowHandlers}
                 isHighlighted={!!highlightId && category.id === highlightId}
                 wrapped={wrapped}
+                hidden={hiddenColumns}
               />
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

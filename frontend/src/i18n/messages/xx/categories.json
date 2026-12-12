@@ -19,7 +19,11 @@
     "summaryTopLevel": "[XX-Top-Level-XX]",
     "eyebrow": "[XX-Chart of categories-XX]",
     "filterTransfers": "[XX-Transfers ({count})-XX]",
-    "summaryTransfer": "[XX-Transfer Categories-XX]"
+    "summaryTransfer": "[XX-Transfer Categories-XX]",
+    "manageGroupsButton": "[XX-Manage groups-XX]",
+    "groupFilterLabel": "[XX-Category group-XX]",
+    "groupFilterPlaceholder": "[XX-All groups-XX]",
+    "groupFilterNone": "[XX-No group-XX]"
   },
   "empty": {
     "heading": "[XX-No categories yet-XX]",
@@ -48,7 +52,8 @@
     "deleteFailed": "[XX-Failed to delete category-XX]",
     "createFailed": "[XX-Failed to create category-XX]",
     "updateFailed": "[XX-Failed to update category-XX]",
-    "importFailed": "[XX-Failed to import default categories-XX]"
+    "importFailed": "[XX-Failed to import default categories-XX]",
+    "groupsLoadFailed": "[XX-Failed to load category groups-XX]"
   },
   "form": {
     "nameLabel": "[XX-Category Name-XX]",
@@ -99,7 +104,28 @@
     "systemBadge": "[XX-(System)-XX]",
     "inheritedColorTitle": "[XX-Inherited from parent-XX]",
     "viewTransactionsTitle": "[XX-View transactions in this category-XX]",
-    "badgeTransfer": "[XX-Transfer-XX]"
+    "badgeTransfer": "[XX-Transfer-XX]",
+    "colGroup": "[XX-Group-XX]",
+    "colTax": "[XX-Tax-XX]",
+    "noGroup": "[XX-No group-XX]",
+    "groupInheritedHint": "[XX-Inherited from a parent category-XX]",
+    "groupInheritedSr": "[XX-(inherited)-XX]",
+    "groupByLabel": "[XX-Group by-XX]",
+    "groupByNone": "[XX-None-XX]",
+    "groupByGroup": "[XX-Category group-XX]",
+    "groupSectionCount": "[XX-{count, plural, one {# category} other {# categories}}-XX]",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "[XX-Taxable income-XX]",
+      "NON_TAXABLE_INCOME": "[XX-Non-taxable income-XX]",
+      "DEDUCTIBLE": "[XX-Deductible-XX]",
+      "CREDIT": "[XX-Credit-XX]",
+      "TAX_PAID": "[XX-Tax paid-XX]",
+      "INFORMATIONAL": "[XX-Informational-XX]"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "[XX-Deductible {percent}-XX]",
+      "CREDIT": "[XX-Credit {percent}-XX]"
+    }
   },
   "deleteDialog": {
     "title": "[XX-Delete \"{name}\"-XX]",
@@ -113,5 +139,33 @@
   },
   "validation": {
     "nameRequired": "[XX-Category name is required-XX]"
+  },
+  "groups": {
+    "title": "[XX-Manage category groups-XX]",
+    "description": "[XX-Groups gather categories for reports and budgets. A subcategory without a group of its own takes its parent's.-XX]",
+    "newNameLabel": "[XX-New group name-XX]",
+    "add": "[XX-Add group-XX]",
+    "save": "[XX-Save-XX]",
+    "rename": "[XX-Rename-XX]",
+    "delete": "[XX-Delete-XX]",
+    "close": "[XX-Close-XX]",
+    "renameLabel": "[XX-Rename {name}-XX]",
+    "renameAria": "[XX-Rename group {name}-XX]",
+    "deleteAria": "[XX-Delete group {name}-XX]",
+    "loading": "[XX-Loading groups...-XX]",
+    "empty": "[XX-No groups yet. Add one above.-XX]",
+    "categoryCount": "[XX-{count, plural, one {# category} other {# categories}}-XX]",
+    "deleteTitle": "[XX-Delete group \"{name}\"-XX]",
+    "deleteMessage": "[XX-{count, plural, =0 {No category uses the group \"{name}\". It will be deleted.} one {1 category will lose the group \"{name}\". The category is kept.} other {# categories will lose the group \"{name}\". The categories are kept.}}-XX]",
+    "created": "[XX-Group created-XX]",
+    "renamed": "[XX-Group renamed-XX]",
+    "deleted": "[XX-Group deleted-XX]",
+    "loadFailed": "[XX-Failed to load groups-XX]",
+    "createFailed": "[XX-Failed to create the group-XX]",
+    "renameFailed": "[XX-Failed to rename the group-XX]",
+    "deleteFailed": "[XX-Failed to delete the group-XX]",
+    "validation": {
+      "nameRequired": "[XX-A group name is required-XX]"
+    }
   }
 }

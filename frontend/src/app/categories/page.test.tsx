@@ -87,6 +87,25 @@ vi.mock('@/lib/categories', () => ({
   },
 }));
 
+// Mock category groups API
+const mockGetGroups = vi.fn().mockResolvedValue([]);
+vi.mock('@/lib/category-groups', () => ({
+  categoryGroupsApi: {
+    getAll: (...args: any[]) => mockGetGroups(...args),
+  },
+}));
+
+// The dialog has its own tests; the page's wiring is what is checked here.
+vi.mock('@/components/categories/ManageCategoryGroupsDialog', () => ({
+  ManageCategoryGroupsDialog: ({ isOpen, onChanged, onClose }: any) =>
+    isOpen ? (
+      <div data-testid="manage-groups-dialog">
+        <button onClick={onChanged}>group-changed</button>
+        <button onClick={onClose}>close-groups</button>
+      </div>
+    ) : null,
+}));
+
 // Stateful useFormModal mock
 vi.mock('@/hooks/useFormModal', () => ({
   useFormModal: () => {
@@ -691,6 +710,53 @@ describe('CategoriesPage', () => {
       // cat-2 and cat-4 (its child) are removed
       expect(screen.queryByTestId('category-cat-2')).not.toBeInTheDocument();
       expect(screen.queryByTestId('category-cat-4')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('category groups', () => {
+    const grouped = [
+      { ...mockCategories[1], effectiveCategoryGroupId: 'g-1', effectiveCategoryGroupName: 'Household' },
+      { ...mockCategories[2], effectiveCategoryGroupId: 'g-2', effectiveCategoryGroupName: 'Fixed' },
+      { ...mockCategories[0], effectiveCategoryGroupId: null, effectiveCategoryGroupName: null },
+    ];
+
+    beforeEach(() => {
+      mockGetAll.mockResolvedValue(grouped);
+      mockGetGroups.mockResolvedValue([
+        { id: 'g-1', name: 'Household', description: null, createdAt: '', categoryCount: 1 },
+        { id: 'g-2', name: 'Fixed', description: null, createdAt: '', categoryCount: 1 },
+      ]);
+    });
+
+    it('filters the list to the ticked groups and to "No group"', async () => {
+      await act(async () => { render(<CategoriesPage />); });
+      await waitFor(() => expect(screen.getByTestId('category-cat-2')).toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Category group' }));
+      fireEvent.click(await screen.findByText('Household'));
+      expect(screen.getByTestId('category-cat-2')).toBeInTheDocument();
+      expect(screen.queryByTestId('category-cat-3')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('category-cat-1')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByText('No group'));
+      expect(screen.getByTestId('category-cat-1')).toBeInTheDocument();
+      expect(screen.getByTestId('category-cat-2')).toBeInTheDocument();
+      expect(screen.queryByTestId('category-cat-3')).not.toBeInTheDocument();
+    });
+
+    it('opens the Manage groups dialog and reloads both lists when it reports a change', async () => {
+      await act(async () => { render(<CategoriesPage />); });
+      await waitFor(() => expect(screen.getByTestId('category-cat-2')).toBeInTheDocument());
+      expect(screen.queryByTestId('manage-groups-dialog')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Manage groups' }));
+      expect(screen.getByTestId('manage-groups-dialog')).toBeInTheDocument();
+
+      const categoryCalls = mockGetAll.mock.calls.length;
+      const groupCalls = mockGetGroups.mock.calls.length;
+      await act(async () => { fireEvent.click(screen.getByText('group-changed')); });
+      expect(mockGetAll.mock.calls.length).toBeGreaterThan(categoryCalls);
+      expect(mockGetGroups.mock.calls.length).toBeGreaterThan(groupCalls);
     });
   });
 });

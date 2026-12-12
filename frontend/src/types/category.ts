@@ -1,5 +1,26 @@
 import type { CategoryType } from "@/lib/category-type";
 
+/**
+ * What a category's spending or income is for, in budgeting. Mirrors the
+ * backend's `BUDGET_MARKS` (`category-tax.types.ts`): the first three fit an
+ * expense or transfer category, the last two an income one.
+ */
+export type BudgetMark =
+  | 'NEED'
+  | 'WANT'
+  | 'SAVING'
+  | 'REGULAR_INCOME'
+  | 'IRREGULAR_INCOME';
+
+/** How a category counts on a tax report. Mirrors the backend's `TAX_TREATMENTS`. */
+export type TaxTreatment =
+  | 'TAXABLE_INCOME'
+  | 'NON_TAXABLE_INCOME'
+  | 'DEDUCTIBLE'
+  | 'CREDIT'
+  | 'TAX_PAID'
+  | 'INFORMATIONAL';
+
 export interface Category {
   id: string;
   userId: string;
@@ -32,6 +53,31 @@ export interface Category {
   categoryType: CategoryType;
   isSystem: boolean;
   createdAt: string;
+  /**
+   * The fields below ride on every category response; they are optional only
+   * so fixtures and partial rows need not spell them out. Absent reads as null/false.
+   *
+   * This category's own group, or `null` to inherit its nearest ancestor's.
+   * Read the group a category is shown under from `effectiveCategoryGroupId`.
+   */
+  categoryGroupId?: string | null;
+  /** The group actually in force: this category's own, else the nearest ancestor's; null for none. */
+  effectiveCategoryGroupId?: string | null;
+  effectiveCategoryGroupName?: string | null;
+  /** This category's own budget mark, or `null` to inherit. */
+  budgetMark?: BudgetMark | null;
+  effectiveBudgetMark?: BudgetMark | null;
+  /** A short unique code a quick-add entry may use in place of the name. */
+  abbreviation?: string | null;
+  /** Whether the category is included on tax reports; the settings below are meaningful only then. */
+  taxInclude?: boolean;
+  taxTreatment?: TaxTreatment | null;
+  /** The claimable share in percent (0 to 100); only on a DEDUCTIBLE or CREDIT treatment. */
+  taxPercentage?: number | null;
+  taxFormId?: string | null;
+  /** A line of `taxFormId`, never of another form. */
+  taxFormLineId?: string | null;
+  taxFormCopy?: string | null;
   transactionCount?: number;
   /** Every row the delete guard refuses for (schedules, budget lines, ...); the list shows this. */
   usageCount?: number;
@@ -120,6 +166,30 @@ export interface CreateCategoryData {
   /** The category type; a subcategory takes its parent's. */
   type?: CategoryType;
   autoSign?: boolean | null;
+  categoryGroupId?: string | null;
+  budgetMark?: BudgetMark | null;
+  abbreviation?: string | null;
+  taxInclude?: boolean;
+  taxTreatment?: TaxTreatment | null;
+  taxPercentage?: number | null;
+  taxFormId?: string | null;
+  taxFormLineId?: string | null;
+  taxFormCopy?: string | null;
+}
+
+/** A user-defined category group, from GET /category-groups. */
+export interface CategoryGroup {
+  id: string;
+  name: string;
+  description: string | null;
+  createdAt: string;
+  /** Categories naming this group as their own (not those inheriting it). */
+  categoryCount: number;
+}
+
+export interface CategoryGroupInput {
+  name: string;
+  description?: string | null;
 }
 
 export interface UpdateCategoryData extends Partial<CreateCategoryData> {}

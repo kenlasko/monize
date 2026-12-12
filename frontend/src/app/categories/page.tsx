@@ -21,8 +21,11 @@ import { ImportDefaultCategoriesDialog } from '@/components/categories/ImportDef
 import { CategoryList, type SortField, type SortDirection } from '@/components/categories/CategoryList';
 import { Modal } from '@/components/ui/Modal';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
+import { ManageCategoryGroupsDialog } from '@/components/categories/ManageCategoryGroupsDialog';
+import { MultiSelect } from '@/components/ui/MultiSelect';
 import { categoriesApi, type ImportDefaultsOptions } from '@/lib/categories';
-import { Category } from '@/types/category';
+import { categoryGroupsApi } from '@/lib/category-groups';
+import { Category, CategoryGroup } from '@/types/category';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -37,6 +40,9 @@ import { getErrorMessage } from '@/lib/errors';
 import { searchIncludes } from '@/lib/helpers/search-match';
 
 const logger = createLogger('Categories');
+
+/** The group filter's value for categories in no group at all. */
+const NO_GROUP_FILTER = 'none';
 
 export default function CategoriesPage() {
   return (
@@ -57,6 +63,10 @@ function CategoriesContent() {
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [filterType, setFilterType] = useState<'all' | CategoryType>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [groups, setGroups] = useState<CategoryGroup[]>([]);
+  // Group ids, plus NO_GROUP_FILTER for categories in no group; empty means all.
+  const [groupFilter, setGroupFilter] = useState<string[]>([]);
+  const [showGroupsDialog, setShowGroupsDialog] = useState(false);
   const [sortField, setSortField] = useLocalStorage<SortField>('monize-categories-sort-field', 'name');
   const [sortDirection, setSortDirection] = useLocalStorage<SortDirection>('monize-categories-sort-dir', 'asc');
   const { showForm, editingItem, openCreate, openEdit, close, isEditing, modalProps, setFormDirty, unsavedChangesDialog, formSubmitRef } = useFormModal<Category>();
@@ -86,6 +96,24 @@ function CategoriesContent() {
   useEffect(() => {
     fetchCategories();
   }, [fetchCategories]);
+
+  // The groups feed the filter only; the list reads each category's own
+  // effective group, so a failed load costs the filter, not the page.
+  const loadGroups = useCallback(() => {
+    const run = async () => {
+      try {
+        setGroups(await categoryGroupsApi.getAll());
+      } catch (error) {
+        toast.error(getErrorMessage(error, t('toasts.groupsLoadFailed')));
+        logger.error(error);
+      }
+    };
+    return run();
+  }, [t]);
+
+  useEffect(() => {
+    loadGroups();
+  }, [loadGroups]);
 
   useOnUndoRedo(loadCategories);
   // Refresh on AI chat-bubble writes (category transaction counts can change).
@@ -147,16 +175,26 @@ function CategoriesContent() {
     return categories.filter((c) => categoryTypeOf(c) === filterType);
   }, [categories, filterType]);
 
+  const groupFilteredCategories = useMemo(() => {
+    // A group deleted since it was ticked drops out of the filter.
+    const known = new Set([NO_GROUP_FILTER, ...groups.map((g) => g.id)]);
+    const wanted = new Set(groupFilter.filter((id) => known.has(id)));
+    if (wanted.size === 0) return typeFilteredCategories;
+    return typeFilteredCategories.filter((c) =>
+      wanted.has(c.effectiveCategoryGroupId ?? NO_GROUP_FILTER),
+    );
+  }, [typeFilteredCategories, groupFilter, groups]);
+
   const filteredCategories = useMemo(() => {
-    if (!searchQuery) return typeFilteredCategories;
+    if (!searchQuery) return groupFilteredCategories;
     const query = searchQuery.toLowerCase();
     // Match on any category whose own name matches. Then also include the
     // parent of any matched subcategory so the tree row renders, and include
     // every subcategory of a matched parent so the user can see the whole
     // branch they were searching for.
-    const byId = new Map(typeFilteredCategories.map((c) => [c.id, c]));
+    const byId = new Map(groupFilteredCategories.map((c) => [c.id, c]));
     const matchedIds = new Set(
-      typeFilteredCategories
+      groupFilteredCategories
         .filter((c) => searchIncludes(c.name, query))
         .map((c) => c.id),
     );
@@ -164,11 +202,11 @@ function CategoriesContent() {
       const cat = byId.get(id);
       if (cat?.parentId) matchedIds.add(cat.parentId);
     }
-    for (const c of typeFilteredCategories) {
+    for (const c of groupFilteredCategories) {
       if (c.parentId && matchedIds.has(c.parentId)) matchedIds.add(c.id);
     }
-    return typeFilteredCategories.filter((c) => matchedIds.has(c.id));
-  }, [typeFilteredCategories, searchQuery]);
+    return groupFilteredCategories.filter((c) => matchedIds.has(c.id));
+  }, [groupFilteredCategories, searchQuery]);
 
   const handleSort = useCallback((field: SortField) => {
     if (sortField === field) {
@@ -194,7 +232,14 @@ function CategoriesContent() {
           eyebrow={t('page.eyebrow')}
           subtitle={t('page.subtitle')}
           help='categories'
-          actions={<Button onClick={openCreate}>{t('page.newButton')}</Button>}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" onClick={() => setShowGroupsDialog(true)}>
+                {t('page.manageGroupsButton')}
+              </Button>
+              <Button onClick={openCreate}>{t('page.newButton')}</Button>
+            </div>
+          }
         />
         {/* Summary Cards */}
         <div
@@ -267,6 +312,19 @@ function CategoriesContent() {
               </button>
             ))}
           </div>
+          <div className="w-full sm:w-64">
+            <MultiSelect
+              ariaLabel={t('page.groupFilterLabel')}
+              options={[
+                ...groups.map((g) => ({ value: g.id, label: g.name })),
+                { value: NO_GROUP_FILTER, label: t('page.groupFilterNone') },
+              ]}
+              value={groupFilter}
+              onChange={setGroupFilter}
+              placeholder={t('page.groupFilterPlaceholder')}
+              showSearch={false}
+            />
+          </div>
         </div>
 
         {/* Form Modal */}
@@ -284,6 +342,17 @@ function CategoriesContent() {
           />
         </Modal>
         <UnsavedChangesDialog {...unsavedChangesDialog} />
+
+        <ManageCategoryGroupsDialog
+          isOpen={showGroupsDialog}
+          onClose={() => setShowGroupsDialog(false)}
+          onChanged={() => {
+            // A rename or delete moves every category's effective group, and a
+            // deleted group must leave the filter.
+            loadGroups();
+            refreshCategories();
+          }}
+        />
 
         {/* Default category import (country + language) */}
         <ImportDefaultCategoriesDialog
