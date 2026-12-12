@@ -266,6 +266,7 @@ function PayeeControl({
           label: p.name,
           icon: payeeOptionIcon(p),
           subtitle: p.defaultCategory?.name,
+          ...(p.abbreviations?.length ? { abbreviation: p.abbreviations } : {}),
         })),
     [payees],
   );

@@ -456,7 +456,12 @@ CREATE TABLE payees (
     contact_lookup_source VARCHAR(32),
     is_active BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- Short codes typed to pick this payee in the payee picker and Quick Add.
+    -- One namespace with category abbreviations per user, held by
+    -- trg_payees_abbreviation_namespace below.
+    abbreviations TEXT[] NOT NULL DEFAULT '{}'::text[],
     UNIQUE(user_id, name),
+    CONSTRAINT ck_payees_abbreviations_count CHECK (cardinality(abbreviations) <= 10),
     CONSTRAINT payees_contact_lookup_source_check
       CHECK (contact_lookup_source IS NULL
              OR contact_lookup_source IN ('ai-web-search','ai-knowledge','ai-relay','google-places'))
@@ -465,6 +470,69 @@ CREATE TABLE payees (
 CREATE INDEX idx_payees_user ON payees(user_id);
 CREATE INDEX idx_payees_user_active ON payees(user_id, is_active);
 CREATE INDEX idx_payees_name_trgm ON payees USING gin (name gin_trgm_ops);
+
+-- A payee or category abbreviation names one payee or one category of its
+-- owner, never both. Category against category is uq_categories_user_abbreviation;
+-- the rest is this trigger, serialised per user on an advisory lock
+-- (LockScope.AbbreviationNamespace, 13) and raised as a unique violation named
+-- abbreviation_namespace.
+CREATE OR REPLACE FUNCTION enforce_abbreviation_namespace() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+DECLARE
+    wanted TEXT[];
+    clash TEXT;
+BEGIN
+    IF TG_TABLE_NAME = 'categories' THEN
+        IF NEW.abbreviation IS NULL THEN
+            RETURN NEW;
+        END IF;
+        IF TG_OP = 'UPDATE' AND lower(NEW.abbreviation) IS NOT DISTINCT FROM lower(OLD.abbreviation) THEN
+            RETURN NEW;
+        END IF;
+        wanted := ARRAY[lower(NEW.abbreviation)];
+    ELSE
+        IF cardinality(NEW.abbreviations) = 0 THEN
+            RETURN NEW;
+        END IF;
+        IF TG_OP = 'UPDATE' AND NEW.abbreviations IS NOT DISTINCT FROM OLD.abbreviations THEN
+            RETURN NEW;
+        END IF;
+        SELECT array_agg(DISTINCT lower(a)) INTO wanted FROM unnest(NEW.abbreviations) AS a;
+        IF cardinality(wanted) < cardinality(NEW.abbreviations) THEN
+            RAISE EXCEPTION 'a payee lists the same abbreviation twice'
+                USING ERRCODE = 'unique_violation', CONSTRAINT = 'abbreviation_namespace';
+        END IF;
+    END IF;
+
+    PERFORM pg_advisory_xact_lock(13, hashtext(NEW.user_id::text));
+
+    SELECT a INTO clash
+      FROM payees p, unnest(p.abbreviations) AS a
+     WHERE p.user_id = NEW.user_id
+       AND (TG_TABLE_NAME = 'categories' OR p.id <> NEW.id)
+       AND lower(a) = ANY (wanted)
+     LIMIT 1;
+    IF clash IS NULL AND TG_TABLE_NAME = 'payees' THEN
+        SELECT c.abbreviation INTO clash
+          FROM categories c
+         WHERE c.user_id = NEW.user_id
+           AND lower(c.abbreviation) = ANY (wanted)
+         LIMIT 1;
+    END IF;
+    IF clash IS NOT NULL THEN
+        RAISE EXCEPTION 'the abbreviation "%" is already in use', clash
+            USING ERRCODE = 'unique_violation', CONSTRAINT = 'abbreviation_namespace';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER trg_payees_abbreviation_namespace
+    BEFORE INSERT OR UPDATE OF abbreviations ON payees
+    FOR EACH ROW EXECUTE FUNCTION enforce_abbreviation_namespace();
+
+CREATE TRIGGER trg_categories_abbreviation_namespace
+    BEFORE INSERT OR UPDATE OF abbreviation ON categories
+    FOR EACH ROW EXECUTE FUNCTION enforce_abbreviation_namespace();
 
 -- Payee Aliases (for mapping imported payee names to canonical payees)
 CREATE TABLE payee_aliases (

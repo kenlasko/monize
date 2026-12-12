@@ -412,6 +412,12 @@
     "nameConflict": "Esiste già un gruppo di categorie chiamato \"{{ name }}\"",
     "unknownName": "Nessun gruppo di categorie chiamato \"{{ name }}\". Usa un nome di gruppo restituito da list_categories, oppure \"No group\"."
   },
+  "abbreviations": {
+    "taken": "L’abbreviazione \"{{ abbreviation }}\" è già usata da un altro beneficiario o da un’altra categoria",
+    "takenAny": "Una di queste abbreviazioni è già usata da un altro beneficiario o da un’altra categoria",
+    "takenByCategory": "L’abbreviazione \"{{ abbreviation }}\" è già usata dalla categoria {{ name }}",
+    "takenByPayee": "L’abbreviazione \"{{ abbreviation }}\" è già usata dal beneficiario {{ name }}"
+  },
   "common": {
     "invalidUuid": "UUID non valido: {{ id }}",
     "invalidCategoryId": "ID categoria non valido: {{ id }}",

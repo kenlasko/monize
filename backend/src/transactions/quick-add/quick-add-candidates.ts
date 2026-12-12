@@ -62,7 +62,7 @@ export interface QuickAddCandidates {
    * (any `managed_purpose`): the set `NormalTransactionFields` offers.
    */
   readonly accounts: readonly QuickAddCandidateAccount[];
-  /** Active payees with their aliases. */
+  /** Active payees with their aliases and abbreviations. */
   readonly payees: readonly QuickAddCandidatePayee[];
   /** Every category the reader owns. */
   readonly categories: readonly QuickAddCandidateCategory[];
@@ -105,7 +105,12 @@ export async function loadQuickAddCandidates(
 
   const payeeRows = await m.getRepository(Payee).find({
     where: { userId, isActive: true },
-    select: { id: true, name: true, defaultCategoryId: true },
+    select: {
+      id: true,
+      name: true,
+      defaultCategoryId: true,
+      abbreviations: true,
+    },
   });
   const aliasRows = await m.getRepository(PayeeAlias).find({
     where: { userId },
@@ -124,6 +129,7 @@ export async function loadQuickAddCandidates(
     name: p.name,
     defaultCategoryId: p.defaultCategoryId ?? null,
     aliases: aliasesByPayee.get(p.id) ?? [],
+    abbreviations: p.abbreviations ?? [],
   }));
 
   const categoryRows = await m.getRepository(Category).find({

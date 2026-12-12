@@ -159,6 +159,13 @@ export interface MappedPayee {
   readonly defaultCategoryHandle?: number | null;
   /** Absent: none. */
   readonly contact?: MappedPayeeContact;
+  /**
+   * Money's payee abbreviations (`PAY.szAls`), trimmed, at most 20 characters
+   * each, unique across the file's payees ignoring case. Only the Money
+   * importer sets this; the commit adds each to the Monize payee unless
+   * another payee or a category already holds it. Absent: none.
+   */
+  readonly abbreviations?: readonly string[];
 }
 
 // ---------------------------------------------------------------------------

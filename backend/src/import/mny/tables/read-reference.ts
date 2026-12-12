@@ -68,6 +68,7 @@ const PAYEE_SPEC: RowSpec<MnyPayee> = {
   handle: { from: "hpay", as: toHandle },
   name: { from: "szFull", as: toText },
   hidden: { from: "fHidden", as: toBoolean },
+  abbreviation: { from: "szAls", as: toOptionalText },
 };
 
 const CATEGORY_SPEC: RowSpec<MnyCategory> = {

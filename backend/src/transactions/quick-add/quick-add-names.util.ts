@@ -4,10 +4,12 @@
  * names found in the text. It runs before the amount so `7-Eleven` is a
  * payee, not 7. The longest match wins and matches never overlap.
  *
- * A word typed exactly as a category's abbreviation, ignoring case, names that
- * category before any name read on the same span (an account's, a payee's or
- * another category's): the abbreviation is a code the reader chose for it.
- * A longer name covering the word still wins, as the longest match does.
+ * A word typed exactly as a category's or a payee's abbreviation, ignoring
+ * case, names that category or payee before any name read on the same span
+ * (an account's, a payee's or a category's): the abbreviation is a code the
+ * reader chose for it. Payee and category abbreviations share one namespace
+ * (PAYEE-ABBR-1), so one code never names both. A longer name covering the
+ * word still wins, as the longest match does.
  *
  * A span that names an account and also a payee or a category is the account
  * when a connector (`on`, `to`, `from`) stands right beside it, on the side
@@ -79,7 +81,13 @@ export interface NamesInput {
 
 type NameMatch =
   | { span: UnitSpan; kind: "account"; item: QuickAddCandidateAccount }
-  | { span: UnitSpan; kind: "payee"; item: QuickAddCandidatePayee }
+  | {
+      span: UnitSpan;
+      kind: "payee";
+      item: QuickAddCandidatePayee;
+      /** Matched by one of the payee's abbreviations, not its name or alias. */
+      byAbbreviation?: true;
+    }
   | {
       span: UnitSpan;
       kind: "category";
@@ -314,6 +322,16 @@ function collectMatches(
     looseFoldedPayeeNames.push(loose);
     if (spans.remaining <= 0) continue;
     spans.nextItem();
+    // The abbreviations first, so a span one shares with the name or an
+    // alias is kept as the abbreviation's (the collector keeps a span once
+    // per item).
+    for (const code of item.abbreviations ?? []) {
+      for (const span of spans.occurrences(fold(code))) {
+        if (spans.keep(span)) {
+          matches.push({ span, kind: "payee", item, byAbbreviation: true });
+        }
+      }
+    }
     // Each name and plain alias is also looked for without its punctuation,
     // so `zehrs` finds `Zehr's Supermarket`.
     const plain = loose === name ? [name] : [name, loose];
@@ -436,6 +454,21 @@ export function readNames(
         else if (!ids.has(m.item.id)) categoryAlternatives.push(m.item);
       }
       return { role: "category", span, categories: abbreviated };
+    }
+    // An exact payee abbreviation names its payee the same way.
+    const abbreviatedPayees = uniqueById(
+      items.flatMap((m) =>
+        m.kind === "payee" && m.byAbbreviation ? [m.item] : [],
+      ),
+    );
+    if (abbreviatedPayees.length > 0) {
+      const ids = new Set(abbreviatedPayees.map((p) => p.id));
+      for (const m of items) {
+        if (m.kind === "account") accountAlternatives.push(m.item);
+        else if (m.kind === "category") categoryAlternatives.push(m.item);
+        else if (!ids.has(m.item.id)) payeeAlternatives.push(m.item);
+      }
+      return { role: "payee", span, payees: abbreviatedPayees };
     }
     const accounts = uniqueById(
       items.flatMap((m) => (m.kind === "account" ? [m.item] : [])),

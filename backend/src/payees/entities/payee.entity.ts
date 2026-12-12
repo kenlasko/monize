@@ -133,6 +133,20 @@ export class Payee {
   @Column({ type: "boolean", name: "is_active", default: true })
   isActive: boolean;
 
+  /**
+   * Short codes typed to pick this payee in the payee picker and Quick Add
+   * ("hd" for Home Depot). Up to ten, compared ignoring case, and one
+   * namespace with category abbreviations per user (PAYEE-ABBR-1, held by
+   * the `enforce_abbreviation_namespace` trigger).
+   */
+  @ApiProperty({ example: ["hd"], type: [String] })
+  @Column({
+    type: "text",
+    array: true,
+    default: () => "'{}'::text[]",
+  })
+  abbreviations: string[];
+
   @ManyToOne(() => Category, { nullable: true })
   @JoinColumn({ name: "default_category_id" })
   defaultCategory: Category;

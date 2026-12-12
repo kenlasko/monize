@@ -115,9 +115,15 @@ function managerFor(db: FakeDb): {
       db.savepoints.push(text);
       return [];
     }
-    if (text.startsWith("SELECT name FROM categories")) {
-      const name = db.committedAbbreviations.get(lower(params[1] as string));
-      return name ? [{ name }] : [];
+    // The holder lookup after a refused write: payees first (none hold a
+    // code here), then categories.
+    if (text.startsWith("SELECT p.name, a AS abbreviation FROM payees")) {
+      return [];
+    }
+    if (text.startsWith("SELECT name, abbreviation FROM categories")) {
+      const code = (params[1] as string[])[0];
+      const name = db.committedAbbreviations.get(lower(code));
+      return name ? [{ name, abbreviation: code }] : [];
     }
     if (text.startsWith("SELECT id, name, category_type")) {
       const ids = params[1] as string[];

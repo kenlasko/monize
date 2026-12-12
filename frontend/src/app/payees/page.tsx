@@ -35,6 +35,7 @@ import { useFormModal } from '@/hooks/useFormModal';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage } from '@/lib/errors';
+import { isPayeeAbbreviationTaken } from '@/lib/payee-abbreviations';
 import { PAGE_SIZE } from '@/lib/constants';
 import { useHighlightParam } from '@/hooks/useHighlightTarget';
 import { useMobileAddAction } from '@/store/mobileAddActionStore';
@@ -155,7 +156,10 @@ function PayeesContent() {
         setPayees(prev => [{ ...created, aliasCount }, ...prev]);
       }
     } catch (error) {
-      toast.error(getErrorMessage(error, editingItem ? t('page.toasts.updateFailed') : t('page.toasts.createFailed')));
+      // The form shows a taken abbreviation on its own field.
+      if (!isPayeeAbbreviationTaken(error)) {
+        toast.error(getErrorMessage(error, editingItem ? t('page.toasts.updateFailed') : t('page.toasts.createFailed')));
+      }
       throw error;
     }
   };

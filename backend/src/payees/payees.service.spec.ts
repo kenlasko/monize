@@ -68,6 +68,7 @@ describe("PayeesService", () => {
     contactLookupSource: null,
     defaultCategory: { id: "cat-1", name: "Food & Drink" } as any,
     isActive: true,
+    abbreviations: [],
     createdAt: new Date("2025-01-01"),
   };
 
@@ -89,6 +90,7 @@ describe("PayeesService", () => {
     contactLookupSource: null,
     defaultCategory: null as any,
     isActive: true,
+    abbreviations: [],
     createdAt: new Date("2025-01-02"),
   };
 
@@ -613,6 +615,7 @@ describe("PayeesService", () => {
         address: null,
         email: null,
         phone: null,
+        abbreviations: [],
         userId,
       });
       expect(payeesRepository.save).toHaveBeenCalled();
@@ -664,6 +667,7 @@ describe("PayeesService", () => {
         address: null,
         email: null,
         phone: null,
+        abbreviations: [],
         userId,
       });
     });
@@ -1165,6 +1169,7 @@ describe("PayeesService", () => {
         address: null,
         email: null,
         phone: null,
+        abbreviations: [],
         userId,
       });
       expect(payeesRepository.save).toHaveBeenCalled();
@@ -1182,6 +1187,7 @@ describe("PayeesService", () => {
         address: null,
         email: null,
         phone: null,
+        abbreviations: [],
         userId,
       });
     });
@@ -2936,6 +2942,172 @@ describe("PayeesService", () => {
   });
 
   // ─── Merge ──────────────────────────────────────────────────────────
+
+  describe("abbreviations (PAYEE-ABBR-1)", () => {
+    const holderQuery = (
+      holder: { name: string; abbreviation: string } | null,
+    ) =>
+      txManager.query.mockImplementation(async (sql: string) =>
+        holder && sql.includes("FROM payees p, unnest(p.abbreviations)")
+          ? [holder]
+          : [],
+      );
+
+    const NAMESPACE_LOCK = 13;
+    const callIndex = (match: (sql: string, params: unknown[]) => boolean) =>
+      txManager.query.mock.calls.findIndex(
+        ([sql, params]: [string, unknown[]]) => match(sql, params ?? []),
+      );
+    const namespaceLockAt = () =>
+      callIndex(
+        (sql, params) =>
+          sql.includes("pg_advisory_xact_lock") && params[0] === NAMESPACE_LOCK,
+      );
+    const holderCheckAt = () =>
+      callIndex((sql) =>
+        sql.includes("FROM payees p, unnest(p.abbreviations)"),
+      );
+
+    it("creates a payee with its abbreviations after checking the namespace", async () => {
+      payeesRepository.findOne.mockResolvedValue(null);
+      holderQuery(null);
+
+      await service.create(userId, {
+        name: "Home Depot",
+        abbreviations: ["hd", "depot"],
+      });
+
+      expect(payeesRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ abbreviations: ["hd", "depot"] }),
+      );
+      const check = txManager.query.mock.calls.find(([sql]: [string]) =>
+        sql.includes("FROM payees p, unnest(p.abbreviations)"),
+      );
+      expect(check?.[1]).toEqual([userId, ["hd", "depot"], null]);
+      // The trigger's lock, taken first so it precedes every row lock.
+      expect(namespaceLockAt()).toBe(0);
+      expect(namespaceLockAt()).toBeLessThan(holderCheckAt());
+    });
+
+    it("refuses a create whose abbreviation another payee holds, before writing", async () => {
+      payeesRepository.findOne.mockResolvedValue(null);
+      holderQuery({ name: "Gas Bar", abbreviation: "hd" });
+
+      const error = await service
+        .create(userId, { name: "Home Depot", abbreviations: ["HD"] })
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ConflictException);
+      expect((error as ConflictException).getResponse()).toEqual({
+        message: expect.stringContaining("Gas Bar"),
+        errorCode: "PAYEE_ABBREVIATION_TAKEN",
+      });
+      expect(payeesRepository.save).not.toHaveBeenCalled();
+    });
+
+    it("answers the namespace trigger's refusal on create with the same 409", async () => {
+      payeesRepository.findOne.mockResolvedValue(null);
+      payeesRepository.save.mockRejectedValueOnce(
+        new QueryFailedError(
+          "INSERT",
+          [],
+          Object.assign(new Error("x"), {
+            code: "23505",
+            constraint: "abbreviation_namespace",
+          }),
+        ),
+      );
+
+      await expect(
+        service.create(userId, { name: "Home Depot", abbreviations: ["hd"] }),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("writes a changed list on update, excluding the payee itself from the check", async () => {
+      payeesRepository.findOne
+        .mockResolvedValueOnce({ ...mockPayee, abbreviations: ["sb"] })
+        .mockResolvedValueOnce({ ...mockPayee, abbreviations: ["sb", "bux"] });
+      holderQuery(null);
+
+      await service.update(userId, "payee-1", { abbreviations: ["sb", "bux"] });
+
+      expect(txManager.update).toHaveBeenCalledWith(
+        Payee,
+        { id: "payee-1", userId },
+        { abbreviations: ["sb", "bux"] },
+      );
+      const check = txManager.query.mock.calls.find(([sql]: [string]) =>
+        sql.includes("FROM payees p, unnest(p.abbreviations)"),
+      );
+      expect(check?.[1]).toEqual([userId, ["sb", "bux"], "payee-1"]);
+      expect(namespaceLockAt()).toBe(0);
+    });
+
+    it("neither checks nor writes a resent list", async () => {
+      payeesRepository.findOne
+        .mockResolvedValueOnce({ ...mockPayee, abbreviations: ["sb"] })
+        .mockResolvedValueOnce({ ...mockPayee, abbreviations: ["sb"] });
+      holderQuery({ name: "Someone", abbreviation: "sb" });
+
+      await service.update(userId, "payee-1", {
+        abbreviations: ["sb"],
+        notes: "edited",
+      });
+
+      expect(txManager.update).toHaveBeenCalledWith(
+        Payee,
+        { id: "payee-1", userId },
+        { notes: "edited" },
+      );
+      // An unchanged list meets no trigger, so it takes no namespace lock.
+      expect(namespaceLockAt()).toBe(-1);
+    });
+
+    it("refuses an update whose new abbreviation a category holds, writing nothing", async () => {
+      payeesRepository.findOne.mockResolvedValueOnce({
+        ...mockPayee,
+        abbreviations: [],
+      });
+      txManager.query.mockImplementation(async (sql: string) =>
+        sql.includes("FROM categories")
+          ? [{ name: "Groceries", abbreviation: "gr" }]
+          : [],
+      );
+
+      await expect(
+        service.update(userId, "payee-1", { abbreviations: ["GR"] }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(txManager.update).not.toHaveBeenCalled();
+    });
+
+    it("carries the source's abbreviations onto the target of a merge", async () => {
+      const source = {
+        ...mockPayeeNoCategory,
+        id: "payee-2",
+        name: "Depot",
+        abbreviations: ["HD", "dep"],
+      };
+      const target = { ...mockPayee, id: "payee-1", name: "Home Depot" };
+      payeesRepository.findOne
+        .mockResolvedValueOnce(target)
+        .mockResolvedValueOnce(source)
+        .mockResolvedValueOnce({ id: "payee-2", abbreviations: ["HD", "dep"] })
+        .mockResolvedValueOnce({ id: "payee-1", abbreviations: ["hd"] });
+
+      await service.mergePayees(userId, {
+        targetPayeeId: "payee-1",
+        sourcePayeeId: "payee-2",
+        addAsAlias: false,
+      });
+
+      expect(txManager.update).toHaveBeenCalledWith(
+        Payee,
+        { id: "payee-1", userId },
+        { abbreviations: ["hd", "dep"] },
+      );
+      expect(namespaceLockAt()).toBe(0);
+    });
+  });
 
   describe("mergePayees", () => {
     it("should merge payees successfully", async () => {

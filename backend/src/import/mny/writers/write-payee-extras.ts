@@ -5,10 +5,22 @@ import { insertPayeeAliasIgnoringDuplicate } from "../../../payees/insert-payee-
 import { createAliasLedger } from "../map/payee-alias-collision";
 import { MappedPayee } from "../model/mny-import-model";
 import { MnyWarning } from "../model/mny-warnings";
+import { Payee } from "../../../payees/entities/payee.entity";
+import {
+  abbreviationsChanged,
+  mergeAbbreviationLists,
+} from "../../../payees/payee-abbreviations.util";
+import {
+  findAbbreviationHolder,
+  isAbbreviationNamespaceViolation,
+  normalizePayeeAbbreviations,
+  PAYEE_ABBREVIATIONS_MAX,
+} from "../../../common/abbreviation-namespace";
 
 /**
  * KMyMoney import, spec 5.5.4: the payees' default categories, contact details
- * and matching aliases. Runs inside `writeAll`'s one transaction, right after
+ * and matching aliases; and, for a Money file, the payees' abbreviations
+ * (`docs/specs/payee-abbreviations.md`). Runs inside `writeAll`'s one transaction, right after
  * the rule pass, so the rows of this import keep the payee KMyMoney assigned
  * (the rule pass resolves payee names through aliases and has already run).
  *
@@ -77,6 +89,7 @@ const FILL_EMPTY_SQL = `UPDATE payees SET
 function hasNewFields(payee: MappedPayee): boolean {
   return (
     (payee.aliases?.length ?? 0) > 0 ||
+    (payee.abbreviations?.length ?? 0) > 0 ||
     (payee.defaultCategoryHandle ?? null) !== null ||
     payee.contact !== undefined
   );
@@ -185,7 +198,100 @@ export async function writePayeeExtras(
     warnings.push(...written.warnings);
   }
 
+  for (const payee of payees) {
+    const payeeId = input.payeeIdByName.get(payee.name);
+    if (payeeId !== undefined && (payee.abbreviations?.length ?? 0) > 0) {
+      warnings.push(
+        ...(await writeAbbreviations(
+          manager,
+          userId,
+          payeeId,
+          payee.name,
+          payee.abbreviations ?? [],
+        )),
+      );
+    }
+  }
+
   return { aliasesCreated, defaultCategoriesSet, contactDetailsSet, warnings };
+}
+
+const ABBREVIATION_SAVEPOINT = "mny_payee_abbreviations";
+
+/**
+ * Money import: adds the file's abbreviations for one payee to the Monize
+ * payee's own (PAYEE-ABBR-1), keeping the codes it already has first and
+ * stopping at ten. A code another payee or a category holds is skipped with
+ * `duplicatePayeeAbbreviation`; categories are written before payees, so a
+ * code the file gives both a category and a payee stays with the category.
+ * The write runs in a savepoint so a code a concurrent edit took between the
+ * check and the write (the namespace trigger's refusal) costs only these
+ * codes, not the import.
+ */
+async function writeAbbreviations(
+  manager: EntityManager,
+  userId: string,
+  payeeId: string,
+  payeeName: string,
+  codes: readonly string[],
+): Promise<MnyWarning[]> {
+  const warnings: MnyWarning[] = [];
+  const current = await manager.getRepository(Payee).findOne({
+    where: { id: payeeId, userId },
+    select: { id: true, abbreviations: true },
+    lock: { mode: "pessimistic_write" },
+  });
+  if (!current) return warnings;
+  const own = current.abbreviations ?? [];
+  const held = new Set(own.map((code) => code.toLowerCase()));
+  const added: string[] = [];
+  for (const code of normalizePayeeAbbreviations(codes) as string[]) {
+    if (held.has(code.toLowerCase())) continue;
+    const holder = await findAbbreviationHolder(manager, userId, [code], {
+      payeeId,
+    });
+    if (holder) {
+      warnings.push({
+        code: "duplicatePayeeAbbreviation",
+        subject: payeeName,
+        detail: `szAls=${code}, kept on existing ${holder.name}`,
+      });
+      continue;
+    }
+    held.add(code.toLowerCase());
+    added.push(code);
+  }
+  const room = Math.max(0, PAYEE_ABBREVIATIONS_MAX - own.length);
+  for (const code of added.slice(room)) {
+    warnings.push({
+      code: "payeeAbbreviationLimit",
+      subject: payeeName,
+      detail: `szAls=${code}`,
+    });
+  }
+  added.splice(room);
+  const merged = mergeAbbreviationLists(own, added);
+  if (!abbreviationsChanged(own, merged)) return warnings;
+
+  await manager.query(`SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
+  try {
+    await manager
+      .getRepository(Payee)
+      .update({ id: payeeId, userId }, { abbreviations: merged });
+    await manager.query(`RELEASE SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
+  } catch (error) {
+    await manager.query(`ROLLBACK TO SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
+    await manager.query(`RELEASE SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
+    if (!isAbbreviationNamespaceViolation(error)) throw error;
+    for (const code of added) {
+      warnings.push({
+        code: "duplicatePayeeAbbreviation",
+        subject: payeeName,
+        detail: `szAls=${code}, taken while the import ran`,
+      });
+    }
+  }
+  return warnings;
 }
 
 async function writeAliases(

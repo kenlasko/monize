@@ -87,6 +87,10 @@
   },
   "form": {
     "nameLabel": "Naam begunstigde",
+    "abbreviationsLabel": "Afkortingen (optioneel)",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Een van deze afkortingen wordt al gebruikt door een andere begunstigde of categorie",
+    "abbreviationsHelp": "Korte codes die deze begunstigde oproepen wanneer je ze typt in een transactie of in Snel toevoegen. Scheid ze met komma’s; elke afkorting moet uniek zijn binnen je begunstigden en categorieën.",
     "categoryLabel": "Standaardcategorie",
     "notesLabel": "Notities (optioneel)",
     "websiteLabel": "Website",
@@ -301,7 +305,9 @@
     "nameRequired": "Naam begunstigde is verplicht",
     "emailInvalid": "Voer een geldig e-mailadres in",
     "phoneInvalid": "Voer een geldig telefoonnummer in",
-    "phoneNeedsCountryCode": "Voeg de landcode toe, bijvoorbeeld +1 206 448 8762"
+    "phoneNeedsCountryCode": "Voeg de landcode toe, bijvoorbeeld +1 206 448 8762",
+    "abbreviationsTooMany": "Een begunstigde kan maximaal 10 afkortingen hebben",
+    "abbreviationTooLong": "Elke afkorting mag maximaal 20 tekens lang zijn"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "Standaardcategorieën toepassen?",

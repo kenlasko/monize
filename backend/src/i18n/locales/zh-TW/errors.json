@@ -412,6 +412,12 @@
     "nameConflict": "名為「{{ name }}」的類別群組已存在",
     "unknownName": "沒有名為「{{ name }}」的類別群組。請使用 list_categories 傳回的群組名稱，或 \"No group\"。"
   },
+  "abbreviations": {
+    "taken": "縮寫「{{ abbreviation }}」已被其他收款人或類別使用",
+    "takenAny": "其中一個縮寫已被其他收款人或類別使用",
+    "takenByCategory": "縮寫「{{ abbreviation }}」已被類別 {{ name }} 使用",
+    "takenByPayee": "縮寫「{{ abbreviation }}」已被收款人 {{ name }} 使用"
+  },
   "common": {
     "invalidUuid": "無效的 UUID：{{ id }}",
     "invalidCategoryId": "無效的類別 ID：{{ id }}",

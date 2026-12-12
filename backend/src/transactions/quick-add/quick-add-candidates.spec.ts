@@ -100,7 +100,12 @@ describe("loadQuickAddCandidates", () => {
       },
     ]);
     s.payees.find.mockResolvedValue([
-      { id: "p1", name: "Starbucks", defaultCategoryId: "c2" },
+      {
+        id: "p1",
+        name: "Starbucks",
+        defaultCategoryId: "c2",
+        abbreviations: ["sb"],
+      },
     ]);
     s.aliases.find.mockResolvedValue([
       { payeeId: "p1", alias: "SBUX*" },
@@ -163,6 +168,7 @@ describe("loadQuickAddCandidates", () => {
         name: "Starbucks",
         defaultCategoryId: "c2",
         aliases: ["SBUX*", "STARBUCKS #*"],
+        abbreviations: ["sb"],
       },
     ]);
     expect(loaded.categories).toEqual([

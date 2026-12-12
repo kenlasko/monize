@@ -87,6 +87,10 @@
   },
   "form": {
     "nameLabel": "[XX-Payee Name-XX]",
+    "abbreviationsLabel": "[XX-Abbreviations (optional)-XX]",
+    "abbreviationsPlaceholder": "[XX-hd, depot-XX]",
+    "abbreviationsTaken": "[XX-Another payee or a category already uses one of these abbreviations-XX]",
+    "abbreviationsHelp": "[XX-Short codes that bring up this payee when typed in a transaction or Quick Add. Separate them with commas; each must be unique across your payees and categories.-XX]",
     "categoryLabel": "[XX-Default Category-XX]",
     "notesLabel": "[XX-Notes (optional)-XX]",
     "websiteLabel": "[XX-Website-XX]",
@@ -301,7 +305,9 @@
     "nameRequired": "[XX-Payee name is required-XX]",
     "emailInvalid": "[XX-Enter a valid email address-XX]",
     "phoneInvalid": "[XX-Enter a valid phone number-XX]",
-    "phoneNeedsCountryCode": "[XX-Add the country code, for example +1 206 448 8762-XX]"
+    "phoneNeedsCountryCode": "[XX-Add the country code, for example +1 206 448 8762-XX]",
+    "abbreviationsTooMany": "[XX-A payee can have at most 10 abbreviations-XX]",
+    "abbreviationTooLong": "[XX-Each abbreviation can be at most 20 characters-XX]"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "[XX-Apply default categories?-XX]",

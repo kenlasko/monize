@@ -15,7 +15,7 @@ import {
   MnyImportJobService,
   importAlreadyRunningException,
 } from "./mny-import-job.service";
-import { MnyImportService } from "./mny-import.service";
+import { MnyImportService, writesAbbreviations } from "./mny-import.service";
 import { MnyParsedFile } from "./mny-parser.service";
 import { MnyMarketRateService } from "./mny-market-rates.service";
 import { MnyStagingService } from "./mny-staging.service";
@@ -2314,5 +2314,45 @@ describe("MnyImportService", () => {
         expect(query).not.toHaveBeenCalled();
       });
     });
+  });
+});
+
+describe("writesAbbreviations (PAYEE-ABBR-1)", () => {
+  const file = (overrides: Record<string, unknown>) =>
+    ({
+      payees: { payees: [] },
+      ...overrides,
+    }) as unknown as Parameters<typeof writesAbbreviations>[0];
+
+  it("is true for a payee code or a category code, false for neither", () => {
+    expect(writesAbbreviations(file({}))).toBe(false);
+    expect(
+      writesAbbreviations(
+        file({
+          payees: { payees: [{ name: "Home Depot", abbreviations: ["hd"] }] },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      writesAbbreviations(
+        file({
+          categoryAttributes: {
+            byHandle: new Map([
+              [1, { abbreviation: null }],
+              [2, { abbreviation: "gr" }],
+            ]),
+          },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      writesAbbreviations(
+        file({
+          categoryAttributes: {
+            byHandle: new Map([[1, { abbreviation: null }]]),
+          },
+        }),
+      ),
+    ).toBe(false);
   });
 });

@@ -228,6 +228,13 @@ export const REQUIRED_DB_FUNCTIONS: readonly RequiredDbFunction[] = [
     migration: "20261204145327_lucide_icon_names.sql",
     usedBy: "restore of an older backup's icon names",
   },
+  {
+    name: "enforce_abbreviation_namespace",
+    identity: "public.enforce_abbreviation_namespace()",
+    migration: "20261212195446_payee_abbreviations.sql",
+    usedBy:
+      "the payee and category abbreviation triggers; the services map its refusal to a 409",
+  },
 ] as const;
 
 /**

@@ -117,6 +117,7 @@ describe("ReportsService", () => {
     contactLookupSource: null,
     isActive: true,
     defaultCategory: null as any,
+    abbreviations: [],
     createdAt: new Date("2025-01-01"),
   };
 

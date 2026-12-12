@@ -190,7 +190,7 @@ If the entry is only partly read, **Full Form** also carries your typed line ove
 
 ### Payees and Learning from Your History
 
-If you type a payee Monize has not seen, its chip is marked **New** and the payee is created when you save, the same as in [Quick Payee Creation](#quick-payee-creation). Quick Add learns from what you have already entered: the category and the account come from that payee's recent transactions, so typing `84.37 loblaws` is enough once you have paid Loblaws before.
+If you type a payee Monize has not seen, its chip is marked **New** and the payee is created when you save, the same as in [Quick Payee Creation](#quick-payee-creation). Quick Add learns from what you have already entered: the category and the account come from that payee's recent transactions, so typing `84.37 loblaws` is enough once you have paid Loblaws before. A payee's [abbreviation](categories-and-payees.md#payee-abbreviations) works too: with `hd` set on Home Depot, `84.37 hd` is enough.
 
 ## Transaction List
 

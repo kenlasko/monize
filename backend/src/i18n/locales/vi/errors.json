@@ -412,6 +412,12 @@
     "nameConflict": "Đã có nhóm danh mục tên \"{{ name }}\"",
     "unknownName": "Không có nhóm danh mục tên \"{{ name }}\". Hãy dùng tên nhóm mà list_categories trả về, hoặc \"No group\"."
   },
+  "abbreviations": {
+    "taken": "Chữ viết tắt \"{{ abbreviation }}\" đã được một người nhận hoặc danh mục khác sử dụng",
+    "takenAny": "Một trong các chữ viết tắt này đã được một người nhận hoặc danh mục khác sử dụng",
+    "takenByCategory": "Chữ viết tắt \"{{ abbreviation }}\" đã được danh mục {{ name }} sử dụng",
+    "takenByPayee": "Chữ viết tắt \"{{ abbreviation }}\" đã được người nhận {{ name }} sử dụng"
+  },
   "common": {
     "invalidUuid": "UUID không hợp lệ: {{ id }}",
     "invalidCategoryId": "ID danh mục không hợp lệ: {{ id }}",
