@@ -2106,7 +2106,10 @@ export class PayeesService {
     return withScopedDb(this.dataSource, async (m) => {
       // The source's abbreviations move to the target below, through the
       // namespace trigger: its lock first, before any row lock (PAYEE-ABBR-1).
-      await lockAbbreviationNamespace(m, userId);
+      // A source without any meets no trigger and need not wait for it.
+      if (sourcePayee.abbreviations.length > 0) {
+        await lockAbbreviationNamespace(m, userId);
+      }
       // The merge rewrites the source's transactions, reconciled ones included:
       // refused under the strict lock, before any write.
       await assertReconciledRowsMatchingMutable(m, userId, "payee_id = $2", [

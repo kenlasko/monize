@@ -770,7 +770,7 @@ describe("ActionHistoryService", () => {
       calls.filter(([sql]) => /pg_advisory_xact_lock/.test(sql));
 
     it.each(["undo", "redo"] as const)(
-      "%s reads, executes and marks in one transaction, behind the namespace and history locks",
+      "%s reads, executes and marks in one transaction, the history lock first",
       async (which) => {
         mockRepository.findOne.mockResolvedValue({
           ...mockAction,
@@ -807,22 +807,35 @@ describe("ActionHistoryService", () => {
         await service[which](userId);
 
         expect(mockDataSource.transaction).toHaveBeenCalledTimes(1);
-        // The abbreviation-namespace lock (13) comes before the history lock
-        // (11): a replayed payee or category may meet the namespace trigger.
-        expect(order.slice(0, 2)).toEqual(["lock", "lock"]);
-        expect(order.indexOf("read")).toBe(2);
+        // A peek at the entry, then the history lock, then the read it
+        // replays; a tag's replay takes no abbreviation-namespace lock.
+        expect(order.slice(0, 3)).toEqual(["read", "lock", "read"]);
         expect(order[order.length - 1]).toBe("mark");
         const advisory = advisoryOnly(mockQueryRunner.query.mock.calls);
-        expect(advisory[0][1]).toEqual([13, userId]);
-        expect(advisory[1][1]).toEqual([11, userId]);
+        expect(advisory).toHaveLength(1);
+        expect(advisory[0][1]).toEqual([11, userId]);
       },
     );
 
     it("takes the lock before it finds there is nothing to undo", async () => {
       mockRepository.findOne.mockResolvedValue(null);
       await expect(service.undo(userId)).rejects.toThrow(NotFoundException);
-      expect(advisoryOnly(mockQueryRunner.query.mock.calls)).toHaveLength(2);
+      expect(advisoryOnly(mockQueryRunner.query.mock.calls)).toHaveLength(1);
     });
+
+    it.each(["payee", "category"])(
+      "takes the abbreviation-namespace lock before the history lock to replay a %s",
+      async (entityType) => {
+        mockRepository.findOne.mockResolvedValueOnce({ id: "a1", entityType });
+        mockRepository.findOne.mockResolvedValueOnce(null);
+        await expect(service.undo(userId)).rejects.toThrow(NotFoundException);
+        const advisory = advisoryOnly(mockQueryRunner.query.mock.calls);
+        expect(advisory.map(([, params]) => params)).toEqual([
+          [13, userId],
+          [11, userId],
+        ]);
+      },
+    );
   });
 
   describe("status restore of an edit undone later (#2709 M-3, M-17)", () => {

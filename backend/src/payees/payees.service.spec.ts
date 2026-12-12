@@ -3081,7 +3081,12 @@ describe("PayeesService", () => {
     });
 
     it("carries the source's abbreviations onto the target of a merge", async () => {
-      const source = { ...mockPayeeNoCategory, id: "payee-2", name: "Depot" };
+      const source = {
+        ...mockPayeeNoCategory,
+        id: "payee-2",
+        name: "Depot",
+        abbreviations: ["HD", "dep"],
+      };
       const target = { ...mockPayee, id: "payee-1", name: "Home Depot" };
       payeesRepository.findOne
         .mockResolvedValueOnce(target)

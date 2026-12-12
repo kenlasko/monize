@@ -1086,6 +1086,30 @@ export class ActionHistoryService {
     );
   }
 
+  /**
+   * A replayed payee or category may write abbreviations through the namespace
+   * trigger, whose lock comes before the history lock (PAYEE-ABBR-1). The
+   * entry is peeked before either lock, so only a payee's or a category's
+   * replay waits for it (a Money import holds it for its whole transaction);
+   * an entry that changes in between still replays, the trigger taking the
+   * lock itself.
+   */
+  private async lockNamespaceForReplay(
+    manager: EntityManager,
+    userId: string,
+    isUndone: boolean,
+    order: "ASC" | "DESC",
+  ): Promise<void> {
+    const next = await manager.getRepository(ActionHistory).findOne({
+      where: { userId, isUndone },
+      order: { createdAt: order },
+      select: { id: true, entityType: true },
+    });
+    if (next?.entityType === "payee" || next?.entityType === "category") {
+      await lockAbbreviationNamespace(manager, userId);
+    }
+  }
+
   async undo(userId: string): Promise<UndoRedoResult> {
     // One transaction from the read to the mark, behind a per-user advisory
     // lock (taken first, before any row lock): two concurrent undos queue here,
@@ -1093,9 +1117,7 @@ export class ActionHistoryService {
     const { action, afterCommit } = await withScopedDb(
       this.dataSource,
       async (manager) => {
-        // A replayed payee or category may write abbreviations through the
-        // namespace trigger, whose lock comes before this one (PAYEE-ABBR-1).
-        await lockAbbreviationNamespace(manager, userId);
+        await this.lockNamespaceForReplay(manager, userId, false, "DESC");
         await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
         const found = await manager.getRepository(ActionHistory).findOne({
           where: { userId, isUndone: false },
@@ -1133,9 +1155,7 @@ export class ActionHistoryService {
     const { action, afterCommit } = await withScopedDb(
       this.dataSource,
       async (manager) => {
-        // A replayed payee or category may write abbreviations through the
-        // namespace trigger, whose lock comes before this one (PAYEE-ABBR-1).
-        await lockAbbreviationNamespace(manager, userId);
+        await this.lockNamespaceForReplay(manager, userId, true, "ASC");
         await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
         const found = await manager.getRepository(ActionHistory).findOne({
           where: { userId, isUndone: true },

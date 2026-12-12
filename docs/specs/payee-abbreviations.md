@@ -15,7 +15,7 @@ A person gives a payee one or more short codes and types one to pick the payee q
 
 ## 3. Data
 
-`payees.abbreviations TEXT[] NOT NULL DEFAULT '{}'`, at most ten (`ck_payees_abbreviations_count`). The API trims each code, strips HTML angle brackets, drops blanks and case-insensitive repeats (keeping the first spelling), and caps each at 20 characters (`normalizePayeeAbbreviations` in `backend/src/common/abbreviation-namespace.ts`). Create and update take the whole list; omitting it on update leaves it alone, `[]` or `null` clears it.
+`payees.abbreviations TEXT[] NOT NULL DEFAULT '{}'`, at most ten (`ck_payees_abbreviations_count`). The API splits each value on commas (a comma separates codes, as the form's field reads it), trims each code, strips HTML angle brackets, drops blanks and case-insensitive repeats (keeping the first spelling), and caps each at 20 characters (`normalizePayeeAbbreviations` in `backend/src/common/abbreviation-namespace.ts`). Create and update take the whole list; omitting it on update leaves it alone, `[]` or `null` clears it.
 
 ## 4. Invariant
 
@@ -25,7 +25,7 @@ A person gives a payee one or more short codes and types one to pick the payee q
 
 The trigger serialises one user's abbreviation writes, so two concurrent writers of one code are ordered and the second sees the first's committed row (each statement in PL/pgSQL takes a fresh snapshot under READ COMMITTED). It fires only when a payee's list or a category's code changes, so other payee and category writes take no lock.
 
-The trigger meets the lock with its row already locked, so every service path that may set an abbreviation takes the same lock as the first statement of its transaction (`lockAbbreviationNamespace`): payee create, update and merge, category create and update, undo and redo, a Money import that carries abbreviations, and a restore. The lock comes before `CategoryOwner` and `ActionHistory` (`docs/concurrency-and-idempotency.md`). Codes are compared with PostgreSQL's `lower()` on both sides, in the pre-check as in the trigger.
+The trigger meets the lock with its row already locked, so every service path that may set an abbreviation takes the same lock as the first statement of its transaction (`lockAbbreviationNamespace`): payee create and update, a merge whose source has codes, category create and update, an undo or redo whose entry is a payee's or a category's (peeked before the locks), a Money import that carries abbreviations, and a restore. The lock comes before `CategoryOwner` and `ActionHistory` (`docs/concurrency-and-idempotency.md`). Codes are compared with PostgreSQL's `lower()` on both sides, in the pre-check as in the trigger.
 
 Refusals carry a stable `errorCode`: `PAYEE_ABBREVIATION_TAKEN` from a payee save, `CATEGORY_ABBREVIATION_TAKEN` from a category save.
 
@@ -47,3 +47,5 @@ Refusals carry a stable `errorCode`: `PAYEE_ABBREVIATION_TAKEN` from a payee sav
 - The AI Assistant and MCP payee tools neither set nor resolve abbreviations.
 - Payee pickers that build their own options (scheduled transactions, bulk update, warranties, loan payments, the merge dialog) do not match codes; only `payeePickerOptions` and Quick Add do.
 - A merge that would give the target more than ten codes drops the source's extra ones without naming them.
+- Quick Add folds accents when it matches a typed word, the namespace does not: `cafe` on a payee and `café` on a category may both exist, and Quick Add then reads the category's.
+- Repeats within one payee's list are dropped with JavaScript's lower-casing, the trigger compares with PostgreSQL's; on the few letters where they differ (a Greek final sigma) the trigger refuses the save with the generic 409.
