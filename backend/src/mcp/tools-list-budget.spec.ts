@@ -148,7 +148,7 @@ import { McpServerService } from "./mcp-server.service";
 // (69,353 measured, the margin kept).
 const TOOL_BYTE_BUDGET: Record<string, number> = {
   list_accounts: 2360,
-  list_transactions: 3550,
+  list_transactions: 3571,
   compare_periods: 1900,
   manage_transactions: 7031,
   list_categories: 1200,
@@ -221,7 +221,13 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // category rows. The type's description was cut to one clause first.
 // 2,777 -> 3,149 bytes measured (+372); cap 2,800 -> 3,172; total 70,257 ->
 // 70,629 (70,620 measured, the 9-byte margin kept).
-const TOTAL_BYTE_BUDGET = 70_629;
+//
+// Raised, under the owner's standing approval of 2026-12-11 for this feature
+// (category groups: a report drill over several groups): the search syntax
+// names the value list, `f:="a"|"b"`, so a model can ask for any of several
+// groups. list_transactions 3,550 -> 3,571 (measured); total 70,629 ->
+// 70,652 (70,643 measured, the 9-byte margin kept).
+const TOTAL_BYTE_BUDGET = 70_652;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

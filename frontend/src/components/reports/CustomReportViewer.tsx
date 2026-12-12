@@ -32,7 +32,7 @@ import { PartialDataNotice, partialDataNoticeText } from '@/components/reports/P
 import { ProvisionalDataNotice } from '@/components/reports/ProvisionalDataNotice';
 import { isComplete, reportTotal, type ConvertedTotal } from '@/lib/currency-total';
 import { customReportMeasure } from '@/lib/custom-report-measure';
-import { customReportDrillDownHref } from '@/lib/custom-report-links';
+import { customReportDrillDownHref, savedGroupFilterBlocksDrill } from '@/lib/custom-report-links';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 /** The viewer's own first button: the timeframe the report was saved with. */
@@ -130,10 +130,11 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
     const href = drillHref(id);
     if (href) router.push(href);
   };
-  // Several saved groups cannot be one search (it has no OR), so the rows of
-  // such a report do not link; the note says why.
+  // A saved group filter the search cannot say (No group beside a named
+  // group, a name holding *, a search too long) keeps the rows of such a
+  // report from linking; the note says why. Decided once the names are in.
   const drillBlockedByGroups =
-    !!result && result.groupBy !== GroupByType.CATEGORY_GROUP && (report?.filters.categoryGroupIds?.length ?? 0) > 1;
+    !!result && !!savedGroups.data && savedGroupFilterBlocksDrill(report?.filters, result.groupBy, groupNames);
 
   const rangeLabels = useMemo(
     () => ({ [SAVED_RANGE]: t('customReportViewer.useSavedTimeframe') }),

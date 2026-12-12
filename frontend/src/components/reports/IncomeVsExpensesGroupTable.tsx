@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { PartialTotal } from '@/components/ui/PartialTotal';
+import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
+import { INTERACTIVE_ROW_FOCUS_CLASS, activateOnKey } from '@/components/ui/interactive-row';
 import { TABLE_BODY_CLASS, TABLE_CLASS, Td, Th } from '@/components/ui/Table';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { IncomeExpenseCategoryGroupBucket, IncomeExpenseTotals } from '@/types/built-in-reports';
@@ -12,6 +14,9 @@ interface IncomeVsExpensesGroupTableProps {
   totals: IncomeExpenseTotals;
   completeness: { missingCurrencies: string[]; excludedCount: number };
   reportingCurrency: string;
+  /** Where a group row opens Transactions, or null where it cannot say the group exactly. */
+  drillHref: (group: IncomeExpenseCategoryGroupBucket) => string | null;
+  onDrill: (href: string) => void;
 }
 
 /**
@@ -19,14 +24,17 @@ interface IncomeVsExpensesGroupTableProps {
  * one row per group with the window's income, expenses and net, each as the
  * server worked it out (a group missing a rate shows its known part marked as
  * partial, and never blanks another group). The footer is the All figure, not
- * a sum of the rows. Group rows do not drill: the response carries no member
- * categories, so there is no exact register filter to send.
+ * a sum of the rows. A group row opens Transactions where `drillHref` gives
+ * it a link (the report's search for that group); a row without one is not
+ * clickable.
  */
 export function IncomeVsExpensesGroupTable({
   groups,
   totals,
   completeness,
   reportingCurrency,
+  drillHref,
+  onDrill,
 }: IncomeVsExpensesGroupTableProps) {
   const t = useTranslations('reports');
   const { formatCurrencyCompact: formatCurrency } = useNumberFormat();
@@ -59,14 +67,23 @@ export function IncomeVsExpensesGroupTable({
           </tr>
         </thead>
         <tbody className={TABLE_BODY_CLASS}>
-          {groups.map((group) => (
-            <tr key={group.categoryGroupId ?? 'none'}>
-              <Td className="font-medium">
-                {group.categoryGroupName ?? t('categoryGroupReport.noGroup')}
-              </Td>
-              {cells(group.totals, group)}
-            </tr>
-          ))}
+          {groups.map((group) => {
+            const href = drillHref(group);
+            return (
+              <tr
+                key={group.categoryGroupId ?? 'none'}
+                tabIndex={href ? 0 : undefined}
+                className={href ? `cursor-pointer ${HOVER_ROW_ON_CARD} ${INTERACTIVE_ROW_FOCUS_CLASS}` : undefined}
+                onClick={href ? () => onDrill(href) : undefined}
+                onKeyDown={href ? activateOnKey(() => onDrill(href)) : undefined}
+              >
+                <Td className="font-medium">
+                  {group.categoryGroupName ?? t('categoryGroupReport.noGroup')}
+                </Td>
+                {cells(group.totals, group)}
+              </tr>
+            );
+          })}
         </tbody>
         <tfoot>
           <tr className="bg-gray-50 dark:bg-gray-900/50">

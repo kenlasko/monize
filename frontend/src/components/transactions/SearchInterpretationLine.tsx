@@ -1,6 +1,7 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { formatNameList } from '@/lib/helpers/format-name-list';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { SearchInterpretation, SearchTermEcho } from '@/types/transaction';
@@ -37,6 +38,7 @@ function ownDecimals(value: string, min: number): number {
  */
 export function SearchInterpretationLine({ interpretation }: SearchInterpretationLineProps) {
   const t = useTranslations('transactions');
+  const locale = useLocale();
   const { formatNumber } = useNumberFormat();
   const { formatDate } = useDateFormat();
 
@@ -63,6 +65,14 @@ export function SearchInterpretationLine({ interpretation }: SearchInterpretatio
     }
     if (ENUM_FIELDS.has(term.field)) {
       return t(`searchInterpretation.enum.${term.field}.${term.value}`);
+    }
+    if (term.values && term.values.length > 1 && (term.op === 'contains' || term.op === 'exact')) {
+      // A value list: any one alternative matches ("is “A” or “B”").
+      const values = term.values.map((value) => t('searchInterpretation.listItem', { value }));
+      return t(`searchInterpretation.anyOf.${term.op}`, {
+        field: t(`searchInterpretation.fields.${term.field}`),
+        values: formatNameList(locale, values, 'disjunction'),
+      });
     }
     return t(`searchInterpretation.ops.${term.op}`, {
       field: t(`searchInterpretation.fields.${term.field}`),

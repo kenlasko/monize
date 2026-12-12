@@ -114,7 +114,7 @@ A fee or a tax on an [investment transaction](investments.md#fees-and-taxes) tha
 
 ![The Income vs Expenses report](images/report-income-expenses.png)
 
-If you have [category groups](categories-and-payees.md#category-groups), **Income vs Expenses** has the same group filter, and a **By group** view that lists each group's income, expenses and net for the whole period, with the report's own total beneath. A group with a missing exchange rate is marked partial on its own and does not affect the others. Rows in the by-group list do not open Transactions. The filter and the switch are not remembered between visits.
+If you have [category groups](categories-and-payees.md#category-groups), **Income vs Expenses** has the same group filter, and a **By group** view that lists each group's income, expenses and net for the whole period, with the report's own total beneath. A group with a missing exchange rate is marked partial on its own and does not affect the others. Clicking a group opens the Transactions page over the report's accounts and whole period, narrowed to that group with a `group:` search term (**No group** uses `-group:*`). A group whose name holds a `*`, or is too long for a search, is not clickable. The filter and the switch are not remembered between visits.
 
 #### Tag Breakdowns
 
@@ -149,6 +149,8 @@ Payroll deductions with yearly maximums are tracked on the [Taxes](taxes.md) pag
 The Tax Summary lists only the categories you have included on tax reports. To include one, edit the category on the [Categories](categories-and-payees.md) page, tick **Include on tax reports** and choose its treatment: Taxable income, Non-taxable income, Deductible expense, Tax credit, Tax paid or Informational. A deductible expense or tax credit can carry a percentage, such as 50 for client meals, and the category can name the tax form, line and copy it belongs to. Forms and lines are kept under [Tools > Taxes > Tax forms & lines](taxes.md#tax-forms-and-lines).
 
 Pick the year with **Tax year**. The year starts on the date set under **Tax year starts on** in [Settings](settings-and-security.md#dates--numbers): a year starting 1 January is labelled 2026, and one starting 6 April is labelled 2026-2027 and runs from 6 April 2026 to 5 April 2027. The report opens on the tax year that holds today.
+
+![The Tax Summary report for a tax year: summary cards for taxable income, deductions and tax credits claimable and tax paid, above one section per treatment listing the T1 General form, its lines and their categories with receipt coverage](images/report-tax-summary.png)
 
 | Part | What it shows |
 |------|---------------|
@@ -445,7 +447,7 @@ Click a row, bar, slice or legend entry to open the Transactions page over the r
 - A category, payee or tag narrows the list to the one you clicked
 - A year, month, week or day narrows the dates to that period
 
-A report grouped by **Category group** shows one row per group, with the groups' names, and a **No group** row for lines whose category has none. Its totals equal the category totals added up by group. Clicking a group row opens the Transactions page over the report's own filters and dates, narrowed to that group with a `group:` search term (**No group** uses `-group:*`). On a report with a **Category groups** filter, other groupings carry the filter into the search when it names one group. A filter naming several groups cannot be carried, because the Transactions search has no OR, so such a report's rows are not clickable and a note says why.
+A report grouped by **Category group** shows one row per group, with the groups' names, and a **No group** row for lines whose category has none. Its totals equal the category totals added up by group. Clicking a group row opens the Transactions page over the report's own filters and dates, narrowed to that group with a `group:` search term (**No group** uses `-group:*`). On a report with a **Category groups** filter, other groupings carry the filter into the search: one group as `group:="Home"`, several as one list, `group:="Home"|"Travel"`, and **No group** alone as `-group:*`. A filter the search cannot express makes the report's rows not clickable, and a note says why: **No group** together with other groups (the search cannot combine "no group" with named groups), a group whose name holds a `*`, or a search that would pass 200 characters.
 
 The Transactions page combines its filters with AND and allows several values per filter, so a filter group that mixes two kinds of condition (for example *account OR category*), or two groups on the same kind, is left off and the page lists more than the report rather than fewer. The report's direction (income or expenses only) and its transfer setting are not carried over either.
 

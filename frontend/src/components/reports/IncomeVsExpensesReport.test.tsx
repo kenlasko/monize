@@ -1421,5 +1421,57 @@ describe("IncomeVsExpensesReport: a reload is not the previous answer", () => {
       const noGroup = screen.getByRole("cell", { name: "No group" }).closest("tr") as HTMLElement;
       expect(noGroup.textContent).toMatch(/3,?200/);
     });
+
+    /** Switches to By group and returns the row naming `name`. */
+    const groupRow = async (name: string) => {
+      render(<IncomeVsExpensesReport />);
+      const byGroupButton = await screen.findByRole("button", { name: "By group" });
+      await act(async () => {
+        fireEvent.click(byGroupButton);
+      });
+      return (await screen.findByRole("cell", { name })).closest("tr") as HTMLElement;
+    };
+    const pushedParams = () => new URLSearchParams(mockPush.mock.calls.at(-1)![0].split("?")[1]);
+
+    it("opens a group row in Transactions over the report's window, by the group's exact name", async () => {
+      fireEvent.click(await groupRow("Household"));
+      expect(mockPush).toHaveBeenCalledWith(
+        `/transactions?accountStatus=all&search=${encodeURIComponent('group:="Household"').replace(/%20/g, "+")}&startDate=2024-01-01&endDate=2025-01-01`,
+      );
+    });
+
+    it("opens No group as -group:*, from the keyboard too", async () => {
+      const row = await groupRow("No group");
+      expect(row).toHaveAttribute("tabindex", "0");
+      fireEvent.keyDown(row, { key: "Enter" });
+      expect(pushedParams().get("search")).toBe("-group:*");
+      expect(pushedParams().get("startDate")).toBe("2024-01-01");
+    });
+
+    it("keeps the chosen accounts on a group drill", async () => {
+      mockGetAllAccounts.mockResolvedValue([{ id: "acct-a", name: "Checking", accountType: "CHEQUING" }]);
+      localStorage.setItem("monize-reports-income-vs-expenses-accounts", JSON.stringify(["acct-a"]));
+      fireEvent.click(await groupRow("Household"));
+      expect(pushedParams().get("accountIds")).toBe("acct-a");
+      expect(pushedParams().get("search")).toBe('group:="Household"');
+    });
+
+    it("leaves a row unclickable where the search cannot name its group exactly", async () => {
+      const long = "L".repeat(200);
+      mockGetIncomeVsExpenses.mockResolvedValue({
+        ...byGroup,
+        categoryGroups: [
+          { ...byGroup.categoryGroups[0], categoryGroupName: "Cars*" },
+          { ...byGroup.categoryGroups[0], categoryGroupId: "g-2", categoryGroupName: long },
+        ],
+      });
+      const starred = await groupRow("Cars*");
+      const tooLong = screen.getByRole("cell", { name: long }).closest("tr") as HTMLElement;
+      for (const row of [starred, tooLong]) {
+        expect(row).not.toHaveAttribute("tabindex");
+        fireEvent.click(row);
+      }
+      expect(mockPush).not.toHaveBeenCalled();
+    });
   });
 });

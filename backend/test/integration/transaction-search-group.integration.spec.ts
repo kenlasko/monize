@@ -190,6 +190,17 @@ describe("transaction search group: (integration)", () => {
     ["-group:auto", ["Home", "Split bare", "Uncategorized", "Ungrouped"]],
     ["-group:*", ["Split bare", "Uncategorized", "Ungrouped"]],
     ["group:auto -group:home", ["Child", "Direct", "Grandchild", "Split"]],
+    // A value list: any one of the groups.
+    [
+      'group:="Automobile Expenses"|"Home"',
+      ["Child", "Direct", "Grandchild", "Home", "Split"],
+    ],
+    ['group:="home"|"nothing"', ["Home"]],
+    ['group:"auto"|"hom"', ["Child", "Direct", "Grandchild", "Home", "Split"]],
+    [
+      '-group:="Automobile Expenses"|"Home"',
+      ["Split bare", "Uncategorized", "Ungrouped"],
+    ],
   ])("transaction grain %j", async (input, expected) => {
     await expect(transactions(input)).resolves.toEqual(expected);
   });
@@ -201,6 +212,12 @@ describe("transaction search group: (integration)", () => {
       "Grandchild",
       "Split/Fuel",
     ]);
+  });
+
+  it("split grain reads a value list against each line", async () => {
+    await expect(
+      splitRows('group:="Home"|"Automobile Expenses"'),
+    ).resolves.toEqual(["Child", "Direct", "Grandchild", "Home", "Split/Fuel"]);
   });
 
   it("split grain keeps the uncategorized lines under a negated term", async () => {

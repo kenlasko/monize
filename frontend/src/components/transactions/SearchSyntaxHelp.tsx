@@ -30,6 +30,7 @@ export const SEARCH_SYNTAX_EXAMPLES = [
   { example: 'payee:="Costco"', key: 'fieldExact' },
   { example: 'group:"fixed costs"', key: 'groupContains' },
   { example: '-group:*', key: 'noGroup' },
+  { example: 'group:="Home"|"Travel"', key: 'groupAnyOf' },
   { example: '#10', key: 'reference' },
   { example: 'ref:10*', key: 'wildcard' },
   { example: 'amount:>100', key: 'amountOver' },

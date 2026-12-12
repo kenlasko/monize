@@ -731,6 +731,7 @@
       "fieldExact": "Payee is exactly Costco",
       "groupContains": "Category group contains fixed costs; quote a name with spaces",
       "noGroup": "Category in no group",
+      "groupAnyOf": "Category group is exactly Home or Travel; join quoted names with |",
       "reference": "Cheque or reference number 10 exactly",
       "wildcard": "Reference starts with 10",
       "amountOver": "Amount over 100",
@@ -761,6 +762,11 @@
     "empty": "{raw} (empty, ignored)",
     "status": "Status is {value}",
     "any": "“{value}” anywhere",
+    "listItem": "“{value}”",
+    "anyOf": {
+      "contains": "{field} contains {values}",
+      "exact": "{field} is {values}"
+    },
     "fields": {
       "payee": "Payee",
       "memo": "Memo",

@@ -980,12 +980,24 @@ describe("CustomReportViewer", () => {
       expect(search()).toBe('group:="Automobile"');
     });
 
-    it("does not drill when several groups are saved, and says why", async () => {
+    it("carries several saved groups as one value list", async () => {
       setup("PAYEE", ["g-1", "g-2"], [{ label: "Shell", value: 60, count: 2, id: "11111111-1111-4111-8111-111111111111" }]);
       const point = await screen.findByTestId("chart-point-11111111-1111-4111-8111-111111111111");
+      await waitFor(() => {
+        mockPush.mockClear();
+        fireEvent.click(point);
+        expect(mockPush).toHaveBeenCalled();
+      });
+      expect(search()).toBe('group:="Automobile"|"Home"');
+      expect(screen.queryByTestId("drill-group-note")).not.toBeInTheDocument();
+    });
+
+    it("does not drill when No group is saved beside a group, and says why", async () => {
+      setup("PAYEE", ["g-1", "none"], [{ label: "Shell", value: 60, count: 2, id: "11111111-1111-4111-8111-111111111111" }]);
+      const point = await screen.findByTestId("chart-point-11111111-1111-4111-8111-111111111111");
+      expect(await screen.findByTestId("drill-group-note")).toBeInTheDocument();
       fireEvent.click(point);
       expect(mockPush).not.toHaveBeenCalled();
-      expect(screen.getByTestId("drill-group-note")).toBeInTheDocument();
     });
   });
 });

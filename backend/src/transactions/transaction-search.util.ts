@@ -146,17 +146,31 @@ export function splitExistsSql(
  */
 type TextMatch = (column: string) => string;
 
-function textMatch(ctx: ClauseContext, term: SearchTerm): TextMatch {
-  if (term.op === "exact") {
-    const param = ctx.bind(escapeLikePattern(term.value.trim()));
+function valueMatch(
+  ctx: ClauseContext,
+  op: SearchTerm["op"],
+  value: string,
+): TextMatch {
+  if (op === "exact") {
+    const param = ctx.bind(escapeLikePattern(value.trim()));
     return (column) => `btrim(${column}) ILIKE ${param}`;
   }
-  if (term.op === "glob") {
-    const param = ctx.bind(globPattern(term.value));
+  if (op === "glob") {
+    const param = ctx.bind(globPattern(value));
     return (column) => `${column} ILIKE ${param}`;
   }
-  const param = ctx.bind(containsLikePattern(term.value));
+  const param = ctx.bind(containsLikePattern(value));
   return (column) => `${column} ILIKE ${param}`;
+}
+
+/**
+ * The term's matcher; a value list (`f:="a"|"b"`) matches a column when any
+ * alternative does, so every arm of the field reads the whole list.
+ */
+function textMatch(ctx: ClauseContext, term: SearchTerm): TextMatch {
+  if (!term.values) return valueMatch(ctx, term.op, term.value);
+  const matches = term.values.map((value) => valueMatch(ctx, term.op, value));
+  return (column) => `(${matches.map((match) => match(column)).join(" OR ")})`;
 }
 
 /** Joins arms into one condition; split arms go through one subquery. */
@@ -272,7 +286,11 @@ function accountArms(ctx: ClauseContext, match: TextMatch): string {
 function referenceCondition(ctx: ClauseContext, term: SearchTerm): string {
   const column = `${ctx.t}.referenceNumber`;
   if (term.op === "exact") {
-    return `${referenceKeySql(column)} = ${ctx.bind(referenceKey(term.value))}`;
+    const keys = (term.values ?? [term.value]).map(
+      (value) =>
+        `${referenceKeySql(column)} = ${ctx.bind(referenceKey(value))}`,
+    );
+    return keys.length === 1 ? keys[0] : `(${keys.join(" OR ")})`;
   }
   return textMatch(ctx, term)(column);
 }

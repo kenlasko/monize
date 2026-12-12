@@ -110,10 +110,11 @@ query     := ws* term (ws+ term)* ws*
 term      := neg? (qualified | hashref | phrase | word)
 neg       := "-"           only when followed by a letter, a quote, "#", or a field name;
                            "-" followed by a digit, "." or "," is part of a number word
-qualified := field ":" ( "=" value | cmp value | range | value )
+qualified := field ":" ( "=" qvalue | cmp value | range | qvalue )
 hashref   := "#" value     a "#" followed by whitespace or end of input is the word "#"
 cmp       := ">" | ">=" | "<" | "<="              (amount and date only)
 range     := value? ".." value?                    (amount and date only; one side may be open)
+qvalue    := phrase ( "|" phrase )* | word          a list: no space around "|"; text fields only
 value     := phrase | word
 phrase    := '"' ( char | '\"' | '\\' )* '"'      an unterminated quote runs to end of input
 word      := run of non-whitespace characters
@@ -123,6 +124,22 @@ field     := payee | memo | desc | cat | category | tag | account | ref
 
 Limits: the raw string is cut at 200 characters, as today. More than 12
 terms is a 400 with `errors.transactions.searchTooManyTerms`.
+
+**Value lists** (added for the category-group report drill,
+`docs/specs/category-tax-groups.md`). A text qualifier's value may be two or
+more quoted phrases joined by `|` with nothing between them:
+`group:="Home"|"Travel"`, `-payee:"cost"|"hydro"`. It is one term, and it
+matches when any alternative matches by the term's op (`exact` with `=`,
+otherwise `contains`), on every arm of the field; a negated list excludes a
+row matching any of them. The parsed term carries the alternatives in
+`values` (first one also in `value`), and the echo returns them. Only a
+closed quote followed directly by `|"` continues a list, so an unquoted `|`
+stays part of a word (`memo:a|b` contains "a|b") and a bare `"a"|"b"` is two
+terms, as before. Blank alternatives are dropped (one left is a plain
+value, none is `empty`). A list with a `*` in any alternative, after a
+comparator, or on a field that is not text is malformed. This is OR within
+one field's value only; OR across terms and parentheses stay out of scope
+(section 11).
 
 ### 4.2 Fields and what each one reads
 
@@ -373,7 +390,8 @@ task Q.
 
 - Regular expressions.
 - `OR` and parentheses. Terms are AND-only; `OR` typed as a word is a plain
-  term.
+  term. A value list (section 4.1) ORs the alternatives of one field's value,
+  nothing wider.
 - Keyword autocomplete inside the input.
 - Saved and named searches.
 - A form-based advanced-search builder. If built later, it emits this

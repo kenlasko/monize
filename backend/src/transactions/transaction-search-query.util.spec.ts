@@ -239,6 +239,86 @@ describe("parseTransactionSearch", () => {
     });
   });
 
+  describe("value lists", () => {
+    const terms = (input: string) => parseTransactionSearch(input, EN).terms;
+
+    it("reads quoted values joined by | as one term matching any of them", () => {
+      const [term] = terms('group:="Home"|"Work and travel"');
+      expect(term).toMatchObject({
+        field: "group",
+        op: "exact",
+        value: "Home",
+        values: ["Home", "Work and travel"],
+        negated: false,
+        raw: 'group:="Home"|"Work and travel"',
+      });
+      expect(term.ignored).toBeUndefined();
+    });
+
+    it("reads a list without = as contains, negated, on any text field", () => {
+      expect(terms('-payee:"cost"|"hydro"|"bell"')[0]).toMatchObject({
+        field: "payee",
+        op: "contains",
+        values: ["cost", "hydro", "bell"],
+        negated: true,
+      });
+      expect(terms('ref:="10"|"#0011"')[0]).toMatchObject({
+        field: "ref",
+        op: "exact",
+        values: ["10", "#0011"],
+      });
+    });
+
+    it("unescapes each value and keeps a | inside quotes", () => {
+      expect(terms('group:="a\\"b"|"c|d"')[0].values).toEqual(['a"b', "c|d"]);
+    });
+
+    it("counts a list as one term and keeps the terms after it", () => {
+      expect(shapes('group:="A"|"B" costco')).toEqual([
+        { field: "group", op: "exact", value: "A", negated: false },
+        any("costco"),
+      ]);
+    });
+
+    it("drops blank values; one left is a single value, none is empty", () => {
+      const [single] = terms('group:="A"|""|" "');
+      expect(single).toMatchObject({ field: "group", op: "exact", value: "A" });
+      expect(single.values).toBeUndefined();
+      const [empty] = terms('group:=""|""');
+      expect(empty.ignored).toBe("empty");
+    });
+
+    it("leaves an unquoted | part of the word, as before lists", () => {
+      expect(shapes("memo:a|b")).toEqual([
+        { field: "memo", op: "contains", value: "a|b", negated: false },
+      ]);
+      expect(terms('group:="A"|B')[0].values).toBeUndefined();
+    });
+
+    it("needs the | right after the closing quote and right before the next", () => {
+      expect(shapes('group:="A" |"B"')).toEqual([
+        { field: "group", op: "exact", value: "A", negated: false },
+        any('|"B"'),
+      ]);
+    });
+
+    it.each([
+      ['group:="A*"|"B"', 'group:="A*"|"B"'],
+      ['amount:"5"|"6"', 'amount:"5"|"6"'],
+      ['is:"split"|"transfer"', 'is:"split"|"transfer"'],
+      ['-cat:>"a"|"b"', 'cat:>"a"|"b"'],
+    ])(
+      "keeps %j as malformed text: no glob, comparator or non-text list",
+      (input, text) => {
+        expect(shapes(input)).toEqual([malformed(text, input.startsWith("-"))]);
+      },
+    );
+
+    it("leaves a bare quoted phrase alone: lists follow a field only", () => {
+      expect(shapes('"a"|"b"')).toEqual([any("a"), any('|"b"')]);
+    });
+  });
+
   describe("enum fields", () => {
     it.each<[string, Shape[]]>([
       [

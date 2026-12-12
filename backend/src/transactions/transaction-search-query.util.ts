@@ -31,7 +31,8 @@ export const MAX_SEARCH_LENGTH = 200;
  * list is ordered so it never reads as the `sortBy` enum copied out.
  */
 export const SEARCH_SYNTAX_SUMMARY =
-  'Words ANDed; "phrase"; -x excludes; f:x contains, f:=x exact, * wildcard. ' +
+  'Words ANDed; "phrase"; -x excludes; f:x contains, f:=x exact, * wildcard, ' +
+  'f:="a"|"b" either. ' +
   "f: payee memo account tag amount cat group date status ref is has. " +
   "#10=ref:=10; amount:>5; date:2026-03";
 export const MAX_SEARCH_TERMS = 12;
@@ -84,6 +85,13 @@ export interface SearchTerm {
   value: string;
   /** `between` only: the inclusive upper bound. */
   valueTo?: string;
+  /**
+   * Text fields only: the alternatives of a value list (`f:="a"|"b"`), two
+   * or more, unescaped; the term matches when any one of them does, by the
+   * term's `op`. `value` is the first. Absent for a single value. Never
+   * holds a `*`: a list is `exact` or `contains`, never a glob.
+   */
+  values?: string[];
   negated: boolean;
   /** The term as typed, negation included, for the echo. */
   raw: string;
@@ -208,6 +216,11 @@ interface RawToken {
   value: string;
   /** The value was written in quotes. */
   quoted: boolean;
+  /**
+   * Set when the value was a list of quoted values joined by `|` with no
+   * space (`"a"|"b"`): every value, the first included.
+   */
+  values?: string[];
 }
 
 /**
@@ -270,6 +283,34 @@ function readValue(
     return { ...readQuoted(input, start + 1), quoted: true };
   }
   return { ...readWord(input, start), quoted: false };
+}
+
+/**
+ * Reads a qualifier's value at `start`: one value, or a list of quoted values
+ * joined by `|` with nothing between them (`"a"|"b"|"c"`). Only a closed
+ * quote followed by `|"` continues a list, so an unquoted `|` stays part of
+ * a word (`memo:a|b` still contains "a|b"), as before lists existed.
+ */
+function readQualifierValue(
+  input: string,
+  start: number,
+): { value: string; end: number; quoted: boolean; values?: string[] } {
+  const first = readValue(input, start);
+  if (!first.quoted) return first;
+  const values = [first.value];
+  let end = first.end;
+  while (
+    input[end - 1] === '"' &&
+    input[end] === "|" &&
+    input[end + 1] === '"'
+  ) {
+    const next = readQuoted(input, end + 2);
+    values.push(next.value);
+    end = next.end;
+  }
+  return values.length > 1
+    ? { value: first.value, end, quoted: true, values }
+    : first;
 }
 
 /**
@@ -342,12 +383,13 @@ function tokenize(input: string, vocabulary: SearchVocabulary): RawToken[] {
       end = read.end;
     } else if (fieldPrefix) {
       const op = readOperator(input, fieldPrefix.end);
-      const read = readValue(input, op.end);
+      const read = readQualifierValue(input, op.end);
       token = {
         field: fieldPrefix.field,
         operator: op.operator,
         value: read.value,
         quoted: read.quoted,
+        ...(read.values ? { values: read.values } : {}),
       };
       end = read.end;
     } else if (
@@ -416,6 +458,35 @@ function textTerm(token: RawToken, field: SearchField): SearchTerm | null {
       ? "exact"
       : "contains";
   return { field, op, value, negated: token.negated, raw: token.raw };
+}
+
+/**
+ * A text field's value list (`f:="a"|"b"`): any one alternative matches.
+ * Blank alternatives are dropped; a list left with one value is that single
+ * value, and with none it is empty. A `*` in any alternative, a comparator,
+ * or a field that is not text cannot be read as a list: null, so the term is
+ * kept as malformed text.
+ */
+function listTerm(
+  token: RawToken,
+  field: SearchField,
+  vocabulary: SearchVocabulary,
+): SearchTerm | null {
+  const values = (token.values ?? []).filter((v) => v.trim() !== "");
+  if (!vocabulary.textFields.has(field)) return null;
+  if (values.some((v) => v.includes("*"))) return null;
+  if (token.operator && token.operator !== "=") return null;
+  if (values.length === 0) return emptyTerm(token, field);
+  const op: SearchOp = token.operator === "=" ? "exact" : "contains";
+  const term: SearchTerm = {
+    field,
+    op,
+    value: values[0],
+    negated: token.negated,
+    raw: token.raw,
+  };
+  if (values.length > 1) term.values = values;
+  return term;
 }
 
 function enumTerm(
@@ -547,6 +618,9 @@ function toTerm(
 
   const field = token.field;
   if (!field) return anyTerm(token.value, token.raw, token.negated, formats);
+  if (token.values) {
+    return listTerm(token, field, vocabulary) ?? malformed(token, formats);
+  }
   if (token.value.trim() === "") return emptyTerm(token, field);
 
   let term: SearchTerm | null;

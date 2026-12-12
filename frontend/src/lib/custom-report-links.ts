@@ -81,32 +81,75 @@ const NO_GROUP_ID = 'none';
  */
 export const MAX_TRANSACTION_SEARCH_LENGTH = 200;
 
+/** A group name as one quoted search value, `\` and `"` escaped. */
+const quotedGroupName = (name: string) => `"${name.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+
 /**
- * The transaction search term that keeps one category group: `group:` matches
- * a category's EFFECTIVE group name, as the report's scope does (an exact,
- * quoted match, `\` and `"` escaped); "No group" is `-group:*`.
+ * The transaction search term that keeps the rows of any of the category
+ * groups `ids` (a report's saved filter, or one row's group): `group:`
+ * matches a category's EFFECTIVE group name, as the report's scope does, by
+ * an exact, quoted match (`\` and `"` escaped). One group is `group:="A"`;
+ * several are one value list, `group:="A"|"B"`, which matches any of them;
+ * "No group" alone is `-group:*`.
  *
- * Null, so the report offers no drill, when a group id has no known name and
- * where the search language cannot say the group exactly: a name holding `*`
- * (the server reads any `*` as a glob, quoted or not), or a term that, with
- * the report's own search text `ownSearch` before it, runs past
- * {@link MAX_TRANSACTION_SEARCH_LENGTH} and would be cut short. Either would
+ * Null, so the report offers no drill, where the search language cannot say
+ * the groups exactly: a group id with no known name; a name holding `*` (the
+ * server reads any `*` as a glob, quoted or not, and refuses one in a list);
+ * "No group" beside a named group (a search has no OR across terms, and
+ * `-group:*` is a term of its own); or a term that, with the report's own
+ * search text `ownSearch` before it, runs past
+ * {@link MAX_TRANSACTION_SEARCH_LENGTH} and would be cut short. Each would
  * list rows the report never counted.
  */
+export function categoryGroupsSearchTerm(
+  ids: readonly string[],
+  nameOf: (id: string) => string | undefined,
+  ownSearch = '',
+): string | null {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return null;
+  let term: string;
+  if (unique.includes(NO_GROUP_ID)) {
+    if (unique.length > 1) return null;
+    term = '-group:*';
+  } else {
+    const names: string[] = [];
+    for (const id of unique) {
+      const name = nameOf(id);
+      if (!name || name.includes('*')) return null;
+      names.push(quotedGroupName(name));
+    }
+    term = `group:=${names.join('|')}`;
+  }
+  const search = [ownSearch, term].filter(Boolean).join(' ');
+  return search.length > MAX_TRANSACTION_SEARCH_LENGTH ? null : term;
+}
+
+/** {@link categoryGroupsSearchTerm} for one group, named `name`. */
 export function categoryGroupSearchTerm(
   id: string,
   name: string | undefined,
   ownSearch = '',
 ): string | null {
-  let term: string;
-  if (id === NO_GROUP_ID) {
-    term = '-group:*';
-  } else {
-    if (!name || name.includes('*')) return null;
-    term = `group:="${name.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-  }
-  const search = [ownSearch, term].filter(Boolean).join(' ');
-  return search.length > MAX_TRANSACTION_SEARCH_LENGTH ? null : term;
+  return categoryGroupsSearchTerm([id], () => name, ownSearch);
+}
+
+/**
+ * Whether a report's saved category-group filter keeps it from drilling at
+ * all: it names groups, the report is not grouped by Category group (whose
+ * rows each pin one group), and the groups cannot be one search term.
+ * `groupNames` must already hold every saved group's name.
+ */
+export function savedGroupFilterBlocksDrill(
+  filters: ReportFilters | null | undefined,
+  groupBy: string,
+  groupNames: ReadonlyMap<string, string>,
+): boolean {
+  const saved = filters?.categoryGroupIds ?? [];
+  if (saved.length === 0 || groupBy === GroupByType.CATEGORY_GROUP) return false;
+  return (
+    categoryGroupsSearchTerm(saved, (g) => groupNames.get(g), reportRegisterFilters(filters).search) === null
+  );
 }
 
 /**
@@ -156,31 +199,23 @@ export function customReportDrillDownHref(
     transferMeasure?: boolean;
     /**
      * Category group names by id: the saved group filter's and, for a report
-     * grouped by Category group, the rows'. A transaction search has no OR, so
-     * the group is carried by name.
+     * grouped by Category group, the rows'. The register's search names a
+     * group by its name.
      */
     groupNames?: ReadonlyMap<string, string>;
   } = {},
 ): string | null {
   const register = reportRegisterFilters(filters);
   const { groupBy, timeframe } = result;
-  // The group the register must keep: the clicked row's, else the report's
-  // saved one. Several saved groups cannot be expressed (the search has no
-  // OR) and listing every group would show more than the report, so such a
-  // report has no drill-down; so has one whose group's name is not known.
+  // The groups the register must keep: the clicked row's, else the report's
+  // saved ones. Where the search cannot say them exactly
+  // (`categoryGroupsSearchTerm`), listing every group would show more than
+  // the report, so there is no drill-down.
   let groupTerm: string | null = null;
   const savedGroups = filters?.categoryGroupIds ?? [];
-  if (groupBy === GroupByType.CATEGORY_GROUP) {
-    groupTerm = categoryGroupSearchTerm(id, options.groupNames?.get(id), register.search);
-    if (!groupTerm) return null;
-  } else if (savedGroups.length > 1) {
-    return null;
-  } else if (savedGroups.length === 1) {
-    groupTerm = categoryGroupSearchTerm(
-      savedGroups[0],
-      options.groupNames?.get(savedGroups[0]),
-      register.search,
-    );
+  const groups = groupBy === GroupByType.CATEGORY_GROUP ? [id] : savedGroups;
+  if (groups.length > 0) {
+    groupTerm = categoryGroupsSearchTerm(groups, (g) => options.groupNames?.get(g), register.search);
     if (!groupTerm) return null;
   }
   const bucket = timeBucketRange(groupBy, id);

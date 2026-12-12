@@ -256,6 +256,33 @@ describe("buildTransactionSearchWhere", () => {
       it("bounds the descent through inheriting children", () => {
         expect(build("group:x").sql).toContain("depth < 20");
       });
+
+      it("matches any group of a value list, each exactly, in one walk", () => {
+        const { sql, params } = build('group:="Home"|"Work"');
+        expect(params).toEqual({ srch0: "Home", srch1: "Work" });
+        expect(sql).toContain(
+          "(btrim(search_eg_g.name) ILIKE :srch0 OR btrim(search_eg_g.name) ILIKE :srch1)",
+        );
+      });
+    });
+
+    it("ORs a value list's alternatives on every arm of the field", () => {
+      const { sql, params } = build('-memo:"rent"|"50%"');
+      expect(params).toEqual({ srch0: "%rent%", srch1: "%50\\%%" });
+      expect(sql).toMatch(/^\(NOT COALESCE\(/);
+      expect(sql).toContain(
+        "(transaction.description ILIKE :srch0 OR transaction.description ILIKE :srch1)",
+      );
+      expect(sql).toContain(
+        "(search_sx.memo ILIKE :srch0 OR search_sx.memo ILIKE :srch1)",
+      );
+    });
+
+    it("compares each reference of an exact list through the reference key", () => {
+      const { sql, params } = build('ref:="0010"|"#11"');
+      expect(params).toEqual({ srch0: "10", srch1: "11" });
+      const key = referenceKeySql("transaction.referenceNumber");
+      expect(sql).toContain(`(${key} = :srch0 OR ${key} = :srch1)`);
     });
 
     it("compares an exact reference through the reference key", () => {

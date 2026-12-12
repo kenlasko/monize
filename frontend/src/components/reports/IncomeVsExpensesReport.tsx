@@ -18,7 +18,8 @@ import {
 } from "recharts";
 import { parseISO } from "date-fns";
 import { builtInReportsApi } from "@/lib/built-in-reports";
-import { IncomeExpensePeriodItem } from "@/types/built-in-reports";
+import type { IncomeExpenseCategoryGroupBucket, IncomeExpensePeriodItem } from "@/types/built-in-reports";
+import { categoryGroupSearchTerm } from "@/lib/custom-report-links";
 import type { Account } from "@/types/account";
 import { accountsApi } from "@/lib/accounts";
 import { usePersistedAccountFilter } from "@/hooks/usePersistedAccountFilter";
@@ -380,6 +381,15 @@ export function IncomeVsExpensesReport() {
   // come to run two slightly different pushes.
   const openMonth = (row: ChartDataItem) =>
     router.push(buildReportRegisterHref(selectedAccountIds, { startDate: row.monthStart, endDate: row.monthEnd }));
+  // A group row opens the report's accounts and whole window, searched to the
+  // group by name (`group:="Name"`, No group `-group:*`), the term a custom
+  // report's group row uses; none where the search cannot say it exactly.
+  const groupDrillHref = (group: IncomeExpenseCategoryGroupBucket): string | null => {
+    const term = categoryGroupSearchTerm(group.categoryGroupId ?? 'none', group.categoryGroupName ?? undefined);
+    return term
+      ? buildReportRegisterHref(selectedAccountIds, { search: term, startDate: rangeStart || undefined, endDate: rangeEnd })
+      : null;
+  };
 
   const handleExportPdf = async () => {
     const { exportToPdf } = await import("@/lib/pdf-export");
@@ -558,6 +568,8 @@ export function IncomeVsExpensesReport() {
             totals={response!.totals}
             completeness={completeness}
             reportingCurrency={reportingCurrency}
+            drillHref={groupDrillHref}
+            onDrill={(href) => router.push(href)}
           />
         ) : viewType === 'table' ? (
           <IncomeVsExpensesTable
