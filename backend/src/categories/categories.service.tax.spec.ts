@@ -76,6 +76,7 @@ describe("CategoriesService: tax fields", () => {
     tax_treatment: TaxTreatment;
   }>;
   let descendants: Array<Record<string, unknown>>;
+  let record: jest.Mock;
 
   beforeEach(() => {
     rows = new Map();
@@ -119,9 +120,10 @@ describe("CategoriesService: tax fields", () => {
     manager.save.mockImplementation((_target: unknown, data: unknown) =>
       Promise.resolve(data),
     );
+    record = jest.fn();
     service = new CategoriesService(
       scoped.dataSource as never,
-      { record: jest.fn() } as never,
+      { record } as never,
       {} as never,
     );
   });
@@ -638,6 +640,79 @@ describe("CategoriesService: tax fields", () => {
         changed: 1,
         skippedCategoryIds: [],
       });
+    });
+
+    it("keeps each changed descendant's old and new fields in the undo entry", async () => {
+      descendants = [
+        descendant("kid-1", "expense", {
+          tax_include: true,
+          tax_treatment: "INFORMATIONAL",
+          tax_form_id: OTHER_FORM,
+          tax_form_line_id: OTHER_LINE,
+          tax_form_copy: "1",
+        }),
+        descendant("kid-2", "expense", {
+          tax_include: true,
+          tax_treatment: "CREDIT",
+          tax_percentage: "15.00",
+          tax_form_id: FORM,
+        }),
+        descendant("skipped", "income"),
+      ];
+
+      await service.update(USER, "cat-1", {
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxPercentage: 50,
+        taxFormId: FORM,
+        taxFormLineId: LINE,
+        taxFormCopy: "2",
+        applyTaxToDescendants: true,
+      });
+
+      const [, entry] = record.mock.calls[0];
+      expect(entry.beforeData.descendantTax).toEqual([
+        {
+          id: "kid-1",
+          taxInclude: true,
+          taxTreatment: "INFORMATIONAL",
+          taxPercentage: null,
+          taxFormId: OTHER_FORM,
+          taxFormLineId: OTHER_LINE,
+          taxFormCopy: "1",
+        },
+        {
+          id: "kid-2",
+          taxInclude: true,
+          taxTreatment: "CREDIT",
+          taxPercentage: 15,
+          taxFormId: FORM,
+          taxFormLineId: null,
+          taxFormCopy: null,
+        },
+      ]);
+      const applied = {
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxPercentage: 50,
+        taxFormId: FORM,
+        taxFormLineId: LINE,
+        taxFormCopy: "2",
+      };
+      expect(entry.afterData.descendantTax).toEqual([
+        { id: "kid-1", ...applied },
+        { id: "kid-2", ...applied },
+      ]);
+    });
+
+    it("adds no descendant list to the undo entry when nothing below changed", async () => {
+      await service.update(USER, "cat-1", {
+        taxInclude: true,
+        applyTaxToDescendants: true,
+      });
+      const [, entry] = record.mock.calls[0];
+      expect(entry.beforeData).not.toHaveProperty("descendantTax");
+      expect(entry.afterData).not.toHaveProperty("descendantTax");
     });
 
     it("locks the descendants and reports nothing when not asked", async () => {

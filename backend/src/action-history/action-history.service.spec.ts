@@ -4758,6 +4758,153 @@ describe("ActionHistoryService", () => {
       expect(clear?.[1]).toEqual(["cat-1", userId, "NEED"]);
     });
 
+    describe("an edit that applied its tax fields to the subcategories", () => {
+      const FORM_A = "form-a";
+      const LINE_A = "line-a";
+      const FORM_GONE = "form-gone";
+      const tax = (over: Record<string, unknown> = {}) => ({
+        taxInclude: false,
+        taxTreatment: null,
+        taxPercentage: null,
+        taxFormId: null,
+        taxFormLineId: null,
+        taxFormCopy: null,
+        ...over,
+      });
+      const parentNew = tax({
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxPercentage: 50,
+        taxFormId: FORM_A,
+        taxFormLineId: LINE_A,
+        taxFormCopy: "2",
+      });
+      const action = (isUndone: boolean) => ({
+        ...mockAction,
+        entityType: "category",
+        action: "update",
+        entityId: "parent",
+        isUndone,
+        beforeData: {
+          name: "Home",
+          ...tax(),
+          descendantTax: [
+            {
+              id: "kid-1",
+              ...tax({
+                taxInclude: true,
+                taxTreatment: "INFORMATIONAL",
+                taxFormId: FORM_A,
+                taxFormLineId: LINE_A,
+                taxFormCopy: "1",
+              }),
+            },
+            {
+              id: "kid-2",
+              ...tax({
+                taxInclude: true,
+                taxTreatment: "CREDIT",
+                taxPercentage: 15,
+                taxFormId: FORM_GONE,
+                taxFormLineId: "line-gone",
+              }),
+            },
+          ],
+        },
+        afterData: {
+          name: "Home",
+          ...parentNew,
+          descendantTax: [
+            { id: "kid-1", ...parentNew },
+            { id: "kid-2", ...parentNew },
+          ],
+        },
+      });
+      const descendantWrites = () =>
+        mockQueryRunner.query.mock.calls
+          .filter(([sql]: [string]) =>
+            String(sql).includes("SET tax_include = $3"),
+          )
+          .map(([, params]: [string, unknown[]]) => params);
+
+      beforeEach(() => {
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.query.mockImplementation(
+          (sql: string, params: unknown[] = []) => {
+            const q = String(sql);
+            if (q.startsWith("SELECT category_type FROM categories")) {
+              return Promise.resolve([{ category_type: "expense" }]);
+            }
+            if (q.includes("FROM tax_forms")) {
+              return Promise.resolve(params[0] === FORM_A ? [{ x: 1 }] : []);
+            }
+            if (q.includes("FROM tax_form_lines")) {
+              return Promise.resolve(params[0] === LINE_A ? [{ x: 1 }] : []);
+            }
+            return Promise.resolve([]);
+          },
+        );
+      });
+
+      it("undo restores each descendant's own fields, dropping a form deleted since", async () => {
+        mockRepository.findOne.mockResolvedValue(action(false));
+
+        await service.undo(userId);
+
+        const [, , fields] = mockQueryRunner.manager.update.mock.calls.find(
+          ([, id]: [unknown, string]) => id === "parent",
+        );
+        expect(fields).not.toHaveProperty("descendantTax");
+        expect(fields).toMatchObject({ taxInclude: false, taxFormId: null });
+        expect(descendantWrites()).toEqual([
+          ["kid-1", userId, true, "INFORMATIONAL", null, FORM_A, LINE_A, "1"],
+          ["kid-2", userId, true, "CREDIT", 15, null, null, null],
+        ]);
+      });
+
+      it("redo writes the category's new fields to the same descendants again", async () => {
+        mockRepository.findOne.mockResolvedValue(action(true));
+
+        await service.redo(userId);
+
+        const [, , fields] = mockQueryRunner.manager.update.mock.calls.find(
+          ([, id]: [unknown, string]) => id === "parent",
+        );
+        expect(fields).not.toHaveProperty("descendantTax");
+        expect(fields).toMatchObject({ taxInclude: true, taxFormId: FORM_A });
+        const write = (id: string) => [
+          id,
+          userId,
+          true,
+          "DEDUCTIBLE",
+          50,
+          FORM_A,
+          LINE_A,
+          "2",
+        ];
+        expect(descendantWrites()).toEqual([write("kid-1"), write("kid-2")]);
+      });
+
+      it("skips a descendant deleted since, and clears a treatment its type no longer takes", async () => {
+        mockRepository.findOne.mockResolvedValue(action(false));
+        const answer = mockQueryRunner.query.getMockImplementation()!;
+        mockQueryRunner.query.mockImplementation(
+          (sql: string, params: unknown[] = []) =>
+            String(sql).startsWith("SELECT category_type FROM categories")
+              ? Promise.resolve(
+                  params[0] === "kid-1" ? [] : [{ category_type: "income" }],
+                )
+              : answer(sql, params),
+        );
+
+        await service.undo(userId);
+
+        expect(descendantWrites()).toEqual([
+          ["kid-2", userId, true, null, null, null, null, null],
+        ]);
+      });
+    });
+
     it("undoes an account edit without writing derived or lifecycle columns back (A26-H06)", async () => {
       const action = {
         ...mockAction,

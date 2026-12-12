@@ -29,6 +29,12 @@ import {
 } from "@/import/mny/__fixtures__/mny-fixtures";
 import { decryptMsisamInPlace } from "@/import/mny/msisam/msisam-decrypt";
 import { withUserContext } from "@/common/db/with-context";
+import { withScopedDb } from "@/common/db/scoped-db";
+import {
+  MappedCategoryAttributeSet,
+  MappedCategoryAttributes,
+} from "@/import/mny/map/map-category-attributes";
+import { writeCategoryAttributes } from "@/import/mny/writers/write-category-attributes";
 
 import {
   INTEGRATION_TYPEORM_OPTIONS,
@@ -36,6 +42,8 @@ import {
   createTestUserDirect,
 } from "../helpers/integration-setup";
 import { applyRlsPolicies } from "../helpers/rls-setup";
+import { holdLock, waitForLockWaiters } from "../helpers/race";
+import { createTestCategory } from "../helpers/test-factories";
 
 /**
  * Money's category groups, marks and tax lines, imported end to end
@@ -446,6 +454,91 @@ describe("mny import: category groups, marks and tax lines (integration)", () =>
         taxFormLinesCreated: 0,
         categoriesUpdated: 0,
       });
+    });
+  });
+
+  // VER-002: the abbreviation holders are read without a lock, so a person
+  // may commit the same abbreviation on another category while the import
+  // runs. Two real connections: the edit holds its uncommitted write, the
+  // import's write waits on the unique index, the edit commits.
+  describe("a concurrent abbreviation edit", () => {
+    it("becomes the duplicate warning, and the import writes the category's other fields and commits", async () => {
+      const parking = await createTestCategory(dataSource, userId, {
+        name: "Parking",
+      });
+      const pets = await createTestCategory(dataSource, userId, {
+        name: "Pets",
+      });
+      const entry: MappedCategoryAttributes = {
+        handle: 10,
+        fullName: "Automobile:Parking",
+        categoryType: "expense",
+        groupId: null,
+        groupName: null,
+        budgetMark: "WANT",
+        abbreviation: "PK",
+        comment: "Downtown lot",
+        taxInclude: false,
+        tax: null,
+        taxTreatment: null,
+      };
+      const set: MappedCategoryAttributeSet = {
+        byHandle: new Map([[entry.handle, entry]]),
+        groups: [],
+        forms: [],
+        lines: [],
+        editions: [],
+        taxSources: { linked: 0, unlinked: 0, otherSourceTypes: 0 },
+        warnings: [],
+      };
+
+      const edit = await holdLock(
+        dataSource,
+        `UPDATE categories SET abbreviation = 'pk' WHERE id = $1`,
+        [pets.id],
+      );
+      let settled = false;
+      const imported = withUserContext(userId, () =>
+        withScopedDb(dataSource, (m) =>
+          writeCategoryAttributes(
+            m,
+            userId,
+            set,
+            new Map([[entry.fullName, parking.id]]),
+          ),
+        ),
+      ).finally(() => {
+        settled = true;
+      });
+      imported.catch(() => undefined);
+      await waitForLockWaiters(dataSource, 1, { stop: () => settled });
+      await edit.release();
+      const written = await imported;
+
+      expect(written.warnings).toEqual([
+        {
+          code: "duplicateCategoryAbbreviation",
+          subject: "Automobile:Parking",
+          detail: "szAls=PK, kept on existing Pets",
+        },
+      ]);
+      const rows: {
+        id: string;
+        abbreviation: string | null;
+        budget_mark: string | null;
+        description: string | null;
+      }[] = await dataSource.query(
+        `SELECT id, abbreviation, budget_mark, description FROM categories
+          WHERE id = ANY($1::uuid[])`,
+        [[parking.id, pets.id]],
+      );
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      expect(byId.get(parking.id)).toMatchObject({
+        abbreviation: null,
+        budget_mark: "WANT",
+        description: "Downtown lot",
+      });
+      expect(byId.get(pets.id)?.abbreviation).toBe("pk");
     });
   });
 });

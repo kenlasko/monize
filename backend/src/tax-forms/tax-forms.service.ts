@@ -13,6 +13,7 @@ import {
   taxFormNameConflict,
   taxFormNotFound,
 } from "./tax-form-errors";
+import { compareTaxFormLines } from "./tax-line-order";
 
 /** A line as the form list answers it. */
 export interface TaxFormLineWithCount {
@@ -82,9 +83,10 @@ export class TaxFormsService {
         .createQueryBuilder("l")
         .where("l.userId = :userId", { userId })
         .andWhere("l.taxFormId IN (:...formIds)", { formIds })
-        .orderBy("l.lineNumber", "ASC", "NULLS LAST")
-        .addOrderBy("LOWER(l.name)", "ASC")
         .getMany();
+      // Numerically, "2" before "10": a SQL order on the text column would
+      // put "10" and "104" first.
+      lines.sort(compareTaxFormLines);
 
       const formCounts = await this.countBy(m, userId, "tax_form_id");
       const lineCounts = await this.countBy(m, userId, "tax_form_line_id");

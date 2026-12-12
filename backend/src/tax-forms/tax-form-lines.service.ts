@@ -14,6 +14,7 @@ import {
   taxFormNotFound,
 } from "./tax-form-errors";
 import { TaxFormLineWithCount } from "./tax-forms.service";
+import { compareTaxFormLines } from "./tax-line-order";
 
 /**
  * The lines of a tax form (docs/future-plans/category-tax-groups.md section
@@ -43,21 +44,15 @@ export class TaxFormLinesService {
           [userId, formId],
         )) ?? [];
       const countById = new Map(counts.map((c) => [c.id, Number(c.n)]));
-      return lines
-        .sort(
-          (a, b) =>
-            (a.lineNumber ?? "￿").localeCompare(b.lineNumber ?? "￿") ||
-            a.name.localeCompare(b.name),
-        )
-        .map((l) => ({
-          id: l.id,
-          taxFormId: l.taxFormId,
-          lineNumber: l.lineNumber,
-          name: l.name,
-          externalRef: l.externalRef,
-          createdAt: l.createdAt,
-          categoryCount: countById.get(l.id) ?? 0,
-        }));
+      return lines.sort(compareTaxFormLines).map((l) => ({
+        id: l.id,
+        taxFormId: l.taxFormId,
+        lineNumber: l.lineNumber,
+        name: l.name,
+        externalRef: l.externalRef,
+        createdAt: l.createdAt,
+        categoryCount: countById.get(l.id) ?? 0,
+      }));
     });
   }
 

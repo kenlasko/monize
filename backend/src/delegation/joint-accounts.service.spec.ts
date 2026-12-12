@@ -394,6 +394,26 @@ describe("JointAccountsService", () => {
       grantsRepo.findOne.mockResolvedValue(grant());
     });
 
+    it("lists the owner's tax form lines numerically, a line with no number last", async () => {
+      taxFormLinesRepo.find.mockResolvedValue([
+        { id: "l104", taxFormId: "f1", lineNumber: "104", name: "A" },
+        { id: "lnone", taxFormId: "f1", lineNumber: null, name: "Totals" },
+        { id: "l2", taxFormId: "f1", lineNumber: "2", name: "B" },
+        { id: "l127", taxFormId: "f1", lineNumber: "127", name: "C" },
+        { id: "l10", taxFormId: "f1", lineNumber: "10", name: "D" },
+      ]);
+
+      const result = await service.jointReferenceData(GRANTEE, ACCOUNT_ID);
+
+      expect(result.taxFormLines.map((l) => l.lineNumber)).toEqual([
+        "2",
+        "10",
+        "104",
+        "127",
+        null,
+      ]);
+    });
+
     it("returns the OWNER's picker lists with the delegation capability flags", async () => {
       categoriesRepo.find.mockResolvedValue([{ id: "c1", name: "Groceries" }]);
       categoryGroupsRepo.find.mockResolvedValue([{ id: "g1", name: "Kids" }]);

@@ -2495,6 +2495,52 @@ describe("ToolExecutorService", () => {
       ).toBeNull();
     });
 
+    it("generate_report withholds a partial category group's total and names the group", async () => {
+      builtInReports.getSpendingByCategory.mockResolvedValueOnce({
+        data: [],
+        totalSpending: null,
+        knownSpending: 100,
+        currency: "USD",
+        missingCurrencies: ["JPY"],
+        excludedCount: 1,
+        categoryGroups: [
+          {
+            categoryGroupId: "g2",
+            categoryGroupName: "Travel",
+            total: 60,
+            missingCurrencies: ["JPY"],
+            excludedCount: 1,
+            categoryIds: ["c2"],
+          },
+          {
+            categoryGroupId: "g1",
+            categoryGroupName: "Home",
+            total: 40,
+            missingCurrencies: [],
+            excludedCount: 0,
+            categoryIds: ["c1"],
+          },
+        ],
+      });
+
+      const result = await service.execute(userId, "generate_report", {
+        type: "spending_by_category",
+        groupBy: "categoryGroup",
+      });
+
+      const groups = (
+        result.data as {
+          categoryGroups: { total: number | null; knownTotal?: number }[];
+        }
+      ).categoryGroups;
+      expect(groups[0]).toMatchObject({ total: null, knownTotal: 60 });
+      expect(groups[1]).toMatchObject({ total: 40 });
+      expect(groups[1]).not.toHaveProperty("knownTotal");
+      expect(result.summary).toContain(
+        "Group totals withheld for Travel: some of their rows had no exchange rate, and knownTotal is only the converted part.",
+      );
+    });
+
     it("generate_report says a trading charge is also inside the investment gains (INV-CHARGE-006)", async () => {
       builtInReports.getSpendingByCategory.mockResolvedValueOnce({
         data: [],

@@ -59,3 +59,52 @@ export async function resolveCategoryGroupReportOptions(
     throw err;
   }
 }
+
+interface CategoryGroupRow {
+  categoryGroupName?: string | null;
+  total?: number | null;
+  missingCurrencies?: readonly string[];
+  excludedCount?: number;
+}
+
+function isPartialGroup(group: CategoryGroupRow): boolean {
+  return (
+    (group.excludedCount ?? 0) > 0 || (group.missingCurrencies?.length ?? 0) > 0
+  );
+}
+
+/**
+ * The model's view of a report's `categoryGroups` (Spending by Category with
+ * `groupBy: categoryGroup`): a group some of whose rows had no rate reads
+ * `total: null` with the converted part as `knownTotal`, the convention every
+ * tool follows (a null total is never zero, and its partial sum travels under
+ * its own name). The group's `missingCurrencies` and `excludedCount` stay
+ * beside it. A response without `categoryGroups` passes through unchanged.
+ */
+export function withheldPartialCategoryGroups<T>(data: T): T {
+  const groups = (data as { categoryGroups?: unknown } | null | undefined)
+    ?.categoryGroups;
+  if (!Array.isArray(groups) || !groups.some(isPartialGroup)) return data;
+  return {
+    ...data,
+    categoryGroups: groups.map((group: CategoryGroupRow) =>
+      isPartialGroup(group)
+        ? { ...group, total: null, knownTotal: group.total }
+        : group,
+    ),
+  };
+}
+
+/**
+ * A sentence naming the groups whose totals are partial, for the assistant's
+ * summary; empty when none is.
+ */
+export function partialCategoryGroupsNote(data: unknown): string {
+  const groups = (data as { categoryGroups?: unknown } | null | undefined)
+    ?.categoryGroups;
+  if (!Array.isArray(groups)) return "";
+  const partial = (groups as CategoryGroupRow[]).filter(isPartialGroup);
+  if (partial.length === 0) return "";
+  const names = partial.map((group) => group.categoryGroupName ?? "No group");
+  return ` Group totals withheld for ${names.join(", ")}: some of their rows had no exchange rate, and knownTotal is only the converted part.`;
+}

@@ -13,6 +13,11 @@ import {
 } from "../common/round.util";
 import type { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import type { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
+import {
+  compareNullsFirst,
+  compareNullsLast,
+  compareNumericText,
+} from "../tax-forms/tax-line-order";
 import type {
   TaxSummaryCategory,
   TaxSummaryForm,
@@ -154,27 +159,6 @@ const newFigures = (): Figures => ({
 function fold(into: Figures, part: Figures): void {
   into.total.merge(part.total);
   into.claim.merge(part.claim);
-}
-
-const collator = new Intl.Collator("en", {
-  numeric: true,
-  sensitivity: "base",
-});
-
-/** Names ascending, numbers in order ("2" before "10"), `null` last. */
-function compareNullsLast(a: string | null, b: string | null): number {
-  if (a === b) return 0;
-  if (a === null) return 1;
-  if (b === null) return -1;
-  return collator.compare(a, b);
-}
-
-/** Copies ascending with the default copy (`null`) first. */
-function compareNullsFirst(a: string | null, b: string | null): number {
-  if (a === b) return 0;
-  if (a === null) return -1;
-  if (b === null) return 1;
-  return collator.compare(a, b);
 }
 
 /** The source currencies of an aggregate's missing pairs ("EUR->USD"). */
@@ -360,7 +344,7 @@ function lineOut(
     withAttachmentCount: node.attached.size,
     categories: node.categories
       .map((category) => categoryOut(category, categories, places))
-      .sort((a, b) => collator.compare(a.name, b.name)),
+      .sort((a, b) => compareNumericText(a.name, b.name)),
   };
 }
 

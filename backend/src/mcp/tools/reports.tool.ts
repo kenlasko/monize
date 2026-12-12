@@ -22,7 +22,10 @@ import {
   numberArg,
 } from "../../common/tool-schemas";
 import { CategoriesService } from "../../categories/categories.service";
-import { resolveCategoryGroupReportOptions } from "../../ai/query/category-group-report-args";
+import {
+  resolveCategoryGroupReportOptions,
+  withheldPartialCategoryGroups,
+} from "../../ai/query/category-group-report-args";
 import { generateReportOutput } from "../tool-output-schemas";
 import { READ_ONLY } from "../mcp-annotations";
 
@@ -166,11 +169,13 @@ export class McpReportsTools {
           let data: any;
           switch (args.type) {
             case "spending_by_category":
-              data = await this.reportsService.getSpendingByCategory(
-                user.userId,
-                startDate,
-                endDate,
-                groupOptions,
+              data = withheldPartialCategoryGroups(
+                await this.reportsService.getSpendingByCategory(
+                  user.userId,
+                  startDate,
+                  endDate,
+                  groupOptions,
+                ),
               );
               break;
             case "spending_by_payee":

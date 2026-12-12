@@ -5473,6 +5473,62 @@ describe("ImportService", () => {
       }
     });
 
+    it("names a neutral tax form in the user's stored language, as the Money import does", async () => {
+      mockedValidateQifContent.mockReturnValue({ valid: true });
+      mockedParseQifFull.mockReturnValue(
+        makeFullParseResult({
+          categoryDefs: [
+            {
+              name: "Odd",
+              description: "",
+              isIncome: false,
+              taxRelated: false,
+              taxSchedule: "9999",
+            },
+          ],
+        }),
+      );
+      mockQueryRunner.manager.findOne.mockImplementation((entity) =>
+        Promise.resolve(
+          entity === Account
+            ? {
+                id: "acct-1",
+                userId,
+                name: "Checking",
+                accountType: AccountType.CHEQUING,
+                currencyCode: "CAD",
+              }
+            : null,
+        ),
+      );
+      const translate = jest.fn(
+        (_key: string, options: { lang: string; defaultValue: string }) =>
+          `${options.lang}:${options.defaultValue}`,
+      );
+      Object.assign(service, { i18n: { translate } });
+      jest
+        .spyOn(mockQueryRunner.manager.getRepository(UserPreference), "findOne")
+        .mockResolvedValue({ language: "fr" } as never);
+      const writer = jest
+        .spyOn(qifCategoryTax, "writeQifCategoryTax")
+        .mockResolvedValue({
+          linesFromCatalogue: 0,
+          neutralLines: 1,
+          includeSet: 0,
+          kept: 0,
+        });
+      try {
+        await service.importQifMultiAccountFile(userId, baseDto);
+
+        const named = writer.mock.calls[0][3];
+        expect(
+          named?.("categories.moneyTaxLines.neutralForm", "Money lines"),
+        ).toBe("fr:Money lines");
+      } finally {
+        writer.mockRestore();
+      }
+    });
+
     it("creates every level of a multi-level category, from definitions and from transactions", async () => {
       // Quicken budgets three and four levels deep. Splitting at the first
       // colon only filed "Housing:Mortgage:Interest" as a child named

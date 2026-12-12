@@ -19,6 +19,7 @@ import { Category } from "../categories/entities/category.entity";
 import { CategoryGroup } from "../categories/entities/category-group.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
+import { compareTaxFormLines } from "../tax-forms/tax-line-order";
 import { Payee } from "../payees/entities/payee.entity";
 import { User } from "../users/entities/user.entity";
 import { AccountDelegate } from "./entities/account-delegate.entity";
@@ -549,11 +550,13 @@ export class JointAccountsService {
           select: ["id", "name", "jurisdiction"],
           order: { name: "ASC" },
         });
-        const ownerLines = await manager.getRepository(TaxFormLine).find({
-          where: { userId: access.ownerUserId },
-          select: ["id", "taxFormId", "lineNumber", "name"],
-          order: { lineNumber: "ASC", name: "ASC" },
-        });
+        // Sorted numerically, as every list of lines is ("2" before "10").
+        const ownerLines = (
+          await manager.getRepository(TaxFormLine).find({
+            where: { userId: access.ownerUserId },
+            select: ["id", "taxFormId", "lineNumber", "name"],
+          })
+        ).sort(compareTaxFormLines);
         const ownerPayees = await manager.getRepository(Payee).find({
           where: { userId: access.ownerUserId, isActive: true },
           select: ["id", "name", "defaultCategoryId"],

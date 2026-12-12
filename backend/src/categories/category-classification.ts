@@ -473,6 +473,20 @@ export interface TaxAppliedToDescendants {
   skippedCategoryIds: string[];
 }
 
+/** One descendant's six tax fields, as an undo entry keeps them. */
+export interface DescendantTaxFields extends CategoryTaxFields {
+  id: string;
+}
+
+/**
+ * What `applyTaxToDescendants` reports, plus the fields each changed
+ * descendant held before, for the edit's undo entry.
+ */
+export interface DescendantTaxChange {
+  applied: TaxAppliedToDescendants;
+  previous: DescendantTaxFields[];
+}
+
 /**
  * Copy the six tax fields of `source` to every descendant whose type its
  * treatment fits (CT-1, docs/future-plans/category-tax-groups.md section
@@ -485,12 +499,12 @@ export async function applyTaxToDescendants(
   userId: string,
   rootId: string,
   source: CategoryTaxFields,
-): Promise<TaxAppliedToDescendants> {
+): Promise<DescendantTaxChange> {
   const rows = returnedRows<{
     id: string;
     category_type: CategoryType;
     tax_include: boolean;
-    tax_treatment: string | null;
+    tax_treatment: TaxTreatment | null;
     tax_percentage: string | null;
     tax_form_id: string | null;
     tax_form_line_id: string | null;
@@ -516,6 +530,7 @@ export async function applyTaxToDescendants(
   );
   const skippedCategoryIds: string[] = [];
   const toChange: string[] = [];
+  const previous: DescendantTaxFields[] = [];
   for (const row of rows) {
     if (
       source.taxTreatment !== null &&
@@ -532,7 +547,18 @@ export async function applyTaxToDescendants(
       row.tax_form_id === source.taxFormId &&
       row.tax_form_line_id === source.taxFormLineId &&
       row.tax_form_copy === source.taxFormCopy;
-    if (!same) toChange.push(row.id);
+    if (same) continue;
+    toChange.push(row.id);
+    previous.push({
+      id: row.id,
+      taxInclude: row.tax_include,
+      taxTreatment: row.tax_treatment,
+      taxPercentage:
+        row.tax_percentage === null ? null : Number(row.tax_percentage),
+      taxFormId: row.tax_form_id,
+      taxFormLineId: row.tax_form_line_id,
+      taxFormCopy: row.tax_form_copy,
+    });
   }
   if (toChange.length > 0) {
     await m.query(
@@ -552,5 +578,8 @@ export async function applyTaxToDescendants(
       ],
     );
   }
-  return { changed: toChange.length, skippedCategoryIds };
+  return {
+    applied: { changed: toChange.length, skippedCategoryIds },
+    previous,
+  };
 }

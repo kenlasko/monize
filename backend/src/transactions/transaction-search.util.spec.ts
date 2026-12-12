@@ -166,7 +166,7 @@ describe("buildTransactionSearchWhere", () => {
       ["payee:x", ["transaction.payeeName", "search_p.name", "search_la.name"]],
       ["memo:x", ["transaction.description", "search_sx.memo"]],
       ["cat:x", ["search_c.name", "search_sc.name"]],
-      ["group:x", ["search_eg_g.name", "search_sg_g.name"]],
+      ["group:x", ["search_eg_g.name"]],
       ["tag:x", ["search_tg.name", "search_stg.name"]],
       ["account:x", ["search_a.name"]],
       ["ref:x", ["transaction.referenceNumber"]],
@@ -181,7 +181,6 @@ describe("buildTransactionSearchWhere", () => {
         "search_c.name",
         "search_sc.name",
         "search_eg_g.name",
-        "search_sg_g.name",
         "search_tg.name",
         "search_stg.name",
         "search_a.name",
@@ -196,10 +195,26 @@ describe("buildTransactionSearchWhere", () => {
       it("contains, matching the effective group through the parent chain", () => {
         const { sql, params } = build("group:auto");
         expect(params).toEqual({ srch0: "%auto%" });
-        expect(sql).toContain("WITH RECURSIVE search_eg_chain");
+        expect(sql).toContain("WITH RECURSIVE search_eg");
         expect(sql).toContain("search_eg_g.name ILIKE :srch0");
-        expect(sql).toContain("search_sg_g.name ILIKE :srch0");
         expect(sql).toContain("category_group_id");
+      });
+
+      // The walk is one uncorrelated set per arm, probed by the row's and the
+      // split line's category: it never names the outer row, so PostgreSQL
+      // builds it once per query instead of re-walking the tree per row.
+      it("resolves the matching categories once, as an uncorrelated set", () => {
+        const { sql } = build("group:auto");
+        expect(sql).not.toMatch(/EXISTS \(WITH RECURSIVE/);
+        const walks = sql.split("IN (WITH RECURSIVE").slice(1);
+        expect(walks).toHaveLength(2);
+        for (const walk of walks) {
+          const body = walk.slice(0, walk.indexOf("SELECT search_eg.id"));
+          expect(body).not.toContain("transaction.");
+          expect(body).not.toContain("search_sx.");
+        }
+        expect(sql).toContain("transaction.category_id IN (WITH RECURSIVE");
+        expect(sql).toContain("search_sx.category_id IN (WITH RECURSIVE");
       });
 
       it("matches exactly, trimmed and case-insensitively", () => {
@@ -218,7 +233,7 @@ describe("buildTransactionSearchWhere", () => {
         expect(build("-group:auto").sql).toMatch(/^\(NOT COALESCE\(/);
       });
 
-      it("bounds the ancestor climb", () => {
+      it("bounds the descent through inheriting children", () => {
         expect(build("group:x").sql).toContain("depth < 20");
       });
     });

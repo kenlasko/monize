@@ -7,8 +7,11 @@ import {
   defaultTaxTreatment,
   taxTreatmentFits,
 } from "../categories/category-tax.types";
-import { tr } from "../i18n/translate";
 import { WITHHOLDING_FORMS } from "./mny/map/map-category-attributes";
+import {
+  ENGLISH_SOURCE,
+  MoneyTextTranslator,
+} from "./mny/model/money-category-groups";
 import {
   moneyTaxCatalogueFor,
   MoneyTaxLine,
@@ -71,8 +74,15 @@ interface Resolution {
   readonly neutral: boolean;
 }
 
-/** Form `key` is its name, which is unique per user. */
-function resolveSchedule(schedule: string): Resolution {
+/**
+ * Form `key` is its name, which is unique per user. The neutral form and line
+ * are named in the user's stored language (`storedLanguageTranslator`), as the
+ * Money import names them, so the two importers find the same form.
+ */
+function resolveSchedule(
+  schedule: string,
+  translate: MoneyTextTranslator,
+): Resolution {
   const refnum = /^\d+$/.test(schedule) ? Number(schedule) : null;
   if (refnum !== null && US_CATALOGUE) {
     const catalogueLine = US_CATALOGUE.line(refnum);
@@ -111,14 +121,16 @@ function resolveSchedule(schedule: string): Resolution {
       };
     }
   }
-  const formName = tr(
+  const formName = translate(
     "categories.moneyTaxLines.neutralForm",
     NEUTRAL_FORM_NAME,
   );
   const label = schedule.slice(0, 40);
-  const lineName = tr("categories.moneyTaxLines.neutralLine", `Line ${label}`, {
-    number: label,
-  });
+  const lineName = translate(
+    "categories.moneyTaxLines.neutralLine",
+    `Line ${label}`,
+    { number: label },
+  );
   return {
     form: {
       key: formName,
@@ -162,6 +174,8 @@ export async function writeQifCategoryTax(
   manager: EntityManager,
   userId: string,
   targets: readonly QifCategoryTaxTarget[],
+  /** The user's stored language; English without one. */
+  translate: MoneyTextTranslator = ENGLISH_SOURCE,
 ): Promise<QifCategoryTaxCounts> {
   // One decision per category: a category named twice takes the first R, and
   // ticks if any record did.
@@ -218,7 +232,8 @@ export async function writeQifCategoryTax(
     let resolution: Resolution | null = null;
     if (wish.schedule && row.tax_form_id === null) {
       resolution =
-        resolutions.get(wish.schedule) ?? resolveSchedule(wish.schedule);
+        resolutions.get(wish.schedule) ??
+        resolveSchedule(wish.schedule, translate);
       resolutions.set(wish.schedule, resolution);
       plan.resolution = resolution;
       if (resolution.neutral) counts.neutralLines += 1;

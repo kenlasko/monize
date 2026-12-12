@@ -86,7 +86,16 @@ export interface CategoryGroupSpendingItem {
   categoryGroupId: string | null;
   /** The group's name; `null` for "No group", which the client names. */
   categoryGroupName: string | null;
+  /**
+   * The part of the group that converted. When `missingCurrencies` is
+   * non-empty or `excludedCount` above zero, it is a subtotal, never the
+   * group's complete spending.
+   */
   total: number;
+  /** Source currencies of this group's rows with no rate; empty when complete. Older responses omit it. */
+  missingCurrencies?: string[];
+  /** How many of this group's aggregate rows were left out of `total`. Older responses omit it. */
+  excludedCount?: number;
   percentage?: number;
   categoryIds: (string | null)[];
 }

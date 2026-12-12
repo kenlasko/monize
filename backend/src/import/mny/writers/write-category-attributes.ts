@@ -9,7 +9,11 @@ import {
   defaultTaxTreatment,
   taxTreatmentFits,
 } from "../../../categories/category-tax.types";
-import { normalizeAbbreviation } from "../../../categories/category-classification";
+import {
+  ABBREVIATION_UNIQUE_INDEX,
+  isUniqueViolationOf,
+  normalizeAbbreviation,
+} from "../../../categories/category-classification";
 import {
   MappedCategoryAttributeSet,
   MappedCategoryAttributes,
@@ -249,6 +253,59 @@ function planCategory(
   return { plan, taxSet };
 }
 
+/** The savepoint each abbreviation write runs behind. */
+const ABBREVIATION_SAVEPOINT = "mny_category_abbreviation";
+
+/** The Money full name of the first file category written to `id`, for a warning. */
+function attributesSubject(
+  targets: readonly { entry: MappedCategoryAttributes; id: string }[],
+  id: string,
+): string {
+  return targets.find((target) => target.id === id)?.entry.fullName ?? id;
+}
+
+/**
+ * Write one abbreviation behind a savepoint. The holders read above are a
+ * snapshot: a person may commit the same abbreviation on another category
+ * while the import runs, and the unique index then refuses this write. That
+ * refusal is the `duplicateCategoryAbbreviation` warning, as for a holder
+ * seen up front, never an abort of the whole import; the category keeps the
+ * other fields already written. Any other error is rethrown.
+ */
+async function writeAbbreviation(
+  manager: EntityManager,
+  userId: string,
+  id: string,
+  abbreviation: string,
+  warnings: MnyWarning[],
+  subject: () => string,
+): Promise<boolean> {
+  await manager.query(`SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
+  try {
+    await manager
+      .getRepository(Category)
+      .update({ id, userId }, { abbreviation });
+    await manager.query(`RELEASE SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
+    return true;
+  } catch (error) {
+    await manager.query(`ROLLBACK TO SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
+    if (!isUniqueViolationOf(error, ABBREVIATION_UNIQUE_INDEX)) throw error;
+    const [holder] = returnedRows<{ name: string }>(
+      await manager.query(
+        `SELECT name FROM categories
+          WHERE user_id = $1 AND LOWER(abbreviation) = LOWER($2) AND id <> $3`,
+        [userId, abbreviation, id],
+      ),
+    );
+    warnings.push({
+      code: "duplicateCategoryAbbreviation",
+      subject: subject(),
+      detail: `szAls=${abbreviation}, kept on existing ${holder?.name ?? "category"}`,
+    });
+    return false;
+  }
+}
+
 export async function writeCategoryAttributes(
   manager: EntityManager,
   userId: string,
@@ -337,39 +394,47 @@ export async function writeCategoryAttributes(
   const lines = await resolveLines(manager, userId, linesWanted, forms.idByKey);
 
   const repo = manager.getRepository(Category);
+  let categoriesUpdated = 0;
   for (const plan of plans) {
-    await repo.update(
-      { id: plan.id, userId },
-      {
-        ...(plan.groupName !== undefined
-          ? { categoryGroupId: groups.idByKey.get(fold(plan.groupName)) }
-          : {}),
-        ...(plan.budgetMark !== undefined
-          ? { budgetMark: plan.budgetMark }
-          : {}),
-        ...(plan.abbreviation !== undefined
-          ? { abbreviation: plan.abbreviation }
-          : {}),
-        ...(plan.description !== undefined
-          ? { description: plan.description }
-          : {}),
-        ...(plan.taxInclude !== undefined ? { taxInclude: true } : {}),
-        ...(plan.taxTreatment !== undefined
-          ? { taxTreatment: plan.taxTreatment }
-          : {}),
-        ...(plan.taxFormKey !== undefined
-          ? {
-              taxFormId: forms.idByKey.get(plan.taxFormKey),
-              taxFormLineId: plan.taxFormLineKey
-                ? lines.idByKey.get(plan.taxFormLineKey)
-                : null,
-            }
-          : {}),
-        ...(plan.taxFormCopy !== undefined
-          ? { taxFormCopy: plan.taxFormCopy }
-          : {}),
-      },
-    );
+    const fields = {
+      ...(plan.groupName !== undefined
+        ? { categoryGroupId: groups.idByKey.get(fold(plan.groupName)) }
+        : {}),
+      ...(plan.budgetMark !== undefined ? { budgetMark: plan.budgetMark } : {}),
+      ...(plan.description !== undefined
+        ? { description: plan.description }
+        : {}),
+      ...(plan.taxInclude !== undefined ? { taxInclude: true } : {}),
+      ...(plan.taxTreatment !== undefined
+        ? { taxTreatment: plan.taxTreatment }
+        : {}),
+      ...(plan.taxFormKey !== undefined
+        ? {
+            taxFormId: forms.idByKey.get(plan.taxFormKey),
+            taxFormLineId: plan.taxFormLineKey
+              ? lines.idByKey.get(plan.taxFormLineKey)
+              : null,
+          }
+        : {}),
+      ...(plan.taxFormCopy !== undefined
+        ? { taxFormCopy: plan.taxFormCopy }
+        : {}),
+    };
+    const hasFields = Object.keys(fields).length > 0;
+    if (hasFields) {
+      await repo.update({ id: plan.id, userId }, fields);
+    }
+    const abbreviationSet =
+      plan.abbreviation !== undefined &&
+      (await writeAbbreviation(
+        manager,
+        userId,
+        plan.id,
+        plan.abbreviation,
+        warnings,
+        () => attributesSubject(targets, plan.id),
+      ));
+    if (hasFields || abbreviationSet) categoriesUpdated += 1;
   }
 
   return {
@@ -379,7 +444,7 @@ export async function writeCategoryAttributes(
     taxFormsReused: forms.reused,
     taxFormLinesCreated: lines.created,
     taxFormLinesReused: lines.reused,
-    categoriesUpdated: plans.length,
+    categoriesUpdated,
     taxCategoriesSet,
     taxCategoriesKept,
     warnings,

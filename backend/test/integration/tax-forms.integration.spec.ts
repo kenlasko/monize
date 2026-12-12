@@ -12,6 +12,10 @@ import { TaxFormsService } from "@/tax-forms/tax-forms.service";
 import { TaxFormLinesService } from "@/tax-forms/tax-form-lines.service";
 import { withUserContext } from "@/common/db/with-context";
 import {
+  ActionHistoryService,
+  settlePendingHistoryWrites,
+} from "@/action-history/action-history.service";
+import {
   createIntegrationModule,
   cleanTables,
   createTestUserDirect,
@@ -28,6 +32,7 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
   let categories: CategoriesService;
   let forms: TaxFormsService;
   let lines: TaxFormLinesService;
+  let history: ActionHistoryService;
   let userId: string;
   let otherUserId: string;
 
@@ -60,6 +65,7 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
     categories = module.get(CategoriesService);
     forms = module.get(TaxFormsService);
     lines = module.get(TaxFormLinesService);
+    history = module.get(ActionHistoryService, { strict: false });
   });
 
   afterAll(async () => {
@@ -364,6 +370,66 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       expect(await stored(misfit.id)).toEqual(
         expect.objectContaining({ include: false, treatment: null }),
       );
+    });
+
+    it("undo of applyTaxToDescendants restores each subcategory's own form and line, and redo applies it again", async () => {
+      const formA = await createForm("A");
+      const lineA = await createLine(formA.id, "LA");
+      const formB = await createForm("B");
+      const lineB = await createLine(formB.id, "LB");
+      const formC = await createForm("C");
+      const lineC = await createLine(formC.id, "LC");
+      const root = await createCategory({ name: "Home", type: "expense" });
+      const kidB = await createCategory({
+        name: "Rent",
+        parentId: root.id,
+        taxInclude: true,
+        taxTreatment: "INFORMATIONAL",
+        taxFormId: formB.id,
+        taxFormLineId: lineB.id,
+        taxFormCopy: "1",
+      });
+      const kidC = await createCategory({
+        name: "Repairs",
+        parentId: root.id,
+        taxInclude: true,
+        taxTreatment: "CREDIT",
+        taxPercentage: 15,
+        taxFormId: formC.id,
+        taxFormLineId: lineC.id,
+      });
+      const kidBBefore = await stored(kidB.id);
+      const kidCBefore = await stored(kidC.id);
+
+      await updateCategory(root.id, {
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxPercentage: 50,
+        taxFormId: formA.id,
+        taxFormLineId: lineA.id,
+        taxFormCopy: "2",
+        applyTaxToDescendants: true,
+      });
+      const applied = await stored(kidB.id);
+      expect(applied).toEqual(
+        expect.objectContaining({ formId: formA.id, lineId: lineA.id }),
+      );
+      expect(await stored(kidC.id)).toEqual(applied);
+
+      await settlePendingHistoryWrites();
+      await asUser(() => history.undo(userId));
+
+      expect(await stored(root.id)).toEqual(
+        expect.objectContaining({ include: false, formId: null }),
+      );
+      expect(await stored(kidB.id)).toEqual(kidBBefore);
+      expect(await stored(kidC.id)).toEqual(kidCBefore);
+
+      await asUser(() => history.redo(userId));
+
+      expect(await stored(kidB.id)).toEqual(applied);
+      expect(await stored(kidC.id)).toEqual(applied);
+      expect(await stored(root.id)).toEqual(applied);
     });
   });
 });

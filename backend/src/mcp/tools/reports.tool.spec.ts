@@ -268,6 +268,45 @@ describe("McpReportsTools", () => {
       );
     });
 
+    it("withholds a partial group's total, keeping its converted part as knownTotal", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read" });
+      const complete = {
+        categoryGroupId: "g1",
+        categoryGroupName: "Home",
+        total: 40,
+        missingCurrencies: [],
+        excludedCount: 0,
+        categoryIds: ["c1"],
+      };
+      const partial = {
+        categoryGroupId: "g2",
+        categoryGroupName: "Travel",
+        total: 60,
+        missingCurrencies: ["JPY"],
+        excludedCount: 1,
+        categoryIds: ["c2"],
+      };
+      reportsService.getSpendingByCategory.mockResolvedValue({
+        data: [],
+        totalSpending: null,
+        knownSpending: 100,
+        currency: "USD",
+        missingCurrencies: ["JPY"],
+        excludedCount: 1,
+        categoryGroups: [partial, complete],
+      });
+
+      const result = await handlers["generate_report"](
+        { type: "spending_by_category", groupBy: "categoryGroup" },
+        ctx,
+      );
+
+      expect(result.structuredContent.categoryGroups).toEqual([
+        { ...partial, total: null, knownTotal: 60 },
+        complete,
+      ]);
+    });
+
     it("refuses an unknown group name without running the report", async () => {
       ctx.setUser({ userId: "u1", scopes: "read" });
       categoriesService.resolveCategoryGroupNames.mockRejectedValue(

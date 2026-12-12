@@ -30,8 +30,8 @@ import { UserPreference } from "../../users/entities/user-preference.entity";
 import { UsersService } from "../../users/users.service";
 import { CurrenciesService } from "../../currencies/currencies.service";
 import { roundMoney, roundToDecimals } from "../../common/round.util";
-import { tr, translateInLocale } from "../../i18n/translate";
-import { resolveUserEmailLocale } from "../../i18n/resolve-user-email-locale";
+import { tr } from "../../i18n/translate";
+import { storedLanguageTranslator } from "../stored-language-translator";
 import { ImportPostProcessingService } from "../import-post-processing.service";
 import { TransactionRulesApplierService } from "../../transaction-rules/transaction-rules-applier.service";
 import { TagsService } from "../../tags/tags.service";
@@ -199,11 +199,9 @@ export class MnyImportService {
       return undefined;
     }
     try {
-      const lang = await withScopedDb(this.dataSource, (m) =>
-        resolveUserEmailLocale(m.getRepository(UserPreference), userId),
+      return await withScopedDb(this.dataSource, (m) =>
+        storedLanguageTranslator(m, i18n, userId),
       );
-      return (key, fallback, args) =>
-        translateInLocale(i18n, lang, key, fallback, args);
     } catch (error) {
       this.logger.warn(
         `Could not read the language of user ${userId}: ${

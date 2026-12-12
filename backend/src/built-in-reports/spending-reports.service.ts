@@ -194,6 +194,7 @@ export function includesSpendingCategory(
 function spendingByCategoryGroup(
   spent: readonly [string, { agg: FxAggregate }][],
   groupScope: CategoryGroupScope,
+  groupGaps: ReadonlyMap<string, ConversionGaps>,
   spending: FxAggregate,
   canShowShares: boolean,
   places: number,
@@ -202,24 +203,35 @@ function spendingByCategoryGroup(
     string,
     { agg: FxAggregate; categoryIds: (string | null)[] }
   >();
-  for (const [id, { agg }] of spent) {
-    const categoryId = id === "uncategorized" ? null : id;
-    const key = groupScope.keyOf(categoryId);
+  const groupOf = (key: string) => {
     const group = groups.get(key) ?? {
       agg: new FxAggregate(),
       categoryIds: [],
     };
+    groups.set(key, group);
+    return group;
+  };
+  for (const [id, { agg }] of spent) {
+    const categoryId = id === "uncategorized" ? null : id;
+    const group = groupOf(groupScope.keyOf(categoryId));
     group.agg.merge(agg);
     group.categoryIds.push(categoryId);
-    groups.set(key, group);
   }
-  return Array.from(groups.entries(), ([key, { agg, categoryIds }]) => ({
-    categoryGroupId: key === NO_CATEGORY_GROUP ? null : key,
-    categoryGroupName: groupScope.nameOf(key),
-    total: agg.knownSubtotalAt(places),
-    ...(canShowShares && { percentage: shareOf(agg, spending) }),
-    categoryIds,
-  })).sort((a, b) => b.total - a.total);
+  // A group whose every row lacked a rate is still listed, with its gap.
+  for (const key of groupGaps.keys()) groupOf(key);
+  return Array.from(groups.entries(), ([key, { agg, categoryIds }]) => {
+    const gaps = groupGaps.get(key);
+    return {
+      categoryGroupId: key === NO_CATEGORY_GROUP ? null : key,
+      categoryGroupName: groupScope.nameOf(key),
+      // The part that converted; the group's own gap says what is missing.
+      total: agg.knownSubtotalAt(places),
+      missingCurrencies: gaps?.missingCurrencies ?? [],
+      excludedCount: gaps?.excludedCount ?? 0,
+      ...(canShowShares && { percentage: shareOf(agg, spending) }),
+      categoryIds,
+    };
+  }).sort((a, b) => b.total - a.total);
 }
 
 @Injectable()
@@ -400,6 +412,10 @@ export class SpendingReportsService {
     // A missing currency group may contain purchases or refunds. Keep the
     // converted subtotal, and withhold the complete total and its shares.
     const gaps = new ConversionGaps();
+    // Each effective group's own gap, so a group's subtotal is flagged where
+    // it is shown (AGENTS.md: a completeness flag is read where the numbers
+    // are). A row with no visible category is Uncategorized, in "No group".
+    const groupGaps = new Map<string, ConversionGaps>();
 
     const bucketFor = (key: string, category: Category | null) => {
       const existing = parentTotals.get(key);
@@ -425,10 +441,14 @@ export class SpendingReportsService {
         row,
       );
       if (converted === null) {
-        gaps.record(
-          row.currency_code,
-          `${row.category_id ?? ""}|${row.currency_code}`,
-        );
+        const gapKey = `${row.category_id ?? ""}|${row.currency_code}`;
+        gaps.record(row.currency_code, gapKey);
+        if (byGroup && groupScope) {
+          const groupKey = groupScope.keyOf(row.category_id);
+          const groupGap = groupGaps.get(groupKey) ?? new ConversionGaps();
+          groupGap.record(row.currency_code, gapKey);
+          groupGaps.set(groupKey, groupGap);
+        }
         continue;
       }
 
@@ -513,6 +533,7 @@ export class SpendingReportsService {
         ? spendingByCategoryGroup(
             spent,
             groupScope,
+            groupGaps,
             spending,
             canShowShares,
             places,

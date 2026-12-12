@@ -1,4 +1,4 @@
-import { EntityManager } from "typeorm";
+import { EntityManager, QueryFailedError } from "typeorm";
 import {
   MappedCategoryAttributeSet,
   MappedCategoryAttributes,
@@ -49,6 +49,13 @@ interface FakeDb {
   }[];
   /** Names whose next insert loses to a concurrent one, which is added instead. */
   racedNames: Set<string>;
+  /**
+   * Abbreviations a concurrent edit committed on another category after the
+   * holders were read: lower-cased abbreviation -> that category's name.
+   */
+  committedAbbreviations: Map<string, string>;
+  /** The savepoint statements, in order. */
+  savepoints: string[];
 }
 
 function categoryRow(overrides: Partial<CategoryRow> = {}): CategoryRow {
@@ -76,6 +83,8 @@ function fakeDb(overrides: Partial<FakeDb> = {}): FakeDb {
     forms: [],
     lines: [],
     racedNames: new Set(),
+    committedAbbreviations: new Map(),
+    savepoints: [],
     ...overrides,
   };
 }
@@ -102,6 +111,14 @@ function managerFor(db: FakeDb): {
 
   const query = jest.fn(async (sql: string, params: unknown[] = []) => {
     const text = sql.replace(/\s+/g, " ").trim();
+    if (/^(SAVEPOINT|RELEASE SAVEPOINT|ROLLBACK TO SAVEPOINT) /.test(text)) {
+      db.savepoints.push(text);
+      return [];
+    }
+    if (text.startsWith("SELECT name FROM categories")) {
+      const name = db.committedAbbreviations.get(lower(params[1] as string));
+      return name ? [{ name }] : [];
+    }
     if (text.startsWith("SELECT id, name, category_type")) {
       const ids = params[1] as string[];
       return db.categories.filter((row) => ids.includes(row.id));
@@ -181,6 +198,19 @@ function managerFor(db: FakeDb): {
       patch: Record<string, unknown>,
     ) => {
       expect(criteria.userId).toBe(USER);
+      const taken =
+        typeof patch.abbreviation === "string" &&
+        db.committedAbbreviations.has(lower(patch.abbreviation));
+      if (taken) {
+        throw new QueryFailedError(
+          "UPDATE categories",
+          [],
+          Object.assign(new Error("duplicate key"), {
+            code: "23505",
+            constraint: "uq_categories_user_abbreviation",
+          }),
+        );
+      }
       const row = db.categories.find((category) => category.id === criteria.id);
       if (!row) return { affected: 0 };
       for (const [property, value] of Object.entries(patch)) {
@@ -525,6 +555,76 @@ describe("writeCategoryAttributes", () => {
         subject: "Automobile:Parking",
         detail: "szAls=PK, kept on existing Pets",
       },
+    ]);
+  });
+
+  it("turns an abbreviation a concurrent edit committed into a warning, keeping the other fields and the rest of the import", async () => {
+    const db = fakeDb({
+      categories: [categoryRow(), categoryRow({ id: "cat-2", name: "Tolls" })],
+      committedAbbreviations: new Map([["pk", "Pets"]]),
+    });
+    const { manager } = managerFor(db);
+
+    const written = await writeCategoryAttributes(
+      manager,
+      USER,
+      attributeSet([
+        attributes(),
+        attributes({
+          handle: 11,
+          fullName: "Automobile:Tolls",
+          abbreviation: "TL",
+        }),
+      ]),
+      ids([
+        ["Automobile:Parking", "cat-1"],
+        ["Automobile:Tolls", "cat-2"],
+      ]),
+    );
+
+    expect(db.categories[0]).toMatchObject({
+      abbreviation: null,
+      budget_mark: "WANT",
+      description: "Downtown lot",
+      tax_treatment: "DEDUCTIBLE",
+      tax_form_copy: "2",
+    });
+    expect(db.categories[1].abbreviation).toBe("TL");
+    expect(written.warnings).toEqual([
+      {
+        code: "duplicateCategoryAbbreviation",
+        subject: "Automobile:Parking",
+        detail: "szAls=PK, kept on existing Pets",
+      },
+    ]);
+    expect(written.categoriesUpdated).toBe(2);
+    expect(db.savepoints).toEqual([
+      "SAVEPOINT mny_category_abbreviation",
+      "ROLLBACK TO SAVEPOINT mny_category_abbreviation",
+      "SAVEPOINT mny_category_abbreviation",
+      "RELEASE SAVEPOINT mny_category_abbreviation",
+    ]);
+  });
+
+  it("rethrows any other error from the abbreviation write", async () => {
+    const db = fakeDb({ categories: [categoryRow()] });
+    const { manager, update } = managerFor(db);
+    update.mockImplementation(async (_criteria, patch) => {
+      if ("abbreviation" in patch) throw new Error("connection lost");
+      return { affected: 1 };
+    });
+
+    await expect(
+      writeCategoryAttributes(
+        manager,
+        USER,
+        attributeSet([attributes()]),
+        ids([["Automobile:Parking", "cat-1"]]),
+      ),
+    ).rejects.toThrow("connection lost");
+    expect(db.savepoints).toEqual([
+      "SAVEPOINT mny_category_abbreviation",
+      "ROLLBACK TO SAVEPOINT mny_category_abbreviation",
     ]);
   });
 

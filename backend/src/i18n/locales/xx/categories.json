@@ -434,5 +434,8 @@
   "moneyTaxLines": {
     "neutralForm": "[XX-Microsoft Money tax lines-XX]",
     "neutralLine": "[XX-Line {{number}}-XX]"
+  },
+  "reportLabels": {
+    "noGroup": "[XX-No group-XX]"
   }
 }

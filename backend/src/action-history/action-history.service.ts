@@ -35,7 +35,11 @@ import {
   clearUnfitBudgetMarks,
   clearUnfitTaxTreatments,
 } from "../categories/category-classification";
-import { withLiveCategoryReferences } from "../categories/category-undo-snapshot";
+import {
+  descendantTaxOf,
+  restoreDescendantTax,
+  withLiveCategoryReferences,
+} from "../categories/category-undo-snapshot";
 import {
   restoreAccountIdInWidgetConfig,
   stripAccountIdsFromWidgetConfig,
@@ -3117,7 +3121,9 @@ export class ActionHistoryService {
    * A category delete's snapshot may carry `movedRows` (the rows a delete with
    * `reassignTo` moved). It is not a column, so it is stripped before the
    * re-insert; the rows still on the target are then moved back to the
-   * restored category in the same transaction.
+   * restored category in the same transaction. An update's snapshot may carry
+   * `descendantTax` (the descendants an "Apply to subcategories" edit
+   * rewrote), stripped and restored the same way.
    */
   private async undoCategory(
     action: ActionHistory,
@@ -3137,12 +3143,21 @@ export class ActionHistoryService {
         )
       : action.beforeData;
     if (!moved) {
+      // An "Apply to subcategories" edit lists the descendants it rewrote; a
+      // redo arrives here with the sides swapped, so the same list restores
+      // the old fields on undo and the new ones on redo.
+      const descendants =
+        action.action === "update" ? descendantTaxOf(live) : null;
+      const { descendantTax: _descendantTax, ...snapshot } = live ?? {};
       await this.undoSimpleEntity(
-        { ...action, beforeData: live },
+        { ...action, beforeData: live ? snapshot : live },
         manager,
         Category,
         "categories",
       );
+      if (descendants) {
+        await restoreDescendantTax(manager, action.userId, descendants);
+      }
       // An edit replayed back may restore a parent or a type, re-typing the
       // subtree: a budget mark or a tax treatment the restored type does not
       // take is cleared in the same transaction, as the edit itself clears

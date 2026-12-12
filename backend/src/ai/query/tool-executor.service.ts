@@ -69,7 +69,11 @@ import {
 } from "../../ai-review/ai-review-work.types";
 import { AccountType } from "../../accounts/entities/account.entity";
 import { CategoriesService } from "../../categories/categories.service";
-import { resolveCategoryGroupReportOptions } from "./category-group-report-args";
+import {
+  partialCategoryGroupsNote,
+  resolveCategoryGroupReportOptions,
+  withheldPartialCategoryGroups,
+} from "./category-group-report-args";
 import {
   type LlmQueryDirection,
   TransactionAnalyticsService,
@@ -3706,11 +3710,13 @@ export class ToolExecutorService {
     let data: unknown;
     switch (type) {
       case "spending_by_category":
-        data = await this.builtInReportsService.getSpendingByCategory(
-          userId,
-          startDate,
-          endDate,
-          groupOptions,
+        data = withheldPartialCategoryGroups(
+          await this.builtInReportsService.getSpendingByCategory(
+            userId,
+            startDate,
+            endDate,
+            groupOptions,
+          ),
         );
         break;
       case "spending_by_payee":
@@ -3746,7 +3752,7 @@ export class ToolExecutorService {
 
     return {
       data,
-      summary: `Report "${type}" from ${startDate} to ${endDate}.${this.missingRateNote(data)}${tradingChargesNote(data)}`,
+      summary: `Report "${type}" from ${startDate} to ${endDate}.${this.missingRateNote(data)}${partialCategoryGroupsNote(data)}${tradingChargesNote(data)}`,
       sources: [
         {
           type: "report",

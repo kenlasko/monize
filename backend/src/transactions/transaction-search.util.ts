@@ -211,30 +211,34 @@ function categoryArms(ctx: ClauseContext, match: TextMatch): string {
 }
 
 /**
- * A category's EFFECTIVE group name matches: its own group, else the nearest
- * ancestor's (`category-effective.util.ts`). The chain climbs only while no
- * group has been found, so the one row with a group is the nearest; the depth
- * cap guards a cyclic parent chain.
+ * The ids of every category whose EFFECTIVE group name matches: its own
+ * group, else the nearest ancestor's (`category-effective.util.ts`). The walk
+ * runs top-down from the categories whose own group matches, descending only
+ * into children with no group of their own, so each id it reaches inherits
+ * from the anchor above it; the depth cap guards a cyclic parent chain.
+ *
+ * The set is uncorrelated: it names no column of the outer row, so PostgreSQL
+ * builds it once per query and probes it per row, rather than re-walking the
+ * tree inside an EXISTS for every transaction and split line. It reads every
+ * category the caller's row-level security lets it see, as the other
+ * relational arms do.
  */
-function effectiveGroupExists(
-  categoryIdColumn: string,
-  alias: string,
-  match: TextMatch,
-): string {
+function effectiveGroupCategoryIdsSql(match: TextMatch): string {
   return (
-    `EXISTS (WITH RECURSIVE ${alias}_chain(parent_id, group_id, depth) AS (` +
-    `SELECT ${alias}_c.parent_id, ${alias}_c.category_group_id, 0 FROM categories ${alias}_c WHERE ${alias}_c.id = ${categoryIdColumn} ` +
+    `WITH RECURSIVE search_eg(id, depth) AS (` +
+    `SELECT search_eg_c.id, 0 FROM categories search_eg_c JOIN category_groups search_eg_g ON search_eg_g.id = search_eg_c.category_group_id WHERE ${match("search_eg_g.name")} ` +
     `UNION ALL ` +
-    `SELECT ${alias}_p.parent_id, ${alias}_p.category_group_id, ${alias}_ch.depth + 1 FROM ${alias}_chain ${alias}_ch JOIN categories ${alias}_p ON ${alias}_p.id = ${alias}_ch.parent_id WHERE ${alias}_ch.group_id IS NULL AND ${alias}_ch.depth < 20) ` +
-    `SELECT 1 FROM ${alias}_chain ${alias}_x JOIN category_groups ${alias}_g ON ${alias}_g.id = ${alias}_x.group_id WHERE ${match(`${alias}_g.name`)})`
+    `SELECT search_eg_k.id, search_eg_p.depth + 1 FROM search_eg search_eg_p JOIN categories search_eg_k ON search_eg_k.parent_id = search_eg_p.id WHERE search_eg_k.category_group_id IS NULL AND search_eg_p.depth < 20) ` +
+    `SELECT search_eg.id FROM search_eg`
   );
 }
 
 function groupArms(ctx: ClauseContext, match: TextMatch): string {
+  const ids = effectiveGroupCategoryIdsSql(match);
   return anyOf(
     ctx,
-    [effectiveGroupExists(`${ctx.t}.category_id`, "search_eg", match)],
-    [effectiveGroupExists(`${SPLIT_ROW}.category_id`, "search_sg", match)],
+    [`${ctx.t}.category_id IN (${ids})`],
+    [`${SPLIT_ROW}.category_id IN (${ids})`],
   );
 }
 

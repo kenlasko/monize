@@ -5,8 +5,10 @@ import {
   ConflictException,
   Logger,
   Inject,
+  Optional,
   forwardRef,
 } from "@nestjs/common";
+import { I18nService } from "nestjs-i18n";
 import { markSuperseded } from "../common/db/delete-audit";
 import { DataSource, EntityManager, In, IsNull } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -93,6 +95,7 @@ import { TransactionRulesApplierService } from "../transaction-rules/transaction
 import { insertCategoryIfAbsent } from "./insert-category-if-absent";
 import { splitCategoryPath } from "./category-path.util";
 import { QifCategoryTaxTarget, writeQifCategoryTax } from "./qif-category-tax";
+import { storedLanguageTranslator } from "./stored-language-translator";
 import { assertAccountCurrencyKindIn } from "../accounts/account-currency-kind.util";
 import { TransactionsService } from "../transactions/transactions.service";
 import {
@@ -121,6 +124,9 @@ export class ImportService {
     private holdingsService: HoldingsService,
     @Inject(forwardRef(() => TransactionsService))
     private transactionsService: TransactionsService,
+    // Global in the app; absent, a neutral tax form is named in English.
+    @Optional()
+    private readonly i18n?: I18nService,
   ) {}
 
   /**
@@ -770,8 +776,14 @@ export class ImportService {
     }
 
     // T and R: fill blanks only, so a category the user already set up keeps
-    // its tax settings.
-    const tax = await writeQifCategoryTax(manager, userId, taxTargets);
+    // its tax settings. A neutral form is named in the user's stored
+    // language, as the Money import names it, so both find the same form.
+    const tax = await writeQifCategoryTax(
+      manager,
+      userId,
+      taxTargets,
+      await storedLanguageTranslator(manager, this.i18n, userId),
+    );
     if (tax.neutralLines > 0) {
       importResult.neutralTaxLines = tax.neutralLines;
     }

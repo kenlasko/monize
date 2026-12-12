@@ -134,6 +134,27 @@ describe("tax forms and lines", () => {
       expect(manager.query).toHaveBeenCalledTimes(2);
     });
 
+    it("orders lines numerically, a line with no number last", async () => {
+      formsForList = [form()];
+      linesForList = [
+        line({ id: "l-104", lineNumber: "104" }),
+        line({ id: "l-none", lineNumber: null, name: "Totals" }),
+        line({ id: "l-2", lineNumber: "2" }),
+        line({ id: "l-127", lineNumber: "127" }),
+        line({ id: "l-10", lineNumber: "10" }),
+      ];
+
+      const result = await forms.findAll(USER);
+
+      expect(result[0].lines.map((l) => l.lineNumber)).toEqual([
+        "2",
+        "10",
+        "104",
+        "127",
+        null,
+      ]);
+    });
+
     it("returns nothing, and reads no lines, when no form matches", async () => {
       await expect(forms.findAll(USER, "zzz")).resolves.toEqual([]);
       expect(manager.query).not.toHaveBeenCalled();
@@ -292,6 +313,25 @@ describe("tax forms and lines", () => {
       expect(result.map((l) => [l.id, l.categoryCount])).toEqual([
         ["l-2", 4],
         ["l-1", 0],
+      ]);
+    });
+
+    it("orders a form's lines numerically, a line with no number last", async () => {
+      formRepo.findOne.mockResolvedValue(form());
+      linesForList = [
+        line({ id: "l-127", lineNumber: "127" }),
+        line({ id: "l-none", lineNumber: null, name: "Totals" }),
+        line({ id: "l-10", lineNumber: "10" }),
+        line({ id: "l-2", lineNumber: "2" }),
+        line({ id: "l-104", lineNumber: "104" }),
+      ];
+      const result = await lines.findAll(USER, "f-1");
+      expect(result.map((l) => l.lineNumber)).toEqual([
+        "2",
+        "10",
+        "104",
+        "127",
+        null,
       ]);
     });
 

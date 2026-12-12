@@ -159,18 +159,24 @@ describe("SpendingReportsService category groups", () => {
           categoryGroupId: G_HOME,
           categoryGroupName: "Home",
           total: 125,
+          missingCurrencies: [],
+          excludedCount: 0,
           categoryIds: expect.arrayContaining(["hydro", "utilities", "house"]),
         },
         {
           categoryGroupId: G_FOOD,
           categoryGroupName: "Food",
           total: 50,
+          missingCurrencies: [],
+          excludedCount: 0,
           categoryIds: ["food"],
         },
         {
           categoryGroupId: null,
           categoryGroupName: null,
           total: 30,
+          missingCurrencies: [],
+          excludedCount: 0,
           categoryIds: expect.arrayContaining(["misc", null]),
         },
       ]);
@@ -269,6 +275,64 @@ describe("SpendingReportsService category groups", () => {
       expect(result.totalSpending).toBeNull();
       expect(result.knownSpending).toBe(100);
       expect(result.missingCurrencies).toEqual(["JPY"]);
+    });
+  });
+
+  describe("a group's own completeness", () => {
+    it("flags a group with one converted and one unconverted member, and no other group", async () => {
+      spendingRows = [
+        row("hydro", "100"),
+        row("utilities", "5000", "JPY"),
+        row("food", "50"),
+      ];
+
+      const result = await service.getSpendingByCategory(
+        "user-1",
+        "2025-01-01",
+        "2025-12-31",
+        { groupBy: "categoryGroup" },
+      );
+
+      expect(result.categoryGroups).toEqual([
+        expect.objectContaining({
+          categoryGroupId: G_HOME,
+          total: 100,
+          missingCurrencies: ["JPY"],
+          excludedCount: 1,
+          categoryIds: ["hydro"],
+        }),
+        expect.objectContaining({
+          categoryGroupId: G_FOOD,
+          total: 50,
+          missingCurrencies: [],
+          excludedCount: 0,
+        }),
+      ]);
+      expect(result.missingCurrencies).toEqual(["JPY"]);
+      expect(result.excludedCount).toBe(1);
+    });
+
+    it("lists a group whose every row lacked a rate, with a zero subtotal and its gap", async () => {
+      spendingRows = [row("food", "50"), row("misc", "900", "JPY")];
+
+      const result = await service.getSpendingByCategory(
+        "user-1",
+        "2025-01-01",
+        "2025-12-31",
+        { groupBy: "categoryGroup" },
+      );
+
+      expect(result.categoryGroups).toEqual([
+        expect.objectContaining({ categoryGroupId: G_FOOD, excludedCount: 0 }),
+        {
+          categoryGroupId: null,
+          categoryGroupName: null,
+          total: 0,
+          missingCurrencies: ["JPY"],
+          excludedCount: 1,
+          categoryIds: [],
+        },
+      ]);
     });
   });
 

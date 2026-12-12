@@ -80,6 +80,7 @@ import {
   normalizeTaxFormCopy,
   EMPTY_TAX_FIELDS,
   type CategoryTaxFields,
+  type DescendantTaxFields,
   type TaxAppliedToDescendants,
   isUniqueViolationOf,
   normalizeAbbreviation,
@@ -824,12 +825,21 @@ export class CategoriesService {
     const mayRetype =
       updateCategoryDto.type !== undefined ||
       updateCategoryDto.parentId !== undefined;
-    const { saved, beforeData, clearedValues, taxAppliedToDescendants } =
-      await withScopedDb(this.dataSource, async (m) => {
-        if (mayRetype) await lockCategoryOwnerExclusive(m, userId);
-        return this.updateUnderLock(userId, id, updateCategoryDto, m);
-      });
+    const {
+      saved,
+      beforeData,
+      clearedValues,
+      taxAppliedToDescendants,
+      descendantTaxIds,
+    } = await withScopedDb(this.dataSource, async (m) => {
+      if (mayRetype) await lockCategoryOwnerExclusive(m, userId);
+      return this.updateUnderLock(userId, id, updateCategoryDto, m);
+    });
 
+    // A redo writes the category's new tax fields to the same descendants
+    // again: the undo path reads `descendantTax` from whichever side it
+    // replays.
+    const savedTax = taxFieldsOf(saved);
     this.actionHistoryService.record(userId, {
       entityType: "category",
       entityId: id,
@@ -844,6 +854,12 @@ export class CategoriesService {
         autoSign: saved.autoSign,
         parentId: saved.parentId,
         ...categoryAttributeSnapshot(saved),
+        ...(descendantTaxIds.length > 0 && {
+          descendantTax: descendantTaxIds.map((descendantId) => ({
+            id: descendantId,
+            ...savedTax,
+          })),
+        }),
       },
       description: `Updated category "${saved.name}"`,
       descriptionKey: "updatedCategory",
@@ -866,6 +882,7 @@ export class CategoriesService {
     beforeData: Record<string, unknown>;
     clearedValues: ClearedCategoryValue[];
     taxAppliedToDescendants?: TaxAppliedToDescendants;
+    descendantTaxIds: string[];
   }> {
     const category = await this.findOneRow(userId, id);
     const beforeType = categoryTypeOf(category);
@@ -1038,20 +1055,30 @@ export class CategoriesService {
     }
 
     let taxAppliedToDescendants: TaxAppliedToDescendants | undefined;
+    let descendantTax: DescendantTaxFields[] = [];
     if (updateCategoryDto.applyTaxToDescendants) {
-      taxAppliedToDescendants = await applyTaxToDescendants(
+      const change = await applyTaxToDescendants(
         m,
         userId,
         id,
         taxFieldsOf(savedCategory),
       );
+      taxAppliedToDescendants = change.applied;
+      descendantTax = change.previous;
     }
 
     return {
       saved: savedCategory,
-      beforeData,
+      // The descendants the copy rewrote ride in the undo entry beside the
+      // category's own columns, as a delete's `movedRows` does, so an undo
+      // restores them too (`restoreDescendantTax`).
+      beforeData:
+        descendantTax.length > 0
+          ? { ...beforeData, descendantTax }
+          : beforeData,
       clearedValues,
       taxAppliedToDescendants,
+      descendantTaxIds: descendantTax.map((entry) => entry.id),
     };
   }
 

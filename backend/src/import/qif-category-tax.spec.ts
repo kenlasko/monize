@@ -148,6 +148,31 @@ describe("writeQifCategoryTax", () => {
     );
   });
 
+  it("names the neutral form and line with the translator it is given, the user's stored language, never the request's", async () => {
+    const { manager, inserts } = makeManager([stored()]);
+    const translate = jest.fn(
+      (key: string, fallback: string) =>
+        ({
+          "categories.moneyTaxLines.neutralForm":
+            "Lignes fiscales Microsoft Money",
+          "categories.moneyTaxLines.neutralLine": "Ligne 99999",
+        })[key] ?? fallback,
+    );
+    await writeQifCategoryTax(
+      manager,
+      "u1",
+      [target(false, "99999")],
+      translate,
+    );
+    expect(inserts[0].params[1]).toBe("Lignes fiscales Microsoft Money");
+    expect(inserts[1].params[3]).toBe("Ligne 99999");
+    expect(translate).toHaveBeenCalledWith(
+      "categories.moneyTaxLines.neutralLine",
+      "Line 99999",
+      { number: "99999" },
+    );
+  });
+
   it("a non-numeric R is neutral too, never guessed", async () => {
     const { manager } = makeManager([stored()]);
     const counts = await writeQifCategoryTax(manager, "u1", [

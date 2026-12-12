@@ -1747,13 +1747,15 @@ export class ReportsService {
   }
 
   /**
-   * A CATEGORY_GROUP row's label: the group's name, or "No group" for the
-   * lines with none (a group deleted mid-run has no name either).
+   * A CATEGORY_GROUP row's label: the group's name, or "No group", in the
+   * request's language, for the lines with none (a group deleted mid-run has
+   * no name either). The row's id stays `none`, which the client maps.
    */
   private categoryGroupLabel(key: string, groups: CategoryGroupScope): string {
-    return key === NO_CATEGORY_GROUP
-      ? NO_CATEGORY_GROUP_LABEL
-      : (groups.nameOf(key) ?? NO_CATEGORY_GROUP_LABEL);
+    const name = key === NO_CATEGORY_GROUP ? null : groups.nameOf(key);
+    return (
+      name ?? tr("categories.reportLabels.noGroup", NO_CATEGORY_GROUP_LABEL)
+    );
   }
 
   /** A CATEGORY row's label and colour. */

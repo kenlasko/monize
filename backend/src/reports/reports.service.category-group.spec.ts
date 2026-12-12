@@ -1,4 +1,5 @@
 import { DataSource } from "typeorm";
+import { withTranslationLocale } from "../i18n/translate";
 import { Test, TestingModule } from "@nestjs/testing";
 import { createGlobalValidationPipe } from "../common/pipes/global-validation.pipe";
 import { CreateCustomReportDto } from "./dto/create-custom-report.dto";
@@ -340,6 +341,26 @@ describe("ReportsService category groups", () => {
       expect(result.data).toHaveLength(4);
       expect(result.groupBy).toBe(GroupByType.CATEGORY_GROUP);
       expect(result.summary.total).toBe(-305);
+    });
+
+    it("labels the No group row in the reader's language, keeping its id none", async () => {
+      const i18n = {
+        translate: jest.fn((key: string, options: { defaultValue: string }) =>
+          key === "categories.reportLabels.noGroup"
+            ? "Sans groupe"
+            : options.defaultValue,
+        ),
+      };
+      const result = await withTranslationLocale(i18n as never, "fr", () =>
+        run(GroupByType.CATEGORY_GROUP, ledger()),
+      );
+
+      const none = result.data.find((point) => point.id === NO_CATEGORY_GROUP);
+      expect(none?.label).toBe("Sans groupe");
+      expect(i18n.translate).toHaveBeenCalledWith(
+        "categories.reportLabels.noGroup",
+        expect.objectContaining({ lang: "fr" }),
+      );
     });
 
     it("totals each group as the sum of its categories' totals in the category report", async () => {

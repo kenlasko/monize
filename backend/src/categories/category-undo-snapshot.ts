@@ -1,5 +1,9 @@
 import { EntityManager } from "typeorm";
+import { returnedRows } from "../common/db/query-result";
 import { Category } from "./entities/category.entity";
+import type { DescendantTaxFields } from "./category-classification";
+import { taxTreatmentFits } from "./category-tax.types";
+import type { CategoryType } from "./category-type.util";
 
 /**
  * The group, mark, abbreviation and tax columns an undo of a category edit or
@@ -83,4 +87,67 @@ export async function withLiveCategoryReferences(
     if (taken) next.abbreviation = null;
   }
   return next;
+}
+
+/**
+ * The descendants an "Apply to subcategories" edit rewrote, with the six tax
+ * fields each held on this side of the edit, when the snapshot carries them.
+ * Like a delete's `movedRows`, the list is not a column: the undo strips it
+ * before replaying the category itself.
+ */
+export function descendantTaxOf(
+  snapshot: Record<string, any> | null | undefined,
+): DescendantTaxFields[] | null {
+  const list = snapshot?.descendantTax;
+  return Array.isArray(list) && list.length > 0 ? list : null;
+}
+
+/**
+ * Write each listed descendant's tax fields back, in the undo's (or redo's)
+ * own transaction. A descendant deleted since is skipped; a form or line
+ * deleted since is dropped (`withLiveCategoryReferences`); a treatment the
+ * descendant's current type no longer takes is cleared with its percentage,
+ * as a re-type clears it (CT-1).
+ */
+export async function restoreDescendantTax(
+  manager: EntityManager,
+  userId: string,
+  entries: readonly DescendantTaxFields[],
+): Promise<void> {
+  for (const entry of entries) {
+    const [row] = returnedRows<{ category_type: CategoryType }>(
+      await manager.query(
+        `SELECT category_type FROM categories
+          WHERE id = $1 AND user_id = $2
+            FOR UPDATE`,
+        [entry.id, userId],
+      ),
+    );
+    if (!row) continue;
+    const live = await withLiveCategoryReferences(manager, userId, entry.id, {
+      taxFormId: entry.taxFormId ?? null,
+      taxFormLineId: entry.taxFormLineId ?? null,
+    });
+    const treatment =
+      entry.taxTreatment &&
+      taxTreatmentFits(entry.taxTreatment, row.category_type)
+        ? entry.taxTreatment
+        : null;
+    await manager.query(
+      `UPDATE categories
+          SET tax_include = $3, tax_treatment = $4, tax_percentage = $5,
+              tax_form_id = $6, tax_form_line_id = $7, tax_form_copy = $8
+        WHERE id = $1 AND user_id = $2`,
+      [
+        entry.id,
+        userId,
+        entry.taxInclude === true,
+        treatment,
+        treatment === null ? null : (entry.taxPercentage ?? null),
+        live.taxFormId,
+        live.taxFormLineId,
+        entry.taxFormCopy ?? null,
+      ],
+    );
+  }
 }
