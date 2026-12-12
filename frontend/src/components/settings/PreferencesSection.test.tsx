@@ -376,6 +376,72 @@ describe("PreferencesSection", () => {
       });
     });
 
+    it("saves the tax year start month and day, one field each", async () => {
+      (
+        userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>
+      ).mockResolvedValue(mockPreferences);
+
+      render(
+        <PreferencesSection
+          preferences={mockPreferences}
+          onPreferencesUpdated={mockOnPreferencesUpdated}
+        />,
+      );
+
+      const month = screen.getByLabelText(
+        "Tax year start month",
+      ) as HTMLSelectElement;
+      const day = screen.getByLabelText(
+        "Tax year start day",
+      ) as HTMLSelectElement;
+      // Unset reads as 1 January; every day of a month is offered.
+      expect(month.value).toBe("1");
+      expect(day.value).toBe("1");
+      expect(day.options).toHaveLength(31);
+      expect(month.options[3].textContent).toBe("April");
+
+      await act(async () => {
+        fireEvent.change(month, { target: { value: "4" } });
+      });
+      await waitFor(() =>
+        expect(userSettingsApi.updatePreferences).toHaveBeenCalledWith({
+          taxYearStartMonth: 4,
+        }),
+      );
+
+      await act(async () => {
+        fireEvent.change(day, { target: { value: "6" } });
+      });
+      await waitFor(() =>
+        expect(userSettingsApi.updatePreferences).toHaveBeenLastCalledWith({
+          taxYearStartDay: 6,
+        }),
+      );
+    });
+
+    it("shows a saved tax year start", async () => {
+      await act(async () => {
+        render(
+          <PreferencesSection
+            preferences={{
+              ...mockPreferences,
+              taxYearStartMonth: 4,
+              taxYearStartDay: 6,
+            }}
+            onPreferencesUpdated={mockOnPreferencesUpdated}
+          />,
+        );
+      });
+      expect(
+        (screen.getByLabelText("Tax year start month") as HTMLSelectElement)
+          .value,
+      ).toBe("4");
+      expect(
+        (screen.getByLabelText("Tax year start day") as HTMLSelectElement)
+          .value,
+      ).toBe("6");
+    });
+
     it("writes nothing while the reader only looks", async () => {
       (
         userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>

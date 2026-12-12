@@ -2538,7 +2538,6 @@ describe("table chrome comes from Table.tsx, not a repeated divide string", () =
     "/src/components/reports/SecurityTypeAllocationReport.tsx",
     "/src/components/reports/SpendingByCategoryReport.tsx",
     "/src/components/reports/SpendingByPayeeReport.tsx",
-    "/src/components/reports/TaxSummaryReport.tsx",
     "/src/components/reports/UncategorizedTransactionsReport.tsx",
     "/src/components/reports/UpcomingBillsReport.tsx",
     "/src/components/reports/YearOverYearReport.tsx",

@@ -1,3 +1,5 @@
+import type { TaxTreatment } from '@/types/category';
+
 export interface CategorySpendingItem {
   categoryId: string | null;
   categoryName: string;
@@ -559,31 +561,110 @@ export interface SpendingAnomaliesResponse {
 }
 
 // Tax summary types
+/** Legacy, keyword-based breakdown row; task C1 removes it from the response. */
 export interface CategoryTotal {
   name: string;
   total: number;
 }
 
+/**
+ * One node's figures in `TaxSummaryResponse.currency`, signed by the direction
+ * of its section (income positive, spending positive as spent). `total` and
+ * `claimable` are `null` when a component could not be converted; the
+ * `known*` beside them is the part that did, a subtotal never shown under a
+ * total's caption.
+ */
+export interface TaxSummaryFigures {
+  total: number | null;
+  knownTotal: number;
+  claimable: number | null;
+  knownClaimable: number;
+}
+
+/** Distinct register transactions behind a node, and how many carry an attachment. */
+export interface TaxSummaryCoverage {
+  transactionCount: number;
+  withAttachmentCount: number;
+}
+
+export interface TaxSummaryCategory extends TaxSummaryFigures, TaxSummaryCoverage {
+  categoryId: string;
+  /** The category's path, "Parent: Child". */
+  name: string;
+  /** The claimable percentage that applied, or `null` when none did. */
+  percentage: number | null;
+  /** Source currencies of this category with no rate into the report's. */
+  missingCurrencies: string[];
+}
+
+export interface TaxSummaryLine extends TaxSummaryFigures, TaxSummaryCoverage {
+  /** `null` for the form's categories that name no line. */
+  lineId: string | null;
+  lineNumber: string | null;
+  lineName: string | null;
+  categories: TaxSummaryCategory[];
+}
+
+export interface TaxSummaryForm extends TaxSummaryFigures {
+  /** `null` (with `formName` `null`) for the Unassigned bucket, which comes last. */
+  formId: string | null;
+  formName: string | null;
+  copy: string | null;
+  lines: TaxSummaryLine[];
+}
+
+export interface TaxSummarySection extends TaxSummaryFigures {
+  treatment: TaxTreatment;
+  forms: TaxSummaryForm[];
+}
+
+/** A headline figure (`null` while a component is unconverted) and the part that converted. */
+export interface TaxTotalFigure {
+  headline: number | null;
+  known: number;
+}
+
+export interface TaxSummaryTaxTotals {
+  taxableIncome: TaxTotalFigure;
+  nonTaxableIncome: TaxTotalFigure;
+  deductible: TaxTotalFigure;
+  deductibleClaimable: TaxTotalFigure;
+  credit: TaxTotalFigure;
+  creditClaimable: TaxTotalFigure;
+  taxPaid: TaxTotalFigure;
+}
+
+/** The dates a tax summary covers; `label` is "2026" or "2026-2027". */
+export interface TaxYearRange {
+  year: number;
+  label: string;
+  /** First day, `YYYY-MM-DD`. */
+  startDate: string;
+  /** Last day, inclusive, `YYYY-MM-DD`. */
+  endDate: string;
+}
+
 export interface TaxSummaryResponse {
-  incomeBySource: CategoryTotal[];
-  deductibleExpenses: CategoryTotal[];
-  allExpenses: CategoryTotal[];
-  totals: {
-    /** `null` when a row could not be converted; see the `known*` figure. */
-    income: number | null;
-    expenses: number | null;
-    deductible: number | null;
-    /** The part that did convert; render through `PartialTotal` when the field above is `null`. */
-    knownIncome: number;
-    knownExpenses: number;
-    knownDeductible: number;
-  };
+  taxYear: TaxYearRange;
+  /** Tax-included categories by treatment, then form and copy, then line. */
+  sections: TaxSummarySection[];
+  taxTotals: TaxSummaryTaxTotals;
+  /** Income and expense categories with activity in the year that are not tax-included. */
+  untrackedCategoryCount: number;
   /** Reporting currency every figure is expressed in. */
   currency: string;
   /** Source currencies with no rate into `currency`. Empty when complete. */
   missingCurrencies: string[];
   /** How many aggregate rows were left out, by any cause. */
   excludedCount: number;
+  /** Legacy, keyword-based; no longer rendered, and removed by task C1. */
+  incomeBySource?: CategoryTotal[];
+  /** Legacy, keyword-based; no longer rendered, and removed by task C1. */
+  deductibleExpenses?: CategoryTotal[];
+  /** Legacy, keyword-based; no longer rendered, and removed by task C1. */
+  allExpenses?: CategoryTotal[];
+  /** Legacy, keyword-based; no longer rendered, and removed by task C1. */
+  totals?: unknown;
 }
 
 // Recurring expenses types

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Select } from '@/components/ui/Select';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
@@ -28,6 +28,7 @@ import { DefaultViewsGroup } from '@/components/settings/DefaultViewsGroup';
 import { MobileTabsGroup } from '@/components/settings/MobileTabsGroup';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { monthName } from '@/lib/custom-recurrence-label';
 
 // CRYPTO is a listing label, not a Yahoo exchange: lookup ranking compares Yahoo
 // suffixes and `exchDisp`, so a preference for it could never match a result.
@@ -74,6 +75,14 @@ const WEEK_STARTS_ON_OPTIONS = [
   { value: '5', labelKey: 'weekDays.friday' },
   { value: '6', labelKey: 'weekDays.saturday' },
 ];
+
+const MONTH_NUMBERS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+/** 1-31 for every month: the server clamps a day past the month's end to its last day. */
+const DAY_OF_MONTH_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
+  value: String(i + 1),
+  label: String(i + 1),
+}));
 
 const TIME_FORMAT_OPTIONS = [
   { value: '24h', labelKey: 'timeFormatOptions.h24' },
@@ -126,6 +135,7 @@ interface PreferencesSectionProps {
 
 export function PreferencesSection({ preferences, onPreferencesUpdated }: PreferencesSectionProps) {
   const t = useTranslations('settings.preferences');
+  const locale = useLocale();
   const tc = useTranslations('common');
   const th = useTranslations('help');
   const updatePreferencesStore = usePreferencesStore((state) => state.updatePreferences);
@@ -174,6 +184,16 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
   const weekStartsOn = useSavedPreference(
     'weekStartsOn',
     preferences.weekStartsOn ?? 1,
+    commitPreference,
+  );
+  const taxYearStartMonth = useSavedPreference(
+    'taxYearStartMonth',
+    preferences.taxYearStartMonth ?? 1,
+    commitPreference,
+  );
+  const taxYearStartDay = useSavedPreference(
+    'taxYearStartDay',
+    preferences.taxYearStartDay ?? 1,
     commitPreference,
   );
   const showCreatedAt = useSavedPreference(
@@ -355,6 +375,29 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
               value={String(weekStartsOn.value)}
               onChange={(e) => weekStartsOn.set(Number(e.target.value))}
             />
+
+            <fieldset>
+              <legend className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                {t('taxYearStartLabel')}
+              </legend>
+              <div className="grid grid-cols-2 gap-3">
+                <Select
+                  id="tax-year-start-month"
+                  aria-label={t('taxYearStartMonthLabel')}
+                  options={MONTH_NUMBERS.map((m) => ({ value: String(m), label: monthName(m, locale) }))}
+                  value={String(taxYearStartMonth.value)}
+                  onChange={(e) => taxYearStartMonth.set(Number(e.target.value))}
+                />
+                <Select
+                  id="tax-year-start-day"
+                  aria-label={t('taxYearStartDayLabel')}
+                  options={DAY_OF_MONTH_OPTIONS}
+                  value={String(taxYearStartDay.value)}
+                  onChange={(e) => taxYearStartDay.set(Number(e.target.value))}
+                />
+              </div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('taxYearStartHelp')}</p>
+            </fieldset>
 
             <div className="flex items-center">
               <label

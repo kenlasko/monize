@@ -137,8 +137,28 @@ Payroll deductions with yearly maximums are tracked on the [Taxes](taxes.md) pag
 
 | Report | Description |
 |--------|-------------|
-| **Tax Summary** | Annual summary of potentially deductible expenses and income. A refund of 150 against a deductible expense of 100 shows −50 in expenses and deductions. A reversal of 150 against income of 100 shows −50 in income. Uncategorized payments and receipts follow their movement direction. Asset revaluations posted to the configured valuation category are excluded |
+| **Tax Summary** | The categories you include on tax reports for one tax year, grouped by treatment, tax form and line, with receipt coverage (see [Tax Summary](#tax-summary)) |
 | **Payroll Deductions** | For each payroll deduction category, the year's total against its maximum, paycheque by paycheque, and every year on record. Pick the **Year** to show. Until you have set up a payroll deduction rule, it offers **Open Payroll Deductions** |
+
+#### Tax Summary
+
+The Tax Summary lists only the categories you have included on tax reports. To include one, edit the category on the [Categories](categories-and-payees.md) page, tick **Include on tax reports** and choose its treatment: Taxable income, Non-taxable income, Deductible expense, Tax credit, Tax paid or Informational. A deductible expense or tax credit can carry a percentage, such as 50 for client meals, and the category can name the tax form, line and copy it belongs to. Forms and lines are kept under [Tools > Taxes > Tax forms & lines](taxes.md#tax-forms-and-lines).
+
+Pick the year with **Tax year**. The year starts on the date set under **Tax year starts on** in [Settings](settings-and-security.md#dates--numbers): a year starting 1 January is labelled 2026, and one starting 6 April is labelled 2026-2027 and runs from 6 April 2026 to 5 April 2027. The report opens on the tax year that holds today.
+
+| Part | What it shows |
+|------|---------------|
+| **Summary cards** | Taxable income, non-taxable income, the deductions and tax credits you can claim (with the amount recorded beneath each), and tax paid |
+| **Sections** | One card per treatment, with its **Total**, and its **Claimable** amount for deductible expenses and tax credits. Click a card's heading to fold it away |
+| **Forms and lines** | Inside each section, each form (and copy, such as "T2125 (copy 2)") lists its lines, and each line its categories. Categories with no form appear under **Unassigned**, last; categories with a form but no line appear under **No line**. Use the arrow beside a form or line to fold it |
+| **Percentage** | A category with a percentage shows it beside its name, and its claimable amount is its total times that percentage. A refund lowers its category |
+| **Receipts** | Each line and category shows how many of its transactions have a receipt or other attachment, such as "12 of 15 with receipts". When some are missing the pill is a link that opens those transactions only, using the search `-has:attachment` |
+
+Click a line or category to open its transactions for the tax year on the Transactions page. A transfer, such as an RRSP contribution, counts once, on the account it leaves.
+
+When nothing in the year belongs to a tax-included category, the report explains how to include categories, with links to **Categories** and to **Tax forms & lines**. Below the sections, a note counts the income and expense categories with transactions in the year that are not included on tax reports, so you can review them.
+
+A figure in a currency with no exchange rate for its date is left out and the figure is marked as partial: a section reads **Known subtotal** instead of **Total**, and the note names the currency to add a rate for on the [Currencies](currency-management.md) page. The **CSV** export has one row per category, with its form, copy, line number, line name, treatment, percentage, amount, claimable amount, transactions and transactions with receipts; an amount that could not be converted is left empty and the last column names the currency.
 
 ### Debt & Loans Reports
 
