@@ -50,6 +50,9 @@ vi.mock('@/store/authStore', () => ({
 
 vi.mock('@/lib/errors', () => ({
   getErrorMessage: vi.fn((_e: unknown, fallback: string) => fallback),
+  getErrorCode: vi.fn(
+    (e: unknown) => (e as { response?: { data?: { errorCode?: string } } })?.response?.data?.errorCode,
+  ),
 }));
 
 // The chart has its own tests; stub it so this page test does not depend on

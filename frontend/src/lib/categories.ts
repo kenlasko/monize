@@ -1,3 +1,4 @@
+import type { CategorySaveResult } from '@/lib/category-save';
 import apiClient from './api';
 import {
   Category,
@@ -60,8 +61,8 @@ export const categoriesApi = {
   },
 
   // Update category
-  update: async (id: string, data: UpdateCategoryData): Promise<Category> => {
-    const response = await apiClient.patch<Category>(`/categories/${id}`, data);
+  update: async (id: string, data: UpdateCategoryData): Promise<Category & CategorySaveResult> => {
+    const response = await apiClient.patch<Category & CategorySaveResult>(`/categories/${id}`, data);
     invalidateCache('categories:');
     // A parent or income-flag change moves budget roll-ups.
     invalidateCache('budgets:');

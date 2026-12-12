@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { Combobox } from "@/components/ui/Combobox";
 import { Input } from "@/components/ui/Input";
+import { NumericInput } from "@/components/ui/NumericInput";
 import { Select } from "@/components/ui/Select";
 import { taxFormsApi } from "@/lib/tax-forms";
 import { getErrorMessage } from "@/lib/errors";
@@ -53,6 +54,7 @@ export function CategoryTaxFields({
   const treatment = useWatch({ control, name: "taxTreatment" });
   const formId = useWatch({ control, name: "taxFormId" });
   const lineId = useWatch({ control, name: "taxFormLineId" });
+  const percentage = useWatch({ control, name: "taxPercentage" });
   const apply = useWatch({ control, name: "applyTaxToDescendants" });
   const [forms, setForms] = useState<TaxForm[]>([]);
   const disabled = !include;
@@ -193,15 +195,16 @@ export function CategoryTaxFields({
             error={errors.taxTreatment?.message}
           />
           {treatmentTakesPercentage(treatment) && (
-            <Input
+            <NumericInput
               label={t("taxPercentageLabel")}
-              type="number"
-              step="0.01"
-              min="0.01"
-              max="100"
+              value={percentage === "" ? undefined : Number(percentage)}
+              onChange={(v) =>
+                setValue("taxPercentage", v === undefined ? "" : String(v), touch)
+              }
+              decimalPlaces={2}
+              max={100}
               disabled={disabled}
               error={errors.taxPercentage?.message}
-              {...register("taxPercentage")}
             />
           )}
         </div>

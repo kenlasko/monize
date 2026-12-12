@@ -68,6 +68,7 @@ vi.mock('@/lib/auth', () => ({
 // Mock errors
 vi.mock('@/lib/errors', () => ({
   getErrorMessage: vi.fn((_e: any, fallback: string) => fallback),
+  getErrorCode: vi.fn((e: any) => e?.response?.data?.errorCode),
 }));
 
 // Mock categories API
@@ -135,7 +136,8 @@ vi.mock('@/components/categories/CategoryForm', () => ({
     <div data-testid="category-form">
       CategoryForm
       {category && <span data-testid="editing-category">{category.name}</span>}
-      <button data-testid="submit-form" onClick={() => Promise.resolve(onSubmit({ name: 'Test', type: 'expense' })).catch(() => {})}>Submit</button>
+      <button data-testid="submit-form" onClick={() => Promise.resolve(onSubmit({ name: 'Test', type: 'expense' })).then((r) => { (globalThis as any).__lastSubmitResult = r; }).catch(() => {})}>Submit</button>
+      <button data-testid="submit-form-abbr" onClick={() => Promise.resolve(onSubmit({ name: 'Test', type: 'expense', abbreviation: 'gr' })).catch(() => {})}>SubmitAbbr</button>
       <button data-testid="submit-form-full" onClick={() => Promise.resolve(onSubmit({ name: 'Full', type: 'income', parentId: 'cat-1', description: 'desc', icon: 'star', color: '#fff' })).catch(() => {})}>SubmitFull</button>
     </div>
   ),
@@ -641,6 +643,32 @@ describe('CategoriesPage', () => {
       expect(mockUpdate).toHaveBeenCalledWith('cat-1', expect.objectContaining({ name: 'Test', type: 'expense' }));
       expect(toast.success).toHaveBeenCalledWith('Category updated successfully');
     });
+  });
+
+  it('hands the update response back to the form', async () => {
+    const reply = { ...mockCategories[0], taxAppliedToDescendants: { changed: 2, skippedCategoryIds: [] } };
+    mockGetAll.mockResolvedValue(mockCategories);
+    mockUpdate.mockResolvedValue(reply);
+    (globalThis as any).__lastSubmitResult = undefined;
+    render(<CategoriesPage />);
+    await waitFor(() => expect(screen.getByTestId('category-list')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByTestId('edit-cat-1')); });
+    await waitFor(() => expect(screen.getByTestId('submit-form')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByTestId('submit-form')); });
+    await waitFor(() => expect((globalThis as any).__lastSubmitResult).toBe(reply));
+  });
+
+  it('leaves a duplicate abbreviation refusal to the form instead of toasting it', async () => {
+    mockGetAll.mockResolvedValue(mockCategories);
+    mockUpdate.mockRejectedValueOnce(Object.assign(new Error('conflict'), { response: { status: 409, data: { message: 'taken', errorCode: 'CATEGORY_ABBREVIATION_TAKEN' } } }));
+    vi.mocked(toast.error).mockClear();
+    render(<CategoriesPage />);
+    await waitFor(() => expect(screen.getByTestId('category-list')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByTestId('edit-cat-1')); });
+    await waitFor(() => expect(screen.getByTestId('submit-form-abbr')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByTestId('submit-form-abbr')); });
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('shows error toast when create fails', async () => {

@@ -16,6 +16,7 @@ import { categoryGroupsApi } from "@/lib/category-groups";
 import { getErrorMessage } from "@/lib/errors";
 import { createLogger } from "@/lib/logger";
 import type { CategoryGroup } from "@/types/category";
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 
 const logger = createLogger("ManageCategoryGroups");
 
@@ -208,7 +209,7 @@ export function ManageCategoryGroupsDialog({
               {t("empty")}
             </p>
           ) : (
-            <ul className="divide-y divide-gray-200 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-md">
+            <ul className={`${TABLE_BODY_CLASS} border border-gray-200 dark:border-gray-700 rounded-md`}>
               {groups.map((group) => (
                 <li key={group.id} className="p-3">
                   {renamingId === group.id ? (

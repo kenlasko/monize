@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, MutableRefObject } from 'react';
+import { useEffect, useMemo, useRef, MutableRefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { XMarkIcon } from '@heroicons/react/24/outline';
@@ -23,6 +23,7 @@ import {
 } from '@/components/categories/categoryFormSchema';
 import { BUDGET_MARKS_BY_TYPE, TAX_TREATMENTS_BY_TYPE } from '@/lib/category-tax';
 import { CategoryGroupSelect } from '@/components/categories/CategoryGroupSelect';
+import { isAbbreviationConflict, type CategorySaveResult } from '@/lib/category-save';
 import { CategoryTaxFields } from '@/components/categories/CategoryTaxFields';
 import { type CategoryType, categoryTypeOf } from '@/lib/category-type';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
@@ -104,23 +105,37 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
   const submit = async (values: CategoryFormData) => {
     const data = toSubmitData(values);
     try {
-      const saved = await onSubmit(data);
-      const applied = (saved as { taxAppliedToDescendants?: { changed: number } } | undefined)
-        ?.taxAppliedToDescendants;
-      if (applied) toast.success(t('form.taxAppliedCount', { count: applied.changed }));
+      const saved = (await onSubmit(data)) as CategorySaveResult | undefined;
+      notifySaved(saved);
     } catch (error) {
-      const err = error as { response?: { status?: number; data?: { message?: unknown } } };
-      const message = err?.response?.data?.message;
-      if (
-        data.abbreviation &&
-        err?.response?.status === 409 &&
-        typeof message === 'string' &&
-        message.includes(`"${data.abbreviation}"`)
-      ) {
-        setError('abbreviation', { type: 'server', message });
+      if (isAbbreviationConflict(error)) {
+        const message = (error as { response?: { data?: { message?: unknown } } }).response?.data?.message;
+        setError('abbreviation', {
+          type: 'server',
+          message: typeof message === 'string' ? message : t('form.abbreviationTaken'),
+        });
         return;
       }
       throw error;
+    }
+  };
+
+  // Says what the save did beyond the row itself: subcategories the tax
+  // settings reached or skipped, and marks or treatments the type left unfit.
+  const notifySaved = (saved: CategorySaveResult | undefined) => {
+    const applied = saved?.taxAppliedToDescendants;
+    if (applied) toast.success(t('form.taxAppliedCount', { count: applied.changed }));
+    if (applied?.skippedCategoryIds.length) {
+      const names = applied.skippedCategoryIds.map(
+        (id) => categories.find((c) => c.id === id)?.name ?? id,
+      );
+      toast(t('form.taxSkipped', { count: names.length, names: names.join(', ') }));
+    }
+    if (saved?.clearedValues?.length) {
+      const items = saved.clearedValues.map(
+        (c) => `${c.name} (${t(c.field === 'budgetMark' ? 'form.clearedMark' : 'form.clearedTreatment')})`,
+      );
+      toast(t('form.clearedNotice', { count: items.length, items: items.join(', ') }));
     }
   };
 
@@ -139,19 +154,25 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
   // sign is deliberately not copied: an inherited value and an explicit one
   // that happens to match are different choices.
   useEffect(() => {
-    if (watchedParentId) {
+    // Only a parent the user picked sets the type: opening a category must not
+    // rewrite the type it is stored with.
+    if (watchedParentId && watchedParentId !== (category?.parentId || '')) {
       const parentCategory = categories.find(c => c.id === watchedParentId);
       if (parentCategory) {
         setValue('type', categoryTypeOf(parentCategory));
       }
     }
-  }, [watchedParentId, categories, setValue]);
+  }, [watchedParentId, categories, setValue, category?.parentId]);
 
   // A mark or treatment the new type does not take is cleared (CT-1).
   const watchedMark = useWatch({ control, name: 'budgetMark' });
   const watchedTreatment = useWatch({ control, name: 'taxTreatment' });
   const watchedGroupId = useWatch({ control, name: 'categoryGroupId' });
+  const previousType = useRef(watchedType);
   useEffect(() => {
+    // Only a change of type made here clears; the loaded values stay as stored.
+    if (previousType.current === watchedType) return;
+    previousType.current = watchedType;
     if (watchedMark && !BUDGET_MARKS_BY_TYPE[watchedType].includes(watchedMark as BudgetMark)) {
       setValue('budgetMark', '', { shouldDirty: true });
     }

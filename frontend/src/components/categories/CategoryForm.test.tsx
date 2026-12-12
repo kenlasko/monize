@@ -515,12 +515,52 @@ describe('CategoryForm automatic sign', () => {
 
     it('shows a duplicate abbreviation refusal on the field', async () => {
       const conflict = Object.assign(new Error('conflict'), {
-        response: { status: 409, data: { message: 'The abbreviation "gr" is already used by Groceries' } },
+        response: { status: 409, data: { message: 'The abbreviation "gr" is already used by Groceries', errorCode: 'CATEGORY_ABBREVIATION_TAKEN' } },
       });
       const onSubmit = vi.fn().mockRejectedValue(conflict);
       await renderEdit(base({ abbreviation: 'gr' }), [base()], onSubmit);
       await act(async () => { fireEvent.click(submitButton()); });
       expect(await screen.findByText('The abbreviation "gr" is already used by Groceries')).toBeInTheDocument();
+    });
+
+    it('keeps a subcategory\'s stored mark and treatment when its type differs from its parent\'s', async () => {
+      const parent = base({ id: 'p1', name: 'Pay', categoryType: 'income' });
+      const child = base({
+        id: 'c2', name: 'Brokerage', parentId: 'p1', categoryType: 'transfer',
+        budgetMark: 'SAVING', taxInclude: true, taxTreatment: 'DEDUCTIBLE',
+      });
+      const onDirtyChange = vi.fn();
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      await act(async () => {
+        render(
+          <CategoryForm category={child} categories={[parent, child]} onSubmit={onSubmit} onCancel={onCancel} onDirtyChange={onDirtyChange} />,
+        );
+      });
+      expect(onDirtyChange).not.toHaveBeenCalledWith(true);
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit)).toMatchObject({ type: 'transfer', budgetMark: 'SAVING', taxTreatment: 'DEDUCTIBLE' });
+    });
+
+    it('names skipped subcategories and cleared values after a save', async () => {
+      const parent = base({ id: 'p1', name: 'Home', taxInclude: true });
+      const kid = base({ id: 'k1', name: 'Rent', parentId: 'p1' });
+      const onSubmit = vi.fn().mockResolvedValue({
+        taxAppliedToDescendants: { changed: 1, skippedCategoryIds: ['k1'] },
+        clearedValues: [{ categoryId: 'k1', name: 'Rent', field: 'budgetMark', previous: 'NEED' }],
+      });
+      await renderEdit(parent, [parent, kid], onSubmit);
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(toast).toHaveBeenCalledWith('Not changed: its type does not fit the tax treatment: Rent');
+      expect(toast).toHaveBeenCalledWith('Cleared because it no longer fits the type: Rent (mark)');
+    });
+
+    it('matches the abbreviation refusal without reading the message text', async () => {
+      const conflict = Object.assign(new Error('conflict'), {
+        response: { status: 409, data: { message: 'L\u2019abr\u00e9viation \u00ab gr \u00bb est d\u00e9j\u00e0 utilis\u00e9e', errorCode: 'CATEGORY_ABBREVIATION_TAKEN' } },
+      });
+      await renderEdit(base({ abbreviation: 'gr' }), [base()], vi.fn().mockRejectedValue(conflict));
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(await screen.findByText(/est d\u00e9j\u00e0 utilis\u00e9e/)).toBeInTheDocument();
     });
   });
 });

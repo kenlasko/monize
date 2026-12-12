@@ -11,6 +11,7 @@ import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { suggestTaxCategories } from '@/lib/tax-category-suggestions';
 import type { Category } from '@/types/category';
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 
 const logger = createLogger('SuggestTaxCategories');
 
@@ -99,13 +100,13 @@ export function SuggestTaxCategoriesDialog({ isOpen, onClose, onApplied }: Sugge
       ) : rows.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">{t('empty')}</p>
       ) : (
-        <ul className="max-h-96 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-md">
+        <ul className={`${TABLE_BODY_CLASS} max-h-96 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-md`}>
           {rows.map(({ category, label }) => (
             <li key={category.id} className="p-3">
               <label className="flex items-center gap-3 text-sm text-gray-900 dark:text-gray-100">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus-visible:ring-blue-500"
                   checked={ticked.has(category.id)}
                   onChange={() => toggle(category.id)}
                   aria-label={t('selectRowAria', { name: label })}

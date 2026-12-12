@@ -116,7 +116,12 @@
     "taxAppliedCount": "[XX-{count, plural, =0 {No subcategory needed a change} one {Tax settings applied to # subcategory} other {Tax settings applied to # subcategories}}-XX]",
     "taxFormLoadFailed": "[XX-Failed to load tax forms-XX]",
     "taxFormCreateFailed": "[XX-Failed to create the tax form-XX]",
-    "taxLineCreateFailed": "[XX-Failed to create the form line-XX]"
+    "taxLineCreateFailed": "[XX-Failed to create the form line-XX]",
+    "abbreviationTaken": "[XX-That abbreviation is already used by another category-XX]",
+    "taxSkipped": "[XX-{count, plural, one {Not changed: its type does not fit the tax treatment: {names}} other {Not changed: their types do not fit the tax treatment: {names}}}-XX]",
+    "clearedNotice": "[XX-{count, plural, one {Cleared because it no longer fits the type: {items}} other {Cleared because they no longer fit the type: {items}}}-XX]",
+    "clearedMark": "[XX-mark-XX]",
+    "clearedTreatment": "[XX-tax treatment-XX]"
   },
   "list": {
     "emptyHeading": "[XX-No categories found-XX]",

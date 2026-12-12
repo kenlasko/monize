@@ -13,6 +13,7 @@ import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { taxFormsApi } from '@/lib/tax-forms';
 import type { TaxForm, TaxFormLine } from '@/types/tax-form';
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 
 const logger = createLogger('TaxFormsManager');
 
@@ -237,7 +238,7 @@ export function TaxFormsManager() {
           {forms.length === 0 ? (
             <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{t('noForms')}</p>
           ) : (
-            <ul className="mt-4 divide-y divide-gray-200 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-md">
+            <ul className={`${TABLE_BODY_CLASS} mt-4 border border-gray-200 dark:border-gray-700 rounded-md`}>
               {forms.map((form) => (
                 <li key={form.id} className={`p-3 ${form.id === selectedId ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}>
                   {renamingFormId === form.id ? (
@@ -306,7 +307,7 @@ export function TaxFormsManager() {
               {selected.lines.length === 0 ? (
                 <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{t('noLines')}</p>
               ) : (
-                <ul className="mt-4 divide-y divide-gray-200 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-md">
+                <ul className={`${TABLE_BODY_CLASS} mt-4 border border-gray-200 dark:border-gray-700 rounded-md`}>
                   {selected.lines.map((line) => (
                     <li key={line.id} className="p-3">
                       {editingLineId === line.id ? (

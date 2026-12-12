@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
 import { useHighlightParam } from '@/hooks/useHighlightTarget';
+import { isAbbreviationConflict } from '@/lib/category-save';
 import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/Button';
 import { useMobileAddAction } from '@/store/mobileAddActionStore';
@@ -140,10 +141,13 @@ function CategoriesContent() {
       };
 
       if (editingItem) {
-        await categoriesApi.update(editingItem.id, cleanedData);
+        const updated = await categoriesApi.update(editingItem.id, cleanedData);
         toast.success(t('toasts.updated'));
         close();
         refreshCategories();
+        // The form reads what the save reported (subcategories the tax
+        // settings reached, marks cleared) from this.
+        return updated;
       } else {
         await categoriesApi.create(cleanedData);
         toast.success(t('toasts.created'));
@@ -151,7 +155,10 @@ function CategoriesContent() {
         refreshCategories();
       }
     } catch (error) {
-      toast.error(getErrorMessage(error, editingItem ? t('toasts.updateFailed') : t('toasts.createFailed')));
+      // The form shows a duplicate abbreviation on its own field.
+      if (!isAbbreviationConflict(error)) {
+        toast.error(getErrorMessage(error, editingItem ? t('toasts.updateFailed') : t('toasts.createFailed')));
+      }
       throw error;
     }
   };
