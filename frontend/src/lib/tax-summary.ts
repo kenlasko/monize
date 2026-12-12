@@ -8,6 +8,7 @@ import type {
   TaxYearRange,
 } from '@/types/built-in-reports';
 import type { UserPreferences } from '@/types/auth';
+import { daysInMonth } from '@/lib/helpers/days-in-month';
 
 /**
  * Client helpers for the Tax Summary report
@@ -35,10 +36,6 @@ export function taxYearStartOf(
     month: startPart(preferences?.taxYearStartMonth, 12),
     day: startPart(preferences?.taxYearStartDay, 31),
   };
-}
-
-function daysInMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
