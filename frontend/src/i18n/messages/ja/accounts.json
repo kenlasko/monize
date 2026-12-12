@@ -174,6 +174,8 @@
     "interestRateRequired": "利率 %",
     "description": "説明（任意）",
     "excludeFromNetWorth": "純資産から除外",
+    "taxAdvantaged": "税制優遇口座 (RRSP、IRA、HSA など)",
+    "taxAdvantagedHint": "税務サマリーは、控除対象の振替を税制優遇口座へお金を移す場合にのみ集計し、税制優遇口座から出る場合は集計しません。",
     "favourite": "お気に入り",
     "addToFavourites": "お気に入りに追加",
     "removeFromFavourites": "お気に入りから削除",

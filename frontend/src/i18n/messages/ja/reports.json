@@ -1755,6 +1755,7 @@
     "partialFigure": "一部のみ：{displayCurrency}への為替レートがない{currencies}の金額は含まれていません。通貨ページでレートを追加してください。",
     "partialFigureGeneric": "一部のみ：{displayCurrency}に換算できなかった金額は含まれていません。",
     "untrackedHint": "{label}に取引がある{count, plural, other {#件のカテゴリ}}は税金レポートに含まれていません。<link>カテゴリを確認</link>",
+    "uncountedTransfersHint": "{label}の{count, plural, other {#件の控除対象または税額控除の振替}}は、税制優遇としてマークされた口座のいずれにもお金が入っていないため集計されていません。RRSP、IRA、HSA などの口座の設定で「税制優遇口座」をオンにすると、その口座への拠出が集計されます。<link>口座を開く</link>",
     "emptyTitle": "{label}に取引がある税金対象のカテゴリはありません",
     "emptyDescription": "カテゴリページでカテゴリを開き、「税金レポートに含める」にチェックを入れて税務上の扱いを選択してください。確定申告に合わせてレポートをグループ化するには、ツール、税金、税務フォームと行でフォームと行を作成します。そこでは「税金カテゴリを提案」で含めるカテゴリの候補も確認できます。",
     "emptyCategoriesAction": "カテゴリを開く",

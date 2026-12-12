@@ -1755,6 +1755,7 @@
     "partialFigure": "Parziale: non è disponibile un tasso di cambio verso {displayCurrency} per {currencies}, quindi gli importi in {currencies} sono esclusi. Aggiungi un tasso nella pagina Valute.",
     "partialFigureGeneric": "Parziale: alcuni importi non hanno potuto essere convertiti in {displayCurrency} e sono esclusi.",
     "untrackedHint": "{count, plural, one {# categoria con transazioni in {label} non è inclusa} other {# categorie con transazioni in {label} non sono incluse}} nei report fiscali. <link>Rivedi le categorie</link>",
+    "uncountedTransfersHint": "{count, plural, one {# trasferimento deducibile o con credito d'imposta in {label} non viene contato} other {# trasferimenti deducibili o con credito d'imposta in {label} non vengono contati}} perché il denaro non è andato in nessuno dei tuoi conti contrassegnati come fiscalmente agevolati. Attiva Fiscalmente agevolato nelle impostazioni del tuo conto RRSP, IRA, HSA o simile per contare i versamenti su di esso. <link>Apri i conti</link>",
     "emptyTitle": "Nessuna categoria inclusa nei report fiscali ha transazioni in {label}",
     "emptyDescription": "Apri una categoria nella pagina Categorie, spunta Includi nei report fiscali e scegli il suo trattamento. Per raggruppare il report in base alla tua dichiarazione, crea moduli e righe in Strumenti, Imposte, Moduli e righe fiscali, dove Suggerisci categorie fiscali può anche proporre categorie da includere.",
     "emptyCategoriesAction": "Apri Categorie",

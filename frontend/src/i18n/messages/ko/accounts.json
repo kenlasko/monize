@@ -174,6 +174,8 @@
     "interestRateRequired": "이자율 %",
     "description": "설명 (선택)",
     "excludeFromNetWorth": "순자산가액에서 제외",
+    "taxAdvantaged": "세제 혜택 계좌 (RRSP, IRA, HSA 등)",
+    "taxAdvantagedHint": "세금 요약은 공제 대상 이체를 세제 혜택 계좌로 돈이 들어갈 때만 집계하며, 그 계좌에서 나갈 때는 집계하지 않습니다.",
     "favourite": "즐겨찾기",
     "addToFavourites": "즐겨찾기에 추가",
     "removeFromFavourites": "즐겨찾기에서 제거",

@@ -1755,6 +1755,7 @@
     "partialFigure": "Parcial: no hay tipo de cambio a {displayCurrency} para {currencies}, por lo que los importes en {currencies} quedan fuera. Añade un tipo de cambio en la página Monedas.",
     "partialFigureGeneric": "Parcial: algunos importes no se pudieron convertir a {displayCurrency} y quedan fuera.",
     "untrackedHint": "{count, plural, one {# categoría con transacciones en {label} no está incluida} other {# categorías con transacciones en {label} no están incluidas}} en los informes de impuestos. <link>Revisar categorías</link>",
+    "uncountedTransfersHint": "{count, plural, one {# transferencia deducible o con crédito fiscal en {label} no se cuenta} other {# transferencias deducibles o con crédito fiscal en {label} no se cuentan}} porque el dinero no fue a ninguna de sus cuentas marcadas con ventajas fiscales. Active Con ventajas fiscales en la configuración de su cuenta RRSP, IRA, HSA o similar para contar las aportaciones a ella. <link>Abrir cuentas</link>",
     "emptyTitle": "Ninguna categoría incluida en impuestos tiene transacciones en {label}",
     "emptyDescription": "Abre una categoría en la página Categorías, marca Incluir en los informes de impuestos y elige su tratamiento. Para agrupar el informe según tu declaración, crea formularios y líneas en Herramientas, Impuestos, Formularios y líneas fiscales, donde Sugerir categorías fiscales también puede proponer categorías para incluir.",
     "emptyCategoriesAction": "Abrir Categorías",

@@ -1755,6 +1755,7 @@
     "partialFigure": "Gedeeltelijk: er is geen wisselkoers naar {displayCurrency} beschikbaar voor {currencies}, dus bedragen in {currencies} zijn weggelaten. Voeg een koers toe op de pagina Valuta.",
     "partialFigureGeneric": "Gedeeltelijk: sommige bedragen konden niet naar {displayCurrency} worden omgerekend en zijn weggelaten.",
     "untrackedHint": "{count, plural, one {# categorie met transacties in {label} is} other {# categorieën met transacties in {label} zijn}} niet opgenomen in belastingrapporten. <link>Categorieën bekijken</link>",
+    "uncountedTransfersHint": "{count, plural, one {# aftrekbare of verrekenbare overboeking in {label} wordt} other {# aftrekbare of verrekenbare overboekingen in {label} worden}} niet meegeteld omdat het geld niet naar een van uw als fiscaal voordelig gemarkeerde rekeningen ging. Zet Fiscaal voordelig aan in de instellingen van uw RRSP-, IRA-, HSA- of vergelijkbare rekening om stortingen erop mee te tellen. <link>Rekeningen openen</link>",
     "emptyTitle": "Geen enkele categorie die in belastingrapporten is opgenomen heeft transacties in {label}",
     "emptyDescription": "Open een categorie op de pagina Categorieën, vink Opnemen in belastingrapporten aan en kies de fiscale behandeling. Om het rapport te groeperen volgens je belastingaangifte maak je formulieren en regels aan onder Hulpmiddelen, Belastingen, Belastingformulieren en regels, waar Belastingcategorieën voorstellen ook categorieën kan voorstellen om op te nemen.",
     "emptyCategoriesAction": "Categorieën openen",

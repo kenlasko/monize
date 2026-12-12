@@ -1755,6 +1755,7 @@
     "partialFigure": "Sebagian: tidak ada kurs ke {displayCurrency} untuk {currencies}, sehingga jumlah dalam {currencies} tidak disertakan. Tambahkan kurs di halaman Mata Uang.",
     "partialFigureGeneric": "Sebagian: beberapa jumlah tidak dapat dikonversi ke {displayCurrency} dan tidak disertakan.",
     "untrackedHint": "{count, plural, other {# kategori dengan transaksi di {label}}} tidak disertakan dalam laporan pajak. <link>Tinjau kategori</link>",
+    "uncountedTransfersHint": "{count, plural, other {# transfer yang dapat dikurangkan atau kredit pajak di {label}}} tidak dihitung karena uangnya tidak masuk ke salah satu akun Anda yang ditandai bebas pajak. Aktifkan Bebas pajak di pengaturan akun RRSP, IRA, HSA, atau akun serupa agar setoran ke akun itu dihitung. <link>Buka akun</link>",
     "emptyTitle": "Tidak ada kategori yang disertakan dalam pajak yang memiliki transaksi di {label}",
     "emptyDescription": "Buka kategori di halaman Kategori, centang Sertakan di laporan pajak, lalu pilih perlakuannya. Untuk mengelompokkan laporan sesuai SPT Anda, buat formulir dan baris di Alat, Pajak, Formulir & baris pajak, tempat Sarankan kategori pajak juga dapat mengusulkan kategori untuk disertakan.",
     "emptyCategoriesAction": "Buka Kategori",
