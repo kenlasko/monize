@@ -514,7 +514,7 @@ describe('TaxSummaryReport', () => {
     await renderReport();
     const note = screen.getByText('For Reference Only').parentElement!;
     expect(note).not.toHaveClass('ui-rep-tile');
-    expect(note).toHaveClass('text-xs');
+    expect(note).toHaveClass('text-sm');
   });
 
   it('hints at categories with activity that are not tax-included', async () => {
