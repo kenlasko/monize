@@ -137,6 +137,12 @@ export const MNY_WARNING_CODES = [
    * Monize stores; the payee imports without it.
    */
   "payeeAbbreviationTooLong",
+  /**
+   * A payee would hold more than ten abbreviations: same-name Money payees
+   * pooling theirs, or codes from the file joining a Monize payee's own. The
+   * codes past ten are left out.
+   */
+  "payeeAbbreviationLimit",
   /** A category has more than one `TXSRC` row; the lowest `htxsrc` wins. */
   "duplicateCategoryTaxLine",
   /**

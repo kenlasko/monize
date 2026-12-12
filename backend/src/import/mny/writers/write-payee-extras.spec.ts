@@ -468,6 +468,25 @@ describe("writePayeeExtras: Money payee abbreviations (PAYEE-ABBR-1)", () => {
     ]);
   });
 
+  it("keeps the payee at ten codes, warning for each the file adds past them", async () => {
+    const nine = Array.from({ length: 9 }, (_, i) => `c${i}`);
+    const { manager, update } = abbreviationManager({ own: nine });
+
+    const result = await run(manager, [homeDepot(["hd", "thd"])], ids);
+
+    expect(update).toHaveBeenCalledWith(
+      { id: "p-hd", userId: "user-1" },
+      { abbreviations: [...nine, "hd"] },
+    );
+    expect(result.warnings).toEqual([
+      {
+        code: "payeeAbbreviationLimit",
+        subject: "Home Depot",
+        detail: "szAls=thd",
+      },
+    ]);
+  });
+
   it("writes nothing when the payee already holds every code", async () => {
     const { manager, update } = abbreviationManager({ own: ["HD"] });
 

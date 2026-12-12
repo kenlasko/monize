@@ -4,6 +4,7 @@ import {
 } from "../../../accounts/entities/account.entity";
 import {
   ABBREVIATION_MAX_LENGTH,
+  normalizePayeeAbbreviations,
   PAYEE_ABBREVIATIONS_MAX,
 } from "../../../common/abbreviation-namespace";
 import {
@@ -787,7 +788,12 @@ export function mapPayees(
   for (const payee of ordered) {
     const name = payee.name.trim();
     const key = name.toLowerCase();
-    const code = payee.abbreviation.trim();
+    // Stored as a form would store it (angle brackets stripped), so the
+    // writer checks holders for the spelling it writes.
+    const [code] = normalizePayeeAbbreviations([
+      payee.abbreviation,
+    ]) as string[];
+    if (code === undefined) continue;
     if (code.length > ABBREVIATION_MAX_LENGTH) {
       warnings.push({
         code: "payeeAbbreviationTooLong",
@@ -808,7 +814,14 @@ export function mapPayees(
       continue;
     }
     const codes = codesByKey.get(key) ?? [];
-    if (codes.length >= PAYEE_ABBREVIATIONS_MAX) continue;
+    if (codes.length >= PAYEE_ABBREVIATIONS_MAX) {
+      warnings.push({
+        code: "payeeAbbreviationLimit",
+        subject: name,
+        detail: `szAls=${code}`,
+      });
+      continue;
+    }
     claimedBy.set(folded, key);
     codes.push(code);
     codesByKey.set(key, codes);

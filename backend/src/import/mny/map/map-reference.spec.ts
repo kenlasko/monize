@@ -1141,6 +1141,39 @@ describe("mapPayees", () => {
   });
 
   describe("abbreviations (PAY.szAls)", () => {
+    it("strips angle brackets as a form would, so the writer checks the stored spelling", () => {
+      const result = mapPayees(
+        [
+          mnyPayee({ handle: 1, name: "Home Depot", abbreviation: "<h>d" }),
+          mnyPayee({ handle: 2, name: "Costco", abbreviation: "<>" }),
+        ],
+        null,
+      );
+
+      expect(result.payees).toEqual([
+        { handle: 1, name: "Home Depot", abbreviations: ["hd"] },
+        { handle: 2, name: "Costco" },
+      ]);
+    });
+
+    it("warns for each code past ten when same-name payees pool theirs", () => {
+      const result = mapPayees(
+        Array.from({ length: 11 }, (_, i) =>
+          mnyPayee({ handle: i + 1, name: "Shop", abbreviation: `s${i + 1}` }),
+        ),
+        null,
+      );
+
+      expect(result.payees[0].abbreviations).toHaveLength(10);
+      expect(result.warnings).toEqual([
+        {
+          code: "payeeAbbreviationLimit",
+          subject: "Shop",
+          detail: "szAls=s11",
+        },
+      ]);
+    });
+
     it("carries a payee's abbreviation, and leaves a payee without one alone", () => {
       const result = mapPayees(
         [

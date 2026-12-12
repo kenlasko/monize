@@ -13,6 +13,8 @@ import {
 import {
   findAbbreviationHolder,
   isAbbreviationNamespaceViolation,
+  normalizePayeeAbbreviations,
+  PAYEE_ABBREVIATIONS_MAX,
 } from "../../../common/abbreviation-namespace";
 
 /**
@@ -243,7 +245,7 @@ async function writeAbbreviations(
   const own = current.abbreviations ?? [];
   const held = new Set(own.map((code) => code.toLowerCase()));
   const added: string[] = [];
-  for (const code of codes) {
+  for (const code of normalizePayeeAbbreviations(codes) as string[]) {
     if (held.has(code.toLowerCase())) continue;
     const holder = await findAbbreviationHolder(manager, userId, [code], {
       payeeId,
@@ -259,6 +261,15 @@ async function writeAbbreviations(
     held.add(code.toLowerCase());
     added.push(code);
   }
+  const room = Math.max(0, PAYEE_ABBREVIATIONS_MAX - own.length);
+  for (const code of added.slice(room)) {
+    warnings.push({
+      code: "payeeAbbreviationLimit",
+      subject: payeeName,
+      detail: `szAls=${code}`,
+    });
+  }
+  added.splice(room);
   const merged = mergeAbbreviationLists(own, added);
   if (!abbreviationsChanged(own, merged)) return warnings;
 
