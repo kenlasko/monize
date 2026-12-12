@@ -66,6 +66,7 @@ describe("Category groups, marks and abbreviations (integration)", () => {
   beforeEach(async () => {
     await cleanTables(db, [
       "action_history",
+      "custom_reports",
       "categories",
       "category_groups",
       "users",
@@ -125,13 +126,88 @@ describe("Category groups, marks and abbreviations (integration)", () => {
 
       await expect(
         asUser(() => groups.remove(userId, kids.id)),
-      ).resolves.toEqual({ categoriesCleared: 2 });
+      ).resolves.toEqual({ categoriesCleared: 2, customReportsCleared: 0 });
       expect((await stored(daycare.id)).groupId).toBeNull();
       expect((await stored(school.id)).groupId).toBeNull();
       expect(await count("categories")).toBe(2);
       await expect(
         asUser(() => groups.remove(userId, pets.id)),
-      ).resolves.toEqual({ categoriesCleared: 0 });
+      ).resolves.toEqual({ categoriesCleared: 0, customReportsCleared: 0 });
+    });
+
+    // A report's `filters.categoryGroupIds` has no foreign key: the delete
+    // counts the reports naming the group under their row locks, asks
+    // (409) before leaving a dead id, and scrubs it when told to.
+    describe("saved custom reports filtering on the group", () => {
+      const report = async (owner: string, filters: object) =>
+        (
+          await db.query(
+            `INSERT INTO custom_reports (user_id, name, filters)
+             VALUES ($1, 'Report', $2::jsonb) RETURNING id`,
+            [owner, JSON.stringify(filters)],
+          )
+        )[0].id as string;
+      const filtersOf = async (id: string) =>
+        (
+          await db.query(`SELECT filters FROM custom_reports WHERE id = $1`, [
+            id,
+          ])
+        )[0].filters;
+
+      it("lists each group's report count, refuses the delete with 409, and scrubs the id with clearReferences", async () => {
+        const kids = await createGroup("Kids");
+        const pets = await createGroup("Pets");
+        // The other user's report naming this group's id is not this user's
+        // reference: neither counted nor touched.
+        const theirs = await report(otherUserId, {
+          categoryGroupIds: [kids.id],
+        });
+        const both = await report(userId, {
+          categoryGroupIds: [kids.id.toUpperCase(), pets.id],
+          accountIds: [],
+        });
+        const only = await report(userId, {
+          categoryGroupIds: [kids.id],
+          searchText: "rent",
+        });
+        await report(userId, { categoryGroupIds: [pets.id] });
+
+        const listed = await asUser(() => groups.findAll(userId));
+        expect(listed.map((g) => [g.name, g.customReportCount])).toEqual([
+          ["Kids", 2],
+          ["Pets", 2],
+        ]);
+
+        await expect(
+          asUser(() => groups.remove(userId, kids.id)),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(await count("category_groups")).toBe(2);
+        expect((await filtersOf(both)).categoryGroupIds).toHaveLength(2);
+
+        await expect(
+          asUser(() => groups.remove(userId, kids.id, true)),
+        ).resolves.toEqual({ categoriesCleared: 0, customReportsCleared: 2 });
+        expect(await filtersOf(both)).toEqual({
+          categoryGroupIds: [pets.id],
+          accountIds: [],
+        });
+        // Nothing left: the key goes, so the report reads as unfiltered by
+        // group rather than as a filter matching nothing.
+        expect(await filtersOf(only)).toEqual({ searchText: "rent" });
+        expect(await filtersOf(theirs)).toEqual({
+          categoryGroupIds: [kids.id],
+        });
+        expect(await count("category_groups")).toBe(1);
+      });
+
+      it("deletes without asking when no report names the group", async () => {
+        const kids = await createGroup("Kids");
+        await report(userId, { categoryGroupIds: ["none"] });
+
+        await expect(
+          asUser(() => groups.remove(userId, kids.id)),
+        ).resolves.toEqual({ categoriesCleared: 0, customReportsCleared: 0 });
+      });
     });
 
     it("refuses another user's group on a category, with nothing written", async () => {

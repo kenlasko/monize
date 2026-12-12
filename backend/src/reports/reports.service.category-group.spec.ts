@@ -78,10 +78,13 @@ describe("ReportsService category groups", () => {
     category("dining", "Dining", "food", G_OUT),
     category("misc", "Misc", null),
   ];
+  /** A live group no category names. */
+  const G_EMPTY = "44444444-4444-4444-8444-444444444444";
   const groupNames: Record<string, string> = {
     [G_HOME]: "Home",
     [G_FOOD]: "Food",
     [G_OUT]: "Eating out",
+    [G_EMPTY]: "Empty",
   };
 
   let scopedManager: ManagerMock;
@@ -256,19 +259,31 @@ describe("ReportsService category groups", () => {
       [UserPreference, { findOne: jest.fn().mockResolvedValue(null) } as never],
     ]);
     scopedManager = mocks.manager;
-    // The effective-group source read; every other raw read (the investment
+    // The effective-group source read, with a group-only row per live group
+    // when it asks for every group; every other raw read (the investment
     // postings) has no rows.
     scopedManager.query.mockImplementation(async (sql: string) =>
       sql.includes("FROM categories c") && sql.includes("category_groups")
-        ? categories.map((c) => ({
-            id: c.id,
-            parent_id: c.parentId,
-            category_group_id: c.categoryGroupId,
-            budget_mark: null,
-            group_name: c.categoryGroupId
-              ? groupNames[c.categoryGroupId]
-              : null,
-          }))
+        ? [
+            ...categories.map((c) => ({
+              id: c.id,
+              parent_id: c.parentId,
+              category_group_id: c.categoryGroupId,
+              budget_mark: null,
+              group_name: c.categoryGroupId
+                ? groupNames[c.categoryGroupId]
+                : null,
+            })),
+            ...(sql.includes("UNION ALL")
+              ? Object.entries(groupNames).map(([id, name]) => ({
+                  id: null,
+                  parent_id: null,
+                  category_group_id: id,
+                  budget_mark: null,
+                  group_name: name,
+                }))
+              : []),
+          ]
         : [],
     );
 
@@ -512,9 +527,9 @@ describe("ReportsService category groups", () => {
       ]);
     });
 
-    it("matches nothing for a group no category has", async () => {
+    it("matches nothing for a live group no category has", async () => {
       await run(GroupByType.CATEGORY, [], {
-        categoryGroupIds: ["44444444-4444-4444-8444-444444444444"],
+        categoryGroupIds: [G_EMPTY],
       });
 
       expect(
@@ -526,6 +541,21 @@ describe("ReportsService category groups", () => {
       expect(
         scopedManager.query.mock.calls.some(([sql]) =>
           String(sql).includes("investment_transaction_id"),
+        ),
+      ).toBe(false);
+    });
+
+    // No foreign key holds a saved filter's ids: one naming a group deleted
+    // since is ignored, and a filter of dead ids only is no filter.
+    it("adds no clause for a filter naming only deleted groups", async () => {
+      await run(GroupByType.CATEGORY, [], {
+        categoryGroupIds: ["55555555-5555-4555-8555-555555555555"],
+      });
+
+      expect(groupClause()).toEqual([]);
+      expect(
+        qbCalls.some(
+          ({ method, args }) => method === "inner.where" && args[0] === "1 = 0",
         ),
       ).toBe(false);
     });

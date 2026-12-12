@@ -74,15 +74,39 @@ export function reportRegisterFilters(filters: ReportFilters | null | undefined)
 const NO_GROUP_ID = 'none';
 
 /**
+ * The longest search string the server reads; it cuts the rest off. The
+ * backend's `MAX_SEARCH_LENGTH` in
+ * backend/src/transactions/transaction-search-query.util.ts, counted the same
+ * way (UTF-16 code units, `String.prototype.slice`).
+ */
+export const MAX_TRANSACTION_SEARCH_LENGTH = 200;
+
+/**
  * The transaction search term that keeps one category group: `group:` matches
  * a category's EFFECTIVE group name, as the report's scope does (an exact,
- * quoted match, `\` and `"` escaped); "No group" is `-group:*`. Null when a
- * group id has no known name.
+ * quoted match, `\` and `"` escaped); "No group" is `-group:*`.
+ *
+ * Null, so the report offers no drill, when a group id has no known name and
+ * where the search language cannot say the group exactly: a name holding `*`
+ * (the server reads any `*` as a glob, quoted or not), or a term that, with
+ * the report's own search text `ownSearch` before it, runs past
+ * {@link MAX_TRANSACTION_SEARCH_LENGTH} and would be cut short. Either would
+ * list rows the report never counted.
  */
-export function categoryGroupSearchTerm(id: string, name: string | undefined): string | null {
-  if (id === NO_GROUP_ID) return '-group:*';
-  if (!name) return null;
-  return `group:="${name.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+export function categoryGroupSearchTerm(
+  id: string,
+  name: string | undefined,
+  ownSearch = '',
+): string | null {
+  let term: string;
+  if (id === NO_GROUP_ID) {
+    term = '-group:*';
+  } else {
+    if (!name || name.includes('*')) return null;
+    term = `group:="${name.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  }
+  const search = [ownSearch, term].filter(Boolean).join(' ');
+  return search.length > MAX_TRANSACTION_SEARCH_LENGTH ? null : term;
 }
 
 /**
@@ -147,12 +171,16 @@ export function customReportDrillDownHref(
   let groupTerm: string | null = null;
   const savedGroups = filters?.categoryGroupIds ?? [];
   if (groupBy === GroupByType.CATEGORY_GROUP) {
-    groupTerm = categoryGroupSearchTerm(id, options.groupNames?.get(id));
+    groupTerm = categoryGroupSearchTerm(id, options.groupNames?.get(id), register.search);
     if (!groupTerm) return null;
   } else if (savedGroups.length > 1) {
     return null;
   } else if (savedGroups.length === 1) {
-    groupTerm = categoryGroupSearchTerm(savedGroups[0], options.groupNames?.get(savedGroups[0]));
+    groupTerm = categoryGroupSearchTerm(
+      savedGroups[0],
+      options.groupNames?.get(savedGroups[0]),
+      register.search,
+    );
     if (!groupTerm) return null;
   }
   const bucket = timeBucketRange(groupBy, id);

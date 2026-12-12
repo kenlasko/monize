@@ -185,6 +185,8 @@ export interface CategoryGroup {
   createdAt: string;
   /** Categories naming this group as their own (not those inheriting it). */
   categoryCount: number;
+  /** Saved custom reports whose category group filter names this group. */
+  customReportCount: number;
 }
 
 export interface CategoryGroupInput {

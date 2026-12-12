@@ -288,7 +288,10 @@ async function writeAbbreviation(
     await manager.query(`RELEASE SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
     return true;
   } catch (error) {
+    // ROLLBACK TO keeps the savepoint; release it too, so each refused
+    // abbreviation does not leave one more savepoint on the transaction.
     await manager.query(`ROLLBACK TO SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
+    await manager.query(`RELEASE SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
     if (!isUniqueViolationOf(error, ABBREVIATION_UNIQUE_INDEX)) throw error;
     const [holder] = returnedRows<{ name: string }>(
       await manager.query(

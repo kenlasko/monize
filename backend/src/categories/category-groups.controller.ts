@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Request,
   UseGuards,
 } from "@nestjs/common";
@@ -23,6 +24,7 @@ import { CategoryGroupsService } from "./category-groups.service";
 import { JointCategoriesService } from "./joint-categories.service";
 import { CreateCategoryGroupDto } from "./dto/create-category-group.dto";
 import { UpdateCategoryGroupDto } from "./dto/update-category-group.dto";
+import { DeleteCategoryGroupQueryDto } from "./dto/delete-category-group-query.dto";
 import {
   AllowDelegate,
   DelegateRequiresCapability,
@@ -135,16 +137,29 @@ export class CategoryGroupsController {
   @DelegateRequiresCapability("categories", "delete")
   @ApiOperation({
     summary:
-      "Delete a category group; its categories lose the group and keep everything else",
+      "Delete a category group; its categories lose the group and keep everything else. 409 with the report count when saved custom reports filter on it, unless clearReferences=true",
   })
   @ApiParam({ name: "id", description: "Category group UUID" })
   @ApiResponse({
     status: 200,
-    description: "Category group deleted: { categoriesCleared }",
+    description:
+      "Category group deleted: { categoriesCleared, customReportsCleared }",
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 404, description: "Category group not found" })
-  remove(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
-    return this.categoryGroupsService.remove(req.user.id, id);
+  @ApiResponse({
+    status: 409,
+    description: "Saved custom reports filter on this group",
+  })
+  remove(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query() query: DeleteCategoryGroupQueryDto,
+  ) {
+    return this.categoryGroupsService.remove(
+      req.user.id,
+      id,
+      query.clearReferences === true,
+    );
   }
 }

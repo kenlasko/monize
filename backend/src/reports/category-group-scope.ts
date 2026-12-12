@@ -47,15 +47,32 @@ export interface CategoryGroupScope {
   keyOf(categoryId: string | null | undefined): string;
   /** A group key's name; `null` for {@link NO_CATEGORY_GROUP} or an unknown id. */
   nameOf(key: string): string | null;
-  /** The category ids a filter naming `keys` admits. */
-  filterFor(keys: readonly string[]): CategoryGroupFilter;
+  /**
+   * The category ids a filter naming `keys` admits; `undefined` when no key
+   * names a live group or {@link NO_CATEGORY_GROUP}.
+   *
+   * An unknown id is ignored rather than narrowing the report to nothing: a
+   * saved report's `categoryGroupIds` has no foreign key, so it can still
+   * hold a group deleted since (the group delete scrubs the ids it finds,
+   * `CategoryGroupsService.remove`, but a report saved after it is not
+   * found). Ignored ids leave the live ones to filter; when every id is dead,
+   * the answer is `undefined`, read by every caller as no group filter at
+   * all. A live group no category names still filters, to nothing.
+   */
+  filterFor(keys: readonly string[]): CategoryGroupFilter | undefined;
 }
 
+/**
+ * `groupNames` names the live groups: every group of the user for the
+ * filter's tolerance to tell an empty group from a deleted one
+ * (`loadCategoryEffectiveSources` with `everyGroup`).
+ */
 export function categoryGroupScope(
   sources: readonly CategoryEffectiveSource[],
   groupNames: ReadonlyMap<string, string>,
 ): CategoryGroupScope {
   const effective = resolveEffectiveCategoryValues(sources, groupNames);
+  const live = new Set([...groupNames.keys()].map((id) => id.toLowerCase()));
   const keyOf = (categoryId: string | null | undefined): string =>
     (categoryId ? effective.get(categoryId)?.effectiveCategoryGroupId : null) ??
     NO_CATEGORY_GROUP;
@@ -64,7 +81,12 @@ export function categoryGroupScope(
     nameOf: (key) =>
       key === NO_CATEGORY_GROUP ? null : (groupNames.get(key) ?? null),
     filterFor(keys) {
-      const wanted = new Set(keys.map((key) => key.toLowerCase()));
+      const wanted = new Set(
+        keys
+          .map((key) => key.toLowerCase())
+          .filter((key) => key === NO_CATEGORY_GROUP || live.has(key)),
+      );
+      if (wanted.size === 0) return undefined;
       return {
         categoryIds: sources
           .filter((source) => wanted.has(keyOf(source.id).toLowerCase()))
@@ -80,7 +102,11 @@ export async function loadCategoryGroupScope(
   m: EntityManager,
   userId: string,
 ): Promise<CategoryGroupScope> {
-  const { sources, groupNames } = await loadCategoryEffectiveSources(m, userId);
+  const { sources, groupNames } = await loadCategoryEffectiveSources(
+    m,
+    userId,
+    { everyGroup: true },
+  );
   return categoryGroupScope(sources, groupNames);
 }
 

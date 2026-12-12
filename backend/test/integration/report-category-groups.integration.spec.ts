@@ -50,6 +50,7 @@ describe("reports by category group (integration)", () => {
   let miscId: string;
   let salaryId: string;
 
+  const DEAD_GROUP = "99999999-9999-4999-8999-999999999999";
   const START = "2026-03-01";
   const END = "2026-03-31";
 
@@ -238,6 +239,43 @@ describe("reports by category group (integration)", () => {
       });
 
       expect(result.data).toEqual([]);
+    });
+
+    // A saved filter has no foreign key, so it may name a group deleted
+    // since: the dead id is ignored, and a filter of dead ids only is none.
+    it("ignores a deleted group's id beside a live one", async () => {
+      const result = await runCustom(GroupByType.CATEGORY, {
+        categoryGroupIds: [DEAD_GROUP, homeGroupId],
+      });
+
+      expect(values(result.data)).toEqual({ [hydroId]: -140 });
+    });
+
+    it("reads a filter naming only deleted groups as no group filter", async () => {
+      const unfiltered = await runCustom(GroupByType.CATEGORY);
+      const result = await runCustom(GroupByType.CATEGORY, {
+        categoryGroupIds: [DEAD_GROUP],
+      });
+
+      expect(result.data.length).toBeGreaterThan(0);
+      expect(values(result.data)).toEqual(values(unfiltered.data));
+    });
+
+    it("still narrows to nothing on a live group no category names", async () => {
+      const [{ id: empty }]: { id: string }[] = await dataSource.query(
+        `INSERT INTO category_groups (user_id, name) VALUES ($1, 'Empty') RETURNING id`,
+        [userId],
+      );
+      try {
+        const result = await runCustom(GroupByType.CATEGORY, {
+          categoryGroupIds: [empty],
+        });
+        expect(result.data).toEqual([]);
+      } finally {
+        await dataSource.query(`DELETE FROM category_groups WHERE id = $1`, [
+          empty,
+        ]);
+      }
     });
   });
 

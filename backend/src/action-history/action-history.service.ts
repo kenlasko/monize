@@ -36,7 +36,9 @@ import {
   clearUnfitTaxTreatments,
 } from "../categories/category-classification";
 import {
+  clearedDescendantsOf,
   descendantTaxOf,
+  restoreClearedDescendants,
   restoreDescendantTax,
   withLiveCategoryReferences,
 } from "../categories/category-undo-snapshot";
@@ -3123,7 +3125,8 @@ export class ActionHistoryService {
    * re-insert; the rows still on the target are then moved back to the
    * restored category in the same transaction. An update's snapshot may carry
    * `descendantTax` (the descendants an "Apply to subcategories" edit
-   * rewrote), stripped and restored the same way.
+   * rewrote) and `clearedDescendants` (the descendants' marks and treatments
+   * a move or type change cleared), each stripped and restored the same way.
    */
   private async undoCategory(
     action: ActionHistory,
@@ -3148,7 +3151,15 @@ export class ActionHistoryService {
       // the old fields on undo and the new ones on redo.
       const descendants =
         action.action === "update" ? descendantTaxOf(live) : null;
-      const { descendantTax: _descendantTax, ...snapshot } = live ?? {};
+      // A move or type change lists the descendants' marks and treatments it
+      // cleared; only its undo side does (a redo clears them again below).
+      const cleared =
+        action.action === "update" ? clearedDescendantsOf(live) : null;
+      const {
+        descendantTax: _descendantTax,
+        clearedDescendants: _clearedDescendants,
+        ...snapshot
+      } = live ?? {};
       await this.undoSimpleEntity(
         { ...action, beforeData: live ? snapshot : live },
         manager,
@@ -3157,6 +3168,12 @@ export class ActionHistoryService {
       );
       if (descendants) {
         await restoreDescendantTax(manager, action.userId, descendants);
+      }
+      // After the type is restored (the trigger re-types the subtree), and
+      // after `descendantTax`, which an edit captured after its own clear:
+      // each value goes back only where the restored type takes it (CT-1).
+      if (cleared) {
+        await restoreClearedDescendants(manager, action.userId, cleared);
       }
       // An edit replayed back may restore a parent or a type, re-typing the
       // subtree: a budget mark or a tax treatment the restored type does not

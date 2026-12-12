@@ -598,9 +598,12 @@ describe("writeCategoryAttributes", () => {
       },
     ]);
     expect(written.categoriesUpdated).toBe(2);
+    // Every savepoint is released, the refused one after its rollback, so
+    // refusals do not stack savepoints on the import's transaction.
     expect(db.savepoints).toEqual([
       "SAVEPOINT mny_category_abbreviation",
       "ROLLBACK TO SAVEPOINT mny_category_abbreviation",
+      "RELEASE SAVEPOINT mny_category_abbreviation",
       "SAVEPOINT mny_category_abbreviation",
       "RELEASE SAVEPOINT mny_category_abbreviation",
     ]);
@@ -625,6 +628,7 @@ describe("writeCategoryAttributes", () => {
     expect(db.savepoints).toEqual([
       "SAVEPOINT mny_category_abbreviation",
       "ROLLBACK TO SAVEPOINT mny_category_abbreviation",
+      "RELEASE SAVEPOINT mny_category_abbreviation",
     ]);
   });
 

@@ -166,10 +166,25 @@ export function ManageCategoryGroupsDialog({
     const group = deleting;
     if (!group) return;
     setDeleting(null);
+    // The confirmation named the reports filtering on the group, so the
+    // delete may remove it from them; a report added since the list loaded
+    // answers 409, shown inline, and the reloaded count asks again.
+    const clearReports = group.customReportCount > 0;
     await write(async () => {
-      await categoryGroupsApi.delete(group.id);
+      await categoryGroupsApi.delete(group.id, clearReports);
       toast.success(t("deleted"));
     }, t("deleteFailed"));
+  };
+
+  const deleteMessage = (group: CategoryGroup | null): string => {
+    const categories = t("deleteMessage", {
+      name: group?.name ?? "",
+      count: group?.categoryCount ?? 0,
+    });
+    const reports = group?.customReportCount ?? 0;
+    return reports > 0
+      ? `${categories} ${t("deleteReportsMessage", { count: reports })}`
+      : categories;
   };
 
   return (
@@ -265,10 +280,7 @@ export function ManageCategoryGroupsDialog({
       <ConfirmDialog
         isOpen={deleting !== null}
         title={t("deleteTitle", { name: deleting?.name ?? "" })}
-        message={t("deleteMessage", {
-          name: deleting?.name ?? "",
-          count: deleting?.categoryCount ?? 0,
-        })}
+        message={deleteMessage(deleting)}
         confirmLabel={t("delete")}
         variant="danger"
         onConfirm={handleDelete}

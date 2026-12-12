@@ -61,7 +61,7 @@ describe("categoryGroupScope", () => {
       includeUncategorized: false,
     });
     // The case of a pasted id does not matter.
-    expect(scope.filterFor([G_KIDS.toUpperCase()]).categoryIds).toEqual([
+    expect(scope.filterFor([G_KIDS.toUpperCase()])?.categoryIds).toEqual([
       "own",
     ]);
   });
@@ -73,8 +73,28 @@ describe("categoryGroupScope", () => {
     });
   });
 
-  it("admits nothing for a group no category has", () => {
-    expect(scope.filterFor(["33333333-3333-4333-8333-333333333333"])).toEqual({
+  // A saved report can hold a group deleted since (no foreign key): the dead
+  // id is ignored, and a filter of dead ids only is no filter at all.
+  it("ignores an id that names no live group, and answers no filter when every id is dead", () => {
+    const DEAD = "33333333-3333-4333-8333-333333333333";
+    expect(scope.filterFor([DEAD, G_KIDS])).toEqual({
+      categoryIds: ["own"],
+      includeUncategorized: false,
+    });
+    expect(scope.filterFor([DEAD])).toBeUndefined();
+    expect(scope.filterFor([DEAD, NO_CATEGORY_GROUP])).toEqual({
+      categoryIds: ["loose"],
+      includeUncategorized: true,
+    });
+  });
+
+  it("admits nothing for a live group no category has", () => {
+    const EMPTY = "44444444-4444-4444-8444-444444444444";
+    const withEmpty = categoryGroupScope(
+      [node("loose", null)],
+      new Map([[EMPTY, "Empty"]]),
+    );
+    expect(withEmpty.filterFor([EMPTY])).toEqual({
       categoryIds: [],
       includeUncategorized: false,
     });
@@ -98,14 +118,31 @@ describe("loadCategoryGroupScope", () => {
         budget_mark: null,
         group_name: null,
       },
+      // A group no category names: no category, but a live group.
+      {
+        id: null,
+        parent_id: null,
+        category_group_id: G_KIDS,
+        budget_mark: null,
+        group_name: "Kids",
+      },
     ]);
 
     const scope = await loadCategoryGroupScope({ query } as never, "user-1");
 
     expect(query).toHaveBeenCalledTimes(1);
     expect(query.mock.calls[0][1]).toEqual(["user-1"]);
+    // Every live group rides in the same statement, a group no category
+    // names included, so a filter can tell an empty group from a dead one.
+    expect(query.mock.calls[0][0]).toMatch(
+      /UNION ALL[\s\S]*FROM category_groups g/,
+    );
     expect(scope.keyOf("child")).toBe(G_HOME);
     expect(scope.nameOf(G_HOME)).toBe("Home");
+    expect(scope.filterFor([G_KIDS])).toEqual({
+      categoryIds: [],
+      includeUncategorized: false,
+    });
   });
 });
 

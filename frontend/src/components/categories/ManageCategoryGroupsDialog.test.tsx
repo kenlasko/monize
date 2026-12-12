@@ -25,12 +25,18 @@ vi.mock("@/lib/logger", () => ({
   }),
 }));
 
-const group = (id: string, name: string, categoryCount: number) => ({
+const group = (
+  id: string,
+  name: string,
+  categoryCount: number,
+  customReportCount = 0,
+) => ({
   id,
   name,
   description: null,
   createdAt: "2026-01-01T00:00:00Z",
   categoryCount,
+  customReportCount,
 });
 
 function conflict(message: string) {
@@ -171,8 +177,48 @@ describe("ManageCategoryGroupsDialog", () => {
     await act(async () => {
       fireEvent.click(confirm);
     });
-    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("g1"));
+    // No report filters on it, so nothing is cleared beyond the categories.
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("g1", false));
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  it("names the saved reports filtering on the group, and clears them on confirm", async () => {
+    mockGetAll.mockResolvedValue([group("g1", "Household", 0, 2)]);
+    mockDelete.mockResolvedValue({
+      categoriesCleared: 0,
+      customReportsCleared: 2,
+    });
+    await open();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete group Household" }),
+    );
+    expect(
+      screen.getByText(
+        'No category uses the group "Household". It will be deleted. 2 saved custom reports filter on this group and will no longer filter by it.',
+      ),
+    ).toBeInTheDocument();
+
+    const confirm = screen.getAllByRole("button", { name: "Delete" }).at(-1)!;
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("g1", true));
+  });
+
+  it("shows the 409 inline when a report started filtering on the group after the list loaded", async () => {
+    mockDelete.mockRejectedValue(
+      conflict("1 saved custom reports filter on this group"),
+    );
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Delete group Work" }));
+    const confirm = screen.getAllByRole("button", { name: "Delete" }).at(-1)!;
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "1 saved custom reports filter on this group",
+    );
+    expect(mockDelete).toHaveBeenCalledWith("g2", false);
   });
 
   it("deletes nothing when the confirmation is cancelled", async () => {

@@ -24,6 +24,7 @@ describe("transaction search group: (integration)", () => {
   let dataSource: DataSource;
   let userId: string;
   let account: Account;
+  let transportId: string;
   const labels = new Map<string, string>();
   const splitLabels = new Map<string, string>();
 
@@ -61,6 +62,7 @@ describe("transaction search group: (integration)", () => {
       name: "Transport",
     });
     await withGroup(transport.id, autoGroup);
+    transportId = transport.id;
     const fuel = await createTestCategory(dataSource, userId, {
       name: "Fuel",
       parentId: transport.id,
@@ -110,18 +112,37 @@ describe("transaction search group: (integration)", () => {
       );
       splitLabels.set(line.id, `Split/${name}`);
     }
+    // A negated group term keeps a row with no category at all: a plain
+    // uncategorized row, and a split whose only line has none.
+    await save("Uncategorized", {});
+    const bare = await save("Split bare", { isSplit: true, amount: -5 });
+    const bareLine = await dataSource.manager.save(
+      dataSource.manager.create(TransactionSplit, {
+        transactionId: bare.id,
+        categoryId: null,
+        amount: -5,
+      }),
+    );
+    splitLabels.set(bareLine.id, "Split bare/none");
   });
 
   afterAll(async () => {
     await module.close();
   });
 
-  async function transactions(input: string): Promise<string[]> {
+  /**
+   * The ids the search keeps among `owners`' rows (the searcher's own by
+   * default); a joint register's scope widens to the owner's rows the same way.
+   */
+  async function transactions(
+    input: string,
+    owners: string[] = [userId],
+  ): Promise<string[]> {
     const qb = dataSource
       .getRepository(Transaction)
       .createQueryBuilder("t")
       .select("t.id", "id")
-      .where("t.userId = :userId", { userId });
+      .where("t.userId IN (:...owners)", { owners });
     applyParsedSearch(qb, parseTransactionSearch(input, EN), {
       transaction: "t",
       grain: "transaction",
@@ -166,7 +187,8 @@ describe("transaction search group: (integration)", () => {
     ["group:=auto", []],
     ["group:auto*", ["Child", "Direct", "Grandchild", "Split"]],
     ["group:home", ["Home"]],
-    ["-group:auto", ["Home", "Ungrouped"]],
+    ["-group:auto", ["Home", "Split bare", "Uncategorized", "Ungrouped"]],
+    ["-group:*", ["Split bare", "Uncategorized", "Ungrouped"]],
     ["group:auto -group:home", ["Child", "Direct", "Grandchild", "Split"]],
   ])("transaction grain %j", async (input, expected) => {
     await expect(transactions(input)).resolves.toEqual(expected);
@@ -179,5 +201,100 @@ describe("transaction search group: (integration)", () => {
       "Grandchild",
       "Split/Fuel",
     ]);
+  });
+
+  it("split grain keeps the uncategorized lines under a negated term", async () => {
+    await expect(splitRows("-group:*")).resolves.toEqual([
+      "Split bare/none",
+      "Split/Other",
+      "Uncategorized",
+      "Ungrouped",
+    ]);
+  });
+
+  /**
+   * The group set is uncorrelated, so it binds its own owner rather than
+   * leaning on row-level security, which this suite runs without
+   * (`RLS_MODE=off`, the default). A second user holds a same-named group;
+   * the rows planted across tenants below are what an unscoped set would
+   * attribute to the wrong owner's group. Last in the file: its rows would
+   * otherwise join the negated cases above.
+   */
+  describe("owner scoping", () => {
+    let otherId: string;
+
+    beforeAll(async () => {
+      otherId = (await createTestUserDirect(dataSource)).id;
+      const otherAccount = await createTestAccount(dataSource, otherId, {
+        name: "Other chequing",
+        currencyCode: "USD",
+      });
+      const [{ id: otherGroup }]: Array<{ id: string }> =
+        await dataSource.query(
+          `INSERT INTO category_groups (user_id, name) VALUES ($1, 'Automobile Expenses') RETURNING id`,
+          [otherId],
+        );
+      const car = await createTestCategory(dataSource, otherId, {
+        name: "Car",
+      });
+      await dataSource.query(
+        `UPDATE categories SET category_group_id = $2 WHERE id = $1`,
+        [car.id, otherGroup],
+      );
+      // The other user's category hung under this user's grouped parent.
+      const stray = await createTestCategory(dataSource, otherId, {
+        name: "Stray",
+        parentId: transportId,
+      });
+
+      const save = async (
+        label: string,
+        owner: string,
+        accountId: string,
+        categoryId: string,
+      ) => {
+        const row = await dataSource.manager.save(
+          dataSource.manager.create(Transaction, {
+            userId: owner,
+            accountId,
+            currencyCode: "USD",
+            transactionDate: "2026-03-10",
+            amount: -10,
+            categoryId,
+          }),
+        );
+        labels.set(row.id, label);
+      };
+      await save("Other/Car", otherId, otherAccount.id, car.id);
+      await save("Other/Stray", otherId, otherAccount.id, stray.id);
+      // This user's row naming the other user's grouped category.
+      await save("Planted", userId, account.id, car.id);
+    });
+
+    it("never matches a category through another owner's group", async () => {
+      await expect(transactions("group:auto")).resolves.toEqual([
+        "Child",
+        "Direct",
+        "Grandchild",
+        "Split",
+      ]);
+    });
+
+    it("matches each row against its own owner's categories", async () => {
+      await expect(transactions("group:auto", [otherId])).resolves.toEqual([
+        "Other/Car",
+      ]);
+      // A scope spanning both owners (a joint register's widened scope):
+      // every row is read against the groups of the user who owns it.
+      await expect(
+        transactions("group:auto", [userId, otherId]),
+      ).resolves.toEqual([
+        "Child",
+        "Direct",
+        "Grandchild",
+        "Other/Car",
+        "Split",
+      ]);
+    });
   });
 });

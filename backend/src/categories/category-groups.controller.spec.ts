@@ -55,10 +55,15 @@ describe("CategoryGroupsController", () => {
   });
 
   it("answers a delete with how many categories lost the group", async () => {
-    await expect(controller.remove(req, "g-1")).resolves.toEqual({
+    await expect(controller.remove(req, "g-1", {})).resolves.toEqual({
       categoriesCleared: 2,
     });
-    expect(groups.remove).toHaveBeenCalledWith("user-1", "g-1");
+    expect(groups.remove).toHaveBeenCalledWith("user-1", "g-1", false);
+  });
+
+  it("passes clearReferences through only when it is true", async () => {
+    await controller.remove(req, "g-1", { clearReferences: true });
+    expect(groups.remove).toHaveBeenCalledWith("user-1", "g-1", true);
   });
 
   it("creates for a joint account as the REAL user, on the owner's ledger", async () => {

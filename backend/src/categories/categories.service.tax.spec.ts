@@ -74,6 +74,7 @@ describe("CategoriesService: tax fields", () => {
     name: string;
     category_type: CategoryType;
     tax_treatment: TaxTreatment;
+    tax_percentage?: string | null;
   }>;
   let descendants: Array<Record<string, unknown>>;
   let record: jest.Mock;
@@ -521,6 +522,53 @@ describe("CategoriesService: tax fields", () => {
         ["cat-1", USER, "TAX_PAID"],
         ["child", USER, "DEDUCTIBLE"],
       ]);
+    });
+
+    it("keeps each descendant's cleared treatment and percentage in the undo entry, not its own", async () => {
+      treatedSubtree = [
+        {
+          id: "cat-1",
+          name: "Groceries",
+          category_type: "income",
+          tax_treatment: "TAX_PAID",
+        },
+        {
+          id: "dental",
+          name: "Dental",
+          category_type: "income",
+          tax_treatment: "DEDUCTIBLE",
+          tax_percentage: "50.00",
+        },
+        {
+          id: "vision",
+          name: "Vision",
+          category_type: "income",
+          tax_treatment: "INFORMATIONAL",
+          tax_percentage: null,
+        },
+      ];
+
+      await service.update(USER, "cat-1", { parentId: "salary" });
+
+      const [, entry] = record.mock.calls[0];
+      // INFORMATIONAL fits income, so Vision is not cleared; the category's
+      // own treatment is in its snapshot already.
+      expect(entry.beforeData.clearedDescendants).toEqual([
+        {
+          id: "dental",
+          field: "taxTreatment",
+          previous: "DEDUCTIBLE",
+          previousPercentage: 50,
+        },
+      ]);
+      expect(entry.beforeData.taxTreatment).toBe("TAX_PAID");
+      expect(entry.afterData).not.toHaveProperty("clearedDescendants");
+    });
+
+    it("adds no cleared list when a move clears nothing below", async () => {
+      await service.update(USER, "cat-1", { parentId: "salary" });
+      const [, entry] = record.mock.calls[0];
+      expect(entry.beforeData).not.toHaveProperty("clearedDescendants");
     });
 
     it("clears, rather than refuses, the stored treatment a form resends beside the move", async () => {

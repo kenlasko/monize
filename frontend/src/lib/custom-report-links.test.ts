@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { customReportDrillDownHref, reportRegisterFilters } from './custom-report-links';
+import {
+  MAX_TRANSACTION_SEARCH_LENGTH,
+  categoryGroupSearchTerm,
+  customReportDrillDownHref,
+  reportRegisterFilters,
+} from './custom-report-links';
 import { GroupByType, type ReportFilters } from '@/types/custom-report';
 
 const A1 = '11111111-1111-4111-8111-111111111111';
@@ -167,6 +172,34 @@ describe('customReportDrillDownHref', () => {
       expect(
         paramsOf(customReportDrillDownHref({ categoryGroupIds: ['none'] }, byPayee, P1)).get('search'),
       ).toBe('-group:*');
+    });
+
+    // The server reads any `*` as a glob, quoted or not, so a name holding
+    // one cannot be matched exactly: no drill rather than a wider list.
+    it('has no drill for a group whose name holds a *', () => {
+      const starred = new Map([[G1, 'Auto*Home']]);
+      expect(customReportDrillDownHref({}, byGroup, G1, { groupNames: starred })).toBeNull();
+      expect(
+        customReportDrillDownHref({ categoryGroupIds: [G1] }, byPayee, P1, { groupNames: starred }),
+      ).toBeNull();
+    });
+
+    // The server cuts the search at its maximum length, so a term that does
+    // not fit would be matched cut short.
+    it('has no drill when the term, with the report search, runs past the search limit', () => {
+      const long = new Map([[G1, 'G'.repeat(MAX_TRANSACTION_SEARCH_LENGTH)]]);
+      expect(customReportDrillDownHref({}, byGroup, G1, { groupNames: long })).toBeNull();
+      // 'group:=""' is 9 characters: a name of the rest fits exactly alone...
+      const fits = 'G'.repeat(MAX_TRANSACTION_SEARCH_LENGTH - 9);
+      expect(categoryGroupSearchTerm(G1, fits)).toBe(`group:="${fits}"`);
+      // ...and not after the report's own search text and its space.
+      expect(categoryGroupSearchTerm(G1, fits, 'fuel')).toBeNull();
+      expect(
+        customReportDrillDownHref({ searchText: 'fuel' }, byGroup, G1, {
+          groupNames: new Map([[G1, fits]]),
+        }),
+      ).toBeNull();
+      expect(categoryGroupSearchTerm('none', undefined, 'x'.repeat(MAX_TRANSACTION_SEARCH_LENGTH))).toBeNull();
     });
 
     it('has no drill for several saved groups, except a row that pins one group', () => {

@@ -111,28 +111,40 @@ export async function loadCategoryGroupNames(
  * Every category of `userId` as an effective-value source, with the names of
  * the groups they name, in one query: for a list that holds only part of the
  * tree (one type), whose ancestors may lie outside it.
+ *
+ * `everyGroup` adds to `groupNames` the user's groups no category names, in
+ * the same statement, so the map lists every live group: what a filter by
+ * group id needs to tell an empty group from one deleted since.
  */
 export async function loadCategoryEffectiveSources(
   m: EntityManager,
   userId: string,
+  options: { everyGroup?: boolean } = {},
 ): Promise<{
   readonly sources: CategoryEffectiveSource[];
   readonly groupNames: Map<string, string>;
 }> {
+  const groupRows = options.everyGroup
+    ? ` UNION ALL
+       SELECT NULL, NULL, g.id, NULL, g.name
+         FROM category_groups g
+        WHERE g.user_id = $1`
+    : "";
   const rows: SourceRow[] =
     (await m.query(
       `SELECT c.id, c.parent_id, c.category_group_id, c.budget_mark,
               g.name AS group_name
          FROM categories c
          LEFT JOIN category_groups g ON g.id = c.category_group_id
-        WHERE c.user_id = $1`,
+        WHERE c.user_id = $1${groupRows}`,
       [userId],
     )) ?? [];
   return toSources(rows);
 }
 
 type SourceRow = {
-  id: string;
+  /** Null on a group-only row (`everyGroup`), which is no category. */
+  id: string | null;
   parent_id: string | null;
   category_group_id: string | null;
   budget_mark: BudgetMark | null;
@@ -150,12 +162,14 @@ function toSources(rows: readonly SourceRow[]): {
     }
   }
   return {
-    sources: rows.map((row) => ({
-      id: row.id,
-      parentId: row.parent_id,
-      categoryGroupId: row.category_group_id,
-      budgetMark: row.budget_mark,
-    })),
+    sources: rows
+      .filter((row): row is SourceRow & { id: string } => row.id !== null)
+      .map((row) => ({
+        id: row.id,
+        parentId: row.parent_id,
+        categoryGroupId: row.category_group_id,
+        budgetMark: row.budget_mark,
+      })),
     groupNames,
   };
 }

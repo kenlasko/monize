@@ -37,11 +37,21 @@ export const categoryGroupsApi = {
     return response.data;
   },
 
-  /** The categories that named the group are kept and lose it; the count says how many. */
-  delete: async (id: string): Promise<{ categoriesCleared: number }> => {
-    const response = await apiClient.delete<{ categoriesCleared: number }>(
-      `/category-groups/${id}`,
-    );
+  /**
+   * The categories that named the group are kept and lose it; the count says
+   * how many. Without `clearReferences` a 409 means saved custom reports
+   * filter on the group; with it, the group is removed from their filters.
+   */
+  delete: async (
+    id: string,
+    clearReferences = false,
+  ): Promise<{ categoriesCleared: number; customReportsCleared: number }> => {
+    const response = await apiClient.delete<{
+      categoriesCleared: number;
+      customReportsCleared: number;
+    }>(`/category-groups/${id}`, {
+      params: clearReferences ? { clearReferences: true } : undefined,
+    });
     invalidateCache("categories:");
     return response.data;
   },

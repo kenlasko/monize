@@ -2,7 +2,13 @@ import { EntityManager } from "typeorm";
 import { returnedRows } from "../common/db/query-result";
 import { Category } from "./entities/category.entity";
 import type { DescendantTaxFields } from "./category-classification";
-import { taxTreatmentFits } from "./category-tax.types";
+import {
+  budgetMarkFits,
+  taxTreatmentFits,
+  treatmentTakesPercentage,
+  type BudgetMark,
+  type TaxTreatment,
+} from "./category-tax.types";
 import type { CategoryType } from "./category-type.util";
 
 /**
@@ -103,51 +109,225 @@ export function descendantTaxOf(
 }
 
 /**
+ * Lock the listed categories of `userId` in id order (the order every subtree
+ * lock here takes, `clearUnfitBudgetMarks` included) and read each one's
+ * current type; a category deleted since is absent from the map.
+ */
+async function lockCategoryTypes(
+  manager: EntityManager,
+  userId: string,
+  ids: readonly string[],
+): Promise<Map<string, CategoryType>> {
+  const rows = returnedRows<{ id: string; category_type: CategoryType }>(
+    await manager.query(
+      `SELECT id, category_type FROM categories
+        WHERE user_id = $1 AND id = ANY($2::uuid[])
+        ORDER BY id
+          FOR UPDATE`,
+      [userId, ids],
+    ),
+  );
+  return new Map(rows.map((row) => [row.id, row.category_type]));
+}
+
+/** The last entry per id, in first-seen order. */
+function lastPerId<T extends { id: string }>(entries: readonly T[]): T[] {
+  return [...new Map(entries.map((entry) => [entry.id, entry])).values()];
+}
+
+/**
  * Write each listed descendant's tax fields back, in the undo's (or redo's)
  * own transaction. A descendant deleted since is skipped; a form or line
- * deleted since is dropped (`withLiveCategoryReferences`); a treatment the
- * descendant's current type no longer takes is cleared with its percentage,
- * as a re-type clears it (CT-1).
+ * deleted since is dropped, as `withLiveCategoryReferences` drops it (a dead
+ * form takes its line with it, CT-2); a treatment the descendant's current
+ * type no longer takes is cleared with its percentage, as a re-type clears it
+ * (CT-1). A fixed number of statements whatever the list's length: one lock,
+ * one read each of the live forms and lines, one write.
  */
 export async function restoreDescendantTax(
   manager: EntityManager,
   userId: string,
   entries: readonly DescendantTaxFields[],
 ): Promise<void> {
-  for (const entry of entries) {
-    const [row] = returnedRows<{ category_type: CategoryType }>(
-      await manager.query(
-        `SELECT category_type FROM categories
-          WHERE id = $1 AND user_id = $2
-            FOR UPDATE`,
-        [entry.id, userId],
-      ),
-    );
-    if (!row) continue;
-    const live = await withLiveCategoryReferences(manager, userId, entry.id, {
-      taxFormId: entry.taxFormId ?? null,
-      taxFormLineId: entry.taxFormLineId ?? null,
-    });
+  const unique = lastPerId(entries);
+  if (unique.length === 0) return;
+  const types = await lockCategoryTypes(
+    manager,
+    userId,
+    unique.map((entry) => entry.id),
+  );
+  const live = unique.filter((entry) => types.has(entry.id));
+  if (live.length === 0) return;
+
+  const distinct = (values: (string | null | undefined)[]) => [
+    ...new Set(values.filter((v): v is string => !!v)),
+  ];
+  const formIds = distinct(live.map((entry) => entry.taxFormId));
+  const lineIds = distinct(live.map((entry) => entry.taxFormLineId));
+  const liveForms = new Set(
+    formIds.length === 0
+      ? []
+      : returnedRows<{ id: string }>(
+          await manager.query(
+            `SELECT id FROM tax_forms WHERE user_id = $1 AND id = ANY($2::uuid[])`,
+            [userId, formIds],
+          ),
+        ).map((row) => row.id),
+  );
+  const lineForm = new Map(
+    lineIds.length === 0
+      ? []
+      : returnedRows<{ id: string; tax_form_id: string }>(
+          await manager.query(
+            `SELECT id, tax_form_id FROM tax_form_lines
+              WHERE user_id = $1 AND id = ANY($2::uuid[])`,
+            [userId, lineIds],
+          ),
+        ).map((row) => [row.id, row.tax_form_id]),
+  );
+
+  const rows = live.map((entry) => {
+    const formId =
+      entry.taxFormId && liveForms.has(entry.taxFormId)
+        ? entry.taxFormId
+        : null;
+    const lineId =
+      formId &&
+      entry.taxFormLineId &&
+      lineForm.get(entry.taxFormLineId) === formId
+        ? entry.taxFormLineId
+        : null;
     const treatment =
       entry.taxTreatment &&
-      taxTreatmentFits(entry.taxTreatment, row.category_type)
+      taxTreatmentFits(entry.taxTreatment, types.get(entry.id) as CategoryType)
         ? entry.taxTreatment
         : null;
-    await manager.query(
-      `UPDATE categories
-          SET tax_include = $3, tax_treatment = $4, tax_percentage = $5,
-              tax_form_id = $6, tax_form_line_id = $7, tax_form_copy = $8
-        WHERE id = $1 AND user_id = $2`,
-      [
-        entry.id,
-        userId,
-        entry.taxInclude === true,
-        treatment,
-        treatment === null ? null : (entry.taxPercentage ?? null),
-        live.taxFormId,
-        live.taxFormLineId,
-        entry.taxFormCopy ?? null,
-      ],
-    );
+    return {
+      id: entry.id,
+      include: entry.taxInclude === true,
+      treatment,
+      percentage: treatment === null ? null : (entry.taxPercentage ?? null),
+      formId,
+      lineId,
+      copy: entry.taxFormCopy ?? null,
+    };
+  });
+  await manager.query(
+    `UPDATE categories c
+        SET tax_include = v.tax_include, tax_treatment = v.tax_treatment,
+            tax_percentage = v.tax_percentage, tax_form_id = v.tax_form_id,
+            tax_form_line_id = v.tax_form_line_id,
+            tax_form_copy = v.tax_form_copy
+       FROM unnest($2::uuid[], $3::boolean[], $4::text[], $5::numeric[],
+                   $6::uuid[], $7::uuid[], $8::text[])
+            AS v(id, tax_include, tax_treatment, tax_percentage, tax_form_id,
+                 tax_form_line_id, tax_form_copy)
+      WHERE c.id = v.id AND c.user_id = $1`,
+    [
+      userId,
+      rows.map((row) => row.id),
+      rows.map((row) => row.include),
+      rows.map((row) => row.treatment),
+      rows.map((row) => row.percentage),
+      rows.map((row) => row.formId),
+      rows.map((row) => row.lineId),
+      rows.map((row) => row.copy),
+    ],
+  );
+}
+
+/**
+ * A descendant's budget mark or tax treatment that a move or a type change
+ * cleared because the new type did not take it (CT-1), as the edit's undo
+ * entry keeps it: a treatment with the percentage cleared beside it.
+ */
+export interface ClearedDescendantValue {
+  id: string;
+  field: "budgetMark" | "taxTreatment";
+  previous: string;
+  previousPercentage?: number | null;
+}
+
+/**
+ * The descendants' values a move or type change cleared, when the snapshot
+ * carries them. Only the edit's `beforeData` does: a redo re-types the
+ * subtree and the clear runs again, so the redo side needs no list. Like
+ * `descendantTax`, it is not a column and is stripped before the replay.
+ */
+export function clearedDescendantsOf(
+  snapshot: Record<string, any> | null | undefined,
+): ClearedDescendantValue[] | null {
+  const list = snapshot?.clearedDescendants;
+  return Array.isArray(list) && list.length > 0 ? list : null;
+}
+
+/**
+ * Write back the marks and treatments a move or type change cleared from the
+ * descendants, once the undo has restored the category's type (and the
+ * trigger the subtree's). Each goes back only where the restored type takes
+ * it (CT-1); a descendant deleted since is skipped. One lock, one write.
+ */
+export async function restoreClearedDescendants(
+  manager: EntityManager,
+  userId: string,
+  entries: readonly ClearedDescendantValue[],
+): Promise<void> {
+  if (entries.length === 0) return;
+  const types = await lockCategoryTypes(manager, userId, [
+    ...new Set(entries.map((entry) => entry.id)),
+  ]);
+  const writes = new Map<
+    string,
+    {
+      mark?: BudgetMark;
+      treatment?: { value: TaxTreatment; percentage: number | null };
+    }
+  >();
+  for (const entry of entries) {
+    const type = types.get(entry.id);
+    if (!type) continue;
+    const write = writes.get(entry.id) ?? {};
+    if (entry.field === "budgetMark") {
+      const mark = entry.previous as BudgetMark;
+      if (budgetMarkFits(mark, type)) write.mark = mark;
+    } else {
+      const treatment = entry.previous as TaxTreatment;
+      if (taxTreatmentFits(treatment, type)) {
+        write.treatment = {
+          value: treatment,
+          percentage: treatmentTakesPercentage(treatment)
+            ? (entry.previousPercentage ?? null)
+            : null,
+        };
+      }
+    }
+    writes.set(entry.id, write);
   }
+  const rows = [...writes.entries()].filter(
+    ([, write]) => write.mark !== undefined || write.treatment !== undefined,
+  );
+  if (rows.length === 0) return;
+  await manager.query(
+    `UPDATE categories c
+        SET budget_mark = CASE WHEN v.set_mark THEN v.budget_mark
+                               ELSE c.budget_mark END,
+            tax_treatment = CASE WHEN v.set_treatment THEN v.tax_treatment
+                                 ELSE c.tax_treatment END,
+            tax_percentage = CASE WHEN v.set_treatment THEN v.tax_percentage
+                                  ELSE c.tax_percentage END
+       FROM unnest($2::uuid[], $3::boolean[], $4::text[], $5::boolean[],
+                   $6::text[], $7::numeric[])
+            AS v(id, set_mark, budget_mark, set_treatment, tax_treatment,
+                 tax_percentage)
+      WHERE c.id = v.id AND c.user_id = $1`,
+    [
+      userId,
+      rows.map(([id]) => id),
+      rows.map(([, write]) => write.mark !== undefined),
+      rows.map(([, write]) => write.mark ?? null),
+      rows.map(([, write]) => write.treatment !== undefined),
+      rows.map(([, write]) => write.treatment?.value ?? null),
+      rows.map(([, write]) => write.treatment?.percentage ?? null),
+    ],
+  );
 }

@@ -464,7 +464,7 @@ describe('CategoryForm automatic sign', () => {
     });
 
     it('creates a group, a form and a line inline', async () => {
-      vi.mocked(categoryGroupsApi.create).mockResolvedValue({ id: 'g9', name: 'Home', description: null, createdAt: '', categoryCount: 0 });
+      vi.mocked(categoryGroupsApi.create).mockResolvedValue({ id: 'g9', name: 'Home', description: null, createdAt: '', categoryCount: 0, customReportCount: 0 });
       vi.mocked(taxFormsApi.create).mockResolvedValue({ ...forms[0], id: 'f9', name: 'Form 9', lines: [] } as any);
       vi.mocked(taxFormsApi.createLine).mockResolvedValue({ id: 'l9', taxFormId: 'f9', lineNumber: null, name: 'Line 9', externalRef: null, createdAt: '', categoryCount: 0 });
       const onSubmit = await renderEdit(base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE' }));

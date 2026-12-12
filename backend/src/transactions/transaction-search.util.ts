@@ -219,26 +219,37 @@ function categoryArms(ctx: ClauseContext, match: TextMatch): string {
  *
  * The set is uncorrelated: it names no column of the outer row, so PostgreSQL
  * builds it once per query and probes it per row, rather than re-walking the
- * tree inside an EXISTS for every transaction and split line. It reads every
- * category the caller's row-level security lets it see, as the other
- * relational arms do.
+ * tree inside an EXISTS for every transaction and split line.
+ *
+ * It carries its own owner predicate, because row-level security is defence
+ * in depth and `RLS_MODE=off` is the default
+ * (docs/row-level-security-contract.md): each row of the set is a
+ * `(user_id, id)` pair, the anchor's group and category share an owner, the
+ * walk descends only into children of the same owner, and the probe pairs the
+ * category with the OUTER transaction's owner. So a category matches only for
+ * a row its own owner owns, whoever searches: a delegate reading an owner's
+ * joint account matches the owner's categories (the rows are the owner's),
+ * as the correlated arms above do by following the row's own foreign key.
+ * The owner comes from the row rather than from the caller's id, which would
+ * be the delegate's on a joint register and match none of the owner's groups.
  */
 function effectiveGroupCategoryIdsSql(match: TextMatch): string {
   return (
-    `WITH RECURSIVE search_eg(id, depth) AS (` +
-    `SELECT search_eg_c.id, 0 FROM categories search_eg_c JOIN category_groups search_eg_g ON search_eg_g.id = search_eg_c.category_group_id WHERE ${match("search_eg_g.name")} ` +
+    `WITH RECURSIVE search_eg(user_id, id, depth) AS (` +
+    `SELECT search_eg_c.user_id, search_eg_c.id, 0 FROM categories search_eg_c JOIN category_groups search_eg_g ON search_eg_g.id = search_eg_c.category_group_id AND search_eg_g.user_id = search_eg_c.user_id WHERE ${match("search_eg_g.name")} ` +
     `UNION ALL ` +
-    `SELECT search_eg_k.id, search_eg_p.depth + 1 FROM search_eg search_eg_p JOIN categories search_eg_k ON search_eg_k.parent_id = search_eg_p.id WHERE search_eg_k.category_group_id IS NULL AND search_eg_p.depth < 20) ` +
-    `SELECT search_eg.id FROM search_eg`
+    `SELECT search_eg_k.user_id, search_eg_k.id, search_eg_p.depth + 1 FROM search_eg search_eg_p JOIN categories search_eg_k ON search_eg_k.parent_id = search_eg_p.id AND search_eg_k.user_id = search_eg_p.user_id WHERE search_eg_k.category_group_id IS NULL AND search_eg_p.depth < 20) ` +
+    `SELECT search_eg.user_id, search_eg.id FROM search_eg`
   );
 }
 
 function groupArms(ctx: ClauseContext, match: TextMatch): string {
   const ids = effectiveGroupCategoryIdsSql(match);
+  const owner = `${ctx.t}.user_id`;
   return anyOf(
     ctx,
-    [`${ctx.t}.category_id IN (${ids})`],
-    [`${SPLIT_ROW}.category_id IN (${ids})`],
+    [`(${owner}, ${ctx.t}.category_id) IN (${ids})`],
+    [`(${owner}, ${SPLIT_ROW}.category_id) IN (${ids})`],
   );
 }
 

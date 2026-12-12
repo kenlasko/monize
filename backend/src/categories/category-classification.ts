@@ -45,6 +45,27 @@ export interface ClearedCategoryValue {
 }
 
 /**
+ * A cleared value as a move's undo entry keeps it: a tax treatment carries the
+ * percentage cleared with it, so the undo can write both back. The response's
+ * `clearedValues` omit it (`publicClearedValue`).
+ */
+export interface ClearedCategoryValueRecord extends ClearedCategoryValue {
+  readonly previousPercentage?: number | null;
+}
+
+/** The response shape of a cleared value: the record without its percentage. */
+export function publicClearedValue(
+  value: ClearedCategoryValueRecord,
+): ClearedCategoryValue {
+  return {
+    categoryId: value.categoryId,
+    name: value.name,
+    field: value.field,
+    previous: value.previous,
+  };
+}
+
+/**
  * Optional text as stored: trimmed, and null when nothing is left.
  * `undefined` (not in the request) stays `undefined`.
  */
@@ -72,6 +93,16 @@ export function categoryGroupNotFound(id: string): NotFoundException {
     tr("errors.categoryGroups.notFound", `Category group ${id} not found`, {
       id,
     }),
+  );
+}
+
+export function categoryGroupInReports(count: number): ConflictException {
+  return new ConflictException(
+    tr(
+      "errors.categoryGroups.inReports",
+      `${count} saved custom reports filter on this group; delete with clearReferences=true to remove it from their filters`,
+      { count },
+    ),
   );
 }
 
@@ -422,12 +453,13 @@ export async function clearUnfitTaxTreatments(
   m: EntityManager,
   userId: string,
   rootId: string,
-): Promise<ClearedCategoryValue[]> {
+): Promise<ClearedCategoryValueRecord[]> {
   const candidates = returnedRows<{
     id: string;
     name: string;
     category_type: CategoryType;
     tax_treatment: TaxTreatment;
+    tax_percentage: string | number | null;
   }>(
     await m.query(
       `WITH RECURSIVE sub AS (
@@ -437,7 +469,8 @@ export async function clearUnfitTaxTreatments(
            JOIN sub ON c.parent_id = sub.id
           WHERE c.user_id = $1 AND sub.depth < 64
        )
-       SELECT c.id, c.name, c.category_type, c.tax_treatment
+       SELECT c.id, c.name, c.category_type, c.tax_treatment,
+              c.tax_percentage
          FROM categories c
         WHERE c.id IN (SELECT id FROM sub) AND c.tax_treatment IS NOT NULL
         ORDER BY c.id
@@ -462,6 +495,10 @@ export async function clearUnfitTaxTreatments(
     name: row.name,
     field: "taxTreatment",
     previous: row.tax_treatment,
+    previousPercentage:
+      row.tax_percentage === null || row.tax_percentage === undefined
+        ? null
+        : Number(row.tax_percentage),
   }));
 }
 

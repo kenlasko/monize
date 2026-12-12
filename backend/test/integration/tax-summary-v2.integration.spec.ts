@@ -80,6 +80,7 @@ describe("Tax Summary v2 (integration)", () => {
     await cleanTables(db, [
       "action_history",
       "transaction_attachments",
+      "warranties",
       "transaction_splits",
       "transactions",
       "accounts",
@@ -313,5 +314,49 @@ describe("Tax Summary v2 (integration)", () => {
       withAttachmentCount: 1,
     });
     expect(result.untrackedCategoryCount).toBe(1);
+  });
+
+  /**
+   * The receipt set is uncorrelated, so it binds its own owner on the
+   * attachment and on the warranty it reaches through: this suite runs at
+   * `RLS_MODE=off`, the default, where nothing else would. A second user's
+   * rows are planted against this user's transaction; neither may count it
+   * as receipted.
+   */
+  it("counts only the user's own receipts, reached through the user's own warranties", async () => {
+    const otherId = (await createTestUserDirect(db)).id;
+    const target = (await create({
+      transactionDate: "2025-05-01",
+      amount: -25,
+      categoryId: medical,
+    })) as { id: string };
+    // The other user's attachment naming this user's transaction.
+    await db.query(
+      `INSERT INTO transaction_attachments
+         (user_id, transaction_id, filename, content_type, byte_size, sha256, storage_key)
+       VALUES ($1, $2, 'foreign', 'image/png', 10, $3, 'foreign-key')`,
+      [otherId, target.id, "b".repeat(64)],
+    );
+    // This user's document on the other user's warranty, which links this
+    // user's transaction.
+    const [{ id: warranty }] = await db.query(
+      `INSERT INTO warranties (user_id, name, transaction_id, purchase_date, is_lifetime)
+       VALUES ($1, 'Foreign warranty', $2, '2025-05-01', true) RETURNING id`,
+      [otherId, target.id],
+    );
+    await db.query(
+      `INSERT INTO transaction_attachments
+         (user_id, warranty_id, filename, content_type, byte_size, sha256, storage_key)
+       VALUES ($1, $2, 'via-warranty', 'image/png', 10, $3, 'via-warranty-key')`,
+      [userId, warranty, "c".repeat(64)],
+    );
+
+    const result = await summary();
+
+    expect(section(result, "CREDIT")!.forms[0].lines[0]).toMatchObject({
+      total: 25,
+      transactionCount: 1,
+      withAttachmentCount: 0,
+    });
   });
 });

@@ -5,7 +5,10 @@ import {
 } from "@nestjs/common";
 import { I18nService } from "nestjs-i18n";
 import { tr, translateInLocale } from "../i18n/translate";
-import { categoryAttributeSnapshot } from "./category-undo-snapshot";
+import {
+  type ClearedDescendantValue,
+  categoryAttributeSnapshot,
+} from "./category-undo-snapshot";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
 import { IsNull, DataSource, EntityManager } from "typeorm";
 import { Category } from "./entities/category.entity";
@@ -69,6 +72,8 @@ import {
 import {
   ABBREVIATION_UNIQUE_INDEX,
   ClearedCategoryValue,
+  type ClearedCategoryValueRecord,
+  publicClearedValue,
   abbreviationConflict,
   assertAbbreviationFree,
   assertBudgetMarkFits,
@@ -1037,13 +1042,15 @@ export class CategoriesService {
       () => m.save(Category, category),
       abbreviation,
     );
-    let clearedValues: ClearedCategoryValue[] = [];
+    let clearedValues: ClearedCategoryValueRecord[] = [];
     if (retyped || moved) {
       await this.updateDescendantTypes(userId, id, newType, m);
       // A mark the new type does not take, on the category or a descendant,
       // is cleared in this transaction and reported (CT-1).
-      clearedValues = await clearUnfitBudgetMarks(m, userId, id);
-      clearedValues.push(...(await clearUnfitTaxTreatments(m, userId, id)));
+      clearedValues = [
+        ...(await clearUnfitBudgetMarks(m, userId, id)),
+        ...(await clearUnfitTaxTreatments(m, userId, id)),
+      ];
       for (const cleared of clearedValues) {
         if (cleared.categoryId !== id) continue;
         if (cleared.field === "budgetMark") savedCategory.budgetMark = null;
@@ -1067,16 +1074,31 @@ export class CategoriesService {
       descendantTax = change.previous;
     }
 
+    // The category's own cleared values are in `beforeData` already; its
+    // descendants' are listed, so an undo of the move or type change writes
+    // them back once the type is restored (`restoreClearedDescendants`).
+    const clearedDescendants: ClearedDescendantValue[] = clearedValues
+      .filter((cleared) => cleared.categoryId !== id)
+      .map((cleared) => ({
+        id: cleared.categoryId,
+        field: cleared.field,
+        previous: cleared.previous,
+        ...(cleared.field === "taxTreatment" && {
+          previousPercentage: cleared.previousPercentage ?? null,
+        }),
+      }));
+
     return {
       saved: savedCategory,
       // The descendants the copy rewrote ride in the undo entry beside the
       // category's own columns, as a delete's `movedRows` does, so an undo
       // restores them too (`restoreDescendantTax`).
-      beforeData:
-        descendantTax.length > 0
-          ? { ...beforeData, descendantTax }
-          : beforeData,
-      clearedValues,
+      beforeData: {
+        ...beforeData,
+        ...(descendantTax.length > 0 && { descendantTax }),
+        ...(clearedDescendants.length > 0 && { clearedDescendants }),
+      },
+      clearedValues: clearedValues.map(publicClearedValue),
       taxAppliedToDescendants,
       descendantTaxIds: descendantTax.map((entry) => entry.id),
     };

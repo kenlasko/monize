@@ -209,12 +209,32 @@ describe("buildTransactionSearchWhere", () => {
         const walks = sql.split("IN (WITH RECURSIVE").slice(1);
         expect(walks).toHaveLength(2);
         for (const walk of walks) {
-          const body = walk.slice(0, walk.indexOf("SELECT search_eg.id"));
+          const body = walk.slice(
+            0,
+            walk.indexOf("SELECT search_eg.user_id, search_eg.id"),
+          );
           expect(body).not.toContain("transaction.");
           expect(body).not.toContain("search_sx.");
         }
-        expect(sql).toContain("transaction.category_id IN (WITH RECURSIVE");
-        expect(sql).toContain("search_sx.category_id IN (WITH RECURSIVE");
+        expect(sql).toContain(
+          "(transaction.user_id, transaction.category_id) IN (WITH RECURSIVE",
+        );
+        expect(sql).toContain(
+          "(transaction.user_id, search_sx.category_id) IN (WITH RECURSIVE",
+        );
+      });
+
+      // RLS is defence in depth (RLS_MODE=off is the default): the set binds
+      // its own owner, in the anchor, the walk and the probe.
+      it("scopes the set to the row's owner", () => {
+        const { sql } = build("group:auto");
+        expect(sql).toContain(
+          "search_eg_g.id = search_eg_c.category_group_id AND search_eg_g.user_id = search_eg_c.user_id",
+        );
+        expect(sql).toContain(
+          "search_eg_k.parent_id = search_eg_p.id AND search_eg_k.user_id = search_eg_p.user_id",
+        );
+        expect(sql).not.toMatch(/(?<!, )\b\w+\.category_id IN \(WITH/);
       });
 
       it("matches exactly, trimmed and case-insensitively", () => {

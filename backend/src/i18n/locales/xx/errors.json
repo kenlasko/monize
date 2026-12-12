@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "[XX-Category group {{ id }} not found-XX]",
+    "inReports": "[XX-{{ count }} saved custom reports filter on this group; delete with clearReferences=true to remove it from their filters-XX]",
     "nameConflict": "[XX-A category group named \"{{ name }}\" already exists-XX]",
     "unknownName": "[XX-No category group named \"{{ name }}\". Use a group name list_categories returns, or \"No group\".-XX]"
   },

@@ -117,7 +117,7 @@ Every category response adds: `categoryGroupId`, `effectiveCategoryGroupId`, `ef
 
 ### 8.2 Groups, forms, lines
 
-- `GET/POST/PATCH/DELETE /category-groups`. A list item carries `categoryCount`. Delete clears the reference on the group's categories (ON DELETE SET NULL); the UI names the count before deleting.
+- `GET/POST/PATCH/DELETE /category-groups`. A list item carries `categoryCount` and `customReportCount`. Delete clears the reference on the group's categories (ON DELETE SET NULL); the UI names both counts before deleting. A group a saved custom report's `filters.categoryGroupIds` names (no foreign key) answers 409 with the report count unless `?clearReferences=true`, which removes the id from those filters in the delete's transaction, dropping the key when none is left. A filter id that names no live group (a report saved after the delete) is ignored, and a filter of dead ids only reads as no group filter (`backend/src/reports/category-group-scope.ts`).
 - `GET/POST/PATCH/DELETE /tax-forms` and `/tax-forms/:id/lines`. `GET /tax-forms?search=` matches the form name, line name and line number, for the dropdown search. Deleting a form or line that is in use answers 409 with the category count unless `?clearReferences=true`.
 
 ### 8.3 Tax Summary response (replaces the current `TaxSummaryResponse` shape)

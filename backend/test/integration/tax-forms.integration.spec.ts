@@ -431,5 +431,59 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       expect(await stored(kidC.id)).toEqual(applied);
       expect(await stored(root.id)).toEqual(applied);
     });
+
+    // The edit clears the descendants' unfit values across the subtree; its
+    // undo entry lists them, because the root's own snapshot holds only the
+    // root's (CT-1).
+    it("undo of a move restores the marks and treatments it cleared below, with the percentage, and redo clears them again", async () => {
+      const health = await createCategory({ name: "Health", type: "expense" });
+      const dental = await createCategory({
+        name: "Dental",
+        parentId: health.id,
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxPercentage: 50,
+      });
+      const vision = await createCategory({
+        name: "Vision",
+        parentId: health.id,
+        budgetMark: "NEED",
+      });
+      const salary = await createCategory({ name: "Salary", type: "income" });
+      const marks = async () =>
+        (
+          await db.query(
+            `SELECT name, category_type AS "type", budget_mark AS "mark",
+                    tax_treatment AS "treatment", tax_percentage::float AS "pct"
+               FROM categories WHERE id = ANY($1::uuid[]) ORDER BY name`,
+            [[dental.id, vision.id]],
+          )
+        ).map((row: Record<string, unknown>) => Object.values(row));
+      const before = [
+        ["Dental", "expense", null, "DEDUCTIBLE", 50],
+        ["Vision", "expense", "NEED", null, null],
+      ];
+      const cleared = [
+        ["Dental", "income", null, null, null],
+        ["Vision", "income", null, null, null],
+      ];
+      expect(await marks()).toEqual(before);
+
+      const moved = await updateCategory(health.id, { parentId: salary.id });
+      expect(moved.clearedValues.map((v) => [v.name, v.field])).toEqual(
+        expect.arrayContaining([
+          ["Dental", "taxTreatment"],
+          ["Vision", "budgetMark"],
+        ]),
+      );
+      expect(await marks()).toEqual(cleared);
+
+      await settlePendingHistoryWrites();
+      await asUser(() => history.undo(userId));
+      expect(await marks()).toEqual(before);
+
+      await asUser(() => history.redo(userId));
+      expect(await marks()).toEqual(cleared);
+    });
   });
 });

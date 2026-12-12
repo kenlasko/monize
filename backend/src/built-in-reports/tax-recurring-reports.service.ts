@@ -156,11 +156,17 @@ export class TaxRecurringReportsService {
     // Receipt coverage: one aggregate over the attachments a transaction
     // reaches (its own, or a linked warranty's; the scan original hidden), the
     // `has:attachment` rule of attachment-parent.ts, joined to every branch.
+    // The set is scanned uncorrelated, so it carries its own owner predicate
+    // on the attachment and on the warranty it reaches through: row-level
+    // security is defence in depth, and RLS_MODE=off is the default
+    // (docs/row-level-security-contract.md).
     const attached = `(
         SELECT DISTINCT ${reachedTransactionIdSql("ta", "w")} AS transaction_id
           FROM transaction_attachments ta
-          LEFT JOIN warranties w ON ${reachingWarrantyJoinSql("ta", "w")}
-         WHERE ${primaryAttachmentSql("ta")}
+          LEFT JOIN warranties w
+            ON ${reachingWarrantyJoinSql("ta", "w")} AND w.user_id = $1
+         WHERE ta.user_id = $1
+           AND ${primaryAttachmentSql("ta")}
       )`;
 
     const query = `
