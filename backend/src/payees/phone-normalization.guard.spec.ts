@@ -100,8 +100,9 @@ const NORMALIZING_DOORS: Record<string, string> = {
 const PASSES_THROUGH: Record<string, string> = {
   "ai/actions/ai-actions.service.ts":
     "builds a CreatePayeeDto/UpdatePayeeDto and calls PayeesService, which normalizes; it holds no Payee repository",
-  "mcp/tools/payees.tool.ts":
-    "builds tool rows and calls PayeesService, which normalizes; it holds no Payee repository",
+  // Was mcp/tools/payees.tool.ts: its payee edit commits moved here (#3008).
+  "ai/actions/payee-commit-args.ts":
+    "builds the UpdatePayeeDto every payee edit card commits and calls PayeesService.update, which normalizes; it holds no Payee repository",
   "database/demo-seed.service.ts":
     "writes the fixed demo payee numbers from demo-seed-data/payees.ts, whose spec asserts each one already equals its own normalized stored form",
 };
