@@ -492,7 +492,7 @@
     },
     "unknownKnownPart": "Nieznane ({amount} znane)",
     "partialRow": "(częściowe: brakuje kursu wymiany)",
-    "drillGroupFilterNote": "Wiersze nie otwierają rejestru, ponieważ ten raport jest ograniczony do kilku grup kategorii, a wyszukiwanie transakcji nie potrafi ich połączyć. Ogranicz go do jednej grupy, aby je włączyć.",
+    "drillGroupFilterNote": "Wiersze nie otwierają rejestru, ponieważ wyszukiwanie transakcji nie może wyrazić filtra grup kategorii tego raportu: łączy Brak grupy z innymi grupami, wskazuje grupę z * w nazwie lub wydłużyłoby wyszukiwanie ponad limit. Zmień filtr, aby je włączyć.",
     "truncatedNotice": "Ten raport osiągnął limit wierszy i pokazuje tylko najstarsze wiersze, więc jego wartości są niepełne. Zawęź okres lub filtry, aby zobaczyć wszystkie wiersze.",
     "toasts": {
       "loadFailed": "Nie udało się załadować raportu",

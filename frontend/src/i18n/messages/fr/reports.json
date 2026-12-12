@@ -492,7 +492,7 @@
     },
     "unknownKnownPart": "Inconnu ({amount} connu)",
     "partialRow": "(partiel : un taux de change est manquant)",
-    "drillGroupFilterNote": "Les lignes n'ouvrent pas le registre car ce rapport est limité à plusieurs groupes de catégories, qu'une recherche de transactions ne peut pas combiner. Limitez-le à un seul groupe pour les activer.",
+    "drillGroupFilterNote": "Les lignes n’ouvrent pas le registre, car une recherche de transactions ne peut pas exprimer le filtre de groupes de catégories de ce rapport : il combine Aucun groupe avec d’autres groupes, nomme un groupe dont le nom contient *, ou rendrait la recherche trop longue. Modifiez le filtre pour les activer.",
     "truncatedNotice": "Ce rapport a atteint la limite de lignes et n'affiche que les plus anciennes, ses chiffres sont donc partiels. Réduisez la période ou les filtres pour tout voir.",
     "toasts": {
       "loadFailed": "Impossible de charger le rapport",

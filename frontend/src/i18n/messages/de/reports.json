@@ -492,7 +492,7 @@
     },
     "unknownKnownPart": "Unbekannt ({amount} bekannt)",
     "partialRow": "(teilweise: ein Wechselkurs fehlt)",
-    "drillGroupFilterNote": "Die Zeilen öffnen das Register nicht, weil dieser Bericht auf mehrere Kategoriegruppen beschränkt ist, die eine Transaktionssuche nicht kombinieren kann. Beschränken Sie ihn auf eine Gruppe, um sie zu aktivieren.",
+    "drillGroupFilterNote": "Zeilen öffnen das Buchungsregister nicht, weil eine Buchungssuche den Kategoriegruppenfilter dieses Berichts nicht ausdrücken kann: Er kombiniert „Keine Gruppe“ mit anderen Gruppen, nennt eine Gruppe mit * im Namen oder würde die Suche zu lang machen. Ändern Sie den Filter, um sie zu aktivieren.",
     "truncatedNotice": "Dieser Bericht hat das Zeilenlimit erreicht und zeigt nur die ältesten Zeilen, daher sind seine Zahlen unvollständig. Grenzen Sie den Zeitraum oder die Filter ein, um alle zu sehen.",
     "toasts": {
       "loadFailed": "Bericht konnte nicht geladen werden",

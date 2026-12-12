@@ -731,6 +731,7 @@
       "fieldExact": "Odbiorca to dokładnie Costco",
       "groupContains": "Grupa kategorii zawiera koszty stałe; nazwę ze spacjami ujmij w cudzysłów",
       "noGroup": "Kategoria bez grupy",
+      "groupAnyOf": "Grupa kategorii to dokładnie Dom lub Podróże; połącz nazwy w cudzysłowie znakiem |",
       "reference": "Numer czeku lub referencji dokładnie 10",
       "wildcard": "Referencja zaczyna się od 10",
       "amountOver": "Kwota powyżej 100",
@@ -761,6 +762,11 @@
     "empty": "{raw} (puste, pominięte)",
     "status": "Status to {value}",
     "any": "„{value}” w dowolnym polu",
+    "listItem": "„{value}”",
+    "anyOf": {
+      "contains": "{field} zawiera {values}",
+      "exact": "{field} to {values}"
+    },
     "fields": {
       "payee": "Odbiorca",
       "memo": "Notatka",

@@ -731,6 +731,7 @@
       "fieldExact": "Begunstigde is precies Costco",
       "groupContains": "Categoriegroep bevat vaste lasten; zet een naam met spaties tussen aanhalingstekens",
       "noGroup": "Categorie zonder groep",
+      "groupAnyOf": "Categoriegroep is precies Huis of Reizen; verbind namen tussen aanhalingstekens met |",
       "reference": "Cheque- of referentienummer precies 10",
       "wildcard": "Referentie begint met 10",
       "amountOver": "Bedrag boven 100",
@@ -761,6 +762,11 @@
     "empty": "{raw} (leeg, genegeerd)",
     "status": "Status is {value}",
     "any": "‘{value}’ overal",
+    "listItem": "‘{value}’",
+    "anyOf": {
+      "contains": "{field} bevat {values}",
+      "exact": "{field} is {values}"
+    },
     "fields": {
       "payee": "Begunstigde",
       "memo": "Notitie",

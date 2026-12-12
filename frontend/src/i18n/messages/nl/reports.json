@@ -492,7 +492,7 @@
     },
     "unknownKnownPart": "Onbekend ({amount} bekend)",
     "partialRow": "(gedeeltelijk: een wisselkoers ontbreekt)",
-    "drillGroupFilterNote": "Rijen openen het register niet omdat dit rapport beperkt is tot meerdere categoriegroepen, die een transactiezoekopdracht niet kan combineren. Beperk het tot één groep om ze in te schakelen.",
+    "drillGroupFilterNote": "Rijen openen het register niet, omdat een transactiezoekopdracht het categoriegroepfilter van dit rapport niet kan uitdrukken: het combineert Geen groep met andere groepen, noemt een groep met * in de naam of zou de zoekopdracht te lang maken. Wijzig het filter om ze in te schakelen.",
     "truncatedNotice": "Dit rapport heeft de rijlimiet bereikt en toont alleen de oudste rijen, dus de cijfers zijn onvolledig. Beperk de periode of de filters om alles te zien.",
     "toasts": {
       "loadFailed": "Rapport kon niet worden geladen",

@@ -731,6 +731,7 @@
       "fieldExact": "Alıcı tam olarak Costco",
       "groupContains": "Kategori grubu \"sabit giderler\" içerir; boşluklu adı tırnak içine alın",
       "noGroup": "Grubu olmayan kategori",
+      "groupAnyOf": "Kategori grubu tam olarak Ev veya Seyahat; tırnak içindeki adları | ile birleştirin",
       "reference": "Çek veya referans numarası tam olarak 10",
       "wildcard": "Referans 10 ile başlar",
       "amountOver": "Tutar 100'ün üzerinde",
@@ -761,6 +762,11 @@
     "empty": "{raw} (boş, yok sayıldı)",
     "status": "Durum {value}",
     "any": "Herhangi bir yerde “{value}”",
+    "listItem": "“{value}”",
+    "anyOf": {
+      "contains": "{field} {values} içerir",
+      "exact": "{field} {values}"
+    },
     "fields": {
       "payee": "Alıcı",
       "memo": "Not",

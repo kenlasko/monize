@@ -731,6 +731,7 @@
       "fieldExact": "Người nhận đúng là Costco",
       "groupContains": "Nhóm danh mục chứa fixed costs; đặt tên có dấu cách trong dấu ngoặc kép",
       "noGroup": "Danh mục không thuộc nhóm nào",
+      "groupAnyOf": "Nhóm danh mục chính xác là Home hoặc Travel; nối các tên trong ngoặc kép bằng |",
       "reference": "Số séc hoặc số tham chiếu đúng 10",
       "wildcard": "Tham chiếu bắt đầu bằng 10",
       "amountOver": "Số tiền trên 100",
@@ -761,6 +762,11 @@
     "empty": "{raw} (trống, bỏ qua)",
     "status": "Trạng thái là {value}",
     "any": "“{value}” ở bất kỳ đâu",
+    "listItem": "“{value}”",
+    "anyOf": {
+      "contains": "{field} chứa {values}",
+      "exact": "{field} là {values}"
+    },
     "fields": {
       "payee": "Người nhận",
       "memo": "Ghi chú",

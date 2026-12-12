@@ -731,6 +731,7 @@
       "fieldExact": "수취인이 정확히 Costco",
       "groupContains": "카테고리 그룹에 고정비 포함. 공백이 있는 이름은 따옴표로 묶으세요",
       "noGroup": "그룹이 없는 카테고리",
+      "groupAnyOf": "카테고리 그룹이 정확히 Home 또는 Travel; 따옴표로 묶은 이름을 |로 연결하세요",
       "reference": "수표 또는 참조 번호가 정확히 10",
       "wildcard": "참조 번호가 10으로 시작",
       "amountOver": "금액이 100 초과",
@@ -761,6 +762,11 @@
     "empty": "{raw} (비어 있어 무시함)",
     "status": "상태가 {value}",
     "any": "모든 항목에서 “{value}”",
+    "listItem": "“{value}”",
+    "anyOf": {
+      "contains": "{field}에 {values} 포함",
+      "exact": "{field}이(가) {values}"
+    },
     "fields": {
       "payee": "수취인",
       "memo": "메모",

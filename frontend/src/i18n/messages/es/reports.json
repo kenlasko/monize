@@ -492,7 +492,7 @@
     },
     "unknownKnownPart": "Desconocido ({amount} conocido)",
     "partialRow": "(parcial: falta un tipo de cambio)",
-    "drillGroupFilterNote": "Las filas no abren el registro porque este informe está limitado a varios grupos de categorías, que una búsqueda de transacciones no puede combinar. Limítalo a un grupo para activarlas.",
+    "drillGroupFilterNote": "Las filas no abren el registro porque una búsqueda de transacciones no puede expresar el filtro de grupos de categorías de este informe: combina Sin grupo con otros grupos, nombra un grupo con * en su nombre o haría la búsqueda demasiado larga. Cambia el filtro para activarlas.",
     "truncatedNotice": "Este informe alcanzó el límite de filas y solo muestra las más antiguas, por lo que sus cifras son parciales. Acote el período o los filtros para verlas todas.",
     "toasts": {
       "loadFailed": "Error al cargar el informe",

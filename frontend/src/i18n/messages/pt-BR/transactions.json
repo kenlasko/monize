@@ -731,6 +731,7 @@
       "fieldExact": "O favorecido é exatamente Costco",
       "groupContains": "O grupo de categorias contém custos fixos; use aspas em um nome com espaços",
       "noGroup": "Categoria sem grupo",
+      "groupAnyOf": "O grupo de categorias é exatamente Casa ou Viagens; junte os nomes entre aspas com |",
       "reference": "Número de cheque ou referência exatamente 10",
       "wildcard": "A referência começa com 10",
       "amountOver": "Valor acima de 100",
@@ -761,6 +762,11 @@
     "empty": "{raw} (vazio, ignorado)",
     "status": "Status é {value}",
     "any": "“{value}” em qualquer campo",
+    "listItem": "“{value}”",
+    "anyOf": {
+      "contains": "{field} contém {values}",
+      "exact": "{field} é {values}"
+    },
     "fields": {
       "payee": "Favorecido",
       "memo": "Nota",

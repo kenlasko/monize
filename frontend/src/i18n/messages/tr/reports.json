@@ -492,7 +492,7 @@
     },
     "unknownKnownPart": "Bilinmiyor ({amount} biliniyor)",
     "partialRow": "(kısmi: bir kur eksik)",
-    "drillGroupFilterNote": "Bu rapor birden fazla kategori grubuyla sınırlı olduğu ve işlem araması bunları birleştiremediği için satırlar kaydı açmaz. Etkinleştirmek için raporu tek bir grupla sınırlayın.",
+    "drillGroupFilterNote": "Satırlar kaydı açmaz, çünkü bir işlem araması bu raporun kategori grubu filtresini ifade edemez: Grup yok seçeneğini başka gruplarla birleştirir, adında * bulunan bir grubu içerir veya aramayı fazla uzatır. Etkinleştirmek için filtreyi değiştirin.",
     "truncatedNotice": "Bu rapor satır sınırına ulaştı ve yalnızca en eski satırları gösteriyor, bu yüzden rakamları kısmidir. Tümünü görmek için dönemi veya filtreleri daraltın.",
     "toasts": {
       "loadFailed": "Rapor yüklenemedi",

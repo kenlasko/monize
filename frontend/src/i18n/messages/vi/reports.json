@@ -492,7 +492,7 @@
     },
     "unknownKnownPart": "Không rõ (đã biết {amount})",
     "partialRow": "(một phần: thiếu tỷ giá)",
-    "drillGroupFilterNote": "Các hàng không mở sổ cái vì báo cáo này bị giới hạn ở nhiều nhóm danh mục, mà tìm kiếm giao dịch không thể kết hợp. Hãy giới hạn ở một nhóm để bật tính năng này.",
+    "drillGroupFilterNote": "Các dòng không mở sổ giao dịch vì tìm kiếm giao dịch không thể diễn đạt bộ lọc nhóm danh mục của báo cáo này: bộ lọc kết hợp Không có nhóm với các nhóm khác, nêu một nhóm có * trong tên, hoặc sẽ làm tìm kiếm quá dài. Hãy đổi bộ lọc để bật chúng.",
     "truncatedNotice": "Báo cáo này đã chạm giới hạn số dòng và chỉ hiển thị các dòng cũ nhất, nên số liệu chưa đầy đủ. Hãy thu hẹp khoảng thời gian hoặc bộ lọc để xem tất cả.",
     "toasts": {
       "loadFailed": "Không thể tải báo cáo",

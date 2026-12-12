@@ -492,7 +492,7 @@
     },
     "unknownKnownPart": "Tidak diketahui ({amount} diketahui)",
     "partialRow": "(sebagian: kurs hilang)",
-    "drillGroupFilterNote": "Baris tidak membuka register karena laporan ini dibatasi pada beberapa grup kategori, yang tidak dapat digabungkan oleh pencarian transaksi. Batasi ke satu grup untuk mengaktifkannya.",
+    "drillGroupFilterNote": "Baris tidak membuka register karena pencarian transaksi tidak dapat menyatakan filter grup kategori laporan ini: filter menggabungkan Tanpa grup dengan grup lain, menyebut grup dengan * pada namanya, atau akan membuat pencarian terlalu panjang. Ubah filter untuk mengaktifkannya.",
     "truncatedNotice": "Laporan ini mencapai batas baris dan hanya menampilkan baris terlama, sehingga angkanya parsial. Persempit periode atau filter untuk melihat semuanya.",
     "toasts": {
       "loadFailed": "Gagal memuat laporan",

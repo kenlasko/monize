@@ -731,6 +731,7 @@
       "fieldExact": "Le bénéficiaire est exactement Costco",
       "groupContains": "Le groupe de catégories contient charges fixes ; mettez entre guillemets un nom avec des espaces",
       "noGroup": "Catégorie sans groupe",
+      "groupAnyOf": "Le groupe de catégories est exactement Maison ou Voyages ; reliez les noms entre guillemets par |",
       "reference": "Numéro de chèque ou de référence exactement 10",
       "wildcard": "La référence commence par 10",
       "amountOver": "Montant supérieur à 100",
@@ -761,6 +762,11 @@
     "empty": "{raw} (vide, ignoré)",
     "status": "Statut est {value}",
     "any": "« {value} » partout",
+    "listItem": "« {value} »",
+    "anyOf": {
+      "contains": "{field} contient {values}",
+      "exact": "{field} est {values}"
+    },
     "fields": {
       "payee": "Bénéficiaire",
       "memo": "Note",
