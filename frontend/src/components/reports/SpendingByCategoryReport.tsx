@@ -72,6 +72,8 @@ type ChartDataItem = ChartDatum & {
   percentage?: number;
   /** A group row's member categories, sent to the register when the drill is exact. */
   drillCategoryIds?: string[];
+  /** A group row's total when some of its lines could not be converted: a subtotal, marked as one. */
+  partial?: ConvertedTotal;
 };
 
 /**
@@ -222,7 +224,13 @@ export function SpendingByCategoryReport() {
       return (response.categoryGroups ?? []).map((group) => {
         const drillCategoryIds = groupDrillCategoryIds(group, categoryTree) ?? undefined;
         const key = group.categoryGroupId ?? 'none';
+        // Read defensively: the server names what a group's total leaves out.
+        const { missingCurrencies = [], excludedCount = 0 } = group as {
+          missingCurrencies?: string[];
+          excludedCount?: number;
+        };
         return {
+          partial: excludedCount > 0 ? { value: group.total, missingCurrencies, excludedCount } : undefined,
           id: drillCategoryIds ? key : '',
           drillCategoryIds,
           name: group.categoryGroupName ?? t('categoryGroupReport.noGroup'),
@@ -267,9 +275,9 @@ export function SpendingByCategoryReport() {
   const reportingCurrency = response?.currency ?? defaultCurrency;
   const formatAmount = (amount: number) => formatCurrencyCompact(amount, reportingCurrency);
   const formatDetail = (item: ChartDataItem) =>
-    item.percentage === undefined
+    `${item.percentage === undefined
       ? formatAmount(item.value)
-      : `${formatAmount(item.value)} (${formatPercent(item.percentage, 1)})`;
+      : `${formatAmount(item.value)} (${formatPercent(item.percentage, 1)})`}${item.partial ? ' *' : ''}`;
   // The screen wraps the total in `PartialTotal`; the PDF card carries the same
   // fact as a note, since a document has no hover.
   const { noteFor } = usePartialTotalNote();
@@ -367,7 +375,15 @@ export function SpendingByCategoryReport() {
     ]);
     // Shares are over the known subtotal; the file says so, as the screen does.
     const note = partialDataNoticeText(t, { ...spendingTotal, displayCurrency: reportingCurrency });
-    exportToCsv('spending-by-category', headers, note ? [...rows, [], [note]] : rows);
+    // A group whose total leaves lines out is a subtotal; its row says so.
+    const groupNotes = sortedTableData.flatMap((item) => {
+      const text = item.partial
+        ? partialDataNoticeText(t, { ...item.partial, displayCurrency: reportingCurrency })
+        : null;
+      return text ? [[`${item.name}: ${text}`]] : [];
+    });
+    const notes = [...(note ? [[note]] : []), ...groupNotes];
+    exportToCsv('spending-by-category', headers, notes.length > 0 ? [...rows, [], ...notes] : rows);
   };
 
   const handleCategoryClick = (categoryId: string) => {
@@ -542,7 +558,13 @@ export function SpendingByCategoryReport() {
                         {/* The amount is the headline: the left of line 2. */}
                         <td role="cell" className={`${CELL_PLACEMENT.value} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
                           <CellLabel className={CAPTION_CLASS}>{columns.value.label}</CellLabel>
-                          {formatAmount(item.value)}
+                          {item.partial ? (
+                            <PartialTotal total={item.partial} displayCurrency={reportingCurrency}>
+                              {formatAmount(item.value)}
+                            </PartialTotal>
+                          ) : (
+                            formatAmount(item.value)
+                          )}
                         </td>
                         {/* The share ends line 2, under the amount it is a share
                             of. Its value is bounded (`100.0%`) but its caption is

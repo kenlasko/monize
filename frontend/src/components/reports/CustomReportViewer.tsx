@@ -8,6 +8,7 @@ import { ReportDetailHeader } from '@/components/reports/ReportDetailHeader';
 import { Button } from '@/components/ui/Button';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { customReportsApi } from '@/lib/custom-reports';
+import { categoryGroupsApi } from '@/lib/category-groups';
 import { reportRowValueText } from './custom-report-value';
 import { groupPieRows, type PieRow } from './custom-report-pie';
 import { colourReportRows } from './custom-report-colours';
@@ -59,6 +60,13 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
   const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
     useReportPeriod({ defaultRange: SAVED_RANGE });
 
+  // A saved group filter is named in the register's search, which takes names.
+  const hasSavedGroupFilter = (report?.filters.categoryGroupIds?.length ?? 0) > 0;
+  const savedGroups = useReportData(
+    async () => (hasSavedGroupFilter ? categoryGroupsApi.getAll() : []),
+    [hasSavedGroupFilter],
+  );
+
   useEffect(() => {
     if (definition.error) {
       toast.error(getErrorMessage(definition.error, t('customReportViewer.toasts.loadFailed')));
@@ -103,14 +111,29 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
 
   // Into the register over the report's own filters and dates, narrowed to
   // what was clicked; a listed transaction is flashed on its page.
+  const groupNames = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const group of savedGroups.data ?? []) names.set(group.id, group.name);
+    if (rawResult?.groupBy === GroupByType.CATEGORY_GROUP) {
+      for (const row of rawResult.data) if (row.id && row.id !== NO_GROUP_ROW_ID) names.set(row.id, row.label);
+    }
+    return names;
+  }, [savedGroups.data, rawResult]);
+  const drillHref = (id: string) =>
+    result
+      ? customReportDrillDownHref(report?.filters, result, id, {
+          transferMeasure: !!report?.config.transferMeasure,
+          groupNames,
+        })
+      : null;
   const handleDataPointClick = (id: string) => {
-    if (!result) return;
-    router.push(
-      customReportDrillDownHref(report?.filters, result, id, {
-        transferMeasure: !!report?.config.transferMeasure,
-      }),
-    );
+    const href = drillHref(id);
+    if (href) router.push(href);
   };
+  // Several saved groups cannot be one search (it has no OR), so the rows of
+  // such a report do not link; the note says why.
+  const drillBlockedByGroups =
+    !!result && result.groupBy !== GroupByType.CATEGORY_GROUP && (report?.filters.categoryGroupIds?.length ?? 0) > 1;
 
   const rangeLabels = useMemo(
     () => ({ [SAVED_RANGE]: t('customReportViewer.useSavedTimeframe') }),
@@ -321,13 +344,19 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
             <ProvisionalDataNotice count={provisionalCount} />
           </div>
 
+          {drillBlockedByGroups && (
+            <p className="mb-2 text-xs text-gray-500 dark:text-gray-400" data-testid="drill-group-note">
+              {t('customReportViewer.drillGroupFilterNote')}
+            </p>
+          )}
+
           {/* Chart */}
           {result.data.length > 0 ? (
             <ReportChart
               viewType={result.viewType as ReportViewType}
               data={result.data}
               groupBy={result.groupBy as GroupByType}
-              onDataPointClick={handleDataPointClick}
+              onDataPointClick={drillBlockedByGroups ? undefined : handleDataPointClick}
               tableColumns={result.tableColumns}
               currency={result.currency}
               metric={metric}

@@ -445,7 +445,7 @@ Click a row, bar, slice or legend entry to open the Transactions page over the r
 - A category, payee or tag narrows the list to the one you clicked
 - A year, month, week or day narrows the dates to that period
 
-A report grouped by **Category group** shows one row per group, with the groups' names, and a **No group** row for lines whose category has none. Its totals equal the category totals added up by group. Clicking a group row opens the Transactions page over the report's own filters and dates; it is not narrowed to the group, and the report's group filter is not carried over (use `group:` in the Transactions search for that).
+A report grouped by **Category group** shows one row per group, with the groups' names, and a **No group** row for lines whose category has none. Its totals equal the category totals added up by group. Clicking a group row opens the Transactions page over the report's own filters and dates, narrowed to that group with a `group:` search term (**No group** uses `-group:*`). On a report with a **Category groups** filter, other groupings carry the filter into the search when it names one group. A filter naming several groups cannot be carried, because the Transactions search has no OR, so such a report's rows are not clickable and a note says why.
 
 The Transactions page combines its filters with AND and allows several values per filter, so a filter group that mixes two kinds of condition (for example *account OR category*), or two groups on the same kind, is left off and the page lists more than the report rather than fewer. The report's direction (income or expenses only) and its transfer setting are not carried over either.
 

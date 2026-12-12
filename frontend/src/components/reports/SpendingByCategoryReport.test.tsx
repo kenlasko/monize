@@ -1077,6 +1077,28 @@ describe("SpendingByCategoryReport: a reload is not the previous answer", () => 
       expect(mockPush).not.toHaveBeenCalled();
     });
 
+    it("marks a group whose total leaves lines out as partial, on screen and in the CSV", async () => {
+      mockGetCategories.mockResolvedValue([cat("c-1", null, "g-1")]);
+      const report = byGroupReport(["c-1"]);
+      mockGetSpendingByCategory.mockResolvedValue({
+        ...report,
+        categoryGroups: [{ ...report.categoryGroups[0], missingCurrencies: ["EUR"], excludedCount: 1 }, report.categoryGroups[1]],
+      });
+      render(<SpendingByCategoryReport />);
+      const byGroupButton = await screen.findByRole("button", { name: "By group" });
+      await act(async () => {
+        fireEvent.click(byGroupButton);
+      });
+      await act(async () => { fireEvent.click(screen.getByTestId("toggle-table")); });
+      const household = (await screen.findByRole("cell", { name: "Household" })).closest("tr") as HTMLElement;
+      expect(within(household).getByTestId("partial-total")).toBeInTheDocument();
+      const noGroup = screen.getByRole("cell", { name: "No group" }).closest("tr") as HTMLElement;
+      expect(within(noGroup).queryByTestId("partial-total")).not.toBeInTheDocument();
+      await act(async () => { fireEvent.click(screen.getByTestId("export-csv")); });
+      const rows = mockExportToCsv.mock.calls.at(-1)![2] as string[][];
+      expect(rows.flat().some((cell) => typeof cell === "string" && cell.startsWith("Household:") && cell.includes("EUR"))).toBe(true);
+    });
+
     it("does not drill a group whose member has a child in another group", async () => {
       mockGetCategories.mockResolvedValue([cat("c-1", null, "g-1"), cat("c-1a", "c-1", "g-2")]);
       mockGetSpendingByCategory.mockResolvedValue(byGroupReport(["c-1"]));

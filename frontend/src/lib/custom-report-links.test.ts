@@ -12,7 +12,7 @@ const TX = '55555555-5555-4555-8555-111111111111';
 
 const YEAR = { label: 'This year', startDate: '2025-01-01', endDate: '2025-12-31' };
 
-const paramsOf = (href: string) => new URLSearchParams(href.split('?')[1] ?? '');
+const paramsOf = (href: string | null) => new URLSearchParams((href ?? '').split('?')[1] ?? '');
 
 describe('reportRegisterFilters', () => {
   it('reads the legacy fields when there are no filter groups, but never the legacy tags', () => {
@@ -127,6 +127,55 @@ describe('customReportDrillDownHref', () => {
     );
     expect(params.has('targetTransactionId')).toBe(false);
     expect(params.get('categoryIds')).toBe(C1);
+  });
+
+  describe('category groups', () => {
+    const G1 = '66666666-6666-4666-8666-111111111111';
+    const G2 = '66666666-6666-4666-8666-222222222222';
+    const groupNames = new Map([
+      [G1, 'Automobile'],
+      [G2, 'Home "Core" \\ Misc'],
+    ]);
+    const byGroup = { groupBy: GroupByType.CATEGORY_GROUP, timeframe: YEAR };
+    const byPayee = { groupBy: GroupByType.PAYEE, timeframe: YEAR };
+
+    it('narrows the register to a clicked group, by its exact quoted name', () => {
+      const params = paramsOf(customReportDrillDownHref({}, byGroup, G1, { groupNames }));
+      expect(params.get('search')).toBe('group:="Automobile"');
+      expect(paramsOf(customReportDrillDownHref({}, byGroup, G2, { groupNames })).get('search')).toBe(
+        'group:="Home \\"Core\\" \\\\ Misc"',
+      );
+    });
+
+    it('opens No group as the negated wildcard, and keeps the report search', () => {
+      const params = paramsOf(
+        customReportDrillDownHref({ searchText: 'fuel' }, byGroup, 'none', { groupNames }),
+      );
+      expect(params.get('search')).toBe('fuel -group:*');
+    });
+
+    it('has no drill for a group row whose name is unknown', () => {
+      expect(customReportDrillDownHref({}, byGroup, G1)).toBeNull();
+    });
+
+    it('carries a single saved group filter on a drill of another grouping', () => {
+      const params = paramsOf(
+        customReportDrillDownHref({ categoryGroupIds: [G1] }, byPayee, P1, { groupNames }),
+      );
+      expect(params.get('search')).toBe('group:="Automobile"');
+      expect(params.get('payeeIds')).toBe(P1);
+      expect(
+        paramsOf(customReportDrillDownHref({ categoryGroupIds: ['none'] }, byPayee, P1)).get('search'),
+      ).toBe('-group:*');
+    });
+
+    it('has no drill for several saved groups, except a row that pins one group', () => {
+      const filters = { categoryGroupIds: [G1, G2] };
+      expect(customReportDrillDownHref(filters, byPayee, P1, { groupNames })).toBeNull();
+      expect(
+        paramsOf(customReportDrillDownHref(filters, byGroup, G1, { groupNames })).get('search'),
+      ).toBe('group:="Automobile"');
+    });
   });
 
   describe('under a transfer measure (transfer categories, section 8)', () => {

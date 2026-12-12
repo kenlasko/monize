@@ -1,4 +1,4 @@
-import { isExpenseCategory } from '@/lib/category-type';
+import { isExpenseCategory, isTransferCategory } from '@/lib/category-type';
 import type { Category } from '@/types/category';
 
 /**
@@ -42,13 +42,13 @@ export function categoryDisplayName(category: Category, byId: ReadonlyMap<string
 }
 
 /**
- * The expense categories whose full name or own name matches a keyword and
+ * The expense and transfer categories (RRSP contributions are transfers) whose full name or own name matches a keyword and
  * that are not yet included on tax reports, sorted by name.
  */
 export function suggestTaxCategories(categories: Category[]): { category: Category; label: string }[] {
   const byId = new Map(categories.map((c) => [c.id, c]));
   return categories
-    .filter((c) => isExpenseCategory(c) && c.taxInclude !== true)
+    .filter((c) => (isExpenseCategory(c) || isTransferCategory(c)) && c.taxInclude !== true)
     .map((category) => ({ category, label: categoryDisplayName(category, byId) }))
     .filter(({ category, label }) => matchesTaxKeywords(label) || matchesTaxKeywords(category.name))
     .sort((a, b) => a.label.localeCompare(b.label));

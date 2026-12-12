@@ -25,4 +25,12 @@ describe('suggestTaxCategories', () => {
     ]);
     expect(rows.map((r) => r.label)).toEqual(['Medical', 'School', 'School: Fees']);
   });
+
+  it('suggests a Transfer category, since RRSP contributions are transfers, and still skips income', () => {
+    const rows = suggestTaxCategories([
+      cat('1', 'RRSP Contributions', { categoryType: 'transfer' }),
+      cat('2', 'Retirement', { categoryType: 'income' }),
+    ]);
+    expect(rows.map((r) => r.label)).toEqual(['RRSP Contributions']);
+  });
 });

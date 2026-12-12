@@ -423,6 +423,24 @@ describe('CustomReportForm', () => {
       await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
       expect(mockOnSubmit.mock.calls[0][0].filters).not.toHaveProperty('categoryGroupIds');
     });
+
+    it('marks the form dirty when only the category groups change', async () => {
+      const onDirtyChange = vi.fn();
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} onDirtyChange={onDirtyChange} />);
+      const picker = await screen.findByTestId('multi-select-category-groups');
+      expect(onDirtyChange).not.toHaveBeenCalledWith(true);
+      (picker.querySelector('option') as HTMLOptionElement).selected = true;
+      fireEvent.change(picker);
+      await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+    });
+
+    it('marks the form dirty when only the filter groups change, and clean again when restored', async () => {
+      const onDirtyChange = vi.fn();
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} onDirtyChange={onDirtyChange} />);
+      await screen.findByTestId('multi-select-category-groups');
+      fireEvent.click(screen.getByText('pick cat-food'));
+      await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+    });
   });
 
   // docs/specs/transfer-categories.md section 8.

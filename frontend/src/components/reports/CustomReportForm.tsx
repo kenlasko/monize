@@ -219,7 +219,13 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
         },
   });
 
-  useFormDirtyNotify(isDirty, onDirtyChange);
+  // The filter groups and the category-group filter live outside react-hook-form,
+  // so its isDirty never sees them: compare them with what the form opened on.
+  const [initialFilters] = useState(() =>
+    JSON.stringify([report ? convertLegacyFilters(report.filters) : [], report?.filters.categoryGroupIds ?? []]),
+  );
+  const filtersChanged = JSON.stringify([filterGroups, categoryGroupIds]) !== initialFilters;
+  useFormDirtyNotify(isDirty || filtersChanged, onDirtyChange);
 
   const watchTimeframeType = useWatch({ control, name: 'timeframeType' });
   const watchViewType = useWatch({ control, name: 'viewType' });

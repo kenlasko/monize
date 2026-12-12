@@ -84,6 +84,11 @@ vi.mock("@/lib/custom-reports", () => ({
   },
 }));
 
+const mockGetCategoryGroups = vi.fn();
+vi.mock("@/lib/category-groups", () => ({
+  categoryGroupsApi: { getAll: (...args: any[]) => mockGetCategoryGroups(...args) },
+}));
+
 vi.mock("@/lib/investment-reports", () => ({
   investmentReportsApi: { getAll: vi.fn().mockResolvedValue([]) },
 }));
@@ -101,6 +106,10 @@ describe("CustomReportViewer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPush.mockClear();
+    mockGetCategoryGroups.mockResolvedValue([
+      { id: "g-1", name: "Automobile" },
+      { id: "g-2", name: "Home" },
+    ]);
   });
 
   it("shows loading state initially", async () => {
@@ -920,5 +929,63 @@ describe("CustomReportViewer", () => {
     render(<CustomReportViewer reportId="rpt-1" />);
     expect(await screen.findByTestId("chart-point-g-1")).toHaveAttribute("data-label", "Essentials");
     expect(screen.getByTestId("chart-point-none")).toHaveAttribute("data-label", "No group");
+  });
+
+  describe("drilling a report on category groups", () => {
+    const setup = (groupBy: string, categoryGroupIds: string[] | undefined, data: any[]) => {
+      mockGetById.mockResolvedValue({
+        id: "rpt-1",
+        name: "Cars",
+        description: null,
+        icon: "chart-bar",
+        backgroundColor: "#3b82f6",
+        viewType: "BAR_CHART",
+        timeframeType: "LAST_3_MONTHS",
+        groupBy,
+        isFavourite: false,
+        config: { metric: "TOTAL_AMOUNT", direction: "EXPENSES_ONLY", includeTransfers: false },
+        filters: categoryGroupIds ? { categoryGroupIds } : {},
+      });
+      mockExecute.mockResolvedValue({
+        viewType: "BAR_CHART",
+        groupBy,
+        data,
+        summary: { total: 100, count: 3 },
+        timeframe: { label: "Last 3 months", startDate: "2024-10-01", endDate: "2025-01-01" },
+      });
+      render(<CustomReportViewer reportId="rpt-1" />);
+    };
+    const search = () => new URLSearchParams(mockPush.mock.calls.at(-1)![0].split("?")[1]).get("search");
+
+    it("opens the register on the clicked group, and No group as -group:*", async () => {
+      setup("CATEGORY_GROUP", undefined, [
+        { label: "Automobile", value: 60, count: 2, id: "g-1" },
+        { label: "No group", value: 40, count: 1, id: "none" },
+      ]);
+      fireEvent.click(await screen.findByTestId("chart-point-g-1"));
+      expect(search()).toBe('group:="Automobile"');
+      fireEvent.click(screen.getByTestId("chart-point-none"));
+      expect(search()).toBe("-group:*");
+    });
+
+    it("carries a single saved group filter into another grouping's drill", async () => {
+      setup("PAYEE", ["g-1"], [{ label: "Shell", value: 60, count: 2, id: "11111111-1111-4111-8111-111111111111" }]);
+      const point = await screen.findByTestId("chart-point-11111111-1111-4111-8111-111111111111");
+      await waitFor(() => expect(mockGetCategoryGroups).toHaveBeenCalled());
+      await waitFor(() => {
+        mockPush.mockClear();
+        fireEvent.click(point);
+        expect(mockPush).toHaveBeenCalled();
+      });
+      expect(search()).toBe('group:="Automobile"');
+    });
+
+    it("does not drill when several groups are saved, and says why", async () => {
+      setup("PAYEE", ["g-1", "g-2"], [{ label: "Shell", value: 60, count: 2, id: "11111111-1111-4111-8111-111111111111" }]);
+      const point = await screen.findByTestId("chart-point-11111111-1111-4111-8111-111111111111");
+      fireEvent.click(point);
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.getByTestId("drill-group-note")).toBeInTheDocument();
+    });
   });
 });

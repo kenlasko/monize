@@ -70,6 +70,21 @@ export function reportRegisterFilters(filters: ReportFilters | null | undefined)
   };
 }
 
+/** The pseudo-id of the "No group" row and filter entry (backend `NO_CATEGORY_GROUP`). */
+const NO_GROUP_ID = 'none';
+
+/**
+ * The transaction search term that keeps one category group: `group:` matches
+ * a category's EFFECTIVE group name, as the report's scope does (an exact,
+ * quoted match, `\` and `"` escaped); "No group" is `-group:*`. Null when a
+ * group id has no known name.
+ */
+export function categoryGroupSearchTerm(id: string, name: string | undefined): string | null {
+  if (id === NO_GROUP_ID) return '-group:*';
+  if (!name) return null;
+  return `group:="${name.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
 /**
  * The dates a time-grouped cell covers, from the key `aggregateByTime`
  * (backend/src/reports/reports.service.ts) gives it: `yyyy`, `yyyy-MM`, or the
@@ -113,10 +128,33 @@ export function customReportDrillDownHref(
    * opens every transfer under the report's filters, as a group the register
    * cannot filter on keeps them (docs/specs/transfer-categories.md section 8).
    */
-  options: { transferMeasure?: boolean } = {},
-): string {
+  options: {
+    transferMeasure?: boolean;
+    /**
+     * Category group names by id: the saved group filter's and, for a report
+     * grouped by Category group, the rows'. A transaction search has no OR, so
+     * the group is carried by name.
+     */
+    groupNames?: ReadonlyMap<string, string>;
+  } = {},
+): string | null {
   const register = reportRegisterFilters(filters);
   const { groupBy, timeframe } = result;
+  // The group the register must keep: the clicked row's, else the report's
+  // saved one. Several saved groups cannot be expressed (the search has no
+  // OR) and listing every group would show more than the report, so such a
+  // report has no drill-down; so has one whose group's name is not known.
+  let groupTerm: string | null = null;
+  const savedGroups = filters?.categoryGroupIds ?? [];
+  if (groupBy === GroupByType.CATEGORY_GROUP) {
+    groupTerm = categoryGroupSearchTerm(id, options.groupNames?.get(id));
+    if (!groupTerm) return null;
+  } else if (savedGroups.length > 1) {
+    return null;
+  } else if (savedGroups.length === 1) {
+    groupTerm = categoryGroupSearchTerm(savedGroups[0], options.groupNames?.get(savedGroups[0]));
+    if (!groupTerm) return null;
+  }
   const bucket = timeBucketRange(groupBy, id);
   // A period's dates, kept inside the report's: the first and last periods
   // usually start and end part-way through.
@@ -150,7 +188,7 @@ export function customReportDrillDownHref(
     categoryIds,
     payeeIds,
     tagIds,
-    search: register.search || undefined,
+    search: [register.search, groupTerm].filter(Boolean).join(' ') || undefined,
     startDate: startDate || undefined,
     endDate: endDate || undefined,
     targetTransactionId,

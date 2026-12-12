@@ -492,6 +492,7 @@
     },
     "unknownKnownPart": "[XX-Unknown ({amount} known)-XX]",
     "partialRow": "[XX-(partial: a rate is missing)-XX]",
+    "drillGroupFilterNote": "[XX-Rows do not open the register because this report is limited to several category groups, which a transaction search cannot combine. Limit it to one group to enable them.-XX]",
     "truncatedNotice": "[XX-This report reached the row limit and shows only the oldest rows, so its figures are partial. Narrow the timeframe or the filters to see all of them.-XX]",
     "toasts": {
       "loadFailed": "[XX-Failed to load report-XX]",
