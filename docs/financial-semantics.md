@@ -203,7 +203,12 @@ reported per pair as out of range.
 `FX_RATE_DECIMALS = 10`, matching the `NUMERIC(20,10)` columns; display uses
 `FX_RATE_DISPLAY_DECIMALS = 6`. `roundMoney(1 / 1.3652)` gives `0.7325`, which
 inverts back to `1.3661` -- four decimal places on a rate is a reconciliation
-error, not a rounding preference.
+error, not a rounding preference. A rate read off the reverse orientation is
+`1 / stored` and carries float noise past ten places, so a resolver that hands a
+rate to a preview rounds it with `roundFxRate` first:
+`InvestmentTransactionsService.resolveCashExchangeRateOrNull` does, so the AI/MCP
+card signs the rate the confirm-time `@IsFxRate()` accepts and the row stores
+(#3005).
 
 **Conversion.** `applyFxConversion` folds the account's `fxFeePercent` in as a
 cost, always reducing the magnitude:

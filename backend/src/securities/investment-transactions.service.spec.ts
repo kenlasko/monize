@@ -17,6 +17,9 @@ import {
 import { InvestmentTransactionsService } from "./investment-transactions.service";
 import { INVESTMENT_REPLAY_ORDER } from "./investment-replay.util";
 import { UpdateInvestmentTransactionDto } from "./dto/update-investment-transaction.dto";
+import { CreateInvestmentTransactionDto } from "./dto/create-investment-transaction.dto";
+import { plainToInstance } from "class-transformer";
+import { validate } from "class-validator";
 import {
   InvestmentTransaction,
   InvestmentAction,
@@ -6208,6 +6211,68 @@ describe("InvestmentTransactionsService", () => {
       );
     });
 
+    it("rounds a rate read off the reverse pair to the column's ten places (#3005)", async () => {
+      // A USD -> PLN rate stored as PLN -> USD 0.24886 resolves as 1 / 0.24886
+      // = 4.018323555412682, which the confirm-time `@IsFxRate()` refuses.
+      crossCurrency();
+      exchangeRateService.getRateForDate.mockResolvedValue(1 / 0.24886);
+
+      const rate = await service.resolveCashExchangeRateOrNull(
+        userId,
+        accountId,
+        null,
+        securityId,
+        undefined,
+        "2026-11-10",
+      );
+      expect(rate).toBe(4.0183235554);
+    });
+
+    it("rounds a supplied rate to the column's ten places", async () => {
+      crossCurrency();
+
+      const rate = await service.resolveCashExchangeRateOrNull(
+        userId,
+        accountId,
+        null,
+        securityId,
+        4.018323555412682,
+        "2026-11-10",
+      );
+      expect(rate).toBe(4.0183235554);
+      expect(exchangeRateService.getRateForDate).not.toHaveBeenCalled();
+    });
+
+    it("treats a market rate too small for ten places as unknown, not zero", async () => {
+      crossCurrency();
+      exchangeRateService.getRateForDate.mockResolvedValue(1e-12);
+
+      const rate = await service.resolveCashExchangeRateOrNull(
+        userId,
+        accountId,
+        null,
+        securityId,
+        undefined,
+        "2026-11-10",
+      );
+      expect(rate).toBeNull();
+    });
+
+    it("refuses a supplied rate too small for ten places", async () => {
+      crossCurrency();
+
+      await expect(
+        service.resolveCashExchangeRateOrNull(
+          userId,
+          accountId,
+          null,
+          securityId,
+          1e-12,
+          "2026-11-10",
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
     it("returns 1 for a same-currency pair (never null)", async () => {
       accountsService.findOne.mockResolvedValue({ ...mockInvestmentAccount });
       securitiesService.findOne.mockResolvedValue({ ...mockSecurity }); // USD
@@ -9526,6 +9591,47 @@ describe("InvestmentTransactionsService", () => {
       expect(preview.exchangeRate).toBe(1.1);
       // 1000 EUR * 1.1 = 1100 USD, debited.
       expect(preview.cashAmount).toBe(-1100);
+    });
+
+    it("previews a reverse-pair market rate the confirm-time DTO accepts (#3005)", async () => {
+      // The AI/MCP card signs `preview.exchangeRate` and the confirm re-validates
+      // it through CreateInvestmentTransactionDto; an unrounded `1 / stored`
+      // rate failed `@IsFxRate()` there with a generic actionConfirmFailed.
+      securitiesService.findOne.mockResolvedValue({
+        ...mockSecurity,
+        currencyCode: "EUR",
+      });
+      securitiesService.resolveBySymbolOrName.mockResolvedValue({
+        match: { ...mockSecurity, currencyCode: "EUR" },
+        candidates: [],
+      });
+      exchangeRateService.getRateForDate.mockResolvedValue(1 / 0.24886);
+
+      const preview = await service.previewCreateInvestmentTransaction(userId, {
+        accountId,
+        action: InvestmentAction.BUY,
+        transactionDate: "2026-11-10",
+        securityQuery: "AAPL",
+        quantity: 5,
+        price: 98,
+        commission: 0,
+      });
+      expect(preview.exchangeRate).toBe(4.0183235554);
+      // 490 EUR * 4.0183235554, debited, at the cash currency's places.
+      expect(preview.cashAmount).toBe(-1968.98);
+
+      const dto = plainToInstance(CreateInvestmentTransactionDto, {
+        accountId: preview.accountId,
+        action: preview.action,
+        transactionDate: preview.transactionDate,
+        securityId: preview.securityId,
+        quantity: preview.quantity,
+        price: preview.price,
+        commission: preview.commission,
+        exchangeRate: preview.exchangeRate,
+      });
+      const errors = await validate(dto);
+      expect(errors.filter((e) => e.property === "exchangeRate")).toEqual([]);
     });
 
     it("sanitizes the description", async () => {

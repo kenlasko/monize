@@ -11,7 +11,7 @@ import { withRequestSource } from "../../common/db/with-context";
 import type { RequestSource } from "../../common/request-context";
 import { createHash, timingSafeEqual } from "crypto";
 import { plainToInstance } from "class-transformer";
-import { validateOrReject } from "class-validator";
+import { ValidationError, validateOrReject } from "class-validator";
 import { JointRegisterService } from "../../transactions/joint-register.service";
 import { TransactionsService } from "../../transactions/transactions.service";
 import {
@@ -1421,7 +1421,14 @@ export class AiActionsService {
         whitelist: true,
         forbidNonWhitelisted: true,
       });
-    } catch {
+    } catch (errors) {
+      // The person sees one generic refusal; the log names what refused it, so
+      // a descriptor the preview signed but the write's DTO rejects is
+      // diagnosable (#3005). Property and constraint names only: the values
+      // are the person's financial data.
+      this.logger.warn(
+        `${cls.name} rejected a confirmed AI action: ${describeValidationFailure(errors)}`,
+      );
       throw new BadRequestException(
         tr(
           "errors.ai.actionConfirmFailed",
@@ -1438,6 +1445,30 @@ export class AiActionsService {
       "This action could not be verified.",
     );
   }
+}
+
+/**
+ * `property: constraint, ...` for each failing field of a `validateOrReject`
+ * rejection, nested children as `parent.child`. Never the values.
+ */
+export function describeValidationFailure(errors: unknown): string {
+  if (!Array.isArray(errors)) return "unknown validation failure";
+  const parts: string[] = [];
+  const walk = (list: readonly ValidationError[], prefix: string): void => {
+    for (const error of list) {
+      const path = prefix ? `${prefix}.${error.property}` : error.property;
+      const constraints = Object.keys(error.constraints ?? {});
+      if (constraints.length > 0) {
+        parts.push(`${path}: ${constraints.join(", ")}`);
+      }
+      if (error.children?.length) walk(error.children, path);
+    }
+  };
+  walk(
+    errors.filter((e): e is ValidationError => e instanceof ValidationError),
+    "",
+  );
+  return parts.length > 0 ? parts.join("; ") : "unknown validation failure";
 }
 
 /**
