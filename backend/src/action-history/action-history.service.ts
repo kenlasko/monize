@@ -3101,6 +3101,24 @@ export class ActionHistoryService {
     );
     if (!action.entityId) return [];
     const accountId = action.entityId;
+    // An investment pair has one tax-advantaged flag, kept on both halves
+    // (AccountsService.update), and the Tax Summary reads it on whichever
+    // half a transfer touched (CT-7): a restored flag goes to the partner too,
+    // or the halves would disagree.
+    if (
+      action.beforeData?.isTaxAdvantaged !== undefined &&
+      action.beforeData.isTaxAdvantaged !== action.afterData?.isTaxAdvantaged
+    ) {
+      await manager.query(
+        `UPDATE accounts p SET is_tax_advantaged = a.is_tax_advantaged
+           FROM accounts a
+          WHERE a.id = $1
+            AND a.account_type = 'INVESTMENT'
+            AND p.id = a.linked_account_id
+            AND p.user_id = a.user_id`,
+        [accountId],
+      );
+    }
     // A change is a value difference: the two snapshots may hold one amount
     // as "5000.00000000" and 5000, or one day with and without a time.
     const openingRestored =

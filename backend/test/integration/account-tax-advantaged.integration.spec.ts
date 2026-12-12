@@ -114,4 +114,30 @@ describe("Tax-advantaged account flag (integration)", () => {
 
     expect(await flagOf(rrsp.id)).toBe(false);
   });
+
+  it("undo of a pair's edit restores the flag on both halves", async () => {
+    const { cashAccount, brokerageAccount } = (await asUser(() =>
+      accounts.create(userId, {
+        name: "RRSP",
+        accountType: AccountType.INVESTMENT,
+        currencyCode: "USD",
+        createInvestmentPair: true,
+      } as never),
+    )) as { cashAccount: Account; brokerageAccount: Account };
+    await asUser(() =>
+      accounts.update(userId, brokerageAccount.id, { isTaxAdvantaged: true }),
+    );
+    await settlePendingHistoryWrites();
+
+    await asUser(() => history.undo(userId));
+
+    expect(await flagOf(brokerageAccount.id)).toBe(false);
+    expect(await flagOf(cashAccount.id)).toBe(false);
+
+    await settlePendingHistoryWrites();
+    await asUser(() => history.redo(userId));
+
+    expect(await flagOf(brokerageAccount.id)).toBe(true);
+    expect(await flagOf(cashAccount.id)).toBe(true);
+  });
 });
