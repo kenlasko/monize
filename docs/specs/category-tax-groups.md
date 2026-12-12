@@ -245,9 +245,9 @@ For each file with no catalogue, one form is created, named "Microsoft Money tax
 
 Every task of the retired task list is built. What remains open:
 
-**Pending owner decision**
+**Decided, scheduled for later**
 
-- **CT-7 and withdrawals.** The Tax Summary counts any outgoing transfer leg under a tax-included category, so an RRSP withdrawal categorised under "RRSP contributions" would count as deductible. Whether to restrict this (for example to legs into a registered account, or by a per-category direction) is for Ken to decide.
+- **CT-7 and withdrawals.** The Tax Summary counts any outgoing transfer leg under a tax-included category, so an RRSP withdrawal categorised under "RRSP contributions" counts as deductible. Decided 2026-12-12: a tax-advantaged account flag, counting only a leg that moves money into a flagged account; scheduled as issue #3002.
 
 **Built after the plan was retired**
 
@@ -255,6 +255,7 @@ Every task of the retired task list is built. What remains open:
 - **Drill-down from Income vs Expenses group rows** (`group:="Name"`, or `-group:*` for No group), and from a custom report saved with several groups, through the transaction search's value list `group:="A"|"B"` (`docs/specs/advanced-search.md` section 4.1).
 - **The verification-contract cells** for INV-CATEGORY-005, -008, -010 (source scans) and -011 (delegate reads under enforced RLS).
 - **A live group filter.** A saved report filter that names only deleted groups no longer counts as group-filtered anywhere (`categoryGroupFilterOf`).
+- **Owner-only deletes.** A RESTRICTIVE `<table>_owner_delete` policy on the three new tables, and on every other table with a delegation read arm, stops a delegate's session deleting the owner's rows (migration `20261212144756`).
 - **Demo data and pictures.** The demo user has groups, marks, abbreviations and T1 General lines; the user guide's category, tax, budget, settings, report and search pictures were retaken from it, with new ones for Tax forms & lines, Suggest tax categories, Manage category groups and the Tax Summary.
 
 **Not built**
@@ -262,5 +263,4 @@ Every task of the retired task list is built. What remains open:
 - **A drill from a custom report whose filter mixes No group with named groups.** The value list cannot say "no group", so the drill stays withheld with its note.
 - **`-group:*` on a split with grouped and ungrouped lines.** The negation works per transaction, so such a split drops out of the No group drill though the report counts its ungrouped line.
 - **The built-in group filter on Income vs Expenses month and bar drills and on Spending's category drill.** With value lists those drills could now carry it.
-- **Delegate deletes at the database level.** The `category_groups`, `tax_forms` and `tax_form_lines` policies are `FOR ALL` with the delegation arm in `USING`, as `categories` is, so only the services stop a grantee deleting an owner's row. Splitting the policies so DELETE is owner-only is a migration of its own.
 - **A German tax catalogue** (question 5), if the #2975 reporter can share the table file.

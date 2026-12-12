@@ -5482,6 +5482,72 @@ CREATE POLICY transaction_tags_isolation ON transaction_tags
     WHERE t.id = transaction_tags.transaction_id
       AND t.user_id = (SELECT app_current_user_id())));
 
+-- Owner-only DELETE on every table whose policy carries a second-party read
+-- arm (migration 20261212144756). DELETE consults only USING, so without these
+-- RESTRICTIVE policies the read arm let a delegate's own session delete the
+-- owner's rows. ANDed with the permissive policies; reads, writes and row
+-- locks are unchanged.
+DROP POLICY IF EXISTS accounts_owner_delete ON accounts;
+CREATE POLICY accounts_owner_delete ON accounts
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS transactions_owner_delete ON transactions;
+CREATE POLICY transactions_owner_delete ON transactions
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS monthly_account_balances_owner_delete ON monthly_account_balances;
+CREATE POLICY monthly_account_balances_owner_delete ON monthly_account_balances
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS categories_owner_delete ON categories;
+CREATE POLICY categories_owner_delete ON categories
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS payees_owner_delete ON payees;
+CREATE POLICY payees_owner_delete ON payees
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS tags_owner_delete ON tags;
+CREATE POLICY tags_owner_delete ON tags
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS category_groups_owner_delete ON category_groups;
+CREATE POLICY category_groups_owner_delete ON category_groups
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS tax_forms_owner_delete ON tax_forms;
+CREATE POLICY tax_forms_owner_delete ON tax_forms
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS tax_form_lines_owner_delete ON tax_form_lines;
+CREATE POLICY tax_form_lines_owner_delete ON tax_form_lines
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS transaction_splits_owner_delete ON transaction_splits;
+CREATE POLICY transaction_splits_owner_delete ON transaction_splits
+  AS RESTRICTIVE FOR DELETE
+  USING ((SELECT app_bypass_rls()) OR EXISTS (
+    SELECT 1 FROM transactions t
+    WHERE t.id = transaction_splits.transaction_id
+      AND t.user_id = (SELECT app_current_user_id())));
+
+DROP POLICY IF EXISTS transaction_tags_owner_delete ON transaction_tags;
+CREATE POLICY transaction_tags_owner_delete ON transaction_tags
+  AS RESTRICTIVE FOR DELETE
+  USING ((SELECT app_bypass_rls()) OR EXISTS (
+    SELECT 1 FROM transactions t
+    WHERE t.id = transaction_tags.transaction_id
+      AND t.user_id = (SELECT app_current_user_id())));
+
 -- transaction_split_tags -> transaction_splits -> transactions.user_id (two-hop)
 DROP POLICY IF EXISTS transaction_split_tags_isolation ON transaction_split_tags;
 CREATE POLICY transaction_split_tags_isolation ON transaction_split_tags

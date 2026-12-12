@@ -307,7 +307,8 @@ describe("RLS integration harness (T1)", () => {
       );
       const [row] = await dataSource.query(
         `SELECT count(*)::int AS n FROM pg_policies
-          WHERE schemaname = 'public' AND tablename = 'accounts'`,
+          WHERE schemaname = 'public' AND tablename = 'accounts'
+            AND policyname = 'accounts_isolation'`,
       );
       expect(row.n).toBe(0);
 
@@ -315,7 +316,8 @@ describe("RLS integration harness (T1)", () => {
       await applyRlsPolicies(dataSource);
       const [after] = await dataSource.query(
         `SELECT count(*)::int AS n FROM pg_policies
-          WHERE schemaname = 'public' AND tablename = 'accounts'`,
+          WHERE schemaname = 'public' AND tablename = 'accounts'
+            AND policyname = 'accounts_isolation'`,
       );
       expect(after.n).toBe(1);
     });

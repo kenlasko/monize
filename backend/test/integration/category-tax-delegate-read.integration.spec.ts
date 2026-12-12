@@ -3,6 +3,7 @@ import { CategoriesModule } from "@/categories/categories.module";
 import { TaxFormsModule } from "@/tax-forms/tax-forms.module";
 import { withUserContext } from "@/common/db/with-context";
 import { withScopedDb } from "@/common/db/scoped-db";
+import { returnedRows } from "@/common/db/query-result";
 import {
   createEnforcedIntegrationModule,
   EnforcedIntegrationHarness,
@@ -19,10 +20,9 @@ import {
  * `withUserContext(granteeId)` seeds it, as the unprivileged runtime role
  * under enforced row-level security (fixtures go through the table owner).
  *
- * Not asserted: a DELETE. The policies are `FOR ALL` with the read arm in
- * `USING`, so a delegate's DELETE of an owner row passes the policy for these
- * tables exactly as it does for `categories`; only the services (which write
- * as the owner after the grant check) stand between a grantee and a delete.
+ * Nor deletes them: DELETE consults only USING, where the read arm sits, so
+ * each table also carries a RESTRICTIVE owner-only `<table>_owner_delete`
+ * policy (migration 20261212144756), as `categories`, `payees` and `tags` do.
  */
 describe("Category groups, tax forms and lines read by a grantee (integration)", () => {
   jest.setTimeout(60000);
@@ -65,6 +65,8 @@ describe("Category groups, tax forms and lines read by a grantee (integration)",
       "account_delegate_grants",
       "account_delegates",
       "categories",
+      "payees",
+      "tags",
       "tax_form_lines",
       "tax_forms",
       "category_groups",
@@ -153,6 +155,54 @@ describe("Category groups, tax forms and lines read by a grantee (integration)",
         ),
       ),
     ).rejects.toMatchObject({ code: "42501" });
+  });
+
+  it("deletes none of the owner's reference rows", async () => {
+    await db.query(
+      `INSERT INTO categories (user_id, name) VALUES ($1, 'Gifts')`,
+      [ownerId],
+    );
+    await db.query(`INSERT INTO payees (user_id, name) VALUES ($1, 'Grocer')`, [
+      ownerId,
+    ]);
+    await db.query(`INSERT INTO tags (user_id, name) VALUES ($1, 'trip')`, [
+      ownerId,
+    ]);
+    const tables = [
+      "tax_form_lines",
+      "tax_forms",
+      "category_groups",
+      "categories",
+      "payees",
+      "tags",
+    ];
+    const deleted = await asGrantee(async (query) => {
+      const counts: Record<string, number> = {};
+      for (const table of tables) {
+        const rows = returnedRows(
+          await query(`DELETE FROM ${table} RETURNING id`),
+        );
+        counts[table] = rows.length;
+      }
+      return counts;
+    });
+    expect(deleted).toEqual(Object.fromEntries(tables.map((t) => [t, 0])));
+    for (const table of tables) {
+      const [{ n }] = await db.query(
+        `SELECT count(*)::int AS n FROM ${table} WHERE user_id = $1`,
+        [ownerId],
+      );
+      expect({ table, n }).toEqual({ table, n: 1 });
+    }
+  });
+
+  it("still lets the owner delete them", async () => {
+    const deleted = await asUser(ownerId, async (query) => [
+      ...returnedRows(await query(`DELETE FROM tax_form_lines RETURNING id`)),
+      ...returnedRows(await query(`DELETE FROM tax_forms RETURNING id`)),
+      ...returnedRows(await query(`DELETE FROM category_groups RETURNING id`)),
+    ]);
+    expect(deleted).toHaveLength(3);
   });
 
   it("leaves an edit of the owner's rows unapplied", async () => {

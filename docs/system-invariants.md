@@ -10902,7 +10902,9 @@ Enforcement         Row-level security. The policies category_groups_isolation,
                     tax_forms_isolation and tax_form_lines_isolation in
                     20261211195328_category_tax_groups.sql allow the owner, the RLS bypass, and an
                     active account_delegates grant (the delegation read arm, the same shape as
-                    categories); WITH CHECK is owner-only. A grantee's create goes through
+                    categories); WITH CHECK is owner-only, and a RESTRICTIVE
+                    <table>_owner_delete policy (20261212144756_delegate_delete_owner_only.sql)
+                    keeps DELETE owner-only. A grantee's create goes through
                     backend/src/categories/joint-categories.service.ts, which writes as the owner
                     after assertCategoryCreateGranted.
 Concurrency scope   per owner
@@ -10916,14 +10918,14 @@ Required tests      Integration: joint-accounts.integration.spec.ts ("creates th
                     category-tax-delegate-read.integration.spec.ts (a grantee reads the owner's
                     groups, forms and lines under enforced RLS, a stranger and a revoked
                     delegate read none, a create in the owner's name is refused, an edit is not
-                    applied). A DELETE is not covered: the policies are FOR ALL with the read
-                    arm in USING, as for categories, so only the services stop a grantee's
-                    delete.
+                    applied, a delete removes nothing while the owner's own delete still
+                    works). rls-delegate-delete.guard.spec.ts fails a table given the delegation
+                    read arm without its owner-only delete policy.
 Status              enforced
 ```
 
-The policy is present and shaped like the categories policy, and the read and
-write refusals are proved under enforced row-level security. Plan: CT-9.
+The policy is present and shaped like the categories policy, and the read,
+write and delete refusals are proved under enforced row-level security. Plan: CT-9.
 
 ### INV-TAXSUM-001 -- the Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category
 
