@@ -1159,6 +1159,8 @@ describe("UsersService", () => {
       ["numberFormat", "en-CA"],
       ["timezone", "Europe/London"],
       ["weekStartsOn", 1],
+      ["taxYearStartMonth", 4],
+      ["taxYearStartDay", 6],
       ["budgetDigestEnabled", true],
       ["budgetDigestDay", 5],
       ["showCreatedAt", true],

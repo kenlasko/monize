@@ -4,6 +4,7 @@ import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { Category } from "../categories/entities/category.entity";
+import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   ConversionGaps,
   RATE_BASIS_GROUP_BY,
@@ -13,6 +14,15 @@ import {
   rateBasisColumnsSql,
 } from "./report-currency.service";
 import { FxConversion } from "../common/fx-conversion";
+import { taxYearRange } from "./tax-year";
+import { untrackedCategoryCount } from "./tax-summary-sections";
+import { RawTaxRow, loadTaxSections } from "./tax-summary-query";
+import { ownTransferLegs } from "./transfer-rate-sql";
+import {
+  reachedTransactionIdSql,
+  reachingWarrantyJoinSql,
+} from "../attachments/attachment-parent";
+import { primaryAttachmentSql } from "../attachments/primary-attachment.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import {
   TaxSummaryResponse,
@@ -174,18 +184,42 @@ export class TaxRecurringReportsService {
     // (docs/specs/report-rounding-and-aggregation.md section 6).
     const places = await this.currencyService.getReportPlaces(defaultCurrency);
 
-    const startDate = `${year}-01-01`;
-    const endDate = `${year}-12-31`;
+    // The tax year runs from the user's start month and day (section 4 of
+    // docs/future-plans/category-tax-groups.md); 1 January when unset.
+    const preference = await withScopedDb(this.dataSource, (m) =>
+      m.findOne(UserPreference, { where: { userId } }),
+    );
+    const taxYear = taxYearRange(
+      year,
+      preference?.taxYearStartMonth,
+      preference?.taxYearStartDay,
+    );
+    const { startDate, endDate } = taxYear;
+
+    // Receipt coverage: one aggregate over the attachments a transaction
+    // reaches (its own, or a linked warranty's; the scan original hidden), the
+    // `has:attachment` rule of attachment-parent.ts, joined to every branch.
+    const attached = `(
+        SELECT DISTINCT ${reachedTransactionIdSql("ta", "w")} AS transaction_id
+          FROM transaction_attachments ta
+          LEFT JOIN warranties w ON ${reachingWarrantyJoinSql("ta", "w")}
+         WHERE ${primaryAttachmentSql("ta")}
+      )`;
 
     const query = `
+      WITH attached AS ${attached}
       SELECT
         COALESCE(ts.category_id, t.category_id) as category_id,
         t.currency_code,
         ${rateBasisColumnsSql("$4")},
-        COALESCE(ts.amount, t.amount) as amount
+        COALESCE(ts.amount, t.amount) as amount,
+        t.id as transaction_id,
+        (att.transaction_id IS NOT NULL) as has_attachment,
+        false as transfer_leg
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
+      LEFT JOIN attached att ON att.transaction_id = t.id
       WHERE t.user_id = $1
         AND t.transaction_date >= $2
         AND t.transaction_date <= $3
@@ -198,33 +232,89 @@ export class TaxRecurringReportsService {
       UNION ALL
       -- The categorized charges and distributions of investment transactions,
       -- whose cash rows are excluded above by linkage
-      -- (docs/specs/investment-charges.md section 9.3, INV-CHARGE-005).
+      -- (docs/specs/investment-charges.md section 9.3, INV-CHARGE-005). They
+      -- count in the amounts and in neither coverage count.
       SELECT
         p.category_id,
         p.currency_code,
         ${rateBasisColumnsSql("$4", "p")},
-        p.amount
+        p.amount,
+        NULL::uuid as transaction_id,
+        false as has_attachment,
+        false as transfer_leg
       FROM ${investmentCategoryPostingsSql()} p
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+      UNION ALL
+      -- CT-7: a transfer counts once, on its outgoing (negative) leg, and only
+      -- when that leg's category is tax-included. A whole transfer row ...
+      SELECT
+        t.category_id,
+        t.currency_code,
+        ${rateBasisColumnsSql("$4", "t", ownTransferLegs(userId, "$1"))},
+        t.amount,
+        t.id as transaction_id,
+        (att.transaction_id IS NOT NULL) as has_attachment,
+        true as transfer_leg
+      FROM transactions t
+      JOIN categories tc ON tc.id = t.category_id AND tc.tax_include = true
+      LEFT JOIN accounts a ON a.id = t.account_id
+      LEFT JOIN attached att ON att.transaction_id = t.id
+      WHERE t.user_id = $1
+        AND t.transaction_date >= $2
+        AND t.transaction_date <= $3
+        AND t.is_transfer = true
+        AND t.amount < 0
+        AND (t.status IS NULL OR t.status != 'VOID')
+        AND t.parent_transaction_id IS NULL
+        AND ${INVESTMENT_EXCLUSION_NO_SPLITS}
+        AND ${assetValueChangeExclusionSql("t")}
+      UNION ALL
+      -- ... or a split's transfer line, counted on its parent's account and
+      -- register transaction, at the line's own amount (INV-REPORT-006).
+      SELECT
+        ts.category_id,
+        t.currency_code,
+        ${rateBasisColumnsSql("$4", "t", ownTransferLegs(userId, "$1", "ts"))},
+        ts.amount,
+        t.id as transaction_id,
+        (att.transaction_id IS NOT NULL) as has_attachment,
+        true as transfer_leg
+      FROM transactions t
+      JOIN transaction_splits ts ON ts.transaction_id = t.id
+      JOIN categories tc ON tc.id = ts.category_id AND tc.tax_include = true
+      LEFT JOIN accounts a ON a.id = t.account_id
+      LEFT JOIN attached att ON att.transaction_id = t.id
+      WHERE t.user_id = $1
+        AND t.transaction_date >= $2
+        AND t.transaction_date <= $3
+        AND ts.transfer_account_id IS NOT NULL
+        AND ts.amount < 0
+        AND (t.status IS NULL OR t.status != 'VOID')
+        AND t.parent_transaction_id IS NULL
+        AND ${INVESTMENT_EXCLUSION}
+        AND ${assetValueChangeExclusionSql("t", "ts")}
     `;
 
-    interface RawTaxRow extends RawRateBasis {
-      category_id: string | null;
-      amount: string;
-    }
-
-    const rawResults: RawTaxRow[] = await withScopedDb(this.dataSource, (m) =>
+    const allRows: RawTaxRow[] = await withScopedDb(this.dataSource, (m) =>
       m.query(query, [userId, startDate, endDate, defaultCurrency]),
+    );
+    // The legacy lists read what they always read: no transfer leg is income
+    // or an expense (INV-REPORT-003).
+    const rawResults = allRows.filter((row) => row.transfer_leg !== true);
+    const convertAny = await this.currencyService.buildConverter(
+      allRows,
+      defaultCurrency,
     );
     // A category nets its rows of both signs, so a category with a row no
     // rate reaches on its date is left out whole: a debit kept beside a
     // dropped refund would overstate it, or count it deductible.
-    const convert = wholeGroups(
-      rawResults,
-      await this.currencyService.buildConverter(rawResults, defaultCurrency),
-      (row) => `${row.category_id ?? ""}|${row.currency_code}`,
-      (row) => [toMoneyNumber(row.amount, MONEY_SCALE)],
-    );
+    const groupKey = (row: RawTaxRow) =>
+      `${row.category_id ?? ""}|${row.currency_code}`;
+    const rowAmount = (row: RawTaxRow) =>
+      toMoneyNumber(row.amount, MONEY_SCALE);
+    const convert = wholeGroups(rawResults, convertAny, groupKey, (row) => [
+      rowAmount(row),
+    ]);
 
     const categories = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Category).find({
@@ -362,18 +452,55 @@ export class TaxRecurringReportsService {
         .map(([name, sum]) => ({ name, total: sum.knownSubtotalAt(places) }))
         .sort((a, b) => b.total - a.total);
 
+    // Read before the tax sections name their own gaps: the legacy totals
+    // stay exactly what they were (task C1 removes them).
+    const totals = {
+      income: gaps.headline(knownIncome),
+      expenses: gaps.headline(knownExpenses),
+      deductible: gaps.headline(knownDeductible),
+      knownIncome,
+      knownExpenses,
+      knownDeductible,
+    };
+
+    const taxRows = allRows.filter(
+      (row) => categoryMap.get(row.category_id ?? "")?.taxInclude === true,
+    );
+    // The tax sections net a category's ordinary rows with its outgoing
+    // transfer legs, so its whole (category, currency) group is left out when
+    // any of them has no rate (INV-FX-001).
+    const convertTax = wholeGroups(taxRows, convertAny, groupKey, (row) => [
+      rowAmount(row),
+    ]);
+    const tax = await loadTaxSections(
+      this.dataSource,
+      userId,
+      taxRows,
+      categoryMap,
+      defaultCurrency,
+      places,
+      (row, amount) => convertTax(amount, row),
+    );
+    // A group the tax sections left out is named, the transfer legs the
+    // legacy lists never read included.
+    for (const row of taxRows) {
+      if (convertTax(rowAmount(row), row) === null) {
+        gaps.record(row.currency_code, groupKey(row));
+      }
+    }
+
     return {
       incomeBySource: listOf(incomeBySource),
       deductibleExpenses: listOf(deductibleExpenses),
       allExpenses: listOf(allExpensesByCategory),
-      totals: {
-        income: gaps.headline(knownIncome),
-        expenses: gaps.headline(knownExpenses),
-        deductible: gaps.headline(knownDeductible),
-        knownIncome,
-        knownExpenses,
-        knownDeductible,
-      },
+      totals,
+      taxYear,
+      sections: tax.sections,
+      taxTotals: tax.taxTotals,
+      untrackedCategoryCount: untrackedCategoryCount(
+        rawResults.map((row) => ({ categoryId: row.category_id })),
+        categoryMap,
+      ),
       currency: defaultCurrency,
       missingCurrencies: gaps.missingCurrencies,
       excludedCount: gaps.excludedCount,

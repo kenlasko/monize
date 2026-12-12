@@ -1,0 +1,319 @@
+import { TestingModule } from "@nestjs/testing";
+import { DataSource } from "typeorm";
+import { settlePendingHistoryWrites } from "@/action-history/action-history.service";
+import { BuiltInReportsModule } from "@/built-in-reports/built-in-reports.module";
+import { TaxRecurringReportsService } from "@/built-in-reports/tax-recurring-reports.service";
+import type { TaxSummaryResponse } from "@/built-in-reports/dto";
+import { CategoriesModule } from "@/categories/categories.module";
+import { withUserContext } from "@/common/db/with-context";
+import { TransactionsModule } from "@/transactions/transactions.module";
+import { TransactionsService } from "@/transactions/transactions.service";
+import {
+  cleanTables,
+  createIntegrationModule,
+  createTestUserDirect,
+} from "../helpers/integration-setup";
+import { createTestAccount } from "../helpers/test-factories";
+
+/**
+ * Tax Summary v2 against the real query (docs/future-plans/category-tax-groups.md
+ * task B5): a tax year starting 6 April, CT-7's outgoing transfer leg (a whole
+ * transfer and a split's transfer line), VOID left out, and receipt coverage
+ * from one aggregate over `transaction_attachments`, a split parent's receipt
+ * covering both of its tax lines.
+ */
+describe("Tax Summary v2 (integration)", () => {
+  jest.setTimeout(90000);
+
+  let module: TestingModule;
+  let db: DataSource;
+  let transactions: TransactionsService;
+  let reports: TaxRecurringReportsService;
+
+  let userId: string;
+  let chequing: string;
+  let rrspAccount: string;
+  let rrsp: string;
+  let medical: string;
+  let donations: string;
+  let groceries: string;
+  let form: string;
+  let rrspLine: string;
+  let medicalLine: string;
+
+  const asUser = <T>(fn: () => Promise<T>) => withUserContext(userId, fn);
+
+  beforeAll(async () => {
+    module = await createIntegrationModule([
+      TransactionsModule,
+      CategoriesModule,
+      BuiltInReportsModule,
+    ]);
+    db = module.get(DataSource);
+    transactions = module.get(TransactionsService);
+    reports = module.get(TaxRecurringReportsService, { strict: false });
+  });
+
+  afterAll(async () => {
+    await settlePendingHistoryWrites();
+    await module.close();
+  });
+
+  const create = (dto: Record<string, unknown>) =>
+    asUser(() =>
+      transactions.create(userId, {
+        accountId: chequing,
+        currencyCode: "USD",
+        ...dto,
+      } as never),
+    );
+
+  const attach = (transactionId: string, name: string) =>
+    db.query(
+      `INSERT INTO transaction_attachments
+         (user_id, transaction_id, filename, content_type, byte_size, sha256, storage_key)
+       VALUES ($1, $2, $3, 'image/png', 10, $4, $5)`,
+      [userId, transactionId, name, "a".repeat(64), `${name}-${transactionId}`],
+    );
+
+  beforeEach(async () => {
+    await cleanTables(db, [
+      "action_history",
+      "transaction_attachments",
+      "transaction_splits",
+      "transactions",
+      "accounts",
+      "payees",
+      "categories",
+      "tax_form_lines",
+      "tax_forms",
+      "user_preferences",
+      "monthly_account_balances",
+      "users",
+    ]);
+    userId = (await createTestUserDirect(db)).id;
+    await db.query(
+      `INSERT INTO user_preferences
+         (user_id, default_currency, tax_year_start_month, tax_year_start_day)
+       VALUES ($1, 'USD', 4, 6)`,
+      [userId],
+    );
+    chequing = (await createTestAccount(db, userId, { name: "Chequing" })).id;
+    rrspAccount = (await createTestAccount(db, userId, { name: "RRSP" })).id;
+
+    form = (
+      await db.query(
+        `INSERT INTO tax_forms (user_id, name) VALUES ($1, 'T1 General') RETURNING id`,
+        [userId],
+      )
+    )[0].id;
+    const line = async (lineNumber: string, name: string) =>
+      (
+        await db.query(
+          `INSERT INTO tax_form_lines (user_id, tax_form_id, line_number, name)
+           VALUES ($1, $2, $3, $4) RETURNING id`,
+          [userId, form, lineNumber, name],
+        )
+      )[0].id as string;
+    rrspLine = await line("20800", "RRSP deduction");
+    medicalLine = await line("33099", "Medical expenses");
+
+    const category = async (
+      name: string,
+      type: string,
+      tax: {
+        include: boolean;
+        treatment: string;
+        formId?: string;
+        lineId?: string;
+      },
+    ) =>
+      (
+        await db.query(
+          `INSERT INTO categories
+             (user_id, name, category_type, tax_include, tax_treatment,
+              tax_form_id, tax_form_line_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+          [
+            userId,
+            name,
+            type,
+            tax.include,
+            tax.treatment,
+            tax.formId ?? null,
+            tax.lineId ?? null,
+          ],
+        )
+      )[0].id as string;
+    rrsp = await category("RRSP contributions", "transfer", {
+      include: true,
+      treatment: "DEDUCTIBLE",
+      formId: form,
+      lineId: rrspLine,
+    });
+    medical = await category("Medical", "expense", {
+      include: true,
+      treatment: "CREDIT",
+      formId: form,
+      lineId: medicalLine,
+    });
+    donations = await category("Donations", "expense", {
+      include: true,
+      treatment: "DEDUCTIBLE",
+    });
+    groceries = await category("Groceries", "expense", {
+      include: false,
+      treatment: "DEDUCTIBLE",
+    });
+  });
+
+  const summary = (year = 2025): Promise<TaxSummaryResponse> =>
+    asUser(() => reports.getTaxSummary(userId, year));
+
+  const section = (result: TaxSummaryResponse, treatment: string) =>
+    result.sections.find((s) => s.treatment === treatment);
+
+  it("reads the tax year from 6 April to 5 April, both ends inclusive", async () => {
+    await create({
+      transactionDate: "2025-04-05",
+      amount: -50,
+      categoryId: medical,
+    });
+    await create({
+      transactionDate: "2025-04-06",
+      amount: -80,
+      categoryId: medical,
+    });
+    await create({
+      transactionDate: "2026-04-05",
+      amount: -40,
+      categoryId: medical,
+    });
+    await create({
+      transactionDate: "2026-04-06",
+      amount: -999,
+      categoryId: medical,
+    });
+
+    const result = await summary();
+
+    expect(result.taxYear).toEqual({
+      year: 2025,
+      label: "2025-2026",
+      startDate: "2025-04-06",
+      endDate: "2026-04-05",
+    });
+    expect(section(result, "CREDIT")).toMatchObject({ total: 120 });
+    expect(result.totals.expenses).toBe(120);
+  });
+
+  it("counts a transfer once, on its outgoing leg, whole or as a split line (CT-7)", async () => {
+    await asUser(() =>
+      transactions.createTransfer(userId, {
+        fromAccountId: chequing,
+        toAccountId: rrspAccount,
+        transactionDate: "2025-05-01",
+        amount: 5000,
+        categoryId: rrsp,
+      } as never),
+    );
+    // A split whose transfer line goes out to the RRSP, beside a medical line.
+    await create({
+      transactionDate: "2025-06-01",
+      amount: -300,
+      splits: [
+        { amount: -200, transferAccountId: rrspAccount, categoryId: rrsp },
+        { amount: -100, categoryId: medical },
+      ],
+    });
+    // An uncategorized transfer counts nowhere.
+    await asUser(() =>
+      transactions.createTransfer(userId, {
+        fromAccountId: chequing,
+        toAccountId: rrspAccount,
+        transactionDate: "2025-08-01",
+        amount: 1000,
+      } as never),
+    );
+
+    const result = await summary();
+
+    const rrspNode = section(result, "DEDUCTIBLE")!.forms[0].lines[0];
+    expect(rrspNode).toMatchObject({
+      lineId: rrspLine,
+      total: 5200,
+      transactionCount: 2,
+      withAttachmentCount: 0,
+    });
+    expect(section(result, "CREDIT")).toMatchObject({ total: 100 });
+    expect(result.taxTotals.deductible).toEqual({
+      headline: 5200,
+      known: 5200,
+    });
+    // A transfer is never income or an expense in the legacy lists.
+    expect(result.totals).toMatchObject({ income: 0, expenses: 100 });
+  });
+
+  it("leaves a VOID row out", async () => {
+    const voided = await create({
+      transactionDate: "2025-05-01",
+      amount: -70,
+      categoryId: medical,
+    });
+    await db.query(`UPDATE transactions SET status = 'VOID' WHERE id = $1`, [
+      (voided as { id: string }).id,
+    ]);
+
+    const result = await summary();
+
+    expect(result.sections).toEqual([]);
+  });
+
+  it("counts receipts per register transaction, a split parent's receipt covering both lines", async () => {
+    const split = (await create({
+      transactionDate: "2025-05-01",
+      amount: -90,
+      splits: [
+        { amount: -60, categoryId: medical },
+        { amount: -30, categoryId: donations },
+      ],
+    })) as { id: string };
+    await attach(split.id, "receipt");
+    // A second receipt on the same transaction does not count it twice.
+    await attach(split.id, "receipt-2");
+    await create({
+      transactionDate: "2025-05-02",
+      amount: -20,
+      categoryId: medical,
+    });
+    const plain = (await create({
+      transactionDate: "2025-05-03",
+      amount: -10,
+      categoryId: medical,
+    })) as { id: string };
+    await attach(plain.id, "plain");
+    await create({
+      transactionDate: "2025-05-04",
+      amount: -400,
+      categoryId: groceries,
+    });
+
+    const result = await summary();
+
+    const medicalNode = section(result, "CREDIT")!.forms[0].lines[0];
+    expect(medicalNode).toMatchObject({
+      lineId: medicalLine,
+      total: 90,
+      transactionCount: 3,
+      withAttachmentCount: 2,
+    });
+    const donationsNode = section(result, "DEDUCTIBLE")!.forms[0];
+    expect(donationsNode).toMatchObject({ formId: null, total: 30 });
+    expect(donationsNode.lines[0].categories[0]).toMatchObject({
+      categoryId: donations,
+      transactionCount: 1,
+      withAttachmentCount: 1,
+    });
+    expect(result.untrackedCategoryCount).toBe(1);
+  });
+});

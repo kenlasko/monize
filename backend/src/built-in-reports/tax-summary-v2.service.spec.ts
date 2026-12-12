@@ -1,0 +1,566 @@
+import { DataSource } from "typeorm";
+import { Test, TestingModule } from "@nestjs/testing";
+import { FxConversion } from "../common/fx-conversion";
+import { TaxRecurringReportsService } from "./tax-recurring-reports.service";
+import { RawRateBasis, ReportCurrencyService } from "./report-currency.service";
+import { Category } from "../categories/entities/category.entity";
+import { TaxForm } from "../tax-forms/entities/tax-form.entity";
+import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
+import type { TaxTreatment } from "../categories/category-tax.types";
+import {
+  createScopedDbMocks,
+  ManagerMock,
+} from "../test-helpers/scoped-db-testing";
+import { reportPlacesMock } from "../test-helpers/report-rate-testing";
+import { CATEGORY_TAX_DEFAULTS } from "../test-helpers/category-testing";
+import type { TaxSummaryResponse } from "./dto";
+
+jest.mock("../common/db/scoped-db", () =>
+  jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
+);
+
+/**
+ * Tax Summary v2 (docs/future-plans/category-tax-groups.md sections 8.3, 9
+ * and 12): the sections, the claimable figures, receipt coverage, the tax
+ * year and the FX gaps, over the rows the query returns. What the query
+ * itself selects (CT-7's outgoing leg, the coverage join) is held by
+ * test/integration/tax-summary-v2.integration.spec.ts.
+ */
+describe("TaxRecurringReportsService.getTaxSummary sections", () => {
+  const userId = "user-1";
+  let manager: ManagerMock;
+  let service: TaxRecurringReportsService;
+  let categoriesRepository: { find: jest.Mock };
+  let formsRepository: { find: jest.Mock };
+  let linesRepository: { find: jest.Mock };
+  let currencyService: Record<string, jest.Mock>;
+
+  const category = (
+    id: string,
+    name: string,
+    categoryType: Category["categoryType"],
+    tax: Partial<Category> = {},
+    parentId: string | null = null,
+  ): Category => ({
+    id,
+    userId,
+    parentId,
+    parent: null,
+    children: [],
+    name,
+    description: null,
+    icon: null,
+    color: null,
+    categoryType,
+    autoSign: null,
+    isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
+    ...tax,
+    createdAt: new Date("2025-01-01"),
+  });
+
+  const included = (
+    treatment: TaxTreatment,
+    extra: Partial<Category> = {},
+  ): Partial<Category> => ({
+    taxInclude: true,
+    taxTreatment: treatment,
+    ...extra,
+  });
+
+  const form = (id: string, name: string): TaxForm =>
+    ({ id, userId, name }) as TaxForm;
+  const line = (
+    id: string,
+    taxFormId: string,
+    lineNumber: string | null,
+    name: string,
+  ): TaxFormLine =>
+    ({ id, userId, taxFormId, lineNumber, name }) as TaxFormLine;
+
+  const row = (
+    categoryId: string | null,
+    amount: string,
+    transactionId: string | null,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    category_id: categoryId,
+    currency_code: "USD",
+    amount,
+    transaction_id: transactionId,
+    has_attachment: false,
+    transfer_leg: false,
+    ...extra,
+  });
+
+  beforeEach(async () => {
+    categoriesRepository = { find: jest.fn().mockResolvedValue([]) };
+    formsRepository = { find: jest.fn().mockResolvedValue([]) };
+    linesRepository = { find: jest.fn().mockResolvedValue([]) };
+    currencyService = {
+      getDefaultCurrency: jest.fn().mockResolvedValue("USD"),
+      getReportPlaces: reportPlacesMock(),
+      convertRow: jest.fn().mockImplementation((amount: number) => amount),
+      buildConverter: jest.fn(),
+    };
+    currencyService.buildConverter.mockImplementation(
+      async () => (amount: number, raw: RawRateBasis) => {
+        const value = currencyService.convertRow(amount, raw);
+        return value === null ? null : FxConversion.identity(value);
+      },
+    );
+    const mocks = createScopedDbMocks([
+      [Category, categoriesRepository as never],
+      [TaxForm, formsRepository as never],
+      [TaxFormLine, linesRepository as never],
+    ]);
+    manager = mocks.manager;
+    manager.findOne.mockResolvedValue(null);
+    manager.query.mockResolvedValue([]);
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        TaxRecurringReportsService,
+        { provide: ReportCurrencyService, useValue: currencyService },
+        { provide: DataSource, useValue: mocks.dataSource },
+      ],
+    }).compile();
+    service = module.get(TaxRecurringReportsService);
+  });
+
+  const sectionOf = (result: TaxSummaryResponse, treatment: TaxTreatment) =>
+    result.sections.find((s) => s.treatment === treatment);
+
+  describe("the section 9 truth table, row for row", () => {
+    const categories = [
+      category(
+        "salary",
+        "Salary",
+        "income",
+        included("TAXABLE_INCOME", {
+          taxFormId: "t1",
+          taxFormLineId: "l-employment",
+        }),
+      ),
+      category("dining", "Dining", "expense"),
+      category(
+        "meals",
+        "Client meals",
+        "expense",
+        included("DEDUCTIBLE", {
+          taxPercentage: 50,
+          taxFormId: "t2125",
+          taxFormLineId: "l-meals",
+        }),
+        "dining",
+      ),
+      category("health", "Healthcare", "expense"),
+      category(
+        "dental",
+        "Dental",
+        "expense",
+        included("CREDIT", { taxFormId: "t1", taxFormLineId: "l-medical" }),
+        "health",
+      ),
+      category(
+        "rrsp",
+        "RRSP",
+        "transfer",
+        included("DEDUCTIBLE", {
+          taxFormId: "t1",
+          taxFormLineId: "l-rrsp",
+        }),
+      ),
+      category("taxes", "Taxes", "expense"),
+      category(
+        "federal",
+        "Federal",
+        "expense",
+        included("TAX_PAID", { taxFormId: "t1", taxFormLineId: "l-tax" }),
+        "taxes",
+      ),
+      // Unticked: the treatment is kept (CT-4) and the report ignores it.
+      category("groceries", "Groceries", "expense", {
+        taxInclude: false,
+        taxTreatment: "DEDUCTIBLE",
+      }),
+      category("donations", "Donations", "expense", included("DEDUCTIBLE")),
+    ];
+    const rows = [
+      row("salary", "80000.00", "tx-salary"),
+      row("meals", "-1200.00", "tx-meals"),
+      row("dental", "-900.00", "tx-dental"),
+      row("dental", "100.00", "tx-dental-refund"),
+      // The outgoing leg only: the query returns no incoming leg (CT-7).
+      row("rrsp", "-5000.00", "tx-rrsp-out", { transfer_leg: true }),
+      row("federal", "-12000.00", "tx-federal"),
+      row("groceries", "-7000.00", "tx-groceries"),
+      row("donations", "-300.00", "tx-donations"),
+    ];
+    let result: TaxSummaryResponse;
+
+    beforeEach(async () => {
+      categoriesRepository.find.mockResolvedValue(categories);
+      formsRepository.find.mockResolvedValue([
+        form("t1", "T1 General"),
+        form("t2125", "T2125"),
+      ]);
+      linesRepository.find.mockResolvedValue([
+        line("l-employment", "t1", "10100", "Employment income"),
+        line("l-rrsp", "t1", "20800", "RRSP deduction"),
+        line("l-medical", "t1", "33099", "Medical expenses"),
+        line("l-tax", "t1", "43700", "Total income tax deducted"),
+        line("l-meals", "t2125", "8523", "Meals and entertainment"),
+      ]);
+      manager.query.mockResolvedValue(rows);
+      result = await service.getTaxSummary(userId, 2025);
+    });
+
+    it("Salary: Taxable income 80,000, claimable 80,000", () => {
+      const section = sectionOf(result, "TAXABLE_INCOME")!;
+      expect(section.forms[0].lines[0].categories[0]).toMatchObject({
+        categoryId: "salary",
+        name: "Salary",
+        total: 80000,
+        claimable: 80000,
+        percentage: null,
+      });
+    });
+
+    it("Dining : Client meals: Deductible 1,200, claimable 600 at 50%", () => {
+      const section = sectionOf(result, "DEDUCTIBLE")!;
+      const t2125 = section.forms.find((f) => f.formId === "t2125")!;
+      expect(t2125.lines[0]).toMatchObject({
+        lineId: "l-meals",
+        lineNumber: "8523",
+        lineName: "Meals and entertainment",
+        total: 1200,
+        claimable: 600,
+      });
+      expect(t2125.lines[0].categories[0]).toMatchObject({
+        name: "Dining: Client meals",
+        percentage: 50,
+        total: 1200,
+        knownTotal: 1200,
+        claimable: 600,
+        knownClaimable: 600,
+      });
+    });
+
+    it("Healthcare : Dental: Tax credit 800, the refund lowering it", () => {
+      const section = sectionOf(result, "CREDIT")!;
+      expect(section).toMatchObject({ total: 800, claimable: 800 });
+      expect(section.forms[0].lines[0].categories[0].name).toBe(
+        "Healthcare: Dental",
+      );
+    });
+
+    it("RRSP, outgoing leg: Deductible 5,000; no incoming leg counted", () => {
+      const t1 = sectionOf(result, "DEDUCTIBLE")!.forms.find(
+        (f) => f.formId === "t1",
+      )!;
+      expect(t1.lines).toEqual([
+        expect.objectContaining({
+          lineId: "l-rrsp",
+          total: 5000,
+          claimable: 5000,
+        }),
+      ]);
+      const sql: string = manager.query.mock.calls[0][0];
+      expect(sql).toMatch(/AND t\.is_transfer = true\s+AND t\.amount < 0/);
+      expect(sql).toMatch(
+        /AND ts\.transfer_account_id IS NOT NULL\s+AND ts\.amount < 0/,
+      );
+      expect(sql).toContain("tc.tax_include = true");
+    });
+
+    it("Taxes : Federal: Tax paid 12,000", () => {
+      expect(sectionOf(result, "TAX_PAID")).toMatchObject({
+        total: 12000,
+        claimable: 12000,
+      });
+    });
+
+    it("Groceries: not shown, counted in untrackedCategoryCount", () => {
+      const ids = result.sections.flatMap((s) =>
+        s.forms.flatMap((f) =>
+          f.lines.flatMap((l) => l.categories.map((c) => c.categoryId)),
+        ),
+      );
+      expect(ids).not.toContain("groceries");
+      expect(result.untrackedCategoryCount).toBe(1);
+    });
+
+    it("Donations, no form: Deductible under Unassigned, last", () => {
+      const forms = sectionOf(result, "DEDUCTIBLE")!.forms;
+      expect(forms.map((f) => f.formName)).toEqual([
+        "T1 General",
+        "T2125",
+        null,
+      ]);
+      expect(forms[2]).toMatchObject({
+        formId: null,
+        copy: null,
+        total: 300,
+        claimable: 300,
+        lines: [expect.objectContaining({ lineId: null, lineNumber: null })],
+      });
+    });
+
+    it("orders the sections by treatment and totals them", () => {
+      expect(result.sections.map((s) => s.treatment)).toEqual([
+        "TAXABLE_INCOME",
+        "DEDUCTIBLE",
+        "CREDIT",
+        "TAX_PAID",
+      ]);
+      expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({
+        total: 6500,
+        claimable: 5900,
+      });
+      expect(result.taxTotals).toEqual({
+        taxableIncome: { headline: 80000, known: 80000 },
+        nonTaxableIncome: { headline: 0, known: 0 },
+        deductible: { headline: 6500, known: 6500 },
+        deductibleClaimable: { headline: 5900, known: 5900 },
+        credit: { headline: 800, known: 800 },
+        creditClaimable: { headline: 800, known: 800 },
+        taxPaid: { headline: 12000, known: 12000 },
+      });
+    });
+
+    it("keeps the transfer leg out of the legacy lists (INV-REPORT-003)", () => {
+      expect(result.allExpenses.map((c) => c.name)).not.toContain("RRSP");
+      expect(result.totals.expenses).toBe(21300);
+      expect(result.totals.income).toBe(80000);
+    });
+  });
+
+  it("counts a split's two tax categories once each and its parent once on their shared line", async () => {
+    categoriesRepository.find.mockResolvedValue([
+      category(
+        "medical",
+        "Medical",
+        "expense",
+        included("CREDIT", {
+          taxFormId: "t1",
+          taxFormLineId: "l-medical",
+        }),
+      ),
+      category(
+        "vision",
+        "Vision",
+        "expense",
+        included("CREDIT", {
+          taxFormId: "t1",
+          taxFormLineId: "l-medical",
+        }),
+      ),
+    ]);
+    formsRepository.find.mockResolvedValue([form("t1", "T1 General")]);
+    linesRepository.find.mockResolvedValue([
+      line("l-medical", "t1", "33099", "Medical expenses"),
+    ]);
+    // One register transaction, split over two tax categories, with a
+    // receipt on the parent; and a second, unreceipted one.
+    manager.query.mockResolvedValue([
+      row("medical", "-60.00", "tx-split", { has_attachment: true }),
+      row("vision", "-40.00", "tx-split", { has_attachment: true }),
+      row("medical", "-25.00", "tx-plain"),
+    ]);
+
+    const result = await service.getTaxSummary(userId, 2025);
+
+    const medicalLine = sectionOf(result, "CREDIT")!.forms[0].lines[0];
+    expect(medicalLine).toMatchObject({
+      total: 125,
+      transactionCount: 2,
+      withAttachmentCount: 1,
+    });
+    expect(
+      medicalLine.categories.map((c) => [
+        c.name,
+        c.total,
+        c.transactionCount,
+        c.withAttachmentCount,
+      ]),
+    ).toEqual([
+      ["Medical", 85, 2, 1],
+      ["Vision", 40, 1, 1],
+    ]);
+  });
+
+  it("counts an investment posting in the amount and in neither coverage count", async () => {
+    categoriesRepository.find.mockResolvedValue([
+      category("fees", "Investment fees", "expense", included("DEDUCTIBLE")),
+    ]);
+    manager.query.mockResolvedValue([
+      row("fees", "-10.00", "tx-fee", { has_attachment: true }),
+      row("fees", "-15.00", null),
+    ]);
+
+    const result = await service.getTaxSummary(userId, 2025);
+
+    expect(sectionOf(result, "DEDUCTIBLE")!.forms[0].lines[0]).toMatchObject({
+      total: 25,
+      transactionCount: 1,
+      withAttachmentCount: 1,
+    });
+  });
+
+  it("leaves a category with an unconvertible row out whole and names the currency", async () => {
+    categoriesRepository.find.mockResolvedValue([
+      category(
+        "meals",
+        "Client meals",
+        "expense",
+        included("DEDUCTIBLE", {
+          taxPercentage: 50,
+        }),
+      ),
+      category("donations", "Donations", "expense", included("DEDUCTIBLE")),
+      category("salary", "Salary", "income"),
+    ]);
+    currencyService.convertRow.mockImplementation(
+      (amount: number, raw: RawRateBasis) =>
+        raw.currency_code === "EUR" ? null : amount,
+    );
+    manager.query.mockResolvedValue([
+      row("meals", "-100.00", "tx-usd"),
+      row("meals", "-80.00", "tx-eur", {
+        currency_code: "EUR",
+        tx_date: "2025-03-01",
+      }),
+      row("donations", "-300.00", "tx-donation"),
+      row("salary", "1000.00", "tx-salary"),
+    ]);
+
+    const result = await service.getTaxSummary(userId, 2025);
+
+    const deductible = sectionOf(result, "DEDUCTIBLE")!;
+    const meals = deductible.forms[0].lines[0].categories.find(
+      (c) => c.categoryId === "meals",
+    )!;
+    // The EUR group is excluded whole; the USD group of the same category
+    // converts, so the known part is the USD row alone.
+    expect(meals).toMatchObject({
+      total: null,
+      knownTotal: 100,
+      claimable: null,
+      knownClaimable: 50,
+      missingCurrencies: ["EUR"],
+    });
+    expect(deductible).toMatchObject({
+      total: null,
+      knownTotal: 400,
+      claimable: null,
+      knownClaimable: 350,
+    });
+    expect(result.taxTotals.deductible).toEqual({
+      headline: null,
+      known: 400,
+    });
+    expect(result.taxTotals.deductibleClaimable).toEqual({
+      headline: null,
+      known: 350,
+    });
+    expect(result.missingCurrencies).toEqual(["EUR"]);
+  });
+
+  it("names a transfer leg's missing rate without touching the legacy totals", async () => {
+    categoriesRepository.find.mockResolvedValue([
+      category("rrsp", "RRSP", "transfer", included("DEDUCTIBLE")),
+      category("salary", "Salary", "income"),
+    ]);
+    currencyService.convertRow.mockImplementation(
+      (amount: number, raw: RawRateBasis) =>
+        raw.currency_code === "CAD" ? null : amount,
+    );
+    manager.query.mockResolvedValue([
+      row("salary", "1000.00", "tx-salary"),
+      row("rrsp", "-500.00", "tx-rrsp", {
+        currency_code: "CAD",
+        tx_date: "2025-03-01",
+        transfer_leg: true,
+      }),
+    ]);
+
+    const result = await service.getTaxSummary(userId, 2025);
+
+    expect(result.totals.income).toBe(1000);
+    expect(result.taxTotals.deductible).toEqual({ headline: null, known: 0 });
+    expect(result.missingCurrencies).toEqual(["CAD"]);
+    expect(result.excludedCount).toBe(1);
+  });
+
+  it("reports a tax-included category with no treatment as informational, its type's direction", async () => {
+    categoriesRepository.find.mockResolvedValue([
+      category("moved", "Moved", "expense", {
+        taxInclude: true,
+        taxTreatment: null,
+      }),
+      category("gift", "Gift", "income", included("INFORMATIONAL")),
+    ]);
+    manager.query.mockResolvedValue([
+      row("moved", "-70.00", "tx-1"),
+      row("gift", "50.00", "tx-2"),
+    ]);
+
+    const result = await service.getTaxSummary(userId, 2025);
+
+    const categories = sectionOf(result, "INFORMATIONAL")!.forms[0].lines[0]
+      .categories;
+    expect(categories.map((c) => [c.categoryId, c.total])).toEqual([
+      ["gift", 50],
+      ["moved", 70],
+    ]);
+  });
+
+  it("reads no form when nothing tax-included moved", async () => {
+    categoriesRepository.find.mockResolvedValue([
+      category("salary", "Salary", "income"),
+    ]);
+    manager.query.mockResolvedValue([row("salary", "10.00", "tx")]);
+
+    const result = await service.getTaxSummary(userId, 2025);
+
+    expect(result.sections).toEqual([]);
+    expect(formsRepository.find).not.toHaveBeenCalled();
+    expect(result.untrackedCategoryCount).toBe(1);
+  });
+
+  describe("the tax year", () => {
+    it("runs 6 April to 5 April from the user's preference, labelled N-(N+1)", async () => {
+      manager.findOne.mockResolvedValue({
+        taxYearStartMonth: 4,
+        taxYearStartDay: 6,
+      });
+
+      const result = await service.getTaxSummary(userId, 2025);
+
+      expect(result.taxYear).toEqual({
+        year: 2025,
+        label: "2025-2026",
+        startDate: "2025-04-06",
+        endDate: "2026-04-05",
+      });
+      expect(manager.query.mock.calls[0][1]).toEqual([
+        userId,
+        "2025-04-06",
+        "2026-04-05",
+        "USD",
+      ]);
+    });
+
+    it("is the calendar year, labelled N, with no preference row", async () => {
+      const result = await service.getTaxSummary(userId, 2024);
+
+      expect(result.taxYear).toEqual({
+        year: 2024,
+        label: "2024",
+        startDate: "2024-01-01",
+        endDate: "2024-12-31",
+      });
+    });
+  });
+});

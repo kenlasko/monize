@@ -215,6 +215,30 @@ export class UpdatePreferencesDto {
   weekStartsOn?: number;
 
   @ApiPropertyOptional({
+    description:
+      "Month the tax year starts on (1=January, ..., 12=December); the Tax Summary's year runs from this month and day",
+    example: 4,
+  })
+  // The column is NOT NULL: null is refused, not ignored.
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  taxYearStartMonth?: number;
+
+  @ApiPropertyOptional({
+    description:
+      "Day of the month the tax year starts on (1-31); a day past the month's length means its last day",
+    example: 6,
+  })
+  // The column is NOT NULL: null is refused, not ignored.
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  taxYearStartDay?: number;
+
+  @ApiPropertyOptional({
     description: "Enable weekly budget digest emails",
   })
   @IsOptional()

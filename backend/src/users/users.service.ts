@@ -312,6 +312,12 @@ export class UsersService {
     if (dto.weekStartsOn !== undefined) {
       patch.weekStartsOn = dto.weekStartsOn;
     }
+    if (dto.taxYearStartMonth !== undefined) {
+      patch.taxYearStartMonth = dto.taxYearStartMonth;
+    }
+    if (dto.taxYearStartDay !== undefined) {
+      patch.taxYearStartDay = dto.taxYearStartDay;
+    }
     if (dto.budgetDigestEnabled !== undefined) {
       patch.budgetDigestEnabled = dto.budgetDigestEnabled;
     }
