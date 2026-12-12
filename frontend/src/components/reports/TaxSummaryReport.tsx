@@ -337,6 +337,23 @@ export function TaxSummaryReport() {
             />
           </div>
 
+          {response.uncountedTransferCount > 0 && (
+            <p
+              className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900 dark:bg-blue-900/20 dark:text-blue-100"
+              data-testid="tax-summary-uncounted-transfers"
+            >
+              {t.rich('taxSummary.uncountedTransfersHint', {
+                count: response.uncountedTransferCount,
+                label: response.taxYear.label,
+                link: (chunks) => (
+                  <Link href="/accounts" className={LINK_CLASS}>
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          )}
+
           <TaxSummaryBody response={response} />
 
           {response.untrackedCategoryCount > 0 && (

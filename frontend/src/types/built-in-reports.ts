@@ -704,6 +704,12 @@ export interface TaxSummaryResponse {
   totals: TaxSummaryTotals;
   /** Income and expense categories with activity in the year that are not tax-included. */
   untrackedCategoryCount: number;
+  /**
+   * Deductible or credit transfers left out because the account the money went
+   * into is not marked tax-advantaged (CT-7). A withdrawal from a
+   * tax-advantaged account is never counted and is not in this number.
+   */
+  uncountedTransferCount: number;
   /** Reporting currency every figure is expressed in. */
   currency: string;
   /** Source currencies with no rate into `currency`. Empty when complete. */

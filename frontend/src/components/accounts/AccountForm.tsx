@@ -70,6 +70,7 @@ import { LoanPaymentSetupDialog } from './LoanPaymentSetupDialog';
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { accountTypeTakesTaxAdvantaged } from '@/lib/account-tax-advantaged';
 import { FormActions } from '@/components/ui/FormActions';
 import { ArrowDownTrayIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 
@@ -158,6 +159,7 @@ const buildAccountSchema = (
   icon: z.string().max(50).optional(),
   isFavourite: z.boolean().optional(),
   excludeFromNetWorth: z.boolean().optional(),
+  isTaxAdvantaged: z.boolean().optional(),
   createInvestmentPair: z.boolean().optional(),
   // The cash half of a linked investment pair. The pair is one account to the
   // user, so its two ledgers are edited on one form: the fields above describe
@@ -478,6 +480,7 @@ export function AccountForm({
           icon: account.icon ?? '',
           isFavourite: account.isFavourite || false,
           excludeFromNetWorth: account.excludeFromNetWorth || false,
+          isTaxAdvantaged: account.isTaxAdvantaged === true,
           statementDueDay: account.statementDueDay || undefined,
           statementSettlementDay: account.statementSettlementDay || undefined,
           paymentAmount: account.paymentAmount
@@ -514,6 +517,7 @@ export function AccountForm({
               : (initialValues?.openingBalance ?? 0),
           isFavourite: false,
           excludeFromNetWorth: false,
+          isTaxAdvantaged: false,
           paymentFrequency: 'MONTHLY' as PaymentFrequency,
           createInvestmentPair: true,
           mortgageType: 'ANNUITY',
@@ -564,10 +568,14 @@ export function AccountForm({
         ...withoutMortgageType
       } = data;
       // An emptied icon is "none": null clears a stored one on an edit, and a
-      // new account simply omits it.
+      // new account simply omits it. The tax-advantaged setting is offered
+      // only on a type that holds money; a type changed away from one sends it
+      // cleared, so a loan never keeps a flag its form no longer shows.
       const withIcon = {
         ...withoutMortgageType,
         icon: withoutMortgageType.icon || (account ? null : undefined),
+        isTaxAdvantaged:
+          accountTypeTakesTaxAdvantaged(data.accountType) && data.isTaxAdvantaged === true,
       };
       let payload: AccountSubmitData =
         data.accountType === 'MORTGAGE' && mortgageType
@@ -1594,6 +1602,28 @@ export function AccountForm({
               />
             </div>
           )}
+        </div>
+      )}
+
+      {accountTypeTakesTaxAdvantaged(watchedAccountType) && (
+        <div className="flex items-start gap-3 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600">
+          <Controller
+            name="isTaxAdvantaged"
+            control={control}
+            render={({ field }) => (
+              <ToggleSwitch
+                checked={!!field.value}
+                onChange={field.onChange}
+                label={t('form.taxAdvantaged')}
+              />
+            )}
+          />
+          <span className="text-sm text-gray-700 dark:text-gray-300">
+            {t('form.taxAdvantaged')}
+            <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              {t('form.taxAdvantagedHint')}
+            </span>
+          </span>
         </div>
       )}
 

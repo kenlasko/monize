@@ -229,6 +229,7 @@ function createExistingAccount(overrides: Partial<Account> = {}): Account {
     isFavourite: false,
     favouriteSortOrder: 0,
     excludeFromNetWorth: false,
+    isTaxAdvantaged: false,
     statementDueDay: null,
     statementSettlementDay: null,
     paymentAmount: null,
@@ -1743,6 +1744,64 @@ describe('AccountForm', () => {
     await waitFor(() => {
       const toggle = screen.getByRole('switch', { name: /Exclude from Net Worth/i });
       expect(toggle).toHaveAttribute('aria-checked', 'true');
+    });
+  });
+
+  describe('tax-advantaged setting', () => {
+    const submitEdit = async () => {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Update Account/i }));
+      });
+      await waitFor(() => {
+        expect(mockOnSubmit).toHaveBeenCalled();
+      });
+      return mockOnSubmit.mock.calls[0][0];
+    };
+
+    it('loads a flagged account switched on, and sends it cleared when switched off', async () => {
+      const account = createExistingAccount({ accountType: 'SAVINGS', isTaxAdvantaged: true });
+      render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      const toggle = await screen.findByRole('switch', { name: /Tax-advantaged/i });
+      expect(toggle).toHaveAttribute('aria-checked', 'true');
+      expect(
+        screen.getByText(/counts a deductible transfer only when it moves money into a tax-advantaged account/),
+      ).toBeInTheDocument();
+
+      await act(async () => {
+        fireEvent.click(toggle);
+      });
+
+      expect((await submitEdit()).isTaxAdvantaged).toBe(false);
+    });
+
+    it('sends the flag set when switched on', async () => {
+      const account = createExistingAccount();
+      render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      const toggle = await screen.findByRole('switch', { name: /Tax-advantaged/i });
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+      await act(async () => {
+        fireEvent.click(toggle);
+      });
+
+      expect((await submitEdit()).isTaxAdvantaged).toBe(true);
+    });
+
+    it('sends an unedited flag back as loaded', async () => {
+      const account = createExistingAccount({ isTaxAdvantaged: true });
+      render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      await screen.findByRole('switch', { name: /Tax-advantaged/i });
+
+      expect((await submitEdit()).isTaxAdvantaged).toBe(true);
+    });
+
+    it('is not offered on a credit card, which sends it cleared', async () => {
+      const account = createExistingAccount({ accountType: 'CREDIT_CARD', isTaxAdvantaged: true });
+      render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      await screen.findByRole('button', { name: /Update Account/i });
+      expect(screen.queryByRole('switch', { name: /Tax-advantaged/i })).not.toBeInTheDocument();
+
+      expect((await submitEdit()).isTaxAdvantaged).toBe(false);
     });
   });
 
