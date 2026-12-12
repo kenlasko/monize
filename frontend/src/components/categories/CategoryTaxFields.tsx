@@ -23,9 +23,6 @@ import type { CategoryFormData } from "./categoryFormSchema";
 
 const logger = createLogger("CategoryTaxFields");
 
-const CHECKBOX_CLASS =
-  "h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600 focus-visible:ring-blue-500 dark:border-gray-600";
-
 interface CategoryTaxFieldsProps {
   form: UseFormReturn<CategoryFormData>;
   type: CategoryType;
@@ -245,14 +242,11 @@ export function CategoryTaxFields({
       </div>
 
       {descendantCount > 0 && (
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-          <input
-            type="checkbox"
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+          <ToggleSwitch
             checked={!!apply}
-            onChange={(e) =>
-              setValue("applyTaxToDescendants", e.target.checked, touch)
-            }
-            className={CHECKBOX_CLASS}
+            onChange={(next) => setValue("applyTaxToDescendants", next, touch)}
+            label={t("taxApplyToSubcategories", { count: descendantCount })}
           />
           {t("taxApplyToSubcategories", { count: descendantCount })}
         </label>

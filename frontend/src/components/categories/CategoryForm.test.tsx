@@ -503,7 +503,10 @@ describe('CategoryForm automatic sign', () => {
       const kids = [base({ id: 'k1', name: 'Rent', parentId: 'p1' }), base({ id: 'k2', name: 'Fix', parentId: 'p1' })];
       const onSubmit = vi.fn().mockResolvedValue({ taxAppliedToDescendants: { changed: 2, skippedCategoryIds: [] } });
       await renderEdit(parent, [parent, ...kids], onSubmit);
-      await act(async () => { fireEvent.click(screen.getByLabelText('Apply to 2 subcategories')); });
+      const apply = screen.getByRole('switch', { name: 'Apply to 2 subcategories' });
+      expect(apply).toHaveAttribute('aria-checked', 'false');
+      await act(async () => { fireEvent.click(apply); });
+      expect(apply).toHaveAttribute('aria-checked', 'true');
       await act(async () => { fireEvent.click(submitButton()); });
       expect(lastSubmit(onSubmit).applyTaxToDescendants).toBe(true);
       expect(toast.success).toHaveBeenCalledWith('Tax settings applied to 2 subcategories');
