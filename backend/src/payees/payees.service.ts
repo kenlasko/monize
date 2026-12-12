@@ -1520,25 +1520,40 @@ export class PayeesService {
         }),
       }),
     );
-    this.actionHistoryService.record(userId, {
-      entityType: "payee",
-      entityId: id,
-      action: "update",
-      beforeData,
-      afterData: {
-        name: refreshed.name,
-        notes: refreshed.notes,
-        website: refreshed.website,
-        address: refreshed.address,
-        email: refreshed.email,
-        phone: refreshed.phone,
-        defaultCategoryId: refreshed.defaultCategoryId,
-        isActive: refreshed.isActive,
-      },
-      description: `Updated payee "${refreshed.name}"`,
-      descriptionKey: "updatedPayee",
-      descriptionParams: { name: refreshed.name },
-    });
+    const afterData = {
+      name: refreshed.name,
+      notes: refreshed.notes,
+      website: refreshed.website,
+      address: refreshed.address,
+      email: refreshed.email,
+      phone: refreshed.phone,
+      defaultCategoryId: refreshed.defaultCategoryId,
+      isActive: refreshed.isActive,
+    };
+    // Undo restores the payee's columns, not its aliases. An edit that changed
+    // only aliases leaves the columns as they were, so its entry would offer an
+    // undo that undoes nothing while reading as if it reversed the edit: it is
+    // not recorded, as an alias added or removed on the payees page is not.
+    const aliasOnly =
+      Boolean(
+        aliasChanges.addAliases?.length || aliasChanges.removeAliasIds?.length,
+      ) &&
+      transactionsCategorized === 0 &&
+      (Object.keys(beforeData) as (keyof typeof beforeData)[]).every(
+        (key) => beforeData[key] === afterData[key],
+      );
+    if (!aliasOnly) {
+      this.actionHistoryService.record(userId, {
+        entityType: "payee",
+        entityId: id,
+        action: "update",
+        beforeData,
+        afterData,
+        description: `Updated payee "${refreshed.name}"`,
+        descriptionKey: "updatedPayee",
+        descriptionParams: { name: refreshed.name },
+      });
+    }
     return {
       ...refreshed,
       aliasCount,

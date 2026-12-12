@@ -655,13 +655,27 @@ export class McpPayeesTools {
       return toolError(
         "Cancelled: the confirmation was declined, so nothing was changed.",
       );
+    // Best-effort per row, like the assistant's confirm and the bulk merge:
+    // each edit is its own transaction, so a row refused at commit (an alias
+    // taken since the preview, an alias row already gone) is skipped by its
+    // item index and the edits already made are still reported.
     const ids: string[] = [];
-    for (const row of prep.okRows) {
-      const payee = await commitPayeeEdit(this.payeesService, userId, row);
-      ids.push(payee.id);
+    const skipped = [...prep.skipped];
+    for (const [position, row] of prep.okRows.entries()) {
+      let payeeId: string;
+      try {
+        payeeId = (await commitPayeeEdit(this.payeesService, userId, row)).id;
+      } catch (err) {
+        skipped.push({
+          index: prep.okIndex[position],
+          reason: bulkSkipReason(err),
+        });
+        continue;
+      }
+      ids.push(payeeId);
       await this.writeLimiter.record(userId, "update_payee");
     }
-    return toolResult({ ids, count: ids.length, skipped: prep.skipped });
+    return toolResult({ ids, count: ids.length, skipped });
   }
 
   private async manageMerge(

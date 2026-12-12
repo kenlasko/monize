@@ -1342,6 +1342,31 @@ describe("PayeesService", () => {
       );
     });
 
+    it("records no undoable history entry for an edit that changed only aliases", async () => {
+      mockUpdateLookups();
+      const history = (
+        service as unknown as {
+          actionHistoryService: { record: jest.Mock };
+        }
+      ).actionHistoryService;
+      history.record.mockClear();
+
+      await service.update(userId, "payee-1", {}, { addAliases: ["SBUX*"] });
+      expect(history.record).not.toHaveBeenCalled();
+
+      // A column edit riding along is recorded as before.
+      payeesRepository.findOne
+        .mockResolvedValueOnce({ ...mockPayee })
+        .mockResolvedValueOnce({ ...mockPayee, notes: "coffee" });
+      await service.update(
+        userId,
+        "payee-1",
+        { notes: "coffee" },
+        { addAliases: ["SBUX 2*"] },
+      );
+      expect(history.record).toHaveBeenCalledTimes(1);
+    });
+
     it("writes nothing to the payee when an alias in its edit is refused", async () => {
       mockUpdateLookups();
       aliasRepository.find.mockResolvedValue([

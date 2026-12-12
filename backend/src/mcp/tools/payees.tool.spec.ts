@@ -519,6 +519,55 @@ describe("McpPayeesTools", () => {
       expect(text).toContain("270 uncategorized transaction(s)");
     });
 
+    it("reports the edits made when a later bulk row is refused at commit", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read,write" });
+      server.server.getClientCapabilities.mockReturnValue({
+        elicitation: { form: {} },
+      });
+      const rows = [
+        { payeeId: "p-a", name: "A", defaultCategoryId: null },
+        {
+          payeeId: "p-b",
+          name: "B",
+          defaultCategoryId: null,
+          addAliases: ["ROSSMANN*"],
+        },
+      ];
+      prepService.prepareUpdatePayees.mockResolvedValue({
+        okPreviews: rows,
+        okRows: rows,
+        previewRows: [],
+        okIndex: [0, 1],
+        skipped: [],
+      });
+      payeesService.update
+        .mockResolvedValueOnce({ id: "p-a", name: "A" })
+        .mockRejectedValueOnce(
+          new ConflictException('Alias "ROSSMANN*" is already assigned'),
+        );
+
+      const result = await handlers["manage_payees"](
+        {
+          operation: "update",
+          items: [
+            { name: "A", newName: "A" },
+            { name: "B", addAliases: ["ROSSMANN*"] },
+          ],
+          approvalMode: "bulk",
+        },
+        ctx,
+      );
+
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toMatchObject({
+        ids: ["p-a"],
+        count: 1,
+        skipped: [
+          { index: 1, reason: 'Alias "ROSSMANN*" is already assigned' },
+        ],
+      });
+    });
+
     describe("merge (#3008)", () => {
       beforeEach(() => {
         ctx.setUser({ userId: "u1", scopes: "read,write" });
