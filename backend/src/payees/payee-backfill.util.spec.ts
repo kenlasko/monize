@@ -1,12 +1,25 @@
-import { IsNull } from "typeorm";
+import { IsNull, Not } from "typeorm";
 import {
   applyPayeeCategoryToAll,
   backfillPayeeCategory,
   countUncategorizedTransactionsByPayee,
+  countUncategorizedTransactionsForPayee,
 } from "./payee-backfill.util";
 import { Transaction } from "../transactions/entities/transaction.entity";
+import { TransactionStatus } from "../transactions/entities/transaction-status.enum";
 
 const userId = "user-1";
+
+/** The user's reconciled-lock preference, as `isReconciledLockEnabled` reads it. */
+function withLock(locked: boolean) {
+  return {
+    getRepository: jest.fn().mockReturnValue({
+      findOne: jest
+        .fn()
+        .mockResolvedValue({ userId, lockReconciledTransactions: locked }),
+    }),
+  };
+}
 
 describe("payee-backfill.util", () => {
   describe("countUncategorizedTransactionsByPayee", () => {
@@ -22,7 +35,10 @@ describe("payee-backfill.util", () => {
         groupBy: jest.fn().mockReturnThis(),
         getRawMany: jest.fn().mockResolvedValue(rows),
       };
-      const manager = { createQueryBuilder: jest.fn().mockReturnValue(qb) };
+      const manager = {
+        ...withLock(false),
+        createQueryBuilder: jest.fn().mockReturnValue(qb),
+      };
       return { manager, qb };
     }
 
@@ -74,6 +90,7 @@ describe("payee-backfill.util", () => {
   describe("backfillPayeeCategory", () => {
     it("updates only the payee's uncategorized, non-transfer, non-split rows", async () => {
       const manager = {
+        ...withLock(false),
         update: jest.fn().mockResolvedValue({ affected: 5 }),
       };
 
@@ -99,7 +116,10 @@ describe("payee-backfill.util", () => {
     });
 
     it("returns 0 when the driver reports no affected count", async () => {
-      const manager = { update: jest.fn().mockResolvedValue({}) };
+      const manager = {
+        ...withLock(false),
+        update: jest.fn().mockResolvedValue({}),
+      };
 
       const affected = await backfillPayeeCategory(
         manager as any,
@@ -115,6 +135,7 @@ describe("payee-backfill.util", () => {
   describe("applyPayeeCategoryToAll", () => {
     it("updates all of the payee's non-transfer, non-split rows regardless of existing category", async () => {
       const manager = {
+        ...withLock(false),
         update: jest.fn().mockResolvedValue({ affected: 8 }),
       };
 
@@ -141,7 +162,10 @@ describe("payee-backfill.util", () => {
     });
 
     it("returns 0 when the driver reports no affected count", async () => {
-      const manager = { update: jest.fn().mockResolvedValue({}) };
+      const manager = {
+        ...withLock(false),
+        update: jest.fn().mockResolvedValue({}),
+      };
 
       const affected = await applyPayeeCategoryToAll(
         manager as any,
@@ -151,6 +175,95 @@ describe("payee-backfill.util", () => {
       );
 
       expect(affected).toBe(0);
+    });
+  });
+
+  // A payee's default category reaches no RECONCILED row while the lock is
+  // on, as a rule run skips them (#3008 review): the AI and MCP tools steer a
+  // bank's name variants to this path instead of a rule.
+  describe("under the reconciled lock", () => {
+    it("backfills no reconciled row", async () => {
+      const manager = {
+        ...withLock(true),
+        update: jest.fn().mockResolvedValue({ affected: 2 }),
+      };
+
+      await backfillPayeeCategory(manager as any, userId, "p1", "cat-1");
+
+      expect(manager.update).toHaveBeenCalledWith(
+        Transaction,
+        expect.objectContaining({
+          categoryId: IsNull(),
+          status: Not(TransactionStatus.RECONCILED),
+        }),
+        { categoryId: "cat-1" },
+      );
+    });
+
+    it("recategorizes no reconciled row when applying to all", async () => {
+      const manager = {
+        ...withLock(true),
+        update: jest.fn().mockResolvedValue({ affected: 2 }),
+      };
+
+      await applyPayeeCategoryToAll(manager as any, userId, "p1", "cat-1");
+
+      expect(manager.update).toHaveBeenCalledWith(
+        Transaction,
+        expect.objectContaining({ status: Not(TransactionStatus.RECONCILED) }),
+        { categoryId: "cat-1" },
+      );
+    });
+
+    it("counts the rows the backfill reaches, so a card says what it writes", async () => {
+      const manager = {
+        ...withLock(true),
+        count: jest.fn().mockResolvedValue(3),
+      };
+
+      await countUncategorizedTransactionsForPayee(
+        manager as any,
+        userId,
+        "p1",
+      );
+
+      expect(manager.count).toHaveBeenCalledWith(Transaction, {
+        where: expect.objectContaining({
+          status: Not(TransactionStatus.RECONCILED),
+        }),
+      });
+    });
+
+    it("leaves reconciled rows out of the per-payee counts", async () => {
+      const qb: Record<string, jest.Mock> = {
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        groupBy: jest.fn().mockReturnThis(),
+        getRawMany: jest.fn().mockResolvedValue([]),
+      };
+      const manager = {
+        ...withLock(true),
+        createQueryBuilder: jest.fn().mockReturnValue(qb),
+      };
+
+      await countUncategorizedTransactionsByPayee(manager as any, userId);
+
+      expect(qb.andWhere).toHaveBeenCalledWith("t.status <> :reconciled", {
+        reconciled: TransactionStatus.RECONCILED,
+      });
+    });
+
+    it("reaches reconciled rows as before when the lock is off", async () => {
+      const manager = {
+        ...withLock(false),
+        update: jest.fn().mockResolvedValue({ affected: 2 }),
+      };
+
+      await backfillPayeeCategory(manager as any, userId, "p1", "cat-1");
+
+      expect(manager.update.mock.calls[0][1]).not.toHaveProperty("status");
     });
   });
 });

@@ -208,7 +208,7 @@ Click **Edit** on a payee's row, or on its detail page, to change its name, defa
 
 ![The Edit Payee dialog with the payee's default category, contact details, notes and aliases](images/payees-edit-dialog.png)
 
-When you set or change the default category of a payee that already has transactions, **Apply this category to existing transactions** lets you choose what happens to them: **Don't change existing transactions**, **Only transactions without a category**, or **All transactions** (each with its count). Transfers and split transactions are never changed.
+When you set or change the default category of a payee that already has transactions, **Apply this category to existing transactions** lets you choose what happens to them: **Don't change existing transactions**, **Only transactions without a category**, or **All transactions** (each with its count). Transfers and split transactions are never changed, and while **Lock reconciled transactions** is on (see [Settings](settings-and-security.md#preferences)) neither are reconciled transactions, as for a [rule run](rules.md).
 
 #### Deleting a Payee
 
