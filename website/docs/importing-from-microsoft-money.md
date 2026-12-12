@@ -170,6 +170,7 @@ With **Start fresh** ticked, **Start import** first opens **Remove Existing Data
 | **Savings goals** | No equivalent entity |
 | **Attachments** | Files embedded in the Money file |
 | **Categories deeper than two levels** | Flattened into `Parent:Child` names; Monize's category tree is two levels deep |
+| **Tax-deferred account setting** | Money's file has a column for it, but which one has not been confirmed from a real file, so every account arrives unmarked. Turn on **Tax-advantaged** on your RRSP, IRA or similar account after the import, or the [Tax Summary](reports.md#tax-summary) leaves out contributions into it |
 
 ### Known Limitations
 

@@ -69,6 +69,7 @@ Monize supports 11 account types:
 | **Description** | Any additional notes about the account |
 | **Favourite** | Show the account on the Dashboard (the star button) |
 | **Exclude from Net Worth** | Leave the account out of net worth figures and reports |
+| **Tax-advantaged** | Chequing, savings, investment, cash, crypto and other accounts only: mark a tax-advantaged account, such as an RRSP, IRA or HSA. The [Tax Summary](reports.md#tax-summary) counts a deductible transfer, such as a contribution, only when it moves money into one, never when it comes out of one. On an investment account both the cash and brokerage halves take the setting |
 
 4. Click **Create Account**
 
