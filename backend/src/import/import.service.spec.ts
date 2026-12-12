@@ -11,6 +11,7 @@ jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
 );
 import { ImportService } from "./import.service";
+import * as qifCategoryTax from "./qif-category-tax";
 import {
   Transaction,
   TransactionStatus,
@@ -5413,6 +5414,63 @@ describe("ImportService", () => {
 
       // Should have created categories: "Food", "Utilities" (parent), "Electricity" (child)
       expect(result.categoriesCreated).toBe(3);
+    });
+
+    it("hands each definition's T and R to the category tax writer and reports neutral lines", async () => {
+      mockedValidateQifContent.mockReturnValue({ valid: true });
+      mockedParseQifFull.mockReturnValue(
+        makeFullParseResult({
+          categoryDefs: [
+            {
+              name: "Donations",
+              description: "",
+              isIncome: false,
+              taxRelated: true,
+              taxSchedule: "270",
+            },
+            {
+              name: "Odd",
+              description: "",
+              isIncome: false,
+              taxRelated: false,
+              taxSchedule: "9999",
+            },
+          ],
+        }),
+      );
+      mockQueryRunner.manager.findOne.mockImplementation((entity) =>
+        Promise.resolve(
+          entity === Account
+            ? {
+                id: "acct-1",
+                userId,
+                name: "Checking",
+                accountType: AccountType.CHEQUING,
+                currencyCode: "CAD",
+              }
+            : null,
+        ),
+      );
+      const writer = jest
+        .spyOn(qifCategoryTax, "writeQifCategoryTax")
+        .mockResolvedValue({
+          linesFromCatalogue: 1,
+          neutralLines: 1,
+          includeSet: 1,
+          kept: 0,
+        });
+      try {
+        const result = await service.importQifMultiAccountFile(userId, baseDto);
+
+        const targets = writer.mock.calls[0][2];
+        expect(targets.map((t) => [t.taxRelated, t.taxSchedule])).toEqual([
+          [true, "270"],
+          [false, "9999"],
+        ]);
+        expect(result.neutralTaxLines).toBe(1);
+      } finally {
+        writer.mockRestore();
+      }
     });
 
     it("creates every level of a multi-level category, from definitions and from transactions", async () => {

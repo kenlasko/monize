@@ -613,6 +613,12 @@ export class ImportResultDto {
 
   @ApiPropertyOptional({
     description:
+      "Categories whose QIF tax schedule (`R`) names a TXF refnum the US catalogue does not have, so the import gave them a neutral line on a form of its own rather than guess a meaning. Absent when zero.",
+  })
+  neutralTaxLines?: number;
+
+  @ApiPropertyOptional({
+    description:
       "Possible duplicates merged into the existing transaction they pair with. Absent when zero.",
   })
   duplicatesMerged?: number;

@@ -92,6 +92,7 @@ import { tr } from "../i18n/translate";
 import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
 import { insertCategoryIfAbsent } from "./insert-category-if-absent";
 import { splitCategoryPath } from "./category-path.util";
+import { QifCategoryTaxTarget, writeQifCategoryTax } from "./qif-category-tax";
 import { assertAccountCurrencyKindIn } from "../accounts/account-currency-kind.util";
 import { TransactionsService } from "../transactions/transactions.service";
 import {
@@ -737,6 +738,7 @@ export class ImportService {
     processedCategories: Map<string, string>,
     importResult: ImportResultDto,
   ): Promise<void> {
+    const taxTargets: QifCategoryTaxTarget[] = [];
     for (const def of categoryDefs) {
       // For Quicken categories starting with underscore, use description as name
       const effectiveName =
@@ -760,6 +762,18 @@ export class ImportService {
       if (def.name !== effectiveName) {
         categoryMap.set(def.name, leafId);
       }
+      taxTargets.push({
+        categoryId: leafId,
+        taxRelated: def.taxRelated,
+        taxSchedule: def.taxSchedule,
+      });
+    }
+
+    // T and R: fill blanks only, so a category the user already set up keeps
+    // its tax settings.
+    const tax = await writeQifCategoryTax(manager, userId, taxTargets);
+    if (tax.neutralLines > 0) {
+      importResult.neutralTaxLines = tax.neutralLines;
     }
   }
 

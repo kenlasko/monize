@@ -363,6 +363,7 @@ Key Quicken QIF features supported:
 - **Single-account export** -- one file per account, with bulk import support
 - **Date padding** -- Quicken's space-padded dates (e.g., `2/ 4/19`) handled automatically
 - **Tags** -- extracted from the `/` separator in category fields
+- **Tax settings on categories** -- in a full-file export, a category's `T` (tax-related) line ticks **Include on Tax Reports**, and its `R` line, a TXF tax schedule number, sets the category's tax form and form line (for example `R461` is the W-2 line for federal income tax withheld). Monize resolves `R` against the US TXF numbers (256-685) that Quicken and Microsoft Money both write. A number it does not know, or a value that is not a number, is never guessed: the category goes on a neutral line ("Line *n*") of a form called "Microsoft Money tax lines", and the import summary says how many categories that happened to. Rename the line later under [Taxes](taxes.md). The treatment is set from the category type (taxable income for Income, a deduction for Expense, tax paid for the tax-withheld lines of W-2, 1099-G and 1099-R). A category that already has these settings keeps them: the import only fills what is blank, and sets a form and its line together
 - **Cleared status** -- Quicken's `*`/`c` (cleared) and `X`/`R` (reconciled) flags
 
 #### Amounts Monize Cannot Read

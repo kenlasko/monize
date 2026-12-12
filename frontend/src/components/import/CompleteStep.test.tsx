@@ -659,6 +659,34 @@ describe('CompleteStep', () => {
     ).toBeInTheDocument();
   });
 
+  it('says how many categories were put on a neutral tax line, single file and bulk, and nothing when none were', () => {
+    const { unmount } = render(<CompleteStep {...defaultProps} />);
+    expect(screen.queryByText(/tax schedule/)).not.toBeInTheDocument();
+    unmount();
+    const single = render(
+      <CompleteStep
+        {...defaultProps}
+        importResult={{ ...defaultProps.importResult!, neutralTaxLines: 1 }}
+      />,
+    );
+    expect(screen.getByText(/1 category has a tax schedule that Monize does not recognize/)).toBeInTheDocument();
+    single.unmount();
+    render(
+      <CompleteStep
+        {...defaultProps}
+        importResult={null}
+        isBulkImport
+        bulkImportResult={{
+          totalImported: 5, totalSkipped: 0, totalErrors: 0,
+          categoriesCreated: 0, accountsCreated: 0, payeesCreated: 0, securitiesCreated: 0,
+          neutralTaxLines: 3,
+          fileResults: [],
+        }}
+      />,
+    );
+    expect(screen.getByText(/3 categories have tax schedules that Monize does not recognize/)).toBeInTheDocument();
+  });
+
   it('shows how many bond purchases were imported without a series', () => {
     render(
       <CompleteStep

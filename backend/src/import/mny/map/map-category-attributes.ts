@@ -60,7 +60,7 @@ const CATEGORY_SOURCE = 1;
  * (Spouse)" is Money's second copy of the W-2 for a spouse's employer, so its
  * withholding lines are the same kind of row.
  */
-const WITHHOLDING_FORMS: ReadonlySet<string> = new Set([
+export const WITHHOLDING_FORMS: ReadonlySet<string> = new Set([
   "W-2",
   "W-2 (Spouse)",
   "1099-G",

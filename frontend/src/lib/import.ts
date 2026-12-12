@@ -536,6 +536,11 @@ export interface ImportResult {
    * Income category. Absent when zero.
    */
   incomeCategoriesNotFitting?: number;
+  /**
+   * QIF categories whose tax schedule (`R`) the US catalogue does not know, so
+   * the import gave them a neutral line instead of guessing. Absent when zero.
+   */
+  neutralTaxLines?: number;
   /** Quicken merged split transfers the import removed; they are counted in `imported`. Absent when zero. */
   mergedTransfersDeleted?: number;
   /** Server texts for rows the import took but not whole (e.g. a trade whose cash leg was not posted). */
