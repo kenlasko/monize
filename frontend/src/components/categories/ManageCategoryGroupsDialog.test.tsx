@@ -118,19 +118,48 @@ describe("ManageCategoryGroupsDialog", () => {
       "already exists",
     );
     expect(onChanged).not.toHaveBeenCalled();
+    // The refused name stays in the field to be corrected.
+    expect(screen.getByRole("textbox", { name: "New group name" })).toHaveValue("household");
   });
 
-  it("renames a group inline", async () => {
+  it("keeps a refused group's description in the add row", async () => {
+    mockCreate.mockRejectedValue(
+      conflict('A category group named "Household" already exists'),
+    );
+    await open();
+    fireEvent.change(screen.getByRole("textbox", { name: "New group name" }), {
+      target: { value: "Household" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Description (optional)" }), {
+      target: { value: "Rent and repairs" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add group" }));
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("already exists");
+    expect(screen.getByRole("textbox", { name: "Description (optional)" })).toHaveValue("Rent and repairs");
+  });
+
+  it("gives every field in the add and edit rows its own id", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Edit group Work" }));
+    const ids = screen.getAllByRole("textbox").map((el) => el.id);
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
+    expect(ids).not.toContain("input-undefined");
+  });
+
+  it("edits a group's name inline", async () => {
     mockUpdate.mockResolvedValue(group("g2", "Office", 1));
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Rename group Work" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit group Work" }));
     const input = screen.getByRole("textbox", { name: "Rename Work" });
     fireEvent.change(input, { target: { value: "Office" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
     });
     await waitFor(() =>
-      expect(mockUpdate).toHaveBeenCalledWith("g2", { name: "Office" }),
+      expect(mockUpdate).toHaveBeenCalledWith("g2", { name: "Office", description: null }),
     );
     expect(onChanged).toHaveBeenCalled();
     await waitFor(() =>
@@ -145,7 +174,7 @@ describe("ManageCategoryGroupsDialog", () => {
       conflict('A category group named "Household" already exists'),
     );
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Rename group Work" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit group Work" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Rename Work" }), {
       target: { value: "Household" },
     });
@@ -158,6 +187,53 @@ describe("ManageCategoryGroupsDialog", () => {
     expect(
       screen.getByRole("textbox", { name: "Rename Work" }),
     ).toBeInTheDocument();
+  });
+
+  it("creates a group with a description, and leaves an empty one out", async () => {
+    mockCreate.mockResolvedValue(group("g3", "Pets", 0));
+    await open();
+    fireEvent.change(screen.getByRole("textbox", { name: "New group name" }), {
+      target: { value: "Pets" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Description (optional)" }), {
+      target: { value: "  Food and vet  " },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add group" }));
+    });
+    await waitFor(() =>
+      expect(mockCreate).toHaveBeenCalledWith({ name: "Pets", description: "Food and vet" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Description (optional)" })).toHaveValue(""),
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: "New group name" }), {
+      target: { value: "Kids" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add group" }));
+    });
+    await waitFor(() => expect(mockCreate).toHaveBeenLastCalledWith({ name: "Kids" }));
+  });
+
+  it("shows a description under its group and edits it, clearing to null", async () => {
+    mockGetAll.mockResolvedValue([
+      { ...group("g1", "Household", 3), description: "The house" },
+      group("g2", "Work", 1),
+    ]);
+    mockUpdate.mockResolvedValue(group("g1", "Household", 3));
+    await open();
+    expect(screen.getByText("The house")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit group Household" }));
+    const description = screen.getByRole("textbox", { name: "Description of Household" });
+    expect(description).toHaveValue("The house");
+    fireEvent.change(description, { target: { value: "" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith("g1", { name: "Household", description: null }),
+    );
   });
 
   it("confirms a delete naming how many categories lose the group", async () => {

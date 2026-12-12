@@ -32,6 +32,8 @@ const YEARS_OFFERED = 5;
 const LINK_CLASS =
   'font-medium text-blue-600 hover:underline dark:text-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded';
 
+const EMPHASIS_CLASS = 'font-semibold text-gray-700 dark:text-gray-200';
+
 export interface TaxSummaryCsv {
   headers: string[];
   rows: (string | number | null)[][];
@@ -130,7 +132,31 @@ function TaxSummaryBody({ response }: { response: TaxSummaryResponse }) {
       <div className={CARD_CLASS}>
         <EmptyState
           title={t('taxSummary.emptyTitle', { label: taxYear.label })}
-          description={t('taxSummary.emptyDescription')}
+          className="px-6 sm:px-10"
+          description={
+            <div className="space-y-2">
+              <p>
+                {t.rich('taxSummary.emptyIncludeHint', {
+                  categories: (chunks) => (
+                    <Link href="/categories" className={LINK_CLASS}>
+                      {chunks}
+                    </Link>
+                  ),
+                  b: (chunks) => <strong className={EMPHASIS_CLASS}>{chunks}</strong>,
+                })}
+              </p>
+              <p>
+                {t.rich('taxSummary.emptyFormsHint', {
+                  forms: (chunks) => (
+                    <Link href="/taxes/forms" className={LINK_CLASS}>
+                      {chunks}
+                    </Link>
+                  ),
+                  b: (chunks) => <strong className={EMPHASIS_CLASS}>{chunks}</strong>,
+                })}
+              </p>
+            </div>
+          }
           help="taxForms"
           action={
             <div className="flex flex-wrap justify-center gap-3">
@@ -370,8 +396,8 @@ export function TaxSummaryReport() {
             </p>
           )}
 
-          <div className="ui-rep-tile rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
-            <p className="font-medium">{t('taxSummary.forReferenceOnly')}</p>
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+            <p className="text-base font-bold">{t('taxSummary.forReferenceOnly')}</p>
             <p className="mt-1">{t('taxSummary.forReferenceOnlyDesc')}</p>
           </div>
         </>

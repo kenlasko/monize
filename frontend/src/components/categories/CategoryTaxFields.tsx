@@ -8,6 +8,7 @@ import { Combobox } from "@/components/ui/Combobox";
 import { Input } from "@/components/ui/Input";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { Select } from "@/components/ui/Select";
+import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { taxFormsApi } from "@/lib/tax-forms";
 import { getErrorMessage } from "@/lib/errors";
 import { createLogger } from "@/lib/logger";
@@ -21,9 +22,6 @@ import type { TaxForm } from "@/types/tax-form";
 import type { CategoryFormData } from "./categoryFormSchema";
 
 const logger = createLogger("CategoryTaxFields");
-
-const CHECKBOX_CLASS =
-  "h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600 focus-visible:ring-blue-500 dark:border-gray-600";
 
 interface CategoryTaxFieldsProps {
   form: UseFormReturn<CategoryFormData>;
@@ -171,12 +169,11 @@ export function CategoryTaxFields({
         {t("taxHeading")}
       </legend>
 
-      <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-        <input
-          type="checkbox"
+      <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+        <ToggleSwitch
           checked={!!include}
-          onChange={(e) => handleInclude(e.target.checked)}
-          className={CHECKBOX_CLASS}
+          onChange={handleInclude}
+          label={t("taxIncludeLabel")}
         />
         {t("taxIncludeLabel")}
       </label>
@@ -209,31 +206,35 @@ export function CategoryTaxFields({
           )}
         </div>
 
-        <Combobox
-          label={t("taxFormLabel")}
-          placeholder={t("taxFormPlaceholder")}
-          options={formOptions}
-          value={formId ?? ""}
-          initialDisplayValue={initialFormName}
-          onChange={handleFormChange}
-          onCreateNew={handleCreateForm}
-          disabled={disabled}
-          allowCustomValue
-          valueIsId
-        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Combobox
+            label={t("taxFormLabel")}
+            placeholder={t("taxFormPlaceholder")}
+            options={formOptions}
+            value={formId ?? ""}
+            initialDisplayValue={initialFormName}
+            onChange={handleFormChange}
+            onCreateNew={handleCreateForm}
+            disabled={disabled}
+            allowCustomValue
+            valueIsId
+            usePortal
+          />
 
-        <Combobox
-          label={t("taxLineLabel")}
-          placeholder={t("taxLinePlaceholder")}
-          options={lineOptions}
-          value={lineId ?? ""}
-          initialDisplayValue={initialLineName}
-          onChange={(id) => setValue("taxFormLineId", id, touch)}
-          onCreateNew={handleCreateLine}
-          disabled={disabled || !formId}
-          allowCustomValue
-          valueIsId
-        />
+          <Combobox
+            label={t("taxLineLabel")}
+            placeholder={t("taxLinePlaceholder")}
+            options={lineOptions}
+            value={lineId ?? ""}
+            initialDisplayValue={initialLineName}
+            onChange={(id) => setValue("taxFormLineId", id, touch)}
+            onCreateNew={handleCreateLine}
+            disabled={disabled || !formId}
+            allowCustomValue
+            valueIsId
+            usePortal
+          />
+        </div>
 
         <Input
           label={t("taxCopyLabel")}
@@ -245,14 +246,11 @@ export function CategoryTaxFields({
       </div>
 
       {descendantCount > 0 && (
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-          <input
-            type="checkbox"
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+          <ToggleSwitch
             checked={!!apply}
-            onChange={(e) =>
-              setValue("applyTaxToDescendants", e.target.checked, touch)
-            }
-            className={CHECKBOX_CLASS}
+            onChange={(next) => setValue("applyTaxToDescendants", next, touch)}
+            label={t("taxApplyToSubcategories", { count: descendantCount })}
           />
           {t("taxApplyToSubcategories", { count: descendantCount })}
         </label>

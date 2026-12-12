@@ -39,6 +39,18 @@ describe('IconPicker', () => {
     expect(container.querySelector('button span.border-dashed')).not.toBeNull();
   });
 
+  it('draws an inherited icon faded while the value is unset', () => {
+    const { container, rerender } = render(
+      <IconPicker value={null} onChange={onChange} onClear={vi.fn()} clearLabel="No icon" inheritedIcon="car" />,
+    );
+    expect(screen.getByTestId('icon-picker-inherited')).toHaveClass('opacity-40');
+    expect(container.querySelector('button span.border-dashed')).toBeNull();
+    rerender(
+      <IconPicker value="utensils" onChange={onChange} onClear={vi.fn()} clearLabel="No icon" inheritedIcon="car" />,
+    );
+    expect(screen.queryByTestId('icon-picker-inherited')).toBeNull();
+  });
+
   it('opens with a search field, the Common icons and no search results', () => {
     render(<IconPicker value={null} onChange={onChange} />);
     openPicker();

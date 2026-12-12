@@ -502,7 +502,19 @@ describe('TaxSummaryReport', () => {
     expect(screen.getByText('No tax-included category has transactions in 2026')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Categories' })).toHaveAttribute('href', '/categories');
     expect(screen.getByRole('link', { name: 'Open Tax forms & lines' })).toHaveAttribute('href', '/taxes/forms');
+    expect(screen.getByRole('link', { name: 'Categories' })).toHaveAttribute('href', '/categories');
+    expect(screen.getByRole('link', { name: 'Tax forms & lines' })).toHaveAttribute('href', '/taxes/forms');
+    expect(screen.getByText('Include on tax reports').tagName).toBe('STRONG');
+    expect(screen.getByText('Suggest tax categories').tagName).toBe('STRONG');
     expect(screen.queryByText('Taxable income')).not.toBeInTheDocument();
+  });
+
+  it('keeps the reference-only note out of the summary-tile styling', async () => {
+    // ui-rep-tile draws a tile's second line as a large figure in Folio and Pebble.
+    await renderReport();
+    const note = screen.getByText('For Reference Only').parentElement!;
+    expect(note).not.toHaveClass('ui-rep-tile');
+    expect(note).toHaveClass('text-sm');
   });
 
   it('hints at categories with activity that are not tax-included', async () => {

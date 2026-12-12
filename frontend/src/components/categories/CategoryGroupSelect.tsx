@@ -23,8 +23,8 @@ interface CategoryGroupSelectProps {
 
 /**
  * The category form's Category group field: a searchable select over the
- * user's groups that creates a new one from what was typed, the way a payee is
- * created from the transaction form's dropdown.
+ * user's groups. Typing a name that is not a group offers a Create row that
+ * makes it at once, as the transaction form's payee field does.
  */
 export function CategoryGroupSelect({
   value,
@@ -79,6 +79,7 @@ export function CategoryGroupSelect({
         onCreateNew={handleCreate}
         allowCustomValue
         valueIsId
+        usePortal
       />
       {!value && inheritedName && (
         <p className="mt-1 text-xs text-gray-500">

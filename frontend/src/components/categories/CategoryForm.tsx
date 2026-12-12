@@ -253,8 +253,31 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
       ? (hasParent ? '' : 'true')
       : String(watchedAutoSign);
 
+  // Where a subcategory's icon comes from: its parent's, its own over the
+  // parent's, or none when the parent has none and none is picked here.
+  const iconHint = !parentCategory
+    ? null
+    : !parentCategory.effectiveIcon
+      ? watchedIcon
+        ? null
+        : t('form.iconParentHasNone', { name: parentCategory.name })
+      : watchedIcon
+        ? t('form.iconOverrideHelp', { name: parentCategory.name })
+        : t('form.iconInheritedFrom', { name: parentCategory.name });
+
+  // The mark a subcategory with none of its own takes from its parent.
+  const inheritedMark = parentCategory?.effectiveBudgetMark
+    ? t(`marks.${parentCategory.effectiveBudgetMark}`)
+    : null;
   const markOptions = [
-    { value: '', label: hasParent ? t('form.markInherit') : t('form.markNone') },
+    {
+      value: '',
+      label: !hasParent
+        ? t('form.markNone')
+        : inheritedMark
+          ? t('form.markInheritValue', { mark: inheritedMark })
+          : t('form.markInherit'),
+    },
     ...BUDGET_MARKS_BY_TYPE[watchedType].map((value) => ({ value, label: t(`marks.${value}`) })),
   ];
 
@@ -282,21 +305,50 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
 
   return (
     <form onSubmit={handleSubmit(submit)} className="space-y-4">
-      <Input
-        label={t('form.nameLabel')}
-        error={errors.name?.message}
-        {...register('name')}
-      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Input
+          label={t('form.nameLabel')}
+          error={errors.name?.message}
+          {...register('name')}
+        />
 
-      <Combobox
-        label={t('form.parentLabel')}
-        placeholder={t('form.noParent')}
-        options={parentOptions}
-        value={watchedParentId}
-        initialDisplayValue={initialParentName}
-        onChange={handleParentChange}
-        error={errors.parentId?.message}
-      />
+        <div>
+          <Input
+            label={t('form.abbreviationLabel')}
+            maxLength={20}
+            error={errors.abbreviation?.message}
+            {...register('abbreviation')}
+          />
+          <p className="mt-1 text-xs text-gray-500">{t('form.abbreviationHelp')}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Combobox
+          label={t('form.parentLabel')}
+          placeholder={t('form.noParent')}
+          options={parentOptions}
+          value={watchedParentId}
+          initialDisplayValue={initialParentName}
+          onChange={handleParentChange}
+          error={errors.parentId?.message}
+          usePortal
+        />
+
+        <div>
+          <input type="hidden" {...register('icon')} />
+          <IconPicker
+            label={t('form.iconLabel')}
+            value={watchedIcon || null}
+            onChange={(icon) => setValue('icon', icon, { shouldDirty: true })}
+            onClear={() => setValue('icon', '', { shouldDirty: true })}
+            clearLabel={hasParent ? t('form.iconInherit') : t('form.iconNone')}
+            inheritedIcon={parentCategory?.effectiveIcon}
+            suggestFor={watchedName}
+          />
+          {iconHint && <p className="mt-1 text-xs text-gray-500">{iconHint}</p>}
+        </div>
+      </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
@@ -416,16 +468,29 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
         )}
       </div>
 
-      <div>
-        <input type="hidden" {...register('icon')} />
-        <IconPicker
-          label={t('form.iconLabel')}
-          value={watchedIcon || null}
-          onChange={(icon) => setValue('icon', icon, { shouldDirty: true })}
-          onClear={() => setValue('icon', '', { shouldDirty: true })}
-          clearLabel={t('form.iconNone')}
-          suggestFor={watchedName}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <CategoryGroupSelect
+          value={watchedGroupId}
+          onChange={(id) => setValue('categoryGroupId', id, { shouldDirty: true })}
+          initialName={category?.categoryGroupId ? category.effectiveCategoryGroupName ?? undefined : undefined}
+          inheritedName={parentCategory?.effectiveCategoryGroupName}
         />
+
+        <div>
+          <Select
+            label={t('form.markLabel')}
+            options={markOptions}
+            value={watchedMark}
+            onChange={(e) => setValue('budgetMark', e.target.value, { shouldDirty: true })}
+          />
+          {parentCategory && inheritedMark && (
+            <p className="mt-1 text-xs text-gray-500">
+              {watchedMark
+                ? t('form.markOverrideHelp', { mark: inheritedMark, name: parentCategory.name })
+                : t('form.markInheritedHelp', { name: parentCategory.name })}
+            </p>
+          )}
+        </div>
       </div>
 
       <Input
@@ -433,37 +498,6 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
         error={errors.description?.message}
         {...register('description')}
       />
-
-      <CategoryGroupSelect
-        value={watchedGroupId}
-        onChange={(id) => setValue('categoryGroupId', id, { shouldDirty: true })}
-        initialName={category?.categoryGroupId ? category.effectiveCategoryGroupName ?? undefined : undefined}
-        inheritedName={parentCategory?.effectiveCategoryGroupName}
-      />
-
-      <div>
-        <Input
-          label={t('form.abbreviationLabel')}
-          maxLength={20}
-          error={errors.abbreviation?.message}
-          {...register('abbreviation')}
-        />
-        <p className="mt-1 text-xs text-gray-500">{t('form.abbreviationHelp')}</p>
-      </div>
-
-      <div>
-        <Select
-          label={t('form.markLabel')}
-          options={markOptions}
-          value={watchedMark}
-          onChange={(e) => setValue('budgetMark', e.target.value, { shouldDirty: true })}
-        />
-        {!watchedMark && parentCategory?.effectiveBudgetMark && (
-          <p className="mt-1 text-xs text-gray-500">
-            {t('form.markInheritedFrom', { mark: t(`marks.${parentCategory.effectiveBudgetMark}`) })}
-          </p>
-        )}
-      </div>
 
       <CategoryTaxFields form={form} type={watchedType} descendantCount={descendantCount} />
 

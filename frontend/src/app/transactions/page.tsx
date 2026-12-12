@@ -1994,7 +1994,7 @@ function TransactionsContent() {
         <AccountFormModal formModal={accountModal} onSaved={loadAllData} />
 
         {/* Category Edit Modal (same form as the Categories page) */}
-        <Modal isOpen={categoryModal.showForm} onClose={categoryModal.close} {...categoryModal.modalProps} maxWidth="lg" className="p-6" title={t('page.editModal.editCategoryTitle')}>
+        <Modal isOpen={categoryModal.showForm} onClose={categoryModal.close} {...categoryModal.modalProps} maxWidth="5xl" className="p-6" title={t('page.editModal.editCategoryTitle')}>
           <CategoryForm
             category={categoryModal.editingItem}
             categories={categories}

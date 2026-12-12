@@ -26,6 +26,11 @@ interface IconPickerProps {
   /** Label for the clear row; required when `onClear` is set. */
   clearLabel?: string;
   /**
+   * The icon an unset value falls back to (a subcategory's parent's). Drawn
+   * faded in the trigger while the value is unset, as an inherited colour is.
+   */
+  inheritedIcon?: string | null;
+  /**
    * The name of the thing the icon is for (a category, tag or report). The
    * dropdown leads with icons that fit it (`suggestIcons`).
    */
@@ -41,7 +46,7 @@ const PANEL_MAX_HEIGHT = 420;
 
 const iconLabel = (name: string) => name.replace(/-/g, ' ');
 
-export function IconPicker({ value, onChange, label, onClear, clearLabel, suggestFor }: IconPickerProps) {
+export function IconPicker({ value, onChange, label, onClear, clearLabel, inheritedIcon, suggestFor }: IconPickerProps) {
   const t = useTranslations('common');
   const [placement, setPlacement] = useState<ListPlacement | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -130,6 +135,10 @@ export function IconPicker({ value, onChange, label, onClear, clearLabel, sugges
         <span className="text-gray-700 dark:text-gray-200">
           {selectedIcon ? (
             <AppIcon name={selectedIcon} />
+          ) : inheritedIcon ? (
+            <span className="block opacity-40" data-testid="icon-picker-inherited">
+              <AppIcon name={inheritedIcon} />
+            </span>
           ) : (
             <span
               aria-hidden
