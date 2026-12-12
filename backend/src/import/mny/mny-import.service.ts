@@ -826,10 +826,11 @@ export class MnyImportService {
         },
       );
 
-      // KMyMoney payee aliases, default categories and contact details: after
-      // the rule pass, so this import's own rows keep the payee KMyMoney
-      // assigned (the pass resolves names through aliases). A no-op, without a
-      // query, for a payee list that carries none (every Money file).
+      // KMyMoney payee aliases, default categories and contact details, and
+      // Money payee abbreviations: after the rule pass, so this import's own
+      // rows keep the payee KMyMoney assigned (the pass resolves names through
+      // aliases). A no-op, without a query, for a payee list that carries
+      // none of them.
       const payeeExtras = await writePayeeExtras(manager, userId, {
         // KMyMoney sync: only the payees it did not already map (spec 6.4).
         payees: file.payees.payees,

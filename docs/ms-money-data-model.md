@@ -126,6 +126,7 @@ file. Monize's reader takes a list of column aliases, newest first.
 | `hpay` | Primary key |
 | `szFull` | Payee name |
 | `fHidden` | Hidden flag |
+| `szAls` | Abbreviation (the payee dialog's short name); imported as one of the payee's abbreviations |
 
 Money keeps degenerate rows -- `#`, `*`, names that are empty once trimmed --
 which are internal placeholders and never real payees.

@@ -125,6 +125,18 @@ export const MNY_WARNING_CODES = [
    * Monize stores; the category imports without one.
    */
   "categoryAbbreviationTooLong",
+  /**
+   * A payee's abbreviation (`PAY.szAls`) is held by another payee of the file
+   * (the lowest `hpay` keeps it), or, at commit, by another Monize payee or a
+   * category (payee and category abbreviations share one namespace); the
+   * payee imports without it.
+   */
+  "duplicatePayeeAbbreviation",
+  /**
+   * A payee's abbreviation (`PAY.szAls`) is longer than the 20 characters
+   * Monize stores; the payee imports without it.
+   */
+  "payeeAbbreviationTooLong",
   /** A category has more than one `TXSRC` row; the lowest `htxsrc` wins. */
   "duplicateCategoryTaxLine",
   /**

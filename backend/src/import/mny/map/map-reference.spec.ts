@@ -1140,6 +1140,92 @@ describe("mapPayees", () => {
     expect(result.payees[0].name).toBe("Costco");
   });
 
+  describe("abbreviations (PAY.szAls)", () => {
+    it("carries a payee's abbreviation, and leaves a payee without one alone", () => {
+      const result = mapPayees(
+        [
+          mnyPayee({ handle: 1, name: "Home Depot", abbreviation: "HD" }),
+          mnyPayee({ handle: 2, name: "Costco" }),
+        ],
+        null,
+      );
+
+      expect(result.payees).toEqual([
+        { handle: 1, name: "Home Depot", abbreviations: ["HD"] },
+        { handle: 2, name: "Costco" },
+      ]);
+      expect(result.warnings).toEqual([]);
+    });
+
+    it("keeps a code two payees share on the lowest hpay, warning for the other", () => {
+      const result = mapPayees(
+        [
+          mnyPayee({ handle: 9, name: "Hardware Hut", abbreviation: "hd" }),
+          mnyPayee({ handle: 3, name: "Home Depot", abbreviation: "HD" }),
+        ],
+        null,
+      );
+
+      const byName = new Map(result.payees.map((p) => [p.name, p]));
+      expect(byName.get("Home Depot")?.abbreviations).toEqual(["HD"]);
+      expect(byName.get("Hardware Hut")?.abbreviations).toBeUndefined();
+      expect(result.warnings).toEqual([
+        {
+          code: "duplicatePayeeAbbreviation",
+          subject: "Hardware Hut",
+          detail: "szAls=hd, kept on Home Depot",
+        },
+      ]);
+    });
+
+    it("pools the codes of payees that become one, without a warning for a repeat", () => {
+      const result = mapPayees(
+        [
+          mnyPayee({ handle: 1, name: "Costco", abbreviation: "co" }),
+          mnyPayee({ handle: 2, name: "COSTCO", abbreviation: "cw" }),
+          mnyPayee({ handle: 3, name: "costco", abbreviation: "CO" }),
+        ],
+        null,
+      );
+
+      expect(result.payees).toEqual([
+        { handle: 1, name: "Costco", abbreviations: ["co", "cw"] },
+      ]);
+      expect(result.warnings).toEqual([]);
+    });
+
+    it("drops a code longer than 20 characters with a warning", () => {
+      const result = mapPayees(
+        [mnyPayee({ handle: 1, name: "Costco", abbreviation: "x".repeat(21) })],
+        null,
+      );
+
+      expect(result.payees[0].abbreviations).toBeUndefined();
+      expect(result.warnings[0]).toMatchObject({
+        code: "payeeAbbreviationTooLong",
+        subject: "Costco",
+      });
+    });
+
+    it("drops the codes of payees that are not imported", () => {
+      const result = mapPayees(
+        [
+          mnyPayee({ handle: 1, name: "#", abbreviation: "x" }),
+          mnyPayee({ handle: 2, name: "Unused", abbreviation: "un" }),
+          mnyPayee({ handle: 3, name: "Used", abbreviation: "un" }),
+        ],
+        new Set([3]),
+      );
+
+      expect(result.payees).toEqual([
+        { handle: 3, name: "Used", abbreviations: ["un"] },
+      ]);
+      expect(
+        result.warnings.some((w) => w.code === "duplicatePayeeAbbreviation"),
+      ).toBe(false);
+    });
+  });
+
   it("skips a handleless row", () => {
     const result = mapPayees([mnyPayee({ handle: null, name: "Ghost" })], null);
 

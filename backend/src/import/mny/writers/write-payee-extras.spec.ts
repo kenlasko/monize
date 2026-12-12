@@ -378,3 +378,138 @@ describe("writePayeeExtras (spec 5.5.4)", () => {
     expect(result.aliasesCreated).toBe(0);
   });
 });
+
+describe("writePayeeExtras: Money payee abbreviations (PAYEE-ABBR-1)", () => {
+  function abbreviationManager(options: {
+    own?: string[];
+    /** Lower-cased code -> who holds it among other payees or categories. */
+    holders?: Record<string, { kind: "payee" | "category"; name: string }>;
+    updateFails?: unknown;
+  }) {
+    const statements: string[] = [];
+    const update = jest.fn(async () => {
+      if (options.updateFails) throw options.updateFails;
+      return { affected: 1 };
+    });
+    const findOne = jest.fn(async () => ({
+      id: "p-hd",
+      abbreviations: options.own ?? [],
+    }));
+    const query = jest.fn(async (sql: string, params?: unknown[]) => {
+      statements.push(sql.trim().split(/\s+/).slice(0, 2).join(" "));
+      const code = (params?.[1] as string[] | undefined)?.[0];
+      const holder = code ? options.holders?.[code] : undefined;
+      if (sql.includes("FROM payees p, unnest")) {
+        return holder?.kind === "payee"
+          ? [{ name: holder.name, abbreviation: code }]
+          : [];
+      }
+      if (sql.includes("FROM categories")) {
+        return holder?.kind === "category"
+          ? [{ name: holder.name, abbreviation: code }]
+          : [];
+      }
+      return [];
+    });
+    const manager = {
+      query,
+      getRepository: () => ({ findOne, update }),
+    } as unknown as EntityManager;
+    return { manager, update, findOne, statements };
+  }
+
+  const homeDepot = (abbreviations: string[]): MappedPayee => ({
+    handle: 1,
+    name: "Home Depot",
+    abbreviations,
+  });
+  const ids = new Map([["Home Depot", "p-hd"]]);
+
+  it("adds the file's codes after the payee's own, under its row lock", async () => {
+    const { manager, update, findOne } = abbreviationManager({ own: ["hd"] });
+
+    const result = await run(manager, [homeDepot(["HD", "depot"])], ids);
+
+    expect(findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+    );
+    expect(update).toHaveBeenCalledWith(
+      { id: "p-hd", userId: "user-1" },
+      { abbreviations: ["hd", "depot"] },
+    );
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("skips a code another payee or a category holds, with a warning naming it", async () => {
+    const { manager, update } = abbreviationManager({
+      holders: {
+        hd: { kind: "category", name: "Hardware" },
+        depot: { kind: "payee", name: "Depot Inc" },
+      },
+    });
+
+    const result = await run(manager, [homeDepot(["hd", "depot", "thd"])], ids);
+
+    expect(update).toHaveBeenCalledWith(
+      { id: "p-hd", userId: "user-1" },
+      { abbreviations: ["thd"] },
+    );
+    expect(result.warnings).toEqual([
+      {
+        code: "duplicatePayeeAbbreviation",
+        subject: "Home Depot",
+        detail: "szAls=hd, kept on existing Hardware",
+      },
+      {
+        code: "duplicatePayeeAbbreviation",
+        subject: "Home Depot",
+        detail: "szAls=depot, kept on existing Depot Inc",
+      },
+    ]);
+  });
+
+  it("writes nothing when the payee already holds every code", async () => {
+    const { manager, update } = abbreviationManager({ own: ["HD"] });
+
+    await run(manager, [homeDepot(["hd"])], ids);
+
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("turns the namespace trigger's refusal into warnings, inside a savepoint", async () => {
+    const trigger = new QueryFailedError(
+      "UPDATE",
+      [],
+      Object.assign(new Error("x"), {
+        code: "23505",
+        constraint: "abbreviation_namespace",
+      }),
+    );
+    const { manager, statements } = abbreviationManager({
+      updateFails: trigger,
+    });
+
+    const result = await run(manager, [homeDepot(["hd"])], ids);
+
+    expect(result.warnings).toEqual([
+      expect.objectContaining({
+        code: "duplicatePayeeAbbreviation",
+        detail: "szAls=hd, taken while the import ran",
+      }),
+    ]);
+    expect(statements).toEqual(
+      expect.arrayContaining([
+        "SAVEPOINT mny_payee_abbreviations",
+        "ROLLBACK TO",
+        "RELEASE SAVEPOINT",
+      ]),
+    );
+  });
+
+  it("lets any other failure end the import", async () => {
+    const boom = new Error("boom");
+    const { manager } = abbreviationManager({ updateFails: boom });
+
+    await expect(run(manager, [homeDepot(["hd"])], ids)).rejects.toBe(boom);
+  });
+});

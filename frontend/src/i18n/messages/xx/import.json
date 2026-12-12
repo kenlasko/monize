@@ -616,6 +616,8 @@
     "unknownCategoryGroup": "[XX-{count, plural, one {# category is} other {# categories are}} in a Money category group Monize does not recognize, so {count, plural, one {it was} other {they were}} imported without a group.-XX]",
     "categoryAbbreviationTooLong": "[XX-{count, plural, one {# category has} other {# categories have}} an abbreviation longer than 20 characters, so {count, plural, one {it was} other {they were}} imported without one.-XX]",
     "duplicateCategoryAbbreviation": "[XX-{count, plural, one {# category has} other {# categories have}} an abbreviation another category already uses, so {count, plural, one {it was} other {they were}} imported without one.-XX]",
+    "duplicatePayeeAbbreviation": "[XX-{count, plural, one {# payee abbreviation is} other {# payee abbreviations are}} already used by another payee or a category, so {count, plural, one {it was} other {they were}} not imported.-XX]",
+    "payeeAbbreviationTooLong": "[XX-{count, plural, one {# payee has} other {# payees have}} an abbreviation longer than 20 characters, so {count, plural, one {it was} other {they were}} imported without it.-XX]",
     "duplicateCategoryTaxLine": "[XX-{count, plural, one {# category has} other {# categories have}} more than one tax line in Money; the first was kept.-XX]",
     "neutralTaxLine": "[XX-{count, plural, one {# tax line} other {# tax lines}} could not be identified for this edition of Money, so {count, plural, one {it was imported as a numbered line} other {they were imported as numbered lines}} on one form, Microsoft Money tax lines. Rename {count, plural, one {it} other {them}} under Tools, Taxes.-XX]",
     "showTransactions": "[XX-Show {count, plural, one {the # transaction} other {the # transactions}}-XX]",

@@ -92,6 +92,8 @@ export interface MnyPayee {
   readonly name: string;
   /** `fHidden` */
   readonly hidden: boolean;
+  /** `szAls`: the abbreviation, or null when blank or absent. */
+  readonly abbreviation: string | null;
 }
 
 /**

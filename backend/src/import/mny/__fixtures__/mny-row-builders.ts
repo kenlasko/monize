@@ -91,6 +91,7 @@ export function mnyPayee(overrides: Partial<MnyPayee> = {}): MnyPayee {
     handle: 1,
     name: "Payee",
     hidden: false,
+    abbreviation: null,
     ...overrides,
   };
 }
