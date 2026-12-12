@@ -11,6 +11,8 @@ import type { MultiSelectOption } from '@/components/ui/MultiSelect';
 interface CategoryOption {
   value: string;
   label: string;
+  /** The category's abbreviation, for a Combobox to list it first when typed exactly. */
+  abbreviation?: string;
 }
 
 /**
@@ -77,6 +79,7 @@ export function getCategorySelectOptions(
   const categoryOptions = tree.map(({ category }) => ({
     value: category.id,
     label: getFullLabel(category),
+    ...(category.abbreviation ? { abbreviation: category.abbreviation } : {}),
   }));
 
   const result: CategoryOption[] = [];
@@ -140,7 +143,12 @@ export function buildCategoryPickerOptions<T>(
   const group = (list: Category[]) =>
     buildCategoryTree(list).map(({ category }) => {
       const parent = category.parentId ? byId.get(category.parentId) : undefined;
-      return toOption(category, parent ? `${parent.name}: ${category.name}` : category.name);
+      const option = toOption(category, parent ? `${parent.name}: ${category.name}` : category.name);
+      // A picker that maps to something other than an option object (a bare
+      // label) has nowhere to carry the abbreviation.
+      return category.abbreviation && typeof option === 'object' && option !== null
+        ? ({ ...option, abbreviation: category.abbreviation } as T)
+        : option;
     });
   const fitting = categoriesForHolder(categories, holder);
   if (holder !== 'transfer') return group(fitting);

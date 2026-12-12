@@ -389,6 +389,7 @@ export type SearchField =
   | 'payee'
   | 'memo'
   | 'cat'
+  | 'group'
   | 'tag'
   | 'account'
   | 'ref'

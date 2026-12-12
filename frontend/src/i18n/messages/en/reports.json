@@ -428,6 +428,10 @@
     "tableConfiguration": "Table Configuration",
     "timePeriod": "Time Period",
     "filtersOptional": "Filters (optional)",
+    "labelCategoryGroups": "Category groups",
+    "categoryGroupsPlaceholder": "All category groups",
+    "categoryGroupNone": "No group",
+    "categoryGroupsHelp": "Only lines whose category is in one of the chosen groups are counted. A category with no group of its own takes its parent's. No group matches lines with no group or no category.",
     "aggregationOptions": "Aggregation Options",
     "labelReportName": "Report Name",
     "labelDescription": "Description (optional)",
@@ -456,6 +460,7 @@
     "descriptionPlaceholder": "Brief description of what this report shows"
   },
   "customReportViewer": {
+    "noGroup": "No group",
     "otherSlices": "Other ({count})",
     "pieMagnitudeNote": "Slice sizes use absolute values. The total keeps the signs of the amounts.",
     "notFound": "Report not found",
@@ -2059,7 +2064,8 @@
       "MONTH": "Month",
       "WEEK": "Week",
       "DAY": "Day",
-      "TAG": "Tag"
+      "TAG": "Tag",
+      "CATEGORY_GROUP": "Category group"
     },
     "metric": {
       "NONE": "No Aggregation",

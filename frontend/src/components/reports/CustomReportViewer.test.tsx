@@ -39,7 +39,7 @@ vi.mock("@/components/reports/ReportChart", () => ({
     totalRowCount,
     signed,
   }: {
-    data?: Array<{ id?: string }>;
+    data?: Array<{ id?: string; label?: string }>;
     onDataPointClick?: (id: string) => void;
     partialTotal?: { excludedCount: number } | null;
     totalLabel?: string;
@@ -58,6 +58,7 @@ vi.mock("@/components/reports/ReportChart", () => ({
           key={item.id}
           type="button"
           data-testid={`chart-point-${item.id}`}
+          data-label={item.label}
           onClick={() => item.id && onDataPointClick?.(item.id)}
         />
       ))}
@@ -890,5 +891,34 @@ describe("CustomReportViewer", () => {
       expect(screen.queryByTestId("report-measure")).not.toBeInTheDocument();
       expect(screen.getByTestId("report-chart")).toHaveAttribute("data-total-label", "");
     });
+  });
+
+  it("labels a category-group report's rows, translating the No group row", async () => {
+    mockGetById.mockResolvedValue({
+      id: "rpt-1",
+      name: "By group",
+      description: null,
+      icon: "chart-bar",
+      backgroundColor: "#3b82f6",
+      viewType: "BAR_CHART",
+      timeframeType: "LAST_3_MONTHS",
+      groupBy: "CATEGORY_GROUP",
+      isFavourite: false,
+      config: { metric: "TOTAL_AMOUNT", direction: "EXPENSES_ONLY", includeTransfers: false },
+      filters: { categoryGroupIds: ["g-1", "none"] },
+    });
+    mockExecute.mockResolvedValue({
+      viewType: "BAR_CHART",
+      groupBy: "CATEGORY_GROUP",
+      data: [
+        { label: "Essentials", value: 500, count: 20, id: "g-1" },
+        { label: "No group", value: 80, count: 3, id: "none" },
+      ],
+      summary: { total: 580, count: 23 },
+      timeframe: { label: "Last 3 months", startDate: "2024-10-01", endDate: "2025-01-01" },
+    });
+    render(<CustomReportViewer reportId="rpt-1" />);
+    expect(await screen.findByTestId("chart-point-g-1")).toHaveAttribute("data-label", "Essentials");
+    expect(screen.getByTestId("chart-point-none")).toHaveAttribute("data-label", "No group");
   });
 });

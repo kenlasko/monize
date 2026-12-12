@@ -35,12 +35,13 @@ import {
   SORT_DIRECTION_LABELS,
 } from '@/types/custom-report';
 import { Account } from '@/types/account';
-import { Category } from '@/types/category';
+import { Category, CategoryGroup } from '@/types/category';
 import { isTransferCategory } from '@/lib/category-type';
 import { Payee } from '@/types/payee';
 import { Tag } from '@/types/tag';
 import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
+import { categoryGroupsApi } from '@/lib/category-groups';
 import { payeesApi } from '@/lib/payees';
 import { tagsApi } from '@/lib/tags';
 import { createLogger } from '@/lib/logger';
@@ -140,6 +141,9 @@ const buildCustomReportSchema = (t: (key: string) => string) => z.object({
   }
 });
 
+/** The "No group" key of the category-group filter, as the server names it. */
+const NO_CATEGORY_GROUP_FILTER = 'none';
+
 type FormData = z.infer<ReturnType<typeof buildCustomReportSchema>>;
 
 interface CustomReportFormProps {
@@ -157,6 +161,8 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   const [categories, setCategories] = useState<Category[]>([]);
   const [payees, setPayees] = useState<Payee[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
+  const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
+  const [categoryGroupIds, setCategoryGroupIds] = useState<string[]>(report?.filters.categoryGroupIds ?? []);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [filterGroups, setFilterGroups] = useState<FilterGroup[]>(
     report ? convertLegacyFilters(report.filters) : [],
@@ -242,16 +248,18 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [accountsData, categoriesData, payeesData, tagsData] = await Promise.all([
+        const [accountsData, categoriesData, payeesData, tagsData, groupsData] = await Promise.all([
           accountsApi.getAll(),
           categoriesApi.getAll(),
           payeesApi.getAll(),
           tagsApi.getAll(),
+          categoryGroupsApi.getAll(),
         ]);
         setAccounts(accountsData.filter((a) => !a.isClosed));
         setCategories(categoriesData);
         setPayees(payeesData);
         setTags(tagsData);
+        setCategoryGroups(groupsData);
       } catch (error) {
         logger.error('Failed to load data:', error);
       } finally {
@@ -272,6 +280,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
       groupBy: data.groupBy,
       filters: {
         filterGroups: filterGroups.filter((g) => g.conditions.length > 0 && g.conditions.every((c) => c.value)),
+        ...(categoryGroupIds.length > 0 ? { categoryGroupIds } : {}),
       },
       config: {
         metric: data.metric,
@@ -500,6 +509,20 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
           payees={payees}
           tags={tags}
         />
+        <div className="mt-4">
+          <MultiSelect
+            label={t('customReport.labelCategoryGroups')}
+            options={[
+              ...categoryGroups.map((g) => ({ value: g.id, label: g.name })),
+              { value: NO_CATEGORY_GROUP_FILTER, label: t('customReport.categoryGroupNone') },
+            ]}
+            value={categoryGroupIds}
+            onChange={setCategoryGroupIds}
+            placeholder={t('customReport.categoryGroupsPlaceholder')}
+            showSearch={false}
+          />
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('customReport.categoryGroupsHelp')}</p>
+        </div>
       </div>
 
       {/* Aggregation Options Section */}

@@ -325,7 +325,7 @@ Create your own reports with flexible filtering, grouping, and visualization opt
 | **Basic Information** | **Report Name** | A descriptive name for your report |
 | | **Description (optional)**, **Icon**, **Background Color** | How the report's card looks on the Reports page |
 | **Visualization** | **View Type** | Table, Line Chart, Bar Chart, or Pie Chart |
-| | **Group By** | No Grouping, Category, Payee, Year, Month, Week, Day, or Tag |
+| | **Group By** | No Grouping, Category, Category group, Payee, Year, Month, Week, Day, or Tag |
 | **Table Configuration** (Table only) | **Columns to Display** | Which columns the table shows. In a list of individual transactions, **Amount (account currency)** shows each row's amount in its own account's currency, unconverted and followed by its currency code (for example `100.00 USD`), beside **Amount** in your default currency; it has no total, since its rows can be in several currencies. A transaction with no exchange rate for its date stays in the list, so you can still match it against a statement: its **Amount** shows a dash and the total is marked as partial. **Amount (original currency)** shows what a transaction entered in a foreign currency was entered as, with its currency code in the same way (for example, a hotel bill paid in euros from a Canadian-dollar account); other rows show a dash, and so does each line of a split transaction, since only the whole transaction was entered in that currency. It has no total either |
 | | **Sort By** / **Sort Direction** | Default or any column, Ascending or Descending |
 | **Time Period** | **Timeframe** | Last 7 Days, Last 30 Days, Last Month, Last 3 Months, Last 6 Months, Last 12 Months, Last Year, Year to Date, or Custom Range (with **Start Date** and **End Date**) |
@@ -378,6 +378,8 @@ The **Filters (optional)** section narrows the report to the transactions you ca
 2. In the group, pick a field -- **Account**, **Category** (which also offers *Uncategorized* and *Transfers*), **Payee**, **Tag**, or **Text** (a free-text search on the transaction's details) -- and a value
 3. Click **Add OR condition** to add another condition to the same group: a transaction matches the group if it matches any of its conditions
 4. Click **Add AND group** to add another group: a transaction must match every group
+
+Under the filter groups, **Category groups** limits the report to the groups you tick. **No group** matches lines whose category has no group, and lines with no category. A category with no group of its own counts as being in its parent's group. This filter applies together with every filter group above it, so a line must satisfy both.
 
 To require two tags, put each tag in its own group. Both must apply to the same posting. A split line can use its own tags and tags on the parent transaction. Tags on two different split lines do not satisfy the intersection.
 
@@ -438,6 +440,8 @@ Click a row, bar, slice or legend entry to open the Transactions page over the r
 - A transaction in an ungrouped list opens on the page that holds it, briefly highlighted
 - A category, payee or tag narrows the list to the one you clicked
 - A year, month, week or day narrows the dates to that period
+
+A report grouped by **Category group** shows one row per group, with the groups' names, and a **No group** row for lines whose category has none. Its totals equal the category totals added up by group. Clicking a group row opens the Transactions page over the report's own filters and dates; it is not narrowed to the group, and the report's group filter is not carried over (use `group:` in the Transactions search for that).
 
 The Transactions page combines its filters with AND and allows several values per filter, so a filter group that mixes two kinds of condition (for example *account OR category*), or two groups on the same kind, is left off and the page lists more than the report rather than fewer. The report's direction (income or expenses only) and its transfer setting are not carried over either.
 

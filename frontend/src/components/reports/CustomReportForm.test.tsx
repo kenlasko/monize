@@ -99,6 +99,13 @@ vi.mock('@/lib/payees', () => ({
   },
 }));
 
+const mockGetAllCategoryGroups = vi.fn();
+vi.mock('@/lib/category-groups', () => ({
+  categoryGroupsApi: {
+    getAll: (...args: any[]) => mockGetAllCategoryGroups(...args),
+  },
+}));
+
 vi.mock('@/lib/tags', () => ({
   tagsApi: {
     getAll: vi.fn().mockResolvedValue([]),
@@ -159,6 +166,7 @@ describe('CustomReportForm', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetAllCategoryGroups.mockResolvedValue([]);
   });
 
   it('shows loading state while fetching data', () => {
@@ -361,6 +369,60 @@ describe('CustomReportForm', () => {
     render(<CustomReportForm report={{ ...saved, id: 'report-1' }} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
     expect(await screen.findByLabelText('Direction')).toHaveValue('INCOMING');
     expect(screen.getByLabelText('Category Type')).toHaveValue('UNCATEGORIZED');
+  });
+
+  describe('category groups', () => {
+    beforeEach(() => {
+      mockGetAllAccounts.mockResolvedValue([]);
+      mockGetAllCategories.mockResolvedValue([]);
+      mockGetAllPayees.mockResolvedValue([]);
+      mockGetAllCategoryGroups.mockResolvedValue([
+        { id: '11111111-1111-4111-8111-111111111111', name: 'Essentials', description: null, createdAt: '', categoryCount: 2 },
+      ]);
+    });
+
+    it('offers Category group as a Group by option and saves it', async () => {
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      const groupBy = await screen.findByLabelText('Group By');
+      expect(screen.getByRole('option', { name: 'Category group' })).toHaveValue('CATEGORY_GROUP');
+      fireEvent.change(groupBy, { target: { value: 'CATEGORY_GROUP' } });
+      fireEvent.change(screen.getByPlaceholderText('e.g., Monthly Food Spending'), { target: { value: 'By group' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+      expect(mockOnSubmit.mock.calls[0][0].groupBy).toBe('CATEGORY_GROUP');
+    });
+
+    it('sends the chosen groups, with No group, and restores them on edit', async () => {
+      const view = render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      const picker = await screen.findByTestId('multi-select-category-groups');
+      expect(Array.from(picker.querySelectorAll('option')).map((o) => o.textContent)).toEqual([
+        'Essentials',
+        'No group',
+      ]);
+      fireEvent.change(screen.getByPlaceholderText('e.g., Monthly Food Spending'), { target: { value: 'Grouped' } });
+      for (const o of Array.from(picker.querySelectorAll('option'))) (o as HTMLOptionElement).selected = true;
+      fireEvent.change(picker);
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+      const saved = mockOnSubmit.mock.calls[0][0];
+      expect(saved.filters.categoryGroupIds).toEqual(['11111111-1111-4111-8111-111111111111', 'none']);
+      view.unmount();
+      render(<CustomReportForm report={{ ...saved, id: 'report-1' }} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      const restored = await screen.findByTestId('multi-select-category-groups');
+      expect(Array.from((restored as HTMLSelectElement).selectedOptions).map((o) => o.value)).toEqual([
+        '11111111-1111-4111-8111-111111111111',
+        'none',
+      ]);
+    });
+
+    it('sends no group filter when none is chosen', async () => {
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      await screen.findByTestId('multi-select-category-groups');
+      fireEvent.change(screen.getByPlaceholderText('e.g., Monthly Food Spending'), { target: { value: 'Plain' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+      expect(mockOnSubmit.mock.calls[0][0].filters).not.toHaveProperty('categoryGroupIds');
+    });
   });
 
   // docs/specs/transfer-categories.md section 8.

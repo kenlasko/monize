@@ -42,6 +42,9 @@ interface CustomReportViewerProps {
   reportId: string;
 }
 
+/** The id the server gives the row of lines whose category has no group. */
+const NO_GROUP_ROW_ID = 'none';
+
 export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
   const t = useTranslations('reports');
   const tc = useTranslations('common');
@@ -83,7 +86,20 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
   // Returning to a previously selected period starts a fresh execution too.
   const current = execution.data?.request === request ? execution.data : null;
   const isExecuting = !!request && (execution.isLoading || (!current && !execution.error));
-  const result = !isExecuting && !execution.error ? current?.result : null;
+  const rawResult = !isExecuting && !execution.error ? current?.result : null;
+  // The server names the ungrouped row of a category-group report in English;
+  // show it in the reader's language.
+  const noGroupLabel = t('customReportViewer.noGroup');
+  const result = useMemo(
+    () =>
+      rawResult && rawResult.groupBy === GroupByType.CATEGORY_GROUP
+        ? {
+            ...rawResult,
+            data: rawResult.data.map((row) => (row.id === NO_GROUP_ROW_ID ? { ...row, label: noGroupLabel } : row)),
+          }
+        : rawResult,
+    [rawResult, noGroupLabel],
+  );
 
   // Into the register over the report's own filters and dates, narrowed to
   // what was clicked; a listed transaction is flashed on its page.
