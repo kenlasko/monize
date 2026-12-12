@@ -53,7 +53,9 @@ export async function commitPayeeEdit(
 }
 
 /** The `mergePayees` request a signed merge commits. */
-export function mergePayeeCommitArgs(d: BatchMergePayeeRow): MergePayeeDto {
+export function mergePayeeCommitArgs(
+  d: BatchMergePayeeRow,
+): Record<string, unknown> & MergePayeeDto {
   return {
     sourcePayeeId: d.sourcePayeeId,
     targetPayeeId: d.targetPayeeId,

@@ -748,6 +748,55 @@ describe("PayeesService", () => {
     const names = (result: { payees: { name: string }[] }) =>
       result.payees.map((p) => p.name);
 
+    it("carries each payee's alias texts beside its alias count (#3008)", async () => {
+      jest.spyOn(service, "findAll").mockResolvedValue(
+        roster.map((p) => ({
+          ...p,
+          transactionCount: 0,
+          lastUsedDate: null,
+          aliasCount: p.id === "p-amazon" ? 2 : 0,
+          uncategorizedCount: 0,
+        })),
+      );
+      aliasRepository.find.mockResolvedValue([
+        { id: "a1", payeeId: "p-amazon", userId, alias: "AMZN MKTP*" },
+        { id: "a2", payeeId: "p-amazon", userId, alias: "AMAZON.CA" },
+      ]);
+
+      const result = await service.getLlmPayees(userId, { search: "amazon" });
+
+      expect(
+        result.payees.map((p) => [
+          p.name,
+          (p as { aliases: string[] }).aliases,
+        ]),
+      ).toEqual([
+        ["Amazon", ["AMZN MKTP*", "AMAZON.CA"]],
+        ["Old Amazonian Books", []],
+      ]);
+    });
+
+    it("reads no aliases when no listed payee has one", async () => {
+      jest.spyOn(service, "findAll").mockResolvedValue(
+        roster.map((p) => ({
+          ...p,
+          transactionCount: 0,
+          lastUsedDate: null,
+          aliasCount: 0,
+          uncategorizedCount: 0,
+        })),
+      );
+
+      const result = await service.getLlmPayees(userId, {});
+
+      expect(aliasRepository.find).not.toHaveBeenCalled();
+      expect(
+        result.payees.every(
+          (p) => (p as { aliases: string[] }).aliases.length === 0,
+        ),
+      ).toBe(true);
+    });
+
     it("matches a name substring without regard to case", async () => {
       // The defect: `search` used SQL LIKE, which Postgres evaluates
       // case-sensitively, so a lowercase query matched nothing and the tool
@@ -1224,6 +1273,67 @@ describe("PayeesService", () => {
         Payee,
         { id: "payee-1", userId },
         { website: null },
+      );
+    });
+
+    it("applies an alias edit inside the edit's transaction (#3008)", async () => {
+      mockUpdateLookups();
+      aliasRepository.delete = jest.fn();
+      aliasRepository.find.mockImplementation(
+        async ({ where }: { where: { id?: unknown } }) =>
+          where.id
+            ? [{ id: "a1", payeeId: "payee-1", userId, alias: "SBUX 1" }]
+            : [],
+      );
+
+      await service.update(
+        userId,
+        "payee-1",
+        { notes: "coffee" },
+        { addAliases: ["SBUX*"], removeAliasIds: ["a1"] },
+      );
+
+      expect(aliasRepository.delete).toHaveBeenCalledWith(
+        expect.objectContaining({ userId, payeeId: "payee-1" }),
+      );
+      expect(txManager.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payeeId: "payee-1",
+          userId,
+          alias: "SBUX*",
+        }),
+      );
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        Payee,
+        { id: "payee-1", userId },
+        { notes: "coffee" },
+      );
+    });
+
+    it("writes nothing to the payee when an alias in its edit is refused", async () => {
+      mockUpdateLookups();
+      aliasRepository.find.mockResolvedValue([
+        {
+          id: "a9",
+          payeeId: "payee-2",
+          userId,
+          alias: "SBUX*",
+          payee: { name: "Other" },
+        },
+      ]);
+
+      await expect(
+        service.update(
+          userId,
+          "payee-1",
+          { notes: "coffee" },
+          { addAliases: ["SBUX 12"] },
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalledWith(
+        Payee,
+        expect.anything(),
+        expect.anything(),
       );
     });
 
@@ -3306,6 +3416,188 @@ describe("PayeesService", () => {
 
       expect(preview.defaultCategoryId).toBeNull();
       expect(preview.defaultCategoryName).toBeNull();
+    });
+
+    describe("alias edit and backfill (#3008)", () => {
+      const store = {
+        id: "p1",
+        name: "Biedronka",
+        defaultCategoryId: null,
+        defaultCategory: null,
+      };
+
+      beforeEach(() => {
+        payeesRepository.findOne.mockResolvedValue({ ...store });
+        aliasRepository.find.mockImplementation(
+          async ({ where }: { where: { payeeId?: string } }) =>
+            [
+              {
+                id: "a1",
+                payeeId: "p1",
+                userId,
+                alias: "JMP S.A. BIEDRONKA 7495",
+                payee: { name: "Biedronka" },
+              },
+            ].filter((a) => !where.payeeId || a.payeeId === where.payeeId),
+        );
+        categoriesRepository.find.mockResolvedValue([
+          { id: "cat-g", name: "Groceries", parentId: null },
+        ]);
+      });
+
+      it("resolves the aliases to add and remove, and counts the rows a backfill reaches", async () => {
+        txManager.createQueryBuilder.mockImplementation(() => ({
+          ...queryBuilderMock,
+          getRawMany: jest
+            .fn()
+            .mockResolvedValue([{ payeeId: "p1", cnt: "270" }]),
+        }));
+
+        const preview = await service.previewUpdatePayee(userId, {
+          name: "Biedronka",
+          categoryName: "Groceries",
+          addAliases: ["JMP S.A. BIEDRONKA*"],
+          removeAliases: ["JMP S.A. BIEDRONKA 7495"],
+          applyCategoryToUncategorized: true,
+        });
+
+        expect(preview).toEqual({
+          payeeId: "p1",
+          name: "Biedronka",
+          defaultCategoryId: "cat-g",
+          defaultCategoryName: "Groceries",
+          addAliases: ["JMP S.A. BIEDRONKA*"],
+          removeAliases: [{ id: "a1", alias: "JMP S.A. BIEDRONKA 7495" }],
+          applyCategoryToTransactions: "uncategorized",
+          transactionsToCategorize: 270,
+        });
+      });
+
+      it("refuses a backfill when the payee would have no default category", async () => {
+        await expect(
+          service.previewUpdatePayee(userId, {
+            name: "Biedronka",
+            applyCategoryToUncategorized: true,
+          }),
+        ).rejects.toThrow(/has no default category/);
+      });
+
+      it("refuses an alias that overlaps one the payee keeps", async () => {
+        await expect(
+          service.previewUpdatePayee(userId, {
+            name: "Biedronka",
+            addAliases: ["JMP S.A. BIEDRONKA*"],
+          }),
+        ).rejects.toBeInstanceOf(ConflictException);
+      });
+    });
+
+    describe("previewMergePayee (#3008)", () => {
+      const source = {
+        id: "p-src",
+        name: "ROSSMANN 09",
+        defaultCategoryId: null,
+      };
+      const target = { id: "p-tgt", name: "Rossmann", defaultCategoryId: null };
+
+      beforeEach(() => {
+        payeesRepository.findOne.mockImplementation(
+          async ({ where }: { where: { name: string } }) =>
+            [source, target].find((p) => p.name === where.name) ?? null,
+        );
+        transactionsRepository.count.mockResolvedValue(14);
+        // countPayeeJsonReferences: one rule, no custom report.
+        txManager.query.mockImplementation(async (sql: string) => [
+          { n: sql.includes("transaction_rules") ? "1" : "0" },
+        ]);
+        txManager.createQueryBuilder.mockImplementation(() => ({
+          ...queryBuilderMock,
+          getCount: jest.fn().mockResolvedValue(0),
+        }));
+      });
+
+      it("resolves both payees by name and counts what the merge moves", async () => {
+        await expect(
+          service.previewMergePayee(userId, {
+            name: "ROSSMANN 09",
+            into: "Rossmann",
+          }),
+        ).resolves.toEqual({
+          sourcePayeeId: "p-src",
+          sourceName: "ROSSMANN 09",
+          targetPayeeId: "p-tgt",
+          targetName: "Rossmann",
+          addAsAlias: true,
+          aliasWillBeAdded: true,
+          transactionCount: 14,
+          ruleCount: 1,
+          reportCount: 0,
+        });
+      });
+
+      it("says no alias is added when the source name already is one", async () => {
+        txManager.createQueryBuilder.mockImplementation(() => ({
+          ...queryBuilderMock,
+          getCount: jest.fn().mockResolvedValue(1),
+        }));
+
+        const preview = await service.previewMergePayee(userId, {
+          name: "ROSSMANN 09",
+          into: "Rossmann",
+        });
+
+        expect(preview.addAsAlias).toBe(true);
+        expect(preview.aliasWillBeAdded).toBe(false);
+      });
+
+      it("adds no alias when asked not to", async () => {
+        const preview = await service.previewMergePayee(userId, {
+          name: "ROSSMANN 09",
+          into: "Rossmann",
+          addAsAlias: false,
+        });
+
+        expect(preview.aliasWillBeAdded).toBe(false);
+      });
+
+      it("refuses a merge of a payee into itself", async () => {
+        await expect(
+          service.previewMergePayee(userId, {
+            name: "Rossmann",
+            into: "Rossmann",
+          }),
+        ).rejects.toThrow(/into itself/);
+      });
+
+      it("refuses a merge with no target", async () => {
+        await expect(
+          service.previewMergePayee(userId, { name: "ROSSMANN 09", into: " " }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      });
+
+      it("refuses an unknown target", async () => {
+        await expect(
+          service.previewMergePayee(userId, {
+            name: "ROSSMANN 09",
+            into: "Rossman",
+          }),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      });
+
+      it("refuses a source with reconciled rows while the reconciled lock is on", async () => {
+        preferencesRepository.findOne.mockResolvedValue({
+          userId,
+          lockReconciledTransactions: true,
+        });
+        transactionsRepository.count.mockResolvedValue(3);
+
+        await expect(
+          service.previewMergePayee(userId, {
+            name: "ROSSMANN 09",
+            into: "Rossmann",
+          }),
+        ).rejects.toBeInstanceOf(ConflictException);
+      });
     });
 
     it("previewDeletePayee throws when the payee is not found", async () => {

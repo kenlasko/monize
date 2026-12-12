@@ -113,6 +113,11 @@ describe("AiActionsService", () => {
       update: jest.fn().mockResolvedValue({ id: "payee-1" }),
       remove: jest.fn().mockResolvedValue(undefined),
       findOrCreate: jest.fn().mockResolvedValue({ id: PAYEE2 }),
+      mergePayees: jest.fn().mockResolvedValue({
+        transactionsMigrated: 3,
+        aliasAdded: true,
+        sourcePayeeDeleted: true,
+      }),
     };
     investments = {
       create: jest.fn().mockResolvedValue({ id: "inv-tx-new" }),
@@ -747,6 +752,75 @@ describe("AiActionsService", () => {
       expect.objectContaining({ name: "Acme Inc", defaultCategoryId: CAT }),
     );
     expect(result).toEqual({ type: "update_payee", id: "payee-1" });
+  });
+
+  it("commits a payee edit's alias changes and backfill with it (#3008)", async () => {
+    const descriptor = {
+      type: "update_payee" as const,
+      userId: USER,
+      actionId: "act-payee-alias",
+      expiresAt: Date.now() + 60_000,
+      payeeId: "payee-1",
+      name: "Biedronka",
+      defaultCategoryId: CAT,
+      addAliases: ["BIEDRONKA*"],
+      removeAliasIds: ["alias-1"],
+      applyCategoryToTransactions: "uncategorized" as const,
+    };
+    await service.confirm(USER, dtoFor(descriptor));
+    expect(payees.update).toHaveBeenCalledWith(
+      USER,
+      "payee-1",
+      expect.objectContaining({
+        name: "Biedronka",
+        defaultCategoryId: CAT,
+        applyCategoryToTransactions: "uncategorized",
+      }),
+      { addAliases: ["BIEDRONKA*"], removeAliasIds: ["alias-1"] },
+    );
+  });
+
+  it("merges a payee on a valid confirmation (#3008)", async () => {
+    const descriptor = {
+      type: "merge_payee" as const,
+      userId: USER,
+      actionId: "act-payee-merge",
+      expiresAt: Date.now() + 60_000,
+      sourcePayeeId: PAYEE2,
+      targetPayeeId: CAT,
+      addAsAlias: true,
+    };
+    const result = await service.confirm(USER, dtoFor(descriptor));
+    expect(payees.mergePayees).toHaveBeenCalledWith(
+      USER,
+      expect.objectContaining({
+        sourcePayeeId: PAYEE2,
+        targetPayeeId: CAT,
+        addAsAlias: true,
+      }),
+    );
+    expect(result).toEqual({ type: "merge_payee", id: CAT });
+  });
+
+  it("executes a batch_actions merge_payee envelope (#3008)", async () => {
+    const descriptor = {
+      type: "batch_actions" as const,
+      userId: USER,
+      actionId: "act-batch-merge",
+      expiresAt: Date.now() + 60_000,
+      operation: "merge_payee" as const,
+      rows: [{ sourcePayeeId: PAYEE2, targetPayeeId: CAT, addAsAlias: false }],
+    };
+    const result = await service.confirm(USER, dtoFor(descriptor));
+    expect(payees.mergePayees).toHaveBeenCalledWith(
+      USER,
+      expect.objectContaining({
+        sourcePayeeId: PAYEE2,
+        targetPayeeId: CAT,
+        addAsAlias: false,
+      }),
+    );
+    expect(result).toMatchObject({ type: "batch_actions", count: 1 });
   });
 
   it("deletes a payee on a valid confirmation", async () => {

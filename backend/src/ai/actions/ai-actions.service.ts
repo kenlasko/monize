@@ -27,6 +27,7 @@ import { CreateTransactionDto } from "../../transactions/dto/create-transaction.
 import { UpdateTransactionDto } from "../../transactions/dto/update-transaction.dto";
 import { CreatePayeeDto } from "../../payees/dto/create-payee.dto";
 import { UpdatePayeeDto } from "../../payees/dto/update-payee.dto";
+import { MergePayeeDto } from "../../payees/dto/merge-payee.dto";
 import { CreateInvestmentTransactionDto } from "../../securities/dto/create-investment-transaction.dto";
 import { UpdateInvestmentTransactionDto } from "../../securities/dto/update-investment-transaction.dto";
 import {
@@ -796,7 +797,10 @@ export class AiActionsService {
       }
       case "merge_payee": {
         const r = row as BatchMergePayeeRow;
-        await this.payeesService.mergePayees(userId, mergePayeeCommitArgs(r));
+        await this.payeesService.mergePayees(
+          userId,
+          await this.toValidatedDto(MergePayeeDto, mergePayeeCommitArgs(r)),
+        );
         return r.targetPayeeId;
       }
       case "create_security": {
@@ -1094,7 +1098,10 @@ export class AiActionsService {
   ): Promise<ConfirmActionResult> {
     await this.payeesService.mergePayees(
       userId,
-      mergePayeeCommitArgs(descriptor),
+      await this.toValidatedDto(
+        MergePayeeDto,
+        mergePayeeCommitArgs(descriptor),
+      ),
     );
     return { type: "merge_payee", id: descriptor.targetPayeeId };
   }
