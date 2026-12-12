@@ -6,6 +6,7 @@ import { format, subDays } from 'date-fns';
 import { rangeAnchor } from '@/lib/date-range';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { payeeListHref } from '@/lib/payeeListUrl';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
@@ -589,7 +590,7 @@ function PayeeDetailContent() {
                   {t('error.retry')}
                 </Button>
               )}
-              <Button onClick={() => router.push('/payees')}>{t('backToPayees')}</Button>
+              <Button onClick={() => router.push(payeeListHref())}>{t('backToPayees')}</Button>
             </div>
           </div>
         </main>
@@ -606,7 +607,7 @@ function PayeeDetailContent() {
         <PayeeDetailHeader
           payee={payee}
           firstTransactionDate={detail.stats.firstTransactionDate}
-          onBack={() => router.push('/payees')}
+          onBack={() => router.push(payeeListHref())}
           onViewTransactions={() => goToRegister()}
           onEdit={() => openEdit(payee)}
           onMerge={() => setIsMerging(true)}
@@ -819,7 +820,7 @@ function PayeeDetailContent() {
             sourcePayee={payee}
             allPayees={payees}
             onClose={() => setIsMerging(false)}
-            onSuccess={() => router.push('/payees')}
+            onSuccess={() => router.push(payeeListHref())}
           />
         )}
 

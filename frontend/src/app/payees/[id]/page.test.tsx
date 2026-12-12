@@ -7,6 +7,7 @@ import { notifyUndoRedo } from '@/lib/undoRedoSignal';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import type { PayeeDetail } from '@/types/payee';
 import type { TransactionSummary } from '@/types/transaction';
+import { rememberPayeeListQuery } from '@/lib/payeeListUrl';
 
 const mockPush = vi.fn();
 /**
@@ -314,6 +315,21 @@ describe('PayeeDetailPage', () => {
     await renderPage();
 
     expect(screen.getByRole('tab', { name: 'Aliases', selected: true })).toBeInTheDocument();
+  });
+
+  it('returns to the page of the Payees list it came from', async () => {
+    rememberPayeeListQuery('status=all&page=3');
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to Payees/i }));
+    expect(mockPush).toHaveBeenCalledWith('/payees?status=all&page=3');
+  });
+
+  it('goes back to plain /payees when the list was not seen on this tab', async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to Payees/i }));
+    expect(mockPush).toHaveBeenCalledWith('/payees');
   });
 
   it('navigates to the register from View Transactions', async () => {
