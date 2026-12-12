@@ -14,6 +14,7 @@ import {
   TableCatalog,
 } from "../helpers/rls-catalog";
 import { withScopedDb } from "@/common/db/scoped-db";
+import { returnedRows } from "@/common/db/query-result";
 import { withUserContext } from "@/common/db/with-context";
 import { rlsExemptTableNames } from "@/common/db/rls-exempt-tables";
 
@@ -686,6 +687,49 @@ describe("RLS enforcement (T2, catalog-driven)", () => {
           );
           expect({ table, n: rows[0].n }).toEqual({ table, n: 0 });
         }
+      });
+
+      it("deletes nothing of the owner's through a read arm (migration 20261212144756)", async () => {
+        // DELETE consults only USING, where the read arm sits; each table's
+        // RESTRICTIVE <table>_owner_delete policy admits the owner alone.
+        const tables = [
+          "transaction_tags",
+          "transaction_splits",
+          "monthly_account_balances",
+          "transactions",
+          "accounts",
+          "categories",
+          "payees",
+          "tags",
+        ];
+        const before = await Promise.all(
+          tables.map(async (table) => {
+            const [row] = await dataSource.query(
+              `SELECT count(*)::int AS n FROM "${table}"`,
+            );
+            return row.n as number;
+          }),
+        );
+        const deleted = await asAppRole(identity(DELEGATE), async (m) => {
+          const counts: Record<string, number> = {};
+          for (const table of tables) {
+            const rows = returnedRows(
+              await m.query(`DELETE FROM "${table}" RETURNING 1`),
+            );
+            counts[table] = rows.length;
+          }
+          return counts;
+        });
+        expect(deleted).toEqual(Object.fromEntries(tables.map((t) => [t, 0])));
+        const after = await Promise.all(
+          tables.map(async (table) => {
+            const [row] = await dataSource.query(
+              `SELECT count(*)::int AS n FROM "${table}"`,
+            );
+            return row.n as number;
+          }),
+        );
+        expect(after).toEqual(before);
       });
 
       it("hides everything again when the delegation is revoked", async () => {

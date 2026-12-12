@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Trattenute sullo stipendio",
         "description": "Imposta massimi annui per trattenute come pensione e assicurazione contro la disoccupazione, e lascia che la busta paga smetta di prelevarle una volta raggiunto il massimo."
+      },
+      "taxForms": {
+        "title": "Moduli e righe fiscali",
+        "description": "Definisci i moduli fiscali su cui dichiari e le relative righe, e vedi quante categorie usano ciascuno. Suggerisci quali categorie includere nei report fiscali."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "Impossibile creare la regola di trattenuta",
       "updateFailed": "Impossibile aggiornare la regola di trattenuta",
       "deleteFailed": "Impossibile eliminare la regola di trattenuta"
+    }
+  },
+  "forms": {
+    "title": "Moduli e righe fiscali",
+    "subtitle": "I moduli su cui dichiari e le loro righe. Le categorie rimandano a un modulo e a una riga.",
+    "backToTaxes": "Torna a Imposte",
+    "loading": "Caricamento dei moduli fiscali...",
+    "loadFailed": "Impossibile caricare i moduli fiscali",
+    "formsHeading": "Moduli",
+    "linesHeading": "Righe",
+    "noFormSelected": "Seleziona un modulo per vedere le sue righe.",
+    "noForms": "Ancora nessun modulo fiscale. Aggiungine uno per iniziare.",
+    "noLines": "Questo modulo non ha ancora righe.",
+    "newFormLabel": "Nome del nuovo modulo",
+    "formNameLabel": "Nome del modulo",
+    "addForm": "Aggiungi modulo",
+    "save": "Salva",
+    "rename": "Rinomina",
+    "renameAria": "Rinomina {name}",
+    "deleteAria": "Elimina {name}",
+    "edit": "Modifica",
+    "editAria": "Modifica la riga {name}",
+    "delete": "Elimina",
+    "close": "Chiudi",
+    "categoryCount": "{count, plural, one {# categoria} other {# categorie}}",
+    "lineNumberLabel": "Numero riga",
+    "lineNameLabel": "Nome riga",
+    "addLine": "Aggiungi riga",
+    "lineNumberPlaceholder": "Numero (facoltativo)",
+    "nameRequired": "Il nome è obbligatorio",
+    "selectAria": "Mostra le righe di {name}",
+    "toasts": {
+      "formCreated": "Modulo aggiunto",
+      "formRenamed": "Modulo rinominato",
+      "formDeleted": "Modulo eliminato",
+      "formCreateFailed": "Impossibile aggiungere il modulo",
+      "formRenameFailed": "Impossibile rinominare il modulo",
+      "formDeleteFailed": "Impossibile eliminare il modulo",
+      "lineCreated": "Riga aggiunta",
+      "lineUpdated": "Riga aggiornata",
+      "lineDeleted": "Riga eliminata",
+      "lineCreateFailed": "Impossibile aggiungere la riga",
+      "lineUpdateFailed": "Impossibile aggiornare la riga",
+      "lineDeleteFailed": "Impossibile eliminare la riga"
+    },
+    "deleteForm": {
+      "title": "Eliminare il modulo \"{name}\"?",
+      "message": "Verranno eliminate anche le sue righe.",
+      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorie usano}} questo modulo o le sue righe. Eliminandolo, il modulo e la riga vengono rimossi da {count, plural, one {quella categoria} other {quelle categorie}}; il resto resta invariato.",
+      "confirm": "Elimina modulo"
+    },
+    "deleteLine": {
+      "title": "Eliminare la riga \"{name}\"?",
+      "message": "La riga verrà rimossa dal modulo.",
+      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorie usano}} questa riga. Eliminandola, la riga viene rimossa da {count, plural, one {quella categoria} other {quelle categorie}}; il resto resta invariato.",
+      "confirm": "Elimina riga"
+    },
+    "suggest": {
+      "button": "Suggerisci categorie fiscali",
+      "title": "Suggerisci categorie fiscali",
+      "description": "Queste categorie di spesa sembrano legate alle imposte dal nome e non sono ancora nei report fiscali. Spunta quelle da includere.",
+      "empty": "Nessun'altra categoria sembra legata alle imposte.",
+      "loadFailed": "Impossibile caricare le categorie",
+      "apply": "Includi selezionate",
+      "applyCount": "Includi {count, plural, one {# categoria} other {# categorie}}",
+      "selectRowAria": "Includi {name} nei report fiscali",
+      "applied": "{count, plural, one {# categoria inclusa} other {# categorie incluse}} nei report fiscali",
+      "applyFailed": "Impossibile includere {count, plural, one {# categoria} other {# categorie}}",
+      "loading": "Ricerca delle categorie..."
     }
   }
 }

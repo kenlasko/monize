@@ -537,6 +537,11 @@ export interface ImportResult {
    */
   incomeCategoriesNotFitting?: number;
   /**
+   * QIF categories whose tax schedule (`R`) the US catalogue does not know, so
+   * the import gave them a neutral line instead of guessing. Absent when zero.
+   */
+  neutralTaxLines?: number;
+  /**
    * Employee stock option events imported as a record that moves no cash and
    * no shares although the file stated an amount for them. Absent when zero.
    */

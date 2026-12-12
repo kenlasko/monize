@@ -298,3 +298,32 @@ describe("UpdatePreferencesDto defaultCurrency validation", () => {
     expect((await defaultCurrencyResult(undefined)).error).toBeUndefined();
   });
 });
+
+describe("UpdatePreferencesDto tax year start validation", () => {
+  const errorOf = async (field: string, value: unknown) => {
+    const dto = plainToInstance(UpdatePreferencesDto, { [field]: value });
+    const errors = await validate(dto);
+    return errors.find((e) => e.property === field);
+  };
+
+  it.each([1, 4, 12])("accepts start month %p", async (month) => {
+    expect(await errorOf("taxYearStartMonth", month)).toBeUndefined();
+  });
+
+  it.each([0, 13, 4.5, "4", null])("rejects start month %p", async (month) => {
+    expect(await errorOf("taxYearStartMonth", month)).toBeDefined();
+  });
+
+  it.each([1, 6, 31])("accepts start day %p", async (day) => {
+    expect(await errorOf("taxYearStartDay", day)).toBeUndefined();
+  });
+
+  it.each([0, 32, 1.5, "6", null])("rejects start day %p", async (day) => {
+    expect(await errorOf("taxYearStartDay", day)).toBeDefined();
+  });
+
+  it("accepts both omitted, so an unrelated update need not send them", async () => {
+    expect(await errorOf("taxYearStartMonth", undefined)).toBeUndefined();
+    expect(await errorOf("taxYearStartDay", undefined)).toBeUndefined();
+  });
+});

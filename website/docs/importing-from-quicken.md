@@ -63,7 +63,7 @@ Export your entire Quicken data file at once:
 
 A full-file export produces a single QIF file that contains:
 
-- **Category definitions** (`!Type:Cat` sections) -- your full category hierarchy with tax-related flags
+- **Category definitions** (`!Type:Cat` sections) -- your full category hierarchy with tax-related flags (**Include on Tax Reports**) and TXF tax schedule numbers (the category's tax form and line)
 - **Tag definitions** (`!Type:Tag` sections) -- your Quicken tags
 - **Account blocks** (`!Account` sections) -- each account's transactions grouped together
 - **Transaction data** -- all transactions across all included accounts

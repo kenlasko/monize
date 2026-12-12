@@ -8,12 +8,17 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
 } from "class-validator";
 import { ReportQueryDto } from "./report-query.dto";
 import { splitCsv } from "../../common/helpers/split-csv";
+import {
+  CATEGORY_GROUP_FILTER_ID,
+  MAX_CATEGORY_GROUP_FILTER_IDS,
+} from "../../reports/category-group-scope";
 
 /** Surrounding whitespace is a paste artifact, never part of a tag key. */
 const trimmed = ({ value }: { value: unknown }) =>
@@ -95,4 +100,32 @@ export class IncomeVsExpensesQueryDto extends ReportQueryDto {
   @IsString()
   @MaxLength(100)
   tagKey?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Category group ids (comma-separated) to restrict every figure to, " +
+      "matched against each row's effective group; 'none' matches rows with " +
+      "no group or no category.",
+    type: [String],
+  })
+  @IsOptional()
+  @Transform(splitCsv)
+  @IsArray()
+  @ArrayMaxSize(MAX_CATEGORY_GROUP_FILTER_IDS)
+  @IsString({ each: true })
+  @Matches(CATEGORY_GROUP_FILTER_ID, {
+    each: true,
+    message: "categoryGroupIds must hold category group UUIDs or 'none'",
+  })
+  categoryGroupIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "categoryGroup adds categoryGroups, the figures by effective category " +
+      "group. Absent renders today's response unchanged.",
+    enum: ["categoryGroup"],
+  })
+  @IsOptional()
+  @IsIn(["categoryGroup"])
+  groupBy?: "categoryGroup";
 }

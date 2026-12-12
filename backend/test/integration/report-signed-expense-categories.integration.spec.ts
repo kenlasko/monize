@@ -89,6 +89,13 @@ describe("signed expenses in Spending by Category (integration)", () => {
     );
   }
 
+  async function includeOnTaxReports(categoryId: string, treatment: string) {
+    await db.query(
+      `UPDATE categories SET tax_include = true, tax_treatment = $2 WHERE id = $1`,
+      [categoryId, treatment],
+    );
+  }
+
   function read(rollupToParent = true) {
     return withUserContext(userId, () =>
       reports.getSpendingByCategory(userId, start, end, { rollupToParent }),
@@ -393,15 +400,18 @@ describe("signed expenses in Spending by Category (integration)", () => {
       const expected = { income: 120, expenses: 30, savings: 90 };
       expect(annual.data[0].totals).toMatchObject(expected);
       expect(annual.data[0].months[2]).toMatchObject({ month: 3, ...expected });
+      // The appraisal's category is on the tax report too, and still counts
+      // nowhere.
+      await includeOnTaxReports(salary, "TAXABLE_INCOME");
+      await includeOnTaxReports(medical.id, "DEDUCTIBLE");
+      await includeOnTaxReports(appraisal.id, "DEDUCTIBLE");
       const taxSummary = await withUserContext(userId, () =>
         tax.getTaxSummary(userId, year),
       );
       expect(taxSummary.totals).toMatchObject({
-        income: 120,
-        expenses: 30,
-        deductible: 30,
+        taxableIncome: { headline: 120, known: 120 },
+        deductible: { headline: 30, known: 30 },
       });
-      expect(taxSummary.allExpenses).toEqual([{ name: "Medical", total: 30 }]);
       // The annual reports agree with Income vs Expenses for the same month.
       const monthly = await withUserContext(userId, () =>
         income.getIncomeVsExpenses(userId, `${year}-03-01`, `${year}-03-31`),
@@ -502,24 +512,15 @@ describe("signed expenses in Spending by Category (integration)", () => {
       await post(12, { categoryId: null });
       await post(-8, { categoryId: null });
       const net = 100 - reversal;
+      await includeOnTaxReports(salary, "TAXABLE_INCOME");
+      await includeOnTaxReports(medical.id, "DEDUCTIBLE");
       const report = await withUserContext(userId, () =>
         tax.getTaxSummary(userId, 2026),
       );
-      expect(report.incomeBySource).toEqual([
-        { name: "Uncategorized", total: 12 },
-        { name: "Salary", total: net },
-      ]);
-      expect(report.allExpenses).toEqual([
-        { name: "Uncategorized", total: 8 },
-        { name: "Medical", total: net },
-      ]);
-      expect(report.deductibleExpenses).toEqual([
-        { name: "Medical", total: net },
-      ]);
+      // Uncategorized rows are on no tax report.
       expect(report.totals).toMatchObject({
-        income: 12 + net,
-        expenses: 8 + net,
-        deductible: net,
+        taxableIncome: { headline: net, known: net },
+        deductible: { headline: net, known: net },
       });
     },
   );
@@ -554,17 +555,18 @@ describe("signed expenses in Spending by Category (integration)", () => {
       data: [{ payeeName: "Co-op", total: -50 }],
       totalSpending: -50,
     });
+    await includeOnTaxReports(salary, "TAXABLE_INCOME");
+    await includeOnTaxReports(medical.id, "DEDUCTIBLE");
     const report = await withUserContext(userId, () =>
       tax.getTaxSummary(userId, 2026),
     );
     expect(report.totals).toMatchObject({
-      income: 50,
-      expenses: -50,
-      deductible: -50,
+      taxableIncome: { headline: 50, known: 50 },
+      deductible: { headline: -50, known: -50 },
     });
   });
 
-  it("keeps uncategorized movements separate in tax and nets them in spending", async () => {
+  it("keeps uncategorized movements off the tax summary and nets them in spending", async () => {
     await post(-100, { categoryId: null });
     await post(150, { categoryId: null });
     expect(await read()).toMatchObject({ data: [], totalSpending: 0 });
@@ -575,10 +577,7 @@ describe("signed expenses in Spending by Category (integration)", () => {
     ).toMatchObject({ data: [], totalSpending: 0 });
     expect(
       await withUserContext(userId, () => tax.getTaxSummary(userId, 2026)),
-    ).toMatchObject({
-      incomeBySource: [{ name: "Uncategorized", total: 150 }],
-      allExpenses: [{ name: "Uncategorized", total: 100 }],
-    });
+    ).toMatchObject({ sections: [], untrackedCategoryCount: 0 });
   });
 
   it("reconciles expense subcategories and their parent across a net credit", async () => {

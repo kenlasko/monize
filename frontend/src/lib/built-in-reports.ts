@@ -40,16 +40,25 @@ export interface YearOverYearWindowParams {
  * "none given", so it is left off entirely.
  */
 function serializeAccountIds<
-  T extends { accountIds?: string[]; transferScopeAccountIds?: string[] },
+  T extends {
+    accountIds?: string[];
+    transferScopeAccountIds?: string[];
+    categoryGroupIds?: string[];
+  },
 >(
   params: T,
-): Omit<T, 'accountIds' | 'transferScopeAccountIds'> & {
+): Omit<T, 'accountIds' | 'transferScopeAccountIds' | 'categoryGroupIds'> & {
   accountIds?: string;
   transferScopeAccountIds?: string;
+  categoryGroupIds?: string;
 } {
-  const { accountIds, transferScopeAccountIds, ...rest } = params;
+  const { accountIds, transferScopeAccountIds, categoryGroupIds, ...rest } =
+    params;
   return {
     ...rest,
+    ...(categoryGroupIds && categoryGroupIds.length > 0
+      ? { categoryGroupIds: categoryGroupIds.join(',') }
+      : {}),
     ...(accountIds && accountIds.length > 0
       ? { accountIds: accountIds.join(',') }
       : {}),

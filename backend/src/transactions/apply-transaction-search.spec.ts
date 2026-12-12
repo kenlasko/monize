@@ -137,6 +137,27 @@ describe("applyTransactionSearch", () => {
 });
 
 describe("searchInterpretation", () => {
+  it("echoes a value list's alternatives beside its first value", () => {
+    const parsed = parseTransactionSearch('group:="Home"|"Work" ref:=10');
+    expect(searchInterpretation(parsed).terms).toEqual([
+      {
+        field: "group",
+        op: "exact",
+        value: "Home",
+        values: ["Home", "Work"],
+        negated: false,
+        raw: 'group:="Home"|"Work"',
+      },
+      {
+        field: "ref",
+        op: "exact",
+        value: "10",
+        negated: false,
+        raw: "ref:=10",
+      },
+    ]);
+  });
+
   it("echoes every term as read, without the builder-internal reading", () => {
     const parsed = parseTransactionSearch(
       "costco -cat:gas #10 date:2026-03 amount:>abc ref:",

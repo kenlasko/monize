@@ -153,6 +153,10 @@
     "timezoneLabel": "시간대",
     "timezonePlaceholder": "시간대 검색...",
     "weekStartsOnLabel": "주 시작일",
+    "taxYearStartLabel": "세금 연도 시작일",
+    "taxYearStartMonthLabel": "세금 연도 시작 월",
+    "taxYearStartDayLabel": "세금 연도 시작 일",
+    "taxYearStartHelp": "세금 요약 보고서는 이 날짜부터 시작하는 한 세금 연도를 대상으로 합니다. 역년 기준 세금 연도라면 1월 1일로 두세요. 영국의 세금 연도는 4월 6일에 시작합니다.",
     "showCreatedAtLabel": "거래 양식에 생성 날짜 표시",
     "showCreatedAtTooltip": "거래 양식에 거래가 최초 생성된 날짜와 시간을 표시합니다. 거래 날짜와는 별개이며 항목이 Monize에 실제로 추가된 시점을 확인하는 데 도움이 됩니다.",
     "showWhatsNewLabel": "업그레이드 후 새로운 기능 표시",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "거래",
         "investmentHoldings": "투자 보유 종목",
-        "investmentRegister": "투자 거래"
+        "investmentRegister": "투자 거래",
+        "categories": "카테고리"
       },
       "applyHere": "이 브라우저에서 이 기본값 사용",
       "applyHereHelp": "이 브라우저에 저장된 보기 설정을 지워 위의 기본값이 여기에서도 적용되도록 합니다.",

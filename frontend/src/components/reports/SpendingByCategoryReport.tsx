@@ -20,6 +20,10 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { builtInReportsApi } from '@/lib/built-in-reports';
+import { categoriesApi } from '@/lib/categories';
+import { groupDrillCategoryIds } from '@/lib/category-group-drill';
+import { ReportCategoryGroupControls } from '@/components/reports/ReportCategoryGroupControls';
+import { useReportCategoryGroups } from '@/hooks/useReportCategoryGroups';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { TaggedFundsControls } from '@/components/reports/TaggedFundsControls';
 import { TaggedFundsStrip, type FundsFigure } from '@/components/reports/TaggedFundsStrip';
@@ -61,7 +65,16 @@ import { CARD_CLASS } from '@/components/ui/Card';
 
 type SpendingCategorySortField = 'name' | 'value' | 'percentage';
 
-type ChartDataItem = ChartDatum & { id: string; colour: string; percentage?: number };
+type ChartDataItem = ChartDatum & {
+  /** The row's drill key: a category id, or a group's key where its drill is exact. Empty is not clickable. */
+  id: string;
+  colour: string;
+  percentage?: number;
+  /** A group row's member categories, sent to the register when the drill is exact. */
+  drillCategoryIds?: string[];
+  /** A group row's total when some of its lines could not be converted: a subtotal, marked as one. */
+  partial?: ConvertedTotal;
+};
 
 /**
  * One column of the data table, and the record the two header rows are built
@@ -159,6 +172,8 @@ export function SpendingByCategoryReport() {
 
   const scope = useReportAccountScope(ACCOUNTS_STORAGE_KEY);
   const { selectedAccountIds, accountIdsKey } = scope;
+  const groupFilter = useReportCategoryGroups();
+  const { groupIds, groupIdsKey, byGroup } = groupFilter;
   const fundsFilter = useTaggedFundsFilter(INCLUDE_TRANSFERS_STORAGE_KEY);
   // A key AND a value narrow the report itself to that value's rows (spec
   // 11.4); either alone sends nothing, so the request is today's.
@@ -174,9 +189,20 @@ export function SpendingByCategoryReport() {
             endDate: rangeEnd,
             ...(selectedAccountIds.length > 0 ? { accountIds: selectedAccountIds } : {}),
             ...tagFilter,
+            ...(groupIds.length > 0 ? { categoryGroupIds: groupIds } : {}),
+            ...(byGroup ? { groupBy: 'categoryGroup' as const } : {}),
           })
         : Promise.resolve(null),
-    [isValid, rangeStart, rangeEnd, accountIdsKey, fundsFilter.active, fundsFilter.tagKey, fundsFilter.tagValue],
+    [isValid, rangeStart, rangeEnd, accountIdsKey, fundsFilter.active, fundsFilter.tagKey, fundsFilter.tagValue, groupIdsKey, byGroup],
+  );
+
+  // A group row drills into the register by its member categories, which is
+  // exact only when no member has a descendant in another group; the category
+  // tree says. Fetched only in the group view; until it arrives (or if it
+  // fails) the group rows are not clickable rather than possibly wrong.
+  const { data: categoryTree } = useReportData(
+    () => (byGroup ? categoriesApi.getAll() : Promise.resolve(null)),
+    [byGroup],
   );
 
   // The Available funds / Spent / Balance strip: only with the switch on, from
@@ -194,6 +220,26 @@ export function SpendingByCategoryReport() {
   const chartData = useMemo<ChartDataItem[]>(() => {
     if (!response) return [];
     let colourIndex = 0;
+    if (byGroup) {
+      return (response.categoryGroups ?? []).map((group) => {
+        const drillCategoryIds = groupDrillCategoryIds(group, categoryTree) ?? undefined;
+        const key = group.categoryGroupId ?? 'none';
+        // Read defensively: the server names what a group's total leaves out.
+        const { missingCurrencies = [], excludedCount = 0 } = group as {
+          missingCurrencies?: string[];
+          excludedCount?: number;
+        };
+        return {
+          partial: excludedCount > 0 ? { value: group.total, missingCurrencies, excludedCount } : undefined,
+          id: drillCategoryIds ? key : '',
+          drillCategoryIds,
+          name: group.categoryGroupName ?? t('categoryGroupReport.noGroup'),
+          value: group.total,
+          percentage: group.percentage,
+          colour: CHART_COLOURS[colourIndex++ % CHART_COLOURS.length],
+        };
+      });
+    }
     return response.data.map((item) => {
       let colour = item.color || '';
       if (!colour) {
@@ -208,7 +254,7 @@ export function SpendingByCategoryReport() {
         colour,
       };
     });
-  }, [response]);
+  }, [response, byGroup, categoryTree, t]);
 
   const showShares = chartData.every((item) => item.percentage !== undefined);
   const sortField = !showShares && savedSortField === 'percentage' ? 'value' : savedSortField;
@@ -229,9 +275,9 @@ export function SpendingByCategoryReport() {
   const reportingCurrency = response?.currency ?? defaultCurrency;
   const formatAmount = (amount: number) => formatCurrencyCompact(amount, reportingCurrency);
   const formatDetail = (item: ChartDataItem) =>
-    item.percentage === undefined
+    `${item.percentage === undefined
       ? formatAmount(item.value)
-      : `${formatAmount(item.value)} (${formatPercent(item.percentage, 1)})`;
+      : `${formatAmount(item.value)} (${formatPercent(item.percentage, 1)})`}${item.partial ? ' *' : ''}`;
   // The screen wraps the total in `PartialTotal`; the PDF card carries the same
   // fact as a note, since a document has no hover.
   const { noteFor } = usePartialTotalNote();
@@ -277,7 +323,10 @@ export function SpendingByCategoryReport() {
   // phone captions, so a value reads under exactly the label its column header
   // uses.
   const columns: SortColumnsByField = {
-    name: { field: 'name', label: t('spendingByCategory.colCategory') },
+    name: {
+      field: 'name',
+      label: byGroup ? t('categoryGroupReport.colGroup') : t('spendingByCategory.colCategory'),
+    },
     value: { field: 'value', label: t('spendingByCategory.colAmount'), align: 'right' },
     percentage: { field: 'percentage', label: t('spendingByCategory.colPctOfTotal'), align: 'right' },
   };
@@ -315,7 +364,7 @@ export function SpendingByCategoryReport() {
 
   const handleExportCsv = () => {
     const headers = [
-      t('spendingByCategory.csvColCategory'),
+      byGroup ? t('categoryGroupReport.csvColGroup') : t('spendingByCategory.csvColCategory'),
       t('spendingByCategory.csvColAmount'),
       t('spendingByCategory.csvColPercentage'),
     ];
@@ -326,14 +375,28 @@ export function SpendingByCategoryReport() {
     ]);
     // Shares are over the known subtotal; the file says so, as the screen does.
     const note = partialDataNoticeText(t, { ...spendingTotal, displayCurrency: reportingCurrency });
-    exportToCsv('spending-by-category', headers, note ? [...rows, [], [note]] : rows);
+    // A group whose total leaves lines out is a subtotal; its row says so.
+    const groupNotes = sortedTableData.flatMap((item) => {
+      const text = item.partial
+        ? partialDataNoticeText(t, { ...item.partial, displayCurrency: reportingCurrency })
+        : null;
+      return text ? [[`${item.name}: ${text}`]] : [];
+    });
+    const notes = [...(note ? [[note]] : []), ...groupNotes];
+    exportToCsv('spending-by-category', headers, notes.length > 0 ? [...rows, [], ...notes] : rows);
   };
 
   const handleCategoryClick = (categoryId: string) => {
-    if (categoryId) {
-      const { start, end } = resolvedRange;
-      router.push(buildReportRegisterHref(selectedAccountIds, { categoryId, startDate: start, endDate: end }));
+    if (!categoryId) return;
+    const { start, end } = resolvedRange;
+    if (byGroup) {
+      const categoryIds = chartData.find((item) => item.id === categoryId)?.drillCategoryIds;
+      if (categoryIds) {
+        router.push(buildReportRegisterHref(selectedAccountIds, { categoryIds, startDate: start, endDate: end }));
+      }
+      return;
     }
+    router.push(buildReportRegisterHref(selectedAccountIds, { categoryId, startDate: start, endDate: end }));
   };
 
   return (
@@ -359,7 +422,8 @@ export function SpendingByCategoryReport() {
             onCustomEndDateChange={setEndDate}
           />
           <TaggedFundsControls filter={fundsFilter} />
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <ReportCategoryGroupControls state={groupFilter} />
             <ChartViewToggle
               value={displayedView}
               onChange={(v) => setViewType(v as 'pie' | 'bar' | 'table')}
@@ -494,7 +558,13 @@ export function SpendingByCategoryReport() {
                         {/* The amount is the headline: the left of line 2. */}
                         <td role="cell" className={`${CELL_PLACEMENT.value} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
                           <CellLabel className={CAPTION_CLASS}>{columns.value.label}</CellLabel>
-                          {formatAmount(item.value)}
+                          {item.partial ? (
+                            <PartialTotal total={item.partial} displayCurrency={reportingCurrency}>
+                              {formatAmount(item.value)}
+                            </PartialTotal>
+                          ) : (
+                            formatAmount(item.value)
+                          )}
                         </td>
                         {/* The share ends line 2, under the amount it is a share
                             of. Its value is bounded (`100.0%`) but its caption is

@@ -233,24 +233,25 @@ export const managePayeesOutput = manageToolOutput({
 // ---------------------------------------------------------------------------
 
 /**
- * Unified `generate_report` output. The tool runs eight report types whose
+ * Unified `generate_report` output. The tool runs nine report types whose
  * payloads differ, so every field is optional and the object stays tolerant:
  * the five date-range aggregations return data/totals; 'month_comparison'
  * returns the current/previous-month bundle; 'spending_anomalies' returns
  * statistics/anomalies/counts; 'net_worth_history' returns a bare array of
- * monthly snapshots, wrapped under `items` by `toolResult`.
+ * monthly snapshots, wrapped under `items` by `toolResult`; 'tax_summary'
+ * returns the tax year's totals and sections (`tax-summary-llm.ts`).
  */
 export const generateReportOutput = toolOutput({
   sharedExpenses: sharedReview,
-  // Eight report types with different payloads. Loose, so each branch's own
-  // fields travel without eight shapes being spelled out here.
+  // Nine report types with different payloads. Loose, so each branch's own
+  // fields travel without nine shapes being spelled out here.
   data: z.array(z.unknown()).optional(),
   totals: z.unknown().optional(),
   // Nullable on purpose: every date-range report withholds its total when a
   // row could not be converted (INV-FX-001), and sends `knownSpending` /
   // `knownIncome`, `missingCurrencies` and `excludedCount` beside it. Those are
   // not declared here -- they belong to individual branches, and the loose
-  // object carries a branch's own fields to the model without eight shapes being
+  // object carries a branch's own fields to the model without nine shapes being
   // spelled out (and without the tools/list payload paying for every one of
   // them; `tools-list-budget.spec.ts` holds this tool to a byte ceiling).
   totalSpending: num.optional(),
@@ -260,6 +261,14 @@ export const generateReportOutput = toolOutput({
   statistics: looseObject({ mean: num, stdDev: num }).optional(),
   anomalies: rows().optional(),
   counts: looseObject({ high: num, medium: num, low: num }).optional(),
+  // tax_summary: a null total is withheld while `fxComplete` is false; its
+  // converted part is under `knownSubtotals`, and a node's under its own
+  // `knownTotal` / `knownClaimable`. `truncated` says category rows were left
+  // out (each node counts its own in `omittedCategories`).
+  fxComplete: bool.optional(),
+  missingCurrencies: z.array(str).optional(),
+  knownSubtotals: looseObject({}).optional(),
+  truncated: bool.optional(),
 });
 
 // ---------------------------------------------------------------------------

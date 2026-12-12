@@ -1735,6 +1735,7 @@ describe('useImportWizard - import handlers', () => {
     });
     expect(result.current.bulkImportResult?.fileResults.map((r) => r.incomeCategoriesNotFitting)).toEqual([2, undefined]);
     expect(result.current.bulkImportResult?.incomeCategoriesNotFitting).toBe(2);
+    expect(result.current.bulkImportResult?.neutralTaxLines).toBeUndefined();
   });
 
   it("sums each file's stock option events with an amount in a bulk import", async () => {

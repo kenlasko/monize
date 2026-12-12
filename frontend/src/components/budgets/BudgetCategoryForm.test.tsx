@@ -9,6 +9,7 @@ const mockCategory: BudgetCategory = {
   categoryId: 'cat-1',
   category: { id: 'cat-1', name: 'Groceries', categoryType: 'expense' },
   categoryGroup: null,
+  effectiveCategoryGroup: null,
   bucketId: null,
   transferAccountId: null,
   transferAccount: null,
@@ -111,6 +112,49 @@ describe('BudgetCategoryForm', () => {
 
     const amountInput = screen.getByLabelText('Budget Amount');
     expect(amountInput).toHaveValue('600.00');
+  });
+
+  describe('group inheritance', () => {
+    it('names the inherited group on the empty choice and saves null for it', async () => {
+      const handleSave = vi.fn().mockResolvedValue(undefined);
+      render(
+        <BudgetCategoryForm
+          category={{ ...mockCategory, effectiveCategoryGroup: 'NEED' }}
+          currencyCode="CAD"
+          onSave={handleSave}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByRole('option', { name: 'Inherit (Need)' })).toBeInTheDocument();
+      fireEvent.click(screen.getByText('Save'));
+      await waitFor(() => {
+        expect(handleSave).toHaveBeenCalledWith(expect.objectContaining({ categoryGroup: null }));
+      });
+    });
+
+    it('reads Inherit (none) when nothing is inherited', () => {
+      render(
+        <BudgetCategoryForm
+          category={mockCategory}
+          currencyCode="CAD"
+          onSave={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByRole('option', { name: 'Inherit (none)' })).toBeInTheDocument();
+    });
+
+    it('does not name an inherited group when the line has its own', () => {
+      render(
+        <BudgetCategoryForm
+          category={{ ...mockCategory, categoryGroup: 'WANT', effectiveCategoryGroup: 'WANT' }}
+          currencyCode="CAD"
+          onSave={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByRole('option', { name: 'Inherit (none)' })).toBeInTheDocument();
+    });
   });
 
   it('calls onSave with updated data on submit', async () => {

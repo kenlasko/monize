@@ -389,7 +389,28 @@
     "reassignOwnerOnly": "Only the owner can move transactions to another category",
     "inUse": "Category \"{{ name }}\" cannot be deleted: it is still used by {{ summary }}. Reassign or remove these first.",
     "typeChangeHeldByInvestmentCharge": "{{ name }} must stay an Expense category: a fee or a tax on an investment transaction uses it. Reassign those charges first.",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} must stay an Income category: an investment distribution reports its income under it. Reassign those distributions first."
+    "typeChangeHeldByInvestmentIncome": "{{ name }} must stay an Income category: an investment distribution reports its income under it. Reassign those distributions first.",
+    "abbreviationTaken": "The abbreviation \"{{ abbreviation }}\" is already used by {{ name }}",
+    "abbreviationTakenGeneric": "The abbreviation \"{{ abbreviation }}\" is already used by another category",
+    "budgetMarkMismatch": "{{ mark }} is not a budget mark for a {{ type }} category; use one of {{ allowed }}",
+    "taxTreatmentMismatch": "{{ treatment }} is not a tax treatment for a {{ type }} category; use one of {{ allowed }}",
+    "taxPercentageNotAllowed": "A tax percentage applies only to a deductible or credit treatment",
+    "taxFormLineNeedsForm": "A tax form line needs its tax form",
+    "taxFormLineMismatch": "Tax form line {{ id }} does not belong to the category's tax form"
+  },
+  "taxForms": {
+    "notFound": "Tax form {{ id }} not found",
+    "lineNotFound": "Tax form line {{ id }} not found",
+    "nameConflict": "A tax form named \"{{ name }}\" already exists",
+    "lineConflict": "This form already has a line \"{{ name }}\" with line number \"{{ lineNumber }}\"",
+    "inUse": "{{ count }} categories use this tax form; delete with clearReferences=true to clear them",
+    "lineInUse": "{{ count }} categories use this tax form line; delete with clearReferences=true to clear them"
+  },
+  "categoryGroups": {
+    "notFound": "Category group {{ id }} not found",
+    "inReports": "{{ count }} saved custom reports filter on this group; delete with clearReferences=true to remove it from their filters",
+    "nameConflict": "A category group named \"{{ name }}\" already exists",
+    "unknownName": "No category group named \"{{ name }}\". Use a group name list_categories returns, or \"No group\"."
   },
   "common": {
     "invalidUuid": "Invalid UUID: {{ id }}",

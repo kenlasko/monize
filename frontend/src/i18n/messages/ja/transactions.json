@@ -729,6 +729,9 @@
       "exclude": "refund に一致するものを除外",
       "fieldContains": "支払先に costco を含む",
       "fieldExact": "支払先が Costco と完全一致",
+      "groupContains": "カテゴリグループに「固定費」を含む。空白を含む名前は引用符で囲みます",
+      "noGroup": "グループのないカテゴリ",
+      "groupAnyOf": "カテゴリグループが Home または Travel と完全一致。引用符で囲んだ名前を | でつなぎます",
       "reference": "小切手番号または参照番号がちょうど 10",
       "wildcard": "参照番号が 10 で始まる",
       "amountOver": "金額が 100 を超える",
@@ -759,10 +762,16 @@
     "empty": "{raw}(空のため無視)",
     "status": "ステータスが {value}",
     "any": "いずれかの項目に「{value}」",
+    "listItem": "「{value}」",
+    "anyOf": {
+      "contains": "{field}に{values}を含む",
+      "exact": "{field}が{values}"
+    },
     "fields": {
       "payee": "支払先",
       "memo": "メモ",
       "cat": "カテゴリ",
+      "group": "カテゴリグループ",
       "tag": "タグ",
       "account": "口座",
       "ref": "参照番号",

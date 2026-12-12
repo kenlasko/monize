@@ -19,7 +19,11 @@
     "summaryTopLevel": "顶级分类",
     "eyebrow": "分类总表",
     "filterTransfers": "转账（{count}）",
-    "summaryTransfer": "转账类别"
+    "summaryTransfer": "转账类别",
+    "manageGroupsButton": "管理分组",
+    "groupFilterLabel": "分类分组",
+    "groupFilterPlaceholder": "所有分组",
+    "groupFilterNone": "无分组"
   },
   "empty": {
     "heading": "尚无分类",
@@ -48,7 +52,8 @@
     "deleteFailed": "删除分类失败",
     "createFailed": "创建分类失败",
     "updateFailed": "更新分类失败",
-    "importFailed": "导入默认分类失败"
+    "importFailed": "导入默认分类失败",
+    "groupsLoadFailed": "无法加载分类分组"
   },
   "form": {
     "nameLabel": "分类名称",
@@ -84,7 +89,39 @@
       "purple": "紫色",
       "pink": "粉色",
       "grey": "灰色"
-    }
+    },
+    "abbreviationLabel": "缩写（可选）",
+    "abbreviationHelp": "在快速添加中可输入的简短唯一代码，用来代替完整名称。",
+    "groupLabel": "分类分组",
+    "groupPlaceholder": "无分组",
+    "groupInheritedFrom": "继承自上级分类：{name}",
+    "groupLoadFailed": "无法加载分类分组",
+    "groupCreateFailed": "无法创建分组",
+    "markLabel": "标记为（用于预算和趋势）",
+    "markNone": "未标记",
+    "markInherit": "继承上级分类",
+    "markInheritedFrom": "继承自上级分类：{mark}",
+    "taxHeading": "税务",
+    "taxIncludeLabel": "计入税务报表",
+    "taxTreatmentLabel": "税务处理",
+    "taxTreatmentNone": "未设置",
+    "taxPercentageLabel": "百分比（%）",
+    "taxFormLabel": "税表",
+    "taxFormPlaceholder": "搜索税表和行次，或输入新税表",
+    "taxLineLabel": "税表行次",
+    "taxLinePlaceholder": "搜索行次，或输入新行次",
+    "taxCopyLabel": "税表副本",
+    "taxCopyPlaceholder": "例如 2，或 出租：Main St",
+    "taxApplyToSubcategories": "{count, plural, other {应用到 # 个子分类}}",
+    "taxAppliedCount": "{count, plural, =0 {没有子分类需要更改} other {已将税务设置应用到 # 个子分类}}",
+    "taxFormLoadFailed": "无法加载税表",
+    "taxFormCreateFailed": "无法创建税表",
+    "taxLineCreateFailed": "无法创建税表行次",
+    "abbreviationTaken": "该缩写已被其他分类使用",
+    "taxSkipped": "{count, plural, other {未更改：类型与税务处理不符：{names}}}",
+    "clearedNotice": "{count, plural, other {已清除，因为不再与类型相符：{items}}}",
+    "clearedMark": "标记",
+    "clearedTreatment": "税务处理"
   },
   "list": {
     "emptyHeading": "未找到分类",
@@ -99,7 +136,28 @@
     "systemBadge": "（系统）",
     "inheritedColorTitle": "继承自父分类",
     "viewTransactionsTitle": "查看此分类的交易",
-    "badgeTransfer": "转账"
+    "badgeTransfer": "转账",
+    "colGroup": "分组",
+    "colTax": "税务",
+    "noGroup": "无分组",
+    "groupInheritedHint": "继承自上级分类",
+    "groupInheritedSr": "（继承）",
+    "groupByLabel": "分组方式",
+    "groupByNone": "无",
+    "groupByGroup": "分类分组",
+    "groupSectionCount": "{count, plural, other {# 个分类}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "应税收入",
+      "NON_TAXABLE_INCOME": "免税收入",
+      "DEDUCTIBLE": "可抵扣",
+      "CREDIT": "税收抵免",
+      "TAX_PAID": "已缴税款",
+      "INFORMATIONAL": "仅供参考"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "可抵扣 {percent}",
+      "CREDIT": "税收抵免 {percent}"
+    }
   },
   "deleteDialog": {
     "title": "删除 \"{name}\"",
@@ -112,6 +170,43 @@
     "cannotUndo": "此操作无法撤销。"
   },
   "validation": {
-    "nameRequired": "分类名称为必填项"
+    "nameRequired": "分类名称为必填项",
+    "percentageRange": "请输入 0.01 到 100 之间的百分比"
+  },
+  "groups": {
+    "title": "管理分类分组",
+    "description": "分组用于在报表和预算中汇总分类。没有自己分组的子分类会沿用上级分类的分组。",
+    "newNameLabel": "新分组名称",
+    "add": "添加分组",
+    "save": "保存",
+    "rename": "重命名",
+    "delete": "删除",
+    "close": "关闭",
+    "renameLabel": "重命名 {name}",
+    "renameAria": "重命名分组 {name}",
+    "deleteAria": "删除分组 {name}",
+    "loading": "正在加载分组...",
+    "empty": "还没有分组。请在上方添加。",
+    "categoryCount": "{count, plural, other {# 个分类}}",
+    "deleteTitle": "删除分组“{name}”",
+    "deleteMessage": "{count, plural, =0 {没有分类使用分组“{name}”。该分组将被删除。} other {# 个分类将失去分组“{name}”。这些分类会保留。}}",
+    "deleteReportsMessage": "{count, plural, other {# 个已保存的自定义报告按此分组筛选，之后将不再按其筛选。}}",
+    "created": "分组已创建",
+    "renamed": "分组已重命名",
+    "deleted": "分组已删除",
+    "loadFailed": "无法加载分组",
+    "createFailed": "无法创建分组",
+    "renameFailed": "无法重命名分组",
+    "deleteFailed": "无法删除分组",
+    "validation": {
+      "nameRequired": "必须填写分组名称"
+    }
+  },
+  "marks": {
+    "NEED": "必需",
+    "WANT": "可选",
+    "SAVING": "储蓄",
+    "REGULAR_INCOME": "固定收入",
+    "IRREGULAR_INCOME": "不固定收入"
   }
 }

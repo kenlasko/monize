@@ -100,6 +100,24 @@ export interface MnyHoldingVerification {
 }
 
 /** What the import created, and whether the result reconciles. */
+/** `MnyImportResult.categoryAttributes`. */
+export interface MnyCategoryAttributeCounts {
+  readonly groupsCreated: number;
+  /** Groups the user already had by that name, case ignored. */
+  readonly groupsReused: number;
+  readonly taxFormsCreated: number;
+  readonly taxFormsReused: number;
+  readonly taxFormLinesCreated: number;
+  /** Lines the form already had with that number and name, case ignored. */
+  readonly taxFormLinesReused: number;
+  /** Categories that took at least one value from the file. */
+  readonly categoriesUpdated: number;
+  /** Categories with tax settings in the file that took at least one of them. */
+  readonly taxCategoriesSet: number;
+  /** Categories with tax settings in the file that already had all of their own. */
+  readonly taxCategoriesKept: number;
+}
+
 export interface MnyImportResult {
   readonly accountsCreated: number;
   readonly payeesCreated: number;
@@ -143,6 +161,12 @@ export interface MnyImportResult {
    * later day than the upload.
    */
   readonly fileAsOf?: string;
+  /**
+   * What the category dialog's other settings became (Money file only):
+   * groups, tax forms and lines created or reused by name, and the
+   * categories that took values from the file. Absent for KMyMoney.
+   */
+  readonly categoryAttributes?: MnyCategoryAttributeCounts;
   /** Payees that received a default category (KMyMoney file only). */
   readonly payeeDefaultCategoriesSet?: number;
   /** Payees that received at least one contact field (KMyMoney file only). */

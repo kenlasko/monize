@@ -3,13 +3,44 @@ import {
   IsOptional,
   IsBoolean,
   IsIn,
+  IsNumber,
   IsUUID,
+  Max,
+  Min,
   MaxLength,
   Matches,
+  ValidateIf,
 } from "class-validator";
+import { Transform } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { CATEGORY_TYPES, CategoryType } from "../category-type.util";
-import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
+import {
+  BUDGET_MARKS,
+  BudgetMark,
+  TAX_TREATMENTS,
+  TaxTreatment,
+} from "../category-tax.types";
+import {
+  SanitizeHtml,
+  sanitizeHtmlString,
+} from "../../common/decorators/sanitize-html.decorator";
+
+/** An empty string clears a nullable reference, as `null` does. */
+const emptyAsNull = ({ value }: { value: unknown }) =>
+  value === "" ? null : value;
+
+/**
+ * HTML angle brackets stripped and trimmed; nothing left is `null` (no
+ * abbreviation). A non-string is left for the validator to refuse.
+ */
+const abbreviationValue = ({ value }: { value: unknown }) => {
+  if (typeof value !== "string") return value;
+  const trimmed = sanitizeHtmlString(value).trim();
+  return trimmed === "" ? null : trimmed;
+};
+
+/** Trimmed, HTML angle brackets stripped; nothing left is `null` (no copy). */
+const taxFormCopyValue = abbreviationValue;
 
 export class CreateCategoryDto {
   @ApiProperty({ description: "Category name" })
@@ -68,4 +99,102 @@ export class CreateCategoryDto {
   @IsOptional()
   @IsUUID()
   parentId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "The category's own group (one of the user's category groups); null or empty clears it, and the category then takes its nearest ancestor's",
+    nullable: true,
+  })
+  @Transform(emptyAsNull)
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsUUID()
+  categoryGroupId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Mark as, for budgeting and trending: NEED, WANT or SAVING on an expense or transfer category, REGULAR_INCOME or IRREGULAR_INCOME on an income one; null takes the nearest ancestor's",
+    enum: BUDGET_MARKS,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsIn(BUDGET_MARKS)
+  budgetMark?: BudgetMark | null;
+
+  @ApiPropertyOptional({
+    description:
+      "A short code for the category, unique per user ignoring case; trimmed, and empty clears it",
+    nullable: true,
+    maxLength: 20,
+  })
+  @Transform(abbreviationValue)
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  abbreviation?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Include on Tax Reports. Unticking keeps every other tax field",
+  })
+  @IsOptional()
+  @IsBoolean()
+  taxInclude?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Tax treatment: TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL on an income category; DEDUCTIBLE, CREDIT or INFORMATIONAL on an expense or transfer category, and TAX_PAID on an expense one. Ticking taxInclude without one sets TAXABLE_INCOME (income) or DEDUCTIBLE",
+    enum: TAX_TREATMENTS,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsIn(TAX_TREATMENTS)
+  taxTreatment?: TaxTreatment | null;
+
+  @ApiPropertyOptional({
+    description:
+      "The share claimable, above 0 and up to 100 with at most 2 decimals; only with DEDUCTIBLE or CREDIT (changing the treatment away clears it)",
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  @Max(100)
+  taxPercentage?: number | null;
+
+  @ApiPropertyOptional({
+    description:
+      "One of the user's tax forms; null or empty clears it and the line",
+    nullable: true,
+  })
+  @Transform(emptyAsNull)
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsUUID()
+  taxFormId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "A line of taxFormId; needs the form. Changing the form without naming a line clears the line",
+    nullable: true,
+  })
+  @Transform(emptyAsNull)
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsUUID()
+  taxFormLineId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Which copy of the form, such as "2"; trimmed, and empty clears it',
+    nullable: true,
+    maxLength: 50,
+  })
+  @Transform(taxFormCopyValue)
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  taxFormCopy?: string | null;
 }

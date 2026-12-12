@@ -19,7 +19,11 @@
     "summaryTopLevel": "頂層類別",
     "eyebrow": "類別總表",
     "filterTransfers": "轉帳（{count}）",
-    "summaryTransfer": "轉帳類別"
+    "summaryTransfer": "轉帳類別",
+    "manageGroupsButton": "管理群組",
+    "groupFilterLabel": "類別群組",
+    "groupFilterPlaceholder": "所有群組",
+    "groupFilterNone": "無群組"
   },
   "empty": {
     "heading": "尚無類別",
@@ -48,7 +52,8 @@
     "deleteFailed": "刪除類別失敗",
     "createFailed": "建立類別失敗",
     "updateFailed": "更新類別失敗",
-    "importFailed": "匯入預設類別失敗"
+    "importFailed": "匯入預設類別失敗",
+    "groupsLoadFailed": "無法載入類別群組"
   },
   "form": {
     "nameLabel": "類別名稱",
@@ -84,7 +89,39 @@
       "purple": "紫色",
       "pink": "粉紅色",
       "grey": "灰色"
-    }
+    },
+    "abbreviationLabel": "縮寫（選填）",
+    "abbreviationHelp": "可在快速新增中輸入的簡短唯一代碼，用來取代完整名稱。",
+    "groupLabel": "類別群組",
+    "groupPlaceholder": "無群組",
+    "groupInheritedFrom": "繼承自上層類別：{name}",
+    "groupLoadFailed": "無法載入類別群組",
+    "groupCreateFailed": "無法建立群組",
+    "markLabel": "標記為（用於預算與趨勢）",
+    "markNone": "未標記",
+    "markInherit": "繼承上層類別",
+    "markInheritedFrom": "繼承自上層類別：{mark}",
+    "taxHeading": "稅務",
+    "taxIncludeLabel": "納入稅務報表",
+    "taxTreatmentLabel": "稅務處理",
+    "taxTreatmentNone": "未設定",
+    "taxPercentageLabel": "百分比（%）",
+    "taxFormLabel": "稅表",
+    "taxFormPlaceholder": "搜尋稅表與欄位，或輸入新稅表",
+    "taxLineLabel": "稅表欄位",
+    "taxLinePlaceholder": "搜尋欄位，或輸入新欄位",
+    "taxCopyLabel": "稅表副本",
+    "taxCopyPlaceholder": "例如 2，或 出租：Main St",
+    "taxApplyToSubcategories": "{count, plural, other {套用至 # 個子類別}}",
+    "taxAppliedCount": "{count, plural, =0 {沒有子類別需要變更} other {已將稅務設定套用至 # 個子類別}}",
+    "taxFormLoadFailed": "無法載入稅表",
+    "taxFormCreateFailed": "無法建立稅表",
+    "taxLineCreateFailed": "無法建立稅表欄位",
+    "abbreviationTaken": "該縮寫已被其他類別使用",
+    "taxSkipped": "{count, plural, other {未變更：類型與稅務處理不符：{names}}}",
+    "clearedNotice": "{count, plural, other {已清除，因為不再符合類型：{items}}}",
+    "clearedMark": "標記",
+    "clearedTreatment": "稅務處理"
   },
   "list": {
     "emptyHeading": "找不到類別",
@@ -99,7 +136,28 @@
     "systemBadge": "（系統）",
     "inheritedColorTitle": "繼承自上層",
     "viewTransactionsTitle": "檢視此類別的交易",
-    "badgeTransfer": "轉帳"
+    "badgeTransfer": "轉帳",
+    "colGroup": "群組",
+    "colTax": "稅務",
+    "noGroup": "無群組",
+    "groupInheritedHint": "繼承自上層類別",
+    "groupInheritedSr": "（繼承）",
+    "groupByLabel": "群組方式",
+    "groupByNone": "無",
+    "groupByGroup": "類別群組",
+    "groupSectionCount": "{count, plural, other {# 個類別}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "應稅收入",
+      "NON_TAXABLE_INCOME": "免稅收入",
+      "DEDUCTIBLE": "可扣除",
+      "CREDIT": "稅額抵減",
+      "TAX_PAID": "已繳稅款",
+      "INFORMATIONAL": "僅供參考"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "可扣除 {percent}",
+      "CREDIT": "稅額抵減 {percent}"
+    }
   },
   "deleteDialog": {
     "title": "刪除「{name}」",
@@ -112,6 +170,43 @@
     "cannotUndo": "此操作無法復原。"
   },
   "validation": {
-    "nameRequired": "類別名稱為必填"
+    "nameRequired": "類別名稱為必填",
+    "percentageRange": "請輸入 0.01 到 100 之間的百分比"
+  },
+  "groups": {
+    "title": "管理類別群組",
+    "description": "群組用於在報表與預算中彙整類別。沒有自己群組的子類別會沿用上層類別的群組。",
+    "newNameLabel": "新群組名稱",
+    "add": "新增群組",
+    "save": "儲存",
+    "rename": "重新命名",
+    "delete": "刪除",
+    "close": "關閉",
+    "renameLabel": "重新命名 {name}",
+    "renameAria": "重新命名群組 {name}",
+    "deleteAria": "刪除群組 {name}",
+    "loading": "正在載入群組...",
+    "empty": "尚無群組。請在上方新增。",
+    "categoryCount": "{count, plural, other {# 個類別}}",
+    "deleteTitle": "刪除群組「{name}」",
+    "deleteMessage": "{count, plural, =0 {沒有類別使用群組「{name}」。該群組將被刪除。} other {# 個類別將失去群組「{name}」。這些類別會保留。}}",
+    "deleteReportsMessage": "{count, plural, other {# 個已儲存的自訂報表依此群組篩選，之後將不再依其篩選。}}",
+    "created": "群組已建立",
+    "renamed": "群組已重新命名",
+    "deleted": "群組已刪除",
+    "loadFailed": "無法載入群組",
+    "createFailed": "無法建立群組",
+    "renameFailed": "無法重新命名群組",
+    "deleteFailed": "無法刪除群組",
+    "validation": {
+      "nameRequired": "必須填寫群組名稱"
+    }
+  },
+  "marks": {
+    "NEED": "必要",
+    "WANT": "非必要",
+    "SAVING": "儲蓄",
+    "REGULAR_INCOME": "固定收入",
+    "IRREGULAR_INCOME": "非固定收入"
   }
 }

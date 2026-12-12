@@ -26,6 +26,7 @@ import {
   FIXTURE_TX_DATE,
   rateIndexOf,
 } from "../test-helpers/report-rate-testing";
+import { CATEGORY_TAX_DEFAULTS } from "../test-helpers/category-testing";
 
 /** The window `yearsToCompare` years ending this year, as the controller resolves it. */
 const lastYears = (years: number) => {
@@ -62,6 +63,7 @@ describe("BuiltInReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-01"),
   };
 
@@ -78,6 +80,7 @@ describe("BuiltInReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-02"),
   };
 
@@ -94,6 +97,7 @@ describe("BuiltInReportsService", () => {
     categoryType: "income",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-03"),
   };
 
@@ -110,6 +114,7 @@ describe("BuiltInReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-04"),
   };
 
@@ -333,6 +338,7 @@ describe("BuiltInReportsService", () => {
         categoryType: "expense",
         autoSign: null,
         isSystem: false,
+        ...CATEGORY_TAX_DEFAULTS,
         createdAt: new Date(),
       }));
       scopedManager.query.mockResolvedValue(rawResults);
@@ -646,6 +652,7 @@ describe("BuiltInReportsService", () => {
         categoryType: "income",
         autoSign: null,
         isSystem: false,
+        ...CATEGORY_TAX_DEFAULTS,
         createdAt: new Date(),
       }));
       scopedManager.query.mockResolvedValue(rawResults);
@@ -833,6 +840,7 @@ describe("BuiltInReportsService", () => {
         categoryType: "expense",
         autoSign: null,
         isSystem: false,
+        ...CATEGORY_TAX_DEFAULTS,
         createdAt: new Date(),
       }));
 
@@ -1141,6 +1149,7 @@ describe("BuiltInReportsService", () => {
         categoryType: "expense",
         autoSign: null,
         isSystem: false,
+        ...CATEGORY_TAX_DEFAULTS,
         createdAt: new Date(),
       }));
 
@@ -1333,26 +1342,27 @@ describe("BuiltInReportsService", () => {
   // getTaxSummary
   // ---------------------------------------------------------------------------
   describe("getTaxSummary", () => {
-    it("returns zero totals when no transactions exist", async () => {
+    it("returns no sections and zero totals when no transactions exist", async () => {
       scopedManager.query.mockResolvedValue([]);
       categoriesRepository.find.mockResolvedValue([]);
 
       const result = await service.getTaxSummary(mockUserId, 2025);
 
+      const zero = { headline: 0, known: 0 };
       expect(result.totals).toEqual({
-        income: 0,
-        expenses: 0,
-        deductible: 0,
-        knownIncome: 0,
-        knownExpenses: 0,
-        knownDeductible: 0,
+        taxableIncome: zero,
+        nonTaxableIncome: zero,
+        deductible: zero,
+        deductibleClaimable: zero,
+        credit: zero,
+        creditClaimable: zero,
+        taxPaid: zero,
       });
-      expect(result.incomeBySource).toEqual([]);
-      expect(result.deductibleExpenses).toEqual([]);
-      expect(result.allExpenses).toEqual([]);
+      expect(result.sections).toEqual([]);
+      expect(result.untrackedCategoryCount).toBe(0);
     });
 
-    it("separates income and expenses by category", async () => {
+    it("counts the income and expense categories that moved without being tax-included", async () => {
       scopedManager.query.mockResolvedValue([
         {
           category_id: "cat-income",
@@ -1361,110 +1371,55 @@ describe("BuiltInReportsService", () => {
           amount: "5000.00",
         },
         {
-          category_id: "cat-parent",
-          currency_code: "USD",
-          tx_date: FIXTURE_TX_DATE,
-          amount: "-1200.00",
-        },
-      ]);
-      categoriesRepository.find.mockResolvedValue([
-        mockIncomeCategory,
-        mockParentCategory,
-      ]);
-
-      const result = await service.getTaxSummary(mockUserId, 2025);
-
-      expect(result.totals.income).toBe(5000);
-      expect(result.totals.expenses).toBe(1200);
-      expect(result.incomeBySource).toHaveLength(1);
-      expect(result.incomeBySource[0].name).toBe("Salary");
-      expect(result.allExpenses).toHaveLength(1);
-      expect(result.allExpenses[0].name).toBe("Food & Dining");
-    });
-
-    it("identifies tax-deductible expenses based on category name keywords", async () => {
-      scopedManager.query.mockResolvedValue([
-        {
           category_id: "cat-medical",
           currency_code: "USD",
           tx_date: FIXTURE_TX_DATE,
           amount: "-500.00",
         },
         {
-          category_id: "cat-parent",
+          category_id: null,
           currency_code: "USD",
           tx_date: FIXTURE_TX_DATE,
-          amount: "-300.00",
+          amount: "-40.00",
         },
       ]);
       categoriesRepository.find.mockResolvedValue([
+        mockIncomeCategory,
         mockMedicalCategory,
-        mockParentCategory,
       ]);
 
       const result = await service.getTaxSummary(mockUserId, 2025);
 
-      expect(result.deductibleExpenses).toHaveLength(1);
-      expect(result.deductibleExpenses[0].name).toBe("Medical Expenses");
-      expect(result.deductibleExpenses[0].total).toBe(500);
-      expect(result.totals.deductible).toBe(500);
+      // A category's name no longer makes it deductible: nothing is shown
+      // until a category is included on tax reports.
+      expect(result.sections).toEqual([]);
+      expect(result.totals.deductible).toEqual({ headline: 0, known: 0 });
+      expect(result.untrackedCategoryCount).toBe(2);
     });
 
-    it("does not cancel an income child against an expense child under one parent", async () => {
-      const parent = { ...mockParentCategory, id: "p", name: "Employment" };
-      scopedManager.query.mockResolvedValue([
-        {
-          category_id: "c-sal",
-          currency_code: "USD",
-          tx_date: FIXTURE_TX_DATE,
-          amount: "50000.00",
-        },
-        {
-          category_id: "c-union",
-          currency_code: "USD",
-          tx_date: FIXTURE_TX_DATE,
-          amount: "-500.00",
-        },
-      ]);
-      categoriesRepository.find.mockResolvedValue([
-        parent,
-        { ...mockIncomeCategory, id: "c-sal", name: "Salary", parentId: "p" },
-        {
-          ...mockParentCategory,
-          id: "c-union",
-          name: "Union dues",
-          parentId: "p",
-        },
-      ]);
-
-      const result = await service.getTaxSummary(mockUserId, 2025);
-
-      expect(result.totals.income).toBe(50000);
-      expect(result.totals.expenses).toBe(500);
-      expect(result.totals.deductible).toBe(500);
-    });
-
-    it("does not cancel uncategorized income against uncategorized spending", async () => {
-      scopedManager.query.mockResolvedValue([
-        {
-          category_id: null,
-          currency_code: "USD",
-          tx_date: FIXTURE_TX_DATE,
-          amount: "1000.00",
-        },
-        {
-          category_id: null,
-          currency_code: "USD",
-          tx_date: FIXTURE_TX_DATE,
-          amount: "-400.00",
-        },
-      ]);
+    it("answers the model's shape for the tax year the user's day falls in", async () => {
+      scopedManager.query.mockResolvedValue([]);
       categoriesRepository.find.mockResolvedValue([]);
 
-      const result = await service.getTaxSummary(mockUserId, 2025);
+      const result = await service.getLlmTaxSummary(
+        mockUserId,
+        undefined,
+        "2026-03-01",
+      );
 
-      expect(result.totals.income).toBe(1000);
-      expect(result.totals.expenses).toBe(400);
+      expect(result).toMatchObject({
+        taxYear: { year: 2026, label: "2026" },
+        currency: "USD",
+        fxComplete: true,
+        sections: [],
+        categoryCount: 0,
+        truncated: false,
+      });
+      expect(result.totals.deductible).toBe(0);
+      expect(scopedManager.query.mock.calls[0][1].slice(1, 3)).toEqual([
+        "2026-01-01",
+        "2026-12-31",
+      ]);
     });
 
     it("passes correct year date range to the query", async () => {
@@ -1480,42 +1435,6 @@ describe("BuiltInReportsService", () => {
         "2025-12-31",
         "USD",
       ]);
-    });
-
-    it("converts foreign currency amounts for tax calculations", async () => {
-      scopedManager.query.mockResolvedValue([
-        {
-          category_id: "cat-income",
-          currency_code: "EUR",
-          tx_date: FIXTURE_TX_DATE,
-          amount: "1000.00",
-        },
-      ]);
-      categoriesRepository.find.mockResolvedValue([mockIncomeCategory]);
-
-      const result = await service.getTaxSummary(mockUserId, 2025);
-
-      // EUR->USD rate is 1.1
-      expect(result.totals.income).toBe(1100);
-    });
-
-    it("uses parent category name for display when child has a parent", async () => {
-      scopedManager.query.mockResolvedValue([
-        {
-          category_id: "cat-child",
-          currency_code: "USD",
-          tx_date: FIXTURE_TX_DATE,
-          amount: "-100.00",
-        },
-      ]);
-      categoriesRepository.find.mockResolvedValue([
-        mockParentCategory,
-        mockChildCategory,
-      ]);
-
-      const result = await service.getTaxSummary(mockUserId, 2025);
-
-      expect(result.allExpenses[0].name).toBe("Food & Dining");
     });
   });
 

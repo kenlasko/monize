@@ -42,7 +42,13 @@ export interface ResolvedToolInvestmentCharges {
   incomeCategoryId?: string | null;
 }
 
-type CategoryRow = Pick<Category, "id" | "name" | "parentId" | "categoryType">;
+type CategoryRow = Pick<
+  Category,
+  "id" | "name" | "parentId" | "categoryType"
+> & {
+  /** Read for the name resolver's abbreviation tier; absent means none. */
+  readonly abbreviation?: string | null;
+};
 
 function stated(ref: string | null | undefined): ref is string {
   return typeof ref === "string" && ref.trim() !== "";
@@ -105,7 +111,7 @@ export async function resolveToolInvestmentCharges(
   const categories: CategoryRow[] = names
     ? await manager.getRepository(Category).find({
         where: { userId },
-        select: ["id", "name", "parentId", "categoryType"],
+        select: ["id", "name", "parentId", "categoryType", "abbreviation"],
       })
     : [];
 

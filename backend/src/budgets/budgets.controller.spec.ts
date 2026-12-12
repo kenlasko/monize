@@ -30,7 +30,9 @@ describe("BudgetsController", () => {
     mockBudgetsService = {
       create: jest.fn(),
       findAll: jest.fn(),
+      findAllWithGroups: jest.fn(),
       findOne: jest.fn(),
+      findOneWithGroups: jest.fn(),
       update: jest.fn(),
       remove: jest.fn(),
       addCategory: jest.fn(),
@@ -198,23 +200,25 @@ describe("BudgetsController", () => {
 
   describe("findAll()", () => {
     it("delegates to budgetsService.findAll with userId", () => {
-      mockBudgetsService.findAll!.mockReturnValue("budgets");
+      mockBudgetsService.findAllWithGroups!.mockReturnValue("budgets");
 
       const result = controller.findAll(mockReq);
 
       expect(result).toBe("budgets");
-      expect(mockBudgetsService.findAll).toHaveBeenCalledWith("user-1");
+      expect(mockBudgetsService.findAllWithGroups).toHaveBeenCalledWith(
+        "user-1",
+      );
     });
   });
 
   describe("findOne()", () => {
     it("delegates to budgetsService.findOne with userId and id", () => {
-      mockBudgetsService.findOne!.mockReturnValue("budget");
+      mockBudgetsService.findOneWithGroups!.mockReturnValue("budget");
 
       const result = controller.findOne(mockReq, "budget-1");
 
       expect(result).toBe("budget");
-      expect(mockBudgetsService.findOne).toHaveBeenCalledWith(
+      expect(mockBudgetsService.findOneWithGroups).toHaveBeenCalledWith(
         "user-1",
         "budget-1",
       );

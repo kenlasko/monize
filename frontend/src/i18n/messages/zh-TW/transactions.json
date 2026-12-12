@@ -729,6 +729,9 @@
       "exclude": "排除所有符合 refund 的項目",
       "fieldContains": "收款人包含 costco",
       "fieldExact": "收款人恰好是 Costco",
+      "groupContains": "類別群組包含 fixed costs；名稱含空格時請加引號",
+      "noGroup": "不屬於任何群組的類別",
+      "groupAnyOf": "類別群組恰好是 Home 或 Travel；用 | 連接加上引號的名稱",
       "reference": "支票號碼或參考號碼恰好為 10",
       "wildcard": "參考號碼以 10 開頭",
       "amountOver": "金額大於 100",
@@ -759,10 +762,16 @@
     "empty": "{raw}（空白，已忽略）",
     "status": "狀態為 {value}",
     "any": "任何欄位包含「{value}」",
+    "listItem": "「{value}」",
+    "anyOf": {
+      "contains": "{field}包含{values}",
+      "exact": "{field}為{values}"
+    },
     "fields": {
       "payee": "收款人",
       "memo": "備註",
       "cat": "類別",
+      "group": "類別群組",
       "tag": "標籤",
       "account": "帳戶",
       "ref": "參考號碼",

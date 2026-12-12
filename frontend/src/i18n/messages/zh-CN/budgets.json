@@ -32,7 +32,8 @@
       "ANNUAL": "按年滚存"
     },
     "groupOptions": {
-      "none": "无",
+      "inherit": "继承（{group}）",
+      "inheritNone": "继承（无）",
       "NEED": "需求",
       "WANT": "欲望",
       "SAVING": "储蓄"

@@ -379,6 +379,23 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
       });
     }
 
+    // === RRSP CONTRIBUTION ===
+    // Into the RRSP's cash account, filed under the RRSP deduction.
+    const rrspDate = getMonthDate(year, month, 17);
+    if (rrspDate <= referenceDate && rrspDate >= startDate) {
+      transactions.push({
+        accountKey: "chequing",
+        date: formatDate(rrspDate),
+        payeeName: "Transfer",
+        categoryPath: "Transfers > RRSP Contributions",
+        amount: -250.0,
+        description: "RRSP contribution",
+        isTransfer: true,
+        transferAccountKey: "rrsp_cash",
+        ...clearedStatus,
+      });
+    }
+
     // === VISA PAYMENT ===
     const visaPayDate = getMonthDate(year, month, 25);
     if (visaPayDate <= referenceDate && visaPayDate >= startDate) {

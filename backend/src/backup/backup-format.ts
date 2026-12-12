@@ -379,6 +379,10 @@ export interface BackupData {
   currencies: Record<string, unknown>[];
   user_preferences: Record<string, unknown>[];
   user_currency_preferences: Record<string, unknown>[];
+  /** Absent from a backup taken before category groups and tax forms. */
+  category_groups?: Record<string, unknown>[];
+  tax_forms?: Record<string, unknown>[];
+  tax_form_lines?: Record<string, unknown>[];
   categories: Record<string, unknown>[];
   payees: Record<string, unknown>[];
   payee_aliases: Record<string, unknown>[];

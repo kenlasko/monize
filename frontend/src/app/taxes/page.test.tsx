@@ -17,4 +17,9 @@ describe('TaxesPage', () => {
     expect(link).toHaveAttribute('href', '/taxes/payroll-deductions');
     expect(screen.getByText(/yearly maximums on deductions/i)).toBeInTheDocument();
   });
+
+  it('links the tax forms and lines tool', () => {
+    render(<TaxesPage />);
+    expect(screen.getByRole('link', { name: /Tax forms & lines/ })).toHaveAttribute('href', '/taxes/forms');
+  });
 });

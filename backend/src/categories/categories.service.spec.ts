@@ -8,6 +8,9 @@ import { DataSource } from "typeorm";
 import { CategoriesService } from "./categories.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { Category } from "./entities/category.entity";
+import { CategoryGroup } from "./entities/category-group.entity";
+import { TaxForm } from "../tax-forms/entities/tax-form.entity";
+import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Payee } from "../payees/entities/payee.entity";
@@ -20,6 +23,7 @@ import {
   ManagerMock,
   DataSourceMock,
 } from "../test-helpers/scoped-db-testing";
+import { CATEGORY_TAX_DEFAULTS } from "../test-helpers/category-testing";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -36,6 +40,9 @@ describe("CategoriesService", () => {
   let preferencesRepository: Record<string, jest.Mock>;
   let mockDataSource: DataSourceMock;
   let txManager: ManagerMock;
+  const groupsFind = jest.fn();
+  const taxFormsFind = jest.fn();
+  const taxFormLinesFind = jest.fn();
 
   const mockCategory: Category = {
     id: "cat-1",
@@ -50,6 +57,7 @@ describe("CategoriesService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-01"),
   };
 
@@ -66,6 +74,7 @@ describe("CategoriesService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-02"),
   };
 
@@ -149,6 +158,9 @@ describe("CategoriesService", () => {
       [ScheduledTransaction, scheduledTransactionsRepository],
       [ScheduledTransactionSplit, scheduledSplitsRepository],
       [UserPreference, preferencesRepository],
+      [CategoryGroup, { find: groupsFind }],
+      [TaxForm, { find: taxFormsFind }],
+      [TaxFormLine, { find: taxFormLinesFind }],
     ]));
     // The list's usage counts (`countCategoryUsage`) read raw rows.
     txManager.query.mockResolvedValue([]);
@@ -1352,6 +1364,114 @@ describe("CategoriesService", () => {
     });
   });
 
+  describe("getLlmCategories classification fields", () => {
+    const base = {
+      ...mockCategory,
+      parentId: null,
+      transactionCount: 0,
+      effectiveCategoryGroupId: null,
+      effectiveCategoryGroupName: null,
+      effectiveBudgetMark: null,
+    } as any;
+
+    it("names the effective group, flags an inherited one and carries mark and abbreviation", async () => {
+      const parent = {
+        ...base,
+        id: "p",
+        name: "Home",
+        categoryGroupId: "g1",
+        effectiveCategoryGroupId: "g1",
+        effectiveCategoryGroupName: "Essentials",
+        effectiveBudgetMark: "NEED",
+        budgetMark: "NEED",
+        abbreviation: "HM",
+      };
+      const child = {
+        ...base,
+        id: "c",
+        name: "Rent",
+        parentId: "p",
+        effectiveCategoryGroupId: "g1",
+        effectiveCategoryGroupName: "Essentials",
+        effectiveBudgetMark: "NEED",
+      };
+      jest.spyOn(service, "findAll").mockResolvedValue([parent, child]);
+
+      const { categories } = await service.getLlmCategories("user-1");
+
+      const home = categories.find((c) => c.name === "Home")!;
+      expect(home).toMatchObject({
+        group: "Essentials",
+        groupInherited: false,
+        budgetMark: "NEED",
+        abbreviation: "HM",
+      });
+      expect(home.tax).toBeUndefined();
+      const rent = categories.find((c) => c.name === "Rent")!;
+      expect(rent).toMatchObject({ group: "Essentials", groupInherited: true });
+    });
+
+    it("resolves the tax form and line to names, not ids", async () => {
+      const taxed = {
+        ...base,
+        id: "t",
+        name: "Donations",
+        taxInclude: true,
+        taxTreatment: "CREDIT",
+        taxPercentage: null,
+        taxFormId: "f1",
+        taxFormLineId: "l1",
+        taxFormCopy: "A",
+      };
+      jest.spyOn(service, "findAll").mockResolvedValue([taxed]);
+      taxFormsFind.mockResolvedValue([{ id: "f1", name: "T1" }]);
+      taxFormLinesFind.mockResolvedValue([
+        { id: "l1", lineNumber: "34900", name: "Donations" },
+      ]);
+
+      const { categories } = await service.getLlmCategories("user-1");
+
+      expect(categories[0].tax).toEqual({
+        include: true,
+        treatment: "CREDIT",
+        percentage: null,
+        form: "T1",
+        line: "34900 Donations",
+        copy: "A",
+      });
+      expect(JSON.stringify(categories)).not.toContain("f1");
+    });
+  });
+
+  describe("resolveCategoryGroupNames", () => {
+    beforeEach(() => {
+      groupsFind.mockResolvedValue([
+        { id: "g1", name: "Essentials" },
+        { id: "g2", name: "Fun" },
+      ]);
+    });
+
+    it("matches case-insensitively and maps No group to none", async () => {
+      await expect(
+        service.resolveCategoryGroupNames("user-1", [
+          " essentials ",
+          "FUN",
+          "no group",
+          "Fun",
+        ]),
+      ).resolves.toEqual(["g1", "g2", "none"]);
+    });
+
+    it("refuses an unknown name without listing the user's groups", async () => {
+      const err = await service
+        .resolveCategoryGroupNames("user-1", ["Nope"])
+        .catch((e) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.message).toContain('"Nope"');
+      expect(err.message).not.toContain("Essentials");
+    });
+  });
+
   describe("findOne", () => {
     it("returns category when found and belongs to user", async () => {
       categoriesRepository.findOne.mockResolvedValue(mockCategory);
@@ -1363,6 +1483,9 @@ describe("CategoriesService", () => {
         effectiveColor: null,
         effectiveIcon: null,
         effectiveAutoSign: true,
+        effectiveCategoryGroupId: null,
+        effectiveCategoryGroupName: null,
+        effectiveBudgetMark: null,
       });
       expect(categoriesRepository.findOne).toHaveBeenCalledWith({
         where: { id: "cat-1", userId: "user-1" },

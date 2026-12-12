@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { customReportDrillDownHref, reportRegisterFilters } from './custom-report-links';
+import {
+  MAX_TRANSACTION_SEARCH_LENGTH,
+  categoryGroupSearchTerm,
+  categoryGroupsSearchTerm,
+  customReportDrillDownHref,
+  reportRegisterFilters,
+  savedGroupFilterBlocksDrill,
+} from './custom-report-links';
 import { GroupByType, type ReportFilters } from '@/types/custom-report';
 
 const A1 = '11111111-1111-4111-8111-111111111111';
@@ -12,7 +19,7 @@ const TX = '55555555-5555-4555-8555-111111111111';
 
 const YEAR = { label: 'This year', startDate: '2025-01-01', endDate: '2025-12-31' };
 
-const paramsOf = (href: string) => new URLSearchParams(href.split('?')[1] ?? '');
+const paramsOf = (href: string | null) => new URLSearchParams((href ?? '').split('?')[1] ?? '');
 
 describe('reportRegisterFilters', () => {
   it('reads the legacy fields when there are no filter groups, but never the legacy tags', () => {
@@ -127,6 +134,136 @@ describe('customReportDrillDownHref', () => {
     );
     expect(params.has('targetTransactionId')).toBe(false);
     expect(params.get('categoryIds')).toBe(C1);
+  });
+
+  describe('category groups', () => {
+    const G1 = '66666666-6666-4666-8666-111111111111';
+    const G2 = '66666666-6666-4666-8666-222222222222';
+    const groupNames = new Map([
+      [G1, 'Automobile'],
+      [G2, 'Home "Core" \\ Misc'],
+    ]);
+    const byGroup = { groupBy: GroupByType.CATEGORY_GROUP, timeframe: YEAR };
+    const byPayee = { groupBy: GroupByType.PAYEE, timeframe: YEAR };
+
+    it('narrows the register to a clicked group, by its exact quoted name', () => {
+      const params = paramsOf(customReportDrillDownHref({}, byGroup, G1, { groupNames }));
+      expect(params.get('search')).toBe('group:="Automobile"');
+      expect(paramsOf(customReportDrillDownHref({}, byGroup, G2, { groupNames })).get('search')).toBe(
+        'group:="Home \\"Core\\" \\\\ Misc"',
+      );
+    });
+
+    it('opens No group as the negated wildcard, and keeps the report search', () => {
+      const params = paramsOf(
+        customReportDrillDownHref({ searchText: 'fuel' }, byGroup, 'none', { groupNames }),
+      );
+      expect(params.get('search')).toBe('fuel -group:*');
+    });
+
+    it('has no drill for a group row whose name is unknown', () => {
+      expect(customReportDrillDownHref({}, byGroup, G1)).toBeNull();
+    });
+
+    it('carries a single saved group filter on a drill of another grouping', () => {
+      const params = paramsOf(
+        customReportDrillDownHref({ categoryGroupIds: [G1] }, byPayee, P1, { groupNames }),
+      );
+      expect(params.get('search')).toBe('group:="Automobile"');
+      expect(params.get('payeeIds')).toBe(P1);
+      expect(
+        paramsOf(customReportDrillDownHref({ categoryGroupIds: ['none'] }, byPayee, P1)).get('search'),
+      ).toBe('-group:*');
+    });
+
+    // The server reads any `*` as a glob, quoted or not, so a name holding
+    // one cannot be matched exactly: no drill rather than a wider list.
+    it('has no drill for a group whose name holds a *', () => {
+      const starred = new Map([[G1, 'Auto*Home']]);
+      expect(customReportDrillDownHref({}, byGroup, G1, { groupNames: starred })).toBeNull();
+      expect(
+        customReportDrillDownHref({ categoryGroupIds: [G1] }, byPayee, P1, { groupNames: starred }),
+      ).toBeNull();
+    });
+
+    // The server cuts the search at its maximum length, so a term that does
+    // not fit would be matched cut short.
+    it('has no drill when the term, with the report search, runs past the search limit', () => {
+      const long = new Map([[G1, 'G'.repeat(MAX_TRANSACTION_SEARCH_LENGTH)]]);
+      expect(customReportDrillDownHref({}, byGroup, G1, { groupNames: long })).toBeNull();
+      // 'group:=""' is 9 characters: a name of the rest fits exactly alone...
+      const fits = 'G'.repeat(MAX_TRANSACTION_SEARCH_LENGTH - 9);
+      expect(categoryGroupSearchTerm(G1, fits)).toBe(`group:="${fits}"`);
+      // ...and not after the report's own search text and its space.
+      expect(categoryGroupSearchTerm(G1, fits, 'fuel')).toBeNull();
+      expect(
+        customReportDrillDownHref({ searchText: 'fuel' }, byGroup, G1, {
+          groupNames: new Map([[G1, fits]]),
+        }),
+      ).toBeNull();
+      expect(categoryGroupSearchTerm('none', undefined, 'x'.repeat(MAX_TRANSACTION_SEARCH_LENGTH))).toBeNull();
+    });
+
+    it('carries several saved groups as one value list, and a row still pins its own group', () => {
+      const filters = { categoryGroupIds: [G1, G2], searchText: 'fuel' };
+      const params = paramsOf(customReportDrillDownHref(filters, byPayee, P1, { groupNames }));
+      expect(params.get('search')).toBe('fuel group:="Automobile"|"Home \\"Core\\" \\\\ Misc"');
+      expect(params.get('payeeIds')).toBe(P1);
+      expect(
+        paramsOf(customReportDrillDownHref(filters, byGroup, G1, { groupNames })).get('search'),
+      ).toBe('fuel group:="Automobile"');
+    });
+
+    it('has no drill for several saved groups the search cannot say', () => {
+      const drill = (ids: string[], names = groupNames) =>
+        customReportDrillDownHref({ categoryGroupIds: ids }, byPayee, P1, { groupNames: names });
+      // No group is a term of its own; the search has no OR across terms.
+      expect(drill([G1, 'none'])).toBeNull();
+      // One unknown or starred name spoils the list.
+      expect(drill([G1, G2], new Map([[G1, 'Automobile']]))).toBeNull();
+      expect(drill([G1, G2], new Map([[G1, 'Automobile'], [G2, 'Ho*me']]))).toBeNull();
+    });
+
+    describe('categoryGroupsSearchTerm', () => {
+      const nameOf = (id: string) => groupNames.get(id);
+
+      it('is one exact term for one group, a list for several, a repeated id once', () => {
+        expect(categoryGroupsSearchTerm([G1], nameOf)).toBe('group:="Automobile"');
+        expect(categoryGroupsSearchTerm([G1, G1], nameOf)).toBe('group:="Automobile"');
+        expect(categoryGroupsSearchTerm([G2, G1], nameOf)).toBe(
+          'group:="Home \\"Core\\" \\\\ Misc"|"Automobile"',
+        );
+        expect(categoryGroupsSearchTerm(['none', 'none'], nameOf)).toBe('-group:*');
+      });
+
+      it('is null for no groups, and for a list past the search limit', () => {
+        expect(categoryGroupsSearchTerm([], nameOf)).toBeNull();
+        const half = 'H'.repeat(MAX_TRANSACTION_SEARCH_LENGTH / 2);
+        expect(categoryGroupsSearchTerm([G1, G2], () => half)).toBeNull();
+        // 'group:=""|""' is 12 characters.
+        const fits = 'F'.repeat((MAX_TRANSACTION_SEARCH_LENGTH - 12) / 2);
+        expect(categoryGroupsSearchTerm([G1, G2], () => fits)).toHaveLength(MAX_TRANSACTION_SEARCH_LENGTH);
+      });
+    });
+
+    describe('savedGroupFilterBlocksDrill', () => {
+      it('blocks only a saved filter the search cannot say, and never a Category group grouping', () => {
+        const blocks = (ids: string[] | undefined, groupBy: string = GroupByType.PAYEE) =>
+          savedGroupFilterBlocksDrill(ids ? { categoryGroupIds: ids } : {}, groupBy, groupNames);
+        expect(blocks(undefined)).toBe(false);
+        expect(blocks([G1, G2])).toBe(false);
+        expect(blocks(['none'])).toBe(false);
+        expect(blocks([G1, 'none'])).toBe(true);
+        expect(blocks([G1, 'none'], GroupByType.CATEGORY_GROUP)).toBe(false);
+        expect(
+          savedGroupFilterBlocksDrill(
+            { categoryGroupIds: [G1], searchText: 'x'.repeat(MAX_TRANSACTION_SEARCH_LENGTH) },
+            GroupByType.PAYEE,
+            groupNames,
+          ),
+        ).toBe(true);
+      });
+    });
   });
 
   describe('under a transfer measure (transfer categories, section 8)', () => {

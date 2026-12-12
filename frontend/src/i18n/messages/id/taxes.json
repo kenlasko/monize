@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Potongan Gaji",
         "description": "Tetapkan batas maksimum tahunan untuk potongan seperti pensiun dan asuransi ketenagakerjaan, dan biarkan gaji berhenti memotongnya setelah batas tercapai."
+      },
+      "taxForms": {
+        "title": "Formulir & baris pajak",
+        "description": "Tentukan formulir pajak yang Anda laporkan beserta barisnya, dan lihat berapa banyak kategori yang memakai masing-masing. Sarankan kategori mana yang disertakan dalam laporan pajak."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "Gagal membuat aturan potongan",
       "updateFailed": "Gagal memperbarui aturan potongan",
       "deleteFailed": "Gagal menghapus aturan potongan"
+    }
+  },
+  "forms": {
+    "title": "Formulir & baris pajak",
+    "subtitle": "Formulir yang Anda laporkan beserta barisnya. Kategori menunjuk ke satu formulir dan satu baris.",
+    "backToTaxes": "Kembali ke Pajak",
+    "loading": "Memuat formulir pajak...",
+    "loadFailed": "Gagal memuat formulir pajak",
+    "formsHeading": "Formulir",
+    "linesHeading": "Baris",
+    "noFormSelected": "Pilih formulir untuk melihat barisnya.",
+    "noForms": "Belum ada formulir pajak. Tambahkan satu untuk memulai.",
+    "noLines": "Formulir ini belum memiliki baris.",
+    "newFormLabel": "Nama formulir baru",
+    "formNameLabel": "Nama formulir",
+    "addForm": "Tambah formulir",
+    "save": "Simpan",
+    "rename": "Ubah nama",
+    "renameAria": "Ubah nama {name}",
+    "deleteAria": "Hapus {name}",
+    "edit": "Edit",
+    "editAria": "Edit baris {name}",
+    "delete": "Hapus",
+    "close": "Tutup",
+    "categoryCount": "{count, plural, other {# kategori}}",
+    "lineNumberLabel": "Nomor baris",
+    "lineNameLabel": "Nama baris",
+    "addLine": "Tambah baris",
+    "lineNumberPlaceholder": "Nomor (opsional)",
+    "nameRequired": "Nama wajib diisi",
+    "selectAria": "Tampilkan baris {name}",
+    "toasts": {
+      "formCreated": "Formulir ditambahkan",
+      "formRenamed": "Nama formulir diubah",
+      "formDeleted": "Formulir dihapus",
+      "formCreateFailed": "Gagal menambahkan formulir",
+      "formRenameFailed": "Gagal mengubah nama formulir",
+      "formDeleteFailed": "Gagal menghapus formulir",
+      "lineCreated": "Baris ditambahkan",
+      "lineUpdated": "Baris diperbarui",
+      "lineDeleted": "Baris dihapus",
+      "lineCreateFailed": "Gagal menambahkan baris",
+      "lineUpdateFailed": "Gagal memperbarui baris",
+      "lineDeleteFailed": "Gagal menghapus baris"
+    },
+    "deleteForm": {
+      "title": "Hapus formulir \"{name}\"?",
+      "message": "Baris-barisnya juga akan dihapus.",
+      "inUseMessage": "{count, plural, other {# kategori memakai}} formulir ini atau barisnya. Menghapusnya akan mengosongkan formulir dan baris dari {count, plural, other {kategori tersebut}}; pengaturan lainnya tetap.",
+      "confirm": "Hapus formulir"
+    },
+    "deleteLine": {
+      "title": "Hapus baris \"{name}\"?",
+      "message": "Baris akan dihapus dari formulir.",
+      "inUseMessage": "{count, plural, other {# kategori memakai}} baris ini. Menghapusnya akan mengosongkan baris dari {count, plural, other {kategori tersebut}}; pengaturan lainnya tetap.",
+      "confirm": "Hapus baris"
+    },
+    "suggest": {
+      "button": "Sarankan kategori pajak",
+      "title": "Sarankan kategori pajak",
+      "description": "Kategori pengeluaran ini tampak terkait pajak berdasarkan namanya dan belum ada di laporan pajak. Centang yang ingin disertakan.",
+      "empty": "Tidak ada kategori lain yang tampak terkait pajak.",
+      "loadFailed": "Gagal memuat kategori",
+      "apply": "Sertakan yang dipilih",
+      "applyCount": "Sertakan {count, plural, other {# kategori}}",
+      "selectRowAria": "Sertakan {name} di laporan pajak",
+      "applied": "{count, plural, other {# kategori disertakan}} di laporan pajak",
+      "applyFailed": "Gagal menyertakan {count, plural, other {# kategori}}",
+      "loading": "Mencari kategori..."
     }
   }
 }

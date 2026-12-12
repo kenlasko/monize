@@ -1159,6 +1159,8 @@ describe("UsersService", () => {
       ["numberFormat", "en-CA"],
       ["timezone", "Europe/London"],
       ["weekStartsOn", 1],
+      ["taxYearStartMonth", 4],
+      ["taxYearStartDay", 6],
       ["budgetDigestEnabled", true],
       ["budgetDigestDay", 5],
       ["showCreatedAt", true],
@@ -2155,6 +2157,12 @@ describe("UsersService", () => {
       expect(
         queries.some((q: string) => q.includes("DELETE FROM categories")),
       ).toBe(true);
+      // The groups go with the categories they group.
+      expect(
+        queries.some((q: string) =>
+          q.includes("DELETE FROM category_groups WHERE user_id = $1"),
+        ),
+      ).toBe(true);
       expect(
         queries.some((q: string) => q.includes("DELETE FROM payees WHERE")),
       ).toBe(true);
@@ -2431,6 +2439,12 @@ describe("UsersService", () => {
       expect(
         queries.some((q: string) =>
           q.includes("UPDATE accounts SET principal_category_id = NULL"),
+        ),
+      ).toBe(true);
+      // Tax forms go with the categories; their lines cascade.
+      expect(
+        queries.some((q: string) =>
+          q.includes("DELETE FROM tax_forms WHERE user_id"),
         ),
       ).toBe(true);
     });

@@ -19,7 +19,11 @@
     "summaryTopLevel": "최상위",
     "eyebrow": "카테고리 목록",
     "filterTransfers": "이체 ({count})",
-    "summaryTransfer": "이체 카테고리"
+    "summaryTransfer": "이체 카테고리",
+    "manageGroupsButton": "그룹 관리",
+    "groupFilterLabel": "카테고리 그룹",
+    "groupFilterPlaceholder": "모든 그룹",
+    "groupFilterNone": "그룹 없음"
   },
   "empty": {
     "heading": "카테고리가 없습니다",
@@ -48,7 +52,8 @@
     "deleteFailed": "카테고리 삭제에 실패했습니다",
     "createFailed": "카테고리 생성에 실패했습니다",
     "updateFailed": "카테고리 업데이트에 실패했습니다",
-    "importFailed": "기본 카테고리 가져오기에 실패했습니다"
+    "importFailed": "기본 카테고리 가져오기에 실패했습니다",
+    "groupsLoadFailed": "카테고리 그룹을 불러오지 못했습니다"
   },
   "form": {
     "nameLabel": "카테고리 이름",
@@ -84,7 +89,39 @@
       "purple": "보라",
       "pink": "분홍",
       "grey": "회색"
-    }
+    },
+    "abbreviationLabel": "약어 (선택 사항)",
+    "abbreviationHelp": "빠른 추가에서 전체 이름 대신 입력할 수 있는 고유한 짧은 코드입니다.",
+    "groupLabel": "카테고리 그룹",
+    "groupPlaceholder": "그룹 없음",
+    "groupInheritedFrom": "상위에서 상속: {name}",
+    "groupLoadFailed": "카테고리 그룹을 불러오지 못했습니다",
+    "groupCreateFailed": "그룹을 만들지 못했습니다",
+    "markLabel": "구분 (예산 및 추이용)",
+    "markNone": "구분 안 함",
+    "markInherit": "상위에서 상속",
+    "markInheritedFrom": "상위에서 상속: {mark}",
+    "taxHeading": "세금",
+    "taxIncludeLabel": "세금 보고서에 포함",
+    "taxTreatmentLabel": "세무 처리",
+    "taxTreatmentNone": "설정 안 됨",
+    "taxPercentageLabel": "비율 (%)",
+    "taxFormLabel": "세금 양식",
+    "taxFormPlaceholder": "양식과 항목을 검색하거나 새 양식을 입력하세요",
+    "taxLineLabel": "양식 항목",
+    "taxLinePlaceholder": "항목을 검색하거나 새 항목을 입력하세요",
+    "taxCopyLabel": "양식 사본",
+    "taxCopyPlaceholder": "예: 2 또는 임대: 중앙로",
+    "taxApplyToSubcategories": "{count, plural, other {하위 카테고리 #개에 적용}}",
+    "taxAppliedCount": "{count, plural, =0 {변경이 필요한 하위 카테고리가 없습니다} other {하위 카테고리 #개에 세금 설정을 적용했습니다}}",
+    "taxFormLoadFailed": "세금 양식을 불러오지 못했습니다",
+    "taxFormCreateFailed": "세금 양식을 만들지 못했습니다",
+    "taxLineCreateFailed": "양식 항목을 만들지 못했습니다",
+    "abbreviationTaken": "이 약어는 다른 카테고리에서 이미 사용 중입니다",
+    "taxSkipped": "{count, plural, other {변경되지 않음: 유형이 세무 처리와 맞지 않습니다: {names}}}",
+    "clearedNotice": "{count, plural, other {유형과 더 이상 맞지 않아 해제되었습니다: {items}}}",
+    "clearedMark": "구분",
+    "clearedTreatment": "세무 처리"
   },
   "list": {
     "emptyHeading": "카테고리를 찾을 수 없음",
@@ -99,7 +136,28 @@
     "systemBadge": "(시스템)",
     "inheritedColorTitle": "상위에서 상속됨",
     "viewTransactionsTitle": "이 카테고리의 거래 보기",
-    "badgeTransfer": "이체"
+    "badgeTransfer": "이체",
+    "colGroup": "그룹",
+    "colTax": "세금",
+    "noGroup": "그룹 없음",
+    "groupInheritedHint": "상위 카테고리에서 상속됨",
+    "groupInheritedSr": "(상속됨)",
+    "groupByLabel": "그룹화 기준",
+    "groupByNone": "없음",
+    "groupByGroup": "카테고리 그룹",
+    "groupSectionCount": "{count, plural, other {카테고리 #개}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "과세 수익",
+      "NON_TAXABLE_INCOME": "비과세 수익",
+      "DEDUCTIBLE": "공제 가능",
+      "CREDIT": "세액 공제",
+      "TAX_PAID": "납부한 세금",
+      "INFORMATIONAL": "참고용"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "공제 가능 {percent}",
+      "CREDIT": "세액 공제 {percent}"
+    }
   },
   "deleteDialog": {
     "title": "\"{name}\" 삭제",
@@ -112,6 +170,43 @@
     "cannotUndo": "이 작업은 실행 취소할 수 없습니다."
   },
   "validation": {
-    "nameRequired": "카테고리 이름은 필수입니다"
+    "nameRequired": "카테고리 이름은 필수입니다",
+    "percentageRange": "0.01에서 100 사이의 비율을 입력하세요"
+  },
+  "groups": {
+    "title": "카테고리 그룹 관리",
+    "description": "그룹은 보고서와 예산에서 카테고리를 묶어 줍니다. 자체 그룹이 없는 하위 카테고리는 상위 카테고리의 그룹을 따릅니다.",
+    "newNameLabel": "새 그룹 이름",
+    "add": "그룹 추가",
+    "save": "저장",
+    "rename": "이름 변경",
+    "delete": "삭제",
+    "close": "닫기",
+    "renameLabel": "{name} 이름 변경",
+    "renameAria": "그룹 {name} 이름 변경",
+    "deleteAria": "그룹 {name} 삭제",
+    "loading": "그룹을 불러오는 중...",
+    "empty": "아직 그룹이 없습니다. 위에서 추가하세요.",
+    "categoryCount": "{count, plural, other {카테고리 #개}}",
+    "deleteTitle": "그룹 \"{name}\" 삭제",
+    "deleteMessage": "{count, plural, =0 {그룹 \"{name}\"을(를) 사용하는 카테고리가 없습니다. 그룹이 삭제됩니다.} other {카테고리 #개에서 그룹 \"{name}\"이(가) 해제됩니다. 카테고리는 유지됩니다.}}",
+    "deleteReportsMessage": "{count, plural, other {저장된 사용자 지정 보고서 #개가 이 그룹으로 필터링하며, 더 이상 이 그룹으로 필터링하지 않습니다.}}",
+    "created": "그룹을 만들었습니다",
+    "renamed": "그룹 이름을 변경했습니다",
+    "deleted": "그룹을 삭제했습니다",
+    "loadFailed": "그룹을 불러오지 못했습니다",
+    "createFailed": "그룹을 만들지 못했습니다",
+    "renameFailed": "그룹 이름을 변경하지 못했습니다",
+    "deleteFailed": "그룹을 삭제하지 못했습니다",
+    "validation": {
+      "nameRequired": "그룹 이름을 입력하세요"
+    }
+  },
+  "marks": {
+    "NEED": "필수",
+    "WANT": "선택",
+    "SAVING": "저축",
+    "REGULAR_INCOME": "정기 수입",
+    "IRREGULAR_INCOME": "비정기 수입"
   }
 }

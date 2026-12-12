@@ -261,6 +261,32 @@ describe("FINANCIAL_TOOLS", () => {
       expect(props.type.enum).toContain("net_worth_history");
       expect(props.type.enum).toContain("month_comparison");
     });
+
+    it("takes category groups by name and a group-by", () => {
+      const tool = FINANCIAL_TOOLS.find((t) => t.name === "generate_report")!;
+      const props = tool.inputSchema.properties as Record<
+        string,
+        Record<string, unknown>
+      >;
+      expect(props.categoryGroups.type).toBe("array");
+      expect(props.groupBy.enum).toEqual(["categoryGroup"]);
+    });
+
+    it("offers the tax summary with a bounded year", () => {
+      const tool = FINANCIAL_TOOLS.find((t) => t.name === "generate_report")!;
+      const props = tool.inputSchema.properties as Record<
+        string,
+        Record<string, unknown>
+      >;
+      expect(props.type.enum).toContain("tax_summary");
+      expect(props.year).toMatchObject({
+        type: "integer",
+        minimum: 1900,
+        maximum: 2100,
+      });
+      expect(tool.description).toContain("'tax_summary'");
+      expect(tool.description).toContain("knownSubtotals");
+    });
   });
 
   describe("get_portfolio_summary", () => {

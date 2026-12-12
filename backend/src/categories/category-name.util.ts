@@ -81,6 +81,13 @@ export interface CategoryNameRef {
   id: string;
   name: string;
   parentId?: string | null;
+  /**
+   * The category's abbreviation (CT-5), when the caller loaded it: an input
+   * equal to it, ignoring case, names the category once no name or path
+   * does. Absent or null: the category has none, or the caller did not read
+   * it.
+   */
+  abbreviation?: string | null;
 }
 
 /**
@@ -200,7 +207,11 @@ export interface CategoryNameMatch {
  * 1. A category whose own name is exactly the input -- so a category literally
  *    named `"Investments: IKE"` still resolves to itself.
  * 2. A parent/child path, separator- and spacing-insensitive.
- * 3. The last segment alone (`"Food > Dining Out"` -> `"Dining Out"`), and only
+ * 3. An abbreviation, exactly and ignoring case, when no name or path matched
+ *    at all. After the names, so a name this file emits (a qualified name)
+ *    always resolves back to its own category even when it is also another
+ *    category's abbreviation.
+ * 4. The last segment alone (`"Food > Dining Out"` -> `"Dining Out"`), and only
  *    when that segment names exactly one category. This forgives a wrong or
  *    stale parent; it must never pick between two candidates, which is exactly
  *    what it used to do.
@@ -223,6 +234,7 @@ export function resolveCategoryNamePaths<C extends CategoryNameRef>(
 
   const byExactName = new Map<string, CategoryNameRef[]>();
   const byPath = new Map<string, CategoryNameRef[]>();
+  const byAbbreviation = new Map<string, CategoryNameRef[]>();
   const push = (
     map: Map<string, CategoryNameRef[]>,
     key: string,
@@ -235,6 +247,7 @@ export function resolveCategoryNamePaths<C extends CategoryNameRef>(
 
   for (const cat of categories) {
     push(byExactName, norm(cat.name), cat);
+    if (cat.abbreviation) push(byAbbreviation, norm(cat.abbreviation), cat);
     push(byPath, canonicalCategoryPath(cat.name), cat);
     const parent = cat.parentId ? byId.get(cat.parentId) : undefined;
     if (parent) {
@@ -285,6 +298,13 @@ export function resolveCategoryNamePaths<C extends CategoryNameRef>(
         failure: "ambiguous",
         candidates: describe(exact),
       };
+    }
+
+    if (exact.length === 0 && path.length === 0) {
+      const abbreviationOne = single(byAbbreviation.get(norm(input)) ?? []);
+      if (abbreviationOne) {
+        return { input, id: abbreviationOne.id, candidates: [] };
+      }
     }
 
     // Last-segment fallback, only when it is unambiguous.

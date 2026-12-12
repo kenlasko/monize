@@ -389,7 +389,28 @@
     "reassignOwnerOnly": "İşlemleri başka bir kategoriye yalnızca sahibi taşıyabilir",
     "inUse": "\"{{ name }}\" kategorisi silinemez: hâlâ {{ summary }} tarafından kullanılıyor. Önce bunları yeniden atayın veya kaldırın.",
     "typeChangeHeldByInvestmentCharge": "{{ name }} bir gider kategorisi olarak kalmalıdır: bir yatırım işleminin ücreti veya vergisi onu kullanıyor. Önce bu masrafları yeniden atayın.",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} bir gelir kategorisi olarak kalmalıdır: bir yatırım dağıtımı gelirini bu kategori altında bildiriyor. Önce bu dağıtımları yeniden atayın."
+    "typeChangeHeldByInvestmentIncome": "{{ name }} bir gelir kategorisi olarak kalmalıdır: bir yatırım dağıtımı gelirini bu kategori altında bildiriyor. Önce bu dağıtımları yeniden atayın.",
+    "abbreviationTaken": "\"{{ abbreviation }}\" kısaltması {{ name }} tarafından zaten kullanılıyor",
+    "abbreviationTakenGeneric": "\"{{ abbreviation }}\" kısaltması başka bir kategori tarafından zaten kullanılıyor",
+    "budgetMarkMismatch": "{{ mark }}, {{ type }} türündeki bir kategori için geçerli bir bütçe işareti değil; şunlardan birini kullanın: {{ allowed }}",
+    "taxTreatmentMismatch": "{{ treatment }}, {{ type }} türündeki bir kategori için geçerli bir vergi işlemi değil; şunlardan birini kullanın: {{ allowed }}",
+    "taxPercentageNotAllowed": "Vergi yüzdesi yalnızca indirilebilir veya vergi indirimi işleminde uygulanır",
+    "taxFormLineNeedsForm": "Bir vergi formu satırı için vergi formu gerekir",
+    "taxFormLineMismatch": "{{ id }} numaralı vergi formu satırı, kategorinin vergi formuna ait değil"
+  },
+  "taxForms": {
+    "notFound": "{{ id }} numaralı vergi formu bulunamadı",
+    "lineNotFound": "{{ id }} numaralı vergi formu satırı bulunamadı",
+    "nameConflict": "\"{{ name }}\" adlı bir vergi formu zaten var",
+    "lineConflict": "Bu formda \"{{ lineNumber }}\" satır numaralı \"{{ name }}\" satırı zaten var",
+    "inUse": "{{ count }} kategori bu vergi formunu kullanıyor; temizlemek için clearReferences=true ile silin",
+    "lineInUse": "{{ count }} kategori bu vergi formu satırını kullanıyor; temizlemek için clearReferences=true ile silin"
+  },
+  "categoryGroups": {
+    "notFound": "{{ id }} numaralı kategori grubu bulunamadı",
+    "inReports": "{{ count }} kayıtlı özel rapor bu gruba göre filtreleniyor; filtrelerinden kaldırmak için clearReferences=true ile silin",
+    "nameConflict": "\"{{ name }}\" adlı bir kategori grubu zaten var",
+    "unknownName": "\"{{ name }}\" adlı kategori grubu yok. list_categories'in döndürdüğü bir grup adını veya \"Grup yok\" değerini kullanın."
   },
   "common": {
     "invalidUuid": "Geçersiz UUID: {{ id }}",

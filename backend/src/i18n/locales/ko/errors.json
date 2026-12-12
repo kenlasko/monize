@@ -389,7 +389,28 @@
     "reassignOwnerOnly": "소유자만 거래를 다른 카테고리로 이동할 수 있습니다",
     "inUse": "카테고리 \"{{ name }}\"을(를) 삭제할 수 없습니다. 아직 {{ summary }}에서 사용 중입니다. 먼저 이 항목들을 다른 카테고리로 변경하거나 제거하세요.",
     "typeChangeHeldByInvestmentCharge": "{{ name }}은(는) 지출 카테고리로 유지되어야 합니다. 투자 거래의 수수료나 세금이 사용하고 있습니다. 먼저 해당 비용을 다시 지정하세요.",
-    "typeChangeHeldByInvestmentIncome": "{{ name }}은(는) 수입 카테고리로 유지되어야 합니다. 투자 분배금이 이 카테고리로 수입을 기록하고 있습니다. 먼저 해당 분배금을 다시 지정하세요."
+    "typeChangeHeldByInvestmentIncome": "{{ name }}은(는) 수입 카테고리로 유지되어야 합니다. 투자 분배금이 이 카테고리로 수입을 기록하고 있습니다. 먼저 해당 분배금을 다시 지정하세요.",
+    "abbreviationTaken": "약어 \"{{ abbreviation }}\"은(는) {{ name }}에서 이미 사용 중입니다",
+    "abbreviationTakenGeneric": "약어 \"{{ abbreviation }}\"은(는) 다른 카테고리에서 이미 사용 중입니다",
+    "budgetMarkMismatch": "{{ mark }}은(는) {{ type }} 카테고리의 예산 구분이 아닙니다. {{ allowed }} 중 하나를 사용하세요",
+    "taxTreatmentMismatch": "{{ treatment }}은(는) {{ type }} 카테고리의 세무 처리가 아닙니다. {{ allowed }} 중 하나를 사용하세요",
+    "taxPercentageNotAllowed": "세금 비율은 공제 가능 또는 세액 공제 처리에만 적용됩니다",
+    "taxFormLineNeedsForm": "세금 양식 항목에는 해당 세금 양식이 필요합니다",
+    "taxFormLineMismatch": "세금 양식 항목 {{ id }}은(는) 이 카테고리의 세금 양식에 속하지 않습니다"
+  },
+  "taxForms": {
+    "notFound": "세금 양식 {{ id }}을(를) 찾을 수 없습니다",
+    "lineNotFound": "세금 양식 항목 {{ id }}을(를) 찾을 수 없습니다",
+    "nameConflict": "\"{{ name }}\" 세금 양식이 이미 있습니다",
+    "lineConflict": "이 양식에는 항목 번호가 \"{{ lineNumber }}\"인 \"{{ name }}\" 항목이 이미 있습니다",
+    "inUse": "카테고리 {{ count }}개가 이 세금 양식을 사용하고 있습니다. 해제하려면 clearReferences=true로 삭제하세요",
+    "lineInUse": "카테고리 {{ count }}개가 이 세금 양식 항목을 사용하고 있습니다. 해제하려면 clearReferences=true로 삭제하세요"
+  },
+  "categoryGroups": {
+    "notFound": "카테고리 그룹 {{ id }}을(를) 찾을 수 없습니다",
+    "inReports": "저장된 사용자 지정 보고서 {{ count }}개가 이 그룹으로 필터링합니다. 필터에서 제거하려면 clearReferences=true로 삭제하세요",
+    "nameConflict": "\"{{ name }}\" 카테고리 그룹이 이미 있습니다",
+    "unknownName": "\"{{ name }}\" 카테고리 그룹이 없습니다. list_categories가 반환하는 그룹 이름 또는 \"No group\"을 사용하세요"
   },
   "common": {
     "invalidUuid": "유효하지 않은 UUID입니다: {{ id }}",

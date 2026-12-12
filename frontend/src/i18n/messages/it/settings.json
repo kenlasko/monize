@@ -153,6 +153,10 @@
     "timezoneLabel": "Fuso orario",
     "timezonePlaceholder": "Cerca fusi orari...",
     "weekStartsOnLabel": "La settimana inizia il",
+    "taxYearStartLabel": "L'anno fiscale inizia il",
+    "taxYearStartMonthLabel": "Mese di inizio dell'anno fiscale",
+    "taxYearStartDayLabel": "Giorno di inizio dell'anno fiscale",
+    "taxYearStartHelp": "Il report Riepilogo imposte copre un anno fiscale a partire da questa data. Mantieni il 1° gennaio per un anno fiscale coincidente con l'anno solare.",
     "showCreatedAtLabel": "Mostra la data di creazione nei moduli transazione",
     "showCreatedAtTooltip": "Mostra la data e l'ora in cui una transazione è stata originariamente creata nei moduli transazione. È separata dalla data della transazione e può aiutarti a capire quando una voce è stata effettivamente aggiunta a Monize.",
     "showWhatsNewLabel": "Mostra le Novità dopo un aggiornamento",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "Transazioni",
         "investmentHoldings": "Posizioni di investimento",
-        "investmentRegister": "Transazioni di investimento"
+        "investmentRegister": "Transazioni di investimento",
+        "categories": "Categorie"
       },
       "applyHere": "Usa queste impostazioni in questo browser",
       "applyHereHelp": "Cancella le impostazioni di visualizzazione salvate da questo browser, così le impostazioni predefinite qui sopra valgono anche qui.",

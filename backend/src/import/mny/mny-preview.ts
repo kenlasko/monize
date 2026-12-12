@@ -13,6 +13,7 @@ import {
   warningLookup,
 } from "./model/mny-warnings";
 import { MnyEra, MnyFileCounts, MnyParsedFile } from "./mny-parser.service";
+import type { MappedCategoryAttributeSet } from "./map/map-category-attributes";
 
 /**
  * What the wizard's review step gets: summaries only, never row data.
@@ -103,6 +104,17 @@ export interface MnyPreviewCounts {
   readonly billsDetected: number;
   /** Bill series the mapper could not use (no template, no usable date). */
   readonly billsSkipped: number;
+  /**
+   * Category groups the file's categories use; the import reuses a group of
+   * the same name. Set only for a Money file, like the three below.
+   */
+  readonly categoryGroupsToImport?: number;
+  /** Tax forms the file's tax lines sit on; a form of the same name is reused. */
+  readonly taxFormsToImport?: number;
+  /** Distinct tax lines in use; a line of the same form, number and name is reused. */
+  readonly taxFormLinesToImport?: number;
+  /** Categories with tax settings: Include on Tax Reports ticked, or a tax line. */
+  readonly taxCategoriesToImport?: number;
   /** Payee aliases the KMyMoney rules become; set only for a KMyMoney file. */
   readonly payeeAliasesToCreate?: number;
   /** Payees that get a default category; set only for a KMyMoney file. */
@@ -156,6 +168,25 @@ export interface BuildPreviewInput {
   readonly stagedFileId: string;
   readonly filename: string;
   readonly sizeBytes: number;
+}
+
+function categoryAttributeCounts(
+  attributes: MappedCategoryAttributeSet,
+): Pick<
+  MnyPreviewCounts,
+  | "categoryGroupsToImport"
+  | "taxFormsToImport"
+  | "taxFormLinesToImport"
+  | "taxCategoriesToImport"
+> {
+  return {
+    categoryGroupsToImport: attributes.groups.length,
+    taxFormsToImport: attributes.forms.length,
+    taxFormLinesToImport: attributes.lines.length,
+    taxCategoriesToImport: [...attributes.byHandle.values()].filter(
+      (category) => category.taxTreatment !== null,
+    ).length,
+  };
 }
 
 export function buildPreview(input: BuildPreviewInput): MnyPreview {
@@ -234,6 +265,9 @@ export function buildPreview(input: BuildPreviewInput): MnyPreview {
         : 0,
       billsDetected: parsed.bills.bills.length,
       billsSkipped: parsed.bills.skipped,
+      ...(parsed.categoryAttributes
+        ? categoryAttributeCounts(parsed.categoryAttributes)
+        : {}),
       ...(parsed.sourceFormat === "kmy"
         ? {
             payeeAliasesToCreate: parsed.payees.payees.reduce(

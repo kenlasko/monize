@@ -25,7 +25,7 @@ import {
 } from './BudgetWizardBuckets';
 import { BudgetWizardTableHead, useWizardTableSort } from './BudgetWizardTableHead';
 import { CARD_CLASS } from '@/components/ui/Card';
-import { transferCategoryIds, wizardDefaultGroup, wizardPlannedTotals } from './utils/wizard-totals';
+import { transferCategoryIds, wizardEffectiveGroup, wizardPlannedTotals, wizardStartGroupField } from './utils/wizard-totals';
 import {
   foldCategory,
   rollupsByParent,
@@ -316,7 +316,7 @@ export function BudgetWizardCategories({
           amount: cat.suggested,
           isIncome: cat.isIncome,
           rolloverType: defaultRolloverType,
-          ...(is503020 && !cat.isIncome ? { categoryGroup: wizardDefaultGroup(cat) } : {}),
+          ...(is503020 && !cat.isIncome ? wizardStartGroupField(cat) : {}),
           ...(cat.includesSubcategories ? { includeSubcategories: true } : {}),
         });
       }
@@ -336,7 +336,7 @@ export function BudgetWizardCategories({
           amount: cat.suggested,
           isIncome: cat.isIncome,
           rolloverType: defaultRolloverType,
-          ...(is503020 && !cat.isIncome ? { categoryGroup: wizardDefaultGroup(cat) } : {}),
+          ...(is503020 && !cat.isIncome ? wizardStartGroupField(cat) : {}),
         };
 
   const handleIncludeSubcategories = (parentId: string, include: boolean) => {
@@ -348,7 +348,7 @@ export function BudgetWizardCategories({
           amount: cat.suggested,
           isIncome: cat.isIncome,
           rolloverType: defaultRolloverType,
-          ...(is503020 && !cat.isIncome ? { categoryGroup: wizardDefaultGroup(cat) } : {}),
+          ...(is503020 && !cat.isIncome ? wizardStartGroupField(cat) : {}),
         }))
       : unfoldCategory(analysisResult, folded, selectedCategories, parentId, freshLine);
     updateState(next);
@@ -550,7 +550,8 @@ export function BudgetWizardCategories({
         : undefined;
     const isSelected = selectedCategories.has(cat.categoryId);
     const currentAmount = selectedCategories.get(cat.categoryId)?.amount ?? 0;
-    const currentGroup = selectedCategories.get(cat.categoryId)?.categoryGroup ?? 'NEED';
+    const selectedLine = selectedCategories.get(cat.categoryId);
+    const currentGroup = selectedLine ? wizardEffectiveGroup(selectedLine, cat) : 'NEED';
     const sparklineColor = cat.isIncome ? 'text-green-400 dark:text-green-500' : 'text-red-400 dark:text-red-500';
 
     return (
@@ -648,16 +649,19 @@ export function BudgetWizardCategories({
     );
   };
 
+  const analysedById = useMemo(
+    () => new Map(categoryRows.map((c) => [c.categoryId, c])),
+    [categoryRows],
+  );
+
   const allocation503020 = useMemo(() => {
     if (!is503020) return null;
     const groups = { NEED: 0, WANT: 0, SAVING: 0 };
 
     for (const [, cat] of selectedCategories) {
       if (cat.isIncome) continue;
-      const group = cat.categoryGroup as keyof typeof groups | undefined;
-      if (group && group in groups) {
-        groups[group] += cat.amount;
-      }
+      const group = wizardEffectiveGroup(cat, analysedById.get(cat.categoryId ?? ''));
+      groups[group] += cat.amount;
     }
 
     for (const [, t] of selectedTransfers) {
@@ -673,7 +677,7 @@ export function BudgetWizardCategories({
       { key: 'WANT', label: t('summary503020.groups.WANT'), target: 30, amount: groups.WANT, percent: income > 0 ? Math.round((groups.WANT / income) * 100) : 0, color: 'bg-purple-500' },
       { key: 'SAVING', label: t('summary503020.groups.SAVING'), target: 20, amount: groups.SAVING, percent: income > 0 ? Math.round((groups.SAVING / income) * 100) : 0, color: 'bg-green-500' },
     ];
-  }, [is503020, selectedCategories, selectedTransfers, totals.totalIncome, t]);
+  }, [is503020, selectedCategories, selectedTransfers, analysedById, totals.totalIncome, t]);
 
   const bucketTally = isBucket
     ? tallyBudgetWizardBuckets(buckets, selectedCategories, selectedTransfers, currencyCode)

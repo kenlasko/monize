@@ -143,6 +143,41 @@ and import the resulting `.mny`.
   that carried the item in Money carries the tag in Monize. Only items a
   transaction actually uses are created; the review step shows how many of the
   file's items that is.
+- **Category settings** (plan: `docs/specs/category-tax-groups.md`
+  section 10). Each category brings the fields of Money's category dialog:
+  - **Group.** Money's category group (`CAT.lConcept`) becomes a Monize
+    category group, one per group in use, named in your language. A group with
+    the same name that you already have is reused.
+  - **Mark as.** Necessary, Discretionary, Regular income and Irregular income
+    become the Need, Want, Regular income and Irregular income marks.
+  - **Abbreviation**, and Money's **Comment**, which fills the description when
+    the category has none.
+  - **Tax.** Include on Tax Reports, the tax treatment (Taxable income,
+    Deductible expense, or Tax paid for withholding lines such as W-2 and the
+    tax groups), and the tax form, line and form copy from the category's tax
+    line. A US or Canadian file (Money's US or US+Canada edition) gets named
+    forms and lines, written from the public IRS and CRA forms, not Microsoft's
+    wording. A tax line stays when Include on Tax Reports is off, as in Money.
+  - **Other editions.** A file from another edition (the German one, for
+    example) carries tax line numbers Monize cannot read safely, because the
+    same number means something else per edition. Those lines import neutrally
+    as "Line 574" and so on on one form, "Microsoft Money tax lines", for you to
+    rename; the review lists them (`neutralTaxLine`).
+  - **Existing categories only fill blanks.** When a category already exists
+    (a second import, or one you made with the same name), the import sets a
+    field only where yours is empty. It never overwrites a group, mark,
+    abbreviation, description or tax setting you have, and it sets the form
+    and line together or not at all.
+  - **Categories arrive only if used.** Group, mark and tax settings come with
+    a category only when the category is imported, and by default (Only import
+    categories that are used, `referencedOnlyCategories`) a category nothing
+    references is not. Turn that option off to bring the whole tree with its
+    settings.
+  - **Warnings** the review lists: `categoryMarkDropped` (a mark that does not
+    fit the category's type, or an unknown code), `unknownCategoryGroup` (a
+    group id outside Money's list), `duplicateCategoryAbbreviation` (the lowest
+    handle keeps it), `categoryAbbreviationTooLong` (over 20 characters),
+    `duplicateCategoryTaxLine` (the first tax line wins) and `neutralTaxLine`.
 
 ## What is not imported (v1)
 
@@ -234,7 +269,9 @@ every warning -- without importing anything.
 ## For developers
 
 - `docs/ms-money-data-model.md` -- the `.mny` format reference: tables, codes,
-  and the traps that produce plausible-looking wrong answers.
+  and the traps that produce plausible-looking wrong answers. Category groups,
+  marks and tax lines (`CAT.lConcept`, `lType`, `TXSRC`, `DHD.lcid`) are under
+  "Category groups, marks and tax settings".
 - `docs/specs/mny-import.md` -- design, architecture decisions and the
   task history.
 - `backend/src/import/mny/README.md` -- how the pipeline is layered and what it

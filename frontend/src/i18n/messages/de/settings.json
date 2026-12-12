@@ -153,6 +153,10 @@
     "timezoneLabel": "Zeitzone",
     "timezonePlaceholder": "Zeitzonen suchen...",
     "weekStartsOnLabel": "Woche beginnt am",
+    "taxYearStartLabel": "Steuerjahr beginnt am",
+    "taxYearStartMonthLabel": "Startmonat des Steuerjahrs",
+    "taxYearStartDayLabel": "Starttag des Steuerjahrs",
+    "taxYearStartHelp": "Die Steuerübersicht umfasst ein Steuerjahr ab diesem Datum. Behalten Sie den 1. Januar für ein Kalender-Steuerjahr bei; ein britisches Steuerjahr beginnt am 6. April.",
     "showCreatedAtLabel": "Erstellungsdatum in Buchungsformularen anzeigen",
     "showCreatedAtTooltip": "Zeigt in Buchungsformularen das Datum und die Uhrzeit an, zu der eine Buchung ursprünglich erstellt wurde. Dies ist unabhängig vom Buchungsdatum und kann helfen nachzuvollziehen, wann ein Eintrag tatsächlich zu Monize hinzugefügt wurde.",
     "showWhatsNewLabel": "Neuigkeiten nach einem Update anzeigen",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "Buchungen",
         "investmentHoldings": "Wertpapierbestände",
-        "investmentRegister": "Wertpapierbuchungen"
+        "investmentRegister": "Wertpapierbuchungen",
+        "categories": "Kategorien"
       },
       "applyHere": "Diese Standards in diesem Browser verwenden",
       "applyHereHelp": "Löscht die Ansichtseinstellungen, die dieser Browser gespeichert hat, damit die obigen Standards auch hier gelten.",

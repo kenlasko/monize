@@ -91,6 +91,14 @@ export function BudgetCategoryForm({
     },
   });
 
+  // The empty choice saves NULL, so the line takes its category's Mark as.
+  const inheritedGroup = category.categoryGroup ? null : (category.effectiveCategoryGroup ?? null);
+  const inheritLabel = inheritedGroup
+    ? t('categoryForm.groupOptions.inherit', {
+        group: t(`categoryForm.groupOptions.${inheritedGroup}`),
+      })
+    : t('categoryForm.groupOptions.inheritNone');
+
   const isTransferIncome = category.isTransfer && category.isIncome;
   // An income line cannot belong to a bucket (design decision 7).
   const showBucketSelect = strategy === 'BUCKET' && !category.isIncome;
@@ -213,7 +221,7 @@ export function BudgetCategoryForm({
           >
             {GROUP_VALUES.map((value) => (
               <option key={value} value={value}>
-                {value === '' ? t('categoryForm.groupOptions.none') : t(`categoryForm.groupOptions.${value}`)}
+                {value === '' ? inheritLabel : t(`categoryForm.groupOptions.${value}`)}
               </option>
             ))}
           </select>

@@ -19,7 +19,11 @@
     "summaryTopLevel": "Nivel superior",
     "eyebrow": "Plan de categorías",
     "filterTransfers": "Transferencias ({count})",
-    "summaryTransfer": "Categorías de transferencia"
+    "summaryTransfer": "Categorías de transferencia",
+    "manageGroupsButton": "Administrar grupos",
+    "groupFilterLabel": "Grupo de categorías",
+    "groupFilterPlaceholder": "Todos los grupos",
+    "groupFilterNone": "Sin grupo"
   },
   "empty": {
     "heading": "Sin categorías todavía",
@@ -48,7 +52,8 @@
     "deleteFailed": "Error al eliminar la categoría",
     "createFailed": "Error al crear la categoría",
     "updateFailed": "Error al actualizar la categoría",
-    "importFailed": "Error al importar las categorías predeterminadas"
+    "importFailed": "Error al importar las categorías predeterminadas",
+    "groupsLoadFailed": "No se pudieron cargar los grupos de categorías"
   },
   "form": {
     "nameLabel": "Nombre de la categoría",
@@ -84,7 +89,39 @@
       "purple": "Morado",
       "pink": "Rosa",
       "grey": "Gris"
-    }
+    },
+    "abbreviationLabel": "Abreviatura (opcional)",
+    "abbreviationHelp": "Un código corto y único que puedes escribir en la entrada rápida en lugar del nombre completo.",
+    "groupLabel": "Grupo de categorías",
+    "groupPlaceholder": "Sin grupo",
+    "groupInheritedFrom": "Heredado de la categoría principal: {name}",
+    "groupLoadFailed": "No se pudieron cargar los grupos de categorías",
+    "groupCreateFailed": "No se pudo crear el grupo",
+    "markLabel": "Marcar como (presupuestos y tendencias)",
+    "markNone": "Sin marcar",
+    "markInherit": "Heredar de la categoría principal",
+    "markInheritedFrom": "Heredado de la categoría principal: {mark}",
+    "taxHeading": "Impuestos",
+    "taxIncludeLabel": "Incluir en los informes de impuestos",
+    "taxTreatmentLabel": "Tratamiento fiscal",
+    "taxTreatmentNone": "Sin definir",
+    "taxPercentageLabel": "Porcentaje (%)",
+    "taxFormLabel": "Formulario fiscal",
+    "taxFormPlaceholder": "Busca formularios y líneas, o escribe un formulario nuevo",
+    "taxLineLabel": "Línea del formulario",
+    "taxLinePlaceholder": "Busca líneas, o escribe una línea nueva",
+    "taxCopyLabel": "Copia del formulario",
+    "taxCopyPlaceholder": "Por ejemplo 2, o Alquiler: Calle Mayor",
+    "taxApplyToSubcategories": "{count, plural, one {Aplicar a # subcategoría} other {Aplicar a # subcategorías}}",
+    "taxAppliedCount": "{count, plural, =0 {Ninguna subcategoría necesitó cambios} one {Configuración fiscal aplicada a # subcategoría} other {Configuración fiscal aplicada a # subcategorías}}",
+    "taxFormLoadFailed": "No se pudieron cargar los formularios fiscales",
+    "taxFormCreateFailed": "No se pudo crear el formulario fiscal",
+    "taxLineCreateFailed": "No se pudo crear la línea del formulario",
+    "abbreviationTaken": "Esa abreviatura ya la usa otra categoría",
+    "taxSkipped": "{count, plural, one {Sin cambios: su tipo no encaja con el tratamiento fiscal: {names}} other {Sin cambios: sus tipos no encajan con el tratamiento fiscal: {names}}}",
+    "clearedNotice": "{count, plural, one {Borrado porque ya no encaja con el tipo: {items}} other {Borrados porque ya no encajan con el tipo: {items}}}",
+    "clearedMark": "marca",
+    "clearedTreatment": "tratamiento fiscal"
   },
   "list": {
     "emptyHeading": "No se encontraron categorías",
@@ -99,7 +136,28 @@
     "systemBadge": "(Sistema)",
     "inheritedColorTitle": "Heredado de la principal",
     "viewTransactionsTitle": "Ver transacciones en esta categoría",
-    "badgeTransfer": "Transferencia"
+    "badgeTransfer": "Transferencia",
+    "colGroup": "Grupo",
+    "colTax": "Impuestos",
+    "noGroup": "Sin grupo",
+    "groupInheritedHint": "Heredado de una categoría principal",
+    "groupInheritedSr": "(heredado)",
+    "groupByLabel": "Agrupar por",
+    "groupByNone": "Ninguno",
+    "groupByGroup": "Grupo de categorías",
+    "groupSectionCount": "{count, plural, one {# categoría} other {# categorías}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "Ingresos sujetos a impuestos",
+      "NON_TAXABLE_INCOME": "Ingresos exentos de impuestos",
+      "DEDUCTIBLE": "Deducible",
+      "CREDIT": "Crédito",
+      "TAX_PAID": "Impuestos pagados",
+      "INFORMATIONAL": "Informativo"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "Deducible {percent}",
+      "CREDIT": "Crédito {percent}"
+    }
   },
   "deleteDialog": {
     "title": "Eliminar \"{name}\"",
@@ -112,6 +170,43 @@
     "cannotUndo": "Esta acción no se puede deshacer."
   },
   "validation": {
-    "nameRequired": "El nombre de la categoría es obligatorio"
+    "nameRequired": "El nombre de la categoría es obligatorio",
+    "percentageRange": "Introduce un porcentaje entre 0,01 y 100"
+  },
+  "groups": {
+    "title": "Administrar grupos de categorías",
+    "description": "Los grupos reúnen categorías para informes y presupuestos. Una subcategoría sin grupo propio toma el de su categoría principal.",
+    "newNameLabel": "Nombre del grupo nuevo",
+    "add": "Añadir grupo",
+    "save": "Guardar",
+    "rename": "Renombrar",
+    "delete": "Eliminar",
+    "close": "Cerrar",
+    "renameLabel": "Renombrar {name}",
+    "renameAria": "Renombrar el grupo {name}",
+    "deleteAria": "Eliminar el grupo {name}",
+    "loading": "Cargando grupos...",
+    "empty": "Aún no hay grupos. Añade uno arriba.",
+    "categoryCount": "{count, plural, one {# categoría} other {# categorías}}",
+    "deleteTitle": "Eliminar el grupo \"{name}\"",
+    "deleteMessage": "{count, plural, =0 {Ninguna categoría usa el grupo \"{name}\". Se eliminará.} one {1 categoría perderá el grupo \"{name}\". La categoría se conserva.} other {# categorías perderán el grupo \"{name}\". Las categorías se conservan.}}",
+    "deleteReportsMessage": "{count, plural, one {1 informe personalizado guardado filtra por este grupo y dejará de filtrar por él.} other {# informes personalizados guardados filtran por este grupo y dejarán de filtrar por él.}}",
+    "created": "Grupo creado",
+    "renamed": "Grupo renombrado",
+    "deleted": "Grupo eliminado",
+    "loadFailed": "No se pudieron cargar los grupos",
+    "createFailed": "No se pudo crear el grupo",
+    "renameFailed": "No se pudo renombrar el grupo",
+    "deleteFailed": "No se pudo eliminar el grupo",
+    "validation": {
+      "nameRequired": "El nombre del grupo es obligatorio"
+    }
+  },
+  "marks": {
+    "NEED": "Necesario",
+    "WANT": "Opcional",
+    "SAVING": "Ahorro",
+    "REGULAR_INCOME": "Ingresos regulares",
+    "IRREGULAR_INCOME": "Ingresos irregulares"
   }
 }

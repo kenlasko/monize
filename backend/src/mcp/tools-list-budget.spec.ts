@@ -148,13 +148,13 @@ import { McpServerService } from "./mcp-server.service";
 // (69,353 measured, the margin kept).
 const TOOL_BYTE_BUDGET: Record<string, number> = {
   list_accounts: 2360,
-  list_transactions: 3550,
+  list_transactions: 3571,
   compare_periods: 1900,
   manage_transactions: 7031,
   list_categories: 1200,
   list_payees: 2010,
   manage_payees: 2860,
-  generate_report: 2800,
+  generate_report: 3172,
   get_portfolio_summary: 2880,
   list_investment_transactions: 2890,
   list_capital_gains: 2050,
@@ -205,6 +205,29 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // 69,905 (69,896 measured; 70,222 was measured before the change, so the
 // 9-byte margin is kept).
 //
+// Raised, as a reviewed decision approved by the owner on 2026-12-11
+// (category groups, docs/specs/category-tax-groups.md): generate_report
+// takes `categoryGroups` (a bounded list of group names) and
+// `groupBy: "categoryGroup"` for the two category reports, and
+// list_transactions' search syntax names the `group` field. Trimming could not
+// fit them without dropping one input. generate_report stays under its own
+// cap. Total 69,905 -> 70,257 (70,248 measured, the 9-byte margin kept).
+//
+// Raised, as a reviewed decision approved by the owner on 2026-12-11
+// (category tax/groups: the Tax Summary in MCP): generate_report takes
+// `type: "tax_summary"` and a bounded `year`, and its output schema declares
+// what a model must reason about in a withheld tax total (`fxComplete`,
+// `knownSubtotals`, `missingCurrencies`) and `truncated` for the capped
+// category rows. The type's description was cut to one clause first.
+// 2,777 -> 3,149 bytes measured (+372); cap 2,800 -> 3,172; total 70,257 ->
+// 70,629 (70,620 measured, the 9-byte margin kept).
+//
+// Raised, under the owner's standing approval of 2026-12-11 for this feature
+// (category groups: a report drill over several groups): the search syntax
+// names the value list, `f:="a"|"b"`, so a model can ask for any of several
+// groups. list_transactions 3,550 -> 3,571 (measured); total 70,629 ->
+// 70,652 (70,643 measured, the 9-byte margin kept).
+//
 // Raised by the measured bytes, as for #2662 (issue #2975, the owner asked for
 // a 1:1 match of Microsoft Money's investment activities): the action enum
 // both investment tools carry gained the ten actions Monize lacked (short sale
@@ -213,7 +236,11 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // either tool. list_investment_transactions 2,720 -> 2,884 bytes measured, cap
 // 2,720 -> 2,890; manage_investment_transactions 4,917 -> 5,082, cap 4,917 ->
 // 5,090. Total 69,905 -> 70,260 (70,251 measured, the 9-byte margin kept).
-const TOTAL_BYTE_BUDGET = 70_260;
+//
+// Both raises above were measured from 69,905 on their own branches; merged,
+// the total is 69,905 + 747 (category tax/groups) + 355 (#2975) = 71,007, the
+// 9-byte margin kept.
+const TOTAL_BYTE_BUDGET = 71_007;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

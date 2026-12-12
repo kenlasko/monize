@@ -729,6 +729,9 @@
       "exclude": "Escludi tutto ciò che corrisponde a refund",
       "fieldContains": "Il beneficiario contiene costco",
       "fieldExact": "Il beneficiario è esattamente Costco",
+      "groupContains": "Il gruppo di categorie contiene costi fissi; metti tra virgolette un nome con spazi",
+      "noGroup": "Categoria senza gruppo",
+      "groupAnyOf": "Il gruppo di categorie è esattamente Casa o Viaggi; unisci i nomi tra virgolette con |",
       "reference": "Numero di assegno o riferimento esattamente 10",
       "wildcard": "Il riferimento inizia con 10",
       "amountOver": "Importo superiore a 100",
@@ -759,10 +762,16 @@
     "empty": "{raw} (vuoto, ignorato)",
     "status": "Stato è {value}",
     "any": "«{value}» ovunque",
+    "listItem": "«{value}»",
+    "anyOf": {
+      "contains": "{field} contiene {values}",
+      "exact": "{field} è {values}"
+    },
     "fields": {
       "payee": "Beneficiario",
       "memo": "Nota",
       "cat": "Categoria",
+      "group": "Gruppo di categorie",
       "tag": "Tag",
       "account": "Conto",
       "ref": "Riferimento",

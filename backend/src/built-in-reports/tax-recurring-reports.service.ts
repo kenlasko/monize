@@ -1,9 +1,9 @@
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
-import { addMonthsClamped } from "../common/recurrence";
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { Category } from "../categories/entities/category.entity";
+import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   ConversionGaps,
   RATE_BASIS_GROUP_BY,
@@ -13,6 +13,14 @@ import {
   rateBasisColumnsSql,
 } from "./report-currency.service";
 import { FxConversion } from "../common/fx-conversion";
+import { currentTaxYear, taxYearRange } from "./tax-year";
+import { RawTaxRow, summarizeTaxRows } from "./tax-summary-query";
+import { ownTransferLegs } from "./transfer-rate-sql";
+import {
+  reachedTransactionIdSql,
+  reachingWarrantyJoinSql,
+} from "../attachments/attachment-parent";
+import { primaryAttachmentSql } from "../attachments/primary-attachment.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import {
   TaxSummaryResponse,
@@ -24,14 +32,13 @@ import {
 } from "./dto";
 import {
   DEFAULT_RECURRING_EXPENSE_RANGE,
-  type RecurringExpenseFrequency,
   type RecurringExpenseRange,
 } from "./dto/recurring-expenses.dto";
-import { includesSpendingCategory } from "./spending-reports.service";
 import {
-  CategoryType,
-  categoryTypeOfOrUndefined,
-} from "../categories/category-type.util";
+  classifyFrequency,
+  recurringMonthCount,
+  recurringWindowStart,
+} from "./recurring-expense-window";
 import {
   formatDateYMD,
   formatDateYMDLocal,
@@ -109,54 +116,6 @@ const HISTORY_REPORTABLE_TX_AMOUNT = reportableTransactionAmountSql(
   { excludeAssetValueChanges: true },
 );
 
-/** Months each bounded recurring-expense window looks back. */
-const RECURRING_RANGE_MONTHS: Record<
-  Exclude<RecurringExpenseRange, "all">,
-  number
-> = {
-  "6m": 6,
-  "1y": 12,
-  "2y": 24,
-  "5y": 60,
-};
-
-/**
- * Payments per six months for each frequency label. The thresholds were set
- * for the original six-month window; a wider window scales them by its length,
- * so a monthly bill reads MONTHLY over five years too rather than WEEKLY.
- */
-const FREQUENCY_PER_SIX_MONTHS: ReadonlyArray<
-  [number, RecurringExpenseFrequency]
-> = [
-  [24, "WEEKLY"],
-  [12, "BIWEEKLY"],
-  [5, "MONTHLY"],
-  [3, "OCCASIONAL"],
-];
-
-function classifyFrequency(
-  occurrences: number,
-  monthCount: number,
-): RecurringExpenseFrequency {
-  for (const [perSixMonths, frequency] of FREQUENCY_PER_SIX_MONTHS) {
-    // occurrences / monthCount >= perSixMonths / 6, in integers.
-    if (occurrences * 6 >= perSixMonths * monthCount) return frequency;
-  }
-  return "IRREGULAR";
-}
-
-const DAYS_PER_MONTH = 365.25 / 12;
-
-/** Months from one YYYY-MM-DD date to another, to the nearest month, at least 1. */
-function monthsBetween(startYmd: string, endYmd: string): number {
-  const toUtc = (ymd: string) => {
-    const [y, m, d] = ymd.split("-").map(Number);
-    return Date.UTC(y, m - 1, d);
-  };
-  const days = (toUtc(endYmd) - toUtc(startYmd)) / 86_400_000;
-  return Math.max(1, Math.round(days / DAYS_PER_MONTH));
-}
-
 @Injectable()
 export class TaxRecurringReportsService {
   constructor(
@@ -164,9 +123,14 @@ export class TaxRecurringReportsService {
     private currencyService: ReportCurrencyService,
   ) {}
 
+  /**
+   * The Tax Summary for tax year `year` (the calendar year it starts in), or
+   * for the one `today` falls in when `year` is omitted.
+   */
   async getTaxSummary(
     userId: string,
-    year: number,
+    year: number | undefined,
+    today: string = todayYMD(),
   ): Promise<TaxSummaryResponse> {
     const defaultCurrency =
       await this.currencyService.getDefaultCurrency(userId);
@@ -174,18 +138,52 @@ export class TaxRecurringReportsService {
     // (docs/specs/report-rounding-and-aggregation.md section 6).
     const places = await this.currencyService.getReportPlaces(defaultCurrency);
 
-    const startDate = `${year}-01-01`;
-    const endDate = `${year}-12-31`;
+    // The tax year runs from the user's start month and day (section 4 of
+    // docs/specs/category-tax-groups.md); 1 January when unset.
+    const preference = await withScopedDb(this.dataSource, (m) =>
+      m.findOne(UserPreference, { where: { userId } }),
+    );
+    const start = [
+      preference?.taxYearStartMonth,
+      preference?.taxYearStartDay,
+    ] as const;
+    const taxYear = taxYearRange(
+      year ?? currentTaxYear(today, ...start),
+      ...start,
+    );
+    const { startDate, endDate } = taxYear;
+
+    // Receipt coverage: one aggregate over the attachments a transaction
+    // reaches (its own, or a linked warranty's; the scan original hidden), the
+    // `has:attachment` rule of attachment-parent.ts, joined to every branch.
+    // The set is scanned uncorrelated, so it carries its own owner predicate
+    // on the attachment and on the warranty it reaches through: row-level
+    // security is defence in depth, and RLS_MODE=off is the default
+    // (docs/row-level-security-contract.md).
+    const attached = `(
+        SELECT DISTINCT ${reachedTransactionIdSql("ta", "w")} AS transaction_id
+          FROM transaction_attachments ta
+          LEFT JOIN warranties w
+            ON ${reachingWarrantyJoinSql("ta", "w")} AND w.user_id = $1
+         WHERE ta.user_id = $1
+           AND ${primaryAttachmentSql("ta")}
+      )`;
 
     const query = `
+      WITH attached AS ${attached}
       SELECT
         COALESCE(ts.category_id, t.category_id) as category_id,
         t.currency_code,
         ${rateBasisColumnsSql("$4")},
-        COALESCE(ts.amount, t.amount) as amount
+        COALESCE(ts.amount, t.amount) as amount,
+        t.id as transaction_id,
+        (att.transaction_id IS NOT NULL) as has_attachment,
+        false as transfer_leg,
+        false as transfer_uncounted
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
+      LEFT JOIN attached att ON att.transaction_id = t.id
       WHERE t.user_id = $1
         AND t.transaction_date >= $2
         AND t.transaction_date <= $3
@@ -198,186 +196,112 @@ export class TaxRecurringReportsService {
       UNION ALL
       -- The categorized charges and distributions of investment transactions,
       -- whose cash rows are excluded above by linkage
-      -- (docs/specs/investment-charges.md section 9.3, INV-CHARGE-005).
+      -- (docs/specs/investment-charges.md section 9.3, INV-CHARGE-005). They
+      -- count in the amounts and in neither coverage count.
       SELECT
         p.category_id,
         p.currency_code,
         ${rateBasisColumnsSql("$4", "p")},
-        p.amount
+        p.amount,
+        NULL::uuid as transaction_id,
+        false as has_attachment,
+        false as transfer_leg,
+        false as transfer_uncounted
       FROM ${investmentCategoryPostingsSql()} p
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+      UNION ALL
+      -- CT-7: a transfer counts once, on its outgoing (negative) leg, and only
+      -- when that leg's category is tax-included. Under a DEDUCTIBLE or CREDIT
+      -- category it counts only when it moves money from an account that is
+      -- not tax-advantaged into one of the owner's that is: a leg leaving a
+      -- tax-advantaged account (a withdrawal, or a move between two of them)
+      -- is never read, and one into an unflagged account, or into an account
+      -- of somebody else's (a cross-owner transfer, whose other side may not be
+      -- visible), comes back as transfer_uncounted so the report can say how
+      -- many it left out. A whole transfer row reaches its other account
+      -- through its linked row: a plain transfer's mirror leg, or the split
+      -- parent a counterpart row links to ...
+      SELECT
+        t.category_id,
+        t.currency_code,
+        ${rateBasisColumnsSql("$4", "t", ownTransferLegs(userId, "$1"))},
+        t.amount,
+        t.id as transaction_id,
+        (att.transaction_id IS NOT NULL) as has_attachment,
+        true as transfer_leg,
+        (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
+          AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted
+      FROM transactions t
+      JOIN categories tc ON tc.id = t.category_id AND tc.tax_include = true
+      LEFT JOIN accounts a ON a.id = t.account_id
+      LEFT JOIN transactions lt ON lt.id = t.linked_transaction_id
+        AND lt.user_id = $1
+      LEFT JOIN accounts da ON da.id = lt.account_id AND da.user_id = $1
+      LEFT JOIN attached att ON att.transaction_id = t.id
+      WHERE t.user_id = $1
+        AND t.transaction_date >= $2
+        AND t.transaction_date <= $3
+        AND t.is_transfer = true
+        AND t.amount < 0
+        AND (tc.tax_treatment IS NULL
+          OR tc.tax_treatment NOT IN ('DEDUCTIBLE', 'CREDIT')
+          OR COALESCE(a.is_tax_advantaged, false) = false)
+        AND (t.status IS NULL OR t.status != 'VOID')
+        AND t.parent_transaction_id IS NULL
+        AND ${INVESTMENT_EXCLUSION_NO_SPLITS}
+        AND ${assetValueChangeExclusionSql("t")}
+      UNION ALL
+      -- ... or a split's transfer line, counted on its parent's account and
+      -- register transaction, at the line's own amount (INV-REPORT-006). Its
+      -- own account is the parent's, its other account the line's
+      -- transfer_account_id; the same tax-advantaged rule applies.
+      SELECT
+        ts.category_id,
+        t.currency_code,
+        ${rateBasisColumnsSql("$4", "t", ownTransferLegs(userId, "$1", "ts"))},
+        ts.amount,
+        t.id as transaction_id,
+        (att.transaction_id IS NOT NULL) as has_attachment,
+        true as transfer_leg,
+        (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
+          AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted
+      FROM transactions t
+      JOIN transaction_splits ts ON ts.transaction_id = t.id
+      JOIN categories tc ON tc.id = ts.category_id AND tc.tax_include = true
+      LEFT JOIN accounts a ON a.id = t.account_id
+      LEFT JOIN accounts da ON da.id = ts.transfer_account_id
+        AND da.user_id = $1
+      LEFT JOIN attached att ON att.transaction_id = t.id
+      WHERE t.user_id = $1
+        AND t.transaction_date >= $2
+        AND t.transaction_date <= $3
+        AND ts.transfer_account_id IS NOT NULL
+        AND ts.amount < 0
+        AND (tc.tax_treatment IS NULL
+          OR tc.tax_treatment NOT IN ('DEDUCTIBLE', 'CREDIT')
+          OR COALESCE(a.is_tax_advantaged, false) = false)
+        AND (t.status IS NULL OR t.status != 'VOID')
+        AND t.parent_transaction_id IS NULL
+        AND ${INVESTMENT_EXCLUSION}
+        AND ${assetValueChangeExclusionSql("t", "ts")}
     `;
 
-    interface RawTaxRow extends RawRateBasis {
-      category_id: string | null;
-      amount: string;
-    }
-
-    const rawResults: RawTaxRow[] = await withScopedDb(this.dataSource, (m) =>
+    const allRows: RawTaxRow[] = await withScopedDb(this.dataSource, (m) =>
       m.query(query, [userId, startDate, endDate, defaultCurrency]),
     );
-    // A category nets its rows of both signs, so a category with a row no
-    // rate reaches on its date is left out whole: a debit kept beside a
-    // dropped refund would overstate it, or count it deductible.
-    const convert = wholeGroups(
-      rawResults,
-      await this.currencyService.buildConverter(rawResults, defaultCurrency),
-      (row) => `${row.category_id ?? ""}|${row.currency_code}`,
-      (row) => [toMoneyNumber(row.amount, MONEY_SCALE)],
-    );
-
     const categories = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Category).find({
-        where: { userId },
-      }),
+      m.getRepository(Category).find({ where: { userId } }),
     );
-    const categoryMap = new Map(categories.map((c) => [c.id, c]));
-
-    const taxDeductibleKeywords = [
-      "medical",
-      "health",
-      "dental",
-      "vision",
-      "prescription",
-      "pharmacy",
-      "donation",
-      "charity",
-      "charitable",
-      "education",
-      "tuition",
-      "school",
-      "course",
-      "training",
-      "childcare",
-      "daycare",
-      "moving",
-      "union",
-      "professional dues",
-      "rrsp",
-      "retirement",
-    ];
-
-    const matchesKeywords = (name: string): boolean => {
-      const lowerName = name.toLowerCase();
-      return taxDeductibleKeywords.some((keyword) =>
-        lowerName.includes(keyword),
-      );
-    };
-
-    const incomeBySource = new Map<string, FxAggregate>();
-    const deductibleExpenses = new Map<string, FxAggregate>();
-    const allExpensesByCategory = new Map<string, FxAggregate>();
-    const totalIncome = new FxAggregate();
-    const totalExpenses = new FxAggregate();
-    // A row with no rate into the reporting currency is unknown, never its
-    // unconverted figure (INV-FX-001): it is in no category list and no total,
-    // and its currency is named. A tax figure is withheld rather than shown
-    // short.
-    const gaps = new ConversionGaps();
-    // Netted per actual category (NULL kept apart by sign: it has no
-    // direction), so an income child and an expense child under one parent do
-    // not cancel; the display name only groups the classified results.
-    const netByCategory = new Map<
-      string,
-      {
-        name: string;
-        leafName: string;
-        categoryType?: CategoryType;
-        net: FxAggregate;
-      }
-    >();
-
-    rawResults.forEach((row) => {
-      const amount = convert(
-        // An aggregate in the row's own currency, read before conversion: a coin's
-        // sum keeps its stored 8 places (MONEY_SCALE, lossless; a fiat figure reads
-        // the same), so a 2,500-sat total is not rounded to zero before it is
-        // converted (INV-MONEY-001).
-        toMoneyNumber(row.amount, MONEY_SCALE),
-        row,
-      );
-      if (amount === null) {
-        gaps.record(
-          row.currency_code,
-          `${row.category_id ?? ""}|${row.currency_code}`,
-        );
-        return;
-      }
-      const category = row.category_id
-        ? categoryMap.get(row.category_id)
-        : null;
-      const parentCategory = category?.parentId
-        ? categoryMap.get(category.parentId)
-        : null;
-      const catName = parentCategory?.name || category?.name || "Uncategorized";
-
-      // Signed, so a refund lowers its category rather than reading as income
-      // (INV-REPORT-004).
-      const key =
-        row.category_id ?? (amount.value < 0 ? "null:spend" : "null:income");
-      const entry = netByCategory.get(key) ?? {
-        name: catName,
-        leafName: category?.name ?? catName,
-        categoryType: categoryTypeOfOrUndefined(category),
-        net: new FxAggregate(),
-      };
-      entry.net.addConverted(amount);
-      netByCategory.set(key, entry);
-    });
-
-    // Classify the leaf before grouping by its display parent. Only a missing
-    // classification falls back to the movement's sign.
-    const addTo = (
-      map: Map<string, FxAggregate>,
-      name: string,
-      net: FxAggregate,
-      spent: boolean,
-    ) => {
-      const sum = map.get(name) ?? new FxAggregate();
-      if (spent) sum.mergeNegated(net);
-      else sum.merge(net);
-      map.set(name, sum);
-    };
-    netByCategory.forEach(({ name: catName, leafName, categoryType, net }) => {
-      if (
-        categoryType === undefined ? net.sign > 0 : categoryType === "income"
-      ) {
-        totalIncome.merge(net);
-        addTo(incomeBySource, catName, net, false);
-      } else if (includesSpendingCategory(-net.sign, categoryType)) {
-        totalExpenses.mergeNegated(net);
-        addTo(allExpensesByCategory, catName, net, true);
-        if (matchesKeywords(catName) || matchesKeywords(leafName))
-          addTo(deductibleExpenses, catName, net, true);
-      }
-    });
-
-    const deductible = new FxAggregate();
-    for (const sum of deductibleExpenses.values()) deductible.merge(sum);
-    const knownIncome = totalIncome.knownSubtotalAt(places);
-    const knownExpenses = totalExpenses.knownSubtotalAt(places);
-    const knownDeductible = deductible.knownSubtotalAt(places);
-    const listOf = (map: Map<string, FxAggregate>) =>
-      Array.from(map.entries())
-        .map(([name, sum]) => ({ name, total: sum.knownSubtotalAt(places) }))
-        .sort((a, b) => b.total - a.total);
-
-    return {
-      incomeBySource: listOf(incomeBySource),
-      deductibleExpenses: listOf(deductibleExpenses),
-      allExpenses: listOf(allExpensesByCategory),
-      totals: {
-        income: gaps.headline(knownIncome),
-        expenses: gaps.headline(knownExpenses),
-        deductible: gaps.headline(knownDeductible),
-        knownIncome,
-        knownExpenses,
-        knownDeductible,
-      },
-      currency: defaultCurrency,
-      missingCurrencies: gaps.missingCurrencies,
-      excludedCount: gaps.excludedCount,
-    };
+    const summary = await summarizeTaxRows(
+      this.dataSource,
+      userId,
+      allRows,
+      new Map(categories.map((c) => [c.id, c])),
+      defaultCurrency,
+      places,
+      (rows) => this.currencyService.buildConverter(rows, defaultCurrency),
+    );
+    return { taxYear, currency: defaultCurrency, ...summary };
   }
 
   async getRecurringExpenses(
@@ -392,13 +316,7 @@ export class TaxRecurringReportsService {
     const now = localDateForColumn(todayYMD());
     const endDate = formatDateYMDLocal(now);
     // `all` has no lower bound: $2 is NULL and the predicate always holds.
-    let startDate: string | null = null;
-    if (range !== "all") {
-      const windowStart = localDateForColumn(
-        addMonthsClamped(endDate, -RECURRING_RANGE_MONTHS[range]),
-      );
-      startDate = formatDateYMDLocal(windowStart);
-    }
+    const startDate = recurringWindowStart(range, endDate);
 
     // A foreign group is split by the day it was struck on so each part
     // converts at that day's rate; the occurrence threshold is still judged
@@ -541,22 +459,11 @@ export class TaxRecurringReportsService {
       }
     }
 
-    // The estimate is spread over the months the window actually holds: a
-    // preset never claims more months than the user's spending history has
-    // (five years over eight months of data would understate it sevenfold),
-    // and `all` spans exactly that history.
-    const historyStart = rawResults[0]?.history_start ?? null;
-    const historyMonths =
-      historyStart !== null ? monthsBetween(historyStart, endDate) : null;
-    let monthCount: number;
-    if (range === "all") {
-      monthCount = historyMonths ?? 1;
-    } else {
-      monthCount = Math.min(
-        RECURRING_RANGE_MONTHS[range],
-        historyMonths ?? RECURRING_RANGE_MONTHS[range],
-      );
-    }
+    const monthCount = recurringMonthCount(
+      range,
+      rawResults[0]?.history_start ?? null,
+      endDate,
+    );
 
     const data: RecurringExpenseItem[] = Array.from(payeeMerged.values())
       .map((row) => {

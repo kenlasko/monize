@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Payroll Deductions",
         "description": "Set yearly maximums on deductions such as pension and employment insurance, and let the paycheque stop collecting them once the maximum is reached."
+      },
+      "taxForms": {
+        "title": "Tax forms & lines",
+        "description": "Define the tax forms you report on and their lines, and see how many categories use each. Suggest which categories to include on tax reports."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "Failed to create the deduction rule",
       "updateFailed": "Failed to update the deduction rule",
       "deleteFailed": "Failed to delete the deduction rule"
+    }
+  },
+  "forms": {
+    "title": "Tax forms & lines",
+    "subtitle": "The forms you report on and their lines. Categories point at a form and a line.",
+    "backToTaxes": "Back to Taxes",
+    "loading": "Loading tax forms...",
+    "loadFailed": "Failed to load tax forms",
+    "formsHeading": "Forms",
+    "linesHeading": "Lines",
+    "noFormSelected": "Select a form to see its lines.",
+    "noForms": "No tax forms yet. Add one to start.",
+    "noLines": "This form has no lines yet.",
+    "newFormLabel": "New form name",
+    "formNameLabel": "Form name",
+    "addForm": "Add form",
+    "save": "Save",
+    "rename": "Rename",
+    "renameAria": "Rename {name}",
+    "deleteAria": "Delete {name}",
+    "edit": "Edit",
+    "editAria": "Edit line {name}",
+    "delete": "Delete",
+    "close": "Close",
+    "categoryCount": "{count, plural, one {# category} other {# categories}}",
+    "lineNumberLabel": "Line number",
+    "lineNameLabel": "Line name",
+    "addLine": "Add line",
+    "lineNumberPlaceholder": "Number (optional)",
+    "nameRequired": "Name is required",
+    "selectAria": "Show lines of {name}",
+    "toasts": {
+      "formCreated": "Form added",
+      "formRenamed": "Form renamed",
+      "formDeleted": "Form deleted",
+      "formCreateFailed": "Failed to add the form",
+      "formRenameFailed": "Failed to rename the form",
+      "formDeleteFailed": "Failed to delete the form",
+      "lineCreated": "Line added",
+      "lineUpdated": "Line updated",
+      "lineDeleted": "Line deleted",
+      "lineCreateFailed": "Failed to add the line",
+      "lineUpdateFailed": "Failed to update the line",
+      "lineDeleteFailed": "Failed to delete the line"
+    },
+    "deleteForm": {
+      "title": "Delete form \"{name}\"?",
+      "message": "This also deletes its lines.",
+      "inUseMessage": "{count, plural, one {# category uses} other {# categories use}} this form or its lines. Deleting it clears the form and line from {count, plural, one {that category} other {those categories}}; they keep everything else.",
+      "confirm": "Delete form"
+    },
+    "deleteLine": {
+      "title": "Delete line \"{name}\"?",
+      "message": "The line will be removed from the form.",
+      "inUseMessage": "{count, plural, one {# category uses} other {# categories use}} this line. Deleting it clears the line from {count, plural, one {that category} other {those categories}}; they keep everything else.",
+      "confirm": "Delete line"
+    },
+    "suggest": {
+      "button": "Suggest tax categories",
+      "title": "Suggest tax categories",
+      "description": "These expense categories look tax related by name and are not on tax reports yet. Tick the ones to include.",
+      "empty": "No further categories look tax related.",
+      "loadFailed": "Failed to load categories",
+      "apply": "Include selected",
+      "applyCount": "Include {count, plural, one {# category} other {# categories}}",
+      "selectRowAria": "Include {name} on tax reports",
+      "applied": "{count, plural, one {# category included} other {# categories included}} on tax reports",
+      "applyFailed": "Failed to include {count, plural, one {# category} other {# categories}}",
+      "loading": "Finding categories..."
     }
   }
 }

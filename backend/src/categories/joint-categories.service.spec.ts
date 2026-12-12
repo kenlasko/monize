@@ -14,6 +14,7 @@ describe("JointCategoriesService", () => {
   let categoriesService: Record<string, jest.Mock>;
   let delegatesRepo: Record<string, jest.Mock>;
   let crossOwnerAccess: Record<string, jest.Mock>;
+  let categoryGroupsService: Record<string, jest.Mock>;
   /** Whether the RLS bypass was open at each step, in call order. */
   let bypassTrace: Array<[string, boolean]>;
 
@@ -60,11 +61,18 @@ describe("JointCategoriesService", () => {
     crossOwnerAccess = {
       assertAccessStillHeld: jest.fn().mockResolvedValue(undefined),
     };
+    categoryGroupsService = {
+      create: jest.fn().mockImplementation(() => {
+        trace("group-write");
+        return Promise.resolve({ id: "group-1", userId: OWNER, name: "Kids" });
+      }),
+    };
     service = new JointCategoriesService(
       scoped.dataSource as never,
       jointAccounts as never,
       categoriesService as never,
       crossOwnerAccess as never,
+      categoryGroupsService as never,
     );
   });
 
@@ -218,6 +226,66 @@ describe("JointCategoriesService", () => {
         NotFoundException,
       );
       expect(manager.query).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("createGroup (CT-9: the category-create policy)", () => {
+    const groupDto = { name: "Kids" };
+
+    it("creates the group on the OWNER's ledger after the same two checks", async () => {
+      const created = await service.createGroup(
+        GRANTEE,
+        ACCOUNT_ID,
+        groupDto as never,
+      );
+
+      expect(jointAccounts.jointAccessFor).toHaveBeenCalledWith(
+        GRANTEE,
+        ACCOUNT_ID,
+        "read",
+      );
+      expect(categoryGroupsService.create).toHaveBeenCalledWith(
+        OWNER,
+        groupDto,
+        { beforeWrite: expect.any(Function) },
+      );
+      expect(created).toEqual({ id: "group-1", userId: OWNER, name: "Kids" });
+      expect(bypassTrace).toEqual([
+        ["account-read", false],
+        ["capability-read", false],
+        ["group-write", true],
+      ]);
+    });
+
+    it("refuses without categoriesCanCreate, before anything is written", async () => {
+      delegatesRepo.findOne.mockResolvedValue({
+        id: "d1",
+        categoriesCanCreate: false,
+      });
+
+      await expect(
+        service.createGroup(GRANTEE, ACCOUNT_ID, groupDto as never),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(categoryGroupsService.create).not.toHaveBeenCalled();
+    });
+
+    it("re-checks the capability on the write's own manager", async () => {
+      await service.createGroup(GRANTEE, ACCOUNT_ID, groupDto as never);
+      const { beforeWrite } = categoryGroupsService.create.mock.calls[0][2];
+      const manager = {
+        query: jest.fn().mockResolvedValue([{ categories_can_create: false }]),
+      };
+
+      await expect(beforeWrite(manager)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(crossOwnerAccess.assertAccessStillHeld).toHaveBeenCalledWith(
+        manager,
+        GRANTEE,
+        ACCOUNT_ID,
+        "read",
+        { joint: true },
+      );
     });
   });
 });

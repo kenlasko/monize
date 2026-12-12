@@ -1,0 +1,170 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@/test/render';
+import { TaxFormsManager } from './TaxFormsManager';
+
+const api = vi.hoisted(() => ({
+  getAll: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  delete: vi.fn(),
+  createLine: vi.fn(),
+  updateLine: vi.fn(),
+  deleteLine: vi.fn(),
+}));
+const categories = vi.hoisted(() => ({ getAll: vi.fn(), update: vi.fn() }));
+
+vi.mock('@/lib/tax-forms', () => ({ taxFormsApi: api }));
+vi.mock('@/lib/categories', () => ({ categoriesApi: categories }));
+vi.mock('@/lib/logger', () => ({
+  createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
+}));
+
+const line = (id: string, name: string, categoryCount: number, lineNumber: string | null = null) => ({
+  id,
+  taxFormId: 'f1',
+  lineNumber,
+  name,
+  externalRef: null,
+  createdAt: '2026-01-01T00:00:00Z',
+  categoryCount,
+});
+const form = (id: string, name: string, categoryCount: number, lines = [] as ReturnType<typeof line>[]) => ({
+  id,
+  name,
+  description: null,
+  jurisdiction: null,
+  externalRef: null,
+  createdAt: '2026-01-01T00:00:00Z',
+  categoryCount,
+  lines,
+});
+
+const cat = (id: string, name: string, extra = {}) => ({
+  id,
+  name,
+  parentId: null,
+  categoryType: 'expense',
+  taxInclude: false,
+  ...extra,
+});
+
+describe('TaxFormsManager', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.getAll.mockResolvedValue([
+      form('f1', 'T1', 0, [line('l1', 'Medical expenses', 3, '33099'), line('l2', 'Rent', 0)]),
+      form('f2', 'Schedule A', 4),
+    ]);
+  });
+
+  const open = async () => {
+    render(<TaxFormsManager />);
+    await screen.findByText('T1');
+  };
+
+  it('shows forms with category counts and the selected form lines', async () => {
+    await open();
+    expect(screen.getByText('4 categories')).toBeInTheDocument();
+    expect(screen.getByText('Select a form to see its lines.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));
+    expect(await screen.findByText('Medical expenses')).toBeInTheDocument();
+    expect(screen.getByText('33099')).toBeInTheDocument();
+    expect(screen.getByText('3 categories')).toBeInTheDocument();
+  });
+
+  it('creates and renames a form', async () => {
+    api.create.mockResolvedValue(form('f3', 'Form 3', 0));
+    await open();
+    fireEvent.change(screen.getByLabelText('New form name'), { target: { value: 'Form 3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add form' }));
+    await waitFor(() => expect(api.create).toHaveBeenCalledWith({ name: 'Form 3' }));
+    await waitFor(() => expect(api.getAll).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename T1' }));
+    fireEvent.change(screen.getByLabelText('Form name'), { target: { value: 'T1 General' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.update).toHaveBeenCalledWith('f1', { name: 'T1 General' }));
+
+    // Schedule A is in use (4 categories), so the delete clears references.
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Schedule A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f2', true));
+  });
+
+  it('deletes a form nothing uses without clearReferences', async () => {
+    api.getAll.mockResolvedValue([form('f9', 'Empty', 0)]);
+    render(<TaxFormsManager />);
+    await screen.findByText('Empty');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Empty' }));
+    expect(screen.getByText('This also deletes its lines.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f9', false));
+  });
+
+  it('names the count and sends clearReferences when a form in use is deleted', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Schedule A' }));
+    expect(screen.getByText(/4 categories use this form or its lines/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f2', true));
+  });
+
+  it('creates and edits a line, and deletes one in use with clearReferences', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));
+    await screen.findByText('Medical expenses');
+
+    fireEvent.change(screen.getByLabelText('Line number'), { target: { value: '10400' } });
+    fireEvent.change(screen.getByLabelText('Line name'), { target: { value: 'Other income' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
+    await waitFor(() =>
+      expect(api.createLine).toHaveBeenCalledWith('f1', { name: 'Other income', lineNumber: '10400' }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit line Rent' }));
+    const row = screen.getByLabelText('Line name', { selector: 'input[value="Rent"]' }).closest('form')!;
+    fireEvent.change(within(row).getByLabelText('Line name'), { target: { value: 'Rent paid' } });
+    fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.updateLine).toHaveBeenCalledWith('f1', 'l2', { name: 'Rent paid', lineNumber: null }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Medical expenses' }));
+    expect(screen.getByText(/3 categories use this line/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete line' }));
+    await waitFor(() => expect(api.deleteLine).toHaveBeenCalledWith('f1', 'l1', true));
+  });
+
+  it('deletes an unused line without clearReferences', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));
+    await screen.findByText('Rent');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Rent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete line' }));
+    await waitFor(() => expect(api.deleteLine).toHaveBeenCalledWith('f1', 'l2', false));
+  });
+
+  it('suggests tax categories and includes only the ticked ones', async () => {
+    categories.getAll.mockResolvedValue([
+      cat('c1', 'Medical'),
+      cat('c2', 'Donations'),
+      cat('c3', 'Groceries'),
+      cat('c4', 'Dental', { taxInclude: true }),
+    ]);
+    categories.update.mockResolvedValue({});
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest tax categories' }));
+    const medical = await screen.findByRole('checkbox', { name: 'Include Medical on tax reports' });
+    const donations = screen.getByRole('checkbox', { name: 'Include Donations on tax reports' });
+    expect(medical).not.toBeChecked();
+    expect(donations).not.toBeChecked();
+    expect(screen.queryByText('Groceries')).not.toBeInTheDocument();
+    expect(screen.queryByText('Dental')).not.toBeInTheDocument();
+
+    fireEvent.click(donations);
+    fireEvent.click(screen.getByRole('button', { name: 'Include 1 category' }));
+    await waitFor(() => expect(categories.update).toHaveBeenCalledTimes(1));
+    expect(categories.update).toHaveBeenCalledWith('c2', { taxInclude: true });
+    await waitFor(() => expect(api.getAll).toHaveBeenCalledTimes(2));
+  });
+});

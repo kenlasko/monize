@@ -133,4 +133,10 @@ export interface QuickAddCandidateCategory {
   readonly path: string;
   /** Income or Expense: a Transfer category is never a quick-add candidate. */
   readonly categoryType: CategoryType;
+  /**
+   * The category's abbreviation (unique per reader, CT-5); a word typed
+   * exactly as it, ignoring case, names this category before any name does.
+   * Absent or null: none.
+   */
+  readonly abbreviation?: string | null;
 }

@@ -2118,7 +2118,7 @@ export class TransactionAnalyticsService {
     const all = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Category).find({
         where: { userId },
-        select: ["id", "name", "parentId", "categoryType"],
+        select: ["id", "name", "parentId", "categoryType", "abbreviation"],
       }),
     );
     // Exact names and paths resolve against every category first, so a path
@@ -2176,7 +2176,7 @@ export class TransactionAnalyticsService {
 
       const allCategories = await m.getRepository(Category).find({
         where: { userId },
-        select: ["id", "name", "parentId"],
+        select: ["id", "name", "parentId", "abbreviation"],
       });
 
       const resolutions = resolveCategoryNamePaths(

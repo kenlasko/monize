@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Deducciones de nómina",
         "description": "Defina máximos anuales para deducciones como pensión y seguro de desempleo, y deje que la nómina deje de cobrarlas cuando se alcance el máximo."
+      },
+      "taxForms": {
+        "title": "Formularios y líneas fiscales",
+        "description": "Define los formularios fiscales en los que declaras y sus líneas, y consulta cuántas categorías usa cada uno. Sugiere qué categorías incluir en los informes de impuestos."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "No se pudo crear la regla de deducción",
       "updateFailed": "No se pudo actualizar la regla de deducción",
       "deleteFailed": "No se pudo eliminar la regla de deducción"
+    }
+  },
+  "forms": {
+    "title": "Formularios y líneas fiscales",
+    "subtitle": "Los formularios en los que declaras y sus líneas. Las categorías apuntan a un formulario y una línea.",
+    "backToTaxes": "Volver a Impuestos",
+    "loading": "Cargando formularios fiscales...",
+    "loadFailed": "No se pudieron cargar los formularios fiscales",
+    "formsHeading": "Formularios",
+    "linesHeading": "Líneas",
+    "noFormSelected": "Selecciona un formulario para ver sus líneas.",
+    "noForms": "Aún no hay formularios fiscales. Añade uno para empezar.",
+    "noLines": "Este formulario aún no tiene líneas.",
+    "newFormLabel": "Nombre del formulario nuevo",
+    "formNameLabel": "Nombre del formulario",
+    "addForm": "Añadir formulario",
+    "save": "Guardar",
+    "rename": "Renombrar",
+    "renameAria": "Renombrar {name}",
+    "deleteAria": "Eliminar {name}",
+    "edit": "Editar",
+    "editAria": "Editar la línea {name}",
+    "delete": "Eliminar",
+    "close": "Cerrar",
+    "categoryCount": "{count, plural, one {# categoría} other {# categorías}}",
+    "lineNumberLabel": "Número de línea",
+    "lineNameLabel": "Nombre de la línea",
+    "addLine": "Añadir línea",
+    "lineNumberPlaceholder": "Número (opcional)",
+    "nameRequired": "El nombre es obligatorio",
+    "selectAria": "Mostrar las líneas de {name}",
+    "toasts": {
+      "formCreated": "Formulario añadido",
+      "formRenamed": "Formulario renombrado",
+      "formDeleted": "Formulario eliminado",
+      "formCreateFailed": "No se pudo añadir el formulario",
+      "formRenameFailed": "No se pudo renombrar el formulario",
+      "formDeleteFailed": "No se pudo eliminar el formulario",
+      "lineCreated": "Línea añadida",
+      "lineUpdated": "Línea actualizada",
+      "lineDeleted": "Línea eliminada",
+      "lineCreateFailed": "No se pudo añadir la línea",
+      "lineUpdateFailed": "No se pudo actualizar la línea",
+      "lineDeleteFailed": "No se pudo eliminar la línea"
+    },
+    "deleteForm": {
+      "title": "¿Eliminar el formulario \"{name}\"?",
+      "message": "Esto también elimina sus líneas.",
+      "inUseMessage": "{count, plural, one {# categoría usa} other {# categorías usan}} este formulario o sus líneas. Al eliminarlo se quitan el formulario y la línea de {count, plural, one {esa categoría} other {esas categorías}}; conservan todo lo demás.",
+      "confirm": "Eliminar formulario"
+    },
+    "deleteLine": {
+      "title": "¿Eliminar la línea \"{name}\"?",
+      "message": "La línea se quitará del formulario.",
+      "inUseMessage": "{count, plural, one {# categoría usa} other {# categorías usan}} esta línea. Al eliminarla se quita la línea de {count, plural, one {esa categoría} other {esas categorías}}; conservan todo lo demás.",
+      "confirm": "Eliminar línea"
+    },
+    "suggest": {
+      "button": "Sugerir categorías fiscales",
+      "title": "Sugerir categorías fiscales",
+      "description": "Estas categorías de gastos parecen relacionadas con impuestos por su nombre y aún no están en los informes de impuestos. Marca las que quieras incluir.",
+      "empty": "No hay más categorías que parezcan relacionadas con impuestos.",
+      "loadFailed": "No se pudieron cargar las categorías",
+      "apply": "Incluir seleccionadas",
+      "applyCount": "Incluir {count, plural, one {# categoría} other {# categorías}}",
+      "selectRowAria": "Incluir {name} en los informes de impuestos",
+      "applied": "{count, plural, one {# categoría incluida} other {# categorías incluidas}} en los informes de impuestos",
+      "applyFailed": "No se pudo incluir {count, plural, one {# categoría} other {# categorías}}",
+      "loading": "Buscando categorías..."
     }
   }
 }

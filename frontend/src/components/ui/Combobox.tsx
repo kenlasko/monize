@@ -15,6 +15,11 @@ interface ComboboxOption {
   /** Additional search terms that participate in filtering but are not displayed by default */
   keywords?: string[];
   /**
+   * A short code that lists the option first when typed exactly, ignoring
+   * case (a category's abbreviation). Shown subtly beside the label.
+   */
+  abbreviation?: string | null;
+  /**
    * A mark drawn before the label in the list: a payee's favicon, a
    * category's glyph. Decoration only; the label is what is matched and typed.
    */
@@ -74,6 +79,7 @@ interface IndexedOption {
   label: string;
   subtitle: string | undefined;
   keywords: string[];
+  abbreviation: string | undefined;
 }
 
 function indexOption(option: ComboboxOption): IndexedOption {
@@ -82,13 +88,16 @@ function indexOption(option: ComboboxOption): IndexedOption {
     label: normalizeForSearch(option.label),
     subtitle: option.subtitle ? normalizeForSearch(option.subtitle) : undefined,
     keywords: option.keywords?.map(normalizeForSearch) ?? [],
+    abbreviation: option.abbreviation?.trim().toLowerCase() || undefined,
   };
 }
 
 const NO_ALIASES: ReadonlyMap<string, string> = new Map();
 
 /**
- * Matches by label, subtitle or keyword; label prefix matches first, then A-Z.
+ * Matches by label, subtitle or keyword; an option whose abbreviation is
+ * exactly the query (ignoring case) comes first, then label prefix matches,
+ * then A-Z.
  * `matchedAliases` holds, for an option found by a keyword but not its label,
  * the first keyword that matched, which the row shows as the reason it is
  * listed.
@@ -98,7 +107,8 @@ function filterAndRank(
   query: string,
 ): { options: ComboboxOption[]; matchedAliases: ReadonlyMap<string, string> } {
   const match = createSearchMatcher(query);
-  const hits: { option: ComboboxOption; prefix: boolean }[] = [];
+  const typedCode = query.trim().toLowerCase();
+  const hits: { option: ComboboxOption; prefix: boolean; code: boolean }[] = [];
   const matchedAliases = new Map<string, string>();
   for (const entry of index) {
     const { option } = entry;
@@ -107,11 +117,13 @@ function filterAndRank(
       ? undefined
       : option.keywords?.find((kw, i) => match.includes(kw, entry.keywords[i]));
     if (alias) matchedAliases.set(option.value, alias);
-    if (labelHit || alias || match.includes(option.subtitle, entry.subtitle)) {
-      hits.push({ option, prefix: match.startsWith(option.label, entry.label) });
+    const code = !!typedCode && entry.abbreviation === typedCode;
+    if (labelHit || alias || code || match.includes(option.subtitle, entry.subtitle)) {
+      hits.push({ option, prefix: match.startsWith(option.label, entry.label), code });
     }
   }
   hits.sort((a, b) => {
+    if (a.code !== b.code) return a.code ? -1 : 1;
     if (a.prefix !== b.prefix) return a.prefix ? -1 : 1;
     return LABEL_COLLATOR.compare(a.option.label, b.option.label);
   });
@@ -605,12 +617,26 @@ export function Combobox({
                 </span>
               )}
               <div className="flex flex-col min-w-0 flex-1">
-                <span className={cn(
-                  'block truncate dark:text-gray-100',
-                  isSelected ? 'font-semibold' : 'font-medium'
-                )}>
-                  {option.label}
-                </span>
+                {option.abbreviation ? (
+                  <div className="flex items-baseline gap-2 min-w-0">
+                    <span className={cn(
+                      'block truncate dark:text-gray-100',
+                      isSelected ? 'font-semibold' : 'font-medium'
+                    )}>
+                      {option.label}
+                    </span>
+                    <span className="shrink-0 text-xs text-gray-400 dark:text-gray-500">
+                      {option.abbreviation}
+                    </span>
+                  </div>
+                ) : (
+                  <span className={cn(
+                    'block truncate dark:text-gray-100',
+                    isSelected ? 'font-semibold' : 'font-medium'
+                  )}>
+                    {option.label}
+                  </span>
+                )}
                 {option.subtitle && (alwaysShowSubtitle || (isTyping && filterText)) && (
                   <span className="text-gray-500 dark:text-gray-400 text-xs truncate">
                     {option.subtitle}

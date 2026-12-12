@@ -19,7 +19,11 @@
     "summaryTopLevel": "Najwyzszy poziom",
     "eyebrow": "Plan kategorii",
     "filterTransfers": "Przelewy ({count})",
-    "summaryTransfer": "Kategorie przelewów"
+    "summaryTransfer": "Kategorie przelewów",
+    "manageGroupsButton": "Zarządzaj grupami",
+    "groupFilterLabel": "Grupa kategorii",
+    "groupFilterPlaceholder": "Wszystkie grupy",
+    "groupFilterNone": "Bez grupy"
   },
   "empty": {
     "heading": "Brak kategorii",
@@ -48,7 +52,8 @@
     "deleteFailed": "Nie udało się usunąć kategorii",
     "createFailed": "Nie udało się utworzyć kategorii",
     "updateFailed": "Nie udało się zaktualizować kategorii",
-    "importFailed": "Nie udało się zaimportować domyślnych kategorii"
+    "importFailed": "Nie udało się zaimportować domyślnych kategorii",
+    "groupsLoadFailed": "Nie udało się wczytać grup kategorii"
   },
   "form": {
     "nameLabel": "Nazwa kategorii",
@@ -84,7 +89,39 @@
       "purple": "Fioletowy",
       "pink": "Różowy",
       "grey": "Szary"
-    }
+    },
+    "abbreviationLabel": "Skrót (opcjonalnie)",
+    "abbreviationHelp": "Krótki, unikalny kod, który możesz wpisać przy szybkim dodawaniu zamiast pełnej nazwy.",
+    "groupLabel": "Grupa kategorii",
+    "groupPlaceholder": "Bez grupy",
+    "groupInheritedFrom": "Odziedziczono z kategorii nadrzędnej: {name}",
+    "groupLoadFailed": "Nie udało się wczytać grup kategorii",
+    "groupCreateFailed": "Nie udało się utworzyć grupy",
+    "markLabel": "Oznacz jako (budżetowanie i trendy)",
+    "markNone": "Nieoznaczona",
+    "markInherit": "Dziedzicz z kategorii nadrzędnej",
+    "markInheritedFrom": "Odziedziczono z kategorii nadrzędnej: {mark}",
+    "taxHeading": "Podatki",
+    "taxIncludeLabel": "Uwzględnij w raportach podatkowych",
+    "taxTreatmentLabel": "Traktowanie podatkowe",
+    "taxTreatmentNone": "Nieustawione",
+    "taxPercentageLabel": "Procent (%)",
+    "taxFormLabel": "Formularz podatkowy",
+    "taxFormPlaceholder": "Szukaj formularzy i pozycji lub wpisz nowy formularz",
+    "taxLineLabel": "Pozycja formularza",
+    "taxLinePlaceholder": "Szukaj pozycji lub wpisz nową pozycję",
+    "taxCopyLabel": "Kopia formularza",
+    "taxCopyPlaceholder": "Na przykład 2 lub Wynajem: ul. Główna",
+    "taxApplyToSubcategories": "{count, plural, one {Zastosuj do # podkategorii} few {Zastosuj do # podkategorii} many {Zastosuj do # podkategorii} other {Zastosuj do # podkategorii}}",
+    "taxAppliedCount": "{count, plural, =0 {Żadna podkategoria nie wymagała zmiany} one {Zastosowano ustawienia podatkowe do # podkategorii} few {Zastosowano ustawienia podatkowe do # podkategorii} many {Zastosowano ustawienia podatkowe do # podkategorii} other {Zastosowano ustawienia podatkowe do # podkategorii}}",
+    "taxFormLoadFailed": "Nie udało się wczytać formularzy podatkowych",
+    "taxFormCreateFailed": "Nie udało się utworzyć formularza podatkowego",
+    "taxLineCreateFailed": "Nie udało się utworzyć pozycji formularza",
+    "abbreviationTaken": "Ten skrót jest już używany przez inną kategorię",
+    "taxSkipped": "{count, plural, one {Bez zmian: jej typ nie pasuje do traktowania podatkowego: {names}} few {Bez zmian: ich typy nie pasują do traktowania podatkowego: {names}} many {Bez zmian: ich typy nie pasują do traktowania podatkowego: {names}} other {Bez zmian: ich typy nie pasują do traktowania podatkowego: {names}}}",
+    "clearedNotice": "{count, plural, one {Wyczyszczono, bo już nie pasuje do typu: {items}} few {Wyczyszczono, bo już nie pasują do typu: {items}} many {Wyczyszczono, bo już nie pasują do typu: {items}} other {Wyczyszczono, bo już nie pasują do typu: {items}}}",
+    "clearedMark": "oznaczenie",
+    "clearedTreatment": "traktowanie podatkowe"
   },
   "list": {
     "emptyHeading": "Nie znaleziono kategorii",
@@ -99,7 +136,28 @@
     "systemBadge": "(Systemowa)",
     "inheritedColorTitle": "Dziedziczony z kategorii nadrzednej",
     "viewTransactionsTitle": "Wyswietl transakcje w tej kategorii",
-    "badgeTransfer": "Przelew"
+    "badgeTransfer": "Przelew",
+    "colGroup": "Grupa",
+    "colTax": "Podatek",
+    "noGroup": "Bez grupy",
+    "groupInheritedHint": "Odziedziczona z kategorii nadrzędnej",
+    "groupInheritedSr": "(odziedziczona)",
+    "groupByLabel": "Grupuj według",
+    "groupByNone": "Brak",
+    "groupByGroup": "Grupa kategorii",
+    "groupSectionCount": "{count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "Przychód podlegający opodatkowaniu",
+      "NON_TAXABLE_INCOME": "Przychód niepodlegający opodatkowaniu",
+      "DEDUCTIBLE": "Odliczenie",
+      "CREDIT": "Ulga podatkowa",
+      "TAX_PAID": "Zapłacony podatek",
+      "INFORMATIONAL": "Informacyjne"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "Odliczenie {percent}",
+      "CREDIT": "Ulga {percent}"
+    }
   },
   "deleteDialog": {
     "title": "Usuń \"{name}\"",
@@ -112,6 +170,43 @@
     "cannotUndo": "Tej operacji nie można cofnąć."
   },
   "validation": {
-    "nameRequired": "Nazwa kategorii jest wymagana"
+    "nameRequired": "Nazwa kategorii jest wymagana",
+    "percentageRange": "Wpisz procent od 0,01 do 100"
+  },
+  "groups": {
+    "title": "Zarządzaj grupami kategorii",
+    "description": "Grupy łączą kategorie na potrzeby raportów i budżetów. Podkategoria bez własnej grupy przejmuje grupę kategorii nadrzędnej.",
+    "newNameLabel": "Nazwa nowej grupy",
+    "add": "Dodaj grupę",
+    "save": "Zapisz",
+    "rename": "Zmień nazwę",
+    "delete": "Usuń",
+    "close": "Zamknij",
+    "renameLabel": "Zmień nazwę: {name}",
+    "renameAria": "Zmień nazwę grupy {name}",
+    "deleteAria": "Usuń grupę {name}",
+    "loading": "Wczytywanie grup...",
+    "empty": "Brak grup. Dodaj pierwszą powyżej.",
+    "categoryCount": "{count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
+    "deleteTitle": "Usuń grupę \"{name}\"",
+    "deleteMessage": "{count, plural, =0 {Żadna kategoria nie używa grupy \"{name}\". Zostanie ona usunięta.} one {1 kategoria utraci grupę \"{name}\". Kategoria zostanie zachowana.} few {# kategorie utracą grupę \"{name}\". Kategorie zostaną zachowane.} many {# kategorii utraci grupę \"{name}\". Kategorie zostaną zachowane.} other {# kategorii utraci grupę \"{name}\". Kategorie zostaną zachowane.}}",
+    "deleteReportsMessage": "{count, plural, one {1 zapisany raport niestandardowy filtruje według tej grupy i przestanie według niej filtrować.} few {# zapisane raporty niestandardowe filtrują według tej grupy i przestaną według niej filtrować.} many {# zapisanych raportów niestandardowych filtruje według tej grupy i przestanie według niej filtrować.} other {# zapisanego raportu niestandardowego filtruje według tej grupy i przestanie według niej filtrować.}}",
+    "created": "Grupa utworzona",
+    "renamed": "Nazwa grupy zmieniona",
+    "deleted": "Grupa usunięta",
+    "loadFailed": "Nie udało się wczytać grup",
+    "createFailed": "Nie udało się utworzyć grupy",
+    "renameFailed": "Nie udało się zmienić nazwy grupy",
+    "deleteFailed": "Nie udało się usunąć grupy",
+    "validation": {
+      "nameRequired": "Nazwa grupy jest wymagana"
+    }
+  },
+  "marks": {
+    "NEED": "Konieczne",
+    "WANT": "Uznaniowe",
+    "SAVING": "Oszczędności",
+    "REGULAR_INCOME": "Przychód regularny",
+    "IRREGULAR_INCOME": "Przychód nieregularny"
   }
 }

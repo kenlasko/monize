@@ -4,10 +4,8 @@ import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
 import { Injectable, Logger } from "@nestjs/common";
 import { Between, DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
-import {
-  BudgetCategory,
-  CategoryGroup,
-} from "./entities/budget-category.entity";
+import { CategoryGroup } from "./entities/budget-category.entity";
+import { resolveLineGroups } from "./effective-budget-group.util";
 import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
@@ -65,13 +63,19 @@ import {
   windowStartYMD,
 } from "./budget-report-window";
 
+/** A budget line as the score looks its group up. */
+type BudgetLineRef = NonNullable<Budget["categories"]>[number];
+
 /** One expense line as the health score reads it. */
 interface ScoredLine {
   categoryId: string;
   categoryName: string;
   budgeted: number;
   percentUsed: number;
+  /** The line's own group, as stored. */
   group: CategoryGroup | null;
+  /** The group it is scored by: its own, else its category's mark's. */
+  effectiveGroup: CategoryGroup | null;
   isFloat?: boolean;
 }
 
@@ -94,7 +98,7 @@ function scoreLines(lines: readonly ScoredLine[]): {
   for (const line of lines) {
     if (line.budgeted <= 0) continue;
 
-    const isEssential = line.group === CategoryGroup.NEED;
+    const isEssential = line.effectiveGroup === CategoryGroup.NEED;
     const weight = isEssential ? 1.5 : 1.0;
 
     let impact = 0;
@@ -124,6 +128,7 @@ function scoreLines(lines: readonly ScoredLine[]): {
       percentUsed: line.percentUsed,
       impact: roundToDecimals(impact, 2),
       categoryGroup: line.group,
+      effectiveCategoryGroup: line.effectiveGroup,
       ...(line.isFloat ? { isFloat: true as const } : {}),
     });
   }
@@ -189,10 +194,11 @@ export class BudgetHealthReportsService {
     );
 
     // Build a budget category lookup for categoryGroup
-    const bcMap = new Map<string, BudgetCategory>();
+    const bcMap = new Map<string, BudgetLineRef>();
     for (const bc of budget.categories || []) {
       bcMap.set(bc.id, bc);
     }
+    const groups = await this.effectiveLineGroups(userId, budget);
 
     const baseScore = 100;
     // A score over partial spending would read as a measurement: a row with no
@@ -229,6 +235,7 @@ export class BudgetHealthReportsService {
         budgeted: cat.budgeted,
         percentUsed: cat.percentUsed,
         group: bcMap.get(cat.budgetCategoryId)?.categoryGroup || null,
+        effectiveGroup: groups.get(cat.budgetCategoryId) ?? null,
         isFloat: cat.isFloat,
       })),
     );
@@ -290,10 +297,11 @@ export class BudgetHealthReportsService {
       };
     }
 
-    const bcMap = new Map<string, BudgetCategory>();
+    const bcMap = new Map<string, BudgetLineRef>();
     for (const bc of budget.categories || []) {
       bcMap.set(bc.id, bc);
     }
+    const groups = await this.effectiveLineGroups(userId, budget);
 
     const lines: ScoredLine[] = figures.map((series) => {
       const budgeted = sumMoney(
@@ -314,6 +322,7 @@ export class BudgetHealthReportsService {
         percentUsed:
           budgeted > 0 ? roundToDecimals((actual / budgeted) * 100, 2) : 0,
         group: line?.categoryGroup || null,
+        effectiveGroup: line ? (groups.get(line.id) ?? null) : null,
       };
     });
 
@@ -416,10 +425,11 @@ export class BudgetHealthReportsService {
     }
 
     // Build a budget category lookup for categoryGroup
-    const bcMap = new Map<string, BudgetCategory>();
+    const bcMap = new Map<string, BudgetLineRef>();
     for (const bc of budget.categories || []) {
       bcMap.set(bc.id, bc);
     }
+    const groups = await this.effectiveLineGroups(userId, budget);
 
     const result: HealthScoreHistoryPoint[] = [];
 
@@ -459,7 +469,8 @@ export class BudgetHealthReportsService {
         const bc = pc.budgetCategory
           ? bcMap.get(pc.budgetCategory.id)
           : undefined;
-        const isEssential = bc?.categoryGroup === CategoryGroup.NEED;
+        const isEssential =
+          (bc ? groups.get(bc.id) : null) === CategoryGroup.NEED;
         const weight = isEssential ? 1.5 : 1.0;
 
         if (percentUsed > 100) {
@@ -769,6 +780,14 @@ export class BudgetHealthReportsService {
         period.periodStart,
         period.periodEnd,
       ),
+    );
+  }
+
+  /** Each of the budget's lines' effective group (CT-6), in one query at most. */
+  private effectiveLineGroups(userId: string, budget: Budget) {
+    const lines = budget.categories ?? [];
+    return withScopedDb(this.dataSource, (m) =>
+      resolveLineGroups(m, userId, lines),
     );
   }
 

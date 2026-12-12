@@ -552,7 +552,7 @@ export class PayeesService {
     const match = await withScopedDb(this.dataSource, async (m) => {
       const categories = await m.getRepository(Category).find({
         where: { userId },
-        select: ["id", "name", "parentId", "categoryType"],
+        select: ["id", "name", "parentId", "categoryType", "abbreviation"],
       });
       const [resolution] = resolveCategoryNamePaths(categories, [categoryName]);
       const names = qualifiedNamesById(categories);

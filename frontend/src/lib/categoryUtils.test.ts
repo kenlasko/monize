@@ -411,3 +411,23 @@ describe('buildCategoryPickerOptions (INV-CATEGORY-001)', () => {
     expect(labels('category')).toEqual(['Dining', 'Groceries']);
   });
 });
+
+describe('category abbreviations on picker options', () => {
+  const abbreviated = makeCategory({ id: 'cat-9', name: 'Groceries', abbreviation: 'GRC' });
+  const plain = makeCategory({ id: 'cat-8', name: 'Dining' });
+
+  it('carries an abbreviation onto every picker option, and nothing without one', () => {
+    const options = buildCategoryPickerOptions([abbreviated, plain], 'category', (c, label) => ({
+      value: c.id,
+      label,
+    }));
+    expect(options).toEqual([
+      { value: 'cat-8', label: 'Dining' },
+      { value: 'cat-9', label: 'Groceries', abbreviation: 'GRC' },
+    ]);
+    expect(getCategorySelectOptions([abbreviated, plain])).toEqual([
+      { value: 'cat-8', label: 'Dining' },
+      { value: 'cat-9', label: 'Groceries', abbreviation: 'GRC' },
+    ]);
+  });
+});

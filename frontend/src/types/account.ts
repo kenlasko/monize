@@ -163,6 +163,8 @@ export interface Account {
   isFavourite: boolean;
   favouriteSortOrder: number;
   excludeFromNetWorth: boolean;
+  /** An RRSP, IRA, HSA or similar: the Tax Summary counts a deductible transfer only into one. */
+  isTaxAdvantaged: boolean;
   // Credit card statement fields
   statementDueDay: number | null;
   statementSettlementDay: number | null;
@@ -313,6 +315,7 @@ export interface CreateAccountData {
   interestRate?: number | null;
   isFavourite?: boolean;
   excludeFromNetWorth?: boolean;
+  isTaxAdvantaged?: boolean;
   createInvestmentPair?: boolean;
   // Credit card statement fields
   statementDueDay?: number | null;

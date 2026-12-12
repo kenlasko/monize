@@ -9,6 +9,7 @@ import {
   scaleQty,
 } from "./support-backup-rule-kinds";
 import { BUDGET_RULES } from "./support-backup-rules.budgets";
+import { CATEGORY_TAX_RULES } from "./support-backup-rules.category-tax";
 import { KMY_SYNC_RULES } from "./support-backup-rules.kmy-sync";
 import { LOAN_RULES } from "./support-backup-rules.loans";
 import { PLANNING_RULES } from "./support-backup-rules.planning";
@@ -110,6 +111,8 @@ export const RULES: Record<string, TableRules> = {
     language: keep,
     last_client_timezone: drop, // location hint
     default_map_provider: keep,
+    tax_year_start_month: keep,
+    tax_year_start_day: keep,
     created_at: keep,
     updated_at: keep,
   },
@@ -131,6 +134,15 @@ export const RULES: Record<string, TableRules> = {
     auto_sign: keep,
     is_system: keep,
     created_at: keep,
+    category_group_id: keep,
+    budget_mark: keep,
+    abbreviation: drop, // a short form of the masked name
+    tax_include: keep,
+    tax_treatment: keep,
+    tax_percentage: keep,
+    tax_form_id: keep,
+    tax_form_line_id: keep,
+    tax_form_copy: drop, // free text ("Rental: Main St")
   },
   payees: {
     id: keep,
@@ -208,6 +220,7 @@ export const RULES: Record<string, TableRules> = {
     is_favourite: keep,
     favourite_sort_order: keep,
     exclude_from_net_worth: keep,
+    is_tax_advantaged: keep,
     payment_amount: scale,
     extra_payment_amount: scale, // money like payment_amount, scaled the same way
     payment_frequency: keep,
@@ -749,6 +762,8 @@ export const RULES: Record<string, TableRules> = {
   ...PLANNING_RULES,
   // The warranty tables, likewise in their own file.
   ...WARRANTY_RULES,
+  // Category groups and tax forms, likewise.
+  ...CATEGORY_TAX_RULES,
 };
 
 /**

@@ -146,17 +146,31 @@ export function splitExistsSql(
  */
 type TextMatch = (column: string) => string;
 
-function textMatch(ctx: ClauseContext, term: SearchTerm): TextMatch {
-  if (term.op === "exact") {
-    const param = ctx.bind(escapeLikePattern(term.value.trim()));
+function valueMatch(
+  ctx: ClauseContext,
+  op: SearchTerm["op"],
+  value: string,
+): TextMatch {
+  if (op === "exact") {
+    const param = ctx.bind(escapeLikePattern(value.trim()));
     return (column) => `btrim(${column}) ILIKE ${param}`;
   }
-  if (term.op === "glob") {
-    const param = ctx.bind(globPattern(term.value));
+  if (op === "glob") {
+    const param = ctx.bind(globPattern(value));
     return (column) => `${column} ILIKE ${param}`;
   }
-  const param = ctx.bind(containsLikePattern(term.value));
+  const param = ctx.bind(containsLikePattern(value));
   return (column) => `${column} ILIKE ${param}`;
+}
+
+/**
+ * The term's matcher; a value list (`f:="a"|"b"`) matches a column when any
+ * alternative does, so every arm of the field reads the whole list.
+ */
+function textMatch(ctx: ClauseContext, term: SearchTerm): TextMatch {
+  if (!term.values) return valueMatch(ctx, term.op, term.value);
+  const matches = term.values.map((value) => valueMatch(ctx, term.op, value));
+  return (column) => `(${matches.map((match) => match(column)).join(" OR ")})`;
 }
 
 /** Joins arms into one condition; split arms go through one subquery. */
@@ -210,6 +224,49 @@ function categoryArms(ctx: ClauseContext, match: TextMatch): string {
   );
 }
 
+/**
+ * The ids of every category whose EFFECTIVE group name matches: its own
+ * group, else the nearest ancestor's (`category-effective.util.ts`). The walk
+ * runs top-down from the categories whose own group matches, descending only
+ * into children with no group of their own, so each id it reaches inherits
+ * from the anchor above it; the depth cap guards a cyclic parent chain.
+ *
+ * The set is uncorrelated: it names no column of the outer row, so PostgreSQL
+ * builds it once per query and probes it per row, rather than re-walking the
+ * tree inside an EXISTS for every transaction and split line.
+ *
+ * It carries its own owner predicate, because row-level security is defence
+ * in depth and `RLS_MODE=off` is the default
+ * (docs/row-level-security-contract.md): each row of the set is a
+ * `(user_id, id)` pair, the anchor's group and category share an owner, the
+ * walk descends only into children of the same owner, and the probe pairs the
+ * category with the OUTER transaction's owner. So a category matches only for
+ * a row its own owner owns, whoever searches: a delegate reading an owner's
+ * joint account matches the owner's categories (the rows are the owner's),
+ * as the correlated arms above do by following the row's own foreign key.
+ * The owner comes from the row rather than from the caller's id, which would
+ * be the delegate's on a joint register and match none of the owner's groups.
+ */
+function effectiveGroupCategoryIdsSql(match: TextMatch): string {
+  return (
+    `WITH RECURSIVE search_eg(user_id, id, depth) AS (` +
+    `SELECT search_eg_c.user_id, search_eg_c.id, 0 FROM categories search_eg_c JOIN category_groups search_eg_g ON search_eg_g.id = search_eg_c.category_group_id AND search_eg_g.user_id = search_eg_c.user_id WHERE ${match("search_eg_g.name")} ` +
+    `UNION ALL ` +
+    `SELECT search_eg_k.user_id, search_eg_k.id, search_eg_p.depth + 1 FROM search_eg search_eg_p JOIN categories search_eg_k ON search_eg_k.parent_id = search_eg_p.id AND search_eg_k.user_id = search_eg_p.user_id WHERE search_eg_k.category_group_id IS NULL AND search_eg_p.depth < 20) ` +
+    `SELECT search_eg.user_id, search_eg.id FROM search_eg`
+  );
+}
+
+function groupArms(ctx: ClauseContext, match: TextMatch): string {
+  const ids = effectiveGroupCategoryIdsSql(match);
+  const owner = `${ctx.t}.user_id`;
+  return anyOf(
+    ctx,
+    [`(${owner}, ${ctx.t}.category_id) IN (${ids})`],
+    [`(${owner}, ${SPLIT_ROW}.category_id) IN (${ids})`],
+  );
+}
+
 function tagArms(ctx: ClauseContext, match: TextMatch): string {
   return anyOf(
     ctx,
@@ -229,7 +286,11 @@ function accountArms(ctx: ClauseContext, match: TextMatch): string {
 function referenceCondition(ctx: ClauseContext, term: SearchTerm): string {
   const column = `${ctx.t}.referenceNumber`;
   if (term.op === "exact") {
-    return `${referenceKeySql(column)} = ${ctx.bind(referenceKey(term.value))}`;
+    const keys = (term.values ?? [term.value]).map(
+      (value) =>
+        `${referenceKeySql(column)} = ${ctx.bind(referenceKey(value))}`,
+    );
+    return keys.length === 1 ? keys[0] : `(${keys.join(" OR ")})`;
   }
   return textMatch(ctx, term)(column);
 }
@@ -411,6 +472,8 @@ function termCondition(ctx: ClauseContext, term: SearchTerm): string {
       return memoArms(ctx, textMatch(ctx, term));
     case "cat":
       return categoryArms(ctx, textMatch(ctx, term));
+    case "group":
+      return groupArms(ctx, textMatch(ctx, term));
     case "tag":
       return tagArms(ctx, textMatch(ctx, term));
     case "account":

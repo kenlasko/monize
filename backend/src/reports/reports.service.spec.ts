@@ -33,6 +33,7 @@ import {
   createScopedDbMocks,
   DataSourceMock,
 } from "../test-helpers/scoped-db-testing";
+import { CATEGORY_TAX_DEFAULTS } from "../test-helpers/category-testing";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -94,6 +95,7 @@ describe("ReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-01"),
   };
 
@@ -6062,6 +6064,7 @@ describe("ReportsService", () => {
           ["account", { accountIds: ["acc-1"] }],
           ["payee", { payeeIds: ["payee-1"] }],
           ["search", { searchText: "market" }],
+          ["category group", { categoryGroupIds: ["none"] }],
         ])("adds no zero rows under an %s filter", async (_n, filters) => {
           const result = await run(filters);
           expect(labels(result)).toEqual(["Groceries"]);

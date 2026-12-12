@@ -389,7 +389,28 @@
     "reassignOwnerOnly": "Alleen de eigenaar kan transacties naar een andere categorie verplaatsen",
     "inUse": "Categorie \"{{ name }}\" kan niet worden verwijderd: ze wordt nog gebruikt door {{ summary }}. Wijs deze eerst opnieuw toe of verwijder ze.",
     "typeChangeHeldByInvestmentCharge": "{{ name }} moet een uitgavencategorie blijven: kosten of een belasting van een beleggingstransactie gebruiken deze. Wijs die kosten eerst opnieuw toe.",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} moet een inkomstencategorie blijven: een beleggingsuitkering boekt haar inkomen eronder. Wijs die uitkeringen eerst opnieuw toe."
+    "typeChangeHeldByInvestmentIncome": "{{ name }} moet een inkomstencategorie blijven: een beleggingsuitkering boekt haar inkomen eronder. Wijs die uitkeringen eerst opnieuw toe.",
+    "abbreviationTaken": "De afkorting \"{{ abbreviation }}\" wordt al gebruikt door {{ name }}",
+    "abbreviationTakenGeneric": "De afkorting \"{{ abbreviation }}\" wordt al gebruikt door een andere categorie",
+    "budgetMarkMismatch": "{{ mark }} is geen budgetmarkering voor een categorie van het type {{ type }}; gebruik een van {{ allowed }}",
+    "taxTreatmentMismatch": "{{ treatment }} is geen fiscale behandeling voor een categorie van het type {{ type }}; gebruik een van {{ allowed }}",
+    "taxPercentageNotAllowed": "Een belastingpercentage geldt alleen voor de behandeling aftrekbaar of belastingkorting",
+    "taxFormLineNeedsForm": "Een regel van een belastingformulier heeft het bijbehorende belastingformulier nodig",
+    "taxFormLineMismatch": "Belastingformulierregel {{ id }} hoort niet bij het belastingformulier van de categorie"
+  },
+  "taxForms": {
+    "notFound": "Belastingformulier {{ id }} niet gevonden",
+    "lineNotFound": "Belastingformulierregel {{ id }} niet gevonden",
+    "nameConflict": "Er bestaat al een belastingformulier met de naam \"{{ name }}\"",
+    "lineConflict": "Dit formulier heeft al een regel \"{{ name }}\" met regelnummer \"{{ lineNumber }}\"",
+    "inUse": "{{ count }} categorieën gebruiken dit belastingformulier; verwijder met clearReferences=true om ze te wissen",
+    "lineInUse": "{{ count }} categorieën gebruiken deze belastingformulierregel; verwijder met clearReferences=true om ze te wissen"
+  },
+  "categoryGroups": {
+    "notFound": "Categoriegroep {{ id }} niet gevonden",
+    "inReports": "{{ count }} opgeslagen aangepaste rapporten filteren op deze groep; verwijder met clearReferences=true om hem uit hun filters te halen",
+    "nameConflict": "Er bestaat al een categoriegroep met de naam \"{{ name }}\"",
+    "unknownName": "Geen categoriegroep met de naam \"{{ name }}\". Gebruik een groepsnaam die list_categories teruggeeft, of \"No group\"."
   },
   "common": {
     "invalidUuid": "Ongeldige UUID: {{ id }}",

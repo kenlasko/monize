@@ -729,6 +729,9 @@
       "exclude": "Alles mit refund ausschließen",
       "fieldContains": "Empfänger enthält costco",
       "fieldExact": "Empfänger ist genau Costco",
+      "groupContains": "Kategoriegruppe enthält Fixkosten; Namen mit Leerzeichen in Anführungszeichen setzen",
+      "noGroup": "Kategorie ohne Gruppe",
+      "groupAnyOf": "Kategoriegruppe ist genau Haushalt oder Reisen; Namen in Anführungszeichen mit | verbinden",
       "reference": "Scheck- oder Referenznummer genau 10",
       "wildcard": "Referenz beginnt mit 10",
       "amountOver": "Betrag über 100",
@@ -759,10 +762,16 @@
     "empty": "{raw} (leer, ignoriert)",
     "status": "Status ist {value}",
     "any": "„{value}“ überall",
+    "listItem": "„{value}“",
+    "anyOf": {
+      "contains": "{field} enthält {values}",
+      "exact": "{field} ist {values}"
+    },
     "fields": {
       "payee": "Empfänger",
       "memo": "Notiz",
       "cat": "Kategorie",
+      "group": "Kategoriegruppe",
       "tag": "Tag",
       "account": "Konto",
       "ref": "Referenz",

@@ -245,7 +245,7 @@ export function BudgetHealthScoreReport() {
           // localized reader's rows in an order unrelated to what they see, and
           // a null group sorts as an empty string rather than beside its
           // "Uncategorized" label.
-          comparison = compareValues(getGroupLabel(a.categoryGroup), getGroupLabel(b.categoryGroup));
+          comparison = compareValues(getGroupLabel(a.effectiveCategoryGroup ?? a.categoryGroup), getGroupLabel(b.effectiveCategoryGroup ?? b.categoryGroup));
           break;
         case 'percentUsed':
           comparison = compareValues(a.percentUsed, b.percentUsed);
@@ -271,7 +271,7 @@ export function BudgetHealthScoreReport() {
     group: {
       field: 'group',
       label: t('budgetHealthScore.colGroup'),
-      value: (cat) => getGroupLabel(cat.categoryGroup),
+      value: (cat) => getGroupLabel(cat.effectiveCategoryGroup ?? cat.categoryGroup),
       headerAlign: 'left',
     },
     percentUsed: {
@@ -596,7 +596,7 @@ export function BudgetHealthScoreReport() {
                             {columns.category.value(cat)}
                           </td>
                           <td role="cell" className={`col-start-1 row-start-2 min-w-0 p-0 sm:table-cell ${cellPadding(columns.group)}`}>
-                            <span className={`px-2 py-0.5 text-xs font-medium rounded max-sm:inline-block max-sm:max-w-full ${getGroupColor(cat.categoryGroup)}`}>
+                            <span className={`px-2 py-0.5 text-xs font-medium rounded max-sm:inline-block max-sm:max-w-full ${getGroupColor(cat.effectiveCategoryGroup ?? cat.categoryGroup)}`}>
                               {columns.group.value(cat)}
                             </span>
                           </td>

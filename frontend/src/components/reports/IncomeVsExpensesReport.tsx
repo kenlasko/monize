@@ -18,7 +18,8 @@ import {
 } from "recharts";
 import { parseISO } from "date-fns";
 import { builtInReportsApi } from "@/lib/built-in-reports";
-import { IncomeExpensePeriodItem } from "@/types/built-in-reports";
+import type { IncomeExpenseCategoryGroupBucket, IncomeExpensePeriodItem } from "@/types/built-in-reports";
+import { categoryGroupSearchTerm } from "@/lib/custom-report-links";
 import type { Account } from "@/types/account";
 import { accountsApi } from "@/lib/accounts";
 import { usePersistedAccountFilter } from "@/hooks/usePersistedAccountFilter";
@@ -47,6 +48,9 @@ import { useTagKeys } from "@/hooks/useTagKeys";
 import { TagKeyBreakdownSelect } from "@/components/reports/TagKeyBreakdownSelect";
 import { TagKeyBreakdownBuckets } from "@/components/reports/TagKeyBreakdownBuckets";
 import { IncludeTaggedTransfersToggle } from "@/components/reports/IncludeTaggedTransfersToggle";
+import { IncomeVsExpensesGroupTable } from "@/components/reports/IncomeVsExpensesGroupTable";
+import { ReportCategoryGroupControls } from "@/components/reports/ReportCategoryGroupControls";
+import { useReportCategoryGroups } from "@/hooks/useReportCategoryGroups";
 import { IncomeVsExpensesSummaryCards } from "@/components/reports/IncomeVsExpensesSummaryCards";
 import { TaggedBalanceTooltip, type BalanceTooltipEntry } from "@/components/reports/TaggedBalanceTooltip";
 import { periodBalanceFields, taggedBalanceWindow } from "@/lib/tagged-balance";
@@ -136,6 +140,8 @@ export function IncomeVsExpensesReport() {
   const { defaultCurrency } = useExchangeRates();
   const [viewType, setViewType] = useState<'bar' | 'table'>('bar');
   const tagKeys = useTagKeys();
+  const groupFilter = useReportCategoryGroups();
+  const { groupIds, groupIdsKey, byGroup } = groupFilter;
   const [tagKey, setTagKey] = useState('');
   // Which tag-key bucket is selected. Owned here so the main chart can follow
   // the tab; TagKeyBreakdownBuckets is controlled by it.
@@ -200,9 +206,11 @@ export function IncomeVsExpensesReport() {
             ...(breakdownKey && transferScope.accountIds
               ? { transferScopeAccountIds: transferScope.accountIds }
               : {}),
+            ...(groupIds.length > 0 ? { categoryGroupIds: groupIds } : {}),
+            ...(byGroup ? { groupBy: 'categoryGroup' as const } : {}),
           })
         : Promise.resolve(null),
-    [isValid, rangeStart, rangeEnd, breakdownKey, accountIdsKey, scopeKey],
+    [isValid, rangeStart, rangeEnd, breakdownKey, accountIdsKey, scopeKey, groupIdsKey, byGroup],
   );
 
   // The bucket the breakdown card shows, and so the one whose tagged flows the
@@ -373,6 +381,15 @@ export function IncomeVsExpensesReport() {
   // come to run two slightly different pushes.
   const openMonth = (row: ChartDataItem) =>
     router.push(buildReportRegisterHref(selectedAccountIds, { startDate: row.monthStart, endDate: row.monthEnd }));
+  // A group row opens the report's accounts and whole window, searched to the
+  // group by name (`group:="Name"`, No group `-group:*`), the term a custom
+  // report's group row uses; none where the search cannot say it exactly.
+  const groupDrillHref = (group: IncomeExpenseCategoryGroupBucket): string | null => {
+    const term = categoryGroupSearchTerm(group.categoryGroupId ?? 'none', group.categoryGroupName ?? undefined);
+    return term
+      ? buildReportRegisterHref(selectedAccountIds, { search: term, startDate: rangeStart || undefined, endDate: rangeEnd })
+      : null;
+  };
 
   const handleExportPdf = async () => {
     const { exportToPdf } = await import("@/lib/pdf-export");
@@ -407,6 +424,20 @@ export function IncomeVsExpensesReport() {
     // The totals are subtotals when a row was left out; the file says so, as the screen does.
     const note = partialDataNoticeText(t, { ...completeness, displayCurrency: reportingCurrency });
     const withNote = (rows: CsvValue[][]) => (note ? [...rows, [], [note]] : rows);
+    if (byGroup) {
+      const rows = (response?.categoryGroups ?? []).map((g) => [
+        g.categoryGroupName ?? t('categoryGroupReport.noGroup'),
+        g.totals.knownIncome,
+        g.totals.knownExpenses,
+        g.totals.knownNet,
+      ]);
+      exportToCsv(
+        'income-vs-expenses-by-group',
+        [t('categoryGroupReport.csvColGroup'), t('incomeVsExpenses.colIncome'), t('incomeVsExpenses.colExpenses'), t('categoryGroupReport.colNet')],
+        withNote(rows),
+      );
+      return;
+    }
     if (balanceView) {
       // Same columns, same order as the table: Income, Tagged inflows,
       // Expenses, Tagged outflows (only when there are some), Balance, Balance %.
@@ -498,12 +529,15 @@ export function IncomeVsExpensesReport() {
             customEndDate={endDate}
             onCustomEndDateChange={setEndDate}
           />
-          <div className="flex items-center gap-4">
-            <ChartViewToggle
-              value={viewType}
-              onChange={(v) => setViewType(v as 'bar' | 'table')}
-              options={['bar', 'table']}
-            />
+          <div className="flex flex-wrap items-center gap-4">
+            <ReportCategoryGroupControls state={groupFilter} />
+            {!byGroup && (
+              <ChartViewToggle
+                value={viewType}
+                onChange={(v) => setViewType(v as 'bar' | 'table')}
+                options={['bar', 'table']}
+              />
+            )}
             <TagKeyBreakdownSelect tagKeys={tagKeys} value={tagKey} onChange={setTagKey} />
             {showFlows && (
               <IncludeTaggedTransfersToggle checked={balanceView} onChange={setIncludeTransfersPref} />
@@ -528,6 +562,15 @@ export function IncomeVsExpensesReport() {
           <ReportError onRetry={reload} />
         ) : chartData.length === 0 ? (
           <EmptyState title={t('incomeVsExpenses.noData')} />
+        ) : byGroup ? (
+          <IncomeVsExpensesGroupTable
+            groups={response?.categoryGroups ?? []}
+            totals={response!.totals}
+            completeness={completeness}
+            reportingCurrency={reportingCurrency}
+            drillHref={groupDrillHref}
+            onDrill={(href) => router.push(href)}
+          />
         ) : viewType === 'table' ? (
           <IncomeVsExpensesTable
             rows={sortedTableData}

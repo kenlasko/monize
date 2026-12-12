@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Retenues salariales",
         "description": "Fixez des maximums annuels pour des retenues comme la pension et l'assurance-emploi, et laissez la paie cesser de les prélever une fois le maximum atteint."
+      },
+      "taxForms": {
+        "title": "Formulaires et lignes fiscaux",
+        "description": "Définissez les formulaires fiscaux sur lesquels vous déclarez et leurs lignes, et voyez combien de catégories utilisent chacun. Suggérez les catégories à inclure dans les rapports fiscaux."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "Échec de la création de la règle de retenue",
       "updateFailed": "Échec de la mise à jour de la règle de retenue",
       "deleteFailed": "Échec de la suppression de la règle de retenue"
+    }
+  },
+  "forms": {
+    "title": "Formulaires et lignes fiscaux",
+    "subtitle": "Les formulaires sur lesquels vous déclarez et leurs lignes. Les catégories pointent vers un formulaire et une ligne.",
+    "backToTaxes": "Retour aux Impôts",
+    "loading": "Chargement des formulaires fiscaux...",
+    "loadFailed": "Échec du chargement des formulaires fiscaux",
+    "formsHeading": "Formulaires",
+    "linesHeading": "Lignes",
+    "noFormSelected": "Sélectionnez un formulaire pour voir ses lignes.",
+    "noForms": "Aucun formulaire fiscal pour l'instant. Ajoutez-en un pour commencer.",
+    "noLines": "Ce formulaire n'a pas encore de lignes.",
+    "newFormLabel": "Nom du nouveau formulaire",
+    "formNameLabel": "Nom du formulaire",
+    "addForm": "Ajouter un formulaire",
+    "save": "Enregistrer",
+    "rename": "Renommer",
+    "renameAria": "Renommer {name}",
+    "deleteAria": "Supprimer {name}",
+    "edit": "Modifier",
+    "editAria": "Modifier la ligne {name}",
+    "delete": "Supprimer",
+    "close": "Fermer",
+    "categoryCount": "{count, plural, one {# catégorie} other {# catégories}}",
+    "lineNumberLabel": "Numéro de ligne",
+    "lineNameLabel": "Nom de la ligne",
+    "addLine": "Ajouter une ligne",
+    "lineNumberPlaceholder": "Numéro (facultatif)",
+    "nameRequired": "Le nom est requis",
+    "selectAria": "Afficher les lignes de {name}",
+    "toasts": {
+      "formCreated": "Formulaire ajouté",
+      "formRenamed": "Formulaire renommé",
+      "formDeleted": "Formulaire supprimé",
+      "formCreateFailed": "Échec de l'ajout du formulaire",
+      "formRenameFailed": "Échec du renommage du formulaire",
+      "formDeleteFailed": "Échec de la suppression du formulaire",
+      "lineCreated": "Ligne ajoutée",
+      "lineUpdated": "Ligne mise à jour",
+      "lineDeleted": "Ligne supprimée",
+      "lineCreateFailed": "Échec de l'ajout de la ligne",
+      "lineUpdateFailed": "Échec de la mise à jour de la ligne",
+      "lineDeleteFailed": "Échec de la suppression de la ligne"
+    },
+    "deleteForm": {
+      "title": "Supprimer le formulaire « {name} » ?",
+      "message": "Cela supprime aussi ses lignes.",
+      "inUseMessage": "{count, plural, one {# catégorie utilise} other {# catégories utilisent}} ce formulaire ou ses lignes. La suppression retire le formulaire et la ligne de {count, plural, one {cette catégorie} other {ces catégories}} ; {count, plural, one {elle conserve} other {elles conservent}} tout le reste.",
+      "confirm": "Supprimer le formulaire"
+    },
+    "deleteLine": {
+      "title": "Supprimer la ligne « {name} » ?",
+      "message": "La ligne sera retirée du formulaire.",
+      "inUseMessage": "{count, plural, one {# catégorie utilise} other {# catégories utilisent}} cette ligne. La suppression retire la ligne de {count, plural, one {cette catégorie} other {ces catégories}} ; {count, plural, one {elle conserve} other {elles conservent}} tout le reste.",
+      "confirm": "Supprimer la ligne"
+    },
+    "suggest": {
+      "button": "Suggérer des catégories fiscales",
+      "title": "Suggérer des catégories fiscales",
+      "description": "Ces catégories de dépenses semblent liées aux impôts d'après leur nom et ne figurent pas encore dans les rapports fiscaux. Cochez celles à inclure.",
+      "empty": "Aucune autre catégorie ne semble liée aux impôts.",
+      "loadFailed": "Échec du chargement des catégories",
+      "apply": "Inclure la sélection",
+      "applyCount": "Inclure {count, plural, one {# catégorie} other {# catégories}}",
+      "selectRowAria": "Inclure {name} dans les rapports fiscaux",
+      "applied": "{count, plural, one {# catégorie incluse} other {# catégories incluses}} dans les rapports fiscaux",
+      "applyFailed": "Échec de l'inclusion de {count, plural, one {# catégorie} other {# catégories}}",
+      "loading": "Recherche des catégories..."
     }
   }
 }

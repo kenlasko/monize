@@ -124,6 +124,36 @@ export const UNTAGGED_TAG_BUCKET_ID = "__untagged__";
  * exact same per-currency conversion and completeness path as the top-level
  * (All) figures (I4): one bucket's missing rate never blanks another's.
  */
+/**
+ * One effective category group of Income vs Expenses, asked for with
+ * `groupBy=categoryGroup` (docs/specs/category-tax-groups.md section
+ * 8.4): the figures of the rows whose category's effective group it is,
+ * through the same per-currency conversion and completeness path as the
+ * top-level figures, so the groups add up to them when every rate is known.
+ * A missing rate in one group's rows leaves only that group's period out.
+ */
+export class IncomeExpenseCategoryGroupBucket {
+  /** The group, or `null` for "No group" (and uncategorized rows). */
+  @ApiProperty({ example: "uuid-456", nullable: true })
+  categoryGroupId: string | null;
+
+  /** The group's name; `null` for "No group", which the client names. */
+  @ApiProperty({ example: "Household", nullable: true })
+  categoryGroupName: string | null;
+
+  @ApiProperty({ type: [IncomeExpensePeriodItem] })
+  data: IncomeExpensePeriodItem[];
+
+  @ApiProperty({ type: IncomeExpenseTotals })
+  totals: IncomeExpenseTotals;
+
+  @ApiProperty({ type: [String], example: [] })
+  missingCurrencies: string[];
+
+  @ApiProperty({ example: 0 })
+  excludedCount: number;
+}
+
 export class IncomeExpenseTagBucket {
   /** The tag's value, or {@link UNTAGGED_TAG_BUCKET_ID} for the reserved bucket. */
   @ApiProperty({ example: "household" })
@@ -225,4 +255,12 @@ export class IncomeVsExpensesResponse {
    */
   @ApiPropertyOptional({ type: [IncomeExpenseTagBucket] })
   buckets?: IncomeExpenseTagBucket[];
+
+  /**
+   * The figures by effective category group, named groups by name then "No
+   * group". Present only with `groupBy=categoryGroup`; the fields above keep
+   * describing the whole (filtered) window.
+   */
+  @ApiPropertyOptional({ type: [IncomeExpenseCategoryGroupBucket] })
+  categoryGroups?: IncomeExpenseCategoryGroupBucket[];
 }

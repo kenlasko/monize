@@ -39,6 +39,12 @@ describe("IsHiddenTableColumnsConstraint", () => {
     ).toBe(true);
   });
 
+  it("accepts the categories columns and refuses another kind's id there", () => {
+    expect(validator.validate({ categories: ["group", "tax"] })).toBe(true);
+    expect(validator.validate({ categories: ["status"] })).toBe(false);
+    expect(validator.validate({ transactions: ["group"] })).toBe(false);
+  });
+
   it("rejects arrays at the top level", () => {
     expect(validator.validate([])).toBe(false);
     expect(validator.validate([["refNumber"]])).toBe(false);

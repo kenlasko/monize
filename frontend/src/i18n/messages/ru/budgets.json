@@ -32,7 +32,8 @@
       "ANNUAL": "Ежегодный перенос"
     },
     "groupOptions": {
-      "none": "Нет",
+      "inherit": "Наследовать ({group})",
+      "inheritNone": "Наследовать (нет)",
       "NEED": "Нужды",
       "WANT": "Желания",
       "SAVING": "Сбережения"

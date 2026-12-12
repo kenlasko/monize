@@ -68,6 +68,15 @@ describe('SearchInterpretationLine', () => {
       term({ field: 'cat', op: 'contains', value: 'transfer', negated: true }),
       'not Category contains “transfer”',
     ],
+    // A value list: any one alternative matches.
+    [
+      term({ field: 'group', op: 'exact', value: 'Home', values: ['Home', 'Travel', 'Fixed costs'] }),
+      'Category group is “Home”, “Travel”, or “Fixed costs”',
+    ],
+    [
+      term({ field: 'payee', op: 'contains', value: 'cost', values: ['cost', 'hydro'], negated: true }),
+      'not Payee contains “cost” or “hydro”',
+    ],
   ])('describes %o', (echo, text) => {
     render(<SearchInterpretationLine interpretation={{ terms: [echo] }} />);
     expect(screen.getByRole('listitem')).toHaveTextContent(text);

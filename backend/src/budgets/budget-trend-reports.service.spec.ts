@@ -26,6 +26,7 @@ import {
   queryCategorySpendingBuckets,
 } from "./budget-spending.util";
 import { monthBuckets } from "../test-helpers/budget-spending-buckets";
+import { CATEGORY_TAX_DEFAULTS } from "../test-helpers/category-testing";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -112,6 +113,7 @@ describe("BudgetTrendReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-01"),
   };
 
@@ -128,6 +130,7 @@ describe("BudgetTrendReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-01"),
   };
 
@@ -144,6 +147,7 @@ describe("BudgetTrendReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-01"),
   };
 
@@ -160,6 +164,7 @@ describe("BudgetTrendReportsService", () => {
     categoryType: "expense",
     autoSign: null,
     isSystem: false,
+    ...CATEGORY_TAX_DEFAULTS,
     createdAt: new Date("2025-01-01"),
   };
 

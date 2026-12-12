@@ -210,6 +210,7 @@ describe("ToolExecutorService", () => {
     };
 
     categories = {
+      resolveCategoryGroupNames: jest.fn(),
       getLlmCategories: jest.fn().mockResolvedValue({
         categories: [
           {
@@ -819,6 +820,22 @@ describe("ToolExecutorService", () => {
           fxComplete: true,
           missingRatePairs: [],
         },
+      }),
+      getLlmTaxSummary: jest.fn().mockResolvedValue({
+        taxYear: {
+          year: 2026,
+          label: "2026",
+          startDate: "2026-01-01",
+          endDate: "2026-12-31",
+        },
+        currency: "USD",
+        fxComplete: true,
+        missingCurrencies: [],
+        totals: { deductible: 300 },
+        sections: [],
+        untrackedCategoryCount: 0,
+        categoryCount: 1,
+        truncated: false,
       }),
     };
 
@@ -2411,9 +2428,46 @@ describe("ToolExecutorService", () => {
         userId,
         "2026-01-01",
         "2026-01-31",
+        undefined,
       );
       expect(result.sources[0].type).toBe("report");
       expect(result.summary).toContain("spending_by_category");
+    });
+
+    it("generate_report resolves categoryGroups by name and passes the group-by", async () => {
+      categories.resolveCategoryGroupNames.mockResolvedValueOnce(["g1"]);
+      await service.execute(userId, "generate_report", {
+        type: "spending_by_category",
+        startDate: "2026-01-01",
+        endDate: "2026-01-31",
+        categoryGroups: ["essentials"],
+        groupBy: "categoryGroup",
+      });
+      expect(builtInReports.getSpendingByCategory).toHaveBeenCalledWith(
+        userId,
+        "2026-01-01",
+        "2026-01-31",
+        { categoryGroupIds: ["g1"], groupBy: "categoryGroup" },
+      );
+    });
+
+    it("generate_report refuses an unknown group name and a type without groups", async () => {
+      categories.resolveCategoryGroupNames.mockRejectedValueOnce(
+        new BadRequestException('No category group named "Nope".'),
+      );
+      const unknown = await service.execute(userId, "generate_report", {
+        type: "income_vs_expenses",
+        categoryGroups: ["Nope"],
+      });
+      expect(unknown.isError).toBe(true);
+      expect(unknown.summary).toContain("Nope");
+      const wrongType = await service.execute(userId, "generate_report", {
+        type: "monthly_trend",
+        categoryGroups: ["Essentials"],
+      });
+      expect(wrongType.isError).toBe(true);
+      expect(builtInReports.getIncomeVsExpenses).not.toHaveBeenCalled();
+      expect(builtInReports.getMonthlySpendingTrend).not.toHaveBeenCalled();
     });
 
     it("generate_report names the missing rate and where to fix it in the summary (INV-FX-001)", async () => {
@@ -2439,6 +2493,52 @@ describe("ToolExecutorService", () => {
       expect(
         (result.data as { totalSpending: unknown }).totalSpending,
       ).toBeNull();
+    });
+
+    it("generate_report withholds a partial category group's total and names the group", async () => {
+      builtInReports.getSpendingByCategory.mockResolvedValueOnce({
+        data: [],
+        totalSpending: null,
+        knownSpending: 100,
+        currency: "USD",
+        missingCurrencies: ["JPY"],
+        excludedCount: 1,
+        categoryGroups: [
+          {
+            categoryGroupId: "g2",
+            categoryGroupName: "Travel",
+            total: 60,
+            missingCurrencies: ["JPY"],
+            excludedCount: 1,
+            categoryIds: ["c2"],
+          },
+          {
+            categoryGroupId: "g1",
+            categoryGroupName: "Home",
+            total: 40,
+            missingCurrencies: [],
+            excludedCount: 0,
+            categoryIds: ["c1"],
+          },
+        ],
+      });
+
+      const result = await service.execute(userId, "generate_report", {
+        type: "spending_by_category",
+        groupBy: "categoryGroup",
+      });
+
+      const groups = (
+        result.data as {
+          categoryGroups: { total: number | null; knownTotal?: number }[];
+        }
+      ).categoryGroups;
+      expect(groups[0]).toMatchObject({ total: null, knownTotal: 60 });
+      expect(groups[1]).toMatchObject({ total: 40 });
+      expect(groups[1]).not.toHaveProperty("knownTotal");
+      expect(result.summary).toContain(
+        "Group totals withheld for Travel: some of their rows had no exchange rate, and knownTotal is only the converted part.",
+      );
     });
 
     it("generate_report says a trading charge is also inside the investment gains (INV-CHARGE-006)", async () => {
@@ -2524,6 +2624,94 @@ describe("ToolExecutorService", () => {
       );
       expect(result.sources[0].type).toBe("anomalies");
       expect(result.summary).toContain("2 spending anomalies");
+    });
+
+    it("generate_report tax_summary passes the year and the user's day to the domain service", async () => {
+      jest.useFakeTimers({ now: new Date("2026-11-27T12:00:00Z") });
+      try {
+        const result = await service.execute(userId, "generate_report", {
+          type: "tax_summary",
+          year: "2025",
+        });
+        expect(builtInReports.getLlmTaxSummary).toHaveBeenCalledWith(
+          userId,
+          2025,
+          "2026-11-27",
+        );
+        expect(result.data).toEqual(
+          await builtInReports.getLlmTaxSummary.mock.results[0].value,
+        );
+        expect(result.sources[0]).toEqual({
+          type: "report",
+          description: "Built-in report: tax_summary 2026",
+          dateRange: "2026-01-01 to 2026-12-31",
+        });
+        expect(result.summary).toBe(
+          "Tax Summary for tax year 2026 (2026-01-01 to 2026-12-31), 1 tax-included category in USD.",
+        );
+
+        await service.execute(userId, "generate_report", {
+          type: "tax_summary",
+        });
+        expect(builtInReports.getLlmTaxSummary).toHaveBeenLastCalledWith(
+          userId,
+          undefined,
+          "2026-11-27",
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("generate_report tax_summary keeps a withheld total null and says so, naming the pair", async () => {
+      const withheld = {
+        taxYear: {
+          year: 2025,
+          label: "2025-2026",
+          startDate: "2025-04-06",
+          endDate: "2026-04-05",
+        },
+        currency: "CAD",
+        fxComplete: false,
+        missingCurrencies: ["EUR"],
+        totals: { deductible: null },
+        knownSubtotals: { deductible: 400 },
+        sections: [],
+        untrackedCategoryCount: 4,
+        uncountedTransferCount: 2,
+        categoryCount: 70,
+        truncated: true,
+        omittedCategories: 10,
+      };
+      builtInReports.getLlmTaxSummary.mockResolvedValueOnce(withheld);
+
+      const result = await service.execute(userId, "generate_report", {
+        type: "tax_summary",
+        year: 2025,
+      });
+
+      expect(result.data).toEqual(withheld);
+      expect(result.summary).toContain(
+        "Totals withheld: no exchange rate for EUR->CAD; add it under Currencies.",
+      );
+      expect(result.summary).toContain(
+        "The 60 largest categories are listed; every total includes the rest.",
+      );
+      expect(result.summary).toContain(
+        "4 categories with activity are not included on tax reports.",
+      );
+      expect(result.summary).toContain(
+        "2 deductible or credit transfers are not counted because the money did not go into one of the user's accounts marked tax-advantaged (an account setting).",
+      );
+    });
+
+    it("generate_report tax_summary refuses a year out of range before reading", async () => {
+      const result = await service.execute(userId, "generate_report", {
+        type: "tax_summary",
+        year: 1800,
+      });
+      expect(result.isError).toBe(true);
+      expect(builtInReports.getLlmTaxSummary).not.toHaveBeenCalled();
     });
 
     it("generate_report type month_comparison delegates to getMonthlyComparison", async () => {

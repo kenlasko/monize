@@ -1,6 +1,7 @@
 import { fakeMnyDatabase } from "./__fixtures__/fake-mny-database";
 import { readMnyFixture } from "./__fixtures__/mny-fixtures";
 import {
+  categoryAttributesSummary,
   inspect,
   mappingSummary,
   parseInspectArgs,
@@ -275,5 +276,60 @@ describe("inspect", () => {
     const lines = inspect(file, { rows: 5 });
 
     expect(lines).toContain("performance:");
+  });
+});
+
+describe("categoryAttributesSummary", () => {
+  it("reports groups, marks and US tax lines on a Money Plus file", () => {
+    const lines = categoryAttributesSummary(
+      readMnyTables(openMnyFile(readMnyFixture("money2008"))),
+    );
+
+    expect(lines[0]).toBe("category attributes:");
+    expect(lines).toContain("  locale (lcid):   1033 (tax catalogue: US)");
+    expect(lines).toContain(
+      "  marks:           NEED x69, WANT x31, IRREGULAR_INCOME x17, REGULAR_INCOME x9",
+    );
+    expect(lines).toContain(
+      "  tax categories:  43 (TAXABLE_INCOME x19, DEDUCTIBLE x18, TAX_PAID x6); 43 with Include on Tax Reports",
+    );
+    expect(lines).toContain("  tax lines:       26");
+    expect(lines).toContain(
+      "  TXSRC rows:      39 linked, 0 for categories not imported, 9 of another srct",
+    );
+    expect(lines).toContain("  warnings:        none");
+  });
+
+  it("reports neutral lines on a file with no catalogue", () => {
+    const lines = categoryAttributesSummary(
+      readMnyTables(openMnyFile(readMnyFixture("money2000De"))),
+    );
+
+    expect(lines).toContain(
+      "  locale (lcid):   3079 (tax catalogue: none, neutral lines)",
+    );
+    expect(lines).toContain(
+      "  tax forms:       1 (Microsoft Money tax lines x41)",
+    );
+    expect(lines).toContain("  tax lines:       21");
+    expect(lines.some((line) => /^ {4}neutralTaxLine +21 /.test(line))).toBe(
+      true,
+    );
+  });
+
+  it("says when the Money version has no TXSRC", () => {
+    const lines = categoryAttributesSummary(
+      readMnyTables(openMnyFile(readMnyFixture("money99"))),
+    );
+
+    expect(lines).toContain(
+      "  TXSRC rows:      no TXSRC table in this Money version",
+    );
+  });
+
+  it("is part of the full report", () => {
+    const lines = inspect(readMnyFixture("money2002"), { rows: 5 });
+
+    expect(lines).toContain("category attributes:");
   });
 });

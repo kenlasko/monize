@@ -389,7 +389,28 @@
     "reassignOwnerOnly": "取引を別のカテゴリに移動できるのは所有者のみです",
     "inUse": "カテゴリ「{{ name }}」は削除できません。まだ {{ summary }} で使われています。先にこれらを再割り当てするか削除してください。",
     "typeChangeHeldByInvestmentCharge": "{{ name }} は支出カテゴリのままにする必要があります。投資取引の手数料または税金が使用しています。先にそれらの費用を再割り当てしてください。",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} は収入カテゴリのままにする必要があります。投資の分配金がその収入をこのカテゴリで計上しています。先にそれらの分配金を再割り当てしてください。"
+    "typeChangeHeldByInvestmentIncome": "{{ name }} は収入カテゴリのままにする必要があります。投資の分配金がその収入をこのカテゴリで計上しています。先にそれらの分配金を再割り当てしてください。",
+    "abbreviationTaken": "略称「{{ abbreviation }}」は{{ name }}で既に使われています",
+    "abbreviationTakenGeneric": "略称「{{ abbreviation }}」は別のカテゴリで既に使われています",
+    "budgetMarkMismatch": "{{ mark }}は{{ type }}カテゴリの予算区分ではありません。{{ allowed }}のいずれかを使用してください",
+    "taxTreatmentMismatch": "{{ treatment }}は{{ type }}カテゴリの税務上の扱いではありません。{{ allowed }}のいずれかを使用してください",
+    "taxPercentageNotAllowed": "税額の割合は、控除対象または税額控除の扱いにのみ適用されます",
+    "taxFormLineNeedsForm": "税務フォームの行にはその税務フォームが必要です",
+    "taxFormLineMismatch": "税務フォームの行{{ id }}は、このカテゴリの税務フォームに属していません"
+  },
+  "taxForms": {
+    "notFound": "税務フォーム{{ id }}が見つかりません",
+    "lineNotFound": "税務フォームの行{{ id }}が見つかりません",
+    "nameConflict": "「{{ name }}」という税務フォームは既に存在します",
+    "lineConflict": "このフォームには、行番号「{{ lineNumber }}」の行「{{ name }}」が既にあります",
+    "inUse": "{{ count }}件のカテゴリがこの税務フォームを使用しています。クリアするには clearReferences=true を指定して削除してください",
+    "lineInUse": "{{ count }}件のカテゴリがこの税務フォームの行を使用しています。クリアするには clearReferences=true を指定して削除してください"
+  },
+  "categoryGroups": {
+    "notFound": "カテゴリグループ{{ id }}が見つかりません",
+    "inReports": "{{ count }} 件の保存済みカスタムレポートがこのグループで絞り込んでいます。フィルターから外すには clearReferences=true を指定して削除してください",
+    "nameConflict": "「{{ name }}」というカテゴリグループは既に存在します",
+    "unknownName": "「{{ name }}」というカテゴリグループはありません。list_categories が返すグループ名、または「No group」を使用してください"
   },
   "common": {
     "invalidUuid": "無効なUUID：{{ id }}",

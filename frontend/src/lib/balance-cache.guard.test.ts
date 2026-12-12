@@ -67,6 +67,11 @@ export const MOVES_NO_MONEY: readonly Classified[] = [
   { route: /^\/calendar\//, why: 'calendar day notes' },
   { route: /^\/backup\/(?!restore(?:\/keep-original-uuids)?$)/, why: 'backup exports and settings (a restore invalidates)' },
   { route: /^\/tags(\/:x)?$/, why: 'a tag; a row keeps its amount, account, category and status' },
+  { route: /^\/category-groups(\/:x)?$/, why: "a named category group; a row keeps its amount, account and category" },
+  {
+    route: /^\/tax-forms(\/:x(\/lines(\/:x)?)?)?$/,
+    why: "tax forms and lines, and a category's link to them; a row keeps its amount, account and category",
+  },
   { route: /^\/institutions/, why: 'institution names, logos and account grouping' },
   {
     route: /^\/categories(\/:x|\/import-defaults|\/joint\/:x)?$/,

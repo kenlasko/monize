@@ -24,6 +24,7 @@ The older route is to export one QIF file per account from Microsoft Money and i
 | **Effort** | One file, one upload | One export per account (two per investment account), then mapping each file |
 | **Transfers** | Linked using Money's own record of which two rows are the two sides | Matched by name and amount; import order matters |
 | **Splits** | Imported | Imported (requires "Loose QIF") |
+| **Category tax settings** | Include on Tax Reports, tax form, line and copy (US and Canada) | `T` flag and US TXF tax schedule (`R`) only; an unknown number becomes a neutral line |
 | **Closed accounts** | Imported, and stay closed | Must be reopened in Money before they can be exported |
 | **Price history** | Imported | Not available |
 | **Exchange rates** | Imported | Not in QIF -- cross-currency transfers need manual fixing |
@@ -168,6 +169,7 @@ With **Start fresh** ticked, **Start import** first opens **Remove Existing Data
 | **Savings goals** | No equivalent entity |
 | **Attachments** | Files embedded in the Money file |
 | **Categories deeper than two levels** | Flattened into `Parent:Child` names; Monize's category tree is two levels deep |
+| **Tax-deferred account setting** | Money's file has a column for it, but which one has not been confirmed from a real file, so every account arrives unmarked. Turn on **Tax-advantaged** on your RRSP, IRA or similar account after the import, or the [Tax Summary](reports.md#tax-summary) leaves out contributions into it |
 
 ### Known Limitations
 

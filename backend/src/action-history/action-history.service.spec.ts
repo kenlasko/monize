@@ -4724,6 +4724,330 @@ describe("ActionHistoryService", () => {
       expect(fields).not.toHaveProperty("isIncome");
     });
 
+    it("clears, in the undo's transaction, a budget mark the restored type does not take (CT-1)", async () => {
+      const action = {
+        ...mockAction,
+        entityType: "category",
+        action: "update",
+        entityId: "cat-1",
+        beforeData: { name: "Bonus", parentId: "salary" },
+        afterData: { name: "Bonus", parentId: "groceries" },
+      };
+      mockRepository.findOne.mockResolvedValue(action);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockImplementation((sql: string) =>
+        Promise.resolve(
+          String(sql).includes("FOR UPDATE OF c")
+            ? [
+                {
+                  id: "cat-1",
+                  name: "Bonus",
+                  category_type: "income",
+                  budget_mark: "NEED",
+                },
+              ]
+            : [],
+        ),
+      );
+
+      await service.undo(userId);
+
+      const clear = mockQueryRunner.query.mock.calls.find(([sql]: [string]) =>
+        String(sql).startsWith("UPDATE categories SET budget_mark = NULL"),
+      );
+      expect(clear?.[1]).toEqual(["cat-1", userId, "NEED"]);
+    });
+
+    describe("an edit that applied its tax fields to the subcategories", () => {
+      const FORM_A = "form-a";
+      const LINE_A = "line-a";
+      const FORM_GONE = "form-gone";
+      const tax = (over: Record<string, unknown> = {}) => ({
+        taxInclude: false,
+        taxTreatment: null,
+        taxPercentage: null,
+        taxFormId: null,
+        taxFormLineId: null,
+        taxFormCopy: null,
+        ...over,
+      });
+      const parentNew = tax({
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxPercentage: 50,
+        taxFormId: FORM_A,
+        taxFormLineId: LINE_A,
+        taxFormCopy: "2",
+      });
+      const action = (isUndone: boolean) => ({
+        ...mockAction,
+        entityType: "category",
+        action: "update",
+        entityId: "parent",
+        isUndone,
+        beforeData: {
+          name: "Home",
+          ...tax(),
+          descendantTax: [
+            {
+              id: "kid-1",
+              ...tax({
+                taxInclude: true,
+                taxTreatment: "INFORMATIONAL",
+                taxFormId: FORM_A,
+                taxFormLineId: LINE_A,
+                taxFormCopy: "1",
+              }),
+            },
+            {
+              id: "kid-2",
+              ...tax({
+                taxInclude: true,
+                taxTreatment: "CREDIT",
+                taxPercentage: 15,
+                taxFormId: FORM_GONE,
+                taxFormLineId: "line-gone",
+              }),
+            },
+          ],
+        },
+        afterData: {
+          name: "Home",
+          ...parentNew,
+          descendantTax: [
+            { id: "kid-1", ...parentNew },
+            { id: "kid-2", ...parentNew },
+          ],
+        },
+      });
+      // The batched write's columns, read back as one tuple per descendant:
+      // [id, user, include, treatment, percentage, form, line, copy].
+      const descendantWrites = () =>
+        mockQueryRunner.query.mock.calls
+          .filter(([sql]: [string]) =>
+            String(sql).includes("SET tax_include = v.tax_include"),
+          )
+          .flatMap(([, params]: [string, unknown[]]) => {
+            const [user, ids, ...columns] = params as [
+              string,
+              string[],
+              ...unknown[][],
+            ];
+            return ids.map((id, i) => [
+              id,
+              user,
+              ...columns.map((column) => column[i]),
+            ]);
+          });
+      let typeOf: (id: string) => string | null = () => "expense";
+
+      beforeEach(() => {
+        typeOf = () => "expense";
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.query.mockImplementation(
+          (sql: string, params: unknown[] = []) => {
+            const q = String(sql);
+            if (q.startsWith("SELECT id, category_type FROM categories")) {
+              return Promise.resolve(
+                (params[1] as string[]).flatMap((id) => {
+                  const type = typeOf(id);
+                  return type ? [{ id, category_type: type }] : [];
+                }),
+              );
+            }
+            // The batched reads bind the user first and an id list second;
+            // the category's own snapshot check binds the id first.
+            if (q.includes("FROM tax_forms")) {
+              const ids = Array.isArray(params[1]) ? params[1] : [params[0]];
+              return Promise.resolve(
+                ids.includes(FORM_A) ? [{ id: FORM_A }] : [],
+              );
+            }
+            if (q.includes("FROM tax_form_lines")) {
+              const ids = Array.isArray(params[1]) ? params[1] : [params[0]];
+              return Promise.resolve(
+                ids.includes(LINE_A)
+                  ? [{ id: LINE_A, tax_form_id: FORM_A }]
+                  : [],
+              );
+            }
+            return Promise.resolve([]);
+          },
+        );
+      });
+
+      it("restores every descendant in a fixed number of statements", async () => {
+        mockRepository.findOne.mockResolvedValue(action(false));
+        const before = mockQueryRunner.query.mock.calls.length;
+
+        await service.undo(userId);
+
+        const descendantSql = mockQueryRunner.query.mock.calls
+          .slice(before)
+          .map(([sql]: [string]) => String(sql))
+          .filter(
+            (sql: string) =>
+              sql.includes("= ANY($2::uuid[])") ||
+              sql.includes("SET tax_include = v.tax_include"),
+          );
+        // One lock, one read each of the forms and lines, one write: four,
+        // not three to five per descendant.
+        expect(descendantSql).toHaveLength(4);
+        expect(descendantSql[0]).toContain("ORDER BY id");
+        expect(descendantSql[0]).toContain("FOR UPDATE");
+      });
+
+      it("undo restores each descendant's own fields, dropping a form deleted since", async () => {
+        mockRepository.findOne.mockResolvedValue(action(false));
+
+        await service.undo(userId);
+
+        const [, , fields] = mockQueryRunner.manager.update.mock.calls.find(
+          ([, id]: [unknown, string]) => id === "parent",
+        );
+        expect(fields).not.toHaveProperty("descendantTax");
+        expect(fields).toMatchObject({ taxInclude: false, taxFormId: null });
+        expect(descendantWrites()).toEqual([
+          ["kid-1", userId, true, "INFORMATIONAL", null, FORM_A, LINE_A, "1"],
+          ["kid-2", userId, true, "CREDIT", 15, null, null, null],
+        ]);
+      });
+
+      it("redo writes the category's new fields to the same descendants again", async () => {
+        mockRepository.findOne.mockResolvedValue(action(true));
+
+        await service.redo(userId);
+
+        const [, , fields] = mockQueryRunner.manager.update.mock.calls.find(
+          ([, id]: [unknown, string]) => id === "parent",
+        );
+        expect(fields).not.toHaveProperty("descendantTax");
+        expect(fields).toMatchObject({ taxInclude: true, taxFormId: FORM_A });
+        const write = (id: string) => [
+          id,
+          userId,
+          true,
+          "DEDUCTIBLE",
+          50,
+          FORM_A,
+          LINE_A,
+          "2",
+        ];
+        expect(descendantWrites()).toEqual([write("kid-1"), write("kid-2")]);
+      });
+
+      it("skips a descendant deleted since, and clears a treatment its type no longer takes", async () => {
+        mockRepository.findOne.mockResolvedValue(action(false));
+        typeOf = (id) => (id === "kid-1" ? null : "income");
+
+        await service.undo(userId);
+
+        expect(descendantWrites()).toEqual([
+          ["kid-2", userId, true, null, null, null, null, null],
+        ]);
+      });
+    });
+
+    describe("a move that cleared its descendants' marks and treatments (CT-1)", () => {
+      const action = (isUndone: boolean) => ({
+        ...mockAction,
+        entityType: "category",
+        action: "update",
+        entityId: "health",
+        isUndone,
+        beforeData: {
+          name: "Health",
+          parentId: null,
+          categoryType: "expense",
+          clearedDescendants: [
+            {
+              id: "dental",
+              field: "taxTreatment",
+              previous: "DEDUCTIBLE",
+              previousPercentage: 50,
+            },
+            { id: "vision", field: "budgetMark", previous: "NEED" },
+            { id: "gone", field: "budgetMark", previous: "WANT" },
+            { id: "retyped", field: "budgetMark", previous: "SAVING" },
+          ],
+        },
+        afterData: {
+          name: "Health",
+          parentId: "salary",
+          categoryType: "income",
+        },
+      });
+      const restoreWrites = () =>
+        mockQueryRunner.query.mock.calls
+          .filter(([sql]: [string]) =>
+            String(sql).includes("SET budget_mark = CASE"),
+          )
+          .flatMap(([, params]: [string, unknown[]]) => {
+            const [user, ids, ...columns] = params as [
+              string,
+              string[],
+              ...unknown[][],
+            ];
+            return ids.map((id, i) => [
+              id,
+              user,
+              ...columns.map((column) => column[i]),
+            ]);
+          });
+
+      beforeEach(() => {
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.query.mockImplementation(
+          (sql: string, params: unknown[] = []) => {
+            if (String(sql).startsWith("SELECT id, category_type FROM")) {
+              return Promise.resolve(
+                (params[1] as string[]).flatMap((id) =>
+                  id === "gone"
+                    ? []
+                    : [
+                        {
+                          id,
+                          category_type:
+                            id === "retyped" ? "income" : "expense",
+                        },
+                      ],
+                ),
+              );
+            }
+            return Promise.resolve([]);
+          },
+        );
+      });
+
+      it("undo writes each cleared value back where the restored type takes it, with its percentage", async () => {
+        mockRepository.findOne.mockResolvedValue(action(false));
+
+        await service.undo(userId);
+
+        const [, , fields] = mockQueryRunner.manager.update.mock.calls.find(
+          ([, id]: [unknown, string]) => id === "health",
+        );
+        expect(fields).not.toHaveProperty("clearedDescendants");
+        // [id, user, setMark, mark, setTreatment, treatment, percentage]
+        expect(restoreWrites()).toEqual([
+          ["dental", userId, false, null, true, "DEDUCTIBLE", 50],
+          ["vision", userId, true, "NEED", false, null, null],
+        ]);
+      });
+
+      it("redo writes nothing back; the move's clear runs again", async () => {
+        mockRepository.findOne.mockResolvedValue(action(true));
+
+        await service.redo(userId);
+
+        expect(restoreWrites()).toEqual([]);
+        const clears = mockQueryRunner.query.mock.calls.filter(
+          ([sql]: [string]) => String(sql).includes("FOR UPDATE OF c"),
+        );
+        expect(clears.length).toBeGreaterThanOrEqual(2);
+      });
+    });
+
     it("undoes an account edit without writing derived or lifecycle columns back (A26-H06)", async () => {
       const action = {
         ...mockAction,

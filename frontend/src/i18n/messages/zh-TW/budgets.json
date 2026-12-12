@@ -32,7 +32,8 @@
       "ANNUAL": "每年結轉"
     },
     "groupOptions": {
-      "none": "無",
+      "inherit": "繼承（{group}）",
+      "inheritNone": "繼承（無）",
       "NEED": "必需品",
       "WANT": "想要",
       "SAVING": "儲蓄"

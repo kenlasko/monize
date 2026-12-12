@@ -729,6 +729,9 @@
       "exclude": "Excluir todo lo que coincida con refund",
       "fieldContains": "El beneficiario contiene costco",
       "fieldExact": "El beneficiario es exactamente Costco",
+      "groupContains": "El grupo de categorías contiene costes fijos; pon entre comillas un nombre con espacios",
+      "noGroup": "Categoría sin grupo",
+      "groupAnyOf": "El grupo de categorías es exactamente Hogar o Viajes; une los nombres entre comillas con |",
       "reference": "Número de cheque o referencia exactamente 10",
       "wildcard": "La referencia empieza por 10",
       "amountOver": "Importe superior a 100",
@@ -759,10 +762,16 @@
     "empty": "{raw} (vacío, ignorado)",
     "status": "Estado es {value}",
     "any": "«{value}» en cualquier campo",
+    "listItem": "«{value}»",
+    "anyOf": {
+      "contains": "{field} contiene {values}",
+      "exact": "{field} es {values}"
+    },
     "fields": {
       "payee": "Beneficiario",
       "memo": "Nota",
       "cat": "Categoría",
+      "group": "Grupo de categorías",
       "tag": "Etiqueta",
       "account": "Cuenta",
       "ref": "Referencia",

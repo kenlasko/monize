@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "[XX-Payroll Deductions-XX]",
         "description": "[XX-Set yearly maximums on deductions such as pension and employment insurance, and let the paycheque stop collecting them once the maximum is reached.-XX]"
+      },
+      "taxForms": {
+        "title": "[XX-Tax forms & lines-XX]",
+        "description": "[XX-Define the tax forms you report on and their lines, and see how many categories use each. Suggest which categories to include on tax reports.-XX]"
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "[XX-Failed to create the deduction rule-XX]",
       "updateFailed": "[XX-Failed to update the deduction rule-XX]",
       "deleteFailed": "[XX-Failed to delete the deduction rule-XX]"
+    }
+  },
+  "forms": {
+    "title": "[XX-Tax forms & lines-XX]",
+    "subtitle": "[XX-The forms you report on and their lines. Categories point at a form and a line.-XX]",
+    "backToTaxes": "[XX-Back to Taxes-XX]",
+    "loading": "[XX-Loading tax forms...-XX]",
+    "loadFailed": "[XX-Failed to load tax forms-XX]",
+    "formsHeading": "[XX-Forms-XX]",
+    "linesHeading": "[XX-Lines-XX]",
+    "noFormSelected": "[XX-Select a form to see its lines.-XX]",
+    "noForms": "[XX-No tax forms yet. Add one to start.-XX]",
+    "noLines": "[XX-This form has no lines yet.-XX]",
+    "newFormLabel": "[XX-New form name-XX]",
+    "formNameLabel": "[XX-Form name-XX]",
+    "addForm": "[XX-Add form-XX]",
+    "save": "[XX-Save-XX]",
+    "rename": "[XX-Rename-XX]",
+    "renameAria": "[XX-Rename {name}-XX]",
+    "deleteAria": "[XX-Delete {name}-XX]",
+    "edit": "[XX-Edit-XX]",
+    "editAria": "[XX-Edit line {name}-XX]",
+    "delete": "[XX-Delete-XX]",
+    "close": "[XX-Close-XX]",
+    "categoryCount": "[XX-{count, plural, one {# category} other {# categories}}-XX]",
+    "lineNumberLabel": "[XX-Line number-XX]",
+    "lineNameLabel": "[XX-Line name-XX]",
+    "addLine": "[XX-Add line-XX]",
+    "lineNumberPlaceholder": "[XX-Number (optional)-XX]",
+    "nameRequired": "[XX-Name is required-XX]",
+    "selectAria": "[XX-Show lines of {name}-XX]",
+    "toasts": {
+      "formCreated": "[XX-Form added-XX]",
+      "formRenamed": "[XX-Form renamed-XX]",
+      "formDeleted": "[XX-Form deleted-XX]",
+      "formCreateFailed": "[XX-Failed to add the form-XX]",
+      "formRenameFailed": "[XX-Failed to rename the form-XX]",
+      "formDeleteFailed": "[XX-Failed to delete the form-XX]",
+      "lineCreated": "[XX-Line added-XX]",
+      "lineUpdated": "[XX-Line updated-XX]",
+      "lineDeleted": "[XX-Line deleted-XX]",
+      "lineCreateFailed": "[XX-Failed to add the line-XX]",
+      "lineUpdateFailed": "[XX-Failed to update the line-XX]",
+      "lineDeleteFailed": "[XX-Failed to delete the line-XX]"
+    },
+    "deleteForm": {
+      "title": "[XX-Delete form \"{name}\"?-XX]",
+      "message": "[XX-This also deletes its lines.-XX]",
+      "inUseMessage": "[XX-{count, plural, one {# category uses} other {# categories use}} this form or its lines. Deleting it clears the form and line from {count, plural, one {that category} other {those categories}}; they keep everything else.-XX]",
+      "confirm": "[XX-Delete form-XX]"
+    },
+    "deleteLine": {
+      "title": "[XX-Delete line \"{name}\"?-XX]",
+      "message": "[XX-The line will be removed from the form.-XX]",
+      "inUseMessage": "[XX-{count, plural, one {# category uses} other {# categories use}} this line. Deleting it clears the line from {count, plural, one {that category} other {those categories}}; they keep everything else.-XX]",
+      "confirm": "[XX-Delete line-XX]"
+    },
+    "suggest": {
+      "button": "[XX-Suggest tax categories-XX]",
+      "title": "[XX-Suggest tax categories-XX]",
+      "description": "[XX-These expense categories look tax related by name and are not on tax reports yet. Tick the ones to include.-XX]",
+      "empty": "[XX-No further categories look tax related.-XX]",
+      "loadFailed": "[XX-Failed to load categories-XX]",
+      "apply": "[XX-Include selected-XX]",
+      "applyCount": "[XX-Include {count, plural, one {# category} other {# categories}}-XX]",
+      "selectRowAria": "[XX-Include {name} on tax reports-XX]",
+      "applied": "[XX-{count, plural, one {# category included} other {# categories included}} on tax reports-XX]",
+      "applyFailed": "[XX-Failed to include {count, plural, one {# category} other {# categories}}-XX]",
+      "loading": "[XX-Finding categories...-XX]"
     }
   }
 }

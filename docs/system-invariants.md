@@ -62,6 +62,7 @@ implied.
 | INV-IMPORT-004 | A possible duplicate is never written without the person's decision | enforced |
 | INV-IMPORT-005 | A KMyMoney transaction is written at most once per sync file | partial |
 | INV-IMPORT-006 | A KMyMoney sync never overwrites a Monize change | partial |
+| INV-IMPORT-007 | An import never invents a tax meaning it cannot resolve | enforced |
 | INV-BANKSYNC-001 | A bank transaction is imported into a Monize account at most once | partial |
 | INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
@@ -237,6 +238,14 @@ implied.
 | INV-CATEGORY-002 | A category write on a transfer sets both of its legs, the writer's leg only across two owners | enforced |
 | INV-CATEGORY-003 | A category's type is its parent's, and `category_type` is the only statement of it | partial |
 | INV-CATEGORY-004 | An expense is a category of type expense, never one that is merely not income | enforced |
+| INV-CATEGORY-005 | A category's budget mark and tax treatment fit its type | enforced |
+| INV-CATEGORY-006 | A category's tax line belongs to its tax form | enforced |
+| INV-CATEGORY-007 | A tax percentage exists only on a deductible or credit treatment | enforced |
+| INV-CATEGORY-008 | Unticking Include on Tax Reports keeps the tax settings | enforced |
+| INV-CATEGORY-009 | An abbreviation names one category of its owner | enforced |
+| INV-CATEGORY-010 | A budget line's effective group is computed in one place | enforced |
+| INV-CATEGORY-011 | Groups, forms and lines are the ledger owner's reference data, read by a joint grantee | enforced |
+| INV-TAXSUM-001 | The Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category; a deductible or credit one only into a tax-advantaged account | enforced |
 | INV-CHARGE-001 | `commission` equals the sum of the row's charge lines, and only an action that takes lines owns any | enforced |
 | INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | enforced |
 | INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | enforced |
@@ -572,6 +581,32 @@ share transfer of spec 5.6 is covered by unit cases only (kmy-sync-session.spec.
 with no investment file driven through the job; and that `current_balance`
 before the post-commit recompute equals the recompute's is shown per delta in
 kmy-sync-update.spec.ts, not asserted on a real account between the two.
+
+### INV-IMPORT-007 -- an import never invents a tax meaning it cannot resolve
+
+```text
+Statement           A Money or QIF import writes a tax form and line from a refnum only through the catalogue of the file's own edition. A file with no catalogue, or a refnum the catalogue lacks, keeps the grouping under neutral names and a warning.
+Source of truth     DHD.lcid, TXSRC.txn, backend/src/import/mny/model/money-tax-lines.ts.
+Enforcement         moneyTaxCatalogueFor(lcid) returns a catalogue for 1033 (US) and 4105 (US
+                    and CA) only. Any other lcid, or an unlisted refnum, becomes a line named
+                    "Line <txn>" with external_ref MNY:<lcid>:<txn> on the one form "Microsoft
+                    Money tax lines", and the warning neutralTaxLine (map-category-attributes.ts,
+                    write-category-attributes.ts). qif-category-tax.ts resolves a QIF R against
+                    the US and CA catalogues together (the ranges are disjoint) and does the
+                    same for an R that is no known refnum. The treatment of a neutral line follows the category
+                    type alone.
+Concurrency scope   per import job
+Retry semantics     Re-importing reuses the same form and lines (find-or-create by name).
+Crash semantics     One transaction with the import.
+Failure response    import report warning, not a refusal
+Required tests      Integration: mny-import-category-attributes.integration.spec.ts
+                    ("sample-money2000-de.mny (no catalogue)": 21 lines on one neutral form, and
+                    reused on a second import); import-qif-category-tax.integration.spec.ts.
+                    Unit: write-category-attributes.spec.ts, qif-category-tax.spec.ts.
+Status              enforced
+```
+
+Plan: CT-8.
 
 ## Bank sync
 
@@ -10703,6 +10738,236 @@ The violation was latent: while no Transfer category exists, "not income" and
 "expense" pick the same categories. From the first Transfer category on, every
 reader the sweep missed would count it as spending; the sweep and the two scans
 close that.
+
+### INV-CATEGORY-005 -- a category's mark and tax treatment fit its type
+
+```text
+Statement           A category's budget mark and tax treatment are values its type takes (plan section 6). Income takes REGULAR_INCOME or IRREGULAR_INCOME and TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL; expense takes NEED, WANT or SAVING and DEDUCTIBLE, CREDIT, TAX_PAID or INFORMATIONAL; transfer takes NEED, WANT or SAVING and DEDUCTIBLE, CREDIT or INFORMATIONAL.
+Source of truth     categories.category_type, categories.budget_mark, categories.tax_treatment.
+Enforcement         Service validation, no database constraint (the CHECKs
+                    chk_categories_budget_mark and chk_categories_tax_treatment only bound the
+                    value set, not the pairing with the type). assertBudgetMarkFits and
+                    assertTaxTreatmentFits in backend/src/categories/category-classification.ts
+                    refuse a misfit write with 400. A move or type change re-types the subtree
+                    and then clearUnfitBudgetMarks and clearUnfitTaxTreatments clear, in the same
+                    transaction, the marks and treatments that no longer fit on the root and its
+                    descendants; the response lists what was cleared and the undo snapshot
+                    restores it (category-undo-snapshot.ts). The Money import and QIF import
+                    drop a misfit mark (warning categoryMarkDropped) and fall back to the type's
+                    default treatment (write-category-attributes.ts, qif-category-tax.ts).
+Concurrency scope   per user (the category rows are locked FOR UPDATE before the clear)
+Retry semantics     A repeated write is idempotent.
+Crash semantics     The clear and the re-type share one transaction; nothing half-applied.
+Failure response    400 for a misfit write; a move succeeds and lists the cleared values
+Required tests      Integration: test/integration/category-groups.integration.spec.ts
+                    ("budget marks (CT-1)"), tax-forms.integration.spec.ts ("a move to an income
+                    parent clears the treatments that no longer fit and lists them"). Unit:
+                    categories.service.classification.spec.ts, categories.service.tax.spec.ts.
+                    Source scan: src/common/category-classification.guard.spec.ts names every
+                    writer of budget_mark or tax_treatment (the service, the helpers, the undo
+                    snapshot, the Money writer, the QIF writer) with the fit check it calls, and
+                    fails a new writer or a writer that loses its check.
+Status              enforced
+```
+
+The database refuses an unknown value but not a pairing with the wrong type;
+the source scan is what fails a write that skips the helpers (a new importer,
+a raw query). Plan: docs/specs/category-tax-groups.md section 7, CT-1.
+
+### INV-CATEGORY-006 -- a category's tax line belongs to its tax form
+
+```text
+Statement           When a category has a tax line, it has a tax form, and the line is one of that form's lines, of the same owner.
+Source of truth     categories.tax_form_id, categories.tax_form_line_id, tax_form_lines.tax_form_id.
+Enforcement         Three layers in database/migrations/20261211195328_category_tax_groups.sql.
+                    The composite foreign key fk_categories_tax_form_line
+                    (tax_form_line_id, tax_form_id) -> tax_form_lines(id, tax_form_id) refuses a
+                    line of another form; fk_categories_tax_form_owner and
+                    fk_categories_category_group_owner carry user_id so the reference cannot cross
+                    owners. The CHECK chk_categories_tax_line_needs_form refuses a line beside a
+                    NULL form, which the MATCH SIMPLE foreign key alone would accept. The trigger
+                    trg_categories_clear_tax_line_without_form (BEFORE UPDATE OF tax_form_id)
+                    clears the line whenever the form becomes NULL, so a form delete's SET NULL
+                    never trips the CHECK. The service pre-checks with assertTaxFormOwned and
+                    assertTaxFormLineOfForm (404 for another owner's, 400 for a line of another
+                    form).
+Concurrency scope   per category row
+Retry semantics     A repeated write is idempotent.
+Crash semantics     Constraint and trigger act inside the statement; nothing partial.
+Failure response    400 or 404 from the service; 23514 or 23503 from a write that skips it
+Required tests      Integration: test/integration/category-tax-schema.integration.spec.ts
+                    ("refuses a line from a different form (CT-2)", "refuses a line without a
+                    form (CT-2)", the delete-a-form and delete-a-line cases),
+                    tax-forms.integration.spec.ts ("refuses a line of another form and a line with
+                    no form, writing nothing").
+Status              enforced
+```
+
+Deleting a line nulls only the line; deleting a form nulls the form and the
+line on its categories. Plan: CT-2.
+
+### INV-CATEGORY-007 -- a percentage exists only on a deductible or credit treatment
+
+```text
+Statement           A category's tax_percentage is set only when its tax_treatment is DEDUCTIBLE or CREDIT, and lies in (0, 100].
+Source of truth     categories.tax_percentage, categories.tax_treatment.
+Enforcement         CHECK chk_categories_tax_percentage_treatment
+                    (tax_percentage IS NULL OR tax_treatment IN ('DEDUCTIBLE','CREDIT')) and
+                    chk_categories_tax_percentage (0 < tax_percentage <= 100). The service
+                    (resolveCategoryTaxFields in category-classification.ts) clears the percentage
+                    when the treatment changes to one that takes none, so a normal edit never
+                    meets the CHECK. The Money and QIF imports never set a percentage.
+Concurrency scope   per category row
+Retry semantics     A repeated write is idempotent.
+Crash semantics     Atomic in the statement.
+Failure response    400 from the service; 23514 from a write that skips it
+Required tests      Integration: category-tax-schema.integration.spec.ts ("refuses a percentage
+                    on TAXABLE_INCOME and accepts one on DEDUCTIBLE (CT-3)", "refuses a percentage
+                    outside (0, 100]"); tax-forms.integration.spec.ts ("clears the percentage when
+                    the treatment changes away").
+Status              enforced
+```
+
+Plan: CT-3.
+
+### INV-CATEGORY-008 -- unticking Include on Tax Reports keeps the tax settings
+
+```text
+Statement           Clearing tax_include does not change tax_treatment, tax_percentage, the form, the line or the copy. Only the Tax Summary reads tax_include.
+Source of truth     categories.tax_include and the five tax columns.
+Enforcement         None structural: no code path clears the tax fields on untick, and
+                    getTaxSummary is the only reader of tax_include. The Money and QIF imports
+                    rely on it (7 categories in the maintainer's file and all 41 in the German
+                    file carry a line with fTax off).
+Concurrency scope   per category row
+Retry semantics     A repeated write is idempotent.
+Crash semantics     --
+Failure response    --
+Required tests      Integration: tax-forms.integration.spec.ts ("defaults the treatment, keeps
+                    every field when unticked, ..."); mny-import-category-attributes.integration.spec.ts
+                    ("... with tax_include off on all 41 linked categories"). Source scan:
+                    src/common/category-classification.guard.spec.ts (the only SQL that nulls a
+                    tax column is the fit clear, resolveCategoryTaxFields reads taxInclude only
+                    to set or tick it, nothing else branches on it being false).
+Status              enforced
+```
+
+Held by the absence of a clearing path, by the two specs and by the source
+scan, not by a constraint. Plan: CT-4.
+
+### INV-CATEGORY-009 -- an abbreviation names one category of its owner
+
+```text
+Statement           Two categories of one owner never share an abbreviation, compared case-insensitively.
+Source of truth     categories.abbreviation.
+Enforcement         Partial unique index uq_categories_user_abbreviation on
+                    (user_id, lower(abbreviation)) WHERE abbreviation IS NOT NULL. The service
+                    pre-checks with assertAbbreviationFree and translates the unique violation
+                    (isUniqueViolationOf, ABBREVIATION_UNIQUE_INDEX) into 409. The Money import
+                    keeps the lowest hcat's abbreviation and warns (duplicateCategoryAbbreviation).
+Concurrency scope   per user
+Retry semantics     A repeated write with its own value is accepted.
+Crash semantics     Atomic in the statement.
+Failure response    409 Conflict
+Required tests      Integration: category-groups.integration.spec.ts ("abbreviations (CT-5)"),
+                    category-tax-schema.integration.spec.ts ("refuses a duplicate abbreviation per
+                    owner, case-insensitively (CT-5)").
+Status              enforced
+```
+
+Plan: CT-5.
+
+### INV-CATEGORY-010 -- a budget line's effective group is computed in one place
+
+```text
+Statement           A budget line's group is its own category_group when set, else the group named by its category's effective budget mark (NEED, WANT or SAVING), else none; the 50/30/20 summary, the Health Score, the budget reports and the wizard read it the same way.
+Source of truth     budget_categories.category_group, categories.budget_mark and its ancestors.
+Enforcement         backend/src/budgets/effective-budget-group.util.ts (effectiveBudgetGroup,
+                    loadEffectiveBudgetMarks) over backend/src/categories/category-effective.util.ts
+                    (resolveEffectiveCategoryValues, the nearest-ancestor rule). Readers call the
+                    helper; no database rule. The income marks never name a group.
+Concurrency scope   per budget
+Retry semantics     A read; safe.
+Crash semantics     --
+Failure response    --
+Required tests      Unit: effective-budget-group.util.spec.ts, category-effective.util.spec.ts;
+                    integration: category-groups.integration.spec.ts ("reads the effective mark and
+                    group through two ancestors"). Source scan:
+                    src/common/category-classification.guard.spec.ts (no raw budget_mark or
+                    category_group read, no second mark-to-group map, no comparison of a raw
+                    group outside the helper).
+Status              enforced
+```
+
+Held by the helper's unit specs and the source scan. Plan: CT-6.
+
+### INV-CATEGORY-011 -- groups, forms and lines are the ledger owner's reference data, read by a joint grantee
+
+```text
+Statement           category_groups, tax_forms and tax_form_lines belong to the ledger owner; a joint-account grantee reads them as it reads the owner's categories and never writes them in its own name.
+Source of truth     the three tables' user_id.
+Enforcement         Row-level security. The policies category_groups_isolation,
+                    tax_forms_isolation and tax_form_lines_isolation in
+                    20261211195328_category_tax_groups.sql allow the owner, the RLS bypass, and an
+                    active account_delegates grant (the delegation read arm, the same shape as
+                    categories); WITH CHECK is owner-only, and a RESTRICTIVE
+                    <table>_owner_delete policy (20261212144756_delegate_delete_owner_only.sql)
+                    keeps DELETE owner-only. A grantee's create goes through
+                    backend/src/categories/joint-categories.service.ts, which writes as the owner
+                    after assertCategoryCreateGranted.
+Concurrency scope   per owner
+Retry semantics     A repeated create is a 409 on the name.
+Crash semantics     --
+Failure response    404 or an empty read for a stranger; a refusal for an ungranted create
+Required tests      Integration: joint-accounts.integration.spec.ts ("creates the category AS THE OWNER")
+                    covers the grantee's category create path, and tax-forms.integration.spec.ts and
+                    category-groups.integration.spec.ts cover owner isolation ("does not show
+                    another owner's forms", "lets another user have a group of the same name").
+                    category-tax-delegate-read.integration.spec.ts (a grantee reads the owner's
+                    groups, forms and lines under enforced RLS, a stranger and a revoked
+                    delegate read none, a create in the owner's name is refused, an edit is not
+                    applied, a delete removes nothing while the owner's own delete still
+                    works). rls-delegate-delete.guard.spec.ts fails a table given the delegation
+                    read arm without its owner-only delete policy.
+Status              enforced
+```
+
+The policy is present and shaped like the categories policy, and the read,
+write and delete refusals are proved under enforced row-level security. Plan: CT-9.
+
+### INV-TAXSUM-001 -- the Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category; a deductible or credit one only into a tax-advantaged account
+
+```text
+Statement           A transfer enters the Tax Summary only as its outgoing (negative) leg, whole or as a split's transfer line, and only when that leg's category has tax_include = true. The incoming leg is never counted. Under a DEDUCTIBLE or CREDIT category the leg counts only when its own account is not tax-advantaged and its other account is one of the owner's that is; a leg leaving a tax-advantaged account (a withdrawal, or a move between two of them) never counts, and one into an unflagged account or into another person's account is left out of every figure and counted in uncountedTransferCount.
+Source of truth     transactions.is_transfer, transactions.amount, transactions.linked_transaction_id, transaction_splits.transfer_account_id, categories.tax_include, categories.tax_treatment, accounts.is_tax_advantaged.
+Enforcement         getTaxSummary in backend/src/built-in-reports/tax-recurring-reports.service.ts
+                    (rows in tax-summary-query.ts). Two UNION arms add the transfer rows: a
+                    whole transfer row (t.is_transfer = true AND t.amount < 0, joined to a
+                    category with tax_include = true) and a split line with a transfer
+                    (ts.transfer_account_id IS NOT NULL AND ts.amount < 0, same join), each
+                    flagged transfer_leg so it never reads as income or an expense
+                    (INV-REPORT-003). The ordinary arm keeps t.is_transfer = false. Each
+                    transfer arm drops a DEDUCTIBLE or CREDIT leg whose own account
+                    (a.is_tax_advantaged) is flagged, and marks transfer_uncounted one whose
+                    other account -- the linked row's account for a whole row, the line's
+                    transfer_account_id for a split line, joined only on the same ledger
+                    (da.user_id = $1) -- is not flagged; summarizeTaxRows leaves those out
+                    and counts them.
+Concurrency scope   per request
+Retry semantics     A read; safe.
+Crash semantics     --
+Failure response    --
+Required tests      Integration: backend/test/integration/tax-summary-v2.integration.spec.ts
+                    ("counts a transfer once, on its outgoing leg, whole or as a split line
+                    (CT-7)", "counts a deductible transfer only into a tax-advantaged
+                    account, whole or as a split line (CT-7, issue #3002)").
+Status              enforced
+```
+
+A cross-owner transfer is not counted under a DEDUCTIBLE or CREDIT category
+and is counted in uncountedTransferCount: the owner's ledger cannot see
+whether the other person's account is tax-advantaged
+(docs/specs/category-tax-groups.md section 15).
 
 ## Investment charges
 

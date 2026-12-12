@@ -26,6 +26,7 @@ export enum GroupByType {
   WEEK = 'WEEK',
   DAY = 'DAY',
   TAG = 'TAG',
+  CATEGORY_GROUP = 'CATEGORY_GROUP',
 }
 
 export enum MetricType {
@@ -103,6 +104,8 @@ export interface ReportFilters {
   payeeIds?: string[];
   tagIds?: string[];
   searchText?: string;
+  /** Category group ids (or 'none' for no group) the report is limited to, ANDed with every other filter. */
+  categoryGroupIds?: string[];
   // Advanced
   filterGroups?: FilterGroup[];
 }
@@ -288,6 +291,7 @@ export const GROUP_BY_LABELS: Record<GroupByType, string> = {
   [GroupByType.WEEK]: 'Week',
   [GroupByType.DAY]: 'Day',
   [GroupByType.TAG]: 'Tag',
+  [GroupByType.CATEGORY_GROUP]: 'Category group',
 };
 
 export const METRIC_LABELS: Record<MetricType, string> = {

@@ -19,7 +19,11 @@
     "summaryTopLevel": "Üst Düzey",
     "eyebrow": "Kategori planı",
     "filterTransfers": "Transferler ({count})",
-    "summaryTransfer": "Transfer kategorileri"
+    "summaryTransfer": "Transfer kategorileri",
+    "manageGroupsButton": "Grupları yönet",
+    "groupFilterLabel": "Kategori grubu",
+    "groupFilterPlaceholder": "Tüm gruplar",
+    "groupFilterNone": "Grup yok"
   },
   "empty": {
     "heading": "Henüz kategori yok",
@@ -48,7 +52,8 @@
     "deleteFailed": "Kategori silinemedi",
     "createFailed": "Kategori oluşturulamadı",
     "updateFailed": "Kategori güncellenemedi",
-    "importFailed": "Varsayılan kategoriler içe aktarılamadı"
+    "importFailed": "Varsayılan kategoriler içe aktarılamadı",
+    "groupsLoadFailed": "Kategori grupları yüklenemedi"
   },
   "form": {
     "nameLabel": "Kategori Adı",
@@ -84,7 +89,39 @@
       "purple": "Mor",
       "pink": "Pembe",
       "grey": "Gri"
-    }
+    },
+    "abbreviationLabel": "Kısaltma (isteğe bağlı)",
+    "abbreviationHelp": "Hızlı eklemede tam ad yerine yazabileceğiniz kısa ve benzersiz bir kod.",
+    "groupLabel": "Kategori grubu",
+    "groupPlaceholder": "Grup yok",
+    "groupInheritedFrom": "Üst kategoriden devralındı: {name}",
+    "groupLoadFailed": "Kategori grupları yüklenemedi",
+    "groupCreateFailed": "Grup oluşturulamadı",
+    "markLabel": "Şu olarak işaretle (bütçeleme ve eğilimler)",
+    "markNone": "İşaretlenmedi",
+    "markInherit": "Üst kategoriden devral",
+    "markInheritedFrom": "Üst kategoriden devralındı: {mark}",
+    "taxHeading": "Vergi",
+    "taxIncludeLabel": "Vergi raporlarına dahil et",
+    "taxTreatmentLabel": "Vergi işlemi",
+    "taxTreatmentNone": "Ayarlanmadı",
+    "taxPercentageLabel": "Yüzde (%)",
+    "taxFormLabel": "Vergi formu",
+    "taxFormPlaceholder": "Form ve satır arayın ya da yeni bir form yazın",
+    "taxLineLabel": "Form satırı",
+    "taxLinePlaceholder": "Satır arayın ya da yeni bir satır yazın",
+    "taxCopyLabel": "Form kopyası",
+    "taxCopyPlaceholder": "Örneğin 2 veya Kira: Main Cd.",
+    "taxApplyToSubcategories": "{count, plural, one {# alt kategoriye uygula} other {# alt kategoriye uygula}}",
+    "taxAppliedCount": "{count, plural, =0 {Hiçbir alt kategoride değişiklik gerekmedi} one {Vergi ayarları # alt kategoriye uygulandı} other {Vergi ayarları # alt kategoriye uygulandı}}",
+    "taxFormLoadFailed": "Vergi formları yüklenemedi",
+    "taxFormCreateFailed": "Vergi formu oluşturulamadı",
+    "taxLineCreateFailed": "Form satırı oluşturulamadı",
+    "abbreviationTaken": "Bu kısaltma başka bir kategori tarafından zaten kullanılıyor",
+    "taxSkipped": "{count, plural, one {Değiştirilmedi: türü vergi işlemine uymuyor: {names}} other {Değiştirilmedi: türleri vergi işlemine uymuyor: {names}}}",
+    "clearedNotice": "{count, plural, one {Temizlendi çünkü artık türe uymuyor: {items}} other {Temizlendi çünkü artık türe uymuyorlar: {items}}}",
+    "clearedMark": "işaret",
+    "clearedTreatment": "vergi işlemi"
   },
   "list": {
     "emptyHeading": "Kategori bulunamadı",
@@ -99,7 +136,28 @@
     "systemBadge": "(Sistem)",
     "inheritedColorTitle": "Üst kategoriden devralındı",
     "viewTransactionsTitle": "Bu kategorideki işlemleri görüntüle",
-    "badgeTransfer": "Transfer"
+    "badgeTransfer": "Transfer",
+    "colGroup": "Grup",
+    "colTax": "Vergi",
+    "noGroup": "Grup yok",
+    "groupInheritedHint": "Üst kategoriden devralındı",
+    "groupInheritedSr": "(devralındı)",
+    "groupByLabel": "Gruplama ölçütü",
+    "groupByNone": "Yok",
+    "groupByGroup": "Kategori grubu",
+    "groupSectionCount": "{count, plural, one {# kategori} other {# kategori}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "Vergiye tabi gelir",
+      "NON_TAXABLE_INCOME": "Vergiye tabi olmayan gelir",
+      "DEDUCTIBLE": "İndirilebilir",
+      "CREDIT": "Vergi indirimi",
+      "TAX_PAID": "Ödenen vergi",
+      "INFORMATIONAL": "Bilgi amaçlı"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "İndirilebilir {percent}",
+      "CREDIT": "Vergi indirimi {percent}"
+    }
   },
   "deleteDialog": {
     "title": "\"{name}\" kategorisini sil",
@@ -112,6 +170,43 @@
     "cannotUndo": "Bu işlem geri alınamaz."
   },
   "validation": {
-    "nameRequired": "Kategori adı zorunludur"
+    "nameRequired": "Kategori adı zorunludur",
+    "percentageRange": "0,01 ile 100 arasında bir yüzde girin"
+  },
+  "groups": {
+    "title": "Kategori gruplarını yönet",
+    "description": "Gruplar, raporlar ve bütçeler için kategorileri bir araya getirir. Kendi grubu olmayan bir alt kategori, üst kategorisinin grubunu kullanır.",
+    "newNameLabel": "Yeni grup adı",
+    "add": "Grup ekle",
+    "save": "Kaydet",
+    "rename": "Yeniden adlandır",
+    "delete": "Sil",
+    "close": "Kapat",
+    "renameLabel": "{name} grubunu yeniden adlandır",
+    "renameAria": "{name} grubunu yeniden adlandır",
+    "deleteAria": "{name} grubunu sil",
+    "loading": "Gruplar yükleniyor...",
+    "empty": "Henüz grup yok. Yukarıdan bir tane ekleyin.",
+    "categoryCount": "{count, plural, one {# kategori} other {# kategori}}",
+    "deleteTitle": "\"{name}\" grubunu sil",
+    "deleteMessage": "{count, plural, =0 {Hiçbir kategori \"{name}\" grubunu kullanmıyor. Grup silinecek.} one {1 kategori \"{name}\" grubunu kaybedecek. Kategori korunur.} other {# kategori \"{name}\" grubunu kaybedecek. Kategoriler korunur.}}",
+    "deleteReportsMessage": "{count, plural, one {1 kayıtlı özel rapor bu gruba göre filtreliyor ve artık bu gruba göre filtrelemeyecek.} other {# kayıtlı özel rapor bu gruba göre filtreliyor ve artık bu gruba göre filtrelemeyecek.}}",
+    "created": "Grup oluşturuldu",
+    "renamed": "Grup yeniden adlandırıldı",
+    "deleted": "Grup silindi",
+    "loadFailed": "Gruplar yüklenemedi",
+    "createFailed": "Grup oluşturulamadı",
+    "renameFailed": "Grup yeniden adlandırılamadı",
+    "deleteFailed": "Grup silinemedi",
+    "validation": {
+      "nameRequired": "Grup adı gerekli"
+    }
+  },
+  "marks": {
+    "NEED": "Gerekli",
+    "WANT": "İsteğe bağlı",
+    "SAVING": "Birikim",
+    "REGULAR_INCOME": "Düzenli gelir",
+    "IRREGULAR_INCOME": "Düzensiz gelir"
   }
 }

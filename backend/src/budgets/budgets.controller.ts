@@ -82,7 +82,7 @@ export class BudgetsController {
   @ApiResponse({ status: 200, description: "List of budgets retrieved" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   findAll(@Request() req) {
-    return this.budgetsService.findAll(req.user.id);
+    return this.budgetsService.findAllWithGroups(req.user.id);
   }
 
   @Get("dashboard-summary")
@@ -160,7 +160,7 @@ export class BudgetsController {
   @ApiResponse({ status: 403, description: "Forbidden" })
   @ApiResponse({ status: 404, description: "Budget not found" })
   findOne(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
-    return this.budgetsService.findOne(req.user.id, id);
+    return this.budgetsService.findOneWithGroups(req.user.id, id);
   }
 
   @Patch(":id")

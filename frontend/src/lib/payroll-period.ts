@@ -1,3 +1,5 @@
+import { daysInMonth } from '@/lib/helpers/days-in-month';
+
 /**
  * The calendar arithmetic of a payroll deduction rule's reset, mirrored from
  * `backend/src/payroll-deductions/payroll-deduction-period.ts`
@@ -16,10 +18,6 @@ export interface PayrollPeriod {
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
-
-function daysInMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
 
 /** The anniversary of `resetDate`'s month and day in `year`, a 29 February clamped. */
 export function anniversaryInYear(resetDate: string, year: number): string {

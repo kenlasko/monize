@@ -35,9 +35,24 @@ Navigate to **Tools > Categories** to access the category management page.
 
 ![The Categories page: totals for all, income, expense and top-level categories above the category tree, each row with its icon, type, count of uses and actions](images/categories-page.png)
 
-Four cards at the top count your **Total Categories**, **Income Categories**, **Expense Categories** and **Top-Level** categories. Below them, **Search categories** finds a category by name (a matching subcategory brings its parent along, and a matching parent brings all of its subcategories), and the **All**, **Expenses**, **Income** and **Transfer** buttons narrow the list by type.
+Four cards at the top count your **Total Categories**, **Income Categories**, **Expense Categories** and **Top-Level** categories. Below them, **Search categories** finds a category by name (a matching subcategory brings its parent along, and a matching parent brings all of its subcategories), and the **All**, **Expenses**, **Income** and **Transfer** buttons narrow the list by type. The **All groups** menu narrows it to the [category groups](#category-groups) you tick, or to **No group** for categories in none.
 
-The list shows each category's icon and colour, its **Name**, its **Type**, its **Count** (transactions plus every scheduled transaction, budget line, rule or other record that uses it, the same records that make a delete refuse) and its **Description**. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the record. Click a row to open the category's [detail page](#category-detail-page); click the category's name to see its transactions instead (see [Viewing a Category's Transactions](#viewing-a-categorys-transactions)). **Edit** and **Delete** are at the end of each row (on a phone, press and hold the row, or right-click it, to open its actions).
+The list shows each category's icon and colour, its **Name**, its **Type**, its **Count** (transactions plus every scheduled transaction, budget line, rule or other record that uses it, the same records that make a delete refuse) and its **Description**. Beside them, the **Group** column names the category's [group](#category-groups): in plain text when the category has its own, and in muted italics (read out as "inherited") when it takes its parent's. The **Tax** column shows how the category counts on tax reports, such as **Deductible 50%** or **Taxable income**, and stays empty for a category that is not included in tax reports. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the record. Click a row to open the category's [detail page](#category-detail-page); click the category's name to see its transactions instead (see [Viewing a Category's Transactions](#viewing-a-categorys-transactions)). **Edit** and **Delete** are at the end of each row (on a phone, press and hold the row, or right-click it, to open its actions).
+
+#### Grouping and Columns
+
+Above the list, **Group by** switches between **None** (the plain category tree) and **Category group**. Grouped, the list becomes one section per group in name order, then **No group**, each with its count of categories; a category sits under the group it ends up with, its own or its parent's, and its subcategories stay beneath it. The **Columns** menu next to it hides the **Group** and **Tax** columns. The choice is kept in this browser, and **Settings > Preferences > Default views** sets the default for your other browsers.
+
+#### Category Groups
+
+A category group gathers categories that belong together (for example **Household** or **Work**) so reports and budgets can use them. A category names at most one group, and a subcategory with none of its own takes its parent's. Click **Manage groups** at the top of the Categories page to open the groups dialog:
+
+![The Manage category groups dialog listing five groups, such as Home, Car and Wellbeing, each with the number of categories that name it](images/categories-groups-dialog.png)
+
+- The list shows every group with the number of categories that name it.
+- Type a name and click **Add group** to create one. Group names are unique, ignoring capitals; a name already in use is refused with a message beside the field.
+- **Rename** edits a name in place; the change shows on every category in the group.
+- **Delete** asks you to confirm, saying how many categories will lose the group. The categories themselves are kept, and so are their transactions.
 
 #### Creating a Category
 
@@ -68,7 +83,15 @@ The **Icon** field opens a picker of more than 2,000 icons. Before you type anyt
 
 Click **Edit** on a category's row, or **Edit** on its detail page, to change any of the fields above, then click **Update Category**. Changing a top-level category's type changes the type of all of its subcategories too. A category's type cannot be changed, nor the category moved under a parent of another type, while a transaction, a scheduled transaction or a setting (a payee's default, an asset account's category, a loan's interest category) holds it or one of its subcategories and would no longer fit; Monize refuses and nothing changes. A category cannot be moved under itself or under one of its own subcategories.
 
-![The Edit Category dialog for a subcategory, with its type, colour and automatic sign inherited from its parent](images/categories-edit-dialog.png)
+The form also holds the fields below the category's colour, icon and description:
+
+- **Abbreviation** is an optional short code, unique among your categories, that you can type in quick-add in place of the full name and in any category picker. Type the exact abbreviation (capitals do not matter) and that category is listed first, even when its name does not contain the letters you typed; the picker also shows the abbreviation in small grey type beside the name. Partial matches of an abbreviation are not listed. If another category already uses it, Monize shows that message under the field and saves nothing.
+- **Category group** is a searchable list of your [groups](#category-groups). Type a name that does not exist and choose **Create "name"** to add the group on the spot. A subcategory with no group of its own takes its parent's, and the form names it under the field.
+- **Mark as (budgeting and trending)** says what the category is for: **Necessary**, **Discretionary** or **Savings** for an expense or transfer category, **Regular income** or **Irregular income** for an income category. Leave it blank to inherit the parent's mark, which the form shows. Changing the type clears a mark that no longer fits.
+- **Tax** holds the category's tax settings. Tick **Include on tax reports** to use them; unticking greys the fields out but keeps what you entered. **Tax treatment** offers only the choices that fit the type (for example Taxable income for an income category, Deductible, Credit or Tax paid for an expense), and **Percentage** appears for Deductible and Credit only. **Tax form** searches your forms by form name, line name or line number, and creates a new form from what you type. **Form line** lists only the chosen form's lines and can create one the same way; changing the form clears the line. **Form copy** names which copy of the form the category belongs to, such as `2` or `Rental: Main St`.
+- On a category that has subcategories, **Apply to N subcategories** copies the tax settings to all of them when you save, skipping any whose type the treatment does not fit, and a message tells you how many changed.
+
+![The Edit Category dialog for the Gifts & Donations category: its abbreviation, category group, Discretionary mark and Tax section set to a credit on a line of the T1 General form](images/categories-edit-dialog.png)
 
 #### Deleting a Category
 

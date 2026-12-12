@@ -85,7 +85,7 @@ function createAccount(overrides: Partial<Account> = {}): Account {
     closedDate: null,
     isFavourite: false,
     favouriteSortOrder: 0,
-    excludeFromNetWorth: false,
+    excludeFromNetWorth: false, isTaxAdvantaged: false,
     paymentAmount: null,
     paymentFrequency: null,
     paymentStartDate: null,

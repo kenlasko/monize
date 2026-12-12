@@ -93,6 +93,8 @@ In **Spending by Category**, a refund reduces spending in the expense category a
 
 ![The Spending by Category report](images/report-spending-category.png)
 
+If you have [category groups](categories-and-payees.md#category-groups), **Spending by Category** has a category-group filter and a **By category / By group** switch. The filter keeps only spending in the groups you pick; **No group** keeps spending in categories with no group, and uncategorized spending. A category with no group of its own takes its parent's group. **By group** shows one row per group, with its total and share as Monize works them out, and the chart, table and CSV show groups in place of categories. Clicking a group opens the transactions of its categories in Transactions. When that list cannot be exact, for example for a group holding uncategorized spending, or one whose category has a subcategory in another group, the row is not clickable. The filter and the switch are not remembered between visits.
+
 #### Investment Fees, Taxes and Income in Category Reports
 
 A fee or a tax on an [investment transaction](investments.md#fees-and-taxes) that you gave an Expense category counts as spending in that category, in **Spending by Category**, the **Monthly & Yearly Breakdown**, **Income vs Expenses**, **Cash Flow**, the category's page and the [budget](budgets.md#category-list) of a line that names the category. A distribution that you gave an Income category counts as income in that category, at its gross amount (the dividend before its taxes came off), in **Income by Source** and the same reports. A fee, a tax or a distribution with no category counts in none of these reports, and the cash deposit of a distribution never counts by itself: only the categories on the investment transaction do, so nothing is counted twice.
@@ -111,6 +113,8 @@ A fee or a tax on an [investment transaction](investments.md#fees-and-taxes) tha
 | **Cash Flow Statement** | Detailed view of money coming in and going out across all accounts |
 
 ![The Income vs Expenses report](images/report-income-expenses.png)
+
+If you have [category groups](categories-and-payees.md#category-groups), **Income vs Expenses** has the same group filter, and a **By group** view that lists each group's income, expenses and net for the whole period, with the report's own total beneath. A group with a missing exchange rate is marked partial on its own and does not affect the others. Clicking a group opens the Transactions page over the report's accounts and whole period, narrowed to that group with a `group:` search term (**No group** uses `-group:*`). A group whose name holds a `*`, or is too long for a search, is not clickable. The filter and the switch are not remembered between visits.
 
 #### Tag Breakdowns
 
@@ -137,8 +141,32 @@ Payroll deductions with yearly maximums are tracked on the [Taxes](taxes.md) pag
 
 | Report | Description |
 |--------|-------------|
-| **Tax Summary** | Annual summary of potentially deductible expenses and income. A refund of 150 against a deductible expense of 100 shows −50 in expenses and deductions. A reversal of 150 against income of 100 shows −50 in income. Uncategorized payments and receipts follow their movement direction. Asset revaluations posted to the configured valuation category are excluded |
+| **Tax Summary** | The categories you include on tax reports for one tax year, grouped by treatment, tax form and line, with receipt coverage (see [Tax Summary](#tax-summary)) |
 | **Payroll Deductions** | For each payroll deduction category, the year's total against its maximum, paycheque by paycheque, and every year on record. Pick the **Year** to show. Until you have set up a payroll deduction rule, it offers **Open Payroll Deductions** |
+
+#### Tax Summary
+
+The Tax Summary lists only the categories you have included on tax reports. To include one, edit the category on the [Categories](categories-and-payees.md) page, tick **Include on tax reports** and choose its treatment: Taxable income, Non-taxable income, Deductible expense, Tax credit, Tax paid or Informational. A deductible expense or tax credit can carry a percentage, such as 50 for client meals, and the category can name the tax form, line and copy it belongs to. Forms and lines are kept under [Tools > Taxes > Tax forms & lines](taxes.md#tax-forms-and-lines).
+
+Pick the year with **Tax year**. The year starts on the date set under **Tax year starts on** in [Settings](settings-and-security.md#dates--numbers): a year starting 1 January is labelled 2026, and one starting 6 April is labelled 2026-2027 and runs from 6 April 2026 to 5 April 2027. The report opens on the tax year that holds today.
+
+![The Tax Summary report for a tax year: summary cards for taxable income, deductions and tax credits claimable and tax paid, above one section per treatment listing the T1 General form, its lines and their categories with receipt coverage](images/report-tax-summary.png)
+
+| Part | What it shows |
+|------|---------------|
+| **Summary cards** | Taxable income, non-taxable income, the deductions and tax credits you can claim (with the amount recorded beneath each), and tax paid |
+| **Sections** | One card per treatment, with its **Total**, and its **Claimable** amount for deductible expenses and tax credits. Click a card's heading to fold it away |
+| **Forms and lines** | Inside each section, each form (and copy, such as "T2125 (copy 2)") lists its lines, and each line its categories. Categories with no form appear under **Unassigned**, last; categories with a form but no line appear under **No line**. Use the arrow beside a form or line to fold it |
+| **Percentage** | A category with a percentage shows it beside its name, and its claimable amount is its total times that percentage. A refund lowers its category |
+| **Receipts** | Each line and category shows how many of its transactions have a receipt or other attachment, such as "12 of 15 with receipts". When some are missing the pill is a link that opens those transactions only, using the search `-has:attachment` |
+
+Click a line or category to open its transactions for the tax year on the Transactions page. A transfer, such as an RRSP contribution, counts once, on the account it leaves.
+
+A transfer under a deductible expense or tax credit category counts only when it moves money from an ordinary account into one marked **Tax-advantaged** in its [account settings](accounts.md#creating-an-account), such as chequing to your RRSP. A withdrawal from the RRSP, or a move between two tax-advantaged accounts such as an RRSP to a TFSA, never counts, even under the same category. A transfer between two accounts that are not marked, or into an account that belongs to someone else, is left out too, and a note above the sections counts those transfers and links to **Accounts** so you can mark your RRSP, IRA, HSA or similar account. Income, tax paid and informational categories count their transfers on the account they leave, whichever accounts they are.
+
+When nothing in the year belongs to a tax-included category, the report explains how to include categories, with links to **Categories** and to **Tax forms & lines**. Below the sections, a note counts the income and expense categories with transactions in the year that are not included on tax reports, so you can review them.
+
+A figure in a currency with no exchange rate for its date is left out and the figure is marked as partial: a section reads **Known subtotal** instead of **Total**, and the note names the currency to add a rate for on the [Currencies](currency-management.md) page. The **CSV** export has one row per category, with its form, copy, line number, line name, treatment, percentage, amount, claimable amount, transactions and transactions with receipts; an amount that could not be converted is left empty and the last column names the currency.
 
 ### Debt & Loans Reports
 
@@ -305,7 +333,7 @@ Create your own reports with flexible filtering, grouping, and visualization opt
 | **Basic Information** | **Report Name** | A descriptive name for your report |
 | | **Description (optional)**, **Icon**, **Background Color** | How the report's card looks on the Reports page |
 | **Visualization** | **View Type** | Table, Line Chart, Bar Chart, or Pie Chart |
-| | **Group By** | No Grouping, Category, Payee, Year, Month, Week, Day, or Tag |
+| | **Group By** | No Grouping, Category, Category group, Payee, Year, Month, Week, Day, or Tag |
 | **Table Configuration** (Table only) | **Columns to Display** | Which columns the table shows. In a list of individual transactions, **Amount (account currency)** shows each row's amount in its own account's currency, unconverted and followed by its currency code (for example `100.00 USD`), beside **Amount** in your default currency; it has no total, since its rows can be in several currencies. A transaction with no exchange rate for its date stays in the list, so you can still match it against a statement: its **Amount** shows a dash and the total is marked as partial. **Amount (original currency)** shows what a transaction entered in a foreign currency was entered as, with its currency code in the same way (for example, a hotel bill paid in euros from a Canadian-dollar account); other rows show a dash, and so does each line of a split transaction, since only the whole transaction was entered in that currency. It has no total either |
 | | **Sort By** / **Sort Direction** | Default or any column, Ascending or Descending |
 | **Time Period** | **Timeframe** | Last 7 Days, Last 30 Days, Last Month, Last 3 Months, Last 6 Months, Last 12 Months, Last Year, Year to Date, or Custom Range (with **Start Date** and **End Date**) |
@@ -358,6 +386,8 @@ The **Filters (optional)** section narrows the report to the transactions you ca
 2. In the group, pick a field -- **Account**, **Category** (which also offers *Uncategorized* and *Transfers*), **Payee**, **Tag**, or **Text** (a free-text search on the transaction's details) -- and a value
 3. Click **Add OR condition** to add another condition to the same group: a transaction matches the group if it matches any of its conditions
 4. Click **Add AND group** to add another group: a transaction must match every group
+
+Under the filter groups, **Category groups** limits the report to the groups you tick. **No group** matches lines whose category has no group, and lines with no category. A category with no group of its own counts as being in its parent's group. This filter applies together with every filter group above it, so a line must satisfy both.
 
 To require two tags, put each tag in its own group. Both must apply to the same posting. A split line can use its own tags and tags on the parent transaction. Tags on two different split lines do not satisfy the intersection.
 
@@ -418,6 +448,8 @@ Click a row, bar, slice or legend entry to open the Transactions page over the r
 - A transaction in an ungrouped list opens on the page that holds it, briefly highlighted
 - A category, payee or tag narrows the list to the one you clicked
 - A year, month, week or day narrows the dates to that period
+
+A report grouped by **Category group** shows one row per group, with the groups' names, and a **No group** row for lines whose category has none. Its totals equal the category totals added up by group. Clicking a group row opens the Transactions page over the report's own filters and dates, narrowed to that group with a `group:` search term (**No group** uses `-group:*`). On a report with a **Category groups** filter, other groupings carry the filter into the search: one group as `group:="Home"`, several as one list, `group:="Home"|"Travel"`, and **No group** alone as `-group:*`. A filter the search cannot express makes the report's rows not clickable, and a note says why: **No group** together with other groups (the search cannot combine "no group" with named groups), a group whose name holds a `*`, or a search that would pass 200 characters.
 
 The Transactions page combines its filters with AND and allows several values per filter, so a filter group that mixes two kinds of condition (for example *account OR category*), or two groups on the same kind, is left off and the page lists more than the report rather than fewer. The report's direction (income or expenses only) and its transfer setting are not carried over either.
 

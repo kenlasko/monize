@@ -1155,7 +1155,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
   {
     name: "generate_report",
     description:
-      "Run one of the built-in financial reports. Prefer this over list_transactions for spending/income breakdown, anomaly, and month-comparison questions because it returns a ready aggregated result. Report types: 'spending_by_category' (expense totals grouped by category, including categorized investment fees and taxes; `tradingCharges` is the part that is also inside an investment's cost basis or realized gain, so never add it to a gain), 'spending_by_payee' (expense totals grouped by payee), 'income_vs_expenses' (period income, expenses, and net), 'monthly_trend' (spending per month over the range -- use this for trend questions instead of fetching transactions month by month), 'income_by_source' (income grouped by source), 'spending_anomalies' (transactions that are statistically large for their category vs recent history -- use for 'any unusual spending?'; may return an empty list for sparse data, in which case say there was nothing unusual rather than implying a problem), 'month_comparison' (one month vs the previous month in a single call: income vs expenses, category spending changes, net worth, and investment performance -- use for 'how am I doing this month?'), and 'net_worth_history' (monthly assets, liabilities, and net worth over time -- use for net-worth trend questions about overall financial health). Parameters apply per type: the five aggregation types use startDate/endDate (default last 30 days); 'net_worth_history' uses startDate/endDate (default last 12 months); 'spending_anomalies' uses months; 'month_comparison' uses month. For an arbitrary pair of date ranges use compare_periods instead.",
+      "Run one of the built-in financial reports. Prefer this over list_transactions for spending/income breakdown, anomaly, and month-comparison questions because it returns a ready aggregated result. Report types: 'spending_by_category' (expense totals grouped by category, including categorized investment fees and taxes; `tradingCharges` is the part that is also inside an investment's cost basis or realized gain, so never add it to a gain), 'spending_by_payee' (expense totals grouped by payee), 'income_vs_expenses' (period income, expenses, and net), 'monthly_trend' (spending per month over the range -- use this for trend questions instead of fetching transactions month by month), 'income_by_source' (income grouped by source), 'spending_anomalies' (transactions that are statistically large for their category vs recent history -- use for 'any unusual spending?'; may return an empty list for sparse data, in which case say there was nothing unusual rather than implying a problem), 'month_comparison' (one month vs the previous month in a single call: income vs expenses, category spending changes, net worth, and investment performance -- use for 'how am I doing this month?'), 'net_worth_history' (monthly assets, liabilities, and net worth over time -- use for net-worth trend questions about overall financial health), and 'tax_summary' (one tax year's tax-included categories by treatment, tax form and line, each with its total, claimable amount, percentage and how many of its transactions have a receipt; a null total is withheld for a missing exchange rate, and its converted part is knownTotal or knownSubtotals). Parameters apply per type: the five aggregation types use startDate/endDate (default last 30 days); 'net_worth_history' uses startDate/endDate (default last 12 months); 'spending_anomalies' uses months; 'month_comparison' uses month; 'tax_summary' uses year. For an arbitrary pair of date ranges use compare_periods instead.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1170,6 +1170,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
             "spending_anomalies",
             "month_comparison",
             "net_worth_history",
+            "tax_summary",
           ],
           description:
             "Which report to run. MUST be exactly one of the listed values.",
@@ -1195,6 +1196,26 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
           type: "string",
           description:
             "month_comparison only: month to compare in YYYY-MM format (e.g. 2026-01). Omit to default to the previous complete month.",
+        },
+        year: {
+          type: "integer",
+          minimum: 1900,
+          maximum: 2100,
+          description:
+            "tax_summary only: the calendar year the tax year starts in (a tax year starting 6 April 2026 is 2026). Omit for the tax year that today falls in.",
+        },
+        categoryGroups: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 20,
+          description:
+            'spending_by_category and income_vs_expenses only: restrict to these category groups, by name (case-insensitive; "No group" for ungrouped). An unknown name is refused.',
+        },
+        groupBy: {
+          type: "string",
+          enum: ["categoryGroup"],
+          description:
+            "spending_by_category and income_vs_expenses only: add the totals by category group.",
         },
       },
       required: ["type"],

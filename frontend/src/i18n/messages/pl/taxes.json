@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Potrącenia z wynagrodzenia",
         "description": "Ustaw roczne maksima dla potrąceń takich jak emerytura i ubezpieczenie od bezrobocia, a wypłata przestanie je pobierać po osiągnięciu maksimum."
+      },
+      "taxForms": {
+        "title": "Formularze i pozycje podatkowe",
+        "description": "Zdefiniuj formularze podatkowe, w których składasz zeznania, i ich pozycje oraz sprawdź, ile kategorii używa każdej z nich. Zaproponuj, które kategorie uwzględnić w raportach podatkowych."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "Nie udało się utworzyć reguły potrącenia",
       "updateFailed": "Nie udało się zaktualizować reguły potrącenia",
       "deleteFailed": "Nie udało się usunąć reguły potrącenia"
+    }
+  },
+  "forms": {
+    "title": "Formularze i pozycje podatkowe",
+    "subtitle": "Formularze, w których składasz zeznania, i ich pozycje. Kategorie wskazują formularz i pozycję.",
+    "backToTaxes": "Wróć do podatków",
+    "loading": "Ładowanie formularzy podatkowych...",
+    "loadFailed": "Nie udało się wczytać formularzy podatkowych",
+    "formsHeading": "Formularze",
+    "linesHeading": "Pozycje",
+    "noFormSelected": "Wybierz formularz, aby zobaczyć jego pozycje.",
+    "noForms": "Brak formularzy podatkowych. Dodaj pierwszy, aby zacząć.",
+    "noLines": "Ten formularz nie ma jeszcze pozycji.",
+    "newFormLabel": "Nazwa nowego formularza",
+    "formNameLabel": "Nazwa formularza",
+    "addForm": "Dodaj formularz",
+    "save": "Zapisz",
+    "rename": "Zmień nazwę",
+    "renameAria": "Zmień nazwę: {name}",
+    "deleteAria": "Usuń: {name}",
+    "edit": "Edytuj",
+    "editAria": "Edytuj pozycję {name}",
+    "delete": "Usuń",
+    "close": "Zamknij",
+    "categoryCount": "{count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
+    "lineNumberLabel": "Numer pozycji",
+    "lineNameLabel": "Nazwa pozycji",
+    "addLine": "Dodaj pozycję",
+    "lineNumberPlaceholder": "Numer (opcjonalnie)",
+    "nameRequired": "Nazwa jest wymagana",
+    "selectAria": "Pokaż pozycje formularza {name}",
+    "toasts": {
+      "formCreated": "Formularz dodany",
+      "formRenamed": "Nazwa formularza zmieniona",
+      "formDeleted": "Formularz usunięty",
+      "formCreateFailed": "Nie udało się dodać formularza",
+      "formRenameFailed": "Nie udało się zmienić nazwy formularza",
+      "formDeleteFailed": "Nie udało się usunąć formularza",
+      "lineCreated": "Pozycja dodana",
+      "lineUpdated": "Pozycja zaktualizowana",
+      "lineDeleted": "Pozycja usunięta",
+      "lineCreateFailed": "Nie udało się dodać pozycji",
+      "lineUpdateFailed": "Nie udało się zaktualizować pozycji",
+      "lineDeleteFailed": "Nie udało się usunąć pozycji"
+    },
+    "deleteForm": {
+      "title": "Usunąć formularz \"{name}\"?",
+      "message": "Usunie to również jego pozycje.",
+      "inUseMessage": "{count, plural, one {# kategoria używa} few {# kategorie używają} many {# kategorii używa} other {# kategorii używa}} tego formularza lub jego pozycji. Usunięcie go wyczyści formularz i pozycję w {count, plural, one {tej kategorii} few {tych kategoriach} many {tych kategoriach} other {tych kategoriach}}; pozostałe ustawienia zostaną zachowane.",
+      "confirm": "Usuń formularz"
+    },
+    "deleteLine": {
+      "title": "Usunąć pozycję \"{name}\"?",
+      "message": "Pozycja zostanie usunięta z formularza.",
+      "inUseMessage": "{count, plural, one {# kategoria używa} few {# kategorie używają} many {# kategorii używa} other {# kategorii używa}} tej pozycji. Usunięcie jej wyczyści pozycję w {count, plural, one {tej kategorii} few {tych kategoriach} many {tych kategoriach} other {tych kategoriach}}; pozostałe ustawienia zostaną zachowane.",
+      "confirm": "Usuń pozycję"
+    },
+    "suggest": {
+      "button": "Zaproponuj kategorie podatkowe",
+      "title": "Zaproponuj kategorie podatkowe",
+      "description": "Te kategorie wydatków wyglądają na związane z podatkami według nazwy i nie ma ich jeszcze w raportach podatkowych. Zaznacz te, które chcesz uwzględnić.",
+      "empty": "Żadne inne kategorie nie wyglądają na związane z podatkami.",
+      "loadFailed": "Nie udało się wczytać kategorii",
+      "apply": "Uwzględnij zaznaczone",
+      "applyCount": "Uwzględnij: {count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
+      "selectRowAria": "Uwzględnij {name} w raportach podatkowych",
+      "applied": "Uwzględniono w raportach podatkowych: {count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
+      "applyFailed": "Nie udało się uwzględnić: {count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
+      "loading": "Szukanie kategorii..."
     }
   }
 }

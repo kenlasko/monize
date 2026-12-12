@@ -19,7 +19,11 @@
     "summaryTopLevel": "शीर्ष-स्तर",
     "eyebrow": "श्रेणियों का खाका",
     "filterTransfers": "ट्रांसफर ({count})",
-    "summaryTransfer": "ट्रांसफर श्रेणियां"
+    "summaryTransfer": "ट्रांसफर श्रेणियां",
+    "manageGroupsButton": "समूह प्रबंधित करें",
+    "groupFilterLabel": "श्रेणी समूह",
+    "groupFilterPlaceholder": "सभी समूह",
+    "groupFilterNone": "कोई समूह नहीं"
   },
   "empty": {
     "heading": "अभी तक कोई श्रेणी नहीं",
@@ -48,7 +52,8 @@
     "deleteFailed": "श्रेणी हटाने में विफल",
     "createFailed": "श्रेणी बनाने में विफल",
     "updateFailed": "श्रेणी अपडेट करने में विफल",
-    "importFailed": "डिफ़ॉल्ट श्रेणियां आयात करने में विफल"
+    "importFailed": "डिफ़ॉल्ट श्रेणियां आयात करने में विफल",
+    "groupsLoadFailed": "श्रेणी समूह लोड नहीं हो सके"
   },
   "form": {
     "nameLabel": "श्रेणी का नाम",
@@ -84,7 +89,39 @@
       "purple": "बैंगनी",
       "pink": "गुलाबी",
       "grey": "धूसर"
-    }
+    },
+    "abbreviationLabel": "संक्षिप्त नाम (वैकल्पिक)",
+    "abbreviationHelp": "एक छोटा अद्वितीय कोड, जिसे आप क्विक-ऐड में पूरे नाम की जगह टाइप कर सकते हैं।",
+    "groupLabel": "श्रेणी समूह",
+    "groupPlaceholder": "कोई समूह नहीं",
+    "groupInheritedFrom": "मूल श्रेणी से मिला: {name}",
+    "groupLoadFailed": "श्रेणी समूह लोड नहीं हो सके",
+    "groupCreateFailed": "समूह बनाया नहीं जा सका",
+    "markLabel": "इस रूप में चिह्नित करें (बजट और रुझान)",
+    "markNone": "चिह्नित नहीं",
+    "markInherit": "मूल श्रेणी से लें",
+    "markInheritedFrom": "मूल श्रेणी से मिला: {mark}",
+    "taxHeading": "कर",
+    "taxIncludeLabel": "कर रिपोर्ट में शामिल करें",
+    "taxTreatmentLabel": "कर उपचार",
+    "taxTreatmentNone": "सेट नहीं",
+    "taxPercentageLabel": "प्रतिशत (%)",
+    "taxFormLabel": "कर फ़ॉर्म",
+    "taxFormPlaceholder": "फ़ॉर्म और पंक्तियाँ खोजें, या नया फ़ॉर्म टाइप करें",
+    "taxLineLabel": "फ़ॉर्म पंक्ति",
+    "taxLinePlaceholder": "पंक्तियाँ खोजें, या नई पंक्ति टाइप करें",
+    "taxCopyLabel": "फ़ॉर्म की प्रति",
+    "taxCopyPlaceholder": "उदाहरण के लिए 2, या किराया: मुख्य मार्ग",
+    "taxApplyToSubcategories": "{count, plural, one {# उप-श्रेणी पर लागू करें} other {# उप-श्रेणियों पर लागू करें}}",
+    "taxAppliedCount": "{count, plural, =0 {किसी उप-श्रेणी में बदलाव की ज़रूरत नहीं थी} one {कर सेटिंग # उप-श्रेणी पर लागू की गई} other {कर सेटिंग # उप-श्रेणियों पर लागू की गईं}}",
+    "taxFormLoadFailed": "कर फ़ॉर्म लोड नहीं हो सके",
+    "taxFormCreateFailed": "कर फ़ॉर्म बनाया नहीं जा सका",
+    "taxLineCreateFailed": "फ़ॉर्म पंक्ति बनाई नहीं जा सकी",
+    "abbreviationTaken": "यह संक्षिप्त नाम पहले से किसी अन्य श्रेणी में उपयोग हो रहा है",
+    "taxSkipped": "{count, plural, one {बदला नहीं गया: इसका प्रकार कर उपचार से मेल नहीं खाता: {names}} other {बदले नहीं गए: इनके प्रकार कर उपचार से मेल नहीं खाते: {names}}}",
+    "clearedNotice": "{count, plural, one {हटाया गया क्योंकि यह अब प्रकार से मेल नहीं खाता: {items}} other {हटाए गए क्योंकि ये अब प्रकार से मेल नहीं खाते: {items}}}",
+    "clearedMark": "चिह्न",
+    "clearedTreatment": "कर उपचार"
   },
   "list": {
     "emptyHeading": "कोई श्रेणी नहीं मिली",
@@ -99,7 +136,28 @@
     "systemBadge": "(सिस्टम)",
     "inheritedColorTitle": "मूल से विरासत में मिला",
     "viewTransactionsTitle": "इस श्रेणी के लेनदेन देखें",
-    "badgeTransfer": "ट्रांसफर"
+    "badgeTransfer": "ट्रांसफर",
+    "colGroup": "समूह",
+    "colTax": "कर",
+    "noGroup": "कोई समूह नहीं",
+    "groupInheritedHint": "मूल श्रेणी से मिला",
+    "groupInheritedSr": "(विरासत में मिला)",
+    "groupByLabel": "इसके अनुसार समूह बनाएँ",
+    "groupByNone": "कोई नहीं",
+    "groupByGroup": "श्रेणी समूह",
+    "groupSectionCount": "{count, plural, one {# श्रेणी} other {# श्रेणियाँ}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "कर योग्य आय",
+      "NON_TAXABLE_INCOME": "गैर-कर योग्य आय",
+      "DEDUCTIBLE": "कटौती योग्य",
+      "CREDIT": "कर क्रेडिट",
+      "TAX_PAID": "चुकाया गया कर",
+      "INFORMATIONAL": "सूचनात्मक"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "कटौती योग्य {percent}",
+      "CREDIT": "क्रेडिट {percent}"
+    }
   },
   "deleteDialog": {
     "title": "\"{name}\" हटाएं",
@@ -112,6 +170,43 @@
     "cannotUndo": "यह क्रिया पूर्ववत नहीं की जा सकती।"
   },
   "validation": {
-    "nameRequired": "श्रेणी का नाम आवश्यक है"
+    "nameRequired": "श्रेणी का नाम आवश्यक है",
+    "percentageRange": "0.01 और 100 के बीच प्रतिशत दर्ज करें"
+  },
+  "groups": {
+    "title": "श्रेणी समूह प्रबंधित करें",
+    "description": "समूह रिपोर्ट और बजट के लिए श्रेणियों को इकट्ठा करते हैं। जिस उप-श्रेणी का अपना समूह नहीं है, वह अपनी मूल श्रेणी का समूह लेती है।",
+    "newNameLabel": "नए समूह का नाम",
+    "add": "समूह जोड़ें",
+    "save": "सहेजें",
+    "rename": "नाम बदलें",
+    "delete": "हटाएँ",
+    "close": "बंद करें",
+    "renameLabel": "{name} का नाम बदलें",
+    "renameAria": "समूह {name} का नाम बदलें",
+    "deleteAria": "समूह {name} हटाएँ",
+    "loading": "समूह लोड हो रहे हैं...",
+    "empty": "अभी कोई समूह नहीं। ऊपर एक जोड़ें।",
+    "categoryCount": "{count, plural, one {# श्रेणी} other {# श्रेणियाँ}}",
+    "deleteTitle": "समूह \"{name}\" हटाएँ",
+    "deleteMessage": "{count, plural, =0 {कोई श्रेणी समूह \"{name}\" का उपयोग नहीं करती। इसे हटा दिया जाएगा।} one {1 श्रेणी से समूह \"{name}\" हट जाएगा। श्रेणी बनी रहेगी।} other {# श्रेणियों से समूह \"{name}\" हट जाएगा। श्रेणियाँ बनी रहेंगी।}}",
+    "deleteReportsMessage": "{count, plural, one {1 सहेजी गई कस्टम रिपोर्ट इस समूह पर फ़िल्टर करती है और अब इससे फ़िल्टर नहीं करेगी।} other {# सहेजी गई कस्टम रिपोर्ट इस समूह पर फ़िल्टर करती हैं और अब इससे फ़िल्टर नहीं करेंगी।}}",
+    "created": "समूह बनाया गया",
+    "renamed": "समूह का नाम बदला गया",
+    "deleted": "समूह हटाया गया",
+    "loadFailed": "समूह लोड नहीं हो सके",
+    "createFailed": "समूह बनाया नहीं जा सका",
+    "renameFailed": "समूह का नाम बदला नहीं जा सका",
+    "deleteFailed": "समूह हटाया नहीं जा सका",
+    "validation": {
+      "nameRequired": "समूह का नाम आवश्यक है"
+    }
+  },
+  "marks": {
+    "NEED": "आवश्यक",
+    "WANT": "वैकल्पिक",
+    "SAVING": "बचत",
+    "REGULAR_INCOME": "नियमित आय",
+    "IRREGULAR_INCOME": "अनियमित आय"
   }
 }

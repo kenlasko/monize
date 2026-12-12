@@ -32,6 +32,17 @@ import {
   redoMovedRows,
 } from "../categories/category-moved-rows";
 import {
+  clearUnfitBudgetMarks,
+  clearUnfitTaxTreatments,
+} from "../categories/category-classification";
+import {
+  clearedDescendantsOf,
+  descendantTaxOf,
+  restoreClearedDescendants,
+  restoreDescendantTax,
+  withLiveCategoryReferences,
+} from "../categories/category-undo-snapshot";
+import {
   restoreAccountIdInWidgetConfig,
   stripAccountIdsFromWidgetConfig,
 } from "../users/widget-config-merge";
@@ -664,6 +675,15 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "category_type",
     "is_system",
     "created_at",
+    "category_group_id",
+    "budget_mark",
+    "abbreviation",
+    "tax_include",
+    "tax_treatment",
+    "tax_percentage",
+    "tax_form_id",
+    "tax_form_line_id",
+    "tax_form_copy",
   ]),
   payees: new Set([
     "id",
@@ -706,6 +726,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "closed_date",
     "is_favourite",
     "exclude_from_net_worth",
+    "is_tax_advantaged",
     "account_sub_type",
     "linked_account_id",
     "payment_amount",
@@ -3080,6 +3101,24 @@ export class ActionHistoryService {
     );
     if (!action.entityId) return [];
     const accountId = action.entityId;
+    // An investment pair has one tax-advantaged flag, kept on both halves
+    // (AccountsService.update), and the Tax Summary reads it on whichever
+    // half a transfer touched (CT-7): a restored flag goes to the partner too,
+    // or the halves would disagree.
+    if (
+      action.beforeData?.isTaxAdvantaged !== undefined &&
+      action.beforeData.isTaxAdvantaged !== action.afterData?.isTaxAdvantaged
+    ) {
+      await manager.query(
+        `UPDATE accounts p SET is_tax_advantaged = a.is_tax_advantaged
+           FROM accounts a
+          WHERE a.id = $1
+            AND a.account_type = 'INVESTMENT'
+            AND p.id = a.linked_account_id
+            AND p.user_id = a.user_id`,
+        [accountId],
+      );
+    }
     // A change is a value difference: the two snapshots may hold one amount
     // as "5000.00000000" and 5000, or one day with and without a time.
     const openingRestored =
@@ -3103,7 +3142,10 @@ export class ActionHistoryService {
    * A category delete's snapshot may carry `movedRows` (the rows a delete with
    * `reassignTo` moved). It is not a column, so it is stripped before the
    * re-insert; the rows still on the target are then moved back to the
-   * restored category in the same transaction.
+   * restored category in the same transaction. An update's snapshot may carry
+   * `descendantTax` (the descendants an "Apply to subcategories" edit
+   * rewrote) and `clearedDescendants` (the descendants' marks and treatments
+   * a move or type change cleared), each stripped and restored the same way.
    */
   private async undoCategory(
     action: ActionHistory,
@@ -3111,11 +3153,58 @@ export class ActionHistoryService {
   ): Promise<void> {
     const moved =
       action.action === "delete" ? movedRowsOf(action.beforeData) : null;
+    // A group, form, line or abbreviation the snapshot names may have gone
+    // or been taken since; such a reference is dropped rather than failing
+    // the whole undo on a foreign key or the unique index.
+    const live = action.beforeData
+      ? await withLiveCategoryReferences(
+          manager,
+          action.userId,
+          action.entityId,
+          action.beforeData,
+        )
+      : action.beforeData;
     if (!moved) {
-      await this.undoSimpleEntity(action, manager, Category, "categories");
+      // An "Apply to subcategories" edit lists the descendants it rewrote; a
+      // redo arrives here with the sides swapped, so the same list restores
+      // the old fields on undo and the new ones on redo.
+      const descendants =
+        action.action === "update" ? descendantTaxOf(live) : null;
+      // A move or type change lists the descendants' marks and treatments it
+      // cleared; only its undo side does (a redo clears them again below).
+      const cleared =
+        action.action === "update" ? clearedDescendantsOf(live) : null;
+      const {
+        descendantTax: _descendantTax,
+        clearedDescendants: _clearedDescendants,
+        ...snapshot
+      } = live ?? {};
+      await this.undoSimpleEntity(
+        { ...action, beforeData: live ? snapshot : live },
+        manager,
+        Category,
+        "categories",
+      );
+      if (descendants) {
+        await restoreDescendantTax(manager, action.userId, descendants);
+      }
+      // After the type is restored (the trigger re-types the subtree), and
+      // after `descendantTax`, which an edit captured after its own clear:
+      // each value goes back only where the restored type takes it (CT-1).
+      if (cleared) {
+        await restoreClearedDescendants(manager, action.userId, cleared);
+      }
+      // An edit replayed back may restore a parent or a type, re-typing the
+      // subtree: a budget mark or a tax treatment the restored type does not
+      // take is cleared in the same transaction, as the edit itself clears
+      // them (CT-1).
+      if (action.action === "update" && action.entityId) {
+        await clearUnfitBudgetMarks(manager, action.userId, action.entityId);
+        await clearUnfitTaxTreatments(manager, action.userId, action.entityId);
+      }
       return;
     }
-    const { movedRows: _movedRows, ...snapshot } = action.beforeData ?? {};
+    const { movedRows: _movedRows, ...snapshot } = live ?? {};
     await this.undoSimpleEntity(
       { ...action, beforeData: snapshot },
       manager,

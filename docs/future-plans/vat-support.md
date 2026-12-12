@@ -5,7 +5,7 @@
 A user asked for "VAT support." VAT (Value Added Tax; GST/HST/PST in Canada, sales tax in the US)
 is a consumption tax layered on top of a price: a gross amount = net + tax. Monize today stores a
 single signed `amount` per transaction/split with **no tax breakdown**, no tax-rate config, and only
-an income-tax-deduction report (keyword-based) that is unrelated to VAT.
+an income-tax report (the Tax Summary, over tax-included categories) that is unrelated to VAT.
 
 The user confirmed the scope:
 - **Goal:** both record VAT paid *and* prepare a VAT return (input VAT on purchases vs output VAT on sales).

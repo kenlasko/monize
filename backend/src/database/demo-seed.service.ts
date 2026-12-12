@@ -17,6 +17,10 @@ import { DEMO_USER_EMAIL } from "./demo-credentials";
 import { FaviconService } from "../common/favicon/favicon.service";
 import { demoAccounts } from "./demo-seed-data/accounts";
 import { demoCategories } from "./demo-seed-data/categories";
+import {
+  assertBudgetMarkFits,
+  assertTaxTreatmentFits,
+} from "../categories/category-classification";
 import { demoInstitutions } from "./demo-seed-data/institutions";
 import { demoPayees } from "./demo-seed-data/payees";
 import {
@@ -50,6 +54,11 @@ import {
 import { demoReports } from "./demo-seed-data/reports";
 import { demoPreferences } from "./demo-seed-data/preferences";
 import { demoTags, demoTagsFor } from "./demo-seed-data/tags";
+import {
+  demoCategoryClassifications,
+  demoCategoryGroups,
+  demoTaxForms,
+} from "./demo-seed-data/category-tax";
 import {
   demoWarranties,
   warrantyPurchaseDate,
@@ -196,6 +205,7 @@ export class DemoSeedService {
     const referenceDate = new Date();
     const coinSeeded = await this.seedCryptoRates();
     const categoryMap = await this.seedCategories(userId);
+    await this.seedCategoryClassification(userId, categoryMap);
     const institutionMap = await this.seedInstitutions(userId);
     const accountMap = await this.seedAccounts(
       userId,
@@ -300,6 +310,97 @@ export class DemoSeedService {
   }
 
   /**
+   * The demo's category groups, budget marks, abbreviations and tax settings
+   * (`demo-seed-data/category-tax.ts`), written onto the categories
+   * `seedCategories` made. Forms and lines go first, then one UPDATE per
+   * classified category; `category-tax.spec.ts` holds the data to the
+   * classification checks the service applies (CT-1 to CT-5), which a raw
+   * write does not run.
+   */
+  private async seedCategoryClassification(
+    userId: string,
+    categoryMap: Map<string, string>,
+  ): Promise<void> {
+    this.logger.log("Seeding demo category groups and tax forms");
+
+    const groupIds = new Map<string, string>();
+    for (const group of demoCategoryGroups) {
+      const [row] = await withScopedDb(this.dataSource, (manager) =>
+        manager.query(
+          `INSERT INTO category_groups (user_id, name, description)
+           VALUES ($1, $2, $3) RETURNING id`,
+          [userId, group.name, group.description],
+        ),
+      );
+      groupIds.set(group.name, row.id);
+    }
+
+    const formIds = new Map<string, string>();
+    const lineIds = new Map<string, string>();
+    for (const form of demoTaxForms) {
+      const [formRow] = await withScopedDb(this.dataSource, (manager) =>
+        manager.query(
+          `INSERT INTO tax_forms (user_id, name, jurisdiction, external_ref)
+           VALUES ($1, $2, $3, $4) RETURNING id`,
+          [userId, form.name, form.jurisdiction, form.externalRef],
+        ),
+      );
+      formIds.set(form.name, formRow.id);
+      for (const line of form.lines) {
+        const [lineRow] = await withScopedDb(this.dataSource, (manager) =>
+          manager.query(
+            `INSERT INTO tax_form_lines
+               (user_id, tax_form_id, line_number, name, external_ref)
+             VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+            [userId, formRow.id, line.lineNumber, line.name, line.externalRef],
+          ),
+        );
+        lineIds.set(`${form.name}|${line.lineNumber}`, lineRow.id);
+      }
+    }
+
+    for (const c of demoCategoryClassifications) {
+      const categoryId = categoryMap.get(c.path);
+      if (!categoryId) continue;
+      const tax = c.tax;
+      // The same CT-1 checks the REST path runs (INV-CATEGORY-005): a demo
+      // entry that does not fit its category's type fails the seed loudly.
+      const type = demoCategories.find(
+        (dc) => dc.name === c.path.split(" > ")[0],
+      )?.type;
+      if (type && c.mark) assertBudgetMarkFits(c.mark, type);
+      if (type && tax) assertTaxTreatmentFits(tax.treatment, type);
+      await withScopedDb(this.dataSource, (manager) =>
+        manager.query(
+          `UPDATE categories SET
+             category_group_id = $3, budget_mark = $4, abbreviation = $5,
+             tax_include = $6, tax_treatment = $7, tax_percentage = $8,
+             tax_form_id = $9, tax_form_line_id = $10
+           WHERE id = $1 AND user_id = $2`,
+          [
+            categoryId,
+            userId,
+            c.group ? (groupIds.get(c.group) ?? null) : null,
+            c.mark ?? null,
+            c.abbreviation ?? null,
+            !!tax,
+            tax?.treatment ?? null,
+            tax?.percentage ?? null,
+            tax ? (formIds.get(tax.form) ?? null) : null,
+            tax?.lineNumber
+              ? (lineIds.get(`${tax.form}|${tax.lineNumber}`) ?? null)
+              : null,
+          ],
+        ),
+      );
+    }
+
+    this.logger.log(
+      `Seeded ${groupIds.size} category groups, ${formIds.size} tax forms and ${lineIds.size} lines`,
+    );
+  }
+
+  /**
    * Seed the institutions referenced by the demo accounts and return a map of
    * institution name -> id for linking. Brand logos are fetched best-effort:
    * when the favicon resolver is unreachable the institution simply renders
@@ -381,8 +482,8 @@ export class DemoSeedService {
             `INSERT INTO accounts (
             user_id, account_type, account_sub_type, name, description, currency_code,
             opening_balance, current_balance, institution, institution_id, is_favourite, created_at,
-            icon
-          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_CASH', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            icon, is_tax_advantaged
+          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_CASH', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
           RETURNING id`,
             [
               userId,
@@ -396,6 +497,7 @@ export class DemoSeedService {
               acc.isFavourite || false,
               createdAtStr,
               acc.icon ?? null,
+              acc.isTaxAdvantaged ?? false,
             ],
           ),
         );
@@ -407,8 +509,8 @@ export class DemoSeedService {
               `INSERT INTO accounts (
             user_id, account_type, account_sub_type, name, description, currency_code,
             opening_balance, current_balance, institution, institution_id, is_favourite,
-            linked_account_id, created_at, icon
-          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_BROKERAGE', $2, $3, $4, 0, 0, $5, $6, $7, $8, $9, $10)
+            linked_account_id, created_at, icon, is_tax_advantaged
+          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_BROKERAGE', $2, $3, $4, 0, 0, $5, $6, $7, $8, $9, $10, $11)
           RETURNING id`,
               [
                 userId,
@@ -420,8 +522,10 @@ export class DemoSeedService {
                 acc.isFavourite || false,
                 cashAccount.id,
                 createdAtStr,
-                // The pair shares one icon, as the account service keeps it.
+                // The pair shares one icon and one tax-advantaged flag, as the
+                // account service keeps them.
                 acc.icon ?? null,
+                acc.isTaxAdvantaged ?? false,
               ],
             ),
         );
@@ -447,8 +551,8 @@ export class DemoSeedService {
             institution, institution_id, is_favourite,
             mortgage_type, term_months, amortization_months, original_principal,
             payment_amount, payment_frequency, interest_category_id,
-            created_at, icon
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+            created_at, icon, is_tax_advantaged
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
           RETURNING id`,
             [
               userId,
@@ -474,6 +578,7 @@ export class DemoSeedService {
                 : null,
               createdAtStr,
               acc.icon ?? null,
+              acc.isTaxAdvantaged ?? false,
             ],
           ),
         );

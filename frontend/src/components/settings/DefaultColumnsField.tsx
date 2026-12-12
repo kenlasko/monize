@@ -43,6 +43,7 @@ export function DefaultColumnsField({ initial, commit }: DefaultColumnsFieldProp
   const t = useTranslations('settings.preferences');
   const tTx = useTranslations('transactions');
   const tInv = useTranslations('investments');
+  const tCat = useTranslations('categories');
   const [hidden, setHidden] = useState(() => readAll(initial));
 
   // The labels each table's own header and Columns menu show.
@@ -68,6 +69,10 @@ export function DefaultColumnsField({ initial, commit }: DefaultColumnsFieldProp
       price: tInv('transactionList.priceColumn'),
       charges: tInv('transactionList.chargesColumn'),
       status: tTx('list.header.status'),
+    },
+    categories: {
+      group: tCat('list.colGroup'),
+      tax: tCat('list.colTax'),
     },
   };
 

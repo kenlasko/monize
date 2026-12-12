@@ -83,19 +83,50 @@ const rowOf = (name: string) =>
 test("categories-page", async () => {
   await go(page, "/categories");
   await expect(rowOf("Restaurants")).toBeVisible();
+  // The Group column is filled in (a subcategory's inherited from its parent).
+  await expect(
+    page.getByRole("main").getByText("Wellbeing", { exact: true }).first(),
+  ).toBeVisible();
   await docShot(page, "categories-page");
 });
 
-test("categories-edit-dialog", async () => {
+test("categories-groups-dialog", async () => {
+  // Manage groups, with the demo's groups and how many categories name each.
   await go(page, "/categories");
-  await rowOf("Restaurants")
+  await page.getByRole("button", { name: "Manage groups" }).click();
+  const dialog = page.getByRole("dialog", { name: "Manage category groups" });
+  await expect(dialog.getByText("Wellbeing", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await waitForReady(page);
+  await docShot(page, "categories-groups-dialog", dialog);
+  await dialog.getByRole("button", { name: "Close" }).first().click();
+});
+
+test("categories-edit-dialog", async () => {
+  // A category with every new field filled in: its group, abbreviation, mark
+  // and tax settings (credit, T1 General, "Donations and gifts"). The window is
+  // taller so the whole Tax section is in the picture.
+  await page.setViewportSize(TALL);
+  await go(page, "/categories");
+  await rowOf("Gifts & Donations")
     .getByRole("button", { name: "Edit", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("heading", { name: "Edit Category" }),
   ).toBeVisible();
-  await expect(dialog.getByLabel("Category Name")).toHaveValue("Restaurants");
+  await expect(dialog.getByLabel("Category Name")).toHaveValue(
+    "Gifts & Donations",
+  );
+  await expect(dialog.getByLabel("Abbreviation (optional)")).toHaveValue("DON");
+  await expect(dialog.getByLabel("Include on tax reports")).toBeChecked();
+  // The Combobox's visible label is not tied to its input, so the field is
+  // found by its placeholder.
+  await expect(
+    dialog.getByPlaceholder("Search forms and lines, or type a new form"),
+  ).toHaveValue("T1 General", { timeout: 30_000 });
+  await waitForReady(page);
   await docShot(page, "categories-edit-dialog", dialog);
   await dialog.getByRole("button", { name: "Cancel" }).click();
 });

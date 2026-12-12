@@ -2059,6 +2059,31 @@ E
       });
     });
 
+    it("reads T and an R refnum on a category, and leaves both off when absent", () => {
+      const qif = `!Type:Cat
+NSalary
+I
+T
+R101
+^
+NGroceries
+E
+^
+`;
+      const result = parseQifFull(qif, "MM/DD/YYYY");
+      expect(result.categoryDefs[0]).toMatchObject({
+        name: "Salary",
+        isIncome: true,
+        taxRelated: true,
+        taxSchedule: "101",
+      });
+      expect(result.categoryDefs[1]).toMatchObject({
+        name: "Groceries",
+        taxRelated: false,
+        taxSchedule: "",
+      });
+    });
+
     it("parses tax-related categories", () => {
       const qif = `!Type:Cat
 NCharitable Donations

@@ -170,6 +170,13 @@ export interface UserPreferences {
   twoFactorEnabled: boolean;
   gettingStartedDismissed: boolean;
   weekStartsOn: number; // 0=Sunday, 1=Monday, ..., 6=Saturday
+  /**
+   * The month (1-12) and day (1-31) a tax year starts on; the server clamps
+   * the day to the month's length. Optional: a preferences copy cached before
+   * the fields existed has none, which reads as 1 January.
+   */
+  taxYearStartMonth?: number;
+  taxYearStartDay?: number;
   budgetDigestEnabled: boolean;
   budgetDigestDay: 'MONDAY' | 'FRIDAY';
   favouriteReportIds: string[];
@@ -325,6 +332,8 @@ export interface UpdatePreferencesData {
   notificationEmail?: boolean;
   gettingStartedDismissed?: boolean;
   weekStartsOn?: number;
+  taxYearStartMonth?: number;
+  taxYearStartDay?: number;
   budgetDigestEnabled?: boolean;
   budgetDigestDay?: 'MONDAY' | 'FRIDAY';
   favouriteReportIds?: string[];

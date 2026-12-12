@@ -153,6 +153,10 @@
     "timezoneLabel": "[XX-Timezone-XX]",
     "timezonePlaceholder": "[XX-Search timezones...-XX]",
     "weekStartsOnLabel": "[XX-Week starts on-XX]",
+    "taxYearStartLabel": "[XX-Tax year starts on-XX]",
+    "taxYearStartMonthLabel": "[XX-Tax year start month-XX]",
+    "taxYearStartDayLabel": "[XX-Tax year start day-XX]",
+    "taxYearStartHelp": "[XX-The Tax Summary report covers one tax year from this date. Keep 1 January for a calendar tax year; a UK tax year starts on 6 April.-XX]",
     "showCreatedAtLabel": "[XX-Show Create Date in transaction forms-XX]",
     "showCreatedAtTooltip": "[XX-Displays the date and time a transaction was originally created on transaction forms. This is separate from the transaction date and can help you tell when an entry was actually added to Monize.-XX]",
     "showWhatsNewLabel": "[XX-Show What's New after an upgrade-XX]",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "[XX-Transactions-XX]",
         "investmentHoldings": "[XX-Investment holdings-XX]",
-        "investmentRegister": "[XX-Investment transactions-XX]"
+        "investmentRegister": "[XX-Investment transactions-XX]",
+        "categories": "[XX-Categories-XX]"
       },
       "applyHere": "[XX-Use these defaults in this browser-XX]",
       "applyHereHelp": "[XX-Clears the view settings this browser has saved, so the defaults above take effect here too.-XX]",

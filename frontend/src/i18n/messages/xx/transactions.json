@@ -721,7 +721,7 @@
   "searchSyntax": {
     "open": "[XX-Search syntax-XX]",
     "title": "[XX-Search syntax-XX]",
-    "fields": "[XX-Fields: payee, memo, cat, tag, account, ref, amount, date, status, is and has. Choose an example to put it in the search box.-XX]",
+    "fields": "[XX-Fields: payee, memo, cat, group, tag, account, ref, amount, date, status, is and has. Choose an example to put it in the search box.-XX]",
     "investmentFields": "[XX-Fields: symbol, action, memo, account, amount, quantity (qty), price, date, status and has (fees, taxes, charges, memo). Choose an example to put it in the search box.-XX]",
     "examples": {
       "allWords": "[XX-Every word matches somewhere-XX]",
@@ -729,6 +729,9 @@
       "exclude": "[XX-Leave out anything matching refund-XX]",
       "fieldContains": "[XX-Payee contains costco-XX]",
       "fieldExact": "[XX-Payee is exactly Costco-XX]",
+      "groupContains": "[XX-Category group contains fixed costs; quote a name with spaces-XX]",
+      "noGroup": "[XX-Category in no group-XX]",
+      "groupAnyOf": "[XX-Category group is exactly Home or Travel; join quoted names with |-XX]",
       "reference": "[XX-Cheque or reference number 10 exactly-XX]",
       "wildcard": "[XX-Reference starts with 10-XX]",
       "amountOver": "[XX-Amount over 100-XX]",
@@ -759,10 +762,16 @@
     "empty": "[XX-{raw} (empty, ignored)-XX]",
     "status": "[XX-Status is {value}-XX]",
     "any": "[XX-“{value}” anywhere-XX]",
+    "listItem": "[XX-“{value}”-XX]",
+    "anyOf": {
+      "contains": "[XX-{field} contains {values}-XX]",
+      "exact": "[XX-{field} is {values}-XX]"
+    },
     "fields": {
       "payee": "[XX-Payee-XX]",
       "memo": "[XX-Memo-XX]",
       "cat": "[XX-Category-XX]",
+      "group": "[XX-Category group-XX]",
       "tag": "[XX-Tag-XX]",
       "account": "[XX-Account-XX]",
       "ref": "[XX-Reference-XX]",

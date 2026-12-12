@@ -19,7 +19,11 @@
     "summaryTopLevel": "[XX-Top-Level-XX]",
     "eyebrow": "[XX-Chart of categories-XX]",
     "filterTransfers": "[XX-Transfers ({count})-XX]",
-    "summaryTransfer": "[XX-Transfer Categories-XX]"
+    "summaryTransfer": "[XX-Transfer Categories-XX]",
+    "manageGroupsButton": "[XX-Manage groups-XX]",
+    "groupFilterLabel": "[XX-Category group-XX]",
+    "groupFilterPlaceholder": "[XX-All groups-XX]",
+    "groupFilterNone": "[XX-No group-XX]"
   },
   "empty": {
     "heading": "[XX-No categories yet-XX]",
@@ -48,7 +52,8 @@
     "deleteFailed": "[XX-Failed to delete category-XX]",
     "createFailed": "[XX-Failed to create category-XX]",
     "updateFailed": "[XX-Failed to update category-XX]",
-    "importFailed": "[XX-Failed to import default categories-XX]"
+    "importFailed": "[XX-Failed to import default categories-XX]",
+    "groupsLoadFailed": "[XX-Failed to load category groups-XX]"
   },
   "form": {
     "nameLabel": "[XX-Category Name-XX]",
@@ -84,7 +89,39 @@
       "purple": "[XX-Purple-XX]",
       "pink": "[XX-Pink-XX]",
       "grey": "[XX-Grey-XX]"
-    }
+    },
+    "abbreviationLabel": "[XX-Abbreviation (optional)-XX]",
+    "abbreviationHelp": "[XX-A short unique code you can type in quick-add instead of the full name.-XX]",
+    "groupLabel": "[XX-Category group-XX]",
+    "groupPlaceholder": "[XX-No group-XX]",
+    "groupInheritedFrom": "[XX-Inherited from parent: {name}-XX]",
+    "groupLoadFailed": "[XX-Failed to load category groups-XX]",
+    "groupCreateFailed": "[XX-Failed to create the group-XX]",
+    "markLabel": "[XX-Mark as (budgeting and trending)-XX]",
+    "markNone": "[XX-Not marked-XX]",
+    "markInherit": "[XX-Inherit from parent-XX]",
+    "markInheritedFrom": "[XX-Inherited from parent: {mark}-XX]",
+    "taxHeading": "[XX-Tax-XX]",
+    "taxIncludeLabel": "[XX-Include on tax reports-XX]",
+    "taxTreatmentLabel": "[XX-Tax treatment-XX]",
+    "taxTreatmentNone": "[XX-Not set-XX]",
+    "taxPercentageLabel": "[XX-Percentage (%)-XX]",
+    "taxFormLabel": "[XX-Tax form-XX]",
+    "taxFormPlaceholder": "[XX-Search forms and lines, or type a new form-XX]",
+    "taxLineLabel": "[XX-Form line-XX]",
+    "taxLinePlaceholder": "[XX-Search lines, or type a new line-XX]",
+    "taxCopyLabel": "[XX-Form copy-XX]",
+    "taxCopyPlaceholder": "[XX-For example 2, or Rental: Main St-XX]",
+    "taxApplyToSubcategories": "[XX-{count, plural, one {Apply to # subcategory} other {Apply to # subcategories}}-XX]",
+    "taxAppliedCount": "[XX-{count, plural, =0 {No subcategory needed a change} one {Tax settings applied to # subcategory} other {Tax settings applied to # subcategories}}-XX]",
+    "taxFormLoadFailed": "[XX-Failed to load tax forms-XX]",
+    "taxFormCreateFailed": "[XX-Failed to create the tax form-XX]",
+    "taxLineCreateFailed": "[XX-Failed to create the form line-XX]",
+    "abbreviationTaken": "[XX-That abbreviation is already used by another category-XX]",
+    "taxSkipped": "[XX-{count, plural, one {Not changed: its type does not fit the tax treatment: {names}} other {Not changed: their types do not fit the tax treatment: {names}}}-XX]",
+    "clearedNotice": "[XX-{count, plural, one {Cleared because it no longer fits the type: {items}} other {Cleared because they no longer fit the type: {items}}}-XX]",
+    "clearedMark": "[XX-mark-XX]",
+    "clearedTreatment": "[XX-tax treatment-XX]"
   },
   "list": {
     "emptyHeading": "[XX-No categories found-XX]",
@@ -99,7 +136,28 @@
     "systemBadge": "[XX-(System)-XX]",
     "inheritedColorTitle": "[XX-Inherited from parent-XX]",
     "viewTransactionsTitle": "[XX-View transactions in this category-XX]",
-    "badgeTransfer": "[XX-Transfer-XX]"
+    "badgeTransfer": "[XX-Transfer-XX]",
+    "colGroup": "[XX-Group-XX]",
+    "colTax": "[XX-Tax-XX]",
+    "noGroup": "[XX-No group-XX]",
+    "groupInheritedHint": "[XX-Inherited from a parent category-XX]",
+    "groupInheritedSr": "[XX-(inherited)-XX]",
+    "groupByLabel": "[XX-Group by-XX]",
+    "groupByNone": "[XX-None-XX]",
+    "groupByGroup": "[XX-Category group-XX]",
+    "groupSectionCount": "[XX-{count, plural, one {# category} other {# categories}}-XX]",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "[XX-Taxable income-XX]",
+      "NON_TAXABLE_INCOME": "[XX-Non-taxable income-XX]",
+      "DEDUCTIBLE": "[XX-Deductible-XX]",
+      "CREDIT": "[XX-Credit-XX]",
+      "TAX_PAID": "[XX-Tax paid-XX]",
+      "INFORMATIONAL": "[XX-Informational-XX]"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "[XX-Deductible {percent}-XX]",
+      "CREDIT": "[XX-Credit {percent}-XX]"
+    }
   },
   "deleteDialog": {
     "title": "[XX-Delete \"{name}\"-XX]",
@@ -112,6 +170,43 @@
     "cannotUndo": "[XX-This action cannot be undone.-XX]"
   },
   "validation": {
-    "nameRequired": "[XX-Category name is required-XX]"
+    "nameRequired": "[XX-Category name is required-XX]",
+    "percentageRange": "[XX-Enter a percentage between 0.01 and 100-XX]"
+  },
+  "groups": {
+    "title": "[XX-Manage category groups-XX]",
+    "description": "[XX-Groups gather categories for reports and budgets. A subcategory without a group of its own takes its parent's.-XX]",
+    "newNameLabel": "[XX-New group name-XX]",
+    "add": "[XX-Add group-XX]",
+    "save": "[XX-Save-XX]",
+    "rename": "[XX-Rename-XX]",
+    "delete": "[XX-Delete-XX]",
+    "close": "[XX-Close-XX]",
+    "renameLabel": "[XX-Rename {name}-XX]",
+    "renameAria": "[XX-Rename group {name}-XX]",
+    "deleteAria": "[XX-Delete group {name}-XX]",
+    "loading": "[XX-Loading groups...-XX]",
+    "empty": "[XX-No groups yet. Add one above.-XX]",
+    "categoryCount": "[XX-{count, plural, one {# category} other {# categories}}-XX]",
+    "deleteTitle": "[XX-Delete group \"{name}\"-XX]",
+    "deleteMessage": "[XX-{count, plural, =0 {No category uses the group \"{name}\". It will be deleted.} one {1 category will lose the group \"{name}\". The category is kept.} other {# categories will lose the group \"{name}\". The categories are kept.}}-XX]",
+    "deleteReportsMessage": "[XX-{count, plural, one {1 saved custom report filters on this group and will no longer filter by it.} other {# saved custom reports filter on this group and will no longer filter by it.}}-XX]",
+    "created": "[XX-Group created-XX]",
+    "renamed": "[XX-Group renamed-XX]",
+    "deleted": "[XX-Group deleted-XX]",
+    "loadFailed": "[XX-Failed to load groups-XX]",
+    "createFailed": "[XX-Failed to create the group-XX]",
+    "renameFailed": "[XX-Failed to rename the group-XX]",
+    "deleteFailed": "[XX-Failed to delete the group-XX]",
+    "validation": {
+      "nameRequired": "[XX-A group name is required-XX]"
+    }
+  },
+  "marks": {
+    "NEED": "[XX-Necessary-XX]",
+    "WANT": "[XX-Discretionary-XX]",
+    "SAVING": "[XX-Savings-XX]",
+    "REGULAR_INCOME": "[XX-Regular income-XX]",
+    "IRREGULAR_INCOME": "[XX-Irregular income-XX]"
   }
 }

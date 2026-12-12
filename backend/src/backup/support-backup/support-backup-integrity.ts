@@ -1,5 +1,6 @@
 import { TableMap } from "./support-backup-scope";
 import { withSharedSupportRefs } from "./support-backup-shared-refs";
+import * as categoryTax from "./support-backup-refs.category-tax";
 
 /**
  * Referential-integrity scrub for trimmed exports. Account scoping and date
@@ -677,7 +678,7 @@ export function scrubDanglingRefs(tables: TableMap): TableMap {
  * a `LOWER(col)` unique index. `maxLen` caps the column's varchar width so the
  * suffix truncates the base instead of overflowing it.
  */
-interface UniqueTextKey {
+export interface UniqueTextKey {
   column: string;
   groupBy?: string[];
   caseInsensitive?: boolean;
@@ -705,6 +706,7 @@ const UNIQUE_MASKED_TEXT: Record<string, UniqueTextKey[]> = {
       maxLen: 50,
     },
   ],
+  ...categoryTax.UNIQUE_MASKED_TEXT,
 };
 
 /**

@@ -38,8 +38,10 @@ export function Budget503020Summary({
   // Build a map from budgetCategoryId to categoryGroup
   const groupMap = new Map<string, string>();
   for (const bc of budgetCategories) {
-    if (bc.categoryGroup) {
-      groupMap.set(bc.id, bc.categoryGroup);
+    // The effective group: the line's own, else its category's Mark as.
+    const group = bc.effectiveCategoryGroup ?? bc.categoryGroup;
+    if (group) {
+      groupMap.set(bc.id, group);
     }
   }
 

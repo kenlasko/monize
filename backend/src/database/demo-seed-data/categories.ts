@@ -212,6 +212,7 @@ export const demoCategories: DemoCategory[] = [
       { name: "Savings Contributions", icon: "piggy-bank" },
       { name: "Credit Card Payments", icon: "credit-card" },
       { name: "Investment Contributions", icon: "chart-line" },
+      { name: "RRSP Contributions", icon: "landmark" },
       { name: "Between Own Accounts", icon: "repeat" },
     ],
   },

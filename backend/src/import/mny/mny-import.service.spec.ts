@@ -41,6 +41,9 @@ import { HoldingsService } from "../../securities/holdings.service";
 import { TransactionRulesApplierService } from "../../transaction-rules/transaction-rules-applier.service";
 import { TagsService } from "../../tags/tags.service";
 import { writeTags } from "./writers/write-tags";
+import { writeCategoryAttributes } from "./writers/write-category-attributes";
+import type { MappedCategoryAttributeSet } from "./map/map-category-attributes";
+import type { I18nService } from "nestjs-i18n";
 
 jest.mock("../../common/db/scoped-db", () => ({
   withScopedDb: jest.fn(),
@@ -96,6 +99,10 @@ jest.mock("./writers/write-loans", () => ({
 
 jest.mock("./writers/write-tags", () => ({
   writeTags: jest.fn(),
+}));
+
+jest.mock("./writers/write-category-attributes", () => ({
+  writeCategoryAttributes: jest.fn(),
 }));
 
 // The writers are doubles here; which reused categories are Transfer ones is
@@ -1109,6 +1116,148 @@ describe("MnyImportService", () => {
           tags: 1,
           transactions: 1,
         },
+      });
+    });
+
+    describe("category groups, marks and tax settings", () => {
+      const attributes = {
+        byHandle: new Map(),
+        groups: [],
+        forms: [],
+        lines: [],
+        editions: ["US"],
+        taxSources: { linked: 0, unlinked: 0, otherSourceTypes: 0 },
+        warnings: [],
+      } as unknown as MappedCategoryAttributeSet;
+      const mockedWriteAttributes =
+        writeCategoryAttributes as jest.MockedFunction<
+          typeof writeCategoryAttributes
+        >;
+      const counts = {
+        groupsCreated: 2,
+        groupsReused: 1,
+        taxFormsCreated: 1,
+        taxFormsReused: 0,
+        taxFormLinesCreated: 3,
+        taxFormLinesReused: 0,
+        categoriesUpdated: 4,
+        taxCategoriesSet: 3,
+        taxCategoriesKept: 1,
+      };
+
+      it("writes them onto the written categories in the import transaction and reports the counts", async () => {
+        parser.parse.mockReturnValue(
+          parsedFile({ categoryAttributes: attributes }),
+        );
+        mockedWriteAttributes.mockResolvedValue({
+          ...counts,
+          warnings: [
+            {
+              code: "duplicateCategoryAbbreviation",
+              subject: "Groceries",
+              detail: "szAls=GR, kept on existing Food",
+            },
+          ],
+        });
+
+        const result = await run();
+
+        expect(mockedWriteAttributes).toHaveBeenCalledWith(
+          mockedWriteAccounts.mock.calls[0][0],
+          "user-1",
+          attributes,
+          new Map([["Groceries", "category-1"]]),
+        );
+        expect(result.categoryAttributes).toEqual(counts);
+        expect(result.warnings).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              code: "duplicateCategoryAbbreviation",
+              count: 1,
+            }),
+          ]),
+        );
+      });
+
+      it("writes none and reports none for a file without them", async () => {
+        const result = await run();
+
+        expect(mockedWriteAttributes).not.toHaveBeenCalled();
+        expect(result).not.toHaveProperty("categoryAttributes");
+      });
+
+      it("parses in the user's stored language when the translator is available", async () => {
+        const translate = jest.fn(
+          (key: string, options: { lang: string; defaultValue: string }) =>
+            `${options.lang}:${options.defaultValue}`,
+        );
+        const withI18n = new MnyImportService(
+          {} as DataSource,
+          staging as unknown as MnyStagingService,
+          parser as unknown as MnyMarketRateService,
+          jobs as unknown as MnyImportJobService,
+          postProcessing as unknown as ImportPostProcessingService,
+          usersService as unknown as UsersService,
+          currencies as unknown as CurrenciesService,
+          holdingsService as unknown as HoldingsService,
+          rulesApplier as unknown as TransactionRulesApplierService,
+          tagsService as unknown as TagsService,
+          undefined,
+          { translate } as unknown as I18nService,
+        );
+        jest
+          .spyOn(withI18n["logger"], "log")
+          .mockImplementation(() => undefined);
+        preferenceRepo.findOne.mockResolvedValue({
+          defaultCurrency: "EUR",
+          language: "de",
+        });
+
+        await withI18n.runImport(
+          "user-1",
+          "staged-1",
+          DEFAULT_MNY_IMPORT_OPTIONS,
+          context,
+        );
+
+        const given = parser.parse.mock.calls[0][0].translate as (
+          key: string,
+          fallback: string,
+        ) => string;
+        expect(given("categories.moneyGroups.g26", "Automobile Expenses")).toBe(
+          "de:Automobile Expenses",
+        );
+      });
+
+      it("parses in English when the language cannot be read", async () => {
+        const withI18n = new MnyImportService(
+          {} as DataSource,
+          staging as unknown as MnyStagingService,
+          parser as unknown as MnyMarketRateService,
+          jobs as unknown as MnyImportJobService,
+          postProcessing as unknown as ImportPostProcessingService,
+          usersService as unknown as UsersService,
+          currencies as unknown as CurrenciesService,
+          holdingsService as unknown as HoldingsService,
+          rulesApplier as unknown as TransactionRulesApplierService,
+          tagsService as unknown as TagsService,
+          undefined,
+          { translate: jest.fn() } as unknown as I18nService,
+        );
+        const warn = jest
+          .spyOn(withI18n["logger"], "warn")
+          .mockImplementation(() => undefined);
+        mockedScopedDb.mockRejectedValueOnce(new Error("pool exhausted"));
+
+        expect(await withI18n.categoryTextTranslator("user-1")).toBeUndefined();
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining("pool exhausted"),
+        );
+      });
+
+      it("has no translator without the i18n service, and reads nothing", async () => {
+        expect(await service.categoryTextTranslator("user-1")).toBeUndefined();
+        expect(mockedScopedDb).not.toHaveBeenCalled();
       });
     });
 

@@ -68,6 +68,7 @@ vi.mock('@/lib/auth', () => ({
 // Mock errors
 vi.mock('@/lib/errors', () => ({
   getErrorMessage: vi.fn((_e: any, fallback: string) => fallback),
+  getErrorCode: vi.fn((e: any) => e?.response?.data?.errorCode),
 }));
 
 // Mock categories API
@@ -85,6 +86,25 @@ vi.mock('@/lib/categories', () => ({
     importDefaults: (...args: any[]) => mockImportDefaults(...args),
     getDefaultCountries: (...args: any[]) => mockGetDefaultCountries(...args),
   },
+}));
+
+// Mock category groups API
+const mockGetGroups = vi.fn().mockResolvedValue([]);
+vi.mock('@/lib/category-groups', () => ({
+  categoryGroupsApi: {
+    getAll: (...args: any[]) => mockGetGroups(...args),
+  },
+}));
+
+// The dialog has its own tests; the page's wiring is what is checked here.
+vi.mock('@/components/categories/ManageCategoryGroupsDialog', () => ({
+  ManageCategoryGroupsDialog: ({ isOpen, onChanged, onClose }: any) =>
+    isOpen ? (
+      <div data-testid="manage-groups-dialog">
+        <button onClick={onChanged}>group-changed</button>
+        <button onClick={onClose}>close-groups</button>
+      </div>
+    ) : null,
 }));
 
 // Stateful useFormModal mock
@@ -116,7 +136,8 @@ vi.mock('@/components/categories/CategoryForm', () => ({
     <div data-testid="category-form">
       CategoryForm
       {category && <span data-testid="editing-category">{category.name}</span>}
-      <button data-testid="submit-form" onClick={() => Promise.resolve(onSubmit({ name: 'Test', type: 'expense' })).catch(() => {})}>Submit</button>
+      <button data-testid="submit-form" onClick={() => Promise.resolve(onSubmit({ name: 'Test', type: 'expense' })).then((r) => { (globalThis as any).__lastSubmitResult = r; }).catch(() => {})}>Submit</button>
+      <button data-testid="submit-form-abbr" onClick={() => Promise.resolve(onSubmit({ name: 'Test', type: 'expense', abbreviation: 'gr' })).catch(() => {})}>SubmitAbbr</button>
       <button data-testid="submit-form-full" onClick={() => Promise.resolve(onSubmit({ name: 'Full', type: 'income', parentId: 'cat-1', description: 'desc', icon: 'star', color: '#fff' })).catch(() => {})}>SubmitFull</button>
     </div>
   ),
@@ -624,6 +645,32 @@ describe('CategoriesPage', () => {
     });
   });
 
+  it('hands the update response back to the form', async () => {
+    const reply = { ...mockCategories[0], taxAppliedToDescendants: { changed: 2, skippedCategoryIds: [] } };
+    mockGetAll.mockResolvedValue(mockCategories);
+    mockUpdate.mockResolvedValue(reply);
+    (globalThis as any).__lastSubmitResult = undefined;
+    render(<CategoriesPage />);
+    await waitFor(() => expect(screen.getByTestId('category-list')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByTestId('edit-cat-1')); });
+    await waitFor(() => expect(screen.getByTestId('submit-form')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByTestId('submit-form')); });
+    await waitFor(() => expect((globalThis as any).__lastSubmitResult).toBe(reply));
+  });
+
+  it('leaves a duplicate abbreviation refusal to the form instead of toasting it', async () => {
+    mockGetAll.mockResolvedValue(mockCategories);
+    mockUpdate.mockRejectedValueOnce(Object.assign(new Error('conflict'), { response: { status: 409, data: { message: 'taken', errorCode: 'CATEGORY_ABBREVIATION_TAKEN' } } }));
+    vi.mocked(toast.error).mockClear();
+    render(<CategoriesPage />);
+    await waitFor(() => expect(screen.getByTestId('category-list')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByTestId('edit-cat-1')); });
+    await waitFor(() => expect(screen.getByTestId('submit-form-abbr')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByTestId('submit-form-abbr')); });
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it('shows error toast when create fails', async () => {
     mockCreate.mockRejectedValueOnce(new Error('fail'));
     render(<CategoriesPage />);
@@ -691,6 +738,53 @@ describe('CategoriesPage', () => {
       // cat-2 and cat-4 (its child) are removed
       expect(screen.queryByTestId('category-cat-2')).not.toBeInTheDocument();
       expect(screen.queryByTestId('category-cat-4')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('category groups', () => {
+    const grouped = [
+      { ...mockCategories[1], effectiveCategoryGroupId: 'g-1', effectiveCategoryGroupName: 'Household' },
+      { ...mockCategories[2], effectiveCategoryGroupId: 'g-2', effectiveCategoryGroupName: 'Fixed' },
+      { ...mockCategories[0], effectiveCategoryGroupId: null, effectiveCategoryGroupName: null },
+    ];
+
+    beforeEach(() => {
+      mockGetAll.mockResolvedValue(grouped);
+      mockGetGroups.mockResolvedValue([
+        { id: 'g-1', name: 'Household', description: null, createdAt: '', categoryCount: 1 },
+        { id: 'g-2', name: 'Fixed', description: null, createdAt: '', categoryCount: 1 },
+      ]);
+    });
+
+    it('filters the list to the ticked groups and to "No group"', async () => {
+      await act(async () => { render(<CategoriesPage />); });
+      await waitFor(() => expect(screen.getByTestId('category-cat-2')).toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Category group' }));
+      fireEvent.click(await screen.findByText('Household'));
+      expect(screen.getByTestId('category-cat-2')).toBeInTheDocument();
+      expect(screen.queryByTestId('category-cat-3')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('category-cat-1')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByText('No group'));
+      expect(screen.getByTestId('category-cat-1')).toBeInTheDocument();
+      expect(screen.getByTestId('category-cat-2')).toBeInTheDocument();
+      expect(screen.queryByTestId('category-cat-3')).not.toBeInTheDocument();
+    });
+
+    it('opens the Manage groups dialog and reloads both lists when it reports a change', async () => {
+      await act(async () => { render(<CategoriesPage />); });
+      await waitFor(() => expect(screen.getByTestId('category-cat-2')).toBeInTheDocument());
+      expect(screen.queryByTestId('manage-groups-dialog')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Manage groups' }));
+      expect(screen.getByTestId('manage-groups-dialog')).toBeInTheDocument();
+
+      const categoryCalls = mockGetAll.mock.calls.length;
+      const groupCalls = mockGetGroups.mock.calls.length;
+      await act(async () => { fireEvent.click(screen.getByText('group-changed')); });
+      expect(mockGetAll.mock.calls.length).toBeGreaterThan(categoryCalls);
+      expect(mockGetGroups.mock.calls.length).toBeGreaterThan(groupCalls);
     });
   });
 });

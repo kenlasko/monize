@@ -528,6 +528,64 @@ describe('BudgetWizardCategories', () => {
       expect(groceriesEntry?.categoryGroup).toBe('NEED');
     });
 
+    it('starts a category that carries a mark on Inherit: no categoryGroup is sent', () => {
+      const markedAnalysis: GenerateBudgetResponse = {
+        ...mockAnalysisResult,
+        categories: mockAnalysisResult.categories.map((c) =>
+          c.categoryId === 'cat-groceries' ? { ...c, effectiveCategoryGroup: 'WANT' as const } : c,
+        ),
+      };
+      render(
+        <BudgetWizardCategories
+          state={{
+            ...state503020,
+            analysisResult: markedAnalysis,
+            selectedCategories: new Map([
+              ['cat-salary', { categoryId: 'cat-salary', amount: 5000, isIncome: true }],
+            ]),
+          }}
+          updateState={mockUpdateState}
+          onNext={mockOnNext}
+          onBack={mockOnBack}
+        />,
+      );
+      const groceries = Array.from(document.querySelectorAll('input[type="checkbox"]')).find((cb) =>
+        cb.closest('label')?.textContent?.includes('Groceries'),
+      );
+      fireEvent.click(groceries!);
+      const entry = mockUpdateState.mock.calls[0][0].selectedCategories.get('cat-groceries');
+      expect(entry).not.toHaveProperty('categoryGroup');
+    });
+
+    it('counts an inheriting line under its inherited group and sends a click explicitly', () => {
+      const markedAnalysis: GenerateBudgetResponse = {
+        ...mockAnalysisResult,
+        categories: mockAnalysisResult.categories.map((c) =>
+          c.categoryId === 'cat-groceries' ? { ...c, effectiveCategoryGroup: 'SAVING' as const } : c,
+        ),
+      };
+      render(
+        <BudgetWizardCategories
+          state={{
+            ...state503020,
+            analysisResult: markedAnalysis,
+            selectedCategories: new Map([
+              ['cat-salary', { categoryId: 'cat-salary', amount: 5000, isIncome: true }],
+              ['cat-groceries', { categoryId: 'cat-groceries', amount: 400, isIncome: false }],
+            ]),
+          }}
+          updateState={mockUpdateState}
+          onNext={mockOnNext}
+          onBack={mockOnBack}
+        />,
+      );
+      // 400 of 5000 income is 8%, counted under Savings.
+      expect(screen.getByText(/Savings/).parentElement?.textContent).toContain('400');
+      fireEvent.click(screen.getAllByTitle('Want')[0]);
+      const entry = mockUpdateState.mock.calls[0][0].selectedCategories.get('cat-groceries');
+      expect(entry.categoryGroup).toBe('WANT');
+    });
+
     it('shows target percentages in allocation summary', () => {
       render(
         <BudgetWizardCategories

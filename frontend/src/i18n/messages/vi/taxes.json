@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Khấu trừ lương",
         "description": "Đặt mức tối đa hằng năm cho các khoản khấu trừ như hưu trí và bảo hiểm thất nghiệp, và để kỳ lương ngừng thu khi đã đạt mức tối đa."
+      },
+      "taxForms": {
+        "title": "Biểu mẫu và dòng thuế",
+        "description": "Xác định các biểu mẫu thuế bạn khai báo cùng các dòng của chúng, và xem mỗi biểu mẫu được bao nhiêu danh mục sử dụng. Gợi ý các danh mục nên đưa vào báo cáo thuế."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "Không tạo được quy tắc khấu trừ",
       "updateFailed": "Không cập nhật được quy tắc khấu trừ",
       "deleteFailed": "Không xóa được quy tắc khấu trừ"
+    }
+  },
+  "forms": {
+    "title": "Biểu mẫu và dòng thuế",
+    "subtitle": "Các biểu mẫu bạn khai báo và các dòng của chúng. Danh mục trỏ tới một biểu mẫu và một dòng.",
+    "backToTaxes": "Quay lại Thuế",
+    "loading": "Đang tải biểu mẫu thuế...",
+    "loadFailed": "Không tải được biểu mẫu thuế",
+    "formsHeading": "Biểu mẫu",
+    "linesHeading": "Dòng",
+    "noFormSelected": "Chọn một biểu mẫu để xem các dòng của nó.",
+    "noForms": "Chưa có biểu mẫu thuế nào. Hãy thêm một biểu mẫu để bắt đầu.",
+    "noLines": "Biểu mẫu này chưa có dòng nào.",
+    "newFormLabel": "Tên biểu mẫu mới",
+    "formNameLabel": "Tên biểu mẫu",
+    "addForm": "Thêm biểu mẫu",
+    "save": "Lưu",
+    "rename": "Đổi tên",
+    "renameAria": "Đổi tên {name}",
+    "deleteAria": "Xóa {name}",
+    "edit": "Sửa",
+    "editAria": "Sửa dòng {name}",
+    "delete": "Xóa",
+    "close": "Đóng",
+    "categoryCount": "{count, plural, other {# danh mục}}",
+    "lineNumberLabel": "Số dòng",
+    "lineNameLabel": "Tên dòng",
+    "addLine": "Thêm dòng",
+    "lineNumberPlaceholder": "Số (tùy chọn)",
+    "nameRequired": "Cần nhập tên",
+    "selectAria": "Hiện các dòng của {name}",
+    "toasts": {
+      "formCreated": "Đã thêm biểu mẫu",
+      "formRenamed": "Đã đổi tên biểu mẫu",
+      "formDeleted": "Đã xóa biểu mẫu",
+      "formCreateFailed": "Không thêm được biểu mẫu",
+      "formRenameFailed": "Không đổi tên được biểu mẫu",
+      "formDeleteFailed": "Không xóa được biểu mẫu",
+      "lineCreated": "Đã thêm dòng",
+      "lineUpdated": "Đã cập nhật dòng",
+      "lineDeleted": "Đã xóa dòng",
+      "lineCreateFailed": "Không thêm được dòng",
+      "lineUpdateFailed": "Không cập nhật được dòng",
+      "lineDeleteFailed": "Không xóa được dòng"
+    },
+    "deleteForm": {
+      "title": "Xóa biểu mẫu \"{name}\"?",
+      "message": "Thao tác này cũng xóa các dòng của nó.",
+      "inUseMessage": "{count, plural, other {# danh mục dùng}} biểu mẫu hoặc các dòng của biểu mẫu này. Xóa sẽ gỡ biểu mẫu và dòng khỏi {count, plural, other {các danh mục đó}}; mọi thứ khác vẫn được giữ.",
+      "confirm": "Xóa biểu mẫu"
+    },
+    "deleteLine": {
+      "title": "Xóa dòng \"{name}\"?",
+      "message": "Dòng sẽ bị xóa khỏi biểu mẫu.",
+      "inUseMessage": "{count, plural, other {# danh mục dùng}} dòng này. Xóa sẽ gỡ dòng khỏi {count, plural, other {các danh mục đó}}; mọi thứ khác vẫn được giữ.",
+      "confirm": "Xóa dòng"
+    },
+    "suggest": {
+      "button": "Gợi ý danh mục thuế",
+      "title": "Gợi ý danh mục thuế",
+      "description": "Các danh mục chi tiêu này có vẻ liên quan đến thuế theo tên và chưa có trong báo cáo thuế. Hãy đánh dấu những danh mục cần đưa vào.",
+      "empty": "Không còn danh mục nào có vẻ liên quan đến thuế.",
+      "loadFailed": "Không tải được danh mục",
+      "apply": "Đưa mục đã chọn vào",
+      "applyCount": "Đưa vào {count, plural, other {# danh mục}}",
+      "selectRowAria": "Đưa {name} vào báo cáo thuế",
+      "applied": "{count, plural, other {Đã đưa # danh mục}} vào báo cáo thuế",
+      "applyFailed": "Không đưa được {count, plural, other {# danh mục}} vào",
+      "loading": "Đang tìm danh mục..."
     }
   }
 }

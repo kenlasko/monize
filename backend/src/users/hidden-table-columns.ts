@@ -11,6 +11,7 @@ export const HIDDEN_COLUMN_TABLES = [
   "transactions",
   "investmentHoldings",
   "investmentRegister",
+  "categories",
 ] as const;
 
 export type HiddenColumnTable = (typeof HIDDEN_COLUMN_TABLES)[number];
@@ -29,6 +30,7 @@ export const HIDEABLE_TABLE_COLUMNS: Readonly<
     "portfolioPercent",
   ],
   investmentRegister: ["shares", "price", "charges", "status"],
+  categories: ["group", "tax"],
 };
 
 export function isHiddenColumnTable(key: string): key is HiddenColumnTable {

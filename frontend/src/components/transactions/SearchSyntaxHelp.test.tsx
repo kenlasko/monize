@@ -23,6 +23,14 @@ describe('SearchSyntaxHelp', () => {
     expect(screen.getByText('Cheque or reference number 10 exactly')).toBeInTheDocument();
   });
 
+  it('lists the group: term, quoted for a name with spaces, and its no-group form', () => {
+    render(<SearchSyntaxHelp onExample={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Search syntax' }));
+    expect(screen.getByRole('button', { name: 'group:"fixed costs"' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '-group:*' })).toBeInTheDocument();
+    expect(screen.getByText(/Fields: .*cat, group, tag/)).toBeInTheDocument();
+  });
+
   it("explains the investment register's syntax when asked for it", () => {
     render(<SearchSyntaxHelp onExample={vi.fn()} variant="investments" />);
     fireEvent.click(screen.getByRole('button', { name: 'Search syntax' }));

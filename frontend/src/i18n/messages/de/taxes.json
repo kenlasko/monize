@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Lohnabzüge",
         "description": "Legen Sie Jahreshöchstbeträge für Abzüge wie Rente und Arbeitslosenversicherung fest, und lassen Sie die Gehaltsabrechnung sie nicht mehr einziehen, sobald der Höchstbetrag erreicht ist."
+      },
+      "taxForms": {
+        "title": "Steuerformulare & Zeilen",
+        "description": "Legen Sie die Steuerformulare fest, für die Sie Angaben machen, und ihre Zeilen, und sehen Sie, wie viele Kategorien jedes verwenden. Schlagen Sie vor, welche Kategorien in Steuerberichte aufgenommen werden sollen."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "Abzugsregel konnte nicht erstellt werden",
       "updateFailed": "Abzugsregel konnte nicht aktualisiert werden",
       "deleteFailed": "Abzugsregel konnte nicht gelöscht werden"
+    }
+  },
+  "forms": {
+    "title": "Steuerformulare & Zeilen",
+    "subtitle": "Die Formulare, für die Sie Angaben machen, und ihre Zeilen. Kategorien verweisen auf ein Formular und eine Zeile.",
+    "backToTaxes": "Zurück zu Steuern",
+    "loading": "Steuerformulare werden geladen...",
+    "loadFailed": "Steuerformulare konnten nicht geladen werden",
+    "formsHeading": "Formulare",
+    "linesHeading": "Zeilen",
+    "noFormSelected": "Wählen Sie ein Formular, um seine Zeilen zu sehen.",
+    "noForms": "Noch keine Steuerformulare. Fügen Sie eines hinzu, um zu beginnen.",
+    "noLines": "Dieses Formular hat noch keine Zeilen.",
+    "newFormLabel": "Name des neuen Formulars",
+    "formNameLabel": "Formularname",
+    "addForm": "Formular hinzufügen",
+    "save": "Speichern",
+    "rename": "Umbenennen",
+    "renameAria": "{name} umbenennen",
+    "deleteAria": "{name} löschen",
+    "edit": "Bearbeiten",
+    "editAria": "Zeile {name} bearbeiten",
+    "delete": "Löschen",
+    "close": "Schließen",
+    "categoryCount": "{count, plural, one {# Kategorie} other {# Kategorien}}",
+    "lineNumberLabel": "Zeilennummer",
+    "lineNameLabel": "Zeilenname",
+    "addLine": "Zeile hinzufügen",
+    "lineNumberPlaceholder": "Nummer (optional)",
+    "nameRequired": "Name ist erforderlich",
+    "selectAria": "Zeilen von {name} anzeigen",
+    "toasts": {
+      "formCreated": "Formular hinzugefügt",
+      "formRenamed": "Formular umbenannt",
+      "formDeleted": "Formular gelöscht",
+      "formCreateFailed": "Das Formular konnte nicht hinzugefügt werden",
+      "formRenameFailed": "Das Formular konnte nicht umbenannt werden",
+      "formDeleteFailed": "Das Formular konnte nicht gelöscht werden",
+      "lineCreated": "Zeile hinzugefügt",
+      "lineUpdated": "Zeile aktualisiert",
+      "lineDeleted": "Zeile gelöscht",
+      "lineCreateFailed": "Die Zeile konnte nicht hinzugefügt werden",
+      "lineUpdateFailed": "Die Zeile konnte nicht aktualisiert werden",
+      "lineDeleteFailed": "Die Zeile konnte nicht gelöscht werden"
+    },
+    "deleteForm": {
+      "title": "Formular „{name}“ löschen?",
+      "message": "Dadurch werden auch seine Zeilen gelöscht.",
+      "inUseMessage": "{count, plural, one {# Kategorie verwendet} other {# Kategorien verwenden}} dieses Formular oder seine Zeilen. Beim Löschen werden Formular und Zeile bei {count, plural, one {dieser Kategorie} other {diesen Kategorien}} entfernt; alles andere bleibt erhalten.",
+      "confirm": "Formular löschen"
+    },
+    "deleteLine": {
+      "title": "Zeile „{name}“ löschen?",
+      "message": "Die Zeile wird aus dem Formular entfernt.",
+      "inUseMessage": "{count, plural, one {# Kategorie verwendet} other {# Kategorien verwenden}} diese Zeile. Beim Löschen wird die Zeile bei {count, plural, one {dieser Kategorie} other {diesen Kategorien}} entfernt; alles andere bleibt erhalten.",
+      "confirm": "Zeile löschen"
+    },
+    "suggest": {
+      "button": "Steuerkategorien vorschlagen",
+      "title": "Steuerkategorien vorschlagen",
+      "description": "Diese Ausgabenkategorien wirken nach ihrem Namen steuerrelevant und sind noch nicht in Steuerberichten. Haken Sie die aufzunehmenden an.",
+      "empty": "Keine weiteren Kategorien wirken steuerrelevant.",
+      "loadFailed": "Kategorien konnten nicht geladen werden",
+      "apply": "Auswahl aufnehmen",
+      "applyCount": "{count, plural, one {# Kategorie} other {# Kategorien}} aufnehmen",
+      "selectRowAria": "{name} in Steuerberichte aufnehmen",
+      "applied": "{count, plural, one {# Kategorie} other {# Kategorien}} in Steuerberichte aufgenommen",
+      "applyFailed": "{count, plural, one {# Kategorie} other {# Kategorien}} konnten nicht aufgenommen werden",
+      "loading": "Kategorien werden gesucht..."
     }
   }
 }

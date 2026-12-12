@@ -1630,4 +1630,48 @@ describe('Combobox', () => {
       ).toBeInTheDocument();
     });
   });
+
+  describe('abbreviations', () => {
+    const coded = [
+      { value: '1', label: 'Grocery Store' },
+      { value: '2', label: 'Gr', abbreviation: 'gr' },
+      { value: '3', label: 'Utilities', abbreviation: 'GRC' },
+      { value: '4', label: 'Dining' },
+    ];
+    const listed = () =>
+      Array.from(document.querySelectorAll('[data-option-index]')).map((el) => el.textContent ?? '');
+
+    async function typeQuery(value: string) {
+      render(<Combobox options={coded} onChange={onChange} />);
+      const input = screen.getByRole('textbox');
+      fireEvent.focus(input);
+      await new Promise((r) => setTimeout(r, 150));
+      fireEvent.change(input, { target: { value } });
+    }
+
+    it('lists the option whose abbreviation is typed exactly first, ignoring case, even when its label does not match', async () => {
+      await typeQuery('grc');
+      await waitFor(() => expect(listed()[0]).toContain('Utilities'));
+      expect(listed()[0]).toContain('GRC');
+    });
+
+    it('puts an exact abbreviation ahead of label prefix matches, and keeps them listed', async () => {
+      await typeQuery('GR');
+      await waitFor(() => expect(listed()[0]).toBe('Grgr'));
+      expect(listed().some((text) => text.startsWith('Grocery Store'))).toBe(true);
+    });
+
+    it('shows the abbreviation beside the label, and nothing for an option without one', () => {
+      render(<Combobox options={coded} onChange={onChange} />);
+      fireEvent.focus(screen.getByRole('textbox'));
+      const row = (label: string) => screen.getByText(label).closest('[data-option-index]')!;
+      expect(row('Utilities')).toHaveTextContent('UtilitiesGRC');
+      expect(row('Dining')).toHaveTextContent(/^Dining$/);
+    });
+
+    it('does not match a partial abbreviation, and orders as before without abbreviations', async () => {
+      await typeQuery('gro');
+      await waitFor(() => expect(listed()).toEqual(['Grocery Store']));
+    });
+  });
 });

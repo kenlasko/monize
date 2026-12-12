@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Bordro Kesintileri",
         "description": "Emeklilik ve işsizlik sigortası gibi kesintiler için yıllık üst sınırlar belirleyin; üst sınıra ulaşıldığında maaş bunları kesmeyi bıraksın."
+      },
+      "taxForms": {
+        "title": "Vergi formları ve satırları",
+        "description": "Beyan verdiğiniz vergi formlarını ve satırlarını tanımlayın, her birini kaç kategorinin kullandığını görün. Vergi raporlarına hangi kategorilerin dahil edileceğini önerin."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "Kesinti kuralı oluşturulamadı",
       "updateFailed": "Kesinti kuralı güncellenemedi",
       "deleteFailed": "Kesinti kuralı silinemedi"
+    }
+  },
+  "forms": {
+    "title": "Vergi formları ve satırları",
+    "subtitle": "Beyan verdiğiniz formlar ve satırları. Kategoriler bir forma ve satıra bağlanır.",
+    "backToTaxes": "Vergiler'e Dön",
+    "loading": "Vergi formları yükleniyor...",
+    "loadFailed": "Vergi formları yüklenemedi",
+    "formsHeading": "Formlar",
+    "linesHeading": "Satırlar",
+    "noFormSelected": "Satırlarını görmek için bir form seçin.",
+    "noForms": "Henüz vergi formu yok. Başlamak için bir tane ekleyin.",
+    "noLines": "Bu formda henüz satır yok.",
+    "newFormLabel": "Yeni form adı",
+    "formNameLabel": "Form adı",
+    "addForm": "Form ekle",
+    "save": "Kaydet",
+    "rename": "Yeniden adlandır",
+    "renameAria": "{name} öğesini yeniden adlandır",
+    "deleteAria": "{name} öğesini sil",
+    "edit": "Düzenle",
+    "editAria": "{name} satırını düzenle",
+    "delete": "Sil",
+    "close": "Kapat",
+    "categoryCount": "{count, plural, one {# kategori} other {# kategori}}",
+    "lineNumberLabel": "Satır numarası",
+    "lineNameLabel": "Satır adı",
+    "addLine": "Satır ekle",
+    "lineNumberPlaceholder": "Numara (isteğe bağlı)",
+    "nameRequired": "Ad gerekli",
+    "selectAria": "{name} formunun satırlarını göster",
+    "toasts": {
+      "formCreated": "Form eklendi",
+      "formRenamed": "Form yeniden adlandırıldı",
+      "formDeleted": "Form silindi",
+      "formCreateFailed": "Form eklenemedi",
+      "formRenameFailed": "Form yeniden adlandırılamadı",
+      "formDeleteFailed": "Form silinemedi",
+      "lineCreated": "Satır eklendi",
+      "lineUpdated": "Satır güncellendi",
+      "lineDeleted": "Satır silindi",
+      "lineCreateFailed": "Satır eklenemedi",
+      "lineUpdateFailed": "Satır güncellenemedi",
+      "lineDeleteFailed": "Satır silinemedi"
+    },
+    "deleteForm": {
+      "title": "\"{name}\" formu silinsin mi?",
+      "message": "Satırları da silinir.",
+      "inUseMessage": "{count, plural, one {# kategori} other {# kategori}} bu formu veya satırlarını kullanıyor. Silerseniz form ve satır bu {count, plural, one {kategoriden} other {kategorilerden}} temizlenir; geri kalan her şey korunur.",
+      "confirm": "Formu sil"
+    },
+    "deleteLine": {
+      "title": "\"{name}\" satırı silinsin mi?",
+      "message": "Satır formdan kaldırılır.",
+      "inUseMessage": "{count, plural, one {# kategori} other {# kategori}} bu satırı kullanıyor. Silerseniz satır bu {count, plural, one {kategoriden} other {kategorilerden}} temizlenir; geri kalan her şey korunur.",
+      "confirm": "Satırı sil"
+    },
+    "suggest": {
+      "button": "Vergi kategorileri öner",
+      "title": "Vergi kategorileri öner",
+      "description": "Bu gider kategorileri adlarına göre vergiyle ilgili görünüyor ve henüz vergi raporlarında yok. Dahil edilecekleri işaretleyin.",
+      "empty": "Vergiyle ilgili görünen başka kategori yok.",
+      "loadFailed": "Kategoriler yüklenemedi",
+      "apply": "Seçilenleri dahil et",
+      "applyCount": "{count, plural, one {# kategoriyi} other {# kategoriyi}} dahil et",
+      "selectRowAria": "{name} kategorisini vergi raporlarına dahil et",
+      "applied": "{count, plural, one {# kategori} other {# kategori}} vergi raporlarına dahil edildi",
+      "applyFailed": "{count, plural, one {# kategori} other {# kategori}} dahil edilemedi",
+      "loading": "Kategoriler bulunuyor..."
     }
   }
 }

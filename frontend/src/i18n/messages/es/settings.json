@@ -153,6 +153,10 @@
     "timezoneLabel": "Zona horaria",
     "timezonePlaceholder": "Buscar zonas horarias...",
     "weekStartsOnLabel": "La semana comienza el",
+    "taxYearStartLabel": "El año fiscal comienza el",
+    "taxYearStartMonthLabel": "Mes de inicio del año fiscal",
+    "taxYearStartDayLabel": "Día de inicio del año fiscal",
+    "taxYearStartHelp": "El informe Resumen de impuestos abarca un año fiscal desde esta fecha. Mantén el 1 de enero para un año fiscal natural; un año fiscal del Reino Unido comienza el 6 de abril.",
     "showCreatedAtLabel": "Mostrar fecha de creación en formularios de transacciones",
     "showCreatedAtTooltip": "Muestra la fecha y hora en que se creó originalmente una transacción en los formularios. Esto es independiente de la fecha de la transacción y puede ayudarte a saber cuándo se agregó realmente la entrada a Monize.",
     "showWhatsNewLabel": "Mostrar Novedades después de una actualización",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "Transacciones",
         "investmentHoldings": "Posiciones de inversión",
-        "investmentRegister": "Transacciones de inversión"
+        "investmentRegister": "Transacciones de inversión",
+        "categories": "Categorías"
       },
       "applyHere": "Usar estos valores en este navegador",
       "applyHereHelp": "Borra la configuración de vistas que este navegador ha guardado, para que los valores anteriores también se apliquen aquí.",

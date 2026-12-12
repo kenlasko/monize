@@ -70,6 +70,11 @@ import {
 import { AccountType } from "../../accounts/entities/account.entity";
 import { CategoriesService } from "../../categories/categories.service";
 import {
+  partialCategoryGroupsNote,
+  resolveCategoryGroupReportOptions,
+  withheldPartialCategoryGroups,
+} from "./category-group-report-args";
+import {
   type LlmQueryDirection,
   TransactionAnalyticsService,
 } from "../../transactions/transaction-analytics.service";
@@ -3543,7 +3548,8 @@ export class ToolExecutorService {
    * range (default last 30 days); 'net_worth_history' takes a date range
    * (default last 12 months); 'spending_anomalies' takes a months window
    * (default 6, as the Reports page); 'month_comparison' takes a month
-   * (default the previous month).
+   * (default the previous month); 'tax_summary' takes a year (default the tax
+   * year the user's day falls in).
    */
   private async generateReport(
     userId: string,
@@ -3558,7 +3564,8 @@ export class ToolExecutorService {
       | "income_by_source"
       | "spending_anomalies"
       | "month_comparison"
-      | "net_worth_history";
+      | "net_worth_history"
+      | "tax_summary";
 
     if (type === "net_worth_history") {
       const startDate = input.startDate as string | undefined;
@@ -3658,6 +3665,47 @@ export class ToolExecutorService {
       };
     }
 
+    const groupScope = await resolveCategoryGroupReportOptions(
+      this.categoriesService,
+      userId,
+      type,
+      input as { categoryGroups?: string[]; groupBy?: string },
+    );
+    if ("error" in groupScope) return this.toolError(groupScope.error);
+    const groupOptions = groupScope.options;
+
+    if (type === "tax_summary") {
+      const data = await this.builtInReportsService.getLlmTaxSummary(
+        userId,
+        input.year as number | undefined,
+        today,
+      );
+      const { label, startDate, endDate } = data.taxYear;
+      const shown = data.categoryCount - (data.omittedCategories ?? 0);
+      return {
+        data,
+        summary:
+          `Tax Summary for tax year ${label} (${startDate} to ${endDate}), ${data.categoryCount} tax-included categor${data.categoryCount === 1 ? "y" : "ies"} in ${data.currency}.` +
+          this.missingRateNote(data, "Totals withheld") +
+          (data.truncated
+            ? ` The ${shown} largest categories are listed; every total includes the rest.`
+            : "") +
+          (data.untrackedCategoryCount > 0
+            ? ` ${data.untrackedCategoryCount} categories with activity are not included on tax reports.`
+            : "") +
+          (data.uncountedTransferCount
+            ? ` ${data.uncountedTransferCount} deductible or credit transfer${data.uncountedTransferCount === 1 ? " is" : "s are"} not counted because the money did not go into one of the user's accounts marked tax-advantaged (an account setting).`
+            : ""),
+        sources: [
+          {
+            type: "report",
+            description: `Built-in report: tax_summary ${label}`,
+            dateRange: `${startDate} to ${endDate}`,
+          },
+        ],
+      };
+    }
+
     const defaults = getDefaultDateRange(today);
     const startDate = (input.startDate as string) ?? defaults.startDate;
     const endDate = (input.endDate as string) ?? defaults.endDate;
@@ -3665,10 +3713,13 @@ export class ToolExecutorService {
     let data: unknown;
     switch (type) {
       case "spending_by_category":
-        data = await this.builtInReportsService.getSpendingByCategory(
-          userId,
-          startDate,
-          endDate,
+        data = withheldPartialCategoryGroups(
+          await this.builtInReportsService.getSpendingByCategory(
+            userId,
+            startDate,
+            endDate,
+            groupOptions,
+          ),
         );
         break;
       case "spending_by_payee":
@@ -3683,6 +3734,7 @@ export class ToolExecutorService {
           userId,
           startDate,
           endDate,
+          groupOptions,
         );
         break;
       case "monthly_trend":
@@ -3703,7 +3755,7 @@ export class ToolExecutorService {
 
     return {
       data,
-      summary: `Report "${type}" from ${startDate} to ${endDate}.${this.missingRateNote(data)}${tradingChargesNote(data)}`,
+      summary: `Report "${type}" from ${startDate} to ${endDate}.${this.missingRateNote(data)}${partialCategoryGroupsNote(data)}${tradingChargesNote(data)}`,
       sources: [
         {
           type: "report",

@@ -271,7 +271,7 @@ Click the **Tools** dropdown to access additional features:
 | **Institutions** | The banks and brokerages your accounts belong to |
 | **Tags** | Manage transaction tags for flexible labelling |
 | **Warranties** | Track warranties, their receipts and their claims (see [Warranties](warranties.md)) |
-| **Taxes** | Payroll deduction rules with yearly maximums. See [Taxes](taxes.md) |
+| **Taxes** | Tax forms and lines, and payroll deduction rules with yearly maximums. See [Taxes](taxes.md) |
 | **Rules** | Fill in categories, payees and tags automatically when a transaction is created or imported. See [Rules](rules.md) |
 | **Email Receipts** | Turn order confirmations from a mailbox into itemized transactions (see [Email Receipts](email-receipts.md)) |
 | **Import Transactions** | Import CSV, OFX/QFX and QIF files, or a whole Microsoft Money file |

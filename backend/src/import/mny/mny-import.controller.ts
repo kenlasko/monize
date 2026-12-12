@@ -32,6 +32,7 @@ import { MnyImportService } from "./mny-import.service";
 import { MnyMarketRateService } from "./mny-market-rates.service";
 import { MnyStagingService } from "./mny-staging.service";
 import { MnyPreview, buildPreview } from "./mny-preview";
+import { MoneyTextTranslator } from "./model/money-category-groups";
 import {
   MnyUploadErrorInterceptor,
   mnyFileTooLargeException,
@@ -151,6 +152,7 @@ export class MnyImportController {
       bytes,
       await this.importService.importAsOf(req.user.id, stagedAt),
       dto.password,
+      await this.importService.categoryTextTranslator(req.user.id),
     );
     const staged = await this.staging.stage(req.user.id, {
       filename: file.originalname,
@@ -251,12 +253,14 @@ export class MnyImportController {
     buffer: Buffer,
     asOf: string,
     password?: string,
+    translate?: MoneyTextTranslator,
   ) {
     try {
       return await this.parser.parse({
         buffer,
         password,
         asOf,
+        ...(translate ? { translate } : {}),
         // Only used when the file names no base currency of its own; the import
         // itself re-reads the user's real preference.
         userDefaultCurrency: "USD",

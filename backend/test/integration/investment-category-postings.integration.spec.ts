@@ -629,18 +629,25 @@ describe("investment category postings (integration)", () => {
       expect(breakdown.summary.income.total).toBe(10);
       expect(breakdown.summary.expenses.total).toBe(127.69);
 
+      await dataSource.query(
+        `UPDATE categories SET tax_include = true,
+           tax_treatment = CASE id WHEN $1::uuid THEN 'TAXABLE_INCOME'
+                                   WHEN $2::uuid THEN 'DEDUCTIBLE'
+                                   ELSE 'TAX_PAID' END
+         WHERE id IN ($1, $2, $3)`,
+        [incomeCategoryId, feeCategoryId, taxCategoryId],
+      );
       const tax = await asUser(() =>
         new TaxRecurringReportsService(dataSource, currency()).getTaxSummary(
           userId,
           2026,
         ),
       );
-      expect(tax.incomeBySource.map((row) => [row.name, row.total])).toEqual([
-        ["Dividends", 10],
-      ]);
-      expect(
-        Object.fromEntries(tax.allExpenses.map((row) => [row.name, row.total])),
-      ).toEqual({ "Brokerage fees": 110.25, "Withholding tax": 17.44 });
+      expect(tax.totals).toMatchObject({
+        taxableIncome: { headline: 10, known: 10 },
+        deductible: { headline: 110.25, known: 110.25 },
+        taxPaid: { headline: 17.44, known: 17.44 },
+      });
     });
 
     it("a budget's actuals", async () => {

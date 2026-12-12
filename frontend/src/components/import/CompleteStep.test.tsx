@@ -78,7 +78,7 @@ function createAccount(overrides: Partial<Account> = {}): Account {
     linkedAccountId: null, name: 'My Chequing', description: null, currencyCode: 'CAD',
     accountNumber: null, institution: null, institutionId: null, openingBalance: 0, currentBalance: 1000,
     creditLimit: null, interestRate: null, isClosed: false, closedDate: null,
-    isFavourite: false, favouriteSortOrder: 0, excludeFromNetWorth: false, paymentAmount: null, paymentFrequency: null, paymentStartDate: null,
+    isFavourite: false, favouriteSortOrder: 0, excludeFromNetWorth: false, isTaxAdvantaged: false, paymentAmount: null, paymentFrequency: null, paymentStartDate: null,
     sourceAccountId: null, principalCategoryId: null, interestCategoryId: null, overpaymentCategoryId: null, overpaymentMemo: null, overpaymentPayeeId: null, fxFeePercent: null,
     scheduledTransactionId: null, assetCategoryId: null, dateAcquired: null, linkedLoanAccountId: null,
     mortgageType: 'ANNUITY',
@@ -657,6 +657,34 @@ describe('CompleteStep', () => {
     expect(
       screen.getByText(/6 dividend, interest or capital gain payments were imported without an income category/),
     ).toBeInTheDocument();
+  });
+
+  it('says how many categories were put on a neutral tax line, single file and bulk, and nothing when none were', () => {
+    const { unmount } = render(<CompleteStep {...defaultProps} />);
+    expect(screen.queryByText(/tax schedule/)).not.toBeInTheDocument();
+    unmount();
+    const single = render(
+      <CompleteStep
+        {...defaultProps}
+        importResult={{ ...defaultProps.importResult!, neutralTaxLines: 1 }}
+      />,
+    );
+    expect(screen.getByText(/1 category has a tax schedule that Monize does not recognize/)).toBeInTheDocument();
+    single.unmount();
+    render(
+      <CompleteStep
+        {...defaultProps}
+        importResult={null}
+        isBulkImport
+        bulkImportResult={{
+          totalImported: 5, totalSkipped: 0, totalErrors: 0,
+          categoriesCreated: 0, accountsCreated: 0, payeesCreated: 0, securitiesCreated: 0,
+          neutralTaxLines: 3,
+          fileResults: [],
+        }}
+      />,
+    );
+    expect(screen.getByText(/3 categories have tax schedules that Monize does not recognize/)).toBeInTheDocument();
   });
 
   it('says how many stock option events had an amount it did not move, and nothing when none did', () => {

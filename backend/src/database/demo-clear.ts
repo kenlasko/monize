@@ -86,6 +86,10 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["payees", "user_id"],
   ["institutions", "user_id"],
   ["categories", "user_id"],
+  // After `categories`, which references both (ON DELETE SET NULL); a form's
+  // lines cascade from it.
+  ["category_groups", "user_id"],
+  ["tax_forms", "user_id"],
   ["refresh_tokens", "user_id"],
   ["trusted_devices", "user_id"],
   ["user_preferences", "user_id"],
@@ -113,6 +117,7 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
     "cascades from kmy_sync_transactions and kmy_sync_files",
   kmy_sync_transactions: "cascades from kmy_sync_files",
   payee_aliases: "cascades from payees",
+  tax_form_lines: "cascades from tax_forms",
   payroll_deduction_rule_periods: "cascades from payroll_deduction_rules",
   payroll_deduction_rules: "cascades from scheduled_transactions",
   shared_commands: "cascades from shared_groups",

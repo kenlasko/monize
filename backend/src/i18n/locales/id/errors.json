@@ -389,7 +389,28 @@
     "reassignOwnerOnly": "Hanya pemilik yang dapat memindahkan transaksi ke kategori lain",
     "inUse": "Kategori \"{{ name }}\" tidak dapat dihapus: masih digunakan oleh {{ summary }}. Tetapkan ulang atau hapus semuanya terlebih dahulu.",
     "typeChangeHeldByInvestmentCharge": "{{ name }} harus tetap menjadi kategori Pengeluaran: biaya atau pajak pada transaksi investasi menggunakannya. Tetapkan ulang biaya tersebut terlebih dahulu.",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} harus tetap menjadi kategori Pendapatan: sebuah distribusi investasi melaporkan pendapatannya di bawah kategori ini. Tetapkan ulang distribusi tersebut terlebih dahulu."
+    "typeChangeHeldByInvestmentIncome": "{{ name }} harus tetap menjadi kategori Pendapatan: sebuah distribusi investasi melaporkan pendapatannya di bawah kategori ini. Tetapkan ulang distribusi tersebut terlebih dahulu.",
+    "abbreviationTaken": "Singkatan \"{{ abbreviation }}\" sudah dipakai oleh {{ name }}",
+    "abbreviationTakenGeneric": "Singkatan \"{{ abbreviation }}\" sudah dipakai oleh kategori lain",
+    "budgetMarkMismatch": "{{ mark }} bukan tanda anggaran untuk kategori {{ type }}; gunakan salah satu dari {{ allowed }}",
+    "taxTreatmentMismatch": "{{ treatment }} bukan perlakuan pajak untuk kategori {{ type }}; gunakan salah satu dari {{ allowed }}",
+    "taxPercentageNotAllowed": "Persentase pajak hanya berlaku untuk perlakuan dapat dikurangkan atau kredit",
+    "taxFormLineNeedsForm": "Baris formulir pajak memerlukan formulir pajaknya",
+    "taxFormLineMismatch": "Baris formulir pajak {{ id }} bukan milik formulir pajak kategori"
+  },
+  "taxForms": {
+    "notFound": "Formulir pajak {{ id }} tidak ditemukan",
+    "lineNotFound": "Baris formulir pajak {{ id }} tidak ditemukan",
+    "nameConflict": "Formulir pajak bernama \"{{ name }}\" sudah ada",
+    "lineConflict": "Formulir ini sudah memiliki baris \"{{ name }}\" dengan nomor baris \"{{ lineNumber }}\"",
+    "inUse": "{{ count }} kategori memakai formulir pajak ini; hapus dengan clearReferences=true untuk mengosongkannya",
+    "lineInUse": "{{ count }} kategori memakai baris formulir pajak ini; hapus dengan clearReferences=true untuk mengosongkannya"
+  },
+  "categoryGroups": {
+    "notFound": "Grup kategori {{ id }} tidak ditemukan",
+    "inReports": "{{ count }} laporan kustom tersimpan memfilter grup ini; hapus dengan clearReferences=true untuk menghapusnya dari filter mereka",
+    "nameConflict": "Grup kategori bernama \"{{ name }}\" sudah ada",
+    "unknownName": "Tidak ada grup kategori bernama \"{{ name }}\". Gunakan nama grup yang dikembalikan list_categories, atau \"No group\"."
   },
   "common": {
     "invalidUuid": "UUID tidak valid: {{ id }}",

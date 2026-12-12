@@ -40,6 +40,11 @@ import {
 } from "./map/investment-cash";
 import { billReferences, mapBills, selectedBills } from "./map/map-bills";
 import { mapLoans } from "./map/map-loans";
+import {
+  MappedCategoryAttributeSet,
+  mapCategoryAttributes,
+} from "./map/map-category-attributes";
+import { MoneyTextTranslator } from "./model/money-category-groups";
 import { crossCheckHoldings } from "./map/check-holdings";
 import {
   MONEY2000_ABSENT_FIELDS,
@@ -124,6 +129,13 @@ export interface MnyParseInput {
    * every account holding a post-dated cheque.
    */
   readonly asOf?: string;
+  /**
+   * The importing user's language, for the names the import writes from
+   * Money's built-in text: category groups and neutral tax lines. Defaults to
+   * the English source. The preview and the job resolve it the same way
+   * (`MnyImportService.categoryTextTranslator`).
+   */
+  readonly translate?: MoneyTextTranslator;
 }
 
 export interface MnyParsedFile {
@@ -140,6 +152,12 @@ export interface MnyParsedFile {
   readonly accounts: MappedAccounts;
   readonly transactions: MappedTransactions;
   readonly categories: MappedCategories;
+  /**
+   * The category dialog's other settings for every mapped category -- group,
+   * Mark as, abbreviation, comment and tax settings -- with the groups, forms
+   * and lines they use. Absent for a KMyMoney file.
+   */
+  readonly categoryAttributes?: MappedCategoryAttributeSet;
   readonly payees: MappedPayees;
   /** Money's classification items, as the tags imported rows carry. */
   readonly tags: MappedTags;
@@ -563,6 +581,13 @@ export class MnyParserService {
           )
         : null,
     );
+    // Group, Mark as, abbreviation, comment and tax settings of exactly the
+    // categories this import writes.
+    const categoryAttributes = mapCategoryAttributes({
+      reference: tables.reference,
+      categories,
+      ...(input.translate ? { translate: input.translate } : {}),
+    });
     const payees = mapPayees(
       tables.reference.payees,
       options.referencedOnlyPayees
@@ -612,6 +637,7 @@ export class MnyParserService {
       accounts,
       transactions,
       categories,
+      categoryAttributes,
       payees,
       tags,
       securities,
@@ -654,6 +680,7 @@ export class MnyParserService {
         ...bills.warnings,
         ...loans.warnings,
         ...categories.warnings,
+        ...categoryAttributes.warnings,
         ...payees.warnings,
         ...tags.warnings,
       ],

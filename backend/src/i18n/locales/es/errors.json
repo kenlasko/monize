@@ -389,7 +389,28 @@
     "reassignOwnerOnly": "Solo el propietario puede mover transacciones a otra categoría",
     "inUse": "No se puede eliminar la categoría \"{{ name }}\": todavía la usan {{ summary }}. Reasigne o quite primero estos elementos.",
     "typeChangeHeldByInvestmentCharge": "{{ name }} debe seguir siendo una categoría de gastos: la usa una comisión o un impuesto de una transacción de inversión. Reasigne primero esos cargos.",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} debe seguir siendo una categoría de ingresos: una distribución de inversión declara su ingreso en ella. Reasigne primero esas distribuciones."
+    "typeChangeHeldByInvestmentIncome": "{{ name }} debe seguir siendo una categoría de ingresos: una distribución de inversión declara su ingreso en ella. Reasigne primero esas distribuciones.",
+    "abbreviationTaken": "La abreviatura \"{{ abbreviation }}\" ya la usa {{ name }}",
+    "abbreviationTakenGeneric": "La abreviatura \"{{ abbreviation }}\" ya la usa otra categoría",
+    "budgetMarkMismatch": "{{ mark }} no es una marca de presupuesto para una categoría de tipo {{ type }}; usa una de {{ allowed }}",
+    "taxTreatmentMismatch": "{{ treatment }} no es un tratamiento fiscal para una categoría de tipo {{ type }}; usa uno de {{ allowed }}",
+    "taxPercentageNotAllowed": "Un porcentaje fiscal solo se aplica a un tratamiento deducible o de crédito",
+    "taxFormLineNeedsForm": "Una línea de formulario fiscal necesita su formulario fiscal",
+    "taxFormLineMismatch": "La línea de formulario fiscal {{ id }} no pertenece al formulario fiscal de la categoría"
+  },
+  "taxForms": {
+    "notFound": "Formulario fiscal {{ id }} no encontrado",
+    "lineNotFound": "Línea de formulario fiscal {{ id }} no encontrada",
+    "nameConflict": "Ya existe un formulario fiscal llamado \"{{ name }}\"",
+    "lineConflict": "Este formulario ya tiene una línea \"{{ name }}\" con el número de línea \"{{ lineNumber }}\"",
+    "inUse": "{{ count }} categorías usan este formulario fiscal; elimínalo con clearReferences=true para quitarlas",
+    "lineInUse": "{{ count }} categorías usan esta línea de formulario fiscal; elimínala con clearReferences=true para quitarlas"
+  },
+  "categoryGroups": {
+    "notFound": "Grupo de categorías {{ id }} no encontrado",
+    "inReports": "{{ count }} informes personalizados guardados filtran por este grupo; elimínelo con clearReferences=true para quitarlo de sus filtros",
+    "nameConflict": "Ya existe un grupo de categorías llamado \"{{ name }}\"",
+    "unknownName": "No hay ningún grupo de categorías llamado \"{{ name }}\". Usa un nombre de grupo que devuelva list_categories, o \"No group\"."
   },
   "common": {
     "invalidUuid": "UUID no válido: {{ id }}",

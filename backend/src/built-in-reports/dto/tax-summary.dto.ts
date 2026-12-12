@@ -1,38 +1,155 @@
-export class CategoryTotal {
-  name: string;
-  total: number;
+import type { TaxTreatment } from "../../categories/category-tax.types";
+
+/**
+ * The tax year a summary covers (docs/specs/category-tax-groups.md
+ * section 4): from the user's start month and day in `year` up to the day
+ * before the same date in `year + 1`, the start day clamped to the month's
+ * length. Labelled "N" when it starts on 1 January, else "N-(N+1)".
+ */
+export class TaxYearRange {
+  year: number;
+  label: string;
+  /** First day, `YYYY-MM-DD`. */
+  startDate: string;
+  /** Last day, inclusive, `YYYY-MM-DD`. */
+  endDate: string;
 }
 
 /**
- * Totals in {@link TaxSummaryResponse.currency}. Each is `null` when any row
- * could not be converted -- a missing rate makes a tax total unknowable, never
- * smaller. The `known*` fields carry the part that did convert and are never to
- * be shown under a "Total" caption while the field above is `null`.
+ * One node's figures, in {@link TaxSummaryResponse.currency}, signed by the
+ * direction of its section: income positive, spending positive as spent, a
+ * refund lowering its category (INV-REPORT-004).
+ *
+ * `total` and `claimable` are `null` when any component could not be converted
+ * (INV-FX-001): a subtotal is not a total. `knownTotal` and `knownClaimable`
+ * carry the part that converted and are never shown under a "Total" caption
+ * while the field beside them is `null`. `claimable` is the total times the
+ * category's percentage for a DEDUCTIBLE or CREDIT category that has one, else
+ * the total.
  */
-export class TaxTotals {
-  income: number | null;
-  expenses: number | null;
-  deductible: number | null;
-  knownIncome: number;
-  knownExpenses: number;
-  knownDeductible: number;
+export class TaxSummaryFigures {
+  total: number | null;
+  knownTotal: number;
+  claimable: number | null;
+  knownClaimable: number;
+}
+
+/**
+ * Receipt coverage: the distinct register transactions behind a node (a split
+ * line counts as its parent), and how many of them have at least one
+ * attachment (`has:attachment`). An investment posting counts in neither.
+ */
+export class TaxSummaryCoverage {
+  transactionCount: number;
+  withAttachmentCount: number;
+}
+
+export class TaxSummaryCategory {
+  categoryId: string;
+  /** The category's path, "Parent: Child". */
+  name: string;
+  /** The claimable percentage that applied, or `null` when none did. */
+  percentage: number | null;
+  total: number | null;
+  knownTotal: number;
+  claimable: number | null;
+  knownClaimable: number;
+  transactionCount: number;
+  withAttachmentCount: number;
+  /** Source currencies of this category with no rate into the report's. */
+  missingCurrencies: string[];
+}
+
+export class TaxSummaryLine {
+  /** `null` for the form's categories that name no line. */
+  lineId: string | null;
+  lineNumber: string | null;
+  lineName: string | null;
+  total: number | null;
+  knownTotal: number;
+  claimable: number | null;
+  knownClaimable: number;
+  transactionCount: number;
+  withAttachmentCount: number;
+  categories: TaxSummaryCategory[];
+}
+
+export class TaxSummaryForm {
+  /** `null` (with `formName` `null`) for the Unassigned bucket. */
+  formId: string | null;
+  formName: string | null;
+  copy: string | null;
+  total: number | null;
+  knownTotal: number;
+  claimable: number | null;
+  knownClaimable: number;
+  lines: TaxSummaryLine[];
+}
+
+export class TaxSummarySection {
+  treatment: TaxTreatment;
+  total: number | null;
+  knownTotal: number;
+  claimable: number | null;
+  knownClaimable: number;
+  forms: TaxSummaryForm[];
+}
+
+/**
+ * A headline figure in {@link TaxSummaryResponse.currency}, `null` when any
+ * component could not be converted (a missing rate makes a tax total
+ * unknowable, never smaller), and `known`, the part that did convert, never
+ * shown under a "Total" caption while `headline` is `null`.
+ */
+export class TaxTotalFigure {
+  headline: number | null;
+  known: number;
+}
+
+/** The tax-included totals per treatment (section 8.3 `totals`). */
+export class TaxSummaryTotals {
+  taxableIncome: TaxTotalFigure;
+  nonTaxableIncome: TaxTotalFigure;
+  deductible: TaxTotalFigure;
+  deductibleClaimable: TaxTotalFigure;
+  credit: TaxTotalFigure;
+  creditClaimable: TaxTotalFigure;
+  taxPaid: TaxTotalFigure;
 }
 
 export class TaxSummaryResponse {
-  incomeBySource: CategoryTotal[];
-  deductibleExpenses: CategoryTotal[];
-  allExpenses: CategoryTotal[];
-  totals: TaxTotals;
+  taxYear: TaxYearRange;
 
   /**
-   * Reporting currency every figure above is expressed in. The category lists
-   * hold only the rows that converted when `missingCurrencies` is non-empty.
+   * The tax-included categories (CT-4) by treatment, then form and copy, then
+   * line. A transfer counts on its outgoing leg only (CT-7).
    */
+  sections: TaxSummarySection[];
+
+  /** The section 8.3 `totals`. */
+  totals: TaxSummaryTotals;
+
+  /** Income and expense categories with activity in the year that are not tax-included. */
+  untrackedCategoryCount: number;
+
+  /**
+   * Transfers under a tax-included DEDUCTIBLE or CREDIT category that the
+   * summary left out because the account they went into is not one of the
+   * owner's tax-advantaged accounts (CT-7): a transfer between two unflagged
+   * accounts, or into somebody else's account. A withdrawal from a
+   * tax-advantaged account is never counted and is not in this number.
+   */
+  uncountedTransferCount: number;
+
+  /** Reporting currency every figure above is expressed in. */
   currency: string;
 
-  /** Source currencies with no usable rate into {@link currency}. */
+  /**
+   * Source currencies of the tax-included categories with no usable rate into
+   * {@link currency}; a category not on the report withholds nothing.
+   */
   missingCurrencies: string[];
 
-  /** How many rows were left out because their currency had no rate. */
+  /** How many (category, currency) groups were left out for want of a rate. */
   excludedCount: number;
 }

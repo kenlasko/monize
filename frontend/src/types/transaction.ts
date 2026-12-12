@@ -389,6 +389,7 @@ export type SearchField =
   | 'payee'
   | 'memo'
   | 'cat'
+  | 'group'
   | 'tag'
   | 'account'
   | 'ref'
@@ -422,6 +423,8 @@ export interface SearchTermEcho {
   value: string;
   /** `between` only: the inclusive upper bound. */
   valueTo?: string;
+  /** A text field's value list (`group:="a"|"b"`): every alternative, `value` being the first. */
+  values?: string[];
   negated: boolean;
   /** The term as typed. */
   raw: string;

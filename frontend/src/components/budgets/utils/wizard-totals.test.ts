@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { transferCategoryIds, wizardDefaultGroup, wizardPlannedTotals } from './wizard-totals';
+import { transferCategoryIds, wizardDefaultGroup, wizardEffectiveGroup, wizardPlannedTotals, wizardStartGroupField } from './wizard-totals';
 import type { ApplyBudgetCategoryData } from '@/types/budget';
 
 const line = (data: ApplyBudgetCategoryData): [string, ApplyBudgetCategoryData] => [
@@ -84,5 +84,21 @@ describe('wizardDefaultGroup', () => {
     expect(wizardDefaultGroup({ categoryType: 'transfer' })).toBe('SAVING');
     expect(wizardDefaultGroup({ categoryType: 'expense' })).toBe('NEED');
     expect(wizardDefaultGroup({})).toBe('NEED');
+  });
+});
+
+describe('inherited groups', () => {
+  it('starts a marked category on Inherit and any other on its default group', () => {
+    expect(wizardStartGroupField({ categoryType: 'expense', effectiveCategoryGroup: 'WANT' })).toEqual({});
+    expect(wizardStartGroupField({ categoryType: 'expense', effectiveCategoryGroup: null })).toEqual({
+      categoryGroup: 'NEED',
+    });
+  });
+
+  it('counts a line under its own group, else the inherited one, else the default', () => {
+    const cat = { categoryType: 'expense' as const, effectiveCategoryGroup: 'SAVING' as const };
+    expect(wizardEffectiveGroup({}, cat)).toBe('SAVING');
+    expect(wizardEffectiveGroup({ categoryGroup: 'WANT' }, cat)).toBe('WANT');
+    expect(wizardEffectiveGroup({}, { categoryType: 'expense' })).toBe('NEED');
   });
 });

@@ -32,7 +32,8 @@
       "ANNUAL": "年次繰越"
     },
     "groupOptions": {
-      "none": "なし",
+      "inherit": "継承（{group}）",
+      "inheritNone": "継承（なし）",
       "NEED": "必需品",
       "WANT": "欲しいもの",
       "SAVING": "貯蓄"

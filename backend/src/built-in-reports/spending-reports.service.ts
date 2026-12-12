@@ -24,6 +24,7 @@ import { FxAggregate, shareOf } from "../common/fx-aggregate";
 import {
   SpendingByCategoryResponse,
   CategorySpendingItem,
+  CategoryGroupSpendingItem,
   SpendingByPayeeResponse,
   PayeeSpendingItem,
   MonthlySpendingTrendResponse,
@@ -37,6 +38,31 @@ import {
   postingFilterSql,
 } from "../common/investment-category-postings";
 import { tagValuesArrayExpr } from "./tag-values-sql";
+import {
+  CategoryGroupScope,
+  categoryGroupFilterSql,
+  loadCategoryGroupScope,
+  NO_CATEGORY_GROUP,
+} from "../reports/category-group-scope";
+
+/** Spending by Category's options, shared by its two entry points. */
+export interface SpendingByCategoryOptions {
+  rollupToParent?: boolean;
+  accountIds?: string[];
+  tagKey?: string;
+  tagValue?: string;
+  /**
+   * Effective category group ids, or `"none"`, to restrict the rows to
+   * (docs/specs/category-tax-groups.md section 8.4).
+   */
+  categoryGroupIds?: string[];
+  /**
+   * `"categoryGroup"` adds `categoryGroups`, the spending by effective group,
+   * and lists `data` per category (never rolled up), each group the sum of
+   * its categories' rows.
+   */
+  groupBy?: "category" | "categoryGroup";
+}
 
 /**
  * Investment scope is LINKAGE, never account type (INV-REPORT-001, issue #1257):
@@ -100,7 +126,14 @@ export function spendingComponentsSql(parentJoin = ""): string {
 export function spendingPostingsSql(
   filter: PostingFilter,
   currencyParam: string,
-  { byMonth = false }: { byMonth?: boolean } = {},
+  {
+    byMonth = false,
+    categoryGroupParam,
+  }: {
+    byMonth?: boolean;
+    /** A `uuid[]` of the categories a category group filter admits. */
+    categoryGroupParam?: string;
+  } = {},
 ): string {
   const month = "TO_CHAR(p.transaction_date, 'YYYY-MM')";
   return `
@@ -115,7 +148,7 @@ export function spendingPostingsSql(
       JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
       WHERE ${postingFilterSql("p", filter)}
         AND ${categoryTypeIs("c", "expense")}
-        AND p.amount <> 0
+        AND p.amount <> 0${categoryGroupParam ? `\n        AND p.category_id = ANY(${categoryGroupParam}::uuid[])` : ""}
       GROUP BY ${byMonth ? `${month}, ` : ""}p.category_id, p.currency_code, ${RATE_BASIS_GROUP_BY}`;
 }
 
@@ -148,6 +181,57 @@ export function includesSpendingCategory(
   // A Transfer category is a named flow, never spending (INV-REPORT-003).
   if (type === "transfer") return false;
   return type === "expense" || isNetSpending(total);
+}
+
+/**
+ * Spending by effective category group: each group the fold of the listed
+ * category rows whose category's effective group it is, so a group's figure is
+ * exactly the sum of its categories' and the rows' inclusion rule, FX
+ * eligibility and signed net are the category report's own (Uncategorized is
+ * in "No group"). Largest first; shares only where the category rows have
+ * them.
+ */
+function spendingByCategoryGroup(
+  spent: readonly [string, { agg: FxAggregate }][],
+  groupScope: CategoryGroupScope,
+  groupGaps: ReadonlyMap<string, ConversionGaps>,
+  spending: FxAggregate,
+  canShowShares: boolean,
+  places: number,
+): CategoryGroupSpendingItem[] {
+  const groups = new Map<
+    string,
+    { agg: FxAggregate; categoryIds: (string | null)[] }
+  >();
+  const groupOf = (key: string) => {
+    const group = groups.get(key) ?? {
+      agg: new FxAggregate(),
+      categoryIds: [],
+    };
+    groups.set(key, group);
+    return group;
+  };
+  for (const [id, { agg }] of spent) {
+    const categoryId = id === "uncategorized" ? null : id;
+    const group = groupOf(groupScope.keyOf(categoryId));
+    group.agg.merge(agg);
+    group.categoryIds.push(categoryId);
+  }
+  // A group whose every row lacked a rate is still listed, with its gap.
+  for (const key of groupGaps.keys()) groupOf(key);
+  return Array.from(groups.entries(), ([key, { agg, categoryIds }]) => {
+    const gaps = groupGaps.get(key);
+    return {
+      categoryGroupId: key === NO_CATEGORY_GROUP ? null : key,
+      categoryGroupName: groupScope.nameOf(key),
+      // The part that converted; the group's own gap says what is missing.
+      total: agg.knownSubtotalAt(places),
+      missingCurrencies: gaps?.missingCurrencies ?? [],
+      excludedCount: gaps?.excludedCount ?? 0,
+      ...(canShowShares && { percentage: shareOf(agg, spending) }),
+      categoryIds,
+    };
+  }).sort((a, b) => b.total - a.total);
 }
 
 @Injectable()
@@ -185,12 +269,7 @@ export class SpendingReportsService {
     userId: string,
     startDate: string | undefined,
     endDate: string,
-    options: {
-      rollupToParent?: boolean;
-      accountIds?: string[];
-      tagKey?: string;
-      tagValue?: string;
-    } = {},
+    options: SpendingByCategoryOptions = {},
   ): Promise<SpendingByCategoryResponse> {
     const { response } = await this.getSpendingByCategoryWithAggregates(
       userId,
@@ -213,17 +292,23 @@ export class SpendingReportsService {
     userId: string,
     startDate: string | undefined,
     endDate: string,
-    options: {
-      rollupToParent?: boolean;
-      accountIds?: string[];
-      tagKey?: string;
-      tagValue?: string;
-    } = {},
+    options: SpendingByCategoryOptions = {},
   ): Promise<{
     response: SpendingByCategoryResponse;
     categories: ReadonlyMap<string | null, FxAggregate>;
   }> {
-    const { rollupToParent = true, accountIds, tagKey, tagValue } = options;
+    const { accountIds, tagKey, tagValue, categoryGroupIds } = options;
+    const byGroup = options.groupBy === "categoryGroup";
+    // A group sums leaf categories: a parent's roll-up would carry a child
+    // whose effective group is another one.
+    const rollupToParent = byGroup ? false : (options.rollupToParent ?? true);
+    // The effective groups, resolved once (section 4 of the plan).
+    const groupScope: CategoryGroupScope | undefined =
+      byGroup || (categoryGroupIds?.length ?? 0) > 0
+        ? await withScopedDb(this.dataSource, (m) =>
+            loadCategoryGroupScope(m, userId),
+          )
+        : undefined;
     const defaultCurrency =
       await this.currencyService.getDefaultCurrency(userId);
     // Every figure leaves rounded once at the reporting currency's places
@@ -283,11 +368,24 @@ export class SpendingReportsService {
       params.push(tagKey, tagValue);
     }
 
+    // The category group filter, on each row's own (leaf) category. Absent,
+    // the SQL and its parameters are exactly what they were.
+    const groupFilter =
+      groupScope && categoryGroupIds && categoryGroupIds.length > 0
+        ? groupScope.filterFor(categoryGroupIds)
+        : undefined;
+    let groupParam: string | undefined;
+    if (groupFilter) {
+      groupParam = `$${params.length + 1}`;
+      query += ` AND ${categoryGroupFilterSql("COALESCE(ts.category_id, t.category_id)", groupParam, groupFilter)}`;
+      params.push(groupFilter.categoryIds);
+    }
+
     query += ` GROUP BY COALESCE(ts.category_id, t.category_id), t.currency_code, ${RATE_BASIS_GROUP_BY}`;
     // A posting carries no tag, so the household view of one tag value has
     // none to add.
     if (!(tagKey && tagValue)) {
-      query += ` UNION ALL ${spendingPostingsSql(postingFilter, "$3")}`;
+      query += ` UNION ALL ${spendingPostingsSql(postingFilter, "$3", { categoryGroupParam: groupParam })}`;
     }
 
     const rawResults: (RawCategoryAggregate & {
@@ -314,6 +412,10 @@ export class SpendingReportsService {
     // A missing currency group may contain purchases or refunds. Keep the
     // converted subtotal, and withhold the complete total and its shares.
     const gaps = new ConversionGaps();
+    // Each effective group's own gap, so a group's subtotal is flagged where
+    // it is shown (AGENTS.md: a completeness flag is read where the numbers
+    // are). A row with no visible category is Uncategorized, in "No group".
+    const groupGaps = new Map<string, ConversionGaps>();
 
     const bucketFor = (key: string, category: Category | null) => {
       const existing = parentTotals.get(key);
@@ -339,10 +441,14 @@ export class SpendingReportsService {
         row,
       );
       if (converted === null) {
-        gaps.record(
-          row.currency_code,
-          `${row.category_id ?? ""}|${row.currency_code}`,
-        );
+        const gapKey = `${row.category_id ?? ""}|${row.currency_code}`;
+        gaps.record(row.currency_code, gapKey);
+        if (byGroup && groupScope) {
+          const groupKey = groupScope.keyOf(row.category_id);
+          const groupGap = groupGaps.get(groupKey) ?? new ConversionGaps();
+          groupGap.record(row.currency_code, gapKey);
+          groupGaps.set(groupKey, groupGap);
+        }
         continue;
       }
 
@@ -422,6 +528,17 @@ export class SpendingReportsService {
     const tradingCharges = FxAggregate.sum(
       spent.map(([, { trading }]) => trading),
     );
+    const categoryGroups =
+      byGroup && groupScope
+        ? spendingByCategoryGroup(
+            spent,
+            groupScope,
+            groupGaps,
+            spending,
+            canShowShares,
+            places,
+          )
+        : undefined;
 
     return {
       response: {
@@ -437,6 +554,7 @@ export class SpendingReportsService {
         currency: defaultCurrency,
         missingCurrencies: gaps.missingCurrencies,
         excludedCount: gaps.excludedCount,
+        ...(categoryGroups && { categoryGroups }),
       },
       categories: new Map(
         spent.map(([id, { agg }]) => [id === "uncategorized" ? null : id, agg]),

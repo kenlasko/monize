@@ -371,6 +371,17 @@ export async function deleteAllUserData(
   // Categories
   await manager.query("DELETE FROM categories WHERE user_id = $1", [userId]);
 
+  // Category groups and tax forms, after the categories that reference them
+  // (ON DELETE SET NULL either way); a form's lines cascade from it but are
+  // cleared on their own, like every table with an owner column.
+  await manager.query("DELETE FROM category_groups WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query("DELETE FROM tax_form_lines WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query("DELETE FROM tax_forms WHERE user_id = $1", [userId]);
+
   // Calendar day notes: no child rows and no foreign key but `users`, so the
   // order relative to the rest does not matter -- only that it is cleared at
   // all, or the insert's ON CONFLICT DO NOTHING would keep the destination's

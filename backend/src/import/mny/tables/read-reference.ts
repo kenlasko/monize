@@ -6,6 +6,7 @@ import {
   MnyExchangeRate,
   MnyFileDefaults,
   MnyPayee,
+  MnyTaxSource,
 } from "../model/mny-rows";
 import {
   toAmount,
@@ -79,6 +80,19 @@ const CATEGORY_SPEC: RowSpec<MnyCategory> = {
   classification: { from: "hct", as: toInteger },
   categoryType: { from: "lType", as: (value) => toInteger(value, -1) },
   taxRelated: { from: "fTax", as: toBoolean },
+  concept: { from: "lConcept", as: (value) => toInteger(value, -1) },
+  abbreviation: { from: "szAls", as: toOptionalText },
+  comment: { from: "mComment", as: toOptionalText },
+};
+
+/** `TXSRC`: the tax line attached to a category (and, at `srct` 3, to something else). */
+const TAX_SOURCE_SPEC: RowSpec<MnyTaxSource> = {
+  handle: { from: "htxsrc", as: toHandle },
+  sourceType: { from: "srct", as: (value) => toInteger(value, -1) },
+  sourceHandle: { from: "lHsrc", as: toHandle },
+  refnum: { from: "txn", as: (value) => toInteger(value, -1) },
+  copy: { from: "txcpy", as: (value) => toInteger(value, 1) },
+  txpd: { from: "txpd", as: (value) => toInteger(value, -1) },
 };
 
 /**
@@ -105,6 +119,18 @@ export interface MnyReferenceData {
   readonly categories: MnyCategory[];
   /** User-defined classifications only: the category tree's own `CT` row is dropped. */
   readonly classifications: MnyClassification[];
+  /**
+   * Every `TXSRC` row, whatever its `srct`; the mapper keeps the category links.
+   * Empty when the file has no `TXSRC` (Money 99).
+   */
+  readonly taxSources: MnyTaxSource[];
+  /**
+   * What `TXSRC` supplied. Kept out of `availability` on purpose: Money 99 has
+   * no `TXSRC`, and like Money 2001's missing `BILL` that absence is not news
+   * to its user, so it must not become a "missing table" in the wizard. The
+   * inspect harness reports it.
+   */
+  readonly taxSourcesAvailability: TableAvailability;
   readonly availability: readonly TableAvailability[];
 }
 
@@ -116,6 +142,7 @@ export function readReferenceData(db: MnyDatabase): MnyReferenceData {
   const payees = readTableByName(db, "PAY", PAYEE_SPEC);
   const categories = readTableByName(db, "CAT", CATEGORY_SPEC);
   const classifications = readTableByName(db, "CT", CLASSIFICATION_SPEC);
+  const taxSources = readTableByName(db, "TXSRC", TAX_SOURCE_SPEC);
 
   return {
     defaults: defaults.rows[0] ?? null,
@@ -125,6 +152,8 @@ export function readReferenceData(db: MnyDatabase): MnyReferenceData {
     payees: payees.rows,
     categories: [...categories.rows].sort((a, b) => a.level - b.level),
     classifications: classifications.rows.filter((row) => row.handle !== null),
+    taxSources: taxSources.rows,
+    taxSourcesAvailability: taxSources.availability,
     availability: [
       defaults.availability,
       currencies.availability,

@@ -307,6 +307,9 @@ Several words find the transactions that contain all of them, anywhere in the pa
 | `-refund` | Leave out anything matching refund |
 | `payee:costco` | Payee contains costco |
 | `payee:="Costco"` | Payee is exactly Costco |
+| `group:"fixed costs"` | Category group contains fixed costs (quote a name that has spaces) |
+| `-group:*` | Category in no group, including transactions with no category |
+| `group:="Home"\|"Travel"` | Category group is exactly Home or Travel |
 | `#10` | Cheque or reference number 10 exactly |
 | `ref:10*` | Reference starts with 10 |
 | `amount:>100` | Amount over 100 |
@@ -317,7 +320,11 @@ Several words find the transactions that contain all of them, anywhere in the pa
 
 `is:provisional` finds the transfers a file import added to the other account with an estimated amount, worked out at the exchange rate of the transfer's date, until that account's own file is imported or the amount is corrected. `-is:provisional` finds every other transaction.
 
-The fields are `payee`, `memo` (the description), `cat`, `tag`, `account`, `ref`, `amount`, `date`, `status`, `is`, and `has`.
+`group:` matches a transaction when its category, or the category of one of its split lines, belongs to a matching [category group](categories-and-payees.md#category-groups). A category with no group of its own counts as being in its parent's group. Like the other text fields, `group:fixed` finds names containing the text, `group:="Fixed costs"` an exact name, and `group:fix*` a name that starts with it; `-group:fixed` leaves those out.
+
+To match any of several values, quote each one and join them with `|`, with no spaces: `group:="Home"|"Travel"` finds transactions in either group, and `payee:"costco"|"walmart"` payees containing either word. This works on the text fields (`payee`, `memo`, `cat`, `group`, `tag`, `account`, `ref`) and counts as one term. A `*` is not allowed inside such a list. An unquoted `|` is ordinary text, so `memo:a|b` still finds the text `a|b`.
+
+The fields are `payee`, `memo` (the description), `cat`, `group`, `tag`, `account`, `ref`, `amount`, `date`, `status`, `is`, and `has`.
 
 ### Payee and Category Info Widget
 

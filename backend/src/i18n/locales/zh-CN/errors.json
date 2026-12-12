@@ -389,7 +389,28 @@
     "reassignOwnerOnly": "只有所有者才能将交易移动到其他类别",
     "inUse": "无法删除类别“{{ name }}”：它仍被 {{ summary }} 使用。请先重新分配或移除这些项目。",
     "typeChangeHeldByInvestmentCharge": "{{ name }} 必须保持为支出类别：投资交易的某项费用或税费正在使用它。请先重新分配这些费用。",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} 必须保持为收入类别：某项投资分配将其收入记在该类别下。请先重新分配这些分配。"
+    "typeChangeHeldByInvestmentIncome": "{{ name }} 必须保持为收入类别：某项投资分配将其收入记在该类别下。请先重新分配这些分配。",
+    "abbreviationTaken": "缩写“{{ abbreviation }}”已被 {{ name }} 使用",
+    "abbreviationTakenGeneric": "缩写“{{ abbreviation }}”已被其他分类使用",
+    "budgetMarkMismatch": "{{ mark }} 不是 {{ type }} 分类的预算标记；请使用 {{ allowed }} 之一",
+    "taxTreatmentMismatch": "{{ treatment }} 不是 {{ type }} 分类的税务处理；请使用 {{ allowed }} 之一",
+    "taxPercentageNotAllowed": "税务百分比仅适用于可抵扣或税收抵免处理",
+    "taxFormLineNeedsForm": "税表行次需要指定其税表",
+    "taxFormLineMismatch": "税表行次 {{ id }} 不属于该分类的税表"
+  },
+  "taxForms": {
+    "notFound": "未找到税表 {{ id }}",
+    "lineNotFound": "未找到税表行次 {{ id }}",
+    "nameConflict": "名为“{{ name }}”的税表已存在",
+    "lineConflict": "此税表已有行次“{{ name }}”，行号为“{{ lineNumber }}”",
+    "inUse": "有 {{ count }} 个分类使用此税表；请使用 clearReferences=true 删除以清除这些引用",
+    "lineInUse": "有 {{ count }} 个分类使用此税表行次；请使用 clearReferences=true 删除以清除这些引用"
+  },
+  "categoryGroups": {
+    "notFound": "未找到分类分组 {{ id }}",
+    "inReports": "{{ count }} 个已保存的自定义报告按此分组筛选；使用 clearReferences=true 删除以将其从筛选条件中移除",
+    "nameConflict": "名为“{{ name }}”的分类分组已存在",
+    "unknownName": "没有名为“{{ name }}”的分类分组。请使用 list_categories 返回的分组名称，或 \"No group\"。"
   },
   "common": {
     "invalidUuid": "无效的 UUID：{{ id }}",

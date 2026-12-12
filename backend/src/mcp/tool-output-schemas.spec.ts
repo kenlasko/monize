@@ -545,6 +545,40 @@ const cases: Array<{ name: string; schema: OutputSchema; raw: unknown }> = [
     },
   },
   {
+    // A withheld tax total: null, the converted part under knownSubtotals and
+    // a node's own knownTotal, and the category rows that were left out.
+    name: "generateReportOutput (tax_summary type with a withheld total)",
+    schema: schemas.generateReportOutput,
+    raw: {
+      taxYear: {
+        year: 2025,
+        label: "2025-2026",
+        startDate: "2025-04-06",
+        endDate: "2026-04-05",
+      },
+      currency: "CAD",
+      fxComplete: false,
+      missingCurrencies: ["EUR"],
+      totals: { deductible: null, taxPaid: 120 },
+      knownSubtotals: { deductible: 400, taxPaid: 120 },
+      sections: [
+        {
+          treatment: "DEDUCTIBLE",
+          total: null,
+          knownTotal: 400,
+          claimable: null,
+          knownClaimable: 350,
+          forms: [],
+          omittedCategories: 2,
+        },
+      ],
+      untrackedCategoryCount: 1,
+      categoryCount: 2,
+      truncated: true,
+      omittedCategories: 2,
+    },
+  },
+  {
     name: "generateReportOutput (month_comparison type)",
     schema: schemas.generateReportOutput,
     raw: {

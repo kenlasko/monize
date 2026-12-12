@@ -4,6 +4,7 @@ import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } fr
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { format, subDays } from 'date-fns';
 import { rangeAnchor } from '@/lib/date-range';
+import { isAbbreviationConflict } from '@/lib/category-save';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -527,12 +528,17 @@ function CategoryDetailContent() {
           icon: data.icon || null,
           color: data.color || null,
         } as UpdateCategoryData;
-        await categoriesApi.update(categoryId, cleaned);
+        const updated = await categoriesApi.update(categoryId, cleaned);
         toast.success(tc('toasts.updated'));
         close();
         await loadData();
+        // The form reads what the save reported from this.
+        return updated;
       } catch (err) {
-        toast.error(getErrorMessage(err, tc('toasts.updateFailed')));
+        // The form shows a duplicate abbreviation on its own field.
+        if (!isAbbreviationConflict(err)) {
+          toast.error(getErrorMessage(err, tc('toasts.updateFailed')));
+        }
         // Rethrown so the form keeps the user's input and its error state.
         throw err;
       }

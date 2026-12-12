@@ -1,3 +1,5 @@
+import type { TaxTreatment } from '@/types/category';
+
 export interface CategorySpendingItem {
   categoryId: string | null;
   categoryName: string;
@@ -19,6 +21,8 @@ export interface CategorySpendingItem {
 }
 
 export interface SpendingByCategoryResponse {
+  /** Present only with `groupBy=categoryGroup`: the spending by effective group. */
+  categoryGroups?: CategoryGroupSpendingItem[];
   /** Signed category totals and server-calculated shares. Older responses omit this flag. */
   netSpending?: true;
   /** Every reported category, largest first. The caller decides how many to draw. */
@@ -59,6 +63,41 @@ export interface SpendingByCategoryParams extends ReportQueryParams {
    */
   tagKey?: string;
   tagValue?: string;
+  /**
+   * Keep only rows whose category's effective group is one of these; the
+   * pseudo-id `none` is the rows with no group or no category
+   * (docs/specs/category-tax-groups.md section 8.4).
+   */
+  categoryGroupIds?: string[];
+  /**
+   * `categoryGroup` adds `categoryGroups` to the response and lists `data`
+   * per category without roll-up. Absent is today's response.
+   */
+  groupBy?: 'category' | 'categoryGroup';
+}
+
+/**
+ * One effective category group of Spending by Category (`groupBy=categoryGroup`).
+ * `total` and `percentage` are the server's fold of the `data` rows that
+ * `categoryIds` names; a null `categoryId` there is Uncategorized.
+ */
+export interface CategoryGroupSpendingItem {
+  /** The group, or `null` for "No group" (and Uncategorized). */
+  categoryGroupId: string | null;
+  /** The group's name; `null` for "No group", which the client names. */
+  categoryGroupName: string | null;
+  /**
+   * The part of the group that converted. When `missingCurrencies` is
+   * non-empty or `excludedCount` above zero, it is a subtotal, never the
+   * group's complete spending.
+   */
+  total: number;
+  /** Source currencies of this group's rows with no rate; empty when complete. Older responses omit it. */
+  missingCurrencies?: string[];
+  /** How many of this group's aggregate rows were left out of `total`. Older responses omit it. */
+  excludedCount?: number;
+  percentage?: number;
+  categoryIds: (string | null)[];
 }
 
 export interface PayeeSpendingItem {
@@ -251,7 +290,25 @@ export interface IncomeExpenseTagBucket {
   provisionalCount?: number;
 }
 
+/**
+ * One effective category group of Income vs Expenses (`groupBy=categoryGroup`):
+ * the figures of the rows whose category's effective group it is, through the
+ * same conversion and completeness path as the top-level figures.
+ */
+export interface IncomeExpenseCategoryGroupBucket {
+  /** The group, or `null` for "No group" (and uncategorized rows). */
+  categoryGroupId: string | null;
+  /** The group's name; `null` for "No group", which the client names. */
+  categoryGroupName: string | null;
+  data: IncomeExpensePeriodItem[];
+  totals: IncomeExpenseTotals;
+  missingCurrencies: string[];
+  excludedCount: number;
+}
+
 export interface IncomeVsExpensesResponse {
+  /** Present only with `groupBy=categoryGroup`: the figures by effective group. */
+  categoryGroups?: IncomeExpenseCategoryGroupBucket[];
   /** Every bucket in the window, in order, including the empty ones. */
   data: IncomeExpensePeriodItem[];
   totals: IncomeExpenseTotals;
@@ -301,6 +358,10 @@ export interface IncomeVsExpensesParams extends ReportQueryParams {
    * response unchanged.
    */
   tagKey?: string;
+  /** As {@link SpendingByCategoryParams.categoryGroupIds}. */
+  categoryGroupIds?: string[];
+  /** `categoryGroup` adds `categoryGroups`, the figures by effective group. */
+  groupBy?: 'categoryGroup';
 }
 
 export interface ReportQueryParams {
@@ -559,30 +620,101 @@ export interface SpendingAnomaliesResponse {
 }
 
 // Tax summary types
-export interface CategoryTotal {
+/**
+ * One node's figures in `TaxSummaryResponse.currency`, signed by the direction
+ * of its section (income positive, spending positive as spent). `total` and
+ * `claimable` are `null` when a component could not be converted; the
+ * `known*` beside them is the part that did, a subtotal never shown under a
+ * total's caption.
+ */
+export interface TaxSummaryFigures {
+  total: number | null;
+  knownTotal: number;
+  claimable: number | null;
+  knownClaimable: number;
+}
+
+/** Distinct register transactions behind a node, and how many carry an attachment. */
+export interface TaxSummaryCoverage {
+  transactionCount: number;
+  withAttachmentCount: number;
+}
+
+export interface TaxSummaryCategory extends TaxSummaryFigures, TaxSummaryCoverage {
+  categoryId: string;
+  /** The category's path, "Parent: Child". */
   name: string;
-  total: number;
+  /** The claimable percentage that applied, or `null` when none did. */
+  percentage: number | null;
+  /** Source currencies of this category with no rate into the report's. */
+  missingCurrencies: string[];
+}
+
+export interface TaxSummaryLine extends TaxSummaryFigures, TaxSummaryCoverage {
+  /** `null` for the form's categories that name no line. */
+  lineId: string | null;
+  lineNumber: string | null;
+  lineName: string | null;
+  categories: TaxSummaryCategory[];
+}
+
+export interface TaxSummaryForm extends TaxSummaryFigures {
+  /** `null` (with `formName` `null`) for the Unassigned bucket, which comes last. */
+  formId: string | null;
+  formName: string | null;
+  copy: string | null;
+  lines: TaxSummaryLine[];
+}
+
+export interface TaxSummarySection extends TaxSummaryFigures {
+  treatment: TaxTreatment;
+  forms: TaxSummaryForm[];
+}
+
+/** A headline figure (`null` while a component is unconverted) and the part that converted. */
+export interface TaxTotalFigure {
+  headline: number | null;
+  known: number;
+}
+
+export interface TaxSummaryTotals {
+  taxableIncome: TaxTotalFigure;
+  nonTaxableIncome: TaxTotalFigure;
+  deductible: TaxTotalFigure;
+  deductibleClaimable: TaxTotalFigure;
+  credit: TaxTotalFigure;
+  creditClaimable: TaxTotalFigure;
+  taxPaid: TaxTotalFigure;
+}
+
+/** The dates a tax summary covers; `label` is "2026" or "2026-2027". */
+export interface TaxYearRange {
+  year: number;
+  label: string;
+  /** First day, `YYYY-MM-DD`. */
+  startDate: string;
+  /** Last day, inclusive, `YYYY-MM-DD`. */
+  endDate: string;
 }
 
 export interface TaxSummaryResponse {
-  incomeBySource: CategoryTotal[];
-  deductibleExpenses: CategoryTotal[];
-  allExpenses: CategoryTotal[];
-  totals: {
-    /** `null` when a row could not be converted; see the `known*` figure. */
-    income: number | null;
-    expenses: number | null;
-    deductible: number | null;
-    /** The part that did convert; render through `PartialTotal` when the field above is `null`. */
-    knownIncome: number;
-    knownExpenses: number;
-    knownDeductible: number;
-  };
+  taxYear: TaxYearRange;
+  /** Tax-included categories by treatment, then form and copy, then line. */
+  sections: TaxSummarySection[];
+  totals: TaxSummaryTotals;
+  /** Income and expense categories with activity in the year that are not tax-included. */
+  untrackedCategoryCount: number;
+  /**
+   * Deductible or credit transfers left out because the account the money went
+   * into is not marked tax-advantaged (CT-7). A withdrawal from a
+   * tax-advantaged account is never counted and is not in this number.
+   */
+  uncountedTransferCount: number;
   /** Reporting currency every figure is expressed in. */
   currency: string;
   /** Source currencies with no rate into `currency`. Empty when complete. */
   missingCurrencies: string[];
-  /** How many aggregate rows were left out, by any cause. */
+  /** How many (category, currency) groups were left out for want of a rate. */
   excludedCount: number;
 }
 

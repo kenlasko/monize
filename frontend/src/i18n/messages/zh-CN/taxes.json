@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "工资扣款",
         "description": "为养老金、就业保险等扣款设置年度上限，达到上限后工资将停止扣除。"
+      },
+      "taxForms": {
+        "title": "税表和行次",
+        "description": "定义您申报所用的税表及其行次，并查看每个税表被多少个分类使用。可建议哪些分类计入税务报表。"
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "无法创建扣款规则",
       "updateFailed": "无法更新扣款规则",
       "deleteFailed": "无法删除扣款规则"
+    }
+  },
+  "forms": {
+    "title": "税表和行次",
+    "subtitle": "您申报所用的税表及其行次。分类指向某个税表和某一行次。",
+    "backToTaxes": "返回税务",
+    "loading": "正在加载税表...",
+    "loadFailed": "无法加载税表",
+    "formsHeading": "税表",
+    "linesHeading": "行次",
+    "noFormSelected": "选择一个税表以查看其行次。",
+    "noForms": "还没有税表。添加一个即可开始。",
+    "noLines": "此税表还没有行次。",
+    "newFormLabel": "新税表名称",
+    "formNameLabel": "税表名称",
+    "addForm": "添加税表",
+    "save": "保存",
+    "rename": "重命名",
+    "renameAria": "重命名 {name}",
+    "deleteAria": "删除 {name}",
+    "edit": "编辑",
+    "editAria": "编辑行次 {name}",
+    "delete": "删除",
+    "close": "关闭",
+    "categoryCount": "{count, plural, other {# 个分类}}",
+    "lineNumberLabel": "行号",
+    "lineNameLabel": "行次名称",
+    "addLine": "添加行次",
+    "lineNumberPlaceholder": "编号（可选）",
+    "nameRequired": "名称为必填项",
+    "selectAria": "显示 {name} 的行次",
+    "toasts": {
+      "formCreated": "税表已添加",
+      "formRenamed": "税表已重命名",
+      "formDeleted": "税表已删除",
+      "formCreateFailed": "无法添加税表",
+      "formRenameFailed": "无法重命名税表",
+      "formDeleteFailed": "无法删除税表",
+      "lineCreated": "行次已添加",
+      "lineUpdated": "行次已更新",
+      "lineDeleted": "行次已删除",
+      "lineCreateFailed": "无法添加行次",
+      "lineUpdateFailed": "无法更新行次",
+      "lineDeleteFailed": "无法删除行次"
+    },
+    "deleteForm": {
+      "title": "删除税表“{name}”？",
+      "message": "这也会删除其所有行次。",
+      "inUseMessage": "{count, plural, other {# 个分类使用}}此税表或其行次。删除后会清除{count, plural, other {这些分类}}的税表和行次；其他内容保持不变。",
+      "confirm": "删除税表"
+    },
+    "deleteLine": {
+      "title": "删除行次“{name}”？",
+      "message": "该行次将从税表中移除。",
+      "inUseMessage": "{count, plural, other {# 个分类使用}}此行次。删除后会清除{count, plural, other {这些分类}}的该行次；其他内容保持不变。",
+      "confirm": "删除行次"
+    },
+    "suggest": {
+      "button": "建议税务分类",
+      "title": "建议税务分类",
+      "description": "这些支出分类按名称看似与税务相关，且尚未计入税务报表。请勾选要计入的分类。",
+      "empty": "没有其他分类看似与税务相关。",
+      "loadFailed": "无法加载分类",
+      "apply": "计入所选",
+      "applyCount": "计入 {count, plural, other {# 个分类}}",
+      "selectRowAria": "将 {name} 计入税务报表",
+      "applied": "{count, plural, other {已将 # 个分类}}计入税务报表",
+      "applyFailed": "无法计入 {count, plural, other {# 个分类}}",
+      "loading": "正在查找分类..."
     }
   }
 }

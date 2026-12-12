@@ -721,7 +721,7 @@
   "searchSyntax": {
     "open": "Search syntax",
     "title": "Search syntax",
-    "fields": "Fields: payee, memo, cat, tag, account, ref, amount, date, status, is and has. Choose an example to put it in the search box.",
+    "fields": "Fields: payee, memo, cat, group, tag, account, ref, amount, date, status, is and has. Choose an example to put it in the search box.",
     "investmentFields": "Fields: symbol, action, memo, account, amount, quantity (qty), price, date, status and has (fees, taxes, charges, memo). Choose an example to put it in the search box.",
     "examples": {
       "allWords": "Every word matches somewhere",
@@ -729,6 +729,9 @@
       "exclude": "Leave out anything matching refund",
       "fieldContains": "Payee contains costco",
       "fieldExact": "Payee is exactly Costco",
+      "groupContains": "Category group contains fixed costs; quote a name with spaces",
+      "noGroup": "Category in no group",
+      "groupAnyOf": "Category group is exactly Home or Travel; join quoted names with |",
       "reference": "Cheque or reference number 10 exactly",
       "wildcard": "Reference starts with 10",
       "amountOver": "Amount over 100",
@@ -759,10 +762,16 @@
     "empty": "{raw} (empty, ignored)",
     "status": "Status is {value}",
     "any": "“{value}” anywhere",
+    "listItem": "“{value}”",
+    "anyOf": {
+      "contains": "{field} contains {values}",
+      "exact": "{field} is {values}"
+    },
     "fields": {
       "payee": "Payee",
       "memo": "Memo",
       "cat": "Category",
+      "group": "Category group",
       "tag": "Tag",
       "account": "Account",
       "ref": "Reference",

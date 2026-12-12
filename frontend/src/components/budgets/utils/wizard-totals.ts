@@ -80,3 +80,33 @@ export function wizardDefaultGroup(
 ): CategoryGroup {
   return cat.categoryType === 'transfer' ? 'SAVING' : 'NEED';
 }
+
+/**
+ * The group a generated line starts on. A category whose Mark as names a group
+ * starts on "Inherit": no `categoryGroup` is sent and the budget takes the
+ * category's mark. Any other category keeps the default group, explicitly.
+ */
+export function wizardStartGroup(
+  cat: Pick<CategoryAnalysis, 'categoryType' | 'effectiveCategoryGroup'>,
+): CategoryGroup | undefined {
+  return cat.effectiveCategoryGroup ? undefined : wizardDefaultGroup(cat);
+}
+
+/** The `categoryGroup` field a generated line is created with: none to inherit. */
+export function wizardStartGroupField(
+  cat: Pick<CategoryAnalysis, 'categoryType' | 'effectiveCategoryGroup'>,
+): { categoryGroup?: CategoryGroup } {
+  const categoryGroup = wizardStartGroup(cat);
+  return categoryGroup ? { categoryGroup } : {};
+}
+
+/**
+ * The group a wizard line counts in: its own choice, else the group inherited
+ * from its category's mark, else the default.
+ */
+export function wizardEffectiveGroup(
+  line: Pick<ApplyBudgetCategoryData, 'categoryGroup'>,
+  cat: Pick<CategoryAnalysis, 'categoryType' | 'effectiveCategoryGroup'> | undefined,
+): CategoryGroup {
+  return line.categoryGroup ?? cat?.effectiveCategoryGroup ?? (cat ? wizardDefaultGroup(cat) : 'NEED');
+}

@@ -389,7 +389,28 @@
     "reassignOwnerOnly": "Chỉ chủ sở hữu mới có thể chuyển giao dịch sang danh mục khác",
     "inUse": "Không thể xóa danh mục \"{{ name }}\": danh mục vẫn đang được {{ summary }} sử dụng. Hãy gán lại hoặc gỡ các mục này trước.",
     "typeChangeHeldByInvestmentCharge": "{{ name }} phải vẫn là danh mục Chi tiêu: một khoản phí hoặc thuế của giao dịch đầu tư đang dùng nó. Hãy gán lại các khoản chi phí đó trước.",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} phải vẫn là danh mục Thu nhập: một khoản phân phối đầu tư ghi nhận thu nhập của nó trong danh mục này. Hãy gán lại các khoản phân phối đó trước."
+    "typeChangeHeldByInvestmentIncome": "{{ name }} phải vẫn là danh mục Thu nhập: một khoản phân phối đầu tư ghi nhận thu nhập của nó trong danh mục này. Hãy gán lại các khoản phân phối đó trước.",
+    "abbreviationTaken": "Chữ viết tắt \"{{ abbreviation }}\" đã được {{ name }} sử dụng",
+    "abbreviationTakenGeneric": "Chữ viết tắt \"{{ abbreviation }}\" đã được danh mục khác sử dụng",
+    "budgetMarkMismatch": "{{ mark }} không phải là dấu đánh dấu ngân sách cho danh mục {{ type }}; hãy dùng một trong {{ allowed }}",
+    "taxTreatmentMismatch": "{{ treatment }} không phải là cách xử lý thuế cho danh mục {{ type }}; hãy dùng một trong {{ allowed }}",
+    "taxPercentageNotAllowed": "Tỷ lệ phần trăm thuế chỉ áp dụng cho cách xử lý được khấu trừ hoặc tín dụng thuế",
+    "taxFormLineNeedsForm": "Dòng biểu mẫu thuế cần có biểu mẫu thuế của nó",
+    "taxFormLineMismatch": "Dòng biểu mẫu thuế {{ id }} không thuộc biểu mẫu thuế của danh mục"
+  },
+  "taxForms": {
+    "notFound": "Không tìm thấy biểu mẫu thuế {{ id }}",
+    "lineNotFound": "Không tìm thấy dòng biểu mẫu thuế {{ id }}",
+    "nameConflict": "Đã có biểu mẫu thuế tên \"{{ name }}\"",
+    "lineConflict": "Biểu mẫu này đã có dòng \"{{ name }}\" với số dòng \"{{ lineNumber }}\"",
+    "inUse": "{{ count }} danh mục đang dùng biểu mẫu thuế này; hãy xóa với clearReferences=true để gỡ chúng",
+    "lineInUse": "{{ count }} danh mục đang dùng dòng biểu mẫu thuế này; hãy xóa với clearReferences=true để gỡ chúng"
+  },
+  "categoryGroups": {
+    "notFound": "Không tìm thấy nhóm danh mục {{ id }}",
+    "inReports": "{{ count }} báo cáo tùy chỉnh đã lưu lọc theo nhóm này; xóa với clearReferences=true để gỡ nhóm khỏi bộ lọc của chúng",
+    "nameConflict": "Đã có nhóm danh mục tên \"{{ name }}\"",
+    "unknownName": "Không có nhóm danh mục tên \"{{ name }}\". Hãy dùng tên nhóm mà list_categories trả về, hoặc \"No group\"."
   },
   "common": {
     "invalidUuid": "UUID không hợp lệ: {{ id }}",

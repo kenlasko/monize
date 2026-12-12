@@ -73,6 +73,11 @@ vi.mock("@/lib/tags", () => ({
   tagsApi: { getAll: (...args: any[]) => mockGetAllTags(...args) },
 }));
 
+// The category-group filter loads the user's groups; none hides its controls.
+vi.mock("@/lib/category-groups", () => ({
+  categoryGroupsApi: { getAll: () => Promise.resolve([]) },
+}));
+
 vi.mock("@/lib/logger", () => ({
   createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }));

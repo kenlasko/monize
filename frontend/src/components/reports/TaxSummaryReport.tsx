@@ -1,262 +1,381 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { builtInReportsApi } from '@/lib/built-in-reports';
-import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { exportToCsv } from '@/lib/csv-export';
+import { Select } from '@/components/ui/Select';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PartialTotal } from '@/components/ui/PartialTotal';
+import { buttonClassName } from '@/components/ui/Button';
+import { CARD_CLASS } from '@/components/ui/Card';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportError } from '@/components/reports/ReportError';
+import { PartialDataNotice } from '@/components/reports/PartialDataNotice';
+import { TaxSummarySectionCard, formLabel, sectionShowsClaimable } from '@/components/reports/TaxSummarySectionCard';
+import { builtInReportsApi } from '@/lib/built-in-reports';
+import { exportToCsv } from '@/lib/csv-export';
+import { reportTotal } from '@/lib/currency-total';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useDateFormat } from '@/hooks/useDateFormat';
 import { useReportData } from '@/hooks/useReportData';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
-import { ReportError } from '@/components/reports/ReportError';
-import { PartialTotal } from '@/components/ui/PartialTotal';
-import { isComplete, reportTotal } from '@/lib/currency-total';
-import { CARD_CLASS } from '@/components/ui/Card';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { currentTaxYear, taxSummaryCategoryRows, taxYearLabel, taxYearStartOf } from '@/lib/tax-summary';
+import type { TaxSummaryResponse, TaxTotalFigure } from '@/types/built-in-reports';
 
-export function TaxSummaryReport() {
+type Translate = ReturnType<typeof useTranslations<'reports'>>;
+
+/** How many tax years the picker offers, counting back from the current one. */
+const YEARS_OFFERED = 5;
+
+const LINK_CLASS =
+  'font-medium text-blue-600 hover:underline dark:text-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded';
+
+export interface TaxSummaryCsv {
+  headers: string[];
+  rows: (string | number | null)[][];
+}
+
+/**
+ * The CSV: one row per category, with its form, copy and line, figures as the
+ * server sent them. A figure that could not be converted is an empty cell
+ * (never 0), and the last column names the currencies that had no rate.
+ */
+export function taxSummaryCsv(response: TaxSummaryResponse, t: Translate): TaxSummaryCsv {
+  const headers = [
+    t('taxSummary.csvColForm'),
+    t('taxSummary.csvColCopy'),
+    t('taxSummary.csvColLineNumber'),
+    t('taxSummary.csvColLineName'),
+    t('taxSummary.csvColCategory'),
+    t('taxSummary.csvColTreatment'),
+    t('taxSummary.csvColPercentage'),
+    t('taxSummary.csvColAmount'),
+    t('taxSummary.csvColClaimable'),
+    t('taxSummary.csvColTransactions'),
+    t('taxSummary.csvColWithReceipts'),
+    t('taxSummary.csvColMissingRates'),
+  ];
+  const rows = taxSummaryCategoryRows(response).map(({ section, form, line, category }) => [
+    form.formName ?? t('taxSummary.unassignedForm'),
+    form.copy,
+    line.lineNumber,
+    line.lineName,
+    category.name,
+    t(`taxSummary.treatments.${section.treatment}`),
+    category.percentage,
+    category.total,
+    category.claimable,
+    category.transactionCount,
+    category.withAttachmentCount,
+    category.missingCurrencies.join(', '),
+  ]);
+  return { headers, rows };
+}
+
+function TaxTotalTile({
+  label,
+  figure,
+  of,
+  response,
+  className,
+}: {
+  label: string;
+  figure: TaxTotalFigure;
+  /** The amount recorded, under a claimable figure. */
+  of?: TaxTotalFigure;
+  response: TaxSummaryResponse;
+  className: string;
+}) {
   const t = useTranslations('reports');
-  const tCommon = useTranslations('common');
-  const { formatCurrency, defaultCurrency } = useNumberFormat();
-  const currentYear = Number(useFinancialToday().slice(0, 4));
-  const [selectedYear, setSelectedYear] = useState(currentYear);
-
-  const years = useMemo(
-    () => Array.from({ length: 5 }, (_, i) => currentYear - i),
-    [currentYear],
-  );
-
-  const { data: taxData, isLoading, error, reload } = useReportData(
-    () => builtInReportsApi.getTaxSummary(selectedYear),
-    [selectedYear],
-  );
-
-  if (error) {
-    return <ReportError onRetry={reload} />;
-  }
-
-  if (isLoading) {
-    return (
-      <div className={`${CARD_CLASS} p-6`}>
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-64 w-full" />
+  const { formatCurrency } = useNumberFormat();
+  const currency = response.currency;
+  const partial = figure.headline === null;
+  return (
+    <div className={`${CARD_CLASS} ui-rep-tile p-4`}>
+      <div className="text-sm text-gray-500 dark:text-gray-400">
+        {partial ? t('taxSummary.knownSubtotalOf', { label }) : label}
+      </div>
+      <div className={`text-2xl font-bold ${className}`}>
+        {figure.headline === null ? (
+          <PartialTotal total={reportTotal(figure.known, response)} displayCurrency={currency}>
+            {formatCurrency(figure.known, currency)}
+          </PartialTotal>
+        ) : (
+          formatCurrency(figure.headline, currency)
+        )}
+      </div>
+      {of && (
+        <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          {of.headline !== null
+            ? t('taxSummary.tiles.ofTotal', {
+                amount: formatCurrency(of.headline, currency),
+              })
+            : t('taxSummary.tiles.ofKnownTotal', {
+                amount: formatCurrency(of.known, currency),
+              })}
         </div>
+      )}
+    </div>
+  );
+}
+
+function TaxSummaryBody({ response }: { response: TaxSummaryResponse }) {
+  const t = useTranslations('reports');
+  const { totals, taxYear, currency } = response;
+
+  if (response.sections.length === 0) {
+    return (
+      <div className={CARD_CLASS}>
+        <EmptyState
+          title={t('taxSummary.emptyTitle', { label: taxYear.label })}
+          description={t('taxSummary.emptyDescription')}
+          help="taxForms"
+          action={
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link href="/categories" className={buttonClassName('primary', 'sm')}>
+                {t('taxSummary.emptyCategoriesAction')}
+              </Link>
+              <Link href="/taxes/forms" className={buttonClassName('outline', 'sm')}>
+                {t('taxSummary.emptyTaxFormsAction')}
+              </Link>
+            </div>
+          }
+        />
       </div>
     );
   }
 
-  const incomeBySource = taxData?.incomeBySource ?? [];
-  const deductibleExpenses = taxData?.deductibleExpenses ?? [];
-  const allExpenses = taxData?.allExpenses ?? [];
-  // The server withholds a total (`null`) when a row could not be converted and
-  // sends the part that did as `known*`. What is shown is that part, marked as a
-  // subtotal -- never the smaller figure under a caption saying "Total", and
-  // never a null drawn as 0.
-  const totals = taxData?.totals ?? {
-    income: 0,
-    expenses: 0,
-    deductible: 0,
-    knownIncome: 0,
-    knownExpenses: 0,
-    knownDeductible: 0,
-  };
-  const income = reportTotal(totals.income ?? totals.knownIncome, totals.income === null ? taxData : null);
-  const expenses = reportTotal(totals.expenses ?? totals.knownExpenses, totals.expenses === null ? taxData : null);
-  const deductible = reportTotal(totals.deductible ?? totals.knownDeductible, totals.deductible === null ? taxData : null);
-  const reportingCurrency = taxData?.currency ?? defaultCurrency;
-  // A figure in a file has no tooltip, so the label itself carries the marker.
-  const marker = (total: typeof income) => (isComplete(total) ? '' : ' *');
-  const exportLabel = (label: string, total: typeof income) =>
-    isComplete(total) ? label : `${label} ${tCommon('partialTotal.srSuffix')}`;
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <TaxTotalTile
+          label={t('taxSummary.tiles.taxableIncome')}
+          figure={totals.taxableIncome}
+          response={response}
+          className="text-green-600 dark:text-green-400"
+        />
+        <TaxTotalTile
+          label={t('taxSummary.tiles.nonTaxableIncome')}
+          figure={totals.nonTaxableIncome}
+          response={response}
+          className="text-gray-700 dark:text-gray-300"
+        />
+        <TaxTotalTile
+          label={t('taxSummary.tiles.deductible')}
+          figure={totals.deductibleClaimable}
+          of={totals.deductible}
+          response={response}
+          className="text-blue-600 dark:text-blue-400"
+        />
+        <TaxTotalTile
+          label={t('taxSummary.tiles.credit')}
+          figure={totals.creditClaimable}
+          of={totals.credit}
+          response={response}
+          className="text-purple-600 dark:text-purple-400"
+        />
+        <TaxTotalTile
+          label={t('taxSummary.tiles.taxPaid')}
+          figure={totals.taxPaid}
+          response={response}
+          className="text-red-600 dark:text-red-400"
+        />
+      </div>
 
-  const getExportData = () => {
-    const headers = [
-      t('taxSummary.csvColSection'),
-      t('taxSummary.csvColCategory'),
-      t('taxSummary.csvColAmount'),
-    ];
-    const rows: (string | number)[][] = [];
-    for (const item of incomeBySource) {
-      rows.push([t('taxSummary.csvSectionIncome'), item.name, item.total]);
-    }
-    for (const item of deductibleExpenses) {
-      rows.push([t('taxSummary.csvSectionDeductions'), item.name, item.total]);
-    }
-    for (const item of allExpenses) {
-      rows.push([t('taxSummary.csvSectionExpenses'), item.name, item.total]);
-    }
-    return { headers, rows };
-  };
+      {response.sections.map((section) => (
+        <TaxSummarySectionCard key={section.treatment} section={section} taxYear={taxYear} currency={currency} />
+      ))}
+    </>
+  );
+}
+
+/**
+ * The Tax Summary (docs/specs/category-tax-groups.md section 11): the
+ * categories included on tax reports for one tax year, by treatment, form and
+ * copy, line and category, every figure the server's.
+ */
+export function TaxSummaryReport() {
+  const t = useTranslations('reports');
+  const { formatCurrency } = useNumberFormat();
+  const { formatDate } = useDateFormat();
+  const today = useFinancialToday();
+  const startMonth = usePreferencesStore((s) => s.preferences?.taxYearStartMonth);
+  const startDay = usePreferencesStore((s) => s.preferences?.taxYearStartDay);
+  const start = useMemo(
+    () =>
+      taxYearStartOf({
+        taxYearStartMonth: startMonth,
+        taxYearStartDay: startDay,
+      }),
+    [startMonth, startDay],
+  );
+  const defaultYear = currentTaxYear(today, start);
+  // `null` follows the current tax year, so a preference that loads (or
+  // changes) after the first render still picks the right one.
+  const [chosenYear, setChosenYear] = useState<number | null>(null);
+  const selectedYear = chosenYear ?? defaultYear;
+
+  const yearOptions = useMemo(() => {
+    const years = Array.from({ length: YEARS_OFFERED }, (_, i) => defaultYear - i);
+    if (!years.includes(selectedYear)) years.push(selectedYear);
+    return years.map((year) => ({
+      value: String(year),
+      label: taxYearLabel(year, start),
+    }));
+  }, [defaultYear, selectedYear, start]);
+
+  const { data, isLoading, error, reload } = useReportData(
+    () => builtInReportsApi.getTaxSummary(selectedYear),
+    [selectedYear],
+  );
+  const response = data && data.taxYear?.year === selectedYear ? data : null;
 
   const handleExportCsv = () => {
-    const { headers, rows } = getExportData();
-    rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalIncome'), income), income.value]);
-    rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalExpenses'), expenses), expenses.value]);
-    rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalDeductions'), deductible), deductible.value]);
-    exportToCsv(`tax-summary-${selectedYear}`, headers, rows);
+    if (!response) return;
+    const { headers, rows } = taxSummaryCsv(response, t);
+    exportToCsv(`tax-summary-${response.taxYear.label}`, headers, rows);
   };
 
   const handleExportPdf = async () => {
+    if (!response) return;
     const { exportToPdf } = await import('@/lib/pdf-export');
-    const { headers, rows } = getExportData();
-    const totalRow: (string | number)[] = [t('taxSummary.csvSectionTotals'), t('taxSummary.pdfTotalsLabel'), `${formatCurrency(income.value)}${marker(income)} / ${formatCurrency(expenses.value)}${marker(expenses)} / ${formatCurrency(deductible.value)}${marker(deductible)}`];
+    const money = (value: number | null, known: number) =>
+      value !== null
+        ? formatCurrency(value, response.currency)
+        : t('taxSummary.pdfPartialSuffix', {
+            amount: formatCurrency(known, response.currency),
+          });
+    const rows = taxSummaryCategoryRows(response).map(({ section, form, line, category }) => [
+      t(`taxSummary.treatments.${section.treatment}`),
+      formLabel(form, t),
+      [line.lineNumber, line.lineName].filter(Boolean).join(' '),
+      category.name,
+      money(category.total, category.knownTotal),
+      sectionShowsClaimable(section) ? money(category.claimable, category.knownClaimable) : '',
+      category.transactionCount > 0
+        ? t('taxSummary.coverage', {
+            withAttachment: category.withAttachmentCount,
+            count: category.transactionCount,
+          })
+        : '',
+    ]);
     await exportToPdf({
-      title: t('taxSummary.pdfTitlePrefix') + selectedYear,
-      subtitle: t('taxSummary.pdfIncomeExpensesDeductions', { income: `${formatCurrency(income.value)}${marker(income)}`, expenses: `${formatCurrency(expenses.value)}${marker(expenses)}`, deductions: `${formatCurrency(deductible.value)}${marker(deductible)}` }),
-      tableData: { headers, rows, totalRow },
-      filename: `tax-summary-${selectedYear}`,
+      title: t('taxSummary.pdfTitle', { label: response.taxYear.label }),
+      subtitle: t('taxSummary.yearRange', {
+        start: formatDate(response.taxYear.startDate),
+        end: formatDate(response.taxYear.endDate),
+      }),
+      tableData: {
+        headers: [
+          t('taxSummary.csvColTreatment'),
+          t('taxSummary.csvColForm'),
+          t('taxSummary.csvColLineName'),
+          t('taxSummary.csvColCategory'),
+          t('taxSummary.colTotal'),
+          t('taxSummary.colClaimable'),
+          t('taxSummary.colReceipts'),
+        ],
+        rows,
+      },
+      filename: `tax-summary-${response.taxYear.label}`,
     });
   };
 
+  const exportDisabled = !response || response.sections.length === 0;
+
   return (
     <div className="space-y-6">
-      {/* Year Selector */}
       <div className={`${CARD_CLASS} p-4`}>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="tax-summary-year"
+              className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap"
+            >
               {t('taxSummary.taxYear')}
             </label>
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
-            >
-              {years.map((year) => (
-                <option key={year} value={year}>{year}</option>
-              ))}
-            </select>
-          </div>
-          <ReportToolbarActions onExportCsv={handleExportCsv} onExportPdf={handleExportPdf} />
-        </div>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className={`${CARD_CLASS} ui-rep-tile p-6`}>
-          <div className="text-sm text-gray-500 dark:text-gray-400">{t('taxSummary.totalIncome')}</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400">
-            <PartialTotal total={income} displayCurrency={reportingCurrency}>{formatCurrency(income.value)}</PartialTotal>
-          </div>
-        </div>
-        <div className={`${CARD_CLASS} ui-rep-tile p-6`}>
-          <div className="text-sm text-gray-500 dark:text-gray-400">{t('taxSummary.totalExpenses')}</div>
-          <div className="text-2xl font-bold text-red-600 dark:text-red-400">
-            <PartialTotal total={expenses} displayCurrency={reportingCurrency}>{formatCurrency(expenses.value)}</PartialTotal>
-          </div>
-        </div>
-        <div className={`${CARD_CLASS} ui-rep-tile p-6`}>
-          <div className="text-sm text-gray-500 dark:text-gray-400">{t('taxSummary.potentialDeductions')}</div>
-          <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-            <PartialTotal total={deductible} displayCurrency={reportingCurrency}>{formatCurrency(deductible.value)}</PartialTotal>
-          </div>
-        </div>
-      </div>
-
-      {/* Notice */}
-      <div className="ui-rep-tile bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
-        <div className="flex gap-3">
-          <svg className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-          <div className="text-sm text-amber-800 dark:text-amber-200">
-            <p className="font-medium">{t('taxSummary.forReferenceOnly')}</p>
-            <p className="mt-1">
-              {t('taxSummary.forReferenceOnlyDesc')}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Income Breakdown */}
-      <div className={`${CARD_CLASS} overflow-hidden`}>
-        <div className="px-6 py-4 bg-green-50 dark:bg-green-900/20 border-b border-gray-200 dark:border-gray-700">
-          <h3 className="text-lg font-semibold text-green-700 dark:text-green-300">
-            {t('taxSummary.incomeBySource')}
-          </h3>
-        </div>
-        <div className="divide-y divide-gray-200 dark:divide-gray-700">
-          {incomeBySource.length === 0 ? (
-            <p className="px-6 py-4 text-gray-500 dark:text-gray-400">{t('taxSummary.noIncome', { year: selectedYear })}</p>
-          ) : (
-            incomeBySource.map((item, index) => (
-              <div key={index} className="px-6 py-3 flex items-center justify-between">
-                <span className="text-gray-900 dark:text-gray-100">{item.name}</span>
-                <span className="font-medium text-green-600 dark:text-green-400">
-                  {formatCurrency(item.total)}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
-        {incomeBySource.length > 0 && (
-          <div className="px-6 py-3 bg-gray-50 dark:bg-gray-900/50 flex items-center justify-between font-semibold">
-            <span className="text-gray-900 dark:text-gray-100">{t('taxSummary.totalIncomeLabel')}</span>
-            <span className="text-green-600 dark:text-green-400">
-              <PartialTotal total={income} displayCurrency={reportingCurrency}>{formatCurrency(income.value)}</PartialTotal>
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Potential Deductions */}
-      <div className={`${CARD_CLASS} overflow-hidden`}>
-        <div className="px-6 py-4 bg-blue-50 dark:bg-blue-900/20 border-b border-gray-200 dark:border-gray-700">
-          <h3 className="text-lg font-semibold text-blue-700 dark:text-blue-300">
-            {t('taxSummary.potentiallyDeductible')}
-          </h3>
-        </div>
-        <div className="divide-y divide-gray-200 dark:divide-gray-700">
-          {deductibleExpenses.length === 0 ? (
-            <p className="px-6 py-4 text-gray-500 dark:text-gray-400">
-              {t('taxSummary.noDeductible')}
-            </p>
-          ) : (
-            deductibleExpenses.map((item, index) => (
-              <div key={index} className="px-6 py-3 flex items-center justify-between">
-                <span className="text-gray-900 dark:text-gray-100">{item.name}</span>
-                <span className="font-medium text-blue-600 dark:text-blue-400">
-                  {formatCurrency(item.total)}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
-        {deductibleExpenses.length > 0 && (
-          <div className="px-6 py-3 bg-gray-50 dark:bg-gray-900/50 flex items-center justify-between font-semibold">
-            <span className="text-gray-900 dark:text-gray-100">{t('taxSummary.totalPotentialDeductions')}</span>
-            <span className="text-blue-600 dark:text-blue-400">
-              <PartialTotal total={deductible} displayCurrency={reportingCurrency}>{formatCurrency(deductible.value)}</PartialTotal>
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* All Expenses by Category */}
-      <div className={`${CARD_CLASS} overflow-hidden`}>
-        <div className="px-6 py-4 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
-          <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
-            {t('taxSummary.allExpensesByCategory')}
-          </h3>
-        </div>
-        <div className="divide-y divide-gray-200 dark:divide-gray-700 max-h-96 overflow-y-auto">
-          {allExpenses.map((item, index) => (
-            <div key={index} className="px-6 py-3 flex items-center justify-between">
-              <span className="text-gray-900 dark:text-gray-100">{item.name}</span>
-              <span className="font-medium text-gray-600 dark:text-gray-400">
-                {formatCurrency(item.total)}
-              </span>
+            <div className="w-36">
+              <Select
+                id="tax-summary-year"
+                value={String(selectedYear)}
+                onChange={(e) => setChosenYear(Number(e.target.value))}
+                options={yearOptions}
+              />
             </div>
-          ))}
-        </div>
-        <div className="px-6 py-3 bg-gray-50 dark:bg-gray-900/50 flex items-center justify-between font-semibold border-t border-gray-200 dark:border-gray-700">
-          <span className="text-gray-900 dark:text-gray-100">{t('taxSummary.totalExpensesLabel')}</span>
-          <span className="text-red-600 dark:text-red-400">
-            <PartialTotal total={expenses} displayCurrency={reportingCurrency}>{formatCurrency(expenses.value)}</PartialTotal>
-          </span>
+          </div>
+          <ReportToolbarActions onExportCsv={handleExportCsv} onExportPdf={handleExportPdf} disabled={exportDisabled} />
         </div>
       </div>
+
+      {error ? (
+        <ReportError onRetry={reload} />
+      ) : isLoading || !response ? (
+        <div className={`${CARD_CLASS} p-6`}>
+          <div className="space-y-4">
+            <Skeleton className="h-8 w-1/3" />
+            <Skeleton className="h-64 w-full" />
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              {t('taxSummary.heading', { label: response.taxYear.label })}
+            </h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {t('taxSummary.yearRange', {
+                start: formatDate(response.taxYear.startDate),
+                end: formatDate(response.taxYear.endDate),
+              })}
+            </p>
+            <PartialDataNotice
+              missingCurrencies={response.missingCurrencies}
+              excludedCount={response.excludedCount}
+              displayCurrency={response.currency}
+            />
+          </div>
+
+          {response.uncountedTransferCount > 0 && (
+            <p
+              className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900 dark:bg-blue-900/20 dark:text-blue-100"
+              data-testid="tax-summary-uncounted-transfers"
+            >
+              {t.rich('taxSummary.uncountedTransfersHint', {
+                count: response.uncountedTransferCount,
+                label: response.taxYear.label,
+                link: (chunks) => (
+                  <Link href="/accounts" className={LINK_CLASS}>
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          )}
+
+          <TaxSummaryBody response={response} />
+
+          {response.untrackedCategoryCount > 0 && (
+            <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="tax-summary-untracked">
+              {t.rich('taxSummary.untrackedHint', {
+                count: response.untrackedCategoryCount,
+                label: response.taxYear.label,
+                link: (chunks) => (
+                  <Link href="/categories" className={LINK_CLASS}>
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          )}
+
+          <div className="ui-rep-tile rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+            <p className="font-medium">{t('taxSummary.forReferenceOnly')}</p>
+            <p className="mt-1">{t('taxSummary.forReferenceOnlyDesc')}</p>
+          </div>
+        </>
+      )}
     </div>
   );
 }

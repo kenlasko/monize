@@ -19,7 +19,11 @@
     "summaryTopLevel": "トップレベル",
     "eyebrow": "カテゴリ一覧",
     "filterTransfers": "振替（{count}）",
-    "summaryTransfer": "振替カテゴリ"
+    "summaryTransfer": "振替カテゴリ",
+    "manageGroupsButton": "グループを管理",
+    "groupFilterLabel": "カテゴリグループ",
+    "groupFilterPlaceholder": "すべてのグループ",
+    "groupFilterNone": "グループなし"
   },
   "empty": {
     "heading": "カテゴリがまだありません",
@@ -48,7 +52,8 @@
     "deleteFailed": "カテゴリの削除に失敗しました",
     "createFailed": "カテゴリの作成に失敗しました",
     "updateFailed": "カテゴリの更新に失敗しました",
-    "importFailed": "デフォルトカテゴリのインポートに失敗しました"
+    "importFailed": "デフォルトカテゴリのインポートに失敗しました",
+    "groupsLoadFailed": "カテゴリグループの読み込みに失敗しました"
   },
   "form": {
     "nameLabel": "カテゴリ名",
@@ -84,7 +89,39 @@
       "purple": "紫",
       "pink": "ピンク",
       "grey": "グレー"
-    }
+    },
+    "abbreviationLabel": "略称（任意）",
+    "abbreviationHelp": "クイック追加で正式名称の代わりに入力できる、重複しない短いコードです。",
+    "groupLabel": "カテゴリグループ",
+    "groupPlaceholder": "グループなし",
+    "groupInheritedFrom": "親から継承：{name}",
+    "groupLoadFailed": "カテゴリグループの読み込みに失敗しました",
+    "groupCreateFailed": "グループの作成に失敗しました",
+    "markLabel": "区分（予算と推移用）",
+    "markNone": "区分なし",
+    "markInherit": "親から継承",
+    "markInheritedFrom": "親から継承：{mark}",
+    "taxHeading": "税金",
+    "taxIncludeLabel": "税金レポートに含める",
+    "taxTreatmentLabel": "税務上の扱い",
+    "taxTreatmentNone": "未設定",
+    "taxPercentageLabel": "割合（%）",
+    "taxFormLabel": "税務フォーム",
+    "taxFormPlaceholder": "フォームと行を検索、または新しいフォームを入力",
+    "taxLineLabel": "フォームの行",
+    "taxLinePlaceholder": "行を検索、または新しい行を入力",
+    "taxCopyLabel": "フォームの写し",
+    "taxCopyPlaceholder": "例：2、または賃貸：本町アパート",
+    "taxApplyToSubcategories": "{count, plural, other {#個のサブカテゴリに適用}}",
+    "taxAppliedCount": "{count, plural, =0 {変更が必要なサブカテゴリはありませんでした} other {#個のサブカテゴリに税務設定を適用しました}}",
+    "taxFormLoadFailed": "税務フォームの読み込みに失敗しました",
+    "taxFormCreateFailed": "税務フォームの作成に失敗しました",
+    "taxLineCreateFailed": "フォームの行の作成に失敗しました",
+    "abbreviationTaken": "その略称は別のカテゴリで既に使われています",
+    "taxSkipped": "{count, plural, other {変更なし：種類が税務上の扱いに合いません：{names}}}",
+    "clearedNotice": "{count, plural, other {種類に合わなくなったためクリアしました：{items}}}",
+    "clearedMark": "区分",
+    "clearedTreatment": "税務上の扱い"
   },
   "list": {
     "emptyHeading": "カテゴリが見つかりません",
@@ -99,7 +136,28 @@
     "systemBadge": "（システム）",
     "inheritedColorTitle": "親から継承",
     "viewTransactionsTitle": "このカテゴリの取引を表示",
-    "badgeTransfer": "振替"
+    "badgeTransfer": "振替",
+    "colGroup": "グループ",
+    "colTax": "税金",
+    "noGroup": "グループなし",
+    "groupInheritedHint": "親カテゴリから継承",
+    "groupInheritedSr": "（継承）",
+    "groupByLabel": "グループ化",
+    "groupByNone": "なし",
+    "groupByGroup": "カテゴリグループ",
+    "groupSectionCount": "{count, plural, other {#件のカテゴリ}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "課税所得",
+      "NON_TAXABLE_INCOME": "非課税所得",
+      "DEDUCTIBLE": "控除対象",
+      "CREDIT": "税額控除",
+      "TAX_PAID": "納税済み",
+      "INFORMATIONAL": "参考情報"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "控除対象 {percent}",
+      "CREDIT": "税額控除 {percent}"
+    }
   },
   "deleteDialog": {
     "title": "「{name}」を削除",
@@ -112,6 +170,43 @@
     "cannotUndo": "この操作は取り消せません。"
   },
   "validation": {
-    "nameRequired": "カテゴリ名は必須です"
+    "nameRequired": "カテゴリ名は必須です",
+    "percentageRange": "0.01から100の間の割合を入力してください"
+  },
+  "groups": {
+    "title": "カテゴリグループの管理",
+    "description": "グループはレポートや予算でカテゴリをまとめます。独自のグループがないサブカテゴリは、親のグループになります。",
+    "newNameLabel": "新しいグループ名",
+    "add": "グループを追加",
+    "save": "保存",
+    "rename": "名前を変更",
+    "delete": "削除",
+    "close": "閉じる",
+    "renameLabel": "{name}の名前を変更",
+    "renameAria": "グループ{name}の名前を変更",
+    "deleteAria": "グループ{name}を削除",
+    "loading": "グループを読み込み中...",
+    "empty": "グループはまだありません。上から追加してください。",
+    "categoryCount": "{count, plural, other {#件のカテゴリ}}",
+    "deleteTitle": "グループ「{name}」を削除",
+    "deleteMessage": "{count, plural, =0 {グループ「{name}」を使用しているカテゴリはありません。グループは削除されます。} other {#件のカテゴリからグループ「{name}」が外れます。カテゴリ自体は残ります。}}",
+    "deleteReportsMessage": "{count, plural, other {# 件の保存済みカスタムレポートがこのグループで絞り込んでおり、今後はこのグループで絞り込まれなくなります。}}",
+    "created": "グループを作成しました",
+    "renamed": "グループの名前を変更しました",
+    "deleted": "グループを削除しました",
+    "loadFailed": "グループの読み込みに失敗しました",
+    "createFailed": "グループの作成に失敗しました",
+    "renameFailed": "グループの名前変更に失敗しました",
+    "deleteFailed": "グループの削除に失敗しました",
+    "validation": {
+      "nameRequired": "グループ名は必須です"
+    }
+  },
+  "marks": {
+    "NEED": "必需",
+    "WANT": "任意",
+    "SAVING": "貯蓄",
+    "REGULAR_INCOME": "定期収入",
+    "IRREGULAR_INCOME": "不定期収入"
   }
 }

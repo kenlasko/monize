@@ -204,6 +204,9 @@ CREATE TABLE accounts (
     is_favourite BOOLEAN DEFAULT false,
     favourite_sort_order INTEGER DEFAULT 0,
     exclude_from_net_worth BOOLEAN DEFAULT false,
+    -- A tax-advantaged account (RRSP, IRA, HSA...): the Tax Summary counts a
+    -- DEDUCTIBLE or CREDIT transfer only into one, never out of one (CT-7).
+    is_tax_advantaged BOOLEAN NOT NULL DEFAULT false,
     -- Loan-specific fields
     payment_amount NUMERIC(24, 8), -- payment amount per period for loans
     extra_payment_amount NUMERIC(24, 8), -- standing extra-principal instruction inside that payment
@@ -282,6 +285,60 @@ CREATE INDEX idx_accounts_scheduled_transaction ON accounts(scheduled_transactio
 CREATE INDEX idx_accounts_source_account ON accounts(source_account_id);
 CREATE INDEX idx_accounts_institution ON accounts(institution_id);
 
+-- ---------------------------------------------------------------------------
+-- Category groups and tax forms (20261211195328_category_tax_groups.sql,
+-- docs/specs/category-tax-groups.md section 5): user-owned reference
+-- data a category points at. Every reference into these tables is a composite
+-- foreign key on (id, user_id), so no row can name another user's group, form
+-- or line, and a category's line is keyed on (line, form), so it always belongs
+-- to the category's form (CT-2).
+-- ---------------------------------------------------------------------------
+CREATE TABLE category_groups (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_category_groups_id_user UNIQUE (id, user_id)
+);
+
+CREATE UNIQUE INDEX uq_category_groups_user_name
+    ON category_groups (user_id, lower(name));
+
+CREATE TABLE tax_forms (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    -- Free text such as "CA", "US" or "DE".
+    jurisdiction VARCHAR(50),
+    external_ref VARCHAR(50),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_tax_forms_id_user UNIQUE (id, user_id)
+);
+
+CREATE UNIQUE INDEX uq_tax_forms_user_name
+    ON tax_forms (user_id, lower(name));
+
+CREATE TABLE tax_form_lines (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    tax_form_id UUID NOT NULL,
+    line_number VARCHAR(50),
+    name VARCHAR(255) NOT NULL,
+    -- Where an imported line came from, such as "TXF:460".
+    external_ref VARCHAR(50),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    -- The target of a category's (line, form) foreign key.
+    CONSTRAINT uq_tax_form_lines_id_form UNIQUE (id, tax_form_id),
+    CONSTRAINT fk_tax_form_lines_form_owner
+        FOREIGN KEY (tax_form_id, user_id) REFERENCES tax_forms(id, user_id) ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX uq_tax_form_lines_form_number_name
+    ON tax_form_lines (tax_form_id, lower(coalesce(line_number, '')), lower(name));
+CREATE INDEX idx_tax_form_lines_user ON tax_form_lines(user_id);
+
 -- Categories for transactions
 CREATE TABLE categories (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -297,14 +354,70 @@ CREATE TABLE categories (
     auto_sign BOOLEAN,
     is_system BOOLEAN DEFAULT false, -- system categories can't be deleted
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- Category groups, budget marks and tax reporting
+    -- (docs/specs/category-tax-groups.md sections 5 to 7).
+    category_group_id UUID,
+    budget_mark VARCHAR(20),
+    abbreviation VARCHAR(20),
+    tax_include BOOLEAN NOT NULL DEFAULT false,
+    tax_treatment VARCHAR(20),
+    tax_percentage NUMERIC(5,2),
+    tax_form_id UUID,
+    tax_form_line_id UUID,
+    tax_form_copy VARCHAR(50),
     UNIQUE(user_id, name, parent_id),
     CONSTRAINT chk_categories_category_type
-        CHECK (category_type IN ('income', 'expense', 'transfer'))
+        CHECK (category_type IN ('income', 'expense', 'transfer')),
+    CONSTRAINT chk_categories_budget_mark
+        CHECK (budget_mark IN ('NEED', 'WANT', 'SAVING', 'REGULAR_INCOME', 'IRREGULAR_INCOME')),
+    CONSTRAINT chk_categories_tax_treatment
+        CHECK (tax_treatment IN ('TAXABLE_INCOME', 'NON_TAXABLE_INCOME', 'DEDUCTIBLE', 'CREDIT', 'TAX_PAID', 'INFORMATIONAL')),
+    CONSTRAINT chk_categories_tax_percentage
+        CHECK (tax_percentage > 0 AND tax_percentage <= 100),
+    -- CT-3: a percentage only on a deductible expense or a credit.
+    CONSTRAINT chk_categories_tax_percentage_treatment
+        CHECK (tax_percentage IS NULL OR (tax_treatment IS NOT NULL AND tax_treatment IN ('DEDUCTIBLE', 'CREDIT'))),
+    -- CT-2: a line without a form is refused. The composite foreign key below
+    -- is MATCH SIMPLE, so on its own it would accept a line beside a NULL form.
+    CONSTRAINT chk_categories_tax_line_needs_form
+        CHECK (tax_form_line_id IS NULL OR tax_form_id IS NOT NULL),
+    CONSTRAINT fk_categories_category_group_owner
+        FOREIGN KEY (category_group_id, user_id) REFERENCES category_groups(id, user_id)
+        ON DELETE SET NULL (category_group_id),
+    CONSTRAINT fk_categories_tax_form_owner
+        FOREIGN KEY (tax_form_id, user_id) REFERENCES tax_forms(id, user_id)
+        ON DELETE SET NULL (tax_form_id),
+    CONSTRAINT fk_categories_tax_form_line
+        FOREIGN KEY (tax_form_line_id, tax_form_id) REFERENCES tax_form_lines(id, tax_form_id)
+        ON DELETE SET NULL (tax_form_line_id)
 );
 
 CREATE INDEX idx_categories_user ON categories(user_id);
 CREATE INDEX idx_categories_parent ON categories(parent_id);
 CREATE INDEX idx_categories_name_trgm ON categories USING gin (name gin_trgm_ops);
+-- CT-5: an abbreviation names one category of its owner.
+CREATE UNIQUE INDEX uq_categories_user_abbreviation
+    ON categories (user_id, lower(abbreviation)) WHERE abbreviation IS NOT NULL;
+CREATE INDEX idx_categories_category_group ON categories(category_group_id);
+CREATE INDEX idx_categories_tax_form ON categories(tax_form_id);
+CREATE INDEX idx_categories_tax_form_line ON categories(tax_form_line_id);
+
+-- A category whose form becomes NULL (a form delete's SET NULL, or a write)
+-- loses its line with it. The two foreign-key actions of a form delete run in
+-- an order the schema cannot choose, and chk_categories_tax_line_needs_form
+-- would refuse the form's SET NULL while the line was still set.
+CREATE OR REPLACE FUNCTION categories_clear_tax_line_without_form() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+    IF NEW.tax_form_id IS NULL THEN
+        NEW.tax_form_line_id := NULL;
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER trg_categories_clear_tax_line_without_form
+    BEFORE UPDATE OF tax_form_id ON categories
+    FOR EACH ROW EXECUTE FUNCTION categories_clear_tax_line_without_form();
 
 -- Payees
 CREATE TABLE payees (
@@ -1805,6 +1918,8 @@ CREATE TABLE user_preferences (
     language VARCHAR(10) NOT NULL DEFAULT 'en', -- UI language; ISO 639-1 or BCP 47 tag matched against SUPPORTED_LOCALES
     last_client_timezone VARCHAR(64), -- Most recently reported X-Client-Timezone, used by cron jobs when timezone='browser'
     default_map_provider VARCHAR(20) NOT NULL DEFAULT 'device', -- which map service an address link opens; 'device' means decide from the platform
+    tax_year_start_month SMALLINT NOT NULL DEFAULT 1, -- the tax year starts on this month and day (category-tax-groups section 4)
+    tax_year_start_day SMALLINT NOT NULL DEFAULT 1, -- clamped to the month's length by the reader
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT user_preferences_default_quote_provider_check
@@ -1812,7 +1927,11 @@ CREATE TABLE user_preferences (
     CONSTRAINT user_preferences_recent_transactions_limit_check
       CHECK (recent_transactions_limit BETWEEN 1 AND 20),
     CONSTRAINT user_preferences_default_map_provider_check
-      CHECK (default_map_provider IN ('device','openstreetmap','google','apple','bing','waze'))
+      CHECK (default_map_provider IN ('device','openstreetmap','google','apple','bing','waze')),
+    CONSTRAINT user_preferences_tax_year_start_month_check
+      CHECK (tax_year_start_month BETWEEN 1 AND 12),
+    CONSTRAINT user_preferences_tax_year_start_day_check
+      CHECK (tax_year_start_day BETWEEN 1 AND 31)
 );
 
 -- Auto Backup Settings (per-user configuration for automatic backups to a folder)
@@ -5223,6 +5342,39 @@ CREATE POLICY tags_isolation ON tags
                    AND d.delegate_user_id = (SELECT app_real_user_id())))
   WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
 
+-- category_groups / tax_forms / tax_form_lines: the categories' delegation read
+-- arm (migration 20261211195328), so a joint-account grantee reads the owner's
+-- groups, forms and lines as it reads the owner's categories (CT-9).
+DROP POLICY IF EXISTS category_groups_isolation ON category_groups;
+CREATE POLICY category_groups_isolation ON category_groups
+  USING (user_id = (SELECT app_current_user_id())
+      OR (SELECT app_bypass_rls())
+      OR EXISTS (SELECT 1 FROM account_delegates d
+                 WHERE d.owner_user_id = category_groups.user_id
+                   AND d.status = 'active'
+                   AND d.delegate_user_id = (SELECT app_real_user_id())))
+  WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS tax_forms_isolation ON tax_forms;
+CREATE POLICY tax_forms_isolation ON tax_forms
+  USING (user_id = (SELECT app_current_user_id())
+      OR (SELECT app_bypass_rls())
+      OR EXISTS (SELECT 1 FROM account_delegates d
+                 WHERE d.owner_user_id = tax_forms.user_id
+                   AND d.status = 'active'
+                   AND d.delegate_user_id = (SELECT app_real_user_id())))
+  WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS tax_form_lines_isolation ON tax_form_lines;
+CREATE POLICY tax_form_lines_isolation ON tax_form_lines
+  USING (user_id = (SELECT app_current_user_id())
+      OR (SELECT app_bypass_rls())
+      OR EXISTS (SELECT 1 FROM account_delegates d
+                 WHERE d.owner_user_id = tax_form_lines.user_id
+                   AND d.status = 'active'
+                   AND d.delegate_user_id = (SELECT app_real_user_id())))
+  WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
 -- ---------------------------------------------------------------------------
 -- Group B: keyed by the AUTHENTICATED user (4 tables)
 --
@@ -5349,6 +5501,72 @@ CREATE POLICY transaction_tags_isolation ON transaction_tags
       AND g.can_read AND d.status = 'active'
       AND d.delegate_user_id = (SELECT app_real_user_id())))
   WITH CHECK ((SELECT app_bypass_rls()) OR EXISTS (
+    SELECT 1 FROM transactions t
+    WHERE t.id = transaction_tags.transaction_id
+      AND t.user_id = (SELECT app_current_user_id())));
+
+-- Owner-only DELETE on every table whose policy carries a second-party read
+-- arm (migration 20261212144756). DELETE consults only USING, so without these
+-- RESTRICTIVE policies the read arm let a delegate's own session delete the
+-- owner's rows. ANDed with the permissive policies; reads, writes and row
+-- locks are unchanged.
+DROP POLICY IF EXISTS accounts_owner_delete ON accounts;
+CREATE POLICY accounts_owner_delete ON accounts
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS transactions_owner_delete ON transactions;
+CREATE POLICY transactions_owner_delete ON transactions
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS monthly_account_balances_owner_delete ON monthly_account_balances;
+CREATE POLICY monthly_account_balances_owner_delete ON monthly_account_balances
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS categories_owner_delete ON categories;
+CREATE POLICY categories_owner_delete ON categories
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS payees_owner_delete ON payees;
+CREATE POLICY payees_owner_delete ON payees
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS tags_owner_delete ON tags;
+CREATE POLICY tags_owner_delete ON tags
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS category_groups_owner_delete ON category_groups;
+CREATE POLICY category_groups_owner_delete ON category_groups
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS tax_forms_owner_delete ON tax_forms;
+CREATE POLICY tax_forms_owner_delete ON tax_forms
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS tax_form_lines_owner_delete ON tax_form_lines;
+CREATE POLICY tax_form_lines_owner_delete ON tax_form_lines
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS transaction_splits_owner_delete ON transaction_splits;
+CREATE POLICY transaction_splits_owner_delete ON transaction_splits
+  AS RESTRICTIVE FOR DELETE
+  USING ((SELECT app_bypass_rls()) OR EXISTS (
+    SELECT 1 FROM transactions t
+    WHERE t.id = transaction_splits.transaction_id
+      AND t.user_id = (SELECT app_current_user_id())));
+
+DROP POLICY IF EXISTS transaction_tags_owner_delete ON transaction_tags;
+CREATE POLICY transaction_tags_owner_delete ON transaction_tags
+  AS RESTRICTIVE FOR DELETE
+  USING ((SELECT app_bypass_rls()) OR EXISTS (
     SELECT 1 FROM transactions t
     WHERE t.id = transaction_tags.transaction_id
       AND t.user_id = (SELECT app_current_user_id())));

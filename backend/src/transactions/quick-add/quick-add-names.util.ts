@@ -4,6 +4,11 @@
  * names found in the text. It runs before the amount so `7-Eleven` is a
  * payee, not 7. The longest match wins and matches never overlap.
  *
+ * A word typed exactly as a category's abbreviation, ignoring case, names that
+ * category before any name read on the same span (an account's, a payee's or
+ * another category's): the abbreviation is a code the reader chose for it.
+ * A longer name covering the word still wins, as the longest match does.
+ *
  * A span that names an account and also a payee or a category is the account
  * when a connector (`on`, `to`, `from`) stands right beside it, on the side
  * its language puts connectors, and otherwise the payee (or category); the
@@ -75,7 +80,13 @@ export interface NamesInput {
 type NameMatch =
   | { span: UnitSpan; kind: "account"; item: QuickAddCandidateAccount }
   | { span: UnitSpan; kind: "payee"; item: QuickAddCandidatePayee }
-  | { span: UnitSpan; kind: "category"; item: QuickAddCandidateCategory };
+  | {
+      span: UnitSpan;
+      kind: "category";
+      item: QuickAddCandidateCategory;
+      /** Matched by the category's abbreviation, not its name or path. */
+      byAbbreviation?: true;
+    };
 
 /** How many words a wildcard alias may cover in the typed line. */
 const ALIAS_MAX_WORDS = 6;
@@ -330,6 +341,15 @@ function collectMatches(
     const name = fold(item.name);
     const looseName = withoutPunctuation(name);
     const path = fold(item.path);
+    // The abbreviation first, so a span it shares with the name is kept as
+    // the abbreviation's (the collector keeps a span once per item).
+    if (item.abbreviation) {
+      for (const span of spans.occurrences(fold(item.abbreviation))) {
+        if (spans.keep(span)) {
+          matches.push({ span, kind: "category", item, byAbbreviation: true });
+        }
+      }
+    }
     for (const phrase of new Set([name, looseName, path])) {
       for (const span of spans.occurrences(phrase)) {
         if (spans.keep(span)) matches.push({ span, kind: "category", item });
@@ -402,6 +422,21 @@ export function readNames(
   const categoryAlternatives: QuickAddCandidateCategory[] = [];
 
   const classified: Classified[] = groups.map(({ span, items }) => {
+    // An exact abbreviation names its category before any name on the span.
+    const abbreviated = uniqueById(
+      items.flatMap((m) =>
+        m.kind === "category" && m.byAbbreviation ? [m.item] : [],
+      ),
+    );
+    if (abbreviated.length > 0) {
+      const ids = new Set(abbreviated.map((c) => c.id));
+      for (const m of items) {
+        if (m.kind === "account") accountAlternatives.push(m.item);
+        else if (m.kind === "payee") payeeAlternatives.push(m.item);
+        else if (!ids.has(m.item.id)) categoryAlternatives.push(m.item);
+      }
+      return { role: "category", span, categories: abbreviated };
+    }
     const accounts = uniqueById(
       items.flatMap((m) => (m.kind === "account" ? [m.item] : [])),
     );

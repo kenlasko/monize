@@ -26,6 +26,7 @@ describe('HIDEABLE_COLUMNS', () => {
         'portfolioPercent',
       ],
       investmentRegister: ['shares', 'price', 'charges', 'status'],
+      categories: ['group', 'tax'],
     });
   });
 

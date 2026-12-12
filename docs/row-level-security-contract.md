@@ -368,6 +368,21 @@ cycle as infinite recursion). Migration `20261022142820`; the cases are in
 `rls-enforcement.integration.spec.ts`, "delegation rows are issued by the owner
 only".
 
+**Nor does a read arm admit a DELETE.** DELETE consults only `USING`, so a
+`FOR ALL` policy carrying a second party's read arm lets that party delete what
+it may only read, whatever `WITH CHECK` says. Every table whose policy has the
+delegation read arm (`d.delegate_user_id = (SELECT app_real_user_id())`) also
+carries a RESTRICTIVE `<table>_owner_delete` policy, `FOR DELETE`, admitting
+only the owner's identity (`app.current_user_id`, which an acting delegate's
+session carries too) or the bypass; a restrictive policy is ANDed with the
+permissive ones, so reads, writes and row locks are unchanged. Migration
+`20261212144756`; `backend/src/common/db/rls-delegate-delete.guard.spec.ts`
+fails a table with the arm and without the policy, and
+`rls-enforcement.integration.spec.ts` ("deletes nothing of the owner's through
+a read arm") proves it under enforcement. The delegation rows themselves
+(`account_delegates`, `account_delegate_grants`) are not covered: their read
+arm is the delegate's own relationship, not the owner's data.
+
 Exempting a table is a deliberate decision, and takes four things in one change:
 
 1. an entry in `RLS_EXEMPT_TABLES` with a one-line reason;

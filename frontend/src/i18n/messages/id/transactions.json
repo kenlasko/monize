@@ -729,6 +729,9 @@
       "exclude": "Kecualikan apa pun yang cocok dengan refund",
       "fieldContains": "Penerima mengandung costco",
       "fieldExact": "Penerima persis Costco",
+      "groupContains": "Grup kategori berisi biaya tetap; beri tanda kutip pada nama yang mengandung spasi",
+      "noGroup": "Kategori tanpa grup",
+      "groupAnyOf": "Grup kategori persis Home atau Travel; gabungkan nama bertanda kutip dengan |",
       "reference": "Nomor cek atau referensi persis 10",
       "wildcard": "Referensi diawali 10",
       "amountOver": "Jumlah di atas 100",
@@ -759,10 +762,16 @@
     "empty": "{raw} (kosong, diabaikan)",
     "status": "Status adalah {value}",
     "any": "“{value}” di mana saja",
+    "listItem": "“{value}”",
+    "anyOf": {
+      "contains": "{field} mengandung {values}",
+      "exact": "{field} adalah {values}"
+    },
     "fields": {
       "payee": "Penerima",
       "memo": "Catatan",
       "cat": "Kategori",
+      "group": "Grup kategori",
       "tag": "Tag",
       "account": "Akun",
       "ref": "Referensi",

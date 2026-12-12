@@ -124,6 +124,8 @@ export interface SearchTermEcho {
   op: SearchOp;
   value: string;
   valueTo?: string;
+  /** A value list's alternatives (`f:="a"|"b"`), `value` being the first. */
+  values?: string[];
   negated: boolean;
   raw: string;
   ignored?: SearchIgnoredReason;
@@ -151,6 +153,7 @@ export function searchInterpretation(
         raw: term.raw,
       };
       if (term.valueTo !== undefined) echo.valueTo = term.valueTo;
+      if (term.values !== undefined) echo.values = [...term.values];
       if (term.ignored !== undefined) echo.ignored = term.ignored;
       return echo;
     }),

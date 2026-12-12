@@ -133,6 +133,7 @@ export async function loadQuickAddCandidates(
       name: true,
       parentId: true,
       categoryType: true,
+      abbreviation: true,
     },
   });
   const paths = qualifiedNamesById(categoryRows);
@@ -145,6 +146,7 @@ export async function loadQuickAddCandidates(
       name: c.name,
       path: paths.get(c.id) ?? c.name,
       categoryType: categoryTypeOf(c),
+      abbreviation: c.abbreviation ?? null,
     }));
 
   const formats = await loadSearchFormats(m, userId);

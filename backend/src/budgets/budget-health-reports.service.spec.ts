@@ -261,6 +261,69 @@ describe("BudgetHealthReportsService", () => {
   });
 
   describe("getHealthScore", () => {
+    it("weighs a NULL line under a NEED-marked category as NEED, as an explicit NEED line", async () => {
+      const row = (id: string, categoryId: string) => ({
+        budgetCategoryId: id,
+        categoryId,
+        categoryName: "Rent",
+        budgeted: 1000,
+        spent: 1200,
+        percentUsed: 120,
+        isIncome: false,
+        valuationComplete: true,
+        missingRatePairs: [],
+        budgetedComplete: true,
+        budgetedMissingRatePairs: [],
+      });
+      const scoreFor = async (group: CategoryGroup | null) => {
+        budgetsService.findOne.mockResolvedValue({
+          ...mockBudget,
+          categories: [
+            makeBudgetCategory({
+              id: "bc-x",
+              categoryId: "cat-child",
+              categoryGroup: group,
+            }),
+          ],
+        });
+        budgetsService.getSummary.mockResolvedValue({
+          budget: mockBudget,
+          categoryBreakdown: [row("bc-x", "cat-child")],
+        });
+        scopedManager.query.mockResolvedValue([
+          {
+            id: "cat-parent",
+            parent_id: null,
+            category_group_id: null,
+            budget_mark: "NEED",
+            group_name: null,
+          },
+          {
+            id: "cat-child",
+            parent_id: "cat-parent",
+            category_group_id: null,
+            budget_mark: null,
+            group_name: null,
+          },
+        ]);
+        return service.getHealthScore("user-1", "budget-1");
+      };
+
+      const inherited = await scoreFor(null);
+      const explicit = await scoreFor(CategoryGroup.NEED);
+      const wanted = await scoreFor(CategoryGroup.WANT);
+
+      expect(inherited.breakdown.essentialWeightPenalty).toBe(2);
+      expect(inherited.breakdown).toEqual(explicit.breakdown);
+      expect(inherited.categoryScores[0]).toEqual(
+        expect.objectContaining({
+          categoryGroup: null,
+          effectiveCategoryGroup: CategoryGroup.NEED,
+        }),
+      );
+      expect(wanted.breakdown.essentialWeightPenalty).toBe(0);
+    });
+
     it("returns Excellent (>=90) when all categories are well within budget", async () => {
       budgetsService.getSummary.mockResolvedValue({
         budget: mockBudget,

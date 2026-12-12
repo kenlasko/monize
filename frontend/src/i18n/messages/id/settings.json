@@ -153,6 +153,10 @@
     "timezoneLabel": "Zona Waktu",
     "timezonePlaceholder": "Cari zona waktu...",
     "weekStartsOnLabel": "Minggu dimulai pada",
+    "taxYearStartLabel": "Tahun pajak dimulai pada",
+    "taxYearStartMonthLabel": "Bulan mulai tahun pajak",
+    "taxYearStartDayLabel": "Tanggal mulai tahun pajak",
+    "taxYearStartHelp": "Laporan Ringkasan Pajak mencakup satu tahun pajak mulai dari tanggal ini. Biarkan 1 Januari untuk tahun pajak kalender.",
     "showCreatedAtLabel": "Tampilkan Tanggal Dibuat di formulir transaksi",
     "showCreatedAtTooltip": "Menampilkan tanggal dan waktu transaksi pertama kali dibuat pada formulir transaksi. Ini terpisah dari tanggal transaksi dan dapat membantu Anda mengetahui kapan entri sebenarnya ditambahkan ke Monize.",
     "showWhatsNewLabel": "Tampilkan Yang Baru setelah pembaruan",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "Transaksi",
         "investmentHoldings": "Kepemilikan investasi",
-        "investmentRegister": "Transaksi investasi"
+        "investmentRegister": "Transaksi investasi",
+        "categories": "Kategori"
       },
       "applyHere": "Gunakan default ini di browser ini",
       "applyHereHelp": "Menghapus pengaturan tampilan yang disimpan browser ini, sehingga default di atas juga berlaku di sini.",

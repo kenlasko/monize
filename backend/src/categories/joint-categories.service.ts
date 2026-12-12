@@ -6,6 +6,9 @@ import { tr } from "../i18n/translate";
 import { Category } from "./entities/category.entity";
 import { CategoriesService } from "./categories.service";
 import { CreateCategoryDto } from "./dto/create-category.dto";
+import { CategoryGroup } from "./entities/category-group.entity";
+import { CategoryGroupsService } from "./category-groups.service";
+import { CreateCategoryGroupDto } from "./dto/create-category-group.dto";
 import { JointAccountsService } from "../delegation/joint-accounts.service";
 import { CrossOwnerAccessService } from "../delegation/cross-owner-access.service";
 import { AccountDelegate } from "../delegation/entities/account-delegate.entity";
@@ -39,6 +42,7 @@ export class JointCategoriesService {
     private jointAccounts: JointAccountsService,
     private categoriesService: CategoriesService,
     private crossOwnerAccess: CrossOwnerAccessService,
+    private categoryGroupsService: CategoryGroupsService,
   ) {}
 
   /**
@@ -67,6 +71,35 @@ export class JointCategoriesService {
     await this.assertCategoryCreateGranted(realUserId, access.ownerUserId);
     return withSystemContext(() =>
       this.categoriesService.create(access.ownerUserId, dto, {
+        beforeWrite: this.stillAuthorized(
+          realUserId,
+          accountId,
+          access.ownerUserId,
+        ),
+      }),
+    );
+  }
+
+  /**
+   * Create a category group on the owner of `accountId`'s ledger (CT-9).
+   * Groups are category reference data, so a grantee creates one exactly as
+   * it creates a category: the joint READ grant names the owner, the
+   * delegation's `categoriesCanCreate` authorizes the write, and both are
+   * asserted again on the write's own manager before its INSERT.
+   */
+  async createGroup(
+    realUserId: string,
+    accountId: string,
+    dto: CreateCategoryGroupDto,
+  ): Promise<CategoryGroup> {
+    const access = await this.jointAccounts.jointAccessFor(
+      realUserId,
+      accountId,
+      "read",
+    );
+    await this.assertCategoryCreateGranted(realUserId, access.ownerUserId);
+    return withSystemContext(() =>
+      this.categoryGroupsService.create(access.ownerUserId, dto, {
         beforeWrite: this.stillAuthorized(
           realUserId,
           accountId,
