@@ -57,6 +57,7 @@ import {
   applyPayeeCategoryToAll,
   backfillPayeeCategory,
   countUncategorizedTransactionsByPayee,
+  countUncategorizedTransactionsForPayee,
 } from "./payee-backfill.util";
 import { stripHtml } from "../common/sanitization.util";
 import type { LlmPayeeList, LlmPayeeQuery } from "./llm-payee-query";
@@ -185,8 +186,9 @@ export interface MergePayeePreview {
   addAsAlias: boolean;
   /** False when the source name is already an alias, so none is added. */
   aliasWillBeAdded: boolean;
-  /** Transactions the merge moves to the target. */
+  /** Transactions and scheduled transactions the merge moves to the target. */
   transactionCount: number;
+  scheduledCount: number;
   /** Rules and custom reports whose payee the merge repoints. */
   ruleCount: number;
   reportCount: number;
@@ -287,6 +289,9 @@ function previewContactFields(
     phone: phone ? normalizePhoneOrThrow(phone, region) : phone,
   };
 }
+
+/** Alias texts `list_payees` sends per payee; `aliasCount` is the full count. */
+export const LLM_PAYEE_ALIAS_LIMIT = 25;
 
 @Injectable()
 export class PayeesService {
@@ -754,12 +759,17 @@ export class PayeesService {
           ),
         );
       }
-      const counts = await withScopedDb(this.dataSource, (m) =>
-        countUncategorizedTransactionsByPayee(m, userId),
+      // The rows the commit's backfill reaches: none when the default is a
+      // category no ordinary row may hold (a stored Transfer default, which
+      // `update` skips the same way), else the payee's backfillable rows.
+      const reached = await withScopedDb(this.dataSource, async (m) =>
+        (await categoryIdForCategoryRow(m, userId, defaultCategoryId))
+          ? countUncategorizedTransactionsForPayee(m, userId, payee.id)
+          : 0,
       );
       backfill = {
         applyCategoryToTransactions: "uncategorized",
-        transactionsToCategorize: counts.get(payee.id) ?? 0,
+        transactionsToCategorize: reached,
       };
     }
 
@@ -817,6 +827,9 @@ export class PayeesService {
       const transactionCount = await m
         .getRepository(Transaction)
         .count({ where: { userId, payeeId: source.id } });
+      const scheduledCount = await m
+        .getRepository(ScheduledTransaction)
+        .count({ where: { userId, payeeId: source.id } });
       const { rules, reports } = await countPayeeJsonReferences(
         m,
         userId,
@@ -839,6 +852,7 @@ export class PayeesService {
         addAsAlias,
         aliasWillBeAdded: addAsAlias && !aliasExists,
         transactionCount,
+        scheduledCount,
         ruleCount: rules,
         reportCount: reports,
       };
@@ -1031,19 +1045,24 @@ export class PayeesService {
         ? sorted.slice(0, limit)
         : sorted;
 
+    // The alias texts of the returned payees only, at most
+    // LLM_PAYEE_ALIAS_LIMIT each (an auto-merged payee can hold hundreds);
+    // `aliasCount` stays the full count, so a model can tell the list is cut.
     const aliasesByPayee = new Map<string, string[]>();
-    if (payees.some((payee) => payee.aliasCount > 0)) {
+    const withAliases = payees
+      .filter((payee) => payee.aliasCount > 0)
+      .map((payee) => payee.id);
+    if (withAliases.length > 0) {
       const aliasRows = await withScopedDb(this.dataSource, (m) =>
         m.getRepository(PayeeAlias).find({
-          where: { userId },
+          where: { userId, payeeId: In(withAliases) },
           order: { alias: "ASC" },
         }),
       );
       for (const row of aliasRows) {
-        aliasesByPayee.set(row.payeeId, [
-          ...(aliasesByPayee.get(row.payeeId) ?? []),
-          row.alias,
-        ]);
+        const list = aliasesByPayee.get(row.payeeId) ?? [];
+        if (list.length < LLM_PAYEE_ALIAS_LIMIT) list.push(row.alias);
+        aliasesByPayee.set(row.payeeId, list);
       }
     }
 

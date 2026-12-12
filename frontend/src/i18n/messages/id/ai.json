@@ -265,6 +265,7 @@
     "mergeTarget": "Dipertahankan",
     "mergeMoves": "Memindahkan",
     "mergeTransactionCount": "{count, plural, =0 {Tidak ada transaksi} other {# transaksi}}",
+    "mergeScheduledCount": "{count, plural, other {# transaksi terjadwal}}",
     "mergeRuleCount": "{count, plural, other {# aturan transaksi}}",
     "mergeReportCount": "{count, plural, other {# laporan kustom}}",
     "mergeAlias": "Alias",

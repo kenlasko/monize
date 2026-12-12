@@ -265,6 +265,7 @@
     "mergeTarget": "Behalten",
     "mergeMoves": "Verschiebt",
     "mergeTransactionCount": "{count, plural, =0 {Keine Buchungen} one {# Buchung} other {# Buchungen}}",
+    "mergeScheduledCount": "{count, plural, one {# geplante Buchung} other {# geplante Buchungen}}",
     "mergeRuleCount": "{count, plural, one {# Buchungsregel} other {# Buchungsregeln}}",
     "mergeReportCount": "{count, plural, one {# benutzerdefinierter Bericht} other {# benutzerdefinierte Berichte}}",
     "mergeAlias": "Alias",

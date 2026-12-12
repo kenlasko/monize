@@ -265,6 +265,7 @@
     "mergeTarget": "Se conserva",
     "mergeMoves": "Mueve",
     "mergeTransactionCount": "{count, plural, =0 {Ninguna transacción} one {# transacción} other {# transacciones}}",
+    "mergeScheduledCount": "{count, plural, one {# transacción programada} other {# transacciones programadas}}",
     "mergeRuleCount": "{count, plural, one {# regla de transacción} other {# reglas de transacción}}",
     "mergeReportCount": "{count, plural, one {# informe personalizado} other {# informes personalizados}}",
     "mergeAlias": "Alias",

@@ -265,6 +265,7 @@
     "mergeTarget": "Giữ lại",
     "mergeMoves": "Chuyển",
     "mergeTransactionCount": "{count, plural, =0 {Không có giao dịch} other {# giao dịch}}",
+    "mergeScheduledCount": "{count, plural, other {# giao dịch định kỳ}}",
     "mergeRuleCount": "{count, plural, other {# quy tắc giao dịch}}",
     "mergeReportCount": "{count, plural, other {# báo cáo tùy chỉnh}}",
     "mergeAlias": "Bí danh",

@@ -1587,7 +1587,7 @@ export class ToolExecutorService {
         );
         return {
           data: PENDING_ACTION_TOOL_RESULT,
-          summary: `Prepared to merge payee "${preview.sourceName}" into "${preview.targetName}": ${preview.transactionCount} transaction${preview.transactionCount === 1 ? "" : "s"} move and "${preview.sourceName}" is deleted${preview.aliasWillBeAdded ? `, its name kept as an alias of "${preview.targetName}"` : ""}. Awaiting user confirmation.`,
+          summary: `Prepared to merge payee "${preview.sourceName}" into "${preview.targetName}": ${preview.transactionCount} transaction${preview.transactionCount === 1 ? "" : "s"}${preview.scheduledCount ? ` and ${preview.scheduledCount} scheduled transaction${preview.scheduledCount === 1 ? "" : "s"}` : ""} move and "${preview.sourceName}" is deleted${preview.aliasWillBeAdded ? `, its name kept as an alias of "${preview.targetName}"` : ""}. Awaiting user confirmation.`,
           sources: [],
           pendingAction: this.actionBuilder.buildMergePayee(userId, preview),
         };

@@ -265,6 +265,7 @@
     "mergeTarget": "रखा गया",
     "mergeMoves": "स्थानांतरित",
     "mergeTransactionCount": "{count, plural, =0 {कोई लेनदेन नहीं} one {# लेनदेन} other {# लेनदेन}}",
+    "mergeScheduledCount": "{count, plural, one {# निर्धारित लेनदेन} other {# निर्धारित लेनदेन}}",
     "mergeRuleCount": "{count, plural, one {# लेनदेन नियम} other {# लेनदेन नियम}}",
     "mergeReportCount": "{count, plural, one {# कस्टम रिपोर्ट} other {# कस्टम रिपोर्ट}}",
     "mergeAlias": "उपनाम",

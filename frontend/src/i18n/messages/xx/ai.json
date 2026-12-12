@@ -255,6 +255,7 @@
     "mergeTarget": "[XX-Kept-XX]",
     "mergeMoves": "[XX-Moves-XX]",
     "mergeTransactionCount": "[XX-{count, plural, =0 {No transactions} one {# transaction} other {# transactions}}-XX]",
+    "mergeScheduledCount": "[XX-{count, plural, one {# scheduled transaction} other {# scheduled transactions}}-XX]",
     "mergeRuleCount": "[XX-{count, plural, one {# transaction rule} other {# transaction rules}}-XX]",
     "mergeReportCount": "[XX-{count, plural, one {# custom report} other {# custom reports}}-XX]",
     "mergeAlias": "[XX-Alias-XX]",

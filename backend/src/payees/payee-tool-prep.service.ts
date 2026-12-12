@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { tr } from "../i18n/translate";
+import { assertAliasAddable, HeldAlias } from "./payee-alias-changes";
 import {
   PayeesService,
   CreatePayeePreview,
@@ -300,11 +301,21 @@ export class PayeeToolPrepService {
     const previewRows: AiActionPreviewRow[] = [];
     const okIndex: number[] = [];
     const skipped: BulkCreateSkip[] = [];
+    // Aliases the batch's earlier rows add: each row's preview checked its
+    // own against the stored ones only, and the commit would refuse a later
+    // row's alias that overlaps an earlier row's.
+    const addedByBatch: HeldAlias[] = [];
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       try {
         const preview = await this.prepareUpdatePayeeSingle(userId, row);
+        for (const alias of preview.addAliases ?? []) {
+          assertAliasAddable(alias, addedByBatch);
+        }
+        for (const alias of preview.addAliases ?? []) {
+          addedByBatch.push({ id: "", alias, payeeName: preview.name });
+        }
         okPreviews.push(preview);
         okRows.push(PayeeToolPrepService.updateToBatchRow(preview));
         okIndex.push(i);

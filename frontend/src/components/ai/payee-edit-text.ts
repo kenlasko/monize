@@ -5,13 +5,15 @@ type AiTranslator = ReturnType<typeof useTranslations<'ai'>>;
 
 /**
  * What a payee merge moves to the payee it keeps, one line each: its
- * transactions always, and the transaction rules and custom reports that name
- * it only when there are any. Both confirmation cards say it this way.
+ * transactions always, and its scheduled transactions and the transaction
+ * rules and custom reports that name it only when there are any. Both confirmation cards say it this way.
  */
 export function mergeMovesText(preview: PendingActionPayeeEdit, t: AiTranslator): string {
   const lines = [
     t('confirmAction.mergeTransactionCount', { count: preview.mergeTransactionCount ?? 0 }),
   ];
+  if (preview.mergeScheduledCount)
+    lines.push(t('confirmAction.mergeScheduledCount', { count: preview.mergeScheduledCount }));
   if (preview.mergeRuleCount)
     lines.push(t('confirmAction.mergeRuleCount', { count: preview.mergeRuleCount }));
   if (preview.mergeReportCount)

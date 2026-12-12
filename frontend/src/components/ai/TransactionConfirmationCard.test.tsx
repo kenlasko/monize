@@ -1357,6 +1357,7 @@ describe('TransactionConfirmationCard', () => {
               mergeTargetName: 'Rossmann',
               mergeAddsAlias: true,
               mergeTransactionCount: 14,
+              mergeScheduledCount: 2,
               mergeRuleCount: 1,
               mergeReportCount: 0,
             },
@@ -1370,7 +1371,9 @@ describe('TransactionConfirmationCard', () => {
       expect(screen.getByText('ROSSMANN 09')).toBeInTheDocument();
       expect(screen.getByText('Rossmann')).toBeInTheDocument();
       // One line per kind of thing moved; a kind with none is left out.
-      expect(screen.getByText(/14 transactions\s+1 transaction rule/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/14 transactions\s+2 scheduled transactions\s+1 transaction rule/),
+      ).toBeInTheDocument();
       expect(screen.queryByText(/custom report/)).not.toBeInTheDocument();
       expect(
         screen.getByText(

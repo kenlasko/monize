@@ -1,3 +1,4 @@
+import { ConflictException } from "@nestjs/common";
 import { McpPayeesTools } from "./payees.tool";
 import { McpWriteLimiter } from "../mcp-write-limiter";
 import { AuthAttemptCounterService } from "../../auth/auth-attempt-counter.service";
@@ -613,6 +614,52 @@ describe("McpPayeesTools", () => {
         );
         expect(payeesService.mergePayees).toHaveBeenCalledTimes(2);
         expect(result.structuredContent).toMatchObject({ count: 2 });
+      });
+
+      it("reports the merges made when a later row is refused at commit", async () => {
+        const rows = [
+          { sourcePayeeId: "p-a", targetPayeeId: "p-tgt", addAsAlias: true },
+          { sourcePayeeId: "p-b", targetPayeeId: "p-tgt", addAsAlias: true },
+        ];
+        prepService.prepareMergePayees.mockResolvedValue({
+          okPreviews: [mergePreview, mergePreview],
+          okRows: rows,
+          previewRows: [],
+          okIndex: [0, 2],
+          skipped: [{ index: 1, reason: "not found" }],
+        });
+        payeesService.mergePayees
+          .mockResolvedValueOnce({
+            transactionsMigrated: 1,
+            aliasAdded: true,
+            sourcePayeeDeleted: true,
+          })
+          .mockRejectedValueOnce(
+            new ConflictException("A reconciled transaction is locked"),
+          );
+
+        const result = await handlers["manage_payees"](
+          {
+            operation: "merge",
+            items: [
+              { name: "A", into: "Rossmann" },
+              { name: "X", into: "Rossmann" },
+              { name: "B", into: "Rossmann" },
+            ],
+            approvalMode: "bulk",
+          },
+          ctx,
+        );
+
+        expect(result.isError).toBeFalsy();
+        expect(result.structuredContent).toMatchObject({
+          ids: ["p-tgt"],
+          count: 1,
+          skipped: [
+            { index: 1, reason: "not found" },
+            { index: 2, reason: "A reconciled transaction is locked" },
+          ],
+        });
       });
     });
 

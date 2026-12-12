@@ -212,6 +212,7 @@ export function mergePayeeDisplayFields(
     mergeTargetName: preview.targetName,
     mergeAddsAlias: preview.aliasWillBeAdded,
     mergeTransactionCount: preview.transactionCount,
+    mergeScheduledCount: preview.scheduledCount,
     mergeRuleCount: preview.ruleCount,
     mergeReportCount: preview.reportCount,
   };

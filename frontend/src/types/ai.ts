@@ -388,8 +388,9 @@ export interface PendingActionPayeeEdit {
   mergeTargetName?: string;
   /** merge_payee: whether the merged payee's name becomes an alias of the kept one. */
   mergeAddsAlias?: boolean;
-  /** merge_payee: transactions, rules and custom reports moved to the kept payee. */
+  /** merge_payee: transactions, scheduled transactions, rules and custom reports moved to the kept payee. */
   mergeTransactionCount?: number;
+  mergeScheduledCount?: number;
   mergeRuleCount?: number;
   mergeReportCount?: number;
 }

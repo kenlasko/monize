@@ -265,6 +265,7 @@
     "mergeTarget": "Mantido",
     "mergeMoves": "Move",
     "mergeTransactionCount": "{count, plural, =0 {Nenhuma transação} one {# transação} other {# transações}}",
+    "mergeScheduledCount": "{count, plural, one {# transação agendada} other {# transações agendadas}}",
     "mergeRuleCount": "{count, plural, one {# regra de transação} other {# regras de transação}}",
     "mergeReportCount": "{count, plural, one {# relatório personalizado} other {# relatórios personalizados}}",
     "mergeAlias": "Alias",

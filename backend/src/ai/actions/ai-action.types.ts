@@ -1209,8 +1209,12 @@ export interface PayeeEditPreviewFields {
   mergeTargetName?: string;
   /** merge_payee: whether the source's name becomes an alias of the target. */
   mergeAddsAlias?: boolean;
-  /** merge_payee: transactions, rules and custom reports repointed. */
+  /**
+   * merge_payee: transactions, scheduled transactions, rules and custom
+   * reports repointed.
+   */
   mergeTransactionCount?: number;
+  mergeScheduledCount?: number;
   mergeRuleCount?: number;
   mergeReportCount?: number;
 }

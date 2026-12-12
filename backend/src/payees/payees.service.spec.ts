@@ -5,7 +5,7 @@ import {
   BadRequestException,
 } from "@nestjs/common";
 import { DataSource, IsNull, QueryFailedError } from "typeorm";
-import { PayeesService } from "./payees.service";
+import { LLM_PAYEE_ALIAS_LIMIT, PayeesService } from "./payees.service";
 import { Payee } from "./entities/payee.entity";
 import { PayeeAlias } from "./entities/payee-alias.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
@@ -774,6 +774,38 @@ describe("PayeesService", () => {
         ["Amazon", ["AMZN MKTP*", "AMAZON.CA"]],
         ["Old Amazonian Books", []],
       ]);
+    });
+
+    it("sends at most the alias limit per payee, keeping the full count", async () => {
+      jest.spyOn(service, "findAll").mockResolvedValue(
+        roster.map((p) => ({
+          ...p,
+          transactionCount: 0,
+          lastUsedDate: null,
+          aliasCount: p.id === "p-amazon" ? 30 : 0,
+          uncategorizedCount: 0,
+        })),
+      );
+      aliasRepository.find.mockResolvedValue(
+        Array.from({ length: 30 }, (_, n) => ({
+          id: `a${n}`,
+          payeeId: "p-amazon",
+          userId,
+          alias: `AMZN ${String(n).padStart(2, "0")}`,
+        })),
+      );
+
+      const result = await service.getLlmPayees(userId, { search: "Amazon" });
+      const amazon = result.payees.find((p) => p.id === "p-amazon")!;
+
+      expect(amazon.aliases).toHaveLength(LLM_PAYEE_ALIAS_LIMIT);
+      expect(amazon.aliasCount).toBe(30);
+      // Only the returned payees' aliases are read.
+      expect(aliasRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ payeeId: expect.anything() }),
+        }),
+      );
     });
 
     it("reads no aliases when no listed payee has one", async () => {
@@ -3446,12 +3478,7 @@ describe("PayeesService", () => {
       });
 
       it("resolves the aliases to add and remove, and counts the rows a backfill reaches", async () => {
-        txManager.createQueryBuilder.mockImplementation(() => ({
-          ...queryBuilderMock,
-          getRawMany: jest
-            .fn()
-            .mockResolvedValue([{ payeeId: "p1", cnt: "270" }]),
-        }));
+        txManager.count.mockResolvedValue(270);
 
         const preview = await service.previewUpdatePayee(userId, {
           name: "Biedronka",
@@ -3471,6 +3498,28 @@ describe("PayeesService", () => {
           applyCategoryToTransactions: "uncategorized",
           transactionsToCategorize: 270,
         });
+      });
+
+      it("counts no rows for a stored Transfer default, which the commit's backfill skips", async () => {
+        payeesRepository.findOne.mockResolvedValue({
+          ...store,
+          defaultCategoryId: "cat-xfer",
+          defaultCategory: { id: "cat-xfer", name: "Transfer" },
+        });
+        categoriesRepository.findOne.mockResolvedValue({
+          id: "cat-xfer",
+          name: "Transfer",
+          categoryType: "transfer",
+        });
+        txManager.count.mockResolvedValue(12);
+
+        const preview = await service.previewUpdatePayee(userId, {
+          name: "Biedronka",
+          applyCategoryToUncategorized: true,
+        });
+
+        expect(preview.transactionsToCategorize).toBe(0);
+        expect(preview.applyCategoryToTransactions).toBe("uncategorized");
       });
 
       it("refuses a backfill when the payee would have no default category", async () => {
@@ -3506,6 +3555,7 @@ describe("PayeesService", () => {
             [source, target].find((p) => p.name === where.name) ?? null,
         );
         transactionsRepository.count.mockResolvedValue(14);
+        scheduledTransactionsRepository.count = jest.fn().mockResolvedValue(2);
         // countPayeeJsonReferences: one rule, no custom report.
         txManager.query.mockImplementation(async (sql: string) => [
           { n: sql.includes("transaction_rules") ? "1" : "0" },
@@ -3530,6 +3580,7 @@ describe("PayeesService", () => {
           addAsAlias: true,
           aliasWillBeAdded: true,
           transactionCount: 14,
+          scheduledCount: 2,
           ruleCount: 1,
           reportCount: 0,
         });

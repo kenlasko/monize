@@ -265,6 +265,7 @@
     "mergeTarget": "Остаётся",
     "mergeMoves": "Переносится",
     "mergeTransactionCount": "{count, plural, =0 {Нет транзакций} one {# транзакция} few {# транзакции} many {# транзакций} other {# транзакции}}",
+    "mergeScheduledCount": "{count, plural, one {# запланированная транзакция} few {# запланированные транзакции} many {# запланированных транзакций} other {# запланированной транзакции}}",
     "mergeRuleCount": "{count, plural, one {# правило транзакций} few {# правила транзакций} many {# правил транзакций} other {# правила транзакций}}",
     "mergeReportCount": "{count, plural, one {# пользовательский отчёт} few {# пользовательских отчёта} many {# пользовательских отчётов} other {# пользовательского отчёта}}",
     "mergeAlias": "Псевдоним",

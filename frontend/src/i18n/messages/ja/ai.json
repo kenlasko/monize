@@ -265,6 +265,7 @@
     "mergeTarget": "残す支払先",
     "mergeMoves": "移動するもの",
     "mergeTransactionCount": "{count, plural, =0 {取引なし} other {# 件の取引}}",
+    "mergeScheduledCount": "{count, plural, other {# 件の予定取引}}",
     "mergeRuleCount": "{count, plural, other {# 件の取引ルール}}",
     "mergeReportCount": "{count, plural, other {# 件のカスタムレポート}}",
     "mergeAlias": "エイリアス",

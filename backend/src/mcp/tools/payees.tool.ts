@@ -1,5 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { describeSkippedRows } from "../../common/bulk-create.types";
+import {
+  bulkSkipReason,
+  describeSkippedRows,
+} from "../../common/bulk-create.types";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import type {
@@ -98,14 +101,18 @@ function mergeCardMessage(p: {
   mergeTargetName?: string;
   mergeAddsAlias?: boolean;
   mergeTransactionCount?: number;
+  mergeScheduledCount?: number;
   mergeRuleCount?: number;
   mergeReportCount?: number;
 }): string {
   const repointed = [
+    p.mergeScheduledCount
+      ? `${p.mergeScheduledCount} scheduled transaction(s)`
+      : "",
     p.mergeRuleCount ? `${p.mergeRuleCount} rule(s)` : "",
     p.mergeReportCount ? `${p.mergeReportCount} report(s)` : "",
   ].filter(Boolean);
-  return `Merge this payee? "${p.name}" is deleted and its ${p.mergeTransactionCount ?? 0} transaction(s) move to "${p.mergeTargetName}".${repointed.length ? `\nAlso repoints ${repointed.join(" and ")}.` : ""}${p.mergeAddsAlias ? `\n"${p.name}" becomes an alias of "${p.mergeTargetName}".` : ""}`;
+  return `Merge this payee? "${p.name}" is deleted and its ${p.mergeTransactionCount ?? 0} transaction(s) move to "${p.mergeTargetName}".${repointed.length ? `\nAlso repoints ${repointed.join(", ")}.` : ""}${p.mergeAddsAlias ? `\n"${p.name}" becomes an alias of "${p.mergeTargetName}".` : ""}`;
 }
 
 /**
@@ -742,13 +749,26 @@ export class McpPayeesTools {
       return toolError(
         "Cancelled: the confirmation was declined, so nothing was merged.",
       );
+    // Best-effort per row, like the assistant's confirm: each merge is its
+    // own transaction, so a row refused at commit (a reconciled row since the
+    // preview, a payee gone) is skipped by its item index and the merges
+    // already made are still reported.
     const ids: string[] = [];
-    for (const row of prep.okRows) {
-      await this.payeesService.mergePayees(userId, mergePayeeCommitArgs(row));
+    const skipped = [...prep.skipped];
+    for (const [position, row] of prep.okRows.entries()) {
+      try {
+        await this.payeesService.mergePayees(userId, mergePayeeCommitArgs(row));
+      } catch (err) {
+        skipped.push({
+          index: prep.okIndex[position],
+          reason: bulkSkipReason(err),
+        });
+        continue;
+      }
       ids.push(row.targetPayeeId);
       await this.writeLimiter.record(userId, "merge_payee");
     }
-    return toolResult({ ids, count: ids.length, skipped: prep.skipped });
+    return toolResult({ ids, count: ids.length, skipped });
   }
 
   private async manageDelete(

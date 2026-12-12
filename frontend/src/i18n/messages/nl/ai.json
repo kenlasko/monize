@@ -265,6 +265,7 @@
     "mergeTarget": "Behouden",
     "mergeMoves": "Verplaatst",
     "mergeTransactionCount": "{count, plural, =0 {Geen transacties} one {# transactie} other {# transacties}}",
+    "mergeScheduledCount": "{count, plural, one {# geplande transactie} other {# geplande transacties}}",
     "mergeRuleCount": "{count, plural, one {# transactieregel} other {# transactieregels}}",
     "mergeReportCount": "{count, plural, one {# aangepast rapport} other {# aangepaste rapporten}}",
     "mergeAlias": "Alias",

@@ -265,6 +265,7 @@
     "mergeTarget": "保留",
     "mergeMoves": "移动",
     "mergeTransactionCount": "{count, plural, =0 {没有交易} other {# 笔交易}}",
+    "mergeScheduledCount": "{count, plural, other {# 笔计划交易}}",
     "mergeRuleCount": "{count, plural, other {# 条交易规则}}",
     "mergeReportCount": "{count, plural, other {# 个自定义报表}}",
     "mergeAlias": "别名",

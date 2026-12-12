@@ -155,6 +155,47 @@ describe("PayeeToolPrepService", () => {
     });
   });
 
+  it("skips a batch row whose alias overlaps one an earlier row adds (#3008)", async () => {
+    payees.previewUpdatePayee
+      .mockResolvedValueOnce({
+        payeeId: "p-a",
+        name: "Rossmann",
+        defaultCategoryId: null,
+        defaultCategoryName: null,
+        addAliases: ["ROSSMANN*"],
+      })
+      .mockResolvedValueOnce({
+        payeeId: "p-b",
+        name: "Rossmann Online",
+        defaultCategoryId: null,
+        defaultCategoryName: null,
+        addAliases: ["ROSSMANN ONLINE"],
+      })
+      .mockResolvedValueOnce({
+        payeeId: "p-c",
+        name: "Zabka",
+        defaultCategoryId: null,
+        defaultCategoryName: null,
+        addAliases: ["ZABKA*"],
+      });
+
+    const result = await prep.prepareUpdatePayees(USER, [
+      { name: "Rossmann", addAliases: ["ROSSMANN*"] },
+      { name: "Rossmann Online", addAliases: ["ROSSMANN ONLINE"] },
+      { name: "Zabka", addAliases: ["ZABKA*"] },
+    ]);
+
+    expect(result.okIndex).toEqual([0, 2]);
+    expect(result.skipped).toEqual([
+      {
+        index: 1,
+        reason: expect.stringMatching(
+          /overlaps with existing alias "ROSSMANN\*" on payee "Rossmann"/,
+        ),
+      },
+    ]);
+  });
+
   describe("merge (#3008)", () => {
     const merge = (source: string, target: string) => ({
       sourcePayeeId: `id-${source}`,

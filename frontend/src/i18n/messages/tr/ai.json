@@ -265,6 +265,7 @@
     "mergeTarget": "Korunan",
     "mergeMoves": "Taşınanlar",
     "mergeTransactionCount": "{count, plural, =0 {İşlem yok} other {# işlem}}",
+    "mergeScheduledCount": "{count, plural, other {# planlanmış işlem}}",
     "mergeRuleCount": "{count, plural, other {# işlem kuralı}}",
     "mergeReportCount": "{count, plural, other {# özel rapor}}",
     "mergeAlias": "Takma ad",
