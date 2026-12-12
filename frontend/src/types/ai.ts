@@ -260,6 +260,8 @@ export const AI_ACTION_TYPES = [
   'create_payee',
   'update_payee',
   'delete_payee',
+  // Merge one payee into another: the first is deleted, its rows move.
+  'merge_payee',
   'create_security',
   'update_security',
   'delete_security',
@@ -370,7 +372,30 @@ export interface PendingActionChargeLine {
   memo: string | null;
 }
 
-export interface PendingActionPreview extends PendingActionForeignEntry {
+/**
+ * A payee alias edit, backfill or merge as the card shows it
+ * (`PayeeEditPreviewFields` on the server). Each is absent when the action
+ * makes no such change.
+ */
+export interface PendingActionPayeeEdit {
+  /** update_payee: alias texts added, as stored. */
+  addAliases?: string[];
+  /** update_payee: the payee's alias texts removed. */
+  removeAliases?: string[];
+  /** update_payee: uncategorized transactions the default category reaches. */
+  transactionsToCategorize?: number;
+  /** merge_payee: the payee kept (`name` is the one merged away and deleted). */
+  mergeTargetName?: string;
+  /** merge_payee: whether the merged payee's name becomes an alias of the kept one. */
+  mergeAddsAlias?: boolean;
+  /** merge_payee: transactions, rules and custom reports moved to the kept payee. */
+  mergeTransactionCount?: number;
+  mergeRuleCount?: number;
+  mergeReportCount?: number;
+}
+
+export interface PendingActionPreview
+  extends PendingActionForeignEntry, PendingActionPayeeEdit {
   accountName?: string;
   amount?: number;
   currencyCode?: string;
@@ -572,7 +597,8 @@ export interface PendingActionRule extends PendingActionRuleState {
 }
 
 /** One row in a bulk confirmation card; `status: 'error'` rows are flagged. */
-export interface PendingActionPreviewRow extends PendingActionForeignEntry {
+export interface PendingActionPreviewRow
+  extends PendingActionForeignEntry, PendingActionPayeeEdit {
   status: 'ok' | 'error';
   error?: string;
   // Payee display field (batch_actions with a payee operation).

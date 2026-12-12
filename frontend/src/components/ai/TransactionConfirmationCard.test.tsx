@@ -1303,6 +1303,108 @@ describe('TransactionConfirmationCard', () => {
       expect(screen.getByText('Payee updated')).toBeInTheDocument();
     });
 
+    it('shows an edit\'s alias changes and backfill (#3008)', () => {
+      render(
+        <TransactionConfirmationCard
+          action={makeAction({
+            type: 'update_payee',
+            descriptor: { type: 'update_payee' },
+            preview: {
+              name: 'Biedronka',
+              categoryName: 'Groceries',
+              addAliases: ['JMP S.A. BIEDRONKA*', 'BIEDRONKA.PL'],
+              removeAliases: ['JMP S.A. BIEDRONKA 7495'],
+              transactionsToCategorize: 270,
+            },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('Add aliases')).toBeInTheDocument();
+      expect(screen.getByText('JMP S.A. BIEDRONKA*, BIEDRONKA.PL')).toBeInTheDocument();
+      expect(screen.getByText('Remove aliases')).toBeInTheDocument();
+      expect(screen.getByText('JMP S.A. BIEDRONKA 7495')).toBeInTheDocument();
+      expect(screen.getByText('Uncategorized transactions')).toBeInTheDocument();
+      expect(screen.getByText('270 get the default category')).toBeInTheDocument();
+    });
+
+    it('shows no alias or backfill rows for an edit that makes neither', () => {
+      render(
+        <TransactionConfirmationCard
+          action={makeAction({
+            type: 'update_payee',
+            descriptor: { type: 'update_payee' },
+            preview: { name: 'Hydro One', categoryName: 'Bills' },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.queryByText('Add aliases')).not.toBeInTheDocument();
+      expect(screen.queryByText('Remove aliases')).not.toBeInTheDocument();
+      expect(screen.queryByText('Uncategorized transactions')).not.toBeInTheDocument();
+    });
+
+    it('renders a merge_payee card naming what is deleted, kept and moved (#3008)', () => {
+      render(
+        <TransactionConfirmationCard
+          action={makeAction({
+            type: 'merge_payee',
+            descriptor: { type: 'merge_payee' },
+            preview: {
+              name: 'ROSSMANN 09',
+              mergeTargetName: 'Rossmann',
+              mergeAddsAlias: true,
+              mergeTransactionCount: 14,
+              mergeRuleCount: 1,
+              mergeReportCount: 0,
+            },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('Merge this payee?')).toBeInTheDocument();
+      expect(screen.getByText('Merged and deleted')).toBeInTheDocument();
+      expect(screen.getByText('ROSSMANN 09')).toBeInTheDocument();
+      expect(screen.getByText('Rossmann')).toBeInTheDocument();
+      // One line per kind of thing moved; a kind with none is left out.
+      expect(screen.getByText(/14 transactions\s+1 transaction rule/)).toBeInTheDocument();
+      expect(screen.queryByText(/custom report/)).not.toBeInTheDocument();
+      expect(
+        screen.getByText(
+          '"ROSSMANN 09" is kept as an alias, so future imports of it match the kept payee',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('says a merge adds no alias, and links to the kept payee once merged', () => {
+      render(
+        <TransactionConfirmationCard
+          action={makeAction({
+            type: 'merge_payee',
+            descriptor: { type: 'merge_payee' },
+            status: 'confirmed',
+            resultId: 'payee-kept',
+            preview: {
+              name: 'ROSSMANN 09',
+              mergeTargetName: 'Rossmann',
+              mergeAddsAlias: false,
+              mergeTransactionCount: 0,
+            },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('Payees merged')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'View payees' })).toHaveAttribute(
+        'href',
+        '/payees?highlight=payee-kept',
+      );
+    });
+
     it('renders a delete_payee card showing only the name', () => {
       render(
         <TransactionConfirmationCard

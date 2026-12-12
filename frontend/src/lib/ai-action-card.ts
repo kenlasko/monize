@@ -14,6 +14,7 @@ export const AI_ACTION_CARD_KIND: Readonly<Record<AiActionType, AiActionCardKind
   create_payee: 'single',
   update_payee: 'single',
   delete_payee: 'single',
+  merge_payee: 'single',
   create_security: 'single',
   update_security: 'single',
   delete_security: 'single',
