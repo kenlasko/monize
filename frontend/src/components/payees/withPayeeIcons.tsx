@@ -8,10 +8,13 @@ export function payeeOptionIcon(payee: PayeeLogoData): ReactNode {
 
 interface PayeePickerSource extends PayeeLogoData {
   defaultCategory?: { name: string } | null;
+  /** Typed exactly, any one lists the payee first (PAYEE-ABBR-1). */
+  abbreviations?: readonly string[] | null;
 }
 
 /**
- * The payee picker's option list: name, icon, and optionally the default
+ * The payee picker's option list: name, icon, the payee's abbreviations
+ * (typed exactly, one lists the payee first), and optionally the default
  * category as subtitle and the payee's aliases as search keywords. Callers
  * memoise it on `payees` and `aliases`, so a form re-render (an amount
  * keystroke) does not rebuild one option and one logo per payee.
@@ -24,6 +27,7 @@ export function payeePickerOptions(
     value: payee.id,
     label: payee.name,
     icon: payeeOptionIcon(payee),
+    ...(payee.abbreviations?.length ? { abbreviation: payee.abbreviations } : {}),
     ...(withCategory ? { subtitle: payee.defaultCategory?.name } : {}),
     ...(aliases ? { keywords: aliases[payee.id] } : {}),
   }));

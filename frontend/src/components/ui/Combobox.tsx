@@ -15,10 +15,11 @@ interface ComboboxOption {
   /** Additional search terms that participate in filtering but are not displayed by default */
   keywords?: string[];
   /**
-   * A short code that lists the option first when typed exactly, ignoring
-   * case (a category's abbreviation). Shown subtly beside the label.
+   * A short code, or several, that list the option first when one is typed
+   * exactly, ignoring case (a category's abbreviation, a payee's
+   * abbreviations). Shown subtly beside the label.
    */
-  abbreviation?: string | null;
+  abbreviation?: string | readonly string[] | null;
   /**
    * A mark drawn before the label in the list: a payee's favicon, a
    * category's glyph. Decoration only; the label is what is matched and typed.
@@ -79,7 +80,7 @@ interface IndexedOption {
   label: string;
   subtitle: string | undefined;
   keywords: string[];
-  abbreviation: string | undefined;
+  abbreviations: string[];
 }
 
 function indexOption(option: ComboboxOption): IndexedOption {
@@ -88,15 +89,24 @@ function indexOption(option: ComboboxOption): IndexedOption {
     label: normalizeForSearch(option.label),
     subtitle: option.subtitle ? normalizeForSearch(option.subtitle) : undefined,
     keywords: option.keywords?.map(normalizeForSearch) ?? [],
-    abbreviation: option.abbreviation?.trim().toLowerCase() || undefined,
+    abbreviations: abbreviationsOf(option)
+      .map((code) => code.trim().toLowerCase())
+      .filter((code) => code !== ''),
   };
+}
+
+/** An option's abbreviations as a list, whichever shape it gave them in. */
+function abbreviationsOf(option: ComboboxOption): readonly string[] {
+  const { abbreviation } = option;
+  if (!abbreviation) return [];
+  return typeof abbreviation === 'string' ? [abbreviation] : abbreviation;
 }
 
 const NO_ALIASES: ReadonlyMap<string, string> = new Map();
 
 /**
- * Matches by label, subtitle or keyword; an option whose abbreviation is
- * exactly the query (ignoring case) comes first, then label prefix matches,
+ * Matches by label, subtitle or keyword; an option with an abbreviation
+ * that is exactly the query (ignoring case) comes first, then label prefix matches,
  * then A-Z.
  * `matchedAliases` holds, for an option found by a keyword but not its label,
  * the first keyword that matched, which the row shows as the reason it is
@@ -117,7 +127,7 @@ function filterAndRank(
       ? undefined
       : option.keywords?.find((kw, i) => match.includes(kw, entry.keywords[i]));
     if (alias) matchedAliases.set(option.value, alias);
-    const code = !!typedCode && entry.abbreviation === typedCode;
+    const code = !!typedCode && entry.abbreviations.includes(typedCode);
     if (labelHit || alias || code || match.includes(option.subtitle, entry.subtitle)) {
       hits.push({ option, prefix: match.startsWith(option.label, entry.label), code });
     }
@@ -617,7 +627,7 @@ export function Combobox({
                 </span>
               )}
               <div className="flex flex-col min-w-0 flex-1">
-                {option.abbreviation ? (
+                {abbreviationsOf(option).length > 0 ? (
                   <div className="flex items-baseline gap-2 min-w-0">
                     <span className={cn(
                       'block truncate dark:text-gray-100',
@@ -626,7 +636,7 @@ export function Combobox({
                       {option.label}
                     </span>
                     <span className="shrink-0 text-xs text-gray-400 dark:text-gray-500">
-                      {option.abbreviation}
+                      {abbreviationsOf(option).join(', ')}
                     </span>
                   </div>
                 ) : (

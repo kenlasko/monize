@@ -50,6 +50,11 @@ export interface Payee {
    */
   contactLookupSource: ContactLookupSource | null;
   isActive: boolean;
+  /**
+   * Short codes that pick this payee when typed exactly (any case) in a payee
+   * picker or Quick Add. One namespace with category abbreviations.
+   */
+  abbreviations?: string[];
   createdAt: string;
   transactionCount?: number;
   /** Every row the delete guard refuses for (schedules, warranties, ...); the list shows this. */
@@ -224,6 +229,8 @@ export interface CreatePayeeData {
   address?: string | null;
   email?: string | null;
   phone?: string | null;
+  /** Replaces the whole list; omit to leave it alone, `[]` clears it. */
+  abbreviations?: string[];
   /**
    * The caller runs the contact lookup itself and shows the user what it
    * found, so the server must not also run its background one. Set by the

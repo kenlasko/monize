@@ -89,6 +89,8 @@ export interface JointReferenceData {
     id: string;
     name: string;
     defaultCategoryId: string | null;
+    /** The owner's codes for the payee; they pick it in the grantee's picker. */
+    abbreviations?: string[];
   }>;
   payeesCanCreate: boolean;
   categoriesCanCreate: boolean;

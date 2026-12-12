@@ -87,6 +87,9 @@
   },
   "form": {
     "nameLabel": "Payee Name",
+    "abbreviationsLabel": "Abbreviations (optional)",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsHelp": "Short codes that bring up this payee when typed in a transaction or Quick Add. Separate them with commas; each must be unique across your payees and categories.",
     "categoryLabel": "Default Category",
     "notesLabel": "Notes (optional)",
     "websiteLabel": "Website",
@@ -301,7 +304,9 @@
     "nameRequired": "Payee name is required",
     "emailInvalid": "Enter a valid email address",
     "phoneInvalid": "Enter a valid phone number",
-    "phoneNeedsCountryCode": "Add the country code, for example +1 206 448 8762"
+    "phoneNeedsCountryCode": "Add the country code, for example +1 206 448 8762",
+    "abbreviationsTooMany": "A payee can have at most 10 abbreviations",
+    "abbreviationTooLong": "Each abbreviation can be at most 20 characters"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "Apply default categories?",

@@ -37,6 +37,12 @@ import {
 } from '@/lib/phone-number';
 import type { CountryCode } from 'libphonenumber-js/max';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
+import {
+  ABBREVIATION_MAX_LENGTH,
+  PAYEE_ABBREVIATIONS_MAX,
+  formatAbbreviationList,
+  parseAbbreviationList,
+} from '@/lib/payee-abbreviations';
 
 /**
  * Exported so the validation rules can be tested directly: `PayeeForm.test.tsx`
@@ -63,6 +69,19 @@ export const buildPayeeSchema = (
   currentPhone?: string,
 ) => z.object({
   name: z.string().min(1, t('validation.nameRequired')).max(255),
+  // Comma-separated in the field; the submit turns it into the list the API
+  // takes (`parseAbbreviationList`), and these bounds are the server's.
+  abbreviations: z
+    .string()
+    .optional()
+    .superRefine((value, ctx) => {
+      const list = parseAbbreviationList(value);
+      if (list.length > PAYEE_ABBREVIATIONS_MAX) {
+        ctx.addIssue({ code: 'custom', message: t('validation.abbreviationsTooMany') });
+      } else if (list.some((code) => code.length > ABBREVIATION_MAX_LENGTH)) {
+        ctx.addIssue({ code: 'custom', message: t('validation.abbreviationTooLong') });
+      }
+    }),
   defaultCategoryId: z.string().optional(),
   notes: z.string().optional(),
   website: z.string().max(2048).optional(),
@@ -128,7 +147,9 @@ type LookupState =
   | { status: 'searching' }
   | { status: 'done'; reason: ContactLookupReason; detail?: string };
 
-export type PayeeFormSubmitData = PayeeFormData & {
+export type PayeeFormSubmitData = Omit<PayeeFormData, 'abbreviations'> & {
+  /** The parsed list; always sent, so emptying the field clears it. */
+  abbreviations: string[];
   pendingAliases?: string[];
   applyCategoryToTransactions?: ApplyCategoryToTransactions;
 };
@@ -181,6 +202,7 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
     defaultValues: payee
       ? {
           name: payee.name,
+          abbreviations: formatAbbreviationList(payee.abbreviations),
           defaultCategoryId: payee.defaultCategoryId || '',
           notes: payee.notes || '',
           website: payee.website || '',
@@ -192,6 +214,7 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
           phone: formatPhoneForDisplay(payee.phone),
         }
       : {
+          abbreviations: '',
           defaultCategoryId: '',
         },
   });
@@ -388,7 +411,10 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
   );
 
   const handleFormSubmit = useCallback((data: PayeeFormData) => {
-    const submitData: PayeeFormSubmitData = { ...data };
+    const submitData: PayeeFormSubmitData = {
+      ...data,
+      abbreviations: parseAbbreviationList(data.abbreviations),
+    };
     if (!payee && pendingAliasesRef.current.length > 0) {
       submitData.pendingAliases = pendingAliasesRef.current;
     }
@@ -644,6 +670,17 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
         error={errors.phone?.message}
         {...register('phone')}
       />
+      </div>
+
+      <div>
+        <Input
+          label={t('form.abbreviationsLabel')}
+          placeholder={t('form.abbreviationsPlaceholder')}
+          autoComplete="off"
+          error={errors.abbreviations?.message}
+          {...register('abbreviations')}
+        />
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('form.abbreviationsHelp')}</p>
       </div>
 
       {payee ? (

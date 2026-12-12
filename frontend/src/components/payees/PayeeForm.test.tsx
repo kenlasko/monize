@@ -135,6 +135,39 @@ describe('PayeeForm', () => {
     });
   });
 
+  describe('abbreviations', () => {
+    it('submits the comma-separated field as a trimmed list without repeats', async () => {
+      const submit = vi.fn().mockResolvedValue(undefined);
+      render(<PayeeForm categories={categories} onSubmit={submit} onCancel={onCancel} />);
+
+      fireEvent.change(screen.getByLabelText('Payee Name'), { target: { value: 'Home Depot' } });
+      fireEvent.change(screen.getByLabelText('Abbreviations (optional)'), {
+        target: { value: ' hd, Depot ,, HD ' },
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText('Create Payee'));
+      });
+
+      expect(submit).toHaveBeenCalledWith(expect.objectContaining({ abbreviations: ['hd', 'Depot'] }));
+    });
+
+    it('shows the stored list when editing, and sends an emptied field as an empty list', async () => {
+      const submit = vi.fn().mockResolvedValue(undefined);
+      const payee = { id: 'p1', name: 'Home Depot', defaultCategoryId: null, notes: '', abbreviations: ['hd', 'depot'] } as any;
+      await act(async () => {
+        render(<PayeeForm payee={payee} categories={categories} onSubmit={submit} onCancel={onCancel} />);
+      });
+      const field = screen.getByLabelText('Abbreviations (optional)');
+      expect(field).toHaveValue('hd, depot');
+
+      fireEvent.change(field, { target: { value: '' } });
+      await act(async () => {
+        fireEvent.click(screen.getByText('Update Payee'));
+      });
+      expect(submit).toHaveBeenCalledWith(expect.objectContaining({ abbreviations: [] }));
+    });
+  });
+
   it('renders alias manager when creating a new payee', () => {
     render(<PayeeForm categories={categories} onSubmit={onSubmit} onCancel={onCancel} />);
     expect(screen.getByText('Aliases')).toBeInTheDocument();

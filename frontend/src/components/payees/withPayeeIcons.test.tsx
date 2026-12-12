@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@/test/render';
-import { payeeOptionIcon, withPayeeIcons } from './withPayeeIcons';
+import { payeeOptionIcon, payeePickerOptions, withPayeeIcons } from './withPayeeIcons';
 
 describe('payeeOptionIcon', () => {
   it('reads the cached favicon from our own logo route when the payee has one', () => {
@@ -26,5 +26,16 @@ describe('withPayeeIcons', () => {
     );
     expect(options[0]).toEqual({ value: '', label: 'Choose' });
     expect(options[1].icon).toBeDefined();
+  });
+});
+
+describe('payeePickerOptions', () => {
+  it("carries a payee's abbreviations so typing one lists it first", () => {
+    const [coded, plain] = payeePickerOptions([
+      { id: 'p-1', name: 'Home Depot', hasLogo: false, abbreviations: ['hd', 'depot'] },
+      { id: 'p-2', name: 'Costco', hasLogo: false, abbreviations: [] },
+    ]);
+    expect(coded.abbreviation).toEqual(['hd', 'depot']);
+    expect(plain).not.toHaveProperty('abbreviation');
   });
 });
