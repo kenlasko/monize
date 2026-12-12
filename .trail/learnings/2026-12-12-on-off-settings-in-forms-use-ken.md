@@ -39,3 +39,8 @@ Two fields with the same label share one DOM id, because the shared Input builds
 A form inside a portalled modal still bubbles its React submit up to the outer form in the component tree; stop propagation in the inner submit.
 
 In the code: Combobox `usePortal` (frontend/src/components/ui/Combobox.tsx), payee example in frontend/src/components/transactions/NormalTransactionFields.tsx; group picker frontend/src/components/categories/CategoryGroupSelect.tsx; modal frontend/src/components/categories/NewCategoryGroupModal.tsx; Input id rule in frontend/src/components/ui/Input.tsx.
+Two frontend guards fail on changes that look purely cosmetic, and the specs for the changed components never load them, so they show up only in CI (both did on the category dialog branch):
+- Rendering any new `.description` or `.memo` as text needs either LinkifiedText (a transaction's own description) or an entry in the PLAIN list with the reason it stays plain, e.g. "a category group's own description, not a transaction's".
+- Moving a dialog's heading into Modal's `title` prop must also remove that page from the hand-rolled heading BASELINE, because the baseline is shrink-only and the guard fails when a listed file no longer has the heading.
+
+In the code: frontend/src/test/linkified-description.guard.test.ts (PLAIN), frontend/src/test/ui-conventions.test.ts ("a dialog is titled through Modal, not by a hand-rolled heading", BASELINE). Run both directly with vitest before pushing; they take seconds, unlike test:changed.
