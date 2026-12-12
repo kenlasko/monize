@@ -426,6 +426,7 @@
     "viewLabel": "报表分组方式",
     "byCategory": "按分类",
     "byGroup": "按分组",
+    "groupsPlaceholder": "分组",
     "colGroup": "分组",
     "csvColGroup": "分组",
     "noGroup": "无分组",

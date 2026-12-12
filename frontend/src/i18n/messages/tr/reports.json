@@ -426,6 +426,7 @@
     "viewLabel": "Raporu grupla",
     "byCategory": "Kategoriye göre",
     "byGroup": "Gruba göre",
+    "groupsPlaceholder": "Gruplar",
     "colGroup": "Grup",
     "csvColGroup": "Grup",
     "noGroup": "Grup yok",

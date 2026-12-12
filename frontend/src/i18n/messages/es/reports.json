@@ -426,6 +426,7 @@
     "viewLabel": "Agrupar el informe",
     "byCategory": "Por categoría",
     "byGroup": "Por grupo",
+    "groupsPlaceholder": "Grupos",
     "colGroup": "Grupo",
     "csvColGroup": "Grupo",
     "noGroup": "Sin grupo",

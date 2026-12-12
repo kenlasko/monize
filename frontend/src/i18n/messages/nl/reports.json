@@ -426,6 +426,7 @@
     "viewLabel": "Rapport groeperen",
     "byCategory": "Op categorie",
     "byGroup": "Op groep",
+    "groupsPlaceholder": "Groepen",
     "colGroup": "Groep",
     "csvColGroup": "Groep",
     "noGroup": "Geen groep",

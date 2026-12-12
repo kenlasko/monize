@@ -426,6 +426,7 @@
     "viewLabel": "レポートのグループ化",
     "byCategory": "カテゴリ別",
     "byGroup": "グループ別",
+    "groupsPlaceholder": "グループ",
     "colGroup": "グループ",
     "csvColGroup": "グループ",
     "noGroup": "グループなし",

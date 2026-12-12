@@ -426,6 +426,7 @@
     "viewLabel": "Regrouper le rapport",
     "byCategory": "Par catégorie",
     "byGroup": "Par groupe",
+    "groupsPlaceholder": "Groupes",
     "colGroup": "Groupe",
     "csvColGroup": "Groupe",
     "noGroup": "Aucun groupe",

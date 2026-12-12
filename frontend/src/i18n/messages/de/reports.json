@@ -426,6 +426,7 @@
     "viewLabel": "Bericht gruppieren",
     "byCategory": "Nach Kategorie",
     "byGroup": "Nach Gruppe",
+    "groupsPlaceholder": "Gruppen",
     "colGroup": "Gruppe",
     "csvColGroup": "Gruppe",
     "noGroup": "Keine Gruppe",

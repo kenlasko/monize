@@ -9,6 +9,12 @@ interface ChartViewToggleProps {
   value: ChartView;
   onChange: (view: ChartView) => void;
   options?: ChartView[];
+  /**
+   * Views drawn but not selectable right now. A view a report cannot offer for
+   * the current data stays in place, greyed, rather than being dropped from
+   * `options`, so the toolbar keeps its width when the data changes.
+   */
+  disabledOptions?: ChartView[];
   activeColour?: string;
   className?: string;
 }
@@ -40,6 +46,7 @@ export function ChartViewToggle({
   value,
   onChange,
   options = ['pie', 'bar'],
+  disabledOptions = [],
   activeColour = 'bg-blue-600',
   className,
 }: ChartViewToggleProps) {
@@ -61,9 +68,11 @@ export function ChartViewToggle({
       {options.map((view) => (
         <button
           key={view}
+          type="button"
           onClick={() => onChange(view)}
+          disabled={disabledOptions.includes(view)}
           className={cn(
-            'p-2 rounded-md transition-colors',
+            'p-2 rounded-md transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-40',
             value === view ? `${activeColour} text-white` : inactiveClasses
           )}
           title={chartTitles[view]}

@@ -49,7 +49,10 @@ import { TagKeyBreakdownSelect } from "@/components/reports/TagKeyBreakdownSelec
 import { TagKeyBreakdownBuckets } from "@/components/reports/TagKeyBreakdownBuckets";
 import { IncludeTaggedTransfersToggle } from "@/components/reports/IncludeTaggedTransfersToggle";
 import { IncomeVsExpensesGroupTable } from "@/components/reports/IncomeVsExpensesGroupTable";
-import { ReportCategoryGroupControls } from "@/components/reports/ReportCategoryGroupControls";
+import {
+  ReportCategoryGroupSelect,
+  ReportCategoryGroupViewSwitch,
+} from "@/components/reports/ReportCategoryGroupControls";
 import { useReportCategoryGroups } from "@/hooks/useReportCategoryGroups";
 import { IncomeVsExpensesSummaryCards } from "@/components/reports/IncomeVsExpensesSummaryCards";
 import { TaggedBalanceTooltip, type BalanceTooltipEntry } from "@/components/reports/TaggedBalanceTooltip";
@@ -512,12 +515,15 @@ export function IncomeVsExpensesReport() {
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
         <div className="flex flex-wrap gap-4 items-center justify-between">
-          <ReportAccountMultiSelect
-            accounts={offeredAccounts}
-            value={selectedAccountIds}
-            onChange={setSelectedAccountIds}
-            filter={nonInvestmentAccounts}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ReportAccountMultiSelect
+              accounts={offeredAccounts}
+              value={selectedAccountIds}
+              onChange={setSelectedAccountIds}
+              filter={nonInvestmentAccounts}
+            />
+            <ReportCategoryGroupSelect state={groupFilter} />
+          </div>
           <DateRangeSelector
             ranges={REPORT_RANGES_TREND}
             value={dateRange}
@@ -530,14 +536,16 @@ export function IncomeVsExpensesReport() {
             onCustomEndDateChange={setEndDate}
           />
           <div className="flex flex-wrap items-center gap-4">
-            <ReportCategoryGroupControls state={groupFilter} />
-            {!byGroup && (
-              <ChartViewToggle
-                value={viewType}
-                onChange={(v) => setViewType(v as 'bar' | 'table')}
-                options={['bar', 'table']}
-              />
-            )}
+            <ReportCategoryGroupViewSwitch state={groupFilter} />
+            {/* The group view is a table only; the toggle keeps its space
+                (hidden, out of the tab order) so the toolbar does not reflow
+                when the grouping changes. */}
+            <ChartViewToggle
+              value={viewType}
+              onChange={(v) => setViewType(v as 'bar' | 'table')}
+              options={['bar', 'table']}
+              className={byGroup ? 'invisible' : undefined}
+            />
             <TagKeyBreakdownSelect tagKeys={tagKeys} value={tagKey} onChange={setTagKey} />
             {showFlows && (
               <IncludeTaggedTransfersToggle checked={balanceView} onChange={setIncludeTransfersPref} />
