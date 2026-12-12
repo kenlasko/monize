@@ -2332,8 +2332,6 @@ describe("a dialog is titled through Modal, not by a hand-rolled heading", () =>
 
   const BASELINE: ReadonlyArray<string> = [
     "/src/app/budgets/[id]/edit/page.tsx",
-    "/src/app/categories/[id]/page.tsx",
-    "/src/app/categories/page.tsx",
     "/src/app/institutions/page.tsx",
     "/src/app/payees/[id]/page.tsx",
     "/src/app/payees/page.tsx",

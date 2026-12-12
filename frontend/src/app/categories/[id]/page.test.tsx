@@ -618,6 +618,17 @@ describe('CategoryDetailPage', () => {
     expect(mockGetMonthlyTotals).toHaveBeenCalledWith({ categoryIds: ['cat-1'], investmentPostings: true });
   });
 
+  it('opens the edit dialog with Modal\'s own title as its name', async () => {
+    await renderPage();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    });
+
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Category' });
+    expect(within(dialog).getByRole('heading', { name: 'Edit Category' })).toBeInTheDocument();
+  });
+
   it('hides Edit and Delete for a system category', async () => {
     mockGetDetail.mockResolvedValue(
       detailFixture({ category: categoryFixture({ isSystem: true }) }),
