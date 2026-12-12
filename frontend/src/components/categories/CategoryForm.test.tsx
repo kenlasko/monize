@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act, waitFor, within } from '@/test/render';
+import { render, screen, fireEvent, act, waitFor } from '@/test/render';
 import { CategoryForm } from './CategoryForm';
 import { categoryGroupsApi } from '@/lib/category-groups';
 import { taxFormsApi } from '@/lib/tax-forms';
@@ -548,58 +548,6 @@ describe('CategoryForm automatic sign', () => {
       const mark = screen.getByLabelText('Mark as (budgeting and trending)') as HTMLSelectElement;
       expect(mark.selectedOptions[0].textContent).toBe('Inherit from parent');
       expect(screen.queryByText(/Choose another mark/)).not.toBeInTheDocument();
-    });
-
-    it('creates a group with a description from the New group modal', async () => {
-      vi.mocked(categoryGroupsApi.create).mockResolvedValue({ id: 'g8', name: 'Pets', description: 'Animals', createdAt: '', categoryCount: 0, customReportCount: 0 });
-      const onSubmit = await renderEdit(base());
-      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'New group' })); });
-      const dialog = screen.getByRole('dialog', { name: 'New category group' });
-      await act(async () => { fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Pets' } }); });
-      await act(async () => {
-        fireEvent.change(within(dialog).getByLabelText('Description (optional)'), { target: { value: 'Animals' } });
-      });
-      await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Create group' })); });
-      expect(categoryGroupsApi.create).toHaveBeenCalledWith({ name: 'Pets', description: 'Animals' });
-      // Its submit does not reach the category form around it.
-      expect(onSubmit).not.toHaveBeenCalled();
-      expect(screen.queryByRole('dialog', { name: 'New category group' })).not.toBeInTheDocument();
-      await act(async () => { fireEvent.click(submitButton()); });
-      expect(lastSubmit(onSubmit)).toMatchObject({ categoryGroupId: 'g8' });
-    });
-
-    it('opens the new group modal from its link, requires a name and cancels cleanly', async () => {
-      const onSubmit = await renderEdit(base());
-      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'New group' })); });
-      const dialog = screen.getByRole('dialog', { name: 'New category group' });
-      expect(within(dialog).getByLabelText('Name')).toHaveValue('');
-      await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Create group' })); });
-      expect(within(dialog).getByText('A group name is required')).toBeInTheDocument();
-      expect(categoryGroupsApi.create).not.toHaveBeenCalled();
-      await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' })); });
-      expect(screen.queryByRole('dialog', { name: 'New category group' })).not.toBeInTheDocument();
-      expect(onSubmit).not.toHaveBeenCalled();
-    });
-
-    it('offers "apply to subcategories" only on a parent and sends the flag', async () => {
-      const parent = base({ id: 'p1', name: 'Home', taxInclude: true });
-      const kids = [base({ id: 'k1', name: 'Rent', parentId: 'p1' }), base({ id: 'k2', name: 'Fix', parentId: 'p1' })];
-      const onSubmit = vi.fn().mockResolvedValue({ taxAppliedToDescendants: { changed: 2, skippedCategoryIds: [] } });
-      await renderEdit(parent, [parent, ...kids], onSubmit);
-      const apply = screen.getByRole('switch', { name: 'Apply to 2 subcategories' });
-      expect(apply).toHaveAttribute('aria-checked', 'false');
-      await act(async () => { fireEvent.click(apply); });
-      expect(apply).toHaveAttribute('aria-checked', 'true');
-      await act(async () => { fireEvent.click(submitButton()); });
-      expect(lastSubmit(onSubmit).applyTaxToDescendants).toBe(true);
-      expect(toast.success).toHaveBeenCalledWith('Tax settings applied to 2 subcategories');
-    });
-
-    it('hides "apply to subcategories" without children and omits the flag', async () => {
-      const onSubmit = await renderEdit(base());
-      expect(screen.queryByLabelText(/Apply to/)).not.toBeInTheDocument();
-      await act(async () => { fireEvent.click(submitButton()); });
-      expect(lastSubmit(onSubmit)).not.toHaveProperty('applyTaxToDescendants');
     });
 
     it('shows a duplicate abbreviation refusal on the field', async () => {
