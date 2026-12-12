@@ -27,6 +27,7 @@ import { isAbbreviationConflict, type CategorySaveResult } from '@/lib/category-
 import { CategoryTaxFields } from '@/components/categories/CategoryTaxFields';
 import { type CategoryType, categoryTypeOf } from '@/lib/category-type';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 interface CategoryFormProps {
   category?: Category;
@@ -467,7 +468,12 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
 
       <CategoryTaxFields form={form} type={watchedType} descendantCount={descendantCount} />
 
-      <FormActions onCancel={onCancel} submitLabel={category ? t('form.submitUpdate') : t('form.submitCreate')} isSubmitting={isSubmitting} />
+      <FormActions
+        onCancel={onCancel}
+        submitLabel={category ? t('form.submitUpdate') : t('form.submitCreate')}
+        isSubmitting={isSubmitting}
+        anchorProps={tourAnchor(TOUR_ANCHORS.categoryFormActions)}
+      />
     </form>
   );
 }

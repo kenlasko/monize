@@ -39,6 +39,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage } from '@/lib/errors';
 import { searchIncludes } from '@/lib/helpers/search-match';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const logger = createLogger('Categories');
 
@@ -244,7 +245,9 @@ function CategoriesContent() {
               <Button variant="outline" onClick={() => setShowGroupsDialog(true)}>
                 {t('page.manageGroupsButton')}
               </Button>
-              <Button onClick={openCreate}>{t('page.newButton')}</Button>
+              <Button onClick={openCreate} {...tourAnchor(TOUR_ANCHORS.categoriesNewButton)}>
+                {t('page.newButton')}
+              </Button>
             </div>
           }
         />

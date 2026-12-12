@@ -14,6 +14,7 @@ import { createLogger } from '@/lib/logger';
 import { taxFormsApi } from '@/lib/tax-forms';
 import type { TaxForm, TaxFormLine } from '@/types/tax-form';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const logger = createLogger('TaxFormsManager');
 
@@ -218,7 +219,7 @@ export function TaxFormsManager() {
   return (
     <div>
       <div className="mb-4">
-        <Button variant="outline" onClick={() => setShowSuggest(true)}>
+        <Button variant="outline" onClick={() => setShowSuggest(true)} {...tourAnchor(TOUR_ANCHORS.taxFormsSuggest)}>
           {t('suggest.button')}
         </Button>
       </div>
@@ -229,7 +230,7 @@ export function TaxFormsManager() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" {...tourAnchor(TOUR_ANCHORS.taxFormsPanes)}>
         <section className={`${CARD_CLASS} p-4`} aria-labelledby="tax-forms-heading">
           <h2 id="tax-forms-heading" className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
             {t('formsHeading')}

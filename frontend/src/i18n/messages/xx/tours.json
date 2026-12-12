@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "[XX-Tax reporting-XX]",
+        "steps": {
+          "welcome": {
+            "title": "[XX-Tax reporting, set up your way-XX]",
+            "body": "[XX-Tell Monize which categories belong on your taxes, the form and line each one goes on, and which accounts are tax-advantaged. The **Tax Summary** report adds it all up for your tax year. This tour shows where each setting lives.-XX]"
+          },
+          "taxFormsCard": {
+            "title": "[XX-Tax forms & lines-XX]",
+            "body": "[XX-Under **Tools**, **Taxes**, this card holds the tax forms you report on. Monize ships no forms of its own, so you add the ones you file.-XX]"
+          },
+          "formsAndLines": {
+            "title": "[XX-Forms and their lines-XX]",
+            "body": "[XX-Add a form on the left, such as **T1 General** or **Schedule A**, then choose it to add its lines on the right, with a line number if the form has one. Each form and line shows how many categories use it. Deleting one never deletes a category; the category just loses the link.-XX]"
+          },
+          "suggest": {
+            "title": "[XX-Get a head start-XX]",
+            "body": "[XX-**Suggest tax categories** lists expense categories whose names look tax related, such as medical or charitable donations, that are not on tax reports yet. Nothing changes until you tick the ones you want and choose **Include**.-XX]"
+          },
+          "openCategory": {
+            "title": "[XX-Open a category-XX]",
+            "body": "[XX-Click **+ New Category**, or choose **Edit** on an existing category. The tour continues once the form opens.-XX]"
+          },
+          "categoryTax": {
+            "title": "[XX-The Tax section-XX]",
+            "body": "[XX-Tick **Include on tax reports**, then pick the **Tax treatment**: taxable or non-taxable income, deductible, credit, tax paid or informational. A deductible or credit category can claim only part of its amount through **Percentage**. Choose the **Tax form** and **Form line** (you can create either right here), and use **Form copy** to keep separate copies apart, such as one per rental property. On a parent category, **Apply to subcategories** copies these settings down.-XX]"
+          },
+          "closeCategory": {
+            "title": "[XX-Save or cancel-XX]",
+            "body": "[XX-Click **Create Category** or **Update Category** to keep your changes, or **Cancel** to leave the category as it was.-XX]"
+          },
+          "openAccount": {
+            "title": "[XX-Mark your tax-advantaged accounts-XX]",
+            "body": "[XX-Choose **Edit** on a retirement or savings account such as an RRSP, IRA or HSA. The switch appears on accounts that hold money, not on credit cards or loans. The tour continues once it is on screen.-XX]"
+          },
+          "taxAdvantaged": {
+            "title": "[XX-Tax-advantaged-XX]",
+            "body": "[XX-Turn this on for accounts that get tax treatment. A deductible or credit transfer, such as an RRSP contribution, is counted only when money moves **into** one of these accounts, so a withdrawal is never counted as a deduction.-XX]"
+          },
+          "closeAccount": {
+            "title": "[XX-Save or cancel-XX]",
+            "body": "[XX-Click **Update Account** to keep the change, or **Cancel** to leave the account as it was.-XX]"
+          },
+          "taxYearStart": {
+            "title": "[XX-When your tax year starts-XX]",
+            "body": "[XX-Leave **1 January** for a calendar tax year, or pick another start date, such as 6 April for a UK tax year. The Tax Summary follows this date.-XX]"
+          },
+          "summaryToolbar": {
+            "title": "[XX-The Tax Summary-XX]",
+            "body": "[XX-In **Reports**, **Tax Summary** covers one tax year at a time. Pick the year here, and export it as CSV or PDF to hand to your tax preparer.-XX]"
+          },
+          "summaryBody": {
+            "title": "[XX-What the report shows-XX]",
+            "body": "[XX-Totals by treatment sit at the top. Below them, each section groups your categories by tax form and line, with a **Total**, the **Claimable** amount after any percentage, and how many transactions have a **receipt** attached. Click a line or a category to see its transactions, or the receipt count to find the ones still missing a receipt.-XX]"
+          },
+          "done": {
+            "title": "[XX-Ready for tax time-XX]",
+            "body": "[XX-The Tax Summary is for reference only, so check it against your official forms. Replay this tour anytime from **Settings**, under **Guided tours**.-XX]"
+          }
+        }
+      }
     }
   },
   "emailReceipts": {
