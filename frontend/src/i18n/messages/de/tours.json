@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "Steuerberichte",
+        "steps": {
+          "welcome": {
+            "title": "Steuerberichte, ganz nach Ihren Vorstellungen",
+            "body": "Legen Sie in Monize fest, welche Kategorien in Ihre Steuererklärung gehören, auf welches Formular und welche Zeile sie jeweils kommen und welche Konten steuerbegünstigt sind. Der Bericht **Steuerübersicht** fasst alles für Ihr Steuerjahr zusammen. Diese Tour zeigt, wo sich jede Einstellung befindet."
+          },
+          "taxFormsCard": {
+            "title": "Steuerformulare & Zeilen",
+            "body": "Unter **Tools**, **Steuern** enthält diese Karte die Steuerformulare, für die Sie Angaben machen. Monize liefert keine eigenen Formulare mit, daher fügen Sie die hinzu, die Sie einreichen."
+          },
+          "formsAndLines": {
+            "title": "Formulare und ihre Zeilen",
+            "body": "Fügen Sie links ein Formular hinzu, etwa **T1 General** oder **Schedule A**, und wählen Sie es dann aus, um rechts seine Zeilen anzulegen, mit Zeilennummer, falls das Formular eine hat. Bei jedem Formular und jeder Zeile sehen Sie, wie viele Kategorien es verwenden. Beim Löschen wird nie eine Kategorie gelöscht; die Kategorie verliert nur die Verknüpfung."
+          },
+          "suggest": {
+            "title": "Ein schneller Start",
+            "body": "**Steuerkategorien vorschlagen** listet Ausgabenkategorien auf, deren Namen steuerrelevant wirken, etwa Arztkosten oder Spenden, und die noch in keinem Steuerbericht stehen. Nichts ändert sich, bis Sie die gewünschten ankreuzen und **aufnehmen** wählen."
+          },
+          "openCategory": {
+            "title": "Eine Kategorie öffnen",
+            "body": "Klicken Sie auf **+ Neue Kategorie** oder wählen Sie **Bearbeiten** bei einer vorhandenen Kategorie. Die Tour geht weiter, sobald sich das Formular öffnet."
+          },
+          "categoryTax": {
+            "title": "Der Steuerbereich",
+            "body": "Kreuzen Sie **In Steuerberichte aufnehmen** an und wählen Sie dann die **Steuerbehandlung**: steuerpflichtiges oder steuerfreies Einkommen, absetzbar, Steuergutschrift, gezahlte Steuer oder nur zur Information. Eine absetzbare Kategorie oder eine Gutschrift-Kategorie kann über **Prozentsatz** nur einen Teil ihres Betrags geltend machen. Wählen Sie **Steuerformular** und **Formularzeile** (beides können Sie direkt hier anlegen), und halten Sie mit **Formularkopie** getrennte Exemplare auseinander, etwa eines pro Mietobjekt. Bei einer übergeordneten Kategorie überträgt **Auf Unterkategorien anwenden** diese Einstellungen nach unten."
+          },
+          "closeCategory": {
+            "title": "Speichern oder abbrechen",
+            "body": "Klicken Sie auf **Kategorie erstellen** oder **Kategorie aktualisieren**, um Ihre Änderungen zu behalten, oder auf **Abbrechen**, um die Kategorie unverändert zu lassen."
+          },
+          "openAccount": {
+            "title": "Steuerbegünstigte Konten markieren",
+            "body": "Wählen Sie **Bearbeiten** bei einem Altersvorsorge- oder Sparkonto wie einem RRSP, IRA oder HSA. Der Schalter erscheint bei Konten, die Geld enthalten, nicht bei Kreditkarten oder Krediten. Die Tour geht weiter, sobald er auf dem Bildschirm ist."
+          },
+          "taxAdvantaged": {
+            "title": "Steuerbegünstigt",
+            "body": "Aktivieren Sie dies für Konten mit steuerlicher Sonderbehandlung. Eine absetzbare oder gutschriftfähige Überweisung, etwa eine RRSP-Einzahlung, zählt nur, wenn Geld **auf** eines dieser Konten fließt, sodass eine Abhebung nie als Abzug gezählt wird."
+          },
+          "closeAccount": {
+            "title": "Speichern oder abbrechen",
+            "body": "Klicken Sie auf **Konto aktualisieren**, um die Änderung zu behalten, oder auf **Abbrechen**, um das Konto unverändert zu lassen."
+          },
+          "taxYearStart": {
+            "title": "Wann Ihr Steuerjahr beginnt",
+            "body": "Belassen Sie **1. Januar** für ein Steuerjahr gleich dem Kalenderjahr, oder wählen Sie ein anderes Startdatum, etwa den 6. April für ein britisches Steuerjahr. Die Steuerübersicht richtet sich nach diesem Datum."
+          },
+          "summaryToolbar": {
+            "title": "Die Steuerübersicht",
+            "body": "Unter **Berichte** umfasst die **Steuerübersicht** jeweils ein Steuerjahr. Wählen Sie hier das Jahr und exportieren Sie es als CSV oder PDF für Ihre Steuerberatung."
+          },
+          "summaryBody": {
+            "title": "Was der Bericht zeigt",
+            "body": "Oben stehen die Summen nach Steuerbehandlung. Darunter gruppiert jeder Abschnitt Ihre Kategorien nach Steuerformular und Zeile, mit **Gesamt**, dem Betrag unter **Absetzbar** nach einem etwaigen Prozentsatz und unter **Belege** der Zahl der Buchungen mit angehängtem Beleg. Klicken Sie auf eine Zeile oder Kategorie, um ihre Buchungen zu sehen, oder auf die Belegzahl, um die zu finden, denen noch ein Beleg fehlt."
+          },
+          "done": {
+            "title": "Bereit für die Steuerzeit",
+            "body": "Die Steuerübersicht dient nur zur Orientierung, gleichen Sie sie daher mit Ihren offiziellen Formularen ab. Sie können diese Tour jederzeit unter **Einstellungen** im Bereich **Geführte Touren** wiederholen."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

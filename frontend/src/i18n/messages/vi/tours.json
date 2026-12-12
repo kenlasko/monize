@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "Báo cáo thuế",
+        "steps": {
+          "welcome": {
+            "title": "Báo cáo thuế theo cách của bạn",
+            "body": "Cho Monize biết những danh mục nào thuộc về thuế của bạn, mỗi danh mục nằm trên biểu mẫu và dòng nào, và những tài khoản nào được ưu đãi thuế. Báo cáo **Tóm tắt thuế** cộng tất cả lại cho năm tính thuế của bạn. Tour này chỉ cho bạn vị trí của từng thiết lập."
+          },
+          "taxFormsCard": {
+            "title": "Biểu mẫu và dòng thuế",
+            "body": "Trong **Công cụ**, **Thuế**, thẻ này chứa các biểu mẫu thuế mà bạn khai. Monize không có sẵn biểu mẫu nào, vì vậy bạn tự thêm những biểu mẫu mình nộp."
+          },
+          "formsAndLines": {
+            "title": "Biểu mẫu và các dòng",
+            "body": "Thêm một biểu mẫu ở bên trái, chẳng hạn **T1 General** hoặc **Schedule A**, rồi chọn biểu mẫu đó để thêm các dòng ở bên phải, kèm số dòng nếu biểu mẫu có. Mỗi biểu mẫu và dòng cho biết có bao nhiêu danh mục đang dùng nó. Xóa một biểu mẫu hay dòng không bao giờ xóa danh mục; danh mục chỉ mất liên kết."
+          },
+          "suggest": {
+            "title": "Bắt đầu nhanh hơn",
+            "body": "**Gợi ý danh mục thuế** liệt kê các danh mục chi tiêu có tên trông liên quan đến thuế, như chi phí y tế hoặc quyên góp từ thiện, mà chưa có trong báo cáo thuế. Không có gì thay đổi cho đến khi bạn đánh dấu những danh mục mình muốn và chọn **Đưa vào**."
+          },
+          "openCategory": {
+            "title": "Mở một danh mục",
+            "body": "Nhấp **+ Danh mục mới**, hoặc chọn **Chỉnh sửa** trên một danh mục hiện có. Tour sẽ tiếp tục khi biểu mẫu mở ra."
+          },
+          "categoryTax": {
+            "title": "Phần Thuế",
+            "body": "Đánh dấu **Đưa vào báo cáo thuế**, rồi chọn **Cách xử lý thuế**: thu nhập chịu thuế hoặc không chịu thuế, được khấu trừ, tín dụng thuế, thuế đã nộp hoặc chỉ để tham khảo. Danh mục được khấu trừ hoặc tín dụng thuế có thể chỉ kê khai một phần số tiền thông qua **Tỷ lệ phần trăm**. Chọn **Biểu mẫu thuế** và **Dòng biểu mẫu** (bạn có thể tạo ngay tại đây), và dùng **Bản sao biểu mẫu** để tách riêng các bản sao khác nhau, chẳng hạn mỗi bất động sản cho thuê một bản. Trên danh mục cha, **Áp dụng cho danh mục con** sao chép các thiết lập này xuống dưới."
+          },
+          "closeCategory": {
+            "title": "Lưu hoặc hủy",
+            "body": "Nhấp **Tạo danh mục** hoặc **Cập nhật danh mục** để giữ thay đổi, hoặc **Hủy** để giữ nguyên danh mục."
+          },
+          "openAccount": {
+            "title": "Đánh dấu tài khoản ưu đãi thuế",
+            "body": "Chọn **Chỉnh sửa** trên một tài khoản hưu trí hoặc tiết kiệm như RRSP, IRA hoặc HSA. Công tắc xuất hiện trên các tài khoản giữ tiền, không có trên thẻ tín dụng hay khoản vay. Tour sẽ tiếp tục khi công tắc hiện trên màn hình."
+          },
+          "taxAdvantaged": {
+            "title": "Ưu đãi thuế",
+            "body": "Bật mục này cho các tài khoản được hưởng chế độ thuế riêng. Một khoản chuyển được khấu trừ hoặc tín dụng thuế, như khoản đóng góp RRSP, chỉ được tính khi tiền chuyển **vào** một trong các tài khoản này, nên khoản rút tiền không bao giờ bị tính là khoản khấu trừ."
+          },
+          "closeAccount": {
+            "title": "Lưu hoặc hủy",
+            "body": "Nhấp **Cập nhật tài khoản** để giữ thay đổi, hoặc **Hủy** để giữ nguyên tài khoản."
+          },
+          "taxYearStart": {
+            "title": "Khi nào năm tính thuế bắt đầu",
+            "body": "Giữ **1 tháng 1** cho năm tính thuế theo lịch, hoặc chọn ngày bắt đầu khác, chẳng hạn 6 tháng 4 cho năm tính thuế ở Vương quốc Anh. Tóm tắt thuế tuân theo ngày này."
+          },
+          "summaryToolbar": {
+            "title": "Tóm tắt thuế",
+            "body": "Trong **Báo cáo**, **Tóm tắt thuế** bao quát từng năm tính thuế một. Chọn năm tại đây và xuất ra CSV hoặc PDF để gửi cho người khai thuế của bạn."
+          },
+          "summaryBody": {
+            "title": "Báo cáo hiển thị gì",
+            "body": "Tổng theo cách xử lý nằm ở trên cùng. Bên dưới, mỗi phần nhóm các danh mục theo biểu mẫu thuế và dòng, với **Tổng**, số tiền **Có thể yêu cầu** sau khi áp dụng tỷ lệ phần trăm, và trong **Biên lai** là số giao dịch có đính kèm biên lai. Nhấp vào một dòng hoặc danh mục để xem các giao dịch, hoặc vào số biên lai để tìm những giao dịch vẫn còn thiếu biên lai."
+          },
+          "done": {
+            "title": "Sẵn sàng cho mùa thuế",
+            "body": "Tóm tắt thuế chỉ mang tính tham khảo, vì vậy hãy đối chiếu với các biểu mẫu chính thức của bạn. Bạn có thể xem lại tour này bất cứ lúc nào từ **Cài đặt**, trong mục **Hướng dẫn sử dụng**."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

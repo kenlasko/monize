@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "Relatórios fiscais",
+        "steps": {
+          "welcome": {
+            "title": "Relatórios fiscais, à sua maneira",
+            "body": "Indique ao Monize que categorias entram nos seus impostos, em que formulário e linha vai cada uma e que contas têm benefício fiscal. O relatório **Resumo Fiscal** soma tudo para o seu ano fiscal. Esta visita mostra onde fica cada definição."
+          },
+          "taxFormsCard": {
+            "title": "Formulários e linhas fiscais",
+            "body": "Em **Ferramentas**, **Impostos**, este cartão reúne os formulários fiscais que declara. O Monize não traz formulários próprios, por isso adiciona os que entrega."
+          },
+          "formsAndLines": {
+            "title": "Formulários e as suas linhas",
+            "body": "Adicione um formulário à esquerda, como **T1 General** ou **Schedule A**, e depois escolha-o para adicionar as suas linhas à direita, com um número de linha se o formulário o tiver. Cada formulário e linha mostra quantas categorias o utilizam. Eliminar um nunca elimina uma categoria; a categoria apenas perde a ligação."
+          },
+          "suggest": {
+            "title": "Comece com vantagem",
+            "body": "**Sugerir categorias fiscais** lista as categorias de despesa cujos nomes parecem relacionados com impostos, como despesas de saúde ou donativos, que ainda não estão nos relatórios fiscais. Nada muda até assinalar as que pretende e escolher **Incluir**."
+          },
+          "openCategory": {
+            "title": "Abra uma categoria",
+            "body": "Clique em **+ Nova categoria**, ou escolha **Editar** numa categoria existente. A visita continua quando o formulário abrir."
+          },
+          "categoryTax": {
+            "title": "A secção fiscal",
+            "body": "Assinale **Incluir nos relatórios fiscais** e escolha o **Tratamento fiscal**: rendimento tributável ou não tributável, dedutível, crédito, imposto pago ou informativo. Uma categoria dedutível ou de crédito pode reclamar apenas parte do seu valor através de **Percentagem**. Escolha o **Formulário fiscal** e a **Linha do formulário** (pode criar qualquer um deles aqui mesmo) e use **Cópia do formulário** para manter cópias separadas, por exemplo uma por imóvel arrendado. Numa categoria principal, **Aplicar a subcategorias** copia estas definições para baixo."
+          },
+          "closeCategory": {
+            "title": "Guardar ou cancelar",
+            "body": "Clique em **Criar categoria** ou **Atualizar categoria** para manter as alterações, ou em **Cancelar** para deixar a categoria como estava."
+          },
+          "openAccount": {
+            "title": "Assinale as contas com benefício fiscal",
+            "body": "Escolha **Editar** numa conta de reforma ou de poupança, como uma RRSP, IRA ou HSA. O interruptor aparece nas contas que guardam dinheiro, não em cartões de crédito nem empréstimos. A visita continua quando ele estiver no ecrã."
+          },
+          "taxAdvantaged": {
+            "title": "Com benefício fiscal",
+            "body": "Ative esta opção nas contas com tratamento fiscal especial. Uma transferência dedutível ou de crédito, como uma contribuição para uma RRSP, só é contada quando o dinheiro entra **numa** destas contas, por isso um levantamento nunca é contado como dedução."
+          },
+          "closeAccount": {
+            "title": "Guardar ou cancelar",
+            "body": "Clique em **Atualizar Conta** para manter a alteração, ou em **Cancelar** para deixar a conta como estava."
+          },
+          "taxYearStart": {
+            "title": "Quando começa o seu ano fiscal",
+            "body": "Deixe **1 de janeiro** para um ano fiscal civil, ou escolha outra data de início, como 6 de abril para um ano fiscal do Reino Unido. O Resumo Fiscal segue esta data."
+          },
+          "summaryToolbar": {
+            "title": "O Resumo Fiscal",
+            "body": "Em **Relatórios**, o **Resumo Fiscal** abrange um ano fiscal de cada vez. Escolha aqui o ano e exporte-o em CSV ou PDF para entregar ao seu contabilista."
+          },
+          "summaryBody": {
+            "title": "O que o relatório mostra",
+            "body": "Os totais por tratamento ficam no topo. Abaixo, cada secção agrupa as suas categorias por formulário fiscal e linha, com um **Total**, o valor **Reclamável** após qualquer percentagem e, em **Recibos**, quantas transações têm um recibo anexado. Clique numa linha ou categoria para ver as suas transações, ou no número de recibos para encontrar as que ainda não têm recibo."
+          },
+          "done": {
+            "title": "Pronto para os impostos",
+            "body": "O Resumo Fiscal serve apenas de referência, por isso confira-o com os seus formulários oficiais. Repita esta visita quando quiser em **Definições**, em **Visitas guiadas**."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {
