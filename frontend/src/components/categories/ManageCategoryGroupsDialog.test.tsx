@@ -118,6 +118,35 @@ describe("ManageCategoryGroupsDialog", () => {
       "already exists",
     );
     expect(onChanged).not.toHaveBeenCalled();
+    // The refused name stays in the field to be corrected.
+    expect(screen.getByRole("textbox", { name: "New group name" })).toHaveValue("household");
+  });
+
+  it("keeps a refused group's description in the add row", async () => {
+    mockCreate.mockRejectedValue(
+      conflict('A category group named "Household" already exists'),
+    );
+    await open();
+    fireEvent.change(screen.getByRole("textbox", { name: "New group name" }), {
+      target: { value: "Household" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Description (optional)" }), {
+      target: { value: "Rent and repairs" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add group" }));
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("already exists");
+    expect(screen.getByRole("textbox", { name: "Description (optional)" })).toHaveValue("Rent and repairs");
+  });
+
+  it("gives every field in the add and edit rows its own id", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Edit group Work" }));
+    const ids = screen.getAllByRole("textbox").map((el) => el.id);
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
+    expect(ids).not.toContain("input-undefined");
   });
 
   it("edits a group's name inline", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import "@/lib/zodConfig";
@@ -34,8 +34,11 @@ interface GroupFormProps {
   submitLabel: string;
   nameLabel: string;
   descriptionLabel: string;
-  /** The description is '' when the field was left empty. */
-  onSubmit: (name: string, description: string) => Promise<void>;
+  /**
+   * The description is '' when the field was left empty. Resolves whether the
+   * write succeeded: a refused one keeps what was typed.
+   */
+  onSubmit: (name: string, description: string) => Promise<boolean>;
   onCancel?: () => void;
 }
 
@@ -61,15 +64,19 @@ function GroupForm({
     defaultValues: { name: initialName, description: initialDescription },
   });
 
+  // Input builds its id from `label`, which these fields do not pass.
+  const idBase = useId();
+
   const submit = handleSubmit(async (data) => {
-    await onSubmit(data.name, data.description.trim());
-    if (!onCancel) reset({ name: "", description: "" });
+    const ok = await onSubmit(data.name, data.description.trim());
+    if (ok && !onCancel) reset({ name: "", description: "" });
   });
 
   return (
     <form onSubmit={submit} className="flex items-start gap-2">
       <div className="flex-1 min-w-0 space-y-2">
         <Input
+          id={`${idBase}-name`}
           aria-label={nameLabel}
           placeholder={nameLabel}
           error={errors.name?.message}
@@ -77,6 +84,7 @@ function GroupForm({
           {...register("name")}
         />
         <Input
+          id={`${idBase}-description`}
           aria-label={descriptionLabel}
           placeholder={descriptionLabel}
           error={errors.description?.message}
@@ -161,12 +169,11 @@ export function ManageCategoryGroupsDialog({
     }
   };
 
-  const handleCreate = async (name: string, description: string) => {
-    await write(async () => {
+  const handleCreate = async (name: string, description: string) =>
+    write(async () => {
       await categoryGroupsApi.create(description ? { name, description } : { name });
       toast.success(t("created"));
     }, t("createFailed"));
-  };
 
   // An emptied description is sent as null, clearing the stored one.
   const handleEdit = async (group: CategoryGroup, name: string, description: string) => {
@@ -175,6 +182,7 @@ export function ManageCategoryGroupsDialog({
       toast.success(t("saved"));
     }, t("saveFailed"));
     if (ok) setEditingId(null);
+    return ok;
   };
 
   const handleDelete = async () => {

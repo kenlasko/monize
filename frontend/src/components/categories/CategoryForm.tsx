@@ -253,6 +253,18 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
       ? (hasParent ? '' : 'true')
       : String(watchedAutoSign);
 
+  // Where a subcategory's icon comes from: its parent's, its own over the
+  // parent's, or none when the parent has none and none is picked here.
+  const iconHint = !parentCategory
+    ? null
+    : !parentCategory.effectiveIcon
+      ? watchedIcon
+        ? null
+        : t('form.iconParentHasNone', { name: parentCategory.name })
+      : watchedIcon
+        ? t('form.iconOverrideHelp', { name: parentCategory.name })
+        : t('form.iconInheritedFrom', { name: parentCategory.name });
+
   // The mark a subcategory with none of its own takes from its parent.
   const inheritedMark = parentCategory?.effectiveBudgetMark
     ? t(`marks.${parentCategory.effectiveBudgetMark}`)
@@ -334,15 +346,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
             inheritedIcon={parentCategory?.effectiveIcon}
             suggestFor={watchedName}
           />
-          {hasParent && parentCategory && (
-            <p className="mt-1 text-xs text-gray-500">
-              {watchedIcon
-                ? t('form.iconOverrideHelp', { name: parentCategory.name })
-                : parentCategory.effectiveIcon
-                  ? t('form.iconInheritedFrom', { name: parentCategory.name })
-                  : t('form.iconParentHasNone', { name: parentCategory.name })}
-            </p>
-          )}
+          {iconHint && <p className="mt-1 text-xs text-gray-500">{iconHint}</p>}
         </div>
       </div>
 
