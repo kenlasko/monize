@@ -57,9 +57,10 @@ export class McpReportsTools {
               "spending_anomalies",
               "month_comparison",
               "net_worth_history",
+              "tax_summary",
             ])
             .describe(
-              "The five totals reports use startDate/endDate (default last 30 days); net_worth_history uses them too (default 12 months). spending_anomalies uses months to find transactions statistically large for their category; an empty list means no anomalies. month_comparison uses month and covers income, category changes, net worth and investments.",
+              "The five totals reports use startDate/endDate (default last 30 days); net_worth_history uses them too (default 12 months). spending_anomalies uses months to find transactions statistically large for their category; an empty list means no anomalies. month_comparison uses month and covers income, category changes, net worth and investments. tax_summary uses year.",
             ),
           startDate: z
             .string()
@@ -80,6 +81,11 @@ export class McpReportsTools {
             .optional()
             .describe(
               "month_comparison: YYYY-MM. Defaults to the previous complete month.",
+            ),
+          year: numberArg(z.number().int().min(1900).max(2100))
+            .optional()
+            .describe(
+              "tax_summary: the year its tax year starts. Default current.",
             ),
           categoryGroups: z
             .array(z.string().max(100))
@@ -142,6 +148,17 @@ export class McpReportsTools {
           );
           if ("error" in groupScope) return toolError(groupScope.error);
           const groupOptions = groupScope.options;
+
+          if (args.type === "tax_summary") {
+            const data = await this.reportsService.getLlmTaxSummary(
+              user.userId,
+              args.year,
+              todayYMD(),
+            );
+            return toolResult(
+              await this.sharedReview.annotate(user.userId, data),
+            );
+          }
 
           const defaults = getDefaultDateRange(todayYMD());
           const startDate = args.startDate ?? defaults.startDate;

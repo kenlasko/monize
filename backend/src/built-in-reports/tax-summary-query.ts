@@ -5,8 +5,17 @@ import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
 import type { Category } from "../categories/entities/category.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
-import type { RawRateBasis } from "./report-currency.service";
-import { buildTaxSections } from "./tax-summary-sections";
+import {
+  ConversionGaps,
+  type RawRateBasis,
+  type ReportConverter,
+  wholeGroups,
+} from "./report-currency.service";
+import {
+  buildTaxSections,
+  untrackedCategoryCount,
+} from "./tax-summary-sections";
+import type { TaxSummaryResponse } from "./dto/tax-summary.dto";
 
 /**
  * The rows the Tax Summary's read returns (getTaxSummary in
@@ -21,8 +30,70 @@ export interface RawTaxRow extends RawRateBasis {
   /** The register transaction (a split's parent); null for an investment posting. */
   transaction_id?: string | null;
   has_attachment?: boolean;
-  /** A CT-7 outgoing transfer leg: tax sections only, never the legacy lists. */
+  /** A CT-7 outgoing transfer leg: never income or an expense (INV-REPORT-003). */
   transfer_leg?: boolean;
+}
+
+/**
+ * Everything the summary reports from the rows its read returned, but the tax
+ * year and the currency: the sections and totals over the tax-included rows,
+ * the groups left out for want of a rate, and the untracked categories.
+ */
+export async function summarizeTaxRows(
+  dataSource: DataSource,
+  userId: string,
+  rows: readonly RawTaxRow[],
+  categories: ReadonlyMap<string, Category>,
+  reportingCurrency: string,
+  places: number,
+  buildConverter: (rows: readonly RawTaxRow[]) => Promise<ReportConverter>,
+): Promise<Omit<TaxSummaryResponse, "taxYear" | "currency">> {
+  const taxRows = rows.filter(
+    (row) => categories.get(row.category_id ?? "")?.taxInclude === true,
+  );
+  // A category nets its ordinary rows with its outgoing transfer legs, so its
+  // whole (category, currency) group is left out when any of them has no rate
+  // on its date (INV-FX-001): a debit kept beside a dropped refund would
+  // overstate it.
+  const groupKey = (row: RawTaxRow) =>
+    `${row.category_id ?? ""}|${row.currency_code}`;
+  const rowAmount = (row: RawTaxRow) => toMoneyNumber(row.amount, MONEY_SCALE);
+  const convert = wholeGroups(
+    taxRows,
+    await buildConverter(taxRows),
+    groupKey,
+    (row) => [rowAmount(row)],
+  );
+  const { sections, totals } = await loadTaxSections(
+    dataSource,
+    userId,
+    taxRows,
+    categories,
+    reportingCurrency,
+    places,
+    (row, amount) => convert(amount, row),
+  );
+  // A group left out is unknown, never its unconverted figure: it is named by
+  // currency and counted once. A category the report does not show (not
+  // tax-included) withholds nothing.
+  const gaps = new ConversionGaps();
+  for (const row of taxRows) {
+    if (convert(rowAmount(row), row) === null) {
+      gaps.record(row.currency_code, groupKey(row));
+    }
+  }
+  return {
+    sections,
+    totals,
+    untrackedCategoryCount: untrackedCategoryCount(
+      rows
+        .filter((row) => row.transfer_leg !== true)
+        .map((row) => ({ categoryId: row.category_id })),
+      categories,
+    ),
+    missingCurrencies: gaps.missingCurrencies,
+    excludedCount: gaps.excludedCount,
+  };
 }
 
 /**

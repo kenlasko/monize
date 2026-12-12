@@ -154,7 +154,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   list_categories: 1200,
   list_payees: 2010,
   manage_payees: 2860,
-  generate_report: 2800,
+  generate_report: 3172,
   get_portfolio_summary: 2880,
   list_investment_transactions: 2720,
   list_capital_gains: 2050,
@@ -212,7 +212,16 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // list_transactions' search syntax names the `group` field. Trimming could not
 // fit them without dropping one input. generate_report stays under its own
 // cap. Total 69,905 -> 70,257 (70,248 measured, the 9-byte margin kept).
-const TOTAL_BYTE_BUDGET = 70_257;
+//
+// Raised, as a reviewed decision approved by the owner on 2026-12-11
+// (category tax/groups: the Tax Summary in MCP): generate_report takes
+// `type: "tax_summary"` and a bounded `year`, and its output schema declares
+// what a model must reason about in a withheld tax total (`fxComplete`,
+// `knownSubtotals`, `missingCurrencies`) and `truncated` for the capped
+// category rows. The type's description was cut to one clause first.
+// 2,777 -> 3,149 bytes measured (+372); cap 2,800 -> 3,172; total 70,257 ->
+// 70,629 (70,620 measured, the 9-byte margin kept).
+const TOTAL_BYTE_BUDGET = 70_629;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

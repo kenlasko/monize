@@ -207,7 +207,7 @@ function response(overrides: Partial<TaxSummaryResponse> = {}): TaxSummaryRespon
         ],
       },
     ],
-    taxTotals: {
+    totals: {
       taxableIncome: figure(80000),
       nonTaxableIncome: figure(0),
       deductible: figure(1500),
@@ -276,7 +276,7 @@ describe('TaxSummaryReport', () => {
     expect(within(deductible).getByText('No line')).toBeInTheDocument();
   });
 
-  it('takes the headline tiles from taxTotals', async () => {
+  it('takes the headline tiles from totals', async () => {
     mockGetTaxSummary.mockResolvedValue(response());
     await renderReport();
     const tile = screen.getByText('Deductions claimable').parentElement as HTMLElement;
@@ -325,8 +325,8 @@ describe('TaxSummaryReport', () => {
       response({
         missingCurrencies: ['EUR'],
         excludedCount: 2,
-        taxTotals: {
-          ...base.taxTotals,
+        totals: {
+          ...base.totals,
           deductible: figure(null, 1300),
           deductibleClaimable: figure(null, 800),
         },

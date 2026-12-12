@@ -3544,7 +3544,8 @@ export class ToolExecutorService {
    * range (default last 30 days); 'net_worth_history' takes a date range
    * (default last 12 months); 'spending_anomalies' takes a months window
    * (default 6, as the Reports page); 'month_comparison' takes a month
-   * (default the previous month).
+   * (default the previous month); 'tax_summary' takes a year (default the tax
+   * year the user's day falls in).
    */
   private async generateReport(
     userId: string,
@@ -3559,7 +3560,8 @@ export class ToolExecutorService {
       | "income_by_source"
       | "spending_anomalies"
       | "month_comparison"
-      | "net_worth_history";
+      | "net_worth_history"
+      | "tax_summary";
 
     if (type === "net_worth_history") {
       const startDate = input.startDate as string | undefined;
@@ -3667,6 +3669,35 @@ export class ToolExecutorService {
     );
     if ("error" in groupScope) return this.toolError(groupScope.error);
     const groupOptions = groupScope.options;
+
+    if (type === "tax_summary") {
+      const data = await this.builtInReportsService.getLlmTaxSummary(
+        userId,
+        input.year as number | undefined,
+        today,
+      );
+      const { label, startDate, endDate } = data.taxYear;
+      const shown = data.categoryCount - (data.omittedCategories ?? 0);
+      return {
+        data,
+        summary:
+          `Tax Summary for tax year ${label} (${startDate} to ${endDate}), ${data.categoryCount} tax-included categor${data.categoryCount === 1 ? "y" : "ies"} in ${data.currency}.` +
+          this.missingRateNote(data, "Totals withheld") +
+          (data.truncated
+            ? ` The ${shown} largest categories are listed; every total includes the rest.`
+            : "") +
+          (data.untrackedCategoryCount > 0
+            ? ` ${data.untrackedCategoryCount} categories with activity are not included on tax reports.`
+            : ""),
+        sources: [
+          {
+            type: "report",
+            description: `Built-in report: tax_summary ${label}`,
+            dateRange: `${startDate} to ${endDate}`,
+          },
+        ],
+      };
+    }
 
     const defaults = getDefaultDateRange(today);
     const startDate = (input.startDate as string) ?? defaults.startDate;

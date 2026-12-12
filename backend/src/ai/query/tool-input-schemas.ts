@@ -346,6 +346,7 @@ export const generateReportSchema = z.object({
     "spending_anomalies",
     "month_comparison",
     "net_worth_history",
+    "tax_summary",
   ]),
   // Date-range types: the five aggregations (default last 30 days) and
   // net_worth_history (default last 12 months).
@@ -355,6 +356,9 @@ export const generateReportSchema = z.object({
   months: positiveIntSchema(1, 24).optional(),
   // month_comparison only: month to compare vs the previous month.
   month: reportMonthSchema.optional(),
+  // tax_summary only: the calendar year the tax year starts in, bounded as
+  // the REST route bounds it; omitted, the tax year the user's day falls in.
+  year: positiveIntSchema(1900, 2100).optional(),
   // spending_by_category and income_vs_expenses only: group names, and the
   // by-group totals. Any other type is refused by the executor.
   categoryGroups: z.array(z.string().max(100)).max(20).optional(),

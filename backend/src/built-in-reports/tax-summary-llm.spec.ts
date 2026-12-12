@@ -1,0 +1,328 @@
+import type {
+  TaxSummaryCategory,
+  TaxSummaryResponse,
+  TaxSummarySection,
+  TaxTotalFigure,
+} from "./dto/tax-summary.dto";
+import type { TaxTreatment } from "../categories/category-tax.types";
+import {
+  TAX_SUMMARY_LLM_MAX_CATEGORIES,
+  toLlmTaxSummary,
+} from "./tax-summary-llm";
+
+const known = (value: number): TaxTotalFigure => ({
+  headline: value,
+  known: value,
+});
+
+function category(
+  name: string,
+  total: number | null,
+  knownTotal: number,
+  extra: Partial<TaxSummaryCategory> = {},
+): TaxSummaryCategory {
+  return {
+    categoryId: `id-${name}`,
+    name,
+    percentage: null,
+    total,
+    knownTotal,
+    claimable: total,
+    knownClaimable: knownTotal,
+    transactionCount: 2,
+    withAttachmentCount: 1,
+    missingCurrencies: [],
+    ...extra,
+  };
+}
+
+/** One section holding one form and one line over `categories`. */
+function section(
+  treatment: TaxTreatment,
+  categories: TaxSummaryCategory[],
+): TaxSummarySection {
+  const total = categories.some((c) => c.total === null)
+    ? null
+    : categories.reduce((sum, c) => sum + (c.total ?? 0), 0);
+  const knownTotal = categories.reduce((sum, c) => sum + c.knownTotal, 0);
+  const claimable = categories.some((c) => c.claimable === null)
+    ? null
+    : categories.reduce((sum, c) => sum + (c.claimable ?? 0), 0);
+  const knownClaimable = categories.reduce(
+    (sum, c) => sum + c.knownClaimable,
+    0,
+  );
+  const figures = { total, knownTotal, claimable, knownClaimable };
+  return {
+    treatment,
+    ...figures,
+    forms: [
+      {
+        formId: "form-1",
+        formName: "Schedule A",
+        copy: null,
+        ...figures,
+        lines: [
+          {
+            lineId: "line-1",
+            lineNumber: "1",
+            lineName: "Medical",
+            ...figures,
+            transactionCount: categories.length * 2,
+            withAttachmentCount: categories.length,
+            categories,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function response(
+  overrides: Partial<TaxSummaryResponse> = {},
+): TaxSummaryResponse {
+  return {
+    taxYear: {
+      year: 2025,
+      label: "2025-2026",
+      startDate: "2025-04-06",
+      endDate: "2026-04-05",
+    },
+    sections: [],
+    totals: {
+      taxableIncome: known(0),
+      nonTaxableIncome: known(0),
+      deductible: known(0),
+      deductibleClaimable: known(0),
+      credit: known(0),
+      creditClaimable: known(0),
+      taxPaid: known(0),
+    },
+    untrackedCategoryCount: 3,
+    currency: "CAD",
+    missingCurrencies: [],
+    excludedCount: 0,
+    ...overrides,
+  };
+}
+
+describe("toLlmTaxSummary", () => {
+  it("names each line's categories with their amount, percentage and receipt count", () => {
+    const result = toLlmTaxSummary(
+      response({
+        sections: [
+          section("DEDUCTIBLE", [
+            category("Client meals", 1200, 1200, {
+              percentage: 50,
+              claimable: 600,
+              knownClaimable: 600,
+            }),
+          ]),
+          section("TAXABLE_INCOME", [category("Salary", 80000, 80000)]),
+        ],
+        totals: {
+          ...response().totals,
+          taxableIncome: known(80000),
+          deductible: known(1200),
+          deductibleClaimable: known(600),
+        },
+      }),
+    );
+
+    expect(result).toMatchObject({
+      taxYear: { label: "2025-2026", startDate: "2025-04-06" },
+      currency: "CAD",
+      fxComplete: true,
+      missingCurrencies: [],
+      untrackedCategoryCount: 3,
+      categoryCount: 2,
+      truncated: false,
+    });
+    expect(result.totals).toEqual({
+      taxableIncome: 80000,
+      nonTaxableIncome: 0,
+      deductible: 1200,
+      deductibleClaimable: 600,
+      credit: 0,
+      creditClaimable: 0,
+      taxPaid: 0,
+    });
+    expect(result).not.toHaveProperty("knownSubtotals");
+    expect(result).not.toHaveProperty("omittedCategories");
+    expect(result.sections[0]).toEqual({
+      treatment: "DEDUCTIBLE",
+      total: 1200,
+      claimable: 600,
+      forms: [
+        {
+          formName: "Schedule A",
+          total: 1200,
+          claimable: 600,
+          lines: [
+            {
+              lineNumber: "1",
+              lineName: "Medical",
+              total: 1200,
+              claimable: 600,
+              transactionCount: 2,
+              withAttachmentCount: 1,
+              categories: [
+                {
+                  name: "Client meals",
+                  total: 1200,
+                  claimable: 600,
+                  percentage: 50,
+                  transactionCount: 2,
+                  withAttachmentCount: 1,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    // A section no percentage can apply to carries no claimable figure.
+    expect(result.sections[1]).not.toHaveProperty("claimable");
+    expect(result.sections[1].forms[0].lines[0].categories[0]).toEqual({
+      name: "Salary",
+      total: 80000,
+      transactionCount: 2,
+      withAttachmentCount: 1,
+    });
+  });
+
+  it("keeps a withheld total null, its known subtotal beside it, and names the currency", () => {
+    const result = toLlmTaxSummary(
+      response({
+        sections: [
+          section("DEDUCTIBLE", [
+            category("Client meals", null, 100, {
+              percentage: 50,
+              claimable: null,
+              knownClaimable: 50,
+              missingCurrencies: ["EUR"],
+            }),
+            category("Donations", 300, 300),
+          ]),
+        ],
+        totals: {
+          ...response().totals,
+          deductible: { headline: null, known: 400 },
+          deductibleClaimable: { headline: null, known: 350 },
+        },
+        missingCurrencies: ["EUR"],
+        excludedCount: 1,
+      }),
+    );
+
+    expect(result.fxComplete).toBe(false);
+    expect(result.missingCurrencies).toEqual(["EUR"]);
+    expect(result.totals.deductible).toBeNull();
+    expect(result.totals.deductibleClaimable).toBeNull();
+    expect(result.knownSubtotals).toMatchObject({
+      deductible: 400,
+      deductibleClaimable: 350,
+      taxableIncome: 0,
+    });
+    const deductible = result.sections[0];
+    expect(deductible).toMatchObject({
+      total: null,
+      knownTotal: 400,
+      claimable: null,
+      knownClaimable: 350,
+    });
+    expect(deductible.forms[0].lines[0].categories).toEqual([
+      {
+        name: "Client meals",
+        total: null,
+        knownTotal: 100,
+        claimable: null,
+        knownClaimable: 50,
+        percentage: 50,
+        transactionCount: 2,
+        withAttachmentCount: 1,
+        missingCurrencies: ["EUR"],
+      },
+      {
+        name: "Donations",
+        total: 300,
+        claimable: 300,
+        transactionCount: 2,
+        withAttachmentCount: 1,
+      },
+    ]);
+  });
+
+  it("is incomplete when only an informational section left a group out", () => {
+    const result = toLlmTaxSummary(
+      response({
+        sections: [
+          section("INFORMATIONAL", [
+            category("Gifts", null, 0, { missingCurrencies: ["JPY"] }),
+          ]),
+        ],
+        missingCurrencies: ["JPY"],
+        excludedCount: 1,
+      }),
+    );
+
+    expect(result.fxComplete).toBe(false);
+    expect(result.sections[0]).toMatchObject({ total: null, knownTotal: 0 });
+  });
+
+  it("keeps the largest categories, says how many it left out and where, and keeps every total", () => {
+    const small = [1, 2, 3].map((n) => category(`Small ${n}`, n, n));
+    const large = [category("Large", 900, 900), category("Refund", -500, -500)];
+    const result = toLlmTaxSummary(
+      response({
+        sections: [
+          section("DEDUCTIBLE", [small[0], large[0], small[1]]),
+          section("CREDIT", [small[2]]),
+          section("TAX_PAID", [large[1]]),
+        ],
+      }),
+      2,
+    );
+
+    expect(result).toMatchObject({
+      categoryCount: 5,
+      truncated: true,
+      omittedCategories: 3,
+    });
+    const [deductible, credit, taxPaid] = result.sections;
+    expect(deductible.total).toBe(903);
+    expect(deductible.omittedCategories).toBe(2);
+    expect(deductible.forms[0].omittedCategories).toBe(2);
+    expect(deductible.forms[0].lines[0]).toMatchObject({
+      total: 903,
+      omittedCategories: 2,
+    });
+    expect(deductible.forms[0].lines[0].categories.map((c) => c.name)).toEqual([
+      "Large",
+    ]);
+    // A section whose every category was left out keeps its figures.
+    expect(credit).toMatchObject({
+      total: 3,
+      forms: [],
+      omittedCategories: 1,
+    });
+    expect(taxPaid.forms[0].lines[0].categories.map((c) => c.name)).toEqual([
+      "Refund",
+    ]);
+  });
+
+  it("caps at the documented row count", () => {
+    const many = Array.from(
+      { length: TAX_SUMMARY_LLM_MAX_CATEGORIES + 1 },
+      (_, i) => category(`C${i}`, i + 1, i + 1),
+    );
+    const result = toLlmTaxSummary(
+      response({ sections: [section("DEDUCTIBLE", many)] }),
+    );
+
+    expect(result.omittedCategories).toBe(1);
+    expect(
+      result.sections[0].forms[0].lines[0].categories.map((c) => c.name),
+    ).not.toContain("C0");
+  });
+});

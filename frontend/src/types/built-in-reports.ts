@@ -561,12 +561,6 @@ export interface SpendingAnomaliesResponse {
 }
 
 // Tax summary types
-/** Legacy, keyword-based breakdown row; task C1 removes it from the response. */
-export interface CategoryTotal {
-  name: string;
-  total: number;
-}
-
 /**
  * One node's figures in `TaxSummaryResponse.currency`, signed by the direction
  * of its section (income positive, spending positive as spent). `total` and
@@ -624,7 +618,7 @@ export interface TaxTotalFigure {
   known: number;
 }
 
-export interface TaxSummaryTaxTotals {
+export interface TaxSummaryTotals {
   taxableIncome: TaxTotalFigure;
   nonTaxableIncome: TaxTotalFigure;
   deductible: TaxTotalFigure;
@@ -648,23 +642,15 @@ export interface TaxSummaryResponse {
   taxYear: TaxYearRange;
   /** Tax-included categories by treatment, then form and copy, then line. */
   sections: TaxSummarySection[];
-  taxTotals: TaxSummaryTaxTotals;
+  totals: TaxSummaryTotals;
   /** Income and expense categories with activity in the year that are not tax-included. */
   untrackedCategoryCount: number;
   /** Reporting currency every figure is expressed in. */
   currency: string;
   /** Source currencies with no rate into `currency`. Empty when complete. */
   missingCurrencies: string[];
-  /** How many aggregate rows were left out, by any cause. */
+  /** How many (category, currency) groups were left out for want of a rate. */
   excludedCount: number;
-  /** Legacy, keyword-based; no longer rendered, and removed by task C1. */
-  incomeBySource?: CategoryTotal[];
-  /** Legacy, keyword-based; no longer rendered, and removed by task C1. */
-  deductibleExpenses?: CategoryTotal[];
-  /** Legacy, keyword-based; no longer rendered, and removed by task C1. */
-  allExpenses?: CategoryTotal[];
-  /** Legacy, keyword-based; no longer rendered, and removed by task C1. */
-  totals?: unknown;
 }
 
 // Recurring expenses types

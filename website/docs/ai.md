@@ -129,7 +129,7 @@ The assistant has access to the following financial tools:
 | **List Accounts** | Account balances and net worth, with foreign accounts converted to your default currency |
 | **List Categories**, **List Payees** and **List Tags** | Your category tree, payees and [tags](tags.md) (with how often each tag is used) |
 | **Compare Periods** | Compares two time periods. Category and payee groupings include the same spending; refunds can leave zero or negative spending for a payee. |
-| **Generate Report** | A built-in report: spending by category or payee, income vs. expenses, trends, anomalies, month comparison, net-worth history |
+| **Generate Report** | A built-in report: spending by category or payee, income vs. expenses, trends, anomalies, month comparison, net-worth history, the Tax Summary for a tax year |
 | **Budget Status** | Current budget vs actual spending |
 | **Upcoming Bills** | Scheduled bills and deposits |
 | **Portfolio Summary**, **Investment Transactions**, **Capital Gains** | Holdings, performance, trades and realized gains |
@@ -360,7 +360,7 @@ The approval step is a confirmation dialog that Monize asks your MCP client to s
 | `get_budget_status` | Budget vs. actual for the current period or a requested closed month. For closed months, amounts recorded at close are shown separately. Exchange-rate completeness was not recorded, so complete spending and percent used are unknown. | read |
 | `compare_periods` | Absolute and percentage changes between two date ranges by category or payee. Linked payees use their saved names. Rows with the same display name have distinct `groupKey` values. Rare payees share the key `aggregated`. | read |
 | `calculate` | Arithmetic over supplied values (percentage, difference, ratio, sum, average, currency conversion) | read |
-| `generate_report` | Run a built-in report (spending by category/payee, income vs. expenses, trends, anomalies, month comparison, net-worth history) | read |
+| `generate_report` | Run a built-in report (spending by category/payee, income vs. expenses, trends, anomalies, month comparison, net-worth history, tax summary) | read |
 | `lookup_securities` | Look up securities by name or symbol | read |
 | `search_help` | Search this guide; returns the matching sections with their links | read |
 | `manage_transactions` | Create, update, or delete transactions (including ones paid in another currency), and add or remove their tags | **write** |

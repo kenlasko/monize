@@ -18,7 +18,7 @@ import type {
   TaxSummaryForm,
   TaxSummaryLine,
   TaxSummarySection,
-  TaxSummaryTaxTotals,
+  TaxSummaryTotals,
   TaxTotalFigure,
 } from "./dto/tax-summary.dto";
 
@@ -387,7 +387,7 @@ function formOut(
 }
 
 /**
- * The section 8.3 `sections` and `totals` (here `taxTotals`) from the rows a
+ * The section 8.3 `sections` and `totals` from the rows a
  * summary read. Only a tax-included category's rows count; a category's net
  * is its signed sum (INV-REPORT-004), read as spent in a spending section;
  * its claimable part is its net times its percentage for a DEDUCTIBLE or
@@ -396,7 +396,7 @@ function formOut(
  */
 export function buildTaxSections<R extends TaxSectionRow>(
   input: TaxSectionsInput<R>,
-): { sections: TaxSummarySection[]; taxTotals: TaxSummaryTaxTotals } {
+): { sections: TaxSummarySection[]; totals: TaxSummaryTotals } {
   const { categories, places } = input;
   const tree = sectionTree(input, categoryNodes(input));
 
@@ -420,7 +420,7 @@ export function buildTaxSections<R extends TaxSectionRow>(
   const section = (treatment: TaxTreatment) => tree.get(treatment);
   return {
     sections,
-    taxTotals: {
+    totals: {
       taxableIncome: totalFigure(section("TAXABLE_INCOME")?.total, places),
       nonTaxableIncome: totalFigure(
         section("NON_TAXABLE_INCOME")?.total,

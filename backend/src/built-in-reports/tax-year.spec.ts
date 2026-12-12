@@ -1,4 +1,4 @@
-import { taxYearRange } from "./tax-year";
+import { currentTaxYear, taxYearRange } from "./tax-year";
 import { percentOf } from "./tax-summary-sections";
 
 describe("taxYearRange (category-tax-groups section 4)", () => {
@@ -48,4 +48,21 @@ describe("percentOf", () => {
   ])("%p at %p%% is %p, exactly", (amount, percentage, expected) => {
     expect(percentOf(amount, percentage)).toBe(expected);
   });
+});
+
+describe("currentTaxYear", () => {
+  it.each([
+    ["2026-12-12", undefined, undefined, 2026],
+    ["2026-01-01", 1, 1, 2026],
+    ["2026-04-05", 4, 6, 2025],
+    ["2026-04-06", 4, 6, 2026],
+    // The start day is clamped to the month, as taxYearRange clamps it.
+    ["2026-04-30", 4, 31, 2026],
+    ["2026-04-29", 4, 31, 2025],
+  ])(
+    "%s, a year starting %s/%s, is in tax year %i",
+    (today, month, day, expected) => {
+      expect(currentTaxYear(today, month, day)).toBe(expected);
+    },
+  );
 });

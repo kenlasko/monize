@@ -821,6 +821,22 @@ describe("ToolExecutorService", () => {
           missingRatePairs: [],
         },
       }),
+      getLlmTaxSummary: jest.fn().mockResolvedValue({
+        taxYear: {
+          year: 2026,
+          label: "2026",
+          startDate: "2026-01-01",
+          endDate: "2026-12-31",
+        },
+        currency: "USD",
+        fxComplete: true,
+        missingCurrencies: [],
+        totals: { deductible: 300 },
+        sections: [],
+        untrackedCategoryCount: 0,
+        categoryCount: 1,
+        truncated: false,
+      }),
     };
 
     attachmentPrep = {
@@ -2562,6 +2578,90 @@ describe("ToolExecutorService", () => {
       );
       expect(result.sources[0].type).toBe("anomalies");
       expect(result.summary).toContain("2 spending anomalies");
+    });
+
+    it("generate_report tax_summary passes the year and the user's day to the domain service", async () => {
+      jest.useFakeTimers({ now: new Date("2026-11-27T12:00:00Z") });
+      try {
+        const result = await service.execute(userId, "generate_report", {
+          type: "tax_summary",
+          year: "2025",
+        });
+        expect(builtInReports.getLlmTaxSummary).toHaveBeenCalledWith(
+          userId,
+          2025,
+          "2026-11-27",
+        );
+        expect(result.data).toEqual(
+          await builtInReports.getLlmTaxSummary.mock.results[0].value,
+        );
+        expect(result.sources[0]).toEqual({
+          type: "report",
+          description: "Built-in report: tax_summary 2026",
+          dateRange: "2026-01-01 to 2026-12-31",
+        });
+        expect(result.summary).toBe(
+          "Tax Summary for tax year 2026 (2026-01-01 to 2026-12-31), 1 tax-included category in USD.",
+        );
+
+        await service.execute(userId, "generate_report", {
+          type: "tax_summary",
+        });
+        expect(builtInReports.getLlmTaxSummary).toHaveBeenLastCalledWith(
+          userId,
+          undefined,
+          "2026-11-27",
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("generate_report tax_summary keeps a withheld total null and says so, naming the pair", async () => {
+      const withheld = {
+        taxYear: {
+          year: 2025,
+          label: "2025-2026",
+          startDate: "2025-04-06",
+          endDate: "2026-04-05",
+        },
+        currency: "CAD",
+        fxComplete: false,
+        missingCurrencies: ["EUR"],
+        totals: { deductible: null },
+        knownSubtotals: { deductible: 400 },
+        sections: [],
+        untrackedCategoryCount: 4,
+        categoryCount: 70,
+        truncated: true,
+        omittedCategories: 10,
+      };
+      builtInReports.getLlmTaxSummary.mockResolvedValueOnce(withheld);
+
+      const result = await service.execute(userId, "generate_report", {
+        type: "tax_summary",
+        year: 2025,
+      });
+
+      expect(result.data).toEqual(withheld);
+      expect(result.summary).toContain(
+        "Totals withheld: no exchange rate for EUR->CAD; add it under Currencies.",
+      );
+      expect(result.summary).toContain(
+        "The 60 largest categories are listed; every total includes the rest.",
+      );
+      expect(result.summary).toContain(
+        "4 categories with activity are not included on tax reports.",
+      );
+    });
+
+    it("generate_report tax_summary refuses a year out of range before reading", async () => {
+      const result = await service.execute(userId, "generate_report", {
+        type: "tax_summary",
+        year: 1800,
+      });
+      expect(result.isError).toBe(true);
+      expect(builtInReports.getLlmTaxSummary).not.toHaveBeenCalled();
     });
 
     it("generate_report type month_comparison delegates to getMonthlyComparison", async () => {

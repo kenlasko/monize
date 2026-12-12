@@ -318,7 +318,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         total: 6500,
         claimable: 5900,
       });
-      expect(result.taxTotals).toEqual({
+      expect(result.totals).toEqual({
         taxableIncome: { headline: 80000, known: 80000 },
         nonTaxableIncome: { headline: 0, known: 0 },
         deductible: { headline: 6500, known: 6500 },
@@ -327,12 +327,6 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         creditClaimable: { headline: 800, known: 800 },
         taxPaid: { headline: 12000, known: 12000 },
       });
-    });
-
-    it("keeps the transfer leg out of the legacy lists (INV-REPORT-003)", () => {
-      expect(result.allExpenses.map((c) => c.name)).not.toContain("RRSP");
-      expect(result.totals.expenses).toBe(21300);
-      expect(result.totals.income).toBe(80000);
     });
   });
 
@@ -456,18 +450,18 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       claimable: null,
       knownClaimable: 350,
     });
-    expect(result.taxTotals.deductible).toEqual({
+    expect(result.totals.deductible).toEqual({
       headline: null,
       known: 400,
     });
-    expect(result.taxTotals.deductibleClaimable).toEqual({
+    expect(result.totals.deductibleClaimable).toEqual({
       headline: null,
       known: 350,
     });
     expect(result.missingCurrencies).toEqual(["EUR"]);
   });
 
-  it("names a transfer leg's missing rate without touching the legacy totals", async () => {
+  it("names a transfer leg's missing rate", async () => {
     categoriesRepository.find.mockResolvedValue([
       category("rrsp", "RRSP", "transfer", included("DEDUCTIBLE")),
       category("salary", "Salary", "income"),
@@ -487,10 +481,38 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
 
     const result = await service.getTaxSummary(userId, 2025);
 
-    expect(result.totals.income).toBe(1000);
-    expect(result.taxTotals.deductible).toEqual({ headline: null, known: 0 });
+    expect(result.totals.taxableIncome).toEqual({ headline: 0, known: 0 });
+    expect(result.totals.deductible).toEqual({ headline: null, known: 0 });
     expect(result.missingCurrencies).toEqual(["CAD"]);
     expect(result.excludedCount).toBe(1);
+  });
+
+  it("withholds nothing for an unconvertible category the report does not show", async () => {
+    categoriesRepository.find.mockResolvedValue([
+      category("salary", "Salary", "income", included("TAXABLE_INCOME")),
+      category("travel", "Travel", "expense"),
+    ]);
+    currencyService.convertRow.mockImplementation(
+      (amount: number, raw: RawRateBasis) =>
+        raw.currency_code === "JPY" ? null : amount,
+    );
+    manager.query.mockResolvedValue([
+      row("salary", "1000.00", "tx-salary"),
+      row("travel", "-5000", "tx-travel", {
+        currency_code: "JPY",
+        tx_date: "2025-03-01",
+      }),
+    ]);
+
+    const result = await service.getTaxSummary(userId, 2025);
+
+    expect(result.totals.taxableIncome).toEqual({
+      headline: 1000,
+      known: 1000,
+    });
+    expect(result.missingCurrencies).toEqual([]);
+    expect(result.excludedCount).toBe(0);
+    expect(result.untrackedCategoryCount).toBe(1);
   });
 
   it("reports a tax-included category with no treatment as informational, its type's direction", async () => {
@@ -549,6 +571,27 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         "2025-04-06",
         "2026-04-05",
         "USD",
+      ]);
+    });
+
+    it("is the one today falls in when no year is asked for", async () => {
+      manager.findOne.mockResolvedValue({
+        taxYearStartMonth: 4,
+        taxYearStartDay: 6,
+      });
+
+      const before = await service.getTaxSummary(
+        userId,
+        undefined,
+        "2026-04-05",
+      );
+      const on = await service.getTaxSummary(userId, undefined, "2026-04-06");
+
+      expect(before.taxYear.label).toBe("2025-2026");
+      expect(on.taxYear.label).toBe("2026-2027");
+      expect(manager.query.mock.calls[0][1].slice(1, 3)).toEqual([
+        "2025-04-06",
+        "2026-04-05",
       ]);
     });
 

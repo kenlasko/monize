@@ -1,5 +1,4 @@
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
-import { addMonthsClamped } from "../common/recurrence";
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -14,9 +13,8 @@ import {
   rateBasisColumnsSql,
 } from "./report-currency.service";
 import { FxConversion } from "../common/fx-conversion";
-import { taxYearRange } from "./tax-year";
-import { untrackedCategoryCount } from "./tax-summary-sections";
-import { RawTaxRow, loadTaxSections } from "./tax-summary-query";
+import { currentTaxYear, taxYearRange } from "./tax-year";
+import { RawTaxRow, summarizeTaxRows } from "./tax-summary-query";
 import { ownTransferLegs } from "./transfer-rate-sql";
 import {
   reachedTransactionIdSql,
@@ -34,14 +32,13 @@ import {
 } from "./dto";
 import {
   DEFAULT_RECURRING_EXPENSE_RANGE,
-  type RecurringExpenseFrequency,
   type RecurringExpenseRange,
 } from "./dto/recurring-expenses.dto";
-import { includesSpendingCategory } from "./spending-reports.service";
 import {
-  CategoryType,
-  categoryTypeOfOrUndefined,
-} from "../categories/category-type.util";
+  classifyFrequency,
+  recurringMonthCount,
+  recurringWindowStart,
+} from "./recurring-expense-window";
 import {
   formatDateYMD,
   formatDateYMDLocal,
@@ -119,54 +116,6 @@ const HISTORY_REPORTABLE_TX_AMOUNT = reportableTransactionAmountSql(
   { excludeAssetValueChanges: true },
 );
 
-/** Months each bounded recurring-expense window looks back. */
-const RECURRING_RANGE_MONTHS: Record<
-  Exclude<RecurringExpenseRange, "all">,
-  number
-> = {
-  "6m": 6,
-  "1y": 12,
-  "2y": 24,
-  "5y": 60,
-};
-
-/**
- * Payments per six months for each frequency label. The thresholds were set
- * for the original six-month window; a wider window scales them by its length,
- * so a monthly bill reads MONTHLY over five years too rather than WEEKLY.
- */
-const FREQUENCY_PER_SIX_MONTHS: ReadonlyArray<
-  [number, RecurringExpenseFrequency]
-> = [
-  [24, "WEEKLY"],
-  [12, "BIWEEKLY"],
-  [5, "MONTHLY"],
-  [3, "OCCASIONAL"],
-];
-
-function classifyFrequency(
-  occurrences: number,
-  monthCount: number,
-): RecurringExpenseFrequency {
-  for (const [perSixMonths, frequency] of FREQUENCY_PER_SIX_MONTHS) {
-    // occurrences / monthCount >= perSixMonths / 6, in integers.
-    if (occurrences * 6 >= perSixMonths * monthCount) return frequency;
-  }
-  return "IRREGULAR";
-}
-
-const DAYS_PER_MONTH = 365.25 / 12;
-
-/** Months from one YYYY-MM-DD date to another, to the nearest month, at least 1. */
-function monthsBetween(startYmd: string, endYmd: string): number {
-  const toUtc = (ymd: string) => {
-    const [y, m, d] = ymd.split("-").map(Number);
-    return Date.UTC(y, m - 1, d);
-  };
-  const days = (toUtc(endYmd) - toUtc(startYmd)) / 86_400_000;
-  return Math.max(1, Math.round(days / DAYS_PER_MONTH));
-}
-
 @Injectable()
 export class TaxRecurringReportsService {
   constructor(
@@ -174,9 +123,14 @@ export class TaxRecurringReportsService {
     private currencyService: ReportCurrencyService,
   ) {}
 
+  /**
+   * The Tax Summary for tax year `year` (the calendar year it starts in), or
+   * for the one `today` falls in when `year` is omitted.
+   */
   async getTaxSummary(
     userId: string,
-    year: number,
+    year: number | undefined,
+    today: string = todayYMD(),
   ): Promise<TaxSummaryResponse> {
     const defaultCurrency =
       await this.currencyService.getDefaultCurrency(userId);
@@ -189,10 +143,13 @@ export class TaxRecurringReportsService {
     const preference = await withScopedDb(this.dataSource, (m) =>
       m.findOne(UserPreference, { where: { userId } }),
     );
-    const taxYear = taxYearRange(
-      year,
+    const start = [
       preference?.taxYearStartMonth,
       preference?.taxYearStartDay,
+    ] as const;
+    const taxYear = taxYearRange(
+      year ?? currentTaxYear(today, ...start),
+      ...start,
     );
     const { startDate, endDate } = taxYear;
 
@@ -298,213 +255,19 @@ export class TaxRecurringReportsService {
     const allRows: RawTaxRow[] = await withScopedDb(this.dataSource, (m) =>
       m.query(query, [userId, startDate, endDate, defaultCurrency]),
     );
-    // The legacy lists read what they always read: no transfer leg is income
-    // or an expense (INV-REPORT-003).
-    const rawResults = allRows.filter((row) => row.transfer_leg !== true);
-    const convertAny = await this.currencyService.buildConverter(
-      allRows,
-      defaultCurrency,
-    );
-    // A category nets its rows of both signs, so a category with a row no
-    // rate reaches on its date is left out whole: a debit kept beside a
-    // dropped refund would overstate it, or count it deductible.
-    const groupKey = (row: RawTaxRow) =>
-      `${row.category_id ?? ""}|${row.currency_code}`;
-    const rowAmount = (row: RawTaxRow) =>
-      toMoneyNumber(row.amount, MONEY_SCALE);
-    const convert = wholeGroups(rawResults, convertAny, groupKey, (row) => [
-      rowAmount(row),
-    ]);
-
     const categories = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Category).find({
-        where: { userId },
-      }),
+      m.getRepository(Category).find({ where: { userId } }),
     );
-    const categoryMap = new Map(categories.map((c) => [c.id, c]));
-
-    const taxDeductibleKeywords = [
-      "medical",
-      "health",
-      "dental",
-      "vision",
-      "prescription",
-      "pharmacy",
-      "donation",
-      "charity",
-      "charitable",
-      "education",
-      "tuition",
-      "school",
-      "course",
-      "training",
-      "childcare",
-      "daycare",
-      "moving",
-      "union",
-      "professional dues",
-      "rrsp",
-      "retirement",
-    ];
-
-    const matchesKeywords = (name: string): boolean => {
-      const lowerName = name.toLowerCase();
-      return taxDeductibleKeywords.some((keyword) =>
-        lowerName.includes(keyword),
-      );
-    };
-
-    const incomeBySource = new Map<string, FxAggregate>();
-    const deductibleExpenses = new Map<string, FxAggregate>();
-    const allExpensesByCategory = new Map<string, FxAggregate>();
-    const totalIncome = new FxAggregate();
-    const totalExpenses = new FxAggregate();
-    // A row with no rate into the reporting currency is unknown, never its
-    // unconverted figure (INV-FX-001): it is in no category list and no total,
-    // and its currency is named. A tax figure is withheld rather than shown
-    // short.
-    const gaps = new ConversionGaps();
-    // Netted per actual category (NULL kept apart by sign: it has no
-    // direction), so an income child and an expense child under one parent do
-    // not cancel; the display name only groups the classified results.
-    const netByCategory = new Map<
-      string,
-      {
-        name: string;
-        leafName: string;
-        categoryType?: CategoryType;
-        net: FxAggregate;
-      }
-    >();
-
-    rawResults.forEach((row) => {
-      const amount = convert(
-        // An aggregate in the row's own currency, read before conversion: a coin's
-        // sum keeps its stored 8 places (MONEY_SCALE, lossless; a fiat figure reads
-        // the same), so a 2,500-sat total is not rounded to zero before it is
-        // converted (INV-MONEY-001).
-        toMoneyNumber(row.amount, MONEY_SCALE),
-        row,
-      );
-      if (amount === null) {
-        gaps.record(
-          row.currency_code,
-          `${row.category_id ?? ""}|${row.currency_code}`,
-        );
-        return;
-      }
-      const category = row.category_id
-        ? categoryMap.get(row.category_id)
-        : null;
-      const parentCategory = category?.parentId
-        ? categoryMap.get(category.parentId)
-        : null;
-      const catName = parentCategory?.name || category?.name || "Uncategorized";
-
-      // Signed, so a refund lowers its category rather than reading as income
-      // (INV-REPORT-004).
-      const key =
-        row.category_id ?? (amount.value < 0 ? "null:spend" : "null:income");
-      const entry = netByCategory.get(key) ?? {
-        name: catName,
-        leafName: category?.name ?? catName,
-        categoryType: categoryTypeOfOrUndefined(category),
-        net: new FxAggregate(),
-      };
-      entry.net.addConverted(amount);
-      netByCategory.set(key, entry);
-    });
-
-    // Classify the leaf before grouping by its display parent. Only a missing
-    // classification falls back to the movement's sign.
-    const addTo = (
-      map: Map<string, FxAggregate>,
-      name: string,
-      net: FxAggregate,
-      spent: boolean,
-    ) => {
-      const sum = map.get(name) ?? new FxAggregate();
-      if (spent) sum.mergeNegated(net);
-      else sum.merge(net);
-      map.set(name, sum);
-    };
-    netByCategory.forEach(({ name: catName, leafName, categoryType, net }) => {
-      if (
-        categoryType === undefined ? net.sign > 0 : categoryType === "income"
-      ) {
-        totalIncome.merge(net);
-        addTo(incomeBySource, catName, net, false);
-      } else if (includesSpendingCategory(-net.sign, categoryType)) {
-        totalExpenses.mergeNegated(net);
-        addTo(allExpensesByCategory, catName, net, true);
-        if (matchesKeywords(catName) || matchesKeywords(leafName))
-          addTo(deductibleExpenses, catName, net, true);
-      }
-    });
-
-    const deductible = new FxAggregate();
-    for (const sum of deductibleExpenses.values()) deductible.merge(sum);
-    const knownIncome = totalIncome.knownSubtotalAt(places);
-    const knownExpenses = totalExpenses.knownSubtotalAt(places);
-    const knownDeductible = deductible.knownSubtotalAt(places);
-    const listOf = (map: Map<string, FxAggregate>) =>
-      Array.from(map.entries())
-        .map(([name, sum]) => ({ name, total: sum.knownSubtotalAt(places) }))
-        .sort((a, b) => b.total - a.total);
-
-    // Read before the tax sections name their own gaps: the legacy totals
-    // stay exactly what they were (task C1 removes them).
-    const totals = {
-      income: gaps.headline(knownIncome),
-      expenses: gaps.headline(knownExpenses),
-      deductible: gaps.headline(knownDeductible),
-      knownIncome,
-      knownExpenses,
-      knownDeductible,
-    };
-
-    const taxRows = allRows.filter(
-      (row) => categoryMap.get(row.category_id ?? "")?.taxInclude === true,
-    );
-    // The tax sections net a category's ordinary rows with its outgoing
-    // transfer legs, so its whole (category, currency) group is left out when
-    // any of them has no rate (INV-FX-001).
-    const convertTax = wholeGroups(taxRows, convertAny, groupKey, (row) => [
-      rowAmount(row),
-    ]);
-    const tax = await loadTaxSections(
+    const summary = await summarizeTaxRows(
       this.dataSource,
       userId,
-      taxRows,
-      categoryMap,
+      allRows,
+      new Map(categories.map((c) => [c.id, c])),
       defaultCurrency,
       places,
-      (row, amount) => convertTax(amount, row),
+      (rows) => this.currencyService.buildConverter(rows, defaultCurrency),
     );
-    // A group the tax sections left out is named, the transfer legs the
-    // legacy lists never read included.
-    for (const row of taxRows) {
-      if (convertTax(rowAmount(row), row) === null) {
-        gaps.record(row.currency_code, groupKey(row));
-      }
-    }
-
-    return {
-      incomeBySource: listOf(incomeBySource),
-      deductibleExpenses: listOf(deductibleExpenses),
-      allExpenses: listOf(allExpensesByCategory),
-      totals,
-      taxYear,
-      sections: tax.sections,
-      taxTotals: tax.taxTotals,
-      untrackedCategoryCount: untrackedCategoryCount(
-        rawResults.map((row) => ({ categoryId: row.category_id })),
-        categoryMap,
-      ),
-      currency: defaultCurrency,
-      missingCurrencies: gaps.missingCurrencies,
-      excludedCount: gaps.excludedCount,
-    };
+    return { taxYear, currency: defaultCurrency, ...summary };
   }
 
   async getRecurringExpenses(
@@ -519,13 +282,7 @@ export class TaxRecurringReportsService {
     const now = localDateForColumn(todayYMD());
     const endDate = formatDateYMDLocal(now);
     // `all` has no lower bound: $2 is NULL and the predicate always holds.
-    let startDate: string | null = null;
-    if (range !== "all") {
-      const windowStart = localDateForColumn(
-        addMonthsClamped(endDate, -RECURRING_RANGE_MONTHS[range]),
-      );
-      startDate = formatDateYMDLocal(windowStart);
-    }
+    const startDate = recurringWindowStart(range, endDate);
 
     // A foreign group is split by the day it was struck on so each part
     // converts at that day's rate; the occurrence threshold is still judged
@@ -668,22 +425,11 @@ export class TaxRecurringReportsService {
       }
     }
 
-    // The estimate is spread over the months the window actually holds: a
-    // preset never claims more months than the user's spending history has
-    // (five years over eight months of data would understate it sevenfold),
-    // and `all` spans exactly that history.
-    const historyStart = rawResults[0]?.history_start ?? null;
-    const historyMonths =
-      historyStart !== null ? monthsBetween(historyStart, endDate) : null;
-    let monthCount: number;
-    if (range === "all") {
-      monthCount = historyMonths ?? 1;
-    } else {
-      monthCount = Math.min(
-        RECURRING_RANGE_MONTHS[range],
-        historyMonths ?? RECURRING_RANGE_MONTHS[range],
-      );
-    }
+    const monthCount = recurringMonthCount(
+      range,
+      rawResults[0]?.history_start ?? null,
+      endDate,
+    );
 
     const data: RecurringExpenseItem[] = Array.from(payeeMerged.values())
       .map((row) => {

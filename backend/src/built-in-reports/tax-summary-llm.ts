@@ -1,0 +1,217 @@
+import { treatmentTakesPercentage } from "../categories/category-tax.types";
+import type {
+  TaxSummaryCategory,
+  TaxSummaryResponse,
+  TaxSummaryTotals,
+  TaxYearRange,
+} from "./dto/tax-summary.dto";
+
+/**
+ * The Tax Summary as a model reads it (`generate_report` type `tax_summary`,
+ * on the AI Assistant and the MCP server alike): the REST response's figures
+ * without its ids and duplicated coverage, and at most
+ * {@link TAX_SUMMARY_LLM_MAX_CATEGORIES} category rows.
+ *
+ * A subtotal is not a total: a `total` or `claimable` stays `null` when any of
+ * its components could not be converted, and the part that did rides beside it
+ * as `knownTotal` / `knownClaimable`, only then. `claimable` is given only in
+ * the sections whose categories can carry a percentage (DEDUCTIBLE, CREDIT);
+ * elsewhere it equals the total.
+ */
+
+/** Category rows a model is sent; the largest by amount are kept. */
+export const TAX_SUMMARY_LLM_MAX_CATEGORIES = 60;
+
+interface Figures {
+  total: number | null;
+  knownTotal: number;
+  claimable: number | null;
+  knownClaimable: number;
+}
+
+export interface LlmTaxFigures {
+  total: number | null;
+  knownTotal?: number;
+  claimable?: number | null;
+  knownClaimable?: number;
+}
+
+export interface LlmTaxCategory extends LlmTaxFigures {
+  name: string;
+  percentage?: number;
+  transactionCount: number;
+  withAttachmentCount: number;
+  missingCurrencies?: string[];
+}
+
+export interface LlmTaxLine extends LlmTaxFigures {
+  lineNumber: string | null;
+  lineName: string | null;
+  transactionCount: number;
+  withAttachmentCount: number;
+  categories: LlmTaxCategory[];
+  omittedCategories?: number;
+}
+
+export interface LlmTaxForm extends LlmTaxFigures {
+  formName: string | null;
+  copy?: string;
+  lines: LlmTaxLine[];
+  omittedCategories?: number;
+}
+
+export interface LlmTaxSection extends LlmTaxFigures {
+  treatment: string;
+  forms: LlmTaxForm[];
+  omittedCategories?: number;
+}
+
+export interface LlmTaxSummary {
+  taxYear: TaxYearRange;
+  currency: string;
+  /** False while any figure below left a group out for a missing rate. */
+  fxComplete: boolean;
+  missingCurrencies: string[];
+  totals: Record<keyof TaxSummaryTotals, number | null>;
+  /** The converted part of each total, present only while `fxComplete` is false. */
+  knownSubtotals?: Record<keyof TaxSummaryTotals, number>;
+  sections: LlmTaxSection[];
+  untrackedCategoryCount: number;
+  categoryCount: number;
+  truncated: boolean;
+  omittedCategories?: number;
+}
+
+function figures(node: Figures, withClaimable: boolean): LlmTaxFigures {
+  return {
+    total: node.total,
+    ...(node.total === null ? { knownTotal: node.knownTotal } : {}),
+    ...(withClaimable
+      ? {
+          claimable: node.claimable,
+          ...(node.claimable === null
+            ? { knownClaimable: node.knownClaimable }
+            : {}),
+        }
+      : {}),
+  };
+}
+
+function omitted(count: number): { omittedCategories?: number } {
+  return count > 0 ? { omittedCategories: count } : {};
+}
+
+/**
+ * The categories a model is sent: every one while they fit, else the
+ * `max` largest by the absolute amount that converted, ties in report order.
+ */
+function keptCategories(
+  response: TaxSummaryResponse,
+  max: number,
+): ReadonlySet<TaxSummaryCategory> {
+  const all = response.sections.flatMap((section) =>
+    section.forms.flatMap((form) =>
+      form.lines.flatMap((line) => line.categories),
+    ),
+  );
+  if (all.length <= max) return new Set(all);
+  const ranked = all
+    .map((category, index) => ({ category, index }))
+    .sort(
+      (a, b) =>
+        Math.abs(b.category.knownTotal) - Math.abs(a.category.knownTotal) ||
+        a.index - b.index,
+    );
+  return new Set(ranked.slice(0, max).map(({ category }) => category));
+}
+
+export function toLlmTaxSummary(
+  response: TaxSummaryResponse,
+  max: number = TAX_SUMMARY_LLM_MAX_CATEGORIES,
+): LlmTaxSummary {
+  const kept = keptCategories(response, max);
+  let categoryCount = 0;
+
+  const sections = response.sections.map((section): LlmTaxSection => {
+    const claim = treatmentTakesPercentage(section.treatment);
+    let sectionOmitted = 0;
+    const forms = section.forms.flatMap((form): LlmTaxForm[] => {
+      let formOmitted = 0;
+      const lines = form.lines.flatMap((line): LlmTaxLine[] => {
+        categoryCount += line.categories.length;
+        const categories = line.categories
+          .filter((category) => kept.has(category))
+          .map((category): LlmTaxCategory => ({
+            name: category.name,
+            ...figures(category, claim),
+            ...(category.percentage !== null
+              ? { percentage: category.percentage }
+              : {}),
+            transactionCount: category.transactionCount,
+            withAttachmentCount: category.withAttachmentCount,
+            ...(category.missingCurrencies.length > 0
+              ? { missingCurrencies: category.missingCurrencies }
+              : {}),
+          }));
+        const lineOmitted = line.categories.length - categories.length;
+        formOmitted += lineOmitted;
+        if (categories.length === 0) return [];
+        return [
+          {
+            lineNumber: line.lineNumber,
+            lineName: line.lineName,
+            ...figures(line, claim),
+            transactionCount: line.transactionCount,
+            withAttachmentCount: line.withAttachmentCount,
+            categories,
+            ...omitted(lineOmitted),
+          },
+        ];
+      });
+      sectionOmitted += formOmitted;
+      if (lines.length === 0) return [];
+      return [
+        {
+          formName: form.formName,
+          ...(form.copy !== null ? { copy: form.copy } : {}),
+          ...figures(form, claim),
+          lines,
+          ...omitted(formOmitted),
+        },
+      ];
+    });
+    return {
+      treatment: section.treatment,
+      ...figures(section, claim),
+      forms,
+      ...omitted(sectionOmitted),
+    };
+  });
+
+  const keys = Object.keys(response.totals) as (keyof TaxSummaryTotals)[];
+  const totals = Object.fromEntries(
+    keys.map((key) => [key, response.totals[key].headline]),
+  ) as LlmTaxSummary["totals"];
+  const fxComplete = response.excludedCount === 0;
+  const omittedCount = categoryCount - kept.size;
+
+  return {
+    taxYear: response.taxYear,
+    currency: response.currency,
+    fxComplete,
+    missingCurrencies: response.missingCurrencies,
+    totals,
+    ...(fxComplete
+      ? {}
+      : {
+          knownSubtotals: Object.fromEntries(
+            keys.map((key) => [key, response.totals[key].known]),
+          ) as LlmTaxSummary["knownSubtotals"],
+        }),
+    sections,
+    untrackedCategoryCount: response.untrackedCategoryCount,
+    categoryCount,
+    truncated: omittedCount > 0,
+    ...omitted(omittedCount),
+  };
+}

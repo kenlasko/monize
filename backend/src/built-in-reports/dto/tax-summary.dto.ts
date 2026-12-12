@@ -1,29 +1,5 @@
 import type { TaxTreatment } from "../../categories/category-tax.types";
 
-export class CategoryTotal {
-  name: string;
-  total: number;
-}
-
-/**
- * Totals in {@link TaxSummaryResponse.currency}. Each is `null` when any row
- * could not be converted -- a missing rate makes a tax total unknowable, never
- * smaller. The `known*` fields carry the part that did convert and are never to
- * be shown under a "Total" caption while the field above is `null`.
- *
- * Legacy: computed from the category-name keyword list until task C1 of
- * docs/future-plans/category-tax-groups.md removes it with the fields beside
- * it. The tax-included figures are {@link TaxSummaryResponse.taxTotals}.
- */
-export class TaxTotals {
-  income: number | null;
-  expenses: number | null;
-  deductible: number | null;
-  knownIncome: number;
-  knownExpenses: number;
-  knownDeductible: number;
-}
-
 /**
  * The tax year a summary covers (docs/future-plans/category-tax-groups.md
  * section 4): from the user's start month and day in `year` up to the day
@@ -119,14 +95,19 @@ export class TaxSummarySection {
   forms: TaxSummaryForm[];
 }
 
-/** A headline figure and the part of it that converted, like {@link TaxTotals}. */
+/**
+ * A headline figure in {@link TaxSummaryResponse.currency}, `null` when any
+ * component could not be converted (a missing rate makes a tax total
+ * unknowable, never smaller), and `known`, the part that did convert, never
+ * shown under a "Total" caption while `headline` is `null`.
+ */
 export class TaxTotalFigure {
   headline: number | null;
   known: number;
 }
 
 /** The tax-included totals per treatment (section 8.3 `totals`). */
-export class TaxSummaryTaxTotals {
+export class TaxSummaryTotals {
   taxableIncome: TaxTotalFigure;
   nonTaxableIncome: TaxTotalFigure;
   deductible: TaxTotalFigure;
@@ -137,15 +118,6 @@ export class TaxSummaryTaxTotals {
 }
 
 export class TaxSummaryResponse {
-  /** Legacy, keyword-based (task C1 removes it). */
-  incomeBySource: CategoryTotal[];
-  /** Legacy, keyword-based (task C1 removes it). */
-  deductibleExpenses: CategoryTotal[];
-  /** Legacy, keyword-based (task C1 removes it). */
-  allExpenses: CategoryTotal[];
-  /** Legacy, keyword-based (task C1 removes it). */
-  totals: TaxTotals;
-
   taxYear: TaxYearRange;
 
   /**
@@ -154,24 +126,21 @@ export class TaxSummaryResponse {
    */
   sections: TaxSummarySection[];
 
-  /**
-   * The section 8.3 `totals`, named apart because `totals` still carries the
-   * legacy keyword figures until task C1.
-   */
-  taxTotals: TaxSummaryTaxTotals;
+  /** The section 8.3 `totals`. */
+  totals: TaxSummaryTotals;
 
   /** Income and expense categories with activity in the year that are not tax-included. */
   untrackedCategoryCount: number;
 
-  /**
-   * Reporting currency every figure above is expressed in. The category lists
-   * hold only the rows that converted when `missingCurrencies` is non-empty.
-   */
+  /** Reporting currency every figure above is expressed in. */
   currency: string;
 
-  /** Source currencies with no usable rate into {@link currency}. */
+  /**
+   * Source currencies of the tax-included categories with no usable rate into
+   * {@link currency}; a category not on the report withholds nothing.
+   */
   missingCurrencies: string[];
 
-  /** How many rows were left out because their currency had no rate. */
+  /** How many (category, currency) groups were left out for want of a rate. */
   excludedCount: number;
 }

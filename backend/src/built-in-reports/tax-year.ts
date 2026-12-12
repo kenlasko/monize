@@ -46,3 +46,24 @@ export function taxYearRange(
     endDate: addDaysYMD(startOf(year + 1, month, day), -1),
   };
 }
+
+/**
+ * The tax year `todayYmd` falls in, for a year starting on `startMonth` /
+ * `startDay`: its calendar year once that year's start (the day clamped) has
+ * come, else the year before. A year starting 6 April holds 5 April 2027 in
+ * tax year 2026. The frontend's `currentTaxYear` (`frontend/src/lib/tax-summary.ts`)
+ * answers the same for the report's picker.
+ */
+export function currentTaxYear(
+  todayYmd: string,
+  startMonth?: number | null,
+  startDay?: number | null,
+): number {
+  const year = Number(todayYmd.slice(0, 4));
+  const start = startOf(
+    year,
+    startPart(startMonth, 12, 1),
+    startPart(startDay, 31, 1),
+  );
+  return todayYmd >= start ? year : year - 1;
+}

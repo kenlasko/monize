@@ -24,6 +24,7 @@ describe("McpReportsTools", () => {
       getIncomeBySource: jest.fn(),
       getMonthlyComparison: jest.fn(),
       getSpendingAnomalies: jest.fn(),
+      getLlmTaxSummary: jest.fn(),
     };
     netWorthService = {
       getLlmHistory: jest.fn(),
@@ -58,6 +59,7 @@ describe("McpReportsTools", () => {
     "spending_anomalies",
     "month_comparison",
     "net_worth_history",
+    "tax_summary",
   ])(
     "discloses shared review for %s, including array results",
     async (type) => {
@@ -458,6 +460,84 @@ describe("McpReportsTools", () => {
           ctx,
         );
         expect(result.isError).toBe(true);
+      });
+    });
+
+    describe("type: tax_summary", () => {
+      const withheld = {
+        taxYear: {
+          year: 2025,
+          label: "2025-2026",
+          startDate: "2025-04-06",
+          endDate: "2026-04-05",
+        },
+        currency: "CAD",
+        fxComplete: false,
+        missingCurrencies: ["EUR"],
+        totals: { deductible: null, taxPaid: 120 },
+        knownSubtotals: { deductible: 400, taxPaid: 120 },
+        sections: [
+          { treatment: "DEDUCTIBLE", total: null, knownTotal: 400, forms: [] },
+        ],
+        untrackedCategoryCount: 2,
+        categoryCount: 3,
+        truncated: false,
+      };
+
+      it("passes the year and the user's day through, and the withheld total unchanged (INV-FX-001)", async () => {
+        // 12:00 UTC on 2026-11-27 is already 2026-11-28 in Kiritimati.
+        jest.useFakeTimers({ now: new Date("2026-11-27T12:00:00Z") });
+        try {
+          ctx.setUser({ userId: "u1", scopes: "read" });
+          reportsService.getLlmTaxSummary.mockResolvedValue(withheld);
+          const result = await requestContextStorage.run(
+            { userId: "u1", timezone: "Pacific/Kiritimati" },
+            () =>
+              handlers["generate_report"](
+                { type: "tax_summary", year: 2025 },
+                ctx,
+              ),
+          );
+          expect(reportsService.getLlmTaxSummary).toHaveBeenCalledWith(
+            "u1",
+            2025,
+            "2026-11-28",
+          );
+          expect(result.structuredContent).toEqual(withheld);
+        } finally {
+          jest.useRealTimers();
+        }
+      });
+
+      it("leaves the year to the domain service when omitted", async () => {
+        ctx.setUser({ userId: "u1", scopes: "read" });
+        reportsService.getLlmTaxSummary.mockResolvedValue(withheld);
+        await handlers["generate_report"]({ type: "tax_summary" }, ctx);
+        expect(reportsService.getLlmTaxSummary).toHaveBeenCalledWith(
+          "u1",
+          undefined,
+          expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        );
+      });
+
+      it("refuses category groups rather than ignoring them", async () => {
+        ctx.setUser({ userId: "u1", scopes: "read" });
+        const result = await handlers["generate_report"](
+          { type: "tax_summary", categoryGroups: ["Essentials"] },
+          ctx,
+        );
+        expect(result.isError).toBe(true);
+        expect(reportsService.getLlmTaxSummary).not.toHaveBeenCalled();
+      });
+
+      it("requires read scope", async () => {
+        ctx.setUser({ userId: "u1", scopes: "write" });
+        const result = await handlers["generate_report"](
+          { type: "tax_summary" },
+          ctx,
+        );
+        expect(result.isError).toBe(true);
+        expect(reportsService.getLlmTaxSummary).not.toHaveBeenCalled();
       });
     });
   });

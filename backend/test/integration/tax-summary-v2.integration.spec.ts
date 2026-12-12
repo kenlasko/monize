@@ -204,7 +204,7 @@ describe("Tax Summary v2 (integration)", () => {
       endDate: "2026-04-05",
     });
     expect(section(result, "CREDIT")).toMatchObject({ total: 120 });
-    expect(result.totals.expenses).toBe(120);
+    expect(result.totals.credit).toEqual({ headline: 120, known: 120 });
   });
 
   it("counts a transfer once, on its outgoing leg, whole or as a split line (CT-7)", async () => {
@@ -246,12 +246,10 @@ describe("Tax Summary v2 (integration)", () => {
       withAttachmentCount: 0,
     });
     expect(section(result, "CREDIT")).toMatchObject({ total: 100 });
-    expect(result.taxTotals.deductible).toEqual({
+    expect(result.totals.deductible).toEqual({
       headline: 5200,
       known: 5200,
     });
-    // A transfer is never income or an expense in the legacy lists.
-    expect(result.totals).toMatchObject({ income: 0, expenses: 100 });
   });
 
   it("leaves a VOID row out", async () => {

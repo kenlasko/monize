@@ -123,7 +123,7 @@ function TaxTotalTile({
 
 function TaxSummaryBody({ response }: { response: TaxSummaryResponse }) {
   const t = useTranslations('reports');
-  const { taxTotals, taxYear, currency } = response;
+  const { totals, taxYear, currency } = response;
 
   if (response.sections.length === 0) {
     return (
@@ -152,33 +152,33 @@ function TaxSummaryBody({ response }: { response: TaxSummaryResponse }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <TaxTotalTile
           label={t('taxSummary.tiles.taxableIncome')}
-          figure={taxTotals.taxableIncome}
+          figure={totals.taxableIncome}
           response={response}
           className="text-green-600 dark:text-green-400"
         />
         <TaxTotalTile
           label={t('taxSummary.tiles.nonTaxableIncome')}
-          figure={taxTotals.nonTaxableIncome}
+          figure={totals.nonTaxableIncome}
           response={response}
           className="text-gray-700 dark:text-gray-300"
         />
         <TaxTotalTile
           label={t('taxSummary.tiles.deductible')}
-          figure={taxTotals.deductibleClaimable}
-          of={taxTotals.deductible}
+          figure={totals.deductibleClaimable}
+          of={totals.deductible}
           response={response}
           className="text-blue-600 dark:text-blue-400"
         />
         <TaxTotalTile
           label={t('taxSummary.tiles.credit')}
-          figure={taxTotals.creditClaimable}
-          of={taxTotals.credit}
+          figure={totals.creditClaimable}
+          of={totals.credit}
           response={response}
           className="text-purple-600 dark:text-purple-400"
         />
         <TaxTotalTile
           label={t('taxSummary.tiles.taxPaid')}
-          figure={taxTotals.taxPaid}
+          figure={totals.taxPaid}
           response={response}
           className="text-red-600 dark:text-red-400"
         />
