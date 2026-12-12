@@ -1,11 +1,17 @@
 import { getRequestContext } from "../../common/request-context";
-import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  Logger,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHash } from "crypto";
 import {
   AiActionsService,
   AI_ACTION_CLAIM_PURPOSE,
+  describeValidationFailure,
 } from "./ai-actions.service";
+import { ValidationError } from "class-validator";
 import { PostCommitFailure } from "../../common/post-commit-failure";
 import { AiActionSigningService } from "./ai-action-signing.service";
 import { AiWriteLimiter, AI_DAILY_WRITE_LIMIT } from "./ai-write-limiter";
@@ -1239,6 +1245,28 @@ describe("AiActionsService", () => {
       type: "create_investment_transaction",
       id: "inv-tx-new",
     });
+  });
+
+  it("logs which field and constraint refused a confirmed descriptor, never its value (#3005)", async () => {
+    const warn = jest
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
+    try {
+      await expect(
+        service.confirm(
+          USER,
+          dtoFor(createInvestmentDescriptor({ exchangeRate: 1 / 0.24886 })),
+        ),
+      ).rejects.toThrow("This action could not be confirmed.");
+      expect(investments.create).not.toHaveBeenCalled();
+      const line = warn.mock.calls
+        .map((call) => String(call[0]))
+        .find((message) => message.includes("CreateInvestmentTransactionDto"));
+      expect(line).toContain("exchangeRate: hasFxRatePlaces");
+      expect(line).not.toContain("4.0183");
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   describe("charge lines and the income category (docs/specs/investment-charges.md section 7.4)", () => {
@@ -3045,5 +3073,39 @@ describe("AiActionsService", () => {
       expect(result.count).toBe(0);
       expect(result.skipped).toHaveLength(1);
     });
+  });
+});
+
+describe("describeValidationFailure", () => {
+  const error = (
+    property: string,
+    constraints?: Record<string, string>,
+    children: ValidationError[] = [],
+  ): ValidationError =>
+    Object.assign(new ValidationError(), {
+      property,
+      value: "secret-value",
+      constraints,
+      children,
+    });
+
+  it("names each failing property and constraint, nested children by path, never a value", () => {
+    const text = describeValidationFailure([
+      error("exchangeRate", { hasFxRatePlaces: "too many places" }),
+      error("charges", undefined, [
+        error("0", undefined, [error("amount", { isNumber: "x", min: "y" })]),
+      ]),
+    ]);
+    expect(text).toBe(
+      "exchangeRate: hasFxRatePlaces; charges.0.amount: isNumber, min",
+    );
+    expect(text).not.toContain("secret-value");
+  });
+
+  it("says the failure is unknown when the rejection is not a list of validation errors", () => {
+    expect(describeValidationFailure(new Error("boom"))).toBe(
+      "unknown validation failure",
+    );
+    expect(describeValidationFailure([])).toBe("unknown validation failure");
   });
 });
