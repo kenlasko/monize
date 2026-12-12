@@ -38,6 +38,7 @@ import { getNextScheduled } from '@/lib/scheduled-utils';
 import { buildCategoryColorMap,
   buildCategoryIconMap, buildCategoryLabelMap } from '@/lib/categoryUtils';
 import { getErrorMessage } from '@/lib/errors';
+import { isPayeeAbbreviationTaken } from '@/lib/payee-abbreviations';
 import { createLogger } from '@/lib/logger';
 import {
   buildDisplayCurrencyStrategy,
@@ -496,7 +497,10 @@ function PayeeDetailContent() {
         close();
         await loadData();
       } catch (err) {
-        toast.error(getErrorMessage(err, tp('page.toasts.updateFailed')));
+        // The form shows a taken abbreviation on its own field.
+        if (!isPayeeAbbreviationTaken(err)) {
+          toast.error(getErrorMessage(err, tp('page.toasts.updateFailed')));
+        }
         // Rethrown so the form keeps the user's input and its error state.
         throw err;
       }

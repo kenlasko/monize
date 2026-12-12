@@ -635,7 +635,8 @@ export function Combobox({
                     )}>
                       {option.label}
                     </span>
-                    <span className="shrink-0 text-xs text-gray-400 dark:text-gray-500">
+                    {/* A payee may hold ten codes: capped so the name stays readable. */}
+                    <span className="max-w-[40%] shrink-0 truncate text-xs text-gray-400 dark:text-gray-500">
                       {abbreviationsOf(option).join(', ')}
                     </span>
                   </div>

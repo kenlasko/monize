@@ -1,3 +1,5 @@
+import { getErrorCode } from '@/lib/errors';
+
 /** The most abbreviations one payee holds, as the backend caps it. */
 export const PAYEE_ABBREVIATIONS_MAX = 10;
 
@@ -6,6 +8,22 @@ export const ABBREVIATION_MAX_LENGTH = 20;
 
 /** The stable code the backend sends when a payee's abbreviation is taken. */
 export const PAYEE_ABBREVIATION_TAKEN = 'PAYEE_ABBREVIATION_TAKEN';
+
+/**
+ * Whether a failed payee save was refused for an abbreviation another payee
+ * or a category holds, matched on its error code rather than the translated
+ * message. The payee form shows it on its Abbreviations field, so a page must
+ * not also toast it.
+ */
+export function isPayeeAbbreviationTaken(error: unknown): boolean {
+  return getErrorCode(error) === PAYEE_ABBREVIATION_TAKEN;
+}
+
+/** The server's message for a refusal, when it sent one. */
+export function refusalMessage(error: unknown): string | undefined {
+  const message = (error as { response?: { data?: { message?: unknown } } } | null)?.response?.data?.message;
+  return typeof message === 'string' ? message : undefined;
+}
 
 /**
  * The payee form's comma-separated abbreviations as the list the API takes:

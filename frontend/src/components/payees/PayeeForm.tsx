@@ -41,7 +41,9 @@ import {
   ABBREVIATION_MAX_LENGTH,
   PAYEE_ABBREVIATIONS_MAX,
   formatAbbreviationList,
+  isPayeeAbbreviationTaken,
   parseAbbreviationList,
+  refusalMessage,
 } from '@/lib/payee-abbreviations';
 
 /**
@@ -194,6 +196,7 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
     register,
     handleSubmit,
     setValue,
+    setError,
     getValues,
     subscribe,
     formState: { errors, isSubmitting, isDirty },
@@ -410,7 +413,7 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
     [nameField, payee, lookupEnabled, lookupAvailable, runLookup],
   );
 
-  const handleFormSubmit = useCallback((data: PayeeFormData) => {
+  const handleFormSubmit = useCallback(async (data: PayeeFormData) => {
     const submitData: PayeeFormSubmitData = {
       ...data,
       abbreviations: parseAbbreviationList(data.abbreviations),
@@ -423,8 +426,21 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
     if (payee && data.defaultCategoryId && applyMode !== 'none') {
       submitData.applyCategoryToTransactions = applyMode;
     }
-    return onSubmit(submitData);
-  }, [payee, onSubmit, applyMode]);
+    try {
+      await onSubmit(submitData);
+    } catch (error) {
+      // A taken abbreviation (409) is shown on its field and handled here;
+      // any other error propagates so the page keeps the form open.
+      if (isPayeeAbbreviationTaken(error)) {
+        setError('abbreviations', {
+          type: 'server',
+          message: refusalMessage(error) ?? t('form.abbreviationsTaken'),
+        });
+        return;
+      }
+      throw error;
+    }
+  }, [payee, onSubmit, applyMode, setError, t]);
 
   const onFormSubmit = useCallback((e?: React.BaseSyntheticEvent) => {
     handleSubmit(handleFormSubmit)(e);

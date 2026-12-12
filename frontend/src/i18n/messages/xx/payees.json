@@ -89,6 +89,7 @@
     "nameLabel": "[XX-Payee Name-XX]",
     "abbreviationsLabel": "[XX-Abbreviations (optional)-XX]",
     "abbreviationsPlaceholder": "[XX-hd, depot-XX]",
+    "abbreviationsTaken": "[XX-Another payee or a category already uses one of these abbreviations-XX]",
     "abbreviationsHelp": "[XX-Short codes that bring up this payee when typed in a transaction or Quick Add. Separate them with commas; each must be unique across your payees and categories.-XX]",
     "categoryLabel": "[XX-Default Category-XX]",
     "notesLabel": "[XX-Notes (optional)-XX]",

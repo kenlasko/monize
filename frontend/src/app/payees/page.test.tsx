@@ -76,7 +76,8 @@ vi.mock('@/lib/auth', () => ({
   },
 }));
 
-vi.mock('@/lib/errors', () => ({
+vi.mock('@/lib/errors', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/errors')>()),
   getErrorMessage: (_error: any, fallback: string) => fallback,
 }));
 
@@ -811,6 +812,19 @@ describe('PayeesPage', () => {
         expect(toast.error).toHaveBeenCalledWith('Failed to update payee');
       });
     });
+  });
+
+  it('leaves a taken abbreviation to the form instead of toasting it', async () => {
+    mockCreatePayee.mockRejectedValueOnce({
+      response: { data: { errorCode: 'PAYEE_ABBREVIATION_TAKEN', message: 'taken' } },
+    });
+    render(<PayeesPage />);
+    await waitFor(() => expect(screen.getByText('+ New Payee')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByText('+ New Payee')); });
+    await waitFor(() => expect(screen.getByTestId('submit-form')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByTestId('submit-form')); });
+    expect(mockCreatePayee).toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   describe('Reactivation and Merge', () => {

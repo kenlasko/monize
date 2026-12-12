@@ -166,6 +166,29 @@ describe('PayeeForm', () => {
       });
       expect(submit).toHaveBeenCalledWith(expect.objectContaining({ abbreviations: [] }));
     });
+
+    it('shows a taken abbreviation on its field, with the server message naming the holder', async () => {
+      const refusal = Object.assign(new Error('409'), {
+        response: {
+          data: {
+            errorCode: 'PAYEE_ABBREVIATION_TAKEN',
+            message: 'The abbreviation "gr" is already used by the category Groceries',
+          },
+        },
+      });
+      const submit = vi.fn().mockRejectedValue(refusal);
+      render(<PayeeForm categories={categories} onSubmit={submit} onCancel={onCancel} />);
+
+      fireEvent.change(screen.getByLabelText('Payee Name'), { target: { value: 'Grocer' } });
+      fireEvent.change(screen.getByLabelText('Abbreviations (optional)'), { target: { value: 'gr' } });
+      await act(async () => {
+        fireEvent.click(screen.getByText('Create Payee'));
+      });
+
+      expect(
+        await screen.findByText('The abbreviation "gr" is already used by the category Groceries'),
+      ).toBeInTheDocument();
+    });
   });
 
   it('renders alias manager when creating a new payee', () => {
