@@ -13,11 +13,17 @@ touches:
   - frontend/src/components/securities/SecurityForm.tsx
   - frontend/src/app/ui-styles-reports.css
   - frontend/src/components/reports/TaxSummaryReport.tsx
+  - frontend/src/components/ui/Combobox.tsx
+  - frontend/src/components/transactions/NormalTransactionFields.tsx
+  - frontend/src/components/categories/CategoryGroupSelect.tsx
+  - frontend/src/components/categories/NewCategoryGroupModal.tsx
+  - frontend/src/components/ui/Input.tsx
 ---
 
 ## Decided
 Ken wants every single on/off setting in a form or dialog drawn as the app's toggle switch (slider), "as with everywhere else". He asked for the category form's "Include on tax reports" and "Apply to N subcategories" checkboxes to become switches. Keep the visible text label beside the switch, wrapped in a `<label>`, so clicking the text still flips it.
 The Tax Summary's "For Reference Only" note had the summary-tile marker on it, so in the Folio and Pebble styles its description was drawn as a big stat figure (about 1.6 to 1.9rem). The fix was to take the marker off and make the note a plain compact amber box, not to add a style override.
+In the category modal, the group picker's "Create <name>" row looked missing: the dropdown was drawn inside the modal's scrolling body, so it opened below the visible area. Ken read that as the picker not following the payee convention (type an unknown name, get offered to create it, click and it exists). The fix was to portal the dropdown the way the payee field does, and to make the Create row create the group directly rather than open a modal. A separate "New group" link opens a modal for a name plus a description.
 
 ## Watch out
 The switch is a button with role="switch" and aria-checked, not an `<input type="checkbox">`. Unit tests should find it with getByRole('switch', { name }) and check aria-checked. Playwright's toBeChecked() and getByLabel() still work on it.
@@ -26,3 +32,7 @@ In the code: frontend/src/components/ui/ToggleSwitch.tsx (pass `label` for aria-
 The marker styles by position: the first plain-text child is the small label and the second child is the large figure. Any notice, disclaimer or hint box that carries it will have its second paragraph blown up in Folio and Pebble, while the default style looks fine. So check a report in all three styles, not just the default.
 
 In the code: class ui-rep-tile, rules in frontend/src/app/ui-styles-reports.css (`.ui-rep-tile > :is(div, p):nth-child(2)`); the note in frontend/src/components/reports/TaxSummaryReport.tsx; TaxSummaryReport.test.tsx asserts the note does not carry the class.
+Two fields with the same label share one DOM id, because the shared Input builds its id from the label text when none is given. A nested modal with a "Description (optional)" field over the category form's own one made the label point at the wrong input; tests fail with "element associated with this label is non-labellable". Pass an explicit id (useId) in a nested form.
+A form inside a portalled modal still bubbles its React submit up to the outer form in the component tree; stop propagation in the inner submit.
+
+In the code: Combobox `usePortal` (frontend/src/components/ui/Combobox.tsx), payee example in frontend/src/components/transactions/NormalTransactionFields.tsx; group picker frontend/src/components/categories/CategoryGroupSelect.tsx; modal frontend/src/components/categories/NewCategoryGroupModal.tsx; Input id rule in frontend/src/components/ui/Input.tsx.

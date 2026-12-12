@@ -218,6 +218,7 @@ export function CategoryTaxFields({
             disabled={disabled}
             allowCustomValue
             valueIsId
+            usePortal
           />
 
           <Combobox
@@ -231,6 +232,7 @@ export function CategoryTaxFields({
             disabled={disabled || !formId}
             allowCustomValue
             valueIsId
+            usePortal
           />
         </div>
 

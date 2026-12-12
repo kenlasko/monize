@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act, waitFor } from '@/test/render';
+import { render, screen, fireEvent, act, waitFor, within } from '@/test/render';
 import { CategoryForm } from './CategoryForm';
 import { categoryGroupsApi } from '@/lib/category-groups';
 import { taxFormsApi } from '@/lib/tax-forms';
@@ -513,7 +513,9 @@ describe('CategoryForm automatic sign', () => {
         await act(async () => { fireEvent.change(input, { target: { value: text } }); });
         await act(async () => { fireEvent.click(screen.getByText(`Create "${text}"`)); });
       };
+      // A typed group is created from the Create row at once, as a payee is.
       await create('No group', 'Home');
+      expect(screen.queryByRole('dialog', { name: 'New category group' })).not.toBeInTheDocument();
       await create('Search forms and lines, or type a new form', 'Form 9');
       await create('Search lines, or type a new line', 'Line 9');
 
@@ -529,7 +531,54 @@ describe('CategoryForm automatic sign', () => {
       const child = base({ id: 'c2', name: 'Rent', parentId: 'p1' });
       await renderEdit(child, [parent, child]);
       expect(screen.getByText('Inherited from parent: Housing')).toBeInTheDocument();
-      expect(screen.getByText('Inherited from parent: Necessary')).toBeInTheDocument();
+      const mark = screen.getByLabelText('Mark as (budgeting and trending)') as HTMLSelectElement;
+      expect(mark.value).toBe('');
+      expect(mark.selectedOptions[0].textContent).toBe('Necessary (inherited from parent)');
+      expect(screen.getByText('Inherited from Home. Choose another mark to override it.')).toBeInTheDocument();
+      await act(async () => { fireEvent.change(mark, { target: { value: 'WANT' } }); });
+      expect(
+        screen.getByText('Choose "Necessary (inherited from parent)" to use the mark of Home again.'),
+      ).toBeInTheDocument();
+    });
+
+    it('keeps the plain inherit option when the parent has no mark', async () => {
+      const parent = base({ id: 'p1', name: 'Home' });
+      const child = base({ id: 'c2', name: 'Rent', parentId: 'p1' });
+      await renderEdit(child, [parent, child]);
+      const mark = screen.getByLabelText('Mark as (budgeting and trending)') as HTMLSelectElement;
+      expect(mark.selectedOptions[0].textContent).toBe('Inherit from parent');
+      expect(screen.queryByText(/Choose another mark/)).not.toBeInTheDocument();
+    });
+
+    it('creates a group with a description from the New group modal', async () => {
+      vi.mocked(categoryGroupsApi.create).mockResolvedValue({ id: 'g8', name: 'Pets', description: 'Animals', createdAt: '', categoryCount: 0, customReportCount: 0 });
+      const onSubmit = await renderEdit(base());
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'New group' })); });
+      const dialog = screen.getByRole('dialog', { name: 'New category group' });
+      await act(async () => { fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Pets' } }); });
+      await act(async () => {
+        fireEvent.change(within(dialog).getByLabelText('Description (optional)'), { target: { value: 'Animals' } });
+      });
+      await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Create group' })); });
+      expect(categoryGroupsApi.create).toHaveBeenCalledWith({ name: 'Pets', description: 'Animals' });
+      // Its submit does not reach the category form around it.
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog', { name: 'New category group' })).not.toBeInTheDocument();
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit)).toMatchObject({ categoryGroupId: 'g8' });
+    });
+
+    it('opens the new group modal from its link, requires a name and cancels cleanly', async () => {
+      const onSubmit = await renderEdit(base());
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'New group' })); });
+      const dialog = screen.getByRole('dialog', { name: 'New category group' });
+      expect(within(dialog).getByLabelText('Name')).toHaveValue('');
+      await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Create group' })); });
+      expect(within(dialog).getByText('A group name is required')).toBeInTheDocument();
+      expect(categoryGroupsApi.create).not.toHaveBeenCalled();
+      await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' })); });
+      expect(screen.queryByRole('dialog', { name: 'New category group' })).not.toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
     });
 
     it('offers "apply to subcategories" only on a parent and sends the flag', async () => {

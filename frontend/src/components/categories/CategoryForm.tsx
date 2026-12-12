@@ -253,8 +253,19 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
       ? (hasParent ? '' : 'true')
       : String(watchedAutoSign);
 
+  // The mark a subcategory with none of its own takes from its parent.
+  const inheritedMark = parentCategory?.effectiveBudgetMark
+    ? t(`marks.${parentCategory.effectiveBudgetMark}`)
+    : null;
   const markOptions = [
-    { value: '', label: hasParent ? t('form.markInherit') : t('form.markNone') },
+    {
+      value: '',
+      label: !hasParent
+        ? t('form.markNone')
+        : inheritedMark
+          ? t('form.markInheritValue', { mark: inheritedMark })
+          : t('form.markInherit'),
+    },
     ...BUDGET_MARKS_BY_TYPE[watchedType].map((value) => ({ value, label: t(`marks.${value}`) })),
   ];
 
@@ -309,6 +320,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           initialDisplayValue={initialParentName}
           onChange={handleParentChange}
           error={errors.parentId?.message}
+          usePortal
         />
 
         <div>
@@ -452,32 +464,36 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
         )}
       </div>
 
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <CategoryGroupSelect
+          value={watchedGroupId}
+          onChange={(id) => setValue('categoryGroupId', id, { shouldDirty: true })}
+          initialName={category?.categoryGroupId ? category.effectiveCategoryGroupName ?? undefined : undefined}
+          inheritedName={parentCategory?.effectiveCategoryGroupName}
+        />
+
+        <div>
+          <Select
+            label={t('form.markLabel')}
+            options={markOptions}
+            value={watchedMark}
+            onChange={(e) => setValue('budgetMark', e.target.value, { shouldDirty: true })}
+          />
+          {parentCategory && inheritedMark && (
+            <p className="mt-1 text-xs text-gray-500">
+              {watchedMark
+                ? t('form.markOverrideHelp', { mark: inheritedMark, name: parentCategory.name })
+                : t('form.markInheritedHelp', { name: parentCategory.name })}
+            </p>
+          )}
+        </div>
+      </div>
+
       <Input
         label={t('form.descriptionLabel')}
         error={errors.description?.message}
         {...register('description')}
       />
-
-      <CategoryGroupSelect
-        value={watchedGroupId}
-        onChange={(id) => setValue('categoryGroupId', id, { shouldDirty: true })}
-        initialName={category?.categoryGroupId ? category.effectiveCategoryGroupName ?? undefined : undefined}
-        inheritedName={parentCategory?.effectiveCategoryGroupName}
-      />
-
-      <div>
-        <Select
-          label={t('form.markLabel')}
-          options={markOptions}
-          value={watchedMark}
-          onChange={(e) => setValue('budgetMark', e.target.value, { shouldDirty: true })}
-        />
-        {!watchedMark && parentCategory?.effectiveBudgetMark && (
-          <p className="mt-1 text-xs text-gray-500">
-            {t('form.markInheritedFrom', { mark: t(`marks.${parentCategory.effectiveBudgetMark}`) })}
-          </p>
-        )}
-      </div>
 
       <CategoryTaxFields form={form} type={watchedType} descendantCount={descendantCount} />
 
