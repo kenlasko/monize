@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ACTION_LABEL_KEYS } from '@/components/securities/detail/bond-labels';
 import { Select } from '@/components/ui/Select';
 import { Combobox } from '@/components/ui/Combobox';
 import { NumericInput } from '@/components/ui/NumericInput';
@@ -84,27 +85,6 @@ interface InvestmentSplitFieldsProps {
    */
   loadedInvestment?: LoadedInvestmentLine;
 }
-
-const ACTION_LABELS: Record<InvestmentAction, string> = {
-  BUY: 'Buy',
-  SELL: 'Sell',
-  DIVIDEND: 'Dividend',
-  INTEREST: 'Interest',
-  CAPITAL_GAIN: 'Capital Gain',
-  REINVEST: 'Reinvest',
-  SPLIT: 'Split',
-  TRANSFER_IN: 'Transfer In',
-  TRANSFER_OUT: 'Transfer Out',
-  ADD_SHARES: 'Add Shares',
-  REMOVE_SHARES: 'Remove Shares',
-  REINVEST_INTEREST: 'Reinvest Interest',
-  REINVEST_CAPITAL_GAIN_SHORT: 'Reinvest Short-Term Cap Gain',
-  REINVEST_CAPITAL_GAIN_LONG: 'Reinvest Long-Term Cap Gain',
-  CAPITAL_GAIN_SHORT: 'Short-Term Capital Gain',
-  CAPITAL_GAIN_LONG: 'Long-Term Capital Gain',
-  REDEEM: 'Redeem CD/Bond',
-  RETURN_OF_CAPITAL: 'Return of Capital',
-};
 
 const ACTIONS_NEEDING_SECURITY: ReadonlySet<InvestmentAction> = new Set([
   'BUY',
@@ -355,7 +335,7 @@ export function InvestmentSplitFields({
         <Select
           options={EMBEDDED_INVESTMENT_SPLIT_ACTIONS.map((a) => ({
             value: a,
-            label: ACTION_LABELS[a],
+            label: tInvestments(`transactionList.${ACTION_LABEL_KEYS[a]}`),
           }))}
           value={action}
           onChange={(e) => updateField('action', e.target.value as InvestmentAction)}

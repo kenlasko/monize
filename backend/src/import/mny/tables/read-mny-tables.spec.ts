@@ -49,6 +49,11 @@ describe("readMnyTables", () => {
     ],
     // German Money 2000 (v8.0): no BILL table, so no bill series either.
     money2000De: ["CRNC.hidden", "CRNC_EXCHG.historical", "TRN.billSeries"],
+    money2000DeInvestments: [
+      "CRNC.hidden",
+      "CRNC_EXCHG.historical",
+      "TRN.billSeries",
+    ],
     // Money 2001 predates both the hidden-currency flag and bill series.
     money2001: ["CRNC.hidden", "TRN.billSeries"],
     money2001Pwd: ["CRNC.hidden", "TRN.billSeries"],

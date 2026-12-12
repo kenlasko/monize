@@ -359,11 +359,11 @@ describe("ImportInvestmentProcessorService", () => {
         expect(ctx.importResult.bondRowsWithoutSeries).toBeUndefined();
       });
 
-      it("never infers the series of a share transfer in (SHRSIN) or a grant from the date", async () => {
+      it("never infers the series of a share transfer in (SHRSIN) or an added holding from the date", async () => {
         const ctx = makeCtx();
         linked(ctx, { onSale: [SERIES] });
         await service.processTransaction(ctx, { ...buy, action: "ShrsIn" });
-        await service.processTransaction(ctx, { ...buy, action: "Grant" });
+        await service.processTransaction(ctx, { ...buy, action: "AddShares" });
         const saved = managerOf(ctx)
           .save.mock.calls.map((c) => c[0])
           .filter((e) => e instanceof InvestmentTransaction);
@@ -797,13 +797,13 @@ describe("ImportInvestmentProcessorService", () => {
       expect(firstSaveArg.action).toBe(InvestmentAction.INTEREST);
     });
 
-    it("should map CGLong and CGShort to the term'd capital-gain actions", async () => {
+    it("should map CGLong, CGShort and CGMid to the term'd capital-gain actions", async () => {
       // Short- and long-term gains are taxed differently (issue #1149), so
       // the term survives the import instead of collapsing to CAPITAL_GAIN.
       const cases = [
         { action: "CGLong", expected: InvestmentAction.CAPITAL_GAIN_LONG },
         { action: "CGShort", expected: InvestmentAction.CAPITAL_GAIN_SHORT },
-        { action: "CGMid", expected: InvestmentAction.CAPITAL_GAIN },
+        { action: "CGMid", expected: InvestmentAction.CAPITAL_GAIN_MEDIUM },
       ];
       for (const { action, expected } of cases) {
         const ctx = makeContext();
@@ -872,7 +872,10 @@ describe("ImportInvestmentProcessorService", () => {
           action: "ReinvSh",
           expected: InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
         },
-        { action: "ReinvMd", expected: InvestmentAction.REINVEST },
+        {
+          action: "ReinvMd",
+          expected: InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
+        },
       ];
       for (const { action, expected } of cases) {
         const ctx = makeContext();
@@ -1754,24 +1757,27 @@ describe("ImportInvestmentProcessorService", () => {
       expect(firstSaveArg.action).toBe(expectedAction);
     };
 
-    it("maps CGMid to CAPITAL_GAIN", async () => {
-      await testActionMapping("CGMid", InvestmentAction.CAPITAL_GAIN);
+    it("maps CGMid to CAPITAL_GAIN_MEDIUM", async () => {
+      await testActionMapping("CGMid", InvestmentAction.CAPITAL_GAIN_MEDIUM);
     });
 
-    it("maps CGMidX to CAPITAL_GAIN (X suffix stripped)", async () => {
-      await testActionMapping("CGMidX", InvestmentAction.CAPITAL_GAIN);
+    it("maps CGMidX to CAPITAL_GAIN_MEDIUM (X suffix stripped)", async () => {
+      await testActionMapping("CGMidX", InvestmentAction.CAPITAL_GAIN_MEDIUM);
     });
 
-    it("maps ReinvMd to REINVEST", async () => {
-      await testActionMapping("ReinvMd", InvestmentAction.REINVEST);
+    it("maps ReinvMd to REINVEST_CAPITAL_GAIN_MEDIUM", async () => {
+      await testActionMapping(
+        "ReinvMd",
+        InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
+      );
     });
 
-    it("maps ShtSell to SELL", async () => {
-      await testActionMapping("ShtSell", InvestmentAction.SELL);
+    it("maps ShtSell to SHORT_SELL", async () => {
+      await testActionMapping("ShtSell", InvestmentAction.SHORT_SELL);
     });
 
-    it("maps CvrShrt to BUY", async () => {
-      await testActionMapping("CvrShrt", InvestmentAction.BUY);
+    it("maps CvrShrt to BUY_TO_COVER", async () => {
+      await testActionMapping("CvrShrt", InvestmentAction.BUY_TO_COVER);
     });
 
     it("XIn is handled as a cash transfer, not an investment transaction", async () => {
@@ -1816,20 +1822,49 @@ describe("ImportInvestmentProcessorService", () => {
       await testActionMapping("RtrnCap", InvestmentAction.RETURN_OF_CAPITAL);
     });
 
-    it("maps Exercise to BUY", async () => {
-      await testActionMapping("Exercise", InvestmentAction.BUY);
-    });
+    it.each([
+      ["Exercise", InvestmentAction.OPTION_EXERCISE],
+      ["Expire", InvestmentAction.OPTION_EXPIRE],
+      ["Grant", InvestmentAction.OPTION_GRANT],
+      ["Vest", InvestmentAction.OPTION_VEST],
+    ])(
+      "records %s as a stock option event that moves no money",
+      async (action, expected) => {
+        await testActionMapping(action, expected);
+        const ctx = makeContext();
+        await service.processTransaction(ctx, {
+          action,
+          security: "Test Security",
+          quantity: 10,
+          price: 100,
+          date: "2025-01-15",
+          amount: 1000,
+        });
+        const row = managerOf(ctx)
+          .save.mock.calls.map(([e]) => e)
+          .find((e) => e instanceof InvestmentTransaction);
+        expect(row?.totalAmount).toBe(0);
+        expect(
+          managerOf(ctx).save.mock.calls.some(
+            ([e]: [unknown]) => e instanceof Transaction,
+          ),
+        ).toBe(false);
+        // The amount the file gave it moved nothing, so the person is told.
+        expect(ctx.importResult.optionEventsWithAmount).toBe(1);
+      },
+    );
 
-    it("maps Expire to REMOVE_SHARES", async () => {
-      await testActionMapping("Expire", InvestmentAction.REMOVE_SHARES);
-    });
+    it("does not count a stock option event the file gave no amount", async () => {
+      const ctx = makeContext();
+      await service.processTransaction(ctx, {
+        action: "Grant",
+        security: "Test Security",
+        quantity: 10,
+        date: "2025-01-15",
+        amount: 0,
+      });
 
-    it("maps Grant to ADD_SHARES", async () => {
-      await testActionMapping("Grant", InvestmentAction.ADD_SHARES);
-    });
-
-    it("maps Vest to ADD_SHARES", async () => {
-      await testActionMapping("Vest", InvestmentAction.ADD_SHARES);
+      expect(ctx.importResult.optionEventsWithAmount).toBeUndefined();
     });
 
     it("Cash with transfer account is handled as a cash transfer, not an investment transaction", async () => {
@@ -2010,7 +2045,7 @@ describe("ImportInvestmentProcessorService", () => {
       ["IntInc", InvestmentAction.INTEREST],
       ["CGLong", InvestmentAction.CAPITAL_GAIN_LONG],
       ["CGShort", InvestmentAction.CAPITAL_GAIN_SHORT],
-      ["CGMid", InvestmentAction.CAPITAL_GAIN],
+      ["CGMid", InvestmentAction.CAPITAL_GAIN_MEDIUM],
       ["ReinvDiv", InvestmentAction.REINVEST],
       ["ReinvInt", InvestmentAction.REINVEST_INTEREST],
       ["ReinvLg", InvestmentAction.REINVEST_CAPITAL_GAIN_LONG],
@@ -2142,6 +2177,78 @@ describe("ImportInvestmentProcessorService", () => {
         expect(row.incomeCategoryId).toBeNull();
       },
     );
+
+    // Other income and other expense of a security (issue #2975,
+    // docs/specs/money-investment-activities.md): investment rows of their
+    // own, where a row with no security stays a plain cash row.
+    it("records MiscInc naming a security as that security's other income", async () => {
+      const ctx = contextWithCategories();
+      await service.processTransaction(ctx, {
+        action: "MiscInc",
+        security: "Test Security",
+        date: "2025-01-15",
+        amount: 12.5,
+        category: "Dividends",
+      });
+
+      const row = investmentRowOf(ctx);
+      expect(row).toMatchObject({
+        action: InvestmentAction.MISC_INCOME,
+        securityId: "sec-1",
+        totalAmount: 12.5,
+        incomeCategoryId: "cat-div",
+      });
+      const cash = managerOf(ctx)
+        .save.mock.calls.map(([e]) => e)
+        .find((e) => e instanceof Transaction) as Transaction;
+      expect(Number(cash.amount)).toBe(12.5);
+    });
+
+    it("records MiscExp naming a security as one charge line of its whole amount", async () => {
+      const ctx = contextWithCategories();
+      await service.processTransaction(ctx, {
+        action: "MiscExp",
+        security: "Test Security",
+        date: "2025-01-15",
+        amount: 25,
+        category: "Bank Fees",
+      });
+
+      const row = investmentRowOf(ctx);
+      expect(row).toMatchObject({
+        action: InvestmentAction.MISC_EXPENSE,
+        securityId: "sec-1",
+        commission: 25,
+        totalAmount: 25,
+        incomeCategoryId: null,
+      });
+      expect(chargeInsert.mock.calls[0][0]).toEqual([
+        expect.objectContaining({
+          kind: "FEE",
+          amount: 25,
+          categoryId: "cat-fees",
+        }),
+      ]);
+      const cash = managerOf(ctx)
+        .save.mock.calls.map(([e]) => e)
+        .find((e) => e instanceof Transaction) as Transaction;
+      expect(Number(cash.amount)).toBe(-25);
+    });
+
+    it("leaves an other expense's charge uncategorized when the file names an Income category", async () => {
+      const ctx = contextWithCategories();
+      await service.processTransaction(ctx, {
+        action: "MiscExp",
+        security: "Test Security",
+        date: "2025-01-15",
+        amount: 25,
+        category: "Dividends",
+      });
+
+      expect(chargeInsert.mock.calls[0][0]).toEqual([
+        expect.objectContaining({ kind: "FEE", amount: 25, categoryId: null }),
+      ]);
+    });
   });
 
   describe("a named account on an action that is not a cash transfer", () => {

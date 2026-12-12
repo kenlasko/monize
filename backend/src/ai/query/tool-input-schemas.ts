@@ -157,6 +157,16 @@ export const INVESTMENT_ACTIONS = [
   "CAPITAL_GAIN_LONG",
   "REDEEM",
   "RETURN_OF_CAPITAL",
+  "SHORT_SELL",
+  "BUY_TO_COVER",
+  "CAPITAL_GAIN_MEDIUM",
+  "REINVEST_CAPITAL_GAIN_MEDIUM",
+  "MISC_INCOME",
+  "MISC_EXPENSE",
+  "OPTION_GRANT",
+  "OPTION_VEST",
+  "OPTION_EXERCISE",
+  "OPTION_EXPIRE",
 ] as const;
 
 const investmentActionSchema = z.preprocess(

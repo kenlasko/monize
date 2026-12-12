@@ -87,7 +87,17 @@
       "CAPITAL_GAIN_SHORT": "Plus-value à court terme",
       "CAPITAL_GAIN_LONG": "Plus-value à long terme",
       "REDEEM": "Remboursement CD/obligation",
-      "RETURN_OF_CAPITAL": "Remboursement de capital"
+      "RETURN_OF_CAPITAL": "Remboursement de capital",
+      "SHORT_SELL": "Vente à découvert",
+      "BUY_TO_COVER": "Rachat de couverture",
+      "CAPITAL_GAIN_MEDIUM": "Plus-value à moyen terme",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Réinvestissement de plus-value à moyen terme",
+      "MISC_INCOME": "Autres revenus",
+      "MISC_EXPENSE": "Autres dépenses",
+      "OPTION_GRANT": "Attribution d'options",
+      "OPTION_VEST": "Acquisition des droits d'options",
+      "OPTION_EXERCISE": "Exercice d'options",
+      "OPTION_EXPIRE": "Expiration d'options"
     },
     "descriptions": {
       "createdAccount": "Compte \"{name}\" créé",

@@ -239,7 +239,17 @@
       "CAPITAL_GAIN_SHORT": "Kurzfristiger Kapitalertrag",
       "CAPITAL_GAIN_LONG": "Langfristiger Kapitalertrag",
       "REDEEM": "CD/Anleihe einlösen",
-      "RETURN_OF_CAPITAL": "Kapitalrückzahlung"
+      "RETURN_OF_CAPITAL": "Kapitalrückzahlung",
+      "SHORT_SELL": "Leerverkauf",
+      "BUY_TO_COVER": "Deckungskauf",
+      "CAPITAL_GAIN_MEDIUM": "Mittelfristiger Kapitalertrag",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Wiederanlage mittelfristiger Kapitalerträge",
+      "MISC_INCOME": "Sonstige Einkünfte",
+      "MISC_EXPENSE": "Sonstige Ausgaben",
+      "OPTION_GRANT": "Optionszuteilung",
+      "OPTION_VEST": "Unverfallbarkeit von Optionen",
+      "OPTION_EXERCISE": "Optionsausübung",
+      "OPTION_EXPIRE": "Optionsverfall"
     },
     "submitCreate": "Erstellen",
     "submitUpdate": "Aktualisieren",

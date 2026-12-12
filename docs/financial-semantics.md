@@ -638,10 +638,25 @@ the ledger the SPLIT row now belongs to (INV-HOLDING-001).
 `holdings.service.ts` implements this correctly (`qty *= txQty`). Section 9
 records where it is implemented additively instead.
 
+### A short position holds its proceeds until it is covered
+
+A SHORT_SELL takes a position below zero; it is the only action that may
+(`validateNoNegativeHoldingsHistory`, which also lets a short moved in from
+another account and a partial cover leave a position there). Its cash and
+total are a SELL's, but its proceeds for the units sold short are not a gain:
+`replayPositionBasis` holds them as a credit, a negative cost basis. A
+BUY_TO_COVER relieves the credit in proportion to the units it covers and
+realizes `credit relieved - cover cost` on its own date; units bought beyond
+the short are an ordinary acquisition. A short moved between accounts carries
+its credit, as a transfer carries basis. The stored holding keeps
+`average_cost = 0` for a negative quantity. Definition, worked examples and the
+missing-data cases: `docs/specs/money-investment-activities.md` section 2.
+
 ### A reinvested distribution is income
 
-A REINVEST (and REINVEST_INTEREST, REINVEST_CAPITAL_GAIN_SHORT and
-REINVEST_CAPITAL_GAIN_LONG) is a distribution paid in shares: income of the same
+A REINVEST (and REINVEST_INTEREST, REINVEST_CAPITAL_GAIN_SHORT,
+REINVEST_CAPITAL_GAIN_MEDIUM and REINVEST_CAPITAL_GAIN_LONG) is a distribution
+paid in shares: income of the same
 kind as its cash twin (`incomeKind` in
 `backend/src/securities/investment-replay.util.ts`) and a purchase of the
 shares in the same row, with no cash leg. It is on the 1099-DIV like a cash

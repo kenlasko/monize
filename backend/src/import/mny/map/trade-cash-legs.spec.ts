@@ -118,6 +118,7 @@ function mapAll(
     securities: mappedSecurities,
     bills: [],
     exchangeRates: [],
+    categoryRoots: new Set(),
   });
   const banking = mapTransactions({
     transactions,
@@ -420,6 +421,7 @@ describe("a trade funded from an outside account (issue #1212)", () => {
       securities: securities(),
       bills: [],
       exchangeRates: [],
+      categoryRoots: new Set(),
     });
     const banking = mapTransactions({
       transactions: rows,

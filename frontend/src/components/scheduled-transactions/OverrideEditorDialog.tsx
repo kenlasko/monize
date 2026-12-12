@@ -196,9 +196,8 @@ export function OverrideEditorDialog({
     ['BUY', 'SELL', 'REINVEST'].includes(baseInvestmentAction(investmentAction));
   const isInvestmentQuantityOnly =
     isInvestmentKind &&
-    (investmentAction === 'ADD_SHARES' ||
-      investmentAction === 'REMOVE_SHARES' ||
-      investmentAction === 'SPLIT');
+    investmentAction != null &&
+    ['ADD_SHARES', 'REMOVE_SHARES', 'SPLIT'].includes(baseInvestmentAction(investmentAction));
   const isInvestmentAmountOnly =
     isInvestmentKind &&
     investmentAction != null &&

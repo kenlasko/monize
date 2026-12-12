@@ -87,7 +87,17 @@
       "CAPITAL_GAIN_SHORT": "Keuntungan Modal Jangka Pendek",
       "CAPITAL_GAIN_LONG": "Keuntungan Modal Jangka Panjang",
       "REDEEM": "Pencairan CD/Obligasi",
-      "RETURN_OF_CAPITAL": "Pengembalian Modal"
+      "RETURN_OF_CAPITAL": "Pengembalian Modal",
+      "SHORT_SELL": "Jual Kosong",
+      "BUY_TO_COVER": "Beli untuk Menutup",
+      "CAPITAL_GAIN_MEDIUM": "Keuntungan Modal Jangka Menengah",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Reinvestasi Keuntungan Modal Jangka Menengah",
+      "MISC_INCOME": "Pendapatan Lainnya",
+      "MISC_EXPENSE": "Pengeluaran Lainnya",
+      "OPTION_GRANT": "Pemberian Opsi",
+      "OPTION_VEST": "Vesting Opsi",
+      "OPTION_EXERCISE": "Pelaksanaan Opsi",
+      "OPTION_EXPIRE": "Kedaluwarsa Opsi"
     },
     "descriptions": {
       "createdAccount": "Akun \"{name}\" dibuat",

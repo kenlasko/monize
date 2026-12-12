@@ -695,6 +695,7 @@
     "fxRateUnavailable": "{{ date }} tarihinde {{ from }} biriminden {{ to }} birimine döviz kuru yok. Kaydetmek için tutarı {{ to }} cinsinden girin.",
     "investmentActionRequired": "Zamanlanmış yatırım işlemleri için yatırım eylemi gereklidir",
     "actionRequiresSecurity": "{{ action }} eylemi için menkul kıymet gereklidir",
+    "actionNotSchedulable": "{{ action }} işlemi planlanamaz: diğer giderler ve hisse opsiyonu olayları gerçekleştiklerinde kaydedilir",
     "actionRequiresPositiveQuantity": "{{ action }} eylemi için pozitif miktar gereklidir",
     "actionRequiresPositivePrice": "{{ action }} eylemi için pozitif fiyat gereklidir",
     "actionRequiresTotalAmount": "{{ action }} eylemi için toplam tutar gereklidir",

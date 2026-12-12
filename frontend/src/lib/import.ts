@@ -541,6 +541,11 @@ export interface ImportResult {
    * the import gave them a neutral line instead of guessing. Absent when zero.
    */
   neutralTaxLines?: number;
+  /**
+   * Employee stock option events imported as a record that moves no cash and
+   * no shares although the file stated an amount for them. Absent when zero.
+   */
+  optionEventsWithAmount?: number;
   /** Quicken merged split transfers the import removed; they are counted in `imported`. Absent when zero. */
   mergedTransfersDeleted?: number;
   /** Server texts for rows the import took but not whole (e.g. a trade whose cash leg was not posted). */

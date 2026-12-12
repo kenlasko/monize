@@ -430,11 +430,18 @@ export async function applyRlsPolicies(
     );
   }
 
-  // 4. Behavioural triggers, which synchronize never creates either. Applied after
-  //    the policies because one of them (136's tombstone recorder) is SECURITY
-  //    DEFINER and its own migration is already in the set above; re-applying is a
-  //    no-op by the idempotency rule every migration follows.
+  // 4. Behavioural triggers, which synchronize never creates either. A trigger
+  //    migration defines its trigger function, so the pass above has normally
+  //    applied it already, in its filename position; it is skipped here rather
+  //    than run again out of order. Re-running it is not a no-op once a later
+  //    migration redefines a function it creates: running
+  //    20261201213205_investment_charges.sql again would put back its
+  //    `investment_action_takes_charges` list over the one
+  //    20261211184117_money_activities_take_charges.sql replaced it with, as a
+  //    deployed database, which applies each file once, never would.
+  const applied = new Set(migrations);
   for (const file of findTriggerMigrations()) {
+    if (applied.has(file)) continue;
     try {
       await dataSource.query(fs.readFileSync(file, "utf8"));
     } catch (err) {

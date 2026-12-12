@@ -331,7 +331,17 @@
       "CAPITAL_GAIN_SHORT": "Короткостроковий приріст капіталу",
       "CAPITAL_GAIN_LONG": "Довгостроковий приріст капіталу",
       "REDEEM": "Погашення CD/облігації",
-      "RETURN_OF_CAPITAL": "Повернення капіталу"
+      "RETURN_OF_CAPITAL": "Повернення капіталу",
+      "SHORT_SELL": "Короткий продаж",
+      "BUY_TO_COVER": "Закриття короткої позиції",
+      "CAPITAL_GAIN_MEDIUM": "Середньостроковий приріст капіталу",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Реінвестування середньострокового приросту капіталу",
+      "MISC_INCOME": "Інший дохід",
+      "MISC_EXPENSE": "Інші витрати",
+      "OPTION_GRANT": "Надання опціонів",
+      "OPTION_VEST": "Вестинг опціонів",
+      "OPTION_EXERCISE": "Виконання опціонів",
+      "OPTION_EXPIRE": "Закінчення строку опціонів"
     },
     "toasts": {
       "loadHistoryFailed": "Не вдалося завантажити історію",

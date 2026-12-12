@@ -258,9 +258,12 @@ describe('InvestmentDetailView', () => {
     await waitFor(() => expect(mockGetAllTransactionPages).toHaveBeenCalled());
 
     const params = mockGetAllTransactionPages.mock.calls.map(([p]) => p);
+    // Other income pays in like a dividend, so it counts towards the figure
+    // (docs/specs/money-investment-activities.md, invariant 5).
     expect(params.map((p) => p.action).sort()).toEqual([
       'DIVIDEND',
       'INTEREST',
+      'MISC_INCOME',
       'REINVEST',
       'REINVEST_INTEREST',
     ]);

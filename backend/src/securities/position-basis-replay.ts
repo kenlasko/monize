@@ -118,6 +118,19 @@ export interface ReplayStep {
     gap: ReplayedBasisGap | null;
     realizedGain: number | null;
   };
+  /**
+   * A short sale: the proceeds of the units it sold short, held as a credit
+   * rather than realized (`docs/specs/money-investment-activities.md` section
+   * 2.1), in the position's currency; null when they could not be converted.
+   * Cash the row moved that is in neither `acquired` nor `disposal`.
+   */
+  shortProceeds?: number | null;
+  /**
+   * A cover: what the units that closed the short cost, in the position's
+   * currency, or null when the row could not state it. Its gain is in
+   * `disposal`; units bought beyond the short are in `acquired`.
+   */
+  coverCost?: number | null;
 }
 
 export interface ReplayResult {
@@ -135,6 +148,23 @@ interface Carried {
 interface Entry extends PositionState {
   /** The holding account's currency when converting; null in the lots replay. */
   target: string | null;
+  /**
+   * A short position a SHORT_SELL (or a short moved in) opened: the quantity
+   * is below zero and `costBasis` is minus the credit its sales are holding
+   * (`docs/specs/money-investment-activities.md` section 2.1). False for a
+   * position below zero only because history oversold it, which keeps the
+   * gap it always had.
+   */
+  short: boolean;
+  /** A short moved in whose credit the paired leg has not handed over yet. */
+  creditPending: boolean;
+}
+
+/** A TRANSFER_OUT that took its account short, waiting for its paired leg. */
+interface PendingShortTransfer {
+  entry: Entry;
+  /** The units it took below zero. */
+  units: number;
 }
 
 export function replayPositionBasis(
@@ -147,6 +177,10 @@ export function replayPositionBasis(
   // What each TRANSFER_OUT released, keyed by its id, which the IN leg names in
   // `linkedTransactionId`. The OUT leg is read first (`orderTransferOutBeforeIn`).
   const carriedByTransferOut = new Map<string, Carried>();
+  // The TRANSFER_OUT legs that moved a short position in (spec section 2.2),
+  // keyed by id like `carriedByTransferOut`; their paired TRANSFER_IN hands
+  // over the credit.
+  const shortByTransferOut = new Map<string, PendingShortTransfer>();
 
   const settledIn = (
     tx: InvestmentTransaction,
@@ -207,6 +241,31 @@ export function replayPositionBasis(
     return market === null ? null : native * market;
   };
 
+  const byId = new Map(transactions.map((row) => [row.id, row]));
+  // Whether a TRANSFER_OUT is the leg of a short moved in (spec section 2.2):
+  // its paired TRANSFER_IN is in this replay and reduces a position that is
+  // short as it is read, as the oversell check allows (`mayGoShort`). Any
+  // other transfer out of shares never held is the oversell it always was,
+  // and its units have no known cost.
+  const movesShortIn = (tx: InvestmentTransaction): boolean => {
+    const leg = tx.linkedTransactionId
+      ? byId.get(tx.linkedTransactionId)
+      : undefined;
+    if (
+      !leg ||
+      baseInvestmentAction(leg.action) !== InvestmentAction.TRANSFER_IN ||
+      leg.securityId !== tx.securityId
+    ) {
+      return false;
+    }
+    const source = entries.get(`${leg.accountId}:${leg.securityId}`);
+    return (
+      source !== undefined &&
+      source.short &&
+      source.quantity < -HOLDING_QUANTITY_EPSILON
+    );
+  };
+
   for (const tx of orderTransferOutBeforeIn(transactions)) {
     if (!tx.securityId) continue;
 
@@ -222,6 +281,8 @@ export function replayPositionBasis(
         currencyCode: target,
         basisGap: null,
         target,
+        short: false,
+        creditPending: false,
       };
       entries.set(key, entry);
     }
@@ -280,14 +341,82 @@ export function replayPositionBasis(
       step.acquired = amount;
     };
 
+    /**
+     * The proceeds of a sale, net of commission, in the position's currency:
+     * `totalAmount` is in the security's currency and the row's rate takes it
+     * into the settlement currency. An absent rate is the column's own
+     * default (settled in the security's currency); a stored zero or negative
+     * one cannot convert, and is unknown rather than par.
+     */
+    const saleProceeds = (): { settled: number; proceeds: number | null } => {
+      const total = Number(tx.totalAmount);
+      const rate = tx.exchangeRate == null ? 1 : Number(tx.exchangeRate);
+      const rateUsable = Number.isFinite(rate) && rate > 0;
+      const settled = rateUsable ? total * rate : total;
+      const proceeds = rateUsable
+        ? convert(tx, position, settledIn(tx, position), settled, total)
+        : null;
+      return { settled, proceeds };
+    };
+
     switch (baseInvestmentAction(tx.action)) {
       case InvestmentAction.BUY:
+        // A purchase of no units (a fee-only row) covers nothing: its cost
+        // is the position's like any other purchase's.
+        if (
+          position.short &&
+          position.quantity < 0 &&
+          quantity > HOLDING_QUANTITY_EPSILON
+        ) {
+          coverShort(tx, position, step, quantity, acquire);
+          break;
+        }
+        acquire();
+        break;
       case InvestmentAction.REINVEST:
         acquire();
         break;
       // A transfer is neither a sale nor a purchase: the destination takes the
       // basis the source gave up (A26-M21).
       case InvestmentAction.TRANSFER_IN: {
+        const movedShort = tx.linkedTransactionId
+          ? shortByTransferOut.get(tx.linkedTransactionId)
+          : undefined;
+        if (movedShort && position.short && position.quantity < 0) {
+          // A short moved out of this account (spec section 2.2): the units
+          // come back and their share of the credit goes with them.
+          const units = Math.min(quantity, -position.quantity);
+          const share = units / -position.quantity;
+          const credit = -position.costBasis * share;
+          position.costBasis += credit;
+          position.quantity = applyActionToQuantity(
+            position.quantity,
+            tx.action,
+            quantity,
+          );
+          const destination = movedShort.entry;
+          const sameCurrency =
+            destination.target !== null
+              ? destination.target === position.target
+              : destination.currencyCode === null ||
+                destination.currencyCode === position.currencyCode;
+          if (
+            position.basisGap === null &&
+            !position.creditPending &&
+            sameCurrency
+          ) {
+            destination.costBasis -= credit;
+            destination.currencyCode ??= position.currencyCode;
+          } else {
+            destination.basisGap ??= "transferred_basis_unknown";
+          }
+          destination.creditPending = false;
+          shortByTransferOut.delete(tx.linkedTransactionId as string);
+          if (units < quantity - HOLDING_QUANTITY_EPSILON) {
+            position.basisGap ??= "quantity_only_action";
+          }
+          break;
+        }
         const carried = tx.linkedTransactionId
           ? carriedByTransferOut.get(tx.linkedTransactionId)
           : undefined;
@@ -319,6 +448,11 @@ export function replayPositionBasis(
       }
       case InvestmentAction.SELL:
       case InvestmentAction.TRANSFER_OUT: {
+        const opensShort =
+          tx.action === InvestmentAction.SHORT_SELL ||
+          (baseInvestmentAction(tx.action) === InvestmentAction.TRANSFER_OUT &&
+            movesShortIn(tx));
+        const held = Math.max(position.quantity, 0);
         let released = 0;
         let releasedAll = false;
         if (position.quantity > 0) {
@@ -328,51 +462,74 @@ export function replayPositionBasis(
           releasedAll = sellQty >= quantity - HOLDING_QUANTITY_EPSILON;
           position.costBasis -= released;
         }
+        // The units the row takes below zero: a short sale opens (or adds to)
+        // a short position with them (spec section 2.1); a transfer leg may be
+        // a short moved in, which its paired leg settles.
+        const shortUnits = opensShort ? quantity - Math.min(quantity, held) : 0;
         // The quantity is the one replay every surface shares (INV-HOLDING-002):
         // the whole sale comes off, as the holdings rebuild takes it. Units the
         // position did not hold have no recorded cost, so the basis is unknown,
-        // not an invented zero.
+        // not an invented zero -- unless they are a short.
         position.quantity = applyActionToQuantity(
           position.quantity,
           tx.action,
           quantity,
         );
-        if (!releasedAll && quantity !== 0) {
+        if (shortUnits > HOLDING_QUANTITY_EPSILON) {
+          position.short = true;
+        } else if (!releasedAll && quantity !== 0) {
           position.basisGap ??= "quantity_only_action";
         }
         if (baseInvestmentAction(tx.action) === InvestmentAction.SELL) {
-          // `totalAmount` is in the security's currency and net of commission;
-          // the row's rate takes it into the settlement currency.
-          const total = Number(tx.totalAmount);
-          // An absent rate is the column's own default (settled in the
-          // security's currency); a stored zero or negative one cannot convert,
-          // and is unknown rather than par.
-          const rate = tx.exchangeRate == null ? 1 : Number(tx.exchangeRate);
-          const rateUsable = Number.isFinite(rate) && rate > 0;
-          const settledProceeds = rateUsable ? total * rate : total;
-          const proceeds = rateUsable
-            ? convert(
-                tx,
-                position,
-                settledIn(tx, position),
-                settledProceeds,
-                total,
-              )
-            : null;
+          const { settled, proceeds } = saleProceeds();
+          // A short sale's proceeds for the units it sold short are a credit
+          // the position holds until a cover, not a gain.
+          const longShare =
+            shortUnits > HOLDING_QUANTITY_EPSILON && quantity > 0
+              ? (quantity - shortUnits) / quantity
+              : 1;
+          if (shortUnits > HOLDING_QUANTITY_EPSILON) {
+            const from = settledIn(tx, position);
+            if (position.target === null && from !== undefined) {
+              // The lots replay keeps a basis in one settlement currency.
+              if (position.currencyCode === null) position.currencyCode = from;
+              else if (position.currencyCode !== from) {
+                position.basisGap ??= "mixed_basis_currency";
+              }
+            }
+            if (proceeds === null) {
+              position.basisGap ??= "mixed_basis_currency";
+            } else {
+              position.costBasis -= proceeds * (1 - longShare);
+            }
+            step.shortProceeds =
+              proceeds === null ? null : proceeds * (1 - longShare);
+            if (longShare <= 0) break;
+          }
+          const longProceeds = proceeds === null ? null : proceeds * longShare;
           // Judged before the position snaps to zero: selling everything of an
           // unknown basis is still a sale of an unknown basis.
           const gap =
             position.basisGap ??
-            (proceeds === null ? "mixed_basis_currency" : null);
+            (longProceeds === null ? "mixed_basis_currency" : null);
           step.disposal = {
             basisRelieved: released,
-            proceeds,
-            settledProceeds,
+            proceeds: longProceeds,
+            settledProceeds: settled * longShare,
             gap,
             realizedGain:
-              gap === null && proceeds !== null ? proceeds - released : null,
+              gap === null && longProceeds !== null
+                ? longProceeds - released
+                : null,
           };
         } else {
+          if (shortUnits > HOLDING_QUANTITY_EPSILON) {
+            position.creditPending = true;
+            shortByTransferOut.set(tx.id, {
+              entry: position,
+              units: shortUnits,
+            });
+          }
           // What the destination inherits. Recorded even when it is not
           // knowable, so the paired leg can tell "the source gave up an
           // unpriced position" from "the source is not in this replay"; and
@@ -471,8 +628,65 @@ export function replayPositionBasis(
       position.basisGap = null;
       position.currencyCode = position.target;
     }
+    if (position.quantity >= 0) {
+      position.short = false;
+      position.creditPending = false;
+    }
     step.quantity = position.quantity;
   }
 
+  // A short moved in whose paired leg never came: its credit is unknown.
+  for (const pending of shortByTransferOut.values()) {
+    if (pending.entry.short) {
+      pending.entry.basisGap ??= "transferred_basis_unknown";
+    }
+  }
+
   return { positions: entries, steps };
+}
+
+/**
+ * A purchase on a short position (spec section 2.1): it covers the short
+ * first, relieving the cover's share of the credit and realizing `credit
+ * relieved - cover cost` on its own date, and any units beyond the short are
+ * an acquisition at the rest of the cost.
+ */
+function coverShort(
+  tx: InvestmentTransaction,
+  position: Entry,
+  step: ReplayStep,
+  quantity: number,
+  acquire: () => void,
+): void {
+  const shortUnits = -position.quantity;
+  const covered = Math.min(quantity, shortUnits);
+  const creditRelieved = (-position.costBasis * covered) / shortUnits;
+  // `acquire` adds every unit and the whole cost; the cover takes its share
+  // of that cost back out of the basis and nets it against the credit.
+  const basisBefore = position.costBasis;
+  acquire();
+  const cost = step.acquired ?? null;
+  const coverCost =
+    cost === null || quantity <= 0 ? null : (cost * covered) / quantity;
+  const longCost =
+    cost === null || coverCost === null ? null : cost - coverCost;
+  position.costBasis =
+    longCost === null
+      ? basisBefore + creditRelieved
+      : basisBefore + creditRelieved + longCost;
+  step.acquired = covered < quantity ? longCost : undefined;
+  step.coverCost = coverCost;
+  const gap =
+    position.basisGap ??
+    (position.creditPending ? "transferred_basis_unknown" : null) ??
+    (coverCost === null ? "unpriced_acquisition" : null);
+  step.disposal = {
+    basisRelieved: coverCost ?? 0,
+    proceeds: creditRelieved,
+    settledProceeds: creditRelieved,
+    gap,
+    realizedGain:
+      gap === null && coverCost !== null ? creditRelieved - coverCost : null,
+  };
+  if (gap === "transferred_basis_unknown") position.basisGap ??= gap;
 }

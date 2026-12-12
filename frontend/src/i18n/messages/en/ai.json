@@ -207,7 +207,17 @@
       "CAPITAL_GAIN_SHORT": "Short-term capital gain",
       "CAPITAL_GAIN_LONG": "Long-term capital gain",
       "REDEEM": "Redeem CD/Bond",
-      "RETURN_OF_CAPITAL": "Return of capital"
+      "RETURN_OF_CAPITAL": "Return of capital",
+      "SHORT_SELL": "Short sell",
+      "BUY_TO_COVER": "Buy to cover",
+      "CAPITAL_GAIN_MEDIUM": "Medium-term capital gain",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Reinvest medium-term cap gain",
+      "MISC_INCOME": "Other income",
+      "MISC_EXPENSE": "Other expense",
+      "OPTION_GRANT": "Option grant",
+      "OPTION_VEST": "Option vest",
+      "OPTION_EXERCISE": "Option exercise",
+      "OPTION_EXPIRE": "Option expire"
     },
     "createTransferTitle": "Create this transfer?",
     "updateTransferTitle": "Apply this transfer edit?",

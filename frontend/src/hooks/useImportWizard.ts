@@ -1263,6 +1263,7 @@ export function useImportWizard() {
         let totalCategoriesNotFitting = 0;
         let totalIncomeCategoriesNotFitting = 0;
         let totalNeutralTaxLines = 0;
+        let totalOptionEventsWithAmount = 0;
         let totalImported = 0;
         let totalSkipped = 0;
         let totalErrors = 0;
@@ -1294,11 +1295,13 @@ export function useImportWizard() {
               categoriesNotFitting: result.categoriesNotFitting,
               incomeCategoriesNotFitting: result.incomeCategoriesNotFitting,
               neutralTaxLines: result.neutralTaxLines,
+              optionEventsWithAmount: result.optionEventsWithAmount,
             });
 
             totalCategoriesNotFitting += result.categoriesNotFitting ?? 0;
             totalIncomeCategoriesNotFitting += result.incomeCategoriesNotFitting ?? 0;
             totalNeutralTaxLines += result.neutralTaxLines ?? 0;
+            totalOptionEventsWithAmount += result.optionEventsWithAmount ?? 0;
             totalImported += result.imported - (result.mergedTransfersDeleted ?? 0);
             totalSkipped += result.skipped;
             totalErrors += result.errors;
@@ -1373,6 +1376,9 @@ export function useImportWizard() {
             ? { incomeCategoriesNotFitting: totalIncomeCategoriesNotFitting }
             : {}),
           ...(totalNeutralTaxLines > 0 ? { neutralTaxLines: totalNeutralTaxLines } : {}),
+          ...(totalOptionEventsWithAmount > 0
+            ? { optionEventsWithAmount: totalOptionEventsWithAmount }
+            : {}),
           loanAccountsNeedingSetup: allLoanAccountsNeedingSetup.length > 0 ? allLoanAccountsNeedingSetup : undefined,
         });
         setStep('complete');

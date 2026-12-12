@@ -1,3 +1,4 @@
+import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 import { ExchangeRateService } from "../../currencies/exchange-rate.service";
 import { FxRateResolution } from "../../common/time-series/fx-rate-resolver";
 import { readMnyFixture } from "./__fixtures__/mny-fixtures";
@@ -183,13 +184,26 @@ describe("MnyMarketRateService", () => {
       expect(codes).not.toContain("crossCurrencyTradeUnconverted");
       expect(
         codes.filter((code) => code === "crossCurrencyTradeMarketRate"),
-      ).toHaveLength(9);
+        // Nine trades, the other income and the other expense (issue #2975).
+      ).toHaveLength(11);
       expect(parsed.investments.rateGaps).toEqual([]);
       const amazon = parsed.investments.transactions.filter(
         (trade) => trade.securityCurrencyCode === "USD",
       );
       expect(amazon.length).toBeGreaterThan(0);
-      expect(amazon.every((trade) => trade.exchangeRate === 0.92)).toBe(true);
+      // Every one that moves money takes the market rate, but for the other
+      // income and expense the file records in EUR, which carry the file's own
+      // rate (0.0089, the inverse of the typo of 112 the fixture README notes).
+      // An option event moves no money to convert.
+      const offMarket = amazon
+        .filter((trade) => trade.exchangeRate !== 0.92)
+        .filter((trade) => !trade.action.startsWith("OPTION_"));
+      expect(
+        offMarket.map((trade) => [trade.action, trade.exchangeRate]),
+      ).toEqual([
+        [InvestmentAction.MISC_INCOME, expect.closeTo(0.0089, 6)],
+        [InvestmentAction.MISC_EXPENSE, expect.closeTo(0.0089, 6)],
+      ]);
     });
   });
 });

@@ -25,6 +25,7 @@ import { Security } from "@/securities/entities/security.entity";
 import { SecurityPrice } from "@/securities/entities/security-price.entity";
 import { Holding } from "@/securities/entities/holding.entity";
 import { InvestmentTransaction } from "@/securities/entities/investment-transaction.entity";
+import { INVESTMENT_REPLAY_ORDER } from "@/securities/investment-replay.util";
 import { HoldingsService } from "@/securities/holdings.service";
 import { TransactionRulesApplierService } from "@/transaction-rules/transaction-rules-applier.service";
 import { ExchangeRate } from "@/currencies/entities/exchange-rate.entity";
@@ -1031,6 +1032,7 @@ describe("mny writers (integration)", () => {
         securities,
         bills: [],
         exchangeRates: overrides.exchangeRates ?? [],
+        categoryRoots: new Set(),
       });
       const transactions = mapTransactions({
         transactions: rows,
@@ -1671,7 +1673,11 @@ describe("mny writers (integration)", () => {
     }
 
     async function runImport(
-      fixture: "money2002" | "money2008" | "sampleCdRedemption",
+      fixture:
+        | "money2002"
+        | "money2008"
+        | "sampleCdRedemption"
+        | "money2000DeInvestments",
       options?: Parameters<typeof importService.start>[1]["options"],
     ) {
       const staged = await withUserContext(userId, () =>
@@ -2177,6 +2183,138 @@ describe("mny writers (integration)", () => {
           isTransfer: false,
         });
         expect(Number(cashRow.amount)).toBe(5061);
+      });
+
+      // Issue #2975: a German Money 2000 file numbers its actions as Money 99
+      // does, and read as Money Plus every sale imported as a purchase. Ground
+      // truth is the file author's reference sheet and Money's account list.
+      it("imports German Money 2000 investments to Money's own balances and holdings", async () => {
+        const job = await runImport("money2000DeInvestments");
+
+        expect(job.status).toBe("completed");
+        for (const line of job.result!.verification) {
+          expect(line.matches).toBe(true);
+        }
+        for (const line of job.result!.holdings) {
+          expect(line.matches).toBe(true);
+        }
+
+        const accounts = await dataSource
+          .getRepository(Account)
+          .find({ where: { userId } });
+        const balanceOf = (name: string) =>
+          Number(
+            accounts.find((account) => account.name === name)?.currentBalance,
+          );
+        expect(balanceOf("Test-Girokonto")).toBe(9754.7);
+        expect(balanceOf("Test-Depot-A - Cash")).toBe(0);
+        expect(balanceOf("Test-Depot-B - Cash")).toBe(0);
+
+        const securities = await dataSource
+          .getRepository(Security)
+          .find({ where: { userId } });
+        const nameOf = new Map(
+          securities.map((security) => [security.id, security.name]),
+        );
+        const accountNameOf = new Map(
+          accounts.map((account) => [account.id, account.name]),
+        );
+        const held = (await dataSource.getRepository(Holding).find())
+          .filter((holding) => Number(holding.quantity) !== 0)
+          .map((holding) => [
+            accountNameOf.get(holding.accountId),
+            nameOf.get(holding.securityId),
+            Number(holding.quantity),
+          ])
+          .sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+        // Depot-A: 7 fund units at 16.00 and the renewed 206.00 certificate
+        // (318.00); Depot-B and every other position end empty.
+        expect(held).toEqual([
+          ["Test-Depot-A - Brokerage", "Fictional Fractional Fund", 7],
+          ["Test-Depot-A - Brokerage", "Fictional Savings Certificate #2", 206],
+        ]);
+
+        const rows = await dataSource
+          .getRepository(InvestmentTransaction)
+          .find({
+            where: { userId },
+            // Replay order: an import writes the rows in one statement, so
+            // the id (handed out in Money's journal order) is what orders a day.
+            order: INVESTMENT_REPLAY_ORDER,
+          });
+        const actionsOf = (name: string) =>
+          rows
+            .filter((row) => nameOf.get(row.securityId!) === name)
+            .map((row) => row.action);
+        expect(actionsOf("Fictional Round Trip Equity")).toEqual([
+          "BUY",
+          "SELL",
+        ]);
+        expect(actionsOf("Fictional Coupon Bond")).toEqual(
+          expect.arrayContaining(["BUY", "INTEREST", "REINVEST_INTEREST"]),
+        );
+        const redemption = rows.find(
+          (row) =>
+            nameOf.get(row.securityId!) === "Fictional Coupon Bond" &&
+            row.action === "REDEEM",
+        );
+        expect(redemption).toMatchObject({ quantity: 1010, price: 1 });
+        expect(Number(redemption!.totalAmount)).toBe(1010);
+        expect(
+          job
+            .result!.warnings.map((warning) => warning.code)
+            .filter((code) => code === "unknownInvestmentAction"),
+        ).toEqual([]);
+
+        // One Monize action per Money activity (issue #2975,
+        // docs/specs/money-investment-activities.md), none collapsed into
+        // another and none left out.
+        expect(new Set(rows.map((row) => row.action))).toEqual(
+          new Set([
+            "BUY",
+            "SELL",
+            "INTEREST",
+            "DIVIDEND",
+            "REINVEST",
+            "CAPITAL_GAIN_SHORT",
+            "CAPITAL_GAIN_MEDIUM",
+            "CAPITAL_GAIN_LONG",
+            "REINVEST_CAPITAL_GAIN_SHORT",
+            "REINVEST_CAPITAL_GAIN_LONG",
+            "MISC_INCOME",
+            "MISC_EXPENSE",
+            "RETURN_OF_CAPITAL",
+            "REINVEST_INTEREST",
+            "REDEEM",
+            "ADD_SHARES",
+            "REMOVE_SHARES",
+            "TRANSFER_OUT",
+            "TRANSFER_IN",
+            "SHORT_SELL",
+            "BUY_TO_COVER",
+            "OPTION_GRANT",
+            "OPTION_VEST",
+            "OPTION_EXERCISE",
+            "OPTION_EXPIRE",
+          ]),
+        );
+        // The short sold in Depot-B, moved to Depot-A and covered there:
+        // both positions end at zero, and the options moved no shares.
+        expect(actionsOf("Fictional Short Equity")).toEqual([
+          "SHORT_SELL",
+          "TRANSFER_IN",
+          "TRANSFER_OUT",
+          "BUY_TO_COVER",
+        ]);
+        expect(actionsOf("Fictional Employee Option")).toEqual([
+          "OPTION_GRANT",
+          "OPTION_VEST",
+          "OPTION_EXERCISE",
+          "OPTION_EXPIRE",
+        ]);
+        const expense = rows.find((row) => row.action === "MISC_EXPENSE");
+        expect(Number(expense!.totalAmount)).toBe(0.6);
+        expect(Number(expense!.commission)).toBe(0.6);
       });
 
       it("creates the securities the file shows activity for", async () => {

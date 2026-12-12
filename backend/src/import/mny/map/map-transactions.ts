@@ -346,6 +346,17 @@ function classifyTradeCashSides(
       continue;
     }
     if (trade.cashAmount === 0) {
+      // A trade that moves no cash paired with a row of nothing (Money
+      // 2000's option exercise): the row is the trade's empty cash side, not
+      // a transfer of nothing to write beside it.
+      if (
+        row.amount === 0 &&
+        !indexes.parentOfChild.has(handle) &&
+        !indexes.childrenByParent.has(handle) &&
+        isPostingRow(row, indexes, input)
+      ) {
+        tradeCashLegs.add(handle);
+      }
       continue;
     }
 

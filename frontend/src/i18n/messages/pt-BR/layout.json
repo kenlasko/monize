@@ -87,7 +87,17 @@
       "CAPITAL_GAIN_SHORT": "Rendimento de capital de curto prazo",
       "CAPITAL_GAIN_LONG": "Rendimento de capital de longo prazo",
       "REDEEM": "Resgate de CD/título",
-      "RETURN_OF_CAPITAL": "Devolução de capital"
+      "RETURN_OF_CAPITAL": "Devolução de capital",
+      "SHORT_SELL": "Venda a descoberto",
+      "BUY_TO_COVER": "Recompra para cobertura",
+      "CAPITAL_GAIN_MEDIUM": "Rendimento de capital de médio prazo",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Reinvestimento de rendimento de médio prazo",
+      "MISC_INCOME": "Outras receitas",
+      "MISC_EXPENSE": "Outras despesas",
+      "OPTION_GRANT": "Outorga de opções",
+      "OPTION_VEST": "Aquisição de direitos de opções",
+      "OPTION_EXERCISE": "Exercício de opções",
+      "OPTION_EXPIRE": "Expiração de opções"
     },
     "descriptions": {
       "createdAccount": "Conta \"{name}\" criada",

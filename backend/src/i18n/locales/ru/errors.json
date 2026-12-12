@@ -695,6 +695,7 @@
     "fxRateUnavailable": "На {{ date }} курс обмена {{ from }} в {{ to }} недоступен. Введите сумму в {{ to }}, чтобы провести её.",
     "investmentActionRequired": "Для плановых инвестиционных проводок необходимо инвестиционное действие",
     "actionRequiresSecurity": "Действие {{ action }} требует ценную бумагу",
+    "actionNotSchedulable": "Действие {{ action }} нельзя запланировать: прочие расходы и события по опционам на акции записываются, когда они происходят",
     "actionRequiresPositiveQuantity": "Действие {{ action }} требует положительное количество",
     "actionRequiresPositivePrice": "Действие {{ action }} требует положительную цену",
     "actionRequiresTotalAmount": "Действие {{ action }} требует общую сумму",

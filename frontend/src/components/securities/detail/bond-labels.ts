@@ -28,6 +28,23 @@ export const ACTION_LABEL_KEYS: Record<string, string> = {
   REINVEST: 'actionReinvest',
   ADD_SHARES: 'actionAddShares',
   REMOVE_SHARES: 'actionRemoveShares',
+  REINVEST_INTEREST: 'actionReinvestInterest',
+  REINVEST_CAPITAL_GAIN_SHORT: 'actionReinvestCapitalGainShort',
+  REINVEST_CAPITAL_GAIN_MEDIUM: 'actionReinvestCapitalGainMedium',
+  REINVEST_CAPITAL_GAIN_LONG: 'actionReinvestCapitalGainLong',
+  CAPITAL_GAIN_SHORT: 'actionCapitalGainShort',
+  CAPITAL_GAIN_MEDIUM: 'actionCapitalGainMedium',
+  CAPITAL_GAIN_LONG: 'actionCapitalGainLong',
+  REDEEM: 'actionRedeem',
+  RETURN_OF_CAPITAL: 'actionReturnOfCapital',
+  SHORT_SELL: 'actionShortSell',
+  BUY_TO_COVER: 'actionBuyToCover',
+  MISC_INCOME: 'actionMiscIncome',
+  MISC_EXPENSE: 'actionMiscExpense',
+  OPTION_GRANT: 'actionOptionGrant',
+  OPTION_VEST: 'actionOptionVest',
+  OPTION_EXERCISE: 'actionOptionExercise',
+  OPTION_EXPIRE: 'actionOptionExpire',
 };
 
 /** A benchmark by its translated name where the catalog has one, else by its id. */

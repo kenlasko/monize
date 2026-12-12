@@ -319,6 +319,39 @@ describe("HoldingsService", () => {
       expect(result.averageCost).toBe(10);
     });
 
+    it("keeps a cover's cost out of the long position it leaves (spec 2.1)", async () => {
+      // Short 10, then buy 15 at 10: ten settle the short, and only the five
+      // beyond it, at 50, are the long position's basis.
+      investmentTransactionsRepository.find.mockResolvedValue([
+        {
+          id: "tx-1",
+          action: InvestmentAction.SHORT_SELL,
+          quantity: 10,
+          price: 50,
+          transactionDate: "2025-01-01",
+          createdAt: new Date("2025-01-01"),
+        },
+        {
+          id: "tx-2",
+          action: InvestmentAction.BUY_TO_COVER,
+          quantity: 15,
+          price: 10,
+          transactionDate: "2025-02-01",
+          createdAt: new Date("2025-02-01"),
+        },
+      ]);
+
+      const result = await service.getHoldingAt(
+        "11111111-1111-1111-1111-111111111111",
+        "acc-1",
+        "sec-1",
+        "2025-03-01",
+      );
+
+      expect(result.quantity).toBe(5);
+      expect(result.averageCost).toBe(10);
+    });
+
     it("multiplies by a split ratio rather than adding it", async () => {
       investmentTransactionsRepository.find.mockResolvedValue([
         {
@@ -1179,6 +1212,44 @@ describe("HoldingsService", () => {
       );
 
       expect(found).toEqual([]);
+    });
+
+    it("replays a covered short's long remainder at only the units beyond the short", async () => {
+      const covered = [
+        {
+          id: "tx-short",
+          accountId: "acc-1",
+          securityId: "sec-1",
+          action: InvestmentAction.SHORT_SELL,
+          transactionDate: "2026-01-01",
+          quantity: 10,
+          price: 50,
+          commission: 0,
+          createdAt: new Date("2026-04-01T00:00:00.000Z"),
+        },
+        {
+          id: "tx-cover",
+          accountId: "acc-1",
+          securityId: "sec-1",
+          action: InvestmentAction.BUY_TO_COVER,
+          transactionDate: "2026-02-01",
+          quantity: 15,
+          price: 10,
+          commission: 0,
+          createdAt: new Date("2026-04-01T00:00:00.000Z"),
+        },
+      ];
+      stubReads([{ ...mockHolding, quantity: 5, averageCost: 30 }], covered);
+
+      const found = await service.findLedgerDiscrepancies(
+        USER,
+        mockQueryRunner.manager as never,
+      );
+
+      // The whole 150 blended into five shares read 30 a share.
+      expect(found).toHaveLength(1);
+      expect(found[0].replayedQuantity).toBeCloseTo(5, 8);
+      expect(found[0].replayedAverageCost).toBeCloseTo(10, 8);
     });
 
     it("still reports a short position whose stored average a rebuild would change", async () => {
@@ -2670,6 +2741,115 @@ describe("HoldingsService", () => {
           "11111111-1111-1111-1111-111111111111",
         ),
       ).resolves.toBeUndefined();
+    });
+
+    // docs/specs/money-investment-activities.md section 2 (issue #2975).
+    describe("a short position", () => {
+      const USER = "11111111-1111-1111-1111-111111111111";
+      const row = (
+        id: string,
+        action: InvestmentAction,
+        quantity: number,
+        transactionDate: string,
+        extra: Record<string, unknown> = {},
+      ) => ({
+        id,
+        accountId: "acc-1",
+        securityId: "sec-1",
+        action,
+        quantity,
+        transactionDate,
+        security: { symbol: "AAPL" },
+        ...extra,
+      });
+
+      it("lets a short sale take the position below zero, and covers bring it back in steps", async () => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          row("a", InvestmentAction.BUY, 2, "2024-01-01"),
+          row("b", InvestmentAction.SHORT_SELL, 6, "2024-02-01"),
+          row("c", InvestmentAction.BUY_TO_COVER, 1, "2024-03-01"),
+          row("d", InvestmentAction.SPLIT, 2, "2024-04-01"),
+          row("e", InvestmentAction.BUY_TO_COVER, 6, "2024-05-01"),
+        ]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).resolves.toBeUndefined();
+      });
+
+      it("still refuses a plain SELL that adds to a short", async () => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          row("a", InvestmentAction.SHORT_SELL, 4, "2024-02-01"),
+          row("b", InvestmentAction.SELL, 1, "2024-03-01"),
+        ]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).rejects.toThrow(/negative/i);
+      });
+
+      it("lets a transfer out move a short in, when its paired leg reduces a short", async () => {
+        const out = row("out", InvestmentAction.TRANSFER_OUT, 4, "2024-03-01", {
+          accountId: "acc-2",
+          linkedTransactionId: "in",
+        });
+        const back = row("in", InvestmentAction.TRANSFER_IN, 4, "2024-03-01", {
+          linkedTransactionId: "out",
+        });
+        const sale = row("s", InvestmentAction.SHORT_SELL, 4, "2024-02-01");
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find
+          .mockResolvedValueOnce([sale, out, back])
+          // The paired leg's own account, replayed up to it.
+          .mockResolvedValueOnce([sale, back]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).resolves.toBeUndefined();
+      });
+
+      it("refuses one whose paired leg reduces a position only oversold, not short", async () => {
+        // The cost-basis replay reads no short there either: a plain SELL took
+        // it below zero (history from before this check), so there is no
+        // credit to move and the transfer out is an oversell.
+        const out = row("out", InvestmentAction.TRANSFER_OUT, 4, "2024-03-01", {
+          accountId: "acc-2",
+          linkedTransactionId: "in",
+        });
+        const back = row("in", InvestmentAction.TRANSFER_IN, 4, "2024-03-01", {
+          linkedTransactionId: "out",
+        });
+        const oversold = row("s", InvestmentAction.SELL, 4, "2024-02-01");
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find
+          .mockResolvedValueOnce([out, back])
+          // The paired leg's own account, replayed up to it.
+          .mockResolvedValueOnce([oversold, back]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).rejects.toThrow(/negative/i);
+      });
+
+      it("refuses a transfer out of shares never held whose paired leg is not a short", async () => {
+        const out = row("out", InvestmentAction.TRANSFER_OUT, 4, "2024-03-01", {
+          accountId: "acc-2",
+          linkedTransactionId: "in",
+        });
+        const back = row("in", InvestmentAction.TRANSFER_IN, 4, "2024-03-01", {
+          linkedTransactionId: "out",
+        });
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find
+          .mockResolvedValueOnce([out, back])
+          .mockResolvedValueOnce([back]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).rejects.toThrow(/negative/i);
+      });
     });
   });
 

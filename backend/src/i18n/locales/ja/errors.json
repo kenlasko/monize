@@ -695,6 +695,7 @@
     "fxRateUnavailable": "{{ date }} の {{ from }} から {{ to }} への為替レートが利用できません。投稿するには金額を {{ to }} で入力してください。",
     "investmentActionRequired": "スケジュール投資取引には投資アクションが必要です",
     "actionRequiresSecurity": "アクション {{ action }} には有価証券が必要です",
+    "actionNotSchedulable": "アクション {{ action }} はスケジュールできません。その他の費用とストックオプションのイベントは発生時に記録します",
     "actionRequiresPositiveQuantity": "アクション {{ action }} には正の数量が必要です",
     "actionRequiresPositivePrice": "アクション {{ action }} には正の価格が必要です",
     "actionRequiresTotalAmount": "アクション {{ action }} には合計金額が必要です",

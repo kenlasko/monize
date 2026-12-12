@@ -695,6 +695,7 @@
     "fxRateUnavailable": "Für {{ from }} zu {{ to }} ist am {{ date }} kein Wechselkurs verfügbar. Geben Sie den Betrag in {{ to }} ein, um ihn zu buchen.",
     "investmentActionRequired": "Investmentaktion ist für terminierte Investmentbuchungen erforderlich",
     "actionRequiresSecurity": "Aktion {{ action }} erfordert ein Wertpapier",
+    "actionNotSchedulable": "Aktion {{ action }} kann nicht geplant werden: Sonstige Ausgaben und Aktienoptionsereignisse werden erfasst, wenn sie eintreten",
     "actionRequiresPositiveQuantity": "Aktion {{ action }} erfordert eine positive Menge",
     "actionRequiresPositivePrice": "Aktion {{ action }} erfordert einen positiven Preis",
     "actionRequiresTotalAmount": "Aktion {{ action }} erfordert einen Gesamtbetrag",
