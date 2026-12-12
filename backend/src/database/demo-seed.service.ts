@@ -482,8 +482,8 @@ export class DemoSeedService {
             `INSERT INTO accounts (
             user_id, account_type, account_sub_type, name, description, currency_code,
             opening_balance, current_balance, institution, institution_id, is_favourite, created_at,
-            icon
-          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_CASH', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            icon, is_tax_advantaged
+          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_CASH', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
           RETURNING id`,
             [
               userId,
@@ -497,6 +497,7 @@ export class DemoSeedService {
               acc.isFavourite || false,
               createdAtStr,
               acc.icon ?? null,
+              acc.isTaxAdvantaged ?? false,
             ],
           ),
         );
@@ -508,8 +509,8 @@ export class DemoSeedService {
               `INSERT INTO accounts (
             user_id, account_type, account_sub_type, name, description, currency_code,
             opening_balance, current_balance, institution, institution_id, is_favourite,
-            linked_account_id, created_at, icon
-          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_BROKERAGE', $2, $3, $4, 0, 0, $5, $6, $7, $8, $9, $10)
+            linked_account_id, created_at, icon, is_tax_advantaged
+          ) VALUES ($1, 'INVESTMENT', 'INVESTMENT_BROKERAGE', $2, $3, $4, 0, 0, $5, $6, $7, $8, $9, $10, $11)
           RETURNING id`,
               [
                 userId,
@@ -521,8 +522,10 @@ export class DemoSeedService {
                 acc.isFavourite || false,
                 cashAccount.id,
                 createdAtStr,
-                // The pair shares one icon, as the account service keeps it.
+                // The pair shares one icon and one tax-advantaged flag, as the
+                // account service keeps them.
                 acc.icon ?? null,
+                acc.isTaxAdvantaged ?? false,
               ],
             ),
         );

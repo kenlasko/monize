@@ -17,6 +17,11 @@ export interface DemoAccount {
    * to tell it apart from the other EQ Bank account.
    */
   icon?: string;
+  /**
+   * `accounts.is_tax_advantaged`: the Tax Summary counts the RRSP
+   * contribution only because the RRSP is flagged (CT-7, issue #3002).
+   */
+  isTaxAdvantaged?: boolean;
   // Investment account pair flag
   isInvestmentPair?: boolean;
   // Debt payment fields
@@ -112,6 +117,7 @@ export const demoAccounts: DemoAccount[] = [
     description: "Long-term retirement investments",
     institution: "Questrade",
     isInvestmentPair: true,
+    isTaxAdvantaged: true,
   },
   {
     key: "tfsa",
@@ -122,6 +128,7 @@ export const demoAccounts: DemoAccount[] = [
     description: "Tax-free investment account",
     institution: "Questrade",
     isInvestmentPair: true,
+    isTaxAdvantaged: true,
   },
   {
     key: "us_stocks",
