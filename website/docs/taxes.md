@@ -1,6 +1,6 @@
 # Taxes
 
-**Tools > Taxes** collects the tools for the deductions and taxes that shape your pay. Its first tool, **Payroll Deductions**, puts a yearly maximum on the deductions your paycheque takes, such as pension contributions and employment insurance premiums, so that your scheduled paycheque stops collecting a deduction once the year's maximum is reached and starts again when the year resets, and your cash flow forecast shows the larger paycheques that follow.
+**Tools > Taxes** collects the tools for the deductions and taxes that shape your pay. **Tax forms & lines** keeps the forms and lines your categories report on. **Payroll Deductions** puts a yearly maximum on the deductions your paycheque takes, such as pension contributions and employment insurance premiums, so that your scheduled paycheque stops collecting a deduction once the year's maximum is reached and starts again when the year resets, and your cash flow forecast shows the larger paycheques that follow.
 
 ---
 
@@ -13,6 +13,29 @@ Open **Tools > Taxes**. Each tool is a card; click one to open it. Taxes is avai
 | Tool | What it does |
 |------|--------------|
 | **Payroll Deductions** | Yearly maximums on the deduction lines of your payroll bill, what each deduction has collected this year and in earlier years, and a paycheque that stops collecting a deduction once its maximum is reached |
+| **Tax forms & lines** | The tax forms you report on and their lines, how many categories use each, and a suggestion of categories to include on tax reports |
+
+---
+
+## Tax Forms and Lines
+
+Open **Tools > Taxes > Tax forms & lines** to keep the list of tax forms you report on, such as a T1 or a Schedule A, and the lines of each form, such as line 21900 or 1a. A category can then name its form and line, so a tax report can group your categories the way the form does.
+
+The page has two panes. **Forms** lists your forms; click a form's name to select it, and its lines appear in the **Lines** pane. Every form and every line shows how many categories use it.
+
+| To | Do this |
+|----|---------|
+| Add a form | Type a name under **Forms** and click **Add form**. Names are unique, ignoring case |
+| Rename a form | Click **Rename**, change the name and click **Save** |
+| Add a line | Select a form, enter the line's number (optional) and name, and click **Add line**. A form cannot have the same number and name twice |
+| Edit a line | Click **Edit** on the line, change its number or name and click **Save** |
+| Delete a form or line | Click **Delete** and confirm. Deleting a form deletes its lines |
+
+If categories use the form or line you delete, the confirmation says how many. Confirming clears the form and line from those categories, which keep everything else about their tax settings.
+
+### Suggest Tax Categories
+
+Click **Suggest tax categories** to see the expense categories whose names look tax related (medical, donation, tuition, RRSP and similar) and that are not yet included on tax reports. Every box starts unticked: tick the categories you want and click **Include**. Only the ticked categories change, and only to be included on tax reports; their other settings stay as they are.
 
 ---
 
