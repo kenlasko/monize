@@ -113,6 +113,8 @@ const WRITERS: Readonly<Record<string, { mark: boolean; treatment: boolean }>> =
       treatment: true,
     },
     "import/qif-category-tax.ts": { mark: false, treatment: true },
+    // The demo seed checks each entry before its one UPDATE.
+    "database/demo-seed.service.ts": { mark: true, treatment: true },
   };
 
 describe("a category's mark and treatment fit its type (INV-CATEGORY-005)", () => {

@@ -148,7 +148,7 @@ Amounts are signed by direction within their section: income positive, spending 
 
 ### 8.4 Search and reports
 
-- Transaction search: `group:<name>` matches transactions whose category, or one of whose split categories, has that effective group. `group:=<name>` is exact. The same contains/exact rule as the other fields.
+- Transaction search: `group:<name>` matches transactions whose category, or one of whose split categories, has that effective group. `group:=<name>` is exact. The same contains/exact rule as the other fields. A value list, `group:="A"|"B"`, matches any of the groups (`docs/specs/advanced-search.md` section 4.1); a report drill carries a saved filter of several groups that way.
 - Custom reports: `GroupByType.CATEGORY_GROUP`, plus a `categoryGroupIds` filter. Built-in Spending by Category and Income vs Expenses gain a group filter and a "by group" toggle.
 - MCP: `list_categories` returns the section 8.1 fields. `generate_report` accepts `categoryGroups` (names, resolved like category names). The tax summary becomes reachable through `generate_report` when it is not already.
 
@@ -249,11 +249,20 @@ Every task of the retired task list is built. What remains open:
 
 - **CT-7 and withdrawals.** The Tax Summary counts any outgoing transfer leg under a tax-included category, so an RRSP withdrawal categorised under "RRSP contributions" would count as deductible. Whether to restrict this (for example to legs into a registered account, or by a per-category direction) is for Ken to decide.
 
+**Built after the plan was retired**
+
+- **Canadian refnums for QIF.** QIF import resolves a refnum against the combined US and Canada catalogue; the two ranges do not overlap, so no locale is needed.
+- **Drill-down from Income vs Expenses group rows** (`group:="Name"`, or `-group:*` for No group), and from a custom report saved with several groups, through the transaction search's value list `group:="A"|"B"` (`docs/specs/advanced-search.md` section 4.1).
+- **The verification-contract cells** for INV-CATEGORY-005, -008, -010 (source scans) and -011 (delegate reads under enforced RLS).
+- **A live group filter.** A saved report filter that names only deleted groups no longer counts as group-filtered anywhere (`categoryGroupFilterOf`).
+- **Demo data.** The demo user has groups, marks, abbreviations and T1 General lines, so the pictures show the feature.
+
 **Not built**
 
-- **Canadian refnum catalogue for QIF.** QIF import resolves US refnums only.
-- **Drill-down from Income vs Expenses group rows**, and from a custom report saved with several groups.
-- **Verification-contract cells** that `docs/verification-contract.md` marks "required (not yet met)": the CT-1, CT-4 and CT-6 source scans (INV-CATEGORY-005, -008 and -010) and the CT-9 delegate-read integration case (INV-CATEGORY-011).
+- **A drill from a custom report whose filter mixes No group with named groups.** The value list cannot say "no group", so the drill stays withheld with its note.
+- **`-group:*` on a split with grouped and ungrouped lines.** The negation works per transaction, so such a split drops out of the No group drill though the report counts its ungrouped line.
+- **The built-in group filter on Income vs Expenses month and bar drills and on Spending's category drill.** With value lists those drills could now carry it.
+- **Delegate deletes at the database level.** The `category_groups`, `tax_forms` and `tax_form_lines` policies are `FOR ALL` with the delegation arm in `USING`, as `categories` is, so only the services stop a grantee deleting an owner's row. Splitting the policies so DELETE is owner-only is a migration of its own.
 - **A German tax catalogue** (question 5), if the #2975 reporter can share the table file.
 
 **Screenshots to refresh** (`docs/` and website images that predate the feature)

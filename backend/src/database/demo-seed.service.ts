@@ -17,6 +17,10 @@ import { DEMO_USER_EMAIL } from "./demo-credentials";
 import { FaviconService } from "../common/favicon/favicon.service";
 import { demoAccounts } from "./demo-seed-data/accounts";
 import { demoCategories } from "./demo-seed-data/categories";
+import {
+  assertBudgetMarkFits,
+  assertTaxTreatmentFits,
+} from "../categories/category-classification";
 import { demoInstitutions } from "./demo-seed-data/institutions";
 import { demoPayees } from "./demo-seed-data/payees";
 import {
@@ -359,6 +363,13 @@ export class DemoSeedService {
       const categoryId = categoryMap.get(c.path);
       if (!categoryId) continue;
       const tax = c.tax;
+      // The same CT-1 checks the REST path runs (INV-CATEGORY-005): a demo
+      // entry that does not fit its category's type fails the seed loudly.
+      const type = demoCategories.find(
+        (dc) => dc.name === c.path.split(" > ")[0],
+      )?.type;
+      if (type && c.mark) assertBudgetMarkFits(c.mark, type);
+      if (type && tax) assertTaxTreatmentFits(tax.treatment, type);
       await withScopedDb(this.dataSource, (manager) =>
         manager.query(
           `UPDATE categories SET
