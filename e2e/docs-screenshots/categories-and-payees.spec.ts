@@ -121,9 +121,11 @@ test("categories-edit-dialog", async () => {
   );
   await expect(dialog.getByLabel("Abbreviation (optional)")).toHaveValue("DON");
   await expect(dialog.getByLabel("Include on tax reports")).toBeChecked();
-  await expect(dialog.getByLabel("Tax form")).toHaveValue("T1 General", {
-    timeout: 30_000,
-  });
+  // The Combobox's visible label is not tied to its input, so the field is
+  // found by its placeholder.
+  await expect(
+    dialog.getByPlaceholder("Search forms and lines, or type a new form"),
+  ).toHaveValue("T1 General", { timeout: 30_000 });
   await waitForReady(page);
   await docShot(page, "categories-edit-dialog", dialog);
   await dialog.getByRole("button", { name: "Cancel" }).click();

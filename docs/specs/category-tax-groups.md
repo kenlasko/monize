@@ -255,7 +255,7 @@ Every task of the retired task list is built. What remains open:
 - **Drill-down from Income vs Expenses group rows** (`group:="Name"`, or `-group:*` for No group), and from a custom report saved with several groups, through the transaction search's value list `group:="A"|"B"` (`docs/specs/advanced-search.md` section 4.1).
 - **The verification-contract cells** for INV-CATEGORY-005, -008, -010 (source scans) and -011 (delegate reads under enforced RLS).
 - **A live group filter.** A saved report filter that names only deleted groups no longer counts as group-filtered anywhere (`categoryGroupFilterOf`).
-- **Demo data.** The demo user has groups, marks, abbreviations and T1 General lines, so the pictures show the feature.
+- **Demo data and pictures.** The demo user has groups, marks, abbreviations and T1 General lines; the user guide's category, tax, budget, settings, report and search pictures were retaken from it, with new ones for Tax forms & lines, Suggest tax categories, Manage category groups and the Tax Summary.
 
 **Not built**
 
@@ -264,11 +264,3 @@ Every task of the retired task list is built. What remains open:
 - **The built-in group filter on Income vs Expenses month and bar drills and on Spending's category drill.** With value lists those drills could now carry it.
 - **Delegate deletes at the database level.** The `category_groups`, `tax_forms` and `tax_form_lines` policies are `FOR ALL` with the delegation arm in `USING`, as `categories` is, so only the services stop a grantee deleting an owner's row. Splitting the policies so DELETE is owner-only is a migration of its own.
 - **A German tax catalogue** (question 5), if the #2975 reporter can share the table file.
-
-**Screenshots to refresh** (`docs/` and website images that predate the feature)
-
-- Categories: categories-page.png, categories-edit-dialog.png.
-- Taxes: taxes-page.png, plus new shots for Tax forms & lines and Suggest tax categories.
-- Budgets: budget-wizard-step2.png, budget-category-edit.png, budget-health-velocity.png.
-- Settings: settings-preferences.png and settings-preferences.light.png.
-- Reports and search: custom-report-builder.png, report-filter-builder.png, report-spending-category.png, report-income-expenses.png, transactions-search.png.

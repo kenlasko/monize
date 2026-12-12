@@ -60,6 +60,9 @@ Pebble, in Settings, with the dashboard and register in each), `mobile.gif`
    `RATE_LIMIT_MAX=100000`. The login endpoint allows five attempts per fifteen
    minutes and the API a hundred requests a minute per address, which a run of
    this size passes.
+   Over plain `http://localhost`, also set `DISABLE_HTTPS_HEADERS=true` on both
+   the backend and the frontend; otherwise an "HTTPS Required" banner sits under
+   the header in every picture.
 3. A Chromium for Playwright. Either `npx playwright install chromium`, or point
    `PLAYWRIGHT_CHROMIUM_EXECUTABLE` at a Chromium already on the machine.
 4. `ffmpeg` for the GIFs; ImageMagick (`magick` or `convert`) is optional and
