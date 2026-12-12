@@ -426,6 +426,7 @@
     "viewLabel": "Группировка отчёта",
     "byCategory": "По категориям",
     "byGroup": "По группам",
+    "groupsPlaceholder": "Группы",
     "colGroup": "Группа",
     "csvColGroup": "Группа",
     "noGroup": "Без группы",

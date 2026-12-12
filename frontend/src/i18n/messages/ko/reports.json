@@ -426,6 +426,7 @@
     "viewLabel": "보고서 그룹화",
     "byCategory": "카테고리별",
     "byGroup": "그룹별",
+    "groupsPlaceholder": "그룹",
     "colGroup": "그룹",
     "csvColGroup": "그룹",
     "noGroup": "그룹 없음",

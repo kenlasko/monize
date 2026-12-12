@@ -426,6 +426,7 @@
     "viewLabel": "Nhóm báo cáo",
     "byCategory": "Theo danh mục",
     "byGroup": "Theo nhóm",
+    "groupsPlaceholder": "Nhóm",
     "colGroup": "Nhóm",
     "csvColGroup": "Nhóm",
     "noGroup": "Không có nhóm",

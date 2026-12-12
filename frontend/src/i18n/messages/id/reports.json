@@ -426,6 +426,7 @@
     "viewLabel": "Kelompokkan laporan",
     "byCategory": "Menurut kategori",
     "byGroup": "Menurut grup",
+    "groupsPlaceholder": "Grup",
     "colGroup": "Grup",
     "csvColGroup": "Grup",
     "noGroup": "Tanpa grup",

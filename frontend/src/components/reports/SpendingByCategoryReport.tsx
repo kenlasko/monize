@@ -22,7 +22,10 @@ import {
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { categoriesApi } from '@/lib/categories';
 import { groupDrillCategoryIds } from '@/lib/category-group-drill';
-import { ReportCategoryGroupControls } from '@/components/reports/ReportCategoryGroupControls';
+import {
+  ReportCategoryGroupSelect,
+  ReportCategoryGroupViewSwitch,
+} from '@/components/reports/ReportCategoryGroupControls';
 import { useReportCategoryGroups } from '@/hooks/useReportCategoryGroups';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { TaggedFundsControls } from '@/components/reports/TaggedFundsControls';
@@ -404,12 +407,15 @@ export function SpendingByCategoryReport() {
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
         <div className="flex flex-wrap gap-4 items-center justify-between">
-          <ReportAccountMultiSelect
-            accounts={scope.offeredAccounts}
-            value={selectedAccountIds}
-            onChange={scope.setSelectedAccountIds}
-            filter={nonInvestmentAccounts}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ReportAccountMultiSelect
+              accounts={scope.offeredAccounts}
+              value={selectedAccountIds}
+              onChange={scope.setSelectedAccountIds}
+              filter={nonInvestmentAccounts}
+            />
+            <ReportCategoryGroupSelect state={groupFilter} />
+          </div>
           <DateRangeSelector
             ranges={REPORT_RANGES_SPENDING}
             value={dateRange}
@@ -423,11 +429,14 @@ export function SpendingByCategoryReport() {
           />
           <TaggedFundsControls filter={fundsFilter} />
           <div className="flex flex-wrap items-center gap-4">
-            <ReportCategoryGroupControls state={groupFilter} />
+            <ReportCategoryGroupViewSwitch state={groupFilter} />
+            {/* Pie stays drawn (disabled) when shares are unknown, so the
+                toolbar keeps its width as the data or the grouping changes. */}
             <ChartViewToggle
               value={displayedView}
               onChange={(v) => setViewType(v as 'pie' | 'bar' | 'table')}
-              options={showShares ? ['pie', 'bar', 'table'] : ['bar', 'table']}
+              options={['pie', 'bar', 'table']}
+              disabledOptions={showShares ? [] : ['pie']}
             />
           </div>
           <ReportToolbarActions

@@ -426,6 +426,7 @@
     "viewLabel": "Group the report",
     "byCategory": "By category",
     "byGroup": "By group",
+    "groupsPlaceholder": "Groups",
     "colGroup": "Group",
     "csvColGroup": "Group",
     "noGroup": "No group",

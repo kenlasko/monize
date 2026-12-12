@@ -426,6 +426,7 @@
     "viewLabel": "रिपोर्ट को समूहित करें",
     "byCategory": "श्रेणी के अनुसार",
     "byGroup": "समूह के अनुसार",
+    "groupsPlaceholder": "समूह",
     "colGroup": "समूह",
     "csvColGroup": "समूह",
     "noGroup": "कोई समूह नहीं",

@@ -426,6 +426,7 @@
     "viewLabel": "報表群組方式",
     "byCategory": "依類別",
     "byGroup": "依群組",
+    "groupsPlaceholder": "群組",
     "colGroup": "群組",
     "csvColGroup": "群組",
     "noGroup": "無群組",
