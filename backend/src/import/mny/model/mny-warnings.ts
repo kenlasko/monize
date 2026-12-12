@@ -125,6 +125,11 @@ export const MNY_WARNING_CODES = [
    * with the lowest `hcat` keeps it and the others import without one.
    */
   "duplicateCategoryAbbreviation",
+  /**
+   * A category's abbreviation (`CAT.szAls`) is longer than the 20 characters
+   * Monize stores; the category imports without one.
+   */
+  "categoryAbbreviationTooLong",
   /** A category has more than one `TXSRC` row; the lowest `htxsrc` wins. */
   "duplicateCategoryTaxLine",
   /**

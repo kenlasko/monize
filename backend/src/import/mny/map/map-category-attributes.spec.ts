@@ -222,6 +222,29 @@ describe("mapCategoryAttributes", () => {
       ]);
     });
 
+    it("drops an abbreviation longer than the 20 characters Monize stores", () => {
+      const long = "A".repeat(21);
+      const ref = reference([
+        expense({ handle: 301, name: "Dining", abbreviation: long }),
+        expense({
+          handle: 302,
+          name: "Donations",
+          abbreviation: "B".repeat(20),
+        }),
+      ]);
+      const result = map(ref);
+
+      expect(result.byHandle.get(301)?.abbreviation).toBeNull();
+      expect(result.byHandle.get(302)?.abbreviation).toBe("B".repeat(20));
+      expect(result.warnings).toEqual([
+        {
+          code: "categoryAbbreviationTooLong",
+          subject: "Dining",
+          detail: `szAls=${long}`,
+        },
+      ]);
+    });
+
     it("maps the parent a referenced-only import adds from its own row", () => {
       const ref = reference([
         expense({ handle: 300, name: "Automobile", concept: 26 }),

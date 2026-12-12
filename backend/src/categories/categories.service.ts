@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { I18nService } from "nestjs-i18n";
 import { tr, translateInLocale } from "../i18n/translate";
+import { categoryAttributeSnapshot } from "./category-undo-snapshot";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
 import { IsNull, DataSource, EntityManager } from "typeorm";
 import { Category } from "./entities/category.entity";
@@ -255,6 +256,7 @@ export class CategoriesService {
         autoSign: saved.autoSign,
         parentId: saved.parentId,
         isSystem: saved.isSystem,
+        ...categoryAttributeSnapshot(saved),
       },
       description: `Created category "${saved.name}"`,
       descriptionKey: "createdCategory",
@@ -683,8 +685,13 @@ export class CategoriesService {
           ? NO_CATEGORY_GROUP
           : undefined);
       if (!id) {
+        const name = raw.trim().slice(0, 100);
         throw new BadRequestException(
-          `No category group named "${raw.trim().slice(0, 100)}". Use a group name list_categories returns, or "No group".`,
+          tr(
+            "errors.categoryGroups.unknownName",
+            `No category group named "${name}". Use a group name list_categories returns, or "No group".`,
+            { name },
+          ),
         );
       }
       ids.add(id);
@@ -836,6 +843,7 @@ export class CategoriesService {
         categoryType: saved.categoryType,
         autoSign: saved.autoSign,
         parentId: saved.parentId,
+        ...categoryAttributeSnapshot(saved),
       },
       description: `Updated category "${saved.name}"`,
       descriptionKey: "updatedCategory",
@@ -869,6 +877,7 @@ export class CategoriesService {
       categoryType: beforeType,
       autoSign: category.autoSign,
       parentId: category.parentId,
+      ...categoryAttributeSnapshot(category),
     };
 
     if (category.isSystem) {
@@ -1280,6 +1289,7 @@ export class CategoriesService {
       categoryType: categoryTypeOf(category),
       parentId: category.parentId,
       isSystem: category.isSystem,
+      ...categoryAttributeSnapshot(category),
     };
 
     // Lock, count and delete in one transaction: a reference committed while

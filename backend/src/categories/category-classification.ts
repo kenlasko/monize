@@ -89,21 +89,22 @@ export function abbreviationConflict(
   abbreviation: string,
   holderName?: string,
 ): ConflictException {
-  return holderName
-    ? new ConflictException(
-        tr(
+  // `errorCode` is stable across locales, so the category form can put the
+  // refusal on the abbreviation field without reading the translated text.
+  return new ConflictException({
+    message: holderName
+      ? tr(
           "errors.categories.abbreviationTaken",
           `The abbreviation "${abbreviation}" is already used by ${holderName}`,
           { abbreviation, name: holderName },
-        ),
-      )
-    : new ConflictException(
-        tr(
+        )
+      : tr(
           "errors.categories.abbreviationTakenGeneric",
           `The abbreviation "${abbreviation}" is already used by another category`,
           { abbreviation },
         ),
-      );
+    errorCode: "CATEGORY_ABBREVIATION_TAKEN",
+  });
 }
 
 /**

@@ -408,7 +408,8 @@
   },
   "categoryGroups": {
     "notFound": "Category group {{ id }} not found",
-    "nameConflict": "A category group named \"{{ name }}\" already exists"
+    "nameConflict": "A category group named \"{{ name }}\" already exists",
+    "unknownName": "No category group named \"{{ name }}\". Use a group name list_categories returns, or \"No group\"."
   },
   "common": {
     "invalidUuid": "Invalid UUID: {{ id }}",

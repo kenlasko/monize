@@ -373,7 +373,7 @@ CREATE TABLE categories (
         CHECK (tax_percentage > 0 AND tax_percentage <= 100),
     -- CT-3: a percentage only on a deductible expense or a credit.
     CONSTRAINT chk_categories_tax_percentage_treatment
-        CHECK (tax_percentage IS NULL OR tax_treatment IN ('DEDUCTIBLE', 'CREDIT')),
+        CHECK (tax_percentage IS NULL OR (tax_treatment IS NOT NULL AND tax_treatment IN ('DEDUCTIBLE', 'CREDIT'))),
     -- CT-2: a line without a form is refused. The composite foreign key below
     -- is MATCH SIMPLE, so on its own it would accept a line beside a NULL form.
     CONSTRAINT chk_categories_tax_line_needs_form

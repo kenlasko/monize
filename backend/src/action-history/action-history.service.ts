@@ -31,7 +31,11 @@ import {
   movedRowsOf,
   redoMovedRows,
 } from "../categories/category-moved-rows";
-import { clearUnfitBudgetMarks } from "../categories/category-classification";
+import {
+  clearUnfitBudgetMarks,
+  clearUnfitTaxTreatments,
+} from "../categories/category-classification";
+import { withLiveCategoryReferences } from "../categories/category-undo-snapshot";
 import {
   restoreAccountIdInWidgetConfig,
   stripAccountIdsFromWidgetConfig,
@@ -665,6 +669,15 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "category_type",
     "is_system",
     "created_at",
+    "category_group_id",
+    "budget_mark",
+    "abbreviation",
+    "tax_include",
+    "tax_treatment",
+    "tax_percentage",
+    "tax_form_id",
+    "tax_form_line_id",
+    "tax_form_copy",
   ]),
   payees: new Set([
     "id",
@@ -3112,17 +3125,35 @@ export class ActionHistoryService {
   ): Promise<void> {
     const moved =
       action.action === "delete" ? movedRowsOf(action.beforeData) : null;
+    // A group, form, line or abbreviation the snapshot names may have gone
+    // or been taken since; such a reference is dropped rather than failing
+    // the whole undo on a foreign key or the unique index.
+    const live = action.beforeData
+      ? await withLiveCategoryReferences(
+          manager,
+          action.userId,
+          action.entityId,
+          action.beforeData,
+        )
+      : action.beforeData;
     if (!moved) {
-      await this.undoSimpleEntity(action, manager, Category, "categories");
+      await this.undoSimpleEntity(
+        { ...action, beforeData: live },
+        manager,
+        Category,
+        "categories",
+      );
       // An edit replayed back may restore a parent or a type, re-typing the
-      // subtree: a budget mark the restored type does not take is cleared in
-      // the same transaction, as the edit itself clears one (CT-1).
+      // subtree: a budget mark or a tax treatment the restored type does not
+      // take is cleared in the same transaction, as the edit itself clears
+      // them (CT-1).
       if (action.action === "update" && action.entityId) {
         await clearUnfitBudgetMarks(manager, action.userId, action.entityId);
+        await clearUnfitTaxTreatments(manager, action.userId, action.entityId);
       }
       return;
     }
-    const { movedRows: _movedRows, ...snapshot } = action.beforeData ?? {};
+    const { movedRows: _movedRows, ...snapshot } = live ?? {};
     await this.undoSimpleEntity(
       { ...action, beforeData: snapshot },
       manager,

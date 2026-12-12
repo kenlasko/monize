@@ -18,7 +18,7 @@ const schema = readFileSync(
 
 function checkValues(constraint: string, column: string): string[] {
   const match = new RegExp(
-    `CONSTRAINT ${constraint}\\s+CHECK \\(${column}(?: IS NULL OR tax_treatment)? IN \\(([^)]*)\\)\\)`,
+    `CONSTRAINT ${constraint}\\s+CHECK \\(${column}(?: IS NULL OR \\(tax_treatment IS NOT NULL AND tax_treatment)? IN \\(([^)]*)\\)\\)`,
   ).exec(schema);
   if (!match) throw new Error(`${constraint} not found in schema.sql`);
   return [...match[1].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);

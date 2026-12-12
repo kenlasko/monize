@@ -34,8 +34,8 @@ import {
  * they reach categories: read freely, and write only with the delegation's
  * categories capability of the same operation.
  *
- * Not opened to personal access tokens: that takes adding this controller to
- * the reviewed list in `src/auth/guards/pat-access.routes.guard.spec.ts`.
+ * Opened to personal access tokens, as /categories is (owner-approved
+ * 2026-12-11): listed in `src/auth/guards/pat-access.routes.guard.spec.ts`.
  */
 @ApiTags("Category groups")
 @AllowPat()

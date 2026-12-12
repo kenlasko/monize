@@ -22,6 +22,9 @@ import { MnyCategory, MnyTaxSource } from "../model/mny-rows";
 import { MnyWarning } from "../model/mny-warnings";
 import { MnyReferenceData } from "../tables/read-reference";
 
+/** `categories.abbreviation` is VARCHAR(20), as the category DTO caps it. */
+const CATEGORY_ABBREVIATION_MAX_LENGTH = 20;
+
 /**
  * The category dialog's other settings -- group, Mark as, abbreviation,
  * comment, Include on Tax Reports and the tax form, line and copy -- mapped
@@ -482,6 +485,18 @@ export function mapCategoryAttributes(
     }
 
     let abbreviation = row.abbreviation;
+    if (
+      abbreviation !== null &&
+      abbreviation.length > CATEGORY_ABBREVIATION_MAX_LENGTH
+    ) {
+      // Writing it would overflow the column and roll back the whole import.
+      warnings.push({
+        code: "categoryAbbreviationTooLong",
+        subject,
+        detail: `szAls=${abbreviation.slice(0, 40)}`,
+      });
+      abbreviation = null;
+    }
     if (abbreviation !== null) {
       const folded = abbreviation.toLowerCase();
       const owner = abbreviationOwner.get(folded);
