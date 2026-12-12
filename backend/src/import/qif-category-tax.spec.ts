@@ -122,6 +122,37 @@ describe("writeQifCategoryTax", () => {
     );
   });
 
+  it("a Canadian refnum resolves against the Canadian catalogue", async () => {
+    const { manager, update, inserts } = makeManager([
+      stored({ category_type: "income" }),
+    ]);
+    const counts = await writeQifCategoryTax(manager, "u1", [
+      target(false, "702"),
+    ]);
+    expect(counts.linesFromCatalogue).toBe(1);
+    expect(counts.neutralLines).toBe(0);
+    expect(inserts[0].params.slice(1, 2)).toEqual(["T1 General"]);
+    expect(inserts[1].params).toContain("MNY:702");
+    expect(update).toHaveBeenCalledWith(
+      { id: "c1", userId: "u1" },
+      {
+        taxTreatment: "TAXABLE_INCOME",
+        taxFormId: "form-1",
+        taxFormLineId: "line-2",
+      },
+    );
+  });
+
+  it("a refnum in neither catalogue, between the US and Canadian ranges, is neutral", async () => {
+    const { manager, inserts } = makeManager([stored()]);
+    const counts = await writeQifCategoryTax(manager, "u1", [
+      target(false, "700"),
+    ]);
+    expect(counts.neutralLines).toBe(1);
+    expect(counts.linesFromCatalogue).toBe(0);
+    expect(inserts[1].params).toContain("QIF:700");
+  });
+
   it("an unknown R goes onto a neutral line and is counted", async () => {
     const { manager, update, inserts } = makeManager([stored()]);
     const counts = await writeQifCategoryTax(manager, "u1", [

@@ -1,6 +1,7 @@
 import type { CategoryEffectiveSource } from "../categories/category-effective.util";
 import {
   CATEGORY_GROUP_FILTER_ID,
+  categoryGroupFilterOf,
   categoryGroupFilterSql,
   categoryGroupScope,
   loadCategoryGroupScope,
@@ -176,4 +177,44 @@ describe("CATEGORY_GROUP_FILTER_ID", () => {
     "refuses %s",
     (value) => expect(CATEGORY_GROUP_FILTER_ID.test(value)).toBe(false),
   );
+});
+
+describe("categoryGroupFilterOf", () => {
+  const G_DEAD = "99999999-9999-4999-8999-999999999999";
+  const scope = categoryGroupScope(
+    [node("a", null, G_HOME), node("b", null)],
+    new Map([[G_HOME, "Home"]]),
+  );
+
+  it("is no filter without ids or without a scope", () => {
+    expect(categoryGroupFilterOf(undefined, scope)).toBeUndefined();
+    expect(categoryGroupFilterOf(null, scope)).toBeUndefined();
+    expect(categoryGroupFilterOf([], scope)).toBeUndefined();
+    expect(categoryGroupFilterOf([G_HOME], undefined)).toBeUndefined();
+  });
+
+  it("is no filter when every saved id names a deleted group", () => {
+    expect(categoryGroupFilterOf([G_DEAD], scope)).toBeUndefined();
+    expect(categoryGroupFilterOf([G_DEAD, "not-an-id"], scope)).toBeUndefined();
+  });
+
+  it("filters on the live ids of a mixed list, ignoring the dead", () => {
+    expect(categoryGroupFilterOf([G_DEAD, G_HOME], scope)).toEqual({
+      categoryIds: ["a"],
+      includeUncategorized: false,
+    });
+  });
+
+  it("filters on No group beside a dead id", () => {
+    expect(categoryGroupFilterOf([G_DEAD, NO_CATEGORY_GROUP], scope)).toEqual({
+      categoryIds: ["b"],
+      includeUncategorized: true,
+    });
+  });
+
+  it("agrees with the scope's own filterFor", () => {
+    for (const keys of [[G_DEAD], [G_DEAD, G_HOME], [G_HOME]]) {
+      expect(categoryGroupFilterOf(keys, scope)).toEqual(scope.filterFor(keys));
+    }
+  });
 });

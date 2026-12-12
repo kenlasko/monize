@@ -57,6 +57,7 @@ import { aggregationConfig, resolveReportConfig } from "./report-config";
 import {
   CategoryGroupFilter,
   CategoryGroupScope,
+  categoryGroupFilterOf,
   categoryGroupScope,
   loadCategoryGroupScope,
   NO_CATEGORY_GROUP,
@@ -484,7 +485,10 @@ export class ReportsService {
 
     // The effective category groups, resolved once for the whole report
     // (section 4 of docs/specs/category-tax-groups.md): read by the
-    // group filter's query and by the CATEGORY_GROUP grouping alike.
+    // group filter's query and by the CATEGORY_GROUP grouping alike. A saved
+    // id list may name only deleted groups, which filter nothing
+    // (`categoryGroupFilterOf`): the scope is loaded to tell, so the raw
+    // length only decides whether to look.
     const byGroup = report.groupBy === GroupByType.CATEGORY_GROUP;
     const groupScope =
       byGroup || (report.filters.categoryGroupIds?.length ?? 0) > 0
@@ -553,6 +557,8 @@ export class ReportsService {
         categoryMap,
         converter,
         report,
+        categoryGroupFilterOf(report.filters.categoryGroupIds, groupScope) !==
+          undefined,
       );
     }
 
@@ -821,9 +827,7 @@ export class ReportsService {
     filters: CustomReport["filters"],
     groupScope?: CategoryGroupScope,
   ): CategoryGroupFilter | undefined {
-    const keys = filters.categoryGroupIds ?? [];
-    if (keys.length === 0 || !groupScope) return undefined;
-    return groupScope.filterFor(keys);
+    return categoryGroupFilterOf(filters.categoryGroupIds, groupScope);
   }
 
   private async getFilteredTransactions(
@@ -2005,6 +2009,8 @@ export class ReportsService {
     categoryMap: Map<string, Category>,
     conv: RowConverter,
     { config, filters }: Pick<CustomReport, "config" | "filters">,
+    /** Whether a LIVE group filter applies (`categoryGroupFilterOf`). */
+    groupFiltered: boolean,
   ): Promise<ReportRow[]> {
     try {
       const budgets = await this.budgetsService.findAll(userId);
@@ -2057,7 +2063,7 @@ export class ReportsService {
         (filters?.payeeIds?.length ?? 0) > 0 ||
         !!filters?.searchText ||
         (filters?.filterGroups?.length ?? 0) > 0 ||
-        (filters?.categoryGroupIds?.length ?? 0) > 0;
+        groupFiltered;
       const seen = new Set(data.map((row) => row.point.id));
       let includesLinkedIncome = false;
       for (const bc of budget.categories || []) {

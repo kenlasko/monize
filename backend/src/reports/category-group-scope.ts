@@ -97,6 +97,22 @@ export function categoryGroupScope(
   };
 }
 
+/**
+ * The filter a report's saved `categoryGroupIds` puts on its lines, or
+ * `undefined` when it puts none: no ids, no scope resolved, or only ids of
+ * groups deleted since (`CategoryGroupScope.filterFor` ignores those). The one
+ * answer to "is this report group-filtered?": a caller that narrows anything
+ * else on it (the budget variance's rows, say) asks here and never tests the
+ * raw list's length, which a dead id still makes non-empty.
+ */
+export function categoryGroupFilterOf(
+  keys: readonly string[] | null | undefined,
+  scope: CategoryGroupScope | undefined,
+): CategoryGroupFilter | undefined {
+  if (!keys || keys.length === 0 || !scope) return undefined;
+  return scope.filterFor(keys);
+}
+
 /** {@link categoryGroupScope} over every category of `userId`, in one query. */
 export async function loadCategoryGroupScope(
   m: EntityManager,

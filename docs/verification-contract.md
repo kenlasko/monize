@@ -239,13 +239,13 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-CATEGORY-002 one category per transfer | supporting | supporting | **required** | supporting | -- | -- | -- | optional |
 | INV-CATEGORY-003 a category's type is its parent's | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-CATEGORY-004 an expense is a category of type expense | required | **required** | -- | -- | -- | -- | -- | -- |
-| INV-CATEGORY-005 a mark and treatment fit the type | required | required (not yet met) | **required** | -- | -- | -- | -- | -- |
+| INV-CATEGORY-005 a mark and treatment fit the type | required | required | **required** | -- | -- | -- | -- | -- |
 | INV-CATEGORY-006 a tax line belongs to its form | supporting | -- | **required** | -- | -- | -- | -- | -- |
 | INV-CATEGORY-007 a percentage only on deductible or credit | supporting | -- | **required** | -- | -- | -- | -- | -- |
-| INV-CATEGORY-008 unticking keeps the tax settings | required | required (not yet met) | **required** | -- | -- | -- | -- | -- |
+| INV-CATEGORY-008 unticking keeps the tax settings | required | required | **required** | -- | -- | -- | -- | -- |
 | INV-CATEGORY-009 an abbreviation names one category | supporting | -- | **required** | -- | -- | -- | -- | -- |
-| INV-CATEGORY-010 a line's effective group in one place | **required** | required (not yet met) | supporting | -- | -- | -- | -- | -- |
-| INV-CATEGORY-011 groups, forms and lines read by a grantee | -- | -- | **required (not yet met)** | -- | -- | -- | -- | -- |
+| INV-CATEGORY-010 a line's effective group in one place | **required** | required | supporting | -- | -- | -- | -- | -- |
+| INV-CATEGORY-011 groups, forms and lines read by a grantee | -- | -- | **required** | -- | -- | -- | -- | -- |
 | INV-TAXSUM-001 a transfer counts once, on its outgoing leg | supporting | -- | **required** | -- | -- | -- | -- | -- |
 | INV-CHARGE-001 commission is the sum of the charge lines | required | required | **required** | -- | -- | -- | -- | -- |
 | INV-CHARGE-002 a distribution deposits gross less charges | **required** | -- | required | -- | -- | -- | -- | optional |
@@ -564,6 +564,7 @@ scans:
 | Profile response | an entity column absent from the response allowlist | `backend/src/users/user-profile.spec.ts` |
 | Currency references | an FK to `currency_code` in `schema.sql` that the in-use check does not cover | `backend/src/currencies/currency-references.spec.ts` |
 | Cache families | a cache prefix in `src/` that declares itself neither transaction-derived nor reference data | `frontend/src/lib/cache-prefix-classification.guard.test.ts` |
+| Category classification | a writer of `budget_mark` or `tax_treatment` with no fit check (INV-CATEGORY-005), a path that nulls a tax column on untick (INV-CATEGORY-008), a second computation of a budget line's effective group (INV-CATEGORY-010) | `backend/src/common/category-classification.guard.spec.ts` |
 
 Each had to be born with the fix rather than alone: a guard introduced against
 still-broken code either breaks the suite or needs a baseline-exception list,

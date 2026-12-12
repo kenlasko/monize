@@ -30,8 +30,10 @@ import {
  * and 10.4).
  *
  * `T` ticks "Include on Tax Reports". `R` is a TXF refnum, which Quicken and
- * Money both write and which the US catalogue (refnums 256-685) resolves to a
- * form and line. A refnum the catalogue lacks, or a value that is no number,
+ * Money both write. A QIF file has no locale, but the US (256-685) and Canadian
+ * (701-795) refnum ranges are disjoint, so the refnum is resolved against the
+ * combined US and Canada catalogue (lcid 4105), whichever edition holds it,
+ * to a form and line. A refnum neither catalogue holds, or a value that is no number,
  * becomes a neutral line on one form, "Microsoft Money tax lines" in the
  * user's language, and is counted (CT-8: never invent a tax meaning).
  *
@@ -62,7 +64,8 @@ export interface QifCategoryTaxCounts {
   readonly kept: number;
 }
 
-const US_CATALOGUE = moneyTaxCatalogueFor(1033);
+/** Money en-CA ships both tables; the refnum ranges do not overlap. */
+const CATALOGUE = moneyTaxCatalogueFor(4105);
 const NEUTRAL_FORM_NAME = "Microsoft Money tax lines";
 /** `tax_form_lines.external_ref` is VARCHAR(50). */
 const EXTERNAL_REF_LIMIT = 50;
@@ -84,10 +87,10 @@ function resolveSchedule(
   translate: MoneyTextTranslator,
 ): Resolution {
   const refnum = /^\d+$/.test(schedule) ? Number(schedule) : null;
-  if (refnum !== null && US_CATALOGUE) {
-    const catalogueLine = US_CATALOGUE.line(refnum);
+  if (refnum !== null && CATALOGUE) {
+    const catalogueLine = CATALOGUE.line(refnum);
     if (catalogueLine) {
-      const catalogueForm = US_CATALOGUE.formNamed(catalogueLine.formName);
+      const catalogueForm = CATALOGUE.formNamed(catalogueLine.formName);
       return {
         form: {
           key: catalogueLine.formName,
@@ -106,7 +109,7 @@ function resolveSchedule(
         neutral: false,
       };
     }
-    const header = US_CATALOGUE.formByRefnum(refnum);
+    const header = CATALOGUE.formByRefnum(refnum);
     if (header) {
       return {
         form: {

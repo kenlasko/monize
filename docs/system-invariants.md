@@ -238,13 +238,13 @@ implied.
 | INV-CATEGORY-002 | A category write on a transfer sets both of its legs, the writer's leg only across two owners | enforced |
 | INV-CATEGORY-003 | A category's type is its parent's, and `category_type` is the only statement of it | partial |
 | INV-CATEGORY-004 | An expense is a category of type expense, never one that is merely not income | enforced |
-| INV-CATEGORY-005 | A category's budget mark and tax treatment fit its type | partial |
+| INV-CATEGORY-005 | A category's budget mark and tax treatment fit its type | enforced |
 | INV-CATEGORY-006 | A category's tax line belongs to its tax form | enforced |
 | INV-CATEGORY-007 | A tax percentage exists only on a deductible or credit treatment | enforced |
-| INV-CATEGORY-008 | Unticking Include on Tax Reports keeps the tax settings | partial |
+| INV-CATEGORY-008 | Unticking Include on Tax Reports keeps the tax settings | enforced |
 | INV-CATEGORY-009 | An abbreviation names one category of its owner | enforced |
-| INV-CATEGORY-010 | A budget line's effective group is computed in one place | partial |
-| INV-CATEGORY-011 | Groups, forms and lines are the ledger owner's reference data, read by a joint grantee | partial |
+| INV-CATEGORY-010 | A budget line's effective group is computed in one place | enforced |
+| INV-CATEGORY-011 | Groups, forms and lines are the ledger owner's reference data, read by a joint grantee | enforced |
 | INV-TAXSUM-001 | The Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category | enforced |
 | INV-CHARGE-001 | `commission` equals the sum of the row's charge lines, and only an action that takes lines owns any | enforced |
 | INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | enforced |
@@ -591,8 +591,9 @@ Enforcement         moneyTaxCatalogueFor(lcid) returns a catalogue for 1033 (US)
                     and CA) only. Any other lcid, or an unlisted refnum, becomes a line named
                     "Line <txn>" with external_ref MNY:<lcid>:<txn> on the one form "Microsoft
                     Money tax lines", and the warning neutralTaxLine (map-category-attributes.ts,
-                    write-category-attributes.ts). qif-category-tax.ts does the same for a QIF R
-                    that is no known refnum. The treatment of a neutral line follows the category
+                    write-category-attributes.ts). qif-category-tax.ts resolves a QIF R against
+                    the US and CA catalogues together (the ranges are disjoint) and does the
+                    same for an R that is no known refnum. The treatment of a neutral line follows the category
                     type alone.
 Concurrency scope   per import job
 Retry semantics     Re-importing reuses the same form and lines (find-or-create by name).
@@ -10754,15 +10755,16 @@ Required tests      Integration: test/integration/category-groups.integration.sp
                     ("budget marks (CT-1)"), tax-forms.integration.spec.ts ("a move to an income
                     parent clears the treatments that no longer fit and lists them"). Unit:
                     categories.service.classification.spec.ts, categories.service.tax.spec.ts.
-                    Owed: a source scan that every writer of budget_mark or tax_treatment calls
-                    the fit helpers; today the writers are the service, the Money writer and the
-                    QIF writer, found by reading.
-Status              partial
+                    Source scan: src/common/category-classification.guard.spec.ts names every
+                    writer of budget_mark or tax_treatment (the service, the helpers, the undo
+                    snapshot, the Money writer, the QIF writer) with the fit check it calls, and
+                    fails a new writer or a writer that loses its check.
+Status              enforced
 ```
 
-The database refuses an unknown value but not a pairing with the wrong type,
-so a write that skips the helpers (a new importer, a raw query) can store a
-misfit. Plan: docs/specs/category-tax-groups.md section 7, CT-1.
+The database refuses an unknown value but not a pairing with the wrong type;
+the source scan is what fails a write that skips the helpers (a new importer,
+a raw query). Plan: docs/specs/category-tax-groups.md section 7, CT-1.
 
 ### INV-CATEGORY-006 -- a category's tax line belongs to its tax form
 
@@ -10835,13 +10837,15 @@ Crash semantics     --
 Failure response    --
 Required tests      Integration: tax-forms.integration.spec.ts ("defaults the treatment, keeps
                     every field when unticked, ..."); mny-import-category-attributes.integration.spec.ts
-                    ("... with tax_include off on all 41 linked categories"). Owed: a scan that no
-                    writer nulls a tax column on tax_include = false.
-Status              partial
+                    ("... with tax_include off on all 41 linked categories"). Source scan:
+                    src/common/category-classification.guard.spec.ts (the only SQL that nulls a
+                    tax column is the fit clear, resolveCategoryTaxFields reads taxInclude only
+                    to set or tick it, nothing else branches on it being false).
+Status              enforced
 ```
 
-Held by the absence of a clearing path and by the two specs, not by a
-constraint or a scan. Plan: CT-4.
+Held by the absence of a clearing path, by the two specs and by the source
+scan, not by a constraint. Plan: CT-4.
 
 ### INV-CATEGORY-009 -- an abbreviation names one category of its owner
 
@@ -10880,12 +10884,14 @@ Crash semantics     --
 Failure response    --
 Required tests      Unit: effective-budget-group.util.spec.ts, category-effective.util.spec.ts;
                     integration: category-groups.integration.spec.ts ("reads the effective mark and
-                    group through two ancestors"). Owed: a source scan that no budget reader
-                    compares the raw category_group column.
-Status              partial
+                    group through two ancestors"). Source scan:
+                    src/common/category-classification.guard.spec.ts (no raw budget_mark or
+                    category_group read, no second mark-to-group map, no comparison of a raw
+                    group outside the helper).
+Status              enforced
 ```
 
-Held by convention and by the helper's unit specs. Plan: CT-6.
+Held by the helper's unit specs and the source scan. Plan: CT-6.
 
 ### INV-CATEGORY-011 -- groups, forms and lines are the ledger owner's reference data, read by a joint grantee
 
@@ -10907,12 +10913,17 @@ Required tests      Integration: joint-accounts.integration.spec.ts ("creates th
                     covers the grantee's category create path, and tax-forms.integration.spec.ts and
                     category-groups.integration.spec.ts cover owner isolation ("does not show
                     another owner's forms", "lets another user have a group of the same name").
-                    Owed: a delegate-read integration case against the three new tables.
-Status              partial
+                    category-tax-delegate-read.integration.spec.ts (a grantee reads the owner's
+                    groups, forms and lines under enforced RLS, a stranger and a revoked
+                    delegate read none, a create in the owner's name is refused, an edit is not
+                    applied). A DELETE is not covered: the policies are FOR ALL with the read
+                    arm in USING, as for categories, so only the services stop a grantee's
+                    delete.
+Status              enforced
 ```
 
-The policy is present and shaped like the categories policy; no spec yet
-proves a grantee's read of a group, form or line. Plan: CT-9.
+The policy is present and shaped like the categories policy, and the read and
+write refusals are proved under enforced row-level security. Plan: CT-9.
 
 ### INV-TAXSUM-001 -- the Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category
 
