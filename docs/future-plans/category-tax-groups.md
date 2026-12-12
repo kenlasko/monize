@@ -95,6 +95,20 @@ Ticking "Include on Tax Reports" defaults the treatment to TAXABLE_INCOME for an
 | CT-8 | Import never invents a tax meaning it cannot resolve. An unknown edition or refnum keeps the grouping under neutral names, with a warning. | Section 10.4 |
 | CT-9 | Groups, forms and lines are reference data owned by the ledger owner, and joint-account grantees see them as they see the owner's categories. | The same policy as `backend/src/categories/joint-categories.service.ts` |
 
+Catalog IDs (`docs/system-invariants.md`):
+
+| Plan | Catalog | Status |
+|---|---|---|
+| CT-1 | INV-CATEGORY-005 | partial |
+| CT-2 | INV-CATEGORY-006 | enforced |
+| CT-3 | INV-CATEGORY-007 | enforced |
+| CT-4 | INV-CATEGORY-008 | partial |
+| CT-5 | INV-CATEGORY-009 | enforced |
+| CT-6 | INV-CATEGORY-010 | partial |
+| CT-7 | INV-TAXSUM-001 | enforced |
+| CT-8 | INV-IMPORT-007 | enforced |
+| CT-9 | INV-CATEGORY-011 | partial |
+
 ## 8. Data contracts
 
 ### 8.1 Category read and write

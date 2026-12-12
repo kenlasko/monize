@@ -113,7 +113,7 @@ file. Monize's reader takes a list of column aliases, newest first.
 |-------|-------------|
 | `hcrncDef` | FK to `CRNC` -- **the file's base currency** |
 | `hcrncCur` | Display currency. Null in every file examined |
-| `lcid` | Windows locale id |
+| `lcid` | Windows locale id. It also chooses the tax-line catalogue (see TXSRC): 1033 US, 4105 US and Canada, anything else none |
 
 > **Addition.** The original has no `DHD` section. The base currency has to come
 > from here: hardcoding a fallback is what left the proof of concept importing a
@@ -139,8 +139,11 @@ which are internal placeholders and never real payees.
 | `szFull` | Category name |
 | `hcatParent` | FK to parent category (null for the two roots, and for a classification's top-level items) |
 | `nLevel` | Depth (0 = root, and 0 for a classification's top-level items) |
-| `lType` | Income/expense classification -- see below |
-| `fTax` | Tax-related flag |
+| `lType` | Income/expense classification, and the category's Mark as -- see below |
+| `lConcept` | Category group id -- see "Category groups, marks and tax settings" below |
+| `fTax` | Include on Tax Reports. Its tax line, if any, lives in `TXSRC` and survives with it off |
+| `szAls` | Abbreviation (the dialog's short name) |
+| `mComment` | Comment |
 
 Sort by `nLevel` ascending when inserting, so parents exist before children.
 
@@ -168,6 +171,81 @@ Spanish Money 99, `EINNAHMEN`/`AUSGABEN` in German Money 2000).
 > two-roots rule above holds for `hct = 0` only: a classification's top-level
 > item is also `nLevel` 0 with a null parent (`hcat` 552, "20 Spring Apartment",
 > `hct` 1, `lType` -1 in the maintainer's file).
+
+### Category groups, marks and tax settings
+
+Measured on four files: the maintainer's Money Plus file (`DHD.lcid` 4105,
+330 `CAT` rows, 72 `TXSRC` rows), Money's own `sample.mny` (1033) and the German
+Money 2000 files from issue #2975 (3079, 137 `CAT` rows, 41 `TXSRC` rows). The
+plan that records the measurements is `docs/future-plans/category-tax-groups.md`
+section 10; the code is `backend/src/import/mny/model/money-category-groups.ts`,
+`money-tax-lines.ts` and `map/map-category-attributes.ts`.
+
+**`CAT.lConcept` is the category group id**, from a fixed built-in list. Expense
+groups are 0-37; income groups are 32768 and up; -1 and -2 mean no group. Every
+value in all files measured falls in the list, and the ids are the same in the
+German file: only the names are translated.
+
+**The group names are not in the file.** They are a string table in Money's
+`obres.dll`: a run of records, each a u32 little-endian length (the four header
+bytes included) and latin-1 text `Name*a*b*c`, starting at "Medical/Dental
+Expenses". Record *i* is expense id *i* for 0-37 (blank at 5, 16 and 23). Income
+id 32768+*k* is record 38+*k* for *k* of 0-2 and record 39+*k* for *k* of 4 and
+above, because one record (Mid-Term or Long-Term Cap Gains) has no id of its
+own. The middle number `b` is the group's default Mark as, in `lType` codes.
+Records past Tax-Exempt Income are not used: no measured file has an id for
+them, and the index arithmetic is only evidence up to the last id seen (32782).
+Money's own `money2002.mny` is the only file that uses 32771, so that name is
+the best reading rather than a measured one.
+
+**`CAT.lType` is Mark as.** 0 Necessary, 1 Discretionary, 2 Regular income,
+3 Irregular income, -1 the two roots. No measured file has a mark that
+conflicts with its income or expense root, apart from the German exceptions
+described above.
+
+**`TXSRC` carries a category's tax line.**
+
+| Field | Description |
+|-------|-------------|
+| `srct` | Source type. 1 is a category's tax line; 3 rows name neither a category nor an account and are ignored (nine of them in `money2008.mny` and `money2001.mny`) |
+| `lHsrc` | For `srct` 1, the category's `hcat` |
+| `txn` | The tax-line refnum, edition specific |
+| `txcpy` | The form copy; 1 is the default copy |
+
+All 72 and 41 rows in the maintainer's and the German files resolve to a
+category. A category with more than one `TXSRC` row keeps the lowest `htxsrc`.
+A line can exist with `fTax` off: 7 categories in the maintainer's file and all
+41 in the German file are linked and unticked, and Monize keeps the line and
+treatment rather than dropping them.
+
+**`DHD.lcid` chooses the catalogue, because `txn` means different things per
+edition.** US Money uses TXF refnums 256-685 (`tax.tbl`, 428 refs); Canadian
+lines are 701-795 (`taxCDN.tbl`, 89 refs). The German edition reuses numbers
+from the US range with other meanings: 574 is capital income in German but
+Form 4835 "CCC loans" in US; 607 is salary in German but "Med savings contrib"
+in US. So the importer reads a refnum only through the catalogue for the file's
+locale:
+
+| `lcid` | Catalogue |
+|--------|-----------|
+| 1033 (en-US) | US |
+| 4105 (en-CA) | US and CA: Money Plus ships both and the maintainer's file uses both |
+| any other (3079 de-AT, 3082 es, 2057 en-GB, ...) | none; the lines import neutral (CT-8) |
+
+The German file's `fTax` is false on every row although 41 lines are linked,
+which is why the importer treats the line, not the flag, as the evidence that a
+category has a tax meaning.
+
+The catalogues are static TypeScript tables of refnum, form, line number, line
+name and sign (`money-tax-lines.ts`), generated once from the Money Plus
+install's `WebCache/tax.tbl` and `taxCDN.tbl`. Only refnum, form and line number
+are Money's facts: the line names are Monize's own wording, written from the
+public IRS and CRA forms (decision Q4 of the plan), not Microsoft's text.
+A US form takes its `tax.tbl` header name; Canadian headers name T1 sections,
+so every Canadian line goes on one form, "T1 General". The table carries
+1998's three-digit T1 line numbers (`1998:T1:104`); Monize writes the current
+five-digit number (`10400`) and keeps Money's own in `external_ref`. A file with no catalogue gets one form, "Microsoft Money tax lines", and
+a "Line <txn>" per distinct refnum (`external_ref` `MNY:<lcid>:<txn>`).
 
 ## CT (category types: the category tree plus each classification)
 

@@ -664,7 +664,8 @@ Each formula is on one side of the ledger or the other:
 
 The built-in income and tax reports are category reports over the cash ledger
 and leave out every investment distribution, cash or reinvested
-(INV-REPORT-001). A legacy reinvest with neither a total nor a price is in no
+(INV-REPORT-001). The Tax Summary counts a transfer only on its
+outgoing leg and only under a tax-included category (INV-TAXSUM-001). A legacy reinvest with neither a total nor a price is in no
 cost basis (`acquisitionCost` returns `null`) and in no income.
 
 ### Charge lines and income categories

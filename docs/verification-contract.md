@@ -79,6 +79,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-IMPORT-004 possible duplicate needs a decision | required | -- | **required** | supporting | -- | -- | -- | -- |
 | INV-IMPORT-005 KMyMoney transaction written once per sync file | supporting | -- | required | required (not yet met) | -- | **required (not yet met)** | -- | optional |
 | INV-IMPORT-006 sync never overwrites a Monize change | required | -- | required | **required (not yet met)** | -- | -- | -- | optional |
+| INV-IMPORT-007 an import never invents a tax meaning | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-BANKSYNC-001 imported at most once | supporting | -- | **required** | required | supporting | -- | -- | -- |
 | INV-BANKSYNC-002 key never leaves the server | **required** | supporting | -- | -- | -- | -- | -- | -- |
 | INV-BANKSYNC-003 account currency or nothing | **required** | -- | required | -- | -- | -- | -- | -- |
@@ -238,6 +239,14 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-CATEGORY-002 one category per transfer | supporting | supporting | **required** | supporting | -- | -- | -- | optional |
 | INV-CATEGORY-003 a category's type is its parent's | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-CATEGORY-004 an expense is a category of type expense | required | **required** | -- | -- | -- | -- | -- | -- |
+| INV-CATEGORY-005 a mark and treatment fit the type | required | required (not yet met) | **required** | -- | -- | -- | -- | -- |
+| INV-CATEGORY-006 a tax line belongs to its form | supporting | -- | **required** | -- | -- | -- | -- | -- |
+| INV-CATEGORY-007 a percentage only on deductible or credit | supporting | -- | **required** | -- | -- | -- | -- | -- |
+| INV-CATEGORY-008 unticking keeps the tax settings | required | required (not yet met) | **required** | -- | -- | -- | -- | -- |
+| INV-CATEGORY-009 an abbreviation names one category | supporting | -- | **required** | -- | -- | -- | -- | -- |
+| INV-CATEGORY-010 a line's effective group in one place | **required** | required (not yet met) | supporting | -- | -- | -- | -- | -- |
+| INV-CATEGORY-011 groups, forms and lines read by a grantee | -- | -- | **required (not yet met)** | -- | -- | -- | -- | -- |
+| INV-TAXSUM-001 a transfer counts once, on its outgoing leg | supporting | -- | **required** | -- | -- | -- | -- | -- |
 | INV-CHARGE-001 commission is the sum of the charge lines | required | required | **required** | -- | -- | -- | -- | -- |
 | INV-CHARGE-002 a distribution deposits gross less charges | **required** | -- | required | -- | -- | -- | -- | optional |
 | INV-CHARGE-003 lines and income category per action, on every entry point | required | required | **required** | -- | -- | -- | -- | optional |
