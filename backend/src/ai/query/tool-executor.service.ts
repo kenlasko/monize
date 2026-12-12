@@ -28,6 +28,7 @@ import {
   ManageCreatePayeeRow,
   ManageUpdatePayeeRow,
   ManageDeletePayeeRow,
+  ManageMergePayeeRow,
 } from "../../payees/payee-tool-prep.service";
 import { AiActionBuilderService } from "../actions/ai-action-builder.service";
 import {
@@ -200,6 +201,31 @@ const includesEstimates = (count: number | undefined): string =>
   count !== undefined && count > 0
     ? ` (includes ${count} estimated amount${count === 1 ? "" : "s"})`
     : "";
+
+/**
+ * The alias edit and backfill of a payee edit, for the model-facing summary
+ * line beside its card; empty when the edit makes neither.
+ */
+function aliasEditSummary(preview: {
+  addAliases?: string[];
+  removeAliases?: { alias: string }[];
+  transactionsToCategorize?: number;
+}): string {
+  const parts: string[] = [];
+  if (preview.addAliases?.length)
+    parts.push(
+      `adding alias${preview.addAliases.length === 1 ? "" : "es"} ${preview.addAliases.join(", ")}`,
+    );
+  if (preview.removeAliases?.length)
+    parts.push(
+      `removing alias${preview.removeAliases.length === 1 ? "" : "es"} ${preview.removeAliases.map((a) => a.alias).join(", ")}`,
+    );
+  if (preview.transactionsToCategorize !== undefined)
+    parts.push(
+      `categorizing ${preview.transactionsToCategorize} uncategorized transaction${preview.transactionsToCategorize === 1 ? "" : "s"}`,
+    );
+  return parts.length ? `, ${parts.join(", ")}` : "";
+}
 
 /**
  * The contact fields a payee preview would write, for the model-facing summary
@@ -1366,7 +1392,8 @@ export class ToolExecutorService {
     userId: string,
     input: Record<string, unknown>,
   ): Promise<ToolResult> {
-    const operation = input.operation as "create" | "update" | "delete";
+    const operation = input.operation as
+      "create" | "update" | "delete" | "merge";
     const items = (input.items as Array<Record<string, unknown>>) ?? [];
     if (items.length === 0) {
       return this.toolError(`${operation} needs 1-25 items.`);
@@ -1380,6 +1407,9 @@ export class ToolExecutorService {
     }
     if (operation === "update") {
       return this.managePayeeUpdate(userId, items, single, approvalMode);
+    }
+    if (operation === "merge") {
+      return this.managePayeeMerge(userId, items, single, approvalMode);
     }
     return this.managePayeeDelete(userId, items, single, approvalMode);
   }
@@ -1408,6 +1438,18 @@ export class ToolExecutorService {
       address: item.address as string | undefined,
       email: item.email as string | undefined,
       phone: item.phone as string | undefined,
+      addAliases: item.addAliases as string[] | undefined,
+      removeAliases: item.removeAliases as string[] | undefined,
+      applyCategoryToUncategorized: item.applyCategoryToUncategorized as
+        boolean | undefined,
+    };
+  }
+
+  private toPayeeMergeRow(item: Record<string, unknown>): ManageMergePayeeRow {
+    return {
+      name: item.name as string,
+      into: (item.into as string | undefined) ?? "",
+      addAsAlias: item.addAsAlias as boolean | undefined,
     };
   }
 
@@ -1487,7 +1529,7 @@ export class ToolExecutorService {
         );
         return {
           data: PENDING_ACTION_TOOL_RESULT,
-          summary: `Prepared an edit to payee "${preview.name}" (default category ${preview.defaultCategoryName ?? "none"}${preview.website !== undefined ? `, website ${preview.website ?? "cleared"}` : ""}${contactSummary(preview)}). Awaiting user confirmation.`,
+          summary: `Prepared an edit to payee "${preview.name}" (default category ${preview.defaultCategoryName ?? "none"}${preview.website !== undefined ? `, website ${preview.website ?? "cleared"}` : ""}${contactSummary(preview)}${aliasEditSummary(preview)}). Awaiting user confirmation.`,
           sources: [],
           pendingAction: this.actionBuilder.buildUpdatePayee(userId, preview),
         };
@@ -1525,6 +1567,67 @@ export class ToolExecutorService {
       pendingAction: this.actionBuilder.buildBatchActions(
         userId,
         "update_payee",
+        prep.okRows,
+        prep.previewRows,
+      ),
+    };
+  }
+
+  private async managePayeeMerge(
+    userId: string,
+    items: Array<Record<string, unknown>>,
+    single: boolean,
+    approvalMode: "bulk" | "individual",
+  ): Promise<ToolResult> {
+    if (single) {
+      try {
+        const preview = await this.payeePrepService.prepareMergePayeeSingle(
+          userId,
+          this.toPayeeMergeRow(items[0]),
+        );
+        return {
+          data: PENDING_ACTION_TOOL_RESULT,
+          summary: `Prepared to merge payee "${preview.sourceName}" into "${preview.targetName}": ${preview.transactionCount} transaction${preview.transactionCount === 1 ? "" : "s"} move and "${preview.sourceName}" is deleted${preview.aliasWillBeAdded ? `, its name kept as an alias of "${preview.targetName}"` : ""}. Awaiting user confirmation.`,
+          sources: [],
+          pendingAction: this.actionBuilder.buildMergePayee(userId, preview),
+        };
+      } catch (err) {
+        return this.toolErrorFromException(
+          err,
+          "Could not prepare the payee merge.",
+        );
+      }
+    }
+
+    const prep = await this.payeePrepService.prepareMergePayees(
+      userId,
+      items.map((i) => this.toPayeeMergeRow(i)),
+    );
+    if (prep.okPreviews.length === 0) {
+      return this.toolError(
+        `None of the payee merges could be prepared.${describeSkippedRows(prep.skipped, items.length)}`,
+      );
+    }
+    const skippedNote = prep.skipped.length
+      ? ` (${prep.skipped.length} skipped)`
+      : "";
+    if (approvalMode === "individual") {
+      return {
+        data: PENDING_ACTION_TOOL_RESULT,
+        summary: `Prepared ${prep.okPreviews.length} individual payee merge card${prep.okPreviews.length === 1 ? "" : "s"}${skippedNote}. Awaiting user confirmation.`,
+        sources: [],
+        pendingActions: prep.okPreviews.map((p) =>
+          this.actionBuilder.buildMergePayee(userId, p),
+        ),
+      };
+    }
+    return {
+      data: PENDING_ACTION_TOOL_RESULT,
+      summary: `Prepared ${prep.okPreviews.length} payee merge${prep.okPreviews.length === 1 ? "" : "s"}${skippedNote}. Awaiting user confirmation.`,
+      sources: [],
+      pendingAction: this.actionBuilder.buildBatchActions(
+        userId,
+        "merge_payee",
         prep.okRows,
         prep.previewRows,
       ),

@@ -681,6 +681,18 @@ describe("needsHumanAnswer", () => {
       true,
     ],
     ["a delete_tag action", [item({ type: "delete_tag" })], true],
+    // A merge deletes the payee it merges away (issue #3008).
+    ["a single payee merge", [item({ type: "merge_payee" })], true],
+    [
+      "a one-row batch of payee merges",
+      [item({ type: "batch_actions", operation: "merge_payee", rows: [{}] })],
+      true,
+    ],
+    [
+      "a single payee edit carrying an alias change",
+      [item({ type: "update_payee", addAliases: ["ROSSMANN*"] })],
+      false,
+    ],
   ])("is decided for %s", (_label, items, expected) => {
     expect(needsHumanAnswer(items)).toBe(expected);
   });

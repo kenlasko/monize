@@ -471,7 +471,7 @@ const amountSchema = z
   );
 
 export const managePayeesSchema = z.object({
-  operation: z.enum(["create", "update", "delete"]),
+  operation: z.enum(["create", "update", "delete", "merge"]),
   items: z
     .array(
       z.object({
@@ -486,6 +486,20 @@ export const managePayeesSchema = z.object({
         address: z.string().max(500).optional(),
         email: z.string().max(255).optional(),
         phone: z.string().max(50).optional(),
+        // update: alias texts to add or remove (`*` is a wildcard), and
+        // whether the default category also reaches uncategorized rows.
+        addAliases: z
+          .array(z.string().min(1).max(255))
+          .max(MAX_BULK_ACTION_ROWS)
+          .optional(),
+        removeAliases: z
+          .array(z.string().min(1).max(255))
+          .max(MAX_BULK_ACTION_ROWS)
+          .optional(),
+        applyCategoryToUncategorized: booleanArg().optional(),
+        // merge: `name` is merged into `into`.
+        into: z.string().min(1).max(255).optional(),
+        addAsAlias: booleanArg().optional(),
       }),
     )
     .min(1)

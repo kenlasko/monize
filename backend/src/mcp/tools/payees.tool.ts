@@ -14,7 +14,12 @@ import {
   ManageCreatePayeeRow,
   ManageUpdatePayeeRow,
   ManageDeletePayeeRow,
+  ManageMergePayeeRow,
 } from "../../payees/payee-tool-prep.service";
+import {
+  commitPayeeEdit,
+  mergePayeeCommitArgs,
+} from "../../ai/actions/payee-commit-args";
 import { AiRelayService } from "../../ai/relay/ai-relay.service";
 import { AiActionBuilderService } from "../../ai/actions/ai-action-builder.service";
 import { PendingAiAction } from "../../ai/actions/ai-action.types";
@@ -44,7 +49,7 @@ import {
 } from "./schema-fragments";
 import { numberArg, booleanArg } from "../../common/tool-schemas";
 
-type ManagePayeeOperation = "create" | "update" | "delete";
+type ManagePayeeOperation = "create" | "update" | "delete" | "merge";
 type ApprovalMode = "bulk" | "individual";
 
 interface ManagePayeeItem {
@@ -57,6 +62,50 @@ interface ManagePayeeItem {
   address?: string;
   email?: string;
   phone?: string;
+  addAliases?: string[];
+  removeAliases?: string[];
+  applyCategoryToUncategorized?: boolean;
+  // merge (name is the payee merged away)
+  into?: string;
+  addAsAlias?: boolean;
+}
+
+/**
+ * The alias and backfill lines on a payee edit card, each only when the edit
+ * makes that change.
+ */
+function aliasCardLines(preview: {
+  addAliases?: string[];
+  removeAliases?: string[];
+  transactionsToCategorize?: number;
+}): string {
+  return [
+    preview.addAliases?.length
+      ? `\nAdd aliases: ${preview.addAliases.join(", ")}`
+      : "",
+    preview.removeAliases?.length
+      ? `\nRemove aliases: ${preview.removeAliases.join(", ")}`
+      : "",
+    preview.transactionsToCategorize !== undefined
+      ? `\nApply the default category to ${preview.transactionsToCategorize} uncategorized transaction(s)`
+      : "",
+  ].join("");
+}
+
+/** The question a payee merge card asks, from its display fields. */
+function mergeCardMessage(p: {
+  name?: string | null;
+  mergeTargetName?: string;
+  mergeAddsAlias?: boolean;
+  mergeTransactionCount?: number;
+  mergeRuleCount?: number;
+  mergeReportCount?: number;
+}): string {
+  const repointed = [
+    p.mergeRuleCount ? `${p.mergeRuleCount} rule(s)` : "",
+    p.mergeReportCount ? `${p.mergeReportCount} report(s)` : "",
+  ].filter(Boolean);
+  return `Merge this payee? "${p.name}" is deleted and its ${p.mergeTransactionCount ?? 0} transaction(s) move to "${p.mergeTargetName}".${repointed.length ? `\nAlso repoints ${repointed.join(" and ")}.` : ""}${p.mergeAddsAlias ? `\n"${p.name}" becomes an alias of "${p.mergeTargetName}".` : ""}`;
 }
 
 /**
@@ -170,22 +219,24 @@ export class McpPayeesTools {
         title: "Manage payees",
         annotations: WRITE,
         description:
-          "Create, rename, edit or delete payees. An update identifies the " +
-          "payee by `name` and needs at least one change; an empty string " +
+          "Create, rename, edit, delete or merge payees. An update identifies " +
+          "the payee by `name` and needs at least one change; an empty string " +
           "clears a contact field. A website also resolves its icon. Deleting " +
           "a payee leaves its transactions their stored payee name. With " +
           "automatic contact lookup on, a single new payee with no contact " +
           "details is looked up before its card, which may carry suggestions; " +
-          "a batch is looked up after approval.",
+          "a batch is looked up after approval. Group a bank's name variants by " +
+          "merging them (or by aliases), then set the category with " +
+          "applyCategoryToUncategorized, rather than with a rule.",
         inputSchema: z.object({
-          operation: manageOperation(),
+          operation: manageOperation("merge"),
           items: itemsArray(
             z.object({
               name: z
                 .string()
                 .max(255)
                 .describe(
-                  "create: the new name. update/delete: the payee's current name.",
+                  "create: the new name. Otherwise the payee's current name.",
                 ),
               newName: z
                 .string()
@@ -219,6 +270,27 @@ export class McpPayeesTools {
                 .describe(
                   "Contact phone number, any format with country code.",
                 ),
+              addAliases: z
+                .array(z.string().max(255))
+                .max(25)
+                .optional()
+                .describe("update: import names to match; * is a wildcard."),
+              removeAliases: z
+                .array(z.string().max(255))
+                .max(25)
+                .optional()
+                .describe("update: aliases to remove."),
+              applyCategoryToUncategorized: booleanArg()
+                .optional()
+                .describe("update: categorize its uncategorized rows too."),
+              into: z
+                .string()
+                .max(255)
+                .optional()
+                .describe("merge: the payee kept."),
+              addAsAlias: booleanArg()
+                .optional()
+                .describe("merge: keep name as an alias (default true)."),
             }),
           ),
           approvalMode: approvalMode(),
@@ -251,6 +323,15 @@ export class McpPayeesTools {
           }
           if (operation === "update") {
             return await this.manageUpdate(
+              server,
+              ctx,
+              user.userId,
+              items,
+              approvalMode,
+            );
+          }
+          if (operation === "merge") {
+            return await this.manageMerge(
               server,
               ctx,
               user.userId,
@@ -296,11 +377,22 @@ export class McpPayeesTools {
       address: item.address,
       email: item.email,
       phone: item.phone,
+      addAliases: item.addAliases,
+      removeAliases: item.removeAliases,
+      applyCategoryToUncategorized: item.applyCategoryToUncategorized,
     };
   }
 
   private toDeleteRow(item: ManagePayeeItem): ManageDeletePayeeRow {
     return { name: item.name as string };
+  }
+
+  private toMergeRow(item: ManagePayeeItem): ManageMergePayeeRow {
+    return {
+      name: item.name as string,
+      into: item.into ?? "",
+      addAsAlias: item.addAsAlias,
+    };
   }
 
   private async manageDryRun(
@@ -319,10 +411,15 @@ export class McpPayeesTools {
               userId,
               items.map((i) => this.toUpdateRow(i)),
             )
-          : await this.prepService.prepareDeletePayees(
-              userId,
-              items.map((i) => this.toDeleteRow(i)),
-            );
+          : operation === "merge"
+            ? await this.prepService.prepareMergePayees(
+                userId,
+                items.map((i) => this.toMergeRow(i)),
+              )
+            : await this.prepService.prepareDeletePayees(
+                userId,
+                items.map((i) => this.toDeleteRow(i)),
+              );
     return toolResult({
       dryRun: true,
       operation,
@@ -489,7 +586,7 @@ export class McpPayeesTools {
         ctx,
         userId,
         action,
-        `Apply this payee edit?\nName: ${preview.name}\nDefault category: ${preview.defaultCategoryName ?? "(none)"}${preview.website !== undefined ? `\nWebsite: ${preview.website ?? "(cleared)"}` : ""}${contactCardLines(preview)}`,
+        `Apply this payee edit?\nName: ${preview.name}\nDefault category: ${preview.defaultCategoryName ?? "(none)"}${preview.website !== undefined ? `\nWebsite: ${preview.website ?? "(cleared)"}` : ""}${contactCardLines(preview)}${aliasCardLines(action.preview)}`,
       );
       if (isAsk(outcome)) return outcome.ask;
       if (outcome === "relay") return toolResult(RELAY_PREVIEW_SHOWN);
@@ -497,14 +594,11 @@ export class McpPayeesTools {
         return toolError(
           "Cancelled: the confirmation was declined, so the payee was not changed.",
         );
-      const payee = await this.payeesService.update(userId, preview.payeeId, {
-        name: preview.name,
-        defaultCategoryId: preview.defaultCategoryId,
-        website: preview.website,
-        address: preview.address,
-        email: preview.email,
-        phone: preview.phone,
-      });
+      const payee = await commitPayeeEdit(
+        this.payeesService,
+        userId,
+        PayeeToolPrepService.updateToBatchRow(preview),
+      );
       await this.writeLimiter.record(userId, "update_payee");
       return toolResult({ id: payee.id, name: payee.name, count: 1 });
     }
@@ -555,17 +649,104 @@ export class McpPayeesTools {
         "Cancelled: the confirmation was declined, so nothing was changed.",
       );
     const ids: string[] = [];
-    for (const preview of prep.okPreviews) {
-      const payee = await this.payeesService.update(userId, preview.payeeId, {
-        name: preview.name,
-        defaultCategoryId: preview.defaultCategoryId,
-        website: preview.website,
-        address: preview.address,
-        email: preview.email,
-        phone: preview.phone,
-      });
+    for (const row of prep.okRows) {
+      const payee = await commitPayeeEdit(this.payeesService, userId, row);
       ids.push(payee.id);
       await this.writeLimiter.record(userId, "update_payee");
+    }
+    return toolResult({ ids, count: ids.length, skipped: prep.skipped });
+  }
+
+  private async manageMerge(
+    server: McpServer,
+    ctx: ServerContext,
+    userId: string,
+    items: ManagePayeeItem[],
+    approvalMode: ApprovalMode,
+  ) {
+    if (items.length === 1) {
+      const preview = await this.prepService.prepareMergePayeeSingle(
+        userId,
+        this.toMergeRow(items[0]),
+      );
+      const budget = await this.writeLimiter.reserve(userId, 1);
+      if (budget) return budget;
+      const action = this.actionBuilder.buildMergePayee(userId, preview);
+      const outcome = await this.emitOrConfirm(
+        server,
+        ctx,
+        userId,
+        action,
+        mergeCardMessage(action.preview),
+      );
+      if (isAsk(outcome)) return outcome.ask;
+      if (outcome === "relay") return toolResult(RELAY_PREVIEW_SHOWN);
+      if (outcome === "declined")
+        return toolError(
+          "Cancelled: the confirmation was declined, so the payees were not merged.",
+        );
+      await this.payeesService.mergePayees(
+        userId,
+        mergePayeeCommitArgs(PayeeToolPrepService.mergeToBatchRow(preview)),
+      );
+      await this.writeLimiter.record(userId, "merge_payee");
+      return toolResult({
+        id: preview.targetPayeeId,
+        name: preview.targetName,
+        count: 1,
+      });
+    }
+
+    const prep = await this.prepService.prepareMergePayees(
+      userId,
+      items.map((i) => this.toMergeRow(i)),
+    );
+    if (prep.okPreviews.length === 0) {
+      return toolError(
+        `None of the payee merges could be prepared.${describeSkippedRows(prep.skipped, items.length)}`,
+      );
+    }
+    const budget = await this.writeLimiter.reserve(
+      userId,
+      prep.okPreviews.length,
+    );
+    if (budget) return budget;
+
+    if (approvalMode === "individual") {
+      const cards = prep.okPreviews.map((p) =>
+        this.actionBuilder.buildMergePayee(userId, p),
+      );
+      return this.runIndividual(server, ctx, userId, cards, prep.skipped);
+    }
+
+    const action = this.actionBuilder.buildBatchActions(
+      userId,
+      "merge_payee",
+      prep.okRows,
+      prep.previewRows,
+    );
+    if (
+      !ctx.mcpReq.requestState() &&
+      (await emitRelayCard(this.relayService, userId, action))
+    ) {
+      return toolResult(RELAY_PREVIEW_SHOWN);
+    }
+    const confirmation = await confirmWrite(
+      server,
+      ctx,
+      `Merge ${prep.okPreviews.length} payee(s) into others? Each merged payee is deleted and its transactions move.${prep.skipped.length ? ` (${prep.skipped.length} skipped)` : ""}`,
+      action.descriptor,
+    );
+    if (isAsk(confirmation)) return confirmation.ask;
+    if (confirmation === "declined")
+      return toolError(
+        "Cancelled: the confirmation was declined, so nothing was merged.",
+      );
+    const ids: string[] = [];
+    for (const row of prep.okRows) {
+      await this.payeesService.mergePayees(userId, mergePayeeCommitArgs(row));
+      ids.push(row.targetPayeeId);
+      await this.writeLimiter.record(userId, "merge_payee");
     }
     return toolResult({ ids, count: ids.length, skipped: prep.skipped });
   }
@@ -701,8 +882,10 @@ export class McpPayeesTools {
     switch (card.type) {
       case "delete_payee":
         return `Delete this payee?\nName: ${p.name}`;
+      case "merge_payee":
+        return mergeCardMessage(p);
       case "update_payee":
-        return `Apply this payee edit?\nName: ${p.name}\nDefault category: ${p.categoryName ?? "(none)"}${p.website !== undefined ? `\nWebsite: ${p.website ?? "(cleared)"}` : ""}${contactCardLines(p)}`;
+        return `Apply this payee edit?\nName: ${p.name}\nDefault category: ${p.categoryName ?? "(none)"}${p.website !== undefined ? `\nWebsite: ${p.website ?? "(cleared)"}` : ""}${contactCardLines(p)}${aliasCardLines(p)}`;
       default:
         return `Create this payee?\nName: ${p.name}${p.categoryName ? `\nDefault category: ${p.categoryName}` : ""}${p.website ? `\nWebsite: ${p.website}` : ""}${contactCardLines(p)}`;
     }
@@ -732,16 +915,14 @@ export class McpPayeesTools {
         return payee.id;
       }
       case "update_payee": {
-        const payee = await this.payeesService.update(userId, d.payeeId, {
-          name: d.name,
-          defaultCategoryId: d.defaultCategoryId,
-          website: d.website,
-          address: d.address,
-          email: d.email,
-          phone: d.phone,
-        });
+        const payee = await commitPayeeEdit(this.payeesService, userId, d);
         await this.writeLimiter.record(userId, "update_payee");
         return payee.id;
+      }
+      case "merge_payee": {
+        await this.payeesService.mergePayees(userId, mergePayeeCommitArgs(d));
+        await this.writeLimiter.record(userId, "merge_payee");
+        return d.targetPayeeId;
       }
       case "delete_payee": {
         await this.payeesService.remove(userId, d.payeeId);

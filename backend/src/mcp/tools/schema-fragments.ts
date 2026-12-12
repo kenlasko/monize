@@ -35,10 +35,18 @@ export const ymdDate = () => z.string().max(10);
 export const nameList = (maxItems: number) =>
   z.array(z.string().max(100)).max(maxItems);
 
-/** The operation every `manage_*` tool applies to all of its items. */
-export const manageOperation = () =>
+/**
+ * The operation every `manage_*` tool applies to all of its items. A tool with
+ * one more operation (`manage_payees` merges) names it as `extra`.
+ */
+export const manageOperation = <E extends string = never>(...extra: E[]) =>
   z
-    .enum(["create", "update", "delete"])
+    .enum(["create", "update", "delete", ...extra] as [
+      "create",
+      "update",
+      "delete",
+      ...E[],
+    ])
     .describe("The operation to perform on every item.");
 
 /**

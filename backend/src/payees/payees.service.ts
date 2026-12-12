@@ -13,7 +13,13 @@ import { DataSource, In, Not, IsNull } from "typeorm";
 import { Payee } from "./entities/payee.entity";
 import { PayeeAlias } from "./entities/payee-alias.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
-import { assertReconciledRowsMatchingMutable } from "../transactions/reconciled-lock.util";
+import {
+  assertReconciledRowsMatchingMutable,
+  isReconciledLockEnabled,
+  reconciledLockedError,
+} from "../transactions/reconciled-lock.util";
+import { TransactionStatus } from "../transactions/entities/transaction-status.enum";
+import { applyAliasChanges, resolveAliasChanges } from "./payee-alias-changes";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { Category } from "../categories/entities/category.entity";
 import {
@@ -157,6 +163,33 @@ export interface UpdatePayeePreview {
   address?: string | null;
   email?: string | null;
   phone?: string | null;
+  /** Alias texts the edit adds, as they will be stored. Absent: none. */
+  addAliases?: string[];
+  /** The payee's own alias rows the edit removes. Absent: none. */
+  removeAliases?: { id: string; alias: string }[];
+  /**
+   * Set when the edit also applies the resulting default category to the
+   * payee's uncategorized rows (the REST update's backfill mode), with
+   * `transactionsToCategorize` counting the rows it reaches now.
+   */
+  applyCategoryToTransactions?: "uncategorized";
+  transactionsToCategorize?: number;
+}
+
+/** Resolved preview of a proposed payee merge (`POST /payees/merge`). */
+export interface MergePayeePreview {
+  sourcePayeeId: string;
+  sourceName: string;
+  targetPayeeId: string;
+  targetName: string;
+  addAsAlias: boolean;
+  /** False when the source name is already an alias, so none is added. */
+  aliasWillBeAdded: boolean;
+  /** Transactions the merge moves to the target. */
+  transactionCount: number;
+  /** Rules and custom reports whose payee the merge repoints. */
+  ruleCount: number;
+  reportCount: number;
 }
 
 /** Resolved preview of a proposed payee deletion. */
@@ -648,6 +681,9 @@ export class PayeesService {
       address?: string | null;
       email?: string | null;
       phone?: string | null;
+      addAliases?: string[];
+      removeAliases?: string[];
+      applyCategoryToUncategorized?: boolean;
     },
   ): Promise<UpdatePayeePreview> {
     const payee = await this.resolvePayeeForManage(userId, input.name);
@@ -703,6 +739,30 @@ export class PayeesService {
         ? undefined
         : (normalizeWebsite(input.website) ?? null);
 
+    const aliases = await withScopedDb(this.dataSource, (m) =>
+      resolveAliasChanges(m, userId, payee, input),
+    );
+
+    let backfill: Partial<UpdatePayeePreview> = {};
+    if (input.applyCategoryToUncategorized) {
+      if (!defaultCategoryId) {
+        throw new BadRequestException(
+          tr(
+            "errors.payees.backfillNeedsCategory",
+            `Payee "${name}" has no default category to apply to its transactions`,
+            { name },
+          ),
+        );
+      }
+      const counts = await withScopedDb(this.dataSource, (m) =>
+        countUncategorizedTransactionsByPayee(m, userId),
+      );
+      backfill = {
+        applyCategoryToTransactions: "uncategorized",
+        transactionsToCategorize: counts.get(payee.id) ?? 0,
+      };
+    }
+
     return {
       payeeId: payee.id,
       name,
@@ -710,7 +770,79 @@ export class PayeesService {
       defaultCategoryName,
       website,
       ...(await this.storableContactFields(userId, input, payee.phone)),
+      ...(aliases.add.length > 0 ? { addAliases: aliases.add } : {}),
+      ...(aliases.remove.length > 0 ? { removeAliases: aliases.remove } : {}),
+      ...backfill,
     };
+  }
+
+  /**
+   * Validate + resolve a proposed merge of one payee into another, by NAMES,
+   * WITHOUT persisting: what `mergePayees` will move, and whether it adds the
+   * source's name as an alias. Refuses a self-merge, and a source whose rows
+   * the reconciled lock protects, as the merge itself does (the merge checks
+   * again under its row lock).
+   */
+  async previewMergePayee(
+    userId: string,
+    input: { name: string; into: string; addAsAlias?: boolean },
+  ): Promise<MergePayeePreview> {
+    if (!input.into?.trim()) {
+      throw new BadRequestException(
+        tr(
+          "errors.payees.mergeTargetRequired",
+          "A merge needs the name of the payee to merge into",
+        ),
+      );
+    }
+    const source = await this.resolvePayeeForManage(userId, input.name);
+    const target = await this.resolvePayeeForManage(userId, input.into);
+    if (source.id === target.id) {
+      throw new BadRequestException(
+        tr("errors.payees.mergeSelf", "Cannot merge a payee into itself"),
+      );
+    }
+    const addAsAlias = input.addAsAlias ?? true;
+    return withScopedDb(this.dataSource, async (m) => {
+      if (await isReconciledLockEnabled(m, userId)) {
+        const reconciled = await m.getRepository(Transaction).count({
+          where: {
+            userId,
+            payeeId: source.id,
+            status: TransactionStatus.RECONCILED,
+          },
+        });
+        if (reconciled > 0) throw reconciledLockedError();
+      }
+      const transactionCount = await m
+        .getRepository(Transaction)
+        .count({ where: { userId, payeeId: source.id } });
+      const { rules, reports } = await countPayeeJsonReferences(
+        m,
+        userId,
+        source.id,
+      );
+      const aliasExists =
+        addAsAlias &&
+        (await m
+          .createQueryBuilder(PayeeAlias, "alias")
+          .where("alias.user_id = :userId", { userId })
+          .andWhere("LOWER(alias.alias) = LOWER(:alias)", {
+            alias: source.name,
+          })
+          .getCount()) > 0;
+      return {
+        sourcePayeeId: source.id,
+        sourceName: source.name,
+        targetPayeeId: target.id,
+        targetName: target.name,
+        addAsAlias,
+        aliasWillBeAdded: addAsAlias && !aliasExists,
+        transactionCount,
+        ruleCount: rules,
+        reportCount: reports,
+      };
+    });
   }
 
   /** Validate + resolve a proposed payee deletion (by name) WITHOUT persisting. */
@@ -899,6 +1031,22 @@ export class PayeesService {
         ? sorted.slice(0, limit)
         : sorted;
 
+    const aliasesByPayee = new Map<string, string[]>();
+    if (payees.some((payee) => payee.aliasCount > 0)) {
+      const aliasRows = await withScopedDb(this.dataSource, (m) =>
+        m.getRepository(PayeeAlias).find({
+          where: { userId },
+          order: { alias: "ASC" },
+        }),
+      );
+      for (const row of aliasRows) {
+        aliasesByPayee.set(row.payeeId, [
+          ...(aliasesByPayee.get(row.payeeId) ?? []),
+          row.alias,
+        ]);
+      }
+    }
+
     return {
       // A model quotes these rows back to the reader, so the phone travels in
       // the form a person reads -- the same decision the AI executor's
@@ -906,9 +1054,14 @@ export class PayeesService {
       // E.164 is how the column compares two numbers, not an answer to "what is
       // their number?", and a surface that hands it over unformatted is how one
       // number ends up printed two ways in one product.
+      //
+      // Each row carries its alias texts beside `aliasCount`: an alias is how
+      // a bank's name variants reach one payee, and a model that cannot see
+      // them cannot tell a variant is already handled.
       payees: payees.map((payee) => ({
         ...payee,
         phone: payee.phone ? formatPhoneForDisplay(payee.phone) : payee.phone,
+        aliases: aliasesByPayee.get(payee.id) ?? [],
       })),
       totalCount: matched.length,
       truncated: payees.length < matched.length,
@@ -1156,6 +1309,11 @@ export class PayeesService {
     userId: string,
     id: string,
     updatePayeeDto: UpdatePayeeDto,
+    // The alias edit an AI or MCP card carries (`manage_payees` update). Not
+    // part of the REST DTO: the payees page edits aliases through its own
+    // routes. Applied in the edit's own transaction, so a refused alias
+    // refuses the whole edit with nothing written.
+    aliasChanges: { addAliases?: string[]; removeAliasIds?: string[] } = {},
   ): Promise<
     Payee & {
       aliasCount: number;
@@ -1283,6 +1441,17 @@ export class PayeesService {
             m,
             userId,
             updatePayeeDto.defaultCategoryId,
+          );
+        }
+        if (
+          aliasChanges.addAliases?.length ||
+          aliasChanges.removeAliasIds?.length
+        ) {
+          await applyAliasChanges(
+            m,
+            userId,
+            { id, name: updatePayeeDto.name ?? payee.name },
+            aliasChanges,
           );
         }
         if (Object.keys(updateFields).length > 0) {

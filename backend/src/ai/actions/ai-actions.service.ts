@@ -48,6 +48,7 @@ import { tr } from "../../i18n/translate";
 import { isPostCommitFailure } from "../../common/post-commit-failure";
 import { AiActionSigningService } from "./ai-action-signing.service";
 import { AiWriteLimiter } from "./ai-write-limiter";
+import { commitPayeeEdit, mergePayeeCommitArgs } from "./payee-commit-args";
 import {
   AI_ACTION_TYPES,
   AiActionDescriptor,
@@ -55,6 +56,7 @@ import {
   CreatePayeeDescriptor,
   UpdatePayeeDescriptor,
   DeletePayeeDescriptor,
+  MergePayeeDescriptor,
   CreateSecurityDescriptor,
   UpdateSecurityDescriptor,
   DeleteSecurityDescriptor,
@@ -78,6 +80,7 @@ import {
   BatchCreatePayeeRow,
   BatchUpdatePayeeRow,
   BatchDeletePayeeRow,
+  BatchMergePayeeRow,
   BatchCreateSecurityRow,
   BatchUpdateSecurityRow,
   BatchDeleteSecurityRow,
@@ -393,6 +396,8 @@ export class AiActionsService {
         return this.executeUpdatePayee(userId, descriptor);
       case "delete_payee":
         return this.executeDeletePayee(userId, descriptor);
+      case "merge_payee":
+        return this.executeMergePayee(userId, descriptor);
       case "create_security":
         return this.executeCreateSecurity(userId, descriptor);
       case "update_security":
@@ -776,21 +781,23 @@ export class AiActionsService {
       }
       case "update_payee": {
         const r = row as BatchUpdatePayeeRow;
-        const dto = await this.toValidatedDto(UpdatePayeeDto, {
-          name: r.name,
-          defaultCategoryId: r.defaultCategoryId,
-          website: r.website,
-          address: r.address,
-          email: r.email,
-          phone: r.phone,
-        });
-        const payee = await this.payeesService.update(userId, r.payeeId, dto);
+        const payee = await commitPayeeEdit(
+          this.payeesService,
+          userId,
+          r,
+          (dto) => this.toValidatedDto(UpdatePayeeDto, dto),
+        );
         return payee.id;
       }
       case "delete_payee": {
         const r = row as BatchDeletePayeeRow;
         await this.payeesService.remove(userId, r.payeeId);
         return r.payeeId;
+      }
+      case "merge_payee": {
+        const r = row as BatchMergePayeeRow;
+        await this.payeesService.mergePayees(userId, mergePayeeCommitArgs(r));
+        return r.targetPayeeId;
       }
       case "create_security": {
         const r = row as BatchCreateSecurityRow;
@@ -1072,21 +1079,24 @@ export class AiActionsService {
     userId: string,
     descriptor: UpdatePayeeDescriptor,
   ): Promise<ConfirmActionResult> {
-    const dto = await this.toValidatedDto(UpdatePayeeDto, {
-      name: descriptor.name,
-      defaultCategoryId: descriptor.defaultCategoryId,
-      // Raw: undefined leaves the stored address alone, null clears it.
-      website: descriptor.website,
-      address: descriptor.address,
-      email: descriptor.email,
-      phone: descriptor.phone,
-    });
-    const payee = await this.payeesService.update(
+    const payee = await commitPayeeEdit(
+      this.payeesService,
       userId,
-      descriptor.payeeId,
-      dto,
+      descriptor,
+      (dto) => this.toValidatedDto(UpdatePayeeDto, dto),
     );
     return { type: "update_payee", id: payee.id };
+  }
+
+  private async executeMergePayee(
+    userId: string,
+    descriptor: MergePayeeDescriptor,
+  ): Promise<ConfirmActionResult> {
+    await this.payeesService.mergePayees(
+      userId,
+      mergePayeeCommitArgs(descriptor),
+    );
+    return { type: "merge_payee", id: descriptor.targetPayeeId };
   }
 
   private async executeDeletePayee(

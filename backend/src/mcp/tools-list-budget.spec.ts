@@ -153,7 +153,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   manage_transactions: 7031,
   list_categories: 1200,
   list_payees: 2010,
-  manage_payees: 2860,
+  manage_payees: 3582,
   generate_report: 3172,
   get_portfolio_summary: 2880,
   list_investment_transactions: 2890,
@@ -240,7 +240,17 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // Both raises above were measured from 69,905 on their own branches; merged,
 // the total is 69,905 + 747 (category tax/groups) + 355 (#2975) = 71,007, the
 // 9-byte margin kept.
-const TOTAL_BYTE_BUDGET = 71_007;
+//
+// Raised by the measured bytes, as for #2662 and #2975, because issue #3008
+// adds tool inputs the issue itself proposed (payee aliases and merge, so a
+// model groups a bank's name variants under one payee instead of writing a
+// transaction rule): manage_payees takes `operation: "merge"` with `into` and
+// `addAsAlias`, and on an update `addAliases`, `removeAliases` and
+// `applyCategoryToUncategorized`, with one sentence in the description
+// steering name variants away from rules. 2,860 -> 3,582 bytes measured
+// (+722); cap 2,860 -> 3,582; total 71,007 -> 71,729 (71,711 measured, the
+// margin kept). Pending the owner's review on the PR.
+const TOTAL_BYTE_BUDGET = 71_729;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

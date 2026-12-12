@@ -726,13 +726,13 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
   {
     name: "manage_payees",
     description:
-      "Create, edit, or delete the user's payees. This does NOT change anything immediately: it shows the user a confirmation card (or cards) they must approve. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows). create: { name, categoryName?, website?, address?, email?, phone? }. update: { name, newName?, categoryName?, website?, address?, email?, phone? } (name identifies the existing payee; provide newName to rename, categoryName to set the default category, website to set the payee's web address, and/or address, email and phone for its contact details; an empty categoryName, website, address, email or phone clears that field; at least one change is required). delete: { name }. website accepts a bare domain ('acme.com') and is stored as an absolute https URL; setting one also resolves that site's icon for the payee. To find payees that need one, call list_payees and look for a null or missing website. When the user has enabled automatic contact lookup in AI Settings, a single new payee created without any contact details is looked up before the card is shown, so the card may carry suggested website/address/email/phone; batch creates are looked up in the background after approval instead. approvalMode = 'bulk' (default; one card for the whole batch) or 'individual' (one card per item); ignored for a single item. Accepts NAMES (payee + category) and resolves them internally. After calling, briefly tell the user to review and approve the card(s); never claim the change was made.",
+      "Create, edit, delete, or merge the user's payees. This does NOT change anything immediately: it shows the user a confirmation card (or cards) they must approve. operation = 'create' | 'update' | 'delete' | 'merge' with an items array (1-25 rows). create: { name, categoryName?, website?, address?, email?, phone? }. update: { name, newName?, categoryName?, website?, address?, email?, phone?, addAliases?, removeAliases?, applyCategoryToUncategorized? } (name identifies the existing payee; provide newName to rename, categoryName to set the default category, website to set the payee's web address, and/or address, email and phone for its contact details; an empty categoryName, website, address, email or phone clears that field; at least one change is required). delete: { name }. merge: { name, into, addAsAlias? } moves every transaction, scheduled transaction and rule of payee `name` to payee `into` and deletes `name`; addAsAlias (default true) keeps `name` as an alias so future imports of it land on `into`. An alias is a name (`*` matches anything, e.g. 'ROSSMANN*') that imports match to the payee; list_payees shows each payee's aliases and uncategorizedCount. To categorize a bank's name variants (one payee per store, e.g. 'BIEDRONKA 7495', 'BIEDRONKA 7744'), merge the variants into one payee, then update it with categoryName and applyCategoryToUncategorized: true, which also categorizes its existing uncategorized transactions. Prefer this to manage_transaction_rules, which is for conditions a payee cannot express (description text, amounts, splits, transfers). website accepts a bare domain ('acme.com') and is stored as an absolute https URL; setting one also resolves that site's icon for the payee. To find payees that need one, call list_payees and look for a null or missing website. When the user has enabled automatic contact lookup in AI Settings, a single new payee created without any contact details is looked up before the card is shown, so the card may carry suggested website/address/email/phone; batch creates are looked up in the background after approval instead. approvalMode = 'bulk' (default; one card for the whole batch) or 'individual' (one card per item); ignored for a single item. Accepts NAMES (payee + category) and resolves them internally. After calling, briefly tell the user to review and approve the card(s); never claim the change was made.",
     inputSchema: {
       type: "object",
       properties: {
         operation: {
           type: "string",
-          enum: ["create", "update", "delete"],
+          enum: ["create", "update", "delete", "merge"],
           description: "The operation to perform on every item.",
         },
         items: {
@@ -744,7 +744,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
               name: {
                 type: "string",
                 description:
-                  "create: the new payee name. update/delete: the existing payee's current name.",
+                  "create: the new payee name. update/delete: the existing payee's current name. merge: the payee merged away (deleted).",
               },
               newName: {
                 type: "string",
@@ -774,6 +774,31 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
                 type: "string",
                 description:
                   "create/update: the payee's contact phone number, any format; include the country code. Stored as E.164. update: empty string clears it.",
+              },
+              addAliases: {
+                type: "array",
+                items: { type: "string" },
+                description:
+                  "update: aliases to add, names imports match to this payee; '*' matches anything ('ROSSMANN*').",
+              },
+              removeAliases: {
+                type: "array",
+                items: { type: "string" },
+                description: "update: the payee's aliases to remove.",
+              },
+              applyCategoryToUncategorized: {
+                type: "boolean",
+                description:
+                  "update: also give the payee's existing uncategorized transactions its default category (the one set in this edit, or the one it has).",
+              },
+              into: {
+                type: "string",
+                description: "merge: the payee to merge `name` into (kept).",
+              },
+              addAsAlias: {
+                type: "boolean",
+                description:
+                  "merge: keep `name` as an alias of `into` (default true).",
               },
             },
             required: ["name"],
@@ -1246,7 +1271,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
     name: "manage_transaction_rules",
     description:
       RULE_LANGUAGE_GUIDE +
-      " Operations: create/update/delete/run change nothing immediately, they show a confirmation card the user must approve, so briefly ask them to review it and never claim it was done. test previews a saved or draft rule on existing transactions, writes nothing and shows no card. update: ruleId plus only the fields to change (condition or actions replaces the whole one; read the rule with list_transaction_rules first). run applies a saved rule to existing transactions after approval.",
+      " Operations: create/update/delete/run change nothing immediately, they show a confirmation card the user must approve, so briefly ask them to review it and never claim it was done. test previews a saved or draft rule on existing transactions, writes nothing and shows no card. update: ruleId plus only the fields to change (condition or actions replaces the whole one; read the rule with list_transaction_rules first). run applies a saved rule to existing transactions after approval. For bank-name variants of one payee, use manage_payees (merge, aliases, default category) instead of a payee-text rule.",
     inputSchema: {
       type: "object",
       properties: {

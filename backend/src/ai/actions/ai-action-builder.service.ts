@@ -32,6 +32,9 @@ import {
   CreatePayeeDescriptor,
   UpdatePayeeDescriptor,
   DeletePayeeDescriptor,
+  MergePayeeDescriptor,
+  PayeeAliasEditFields,
+  PayeeEditPreviewFields,
   CreateTagDescriptor,
   UpdateTagDescriptor,
   DeleteTagDescriptor,
@@ -82,6 +85,7 @@ import {
   CreatePayeePreview,
   UpdatePayeePreview,
   DeletePayeePreview,
+  MergePayeePreview,
 } from "../../payees/payees.service";
 import {
   CreateInvestmentTransactionPreview,
@@ -158,7 +162,66 @@ export function payeePreviewRow(
     address: preview.address,
     email: preview.email,
     phone: preview.phone,
+    ...("payeeId" in preview ? payeeEditDisplayFields(preview) : {}),
   };
+}
+
+/**
+ * The alias edit and backfill of a payee edit, as the card shows them: each
+ * present only when the edit makes it, so a card never implies a change the
+ * commit does not make.
+ */
+export function payeeEditDisplayFields(
+  preview: UpdatePayeePreview,
+): PayeeEditPreviewFields {
+  return {
+    ...(preview.addAliases?.length ? { addAliases: preview.addAliases } : {}),
+    ...(preview.removeAliases?.length
+      ? { removeAliases: preview.removeAliases.map((a) => a.alias) }
+      : {}),
+    ...(preview.applyCategoryToTransactions
+      ? { transactionsToCategorize: preview.transactionsToCategorize ?? 0 }
+      : {}),
+  };
+}
+
+/**
+ * The descriptor half of a payee edit's alias changes and backfill: the texts
+ * to add, the alias ids to remove and the backfill mode, each only when set.
+ */
+export function payeeEditDescriptorFields(
+  preview: UpdatePayeePreview,
+): PayeeAliasEditFields {
+  return {
+    ...(preview.addAliases?.length ? { addAliases: preview.addAliases } : {}),
+    ...(preview.removeAliases?.length
+      ? { removeAliasIds: preview.removeAliases.map((a) => a.id) }
+      : {}),
+    ...(preview.applyCategoryToTransactions
+      ? { applyCategoryToTransactions: preview.applyCategoryToTransactions }
+      : {}),
+  };
+}
+
+/** What a payee merge card shows: the source is `name`, the rest its effect. */
+export function mergePayeeDisplayFields(
+  preview: MergePayeePreview,
+): PayeeEditPreviewFields & { name: string } {
+  return {
+    name: preview.sourceName,
+    mergeTargetName: preview.targetName,
+    mergeAddsAlias: preview.aliasWillBeAdded,
+    mergeTransactionCount: preview.transactionCount,
+    mergeRuleCount: preview.ruleCount,
+    mergeReportCount: preview.reportCount,
+  };
+}
+
+/** Map a resolved payee merge preview to a bulk-card display row. */
+export function mergePayeePreviewRow(
+  preview: MergePayeePreview,
+): AiActionPreviewRow {
+  return { status: "ok", ...mergePayeeDisplayFields(preview) };
 }
 
 /** Map a resolved security create/edit preview to a bulk-card display row. */
@@ -403,6 +466,7 @@ export class AiActionBuilderService {
       address: preview.address,
       email: preview.email,
       phone: preview.phone,
+      ...payeeEditDescriptorFields(preview),
     };
     return {
       actionId,
@@ -417,7 +481,29 @@ export class AiActionBuilderService {
         address: preview.address,
         email: preview.email,
         phone: preview.phone,
+        ...payeeEditDisplayFields(preview),
       },
+    };
+  }
+
+  buildMergePayee(userId: string, preview: MergePayeePreview): PendingAiAction {
+    const { actionId, expiresAt } = this.newEnvelope();
+    const descriptor: MergePayeeDescriptor = {
+      type: "merge_payee",
+      userId,
+      actionId,
+      expiresAt,
+      sourcePayeeId: preview.sourcePayeeId,
+      targetPayeeId: preview.targetPayeeId,
+      addAsAlias: preview.addAsAlias,
+    };
+    return {
+      actionId,
+      type: "merge_payee",
+      expiresAt,
+      descriptor,
+      signature: this.signingService.sign(descriptor),
+      preview: mergePayeeDisplayFields(preview),
     };
   }
 
