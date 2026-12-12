@@ -47,7 +47,7 @@ Above the list, **Group by** switches between **None** (the plain category tree)
 
 A category group gathers categories that belong together (for example **Household** or **Work**) so reports and budgets can use them. A category names at most one group, and a subcategory with none of its own takes its parent's. Click **Manage groups** at the top of the Categories page to open the groups dialog:
 
-![The Manage category groups dialog listing five groups, such as Home, Car and Wellbeing, each with the number of categories that name it](images/categories-groups-dialog.png)
+![The Manage category groups dialog listing six groups, such as Home, Car and Wellbeing, each with its description and the number of categories that name it](images/categories-groups-dialog.png)
 
 - The list shows every group with the number of categories that name it.
 - Type a name, and optionally a **Description** of what the group is for, then click **Add group** to create one. Group names are unique, ignoring capitals; a name already in use is refused with a message beside the field. A group's description shows under its name.
