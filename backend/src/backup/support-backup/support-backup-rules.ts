@@ -220,6 +220,7 @@ export const RULES: Record<string, TableRules> = {
     is_favourite: keep,
     favourite_sort_order: keep,
     exclude_from_net_worth: keep,
+    is_tax_advantaged: keep,
     payment_amount: scale,
     extra_payment_amount: scale, // money like payment_amount, scaled the same way
     payment_frequency: keep,

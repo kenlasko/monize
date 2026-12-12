@@ -726,6 +726,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "closed_date",
     "is_favourite",
     "exclude_from_net_worth",
+    "is_tax_advantaged",
     "account_sub_type",
     "linked_account_id",
     "payment_amount",

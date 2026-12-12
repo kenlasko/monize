@@ -213,6 +213,8 @@ export interface LlmAccountRow {
   exchangeRate: number | null;
   isClosed: boolean;
   excludeFromNetWorth: boolean;
+  /** An RRSP, IRA, HSA or similar (the Tax Summary's CT-7 rule). */
+  isTaxAdvantaged: boolean;
   institutionName: string | null;
   accountNumber: string | null;
   // Loan/mortgage fields, so an assistant can reason about a loan's
@@ -1561,6 +1563,8 @@ export class AccountsService {
           account.isFavourite = updateAccountDto.isFavourite;
         if (updateAccountDto.excludeFromNetWorth !== undefined)
           account.excludeFromNetWorth = updateAccountDto.excludeFromNetWorth;
+        if (updateAccountDto.isTaxAdvantaged !== undefined)
+          account.isTaxAdvantaged = updateAccountDto.isTaxAdvantaged;
         if (updateAccountDto.favouriteSortOrder !== undefined)
           account.favouriteSortOrder = updateAccountDto.favouriteSortOrder;
         // Credit card statement fields (only for credit card accounts)
@@ -1764,16 +1768,19 @@ export class AccountsService {
 
         // Keep a linked investment pair (cash <-> brokerage) in sync. Both halves
         // represent one real-world account, so shared attributes -- currency,
-        // institution, icon and the name -- propagate to the partner
-        // automatically.
+        // institution, icon, the tax-advantaged flag and the name -- propagate
+        // to the partner automatically.
         const currencyChanged = updateAccountDto.currencyCode !== undefined;
         const institutionChanged = updateAccountDto.institutionId !== undefined;
         const iconChanged = updateAccountDto.icon !== undefined;
+        const taxAdvantagedChanged =
+          updateAccountDto.isTaxAdvantaged !== undefined;
         const nameChanged = updateAccountDto.name !== undefined;
         const linkedAccount =
           (currencyChanged ||
             institutionChanged ||
             iconChanged ||
+            taxAdvantagedChanged ||
             nameChanged) &&
           account.linkedAccountId &&
           account.accountType === AccountType.INVESTMENT
@@ -1838,6 +1845,10 @@ export class AccountsService {
             linkedAccount.icon = account.icon;
             linkedChanged = true;
           }
+          if (taxAdvantagedChanged) {
+            linkedAccount.isTaxAdvantaged = account.isTaxAdvantaged;
+            linkedChanged = true;
+          }
           if (linkedChanged) {
             // The changed columns only. The other half was read without a lock,
             // and `save` writes every column that differs from a fresh read --
@@ -1849,6 +1860,7 @@ export class AccountsService {
               currencyCode: linkedAccount.currencyCode,
               institutionId: linkedAccount.institutionId,
               icon: linkedAccount.icon,
+              isTaxAdvantaged: linkedAccount.isTaxAdvantaged,
             });
           }
         }
@@ -2793,6 +2805,7 @@ export class AccountsService {
         exchangeRate,
         isClosed: a.isClosed,
         excludeFromNetWorth: a.excludeFromNetWorth,
+        isTaxAdvantaged: a.isTaxAdvantaged === true,
         institutionName: a.institutionId
           ? (institutionNameMap.get(a.institutionId) ?? null)
           : null,
