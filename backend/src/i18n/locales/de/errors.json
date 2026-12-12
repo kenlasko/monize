@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "Kategoriegruppe {{ id }} nicht gefunden",
+    "inReports": "{{ count }} gespeicherte benutzerdefinierte Berichte filtern nach dieser Gruppe; mit clearReferences=true löschen, um sie aus ihren Filtern zu entfernen",
     "nameConflict": "Eine Kategoriegruppe namens „{{ name }}“ existiert bereits",
     "unknownName": "Keine Kategoriegruppe namens „{{ name }}“. Verwenden Sie einen von list_categories zurückgegebenen Gruppennamen oder „No group“."
   },

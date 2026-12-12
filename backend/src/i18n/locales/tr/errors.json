@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "{{ id }} numaralı kategori grubu bulunamadı",
+    "inReports": "{{ count }} kayıtlı özel rapor bu gruba göre filtreleniyor; filtrelerinden kaldırmak için clearReferences=true ile silin",
     "nameConflict": "\"{{ name }}\" adlı bir kategori grubu zaten var",
     "unknownName": "\"{{ name }}\" adlı kategori grubu yok. list_categories'in döndürdüğü bir grup adını veya \"Grup yok\" değerini kullanın."
   },

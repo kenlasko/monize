@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "カテゴリグループ{{ id }}が見つかりません",
+    "inReports": "{{ count }} 件の保存済みカスタムレポートがこのグループで絞り込んでいます。フィルターから外すには clearReferences=true を指定して削除してください",
     "nameConflict": "「{{ name }}」というカテゴリグループは既に存在します",
     "unknownName": "「{{ name }}」というカテゴリグループはありません。list_categories が返すグループ名、または「No group」を使用してください"
   },

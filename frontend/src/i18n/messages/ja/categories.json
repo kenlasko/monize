@@ -190,6 +190,7 @@
     "categoryCount": "{count, plural, other {#件のカテゴリ}}",
     "deleteTitle": "グループ「{name}」を削除",
     "deleteMessage": "{count, plural, =0 {グループ「{name}」を使用しているカテゴリはありません。グループは削除されます。} other {#件のカテゴリからグループ「{name}」が外れます。カテゴリ自体は残ります。}}",
+    "deleteReportsMessage": "{count, plural, other {# 件の保存済みカスタムレポートがこのグループで絞り込んでおり、今後はこのグループで絞り込まれなくなります。}}",
     "created": "グループを作成しました",
     "renamed": "グループの名前を変更しました",
     "deleted": "グループを削除しました",

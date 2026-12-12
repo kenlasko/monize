@@ -190,6 +190,7 @@
     "categoryCount": "{count, plural, other {# 个分类}}",
     "deleteTitle": "删除分组“{name}”",
     "deleteMessage": "{count, plural, =0 {没有分类使用分组“{name}”。该分组将被删除。} other {# 个分类将失去分组“{name}”。这些分类会保留。}}",
+    "deleteReportsMessage": "{count, plural, other {# 个已保存的自定义报告按此分组筛选，之后将不再按其筛选。}}",
     "created": "分组已创建",
     "renamed": "分组已重命名",
     "deleted": "分组已删除",

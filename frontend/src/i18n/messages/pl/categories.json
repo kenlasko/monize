@@ -190,6 +190,7 @@
     "categoryCount": "{count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
     "deleteTitle": "Usuń grupę \"{name}\"",
     "deleteMessage": "{count, plural, =0 {Żadna kategoria nie używa grupy \"{name}\". Zostanie ona usunięta.} one {1 kategoria utraci grupę \"{name}\". Kategoria zostanie zachowana.} few {# kategorie utracą grupę \"{name}\". Kategorie zostaną zachowane.} many {# kategorii utraci grupę \"{name}\". Kategorie zostaną zachowane.} other {# kategorii utraci grupę \"{name}\". Kategorie zostaną zachowane.}}",
+    "deleteReportsMessage": "{count, plural, one {1 zapisany raport niestandardowy filtruje według tej grupy i przestanie według niej filtrować.} few {# zapisane raporty niestandardowe filtrują według tej grupy i przestaną według niej filtrować.} many {# zapisanych raportów niestandardowych filtruje według tej grupy i przestanie według niej filtrować.} other {# zapisanego raportu niestandardowego filtruje według tej grupy i przestanie według niej filtrować.}}",
     "created": "Grupa utworzona",
     "renamed": "Nazwa grupy zmieniona",
     "deleted": "Grupa usunięta",

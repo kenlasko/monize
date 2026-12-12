@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "未找到分类分组 {{ id }}",
+    "inReports": "{{ count }} 个已保存的自定义报告按此分组筛选；使用 clearReferences=true 删除以将其从筛选条件中移除",
     "nameConflict": "名为“{{ name }}”的分类分组已存在",
     "unknownName": "没有名为“{{ name }}”的分类分组。请使用 list_categories 返回的分组名称，或 \"No group\"。"
   },

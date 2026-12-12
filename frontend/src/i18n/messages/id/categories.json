@@ -190,6 +190,7 @@
     "categoryCount": "{count, plural, other {# kategori}}",
     "deleteTitle": "Hapus grup \"{name}\"",
     "deleteMessage": "{count, plural, =0 {Tidak ada kategori yang memakai grup \"{name}\". Grup akan dihapus.} other {# kategori akan kehilangan grup \"{name}\". Kategori tetap disimpan.}}",
+    "deleteReportsMessage": "{count, plural, other {# laporan kustom tersimpan memfilter grup ini dan tidak akan lagi memfilter berdasarkan grup ini.}}",
     "created": "Grup dibuat",
     "renamed": "Nama grup diubah",
     "deleted": "Grup dihapus",

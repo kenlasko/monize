@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "카테고리 그룹 {{ id }}을(를) 찾을 수 없습니다",
+    "inReports": "저장된 사용자 지정 보고서 {{ count }}개가 이 그룹으로 필터링합니다. 필터에서 제거하려면 clearReferences=true로 삭제하세요",
     "nameConflict": "\"{{ name }}\" 카테고리 그룹이 이미 있습니다",
     "unknownName": "\"{{ name }}\" 카테고리 그룹이 없습니다. list_categories가 반환하는 그룹 이름 또는 \"No group\"을 사용하세요"
   },

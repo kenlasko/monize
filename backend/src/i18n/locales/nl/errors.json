@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "Categoriegroep {{ id }} niet gevonden",
+    "inReports": "{{ count }} opgeslagen aangepaste rapporten filteren op deze groep; verwijder met clearReferences=true om hem uit hun filters te halen",
     "nameConflict": "Er bestaat al een categoriegroep met de naam \"{{ name }}\"",
     "unknownName": "Geen categoriegroep met de naam \"{{ name }}\". Gebruik een groepsnaam die list_categories teruggeeft, of \"No group\"."
   },

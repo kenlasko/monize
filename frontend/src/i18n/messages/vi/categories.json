@@ -190,6 +190,7 @@
     "categoryCount": "{count, plural, other {# danh mục}}",
     "deleteTitle": "Xóa nhóm \"{name}\"",
     "deleteMessage": "{count, plural, =0 {Không có danh mục nào dùng nhóm \"{name}\". Nhóm sẽ bị xóa.} other {# danh mục sẽ mất nhóm \"{name}\". Các danh mục vẫn được giữ lại.}}",
+    "deleteReportsMessage": "{count, plural, other {# báo cáo tùy chỉnh đã lưu lọc theo nhóm này và sẽ không còn lọc theo nhóm này nữa.}}",
     "created": "Đã tạo nhóm",
     "renamed": "Đã đổi tên nhóm",
     "deleted": "Đã xóa nhóm",

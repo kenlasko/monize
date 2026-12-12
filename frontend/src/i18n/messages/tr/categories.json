@@ -190,6 +190,7 @@
     "categoryCount": "{count, plural, one {# kategori} other {# kategori}}",
     "deleteTitle": "\"{name}\" grubunu sil",
     "deleteMessage": "{count, plural, =0 {Hiçbir kategori \"{name}\" grubunu kullanmıyor. Grup silinecek.} one {1 kategori \"{name}\" grubunu kaybedecek. Kategori korunur.} other {# kategori \"{name}\" grubunu kaybedecek. Kategoriler korunur.}}",
+    "deleteReportsMessage": "{count, plural, one {1 kayıtlı özel rapor bu gruba göre filtreliyor ve artık bu gruba göre filtrelemeyecek.} other {# kayıtlı özel rapor bu gruba göre filtreliyor ve artık bu gruba göre filtrelemeyecek.}}",
     "created": "Grup oluşturuldu",
     "renamed": "Grup yeniden adlandırıldı",
     "deleted": "Grup silindi",

@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "Nie znaleziono grupy kategorii {{ id }}",
+    "inReports": "Zapisane raporty niestandardowe filtrujące według tej grupy: {{ count }}; usuń z clearReferences=true, aby usunąć ją z ich filtrów",
     "nameConflict": "Grupa kategorii o nazwie \"{{ name }}\" już istnieje",
     "unknownName": "Brak grupy kategorii o nazwie \"{{ name }}\". Użyj nazwy grupy zwróconej przez list_categories lub \"No group\"."
   },

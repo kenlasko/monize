@@ -190,6 +190,7 @@
     "categoryCount": "{count, plural, one {# categorie} other {# categorieën}}",
     "deleteTitle": "Groep \"{name}\" verwijderen",
     "deleteMessage": "{count, plural, =0 {Geen enkele categorie gebruikt de groep \"{name}\". De groep wordt verwijderd.} one {1 categorie verliest de groep \"{name}\". De categorie blijft behouden.} other {# categorieën verliezen de groep \"{name}\". De categorieën blijven behouden.}}",
+    "deleteReportsMessage": "{count, plural, one {1 opgeslagen aangepast rapport filtert op deze groep en filtert er niet meer op.} other {# opgeslagen aangepaste rapporten filteren op deze groep en filteren er niet meer op.}}",
     "created": "Groep aangemaakt",
     "renamed": "Groep hernoemd",
     "deleted": "Groep verwijderd",

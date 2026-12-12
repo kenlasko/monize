@@ -190,6 +190,7 @@
     "categoryCount": "{count, plural, one {# categoría} other {# categorías}}",
     "deleteTitle": "Eliminar el grupo \"{name}\"",
     "deleteMessage": "{count, plural, =0 {Ninguna categoría usa el grupo \"{name}\". Se eliminará.} one {1 categoría perderá el grupo \"{name}\". La categoría se conserva.} other {# categorías perderán el grupo \"{name}\". Las categorías se conservan.}}",
+    "deleteReportsMessage": "{count, plural, one {1 informe personalizado guardado filtra por este grupo y dejará de filtrar por él.} other {# informes personalizados guardados filtran por este grupo y dejarán de filtrar por él.}}",
     "created": "Grupo creado",
     "renamed": "Grupo renombrado",
     "deleted": "Grupo eliminado",

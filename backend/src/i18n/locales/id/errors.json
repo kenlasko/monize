@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "Grup kategori {{ id }} tidak ditemukan",
+    "inReports": "{{ count }} laporan kustom tersimpan memfilter grup ini; hapus dengan clearReferences=true untuk menghapusnya dari filter mereka",
     "nameConflict": "Grup kategori bernama \"{{ name }}\" sudah ada",
     "unknownName": "Tidak ada grup kategori bernama \"{{ name }}\". Gunakan nama grup yang dikembalikan list_categories, atau \"No group\"."
   },

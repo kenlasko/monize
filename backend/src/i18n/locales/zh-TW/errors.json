@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "找不到類別群組 {{ id }}",
+    "inReports": "{{ count }} 個已儲存的自訂報表依此群組篩選；使用 clearReferences=true 刪除以將其從篩選條件中移除",
     "nameConflict": "名為「{{ name }}」的類別群組已存在",
     "unknownName": "沒有名為「{{ name }}」的類別群組。請使用 list_categories 傳回的群組名稱，或 \"No group\"。"
   },

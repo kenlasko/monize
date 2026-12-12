@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "Không tìm thấy nhóm danh mục {{ id }}",
+    "inReports": "{{ count }} báo cáo tùy chỉnh đã lưu lọc theo nhóm này; xóa với clearReferences=true để gỡ nhóm khỏi bộ lọc của chúng",
     "nameConflict": "Đã có nhóm danh mục tên \"{{ name }}\"",
     "unknownName": "Không có nhóm danh mục tên \"{{ name }}\". Hãy dùng tên nhóm mà list_categories trả về, hoặc \"No group\"."
   },

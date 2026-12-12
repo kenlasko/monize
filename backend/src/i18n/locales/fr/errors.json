@@ -408,6 +408,7 @@
   },
   "categoryGroups": {
     "notFound": "Groupe de catégories {{ id }} introuvable",
+    "inReports": "{{ count }} rapports personnalisés enregistrés filtrent sur ce groupe ; supprimez-le avec clearReferences=true pour le retirer de leurs filtres",
     "nameConflict": "Un groupe de catégories nommé « {{ name }} » existe déjà",
     "unknownName": "Aucun groupe de catégories nommé « {{ name }} ». Utilisez un nom de groupe renvoyé par list_categories, ou « No group »."
   },
