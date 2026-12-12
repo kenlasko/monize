@@ -85,7 +85,7 @@ Click **Edit** on a category's row, or **Edit** on its detail page, to change an
 
 The form also holds the fields below the category's colour, icon and description:
 
-- **Abbreviation** is an optional short code, unique among your categories, that you can type in quick-add in place of the full name and in any category picker. Type the exact abbreviation (capitals do not matter) and that category is listed first, even when its name does not contain the letters you typed; the picker also shows the abbreviation in small grey type beside the name. Partial matches of an abbreviation are not listed. If another category already uses it, Monize shows that message under the field and saves nothing.
+- **Abbreviation** is an optional short code, unique among your categories and [payee abbreviations](#payee-abbreviations), that you can type in quick-add in place of the full name and in any category picker. Type the exact abbreviation (capitals do not matter) and that category is listed first, even when its name does not contain the letters you typed; the picker also shows the abbreviation in small grey type beside the name. Partial matches of an abbreviation are not listed. If another category or a payee already uses it, Monize shows that message under the field and saves nothing.
 - **Category group** is a searchable list of your [groups](#category-groups). Type a name that does not exist and choose **Create "name"** to add the group on the spot. A subcategory with no group of its own takes its parent's, and the form names it under the field.
 - **Mark as (budgeting and trending)** says what the category is for: **Necessary**, **Discretionary** or **Savings** for an expense or transfer category, **Regular income** or **Irregular income** for an income category. Leave it blank to inherit the parent's mark, which the form shows. Changing the type clears a mark that no longer fits.
 - **Tax** holds the category's tax settings. Tick **Include on tax reports** to use them; unticking greys the fields out but keeps what you entered. **Tax treatment** offers only the choices that fit the type (for example Taxable income for an income category, Deductible, Credit or Tax paid for an expense), and **Percentage** appears for Deductible and Credit only. **Tax form** searches your forms by form name, line name or line number, and creates a new form from what you type. **Form line** lists only the chosen form's lines and can create one the same way; changing the form clears the line. **Form copy** names which copy of the form the category belongs to, such as `2` or `Rental: Main St`.
@@ -194,6 +194,7 @@ The **Maintenance** menu beside **+ New Payee** holds the bulk tools: **Auto-Mer
 | **Email** | The payee's email address |
 | **Phone** | The payee's phone number, with its country code |
 | **Notes (optional)** | Optional notes about the payee |
+| **Abbreviations (optional)** | Short codes, separated by commas, that bring up the payee when typed (see [Payee Abbreviations](#payee-abbreviations)) |
 | **Aliases** | Wildcard patterns for matching imported transaction names (see [Payee Aliases](#payee-aliases)) |
 
 3. Click **Create Payee**
@@ -225,6 +226,17 @@ The header shows the payee's logo and name (the logo links to its website), **In
 - **Overview**: **Spent This Year** (or **Received This Year**) compared with the same period last year, the **Average Transaction**, the number of **Transactions**, the **Last Transaction**, the **Recurring** charge Monize detects (its cadence and usual amount, and whether the price went up or down), and the number of **Uncategorized** transactions (click it to apply the default category to them, or to set one); a chart of the monthly totals; **Top Categories** over the last 12 months or all time; the accounts it was **Paid From**; **Bills & Recurring**, the pattern detected over the last 12 months and the next scheduled bill; the payee's **Key Information** (default category, status, first, last and largest transaction (the largest is compared in your reporting currency, and shown as unknown when a currency has no rate), aliases, website, address, phone, email and notes, with **Look up contact details**); and its **Seasonality**.
 - **Transactions**: every transaction with the payee, editable in place, with **Open in the register**.
 - **Aliases**: the payee's [aliases](#payee-aliases), to add or remove.
+
+### Payee Abbreviations
+
+An **abbreviation** is a short code you type to pick a payee quickly, such as `hd` for Home Depot. A payee can have up to ten, each up to 20 characters; enter them in the payee's **Abbreviations** field, separated by commas (`hd, depot`).
+
+- **In the transaction form**, type the exact abbreviation in the Payee field (capitals do not matter) and that payee is listed first and highlighted, so pressing Enter picks it, even when its name does not contain the letters you typed. The picker shows a payee's abbreviations in small grey type beside its name. Partial matches of an abbreviation are not listed.
+- **In Quick Add**, type the abbreviation as a word on its own: `84.37 hd` is $84.37 at Home Depot. An abbreviation is read before a payee or category whose name is the same word, which is then offered among the alternatives. A longer name that covers the word still wins, so `tim hortons` is still Tim Hortons even if `tim` is another payee's abbreviation.
+
+Payee and [category abbreviations](#editing-a-category) share one list: a code can belong to only one payee or one category, never both, so Quick Add never has to guess what it means. If another payee or a category already uses an abbreviation, Monize names it and saves nothing. When you [merge payees](#merging-payees), the merged payee keeps its own abbreviations and gains the other payee's (up to ten).
+
+A [Microsoft Money import](importing-from-microsoft-money.md) brings each payee's Money abbreviation across. One that another payee or a category in Monize already uses, or that is longer than 20 characters, is left out and listed in the import's notes.
 
 ### Payee Logos
 
@@ -359,6 +371,7 @@ If you have duplicate payees (e.g., "Amazon" and "Amazon.com"), you can merge th
 | **Transactions reassigned** | All transactions from the source payee are moved to the target payee |
 | **Scheduled transactions reassigned** | All scheduled transactions from the source are moved to the target |
 | **Aliases moved** | The source payee's aliases now belong to the target payee |
+| **Abbreviations moved** | The source payee's [abbreviations](#payee-abbreviations) are added to the target's own, up to ten |
 | **Everything else linked moved** | Warranties, email receipt parsers, a loan's overpayment payee and shared-expense people linked to the source now point at the target |
 | **Alias created** (optional) | The source payee's name is added as an alias on the target payee |
 | **Source deleted** | The source payee itself is permanently deleted; nothing that pointed at it is left without a payee |
