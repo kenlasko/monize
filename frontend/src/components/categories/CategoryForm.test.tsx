@@ -238,6 +238,40 @@ describe('CategoryForm icon field', () => {
   });
 });
 
+describe('CategoryForm inherited icon', () => {
+  const parent = { id: 'p1', name: 'Food', parentId: null, categoryType: 'expense' as const, icon: 'utensils', effectiveIcon: 'utensils' };
+  const bare = { id: 'p2', name: 'Misc', parentId: null, categoryType: 'expense' as const, icon: null, effectiveIcon: null };
+  const child = (icon: string) =>
+    ({ id: 'c1', name: 'Dining', parentId: 'p1', categoryType: 'expense' as const, description: '', color: '', icon }) as any;
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  const onCancel = vi.fn();
+
+  it('shows the parent icon on a subcategory with none, and says the parent supplies it', () => {
+    render(<CategoryForm category={child('')} categories={[parent, bare] as any[]} onSubmit={onSubmit} onCancel={onCancel} />);
+    expect(screen.getByTestId('icon-picker-inherited')).toBeInTheDocument();
+    expect(screen.getByText('Using the icon of Food. Pick another to override it.')).toBeInTheDocument();
+  });
+
+  it('names "No icon" as inheriting from the parent and points back to it on an override', async () => {
+    const { container } = render(
+      <CategoryForm category={child('car')} categories={[parent, bare] as any[]} onSubmit={onSubmit} onCancel={onCancel} />,
+    );
+    expect(screen.getByText('Choose "No icon (inherit from parent)" to use the icon of Food again.')).toBeInTheDocument();
+    const trigger = screen.getByText('Icon').parentElement!.querySelector('button')!;
+    await act(async () => { fireEvent.click(trigger); });
+    await act(async () => { fireEvent.click(screen.getByText('No icon (inherit from parent)')); });
+    expect((container.querySelector('input[name="icon"]') as HTMLInputElement).value).toBe('');
+    expect(screen.getByText('Using the icon of Food. Pick another to override it.')).toBeInTheDocument();
+  });
+
+  it('says so when the parent has no icon to inherit', () => {
+    const misc = { ...child(''), parentId: 'p2' };
+    render(<CategoryForm category={misc} categories={[parent, bare] as any[]} onSubmit={onSubmit} onCancel={onCancel} />);
+    expect(screen.queryByTestId('icon-picker-inherited')).toBeNull();
+    expect(screen.getByText('Misc has no icon, so this category has none unless you pick one.')).toBeInTheDocument();
+  });
+});
+
 describe('CategoryForm automatic sign', () => {
   const parent = {
     id: 'p1', name: 'Food', parentId: null, categoryType: 'expense' as const,

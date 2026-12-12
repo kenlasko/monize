@@ -318,9 +318,19 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
             value={watchedIcon || null}
             onChange={(icon) => setValue('icon', icon, { shouldDirty: true })}
             onClear={() => setValue('icon', '', { shouldDirty: true })}
-            clearLabel={t('form.iconNone')}
+            clearLabel={hasParent ? t('form.iconInherit') : t('form.iconNone')}
+            inheritedIcon={parentCategory?.effectiveIcon}
             suggestFor={watchedName}
           />
+          {hasParent && parentCategory && (
+            <p className="mt-1 text-xs text-gray-500">
+              {watchedIcon
+                ? t('form.iconOverrideHelp', { name: parentCategory.name })
+                : parentCategory.effectiveIcon
+                  ? t('form.iconInheritedFrom', { name: parentCategory.name })
+                  : t('form.iconParentHasNone', { name: parentCategory.name })}
+            </p>
+          )}
         </div>
       </div>
 
