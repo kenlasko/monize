@@ -292,12 +292,25 @@ describe("Tax Summary v2 (integration)", () => {
         splits: [{ amount: -amount, transferAccountId: to, categoryId: rrsp }],
       });
 
+    // A split on `accountId` whose transfer line takes `amount` in from
+    // `from`: its counterpart row there is the outgoing leg, linked to the
+    // split parent.
+    const splitIn = (accountId: string, from: string, amount: number) =>
+      create({
+        accountId,
+        transactionDate: "2025-07-01",
+        amount,
+        splits: [{ amount, transferAccountId: from, categoryId: rrsp }],
+      });
+
     // A contribution into the flagged RRSP counts.
     await transfer(chequing, rrspAccount, 1000);
     await splitOut(chequing, rrspAccount, 100);
+    await splitIn(rrspAccount, chequing, 60);
     // A withdrawal from it never counts, and is no gap to report.
     await transfer(rrspAccount, chequing, 400);
     await splitOut(rrspAccount, chequing, 40);
+    await splitIn(chequing, rrspAccount, 70);
     // Nor a move between two flagged accounts.
     await transfer(rrspAccount, tfsaAccount, 300);
     await splitOut(rrspAccount, tfsaAccount, 30);
@@ -311,12 +324,12 @@ describe("Tax Summary v2 (integration)", () => {
 
     expect(section(result, "DEDUCTIBLE")!.forms[0].lines[0]).toMatchObject({
       lineId: rrspLine,
-      total: 1100,
-      transactionCount: 2,
+      total: 1160,
+      transactionCount: 3,
     });
     expect(result.totals.deductible).toEqual({
-      headline: 1100,
-      known: 1100,
+      headline: 1160,
+      known: 1160,
     });
     expect(section(result, "INFORMATIONAL")).toMatchObject({ total: 50 });
     expect(result.uncountedTransferCount).toBe(2);

@@ -518,7 +518,7 @@ describe('TaxSummaryReport', () => {
     await renderReport();
     const note = screen.getByTestId('tax-summary-uncounted-transfers');
     expect(note).toHaveTextContent(
-      '2 deductible or credit transfers in 2026 are not counted because the account the money went into is not marked tax-advantaged.',
+      '2 deductible or credit transfers in 2026 are not counted because the money did not go into one of your accounts marked tax-advantaged.',
     );
     expect(note).toHaveTextContent('Turn on Tax-advantaged in the settings of your RRSP, IRA, HSA or similar account');
     expect(within(note).getByRole('link', { name: 'Open accounts' })).toHaveAttribute('href', '/accounts');

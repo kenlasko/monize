@@ -551,8 +551,8 @@ export class DemoSeedService {
             institution, institution_id, is_favourite,
             mortgage_type, term_months, amortization_months, original_principal,
             payment_amount, payment_frequency, interest_category_id,
-            created_at, icon
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+            created_at, icon, is_tax_advantaged
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
           RETURNING id`,
             [
               userId,
@@ -578,6 +578,7 @@ export class DemoSeedService {
                 : null,
               createdAtStr,
               acc.icon ?? null,
+              acc.isTaxAdvantaged ?? false,
             ],
           ),
         );
