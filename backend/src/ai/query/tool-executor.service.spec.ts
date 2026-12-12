@@ -629,6 +629,19 @@ describe("ToolExecutorService", () => {
         payeeId: "payee-1",
         name: "Walmart",
       }),
+      previewMergePayee: jest.fn(
+        async (_u: string, row: { name: string; into: string }) => ({
+          sourcePayeeId: `id-${row.name}`,
+          sourceName: row.name,
+          targetPayeeId: `id-${row.into}`,
+          targetName: row.into,
+          addAsAlias: true,
+          aliasWillBeAdded: true,
+          transactionCount: 14,
+          ruleCount: 0,
+          reportCount: 0,
+        }),
+      ),
     };
 
     securities = {
@@ -4880,6 +4893,131 @@ describe("ToolExecutorService", () => {
 
       expect(payees.previewDeletePayee).toHaveBeenCalled();
       expect(result.pendingAction?.type).toBe("delete_payee");
+    });
+
+    it("update carries an alias edit and backfill onto the card and the descriptor (#3008)", async () => {
+      payees.previewUpdatePayee.mockResolvedValueOnce({
+        payeeId: "payee-1",
+        name: "Biedronka",
+        defaultCategoryId: "cat-1",
+        defaultCategoryName: "Groceries",
+        addAliases: ["BIEDRONKA*"],
+        removeAliases: [{ id: "alias-1", alias: "JMP 7495" }],
+        applyCategoryToTransactions: "uncategorized",
+        transactionsToCategorize: 270,
+      });
+
+      const result = await service.execute(userId, "manage_payees", {
+        operation: "update",
+        items: [
+          {
+            name: "Biedronka",
+            categoryName: "Groceries",
+            addAliases: ["BIEDRONKA*"],
+            removeAliases: ["JMP 7495"],
+            applyCategoryToUncategorized: true,
+          },
+        ],
+      });
+
+      expect(payees.previewUpdatePayee).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({
+          addAliases: ["BIEDRONKA*"],
+          removeAliases: ["JMP 7495"],
+          applyCategoryToUncategorized: true,
+        }),
+      );
+      expect(result.pendingAction?.preview).toMatchObject({
+        addAliases: ["BIEDRONKA*"],
+        removeAliases: ["JMP 7495"],
+        transactionsToCategorize: 270,
+      });
+      expect(result.pendingAction?.descriptor).toMatchObject({
+        addAliases: ["BIEDRONKA*"],
+        removeAliasIds: ["alias-1"],
+        applyCategoryToTransactions: "uncategorized",
+      });
+      expect(result.summary).toContain("adding alias BIEDRONKA*");
+      expect(result.summary).toContain("categorizing 270 uncategorized");
+    });
+
+    it("merge returns a signed merge card naming what moves (#3008)", async () => {
+      const result = await service.execute(userId, "manage_payees", {
+        operation: "merge",
+        items: [{ name: "ROSSMANN 09", into: "Rossmann" }],
+      });
+
+      expect(payees.previewMergePayee).toHaveBeenCalledWith(userId, {
+        name: "ROSSMANN 09",
+        into: "Rossmann",
+        addAsAlias: undefined,
+      });
+      expect(result.pendingAction?.type).toBe("merge_payee");
+      expect(result.pendingAction?.descriptor).toMatchObject({
+        sourcePayeeId: "id-ROSSMANN 09",
+        targetPayeeId: "id-Rossmann",
+        addAsAlias: true,
+      });
+      expect(result.pendingAction?.preview).toMatchObject({
+        name: "ROSSMANN 09",
+        mergeTargetName: "Rossmann",
+        mergeTransactionCount: 14,
+        mergeAddsAlias: true,
+      });
+      expect(result.summary).toContain(
+        'merge payee "ROSSMANN 09" into "Rossmann"',
+      );
+    });
+
+    it("bulk merge returns one batch card and skips a chained merge (#3008)", async () => {
+      const result = await service.execute(userId, "manage_payees", {
+        operation: "merge",
+        items: [
+          { name: "ROSSMANN 09", into: "Rossmann" },
+          { name: "ROSSMANN 11", into: "Rossmann" },
+          { name: "Rossmann", into: "Rossmann PL" },
+        ],
+      });
+
+      expect(result.pendingAction?.type).toBe("batch_actions");
+      expect(result.pendingAction?.descriptor).toMatchObject({
+        operation: "merge_payee",
+        rows: [
+          { sourcePayeeId: "id-ROSSMANN 09", targetPayeeId: "id-Rossmann" },
+          { sourcePayeeId: "id-ROSSMANN 11", targetPayeeId: "id-Rossmann" },
+        ],
+      });
+      expect(result.summary).toContain("1 skipped");
+    });
+
+    it("individual merge returns one card per item (#3008)", async () => {
+      const result = await service.execute(userId, "manage_payees", {
+        operation: "merge",
+        items: [
+          { name: "ROSSMANN 09", into: "Rossmann" },
+          { name: "ROSSMANN 11", into: "Rossmann" },
+        ],
+        approvalMode: "individual",
+      });
+      expect(result.pendingActions?.map((a) => a.type)).toEqual([
+        "merge_payee",
+        "merge_payee",
+      ]);
+    });
+
+    it("merge reports a refused preview as a tool error, not a card (#3008)", async () => {
+      payees.previewMergePayee.mockRejectedValueOnce(
+        new BadRequestException("Cannot merge a payee into itself"),
+      );
+
+      const result = await service.execute(userId, "manage_payees", {
+        operation: "merge",
+        items: [{ name: "Rossmann", into: "Rossmann" }],
+      });
+
+      expect(result.pendingAction).toBeUndefined();
+      expect(JSON.stringify(result.data)).toContain("into itself");
     });
 
     it("bulk create returns one batch pending action", async () => {

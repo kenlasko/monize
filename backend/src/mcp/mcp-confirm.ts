@@ -144,6 +144,40 @@ const SINGLE_ACTION_TYPES: ReadonlySet<string> = new Set<string>([
   "enter_bond_series_manually",
 ]);
 
+/**
+ * Whether an action type, or a `batch_actions` operation, removes a record:
+ * any `delete_*` (a prefix, so a new delete is covered without a list edit),
+ * and a payee merge, which deletes the payee it merges away.
+ */
+function deletesRecords(typeOrOperation: string): boolean {
+  return (
+    typeOrOperation.startsWith("delete") || typeOrOperation === "merge_payee"
+  );
+}
+
+/**
+ * Whether a card that names one record writes many rows through it: a payee
+ * edit carrying a backfill (`applyCategoryToTransactions`) recategorizes every
+ * uncategorized transaction of the payee, the write `run_transaction_rule`
+ * makes, so it needs a human answer as that does. Read on the card and on each
+ * row of a `batch_actions` envelope.
+ */
+function recategorizesRows(card: unknown): boolean {
+  const { applyCategoryToTransactions, rows } = (card ?? {}) as {
+    applyCategoryToTransactions?: unknown;
+    rows?: unknown;
+  };
+  if (applyCategoryToTransactions !== undefined) return true;
+  return (
+    Array.isArray(rows) &&
+    rows.some(
+      (row) =>
+        (row as { applyCategoryToTransactions?: unknown } | null)
+          ?.applyCategoryToTransactions !== undefined,
+    )
+  );
+}
+
 function actionType(action: unknown): string | undefined {
   const type = (action as { type?: unknown } | null | undefined)?.type;
   return typeof type === "string" ? type : undefined;
@@ -152,7 +186,8 @@ function actionType(action: unknown): string | undefined {
 /**
  * Whether a round may write only on a human's answer: more than one action
  * card, a deletion (any `delete_*` action, so a new one is covered without a
- * list edit), or a card that writes many rows.
+ * list edit, or a payee merge: `deletesRecords`), or a card that writes many
+ * rows (a bulk type, or a payee edit carrying a backfill: `recategorizesRows`).
  *
  * Fails closed: an action that is missing, has no string `type` or has a type
  * this server does not know is not a single create or edit, so it needs an
@@ -167,7 +202,8 @@ export function needsHumanAnswer(items: readonly ConfirmItem[]): boolean {
       return (
         type === undefined ||
         !SINGLE_ACTION_TYPES.has(type) ||
-        type.startsWith("delete_") ||
+        deletesRecords(type) ||
+        recategorizesRows(card) ||
         (BULK_ACTION_TYPES.has(type as AiActionType) &&
           !isOneRowNonDeleteCard(card))
       );
@@ -199,7 +235,7 @@ function isOneRowNonDeleteCard(card: unknown): boolean {
       type === "create_investment_transactions" ||
       (type === "batch_actions" &&
         typeof operation === "string" &&
-        !operation.startsWith("delete"))) &&
+        !deletesRecords(operation))) &&
     Array.isArray(rows) &&
     rows.length === 1
   );

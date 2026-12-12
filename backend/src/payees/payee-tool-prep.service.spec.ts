@@ -11,6 +11,7 @@ describe("PayeeToolPrepService", () => {
       previewCreatePayee: jest.fn(),
       previewUpdatePayee: jest.fn(),
       previewDeletePayee: jest.fn(),
+      previewMergePayee: jest.fn(),
     };
     prep = new PayeeToolPrepService(payees as any);
   });
@@ -98,6 +99,180 @@ describe("PayeeToolPrepService", () => {
         status: "error",
         name: "Gone",
       });
+    });
+  });
+
+  describe("alias edit and backfill (#3008)", () => {
+    it("passes an update row's alias edit and backfill to the preview", async () => {
+      payees.previewUpdatePayee.mockResolvedValue({
+        payeeId: "p1",
+        name: "Biedronka",
+        defaultCategoryId: "c1",
+        defaultCategoryName: "Groceries",
+      });
+
+      await prep.prepareUpdatePayeeSingle(USER, {
+        name: "Biedronka",
+        addAliases: ["BIEDRONKA*"],
+        removeAliases: ["JMP 7495"],
+        applyCategoryToUncategorized: true,
+      });
+
+      expect(payees.previewUpdatePayee).toHaveBeenCalledWith(
+        USER,
+        expect.objectContaining({
+          addAliases: ["BIEDRONKA*"],
+          removeAliases: ["JMP 7495"],
+          applyCategoryToUncategorized: true,
+        }),
+      );
+    });
+
+    it("signs the alias ids to remove, the texts to add and the backfill mode", () => {
+      expect(
+        PayeeToolPrepService.updateToBatchRow({
+          payeeId: "p1",
+          name: "Biedronka",
+          defaultCategoryId: "c1",
+          defaultCategoryName: "Groceries",
+          addAliases: ["BIEDRONKA*"],
+          removeAliases: [{ id: "a1", alias: "JMP 7495" }],
+          applyCategoryToTransactions: "uncategorized",
+          transactionsToCategorize: 270,
+        }),
+      ).toEqual({
+        payeeId: "p1",
+        name: "Biedronka",
+        defaultCategoryId: "c1",
+        website: undefined,
+        address: undefined,
+        email: undefined,
+        phone: undefined,
+        addAliases: ["BIEDRONKA*"],
+        removeAliasIds: ["a1"],
+        applyCategoryToTransactions: "uncategorized",
+      });
+    });
+  });
+
+  it("skips a batch row whose alias overlaps one an earlier row adds (#3008)", async () => {
+    payees.previewUpdatePayee
+      .mockResolvedValueOnce({
+        payeeId: "p-a",
+        name: "Rossmann",
+        defaultCategoryId: null,
+        defaultCategoryName: null,
+        addAliases: ["ROSSMANN*"],
+      })
+      .mockResolvedValueOnce({
+        payeeId: "p-b",
+        name: "Rossmann Online",
+        defaultCategoryId: null,
+        defaultCategoryName: null,
+        addAliases: ["ROSSMANN ONLINE"],
+      })
+      .mockResolvedValueOnce({
+        payeeId: "p-c",
+        name: "Zabka",
+        defaultCategoryId: null,
+        defaultCategoryName: null,
+        addAliases: ["ZABKA*"],
+      });
+
+    const result = await prep.prepareUpdatePayees(USER, [
+      { name: "Rossmann", addAliases: ["ROSSMANN*"] },
+      { name: "Rossmann Online", addAliases: ["ROSSMANN ONLINE"] },
+      { name: "Zabka", addAliases: ["ZABKA*"] },
+    ]);
+
+    expect(result.okIndex).toEqual([0, 2]);
+    expect(result.skipped).toEqual([
+      {
+        index: 1,
+        reason: expect.stringMatching(
+          /overlaps with existing alias "ROSSMANN\*" on payee "Rossmann"/,
+        ),
+      },
+    ]);
+  });
+
+  describe("merge (#3008)", () => {
+    const merge = (source: string, target: string) => ({
+      sourcePayeeId: `id-${source}`,
+      sourceName: source,
+      targetPayeeId: `id-${target}`,
+      targetName: target,
+      addAsAlias: true,
+      aliasWillBeAdded: true,
+      transactionCount: 3,
+      ruleCount: 0,
+      reportCount: 0,
+    });
+
+    beforeEach(() => {
+      payees.previewMergePayee.mockImplementation(
+        async (_u: string, row: { name: string; into: string }) =>
+          merge(row.name, row.into),
+      );
+    });
+
+    it("maps several variants merged into one payee to id rows", async () => {
+      const result = await prep.prepareMergePayees(USER, [
+        { name: "ROSSMANN 09", into: "Rossmann" },
+        { name: "ROSSMANN 11", into: "Rossmann", addAsAlias: false },
+      ]);
+
+      expect(result.okRows).toEqual([
+        {
+          sourcePayeeId: "id-ROSSMANN 09",
+          targetPayeeId: "id-Rossmann",
+          addAsAlias: true,
+        },
+        {
+          sourcePayeeId: "id-ROSSMANN 11",
+          targetPayeeId: "id-Rossmann",
+          addAsAlias: true,
+        },
+      ]);
+      expect(payees.previewMergePayee).toHaveBeenLastCalledWith(USER, {
+        name: "ROSSMANN 11",
+        into: "Rossmann",
+        addAsAlias: false,
+      });
+      expect(result.previewRows[0]).toMatchObject({
+        status: "ok",
+        name: "ROSSMANN 09",
+        mergeTargetName: "Rossmann",
+        mergeTransactionCount: 3,
+      });
+    });
+
+    it("skips a row merging a payee an earlier row merged into another", async () => {
+      const result = await prep.prepareMergePayees(USER, [
+        { name: "A", into: "B" },
+        { name: "B", into: "C" },
+        { name: "D", into: "A" },
+      ]);
+
+      expect(result.okIndex).toEqual([0]);
+      expect(result.skipped.map((s) => s.index)).toEqual([1, 2]);
+      expect(result.skipped[0].reason).toMatch(/already merged/);
+    });
+
+    it("skips a row whose preview refuses", async () => {
+      payees.previewMergePayee.mockRejectedValueOnce(
+        new NotFoundException('Payee "X" not found'),
+      );
+
+      const result = await prep.prepareMergePayees(USER, [
+        { name: "X", into: "Rossmann" },
+        { name: "ROSSMANN 09", into: "Rossmann" },
+      ]);
+
+      expect(result.okIndex).toEqual([1]);
+      expect(result.skipped).toEqual([
+        { index: 0, reason: 'Payee "X" not found' },
+      ]);
     });
   });
 

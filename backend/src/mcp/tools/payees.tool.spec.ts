@@ -1,3 +1,4 @@
+import { ConflictException } from "@nestjs/common";
 import { McpPayeesTools } from "./payees.tool";
 import { McpWriteLimiter } from "../mcp-write-limiter";
 import { AuthAttemptCounterService } from "../../auth/auth-attempt-counter.service";
@@ -17,6 +18,17 @@ describe("McpPayeesTools", () => {
   let actionBuilder: Record<string, jest.Mock>;
   let ctx: McpTestContext;
   const handlers: Record<string, (...args: any[]) => any> = {};
+  const mergePreview = {
+    sourcePayeeId: "p-src",
+    sourceName: "ROSSMANN 09",
+    targetPayeeId: "p-tgt",
+    targetName: "Rossmann",
+    addAsAlias: true,
+    aliasWillBeAdded: true,
+    transactionCount: 14,
+    ruleCount: 1,
+    reportCount: 0,
+  };
   const toolConfigs: Record<string, any> = {};
 
   beforeEach(() => {
@@ -27,6 +39,11 @@ describe("McpPayeesTools", () => {
       create: jest.fn().mockResolvedValue({ id: "p2", name: "New Payee" }),
       update: jest.fn().mockResolvedValue({ id: "p2", name: "New Payee" }),
       remove: jest.fn().mockResolvedValue(undefined),
+      mergePayees: jest.fn().mockResolvedValue({
+        transactionsMigrated: 14,
+        aliasAdded: true,
+        sourcePayeeDeleted: true,
+      }),
     };
 
     prepService = {
@@ -47,6 +64,8 @@ describe("McpPayeesTools", () => {
       prepareCreatePayees: jest.fn(),
       prepareUpdatePayees: jest.fn(),
       prepareDeletePayees: jest.fn(),
+      prepareMergePayeeSingle: jest.fn().mockResolvedValue(mergePreview),
+      prepareMergePayees: jest.fn(),
     };
 
     // Default: not serving a relayed prompt, so the tool uses its normal
@@ -76,6 +95,23 @@ describe("McpPayeesTools", () => {
         type: "delete_payee",
         preview: { name: "Old Payee" },
         descriptor: { type: "delete_payee", payeeId: "p2" },
+      }),
+      buildMergePayee: jest.fn().mockReturnValue({
+        type: "merge_payee",
+        preview: {
+          name: "ROSSMANN 09",
+          mergeTargetName: "Rossmann",
+          mergeAddsAlias: true,
+          mergeTransactionCount: 14,
+          mergeRuleCount: 1,
+          mergeReportCount: 0,
+        },
+        descriptor: {
+          type: "merge_payee",
+          sourcePayeeId: "p-src",
+          targetPayeeId: "p-tgt",
+          addAsAlias: true,
+        },
       }),
       buildBatchActions: jest.fn().mockReturnValue({
         type: "batch_actions",
@@ -367,6 +403,348 @@ describe("McpPayeesTools", () => {
       });
       const parsed = result.structuredContent as any;
       expect(parsed.count).toBe(1);
+    });
+
+    it("commits an alias edit and backfill with the payee edit (#3008)", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read,write" });
+      prepService.prepareUpdatePayeeSingle.mockResolvedValue({
+        payeeId: "p2",
+        name: "Biedronka",
+        defaultCategoryId: "cat-g",
+        defaultCategoryName: "Groceries",
+        addAliases: ["BIEDRONKA*"],
+        removeAliases: [{ id: "a1", alias: "JMP 7495" }],
+        applyCategoryToTransactions: "uncategorized",
+        transactionsToCategorize: 270,
+      });
+
+      await handlers["manage_payees"](
+        {
+          operation: "update",
+          items: [
+            {
+              name: "Biedronka",
+              addAliases: ["BIEDRONKA*"],
+              removeAliases: ["JMP 7495"],
+              applyCategoryToUncategorized: true,
+            },
+          ],
+        },
+        ctx,
+      );
+
+      expect(prepService.prepareUpdatePayeeSingle).toHaveBeenCalledWith(
+        "u1",
+        expect.objectContaining({
+          addAliases: ["BIEDRONKA*"],
+          removeAliases: ["JMP 7495"],
+          applyCategoryToUncategorized: true,
+        }),
+      );
+      expect(payeesService.update).toHaveBeenCalledWith(
+        "u1",
+        "p2",
+        expect.objectContaining({
+          defaultCategoryId: "cat-g",
+          applyCategoryToTransactions: "uncategorized",
+        }),
+        { addAliases: ["BIEDRONKA*"], removeAliasIds: ["a1"] },
+      );
+    });
+
+    it("refuses a backfill no human answered, as it recategorizes many rows", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read,write" });
+      elicitInput.mockRejectedValue(
+        Object.assign(new Error("Method not found"), { code: -32601 }),
+      );
+      actionBuilder.buildUpdatePayee.mockReturnValue({
+        type: "update_payee",
+        preview: { name: "Biedronka", transactionsToCategorize: 270 },
+        descriptor: {
+          type: "update_payee",
+          payeeId: "p2",
+          name: "Biedronka",
+          defaultCategoryId: "cat-g",
+          applyCategoryToTransactions: "uncategorized",
+        },
+      });
+
+      const result = await handlers["manage_payees"](
+        {
+          operation: "update",
+          items: [
+            {
+              name: "Biedronka",
+              categoryName: "Groceries",
+              applyCategoryToUncategorized: true,
+            },
+          ],
+        },
+        ctx,
+      );
+
+      expect(payeesService.update).not.toHaveBeenCalled();
+      expect(result.isError).toBe(true);
+    });
+
+    it("shows the alias edit and backfill on the confirmation card", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read,write" });
+      server.server.getClientCapabilities.mockReturnValue({
+        elicitation: { form: {} },
+      });
+      actionBuilder.buildUpdatePayee.mockReturnValue({
+        type: "update_payee",
+        preview: {
+          name: "Biedronka",
+          addAliases: ["BIEDRONKA*"],
+          removeAliases: ["JMP 7495"],
+          transactionsToCategorize: 270,
+        },
+        descriptor: { type: "update_payee", payeeId: "p2" },
+      });
+
+      await handlers["manage_payees"](
+        {
+          operation: "update",
+          items: [{ name: "Biedronka", addAliases: ["BIEDRONKA*"] }],
+        },
+        ctx,
+      );
+
+      const card =
+        elicitInput.mock.calls[elicitInput.mock.calls.length - 1]?.[0] ?? "";
+      const text = typeof card === "string" ? card : JSON.stringify(card);
+      expect(text).toContain("Add aliases: BIEDRONKA*");
+      expect(text).toContain("Remove aliases: JMP 7495");
+      expect(text).toContain("270 uncategorized transaction(s)");
+    });
+
+    it("reports the edits made when a later bulk row is refused at commit", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read,write" });
+      server.server.getClientCapabilities.mockReturnValue({
+        elicitation: { form: {} },
+      });
+      const rows = [
+        { payeeId: "p-a", name: "A", defaultCategoryId: null },
+        {
+          payeeId: "p-b",
+          name: "B",
+          defaultCategoryId: null,
+          addAliases: ["ROSSMANN*"],
+        },
+      ];
+      prepService.prepareUpdatePayees.mockResolvedValue({
+        okPreviews: rows,
+        okRows: rows,
+        previewRows: [],
+        okIndex: [0, 1],
+        skipped: [],
+      });
+      payeesService.update
+        .mockResolvedValueOnce({ id: "p-a", name: "A" })
+        .mockRejectedValueOnce(
+          new ConflictException('Alias "ROSSMANN*" is already assigned'),
+        );
+
+      const result = await handlers["manage_payees"](
+        {
+          operation: "update",
+          items: [
+            { name: "A", newName: "A" },
+            { name: "B", addAliases: ["ROSSMANN*"] },
+          ],
+          approvalMode: "bulk",
+        },
+        ctx,
+      );
+
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toMatchObject({
+        ids: ["p-a"],
+        count: 1,
+        skipped: [
+          { index: 1, reason: 'Alias "ROSSMANN*" is already assigned' },
+        ],
+      });
+    });
+
+    describe("merge (#3008)", () => {
+      beforeEach(() => {
+        ctx.setUser({ userId: "u1", scopes: "read,write" });
+        server.server.getClientCapabilities.mockReturnValue({
+          elicitation: { form: {} },
+        });
+      });
+
+      it("merges a single payee after the human approves its card", async () => {
+        const result = await handlers["manage_payees"](
+          {
+            operation: "merge",
+            items: [{ name: "ROSSMANN 09", into: "Rossmann" }],
+          },
+          ctx,
+        );
+
+        expect(prepService.prepareMergePayeeSingle).toHaveBeenCalledWith("u1", {
+          name: "ROSSMANN 09",
+          into: "Rossmann",
+          addAsAlias: undefined,
+        });
+        const card = JSON.stringify(elicitInput.mock.calls[0]?.[0] ?? "");
+        expect(card).toContain("ROSSMANN 09");
+        expect(card).toContain("14 transaction(s) move");
+        expect(card).toContain("1 rule(s)");
+        expect(card).toContain("becomes an alias");
+        expect(payeesService.mergePayees).toHaveBeenCalledWith("u1", {
+          sourcePayeeId: "p-src",
+          targetPayeeId: "p-tgt",
+          addAsAlias: true,
+        });
+        expect(result.structuredContent).toMatchObject({
+          id: "p-tgt",
+          name: "Rossmann",
+          count: 1,
+        });
+      });
+
+      it("merges nothing when the card is declined", async () => {
+        elicitInput.mockResolvedValue({ action: "decline" });
+
+        const result = await handlers["manage_payees"](
+          {
+            operation: "merge",
+            items: [{ name: "ROSSMANN 09", into: "Rossmann" }],
+          },
+          ctx,
+        );
+
+        expect(payeesService.mergePayees).not.toHaveBeenCalled();
+        expect(result.isError).toBe(true);
+      });
+
+      it("refuses a merge no human answered, because it deletes a payee", async () => {
+        server.server.getClientCapabilities.mockReturnValue({});
+        elicitInput.mockRejectedValue(
+          Object.assign(new Error("Method not found"), { code: -32601 }),
+        );
+
+        const result = await handlers["manage_payees"](
+          {
+            operation: "merge",
+            items: [{ name: "ROSSMANN 09", into: "Rossmann" }],
+          },
+          ctx,
+        );
+
+        expect(payeesService.mergePayees).not.toHaveBeenCalled();
+        expect(result.isError).toBe(true);
+      });
+
+      it("previews a batch of merges on a dry run without writing", async () => {
+        prepService.prepareMergePayees.mockResolvedValue({
+          okPreviews: [mergePreview],
+          okRows: [],
+          previewRows: [{ status: "ok", name: "ROSSMANN 09" }],
+          okIndex: [0],
+          skipped: [],
+        });
+
+        const result = await handlers["manage_payees"](
+          {
+            operation: "merge",
+            items: [{ name: "ROSSMANN 09", into: "Rossmann" }],
+            dryRun: true,
+          },
+          ctx,
+        );
+
+        expect(result.structuredContent).toMatchObject({
+          dryRun: true,
+          operation: "merge",
+        });
+        expect(payeesService.mergePayees).not.toHaveBeenCalled();
+      });
+
+      it("merges a confirmed batch row by row", async () => {
+        const rows = [
+          { sourcePayeeId: "p-a", targetPayeeId: "p-tgt", addAsAlias: true },
+          { sourcePayeeId: "p-b", targetPayeeId: "p-tgt", addAsAlias: true },
+        ];
+        prepService.prepareMergePayees.mockResolvedValue({
+          okPreviews: [mergePreview, mergePreview],
+          okRows: rows,
+          previewRows: [],
+          okIndex: [0, 1],
+          skipped: [],
+        });
+
+        const result = await handlers["manage_payees"](
+          {
+            operation: "merge",
+            items: [
+              { name: "A", into: "Rossmann" },
+              { name: "B", into: "Rossmann" },
+            ],
+            approvalMode: "bulk",
+          },
+          ctx,
+        );
+
+        expect(actionBuilder.buildBatchActions).toHaveBeenCalledWith(
+          "u1",
+          "merge_payee",
+          rows,
+          [],
+        );
+        expect(payeesService.mergePayees).toHaveBeenCalledTimes(2);
+        expect(result.structuredContent).toMatchObject({ count: 2 });
+      });
+
+      it("reports the merges made when a later row is refused at commit", async () => {
+        const rows = [
+          { sourcePayeeId: "p-a", targetPayeeId: "p-tgt", addAsAlias: true },
+          { sourcePayeeId: "p-b", targetPayeeId: "p-tgt", addAsAlias: true },
+        ];
+        prepService.prepareMergePayees.mockResolvedValue({
+          okPreviews: [mergePreview, mergePreview],
+          okRows: rows,
+          previewRows: [],
+          okIndex: [0, 2],
+          skipped: [{ index: 1, reason: "not found" }],
+        });
+        payeesService.mergePayees
+          .mockResolvedValueOnce({
+            transactionsMigrated: 1,
+            aliasAdded: true,
+            sourcePayeeDeleted: true,
+          })
+          .mockRejectedValueOnce(
+            new ConflictException("A reconciled transaction is locked"),
+          );
+
+        const result = await handlers["manage_payees"](
+          {
+            operation: "merge",
+            items: [
+              { name: "A", into: "Rossmann" },
+              { name: "X", into: "Rossmann" },
+              { name: "B", into: "Rossmann" },
+            ],
+            approvalMode: "bulk",
+          },
+          ctx,
+        );
+
+        expect(result.isError).toBeFalsy();
+        expect(result.structuredContent).toMatchObject({
+          ids: ["p-tgt"],
+          count: 1,
+          skipped: [
+            { index: 1, reason: "not found" },
+            { index: 2, reason: "A reconciled transaction is locked" },
+          ],
+        });
+      });
     });
 
     it("deletes a single payee on success", async () => {

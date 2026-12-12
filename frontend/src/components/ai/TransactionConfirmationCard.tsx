@@ -8,6 +8,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { PendingAction } from '@/types/ai';
 import { splitTagChangeText } from '@/components/ai/split-tag-change-text';
 import { foreignEntryText } from '@/components/ai/foreign-entry-text';
+import { mergeMovesText } from '@/components/ai/payee-edit-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { formatPhoneForDisplay } from '@/lib/phone-number';
 import { RuleEffectsLines } from '@/components/ai/RuleEffectsLines';
@@ -85,6 +86,7 @@ export function TransactionConfirmationCard({
     create_payee: t('confirmAction.createPayeeTitle'),
     update_payee: t('confirmAction.updatePayeeTitle'),
     delete_payee: t('confirmAction.deletePayeeTitle'),
+    merge_payee: t('confirmAction.mergePayeeTitle'),
     create_transfer: t('confirmAction.createTransferTitle'),
     update_transfer: t('confirmAction.updateTransferTitle'),
     create_tag: t('confirmAction.createTagTitle'),
@@ -510,6 +512,24 @@ export function TransactionConfirmationCard({
       label: t('confirmAction.name'),
       value: preview.name || none,
     });
+  } else if (type === 'merge_payee') {
+    // What the merge removes, what it keeps, and everything it moves: the
+    // merged payee is deleted, so the card names each thing that changes hands.
+    rows.push({ label: t('confirmAction.mergeSource'), value: preview.name || none });
+    rows.push({
+      label: t('confirmAction.mergeTarget'),
+      value: preview.mergeTargetName || none,
+    });
+    rows.push({
+      label: t('confirmAction.mergeMoves'),
+      value: mergeMovesText(preview, t),
+    });
+    rows.push({
+      label: t('confirmAction.mergeAlias'),
+      value: preview.mergeAddsAlias
+        ? t('confirmAction.mergeAliasAdded', { name: preview.name ?? '' })
+        : t('confirmAction.mergeAliasNone'),
+    });
   } else if (type === 'create_payee' || type === 'update_payee') {
     rows.push({
       label: t('confirmAction.name'),
@@ -557,11 +577,31 @@ export function TransactionConfirmationCard({
         value: t('confirmAction.contactLookupSuggested'),
       });
     }
+    // An edit's alias changes and backfill, each only when the edit makes it.
+    if (preview.addAliases && preview.addAliases.length > 0)
+      rows.push({
+        label: t('confirmAction.addAliases'),
+        value: preview.addAliases.join(', '),
+      });
+    if (preview.removeAliases && preview.removeAliases.length > 0)
+      rows.push({
+        label: t('confirmAction.removeAliases'),
+        value: preview.removeAliases.join(', '),
+      });
+    if (preview.transactionsToCategorize !== undefined)
+      rows.push({
+        label: t('confirmAction.uncategorizedTransactions'),
+        value: t('confirmAction.transactionsToCategorize', {
+          count: preview.transactionsToCategorize,
+        }),
+      });
   }
 
   const isSecurityResult =
     type === 'create_security' || type === 'update_security';
-  const isPayeeWriteType = type === 'create_payee' || type === 'update_payee';
+  // A merge's result id is the payee kept, so its link highlights that one.
+  const isPayeeWriteType =
+    type === 'create_payee' || type === 'update_payee' || type === 'merge_payee';
   const isTagWriteType = type === 'create_tag' || type === 'update_tag';
   // A deletion removes the record, so there is nothing to navigate to.
   const isDeletion =
@@ -621,6 +661,7 @@ export function TransactionConfirmationCard({
     create_payee: t('confirmAction.createdPayee'),
     update_payee: t('confirmAction.updatedPayee'),
     delete_payee: t('confirmAction.deletedPayee'),
+    merge_payee: t('confirmAction.mergedPayee'),
     create_transfer: t('confirmAction.createdTransfer'),
     update_transfer: t('confirmAction.updatedTransfer'),
     create_tag: t('confirmAction.createdTag'),

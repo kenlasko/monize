@@ -592,6 +592,86 @@ describe('BulkConfirmationCard', () => {
       ).toBeInTheDocument();
     });
 
+    it('adds an edit row\'s alias changes and backfill to its second line (#3008)', () => {
+      render(
+        <BulkConfirmationCard
+          action={makeAction({
+            type: 'batch_actions',
+            descriptor: { type: 'batch_actions', operation: 'update_payee' },
+            preview: {
+              rows: [
+                {
+                  status: 'ok',
+                  name: 'Rossmann',
+                  categoryName: 'Health',
+                  addAliases: ['ROSSMANN*'],
+                  removeAliases: ['ROSSMANN 09'],
+                  transactionsToCategorize: 1,
+                },
+              ],
+            },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(
+        screen.getByText(
+          'Health · Add aliases: ROSSMANN* · Remove aliases: ROSSMANN 09 · 1 gets the default category',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('renders a merge_payee batch row by row (#3008)', () => {
+      render(
+        <BulkConfirmationCard
+          action={makeAction({
+            type: 'batch_actions',
+            descriptor: { type: 'batch_actions', operation: 'merge_payee' },
+            preview: {
+              rows: [
+                {
+                  status: 'ok',
+                  name: 'ROSSMANN 09',
+                  mergeTargetName: 'Rossmann',
+                  mergeAddsAlias: true,
+                  mergeTransactionCount: 14,
+                  mergeRuleCount: 0,
+                  mergeReportCount: 2,
+                },
+                { status: 'error', name: 'ROSSMANN 11', error: 'Payee "Rosman" not found' },
+              ],
+            },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('Merge these payees?')).toBeInTheDocument();
+      expect(screen.getByText('ROSSMANN 09 into Rossmann')).toBeInTheDocument();
+      expect(
+        screen.getByText('14 transactions · 2 custom reports · kept as an alias'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('ROSSMANN 11')).toBeInTheDocument();
+    });
+
+    it('reports how many payees a confirmed merge batch merged', () => {
+      render(
+        <BulkConfirmationCard
+          action={makeAction({
+            type: 'batch_actions',
+            descriptor: { type: 'batch_actions', operation: 'merge_payee' },
+            status: 'confirmed',
+            resultCount: 3,
+            preview: { rows: [] },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByText(/3 payees merged/)).toBeInTheDocument();
+    });
+
     it('renders a delete_payee batch with the delete title', () => {
       render(
         <BulkConfirmationCard

@@ -34,6 +34,11 @@ export type LlmPayeeRow = Payee & {
   lastUsedDate: string | null;
   aliasCount: number;
   uncategorizedCount: number;
+  /**
+   * The payee's alias texts, A-Z, at most `LLM_PAYEE_ALIAS_LIMIT` of them;
+   * `aliasCount` is the full count.
+   */
+  aliases: string[];
 };
 
 export interface LlmPayeeList {

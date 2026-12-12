@@ -45,6 +45,7 @@ export type AiActionType =
   | "create_payee"
   | "update_payee"
   | "delete_payee"
+  | "merge_payee"
   | "create_security"
   | "update_security"
   | "delete_security"
@@ -73,6 +74,7 @@ export const AI_ACTION_TYPES: AiActionType[] = [
   "create_payee",
   "update_payee",
   "delete_payee",
+  "merge_payee",
   "create_security",
   "update_security",
   "delete_security",
@@ -349,6 +351,34 @@ export interface UpdatePayeeDescriptor extends BaseDescriptor {
   address?: string | null;
   email?: string | null;
   phone?: string | null;
+  /** Alias edit fields; see {@link PayeeAliasEditFields}. */
+  addAliases?: string[];
+  removeAliasIds?: string[];
+  applyCategoryToTransactions?: "uncategorized";
+}
+
+/**
+ * The alias edit and backfill a payee edit card carries (`manage_payees`
+ * update): alias texts to add, the payee's own alias rows to remove (ids, so
+ * the commit removes exactly what the card named), and whether the resulting
+ * default category is applied to the payee's uncategorized rows. Each is
+ * absent when the edit says nothing about it.
+ */
+export type PayeeAliasEditFields = Pick<
+  UpdatePayeeDescriptor,
+  "addAliases" | "removeAliasIds" | "applyCategoryToTransactions"
+>;
+
+/**
+ * Merge one payee into another (`POST /payees/merge`): every reference moves
+ * to the target and the source is deleted. Confirm re-checks ownership of
+ * both and refuses a source already gone.
+ */
+export interface MergePayeeDescriptor extends BaseDescriptor {
+  type: "merge_payee";
+  sourcePayeeId: string;
+  targetPayeeId: string;
+  addAsAlias: boolean;
 }
 
 /** Delete an existing payee (identified only; confirm re-checks ownership). */
@@ -854,7 +884,7 @@ export interface BatchCreatePayeeRow {
 }
 
 /** One resolved payee edit inside a `batch_actions` envelope (operation `update_payee`). */
-export interface BatchUpdatePayeeRow {
+export interface BatchUpdatePayeeRow extends PayeeAliasEditFields {
   payeeId: string;
   name: string;
   defaultCategoryId: string | null;
@@ -863,6 +893,12 @@ export interface BatchUpdatePayeeRow {
   email?: string | null;
   phone?: string | null;
 }
+
+/** One payee merge inside a `batch_actions` envelope (operation `merge_payee`). */
+export type BatchMergePayeeRow = Omit<
+  MergePayeeDescriptor,
+  keyof BaseDescriptor
+>;
 
 /** One payee deletion inside a `batch_actions` envelope (operation `delete_payee`). */
 export interface BatchDeletePayeeRow {
@@ -926,6 +962,7 @@ export type BatchActionRow =
   | BatchCreatePayeeRow
   | BatchUpdatePayeeRow
   | BatchDeletePayeeRow
+  | BatchMergePayeeRow
   | BatchCreateSecurityRow
   | BatchUpdateSecurityRow
   | BatchDeleteSecurityRow
@@ -953,6 +990,7 @@ export interface BatchActionsDescriptor extends BaseDescriptor {
     | "create_payee"
     | "update_payee"
     | "delete_payee"
+    | "merge_payee"
     | "create_security"
     | "update_security"
     | "delete_security"
@@ -1034,6 +1072,7 @@ export type AiActionDescriptor =
   | CreatePayeeDescriptor
   | UpdatePayeeDescriptor
   | DeletePayeeDescriptor
+  | MergePayeeDescriptor
   | CreateSecurityDescriptor
   | UpdateSecurityDescriptor
   | DeleteSecurityDescriptor
@@ -1155,7 +1194,33 @@ export interface AiActionRulePreview extends AiActionRuleState {
  * of the signed descriptor) -- it carries resolved names so the user sees what
  * the action will do.
  */
-export interface AiActionPreview extends ForeignEntryFields {
+/**
+ * What a payee alias edit, backfill or merge card shows (display only; the
+ * descriptor carries the ids). Shared by the single card and a bulk row.
+ */
+export interface PayeeEditPreviewFields {
+  /** update_payee: alias texts added, as stored. */
+  addAliases?: string[];
+  /** update_payee: the payee's alias texts removed. */
+  removeAliases?: string[];
+  /** update_payee: uncategorized rows the default category is applied to. */
+  transactionsToCategorize?: number;
+  /** merge_payee: the payee merged into (`name` is the one deleted). */
+  mergeTargetName?: string;
+  /** merge_payee: whether the source's name becomes an alias of the target. */
+  mergeAddsAlias?: boolean;
+  /**
+   * merge_payee: transactions, scheduled transactions, rules and custom
+   * reports repointed.
+   */
+  mergeTransactionCount?: number;
+  mergeScheduledCount?: number;
+  mergeRuleCount?: number;
+  mergeReportCount?: number;
+}
+
+export interface AiActionPreview
+  extends ForeignEntryFields, PayeeEditPreviewFields {
   /**
    * delete_cash_leg_splits: the split lines the un-split removes; a transfer
    * line names the account whose leg goes with it.
@@ -1298,7 +1363,8 @@ export interface AiActionPreview extends ForeignEntryFields {
  * that failed to resolve (unknown security/account, validation error). Flagged
  * rows are NOT part of the signed descriptor; only `status: "ok"` rows are.
  */
-export interface AiActionPreviewRow extends ForeignEntryFields {
+export interface AiActionPreviewRow
+  extends ForeignEntryFields, PayeeEditPreviewFields {
   status: "ok" | "error";
   /** Human-readable reason the row was dropped, when status is "error". */
   error?: string;

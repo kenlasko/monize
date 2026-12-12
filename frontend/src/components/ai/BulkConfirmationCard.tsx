@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { splitTagChangeText } from '@/components/ai/split-tag-change-text';
 import { foreignEntryText } from '@/components/ai/foreign-entry-text';
+import { mergeMovesText, payeeAliasEditParts } from '@/components/ai/payee-edit-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -49,7 +50,8 @@ export function BulkConfirmationCard({
   const isPayee =
     batchOp === 'create_payee' ||
     batchOp === 'update_payee' ||
-    batchOp === 'delete_payee';
+    batchOp === 'delete_payee' ||
+    batchOp === 'merge_payee';
   const isSecurity =
     batchOp === 'create_security' ||
     batchOp === 'update_security' ||
@@ -83,6 +85,8 @@ export function BulkConfirmationCard({
               ? t('confirmAction.updatePayeesTitle')
               : batchOp === 'delete_payee'
                 ? t('confirmAction.deletePayeesTitle')
+                : batchOp === 'merge_payee'
+                  ? t('confirmAction.mergePayeesTitle')
                 : batchOp === 'create_security'
                   ? t('confirmAction.createSecuritiesTitle')
                   : batchOp === 'update_security'
@@ -134,6 +138,8 @@ export function BulkConfirmationCard({
               ? t('confirmAction.updatedPayees', { count: createdCount })
               : batchOp === 'delete_payee'
                 ? t('confirmAction.deletedPayees', { count: createdCount })
+                : batchOp === 'merge_payee'
+                  ? t('confirmAction.mergedPayees', { count: createdCount })
                 : batchOp === 'create_security'
                   ? t('confirmAction.createdSecurities', { count: createdCount })
                   : batchOp === 'update_security'
@@ -256,6 +262,24 @@ export function BulkConfirmationCard({
         );
       return { primary, secondary: parts.join(' · ') };
     }
+    if (batchOp === 'merge_payee') {
+      // The payee merged away (deleted) into the one kept, then what moves and
+      // whether the merged name stays as an alias. A flagged row has only its
+      // name and its reason.
+      if (row.status !== 'ok') return { primary: row.name || '', secondary: '' };
+      return {
+        primary: t('confirmAction.mergeRow', {
+          source: row.name ?? '',
+          target: row.mergeTargetName ?? '',
+        }),
+        secondary: [
+          mergeMovesText(row, t).split('\n').join(' · '),
+          row.mergeAddsAlias ? t('confirmAction.mergeRowAlias') : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      };
+    }
     if (isPayee) {
       // The row has two slots, so the category and every optional field share
       // the second one. The address is included and goes last, so the one value
@@ -283,7 +307,9 @@ export function BulkConfirmationCard({
         .map((value) => value || t('confirmAction.none'));
       return {
         primary: row.name || '',
-        secondary: [row.categoryName, ...optional].filter(Boolean).join(' · '),
+        secondary: [row.categoryName, ...optional, ...payeeAliasEditParts(row, t)]
+          .filter(Boolean)
+          .join(' · '),
       };
     }
     if (isTag) {
