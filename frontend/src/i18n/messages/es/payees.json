@@ -89,6 +89,7 @@
     "nameLabel": "Nombre del beneficiario",
     "abbreviationsLabel": "Abreviaturas (opcional)",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Una de estas abreviaturas ya la usa otro beneficiario u otra categoría",
     "abbreviationsHelp": "Códigos cortos que muestran este beneficiario al escribirlos en una transacción o en Añadir rápido. Sepárelos con comas; cada uno debe ser único entre sus beneficiarios y categorías.",
     "categoryLabel": "Categoría predeterminada",
     "notesLabel": "Notas (opcional)",

@@ -89,6 +89,7 @@
     "nameLabel": "Name des Zahlungsempfängers",
     "abbreviationsLabel": "Abkürzungen (optional)",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Eine dieser Abkürzungen wird bereits von einem anderen Zahlungsempfänger oder einer anderen Kategorie verwendet",
     "abbreviationsHelp": "Kurzcodes, die diesen Zahlungsempfänger aufrufen, wenn sie in einer Buchung oder bei der Schnellerfassung eingegeben werden. Trennen Sie sie durch Kommas; jede muss unter Ihren Zahlungsempfängern und Kategorien eindeutig sein.",
     "categoryLabel": "Standardkategorie",
     "notesLabel": "Notizen (optional)",

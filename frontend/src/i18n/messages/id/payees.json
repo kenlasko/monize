@@ -89,6 +89,7 @@
     "nameLabel": "Nama Penerima",
     "abbreviationsLabel": "Singkatan (opsional)",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Salah satu singkatan ini sudah digunakan oleh penerima atau kategori lain",
     "abbreviationsHelp": "Kode pendek yang memunculkan penerima ini saat diketik di transaksi atau Tambah Cepat. Pisahkan dengan koma; masing-masing harus unik di antara penerima dan kategori Anda.",
     "categoryLabel": "Kategori Default",
     "notesLabel": "Catatan (opsional)",

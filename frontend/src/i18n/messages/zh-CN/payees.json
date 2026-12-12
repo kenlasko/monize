@@ -89,6 +89,7 @@
     "nameLabel": "收款人名称",
     "abbreviationsLabel": "缩写（可选）",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "其中一个缩写已被其他收款人或类别使用",
     "abbreviationsHelp": "在交易或快速添加中输入时调出此收款人的简短代码。用逗号分隔；每个缩写在你的所有收款人和类别中必须唯一。",
     "categoryLabel": "默认分类",
     "notesLabel": "备注（可选）",

@@ -89,6 +89,7 @@
     "nameLabel": "수취인 이름",
     "abbreviationsLabel": "약어 (선택 사항)",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "이 약어 중 하나가 이미 다른 수취인 또는 카테고리에서 사용 중입니다",
     "abbreviationsHelp": "거래나 빠른 추가에서 입력하면 이 수취인을 불러오는 짧은 코드입니다. 쉼표로 구분하세요. 각 약어는 모든 수취인과 카테고리 사이에서 고유해야 합니다.",
     "categoryLabel": "기본 카테고리",
     "notesLabel": "메모 (선택)",

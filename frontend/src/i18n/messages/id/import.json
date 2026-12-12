@@ -618,6 +618,7 @@
     "duplicateCategoryAbbreviation": "{count, plural, other {# kategori memiliki}} singkatan yang sudah dipakai kategori lain, sehingga {count, plural, other {kategori tersebut diimpor}} tanpa singkatan.",
     "duplicatePayeeAbbreviation": "{count, plural, other {# singkatan penerima}} sudah digunakan oleh penerima lain atau kategori, sehingga tidak diimpor.",
     "payeeAbbreviationTooLong": "{count, plural, other {# penerima}} memiliki singkatan lebih dari 20 karakter, sehingga diimpor tanpa singkatan tersebut.",
+    "payeeAbbreviationLimit": "{count, plural, other {# singkatan penerima}} dilewati karena penerima dapat memiliki paling banyak 10.",
     "duplicateCategoryTaxLine": "{count, plural, other {# kategori memiliki}} lebih dari satu baris pajak di Money; yang pertama dipertahankan.",
     "neutralTaxLine": "{count, plural, other {# baris pajak}} tidak dapat diidentifikasi untuk edisi Money ini, sehingga {count, plural, other {baris tersebut diimpor sebagai baris bernomor}} pada satu formulir, Baris pajak Microsoft Money. Ubah namanya di Alat, Pajak.",
     "showTransactions": "Tampilkan {count, plural, other {# transaksi}}",

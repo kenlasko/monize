@@ -89,6 +89,7 @@
     "nameLabel": "Tên người nhận",
     "abbreviationsLabel": "Chữ viết tắt (tùy chọn)",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Một trong các chữ viết tắt này đã được một người nhận hoặc danh mục khác sử dụng",
     "abbreviationsHelp": "Mã ngắn hiển thị người nhận này khi được nhập trong giao dịch hoặc Thêm nhanh. Phân tách bằng dấu phẩy; mỗi mã phải là duy nhất trong số người nhận và danh mục của bạn.",
     "categoryLabel": "Danh mục mặc định",
     "notesLabel": "Ghi chú (tùy chọn)",

@@ -89,6 +89,7 @@
     "nameLabel": "Naam begunstigde",
     "abbreviationsLabel": "Afkortingen (optioneel)",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Een van deze afkortingen wordt al gebruikt door een andere begunstigde of categorie",
     "abbreviationsHelp": "Korte codes die deze begunstigde oproepen wanneer je ze typt in een transactie of in Snel toevoegen. Scheid ze met komma’s; elke afkorting moet uniek zijn binnen je begunstigden en categorieën.",
     "categoryLabel": "Standaardcategorie",
     "notesLabel": "Notities (optioneel)",

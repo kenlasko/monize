@@ -89,6 +89,7 @@
     "nameLabel": "Alacaklı Adı",
     "abbreviationsLabel": "Kısaltmalar (isteğe bağlı)",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Bu kısaltmalardan biri zaten başka bir alacaklı veya kategori tarafından kullanılıyor",
     "abbreviationsHelp": "Bir işlemde veya Hızlı Ekle’de yazıldığında bu alacaklıyı getiren kısa kodlar. Virgülle ayırın; her biri tüm alacaklılarınız ve kategorileriniz arasında benzersiz olmalıdır.",
     "categoryLabel": "Varsayılan Kategori",
     "notesLabel": "Notlar (isteğe bağlı)",

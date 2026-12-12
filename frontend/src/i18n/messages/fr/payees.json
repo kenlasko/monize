@@ -89,6 +89,7 @@
     "nameLabel": "Nom du bénéficiaire",
     "abbreviationsLabel": "Abréviations (facultatif)",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "L’une de ces abréviations est déjà utilisée par un autre bénéficiaire ou une autre catégorie",
     "abbreviationsHelp": "Codes courts qui affichent ce bénéficiaire lorsqu’ils sont saisis dans une opération ou dans l’ajout rapide. Séparez-les par des virgules ; chacun doit être unique parmi vos bénéficiaires et vos catégories.",
     "categoryLabel": "Catégorie par défaut",
     "notesLabel": "Notes (facultatif)",

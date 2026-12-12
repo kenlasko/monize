@@ -89,6 +89,7 @@
     "nameLabel": "支払先名",
     "abbreviationsLabel": "略称（任意）",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "これらの略称のいずれかは、別の支払先またはカテゴリですでに使用されています",
     "abbreviationsHelp": "取引やクイック追加で入力すると、この支払先を呼び出す短いコードです。カンマで区切ってください。各略称は、すべての支払先とカテゴリの中で一意である必要があります。",
     "categoryLabel": "デフォルトカテゴリ",
     "notesLabel": "メモ（任意）",

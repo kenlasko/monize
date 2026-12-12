@@ -89,6 +89,7 @@
     "nameLabel": "Nazwa odbiorcy",
     "abbreviationsLabel": "Skróty (opcjonalnie)",
     "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsTaken": "Jeden z tych skrótów jest już używany przez innego odbiorcę lub inną kategorię",
     "abbreviationsHelp": "Krótkie kody, które przywołują tego odbiorcę po wpisaniu w transakcji lub w szybkim dodawaniu. Oddziel je przecinkami; każdy musi być unikalny wśród Twoich odbiorców i kategorii.",
     "categoryLabel": "Domyślna kategoria",
     "notesLabel": "Notatki (opcjonalnie)",
