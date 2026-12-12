@@ -26,10 +26,13 @@ export const PAYEE_ABBREVIATION_TAKEN = "PAYEE_ABBREVIATION_TAKEN";
 /**
  * Each value trimmed with HTML angle brackets stripped, blanks dropped, and a
  * repeat of an earlier value (ignoring case) dropped, keeping the first
- * spelling. A non-array, or an array holding a non-string, is returned as it
- * came for the validator to refuse.
+ * spelling. `null` means none, as `[]` does: `@IsOptional()` would otherwise
+ * let it past the validators to a service that reads it as a list. Any other
+ * non-array, or an array holding a non-string, is returned as it came for the
+ * validator to refuse.
  */
 export function normalizePayeeAbbreviations(value: unknown): unknown {
+  if (value === null) return [];
   if (!Array.isArray(value)) return value;
   if (value.some((item) => typeof item !== "string")) return value;
   const seen = new Set<string>();
@@ -64,16 +67,18 @@ export async function findAbbreviationHolder(
   exclude: { payeeId?: string; categoryId?: string } = {},
 ): Promise<AbbreviationHolder | null> {
   if (codes.length === 0) return null;
-  const lowered = codes.map((code) => code.toLowerCase());
+  // Folded in SQL on both sides, as the trigger and the category index fold:
+  // JavaScript's toLowerCase differs from PostgreSQL's lower() on a few
+  // letters (a Greek final sigma), and the pre-check must find what they find.
   const payees = returnedRows<{ name: string; abbreviation: string }>(
     await m.query(
       `SELECT p.name, a AS abbreviation
          FROM payees p, unnest(p.abbreviations) AS a
         WHERE p.user_id = $1
           AND ($3::uuid IS NULL OR p.id <> $3::uuid)
-          AND lower(a) = ANY ($2::text[])
+          AND lower(a) IN (SELECT lower(c) FROM unnest($2::text[]) AS c)
         LIMIT 1`,
-      [userId, lowered, exclude.payeeId ?? null],
+      [userId, codes, exclude.payeeId ?? null],
     ),
   );
   if (payees.length > 0) return { kind: "payee", ...payees[0] };
@@ -83,9 +88,9 @@ export async function findAbbreviationHolder(
          FROM categories
         WHERE user_id = $1
           AND ($3::uuid IS NULL OR id <> $3::uuid)
-          AND lower(abbreviation) = ANY ($2::text[])
+          AND lower(abbreviation) IN (SELECT lower(c) FROM unnest($2::text[]) AS c)
         LIMIT 1`,
-      [userId, lowered, exclude.categoryId ?? null],
+      [userId, codes, exclude.categoryId ?? null],
     ),
   );
   if (categories.length > 0) return { kind: "category", ...categories[0] };

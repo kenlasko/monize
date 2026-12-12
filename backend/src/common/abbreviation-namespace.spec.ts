@@ -116,7 +116,11 @@ describe("findAbbreviationHolder", () => {
       abbreviation: "hd",
     });
     expect(query).toHaveBeenCalledTimes(1);
-    expect(query.mock.calls[0][1]).toEqual(["u", ["hd"], "p1"]);
+    // Passed as typed and folded in SQL, where the trigger folds too.
+    expect(query.mock.calls[0][1]).toEqual(["u", ["HD"], "p1"]);
+    expect(query.mock.calls[0][0]).toContain(
+      "lower(a) IN (SELECT lower(c) FROM unnest($2::text[]) AS c)",
+    );
   });
 
   it("then a category holder, excluding the category being saved", async () => {

@@ -27,13 +27,15 @@ function managerWith(live: {
         : [];
     }
     if (sql.includes("FROM payees")) {
-      const wanted = params[1] as string[];
+      // Folded on both sides, as the SQL folds.
+      const wanted = (params[1] as string[]).map((w) => w.toLowerCase());
       return (live.payeeAbbreviations ?? [])
         .filter((a) => wanted.includes(a.toLowerCase()))
         .map((abbreviation) => ({ name: "A payee", abbreviation }));
     }
     if (sql.includes("FROM categories")) {
-      const wanted = params[1] as string[];
+      // Folded on both sides, as the SQL folds.
+      const wanted = (params[1] as string[]).map((w) => w.toLowerCase());
       return (live.takenAbbreviations ?? [])
         .filter((a) => wanted.includes(a.toLowerCase()))
         .map((abbreviation) => ({ name: "A category", abbreviation }));

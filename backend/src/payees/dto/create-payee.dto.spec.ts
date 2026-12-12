@@ -59,6 +59,12 @@ describe("CreatePayeeDto", () => {
     expect(errors[0].constraints).toHaveProperty("maxLength");
   });
 
+  it("reads null as no abbreviations, so an update clears them instead of failing", async () => {
+    const dto = transformed(null);
+    expect(dto.abbreviations).toEqual([]);
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
   it("refuses a non-list and a list holding a non-string", async () => {
     expect(await validate(transformed("hd"))).not.toHaveLength(0);
     expect(await validate(transformed(["hd", 5]))).not.toHaveLength(0);

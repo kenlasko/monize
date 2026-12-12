@@ -117,7 +117,7 @@ describe("CategoriesService: groups, marks and abbreviations", () => {
           payeeAbbreviationHolder ? [payeeAbbreviationHolder] : [],
         );
       }
-      if (sql.includes("lower(abbreviation) = ANY ($2::text[])")) {
+      if (sql.includes("lower(abbreviation) IN (SELECT lower(c)")) {
         return Promise.resolve(
           abbreviationHolder
             ? [{ ...abbreviationHolder, abbreviation: "x" }]
@@ -456,7 +456,9 @@ describe("CategoriesService: groups, marks and abbreviations", () => {
       const check = manager.query.mock.calls.find(([sql]) =>
         String(sql).includes("lower(abbreviation)"),
       );
-      expect(check?.[1]).toEqual([USER, ["gr"], "cat-1"]);
+      expect(check?.[1]).toEqual([USER, ["GR"], "cat-1"]);
+      // The namespace trigger's lock, first, before any row lock.
+      expect(manager.query.mock.calls[0][1]).toEqual([13, USER]);
 
       const cleared = await service.update(USER, "cat-1", {
         abbreviation: " ",
