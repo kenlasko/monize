@@ -75,6 +75,8 @@ const PLAIN: Record<string, string> = {
     "an account's own description, not a transaction's",
   '/src/components/categories/CategoryList.tsx':
     "a category's own description, not a transaction's",
+  '/src/components/categories/ManageCategoryGroupsDialog.tsx':
+    "a category group's own description, not a transaction's",
   '/src/components/transactions/CategoryInfoWidget.tsx':
     "a category's own description, not a transaction's",
   '/src/components/securities/SecurityListParts.tsx':
