@@ -89,6 +89,7 @@ import { SecurityPriceService } from "./security-price.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
+import { roundFxRate } from "../common/fx-entry.util";
 import { attachInvestmentRowReportingRates } from "./investment-row-reporting-rates";
 import { CurrenciesService } from "../currencies/currencies.service";
 import {
@@ -992,8 +993,22 @@ export class InvestmentTransactionsService {
       return 1;
     }
 
+    // Every rate this returns is at the rate column's ten places (`roundFxRate`):
+    // a market rate read off the reverse pair is `1 / stored`, which carries
+    // float noise past them. The preview, the signed AI/MCP descriptor and the
+    // row then hold one figure, and the confirm-time `@IsFxRate()` check does
+    // not refuse a rate the person approved but never typed (#3005).
     if (supplied !== undefined) {
-      return supplied;
+      const rounded = roundFxRate(supplied);
+      if (!(rounded > 0)) {
+        throw new BadRequestException(
+          tr(
+            "errors.securities.exchangeRateNotPositive",
+            "Exchange rate must be greater than zero",
+          ),
+        );
+      }
+      return rounded;
     }
 
     // The rate as of the transaction date (fetching from the provider chain for
@@ -1015,12 +1030,14 @@ export class InvestmentTransactionsService {
             onDate,
           );
 
-    if (rate === null || !(Number(rate) > 0)) {
-      // Unknown, not applicable: a zero/negative or absent rate is "no rate".
+    // Unknown, not applicable: a zero/negative or absent rate is "no rate", as
+    // is one too small for the column's ten places to hold.
+    const rounded = rate === null ? null : roundFxRate(Number(rate));
+    if (rounded === null || !(rounded > 0)) {
       return null;
     }
 
-    return Number(rate);
+    return rounded;
   }
 
   // One computation for create and in-place update, so both write identical fields.
