@@ -16,6 +16,15 @@ const violation = (code: string, constraint: string) =>
   );
 
 describe("normalizePayeeAbbreviations", () => {
+  it("splits a value on commas, as the payee form's field does", () => {
+    expect(normalizePayeeAbbreviations(["h,d", "home , depot"])).toEqual([
+      "h",
+      "d",
+      "home",
+      "depot",
+    ]);
+  });
+
   it("trims, drops blanks and case-insensitive repeats, keeping the first spelling", () => {
     expect(
       normalizePayeeAbbreviations([" hd ", "", "HD", "Depot", "  "]),

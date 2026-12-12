@@ -1156,6 +1156,15 @@ describe("mapPayees", () => {
       ]);
     });
 
+    it("splits a szAls holding a comma into codes, as the payee form would", () => {
+      const result = mapPayees(
+        [mnyPayee({ handle: 1, name: "Home Depot", abbreviation: "H,D" })],
+        null,
+      );
+
+      expect(result.payees[0].abbreviations).toEqual(["H", "D"]);
+    });
+
     it("warns for each code past ten when same-name payees pool theirs", () => {
       const result = mapPayees(
         Array.from({ length: 11 }, (_, i) =>

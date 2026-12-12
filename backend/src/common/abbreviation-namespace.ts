@@ -24,7 +24,8 @@ export const ABBREVIATION_MAX_LENGTH = 20;
 export const PAYEE_ABBREVIATION_TAKEN = "PAYEE_ABBREVIATION_TAKEN";
 
 /**
- * Each value trimmed with HTML angle brackets stripped, blanks dropped, and a
+ * Each value split on commas, each part trimmed with HTML angle brackets
+ * stripped, blanks dropped, and a
  * repeat of an earlier value (ignoring case) dropped, keeping the first
  * spelling. `null` means none, as `[]` does: `@IsOptional()` would otherwise
  * let it past the validators to a service that reads it as a list. Any other
@@ -37,7 +38,10 @@ export function normalizePayeeAbbreviations(value: unknown): unknown {
   if (value.some((item) => typeof item !== "string")) return value;
   const seen = new Set<string>();
   const kept: string[] = [];
-  for (const raw of value as string[]) {
+  // A comma separates codes, as the payee form's field reads it: a stored
+  // "h,d" would come back from the form as two codes on an unrelated save.
+  const parts = (value as string[]).flatMap((raw) => raw.split(","));
+  for (const raw of parts) {
     const trimmed = sanitizeHtmlString(raw).trim();
     const key = trimmed.toLowerCase();
     if (trimmed === "" || seen.has(key)) continue;

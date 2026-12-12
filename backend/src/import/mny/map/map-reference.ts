@@ -788,43 +788,43 @@ export function mapPayees(
   for (const payee of ordered) {
     const name = payee.name.trim();
     const key = name.toLowerCase();
-    // Stored as a form would store it (angle brackets stripped), so the
-    // writer checks holders for the spelling it writes.
-    const [code] = normalizePayeeAbbreviations([
+    // Stored as a form would store it (split on commas, angle brackets
+    // stripped), so the writer checks holders for the spelling it writes.
+    for (const code of normalizePayeeAbbreviations([
       payee.abbreviation,
-    ]) as string[];
-    if (code === undefined) continue;
-    if (code.length > ABBREVIATION_MAX_LENGTH) {
-      warnings.push({
-        code: "payeeAbbreviationTooLong",
-        subject: name,
-        detail: `szAls=${code.slice(0, 40)}`,
-      });
-      continue;
+    ]) as string[]) {
+      if (code.length > ABBREVIATION_MAX_LENGTH) {
+        warnings.push({
+          code: "payeeAbbreviationTooLong",
+          subject: name,
+          detail: `szAls=${code.slice(0, 40)}`,
+        });
+        continue;
+      }
+      const folded = code.toLowerCase();
+      const owner = claimedBy.get(folded);
+      if (owner === key) continue;
+      if (owner !== undefined) {
+        warnings.push({
+          code: "duplicatePayeeAbbreviation",
+          subject: name,
+          detail: `szAls=${code}, kept on ${unique.get(owner)?.name ?? owner}`,
+        });
+        continue;
+      }
+      const codes = codesByKey.get(key) ?? [];
+      if (codes.length >= PAYEE_ABBREVIATIONS_MAX) {
+        warnings.push({
+          code: "payeeAbbreviationLimit",
+          subject: name,
+          detail: `szAls=${code}`,
+        });
+        continue;
+      }
+      claimedBy.set(folded, key);
+      codes.push(code);
+      codesByKey.set(key, codes);
     }
-    const folded = code.toLowerCase();
-    const owner = claimedBy.get(folded);
-    if (owner === key) continue;
-    if (owner !== undefined) {
-      warnings.push({
-        code: "duplicatePayeeAbbreviation",
-        subject: name,
-        detail: `szAls=${code}, kept on ${unique.get(owner)?.name ?? owner}`,
-      });
-      continue;
-    }
-    const codes = codesByKey.get(key) ?? [];
-    if (codes.length >= PAYEE_ABBREVIATIONS_MAX) {
-      warnings.push({
-        code: "payeeAbbreviationLimit",
-        subject: name,
-        detail: `szAls=${code}`,
-      });
-      continue;
-    }
-    claimedBy.set(folded, key);
-    codes.push(code);
-    codesByKey.set(key, codes);
   }
 
   return {
