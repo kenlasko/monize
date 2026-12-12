@@ -1795,6 +1795,12 @@ describe('AccountForm', () => {
       expect((await submitEdit()).isTaxAdvantaged).toBe(true);
     });
 
+    it('is offered on a new account, whose type select starts on Chequing', async () => {
+      render(<AccountForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      const toggle = await screen.findByRole('switch', { name: /Tax-advantaged/i });
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+    });
+
     it('is not offered on a credit card, which sends it cleared', async () => {
       const account = createExistingAccount({ accountType: 'CREDIT_CARD', isTaxAdvantaged: true });
       render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);

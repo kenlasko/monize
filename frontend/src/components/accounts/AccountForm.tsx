@@ -509,7 +509,10 @@ export function AccountForm({
       : {
           currencyCode: initialValues?.currencyCode ?? defaultCurrency,
           ...(initialValues?.name ? { name: initialValues.name } : {}),
-          ...(initialValues?.accountType ? { accountType: initialValues.accountType } : {}),
+          // The type select shows its first option, Chequing, before anything
+          // is picked; the default says so, so a field that depends on the
+          // type (the tax-advantaged setting) reads the type the reader sees.
+          accountType: initialValues?.accountType ?? 'CHEQUING',
           ...(initialValues?.accountNumber ? { accountNumber: initialValues.accountNumber } : {}),
           openingBalance:
             initialValues?.openingBalance === null
