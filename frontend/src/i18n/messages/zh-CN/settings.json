@@ -153,6 +153,10 @@
     "timezoneLabel": "时区",
     "timezonePlaceholder": "搜索时区...",
     "weekStartsOnLabel": "一周开始于",
+    "taxYearStartLabel": "税务年度开始于",
+    "taxYearStartMonthLabel": "税务年度开始月份",
+    "taxYearStartDayLabel": "税务年度开始日",
+    "taxYearStartHelp": "税务摘要报表涵盖从此日期起的一个税务年度。日历年度的税务年度请保持 1 月 1 日；英国的税务年度从 4 月 6 日开始。",
     "showCreatedAtLabel": "在交易表单中显示创建日期",
     "showCreatedAtTooltip": "在交易表单中显示交易最初创建的日期和时间。这与交易日期不同，可帮助您了解条目实际添加到 Monize 的时间。",
     "showWhatsNewLabel": "升级后显示更新内容",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "交易",
         "investmentHoldings": "投资持仓",
-        "investmentRegister": "投资交易"
+        "investmentRegister": "投资交易",
+        "categories": "分类"
       },
       "applyHere": "在此浏览器中使用这些默认设置",
       "applyHereHelp": "清除此浏览器已保存的视图设置，使上述默认设置在此处也生效。",

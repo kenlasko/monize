@@ -32,7 +32,8 @@
       "ANNUAL": "Yıllık devir"
     },
     "groupOptions": {
-      "none": "Yok",
+      "inherit": "Devral ({group})",
+      "inheritNone": "Devral (yok)",
       "NEED": "İhtiyaç",
       "WANT": "İstek",
       "SAVING": "Tasarruf"

@@ -19,7 +19,11 @@
     "summaryTopLevel": "Hoofdniveau",
     "eyebrow": "Overzicht van categorieën",
     "filterTransfers": "Overboekingen ({count})",
-    "summaryTransfer": "Overboekingscategorieën"
+    "summaryTransfer": "Overboekingscategorieën",
+    "manageGroupsButton": "Groepen beheren",
+    "groupFilterLabel": "Categoriegroep",
+    "groupFilterPlaceholder": "Alle groepen",
+    "groupFilterNone": "Geen groep"
   },
   "empty": {
     "heading": "Nog geen categorieën",
@@ -48,7 +52,8 @@
     "deleteFailed": "Categorie verwijderen mislukt",
     "createFailed": "Categorie aanmaken mislukt",
     "updateFailed": "Categorie bijwerken mislukt",
-    "importFailed": "Standaardcategorieën importeren mislukt"
+    "importFailed": "Standaardcategorieën importeren mislukt",
+    "groupsLoadFailed": "Categoriegroepen laden mislukt"
   },
   "form": {
     "nameLabel": "Categorienaam",
@@ -84,7 +89,39 @@
       "purple": "Paars",
       "pink": "Roze",
       "grey": "Grijs"
-    }
+    },
+    "abbreviationLabel": "Afkorting (optioneel)",
+    "abbreviationHelp": "Een korte unieke code die je bij snel toevoegen kunt typen in plaats van de volledige naam.",
+    "groupLabel": "Categoriegroep",
+    "groupPlaceholder": "Geen groep",
+    "groupInheritedFrom": "Overgenomen van bovenliggende categorie: {name}",
+    "groupLoadFailed": "Categoriegroepen laden mislukt",
+    "groupCreateFailed": "Groep aanmaken mislukt",
+    "markLabel": "Markeren als (budgettering en trends)",
+    "markNone": "Niet gemarkeerd",
+    "markInherit": "Overnemen van bovenliggende categorie",
+    "markInheritedFrom": "Overgenomen van bovenliggende categorie: {mark}",
+    "taxHeading": "Belasting",
+    "taxIncludeLabel": "Opnemen in belastingrapporten",
+    "taxTreatmentLabel": "Fiscale behandeling",
+    "taxTreatmentNone": "Niet ingesteld",
+    "taxPercentageLabel": "Percentage (%)",
+    "taxFormLabel": "Belastingformulier",
+    "taxFormPlaceholder": "Zoek formulieren en regels, of typ een nieuw formulier",
+    "taxLineLabel": "Formulierregel",
+    "taxLinePlaceholder": "Zoek regels, of typ een nieuwe regel",
+    "taxCopyLabel": "Formulierkopie",
+    "taxCopyPlaceholder": "Bijvoorbeeld 2, of Verhuur: Hoofdstraat",
+    "taxApplyToSubcategories": "{count, plural, one {Toepassen op # subcategorie} other {Toepassen op # subcategorieën}}",
+    "taxAppliedCount": "{count, plural, =0 {Geen enkele subcategorie hoefde te worden gewijzigd} one {Belastinginstellingen toegepast op # subcategorie} other {Belastinginstellingen toegepast op # subcategorieën}}",
+    "taxFormLoadFailed": "Belastingformulieren laden mislukt",
+    "taxFormCreateFailed": "Belastingformulier aanmaken mislukt",
+    "taxLineCreateFailed": "Formulierregel aanmaken mislukt",
+    "abbreviationTaken": "Die afkorting wordt al gebruikt door een andere categorie",
+    "taxSkipped": "{count, plural, one {Niet gewijzigd: het type past niet bij de fiscale behandeling: {names}} other {Niet gewijzigd: de typen passen niet bij de fiscale behandeling: {names}}}",
+    "clearedNotice": "{count, plural, one {Gewist omdat het niet meer bij het type past: {items}} other {Gewist omdat ze niet meer bij het type passen: {items}}}",
+    "clearedMark": "markering",
+    "clearedTreatment": "fiscale behandeling"
   },
   "list": {
     "emptyHeading": "Geen categorieën gevonden",
@@ -99,7 +136,28 @@
     "systemBadge": "(Systeem)",
     "inheritedColorTitle": "Overgenomen van bovenliggende",
     "viewTransactionsTitle": "Transacties in deze categorie bekijken",
-    "badgeTransfer": "Overboeking"
+    "badgeTransfer": "Overboeking",
+    "colGroup": "Groep",
+    "colTax": "Belasting",
+    "noGroup": "Geen groep",
+    "groupInheritedHint": "Overgenomen van een bovenliggende categorie",
+    "groupInheritedSr": "(overgenomen)",
+    "groupByLabel": "Groeperen op",
+    "groupByNone": "Geen",
+    "groupByGroup": "Categoriegroep",
+    "groupSectionCount": "{count, plural, one {# categorie} other {# categorieën}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "Belastbaar inkomen",
+      "NON_TAXABLE_INCOME": "Onbelast inkomen",
+      "DEDUCTIBLE": "Aftrekbaar",
+      "CREDIT": "Belastingkorting",
+      "TAX_PAID": "Betaalde belasting",
+      "INFORMATIONAL": "Ter informatie"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "Aftrekbaar {percent}",
+      "CREDIT": "Belastingkorting {percent}"
+    }
   },
   "deleteDialog": {
     "title": "\"{name}\" verwijderen",
@@ -112,6 +170,42 @@
     "cannotUndo": "Deze actie kan niet ongedaan worden gemaakt."
   },
   "validation": {
-    "nameRequired": "Categorienaam is verplicht"
+    "nameRequired": "Categorienaam is verplicht",
+    "percentageRange": "Voer een percentage in tussen 0,01 en 100"
+  },
+  "groups": {
+    "title": "Categoriegroepen beheren",
+    "description": "Groepen bundelen categorieën voor rapporten en budgetten. Een subcategorie zonder eigen groep krijgt de groep van de bovenliggende categorie.",
+    "newNameLabel": "Naam van nieuwe groep",
+    "add": "Groep toevoegen",
+    "save": "Opslaan",
+    "rename": "Hernoemen",
+    "delete": "Verwijderen",
+    "close": "Sluiten",
+    "renameLabel": "{name} hernoemen",
+    "renameAria": "Groep {name} hernoemen",
+    "deleteAria": "Groep {name} verwijderen",
+    "loading": "Groepen laden...",
+    "empty": "Nog geen groepen. Voeg er hierboven een toe.",
+    "categoryCount": "{count, plural, one {# categorie} other {# categorieën}}",
+    "deleteTitle": "Groep \"{name}\" verwijderen",
+    "deleteMessage": "{count, plural, =0 {Geen enkele categorie gebruikt de groep \"{name}\". De groep wordt verwijderd.} one {1 categorie verliest de groep \"{name}\". De categorie blijft behouden.} other {# categorieën verliezen de groep \"{name}\". De categorieën blijven behouden.}}",
+    "created": "Groep aangemaakt",
+    "renamed": "Groep hernoemd",
+    "deleted": "Groep verwijderd",
+    "loadFailed": "Groepen laden mislukt",
+    "createFailed": "Groep aanmaken mislukt",
+    "renameFailed": "Groep hernoemen mislukt",
+    "deleteFailed": "Groep verwijderen mislukt",
+    "validation": {
+      "nameRequired": "Een groepsnaam is verplicht"
+    }
+  },
+  "marks": {
+    "NEED": "Noodzakelijk",
+    "WANT": "Discretionair",
+    "SAVING": "Sparen",
+    "REGULAR_INCOME": "Vast inkomen",
+    "IRREGULAR_INCOME": "Onregelmatig inkomen"
   }
 }

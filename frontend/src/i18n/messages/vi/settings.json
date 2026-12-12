@@ -153,6 +153,10 @@
     "timezoneLabel": "Múi giờ",
     "timezonePlaceholder": "Tìm kiếm múi giờ...",
     "weekStartsOnLabel": "Tuần bắt đầu vào",
+    "taxYearStartLabel": "Năm tính thuế bắt đầu vào",
+    "taxYearStartMonthLabel": "Tháng bắt đầu năm tính thuế",
+    "taxYearStartDayLabel": "Ngày bắt đầu năm tính thuế",
+    "taxYearStartHelp": "Báo cáo Tóm tắt thuế bao gồm một năm tính thuế kể từ ngày này. Giữ nguyên 1 tháng 1 cho năm tính thuế theo năm dương lịch; năm tính thuế của Anh bắt đầu vào ngày 6 tháng 4.",
     "showCreatedAtLabel": "Hiển thị ngày tạo trong biểu mẫu giao tác",
     "showCreatedAtTooltip": "Hiển thị ngày và giờ giao tác được tạo ban đầu trên biểu mẫu giao tác. Điều này khác với ngày giao tác và có thể giúp bạn biết khi nào mục nhập thực sự được thêm vào Monize.",
     "showWhatsNewLabel": "Hiển thị Có gì mới sau khi nâng cấp",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "Giao dịch",
         "investmentHoldings": "Danh mục đầu tư nắm giữ",
-        "investmentRegister": "Giao dịch đầu tư"
+        "investmentRegister": "Giao dịch đầu tư",
+        "categories": "Danh mục"
       },
       "applyHere": "Dùng các mặc định này trong trình duyệt này",
       "applyHereHelp": "Xóa các cài đặt hiển thị mà trình duyệt này đã lưu, để các mặc định ở trên cũng áp dụng tại đây.",

@@ -389,7 +389,27 @@
     "reassignOwnerOnly": "只有擁有者才能將交易移至其他類別",
     "inUse": "無法刪除類別「{{ name }}」：它仍被 {{ summary }} 使用。請先重新指派或移除這些項目。",
     "typeChangeHeldByInvestmentCharge": "{{ name }} 必須維持為支出類別：投資交易的某項費用或稅費正在使用它。請先重新指派這些費用。",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} 必須維持為收入類別：某筆投資配息將其收入記在該類別下。請先重新指派這些配息。"
+    "typeChangeHeldByInvestmentIncome": "{{ name }} 必須維持為收入類別：某筆投資配息將其收入記在該類別下。請先重新指派這些配息。",
+    "abbreviationTaken": "縮寫「{{ abbreviation }}」已被 {{ name }} 使用",
+    "abbreviationTakenGeneric": "縮寫「{{ abbreviation }}」已被其他類別使用",
+    "budgetMarkMismatch": "{{ mark }} 不是 {{ type }} 類別的預算標記；請使用 {{ allowed }} 之一",
+    "taxTreatmentMismatch": "{{ treatment }} 不是 {{ type }} 類別的稅務處理；請使用 {{ allowed }} 之一",
+    "taxPercentageNotAllowed": "稅務百分比僅適用於可扣除或稅額抵減處理",
+    "taxFormLineNeedsForm": "稅表欄位需要指定其稅表",
+    "taxFormLineMismatch": "稅表欄位 {{ id }} 不屬於該類別的稅表"
+  },
+  "taxForms": {
+    "notFound": "找不到稅表 {{ id }}",
+    "lineNotFound": "找不到稅表欄位 {{ id }}",
+    "nameConflict": "名為「{{ name }}」的稅表已存在",
+    "lineConflict": "此稅表已有欄位「{{ name }}」，欄位編號為「{{ lineNumber }}」",
+    "inUse": "有 {{ count }} 個類別使用此稅表；請使用 clearReferences=true 刪除以清除這些參照",
+    "lineInUse": "有 {{ count }} 個類別使用此稅表欄位；請使用 clearReferences=true 刪除以清除這些參照"
+  },
+  "categoryGroups": {
+    "notFound": "找不到類別群組 {{ id }}",
+    "nameConflict": "名為「{{ name }}」的類別群組已存在",
+    "unknownName": "沒有名為「{{ name }}」的類別群組。請使用 list_categories 傳回的群組名稱，或 \"No group\"。"
   },
   "common": {
     "invalidUuid": "無效的 UUID：{{ id }}",

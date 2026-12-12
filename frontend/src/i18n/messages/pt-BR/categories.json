@@ -19,7 +19,11 @@
     "summaryTopLevel": "Nível superior",
     "eyebrow": "Plano de categorias",
     "filterTransfers": "Transferências ({count})",
-    "summaryTransfer": "Categorias de transferência"
+    "summaryTransfer": "Categorias de transferência",
+    "manageGroupsButton": "Gerenciar grupos",
+    "groupFilterLabel": "Grupo de categorias",
+    "groupFilterPlaceholder": "Todos os grupos",
+    "groupFilterNone": "Sem grupo"
   },
   "empty": {
     "heading": "Ainda não há categorias",
@@ -48,7 +52,8 @@
     "deleteFailed": "Falha ao excluir categoria",
     "createFailed": "Falha ao criar categoria",
     "updateFailed": "Falha ao atualizar categoria",
-    "importFailed": "Falha ao importar categorias padrão"
+    "importFailed": "Falha ao importar categorias padrão",
+    "groupsLoadFailed": "Falha ao carregar os grupos de categorias"
   },
   "form": {
     "nameLabel": "Nome da categoria",
@@ -84,7 +89,39 @@
       "purple": "Roxo",
       "pink": "Rosa",
       "grey": "Cinza"
-    }
+    },
+    "abbreviationLabel": "Abreviatura (opcional)",
+    "abbreviationHelp": "Um código curto e único que pode digitar na adição rápida em vez do nome completo.",
+    "groupLabel": "Grupo de categorias",
+    "groupPlaceholder": "Sem grupo",
+    "groupInheritedFrom": "Herdado da categoria principal: {name}",
+    "groupLoadFailed": "Falha ao carregar os grupos de categorias",
+    "groupCreateFailed": "Falha ao criar o grupo",
+    "markLabel": "Marcar como (orçamentos e tendências)",
+    "markNone": "Sem marca",
+    "markInherit": "Herdar da categoria principal",
+    "markInheritedFrom": "Herdado da categoria principal: {mark}",
+    "taxHeading": "Impostos",
+    "taxIncludeLabel": "Incluir nos relatórios fiscais",
+    "taxTreatmentLabel": "Tratamento fiscal",
+    "taxTreatmentNone": "Não definido",
+    "taxPercentageLabel": "Porcentagem (%)",
+    "taxFormLabel": "Formulário fiscal",
+    "taxFormPlaceholder": "Pesquise formulários e linhas ou digite um novo formulário",
+    "taxLineLabel": "Linha do formulário",
+    "taxLinePlaceholder": "Pesquise linhas ou digite uma nova linha",
+    "taxCopyLabel": "Cópia do formulário",
+    "taxCopyPlaceholder": "Por exemplo 2 ou Aluguel: Rua Principal",
+    "taxApplyToSubcategories": "{count, plural, one {Aplicar a # subcategoria} other {Aplicar a # subcategorias}}",
+    "taxAppliedCount": "{count, plural, =0 {Nenhuma subcategoria precisou de alteração} one {Definições fiscais aplicadas a # subcategoria} other {Definições fiscais aplicadas a # subcategorias}}",
+    "taxFormLoadFailed": "Falha ao carregar os formulários fiscais",
+    "taxFormCreateFailed": "Falha ao criar o formulário fiscal",
+    "taxLineCreateFailed": "Falha ao criar a linha do formulário",
+    "abbreviationTaken": "Essa abreviatura já é usada por outra categoria",
+    "taxSkipped": "{count, plural, one {Não alterada: seu tipo não é compatível com o tratamento fiscal: {names}} other {Não alteradas: seus tipos não são compatíveis com o tratamento fiscal: {names}}}",
+    "clearedNotice": "{count, plural, one {Limpo porque não é compatível com o tipo: {items}} other {Limpos porque não são compatíveis com o tipo: {items}}}",
+    "clearedMark": "marca",
+    "clearedTreatment": "tratamento fiscal"
   },
   "list": {
     "emptyHeading": "Nenhuma categoria encontrada",
@@ -99,7 +136,28 @@
     "systemBadge": "(Sistema)",
     "inheritedColorTitle": "Herdada da categoria-mãe",
     "viewTransactionsTitle": "Ver transações nesta categoria",
-    "badgeTransfer": "Transferência"
+    "badgeTransfer": "Transferência",
+    "colGroup": "Grupo",
+    "colTax": "Imposto",
+    "noGroup": "Sem grupo",
+    "groupInheritedHint": "Herdado de uma categoria principal",
+    "groupInheritedSr": "(herdado)",
+    "groupByLabel": "Agrupar por",
+    "groupByNone": "Nenhum",
+    "groupByGroup": "Grupo de categorias",
+    "groupSectionCount": "{count, plural, one {# categoria} other {# categorias}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "Receita tributável",
+      "NON_TAXABLE_INCOME": "Receita não tributável",
+      "DEDUCTIBLE": "Dedutível",
+      "CREDIT": "Crédito",
+      "TAX_PAID": "Imposto pago",
+      "INFORMATIONAL": "Informativo"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "Dedutível {percent}",
+      "CREDIT": "Crédito {percent}"
+    }
   },
   "deleteDialog": {
     "title": "Excluir \"{name}\"",
@@ -112,6 +170,42 @@
     "cannotUndo": "Esta ação não pode ser desfeita."
   },
   "validation": {
-    "nameRequired": "O nome da categoria é obrigatório"
+    "nameRequired": "O nome da categoria é obrigatório",
+    "percentageRange": "Digite uma porcentagem entre 0,01 e 100"
+  },
+  "groups": {
+    "title": "Gerenciar grupos de categorias",
+    "description": "Os grupos reúnem categorias para relatórios e orçamentos. Uma subcategoria sem grupo próprio assume o da categoria principal.",
+    "newNameLabel": "Nome do novo grupo",
+    "add": "Adicionar grupo",
+    "save": "Salvar",
+    "rename": "Renomear",
+    "delete": "Excluir",
+    "close": "Fechar",
+    "renameLabel": "Renomear {name}",
+    "renameAria": "Renomear o grupo {name}",
+    "deleteAria": "Excluir o grupo {name}",
+    "loading": "Carregando grupos...",
+    "empty": "Ainda não há grupos. Adicione um acima.",
+    "categoryCount": "{count, plural, one {# categoria} other {# categorias}}",
+    "deleteTitle": "Excluir o grupo \"{name}\"",
+    "deleteMessage": "{count, plural, =0 {Nenhuma categoria usa o grupo \"{name}\". Será excluído.} one {1 categoria vai perder o grupo \"{name}\". A categoria é mantida.} other {# categorias vão perder o grupo \"{name}\". As categorias são mantidas.}}",
+    "created": "Grupo criado",
+    "renamed": "Grupo renomeado",
+    "deleted": "Grupo excluído",
+    "loadFailed": "Falha ao carregar os grupos",
+    "createFailed": "Falha ao criar o grupo",
+    "renameFailed": "Falha ao renomear do grupo",
+    "deleteFailed": "Falha ao excluir o grupo",
+    "validation": {
+      "nameRequired": "O nome do grupo é obrigatório"
+    }
+  },
+  "marks": {
+    "NEED": "Necessárias",
+    "WANT": "Discricionárias",
+    "SAVING": "Poupanças",
+    "REGULAR_INCOME": "Receita regular",
+    "IRREGULAR_INCOME": "Receita irregular"
   }
 }

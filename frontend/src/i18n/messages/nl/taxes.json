@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Looninhoudingen",
         "description": "Stel jaarmaxima in voor inhoudingen zoals pensioen en werkloosheidsverzekering, en laat de loonstrook ze niet meer innen zodra het maximum is bereikt."
+      },
+      "taxForms": {
+        "title": "Belastingformulieren en regels",
+        "description": "Bepaal de belastingformulieren waarop je aangifte doet en hun regels, en zie hoeveel categorieën elk gebruiken. Laat voorstellen welke categorieën je in belastingrapporten opneemt."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "Inhoudingsregel kon niet worden aangemaakt",
       "updateFailed": "Inhoudingsregel kon niet worden bijgewerkt",
       "deleteFailed": "Inhoudingsregel kon niet worden verwijderd"
+    }
+  },
+  "forms": {
+    "title": "Belastingformulieren en regels",
+    "subtitle": "De formulieren waarop je aangifte doet en hun regels. Categorieën verwijzen naar een formulier en een regel.",
+    "backToTaxes": "Terug naar Belastingen",
+    "loading": "Belastingformulieren laden...",
+    "loadFailed": "Belastingformulieren laden mislukt",
+    "formsHeading": "Formulieren",
+    "linesHeading": "Regels",
+    "noFormSelected": "Selecteer een formulier om de regels te zien.",
+    "noForms": "Nog geen belastingformulieren. Voeg er een toe om te beginnen.",
+    "noLines": "Dit formulier heeft nog geen regels.",
+    "newFormLabel": "Naam van nieuw formulier",
+    "formNameLabel": "Formuliernaam",
+    "addForm": "Formulier toevoegen",
+    "save": "Opslaan",
+    "rename": "Hernoemen",
+    "renameAria": "{name} hernoemen",
+    "deleteAria": "{name} verwijderen",
+    "edit": "Bewerken",
+    "editAria": "Regel {name} bewerken",
+    "delete": "Verwijderen",
+    "close": "Sluiten",
+    "categoryCount": "{count, plural, one {# categorie} other {# categorieën}}",
+    "lineNumberLabel": "Regelnummer",
+    "lineNameLabel": "Regelnaam",
+    "addLine": "Regel toevoegen",
+    "lineNumberPlaceholder": "Nummer (optioneel)",
+    "nameRequired": "Naam is verplicht",
+    "selectAria": "Regels van {name} tonen",
+    "toasts": {
+      "formCreated": "Formulier toegevoegd",
+      "formRenamed": "Formulier hernoemd",
+      "formDeleted": "Formulier verwijderd",
+      "formCreateFailed": "Formulier toevoegen mislukt",
+      "formRenameFailed": "Formulier hernoemen mislukt",
+      "formDeleteFailed": "Formulier verwijderen mislukt",
+      "lineCreated": "Regel toegevoegd",
+      "lineUpdated": "Regel bijgewerkt",
+      "lineDeleted": "Regel verwijderd",
+      "lineCreateFailed": "Regel toevoegen mislukt",
+      "lineUpdateFailed": "Regel bijwerken mislukt",
+      "lineDeleteFailed": "Regel verwijderen mislukt"
+    },
+    "deleteForm": {
+      "title": "Formulier \"{name}\" verwijderen?",
+      "message": "Hiermee worden ook de regels verwijderd.",
+      "inUseMessage": "{count, plural, one {# categorie gebruikt} other {# categorieën gebruiken}} dit formulier of de regels ervan. Bij verwijderen worden het formulier en de regel gewist bij {count, plural, one {die categorie} other {die categorieën}}; alle andere instellingen blijven behouden.",
+      "confirm": "Formulier verwijderen"
+    },
+    "deleteLine": {
+      "title": "Regel \"{name}\" verwijderen?",
+      "message": "De regel wordt uit het formulier verwijderd.",
+      "inUseMessage": "{count, plural, one {# categorie gebruikt} other {# categorieën gebruiken}} deze regel. Bij verwijderen wordt de regel gewist bij {count, plural, one {die categorie} other {die categorieën}}; alle andere instellingen blijven behouden.",
+      "confirm": "Regel verwijderen"
+    },
+    "suggest": {
+      "button": "Belastingcategorieën voorstellen",
+      "title": "Belastingcategorieën voorstellen",
+      "description": "Deze uitgavencategorieën lijken op basis van hun naam met belasting te maken te hebben en staan nog niet in belastingrapporten. Vink aan welke je wilt opnemen.",
+      "empty": "Er lijken geen andere categorieën met belasting te maken te hebben.",
+      "loadFailed": "Categorieën laden mislukt",
+      "apply": "Selectie opnemen",
+      "applyCount": "{count, plural, one {# categorie} other {# categorieën}} opnemen",
+      "selectRowAria": "{name} opnemen in belastingrapporten",
+      "applied": "{count, plural, one {# categorie} other {# categorieën}} opgenomen in belastingrapporten",
+      "applyFailed": "{count, plural, one {# categorie} other {# categorieën}} opnemen mislukt",
+      "loading": "Categorieën zoeken..."
     }
   }
 }

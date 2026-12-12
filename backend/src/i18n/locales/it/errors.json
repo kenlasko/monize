@@ -389,7 +389,27 @@
     "reassignOwnerOnly": "Solo il proprietario può spostare le transazioni in un'altra categoria",
     "inUse": "Impossibile eliminare la categoria \"{{ name }}\": è ancora usata da {{ summary }}. Riassegna o rimuovi prima questi elementi.",
     "typeChangeHeldByInvestmentCharge": "{{ name }} deve rimanere una categoria di spesa: la utilizza una commissione o un'imposta di una transazione di investimento. Riassegna prima quegli addebiti.",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} deve rimanere una categoria di entrata: una distribuzione di investimento vi registra il proprio reddito. Riassegna prima quelle distribuzioni."
+    "typeChangeHeldByInvestmentIncome": "{{ name }} deve rimanere una categoria di entrata: una distribuzione di investimento vi registra il proprio reddito. Riassegna prima quelle distribuzioni.",
+    "abbreviationTaken": "L'abbreviazione \"{{ abbreviation }}\" è già usata da {{ name }}",
+    "abbreviationTakenGeneric": "L'abbreviazione \"{{ abbreviation }}\" è già usata da un'altra categoria",
+    "budgetMarkMismatch": "{{ mark }} non è un contrassegno di budget valido per una categoria di tipo {{ type }}; usa uno tra {{ allowed }}",
+    "taxTreatmentMismatch": "{{ treatment }} non è un trattamento fiscale valido per una categoria di tipo {{ type }}; usa uno tra {{ allowed }}",
+    "taxPercentageNotAllowed": "Una percentuale fiscale si applica solo al trattamento deducibile o credito",
+    "taxFormLineNeedsForm": "Una riga di modulo fiscale richiede il relativo modulo fiscale",
+    "taxFormLineMismatch": "La riga di modulo fiscale {{ id }} non appartiene al modulo fiscale della categoria"
+  },
+  "taxForms": {
+    "notFound": "Modulo fiscale {{ id }} non trovato",
+    "lineNotFound": "Riga di modulo fiscale {{ id }} non trovata",
+    "nameConflict": "Esiste già un modulo fiscale chiamato \"{{ name }}\"",
+    "lineConflict": "Questo modulo ha già una riga \"{{ name }}\" con numero di riga \"{{ lineNumber }}\"",
+    "inUse": "{{ count }} categorie usano questo modulo fiscale; elimina con clearReferences=true per rimuovere i riferimenti",
+    "lineInUse": "{{ count }} categorie usano questa riga di modulo fiscale; elimina con clearReferences=true per rimuovere i riferimenti"
+  },
+  "categoryGroups": {
+    "notFound": "Gruppo di categorie {{ id }} non trovato",
+    "nameConflict": "Esiste già un gruppo di categorie chiamato \"{{ name }}\"",
+    "unknownName": "Nessun gruppo di categorie chiamato \"{{ name }}\". Usa un nome di gruppo restituito da list_categories, oppure \"No group\"."
   },
   "common": {
     "invalidUuid": "UUID non valido: {{ id }}",

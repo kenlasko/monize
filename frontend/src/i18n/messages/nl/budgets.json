@@ -32,7 +32,8 @@
       "ANNUAL": "Jaarlijkse overdracht"
     },
     "groupOptions": {
-      "none": "Geen",
+      "inherit": "Overnemen ({group})",
+      "inheritNone": "Overnemen (geen)",
       "NEED": "Behoefte",
       "WANT": "Wens",
       "SAVING": "Sparen"

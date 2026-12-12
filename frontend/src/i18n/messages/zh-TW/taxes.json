@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "薪資扣款",
         "description": "為退休金、就業保險等扣款設定年度上限，達到上限後薪資將停止扣除。"
+      },
+      "taxForms": {
+        "title": "稅表與欄位",
+        "description": "定義您申報所用的稅表及其欄位，並查看每個稅表被多少個類別使用。可建議哪些類別納入稅務報表。"
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "無法建立扣款規則",
       "updateFailed": "無法更新扣款規則",
       "deleteFailed": "無法刪除扣款規則"
+    }
+  },
+  "forms": {
+    "title": "稅表與欄位",
+    "subtitle": "您申報所用的稅表及其欄位。類別會指向某個稅表和某個欄位。",
+    "backToTaxes": "返回稅務",
+    "loading": "正在載入稅表...",
+    "loadFailed": "無法載入稅表",
+    "formsHeading": "稅表",
+    "linesHeading": "欄位",
+    "noFormSelected": "選擇一個稅表以檢視其欄位。",
+    "noForms": "尚無稅表。新增一個即可開始。",
+    "noLines": "此稅表尚無欄位。",
+    "newFormLabel": "新稅表名稱",
+    "formNameLabel": "稅表名稱",
+    "addForm": "新增稅表",
+    "save": "儲存",
+    "rename": "重新命名",
+    "renameAria": "重新命名 {name}",
+    "deleteAria": "刪除 {name}",
+    "edit": "編輯",
+    "editAria": "編輯欄位 {name}",
+    "delete": "刪除",
+    "close": "關閉",
+    "categoryCount": "{count, plural, other {# 個類別}}",
+    "lineNumberLabel": "欄位編號",
+    "lineNameLabel": "欄位名稱",
+    "addLine": "新增欄位",
+    "lineNumberPlaceholder": "編號（選填）",
+    "nameRequired": "名稱為必填",
+    "selectAria": "顯示 {name} 的欄位",
+    "toasts": {
+      "formCreated": "稅表已新增",
+      "formRenamed": "稅表已重新命名",
+      "formDeleted": "稅表已刪除",
+      "formCreateFailed": "無法新增稅表",
+      "formRenameFailed": "無法重新命名稅表",
+      "formDeleteFailed": "無法刪除稅表",
+      "lineCreated": "欄位已新增",
+      "lineUpdated": "欄位已更新",
+      "lineDeleted": "欄位已刪除",
+      "lineCreateFailed": "無法新增欄位",
+      "lineUpdateFailed": "無法更新欄位",
+      "lineDeleteFailed": "無法刪除欄位"
+    },
+    "deleteForm": {
+      "title": "刪除稅表「{name}」？",
+      "message": "這也會刪除其所有欄位。",
+      "inUseMessage": "{count, plural, other {# 個類別使用}}此稅表或其欄位。刪除後會清除{count, plural, other {這些類別}}的稅表與欄位；其他內容保持不變。",
+      "confirm": "刪除稅表"
+    },
+    "deleteLine": {
+      "title": "刪除欄位「{name}」？",
+      "message": "該欄位將從稅表中移除。",
+      "inUseMessage": "{count, plural, other {# 個類別使用}}此欄位。刪除後會清除{count, plural, other {這些類別}}的該欄位；其他內容保持不變。",
+      "confirm": "刪除欄位"
+    },
+    "suggest": {
+      "button": "建議稅務類別",
+      "title": "建議稅務類別",
+      "description": "這些支出類別依名稱看來與稅務相關，且尚未納入稅務報表。請勾選要納入的類別。",
+      "empty": "沒有其他類別看來與稅務相關。",
+      "loadFailed": "無法載入類別",
+      "apply": "納入所選",
+      "applyCount": "納入 {count, plural, other {# 個類別}}",
+      "selectRowAria": "將 {name} 納入稅務報表",
+      "applied": "{count, plural, other {已將 # 個類別}}納入稅務報表",
+      "applyFailed": "無法納入 {count, plural, other {# 個類別}}",
+      "loading": "正在尋找類別..."
     }
   }
 }

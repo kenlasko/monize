@@ -19,7 +19,11 @@
     "summaryTopLevel": "Tingkat Atas",
     "eyebrow": "Bagan kategori",
     "filterTransfers": "Transfer ({count})",
-    "summaryTransfer": "Kategori transfer"
+    "summaryTransfer": "Kategori transfer",
+    "manageGroupsButton": "Kelola grup",
+    "groupFilterLabel": "Grup kategori",
+    "groupFilterPlaceholder": "Semua grup",
+    "groupFilterNone": "Tanpa grup"
   },
   "empty": {
     "heading": "Belum ada kategori",
@@ -48,7 +52,8 @@
     "deleteFailed": "Gagal menghapus kategori",
     "createFailed": "Gagal membuat kategori",
     "updateFailed": "Gagal memperbarui kategori",
-    "importFailed": "Gagal mengimpor kategori bawaan"
+    "importFailed": "Gagal mengimpor kategori bawaan",
+    "groupsLoadFailed": "Gagal memuat grup kategori"
   },
   "form": {
     "nameLabel": "Nama Kategori",
@@ -84,7 +89,39 @@
       "purple": "Ungu",
       "pink": "Merah Muda",
       "grey": "Abu-abu"
-    }
+    },
+    "abbreviationLabel": "Singkatan (opsional)",
+    "abbreviationHelp": "Kode singkat yang unik yang bisa Anda ketik di tambah cepat sebagai pengganti nama lengkap.",
+    "groupLabel": "Grup kategori",
+    "groupPlaceholder": "Tanpa grup",
+    "groupInheritedFrom": "Diwarisi dari induk: {name}",
+    "groupLoadFailed": "Gagal memuat grup kategori",
+    "groupCreateFailed": "Gagal membuat grup",
+    "markLabel": "Tandai sebagai (anggaran dan tren)",
+    "markNone": "Tidak ditandai",
+    "markInherit": "Warisi dari induk",
+    "markInheritedFrom": "Diwarisi dari induk: {mark}",
+    "taxHeading": "Pajak",
+    "taxIncludeLabel": "Sertakan di laporan pajak",
+    "taxTreatmentLabel": "Perlakuan pajak",
+    "taxTreatmentNone": "Belum diatur",
+    "taxPercentageLabel": "Persentase (%)",
+    "taxFormLabel": "Formulir pajak",
+    "taxFormPlaceholder": "Cari formulir dan baris, atau ketik formulir baru",
+    "taxLineLabel": "Baris formulir",
+    "taxLinePlaceholder": "Cari baris, atau ketik baris baru",
+    "taxCopyLabel": "Salinan formulir",
+    "taxCopyPlaceholder": "Contoh: 2, atau Sewa: Jl. Utama",
+    "taxApplyToSubcategories": "{count, plural, other {Terapkan ke # subkategori}}",
+    "taxAppliedCount": "{count, plural, =0 {Tidak ada subkategori yang perlu diubah} other {Pengaturan pajak diterapkan ke # subkategori}}",
+    "taxFormLoadFailed": "Gagal memuat formulir pajak",
+    "taxFormCreateFailed": "Gagal membuat formulir pajak",
+    "taxLineCreateFailed": "Gagal membuat baris formulir",
+    "abbreviationTaken": "Singkatan itu sudah dipakai oleh kategori lain",
+    "taxSkipped": "{count, plural, other {Tidak diubah: jenisnya tidak sesuai dengan perlakuan pajak: {names}}}",
+    "clearedNotice": "{count, plural, other {Dihapus karena tidak lagi sesuai dengan jenisnya: {items}}}",
+    "clearedMark": "tanda",
+    "clearedTreatment": "perlakuan pajak"
   },
   "list": {
     "emptyHeading": "Tidak ada kategori ditemukan",
@@ -99,7 +136,28 @@
     "systemBadge": "(Sistem)",
     "inheritedColorTitle": "Diwarisi dari induk",
     "viewTransactionsTitle": "Lihat transaksi dalam kategori ini",
-    "badgeTransfer": "Transfer"
+    "badgeTransfer": "Transfer",
+    "colGroup": "Grup",
+    "colTax": "Pajak",
+    "noGroup": "Tanpa grup",
+    "groupInheritedHint": "Diwarisi dari kategori induk",
+    "groupInheritedSr": "(diwarisi)",
+    "groupByLabel": "Kelompokkan menurut",
+    "groupByNone": "Tidak ada",
+    "groupByGroup": "Grup kategori",
+    "groupSectionCount": "{count, plural, other {# kategori}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "Penghasilan kena pajak",
+      "NON_TAXABLE_INCOME": "Penghasilan tidak kena pajak",
+      "DEDUCTIBLE": "Dapat dikurangkan",
+      "CREDIT": "Kredit pajak",
+      "TAX_PAID": "Pajak dibayar",
+      "INFORMATIONAL": "Informasional"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "Dapat dikurangkan {percent}",
+      "CREDIT": "Kredit {percent}"
+    }
   },
   "deleteDialog": {
     "title": "Hapus \"{name}\"",
@@ -112,6 +170,42 @@
     "cannotUndo": "Tindakan ini tidak dapat dibatalkan."
   },
   "validation": {
-    "nameRequired": "Nama kategori diperlukan"
+    "nameRequired": "Nama kategori diperlukan",
+    "percentageRange": "Masukkan persentase antara 0,01 dan 100"
+  },
+  "groups": {
+    "title": "Kelola grup kategori",
+    "description": "Grup mengelompokkan kategori untuk laporan dan anggaran. Subkategori tanpa grup sendiri mengikuti grup induknya.",
+    "newNameLabel": "Nama grup baru",
+    "add": "Tambah grup",
+    "save": "Simpan",
+    "rename": "Ubah nama",
+    "delete": "Hapus",
+    "close": "Tutup",
+    "renameLabel": "Ubah nama {name}",
+    "renameAria": "Ubah nama grup {name}",
+    "deleteAria": "Hapus grup {name}",
+    "loading": "Memuat grup...",
+    "empty": "Belum ada grup. Tambahkan satu di atas.",
+    "categoryCount": "{count, plural, other {# kategori}}",
+    "deleteTitle": "Hapus grup \"{name}\"",
+    "deleteMessage": "{count, plural, =0 {Tidak ada kategori yang memakai grup \"{name}\". Grup akan dihapus.} other {# kategori akan kehilangan grup \"{name}\". Kategori tetap disimpan.}}",
+    "created": "Grup dibuat",
+    "renamed": "Nama grup diubah",
+    "deleted": "Grup dihapus",
+    "loadFailed": "Gagal memuat grup",
+    "createFailed": "Gagal membuat grup",
+    "renameFailed": "Gagal mengubah nama grup",
+    "deleteFailed": "Gagal menghapus grup",
+    "validation": {
+      "nameRequired": "Nama grup wajib diisi"
+    }
+  },
+  "marks": {
+    "NEED": "Kebutuhan",
+    "WANT": "Keinginan",
+    "SAVING": "Tabungan",
+    "REGULAR_INCOME": "Penghasilan tetap",
+    "IRREGULAR_INCOME": "Penghasilan tidak tetap"
   }
 }

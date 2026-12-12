@@ -32,7 +32,8 @@
       "ANNUAL": "Chuyển tiếp hàng năm"
     },
     "groupOptions": {
-      "none": "Không có",
+      "inherit": "Kế thừa ({group})",
+      "inheritNone": "Kế thừa (không có)",
       "NEED": "Nhu cầu thiết yếu",
       "WANT": "Nhu cầu muốn có",
       "SAVING": "Tiết kiệm"

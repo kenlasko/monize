@@ -389,7 +389,27 @@
     "reassignOwnerOnly": "Nur der Eigentümer kann Buchungen in eine andere Kategorie verschieben",
     "inUse": "Die Kategorie \"{{ name }}\" kann nicht gelöscht werden: Sie wird noch von {{ summary }} verwendet. Weisen Sie diese zuerst neu zu oder entfernen Sie sie.",
     "typeChangeHeldByInvestmentCharge": "{{ name }} muss eine Ausgabenkategorie bleiben: Eine Gebühr oder Steuer einer Anlagetransaktion verwendet sie. Weisen Sie diese Kosten zuerst neu zu.",
-    "typeChangeHeldByInvestmentIncome": "{{ name }} muss eine Einnahmenkategorie bleiben: Eine Ausschüttung weist ihren Ertrag darunter aus. Weisen Sie diese Ausschüttungen zuerst neu zu."
+    "typeChangeHeldByInvestmentIncome": "{{ name }} muss eine Einnahmenkategorie bleiben: Eine Ausschüttung weist ihren Ertrag darunter aus. Weisen Sie diese Ausschüttungen zuerst neu zu.",
+    "abbreviationTaken": "Das Kürzel „{{ abbreviation }}“ wird bereits von {{ name }} verwendet",
+    "abbreviationTakenGeneric": "Das Kürzel „{{ abbreviation }}“ wird bereits von einer anderen Kategorie verwendet",
+    "budgetMarkMismatch": "{{ mark }} ist keine Budgetmarkierung für eine Kategorie vom Typ {{ type }}; verwenden Sie eine von {{ allowed }}",
+    "taxTreatmentMismatch": "{{ treatment }} ist keine Steuerbehandlung für eine Kategorie vom Typ {{ type }}; verwenden Sie eine von {{ allowed }}",
+    "taxPercentageNotAllowed": "Ein Steuerprozentsatz gilt nur für die Behandlung „absetzbar“ oder „Gutschrift“",
+    "taxFormLineNeedsForm": "Eine Steuerformularzeile benötigt ihr Steuerformular",
+    "taxFormLineMismatch": "Steuerformularzeile {{ id }} gehört nicht zum Steuerformular der Kategorie"
+  },
+  "taxForms": {
+    "notFound": "Steuerformular {{ id }} nicht gefunden",
+    "lineNotFound": "Steuerformularzeile {{ id }} nicht gefunden",
+    "nameConflict": "Ein Steuerformular namens „{{ name }}“ existiert bereits",
+    "lineConflict": "Dieses Formular hat bereits eine Zeile „{{ name }}“ mit der Zeilennummer „{{ lineNumber }}“",
+    "inUse": "{{ count }} Kategorien verwenden dieses Steuerformular; mit clearReferences=true löschen, um sie zu entfernen",
+    "lineInUse": "{{ count }} Kategorien verwenden diese Steuerformularzeile; mit clearReferences=true löschen, um sie zu entfernen"
+  },
+  "categoryGroups": {
+    "notFound": "Kategoriegruppe {{ id }} nicht gefunden",
+    "nameConflict": "Eine Kategoriegruppe namens „{{ name }}“ existiert bereits",
+    "unknownName": "Keine Kategoriegruppe namens „{{ name }}“. Verwenden Sie einen von list_categories zurückgegebenen Gruppennamen oder „No group“."
   },
   "common": {
     "invalidUuid": "Ungültige UUID: {{ id }}",

@@ -32,7 +32,8 @@
       "ANNUAL": "Report annuel"
     },
     "groupOptions": {
-      "none": "Aucun",
+      "inherit": "Hériter ({group})",
+      "inheritNone": "Hériter (aucun)",
       "NEED": "Besoin",
       "WANT": "Envie",
       "SAVING": "Épargne"

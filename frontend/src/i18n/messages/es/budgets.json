@@ -32,7 +32,8 @@
       "ANNUAL": "Traspaso anual"
     },
     "groupOptions": {
-      "none": "Ninguno",
+      "inherit": "Heredar ({group})",
+      "inheritNone": "Heredar (ninguno)",
       "NEED": "Necesidad",
       "WANT": "Deseo",
       "SAVING": "Ahorro"

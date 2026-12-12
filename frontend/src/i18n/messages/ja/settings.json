@@ -153,6 +153,10 @@
     "timezoneLabel": "タイムゾーン",
     "timezonePlaceholder": "タイムゾーンを検索...",
     "weekStartsOnLabel": "週の開始曜日",
+    "taxYearStartLabel": "課税年度の開始日",
+    "taxYearStartMonthLabel": "課税年度の開始月",
+    "taxYearStartDayLabel": "課税年度の開始日（日）",
+    "taxYearStartHelp": "税務サマリーレポートは、この日付から始まる1課税年度を対象にします。暦年の課税年度なら1月1日のままにしてください。英国の課税年度は4月6日に始まります。",
     "showCreatedAtLabel": "取引フォームに作成日を表示",
     "showCreatedAtTooltip": "取引フォームに取引が最初に作成された日時を表示します。これは取引日とは別のもので、Monizeにエントリが実際に追加されたタイミングを確認するのに役立ちます。",
     "showWhatsNewLabel": "アップグレード後に新着情報を表示",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "取引",
         "investmentHoldings": "投資の保有銘柄",
-        "investmentRegister": "投資取引"
+        "investmentRegister": "投資取引",
+        "categories": "カテゴリ"
       },
       "applyHere": "このブラウザでこれらの既定を使用する",
       "applyHereHelp": "このブラウザに保存されている表示設定を消去し、上記の既定がここでも適用されるようにします。",

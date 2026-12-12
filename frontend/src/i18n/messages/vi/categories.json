@@ -19,7 +19,11 @@
     "summaryTopLevel": "Cấp cao nhất",
     "eyebrow": "Sơ đồ danh mục",
     "filterTransfers": "Chuyển khoản ({count})",
-    "summaryTransfer": "Danh mục chuyển khoản"
+    "summaryTransfer": "Danh mục chuyển khoản",
+    "manageGroupsButton": "Quản lý nhóm",
+    "groupFilterLabel": "Nhóm danh mục",
+    "groupFilterPlaceholder": "Tất cả nhóm",
+    "groupFilterNone": "Không có nhóm"
   },
   "empty": {
     "heading": "Chưa có danh mục",
@@ -48,7 +52,8 @@
     "deleteFailed": "Không thể xóa danh mục",
     "createFailed": "Không thể tạo danh mục",
     "updateFailed": "Không thể cập nhật danh mục",
-    "importFailed": "Không thể nhập danh mục mặc định"
+    "importFailed": "Không thể nhập danh mục mặc định",
+    "groupsLoadFailed": "Không tải được nhóm danh mục"
   },
   "form": {
     "nameLabel": "Tên danh mục",
@@ -84,7 +89,39 @@
       "purple": "Tím",
       "pink": "Hồng",
       "grey": "Xám"
-    }
+    },
+    "abbreviationLabel": "Viết tắt (tùy chọn)",
+    "abbreviationHelp": "Mã ngắn duy nhất bạn có thể gõ khi thêm nhanh thay cho tên đầy đủ.",
+    "groupLabel": "Nhóm danh mục",
+    "groupPlaceholder": "Không có nhóm",
+    "groupInheritedFrom": "Kế thừa từ danh mục cha: {name}",
+    "groupLoadFailed": "Không tải được nhóm danh mục",
+    "groupCreateFailed": "Không tạo được nhóm",
+    "markLabel": "Đánh dấu là (lập ngân sách và xu hướng)",
+    "markNone": "Không đánh dấu",
+    "markInherit": "Kế thừa từ danh mục cha",
+    "markInheritedFrom": "Kế thừa từ danh mục cha: {mark}",
+    "taxHeading": "Thuế",
+    "taxIncludeLabel": "Đưa vào báo cáo thuế",
+    "taxTreatmentLabel": "Cách xử lý thuế",
+    "taxTreatmentNone": "Chưa đặt",
+    "taxPercentageLabel": "Tỷ lệ phần trăm (%)",
+    "taxFormLabel": "Biểu mẫu thuế",
+    "taxFormPlaceholder": "Tìm biểu mẫu và dòng, hoặc nhập biểu mẫu mới",
+    "taxLineLabel": "Dòng biểu mẫu",
+    "taxLinePlaceholder": "Tìm dòng, hoặc nhập dòng mới",
+    "taxCopyLabel": "Bản sao biểu mẫu",
+    "taxCopyPlaceholder": "Ví dụ 2, hoặc Cho thuê: Main St",
+    "taxApplyToSubcategories": "{count, plural, other {Áp dụng cho # danh mục con}}",
+    "taxAppliedCount": "{count, plural, =0 {Không có danh mục con nào cần thay đổi} other {Đã áp dụng cài đặt thuế cho # danh mục con}}",
+    "taxFormLoadFailed": "Không tải được biểu mẫu thuế",
+    "taxFormCreateFailed": "Không tạo được biểu mẫu thuế",
+    "taxLineCreateFailed": "Không tạo được dòng biểu mẫu",
+    "abbreviationTaken": "Chữ viết tắt này đã được danh mục khác sử dụng",
+    "taxSkipped": "{count, plural, other {Không thay đổi: loại của danh mục không phù hợp với cách xử lý thuế: {names}}}",
+    "clearedNotice": "{count, plural, other {Đã xóa vì không còn phù hợp với loại: {items}}}",
+    "clearedMark": "dấu đánh dấu",
+    "clearedTreatment": "cách xử lý thuế"
   },
   "list": {
     "emptyHeading": "Không tìm thấy danh mục",
@@ -99,7 +136,28 @@
     "systemBadge": "(Hệ thống)",
     "inheritedColorTitle": "Kế thừa từ cha",
     "viewTransactionsTitle": "Xem giao dịch trong danh mục này",
-    "badgeTransfer": "Chuyển khoản"
+    "badgeTransfer": "Chuyển khoản",
+    "colGroup": "Nhóm",
+    "colTax": "Thuế",
+    "noGroup": "Không có nhóm",
+    "groupInheritedHint": "Kế thừa từ danh mục cha",
+    "groupInheritedSr": "(kế thừa)",
+    "groupByLabel": "Nhóm theo",
+    "groupByNone": "Không",
+    "groupByGroup": "Nhóm danh mục",
+    "groupSectionCount": "{count, plural, other {# danh mục}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "Thu nhập chịu thuế",
+      "NON_TAXABLE_INCOME": "Thu nhập không chịu thuế",
+      "DEDUCTIBLE": "Được khấu trừ",
+      "CREDIT": "Tín dụng thuế",
+      "TAX_PAID": "Thuế đã nộp",
+      "INFORMATIONAL": "Chỉ để tham khảo"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "Được khấu trừ {percent}",
+      "CREDIT": "Tín dụng thuế {percent}"
+    }
   },
   "deleteDialog": {
     "title": "Xóa \"{name}\"",
@@ -112,6 +170,42 @@
     "cannotUndo": "Hành động này không thể hoàn tác."
   },
   "validation": {
-    "nameRequired": "Tên danh mục là bắt buộc"
+    "nameRequired": "Tên danh mục là bắt buộc",
+    "percentageRange": "Nhập tỷ lệ phần trăm từ 0,01 đến 100"
+  },
+  "groups": {
+    "title": "Quản lý nhóm danh mục",
+    "description": "Nhóm gom các danh mục cho báo cáo và ngân sách. Danh mục con không có nhóm riêng sẽ dùng nhóm của danh mục cha.",
+    "newNameLabel": "Tên nhóm mới",
+    "add": "Thêm nhóm",
+    "save": "Lưu",
+    "rename": "Đổi tên",
+    "delete": "Xóa",
+    "close": "Đóng",
+    "renameLabel": "Đổi tên {name}",
+    "renameAria": "Đổi tên nhóm {name}",
+    "deleteAria": "Xóa nhóm {name}",
+    "loading": "Đang tải nhóm...",
+    "empty": "Chưa có nhóm nào. Hãy thêm nhóm ở trên.",
+    "categoryCount": "{count, plural, other {# danh mục}}",
+    "deleteTitle": "Xóa nhóm \"{name}\"",
+    "deleteMessage": "{count, plural, =0 {Không có danh mục nào dùng nhóm \"{name}\". Nhóm sẽ bị xóa.} other {# danh mục sẽ mất nhóm \"{name}\". Các danh mục vẫn được giữ lại.}}",
+    "created": "Đã tạo nhóm",
+    "renamed": "Đã đổi tên nhóm",
+    "deleted": "Đã xóa nhóm",
+    "loadFailed": "Không tải được nhóm",
+    "createFailed": "Không tạo được nhóm",
+    "renameFailed": "Không đổi tên được nhóm",
+    "deleteFailed": "Không xóa được nhóm",
+    "validation": {
+      "nameRequired": "Cần nhập tên nhóm"
+    }
+  },
+  "marks": {
+    "NEED": "Thiết yếu",
+    "WANT": "Tùy chọn",
+    "SAVING": "Tiết kiệm",
+    "REGULAR_INCOME": "Thu nhập thường xuyên",
+    "IRREGULAR_INCOME": "Thu nhập không thường xuyên"
   }
 }

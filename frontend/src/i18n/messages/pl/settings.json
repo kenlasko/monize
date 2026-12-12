@@ -153,6 +153,10 @@
     "timezoneLabel": "Strefa czasowa",
     "timezonePlaceholder": "Szukaj stref czasowych...",
     "weekStartsOnLabel": "Tydzień zaczyna się od",
+    "taxYearStartLabel": "Rok podatkowy zaczyna się",
+    "taxYearStartMonthLabel": "Miesiąc początku roku podatkowego",
+    "taxYearStartDayLabel": "Dzień początku roku podatkowego",
+    "taxYearStartHelp": "Raport Podsumowanie podatkowe obejmuje jeden rok podatkowy od tej daty. Zostaw 1 stycznia dla roku podatkowego równego kalendarzowemu; brytyjski rok podatkowy zaczyna się 6 kwietnia.",
     "showCreatedAtLabel": "Pokaż datę utworzenia w formularzach transakcji",
     "showCreatedAtTooltip": "Wyświetla datę i godzinę pierwotnego utworzenia transakcji w formularzach. Jest to odrębne od daty transakcji i pomaga ustalić, kiedy wpis faktycznie dodano do Monize.",
     "showWhatsNewLabel": "Pokaż „Co nowego” po aktualizacji",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "Transakcje",
         "investmentHoldings": "Pozycje inwestycyjne",
-        "investmentRegister": "Transakcje inwestycyjne"
+        "investmentRegister": "Transakcje inwestycyjne",
+        "categories": "Kategorie"
       },
       "applyHere": "Użyj tych ustawień domyślnych w tej przeglądarce",
       "applyHereHelp": "Czyści ustawienia widoku zapisane przez tę przeglądarkę, aby powyższe ustawienia domyślne obowiązywały także tutaj.",

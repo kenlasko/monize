@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "급여 공제",
         "description": "연금, 고용보험 같은 공제에 연간 상한액을 설정하고, 상한에 도달하면 급여에서 더 이상 공제하지 않도록 합니다."
+      },
+      "taxForms": {
+        "title": "세금 양식 및 항목",
+        "description": "신고에 사용하는 세금 양식과 항목을 정의하고, 각각을 사용하는 카테고리 수를 확인하세요. 세금 보고서에 포함할 카테고리를 추천받을 수 있습니다."
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "공제 규칙을 만들지 못했습니다",
       "updateFailed": "공제 규칙을 업데이트하지 못했습니다",
       "deleteFailed": "공제 규칙을 삭제하지 못했습니다"
+    }
+  },
+  "forms": {
+    "title": "세금 양식 및 항목",
+    "subtitle": "신고에 사용하는 양식과 항목입니다. 카테고리는 양식과 항목을 가리킵니다.",
+    "backToTaxes": "세금으로 돌아가기",
+    "loading": "세금 양식을 불러오는 중...",
+    "loadFailed": "세금 양식을 불러오지 못했습니다",
+    "formsHeading": "양식",
+    "linesHeading": "항목",
+    "noFormSelected": "양식을 선택하면 항목이 표시됩니다.",
+    "noForms": "아직 세금 양식이 없습니다. 추가해서 시작하세요.",
+    "noLines": "이 양식에는 아직 항목이 없습니다.",
+    "newFormLabel": "새 양식 이름",
+    "formNameLabel": "양식 이름",
+    "addForm": "양식 추가",
+    "save": "저장",
+    "rename": "이름 변경",
+    "renameAria": "{name} 이름 변경",
+    "deleteAria": "{name} 삭제",
+    "edit": "편집",
+    "editAria": "항목 {name} 편집",
+    "delete": "삭제",
+    "close": "닫기",
+    "categoryCount": "{count, plural, other {카테고리 #개}}",
+    "lineNumberLabel": "항목 번호",
+    "lineNameLabel": "항목 이름",
+    "addLine": "항목 추가",
+    "lineNumberPlaceholder": "번호 (선택 사항)",
+    "nameRequired": "이름을 입력하세요",
+    "selectAria": "{name}의 항목 보기",
+    "toasts": {
+      "formCreated": "양식을 추가했습니다",
+      "formRenamed": "양식 이름을 변경했습니다",
+      "formDeleted": "양식을 삭제했습니다",
+      "formCreateFailed": "양식을 추가하지 못했습니다",
+      "formRenameFailed": "양식 이름을 변경하지 못했습니다",
+      "formDeleteFailed": "양식을 삭제하지 못했습니다",
+      "lineCreated": "항목을 추가했습니다",
+      "lineUpdated": "항목을 업데이트했습니다",
+      "lineDeleted": "항목을 삭제했습니다",
+      "lineCreateFailed": "항목을 추가하지 못했습니다",
+      "lineUpdateFailed": "항목을 업데이트하지 못했습니다",
+      "lineDeleteFailed": "항목을 삭제하지 못했습니다"
+    },
+    "deleteForm": {
+      "title": "\"{name}\" 양식을 삭제하시겠습니까?",
+      "message": "이 양식의 항목도 함께 삭제됩니다.",
+      "inUseMessage": "{count, plural, other {카테고리 #개}}가 이 양식 또는 항목을 사용하고 있습니다. 삭제하면 해당 카테고리에서 양식과 항목이 해제되며, 그 외 설정은 유지됩니다.",
+      "confirm": "양식 삭제"
+    },
+    "deleteLine": {
+      "title": "\"{name}\" 항목을 삭제하시겠습니까?",
+      "message": "이 항목이 양식에서 제거됩니다.",
+      "inUseMessage": "{count, plural, other {카테고리 #개}}가 이 항목을 사용하고 있습니다. 삭제하면 해당 카테고리에서 항목이 해제되며, 그 외 설정은 유지됩니다.",
+      "confirm": "항목 삭제"
+    },
+    "suggest": {
+      "button": "세금 카테고리 제안",
+      "title": "세금 카테고리 제안",
+      "description": "이름으로 보아 세금과 관련된 것 같지만 아직 세금 보고서에 포함되지 않은 지출 카테고리입니다. 포함할 항목을 선택하세요.",
+      "empty": "세금과 관련돼 보이는 카테고리가 더 없습니다.",
+      "loadFailed": "카테고리를 불러오지 못했습니다",
+      "apply": "선택 항목 포함",
+      "applyCount": "{count, plural, other {카테고리 #개}} 포함",
+      "selectRowAria": "{name}을(를) 세금 보고서에 포함",
+      "applied": "{count, plural, other {카테고리 #개}}를 세금 보고서에 포함했습니다",
+      "applyFailed": "{count, plural, other {카테고리 #개}}를 포함하지 못했습니다",
+      "loading": "카테고리를 찾는 중..."
     }
   }
 }

@@ -32,7 +32,8 @@
       "ANNUAL": "연간 이월"
     },
     "groupOptions": {
-      "none": "없음",
+      "inherit": "상속 ({group})",
+      "inheritNone": "상속 (없음)",
       "NEED": "필수",
       "WANT": "선택",
       "SAVING": "저축"

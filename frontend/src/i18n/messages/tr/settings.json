@@ -153,6 +153,10 @@
     "timezoneLabel": "Saat Dilimi",
     "timezonePlaceholder": "Saat dilimi ara...",
     "weekStartsOnLabel": "Hafta başlangıcı",
+    "taxYearStartLabel": "Vergi yılı başlangıcı",
+    "taxYearStartMonthLabel": "Vergi yılı başlangıç ayı",
+    "taxYearStartDayLabel": "Vergi yılı başlangıç günü",
+    "taxYearStartHelp": "Vergi Özeti raporu, bu tarihten itibaren bir vergi yılını kapsar. Takvim yılı için 1 Ocak'ı koruyun; Birleşik Krallık vergi yılı 6 Nisan'da başlar.",
     "showCreatedAtLabel": "İşlem formlarında Oluşturma Tarihini Göster",
     "showCreatedAtTooltip": "İşlem formlarında bir işlemin ilk oluşturulduğu tarih ve saati görüntüler. Bu, işlem tarihinden ayrıdır ve bir kaydın Monize'ye gerçekte ne zaman eklendiğini anlamanıza yardımcı olabilir.",
     "showWhatsNewLabel": "Yükseltmeden sonra Yenilikler'i göster",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "İşlemler",
         "investmentHoldings": "Yatırım varlıkları",
-        "investmentRegister": "Yatırım işlemleri"
+        "investmentRegister": "Yatırım işlemleri",
+        "categories": "Kategoriler"
       },
       "applyHere": "Bu varsayılanları bu tarayıcıda kullan",
       "applyHereHelp": "Bu tarayıcının kaydettiği görünüm ayarlarını temizler, böylece yukarıdaki varsayılanlar burada da geçerli olur.",

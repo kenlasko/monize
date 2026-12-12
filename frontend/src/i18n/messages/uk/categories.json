@@ -19,7 +19,11 @@
     "summaryTopLevel": "Верхнього рівня",
     "eyebrow": "План категорій",
     "filterTransfers": "Перекази ({count})",
-    "summaryTransfer": "Категорії переказів"
+    "summaryTransfer": "Категорії переказів",
+    "manageGroupsButton": "Керування групами",
+    "groupFilterLabel": "Група категорій",
+    "groupFilterPlaceholder": "Усі групи",
+    "groupFilterNone": "Без групи"
   },
   "empty": {
     "heading": "Ще немає категорій",
@@ -48,7 +52,8 @@
     "deleteFailed": "Не вдалося видалити категорію",
     "createFailed": "Не вдалося створити категорію",
     "updateFailed": "Не вдалося оновити категорію",
-    "importFailed": "Не вдалося імпортувати стандартні категорії"
+    "importFailed": "Не вдалося імпортувати стандартні категорії",
+    "groupsLoadFailed": "Не вдалося завантажити групи категорій"
   },
   "form": {
     "nameLabel": "Назва категорії",
@@ -84,7 +89,39 @@
       "purple": "Фіолетовий",
       "pink": "Рожевий",
       "grey": "Сірий"
-    }
+    },
+    "abbreviationLabel": "Скорочення (необов'язково)",
+    "abbreviationHelp": "Короткий унікальний код, який можна ввести під час швидкого додавання замість повної назви.",
+    "groupLabel": "Група категорій",
+    "groupPlaceholder": "Без групи",
+    "groupInheritedFrom": "Успадковано від батьківської: {name}",
+    "groupLoadFailed": "Не вдалося завантажити групи категорій",
+    "groupCreateFailed": "Не вдалося створити групу",
+    "markLabel": "Позначити як (бюджетування та тренди)",
+    "markNone": "Не позначено",
+    "markInherit": "Успадкувати від батьківської",
+    "markInheritedFrom": "Успадковано від батьківської: {mark}",
+    "taxHeading": "Податки",
+    "taxIncludeLabel": "Включати до податкових звітів",
+    "taxTreatmentLabel": "Податковий режим",
+    "taxTreatmentNone": "Не задано",
+    "taxPercentageLabel": "Відсоток (%)",
+    "taxFormLabel": "Податкова форма",
+    "taxFormPlaceholder": "Знайдіть форму чи рядок або введіть нову форму",
+    "taxLineLabel": "Рядок форми",
+    "taxLinePlaceholder": "Знайдіть рядок або введіть новий",
+    "taxCopyLabel": "Примірник форми",
+    "taxCopyPlaceholder": "Наприклад, 2 або Оренда: вул. Main",
+    "taxApplyToSubcategories": "{count, plural, one {Застосувати до # підкатегорії} few {Застосувати до # підкатегорій} many {Застосувати до # підкатегорій} other {Застосувати до # підкатегорії}}",
+    "taxAppliedCount": "{count, plural, =0 {Жодну підкатегорію змінювати не потрібно} one {Податкові налаштування застосовано до # підкатегорії} few {Податкові налаштування застосовано до # підкатегорій} many {Податкові налаштування застосовано до # підкатегорій} other {Податкові налаштування застосовано до # підкатегорії}}",
+    "taxFormLoadFailed": "Не вдалося завантажити податкові форми",
+    "taxFormCreateFailed": "Не вдалося створити податкову форму",
+    "taxLineCreateFailed": "Не вдалося створити рядок форми",
+    "abbreviationTaken": "Це скорочення вже використовує інша категорія",
+    "taxSkipped": "{count, plural, one {Не змінено: тип не підходить для податкового режиму: {names}} other {Не змінено: типи не підходять для податкового режиму: {names}}}",
+    "clearedNotice": "{count, plural, one {Скинуто, бо значення більше не підходить до типу: {items}} other {Скинуто, бо значення більше не підходять до типу: {items}}}",
+    "clearedMark": "позначка",
+    "clearedTreatment": "податковий режим"
   },
   "list": {
     "emptyHeading": "Категорій не знайдено",
@@ -99,7 +136,28 @@
     "systemBadge": "(Системна)",
     "inheritedColorTitle": "Успадкований від батьківської",
     "viewTransactionsTitle": "Переглянути транзакції в цій категорії",
-    "badgeTransfer": "Переказ"
+    "badgeTransfer": "Переказ",
+    "colGroup": "Група",
+    "colTax": "Податки",
+    "noGroup": "Без групи",
+    "groupInheritedHint": "Успадковано від батьківської категорії",
+    "groupInheritedSr": "(успадковано)",
+    "groupByLabel": "Групувати за",
+    "groupByNone": "Немає",
+    "groupByGroup": "Група категорій",
+    "groupSectionCount": "{count, plural, one {# категорія} few {# категорії} many {# категорій} other {# категорії}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "Оподатковуваний дохід",
+      "NON_TAXABLE_INCOME": "Неоподатковуваний дохід",
+      "DEDUCTIBLE": "Відраховується",
+      "CREDIT": "Податковий кредит",
+      "TAX_PAID": "Сплачений податок",
+      "INFORMATIONAL": "Довідково"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "Відраховується {percent}",
+      "CREDIT": "Податковий кредит {percent}"
+    }
   },
   "deleteDialog": {
     "title": "Видалити \"{name}\"",
@@ -112,6 +170,42 @@
     "cannotUndo": "Цю дію неможливо скасувати."
   },
   "validation": {
-    "nameRequired": "Назва категорії обов'язкова"
+    "nameRequired": "Назва категорії обов'язкова",
+    "percentageRange": "Введіть відсоток від 0,01 до 100"
+  },
+  "groups": {
+    "title": "Керування групами категорій",
+    "description": "Групи об'єднують категорії для звітів і бюджетів. Підкатегорія без власної групи успадковує групу батьківської категорії.",
+    "newNameLabel": "Назва нової групи",
+    "add": "Додати групу",
+    "save": "Зберегти",
+    "rename": "Перейменувати",
+    "delete": "Видалити",
+    "close": "Закрити",
+    "renameLabel": "Перейменувати {name}",
+    "renameAria": "Перейменувати групу {name}",
+    "deleteAria": "Видалити групу {name}",
+    "loading": "Завантаження груп...",
+    "empty": "Груп ще немає. Додайте першу вище.",
+    "categoryCount": "{count, plural, one {# категорія} few {# категорії} many {# категорій} other {# категорії}}",
+    "deleteTitle": "Видалити групу «{name}»",
+    "deleteMessage": "{count, plural, =0 {Жодна категорія не використовує групу «{name}». Її буде видалено.} one {У # категорії буде скинуто групу «{name}». Категорію буде збережено.} few {У # категорій буде скинуто групу «{name}». Категорії буде збережено.} many {У # категорій буде скинуто групу «{name}». Категорії буде збережено.} other {У # категорії буде скинуто групу «{name}». Категорії буде збережено.}}",
+    "created": "Групу створено",
+    "renamed": "Групу перейменовано",
+    "deleted": "Групу видалено",
+    "loadFailed": "Не вдалося завантажити групи",
+    "createFailed": "Не вдалося створити групу",
+    "renameFailed": "Не вдалося перейменувати групу",
+    "deleteFailed": "Не вдалося видалити групу",
+    "validation": {
+      "nameRequired": "Вкажіть назву групи"
+    }
+  },
+  "marks": {
+    "NEED": "Необхідне",
+    "WANT": "За бажанням",
+    "SAVING": "Заощадження",
+    "REGULAR_INCOME": "Регулярний дохід",
+    "IRREGULAR_INCOME": "Нерегулярний дохід"
   }
 }

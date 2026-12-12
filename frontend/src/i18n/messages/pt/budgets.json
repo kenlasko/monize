@@ -32,7 +32,8 @@
       "ANNUAL": "Transição anual"
     },
     "groupOptions": {
-      "none": "Nenhum",
+      "inherit": "Herdar ({group})",
+      "inheritNone": "Herdar (nenhum)",
       "NEED": "Necessidade",
       "WANT": "Desejo",
       "SAVING": "Poupança"

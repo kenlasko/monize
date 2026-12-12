@@ -32,7 +32,8 @@
       "ANNUAL": "Rollover tahunan"
     },
     "groupOptions": {
-      "none": "Tidak ada",
+      "inherit": "Warisi ({group})",
+      "inheritNone": "Warisi (tidak ada)",
       "NEED": "Kebutuhan",
       "WANT": "Keinginan",
       "SAVING": "Tabungan"

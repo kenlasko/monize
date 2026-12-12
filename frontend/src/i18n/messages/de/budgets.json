@@ -32,7 +32,8 @@
       "ANNUAL": "Jährlicher Übertrag"
     },
     "groupOptions": {
-      "none": "Keine",
+      "inherit": "Erben ({group})",
+      "inheritNone": "Erben (keine)",
       "NEED": "Bedürfnis",
       "WANT": "Wunsch",
       "SAVING": "Ersparnis"

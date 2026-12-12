@@ -32,7 +32,8 @@
       "ANNUAL": "Przenoszenie roczne"
     },
     "groupOptions": {
-      "none": "Brak",
+      "inherit": "Dziedzicz ({group})",
+      "inheritNone": "Dziedzicz (brak)",
       "NEED": "Potrzeba",
       "WANT": "Zachcianka",
       "SAVING": "Oszczędność"

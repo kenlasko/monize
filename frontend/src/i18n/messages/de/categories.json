@@ -19,7 +19,11 @@
     "summaryTopLevel": "Oberste Ebene",
     "eyebrow": "Kategorienübersicht",
     "filterTransfers": "Überweisungen ({count})",
-    "summaryTransfer": "Überweisungskategorien"
+    "summaryTransfer": "Überweisungskategorien",
+    "manageGroupsButton": "Gruppen verwalten",
+    "groupFilterLabel": "Kategoriegruppe",
+    "groupFilterPlaceholder": "Alle Gruppen",
+    "groupFilterNone": "Keine Gruppe"
   },
   "empty": {
     "heading": "Noch keine Kategorien",
@@ -48,7 +52,8 @@
     "deleteFailed": "Kategorie konnte nicht gelöscht werden",
     "createFailed": "Kategorie konnte nicht erstellt werden",
     "updateFailed": "Kategorie konnte nicht aktualisiert werden",
-    "importFailed": "Standardkategorien konnten nicht importiert werden"
+    "importFailed": "Standardkategorien konnten nicht importiert werden",
+    "groupsLoadFailed": "Kategoriegruppen konnten nicht geladen werden"
   },
   "form": {
     "nameLabel": "Kategoriename",
@@ -84,7 +89,39 @@
       "purple": "Lila",
       "pink": "Rosa",
       "grey": "Grau"
-    }
+    },
+    "abbreviationLabel": "Kürzel (optional)",
+    "abbreviationHelp": "Ein kurzer eindeutiger Code, den Sie bei der Schnelleingabe statt des vollständigen Namens eingeben können.",
+    "groupLabel": "Kategoriegruppe",
+    "groupPlaceholder": "Keine Gruppe",
+    "groupInheritedFrom": "Von übergeordneter Kategorie geerbt: {name}",
+    "groupLoadFailed": "Kategoriegruppen konnten nicht geladen werden",
+    "groupCreateFailed": "Die Gruppe konnte nicht erstellt werden",
+    "markLabel": "Markieren als (Budgetierung und Trends)",
+    "markNone": "Nicht markiert",
+    "markInherit": "Von übergeordneter Kategorie erben",
+    "markInheritedFrom": "Von übergeordneter Kategorie geerbt: {mark}",
+    "taxHeading": "Steuern",
+    "taxIncludeLabel": "In Steuerberichte aufnehmen",
+    "taxTreatmentLabel": "Steuerbehandlung",
+    "taxTreatmentNone": "Nicht festgelegt",
+    "taxPercentageLabel": "Prozentsatz (%)",
+    "taxFormLabel": "Steuerformular",
+    "taxFormPlaceholder": "Formulare und Zeilen suchen oder neues Formular eingeben",
+    "taxLineLabel": "Formularzeile",
+    "taxLinePlaceholder": "Zeilen suchen oder neue Zeile eingeben",
+    "taxCopyLabel": "Formularkopie",
+    "taxCopyPlaceholder": "Zum Beispiel 2 oder Vermietung: Hauptstraße",
+    "taxApplyToSubcategories": "{count, plural, one {Auf # Unterkategorie anwenden} other {Auf # Unterkategorien anwenden}}",
+    "taxAppliedCount": "{count, plural, =0 {Keine Unterkategorie musste geändert werden} one {Steuereinstellungen auf # Unterkategorie angewendet} other {Steuereinstellungen auf # Unterkategorien angewendet}}",
+    "taxFormLoadFailed": "Steuerformulare konnten nicht geladen werden",
+    "taxFormCreateFailed": "Das Steuerformular konnte nicht erstellt werden",
+    "taxLineCreateFailed": "Die Formularzeile konnte nicht erstellt werden",
+    "abbreviationTaken": "Dieses Kürzel wird bereits von einer anderen Kategorie verwendet",
+    "taxSkipped": "{count, plural, one {Nicht geändert: Ihr Typ passt nicht zur Steuerbehandlung: {names}} other {Nicht geändert: Ihre Typen passen nicht zur Steuerbehandlung: {names}}}",
+    "clearedNotice": "{count, plural, one {Zurückgesetzt, weil es nicht mehr zum Typ passt: {items}} other {Zurückgesetzt, weil sie nicht mehr zum Typ passen: {items}}}",
+    "clearedMark": "Markierung",
+    "clearedTreatment": "Steuerbehandlung"
   },
   "list": {
     "emptyHeading": "Keine Kategorien gefunden",
@@ -99,7 +136,28 @@
     "systemBadge": "(System)",
     "inheritedColorTitle": "Von übergeordneter Kategorie übernommen",
     "viewTransactionsTitle": "Buchungen in dieser Kategorie anzeigen",
-    "badgeTransfer": "Überweisung"
+    "badgeTransfer": "Überweisung",
+    "colGroup": "Gruppe",
+    "colTax": "Steuern",
+    "noGroup": "Keine Gruppe",
+    "groupInheritedHint": "Von einer übergeordneten Kategorie geerbt",
+    "groupInheritedSr": "(geerbt)",
+    "groupByLabel": "Gruppieren nach",
+    "groupByNone": "Keine",
+    "groupByGroup": "Kategoriegruppe",
+    "groupSectionCount": "{count, plural, one {# Kategorie} other {# Kategorien}}",
+    "taxTreatment": {
+      "TAXABLE_INCOME": "Steuerpflichtiges Einkommen",
+      "NON_TAXABLE_INCOME": "Steuerfreies Einkommen",
+      "DEDUCTIBLE": "Absetzbar",
+      "CREDIT": "Gutschrift",
+      "TAX_PAID": "Gezahlte Steuern",
+      "INFORMATIONAL": "Zur Information"
+    },
+    "taxTreatmentPercent": {
+      "DEDUCTIBLE": "Absetzbar {percent}",
+      "CREDIT": "Gutschrift {percent}"
+    }
   },
   "deleteDialog": {
     "title": "\"{name}\" löschen",
@@ -112,6 +170,42 @@
     "cannotUndo": "Diese Aktion kann nicht rückgängig gemacht werden."
   },
   "validation": {
-    "nameRequired": "Kategoriename ist erforderlich"
+    "nameRequired": "Kategoriename ist erforderlich",
+    "percentageRange": "Geben Sie einen Prozentsatz zwischen 0,01 und 100 ein"
+  },
+  "groups": {
+    "title": "Kategoriegruppen verwalten",
+    "description": "Gruppen fassen Kategorien für Berichte und Budgets zusammen. Eine Unterkategorie ohne eigene Gruppe übernimmt die ihrer übergeordneten Kategorie.",
+    "newNameLabel": "Name der neuen Gruppe",
+    "add": "Gruppe hinzufügen",
+    "save": "Speichern",
+    "rename": "Umbenennen",
+    "delete": "Löschen",
+    "close": "Schließen",
+    "renameLabel": "{name} umbenennen",
+    "renameAria": "Gruppe {name} umbenennen",
+    "deleteAria": "Gruppe {name} löschen",
+    "loading": "Gruppen werden geladen...",
+    "empty": "Noch keine Gruppen. Fügen Sie oben eine hinzu.",
+    "categoryCount": "{count, plural, one {# Kategorie} other {# Kategorien}}",
+    "deleteTitle": "Gruppe „{name}“ löschen",
+    "deleteMessage": "{count, plural, =0 {Keine Kategorie verwendet die Gruppe „{name}“. Sie wird gelöscht.} one {1 Kategorie verliert die Gruppe „{name}“. Die Kategorie bleibt erhalten.} other {# Kategorien verlieren die Gruppe „{name}“. Die Kategorien bleiben erhalten.}}",
+    "created": "Gruppe erstellt",
+    "renamed": "Gruppe umbenannt",
+    "deleted": "Gruppe gelöscht",
+    "loadFailed": "Gruppen konnten nicht geladen werden",
+    "createFailed": "Die Gruppe konnte nicht erstellt werden",
+    "renameFailed": "Die Gruppe konnte nicht umbenannt werden",
+    "deleteFailed": "Die Gruppe konnte nicht gelöscht werden",
+    "validation": {
+      "nameRequired": "Ein Gruppenname ist erforderlich"
+    }
+  },
+  "marks": {
+    "NEED": "Notwendig",
+    "WANT": "Wunsch",
+    "SAVING": "Sparen",
+    "REGULAR_INCOME": "Regelmäßiges Einkommen",
+    "IRREGULAR_INCOME": "Unregelmäßiges Einkommen"
   }
 }

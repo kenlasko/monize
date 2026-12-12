@@ -153,6 +153,10 @@
     "timezoneLabel": "समयक्षेत्र",
     "timezonePlaceholder": "समयक्षेत्र खोजें...",
     "weekStartsOnLabel": "सप्ताह शुरू होता है",
+    "taxYearStartLabel": "कर वर्ष शुरू होता है",
+    "taxYearStartMonthLabel": "कर वर्ष का आरंभ माह",
+    "taxYearStartDayLabel": "कर वर्ष का आरंभ दिन",
+    "taxYearStartHelp": "कर सारांश रिपोर्ट इस तारीख से एक कर वर्ष को कवर करती है। कैलेंडर कर वर्ष के लिए 1 जनवरी रखें।",
     "showCreatedAtLabel": "लेन-देन फ़ॉर्म में निर्माण तिथि दिखाएं",
     "showCreatedAtTooltip": "लेन-देन फ़ॉर्म पर वह तिथि और समय प्रदर्शित करता है जब लेन-देन मूल रूप से बनाया गया था। यह लेन-देन तिथि से अलग है और आपको बता सकता है कि कोई प्रविष्टि वास्तव में Monize में कब जोड़ी गई थी।",
     "showWhatsNewLabel": "अपग्रेड के बाद 'नया क्या है' दिखाएं",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "लेन-देन",
         "investmentHoldings": "निवेश होल्डिंग्स",
-        "investmentRegister": "निवेश लेन-देन"
+        "investmentRegister": "निवेश लेन-देन",
+        "categories": "श्रेणियाँ"
       },
       "applyHere": "इस ब्राउज़र में ये डिफ़ॉल्ट उपयोग करें",
       "applyHereHelp": "इस ब्राउज़र द्वारा सहेजी गई दृश्य सेटिंग्स साफ़ करता है, ताकि ऊपर के डिफ़ॉल्ट यहाँ भी लागू हों।",

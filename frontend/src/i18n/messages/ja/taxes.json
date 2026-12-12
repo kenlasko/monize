@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "給与控除",
         "description": "年金や雇用保険などの控除に年間上限額を設定し、上限に達したら給与からの徴収を止めます。"
+      },
+      "taxForms": {
+        "title": "税務フォームと行",
+        "description": "申告に使う税務フォームとその行を定義し、各行を使用しているカテゴリ数を確認できます。税金レポートに含めるカテゴリを提案します。"
       }
     }
   },
@@ -108,6 +112,75 @@
       "createFailed": "控除ルールを作成できませんでした",
       "updateFailed": "控除ルールを更新できませんでした",
       "deleteFailed": "控除ルールを削除できませんでした"
+    }
+  },
+  "forms": {
+    "title": "税務フォームと行",
+    "subtitle": "申告に使うフォームとその行です。カテゴリはフォームと行を指します。",
+    "backToTaxes": "税金に戻る",
+    "loading": "税務フォームを読み込み中...",
+    "loadFailed": "税務フォームの読み込みに失敗しました",
+    "formsHeading": "フォーム",
+    "linesHeading": "行",
+    "noFormSelected": "フォームを選択すると行が表示されます。",
+    "noForms": "税務フォームはまだありません。追加して始めましょう。",
+    "noLines": "このフォームにはまだ行がありません。",
+    "newFormLabel": "新しいフォーム名",
+    "formNameLabel": "フォーム名",
+    "addForm": "フォームを追加",
+    "save": "保存",
+    "rename": "名前を変更",
+    "renameAria": "{name}の名前を変更",
+    "deleteAria": "{name}を削除",
+    "edit": "編集",
+    "editAria": "行{name}を編集",
+    "delete": "削除",
+    "close": "閉じる",
+    "categoryCount": "{count, plural, other {#件のカテゴリ}}",
+    "lineNumberLabel": "行番号",
+    "lineNameLabel": "行名",
+    "addLine": "行を追加",
+    "lineNumberPlaceholder": "番号（任意）",
+    "nameRequired": "名前は必須です",
+    "selectAria": "{name}の行を表示",
+    "toasts": {
+      "formCreated": "フォームを追加しました",
+      "formRenamed": "フォームの名前を変更しました",
+      "formDeleted": "フォームを削除しました",
+      "formCreateFailed": "フォームの追加に失敗しました",
+      "formRenameFailed": "フォームの名前変更に失敗しました",
+      "formDeleteFailed": "フォームの削除に失敗しました",
+      "lineCreated": "行を追加しました",
+      "lineUpdated": "行を更新しました",
+      "lineDeleted": "行を削除しました",
+      "lineCreateFailed": "行の追加に失敗しました",
+      "lineUpdateFailed": "行の更新に失敗しました",
+      "lineDeleteFailed": "行の削除に失敗しました"
+    },
+    "deleteForm": {
+      "title": "フォーム「{name}」を削除しますか？",
+      "message": "このフォームの行も削除されます。",
+      "inUseMessage": "{count, plural, other {#件のカテゴリ}}がこのフォームまたはその行を使用しています。削除すると、それらのカテゴリからフォームと行がクリアされます。その他の設定は保持されます。",
+      "confirm": "フォームを削除"
+    },
+    "deleteLine": {
+      "title": "行「{name}」を削除しますか？",
+      "message": "この行はフォームから削除されます。",
+      "inUseMessage": "{count, plural, other {#件のカテゴリ}}がこの行を使用しています。削除すると、それらのカテゴリから行がクリアされます。その他の設定は保持されます。",
+      "confirm": "行を削除"
+    },
+    "suggest": {
+      "button": "税金カテゴリを提案",
+      "title": "税金カテゴリを提案",
+      "description": "名前から税金に関連すると思われる支出カテゴリのうち、まだ税金レポートに含まれていないものです。含めるものにチェックを入れてください。",
+      "empty": "税金に関連しそうなカテゴリはほかにありません。",
+      "loadFailed": "カテゴリの読み込みに失敗しました",
+      "apply": "選択したものを含める",
+      "applyCount": "{count, plural, other {#件のカテゴリ}}を含める",
+      "selectRowAria": "{name}を税金レポートに含める",
+      "applied": "{count, plural, other {#件のカテゴリ}}を税金レポートに含めました",
+      "applyFailed": "{count, plural, other {#件のカテゴリ}}を含めることに失敗しました",
+      "loading": "カテゴリを検索中..."
     }
   }
 }

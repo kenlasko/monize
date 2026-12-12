@@ -153,6 +153,10 @@
     "timezoneLabel": "Tijdzone",
     "timezonePlaceholder": "Tijdzones zoeken...",
     "weekStartsOnLabel": "Week begint op",
+    "taxYearStartLabel": "Belastingjaar begint op",
+    "taxYearStartMonthLabel": "Startmaand belastingjaar",
+    "taxYearStartDayLabel": "Startdag belastingjaar",
+    "taxYearStartHelp": "Het rapport Belastingoverzicht beslaat één belastingjaar vanaf deze datum. Houd 1 januari aan voor een belastingjaar gelijk aan het kalenderjaar; een Brits belastingjaar begint op 6 april.",
     "showCreatedAtLabel": "Aanmaakdatum weergeven in transactieformulieren",
     "showCreatedAtTooltip": "Toont de datum en tijd waarop een transactie oorspronkelijk is aangemaakt op transactieformulieren. Dit staat los van de transactiedatum en kan helpen bij te houden wanneer een invoer werkelijk aan Monize is toegevoegd.",
     "showWhatsNewLabel": "'Wat is er nieuw' tonen na een update",
@@ -263,7 +267,8 @@
       "columnTables": {
         "transactions": "Transacties",
         "investmentHoldings": "Beleggingsposities",
-        "investmentRegister": "Beleggingstransacties"
+        "investmentRegister": "Beleggingstransacties",
+        "categories": "Categorieën"
       },
       "applyHere": "Deze standaarden in deze browser gebruiken",
       "applyHereHelp": "Wist de weergave-instellingen die deze browser heeft opgeslagen, zodat de standaarden hierboven ook hier gelden.",

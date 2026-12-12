@@ -32,7 +32,8 @@
       "ANNUAL": "वार्षिक रोलओवर"
     },
     "groupOptions": {
-      "none": "कोई नहीं",
+      "inherit": "विरासत ({group})",
+      "inheritNone": "विरासत (कोई नहीं)",
       "NEED": "ज़रूरत",
       "WANT": "इच्छा",
       "SAVING": "बचत"
