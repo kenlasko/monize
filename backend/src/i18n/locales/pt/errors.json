@@ -695,6 +695,7 @@
     "fxRateUnavailable": "Não há uma taxa de câmbio disponível de {{ from }} para {{ to }} em {{ date }}. Introduza o montante em {{ to }} para a lançar.",
     "investmentActionRequired": "A ação de investimento é obrigatória para transações de investimento agendadas",
     "actionRequiresSecurity": "A ação {{ action }} requer um título",
+    "actionNotSchedulable": "A ação {{ action }} não pode ser agendada: outras despesas e eventos de opções sobre ações são registados quando acontecem",
     "actionRequiresPositiveQuantity": "A ação {{ action }} requer uma quantidade positiva",
     "actionRequiresPositivePrice": "A ação {{ action }} requer um preço positivo",
     "actionRequiresTotalAmount": "A ação {{ action }} requer um montante total",

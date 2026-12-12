@@ -64,6 +64,7 @@ const CHARGE_LINE_BASE_ACTIONS: ReadonlySet<InvestmentAction | string> =
     InvestmentAction.CAPITAL_GAIN,
     InvestmentAction.REINVEST,
     InvestmentAction.RETURN_OF_CAPITAL,
+    InvestmentAction.MISC_EXPENSE,
   ]);
 
 /** Whether a row of `action` may own charge lines (spec section 4). */
@@ -449,7 +450,8 @@ export function assertChargesWithinGross(
  * is left alone. Exact money arithmetic on the stored fact, never a
  * re-derivation from a price that is only a rounded quotient.
  *
- * - An acquisition (BUY) carries its charges inside the total: `T - old + new`.
+ * - An acquisition (BUY) carries its charges inside the total: `T - old + new`,
+ *   and so does an other expense (MISC_EXPENSE), whose total is its charges.
  *   A REINVEST that stores a total (an imported one) is the same; one that
  *   stores none (created in the app) keeps none, and its basis reads the new
  *   charges through `acquisitionCost`.
@@ -466,6 +468,7 @@ export function totalWithChargesChanged(
   const total = Number(totalAmount) || 0;
   switch (baseInvestmentAction(action)) {
     case InvestmentAction.BUY:
+    case InvestmentAction.MISC_EXPENSE:
       return sumMoney([total, -oldCharges, newCharges], CHARGE_DECIMALS);
     case InvestmentAction.REINVEST:
       return total === 0

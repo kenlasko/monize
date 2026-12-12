@@ -7810,6 +7810,54 @@ describe("InvestmentTransactionsService", () => {
       expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
     });
 
+    describe("the security an embedded line names", () => {
+      const embed = (action: InvestmentAction) =>
+        service
+          .createEmbeddedForSplit(
+            mockQueryRunner.manager as never,
+            userId,
+            "2026-05-09",
+            "split-1",
+            accountId,
+            cashAccountId,
+            {
+              action,
+              quantity: 5,
+              price: 10,
+              commission: 0,
+            } as never,
+          )
+          .then(
+            () => null,
+            (error: Error) => error,
+          );
+
+      beforeEach(() => {
+        accountsService.findOne.mockResolvedValue(mockInvestmentAccount);
+      });
+
+      it.each([InvestmentAction.SHORT_SELL, InvestmentAction.BUY_TO_COVER])(
+        "is required for %s, which moves shares",
+        async (action) => {
+          const error = await embed(action);
+          expect(error).toBeInstanceOf(BadRequestException);
+          expect(error?.message).toMatch(/Security ID is required/);
+        },
+      );
+
+      it.each([
+        InvestmentAction.CAPITAL_GAIN_LONG,
+        InvestmentAction.REINVEST_INTEREST,
+        InvestmentAction.REDEEM,
+      ])(
+        "is still not demanded of %s, which splits saved without one",
+        async (action) => {
+          const error = await embed(action);
+          expect(error?.message ?? "").not.toMatch(/Security ID is required/);
+        },
+      );
+    });
+
     it("refuses an embedded BUY with no price", async () => {
       accountsService.findOne.mockResolvedValue(mockInvestmentAccount);
       securitiesService.findOne.mockResolvedValue(mockSecurity);

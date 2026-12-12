@@ -24,6 +24,7 @@ import {
   type SecurityPricePoint,
   type QuantityStep,
 } from '@/lib/security-detail';
+import { baseInvestmentAction } from '@/lib/investment-actions';
 import type {
   Security,
   SecurityHistoryTransaction,
@@ -43,7 +44,11 @@ interface SecurityChartSectionProps {
 
 const MODES: readonly SecurityChartMode[] = ['price', 'value', 'return'];
 
-/** Which way each action moved the position; the rest carry no shares. */
+/**
+ * Which way each base action moved the position; the rest carry no shares. A
+ * refinement (a short sale, a cover, a redemption, a reinvested gain) moves
+ * as its base does, so it is read through `baseInvestmentAction`.
+ */
 const MARKER_DIRECTION: Partial<
   Record<SecurityHistoryTransaction['action'], 'in' | 'out'>
 > = {
@@ -126,7 +131,7 @@ export function SecurityChartSection({
   const markers = useMemo<ChartMarker[]>(
     () =>
       trades.flatMap((trade) => {
-        const direction = MARKER_DIRECTION[trade.action];
+        const direction = MARKER_DIRECTION[baseInvestmentAction(trade.action)];
         if (!direction || trade.quantity === null) return [];
         return [
           {

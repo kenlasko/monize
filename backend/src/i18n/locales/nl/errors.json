@@ -695,6 +695,7 @@
     "fxRateUnavailable": "Er is voor {{ date }} geen wisselkoers beschikbaar voor {{ from }} naar {{ to }}. Voer het bedrag in {{ to }} in om te boeken.",
     "investmentActionRequired": "Beleggingsactie is vereist voor geplande beleggingstransacties",
     "actionRequiresSecurity": "Actie {{ action }} vereist een waardepapier",
+    "actionNotSchedulable": "Actie {{ action }} kan niet worden ingepland: overige uitgaven en aandelenoptiegebeurtenissen worden vastgelegd wanneer ze plaatsvinden",
     "actionRequiresPositiveQuantity": "Actie {{ action }} vereist een positieve hoeveelheid",
     "actionRequiresPositivePrice": "Actie {{ action }} vereist een positieve prijs",
     "actionRequiresTotalAmount": "Actie {{ action }} vereist een totaalbedrag",

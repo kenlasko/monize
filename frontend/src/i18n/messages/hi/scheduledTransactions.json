@@ -239,7 +239,17 @@
       "CAPITAL_GAIN_SHORT": "अल्पकालिक पूंजी लाभ",
       "CAPITAL_GAIN_LONG": "दीर्घकालिक पूंजी लाभ",
       "REDEEM": "सीडी/बॉन्ड रिडीम करें",
-      "RETURN_OF_CAPITAL": "पूंजी की वापसी"
+      "RETURN_OF_CAPITAL": "पूंजी की वापसी",
+      "SHORT_SELL": "शॉर्ट बेचें",
+      "BUY_TO_COVER": "शॉर्ट कवर के लिए खरीदें",
+      "CAPITAL_GAIN_MEDIUM": "मध्यमकालिक पूंजी लाभ",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "मध्यमकालिक पूंजी लाभ का पुनर्निवेश",
+      "MISC_INCOME": "अन्य आय",
+      "MISC_EXPENSE": "अन्य व्यय",
+      "OPTION_GRANT": "ऑप्शन आवंटन",
+      "OPTION_VEST": "ऑप्शन वेस्टिंग",
+      "OPTION_EXERCISE": "ऑप्शन का प्रयोग",
+      "OPTION_EXPIRE": "ऑप्शन की समाप्ति"
     },
     "submitCreate": "बनाएँ",
     "submitUpdate": "अपडेट करें",

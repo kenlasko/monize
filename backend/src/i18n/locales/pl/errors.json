@@ -695,6 +695,7 @@
     "fxRateUnavailable": "Dla {{ date }} nie ma dostępnego kursu wymiany z {{ from }} na {{ to }}. Wprowadź kwotę w {{ to }}, aby ją zaksięgować.",
     "investmentActionRequired": "Operacja inwestycyjna jest wymagana dla zaplanowanych transakcji inwestycyjnych",
     "actionRequiresSecurity": "Operacja {{ action }} wymaga papieru wartościowego",
+    "actionNotSchedulable": "Akcji {{ action }} nie można zaplanować: inne wydatki i zdarzenia opcji na akcje rejestruje się, gdy nastąpią",
     "actionRequiresPositiveQuantity": "Operacja {{ action }} wymaga dodatniej ilości",
     "actionRequiresPositivePrice": "Operacja {{ action }} wymaga dodatniej ceny",
     "actionRequiresTotalAmount": "Operacja {{ action }} wymaga kwoty całkowitej",

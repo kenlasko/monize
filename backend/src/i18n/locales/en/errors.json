@@ -695,6 +695,7 @@
     "fxRateUnavailable": "No exchange rate is available for {{ from }} to {{ to }} on {{ date }}. Enter the amount in {{ to }} to post it.",
     "investmentActionRequired": "Investment action is required for scheduled investment transactions",
     "actionRequiresSecurity": "Action {{ action }} requires a security",
+    "actionNotSchedulable": "Action {{ action }} cannot be scheduled: other expenses and stock option events are recorded when they happen",
     "actionRequiresPositiveQuantity": "Action {{ action }} requires a positive quantity",
     "actionRequiresPositivePrice": "Action {{ action }} requires a positive price",
     "actionRequiresTotalAmount": "Action {{ action }} requires a total amount",

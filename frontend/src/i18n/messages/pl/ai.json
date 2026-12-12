@@ -185,7 +185,17 @@
       "CAPITAL_GAIN_SHORT": "Krótkoterminowy zysk kapitałowy",
       "CAPITAL_GAIN_LONG": "Długoterminowy zysk kapitałowy",
       "REDEEM": "Wykup CD/obligacji",
-      "RETURN_OF_CAPITAL": "Zwrot kapitału"
+      "RETURN_OF_CAPITAL": "Zwrot kapitału",
+      "SHORT_SELL": "Krótka sprzedaż",
+      "BUY_TO_COVER": "Odkup krótkiej pozycji",
+      "CAPITAL_GAIN_MEDIUM": "Średnioterminowy zysk kapitałowy",
+      "REINVEST_CAPITAL_GAIN_MEDIUM": "Reinwestycja średnioterminowych zysków kapitałowych",
+      "MISC_INCOME": "Pozostałe przychody",
+      "MISC_EXPENSE": "Pozostałe wydatki",
+      "OPTION_GRANT": "Przyznanie opcji",
+      "OPTION_VEST": "Nabycie uprawnień do opcji",
+      "OPTION_EXERCISE": "Wykonanie opcji",
+      "OPTION_EXPIRE": "Wygaśnięcie opcji"
     },
     "createSecurityTitle": "Utworzyć ten papier wartościowy?",
     "createdSecurity": "Utworzono papier wartościowy",

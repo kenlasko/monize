@@ -212,7 +212,8 @@ export function PostTransactionDialog({
     investmentAction != null &&
     ['BUY', 'SELL', 'REINVEST'].includes(baseInvestmentAction(investmentAction));
   const isInvestmentQuantityOnly = isInvestmentKind &&
-    (investmentAction === 'ADD_SHARES' || investmentAction === 'REMOVE_SHARES' || investmentAction === 'SPLIT');
+    investmentAction != null &&
+    ['ADD_SHARES', 'REMOVE_SHARES', 'SPLIT'].includes(baseInvestmentAction(investmentAction));
   const isInvestmentAmountOnly = isInvestmentKind &&
     investmentAction != null &&
     ['DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'RETURN_OF_CAPITAL'].includes(baseInvestmentAction(investmentAction));
@@ -226,13 +227,14 @@ export function PostTransactionDialog({
     // paired INVESTMENT_CASH account. Fall back to the brokerage only if no
     // pair exists, so we still show *something* useful.
     if (scheduledTransaction.isInvestment) {
-      // Only a BUY/SELL settles through the funding account; for any other
+      // Only a BUY/SELL (or a refinement of one) settles through the funding
+      // account, as the backend's FUNDING_ACCOUNT_ACTIONS; for any other
       // action the backend routes cash to the brokerage's linked cash account
       // and ignores a stale stored funding account, so the preview must too or
       // a legacy DIVIDEND projects a balance for the wrong account (issue #1154).
       const usesExplicitFunding =
-        scheduledTransaction.investmentAction === 'BUY' ||
-        scheduledTransaction.investmentAction === 'SELL';
+        scheduledTransaction.investmentAction != null &&
+        ['BUY', 'SELL'].includes(baseInvestmentAction(scheduledTransaction.investmentAction));
       if (
         usesExplicitFunding &&
         scheduledTransaction.investmentFundingAccountId

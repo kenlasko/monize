@@ -218,17 +218,17 @@ describe("mapInvestmentAction", () => {
     [MNY_ACTION.TRANSFER_IN, InvestmentAction.TRANSFER_IN],
     [MNY_ACTION.TRANSFER_OUT, InvestmentAction.TRANSFER_OUT],
   ])("maps act %p to %s", (act, expected) => {
-    expect(mapInvestmentAction(act, "msisam")).toBe(expected);
+    expect(mapInvestmentAction(act, "moneyPlus")).toBe(expected);
   });
 
   it("maps act 4 to INTEREST, never DIVIDEND", () => {
     // Money's "Interest" activity lands on tax reports as interest income
     // (issue #1149); while the code's name was unknown it imported as
     // DIVIDEND, which misfiled every fixed-income interest payment.
-    expect(mapInvestmentAction(MNY_ACTION.INTEREST, "msisam")).toBe(
+    expect(mapInvestmentAction(MNY_ACTION.INTEREST, "moneyPlus")).toBe(
       InvestmentAction.INTEREST,
     );
-    expect(mapInvestmentAction(MNY_ACTION.INTEREST, "msisam")).not.toBe(
+    expect(mapInvestmentAction(MNY_ACTION.INTEREST, "moneyPlus")).not.toBe(
       InvestmentAction.DIVIDEND,
     );
   });
@@ -239,13 +239,13 @@ describe("mapInvestmentAction", () => {
     // REINVEST/CAPITAL_GAIN/SELL at import time would lose the distinction
     // permanently -- the refinements behave like their base but keep the kind.
     expect(
-      mapInvestmentAction(MNY_ACTION.ST_CAPITAL_GAINS_DIST, "msisam"),
+      mapInvestmentAction(MNY_ACTION.ST_CAPITAL_GAINS_DIST, "moneyPlus"),
     ).not.toBe(InvestmentAction.CAPITAL_GAIN);
     expect(
-      mapInvestmentAction(MNY_ACTION.LT_CAPITAL_GAINS_DIST, "msisam"),
+      mapInvestmentAction(MNY_ACTION.LT_CAPITAL_GAINS_DIST, "moneyPlus"),
     ).not.toBe(InvestmentAction.CAPITAL_GAIN);
     expect(
-      mapInvestmentAction(MNY_ACTION.REINVEST_INTEREST, "msisam"),
+      mapInvestmentAction(MNY_ACTION.REINVEST_INTEREST, "moneyPlus"),
     ).not.toBe(InvestmentAction.REINVEST);
   });
 
@@ -253,7 +253,7 @@ describe("mapInvestmentAction", () => {
     // "Redeem CD/Bond" is a disposal with real proceeds -- the cash figure,
     // accrued interest included, has to reach the cash sleeve. REMOVE_SHARES
     // would zero the total and lose the proceeds (issue #1149).
-    expect(mapInvestmentAction(MNY_ACTION.REDEEM_CD_BOND, "msisam")).toBe(
+    expect(mapInvestmentAction(MNY_ACTION.REDEEM_CD_BOND, "moneyPlus")).toBe(
       InvestmentAction.REDEEM,
     );
   });
@@ -261,11 +261,11 @@ describe("mapInvestmentAction", () => {
   it("maps act 16 to REMOVE_SHARES, never SELL", () => {
     // Mapping it to SELL closes lots against a fabricated sale price and
     // corrupts average cost -- PR #192 issue 4.
-    expect(mapInvestmentAction(MNY_ACTION.REMOVE_SHARES_LEGACY, "msisam")).toBe(
-      InvestmentAction.REMOVE_SHARES,
-    );
     expect(
-      mapInvestmentAction(MNY_ACTION.REMOVE_SHARES_LEGACY, "msisam"),
+      mapInvestmentAction(MNY_ACTION.REMOVE_SHARES_LEGACY, "moneyPlus"),
+    ).toBe(InvestmentAction.REMOVE_SHARES);
+    expect(
+      mapInvestmentAction(MNY_ACTION.REMOVE_SHARES_LEGACY, "moneyPlus"),
     ).not.toBe(InvestmentAction.SELL);
   });
 
@@ -276,7 +276,7 @@ describe("mapInvestmentAction", () => {
       // lot, and nothing names them, so nothing says what they do to a
       // position. They are skipped and warned about rather than guessed at.
       // (10 sat in this list until issue #1149 named it "Reinvest Interest".)
-      expect(mapInvestmentAction(act, "msisam")).toBeNull();
+      expect(mapInvestmentAction(act, "moneyPlus")).toBeNull();
     },
   );
 
@@ -285,10 +285,10 @@ describe("mapInvestmentAction", () => {
     // LOT disagrees -- act 1 opens 3,520 lots in the maintainer's file and
     // closes none -- so every purchase imported as a sale, no cash ever left
     // a brokerage sleeve, and holdings replayed negative.
-    expect(mapInvestmentAction(MNY_ACTION.BUY, "msisam")).toBe(
+    expect(mapInvestmentAction(MNY_ACTION.BUY, "moneyPlus")).toBe(
       InvestmentAction.BUY,
     );
-    expect(mapInvestmentAction(MNY_ACTION.BUY, "msisam")).not.toBe(
+    expect(mapInvestmentAction(MNY_ACTION.BUY, "moneyPlus")).not.toBe(
       InvestmentAction.SELL,
     );
   });
@@ -301,13 +301,13 @@ describe("mapInvestmentAction", () => {
       MNY_ACTION.CONTRIBUTION,
       MNY_ACTION.TRANSFER_IN,
     ]) {
-      expect(mapInvestmentAction(act, "msisam")).not.toBeNull();
+      expect(mapInvestmentAction(act, "moneyPlus")).not.toBeNull();
       expect([
         InvestmentAction.BUY,
         InvestmentAction.REINVEST,
         InvestmentAction.TRANSFER_IN,
         InvestmentAction.ADD_SHARES,
-      ]).toContain(mapInvestmentAction(act, "msisam"));
+      ]).toContain(mapInvestmentAction(act, "moneyPlus"));
     }
   });
 
@@ -321,7 +321,7 @@ describe("mapInvestmentAction", () => {
         InvestmentAction.SELL,
         InvestmentAction.REMOVE_SHARES,
         InvestmentAction.TRANSFER_OUT,
-      ]).toContain(mapInvestmentAction(act, "msisam"));
+      ]).toContain(mapInvestmentAction(act, "moneyPlus"));
     }
   });
 
@@ -344,21 +344,23 @@ describe("mapInvestmentAction", () => {
 
   it("knows that cash distributions carry no TRN_INV row", () => {
     // Iterating TRN_INV instead of TRN drops every cash dividend.
-    expect(hasInvestmentDetail(MNY_ACTION.DIVIDEND, "msisam")).toBe(false);
-    expect(hasInvestmentDetail(MNY_ACTION.INTEREST, "msisam")).toBe(false);
+    expect(hasInvestmentDetail(MNY_ACTION.DIVIDEND, "moneyPlus")).toBe(false);
+    expect(hasInvestmentDetail(MNY_ACTION.INTEREST, "moneyPlus")).toBe(false);
     expect(
-      hasInvestmentDetail(MNY_ACTION.ST_CAPITAL_GAINS_DIST, "msisam"),
+      hasInvestmentDetail(MNY_ACTION.ST_CAPITAL_GAINS_DIST, "moneyPlus"),
     ).toBe(false);
     expect(
-      hasInvestmentDetail(MNY_ACTION.LT_CAPITAL_GAINS_DIST, "msisam"),
+      hasInvestmentDetail(MNY_ACTION.LT_CAPITAL_GAINS_DIST, "moneyPlus"),
     ).toBe(false);
-    expect(hasInvestmentDetail(MNY_ACTION.BUY, "msisam")).toBe(true);
-    expect(hasInvestmentDetail(MNY_ACTION.SELL, "msisam")).toBe(true);
+    expect(hasInvestmentDetail(MNY_ACTION.BUY, "moneyPlus")).toBe(true);
+    expect(hasInvestmentDetail(MNY_ACTION.SELL, "moneyPlus")).toBe(true);
     // The reinvested distributions buy shares, so their detail is expected.
-    expect(hasInvestmentDetail(MNY_ACTION.REINVEST_INTEREST, "msisam")).toBe(
+    expect(hasInvestmentDetail(MNY_ACTION.REINVEST_INTEREST, "moneyPlus")).toBe(
       true,
     );
-    expect(hasInvestmentDetail(MNY_ACTION.REDEEM_CD_BOND, "msisam")).toBe(true);
+    expect(hasInvestmentDetail(MNY_ACTION.REDEEM_CD_BOND, "moneyPlus")).toBe(
+      true,
+    );
   });
 });
 
@@ -471,9 +473,13 @@ describe("isIncomeCategoryType", () => {
     }
 
     expect(checked).toBeGreaterThan(300);
-    // One crossover across every fixture: German Money 2000 files its
-    // seeded `Versicherung` (insurance) under Ausgaben with an income code.
-    expect(crossovers).toEqual(["money2000De:Versicherung"]);
+    // One crossover in Money's seeded tree: German Money 2000 files its
+    // `Versicherung` (insurance) under Ausgaben with an income code, in both
+    // German files.
+    expect(crossovers).toEqual([
+      "money2000De:Versicherung",
+      "money2000DeInvestments:Versicherung",
+    ]);
   });
 });
 

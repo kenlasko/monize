@@ -687,6 +687,36 @@ describe('CompleteStep', () => {
     expect(screen.getByText(/3 categories have tax schedules that Monize does not recognize/)).toBeInTheDocument();
   });
 
+  it('says how many stock option events had an amount it did not move, and nothing when none did', () => {
+    const { unmount } = render(<CompleteStep {...defaultProps} />);
+    expect(screen.queryByText(/stock option event/)).not.toBeInTheDocument();
+    unmount();
+    render(
+      <CompleteStep
+        {...defaultProps}
+        importResult={{ ...defaultProps.importResult!, optionEventsWithAmount: 1 }}
+      />,
+    );
+    expect(screen.getByText(/1 stock option event \(grant, vesting, exercise or expiry\) had an amount in the file/)).toBeInTheDocument();
+  });
+
+  it('totals the stock option events with an amount across the files of a bulk import', () => {
+    render(
+      <CompleteStep
+        {...defaultProps}
+        importResult={null}
+        isBulkImport
+        bulkImportResult={{
+          totalImported: 5, totalSkipped: 0, totalErrors: 0,
+          categoriesCreated: 0, accountsCreated: 0, payeesCreated: 0, securitiesCreated: 0,
+          optionEventsWithAmount: 3,
+          fileResults: [],
+        }}
+      />,
+    );
+    expect(screen.getByText(/3 stock option events \(grants, vesting, exercises or expiries\) had an amount in the file/)).toBeInTheDocument();
+  });
+
   it('shows how many bond purchases were imported without a series', () => {
     render(
       <CompleteStep

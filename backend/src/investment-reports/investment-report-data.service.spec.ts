@@ -1495,6 +1495,98 @@ describe("InvestmentReportDataService", () => {
     expect(v.totalReturn1Week).toBe(0);
   });
 
+  it("realizes a covered short's gain and keeps only the long remainder's cost (spec 2.1)", async () => {
+    securitiesRepository.find.mockResolvedValue([
+      {
+        id: "sec1",
+        symbol: "AAA",
+        name: "Alpha",
+        securityType: "STOCK",
+        currencyCode: "USD",
+      },
+    ]);
+    holdingsRepository.find.mockResolvedValue([
+      holding({ quantity: 5, averageCost: 40 }),
+    ]);
+    txRepository.find.mockResolvedValue([
+      makeTx({
+        action: InvestmentAction.SHORT_SELL,
+        transactionDate: "2024-01-10",
+        quantity: 10,
+        price: 50,
+        totalAmount: 500,
+      }),
+      // Ten cover the short at 40, 100 below the credit; five are bought.
+      makeTx({
+        action: InvestmentAction.BUY_TO_COVER,
+        transactionDate: "2024-03-01",
+        quantity: 15,
+        price: 40,
+        totalAmount: 600,
+      }),
+    ]);
+    manager.query.mockResolvedValue([
+      priceRow({ price_date: "2024-06-10", close_price: "40" }),
+    ]);
+
+    const { rows } = await service.computeHoldings(
+      "u1",
+      ["acc1"],
+      "2024-06-10",
+      "USD",
+    );
+    const v = rows[0].values;
+    expect(v.realizedGains).toBe(100);
+  });
+
+  it("reads an other expense charged to a position as a cost in its return", async () => {
+    securitiesRepository.find.mockResolvedValue([
+      {
+        id: "sec1",
+        symbol: "AAA",
+        name: "Alpha",
+        securityType: "STOCK",
+        currencyCode: "USD",
+      },
+    ]);
+    holdingsRepository.find.mockResolvedValue([
+      holding({ quantity: 10, averageCost: 100 }),
+    ]);
+    txRepository.find.mockResolvedValue([
+      makeTx({
+        action: InvestmentAction.BUY,
+        transactionDate: "2024-01-10",
+        quantity: 10,
+        price: 100,
+        totalAmount: 1000,
+      }),
+      // A custody fee of 50 charged to the position inside the week.
+      makeTx({
+        action: InvestmentAction.MISC_EXPENSE,
+        transactionDate: "2024-06-05",
+        quantity: null,
+        price: null,
+        commission: 50,
+        totalAmount: 50,
+      }),
+    ]);
+    manager.query.mockResolvedValue([
+      priceRow({ price_date: "2024-06-01", close_price: "100" }),
+      priceRow({ price_date: "2024-06-10", close_price: "100" }),
+    ]);
+
+    const { rows } = await service.computeHoldings(
+      "u1",
+      ["acc1"],
+      "2024-06-10",
+      "USD",
+    );
+    // An unchanged price less 50 paid on 1,000 held is a loss, not nothing,
+    // over the week and since the purchase alike.
+    expect(rows[0].values.totalReturn1Week).toBeLessThan(0);
+    expect(rows[0].values.gain).toBe(-50);
+  });
+
   it("keeps an imported reinvest that carries a total but no price in Reinvestments and Income", async () => {
     // A QIF ReinvDiv with no price line: the basis cannot price it, but the
     // distribution itself is the file's total.

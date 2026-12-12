@@ -200,14 +200,21 @@ what is posted (INV-OCCURRENCE-003):
 | DIVIDEND, INTEREST, CAPITAL_GAIN | yes | optional | `G - C`, `G = (q or 1) * p` | `+ total * rate` | none | `G = total + C` |
 | RETURN_OF_CAPITAL | yes | refused | `G - C` | `+ total * rate` | reduced by `total * rate`, never below zero; the excess is a gain (`applyReturnOfCapital`) | none |
 | REINVEST | yes | optional | 0 when created in the app; the file's amount when imported (unchanged) | none | `+ (q * p + C) * rate`, or the stored total when it has one (`acquisitionCost`, unchanged) | `q * p + C`, or the stored total (`reinvestedIncomeAmount`, unchanged) |
+| MISC_EXPENSE | yes: the whole amount (`docs/specs/money-investment-activities.md`) | refused | `C` | `-(total * rate)` | none | none |
 | SPLIT, ADD_SHARES, REMOVE_SHARES | refused | refused | 0 | none | as today | none |
 | TRANSFER_IN, TRANSFER_OUT | refused | refused | 0 | none | as today | none |
+| OPTION_GRANT, OPTION_VEST, OPTION_EXERCISE, OPTION_EXPIRE | refused | refused | 0 | none | none | none |
+
+A refinement takes its base's row: SHORT_SELL a SELL's and BUY_TO_COVER a
+BUY's (a short position's basis is section 2.1 of
+`docs/specs/money-investment-activities.md`), CAPITAL_GAIN_MEDIUM and
+MISC_INCOME a distribution's, REINVEST_CAPITAL_GAIN_MEDIUM a reinvestment's.
 
 Two functions decide the two middle columns and nothing else does. They live
 beside `incomeKind`:
 
 - `actionTakesChargeLines(action)`: the base is BUY, SELL, DIVIDEND, INTEREST,
-  CAPITAL_GAIN, REINVEST or RETURN_OF_CAPITAL.
+  CAPITAL_GAIN, REINVEST, RETURN_OF_CAPITAL or MISC_EXPENSE.
 - `actionTakesIncomeCategory(action)`: `incomeKind(action) !== null`.
 
 The frontend mirrors both in `frontend/src/lib/investment-actions.ts`, and one

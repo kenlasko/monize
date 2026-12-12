@@ -7,6 +7,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { withCurrencyCode } from '@/lib/format';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import type { RowAction } from '@/components/ui/row-actions/rowAction';
+import { ACTION_LABEL_KEYS } from '@/components/securities/detail/bond-labels';
 
 /**
  * The pieces of a securities row that BOTH layouts draw -- the tier table's
@@ -154,13 +155,21 @@ export function formatPriceSource(
     case 'deutsche_boerse': return 'Deutsche Börse';
     case 'html_table': return 'Web';
     case 'manual': return 'Manual';
-    case 'buy':
-    case 'sell':
-    case 'reinvest':
-    case 'transfer_in':
-    case 'transfer_out': return 'Txn';
-    default: return source;
+    default: return isTransactionPriceSource(source) ? 'Txn' : source;
   }
+}
+
+/**
+ * Whether a price row was derived from a trade: the backend stores such a row
+ * with its action, lower-cased, as the source (`TRANSACTION_SOURCES`), and the
+ * refinements (a short sale, a cover, a redemption) are trades too.
+ */
+const TRANSACTION_PRICE_SOURCES: ReadonlySet<string> = new Set(
+  Object.keys(ACTION_LABEL_KEYS).map((action) => action.toLowerCase()),
+);
+
+export function isTransactionPriceSource(source: string | null | undefined): boolean {
+  return !!source && TRANSACTION_PRICE_SOURCES.has(source);
 }
 
 export function priceSourceBadgeClass(source: string | null | undefined): string {
@@ -177,14 +186,10 @@ export function priceSourceBadgeClass(source: string | null | undefined): string
       return 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-300';
     case 'manual':
       return 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300';
-    case 'buy':
-    case 'sell':
-    case 'reinvest':
-    case 'transfer_in':
-    case 'transfer_out':
-      return 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300';
     default:
-      return 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300';
+      return isTransactionPriceSource(source)
+        ? 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300'
+        : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300';
   }
 }
 

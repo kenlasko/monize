@@ -22,6 +22,11 @@ const BASE_ACTION_BY_REFINEMENT: ReadonlyMap<
   [InvestmentAction.CAPITAL_GAIN_SHORT, InvestmentAction.CAPITAL_GAIN],
   [InvestmentAction.CAPITAL_GAIN_LONG, InvestmentAction.CAPITAL_GAIN],
   [InvestmentAction.REDEEM, InvestmentAction.SELL],
+  [InvestmentAction.CAPITAL_GAIN_MEDIUM, InvestmentAction.CAPITAL_GAIN],
+  [InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM, InvestmentAction.REINVEST],
+  [InvestmentAction.MISC_INCOME, InvestmentAction.DIVIDEND],
+  [InvestmentAction.SHORT_SELL, InvestmentAction.SELL],
+  [InvestmentAction.BUY_TO_COVER, InvestmentAction.BUY],
 ]);
 
 /**
@@ -32,6 +37,19 @@ export function baseInvestmentAction(
   action: InvestmentAction | string,
 ): InvestmentAction | string {
   return BASE_ACTION_BY_REFINEMENT.get(action) ?? action;
+}
+
+/**
+ * Every action whose base is one of `bases`, refinements included, for a
+ * list written over base actions (a raw-SQL `= ANY($n)`, a lookup set) that a
+ * new refinement must not fall out of.
+ */
+export function actionsWithBase(
+  bases: readonly (InvestmentAction | string)[],
+): InvestmentAction[] {
+  return Object.values(InvestmentAction).filter((action) =>
+    bases.includes(baseInvestmentAction(action)),
+  );
 }
 
 /**
@@ -66,10 +84,16 @@ export const INVESTMENT_REPLAY_ORDER_SQL =
  * Both legs of a transfer are written in one transaction, so `created_at` -- a
  * statement timestamp -- is identical on the pair and the SQL order between
  * them is whatever the plan happens to produce. The OUT leg has to be seen
- * first, because it is what tells the IN leg what the shares cost. Only the two
- * legs are reordered: the comparator returns 0 for everything else at the same
- * instant, and `sort` is stable, so nothing else moves. The input is not
- * modified.
+ * first, because it is what tells the IN leg what the shares cost. Only the
+ * legs are reordered: within one instant, the places the transfer legs hold are
+ * filled again with the OUT legs first and then the IN legs, each in the order
+ * they came, and every other row keeps its place. The input is not modified.
+ *
+ * Not a comparator that ranks every OUT leg ahead of every other row and every
+ * IN leg behind: that order is not transitive, so the sort was free to put an
+ * unrelated row of the same instant on the wrong side of a leg -- a cover of a
+ * short moved in ahead of the IN leg that hands over its credit, as one Money
+ * import writes them (`docs/specs/money-investment-activities.md` section 2.2).
  *
  * Every fold that hands a transferred-in lot the basis its source released
  * reads its rows through this, so the carry cannot depend on which leg the
@@ -82,20 +106,37 @@ export function orderTransferOutBeforeIn<
     action: InvestmentAction | string;
   },
 >(rows: readonly T[]): T[] {
-  const legRank = (action: InvestmentAction | string): number =>
-    action === InvestmentAction.TRANSFER_OUT
-      ? -1
-      : action === InvestmentAction.TRANSFER_IN
-        ? 1
-        : 0;
-  return [...rows].sort((a, b) => {
+  // Stable, so rows of one instant keep the order they came in.
+  const sorted = [...rows].sort((a, b) => {
     if (a.transactionDate !== b.transactionDate) {
       return a.transactionDate < b.transactionDate ? -1 : 1;
     }
-    const created = Number(a.createdAt) - Number(b.createdAt);
-    if (created !== 0) return created;
-    return legRank(a.action) - legRank(b.action);
+    return Number(a.createdAt) - Number(b.createdAt);
   });
+  const isLeg = (row: T) =>
+    row.action === InvestmentAction.TRANSFER_OUT ||
+    row.action === InvestmentAction.TRANSFER_IN;
+  const ordered: T[] = [];
+  let start = 0;
+  while (start < sorted.length) {
+    let end = start + 1;
+    while (
+      end < sorted.length &&
+      sorted[end].transactionDate === sorted[start].transactionDate &&
+      Number(sorted[end].createdAt) === Number(sorted[start].createdAt)
+    ) {
+      end += 1;
+    }
+    const run = sorted.slice(start, end);
+    const legs = [
+      ...run.filter((row) => row.action === InvestmentAction.TRANSFER_OUT),
+      ...run.filter((row) => row.action === InvestmentAction.TRANSFER_IN),
+    ];
+    let next = 0;
+    for (const row of run) ordered.push(isLeg(row) ? legs[next++] : row);
+    start = end;
+  }
+  return ordered;
 }
 
 /**
@@ -145,8 +186,8 @@ export function applyActionToQuantity(
     case InvestmentAction.SPLIT:
       return quantity > 0 ? currentQuantity * quantity : currentQuantity;
     default:
-      // DIVIDEND / INTEREST / CAPITAL_GAIN / RETURN_OF_CAPITAL move cash, not
-      // shares.
+      // DIVIDEND / INTEREST / CAPITAL_GAIN / RETURN_OF_CAPITAL / MISC_EXPENSE
+      // move cash, not shares; the OPTION_* events move neither.
       return currentQuantity;
   }
 }
@@ -169,7 +210,10 @@ export const SHARE_MOVING_ACTIONS: readonly InvestmentAction[] = [
   InvestmentAction.REINVEST_INTEREST,
   InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
   InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
+  InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
   InvestmentAction.REDEEM,
+  InvestmentAction.SHORT_SELL,
+  InvestmentAction.BUY_TO_COVER,
 ];
 
 /**
@@ -189,7 +233,10 @@ export const MARKET_PRICED_TRADE_ACTIONS: readonly InvestmentAction[] = [
   InvestmentAction.REINVEST_INTEREST,
   InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
   InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
+  InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
   InvestmentAction.REDEEM,
+  InvestmentAction.SHORT_SELL,
+  InvestmentAction.BUY_TO_COVER,
 ];
 
 /**
@@ -203,6 +250,8 @@ export const CASH_INCOME_ACTIONS: readonly InvestmentAction[] = [
   InvestmentAction.CAPITAL_GAIN,
   InvestmentAction.CAPITAL_GAIN_SHORT,
   InvestmentAction.CAPITAL_GAIN_LONG,
+  InvestmentAction.CAPITAL_GAIN_MEDIUM,
+  InvestmentAction.MISC_INCOME,
 ];
 
 /**
@@ -229,6 +278,10 @@ const INCOME_KIND_BY_REINVEST_ACTION: ReadonlyMap<
   [
     InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
     InvestmentAction.CAPITAL_GAIN_LONG,
+  ],
+  [
+    InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
+    InvestmentAction.CAPITAL_GAIN_MEDIUM,
   ],
 ]);
 
@@ -364,7 +417,9 @@ export function investmentIncomeReceived(tx: {
  *   the capital figure, so the result they add up to is unchanged; the return
  *   chains read neither, because its shares are already in the day's value and
  *   no value crossed the boundary.
- * - `none` -- SPLIT moves no value (it is a ratio).
+ * - `none` -- SPLIT moves no value (it is a ratio); an OPTION_* event records
+ *   what happened to an option and moves nothing; MISC_EXPENSE is paid from
+ *   the cash beside the securities, so it leaves the cash part, not this one.
  *
  * RETURN_OF_CAPITAL is `capitalOut`: the security pays back part of what was
  * invested in it, so value leaves the invested part as cash without being
@@ -396,6 +451,11 @@ export const INVESTED_FLOW_KIND_BY_BASE_ACTION: ReadonlyMap<
   [InvestmentAction.CAPITAL_GAIN, "income" as const],
   [InvestmentAction.REINVEST, "reinvestedIncome" as const],
   [InvestmentAction.SPLIT, "none" as const],
+  [InvestmentAction.MISC_EXPENSE, "none" as const],
+  [InvestmentAction.OPTION_GRANT, "none" as const],
+  [InvestmentAction.OPTION_VEST, "none" as const],
+  [InvestmentAction.OPTION_EXERCISE, "none" as const],
+  [InvestmentAction.OPTION_EXPIRE, "none" as const],
 ]);
 
 /** What `action` does to the invested part; `none` for anything that moves no value. */
@@ -431,7 +491,46 @@ export const FUNDING_ACCOUNT_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
   InvestmentAction.BUY,
   InvestmentAction.SELL,
   InvestmentAction.REDEEM,
+  InvestmentAction.SHORT_SELL,
+  InvestmentAction.BUY_TO_COVER,
 ]);
+
+/**
+ * The base actions a row must name a security for: every action that moves
+ * shares or a basis, and the option events, which record what happened to
+ * one option. A refinement requires what its base does. The cash actions do
+ * not (a dividend or interest may arrive with no security named).
+ */
+const SECURITY_REQUIRED_BASE_ACTIONS: ReadonlySet<InvestmentAction | string> =
+  new Set([
+    InvestmentAction.BUY,
+    InvestmentAction.SELL,
+    InvestmentAction.SPLIT,
+    InvestmentAction.REINVEST,
+    InvestmentAction.ADD_SHARES,
+    InvestmentAction.REMOVE_SHARES,
+    // A return of capital reduces one security's basis, so it must name it.
+    InvestmentAction.RETURN_OF_CAPITAL,
+    InvestmentAction.OPTION_GRANT,
+    InvestmentAction.OPTION_VEST,
+    InvestmentAction.OPTION_EXERCISE,
+    InvestmentAction.OPTION_EXPIRE,
+  ]);
+
+/** Whether a row of `action` must name a security. */
+export function actionRequiresSecurity(
+  action: InvestmentAction | string,
+): boolean {
+  return SECURITY_REQUIRED_BASE_ACTIONS.has(baseInvestmentAction(action));
+}
+
+/** The option events: they record history and move neither cash nor shares. */
+export const OPTION_EVENT_ACTIONS: readonly InvestmentAction[] = [
+  InvestmentAction.OPTION_GRANT,
+  InvestmentAction.OPTION_VEST,
+  InvestmentAction.OPTION_EXERCISE,
+  InvestmentAction.OPTION_EXPIRE,
+];
 
 /**
  * What a return of capital paid back, unsigned, or `null` when the row cannot

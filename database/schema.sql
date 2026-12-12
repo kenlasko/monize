@@ -1791,7 +1791,20 @@ CREATE TYPE investment_action AS ENUM (
     'REDEEM',
     -- Return of capital (issue #1800): cash in like a dividend, no shares, and
     -- the amount reduces the position's cost basis instead of counting as income.
-    'RETURN_OF_CAPITAL'
+    'RETURN_OF_CAPITAL',
+    -- The rest of Money's activities (issue #2975,
+    -- docs/specs/money-investment-activities.md): short sale and cover,
+    -- medium-term gains, other income and expense, and the option events.
+    'SHORT_SELL',
+    'BUY_TO_COVER',
+    'CAPITAL_GAIN_MEDIUM',
+    'REINVEST_CAPITAL_GAIN_MEDIUM',
+    'MISC_INCOME',
+    'MISC_EXPENSE',
+    'OPTION_GRANT',
+    'OPTION_VEST',
+    'OPTION_EXERCISE',
+    'OPTION_EXPIRE'
 );
 
 CREATE TABLE investment_transactions (
@@ -4428,7 +4441,8 @@ CREATE TRIGGER update_investment_transaction_charges_updated_at
 -- 3. commission is the sum of the lines ---------------------------------------
 
 -- The actions that take charge lines: every action whose base is BUY, SELL,
--- DIVIDEND, INTEREST, CAPITAL_GAIN, REINVEST or RETURN_OF_CAPITAL.
+-- DIVIDEND, INTEREST, CAPITAL_GAIN, REINVEST, RETURN_OF_CAPITAL or
+-- MISC_EXPENSE (migration 20261211184117_money_activities_take_charges.sql).
 -- actionTakesChargeLines (backend/src/securities/investment-charges.util.ts)
 -- is the same list; a guard spec compares the two in both directions.
 CREATE OR REPLACE FUNCTION investment_action_takes_charges(p_action text)
@@ -4449,7 +4463,13 @@ AS $$
     'REINVEST_INTEREST',
     'REINVEST_CAPITAL_GAIN_SHORT',
     'REINVEST_CAPITAL_GAIN_LONG',
-    'RETURN_OF_CAPITAL'
+    'RETURN_OF_CAPITAL',
+    'SHORT_SELL',
+    'BUY_TO_COVER',
+    'CAPITAL_GAIN_MEDIUM',
+    'REINVEST_CAPITAL_GAIN_MEDIUM',
+    'MISC_INCOME',
+    'MISC_EXPENSE'
   );
 $$;
 

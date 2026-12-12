@@ -51,6 +51,8 @@ export interface BulkImportResult {
   incomeCategoriesNotFitting?: number;
   /** Categories left on a neutral tax line, every file's. */
   neutralTaxLines?: number;
+  /** Stock option events recorded although the file gave them an amount, every file's. */
+  optionEventsWithAmount?: number;
   fileResults: Array<{
     fileName: string;
     accountName: string;
@@ -64,6 +66,7 @@ export interface BulkImportResult {
     categoriesNotFitting?: number;
     incomeCategoriesNotFitting?: number;
     neutralTaxLines?: number;
+    optionEventsWithAmount?: number;
     loanAccountsNeedingSetup?: Array<{
       accountId: string;
       accountName: string;

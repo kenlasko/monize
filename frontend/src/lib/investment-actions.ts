@@ -17,6 +17,11 @@ const BASE_ACTION_BY_REFINEMENT: Partial<Record<InvestmentAction, InvestmentActi
   CAPITAL_GAIN_SHORT: 'CAPITAL_GAIN',
   CAPITAL_GAIN_LONG: 'CAPITAL_GAIN',
   REDEEM: 'SELL',
+  CAPITAL_GAIN_MEDIUM: 'CAPITAL_GAIN',
+  REINVEST_CAPITAL_GAIN_MEDIUM: 'REINVEST',
+  MISC_INCOME: 'DIVIDEND',
+  SHORT_SELL: 'SELL',
+  BUY_TO_COVER: 'BUY',
 };
 
 export function baseInvestmentAction(action: InvestmentAction): InvestmentAction {
@@ -39,6 +44,8 @@ export const CASH_INCOME_ACTIONS: readonly InvestmentAction[] = [
   'CAPITAL_GAIN',
   'CAPITAL_GAIN_SHORT',
   'CAPITAL_GAIN_LONG',
+  'CAPITAL_GAIN_MEDIUM',
+  'MISC_INCOME',
 ];
 
 /**
@@ -51,6 +58,7 @@ const INCOME_KIND_BY_REINVEST_ACTION: Partial<Record<InvestmentAction, Investmen
   REINVEST_INTEREST: 'INTEREST',
   REINVEST_CAPITAL_GAIN_SHORT: 'CAPITAL_GAIN_SHORT',
   REINVEST_CAPITAL_GAIN_LONG: 'CAPITAL_GAIN_LONG',
+  REINVEST_CAPITAL_GAIN_MEDIUM: 'CAPITAL_GAIN_MEDIUM',
 };
 
 /** Distributions paid in shares. */
@@ -85,8 +93,9 @@ export function incomeBaseKind(action: InvestmentAction): InvestmentAction | nul
 
 /**
  * Whether a row of `action` may own fees and taxes (charge lines): the trades,
- * the distributions and the reinvestments, and their refinements. The
- * share-only actions and the transfer legs take none. Mirrors the backend's
+ * the distributions and the reinvestments, and their refinements, and an other
+ * expense, whose whole amount is its charge lines. The share-only actions, the
+ * option events and the transfer legs take none. Mirrors the backend's
  * `actionTakesChargeLines`.
  */
 export function actionTakesChargeLines(action: InvestmentAction): boolean {
@@ -98,6 +107,46 @@ export function actionTakesChargeLines(action: InvestmentAction): boolean {
     case 'CAPITAL_GAIN':
     case 'REINVEST':
     case 'RETURN_OF_CAPITAL':
+    // An other expense is nothing but its charge lines.
+    case 'MISC_EXPENSE':
+      return true;
+    default:
+      return false;
+  }
+}
+
+/**
+ * The employee stock option events. They record what happened to an option
+ * and move neither cash nor shares. Mirrors the backend's `OPTION_EVENT_ACTIONS`.
+ */
+export const OPTION_EVENT_ACTIONS: readonly InvestmentAction[] = [
+  'OPTION_GRANT',
+  'OPTION_VEST',
+  'OPTION_EXERCISE',
+  'OPTION_EXPIRE',
+];
+
+/** Whether `action` is an option event (`OPTION_EVENT_ACTIONS`). */
+export function isOptionEvent(action: InvestmentAction): boolean {
+  return OPTION_EVENT_ACTIONS.includes(action);
+}
+
+/**
+ * Whether a row of `action` moves shares, its refinements included: the
+ * trades, the reinvestments, the share adjustments, the transfer legs and a
+ * split (whose quantity is its ratio). A cash distribution, an other expense
+ * and an option event move none. Mirrors the backend's `SHARE_MOVING_ACTIONS`.
+ */
+export function actionMovesShares(action: InvestmentAction): boolean {
+  switch (baseInvestmentAction(action)) {
+    case 'BUY':
+    case 'SELL':
+    case 'REINVEST':
+    case 'TRANSFER_IN':
+    case 'TRANSFER_OUT':
+    case 'ADD_SHARES':
+    case 'REMOVE_SHARES':
+    case 'SPLIT':
       return true;
     default:
       return false;

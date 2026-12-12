@@ -695,6 +695,7 @@
     "fxRateUnavailable": "Tidak ada nilai tukar yang tersedia untuk {{ from }} ke {{ to }} pada {{ date }}. Masukkan jumlah dalam {{ to }} untuk mempostingnya.",
     "investmentActionRequired": "Tindakan investasi diperlukan untuk transaksi investasi terjadwal",
     "actionRequiresSecurity": "Tindakan {{ action }} memerlukan sekuritas",
+    "actionNotSchedulable": "Tindakan {{ action }} tidak dapat dijadwalkan: pengeluaran lain dan peristiwa opsi saham dicatat saat terjadi",
     "actionRequiresPositiveQuantity": "Tindakan {{ action }} memerlukan kuantitas positif",
     "actionRequiresPositivePrice": "Tindakan {{ action }} memerlukan harga positif",
     "actionRequiresTotalAmount": "Tindakan {{ action }} memerlukan jumlah total",

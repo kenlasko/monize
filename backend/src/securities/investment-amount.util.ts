@@ -66,6 +66,10 @@ export function deriveInvestmentTotal(input: InvestmentAmountInput): number {
       // The net: what the distribution paid, less its charges (INV-CHARGE-002).
       // A distribution may name no quantity, and then the price is the gross.
       return roundMoney((quantity || 1) * price - commission);
+    case InvestmentAction.MISC_EXPENSE:
+      // An other expense is its charge lines and nothing else: what left the
+      // cash account (`docs/specs/money-investment-activities.md`).
+      return roundMoney(commission);
     default:
       // ADD_SHARES / REMOVE_SHARES / SPLIT / REINVEST / the transfer legs move
       // shares without a cash total of their own.
@@ -76,7 +80,8 @@ export function deriveInvestmentTotal(input: InvestmentAmountInput): number {
 /**
  * Whether an action's total is a figure at all, rather than the constant zero
  * `deriveInvestmentTotal` returns for the share-only and no-cash actions. A
- * supplied total is only honoured for these.
+ * supplied total is only honoured for these, and not for an other expense,
+ * whose total is always its charges.
  */
 export function actionCarriesTotal(action: InvestmentAction | string): boolean {
   switch (baseInvestmentAction(action)) {
@@ -86,6 +91,7 @@ export function actionCarriesTotal(action: InvestmentAction | string): boolean {
     case InvestmentAction.INTEREST:
     case InvestmentAction.CAPITAL_GAIN:
     case InvestmentAction.RETURN_OF_CAPITAL:
+    case InvestmentAction.MISC_EXPENSE:
       return true;
     default:
       return false;
@@ -169,7 +175,12 @@ export function resolveInvestmentAmounts(
       ? null
       : Number(input.totalAmount);
 
-  if (supplied === null || !Number.isFinite(supplied)) {
+  if (
+    supplied === null ||
+    !Number.isFinite(supplied) ||
+    // Its total is its charges, whatever figure a caller sends beside them.
+    baseInvestmentAction(input.action) === InvestmentAction.MISC_EXPENSE
+  ) {
     return { totalAmount: deriveInvestmentTotal(input), price };
   }
   if (!actionCarriesTotal(input.action)) {
@@ -270,7 +281,10 @@ export function resolveEditedInvestmentAmounts(input: {
     totalChanged,
   };
 
-  if (totalChanged) {
+  if (
+    totalChanged &&
+    baseInvestmentAction(next.action) !== InvestmentAction.MISC_EXPENSE
+  ) {
     const amounts = resolveInvestmentAmounts({
       action: next.action,
       quantity: next.quantity,
@@ -288,6 +302,7 @@ export function resolveEditedInvestmentAmounts(input: {
   if (
     quantityChanged ||
     priceChanged ||
+    totalChanged ||
     // A different action puts the commission on the other side of the total,
     // so the row's figure is no longer the one it was stored with.
     next.action !== prior.action

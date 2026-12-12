@@ -695,6 +695,7 @@
     "fxRateUnavailable": "На {{ date }} курс обміну {{ from }} на {{ to }} недоступний. Введіть суму в {{ to }}, щоб провести її.",
     "investmentActionRequired": "Для запланованих інвестиційних операцій необхідна інвестиційна дія",
     "actionRequiresSecurity": "Дія {{ action }} вимагає цінного паперу",
+    "actionNotSchedulable": "Дію {{ action }} не можна запланувати: інші витрати та події за опціонами на акції записуються, коли вони відбуваються",
     "actionRequiresPositiveQuantity": "Дія {{ action }} вимагає позитивної кількості",
     "actionRequiresPositivePrice": "Дія {{ action }} вимагає позитивної ціни",
     "actionRequiresTotalAmount": "Дія {{ action }} вимагає загальну суму",

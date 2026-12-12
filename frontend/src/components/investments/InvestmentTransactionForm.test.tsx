@@ -292,7 +292,22 @@ describe('InvestmentTransactionForm', () => {
       expect(optionValues).toContain('REDEEM');
       // Money's Return of Capital activity (issue #1800).
       expect(optionValues).toContain('RETURN_OF_CAPITAL');
-      expect(optionValues.length).toBe(17);
+      // Money's remaining activities (issue #2975).
+      for (const action of [
+        'SHORT_SELL',
+        'BUY_TO_COVER',
+        'CAPITAL_GAIN_MEDIUM',
+        'REINVEST_CAPITAL_GAIN_MEDIUM',
+        'MISC_INCOME',
+        'MISC_EXPENSE',
+        'OPTION_GRANT',
+        'OPTION_VEST',
+        'OPTION_EXERCISE',
+        'OPTION_EXPIRE',
+      ]) {
+        expect(optionValues).toContain(action);
+      }
+      expect(optionValues.length).toBe(27);
     });
   });
 

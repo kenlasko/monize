@@ -1,4 +1,8 @@
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
+import {
+  MONEY2000_ACTION_BY_CODE,
+  MONEY2000_CASH_ONLY_ACTIONS,
+} from "./mny-money2000";
 
 /**
  * Microsoft Money 97-99 coded values.
@@ -106,17 +110,41 @@ export const MONEY99_ACTION = {
   OPTION_EXPIRE: 22,
 } as const;
 
-export const MONEY99_ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> =
+const MONEY99_MEASURED_ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> =
   new Map([
     [MONEY99_ACTION.BUY, InvestmentAction.BUY],
     [MONEY99_ACTION.SELL, InvestmentAction.SELL],
     [MONEY99_ACTION.INTEREST, InvestmentAction.INTEREST],
     [MONEY99_ACTION.DIVIDEND, InvestmentAction.DIVIDEND],
     [MONEY99_ACTION.REINVEST, InvestmentAction.REINVEST],
+    [MONEY99_ACTION.OTHER_INCOME, InvestmentAction.MISC_INCOME],
+    [MONEY99_ACTION.OTHER_EXPENSE, InvestmentAction.MISC_EXPENSE],
     [MONEY99_ACTION.CAPITAL_GAIN, InvestmentAction.CAPITAL_GAIN],
     [MONEY99_ACTION.ADD_SHARES, InvestmentAction.ADD_SHARES],
     [MONEY99_ACTION.REMOVE_SHARES, InvestmentAction.REMOVE_SHARES],
+    [MONEY99_ACTION.OPTION_GRANT, InvestmentAction.OPTION_GRANT],
+    [MONEY99_ACTION.OPTION_VEST, InvestmentAction.OPTION_VEST],
+    [MONEY99_ACTION.OPTION_EXPIRE, InvestmentAction.OPTION_EXPIRE],
   ]);
+
+/**
+ * Money 97-99 number their actions as Money 2000 and 2001 do: every code the
+ * Money 99 files show means what it means in the German Money 2000 file
+ * (`mny-money2000.ts`), `act` 14 aside, which the Spanish file names a capital
+ * gain and the German one Return of Capital. So a code only Money 2000 shows
+ * (a short sale, a medium-term gain, an option exercise, a share transfer) is
+ * read by its Money 2000 meaning and reported as inferred
+ * (`MONEY99_UNCONFIRMED_ACTIONS`); a measured Money 99 code keeps its own.
+ */
+export const MONEY99_ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> =
+  new Map([...MONEY2000_ACTION_BY_CODE, ...MONEY99_MEASURED_ACTION_BY_CODE]);
+
+/** The codes read by their Money 2000 meaning, which no Money 99 file shows. */
+export const MONEY99_UNCONFIRMED_ACTIONS: ReadonlySet<number> = new Set(
+  [...MONEY2000_ACTION_BY_CODE.keys()].filter(
+    (code) => !MONEY99_MEASURED_ACTION_BY_CODE.has(code),
+  ),
+);
 
 /** Codes whose amount is on `TRN.amt` alone, with no `TRN_INV` row. */
 export const MONEY99_CASH_ONLY_ACTIONS: ReadonlySet<number> = new Set([
@@ -125,16 +153,8 @@ export const MONEY99_CASH_ONLY_ACTIONS: ReadonlySet<number> = new Set([
   MONEY99_ACTION.OTHER_INCOME,
   MONEY99_ACTION.OTHER_EXPENSE,
   MONEY99_ACTION.CAPITAL_GAIN,
-]);
-
-/**
- * Other income and other expenses. Monize has no investment action for either,
- * so the reader imports the cash account's side of the pair as an ordinary
- * categorized transaction instead (`collapseMoney99CashPairs`).
- */
-export const MONEY99_CASH_PAIR_ACTIONS: ReadonlySet<number> = new Set([
-  MONEY99_ACTION.OTHER_INCOME,
-  MONEY99_ACTION.OTHER_EXPENSE,
+  // Measured in Money 2000 only, like the codes above.
+  ...MONEY2000_CASH_ONLY_ACTIONS,
 ]);
 
 /**

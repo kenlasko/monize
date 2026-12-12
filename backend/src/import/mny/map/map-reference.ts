@@ -532,6 +532,27 @@ function incomeByRoot(
 }
 
 /**
+ * The handles of Money's category roots (INCOME / EXPENSE, in the file's
+ * language), which `mapCategories` drops: they are structure, so a row filed
+ * under one carries no category Monize can hold. Money 2000 files every buy
+ * under the expense root and every share transfer under the income root.
+ */
+export function categoryRootHandles(
+  categories: readonly MnyCategory[],
+): ReadonlySet<number> {
+  return new Set(
+    categories
+      .filter(
+        (category) =>
+          category.handle !== null &&
+          category.level <= CATEGORY_ROOT_LEVEL &&
+          !isClassificationItem(category),
+      )
+      .map((category) => category.handle as number),
+  );
+}
+
+/**
  * Maps `CAT` onto Monize's two-level tree.
  *
  * Money's own INCOME and EXPENSE roots are structure, not categories, so they

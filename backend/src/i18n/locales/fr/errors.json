@@ -695,6 +695,7 @@
     "fxRateUnavailable": "Aucun taux de change n'est disponible de {{ from }} vers {{ to }} le {{ date }}. Saisissez le montant en {{ to }} pour l'enregistrer.",
     "investmentActionRequired": "Une action d'investissement est requise pour les transactions d'investissement récurrentes",
     "actionRequiresSecurity": "L'action {{ action }} nécessite un titre",
+    "actionNotSchedulable": "L'action {{ action }} ne peut pas être planifiée : les autres dépenses et les événements d'options sur actions sont enregistrés lorsqu'ils se produisent",
     "actionRequiresPositiveQuantity": "L'action {{ action }} nécessite une quantité positive",
     "actionRequiresPositivePrice": "L'action {{ action }} nécessite un prix positif",
     "actionRequiresTotalAmount": "L'action {{ action }} nécessite un montant total",

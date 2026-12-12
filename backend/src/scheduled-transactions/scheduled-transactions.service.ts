@@ -83,6 +83,7 @@ import {
 } from "../accounts/mortgage-type.util";
 import {
   SECURITY_REQUIRED_ACTIONS,
+  UNSCHEDULABLE_ACTIONS,
   QUANTITY_PRICE_ACTIONS,
   QUANTITY_ONLY_ACTIONS,
   AMOUNT_ONLY_ACTIONS,
@@ -1705,6 +1706,15 @@ export class ScheduledTransactionsService {
         tr(
           "errors.scheduled.investmentActionRequired",
           "Investment action is required for scheduled investment transactions",
+        ),
+      );
+    }
+    if (UNSCHEDULABLE_ACTIONS.has(action)) {
+      throw new BadRequestException(
+        tr(
+          "errors.scheduled.actionNotSchedulable",
+          `Action ${action} cannot be scheduled`,
+          { action },
         ),
       );
     }

@@ -49,6 +49,7 @@ import {
   resolveFxRate,
 } from "../common/time-series/fx-rate-resolver";
 import {
+  actionsWithBase,
   baseInvestmentAction,
   CASH_INCOME_ACTIONS,
   INVESTMENT_REPLAY_ORDER,
@@ -885,7 +886,7 @@ export class PortfolioCalculationService {
     }[] = await withScopedDb(this.dataSource, async (m) =>
       m.query(
         `SELECT account_id,
-                COALESCE(SUM(CASE WHEN action = 'BUY' THEN total_amount * exchange_rate ELSE 0 END), 0) as buys,
+                COALESCE(SUM(CASE WHEN action = ANY($6) THEN total_amount * exchange_rate ELSE 0 END), 0) as buys,
                 COALESCE(SUM(CASE WHEN action = ANY($3) THEN total_amount * exchange_rate ELSE 0 END), 0) as sells,
                 COALESCE(SUM(CASE WHEN action = ANY($4) THEN total_amount * exchange_rate ELSE 0 END), 0) as income
          FROM investment_transactions
@@ -902,13 +903,18 @@ export class PortfolioCalculationService {
           // a future refinement cannot fall out of this aggregate silently.
           // A return of capital is capital coming back out, as a sale's
           // proceeds are: it is cash in the sleeve that no deposit put there.
-          [
+          actionsWithBase([
             InvestmentAction.SELL,
-            InvestmentAction.REDEEM,
             InvestmentAction.RETURN_OF_CAPITAL,
-          ],
+          ]),
           CASH_INCOME_ACTIONS,
           await userTodayYMD(m, userId),
+          // A purchase, a cover included, and an other expense: cash the
+          // holding cost, as a commission is, not cash taken out of the sleeve.
+          actionsWithBase([
+            InvestmentAction.BUY,
+            InvestmentAction.MISC_EXPENSE,
+          ]),
         ],
       ),
     );
@@ -959,7 +965,7 @@ export class PortfolioCalculationService {
                   AS settlement_currency,
                 it.exchange_rate::text AS exchange_rate,
                 COALESCE(SUM(CASE
-                  WHEN it.action = 'BUY' THEN it.total_amount
+                  WHEN it.action = ANY($7) THEN it.total_amount
                   WHEN it.action = ANY($3) OR it.action = ANY($4) THEN -it.total_amount
                   ELSE 0
                 END), 0) AS flow
@@ -979,15 +985,18 @@ export class PortfolioCalculationService {
           userId,
           [...accountIds],
           // The same lists `computeInvestmentFlows` sums.
-          [
+          actionsWithBase([
             InvestmentAction.SELL,
-            InvestmentAction.REDEEM,
             InvestmentAction.RETURN_OF_CAPITAL,
-          ],
+          ]),
           CASH_INCOME_ACTIONS,
           // Only a brokerage settles in its linked cash account.
           AccountSubType.INVESTMENT_BROKERAGE,
           today,
+          actionsWithBase([
+            InvestmentAction.BUY,
+            InvestmentAction.MISC_EXPENSE,
+          ]),
         ],
       );
       for (const accountId of accountIds) result.set(accountId, 0);
@@ -2056,6 +2065,39 @@ export class PortfolioCalculationService {
           switch (baseInvestmentAction(tx.action)) {
             case InvestmentAction.BUY:
             case InvestmentAction.REINVEST:
+              // A cover of a short (spec money-investment-activities 2.1): its
+              // cost is money the period spent, as a purchase's is, and the
+              // gain it realizes is the credit relieved less that cost. Units
+              // bought beyond the short are an ordinary acquisition.
+              if (step.coverCost !== undefined) {
+                addAcquired(flows, step.coverCost);
+                addAcquired(flowsRep, stepRep?.coverCost);
+                if (step.acquired !== undefined) {
+                  addAcquired(flows, step.acquired);
+                  addAcquired(flowsRep, stepRep?.acquired);
+                }
+                const cover = step.disposal;
+                if (cover) {
+                  if (cover.realizedGain === null) {
+                    flows.realizedKnown = false;
+                  } else {
+                    flows.realized.addConverted(cover.realizedGain);
+                    flows.knownRealized.addConverted(cover.realizedGain);
+                  }
+                  const gain = disposalInReporting(
+                    cover,
+                    stepRep?.disposal,
+                  ).realizedGain;
+                  if (gain === null) {
+                    flowsRep.realizedKnown = false;
+                    if (cover.realizedGain !== null) lacksReplayRate();
+                  } else {
+                    flowsRep.realized.addConverted(gain);
+                    flowsRep.knownRealized.addConverted(gain);
+                  }
+                }
+                break;
+              }
               // Commission included: it is money the period spent acquiring,
               // so leaving it out of `buys` also inflated the period's
               // capital gain by the same amount it understated the basis.
@@ -2083,6 +2125,19 @@ export class PortfolioCalculationService {
               // A return of capital is capital coming back out, so it nets
               // against the value change as a sale's proceeds do, and only
               // what exceeds the basis is realized.
+              // A short sale's proceeds for the units it sold short arrived in
+              // cash but realized nothing: a flow, held against the short
+              // until it is covered.
+              if (step.shortProceeds !== undefined) {
+                if (step.shortProceeds === null) flows.flowsComplete = false;
+                else flows.sells.addConverted(step.shortProceeds);
+                if (stepRep?.shortProceeds == null) {
+                  flowsRep.flowsComplete = false;
+                  if (step.shortProceeds !== null) lacksReplayRate();
+                } else {
+                  flowsRep.sells.addConverted(stepRep.shortProceeds);
+                }
+              }
               const disposal = step.disposal;
               if (!disposal) break;
               if (disposal.proceeds === null) flows.flowsComplete = false;

@@ -695,6 +695,7 @@
     "fxRateUnavailable": "{{ date }} 沒有從 {{ from }} 到 {{ to }} 的可用匯率。請以 {{ to }} 輸入金額後再過帳。",
     "investmentActionRequired": "定期投資交易需要投資操作",
     "actionRequiresSecurity": "操作 {{ action }} 需要證券",
+    "actionNotSchedulable": "無法排程動作 {{ action }}：其他費用與認股權事件在發生時記錄",
     "actionRequiresPositiveQuantity": "操作 {{ action }} 需要正數數量",
     "actionRequiresPositivePrice": "操作 {{ action }} 需要正數價格",
     "actionRequiresTotalAmount": "操作 {{ action }} 需要總金額",
