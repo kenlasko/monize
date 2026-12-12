@@ -1,6 +1,20 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@/test/render';
 import { CategoryForm } from './CategoryForm';
+import { categoryGroupsApi } from '@/lib/category-groups';
+import { taxFormsApi } from '@/lib/tax-forms';
+import toast from 'react-hot-toast';
+
+vi.mock('@/lib/category-groups', () => ({
+  // Pending by default so a mount does not update state after a sync test ends.
+  categoryGroupsApi: { getAll: vi.fn(() => new Promise(() => {})), create: vi.fn() },
+}));
+vi.mock('@/lib/tax-forms', () => ({
+  taxFormsApi: { getAll: vi.fn(() => new Promise(() => {})), create: vi.fn(), createLine: vi.fn() },
+}));
+vi.mock('react-hot-toast', () => ({
+  default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
+}));
 
 // jsdom does not implement scrollIntoView, which the Combobox calls when its
 // dropdown opens with a selected or highlighted option.
@@ -346,6 +360,167 @@ describe('CategoryForm automatic sign', () => {
       );
       expect(typeSelect().value).toBe('transfer');
       expect(typeSelect()).toBeDisabled();
+    });
+  });
+
+  describe('abbreviation, group, mark and tax', () => {
+    const forms = [
+      {
+        id: 'f1', name: 'Schedule A', description: null, jurisdiction: null, externalRef: null,
+        createdAt: '', categoryCount: 0,
+        lines: [
+          { id: 'l1', taxFormId: 'f1', lineNumber: '11', name: 'Charity', externalRef: null, createdAt: '', categoryCount: 0 },
+        ],
+      },
+      {
+        id: 'f2', name: 'T1 General', description: null, jurisdiction: null, externalRef: null,
+        createdAt: '', categoryCount: 0,
+        lines: [
+          { id: 'l2', taxFormId: 'f2', lineNumber: '20800', name: 'RRSP', externalRef: null, createdAt: '', categoryCount: 0 },
+        ],
+      },
+    ];
+    const submitButton = () => screen.getByText('Update Category');
+    const base = (extra: any = {}) =>
+      ({ id: 'c1', name: 'Food', parentId: null, categoryType: 'expense' as const, description: '', ...extra }) as any;
+    const lastSubmit = (fn: any) => fn.mock.calls[fn.mock.calls.length - 1][0];
+
+    beforeEach(() => {
+      vi.mocked(taxFormsApi.getAll).mockResolvedValue(forms as any);
+      vi.mocked(categoryGroupsApi.getAll).mockResolvedValue([] as any);
+    });
+
+    const renderEdit = async (category: any, cats: any[] = [category], onSubmit: any = vi.fn().mockResolvedValue(undefined)) => {
+      await act(async () => {
+        render(<CategoryForm category={category} categories={cats} onSubmit={onSubmit} onCancel={onCancel} />);
+      });
+      return onSubmit;
+    };
+    const markValues = () =>
+      Array.from((screen.getByLabelText('Mark as (budgeting and trending)') as HTMLSelectElement).options).map((o) => o.value);
+
+    it('offers marks that follow the category type and clears one that no longer fits', async () => {
+      const onSubmit = await renderEdit(base({ budgetMark: 'NEED' }));
+      expect(markValues()).toEqual(['', 'NEED', 'WANT', 'SAVING']);
+      expect(screen.getByText('Necessary')).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'income' } });
+      });
+      expect(markValues()).toEqual(['', 'REGULAR_INCOME', 'IRREGULAR_INCOME']);
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit).budgetMark).toBeNull();
+    });
+
+    it('greys out the tax fields on untick but keeps their values', async () => {
+      const onSubmit = await renderEdit(
+        base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50, taxFormId: 'f1', taxFormLineId: 'l1', taxFormCopy: '2' }),
+      );
+      const treatment = screen.getByLabelText('Tax treatment') as HTMLSelectElement;
+      expect(treatment).not.toBeDisabled();
+      await act(async () => { fireEvent.click(screen.getByLabelText('Include on tax reports')); });
+      expect(treatment).toBeDisabled();
+      expect(screen.getByLabelText('Form copy')).toBeDisabled();
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit)).toMatchObject({
+        taxInclude: false, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50,
+        taxFormId: 'f1', taxFormLineId: 'l1', taxFormCopy: '2',
+      });
+    });
+
+    it('shows the percentage only for DEDUCTIBLE and CREDIT', async () => {
+      await renderEdit(base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE' }));
+      const treatment = screen.getByLabelText('Tax treatment');
+      expect(screen.getByLabelText('Percentage (%)')).toBeInTheDocument();
+      await act(async () => { fireEvent.change(treatment, { target: { value: 'CREDIT' } }); });
+      expect(screen.getByLabelText('Percentage (%)')).toBeInTheDocument();
+      await act(async () => { fireEvent.change(treatment, { target: { value: 'TAX_PAID' } }); });
+      expect(screen.queryByLabelText('Percentage (%)')).not.toBeInTheDocument();
+    });
+
+    it('lists only the chosen form\'s lines and clears the line when the form changes', async () => {
+      const onSubmit = await renderEdit(
+        base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxFormId: 'f1', taxFormLineId: 'l1' }),
+      );
+      const lineInput = screen.getByPlaceholderText('Search lines, or type a new line');
+      await act(async () => { fireEvent.focus(lineInput); });
+      expect(screen.getByText('11 Charity')).toBeInTheDocument();
+      expect(screen.queryByText('20800 RRSP')).not.toBeInTheDocument();
+
+      const formInput = screen.getByPlaceholderText('Search forms and lines, or type a new form');
+      await act(async () => { fireEvent.focus(formInput); });
+      await act(async () => { fireEvent.click(screen.getByText('T1 General')); });
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit)).toMatchObject({ taxFormId: 'f2', taxFormLineId: null });
+    });
+
+    it('finds a form by one of its line names', async () => {
+      await renderEdit(base({ taxInclude: true }));
+      const formInput = screen.getByPlaceholderText('Search forms and lines, or type a new form');
+      await act(async () => { fireEvent.focus(formInput); });
+      await new Promise((r) => setTimeout(r, 150));
+      await act(async () => { fireEvent.change(formInput, { target: { value: 'RRSP' } }); });
+      expect(screen.getByText('T1 General')).toBeInTheDocument();
+      expect(screen.queryByText('Schedule A')).not.toBeInTheDocument();
+    });
+
+    it('creates a group, a form and a line inline', async () => {
+      vi.mocked(categoryGroupsApi.create).mockResolvedValue({ id: 'g9', name: 'Home', description: null, createdAt: '', categoryCount: 0 });
+      vi.mocked(taxFormsApi.create).mockResolvedValue({ ...forms[0], id: 'f9', name: 'Form 9', lines: [] } as any);
+      vi.mocked(taxFormsApi.createLine).mockResolvedValue({ id: 'l9', taxFormId: 'f9', lineNumber: null, name: 'Line 9', externalRef: null, createdAt: '', categoryCount: 0 });
+      const onSubmit = await renderEdit(base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE' }));
+
+      const create = async (placeholder: string, text: string) => {
+        const input = screen.getByPlaceholderText(placeholder);
+        await act(async () => { fireEvent.focus(input); });
+        await new Promise((r) => setTimeout(r, 150));
+        await act(async () => { fireEvent.change(input, { target: { value: text } }); });
+        await act(async () => { fireEvent.click(screen.getByText(`Create "${text}"`)); });
+      };
+      await create('No group', 'Home');
+      await create('Search forms and lines, or type a new form', 'Form 9');
+      await create('Search lines, or type a new line', 'Line 9');
+
+      expect(categoryGroupsApi.create).toHaveBeenCalledWith({ name: 'Home' });
+      expect(taxFormsApi.create).toHaveBeenCalledWith({ name: 'Form 9' });
+      expect(taxFormsApi.createLine).toHaveBeenCalledWith('f9', { name: 'Line 9' });
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit)).toMatchObject({ categoryGroupId: 'g9', taxFormId: 'f9', taxFormLineId: 'l9' });
+    });
+
+    it('shows the inherited group and mark when the parent has them', async () => {
+      const parent = base({ id: 'p1', name: 'Home', effectiveCategoryGroupName: 'Housing', effectiveBudgetMark: 'NEED' });
+      const child = base({ id: 'c2', name: 'Rent', parentId: 'p1' });
+      await renderEdit(child, [parent, child]);
+      expect(screen.getByText('Inherited from parent: Housing')).toBeInTheDocument();
+      expect(screen.getByText('Inherited from parent: Necessary')).toBeInTheDocument();
+    });
+
+    it('offers "apply to subcategories" only on a parent and sends the flag', async () => {
+      const parent = base({ id: 'p1', name: 'Home', taxInclude: true });
+      const kids = [base({ id: 'k1', name: 'Rent', parentId: 'p1' }), base({ id: 'k2', name: 'Fix', parentId: 'p1' })];
+      const onSubmit = vi.fn().mockResolvedValue({ taxAppliedToDescendants: { changed: 2, skippedCategoryIds: [] } });
+      await renderEdit(parent, [parent, ...kids], onSubmit);
+      await act(async () => { fireEvent.click(screen.getByLabelText('Apply to 2 subcategories')); });
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit).applyTaxToDescendants).toBe(true);
+      expect(toast.success).toHaveBeenCalledWith('Tax settings applied to 2 subcategories');
+    });
+
+    it('hides "apply to subcategories" without children and omits the flag', async () => {
+      const onSubmit = await renderEdit(base());
+      expect(screen.queryByLabelText(/Apply to/)).not.toBeInTheDocument();
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit)).not.toHaveProperty('applyTaxToDescendants');
+    });
+
+    it('shows a duplicate abbreviation refusal on the field', async () => {
+      const conflict = Object.assign(new Error('conflict'), {
+        response: { status: 409, data: { message: 'The abbreviation "gr" is already used by Groceries' } },
+      });
+      const onSubmit = vi.fn().mockRejectedValue(conflict);
+      await renderEdit(base({ abbreviation: 'gr' }), [base()], onSubmit);
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(await screen.findByText('The abbreviation "gr" is already used by Groceries')).toBeInTheDocument();
     });
   });
 });

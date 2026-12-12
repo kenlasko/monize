@@ -89,7 +89,34 @@
       "purple": "Purple",
       "pink": "Pink",
       "grey": "Grey"
-    }
+    },
+    "abbreviationLabel": "Abbreviation (optional)",
+    "abbreviationHelp": "A short unique code you can type in quick-add instead of the full name.",
+    "groupLabel": "Category group",
+    "groupPlaceholder": "No group",
+    "groupInheritedFrom": "Inherited from parent: {name}",
+    "groupLoadFailed": "Failed to load category groups",
+    "groupCreateFailed": "Failed to create the group",
+    "markLabel": "Mark as (budgeting and trending)",
+    "markNone": "Not marked",
+    "markInherit": "Inherit from parent",
+    "markInheritedFrom": "Inherited from parent: {mark}",
+    "taxHeading": "Tax",
+    "taxIncludeLabel": "Include on tax reports",
+    "taxTreatmentLabel": "Tax treatment",
+    "taxTreatmentNone": "Not set",
+    "taxPercentageLabel": "Percentage (%)",
+    "taxFormLabel": "Tax form",
+    "taxFormPlaceholder": "Search forms and lines, or type a new form",
+    "taxLineLabel": "Form line",
+    "taxLinePlaceholder": "Search lines, or type a new line",
+    "taxCopyLabel": "Form copy",
+    "taxCopyPlaceholder": "For example 2, or Rental: Main St",
+    "taxApplyToSubcategories": "{count, plural, one {Apply to # subcategory} other {Apply to # subcategories}}",
+    "taxAppliedCount": "{count, plural, =0 {No subcategory needed a change} one {Tax settings applied to # subcategory} other {Tax settings applied to # subcategories}}",
+    "taxFormLoadFailed": "Failed to load tax forms",
+    "taxFormCreateFailed": "Failed to create the tax form",
+    "taxLineCreateFailed": "Failed to create the form line"
   },
   "list": {
     "emptyHeading": "No categories found",
@@ -138,7 +165,8 @@
     "cannotUndo": "This action cannot be undone."
   },
   "validation": {
-    "nameRequired": "Category name is required"
+    "nameRequired": "Category name is required",
+    "percentageRange": "Enter a percentage between 0.01 and 100"
   },
   "groups": {
     "title": "Manage category groups",
@@ -167,5 +195,12 @@
     "validation": {
       "nameRequired": "A group name is required"
     }
+  },
+  "marks": {
+    "NEED": "Necessary",
+    "WANT": "Discretionary",
+    "SAVING": "Savings",
+    "REGULAR_INCOME": "Regular income",
+    "IRREGULAR_INCOME": "Irregular income"
   }
 }

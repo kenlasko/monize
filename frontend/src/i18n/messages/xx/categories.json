@@ -89,7 +89,34 @@
       "purple": "[XX-Purple-XX]",
       "pink": "[XX-Pink-XX]",
       "grey": "[XX-Grey-XX]"
-    }
+    },
+    "abbreviationLabel": "[XX-Abbreviation (optional)-XX]",
+    "abbreviationHelp": "[XX-A short unique code you can type in quick-add instead of the full name.-XX]",
+    "groupLabel": "[XX-Category group-XX]",
+    "groupPlaceholder": "[XX-No group-XX]",
+    "groupInheritedFrom": "[XX-Inherited from parent: {name}-XX]",
+    "groupLoadFailed": "[XX-Failed to load category groups-XX]",
+    "groupCreateFailed": "[XX-Failed to create the group-XX]",
+    "markLabel": "[XX-Mark as (budgeting and trending)-XX]",
+    "markNone": "[XX-Not marked-XX]",
+    "markInherit": "[XX-Inherit from parent-XX]",
+    "markInheritedFrom": "[XX-Inherited from parent: {mark}-XX]",
+    "taxHeading": "[XX-Tax-XX]",
+    "taxIncludeLabel": "[XX-Include on tax reports-XX]",
+    "taxTreatmentLabel": "[XX-Tax treatment-XX]",
+    "taxTreatmentNone": "[XX-Not set-XX]",
+    "taxPercentageLabel": "[XX-Percentage (%)-XX]",
+    "taxFormLabel": "[XX-Tax form-XX]",
+    "taxFormPlaceholder": "[XX-Search forms and lines, or type a new form-XX]",
+    "taxLineLabel": "[XX-Form line-XX]",
+    "taxLinePlaceholder": "[XX-Search lines, or type a new line-XX]",
+    "taxCopyLabel": "[XX-Form copy-XX]",
+    "taxCopyPlaceholder": "[XX-For example 2, or Rental: Main St-XX]",
+    "taxApplyToSubcategories": "[XX-{count, plural, one {Apply to # subcategory} other {Apply to # subcategories}}-XX]",
+    "taxAppliedCount": "[XX-{count, plural, =0 {No subcategory needed a change} one {Tax settings applied to # subcategory} other {Tax settings applied to # subcategories}}-XX]",
+    "taxFormLoadFailed": "[XX-Failed to load tax forms-XX]",
+    "taxFormCreateFailed": "[XX-Failed to create the tax form-XX]",
+    "taxLineCreateFailed": "[XX-Failed to create the form line-XX]"
   },
   "list": {
     "emptyHeading": "[XX-No categories found-XX]",
@@ -138,7 +165,8 @@
     "cannotUndo": "[XX-This action cannot be undone.-XX]"
   },
   "validation": {
-    "nameRequired": "[XX-Category name is required-XX]"
+    "nameRequired": "[XX-Category name is required-XX]",
+    "percentageRange": "[XX-Enter a percentage between 0.01 and 100-XX]"
   },
   "groups": {
     "title": "[XX-Manage category groups-XX]",
@@ -167,5 +195,12 @@
     "validation": {
       "nameRequired": "[XX-A group name is required-XX]"
     }
+  },
+  "marks": {
+    "NEED": "[XX-Necessary-XX]",
+    "WANT": "[XX-Discretionary-XX]",
+    "SAVING": "[XX-Savings-XX]",
+    "REGULAR_INCOME": "[XX-Regular income-XX]",
+    "IRREGULAR_INCOME": "[XX-Irregular income-XX]"
   }
 }

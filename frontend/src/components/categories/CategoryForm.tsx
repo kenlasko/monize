@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, MutableRefObject } from 'react';
 import { useTranslations } from 'next-intl';
+import toast from 'react-hot-toast';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { useForm, useWatch } from 'react-hook-form';
 import '@/lib/zodConfig';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Input } from '@/components/ui/Input';
 import { Combobox } from '@/components/ui/Combobox';
 import { IconPicker } from '@/components/ui/IconPicker';
@@ -14,27 +14,24 @@ import { Select } from '@/components/ui/Select';
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { FormActions } from '@/components/ui/FormActions';
-import { Category } from '@/types/category';
-import { CATEGORY_TYPES, type CategoryType, categoryTypeOf } from '@/lib/category-type';
+import { Category, BudgetMark, TaxTreatment } from '@/types/category';
+import {
+  buildCategorySchema,
+  toSubmitData,
+  type CategoryFormData,
+  type CategorySubmitData,
+} from '@/components/categories/categoryFormSchema';
+import { BUDGET_MARKS_BY_TYPE, TAX_TREATMENTS_BY_TYPE } from '@/lib/category-tax';
+import { CategoryGroupSelect } from '@/components/categories/CategoryGroupSelect';
+import { CategoryTaxFields } from '@/components/categories/CategoryTaxFields';
+import { type CategoryType, categoryTypeOf } from '@/lib/category-type';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
-
-const buildCategorySchema = (t: (key: string) => string) => z.object({
-  name: z.string().min(1, t('validation.nameRequired')).max(255),
-  parentId: z.string().optional(),
-  description: z.string().optional(),
-  color: z.string().optional(),
-  icon: z.string().optional(),
-  type: z.enum(CATEGORY_TYPES),
-  // null = no explicit choice, inherit the nearest ancestor's (a root behaves as on).
-  autoSign: z.boolean().nullable(),
-});
-
-type CategoryFormData = z.infer<ReturnType<typeof buildCategorySchema>>;
 
 interface CategoryFormProps {
   category?: Category;
   categories: Category[];
-  onSubmit: (data: CategoryFormData) => Promise<void>;
+  /** May resolve the saved category; its `taxAppliedToDescendants` count is toasted. */
+  onSubmit: (data: CategorySubmitData) => Promise<unknown>;
   onCancel: () => void;
   onDirtyChange?: (isDirty: boolean) => void;
   submitRef?: MutableRefObject<(() => void) | null>;
@@ -54,13 +51,7 @@ const colourPalette = [
 
 export function CategoryForm({ category, categories, onSubmit, onCancel, onDirtyChange, submitRef }: CategoryFormProps) {
   const t = useTranslations('categories');
-  const {
-    register,
-    handleSubmit,
-    control,
-    setValue,
-    formState: { errors, isSubmitting, isDirty },
-  } = useForm<CategoryFormData>({
+  const form = useForm<CategoryFormData>({
     resolver: zodResolver(buildCategorySchema(t)),
     defaultValues: category
       ? {
@@ -71,17 +62,71 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           icon: category.icon || '',
           type: categoryTypeOf(category),
           autoSign: category.autoSign ?? null,
+          abbreviation: category.abbreviation || '',
+          categoryGroupId: category.categoryGroupId || '',
+          budgetMark: category.budgetMark || '',
+          taxInclude: category.taxInclude ?? false,
+          taxTreatment: category.taxTreatment || '',
+          taxPercentage: category.taxPercentage != null ? String(category.taxPercentage) : '',
+          taxFormId: category.taxFormId || '',
+          taxFormLineId: category.taxFormLineId || '',
+          taxFormCopy: category.taxFormCopy || '',
+          applyTaxToDescendants: false,
         }
       : {
           parentId: '',
           type: 'expense' as const,
           autoSign: null,
+          abbreviation: '',
+          categoryGroupId: '',
+          budgetMark: '',
+          taxInclude: false,
+          taxTreatment: '',
+          taxPercentage: '',
+          taxFormId: '',
+          taxFormLineId: '',
+          taxFormCopy: '',
+          applyTaxToDescendants: false,
         },
   });
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    setError,
+    formState: { errors, isSubmitting, isDirty },
+  } = form;
+
+  // Saves, then reports how many subcategories "apply to" changed. A refused
+  // duplicate abbreviation (409) is shown on its field and handled there; any
+  // other error propagates so the page keeps the form open.
+  const submit = async (values: CategoryFormData) => {
+    const data = toSubmitData(values);
+    try {
+      const saved = await onSubmit(data);
+      const applied = (saved as { taxAppliedToDescendants?: { changed: number } } | undefined)
+        ?.taxAppliedToDescendants;
+      if (applied) toast.success(t('form.taxAppliedCount', { count: applied.changed }));
+    } catch (error) {
+      const err = error as { response?: { status?: number; data?: { message?: unknown } } };
+      const message = err?.response?.data?.message;
+      if (
+        data.abbreviation &&
+        err?.response?.status === 409 &&
+        typeof message === 'string' &&
+        message.includes(`"${data.abbreviation}"`)
+      ) {
+        setError('abbreviation', { type: 'server', message });
+        return;
+      }
+      throw error;
+    }
+  };
 
   useFormDirtyNotify(isDirty, onDirtyChange);
 
-  useFormSubmitRef(submitRef, handleSubmit, onSubmit);
+  useFormSubmitRef(submitRef, handleSubmit, submit);
 
   const watchedColor = useWatch({ control, name: 'color' });
   const watchedIcon = useWatch({ control, name: 'icon' });
@@ -101,6 +146,20 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
       }
     }
   }, [watchedParentId, categories, setValue]);
+
+  // A mark or treatment the new type does not take is cleared (CT-1).
+  const watchedMark = useWatch({ control, name: 'budgetMark' });
+  const watchedTreatment = useWatch({ control, name: 'taxTreatment' });
+  const watchedGroupId = useWatch({ control, name: 'categoryGroupId' });
+  useEffect(() => {
+    if (watchedMark && !BUDGET_MARKS_BY_TYPE[watchedType].includes(watchedMark as BudgetMark)) {
+      setValue('budgetMark', '', { shouldDirty: true });
+    }
+    if (watchedTreatment && !TAX_TREATMENTS_BY_TYPE[watchedType].includes(watchedTreatment as TaxTreatment)) {
+      setValue('taxTreatment', '', { shouldDirty: true });
+      setValue('taxPercentage', '', { shouldDirty: true });
+    }
+  }, [watchedType, watchedMark, watchedTreatment, setValue]);
 
   // Check if a parent is selected (type should be locked)
   const hasParent = !!watchedParentId;
@@ -173,6 +232,27 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
       ? (hasParent ? '' : 'true')
       : String(watchedAutoSign);
 
+  const markOptions = [
+    { value: '', label: hasParent ? t('form.markInherit') : t('form.markNone') },
+    ...BUDGET_MARKS_BY_TYPE[watchedType].map((value) => ({ value, label: t(`marks.${value}`) })),
+  ];
+
+  // Every descendant "apply to" would reach.
+  const descendantCount = useMemo(() => {
+    if (!category) return 0;
+    const seen = new Set<string>();
+    const walk = (id: string) => {
+      for (const c of categories) {
+        if (c.parentId === id && !seen.has(c.id)) {
+          seen.add(c.id);
+          walk(c.id);
+        }
+      }
+    };
+    walk(category.id);
+    return seen.size;
+  }, [category, categories]);
+
   const typeOptions = [
     { value: 'expense', label: t('form.typeExpense') },
     { value: 'income', label: t('form.typeIncome') },
@@ -180,7 +260,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
   ];
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit(submit)} className="space-y-4">
       <Input
         label={t('form.nameLabel')}
         error={errors.name?.message}
@@ -332,6 +412,39 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
         error={errors.description?.message}
         {...register('description')}
       />
+
+      <CategoryGroupSelect
+        value={watchedGroupId}
+        onChange={(id) => setValue('categoryGroupId', id, { shouldDirty: true })}
+        initialName={category?.categoryGroupId ? category.effectiveCategoryGroupName ?? undefined : undefined}
+        inheritedName={parentCategory?.effectiveCategoryGroupName}
+      />
+
+      <div>
+        <Input
+          label={t('form.abbreviationLabel')}
+          maxLength={20}
+          error={errors.abbreviation?.message}
+          {...register('abbreviation')}
+        />
+        <p className="mt-1 text-xs text-gray-500">{t('form.abbreviationHelp')}</p>
+      </div>
+
+      <div>
+        <Select
+          label={t('form.markLabel')}
+          options={markOptions}
+          value={watchedMark}
+          onChange={(e) => setValue('budgetMark', e.target.value, { shouldDirty: true })}
+        />
+        {!watchedMark && parentCategory?.effectiveBudgetMark && (
+          <p className="mt-1 text-xs text-gray-500">
+            {t('form.markInheritedFrom', { mark: t(`marks.${parentCategory.effectiveBudgetMark}`) })}
+          </p>
+        )}
+      </div>
+
+      <CategoryTaxFields form={form} type={watchedType} descendantCount={descendantCount} />
 
       <FormActions onCancel={onCancel} submitLabel={category ? t('form.submitUpdate') : t('form.submitCreate')} isSubmitting={isSubmitting} />
     </form>

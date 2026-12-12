@@ -81,6 +81,14 @@ The **Icon** field opens a picker of more than 2,000 icons. Before you type anyt
 
 Click **Edit** on a category's row, or **Edit** on its detail page, to change any of the fields above, then click **Update Category**. Changing a top-level category's type changes the type of all of its subcategories too. A category's type cannot be changed, nor the category moved under a parent of another type, while a transaction, a scheduled transaction or a setting (a payee's default, an asset account's category, a loan's interest category) holds it or one of its subcategories and would no longer fit; Monize refuses and nothing changes. A category cannot be moved under itself or under one of its own subcategories.
 
+The form also holds the fields below the category's colour, icon and description:
+
+- **Abbreviation** is an optional short code, unique among your categories, that you can type in quick-add in place of the full name. If another category already uses it, Monize shows that message under the field and saves nothing.
+- **Category group** is a searchable list of your [groups](#category-groups). Type a name that does not exist and choose **Create "name"** to add the group on the spot. A subcategory with no group of its own takes its parent's, and the form names it under the field.
+- **Mark as (budgeting and trending)** says what the category is for: **Necessary**, **Discretionary** or **Savings** for an expense or transfer category, **Regular income** or **Irregular income** for an income category. Leave it blank to inherit the parent's mark, which the form shows. Changing the type clears a mark that no longer fits.
+- **Tax** holds the category's tax settings. Tick **Include on tax reports** to use them; unticking greys the fields out but keeps what you entered. **Tax treatment** offers only the choices that fit the type (for example Taxable income for an income category, Deductible, Credit or Tax paid for an expense), and **Percentage** appears for Deductible and Credit only. **Tax form** searches your forms by form name, line name or line number, and creates a new form from what you type. **Form line** lists only the chosen form's lines and can create one the same way; changing the form clears the line. **Form copy** names which copy of the form the category belongs to, such as `2` or `Rental: Main St`.
+- On a category that has subcategories, **Apply to N subcategories** copies the tax settings to all of them when you save, skipping any whose type the treatment does not fit, and a message tells you how many changed.
+
 ![The Edit Category dialog for a subcategory, with its type, colour and automatic sign inherited from its parent](images/categories-edit-dialog.png)
 
 #### Deleting a Category
