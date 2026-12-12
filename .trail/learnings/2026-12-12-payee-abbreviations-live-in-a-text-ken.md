@@ -3,7 +3,7 @@ title: "Payee abbreviations live in a text array on payees, and one database tri
 author: Ken
 date: 2026-12-12
 branch: feat/payee-abbreviations
-cost: { minutes: 50, tokens: 406239 }
+cost: { minutes: 132, tokens: 784667 }
 id: l-79d341b5
 scope: repo
 status: active
@@ -16,6 +16,9 @@ touches:
   - docs/specs/payee-abbreviations.md
   - backend/test/integration/payee-abbreviations.integration.spec.ts
   - database/migrations/20261212195446_payee_abbreviations.sql
+  - backend/src/action-history/action-history.service.spec.ts
+  - backend/src/action-history/action-history.service.ts
+  - backend/src/payees/payees.service.spec.ts
 ---
 
 ## Decided
@@ -33,3 +36,6 @@ touches:
 - The integration harness installs every migration containing `RETURNS TRIGGER`, so the trigger is live in integration tests without registration.
 
 In the code: database/migrations/20261212195446_payee_abbreviations.sql, backend/src/common/abbreviation-namespace.ts, backend/src/payees/payee-abbreviations.util.ts, docs/specs/payee-abbreviations.md, backend/test/integration/payee-abbreviations.integration.spec.ts
+The frontend layer has no prettier dependency or config; only eslint formats it. `npx prettier --write` from frontend/ silently downloads a current Prettier and rewrites files with its defaults (double quotes, wrapped imports), turning a three-line edit of transactions/page.tsx into a 2000-line diff. Formatting there is eslint --fix only.
+
+In the code: backend/package.json has prettier (and `npm run format`); frontend/package.json has none. The pre-commit hook runs prettier only where lint-staged configures it.
