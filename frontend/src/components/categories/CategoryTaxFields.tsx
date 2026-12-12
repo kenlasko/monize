@@ -206,31 +206,33 @@ export function CategoryTaxFields({
           )}
         </div>
 
-        <Combobox
-          label={t("taxFormLabel")}
-          placeholder={t("taxFormPlaceholder")}
-          options={formOptions}
-          value={formId ?? ""}
-          initialDisplayValue={initialFormName}
-          onChange={handleFormChange}
-          onCreateNew={handleCreateForm}
-          disabled={disabled}
-          allowCustomValue
-          valueIsId
-        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Combobox
+            label={t("taxFormLabel")}
+            placeholder={t("taxFormPlaceholder")}
+            options={formOptions}
+            value={formId ?? ""}
+            initialDisplayValue={initialFormName}
+            onChange={handleFormChange}
+            onCreateNew={handleCreateForm}
+            disabled={disabled}
+            allowCustomValue
+            valueIsId
+          />
 
-        <Combobox
-          label={t("taxLineLabel")}
-          placeholder={t("taxLinePlaceholder")}
-          options={lineOptions}
-          value={lineId ?? ""}
-          initialDisplayValue={initialLineName}
-          onChange={(id) => setValue("taxFormLineId", id, touch)}
-          onCreateNew={handleCreateLine}
-          disabled={disabled || !formId}
-          allowCustomValue
-          valueIsId
-        />
+          <Combobox
+            label={t("taxLineLabel")}
+            placeholder={t("taxLinePlaceholder")}
+            options={lineOptions}
+            value={lineId ?? ""}
+            initialDisplayValue={initialLineName}
+            onChange={(id) => setValue("taxFormLineId", id, touch)}
+            onCreateNew={handleCreateLine}
+            disabled={disabled || !formId}
+            allowCustomValue
+            valueIsId
+          />
+        </div>
 
         <Input
           label={t("taxCopyLabel")}
