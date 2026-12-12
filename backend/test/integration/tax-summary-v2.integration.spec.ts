@@ -18,7 +18,8 @@ import { createTestAccount } from "../helpers/test-factories";
 /**
  * Tax Summary v2 against the real query (docs/specs/category-tax-groups.md
  * task B5): a tax year starting 6 April, CT-7's outgoing transfer leg (a whole
- * transfer and a split's transfer line), VOID left out, and receipt coverage
+ * transfer and a split's transfer line) and its tax-advantaged account rule
+ * (issue #3002), VOID left out, and receipt coverage
  * from one aggregate over `transaction_attachments`, a split parent's receipt
  * covering both of its tax lines.
  */
@@ -33,7 +34,10 @@ describe("Tax Summary v2 (integration)", () => {
   let userId: string;
   let chequing: string;
   let rrspAccount: string;
+  let tfsaAccount: string;
+  let savings: string;
   let rrsp: string;
+  let rrspFees: string;
   let medical: string;
   let donations: string;
   let groceries: string;
@@ -101,6 +105,12 @@ describe("Tax Summary v2 (integration)", () => {
     );
     chequing = (await createTestAccount(db, userId, { name: "Chequing" })).id;
     rrspAccount = (await createTestAccount(db, userId, { name: "RRSP" })).id;
+    tfsaAccount = (await createTestAccount(db, userId, { name: "TFSA" })).id;
+    savings = (await createTestAccount(db, userId, { name: "Savings" })).id;
+    await db.query(
+      `UPDATE accounts SET is_tax_advantaged = true WHERE id = ANY($1)`,
+      [[rrspAccount, tfsaAccount]],
+    );
 
     form = (
       await db.query(
@@ -165,6 +175,10 @@ describe("Tax Summary v2 (integration)", () => {
     groceries = await category("Groceries", "expense", {
       include: false,
       treatment: "DEDUCTIBLE",
+    });
+    rrspFees = await category("RRSP fee transfers", "transfer", {
+      include: true,
+      treatment: "INFORMATIONAL",
     });
   });
 
@@ -251,6 +265,75 @@ describe("Tax Summary v2 (integration)", () => {
       headline: 5200,
       known: 5200,
     });
+  });
+
+  it("counts a deductible transfer only into a tax-advantaged account, whole or as a split line (CT-7, issue #3002)", async () => {
+    const transfer = (
+      fromAccountId: string,
+      toAccountId: string,
+      amount: number,
+      categoryId = rrsp,
+    ) =>
+      asUser(() =>
+        transactions.createTransfer(userId, {
+          fromAccountId,
+          toAccountId,
+          transactionDate: "2025-05-01",
+          amount,
+          categoryId,
+        } as never),
+      );
+    // A split on `accountId` whose transfer line moves `amount` out to `to`.
+    const splitOut = (accountId: string, to: string, amount: number) =>
+      create({
+        accountId,
+        transactionDate: "2025-06-01",
+        amount: -amount,
+        splits: [{ amount: -amount, transferAccountId: to, categoryId: rrsp }],
+      });
+
+    // A split on `accountId` whose transfer line takes `amount` in from
+    // `from`: its counterpart row there is the outgoing leg, linked to the
+    // split parent.
+    const splitIn = (accountId: string, from: string, amount: number) =>
+      create({
+        accountId,
+        transactionDate: "2025-07-01",
+        amount,
+        splits: [{ amount, transferAccountId: from, categoryId: rrsp }],
+      });
+
+    // A contribution into the flagged RRSP counts.
+    await transfer(chequing, rrspAccount, 1000);
+    await splitOut(chequing, rrspAccount, 100);
+    await splitIn(rrspAccount, chequing, 60);
+    // A withdrawal from it never counts, and is no gap to report.
+    await transfer(rrspAccount, chequing, 400);
+    await splitOut(rrspAccount, chequing, 40);
+    await splitIn(chequing, rrspAccount, 70);
+    // Nor a move between two flagged accounts.
+    await transfer(rrspAccount, tfsaAccount, 300);
+    await splitOut(rrspAccount, tfsaAccount, 30);
+    // A move between two unflagged accounts is left out and counted.
+    await transfer(chequing, savings, 200);
+    await splitOut(chequing, savings, 20);
+    // Any other treatment keeps the outgoing-leg rule, flags or not.
+    await transfer(chequing, savings, 50, rrspFees);
+
+    const result = await summary();
+
+    expect(section(result, "DEDUCTIBLE")!.forms[0].lines[0]).toMatchObject({
+      lineId: rrspLine,
+      total: 1160,
+      transactionCount: 3,
+    });
+    expect(result.totals.deductible).toEqual({
+      headline: 1160,
+      known: 1160,
+    });
+    expect(section(result, "INFORMATIONAL")).toMatchObject({ total: 50 });
+    expect(result.uncountedTransferCount).toBe(2);
+    expect(result.untrackedCategoryCount).toBe(0);
   });
 
   it("leaves a VOID row out", async () => {

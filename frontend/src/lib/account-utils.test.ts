@@ -19,7 +19,7 @@ function makeAccount(overrides: Partial<Account> & { id: string; name: string })
     linkedAccountId: null, description: null, currencyCode: 'CAD',
     accountNumber: null, institution: null, institutionId: null, openingBalance: 0, currentBalance: 0,
     creditLimit: null, interestRate: null, isClosed: false, closedDate: null,
-    isFavourite: false, favouriteSortOrder: 0, excludeFromNetWorth: false,
+    isFavourite: false, favouriteSortOrder: 0, excludeFromNetWorth: false, isTaxAdvantaged: false,
     statementDueDay: null, statementSettlementDay: null,
     paymentAmount: null, paymentFrequency: null, paymentStartDate: null,
     sourceAccountId: null, principalCategoryId: null, interestCategoryId: null, overpaymentCategoryId: null, overpaymentMemo: null, overpaymentPayeeId: null, fxFeePercent: null,

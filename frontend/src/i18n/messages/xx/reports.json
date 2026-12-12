@@ -1765,6 +1765,7 @@
     "partialFigure": "[XX-Partial: no exchange rate to {displayCurrency} is available for {currencies}, so amounts in {currencies} are left out. Add a rate on the Currencies page.-XX]",
     "partialFigureGeneric": "[XX-Partial: some amounts could not be converted to {displayCurrency} and are left out.-XX]",
     "untrackedHint": "[XX-{count, plural, one {# category with transactions in {label} is} other {# categories with transactions in {label} are}} not included on tax reports. <link>Review categories</link>-XX]",
+    "uncountedTransfersHint": "[XX-{count, plural, one {# deductible or credit transfer in {label} is} other {# deductible or credit transfers in {label} are}} not counted because the money did not go into one of your accounts marked tax-advantaged. Turn on Tax-advantaged in the settings of your RRSP, IRA, HSA or similar account to count contributions into it. <link>Open accounts</link>-XX]",
     "emptyTitle": "[XX-No tax-included category has transactions in {label}-XX]",
     "emptyDescription": "[XX-Open a category on the Categories page, tick Include on tax reports and choose its treatment. To group the report by your tax return, create forms and lines under Tools, Taxes, Tax forms & lines, where Suggest tax categories can also propose categories to include.-XX]",
     "emptyCategoriesAction": "[XX-Open Categories-XX]",

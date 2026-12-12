@@ -551,6 +551,54 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
     expect(result.untrackedCategoryCount).toBe(1);
   });
 
+  it("leaves an uncounted deductible transfer out of every figure and counts it (CT-7)", async () => {
+    categoriesRepository.find.mockResolvedValue([
+      category("rrsp", "RRSP", "transfer", included("DEDUCTIBLE")),
+    ]);
+    manager.query.mockResolvedValue([
+      row("rrsp", "-5000.00", "tx-in", { transfer_leg: true }),
+      row("rrsp", "-700.00", "tx-unflagged", {
+        transfer_leg: true,
+        transfer_uncounted: true,
+      }),
+    ]);
+
+    const result = await service.getTaxSummary(userId, 2025);
+
+    expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({ total: 5000 });
+    expect(
+      sectionOf(result, "DEDUCTIBLE")!.forms[0].lines[0].transactionCount,
+    ).toBe(1);
+    expect(result.uncountedTransferCount).toBe(1);
+    expect(result.untrackedCategoryCount).toBe(0);
+    // The rule is the query's: a leg out of a tax-advantaged account is never
+    // read, and one into an account that is not the owner's flagged one comes
+    // back marked, for both the whole row and a split's transfer line.
+    const sql: string = manager.query.mock.calls[0][0];
+    expect(
+      sql.match(/COALESCE\(a\.is_tax_advantaged, false\) = false/g),
+    ).toHaveLength(2);
+    expect(
+      sql.match(
+        /COALESCE\(da\.is_tax_advantaged, false\) = false\) as transfer_uncounted/g,
+      ),
+    ).toHaveLength(2);
+    expect(sql).toContain(
+      "LEFT JOIN accounts da ON da.id = lt.account_id AND da.user_id = $1",
+    );
+    expect(sql).toMatch(
+      /LEFT JOIN accounts da ON da\.id = ts\.transfer_account_id\s+AND da\.user_id = \$1/,
+    );
+  });
+
+  it("reports no uncounted transfer when every transfer counted", async () => {
+    manager.query.mockResolvedValue([]);
+
+    const result = await service.getTaxSummary(userId, 2025);
+
+    expect(result.uncountedTransferCount).toBe(0);
+  });
+
   describe("the tax year", () => {
     it("runs 6 April to 5 April from the user's preference, labelled N-(N+1)", async () => {
       manager.findOne.mockResolvedValue({

@@ -2678,6 +2678,7 @@ describe("ToolExecutorService", () => {
         knownSubtotals: { deductible: 400 },
         sections: [],
         untrackedCategoryCount: 4,
+        uncountedTransferCount: 2,
         categoryCount: 70,
         truncated: true,
         omittedCategories: 10,
@@ -2698,6 +2699,9 @@ describe("ToolExecutorService", () => {
       );
       expect(result.summary).toContain(
         "4 categories with activity are not included on tax reports.",
+      );
+      expect(result.summary).toContain(
+        "2 deductible or credit transfers are not counted because the money did not go into one of the user's accounts marked tax-advantaged (an account setting).",
       );
     });
 

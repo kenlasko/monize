@@ -181,6 +181,13 @@ export class Account {
   @Column({ name: "exclude_from_net_worth", default: false })
   excludeFromNetWorth: boolean;
 
+  /**
+   * An RRSP, IRA, HSA or similar: the Tax Summary counts a DEDUCTIBLE or
+   * CREDIT transfer only into one, never out of one (CT-7, INV-TAXSUM-001).
+   */
+  @Column({ name: "is_tax_advantaged", default: false })
+  isTaxAdvantaged: boolean;
+
   @Column({
     type: "varchar",
     length: 30,

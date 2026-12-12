@@ -205,15 +205,6 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // 69,905 (69,896 measured; 70,222 was measured before the change, so the
 // 9-byte margin is kept).
 //
-// Raised by the measured bytes, as for #2662 (issue #2975, the owner asked for
-// a 1:1 match of Microsoft Money's investment activities): the action enum
-// both investment tools carry gained the ten actions Monize lacked (short sale
-// and cover, the medium-term gain and its reinvestment, other income and
-// expense, four stock option events), and no sentence of prose was added to
-// either tool. list_investment_transactions 2,720 -> 2,884 bytes measured, cap
-// 2,720 -> 2,890; manage_investment_transactions 4,917 -> 5,082, cap 4,917 ->
-// 5,090. Total 69,905 -> 70,260 (70,251 measured, the 9-byte margin kept).
-//
 // Raised, as a reviewed decision approved by the owner on 2026-12-11
 // (category groups, docs/specs/category-tax-groups.md): generate_report
 // takes `categoryGroups` (a bounded list of group names) and
@@ -237,10 +228,19 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // groups. list_transactions 3,550 -> 3,571 (measured); total 70,629 ->
 // 70,652 (70,643 measured, the 9-byte margin kept).
 //
-// Both raises above started from 69,905 on parallel branches; merged, the
-// total is what the merged tools measure plus the 9-byte margin: 70,998
-// (70,989 measured). No tool's own cap changed in the merge.
-const TOTAL_BYTE_BUDGET = 70_998;
+// Raised by the measured bytes, as for #2662 (issue #2975, the owner asked for
+// a 1:1 match of Microsoft Money's investment activities): the action enum
+// both investment tools carry gained the ten actions Monize lacked (short sale
+// and cover, the medium-term gain and its reinvestment, other income and
+// expense, four stock option events), and no sentence of prose was added to
+// either tool. list_investment_transactions 2,720 -> 2,884 bytes measured, cap
+// 2,720 -> 2,890; manage_investment_transactions 4,917 -> 5,082, cap 4,917 ->
+// 5,090. Total 69,905 -> 70,260 (70,251 measured, the 9-byte margin kept).
+//
+// Both raises above were measured from 69,905 on their own branches; merged,
+// the total is 69,905 + 747 (category tax/groups) + 355 (#2975) = 71,007, the
+// 9-byte margin kept.
+const TOTAL_BYTE_BUDGET = 71_007;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

@@ -1765,6 +1765,7 @@
     "partialFigure": "Kısmi: {currencies} için {displayCurrency} kuru bulunmadığından {currencies} cinsinden tutarlar dışarıda bırakıldı. Para Birimleri sayfasından bir kur ekleyin.",
     "partialFigureGeneric": "Kısmi: bazı tutarlar {displayCurrency} para birimine çevrilemedi ve dışarıda bırakıldı.",
     "untrackedHint": "{label} döneminde işlemi olan {count, plural, one {# kategori} other {# kategori}} vergi raporlarına dahil değil. <link>Kategorileri gözden geçir</link>",
+    "uncountedTransfersHint": "{label} dönemindeki {count, plural, one {# indirilebilir veya kredili transfer} other {# indirilebilir veya kredili transfer}} sayılmadı, çünkü para vergi avantajlı olarak işaretlenmiş hesaplarınızdan hiçbirine gitmedi. Yatırımların sayılması için RRSP, IRA, HSA veya benzeri hesabınızın ayarlarında Vergi avantajlı seçeneğini açın. <link>Hesapları aç</link>",
     "emptyTitle": "{label} döneminde vergiye dahil edilmiş hiçbir kategorinin işlemi yok",
     "emptyDescription": "Kategoriler sayfasında bir kategori açın, Vergi raporlarına dahil et seçeneğini işaretleyin ve işlemini seçin. Raporu vergi beyannamenize göre gruplamak için Araçlar, Vergiler, Vergi formları ve satırları bölümünde form ve satır oluşturun; dahil edilecek kategorileri Vergi kategorileri öner de önerebilir.",
     "emptyCategoriesAction": "Kategorileri aç",

@@ -1765,6 +1765,7 @@
     "partialFigure": "Partiel : aucun taux de change vers {displayCurrency} n'est disponible pour {currencies}, donc les montants en {currencies} sont exclus. Ajoutez un taux sur la page Devises.",
     "partialFigureGeneric": "Partiel : certains montants n'ont pas pu être convertis en {displayCurrency} et sont exclus.",
     "untrackedHint": "{count, plural, one {# catégorie avec des transactions en {label} n'est pas incluse} other {# catégories avec des transactions en {label} ne sont pas incluses}} dans les rapports fiscaux. <link>Vérifier les catégories</link>",
+    "uncountedTransfersHint": "{count, plural, one {# virement déductible ou donnant droit à un crédit en {label} n'est pas compté} other {# virements déductibles ou donnant droit à un crédit en {label} ne sont pas comptés}} car l'argent n'est allé dans aucun de vos comptes marqués à avantage fiscal. Activez Avantage fiscal dans les paramètres de votre REER, IRA, HSA ou compte similaire pour compter les cotisations qui y entrent. <link>Ouvrir les comptes</link>",
     "emptyTitle": "Aucune catégorie incluse dans les impôts n'a de transactions en {label}",
     "emptyDescription": "Ouvrez une catégorie sur la page Catégories, cochez Inclure dans les rapports fiscaux et choisissez son traitement. Pour regrouper le rapport selon votre déclaration, créez des formulaires et des lignes sous Outils, Impôts, Formulaires et lignes fiscaux, où Suggérer des catégories fiscales peut aussi proposer des catégories à inclure.",
     "emptyCategoriesAction": "Ouvrir Catégories",

@@ -174,6 +174,8 @@
     "interestRateRequired": "Tasso d'interesse %",
     "description": "Descrizione (facoltativa)",
     "excludeFromNetWorth": "Escludi dal patrimonio netto",
+    "taxAdvantaged": "Fiscalmente agevolato (RRSP, IRA, HSA...)",
+    "taxAdvantagedHint": "Il Riepilogo imposte conta un trasferimento deducibile solo quando sposta denaro in un conto fiscalmente agevolato, mai quando ne esce.",
     "favourite": "Preferito",
     "addToFavourites": "Aggiungi ai preferiti",
     "removeFromFavourites": "Rimuovi dai preferiti",

@@ -3692,6 +3692,9 @@ export class ToolExecutorService {
             : "") +
           (data.untrackedCategoryCount > 0
             ? ` ${data.untrackedCategoryCount} categories with activity are not included on tax reports.`
+            : "") +
+          (data.uncountedTransferCount
+            ? ` ${data.uncountedTransferCount} deductible or credit transfer${data.uncountedTransferCount === 1 ? " is" : "s are"} not counted because the money did not go into one of the user's accounts marked tax-advantaged (an account setting).`
             : ""),
         sources: [
           {

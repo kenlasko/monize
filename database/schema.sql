@@ -204,6 +204,9 @@ CREATE TABLE accounts (
     is_favourite BOOLEAN DEFAULT false,
     favourite_sort_order INTEGER DEFAULT 0,
     exclude_from_net_worth BOOLEAN DEFAULT false,
+    -- A tax-advantaged account (RRSP, IRA, HSA...): the Tax Summary counts a
+    -- DEDUCTIBLE or CREDIT transfer only into one, never out of one (CT-7).
+    is_tax_advantaged BOOLEAN NOT NULL DEFAULT false,
     -- Loan-specific fields
     payment_amount NUMERIC(24, 8), -- payment amount per period for loans
     extra_payment_amount NUMERIC(24, 8), -- standing extra-principal instruction inside that payment

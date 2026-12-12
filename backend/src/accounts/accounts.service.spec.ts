@@ -5174,6 +5174,53 @@ describe("AccountsService", () => {
       expect(linkedUpdate("linked-1")?.icon).toBe("landmark");
     });
 
+    it("sets and clears the tax-advantaged flag", async () => {
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        ...mockAccount,
+        isTaxAdvantaged: false,
+      });
+      await service.update("user-1", "account-1", { isTaxAdvantaged: true });
+      expect(
+        mockQueryRunner.manager.save.mock.calls[0][0].isTaxAdvantaged,
+      ).toBe(true);
+
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        ...mockAccount,
+        isTaxAdvantaged: true,
+      });
+      await service.update("user-1", "account-1", { isTaxAdvantaged: false });
+      expect(
+        mockQueryRunner.manager.save.mock.calls[1][0].isTaxAdvantaged,
+      ).toBe(false);
+    });
+
+    it("leaves the tax-advantaged flag alone when the update omits it", async () => {
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        ...mockAccount,
+        isTaxAdvantaged: true,
+      });
+      await service.update("user-1", "account-1", { name: "Renamed" });
+      const saved = mockQueryRunner.manager.save.mock.calls[0][0];
+      expect(saved.isTaxAdvantaged).toBe(true);
+    });
+
+    it("syncs the tax-advantaged flag to the linked investment account", async () => {
+      mockQueryRunner.manager.findOne
+        .mockResolvedValueOnce({
+          ...mockAccount,
+          accountType: AccountType.INVESTMENT,
+          linkedAccountId: "linked-1",
+          isTaxAdvantaged: false,
+        })
+        .mockResolvedValueOnce({
+          id: "linked-1",
+          userId: "user-1",
+          isTaxAdvantaged: false,
+        });
+      await service.update("user-1", "account-1", { isTaxAdvantaged: true });
+      expect(linkedUpdate("linked-1")?.isTaxAdvantaged).toBe(true);
+    });
+
     it("triggers net-worth recalc when openingBalance changes", async () => {
       mockQueryRunner.manager.findOne.mockResolvedValue({
         ...mockAccount,

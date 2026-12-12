@@ -1765,6 +1765,7 @@
     "partialFigure": "일부만 포함: {displayCurrency}(으)로의 환율이 없어 {currencies} 금액은 제외되었습니다. 통화 페이지에서 환율을 추가하세요.",
     "partialFigureGeneric": "일부만 포함: 일부 금액을 {displayCurrency}(으)로 변환할 수 없어 제외되었습니다.",
     "untrackedHint": "{label}에 거래가 있는 {count, plural, other {카테고리 #개}}가 세금 보고서에 포함되어 있지 않습니다. <link>카테고리 검토</link>",
+    "uncountedTransfersHint": "{label}의 {count, plural, other {공제 또는 세액 공제 이체 #건}}은 세제 혜택으로 표시된 계좌로 돈이 들어가지 않아 집계되지 않았습니다. RRSP, IRA, HSA 또는 비슷한 계좌의 설정에서 세제 혜택 계좌를 켜면 그 계좌로의 납입이 집계됩니다. <link>계좌 열기</link>",
     "emptyTitle": "{label}에 거래가 있는 세금 포함 카테고리가 없습니다",
     "emptyDescription": "카테고리 페이지에서 카테고리를 열고 세금 보고서에 포함을 선택한 다음 세무 처리를 고르세요. 세금 신고서 기준으로 보고서를 묶으려면 도구, 세금, 세금 양식 및 항목에서 양식과 항목을 만드세요. 그곳에서 세금 카테고리 제안으로 포함할 카테고리를 추천받을 수도 있습니다.",
     "emptyCategoriesAction": "카테고리 열기",

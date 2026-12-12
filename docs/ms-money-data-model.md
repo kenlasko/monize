@@ -309,6 +309,19 @@ under the classification.
 | `hacctRel` | Linked account, meaningful for `at = 5` |
 | `mComment` | Free-text comment |
 
+**Tax-deferred and retirement settings: present, never set, not imported.**
+Every edition measured (Money 99, the German Money 2000 file from #2975, Money
+2001, 2002 and 2008, and the CD-redemption sample) has two candidate columns on
+`ACCT`, `fTaxRel` and `fRetirement` (Money 2001 onwards also has `fTaxExport`,
+true on most rows, which is the tax-export inclusion, not a tax status). Both
+are false on every row of every committed fixture, including the investment
+accounts, so which of them is Money's "tax-deferred" account setting cannot be
+told from the files. The import leaves Monize's `accounts.is_tax_advantaged`
+(issue #3002, `docs/specs/category-tax-groups.md` CT-7) at false, and the
+reader flags the account in the account form after the import. Ticking the
+setting on a test account in Money and reading which column changes would
+settle the mapping.
+
 ### Account types (`at`)
 
 | at | Meaning | Monize type |

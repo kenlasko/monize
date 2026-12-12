@@ -1765,6 +1765,7 @@
     "partialFigure": "部分資料：沒有 {currencies} 兌 {displayCurrency} 的匯率，因此 {currencies} 的金額未計入。請在「貨幣」頁面新增匯率。",
     "partialFigureGeneric": "部分資料：部分金額無法轉換為 {displayCurrency}，未計入。",
     "untrackedHint": "{count, plural, other {# 個在 {label} 有交易的類別}}未納入稅務報表。<link>檢視類別</link>",
+    "uncountedTransfersHint": "{label} 中的 {count, plural, other {# 筆扣除或抵免類轉帳}}未計入，因為錢沒有轉入您標記為稅務優惠的任何帳戶。在您的 RRSP、IRA、HSA 或類似帳戶的設定中開啟「稅務優惠帳戶」，即可計入轉入該帳戶的提撥。<link>開啟帳戶</link>",
     "emptyTitle": "在 {label} 沒有已納入稅務的類別有交易",
     "emptyDescription": "在「類別」頁面開啟一個類別，勾選「納入稅務報表」並選擇其稅務處理。若要依報稅表將報表分組，請在「工具」、「稅務」、「稅表與欄位」下建立稅表與欄位，在那裡「建議稅務類別」也可以推薦要納入的類別。",
     "emptyCategoriesAction": "開啟類別",

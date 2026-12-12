@@ -189,6 +189,16 @@ export class CreateAccountDto {
   @IsBoolean()
   excludeFromNetWorth?: boolean;
 
+  @ApiPropertyOptional({
+    example: false,
+    description:
+      "Whether this is a tax-advantaged account (RRSP, IRA, HSA...): the Tax Summary counts a deductible or credit transfer only into one",
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  isTaxAdvantaged?: boolean;
+
   // Credit card statement fields
   @ApiPropertyOptional({
     example: 15,

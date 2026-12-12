@@ -377,6 +377,25 @@ describe("DemoSeedService", () => {
       expect(cashAccounts.length).toBe(investmentPairCount);
     });
 
+    it("flags both halves of the RRSP pair tax-advantaged, so its contribution stays in the Tax Summary (CT-7)", async () => {
+      await service.seedDemoData("user-123");
+
+      const pairInserts = (
+        dataSource.query.mock.calls as Array<[string, unknown[]]>
+      ).filter(
+        ([sql]) =>
+          sql.includes("INSERT INTO accounts") &&
+          sql.includes("is_tax_advantaged"),
+      );
+      const flagOf = (name: string) => {
+        const call = pairInserts.find(([, params]) => params[1] === name);
+        return call ? call[1][call[1].length - 1] : undefined;
+      };
+      expect(flagOf("RRSP - Retirement - Cash")).toBe(true);
+      expect(flagOf("RRSP - Retirement - Brokerage")).toBe(true);
+      expect(flagOf("US Stock Portfolio - Cash")).toBe(false);
+    });
+
     it("creates investment brokerage accounts with INVESTMENT_BROKERAGE sub-type", async () => {
       await service.seedDemoData("user-123");
 

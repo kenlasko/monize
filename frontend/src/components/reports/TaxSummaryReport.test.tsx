@@ -217,6 +217,7 @@ function response(overrides: Partial<TaxSummaryResponse> = {}): TaxSummaryRespon
       taxPaid: figure(0),
     },
     untrackedCategoryCount: 0,
+    uncountedTransferCount: 0,
     currency: 'CAD',
     missingCurrencies: [],
     excludedCount: 0,
@@ -510,6 +511,31 @@ describe('TaxSummaryReport', () => {
     const hint = screen.getByTestId('tax-summary-untracked');
     expect(hint).toHaveTextContent('3 categories with transactions in 2026 are not included on tax reports.');
     expect(within(hint).getByRole('link', { name: 'Review categories' })).toHaveAttribute('href', '/categories');
+  });
+
+  it('names the account setting when deductible transfers were left out (CT-7)', async () => {
+    mockGetTaxSummary.mockResolvedValue(response({ uncountedTransferCount: 2 }));
+    await renderReport();
+    const note = screen.getByTestId('tax-summary-uncounted-transfers');
+    expect(note).toHaveTextContent(
+      '2 deductible or credit transfers in 2026 are not counted because the money did not go into one of your accounts marked tax-advantaged.',
+    );
+    expect(note).toHaveTextContent('Turn on Tax-advantaged in the settings of your RRSP, IRA, HSA or similar account');
+    expect(within(note).getByRole('link', { name: 'Open accounts' })).toHaveAttribute('href', '/accounts');
+  });
+
+  it('shows the left-out transfers note over an empty summary too', async () => {
+    mockGetTaxSummary.mockResolvedValue(response({ sections: [], uncountedTransferCount: 1 }));
+    await renderReport();
+    expect(screen.getByTestId('tax-summary-uncounted-transfers')).toHaveTextContent(
+      '1 deductible or credit transfer in 2026 is not counted',
+    );
+  });
+
+  it('shows no left-out transfers note when every transfer counted', async () => {
+    mockGetTaxSummary.mockResolvedValue(response());
+    await renderReport();
+    expect(screen.queryByTestId('tax-summary-uncounted-transfers')).not.toBeInTheDocument();
   });
 
   it('labels a tax year starting 6 April "2026-2027"', async () => {

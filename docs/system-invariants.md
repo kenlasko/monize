@@ -245,7 +245,7 @@ implied.
 | INV-CATEGORY-009 | An abbreviation names one category of its owner | enforced |
 | INV-CATEGORY-010 | A budget line's effective group is computed in one place | enforced |
 | INV-CATEGORY-011 | Groups, forms and lines are the ledger owner's reference data, read by a joint grantee | enforced |
-| INV-TAXSUM-001 | The Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category | enforced |
+| INV-TAXSUM-001 | The Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category; a deductible or credit one only into a tax-advantaged account | enforced |
 | INV-CHARGE-001 | `commission` equals the sum of the row's charge lines, and only an action that takes lines owns any | enforced |
 | INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | enforced |
 | INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | enforced |
@@ -10935,31 +10935,39 @@ Status              enforced
 The policy is present and shaped like the categories policy, and the read,
 write and delete refusals are proved under enforced row-level security. Plan: CT-9.
 
-### INV-TAXSUM-001 -- the Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category
+### INV-TAXSUM-001 -- the Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category; a deductible or credit one only into a tax-advantaged account
 
 ```text
-Statement           A transfer enters the Tax Summary only as its outgoing (negative) leg, whole or as a split's transfer line, and only when that leg's category has tax_include = true. The incoming leg is never counted.
-Source of truth     transactions.is_transfer, transactions.amount, transaction_splits.transfer_account_id, categories.tax_include.
+Statement           A transfer enters the Tax Summary only as its outgoing (negative) leg, whole or as a split's transfer line, and only when that leg's category has tax_include = true. The incoming leg is never counted. Under a DEDUCTIBLE or CREDIT category the leg counts only when its own account is not tax-advantaged and its other account is one of the owner's that is; a leg leaving a tax-advantaged account (a withdrawal, or a move between two of them) never counts, and one into an unflagged account or into another person's account is left out of every figure and counted in uncountedTransferCount.
+Source of truth     transactions.is_transfer, transactions.amount, transactions.linked_transaction_id, transaction_splits.transfer_account_id, categories.tax_include, categories.tax_treatment, accounts.is_tax_advantaged.
 Enforcement         getTaxSummary in backend/src/built-in-reports/tax-recurring-reports.service.ts
                     (rows in tax-summary-query.ts). Two UNION arms add the transfer rows: a
                     whole transfer row (t.is_transfer = true AND t.amount < 0, joined to a
                     category with tax_include = true) and a split line with a transfer
                     (ts.transfer_account_id IS NOT NULL AND ts.amount < 0, same join), each
                     flagged transfer_leg so it never reads as income or an expense
-                    (INV-REPORT-003). The ordinary arm keeps t.is_transfer = false.
+                    (INV-REPORT-003). The ordinary arm keeps t.is_transfer = false. Each
+                    transfer arm drops a DEDUCTIBLE or CREDIT leg whose own account
+                    (a.is_tax_advantaged) is flagged, and marks transfer_uncounted one whose
+                    other account -- the linked row's account for a whole row, the line's
+                    transfer_account_id for a split line, joined only on the same ledger
+                    (da.user_id = $1) -- is not flagged; summarizeTaxRows leaves those out
+                    and counts them.
 Concurrency scope   per request
 Retry semantics     A read; safe.
 Crash semantics     --
 Failure response    --
 Required tests      Integration: backend/test/integration/tax-summary-v2.integration.spec.ts
                     ("counts a transfer once, on its outgoing leg, whole or as a split line
-                    (CT-7)").
+                    (CT-7)", "counts a deductible transfer only into a tax-advantaged
+                    account, whole or as a split line (CT-7, issue #3002)").
 Status              enforced
 ```
 
-Open caveat, awaiting the owner's decision: the predicate counts any outgoing
-leg under a tax-included category, so an RRSP withdrawal categorised under
-"RRSP contributions" would count as a contribution. Plan: CT-7.
+A cross-owner transfer is not counted under a DEDUCTIBLE or CREDIT category
+and is counted in uncountedTransferCount: the owner's ledger cannot see
+whether the other person's account is tax-advantaged
+(docs/specs/category-tax-groups.md section 15).
 
 ## Investment charges
 

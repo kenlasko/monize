@@ -32,6 +32,12 @@ export interface RawTaxRow extends RawRateBasis {
   has_attachment?: boolean;
   /** A CT-7 outgoing transfer leg: never income or an expense (INV-REPORT-003). */
   transfer_leg?: boolean;
+  /**
+   * A CT-7 transfer leg under a DEDUCTIBLE or CREDIT category whose other
+   * account is not one of the owner's tax-advantaged accounts: read only to be
+   * counted in `uncountedTransferCount`, never in a figure.
+   */
+  transfer_uncounted?: boolean;
 }
 
 /**
@@ -48,9 +54,14 @@ export async function summarizeTaxRows(
   places: number,
   buildConverter: (rows: readonly RawTaxRow[]) => Promise<ReportConverter>,
 ): Promise<Omit<TaxSummaryResponse, "taxYear" | "currency">> {
-  const taxRows = rows.filter(
+  const included = rows.filter(
     (row) => categories.get(row.category_id ?? "")?.taxInclude === true,
   );
+  // A deductible or credit transfer into an account that is not marked
+  // tax-advantaged is left out of every figure and only counted, so the report
+  // can say so rather than lose it silently (CT-7, INV-TAXSUM-001).
+  const taxRows = included.filter((row) => row.transfer_uncounted !== true);
+  const uncountedTransferCount = included.length - taxRows.length;
   // A category nets its ordinary rows with its outgoing transfer legs, so its
   // whole (category, currency) group is left out when any of them has no rate
   // on its date (INV-FX-001): a debit kept beside a dropped refund would
@@ -91,6 +102,7 @@ export async function summarizeTaxRows(
         .map((row) => ({ categoryId: row.category_id })),
       categories,
     ),
+    uncountedTransferCount,
     missingCurrencies: gaps.missingCurrencies,
     excludedCount: gaps.excludedCount,
   };

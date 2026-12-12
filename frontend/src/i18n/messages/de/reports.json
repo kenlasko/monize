@@ -1765,6 +1765,7 @@
     "partialFigure": "Teilweise: Für {currencies} ist kein Wechselkurs zu {displayCurrency} verfügbar, daher bleiben Beträge in {currencies} unberücksichtigt. Fügen Sie auf der Seite „Währungen“ einen Kurs hinzu.",
     "partialFigureGeneric": "Teilweise: Einige Beträge konnten nicht in {displayCurrency} umgerechnet werden und bleiben unberücksichtigt.",
     "untrackedHint": "{count, plural, one {# Kategorie mit Transaktionen in {label} ist} other {# Kategorien mit Transaktionen in {label} sind}} nicht in Steuerberichten enthalten. <link>Kategorien prüfen</link>",
+    "uncountedTransfersHint": "{count, plural, one {# abzugsfähige oder anrechenbare Überweisung in {label} wird} other {# abzugsfähige oder anrechenbare Überweisungen in {label} werden}} nicht gezählt, weil das Geld auf keines Ihrer als steuerbegünstigt markierten Konten ging. Schalten Sie Steuerbegünstigt in den Einstellungen Ihres RRSP-, IRA-, HSA- oder ähnlichen Kontos ein, damit Einzahlungen darauf zählen. <link>Konten öffnen</link>",
     "emptyTitle": "Keine für Steuern erfasste Kategorie hat Transaktionen in {label}",
     "emptyDescription": "Öffnen Sie auf der Seite „Kategorien“ eine Kategorie, aktivieren Sie „In Steuerberichte aufnehmen“ und wählen Sie die Steuerbehandlung. Um den Bericht nach Ihrer Steuererklärung zu gruppieren, legen Sie unter Tools, Steuern, Steuerformulare & Zeilen Formulare und Zeilen an; dort kann „Steuerkategorien vorschlagen“ auch passende Kategorien vorschlagen.",
     "emptyCategoriesAction": "Kategorien öffnen",

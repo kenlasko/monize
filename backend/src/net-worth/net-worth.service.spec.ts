@@ -120,6 +120,7 @@ describe("NetWorthService", () => {
     isFavourite: false,
     favouriteSortOrder: 0,
     excludeFromNetWorth: false,
+    isTaxAdvantaged: false,
     statementDueDay: null,
     statementSettlementDay: null,
     paymentAmount: null,
