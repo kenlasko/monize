@@ -20,6 +20,10 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { builtInReportsApi } from '@/lib/built-in-reports';
+import { categoriesApi } from '@/lib/categories';
+import { groupDrillCategoryIds } from '@/lib/category-group-drill';
+import { ReportCategoryGroupControls } from '@/components/reports/ReportCategoryGroupControls';
+import { useReportCategoryGroups } from '@/hooks/useReportCategoryGroups';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { TaggedFundsControls } from '@/components/reports/TaggedFundsControls';
 import { TaggedFundsStrip, type FundsFigure } from '@/components/reports/TaggedFundsStrip';
@@ -61,7 +65,14 @@ import { CARD_CLASS } from '@/components/ui/Card';
 
 type SpendingCategorySortField = 'name' | 'value' | 'percentage';
 
-type ChartDataItem = ChartDatum & { id: string; colour: string; percentage?: number };
+type ChartDataItem = ChartDatum & {
+  /** The row's drill key: a category id, or a group's key where its drill is exact. Empty is not clickable. */
+  id: string;
+  colour: string;
+  percentage?: number;
+  /** A group row's member categories, sent to the register when the drill is exact. */
+  drillCategoryIds?: string[];
+};
 
 /**
  * One column of the data table, and the record the two header rows are built
@@ -159,6 +170,8 @@ export function SpendingByCategoryReport() {
 
   const scope = useReportAccountScope(ACCOUNTS_STORAGE_KEY);
   const { selectedAccountIds, accountIdsKey } = scope;
+  const groupFilter = useReportCategoryGroups();
+  const { groupIds, groupIdsKey, byGroup } = groupFilter;
   const fundsFilter = useTaggedFundsFilter(INCLUDE_TRANSFERS_STORAGE_KEY);
   // A key AND a value narrow the report itself to that value's rows (spec
   // 11.4); either alone sends nothing, so the request is today's.
@@ -174,9 +187,20 @@ export function SpendingByCategoryReport() {
             endDate: rangeEnd,
             ...(selectedAccountIds.length > 0 ? { accountIds: selectedAccountIds } : {}),
             ...tagFilter,
+            ...(groupIds.length > 0 ? { categoryGroupIds: groupIds } : {}),
+            ...(byGroup ? { groupBy: 'categoryGroup' as const } : {}),
           })
         : Promise.resolve(null),
-    [isValid, rangeStart, rangeEnd, accountIdsKey, fundsFilter.active, fundsFilter.tagKey, fundsFilter.tagValue],
+    [isValid, rangeStart, rangeEnd, accountIdsKey, fundsFilter.active, fundsFilter.tagKey, fundsFilter.tagValue, groupIdsKey, byGroup],
+  );
+
+  // A group row drills into the register by its member categories, which is
+  // exact only when no member has a descendant in another group; the category
+  // tree says. Fetched only in the group view; until it arrives (or if it
+  // fails) the group rows are not clickable rather than possibly wrong.
+  const { data: categoryTree } = useReportData(
+    () => (byGroup ? categoriesApi.getAll() : Promise.resolve(null)),
+    [byGroup],
   );
 
   // The Available funds / Spent / Balance strip: only with the switch on, from
@@ -194,6 +218,20 @@ export function SpendingByCategoryReport() {
   const chartData = useMemo<ChartDataItem[]>(() => {
     if (!response) return [];
     let colourIndex = 0;
+    if (byGroup) {
+      return (response.categoryGroups ?? []).map((group) => {
+        const drillCategoryIds = groupDrillCategoryIds(group, categoryTree) ?? undefined;
+        const key = group.categoryGroupId ?? 'none';
+        return {
+          id: drillCategoryIds ? key : '',
+          drillCategoryIds,
+          name: group.categoryGroupName ?? t('categoryGroupReport.noGroup'),
+          value: group.total,
+          percentage: group.percentage,
+          colour: CHART_COLOURS[colourIndex++ % CHART_COLOURS.length],
+        };
+      });
+    }
     return response.data.map((item) => {
       let colour = item.color || '';
       if (!colour) {
@@ -208,7 +246,7 @@ export function SpendingByCategoryReport() {
         colour,
       };
     });
-  }, [response]);
+  }, [response, byGroup, categoryTree, t]);
 
   const showShares = chartData.every((item) => item.percentage !== undefined);
   const sortField = !showShares && savedSortField === 'percentage' ? 'value' : savedSortField;
@@ -277,7 +315,10 @@ export function SpendingByCategoryReport() {
   // phone captions, so a value reads under exactly the label its column header
   // uses.
   const columns: SortColumnsByField = {
-    name: { field: 'name', label: t('spendingByCategory.colCategory') },
+    name: {
+      field: 'name',
+      label: byGroup ? t('categoryGroupReport.colGroup') : t('spendingByCategory.colCategory'),
+    },
     value: { field: 'value', label: t('spendingByCategory.colAmount'), align: 'right' },
     percentage: { field: 'percentage', label: t('spendingByCategory.colPctOfTotal'), align: 'right' },
   };
@@ -315,7 +356,7 @@ export function SpendingByCategoryReport() {
 
   const handleExportCsv = () => {
     const headers = [
-      t('spendingByCategory.csvColCategory'),
+      byGroup ? t('categoryGroupReport.csvColGroup') : t('spendingByCategory.csvColCategory'),
       t('spendingByCategory.csvColAmount'),
       t('spendingByCategory.csvColPercentage'),
     ];
@@ -330,10 +371,16 @@ export function SpendingByCategoryReport() {
   };
 
   const handleCategoryClick = (categoryId: string) => {
-    if (categoryId) {
-      const { start, end } = resolvedRange;
-      router.push(buildReportRegisterHref(selectedAccountIds, { categoryId, startDate: start, endDate: end }));
+    if (!categoryId) return;
+    const { start, end } = resolvedRange;
+    if (byGroup) {
+      const categoryIds = chartData.find((item) => item.id === categoryId)?.drillCategoryIds;
+      if (categoryIds) {
+        router.push(buildReportRegisterHref(selectedAccountIds, { categoryIds, startDate: start, endDate: end }));
+      }
+      return;
     }
+    router.push(buildReportRegisterHref(selectedAccountIds, { categoryId, startDate: start, endDate: end }));
   };
 
   return (
@@ -359,7 +406,8 @@ export function SpendingByCategoryReport() {
             onCustomEndDateChange={setEndDate}
           />
           <TaggedFundsControls filter={fundsFilter} />
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <ReportCategoryGroupControls state={groupFilter} />
             <ChartViewToggle
               value={displayedView}
               onChange={(v) => setViewType(v as 'pie' | 'bar' | 'table')}

@@ -422,6 +422,18 @@
     "tooltipConverted": "[XX-Converted:-XX]",
     "tooltipShare": "[XX-{percent} of portfolio ({count, plural, one {# holding} other {# holdings}})-XX]"
   },
+  "categoryGroupReport": {
+    "viewLabel": "[XX-Group the report-XX]",
+    "byCategory": "[XX-By category-XX]",
+    "byGroup": "[XX-By group-XX]",
+    "colGroup": "[XX-Group-XX]",
+    "csvColGroup": "[XX-Group-XX]",
+    "noGroup": "[XX-No group-XX]",
+    "colNet": "[XX-Net-XX]",
+    "total": "[XX-Total-XX]",
+    "noData": "[XX-No income or expenses in this window for the chosen groups.-XX]",
+    "groupsNote": "[XX-Each group's figures cover the categories whose group it is. A category with no group of its own takes its parent's.-XX]"
+  },
   "customReport": {
     "basicInformation": "[XX-Basic Information-XX]",
     "visualization": "[XX-Visualization-XX]",

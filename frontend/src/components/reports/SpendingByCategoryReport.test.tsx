@@ -155,11 +155,47 @@ vi.mock("@/lib/tags", () => ({
   tagsApi: { getAll: () => Promise.resolve([]) },
 }));
 
+const mockGetCategoryGroups = vi.fn();
+vi.mock("@/lib/category-groups", () => ({
+  categoryGroupsApi: { getAll: () => mockGetCategoryGroups() },
+}));
+const mockGetCategories = vi.fn();
+vi.mock("@/lib/categories", () => ({
+  categoriesApi: { getAll: () => mockGetCategories() },
+}));
+
+// A native stand-in for the category-group picker only; every other picker
+// (the account filter) stays the real one.
+vi.mock("@/components/ui/MultiSelect", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/ui/MultiSelect")>();
+  return {
+    ...actual,
+    MultiSelect: (props: any) =>
+      props.ariaLabel === "Category groups" ? (
+        <select
+          multiple
+          aria-label={props.ariaLabel}
+          value={props.value}
+          onChange={(e) => props.onChange(Array.from(e.target.selectedOptions).map((o: any) => o.value))}
+        >
+          {props.options.map((o: any) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+      ) : (
+        <actual.MultiSelect {...props} />
+      ),
+  };
+});
+
+
 describe("SpendingByCategoryReport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPush.mockClear();
     mockGetAccounts.mockResolvedValue([]);
+    mockGetCategoryGroups.mockResolvedValue([]);
+    mockGetCategories.mockResolvedValue([]);
     mockIsValid = true;
     mockRange.end = "2025-03-31";
   });
@@ -963,5 +999,97 @@ describe("SpendingByCategoryReport: a reload is not the previous answer", () => 
     await loadThenChangeRange(() => new Promise(() => {}));
     expect(screen.getByTestId("export-pdf")).toHaveAttribute("data-disabled", "true");
     expect(screen.getByTestId("export-csv")).toHaveAttribute("data-disabled", "true");
+  });
+
+  describe("category groups", () => {
+    const groups = [{ id: "g-1", name: "Household" }];
+    const cat = (id: string, parentId: string | null, group: string | null) =>
+      ({ id, parentId, effectiveCategoryGroupId: group }) as unknown as Category;
+    const byGroupReport = (categoryIds: (string | null)[]) => ({
+      ...completeReport([], 300),
+      categoryGroups: [
+        { categoryGroupId: "g-1", categoryGroupName: "Household", total: 200, percentage: 66.7, categoryIds },
+        { categoryGroupId: null, categoryGroupName: null, total: 100, percentage: 33.3, categoryIds: [null] },
+      ],
+    });
+
+    beforeEach(() => {
+      mockGetCategoryGroups.mockResolvedValue(groups);
+      mockGetSpendingByCategory.mockResolvedValue(completeReport([], 0));
+    });
+
+    it("sends categoryGroupIds, with No group, and none by default", async () => {
+      render(<SpendingByCategoryReport />);
+      const picker = await screen.findByLabelText("Category groups");
+      expect(Array.from(picker.querySelectorAll("option")).map((o) => o.textContent)).toEqual([
+        "Household",
+        "No group",
+      ]);
+      expect(mockGetSpendingByCategory.mock.calls[0][0]).not.toHaveProperty("categoryGroupIds");
+      await act(async () => {
+        fireEvent.change(picker, { target: { value: "g-1" } });
+      });
+      await waitFor(() => {
+        expect(mockGetSpendingByCategory).toHaveBeenLastCalledWith(
+          expect.objectContaining({ categoryGroupIds: ["g-1"] }),
+        );
+      });
+    });
+
+    it("asks for groupBy=categoryGroup and renders the group rows, naming No group", async () => {
+      mockGetCategories.mockResolvedValue([cat("c-1", null, "g-1")]);
+      mockGetSpendingByCategory.mockResolvedValue(byGroupReport(["c-1"]));
+      render(<SpendingByCategoryReport />);
+      const byGroupButton = await screen.findByRole("button", { name: "By group" });
+      await act(async () => {
+        fireEvent.click(byGroupButton);
+      });
+      await waitFor(() => {
+        expect(mockGetSpendingByCategory).toHaveBeenLastCalledWith(
+          expect.objectContaining({ groupBy: "categoryGroup" }),
+        );
+      });
+      await act(async () => { fireEvent.click(screen.getByTestId("toggle-table")); });
+      expect(await screen.findByRole("cell", { name: "Household" })).toBeInTheDocument();
+      expect(screen.getByRole("cell", { name: "No group" })).toBeInTheDocument();
+      expect(screen.getAllByText("Group").length).toBeGreaterThan(0);
+    });
+
+    it("drills a group row by its member categories, and leaves Uncategorized-bearing rows unclickable", async () => {
+      mockGetCategories.mockResolvedValue([cat("c-1", null, "g-1"), cat("c-2", null, "g-1")]);
+      mockGetSpendingByCategory.mockResolvedValue(byGroupReport(["c-1", "c-2"]));
+      render(<SpendingByCategoryReport />);
+      const byGroupButton = await screen.findByRole("button", { name: "By group" });
+      await act(async () => {
+        fireEvent.click(byGroupButton);
+      });
+      await act(async () => { fireEvent.click(screen.getByTestId("toggle-table")); });
+      const row = (await screen.findByRole("cell", { name: "Household" })).closest("tr") as HTMLElement;
+      await waitFor(() => expect(row).toHaveAttribute("tabindex", "0"));
+      fireEvent.click(row);
+      expect(mockPush).toHaveBeenCalledWith(
+        "/transactions?categoryIds=c-1%2Cc-2&accountStatus=all&startDate=2025-01-01&endDate=2025-03-31",
+      );
+      mockPush.mockClear();
+      const noGroup = screen.getByRole("cell", { name: "No group" }).closest("tr") as HTMLElement;
+      expect(noGroup).not.toHaveAttribute("tabindex");
+      fireEvent.click(noGroup);
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it("does not drill a group whose member has a child in another group", async () => {
+      mockGetCategories.mockResolvedValue([cat("c-1", null, "g-1"), cat("c-1a", "c-1", "g-2")]);
+      mockGetSpendingByCategory.mockResolvedValue(byGroupReport(["c-1"]));
+      render(<SpendingByCategoryReport />);
+      const byGroupButton = await screen.findByRole("button", { name: "By group" });
+      await act(async () => {
+        fireEvent.click(byGroupButton);
+      });
+      await act(async () => { fireEvent.click(screen.getByTestId("toggle-table")); });
+      const row = (await screen.findByRole("cell", { name: "Household" })).closest("tr") as HTMLElement;
+      expect(row).not.toHaveAttribute("tabindex");
+      fireEvent.click(row);
+      expect(mockPush).not.toHaveBeenCalled();
+    });
   });
 });

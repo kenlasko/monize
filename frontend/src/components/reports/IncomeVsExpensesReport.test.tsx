@@ -157,6 +157,36 @@ vi.mock("@/lib/tags", () => ({
   tagsApi: { getAll: (...args: any[]) => mockGetAllTags(...args) },
 }));
 
+const mockGetCategoryGroups = vi.fn();
+vi.mock("@/lib/category-groups", () => ({
+  categoryGroupsApi: { getAll: () => mockGetCategoryGroups() },
+}));
+
+// A native stand-in for the category-group picker only; every other picker
+// (the account filter) stays the real one.
+vi.mock("@/components/ui/MultiSelect", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/ui/MultiSelect")>();
+  return {
+    ...actual,
+    MultiSelect: (props: any) =>
+      props.ariaLabel === "Category groups" ? (
+        <select
+          multiple
+          aria-label={props.ariaLabel}
+          value={props.value}
+          onChange={(e) => props.onChange(Array.from(e.target.selectedOptions).map((o: any) => o.value))}
+        >
+          {props.options.map((o: any) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+      ) : (
+        <actual.MultiSelect {...props} />
+      ),
+  };
+});
+
+
 const mockGetAllAccounts = vi.fn();
 vi.mock("@/lib/accounts", () => ({
   accountsApi: { getAll: (...args: any[]) => mockGetAllAccounts(...args) },
@@ -174,6 +204,7 @@ vi.mock("@/lib/logger", () => ({
 describe("IncomeVsExpensesReport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetCategoryGroups.mockResolvedValue([]);
     mockPush.mockClear();
     mockRange.start = "2024-01-01";
     mockRange.end = "2025-01-01";
@@ -1339,5 +1370,56 @@ describe("IncomeVsExpensesReport: a reload is not the previous answer", () => {
   it("disables the export while the next request is pending", async () => {
     await loadThenChangeRange(() => new Promise(() => {}));
     expect(screen.getByTestId("export-pdf")).toHaveAttribute("data-disabled", "true");
+  });
+
+  describe("category groups", () => {
+    const totals = { income: 5000, expenses: 3000, net: 2000, knownIncome: 5000, knownExpenses: 3000, knownNet: 2000 };
+    const byGroup = {
+      data: [{ period: "2024-01", periodStart: "2024-01-01", periodEnd: "2024-01-31", income: 5000, expenses: 3000, net: 2000 }],
+      totals,
+      categoryGroups: [
+        { categoryGroupId: "g-1", categoryGroupName: "Household", data: [], totals: { ...totals, knownIncome: 0, knownExpenses: 1200, knownNet: -1200 }, missingCurrencies: [], excludedCount: 0 },
+        { categoryGroupId: null, categoryGroupName: null, data: [], totals: { ...totals, knownIncome: 5000, knownExpenses: 1800, knownNet: 3200 }, missingCurrencies: [], excludedCount: 0 },
+      ],
+    };
+
+    beforeEach(() => {
+      mockGetCategoryGroups.mockResolvedValue([{ id: "g-1", name: "Household" }]);
+      mockGetIncomeVsExpenses.mockResolvedValue(byGroup);
+      mockGetAllAccounts.mockResolvedValue([]);
+    });
+
+    it("sends categoryGroupIds, with No group", async () => {
+      render(<IncomeVsExpensesReport />);
+      const picker = await screen.findByLabelText("Category groups");
+      await act(async () => {
+        fireEvent.change(picker, { target: { value: "none" } });
+      });
+      await waitFor(() => {
+        expect(mockGetIncomeVsExpenses).toHaveBeenLastCalledWith(
+          expect.objectContaining({ categoryGroupIds: ["none"] }),
+        );
+      });
+    });
+
+    it("sends groupBy=categoryGroup and lists each group, naming No group", async () => {
+      render(<IncomeVsExpensesReport />);
+      const byGroupButton = await screen.findByRole("button", { name: "By group" });
+      await act(async () => {
+        fireEvent.click(byGroupButton);
+      });
+      await waitFor(() => {
+        expect(mockGetIncomeVsExpenses).toHaveBeenLastCalledWith(
+          expect.objectContaining({ groupBy: "categoryGroup" }),
+        );
+      });
+      expect(await screen.findByRole("cell", { name: "Household" })).toBeInTheDocument();
+      expect(screen.getByRole("cell", { name: "No group" })).toBeInTheDocument();
+      // The server's figures, shown as sent (never summed here).
+      const household = screen.getByRole("cell", { name: "Household" }).closest("tr") as HTMLElement;
+      expect(household.textContent).toMatch(/1,?200/);
+      const noGroup = screen.getByRole("cell", { name: "No group" }).closest("tr") as HTMLElement;
+      expect(noGroup.textContent).toMatch(/3,?200/);
+    });
   });
 });

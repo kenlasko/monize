@@ -21,6 +21,8 @@ export interface CategorySpendingItem {
 }
 
 export interface SpendingByCategoryResponse {
+  /** Present only with `groupBy=categoryGroup`: the spending by effective group. */
+  categoryGroups?: CategoryGroupSpendingItem[];
   /** Signed category totals and server-calculated shares. Older responses omit this flag. */
   netSpending?: true;
   /** Every reported category, largest first. The caller decides how many to draw. */
@@ -61,6 +63,32 @@ export interface SpendingByCategoryParams extends ReportQueryParams {
    */
   tagKey?: string;
   tagValue?: string;
+  /**
+   * Keep only rows whose category's effective group is one of these; the
+   * pseudo-id `none` is the rows with no group or no category
+   * (docs/future-plans/category-tax-groups.md section 8.4).
+   */
+  categoryGroupIds?: string[];
+  /**
+   * `categoryGroup` adds `categoryGroups` to the response and lists `data`
+   * per category without roll-up. Absent is today's response.
+   */
+  groupBy?: 'category' | 'categoryGroup';
+}
+
+/**
+ * One effective category group of Spending by Category (`groupBy=categoryGroup`).
+ * `total` and `percentage` are the server's fold of the `data` rows that
+ * `categoryIds` names; a null `categoryId` there is Uncategorized.
+ */
+export interface CategoryGroupSpendingItem {
+  /** The group, or `null` for "No group" (and Uncategorized). */
+  categoryGroupId: string | null;
+  /** The group's name; `null` for "No group", which the client names. */
+  categoryGroupName: string | null;
+  total: number;
+  percentage?: number;
+  categoryIds: (string | null)[];
 }
 
 export interface PayeeSpendingItem {
@@ -253,7 +281,25 @@ export interface IncomeExpenseTagBucket {
   provisionalCount?: number;
 }
 
+/**
+ * One effective category group of Income vs Expenses (`groupBy=categoryGroup`):
+ * the figures of the rows whose category's effective group it is, through the
+ * same conversion and completeness path as the top-level figures.
+ */
+export interface IncomeExpenseCategoryGroupBucket {
+  /** The group, or `null` for "No group" (and uncategorized rows). */
+  categoryGroupId: string | null;
+  /** The group's name; `null` for "No group", which the client names. */
+  categoryGroupName: string | null;
+  data: IncomeExpensePeriodItem[];
+  totals: IncomeExpenseTotals;
+  missingCurrencies: string[];
+  excludedCount: number;
+}
+
 export interface IncomeVsExpensesResponse {
+  /** Present only with `groupBy=categoryGroup`: the figures by effective group. */
+  categoryGroups?: IncomeExpenseCategoryGroupBucket[];
   /** Every bucket in the window, in order, including the empty ones. */
   data: IncomeExpensePeriodItem[];
   totals: IncomeExpenseTotals;
@@ -303,6 +349,10 @@ export interface IncomeVsExpensesParams extends ReportQueryParams {
    * response unchanged.
    */
   tagKey?: string;
+  /** As {@link SpendingByCategoryParams.categoryGroupIds}. */
+  categoryGroupIds?: string[];
+  /** `categoryGroup` adds `categoryGroups`, the figures by effective group. */
+  groupBy?: 'categoryGroup';
 }
 
 export interface ReportQueryParams {

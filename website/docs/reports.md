@@ -93,6 +93,8 @@ In **Spending by Category**, a refund reduces spending in the expense category a
 
 ![The Spending by Category report](images/report-spending-category.png)
 
+If you have [category groups](categories-and-payees.md#category-groups), **Spending by Category** has a category-group filter and a **By category / By group** switch. The filter keeps only spending in the groups you pick; **No group** keeps spending in categories with no group, and uncategorized spending. A category with no group of its own takes its parent's group. **By group** shows one row per group, with its total and share as Monize works them out, and the chart, table and CSV show groups in place of categories. Clicking a group opens the transactions of its categories in Transactions. When that list cannot be exact, for example for a group holding uncategorized spending, or one whose category has a subcategory in another group, the row is not clickable. The filter and the switch are not remembered between visits.
+
 #### Investment Fees, Taxes and Income in Category Reports
 
 A fee or a tax on an [investment transaction](investments.md#fees-and-taxes) that you gave an Expense category counts as spending in that category, in **Spending by Category**, the **Monthly & Yearly Breakdown**, **Income vs Expenses**, **Cash Flow**, the category's page and the [budget](budgets.md#category-list) of a line that names the category. A distribution that you gave an Income category counts as income in that category, at its gross amount (the dividend before its taxes came off), in **Income by Source** and the same reports. A fee, a tax or a distribution with no category counts in none of these reports, and the cash deposit of a distribution never counts by itself: only the categories on the investment transaction do, so nothing is counted twice.
@@ -111,6 +113,8 @@ A fee or a tax on an [investment transaction](investments.md#fees-and-taxes) tha
 | **Cash Flow Statement** | Detailed view of money coming in and going out across all accounts |
 
 ![The Income vs Expenses report](images/report-income-expenses.png)
+
+If you have [category groups](categories-and-payees.md#category-groups), **Income vs Expenses** has the same group filter, and a **By group** view that lists each group's income, expenses and net for the whole period, with the report's own total beneath. A group with a missing exchange rate is marked partial on its own and does not affect the others. Rows in the by-group list do not open Transactions. The filter and the switch are not remembered between visits.
 
 #### Tag Breakdowns
 
