@@ -164,6 +164,21 @@ export const TOUR_ANCHORS = {
   taxesPayrollDeductions: 'taxes-payroll-deductions',
   payrollNewRuleButton: 'payroll-new-rule-button',
   payrollRulesList: 'payroll-rules-list',
+
+  // Tax reporting (the Taxes card for forms and lines, that page's two panes
+  // and its suggester, the category form's Tax section and buttons, the
+  // account form's tax-advantaged switch, the tax-year start preference and
+  // the Tax Summary's toolbar). The panes, the toolbar and the Tax section
+  // render in every state of their screen, empty or loading included.
+  taxesTaxForms: 'taxes-tax-forms',
+  taxFormsPanes: 'tax-forms-panes',
+  taxFormsSuggest: 'tax-forms-suggest',
+  categoriesNewButton: 'categories-new-button',
+  categoryTaxFields: 'category-tax-fields',
+  categoryFormActions: 'category-form-actions',
+  accountTaxAdvantaged: 'account-tax-advantaged',
+  settingsTaxYearStart: 'settings-tax-year-start',
+  taxSummaryToolbar: 'tax-summary-toolbar',
 } as const;
 
 export type TourAnchorId = (typeof TOUR_ANCHORS)[keyof typeof TOUR_ANCHORS];

@@ -19,6 +19,7 @@ import {
 import type { CategoryType } from "@/lib/category-type";
 import type { TaxForm } from "@/types/tax-form";
 import type { CategoryFormData } from "./categoryFormSchema";
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const logger = createLogger("CategoryTaxFields");
 
@@ -166,7 +167,10 @@ export function CategoryTaxFields({
   ];
 
   return (
-    <fieldset className="space-y-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+    <fieldset
+      className="space-y-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+      {...tourAnchor(TOUR_ANCHORS.categoryTaxFields)}
+    >
       <legend className="px-1 text-sm font-semibold text-gray-900 dark:text-gray-100">
         {t("taxHeading")}
       </legend>

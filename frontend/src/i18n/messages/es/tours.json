@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "Informes de impuestos",
+        "steps": {
+          "welcome": {
+            "title": "Informes de impuestos, a tu manera",
+            "body": "Indica a Monize qué categorías van en tus impuestos, en qué formulario y línea va cada una y qué cuentas tienen ventajas fiscales. El informe **Resumen de impuestos** lo suma todo para tu año fiscal. Este recorrido te muestra dónde está cada ajuste."
+          },
+          "taxFormsCard": {
+            "title": "Formularios y líneas fiscales",
+            "body": "En **Herramientas**, **Impuestos**, esta tarjeta contiene los formularios fiscales que declaras. Monize no incluye formularios propios, así que añades los que presentas."
+          },
+          "formsAndLines": {
+            "title": "Formularios y sus líneas",
+            "body": "Añade un formulario a la izquierda, como **T1 General** o **Schedule A**, y luego elígelo para añadir sus líneas a la derecha, con un número de línea si el formulario lo tiene. Cada formulario y línea muestra cuántas categorías lo usan. Eliminar uno nunca elimina una categoría; la categoría solo pierde el vínculo."
+          },
+          "suggest": {
+            "title": "Empieza con ventaja",
+            "body": "**Sugerir categorías fiscales** muestra las categorías de gastos cuyos nombres parecen relacionados con impuestos, como gastos médicos o donativos, que aún no están en los informes de impuestos. No cambia nada hasta que marques las que quieras y elijas **Incluir**."
+          },
+          "openCategory": {
+            "title": "Abre una categoría",
+            "body": "Haz clic en **+ Nueva categoría** o elige **Editar** en una categoría existente. El recorrido continúa cuando se abre el formulario."
+          },
+          "categoryTax": {
+            "title": "La sección de impuestos",
+            "body": "Marca **Incluir en los informes de impuestos** y elige el **Tratamiento fiscal**: ingreso gravable o no gravable, deducible, crédito, impuesto pagado o informativo. Una categoría deducible o de crédito puede aplicar solo una parte de su importe mediante **Porcentaje**. Elige el **Formulario fiscal** y la **Línea del formulario** (puedes crear cualquiera de los dos aquí mismo) y usa **Copia del formulario** para mantener separadas distintas copias, por ejemplo una por cada propiedad en alquiler. En una categoría principal, **Aplicar a subcategorías** copia estos ajustes hacia abajo."
+          },
+          "closeCategory": {
+            "title": "Guarda o cancela",
+            "body": "Haz clic en **Crear categoría** o **Actualizar categoría** para conservar los cambios, o en **Cancelar** para dejar la categoría como estaba."
+          },
+          "openAccount": {
+            "title": "Marca tus cuentas con ventajas fiscales",
+            "body": "Elige **Editar** en una cuenta de jubilación o de ahorro, como una RRSP, IRA o HSA. El interruptor aparece en las cuentas que guardan dinero, no en tarjetas de crédito ni préstamos. El recorrido continúa cuando aparece en pantalla."
+          },
+          "taxAdvantaged": {
+            "title": "Con ventajas fiscales",
+            "body": "Actívalo en las cuentas que reciben un tratamiento fiscal especial. Una transferencia deducible o de crédito, como una aportación a una RRSP, solo se cuenta cuando el dinero entra **en** una de estas cuentas, así que una retirada nunca se cuenta como deducción."
+          },
+          "closeAccount": {
+            "title": "Guarda o cancela",
+            "body": "Haz clic en **Actualizar Cuenta** para conservar el cambio, o en **Cancelar** para dejar la cuenta como estaba."
+          },
+          "taxYearStart": {
+            "title": "Cuándo empieza tu año fiscal",
+            "body": "Deja **1 de enero** para un año fiscal natural, o elige otra fecha de inicio, como el 6 de abril para un año fiscal del Reino Unido. El Resumen de impuestos sigue esta fecha."
+          },
+          "summaryToolbar": {
+            "title": "El Resumen de impuestos",
+            "body": "En **Informes**, **Resumen de impuestos** abarca un año fiscal cada vez. Elige el año aquí y expórtalo como CSV o PDF para entregarlo a tu asesor fiscal."
+          },
+          "summaryBody": {
+            "title": "Qué muestra el informe",
+            "body": "Los totales por tratamiento están arriba. Debajo, cada sección agrupa tus categorías por formulario fiscal y línea, con un **Total**, el importe **Aplicable** tras cualquier porcentaje y, en **Recibos**, cuántas transacciones tienen un recibo adjunto. Haz clic en una línea o categoría para ver sus transacciones, o en el número de recibos para encontrar las que aún no tienen recibo."
+          },
+          "done": {
+            "title": "Listo para la temporada de impuestos",
+            "body": "El Resumen de impuestos es solo de referencia, así que compruébalo con tus formularios oficiales. Repite este recorrido cuando quieras desde **Ajustes**, en **Recorridos guiados**."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

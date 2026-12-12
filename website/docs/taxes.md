@@ -41,6 +41,8 @@ Click **Suggest tax categories** to see the expense categories whose names look 
 
 ![The Suggest tax categories dialog listing education and health categories that are not yet on tax reports, with two of them ticked](images/taxes-suggest-categories.png)
 
+A guided tour, started from **Settings > Guided Tours**, walks through tax reporting end to end: these forms and lines, the Tax section of a category, the tax-advantaged switch on an account, the tax-year start date and the Tax Summary report.
+
 ---
 
 ## Payroll Deductions

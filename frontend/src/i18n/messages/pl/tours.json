@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "Raporty podatkowe",
+        "steps": {
+          "welcome": {
+            "title": "Raporty podatkowe po Twojemu",
+            "body": "Wskaż Monize, które kategorie trafiają do Twojego zeznania, na jaki formularz i do jakiej pozycji należy każda z nich oraz które konta mają ulgę podatkową. Raport **Podsumowanie podatkowe** sumuje wszystko za Twój rok podatkowy. Ten przewodnik pokazuje, gdzie znajduje się każde ustawienie."
+          },
+          "taxFormsCard": {
+            "title": "Formularze i pozycje podatkowe",
+            "body": "W sekcji **Narzędzia**, **Podatki** ta karta zawiera formularze podatkowe, które wypełniasz. Monize nie ma własnych formularzy, więc dodajesz te, które składasz."
+          },
+          "formsAndLines": {
+            "title": "Formularze i ich pozycje",
+            "body": "Dodaj formularz po lewej, np. **T1 General** lub **Schedule A**, a potem wybierz go, aby dodać jego pozycje po prawej, z numerem pozycji, jeśli formularz go ma. Przy każdym formularzu i pozycji widać, ile kategorii z niego korzysta. Usunięcie formularza lub pozycji nigdy nie usuwa kategorii; kategoria traci tylko powiązanie."
+          },
+          "suggest": {
+            "title": "Szybki start",
+            "body": "**Zaproponuj kategorie podatkowe** wyświetla kategorie wydatków, których nazwy wyglądają na związane z podatkami, np. wydatki medyczne lub darowizny, a które nie są jeszcze w raportach podatkowych. Nic się nie zmieni, dopóki nie zaznaczysz wybranych i nie klikniesz **Uwzględnij**."
+          },
+          "openCategory": {
+            "title": "Otwórz kategorię",
+            "body": "Kliknij **+ Nowa kategoria** lub wybierz **Edytuj** przy istniejącej kategorii. Przewodnik będzie kontynuowany po otwarciu formularza."
+          },
+          "categoryTax": {
+            "title": "Sekcja podatkowa",
+            "body": "Zaznacz **Uwzględnij w raportach podatkowych**, a następnie wybierz **Traktowanie podatkowe**: dochód opodatkowany lub nieopodatkowany, odliczenie, ulga, zapłacony podatek albo informacyjnie. Kategoria z odliczeniem lub ulgą może uwzględnić tylko część kwoty dzięki polu **Procent**. Wybierz **Formularz podatkowy** i **Pozycja formularza** (oba możesz utworzyć od razu tutaj), a pole **Kopia formularza** pozwala rozdzielić osobne egzemplarze, np. jeden na każdą wynajmowaną nieruchomość. W kategorii nadrzędnej opcja **Zastosuj do podkategorii** kopiuje te ustawienia w dół."
+          },
+          "closeCategory": {
+            "title": "Zapisz lub anuluj",
+            "body": "Kliknij **Utworz kategorie** lub **Zaktualizuj kategorie**, aby zachować zmiany, albo **Anuluj**, aby pozostawić kategorię bez zmian."
+          },
+          "openAccount": {
+            "title": "Oznacz konta z ulgą podatkową",
+            "body": "Wybierz **Edytuj** przy koncie emerytalnym lub oszczędnościowym, np. RRSP, IRA lub HSA. Przełącznik pojawia się przy kontach, na których są pieniądze, a nie przy kartach kredytowych czy pożyczkach. Przewodnik będzie kontynuowany, gdy pojawi się on na ekranie."
+          },
+          "taxAdvantaged": {
+            "title": "Z ulgą podatkową",
+            "body": "Włącz tę opcję dla kont objętych preferencjami podatkowymi. Przelew z odliczeniem lub ulgą, np. wpłata na RRSP, jest liczony tylko wtedy, gdy pieniądze trafiają **na** jedno z tych kont, więc wypłata nigdy nie jest liczona jako odliczenie."
+          },
+          "closeAccount": {
+            "title": "Zapisz lub anuluj",
+            "body": "Kliknij **Zaktualizuj konto**, aby zachować zmianę, albo **Anuluj**, aby pozostawić konto bez zmian."
+          },
+          "taxYearStart": {
+            "title": "Kiedy zaczyna się Twój rok podatkowy",
+            "body": "Zostaw **1 stycznia** dla roku podatkowego zgodnego z kalendarzowym lub wybierz inną datę początku, np. 6 kwietnia dla brytyjskiego roku podatkowego. Podsumowanie podatkowe korzysta z tej daty."
+          },
+          "summaryToolbar": {
+            "title": "Podsumowanie podatkowe",
+            "body": "W sekcji **Raporty** raport **Podsumowanie podatkowe** obejmuje jeden rok podatkowy naraz. Wybierz tutaj rok i wyeksportuj go do CSV lub PDF, aby przekazać doradcy podatkowemu."
+          },
+          "summaryBody": {
+            "title": "Co pokazuje raport",
+            "body": "Na górze są sumy według traktowania. Poniżej każda sekcja grupuje Twoje kategorie według formularza podatkowego i pozycji, z kolumnami **Razem**, **Do odliczenia** (kwota po uwzględnieniu procentu) oraz **Paragony**, czyli liczbą transakcji z załączonym paragonem. Kliknij pozycję lub kategorię, aby zobaczyć jej transakcje, albo liczbę paragonów, aby znaleźć te, którym wciąż brakuje paragonu."
+          },
+          "done": {
+            "title": "Gotowe na sezon podatkowy",
+            "body": "Podsumowanie podatkowe ma charakter wyłącznie pomocniczy, więc porównaj je z oficjalnymi formularzami. Odtwórz ten przewodnik ponownie w dowolnej chwili w **Ustawieniach**, w sekcji **Przewodniki po aplikacji**."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

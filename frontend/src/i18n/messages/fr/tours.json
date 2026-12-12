@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "Rapports fiscaux",
+        "steps": {
+          "welcome": {
+            "title": "Les rapports fiscaux, à votre façon",
+            "body": "Indiquez à Monize quelles catégories figurent dans votre déclaration, sur quel formulaire et quelle ligne va chacune, et quels comptes bénéficient d'un avantage fiscal. Le rapport **Résumé fiscal** additionne le tout pour votre année fiscale. Cette visite montre où se trouve chaque réglage."
+          },
+          "taxFormsCard": {
+            "title": "Formulaires et lignes fiscaux",
+            "body": "Dans **Outils**, **Impôts**, cette carte regroupe les formulaires fiscaux que vous remplissez. Monize ne fournit aucun formulaire, vous ajoutez donc ceux que vous produisez."
+          },
+          "formsAndLines": {
+            "title": "Les formulaires et leurs lignes",
+            "body": "Ajoutez un formulaire à gauche, comme **T1 General** ou **Schedule A**, puis choisissez-le pour ajouter ses lignes à droite, avec un numéro de ligne si le formulaire en a un. Chaque formulaire et chaque ligne indique combien de catégories l'utilisent. En supprimer un ne supprime jamais de catégorie ; la catégorie perd simplement le lien."
+          },
+          "suggest": {
+            "title": "Prenez de l'avance",
+            "body": "**Suggérer des catégories fiscales** liste les catégories de dépenses dont le nom semble lié aux impôts, comme les frais médicaux ou les dons de bienfaisance, qui ne figurent pas encore dans les rapports fiscaux. Rien ne change tant que vous n'avez pas coché celles que vous voulez et choisi **Inclure**."
+          },
+          "openCategory": {
+            "title": "Ouvrez une catégorie",
+            "body": "Cliquez sur **+ Nouvelle catégorie**, ou choisissez **Modifier** sur une catégorie existante. La visite continue dès que le formulaire s'ouvre."
+          },
+          "categoryTax": {
+            "title": "La section fiscale",
+            "body": "Cochez **Inclure dans les rapports fiscaux**, puis choisissez le **Traitement fiscal** : revenu imposable ou non imposable, déductible, crédit, impôt payé ou informatif. Une catégorie déductible ou de crédit peut ne déclarer qu'une partie de son montant grâce à **Pourcentage**. Choisissez le **Formulaire fiscal** et la **Ligne du formulaire** (vous pouvez créer l'un ou l'autre ici même), et utilisez **Exemplaire du formulaire** pour séparer des exemplaires distincts, par exemple un par immeuble locatif. Sur une catégorie parente, **Appliquer aux sous-catégories** recopie ces réglages vers le bas."
+          },
+          "closeCategory": {
+            "title": "Enregistrer ou annuler",
+            "body": "Cliquez sur **Créer la catégorie** ou **Mettre à jour la catégorie** pour conserver vos modifications, ou sur **Annuler** pour laisser la catégorie telle quelle."
+          },
+          "openAccount": {
+            "title": "Signalez vos comptes à avantage fiscal",
+            "body": "Choisissez **Modifier** sur un compte de retraite ou d'épargne, comme un REER, un IRA ou un HSA. L'interrupteur apparaît sur les comptes qui détiennent de l'argent, pas sur les cartes de crédit ni les prêts. La visite continue dès qu'il est à l'écran."
+          },
+          "taxAdvantaged": {
+            "title": "Avantage fiscal",
+            "body": "Activez cette option pour les comptes qui bénéficient d'un traitement fiscal. Un virement déductible ou de crédit, comme une cotisation à un REER, n'est compté que lorsque l'argent entre **dans** l'un de ces comptes ; un retrait n'est donc jamais compté comme une déduction."
+          },
+          "closeAccount": {
+            "title": "Enregistrer ou annuler",
+            "body": "Cliquez sur **Mettre à jour le compte** pour conserver la modification, ou sur **Annuler** pour laisser le compte tel quel."
+          },
+          "taxYearStart": {
+            "title": "Début de votre année fiscale",
+            "body": "Laissez **1er janvier** pour une année fiscale civile, ou choisissez une autre date de début, comme le 6 avril pour une année fiscale britannique. Le Résumé fiscal suit cette date."
+          },
+          "summaryToolbar": {
+            "title": "Le Résumé fiscal",
+            "body": "Dans **Rapports**, le **Résumé fiscal** couvre une année fiscale à la fois. Choisissez l'année ici, puis exportez-la en CSV ou en PDF pour la remettre à votre préparateur fiscal."
+          },
+          "summaryBody": {
+            "title": "Ce que montre le rapport",
+            "body": "Les totaux par traitement figurent en haut. En dessous, chaque section regroupe vos catégories par formulaire fiscal et ligne, avec un **Total**, le montant **Admissible** après tout pourcentage, et sous **Reçus**, le nombre de transactions auxquelles un reçu est joint. Cliquez sur une ligne ou une catégorie pour voir ses transactions, ou sur le nombre de reçus pour trouver celles auxquelles il manque encore un reçu."
+          },
+          "done": {
+            "title": "Prêt pour la saison des impôts",
+            "body": "Le Résumé fiscal est fourni à titre indicatif seulement : vérifiez-le par rapport à vos formulaires officiels. Rejouez cette visite à tout moment depuis **Paramètres**, dans **Visites guidées**."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

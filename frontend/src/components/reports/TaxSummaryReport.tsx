@@ -23,6 +23,7 @@ import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { currentTaxYear, taxSummaryCategoryRows, taxYearLabel, taxYearStartOf } from '@/lib/tax-summary';
 import type { TaxSummaryResponse, TaxTotalFigure } from '@/types/built-in-reports';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 type Translate = ReturnType<typeof useTranslations<'reports'>>;
 
@@ -287,7 +288,7 @@ export function TaxSummaryReport() {
 
   return (
     <div className="space-y-6">
-      <div className={`${CARD_CLASS} p-4`}>
+      <div className={`${CARD_CLASS} p-4`} {...tourAnchor(TOUR_ANCHORS.taxSummaryToolbar)}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <label

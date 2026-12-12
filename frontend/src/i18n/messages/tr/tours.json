@@ -646,6 +646,69 @@
           }
         }
       }
+    },
+    "v1_23_0": {
+      "taxReporting": {
+        "title": "Vergi raporlama",
+        "steps": {
+          "welcome": {
+            "title": "Vergi raporlama, size göre",
+            "body": "Monize'a hangi kategorilerin vergilerinize ait olduğunu, her birinin hangi form ve satıra gittiğini ve hangi hesapların vergi avantajlı olduğunu söyleyin. **Vergi Özeti** raporu vergi yılınız için hepsini toplar. Bu tur her ayarın nerede olduğunu gösterir."
+          },
+          "taxFormsCard": {
+            "title": "Vergi formları ve satırları",
+            "body": "**Araçlar**, **Vergiler** altında bu kart, beyan ettiğiniz vergi formlarını içerir. Monize kendi formlarıyla gelmez, bu yüzden verdiğiniz formları siz eklersiniz."
+          },
+          "formsAndLines": {
+            "title": "Formlar ve satırları",
+            "body": "Solda **T1 General** veya **Schedule A** gibi bir form ekleyin, ardından sağda satırlarını eklemek için onu seçin; formda satır numarası varsa onu da girin. Her form ve satır, onu kaç kategorinin kullandığını gösterir. Birini silmek hiçbir zaman bir kategoriyi silmez; kategori yalnızca bağlantıyı kaybeder."
+          },
+          "suggest": {
+            "title": "Hızlı bir başlangıç",
+            "body": "**Vergi kategorileri öner**, adı vergiyle ilgili görünen ve henüz vergi raporlarında olmayan gider kategorilerini listeler; örneğin sağlık giderleri veya bağışlar. İstediklerinizi işaretleyip **dahil et** seçeneğini seçene kadar hiçbir şey değişmez."
+          },
+          "openCategory": {
+            "title": "Bir kategori açın",
+            "body": "**+ Yeni Kategori** düğmesine tıklayın veya mevcut bir kategoride **Düzenle** seçeneğini seçin. Form açılınca tur devam eder."
+          },
+          "categoryTax": {
+            "title": "Vergi bölümü",
+            "body": "**Vergi raporlarına dahil et** seçeneğini işaretleyin, ardından **Vergi işlemi** seçin: vergiye tabi veya vergiden muaf gelir, indirilebilir, kredi, ödenen vergi ya da bilgi amaçlı. İndirilebilir veya kredi kategorisi, **Yüzde** ile tutarının yalnızca bir kısmını talep edebilir. **Vergi formu** ve **Form satırı** seçin (ikisini de burada oluşturabilirsiniz) ve ayrı kopyaları birbirinden ayırmak için **Form kopyası** kullanın; örneğin her kiralık mülk için bir tane. Üst kategoride **Alt kategorilere uygula** bu ayarları alt kategorilere kopyalar."
+          },
+          "closeCategory": {
+            "title": "Kaydedin veya iptal edin",
+            "body": "Değişikliklerinizi korumak için **Kategori Oluştur** veya **Kategoriyi Güncelle**, kategoriyi olduğu gibi bırakmak için **İptal** düğmesine tıklayın."
+          },
+          "openAccount": {
+            "title": "Vergi avantajlı hesaplarınızı işaretleyin",
+            "body": "RRSP, IRA veya HSA gibi bir emeklilik ya da birikim hesabında **Düzenle** seçeneğini seçin. Anahtar, para tutan hesaplarda görünür; kredi kartlarında veya kredilerde görünmez. Ekranda görününce tur devam eder."
+          },
+          "taxAdvantaged": {
+            "title": "Vergi avantajlı",
+            "body": "Vergi açısından özel işlem gören hesaplar için bunu açın. RRSP katkısı gibi indirilebilir veya kredi niteliğindeki bir transfer, yalnızca para bu hesaplardan birine **girdiğinde** sayılır, böylece para çekme hiçbir zaman indirim olarak sayılmaz."
+          },
+          "closeAccount": {
+            "title": "Kaydedin veya iptal edin",
+            "body": "Değişikliği korumak için **Hesabı Güncelle**, hesabı olduğu gibi bırakmak için **İptal** düğmesine tıklayın."
+          },
+          "taxYearStart": {
+            "title": "Vergi yılınız ne zaman başlar",
+            "body": "Takvim yılıyla aynı vergi yılı için **1 Ocak** olarak bırakın veya başka bir başlangıç tarihi seçin; örneğin Birleşik Krallık vergi yılı için 6 Nisan. Vergi Özeti bu tarihi izler."
+          },
+          "summaryToolbar": {
+            "title": "Vergi Özeti",
+            "body": "**Raporlar** altında **Vergi Özeti** her seferinde bir vergi yılını kapsar. Yılı buradan seçin ve vergi danışmanınıza vermek için CSV veya PDF olarak dışa aktarın."
+          },
+          "summaryBody": {
+            "title": "Rapor neler gösterir",
+            "body": "Üstte işlem türüne göre toplamlar yer alır. Altında her bölüm, kategorilerinizi vergi formu ve satırına göre gruplar; **Toplam**, yüzde uygulandıktan sonraki **Talep edilebilir** tutar ve **Makbuzlar** altında kaç işleme makbuz eklendiği gösterilir. İşlemlerini görmek için bir satıra veya kategoriye, makbuzu hâlâ eksik olanları bulmak için makbuz sayısına tıklayın."
+          },
+          "done": {
+            "title": "Vergi zamanına hazırsınız",
+            "body": "Vergi Özeti yalnızca başvuru amaçlıdır, bu yüzden resmi formlarınızla karşılaştırın. Bu turu istediğiniz zaman **Ayarlar** altındaki **Rehberli Turlar** bölümünden yeniden oynatabilirsiniz."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {
