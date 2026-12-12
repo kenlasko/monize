@@ -79,6 +79,17 @@ vi.mock('@/lib/errors', () => ({
   getErrorMessage: (_error: any, fallback: string) => fallback,
 }));
 
+// The page reads its list state from the URL and writes it back with
+// router.replace; each test sets the query string it arrives on.
+const mockRouterReplace = vi.fn();
+const mockRouter = { push: vi.fn(), replace: mockRouterReplace, back: vi.fn(), prefetch: vi.fn(), refresh: vi.fn() };
+let mockSearch = '';
+vi.mock('next/navigation', () => ({
+  useRouter: () => mockRouter,
+  usePathname: () => '/payees',
+  useSearchParams: () => new URLSearchParams(mockSearch),
+}));
+
 vi.mock('@/lib/constants', () => ({
   PAGE_SIZE: 25,
 }));
@@ -214,7 +225,12 @@ vi.mock('@/components/ui/SummaryCard', () => ({
 }));
 
 vi.mock('@/components/ui/Pagination', () => ({
-  Pagination: ({ currentPage, totalPages }: any) => <div data-testid="pagination">Page {currentPage} of {totalPages}</div>,
+  Pagination: ({ currentPage, totalPages, onPageChange }: any) => (
+    <div data-testid="pagination">
+      Page {currentPage} of {totalPages}
+      <button data-testid="next-page" onClick={() => onPageChange(currentPage + 1)}>Next</button>
+    </div>
+  ),
 }));
 
 vi.mock('@/components/payees/PayeeForm', () => ({
@@ -305,6 +321,7 @@ async function openMaintenance() {
 describe('PayeesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSearch = '';
     mockGetAllPayees.mockResolvedValue(mockPayees);
     mockGetAllCategories.mockResolvedValue([]);
   });
@@ -624,6 +641,65 @@ describe('PayeesPage', () => {
       await waitFor(() => {
         expect(screen.getByTestId('pagination')).toBeInTheDocument();
       });
+    });
+
+    const thirtyPayees = Array.from({ length: 30 }, (_, i) => ({
+      id: `p-${i}`,
+      name: `Payee ${String(i).padStart(3, '0')}`,
+      defaultCategoryId: null,
+      defaultCategory: null,
+      transactionCount: i,
+      isActive: true,
+    }));
+
+    it('writes the page to the URL in place when the page changes', async () => {
+      mockGetAllPayees.mockResolvedValue(thirtyPayees);
+      render(<PayeesPage />);
+      await waitFor(() => expect(screen.getByText(/Page 1 of 2/)).toBeInTheDocument());
+      expect(mockRouterReplace).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('next-page'));
+      });
+
+      expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument();
+      expect(mockRouterReplace).toHaveBeenLastCalledWith('/payees?page=2', { scroll: false });
+    });
+
+    it('opens on the page, search and filters the URL names (Back from a payee)', async () => {
+      mockSearch = 'page=2&status=all&q=Payee';
+      mockGetAllPayees.mockResolvedValue(thirtyPayees);
+      render(<PayeesPage />);
+
+      await waitFor(() => expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument());
+      expect(screen.getByTestId('payee-p-25')).toBeInTheDocument();
+      expect(screen.queryByTestId('payee-p-0')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Search payees...')).toHaveValue('Payee');
+      // Arriving on that URL does not rewrite it.
+      expect(mockRouterReplace).not.toHaveBeenCalled();
+    });
+
+    it('shows the last page when the URL page is past the end of the list', async () => {
+      mockSearch = 'page=9';
+      mockGetAllPayees.mockResolvedValue(thirtyPayees);
+      render(<PayeesPage />);
+
+      await waitFor(() => expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument());
+      expect(screen.getByTestId('payee-p-29')).toBeInTheDocument();
+      expect(mockRouterReplace).toHaveBeenLastCalledWith('/payees?page=2', { scroll: false });
+    });
+
+    it('a new search starts again from the first page and drops the page from the URL', async () => {
+      mockSearch = 'page=2';
+      mockGetAllPayees.mockResolvedValue(thirtyPayees);
+      render(<PayeesPage />);
+      await waitFor(() => expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Search payees...'), { target: { value: 'Payee 00' } });
+      });
+
+      expect(mockRouterReplace).toHaveBeenLastCalledWith('/payees?q=Payee+00', { scroll: false });
     });
 
     it('does not show pagination when fewer payees than page size', async () => {

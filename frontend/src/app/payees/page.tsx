@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
@@ -38,6 +39,7 @@ import { PAGE_SIZE } from '@/lib/constants';
 import { useHighlightParam } from '@/hooks/useHighlightTarget';
 import { useMobileAddAction } from '@/store/mobileAddActionStore';
 import { searchIncludes } from '@/lib/helpers/search-match';
+import { parsePayeeListState, payeeListQuery } from '@/lib/payeeListUrl';
 
 const logger = createLogger('Payees');
 
@@ -62,10 +64,15 @@ function PayeesContent() {
   const [showAutoMerge, setShowAutoMerge] = useState(false);
   const [showApplyDefaults, setShowApplyDefaults] = useState(false);
   const [showLookupSettings, setShowLookupSettings] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<PayeeStatusFilter>('active');
-  const [categoryFilter, setCategoryFilter] = useState<PayeeCategoryFilter>('all');
-  const [currentPage, setCurrentPage] = useState(1);
+  // Page, search and filters start from the URL, so Back from a payee's detail
+  // page returns to the same page of the same list.
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [initialListState] = useState(() => parsePayeeListState(searchParams));
+  const [searchQuery, setSearchQuery] = useState(initialListState.search);
+  const [statusFilter, setStatusFilter] = useState<PayeeStatusFilter>(initialListState.status);
+  const [categoryFilter, setCategoryFilter] = useState<PayeeCategoryFilter>(initialListState.category);
+  const [currentPage, setCurrentPage] = useState(initialListState.page);
   const [sortField, setSortField] = useLocalStorage<SortField>('monize-payees-sort-field', 'name');
   const [sortDirection, setSortDirection] = useLocalStorage<SortDirection>('monize-payees-sort-dir', 'asc');
   const [mergePayee, setMergePayee] = useState<Payee | null>(null);
@@ -256,10 +263,23 @@ function PayeesContent() {
   }, [filteredPayees, sortField, sortDirection, categoryLabelMap]);
 
   const totalPages = Math.ceil(sortedPayees.length / PAGE_SIZE);
+  // A page from the URL can be past the end once the list has loaded (payees
+  // merged or deleted since): show the last page instead of an empty one.
+  const displayPage = isLoading ? currentPage : Math.min(currentPage, Math.max(totalPages, 1));
   const paginatedPayees = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
+    const start = (displayPage - 1) * PAGE_SIZE;
     return sortedPayees.slice(start, start + PAGE_SIZE);
-  }, [sortedPayees, currentPage]);
+  }, [sortedPayees, displayPage]);
+
+  // Keep the URL in step with the list, rewriting it in place so paging does
+  // not pile up history entries. The URL the page arrived on is left alone.
+  const listQuery = payeeListQuery({ page: displayPage, search: searchQuery, status: statusFilter, category: categoryFilter });
+  const writtenQueryRef = useRef(payeeListQuery(initialListState));
+  useEffect(() => {
+    if (listQuery === writtenQueryRef.current) return;
+    writtenQueryRef.current = listQuery;
+    router.replace(listQuery ? `/payees?${listQuery}` : '/payees', { scroll: false });
+  }, [listQuery, router]);
 
   const handleSort = useCallback((field: SortField) => {
     if (sortField === field) {
@@ -507,7 +527,7 @@ function PayeesContent() {
         {totalPages > 1 && (
           <div className="mt-4">
             <Pagination
-              currentPage={currentPage}
+              currentPage={displayPage}
               totalPages={totalPages}
               totalItems={sortedPayees.length}
               pageSize={PAGE_SIZE}
