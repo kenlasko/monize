@@ -23,26 +23,32 @@ const logger = createLogger("ManageCategoryGroups");
 const buildSchema = (t: (key: string) => string) =>
   z.object({
     name: z.string().trim().min(1, t("validation.nameRequired")).max(255),
+    description: z.string().trim().max(1000),
   });
 
-type GroupNameData = z.infer<ReturnType<typeof buildSchema>>;
+type GroupFormData = z.infer<ReturnType<typeof buildSchema>>;
 
-interface GroupNameFormProps {
+interface GroupFormProps {
   initialName?: string;
+  initialDescription?: string;
   submitLabel: string;
-  inputLabel: string;
-  onSubmit: (name: string) => Promise<void>;
+  nameLabel: string;
+  descriptionLabel: string;
+  /** The description is '' when the field was left empty. */
+  onSubmit: (name: string, description: string) => Promise<void>;
   onCancel?: () => void;
 }
 
-/** One name field and its buttons: the create row and the inline rename. */
-function GroupNameForm({
+/** A name and a description with their buttons: the create row and the inline edit. */
+function GroupForm({
   initialName = "",
+  initialDescription = "",
   submitLabel,
-  inputLabel,
+  nameLabel,
+  descriptionLabel,
   onSubmit,
   onCancel,
-}: GroupNameFormProps) {
+}: GroupFormProps) {
   const t = useTranslations("categories.groups");
   const tc = useTranslations("common");
   const {
@@ -50,25 +56,32 @@ function GroupNameForm({
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<GroupNameData>({
+  } = useForm<GroupFormData>({
     resolver: zodResolver(buildSchema(t)),
-    defaultValues: { name: initialName },
+    defaultValues: { name: initialName, description: initialDescription },
   });
 
   const submit = handleSubmit(async (data) => {
-    await onSubmit(data.name);
-    if (!onCancel) reset({ name: "" });
+    await onSubmit(data.name, data.description.trim());
+    if (!onCancel) reset({ name: "", description: "" });
   });
 
   return (
     <form onSubmit={submit} className="flex items-start gap-2">
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 space-y-2">
         <Input
-          aria-label={inputLabel}
-          placeholder={inputLabel}
+          aria-label={nameLabel}
+          placeholder={nameLabel}
           error={errors.name?.message}
           maxLength={255}
           {...register("name")}
+        />
+        <Input
+          aria-label={descriptionLabel}
+          placeholder={descriptionLabel}
+          error={errors.description?.message}
+          maxLength={1000}
+          {...register("description")}
         />
       </div>
       <Button type="submit" isLoading={isSubmitting} disabled={isSubmitting}>
@@ -87,7 +100,7 @@ interface ManageCategoryGroupsDialogProps {
   isOpen: boolean;
   onClose: () => void;
   /**
-   * A group was created, renamed or deleted: the page reloads its categories
+   * A group was created, edited or deleted: the page reloads its categories
    * (their effective group names move) and its group list.
    */
   onChanged: () => void;
@@ -95,7 +108,8 @@ interface ManageCategoryGroupsDialogProps {
 
 /**
  * The "Manage groups" dialog of the Categories page: every category group with
- * the number of categories naming it, and create, rename and delete. A name
+ * its description and the number of categories naming it, and create, edit
+ * (name and description) and delete. A name
  * the server refuses as a duplicate (409) shows inline beside the field.
  */
 export function ManageCategoryGroupsDialog({
@@ -106,7 +120,7 @@ export function ManageCategoryGroupsDialog({
   const t = useTranslations("categories.groups");
   const [groups, setGroups] = useState<CategoryGroup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CategoryGroup | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -147,19 +161,20 @@ export function ManageCategoryGroupsDialog({
     }
   };
 
-  const handleCreate = async (name: string) => {
+  const handleCreate = async (name: string, description: string) => {
     await write(async () => {
-      await categoryGroupsApi.create({ name });
+      await categoryGroupsApi.create(description ? { name, description } : { name });
       toast.success(t("created"));
     }, t("createFailed"));
   };
 
-  const handleRename = async (group: CategoryGroup, name: string) => {
+  // An emptied description is sent as null, clearing the stored one.
+  const handleEdit = async (group: CategoryGroup, name: string, description: string) => {
     const ok = await write(async () => {
-      await categoryGroupsApi.update(group.id, { name });
-      toast.success(t("renamed"));
-    }, t("renameFailed"));
-    if (ok) setRenamingId(null);
+      await categoryGroupsApi.update(group.id, { name, description: description || null });
+      toast.success(t("saved"));
+    }, t("saveFailed"));
+    if (ok) setEditingId(null);
   };
 
   const handleDelete = async () => {
@@ -201,9 +216,10 @@ export function ManageCategoryGroupsDialog({
           {t("description")}
         </p>
 
-        <GroupNameForm
+        <GroupForm
           submitLabel={t("add")}
-          inputLabel={t("newNameLabel")}
+          nameLabel={t("newNameLabel")}
+          descriptionLabel={t("newDescriptionLabel")}
           onSubmit={handleCreate}
         />
 
@@ -227,19 +243,28 @@ export function ManageCategoryGroupsDialog({
             <ul className={`${TABLE_BODY_CLASS} border border-gray-200 dark:border-gray-700 rounded-md`}>
               {groups.map((group) => (
                 <li key={group.id} className="p-3">
-                  {renamingId === group.id ? (
-                    <GroupNameForm
+                  {editingId === group.id ? (
+                    <GroupForm
                       initialName={group.name}
+                      initialDescription={group.description ?? ""}
                       submitLabel={t("save")}
-                      inputLabel={t("renameLabel", { name: group.name })}
-                      onSubmit={(name) => handleRename(group, name)}
-                      onCancel={() => setRenamingId(null)}
+                      nameLabel={t("renameLabel", { name: group.name })}
+                      descriptionLabel={t("descriptionOfLabel", { name: group.name })}
+                      onSubmit={(name, description) => handleEdit(group, name, description)}
+                      onCancel={() => setEditingId(null)}
                     />
                   ) : (
                     <div className="flex items-center gap-3">
-                      <span className="flex-1 min-w-0 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
-                        {group.name}
-                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="break-words text-sm font-medium text-gray-900 dark:text-gray-100">
+                          {group.name}
+                        </p>
+                        {group.description && (
+                          <p className="mt-0.5 break-words text-xs text-gray-500 dark:text-gray-400">
+                            {group.description}
+                          </p>
+                        )}
+                      </div>
                       <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                         {t("categoryCount", { count: group.categoryCount })}
                       </span>
@@ -248,11 +273,11 @@ export function ManageCategoryGroupsDialog({
                         variant="outline"
                         onClick={() => {
                           setError(null);
-                          setRenamingId(group.id);
+                          setEditingId(group.id);
                         }}
-                        aria-label={t("renameAria", { name: group.name })}
+                        aria-label={t("editAria", { name: group.name })}
                       >
-                        {t("rename")}
+                        {t("edit")}
                       </Button>
                       <Button
                         size="sm"

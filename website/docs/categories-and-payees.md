@@ -50,8 +50,8 @@ A category group gathers categories that belong together (for example **Househol
 ![The Manage category groups dialog listing five groups, such as Home, Car and Wellbeing, each with the number of categories that name it](images/categories-groups-dialog.png)
 
 - The list shows every group with the number of categories that name it.
-- Type a name and click **Add group** to create one. Group names are unique, ignoring capitals; a name already in use is refused with a message beside the field.
-- **Rename** edits a name in place; the change shows on every category in the group.
+- Type a name, and optionally a **Description** of what the group is for, then click **Add group** to create one. Group names are unique, ignoring capitals; a name already in use is refused with a message beside the field. A group's description shows under its name.
+- **Edit** changes a group's name and description in place; a new name shows on every category in the group. Empty the description to remove it.
 - **Delete** asks you to confirm, saying how many categories will lose the group. The categories themselves are kept, and so are their transactions.
 
 #### Creating a Category
