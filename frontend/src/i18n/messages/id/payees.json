@@ -87,6 +87,9 @@
   },
   "form": {
     "nameLabel": "Nama Penerima",
+    "abbreviationsLabel": "Singkatan (opsional)",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsHelp": "Kode pendek yang memunculkan penerima ini saat diketik di transaksi atau Tambah Cepat. Pisahkan dengan koma; masing-masing harus unik di antara penerima dan kategori Anda.",
     "categoryLabel": "Kategori Default",
     "notesLabel": "Catatan (opsional)",
     "websiteLabel": "Situs web",
@@ -301,7 +304,9 @@
     "nameRequired": "Nama penerima wajib diisi",
     "emailInvalid": "Masukkan alamat email yang valid",
     "phoneInvalid": "Masukkan nomor telepon yang valid",
-    "phoneNeedsCountryCode": "Tambahkan kode negara, misalnya +1 206 448 8762"
+    "phoneNeedsCountryCode": "Tambahkan kode negara, misalnya +1 206 448 8762",
+    "abbreviationsTooMany": "Penerima dapat memiliki paling banyak 10 singkatan",
+    "abbreviationTooLong": "Setiap singkatan paling banyak 20 karakter"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "Terapkan kategori default?",

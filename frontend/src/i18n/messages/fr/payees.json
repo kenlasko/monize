@@ -87,6 +87,9 @@
   },
   "form": {
     "nameLabel": "Nom du bénéficiaire",
+    "abbreviationsLabel": "Abréviations (facultatif)",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsHelp": "Codes courts qui affichent ce bénéficiaire lorsqu’ils sont saisis dans une opération ou dans l’ajout rapide. Séparez-les par des virgules ; chacun doit être unique parmi vos bénéficiaires et vos catégories.",
     "categoryLabel": "Catégorie par défaut",
     "notesLabel": "Notes (facultatif)",
     "websiteLabel": "Site web",
@@ -301,7 +304,9 @@
     "nameRequired": "Le nom du bénéficiaire est requis",
     "emailInvalid": "Saisissez une adresse e-mail valide",
     "phoneInvalid": "Saisissez un numéro de téléphone valide",
-    "phoneNeedsCountryCode": "Ajoutez l'indicatif du pays, par exemple +1 206 448 8762"
+    "phoneNeedsCountryCode": "Ajoutez l'indicatif du pays, par exemple +1 206 448 8762",
+    "abbreviationsTooMany": "Un bénéficiaire peut avoir au plus 10 abréviations",
+    "abbreviationTooLong": "Chaque abréviation peut comporter au plus 20 caractères"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "Appliquer les catégories par défaut ?",

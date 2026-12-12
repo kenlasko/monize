@@ -616,6 +616,8 @@
     "unknownCategoryGroup": "{count, plural, one {# श्रेणी} other {# श्रेणियाँ}} Money के ऐसे श्रेणी समूह में हैं जिसे Monize नहीं पहचानता, इसलिए {count, plural, one {इसे} other {इन्हें}} बिना समूह के आयात किया गया।",
     "categoryAbbreviationTooLong": "{count, plural, one {# श्रेणी का} other {# श्रेणियों के}} संक्षिप्त नाम में 20 से अधिक अक्षर हैं, इसलिए {count, plural, one {इसे} other {इन्हें}} बिना संक्षिप्त नाम के आयात किया गया।",
     "duplicateCategoryAbbreviation": "{count, plural, one {# श्रेणी का} other {# श्रेणियों के}} संक्षिप्त नाम का उपयोग कोई अन्य श्रेणी पहले से कर रही है, इसलिए {count, plural, one {इसे} other {इन्हें}} बिना संक्षिप्त नाम के आयात किया गया।",
+    "duplicatePayeeAbbreviation": "{count, plural, one {प्राप्तकर्ता का # संक्षिप्त नाम} other {प्राप्तकर्ताओं के # संक्षिप्त नाम}} पहले से किसी अन्य प्राप्तकर्ता या श्रेणी द्वारा उपयोग किया जा रहा है, इसलिए आयात नहीं किया गया।",
+    "payeeAbbreviationTooLong": "{count, plural, one {# प्राप्तकर्ता का} other {# प्राप्तकर्ताओं का}} संक्षिप्त नाम 20 वर्णों से लंबा है, इसलिए उसे बिना संक्षिप्त नाम के आयात किया गया।",
     "duplicateCategoryTaxLine": "{count, plural, one {# श्रेणी में} other {# श्रेणियों में}} Money में एक से अधिक कर पंक्तियाँ हैं; पहली रखी गई।",
     "neutralTaxLine": "इस Money संस्करण के लिए {count, plural, one {# कर पंक्ति} other {# कर पंक्तियाँ}} पहचानी नहीं जा सकीं, इसलिए {count, plural, one {इसे} other {इन्हें}} एक फ़ॉर्म, Microsoft Money कर पंक्तियाँ, पर क्रमांकित पंक्ति के रूप में आयात किया गया। {count, plural, one {इसका} other {इनका}} नाम टूल्स, कर में बदलें।",
     "showTransactions": "{count, plural, one {# लेन-देन दिखाएँ} other {# लेन-देन दिखाएँ}}",

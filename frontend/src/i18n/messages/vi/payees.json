@@ -87,6 +87,9 @@
   },
   "form": {
     "nameLabel": "Tên người nhận",
+    "abbreviationsLabel": "Chữ viết tắt (tùy chọn)",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsHelp": "Mã ngắn hiển thị người nhận này khi được nhập trong giao dịch hoặc Thêm nhanh. Phân tách bằng dấu phẩy; mỗi mã phải là duy nhất trong số người nhận và danh mục của bạn.",
     "categoryLabel": "Danh mục mặc định",
     "notesLabel": "Ghi chú (tùy chọn)",
     "websiteLabel": "Trang web",
@@ -301,7 +304,9 @@
     "nameRequired": "Tên người nhận là bắt buộc",
     "emailInvalid": "Nhập địa chỉ email hợp lệ",
     "phoneInvalid": "Nhập số điện thoại hợp lệ",
-    "phoneNeedsCountryCode": "Hãy thêm mã quốc gia, ví dụ +1 206 448 8762"
+    "phoneNeedsCountryCode": "Hãy thêm mã quốc gia, ví dụ +1 206 448 8762",
+    "abbreviationsTooMany": "Một người nhận có thể có tối đa 10 chữ viết tắt",
+    "abbreviationTooLong": "Mỗi chữ viết tắt có tối đa 20 ký tự"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "Áp dụng danh mục mặc định?",

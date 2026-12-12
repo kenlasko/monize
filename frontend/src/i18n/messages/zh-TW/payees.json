@@ -87,6 +87,9 @@
   },
   "form": {
     "nameLabel": "收款人名稱",
+    "abbreviationsLabel": "縮寫（選填）",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsHelp": "在交易或快速新增中輸入時叫出此收款人的簡短代碼。請用逗號分隔；每個縮寫在您的所有收款人和類別中必須唯一。",
     "categoryLabel": "預設類別",
     "notesLabel": "備註（選填）",
     "websiteLabel": "網站",
@@ -301,7 +304,9 @@
     "nameRequired": "收款人名稱為必填",
     "emailInvalid": "請輸入有效的電子郵件地址",
     "phoneInvalid": "請輸入有效的電話號碼",
-    "phoneNeedsCountryCode": "請加上國碼，例如 +1 206 448 8762"
+    "phoneNeedsCountryCode": "請加上國碼，例如 +1 206 448 8762",
+    "abbreviationsTooMany": "一個收款人最多可以有 10 個縮寫",
+    "abbreviationTooLong": "每個縮寫最多 20 個字元"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "套用預設類別？",

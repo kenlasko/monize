@@ -87,6 +87,9 @@
   },
   "form": {
     "nameLabel": "Alacaklı Adı",
+    "abbreviationsLabel": "Kısaltmalar (isteğe bağlı)",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsHelp": "Bir işlemde veya Hızlı Ekle’de yazıldığında bu alacaklıyı getiren kısa kodlar. Virgülle ayırın; her biri tüm alacaklılarınız ve kategorileriniz arasında benzersiz olmalıdır.",
     "categoryLabel": "Varsayılan Kategori",
     "notesLabel": "Notlar (isteğe bağlı)",
     "websiteLabel": "Web sitesi",
@@ -301,7 +304,9 @@
     "nameRequired": "Alacaklı adı gereklidir",
     "emailInvalid": "Geçerli bir e-posta adresi girin",
     "phoneInvalid": "Geçerli bir telefon numarası girin",
-    "phoneNeedsCountryCode": "Ülke kodunu ekleyin, örneğin +1 206 448 8762"
+    "phoneNeedsCountryCode": "Ülke kodunu ekleyin, örneğin +1 206 448 8762",
+    "abbreviationsTooMany": "Bir alacaklının en fazla 10 kısaltması olabilir",
+    "abbreviationTooLong": "Her kısaltma en fazla 20 karakter olabilir"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "Varsayılan kategoriler uygulansin mı?",

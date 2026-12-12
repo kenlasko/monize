@@ -87,6 +87,9 @@
   },
   "form": {
     "nameLabel": "收款人名称",
+    "abbreviationsLabel": "缩写（可选）",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsHelp": "在交易或快速添加中输入时调出此收款人的简短代码。用逗号分隔；每个缩写在你的所有收款人和类别中必须唯一。",
     "categoryLabel": "默认分类",
     "notesLabel": "备注（可选）",
     "websiteLabel": "网站",
@@ -301,7 +304,9 @@
     "nameRequired": "收款人名称为必填项",
     "emailInvalid": "请输入有效的电子邮件地址",
     "phoneInvalid": "请输入有效的电话号码",
-    "phoneNeedsCountryCode": "请添加国家/地区代码，例如 +1 206 448 8762"
+    "phoneNeedsCountryCode": "请添加国家/地区代码，例如 +1 206 448 8762",
+    "abbreviationsTooMany": "一个收款人最多可以有 10 个缩写",
+    "abbreviationTooLong": "每个缩写最多 20 个字符"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "应用默认分类？",

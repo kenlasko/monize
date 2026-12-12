@@ -616,6 +616,8 @@
     "unknownCategoryGroup": "{count, plural, other {#件のカテゴリ}}がMonizeの認識できないMoneyのカテゴリグループに属しているため、グループなしでインポートしました。",
     "categoryAbbreviationTooLong": "{count, plural, other {#件のカテゴリ}}の略称が20文字を超えているため、略称なしでインポートしました。",
     "duplicateCategoryAbbreviation": "{count, plural, other {#件のカテゴリ}}の略称が別のカテゴリで既に使われているため、略称なしでインポートしました。",
+    "duplicatePayeeAbbreviation": "{count, plural, other {#件の支払先の略称}}が別の支払先またはカテゴリで既に使われているため、インポートしませんでした。",
+    "payeeAbbreviationTooLong": "{count, plural, other {#件の支払先}}の略称が20文字を超えているため、略称なしでインポートしました。",
     "duplicateCategoryTaxLine": "{count, plural, other {#件のカテゴリ}}にMoneyの税務行が複数あったため、最初の行を残しました。",
     "neutralTaxLine": "{count, plural, other {#件の税務行}}をこのMoneyのエディションで識別できなかったため、1つのフォーム「Microsoft Money tax lines」に番号付きの行としてインポートしました。ツール、税金で名前を変更してください。",
     "showTransactions": "{count, plural, other {# 件の取引}}を表示",

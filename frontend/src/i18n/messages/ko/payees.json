@@ -87,6 +87,9 @@
   },
   "form": {
     "nameLabel": "수취인 이름",
+    "abbreviationsLabel": "약어 (선택 사항)",
+    "abbreviationsPlaceholder": "hd, depot",
+    "abbreviationsHelp": "거래나 빠른 추가에서 입력하면 이 수취인을 불러오는 짧은 코드입니다. 쉼표로 구분하세요. 각 약어는 모든 수취인과 카테고리 사이에서 고유해야 합니다.",
     "categoryLabel": "기본 카테고리",
     "notesLabel": "메모 (선택)",
     "websiteLabel": "웹사이트",
@@ -301,7 +304,9 @@
     "nameRequired": "수취인 이름이 필요합니다",
     "emailInvalid": "유효한 이메일 주소를 입력하세요",
     "phoneInvalid": "유효한 전화번호를 입력하세요",
-    "phoneNeedsCountryCode": "국가 번호를 추가하세요. 예: +1 206 448 8762"
+    "phoneNeedsCountryCode": "국가 번호를 추가하세요. 예: +1 206 448 8762",
+    "abbreviationsTooMany": "수취인은 약어를 최대 10개까지 가질 수 있습니다",
+    "abbreviationTooLong": "각 약어는 최대 20자까지 가능합니다"
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "기본 카테고리를 적용하시겠습니까?",

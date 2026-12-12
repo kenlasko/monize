@@ -412,6 +412,12 @@
     "nameConflict": "「{{ name }}」というカテゴリグループは既に存在します",
     "unknownName": "「{{ name }}」というカテゴリグループはありません。list_categories が返すグループ名、または「No group」を使用してください"
   },
+  "abbreviations": {
+    "taken": "略称「{{ abbreviation }}」は、別の支払先またはカテゴリですでに使用されています",
+    "takenAny": "これらの略称のいずれかは、別の支払先またはカテゴリですでに使用されています",
+    "takenByCategory": "略称「{{ abbreviation }}」は、カテゴリ {{ name }} ですでに使用されています",
+    "takenByPayee": "略称「{{ abbreviation }}」は、支払先 {{ name }} ですでに使用されています"
+  },
   "common": {
     "invalidUuid": "無効なUUID：{{ id }}",
     "invalidCategoryId": "無効なカテゴリID：{{ id }}",

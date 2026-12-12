@@ -412,6 +412,12 @@
     "nameConflict": "Grup kategori bernama \"{{ name }}\" sudah ada",
     "unknownName": "Tidak ada grup kategori bernama \"{{ name }}\". Gunakan nama grup yang dikembalikan list_categories, atau \"No group\"."
   },
+  "abbreviations": {
+    "taken": "Singkatan \"{{ abbreviation }}\" sudah digunakan oleh penerima atau kategori lain",
+    "takenAny": "Salah satu singkatan ini sudah digunakan oleh penerima atau kategori lain",
+    "takenByCategory": "Singkatan \"{{ abbreviation }}\" sudah digunakan oleh kategori {{ name }}",
+    "takenByPayee": "Singkatan \"{{ abbreviation }}\" sudah digunakan oleh penerima {{ name }}"
+  },
   "common": {
     "invalidUuid": "UUID tidak valid: {{ id }}",
     "invalidCategoryId": "ID kategori tidak valid: {{ id }}",
