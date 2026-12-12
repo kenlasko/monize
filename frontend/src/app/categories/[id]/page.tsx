@@ -841,7 +841,7 @@ function CategoryDetailContent() {
 
         {/* The same edit form the categories list opens, so a category is
             edited one way wherever you reach it from. */}
-        <Modal isOpen={showForm} onClose={close} {...modalProps} maxWidth="lg" className="p-6">
+        <Modal isOpen={showForm} onClose={close} {...modalProps} maxWidth="5xl" className="p-6">
           <h2 className="mb-4 text-2xl font-bold text-gray-900 dark:text-gray-100">
             {tc('page.modalTitleEdit')}
           </h2>

@@ -8,6 +8,7 @@ import { Combobox } from "@/components/ui/Combobox";
 import { Input } from "@/components/ui/Input";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { Select } from "@/components/ui/Select";
+import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { taxFormsApi } from "@/lib/tax-forms";
 import { getErrorMessage } from "@/lib/errors";
 import { createLogger } from "@/lib/logger";
@@ -171,12 +172,11 @@ export function CategoryTaxFields({
         {t("taxHeading")}
       </legend>
 
-      <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-        <input
-          type="checkbox"
+      <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+        <ToggleSwitch
           checked={!!include}
-          onChange={(e) => handleInclude(e.target.checked)}
-          className={CHECKBOX_CLASS}
+          onChange={handleInclude}
+          label={t("taxIncludeLabel")}
         />
         {t("taxIncludeLabel")}
       </label>

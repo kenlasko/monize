@@ -282,21 +282,47 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
 
   return (
     <form onSubmit={handleSubmit(submit)} className="space-y-4">
-      <Input
-        label={t('form.nameLabel')}
-        error={errors.name?.message}
-        {...register('name')}
-      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Input
+          label={t('form.nameLabel')}
+          error={errors.name?.message}
+          {...register('name')}
+        />
 
-      <Combobox
-        label={t('form.parentLabel')}
-        placeholder={t('form.noParent')}
-        options={parentOptions}
-        value={watchedParentId}
-        initialDisplayValue={initialParentName}
-        onChange={handleParentChange}
-        error={errors.parentId?.message}
-      />
+        <div>
+          <Input
+            label={t('form.abbreviationLabel')}
+            maxLength={20}
+            error={errors.abbreviation?.message}
+            {...register('abbreviation')}
+          />
+          <p className="mt-1 text-xs text-gray-500">{t('form.abbreviationHelp')}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Combobox
+          label={t('form.parentLabel')}
+          placeholder={t('form.noParent')}
+          options={parentOptions}
+          value={watchedParentId}
+          initialDisplayValue={initialParentName}
+          onChange={handleParentChange}
+          error={errors.parentId?.message}
+        />
+
+        <div>
+          <input type="hidden" {...register('icon')} />
+          <IconPicker
+            label={t('form.iconLabel')}
+            value={watchedIcon || null}
+            onChange={(icon) => setValue('icon', icon, { shouldDirty: true })}
+            onClear={() => setValue('icon', '', { shouldDirty: true })}
+            clearLabel={t('form.iconNone')}
+            suggestFor={watchedName}
+          />
+        </div>
+      </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
@@ -416,18 +442,6 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
         )}
       </div>
 
-      <div>
-        <input type="hidden" {...register('icon')} />
-        <IconPicker
-          label={t('form.iconLabel')}
-          value={watchedIcon || null}
-          onChange={(icon) => setValue('icon', icon, { shouldDirty: true })}
-          onClear={() => setValue('icon', '', { shouldDirty: true })}
-          clearLabel={t('form.iconNone')}
-          suggestFor={watchedName}
-        />
-      </div>
-
       <Input
         label={t('form.descriptionLabel')}
         error={errors.description?.message}
@@ -440,16 +454,6 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
         initialName={category?.categoryGroupId ? category.effectiveCategoryGroupName ?? undefined : undefined}
         inheritedName={parentCategory?.effectiveCategoryGroupName}
       />
-
-      <div>
-        <Input
-          label={t('form.abbreviationLabel')}
-          maxLength={20}
-          error={errors.abbreviation?.message}
-          {...register('abbreviation')}
-        />
-        <p className="mt-1 text-xs text-gray-500">{t('form.abbreviationHelp')}</p>
-      </div>
 
       <div>
         <Select

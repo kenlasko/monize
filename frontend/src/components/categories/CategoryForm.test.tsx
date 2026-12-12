@@ -417,7 +417,10 @@ describe('CategoryForm automatic sign', () => {
       );
       const treatment = screen.getByLabelText('Tax treatment') as HTMLSelectElement;
       expect(treatment).not.toBeDisabled();
-      await act(async () => { fireEvent.click(screen.getByLabelText('Include on tax reports')); });
+      const include = screen.getByRole('switch', { name: 'Include on tax reports' });
+      expect(include).toHaveAttribute('aria-checked', 'true');
+      await act(async () => { fireEvent.click(include); });
+      expect(include).toHaveAttribute('aria-checked', 'false');
       expect(treatment).toBeDisabled();
       expect(screen.getByLabelText('Form copy')).toBeDisabled();
       await act(async () => { fireEvent.click(submitButton()); });
