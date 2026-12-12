@@ -34,4 +34,4 @@ touches:
 - Bulk previews check rows independently: cross-row conflicts (aliases, chained merges) need an explicit running set in the prep service.
 - Frontend `--ignore-scripts` install skips patch-package, which fails `next-body-streams.test.ts`; run `npx patch-package`.
 - Backend tsc/jest need `--max-old-space-size=4096` here; run jest with `--maxWorkers` 1-2.
-- Payee backfill still ignores the reconciled lock (pre-existing, now reachable from AI/MCP); alias edits are not undone by action-history undo.
+- Payee backfill (`payee-backfill.util.ts`) skips RECONCILED rows under the reconciled lock, in its counts too; a payee edit carrying `applyCategoryToTransactions` is a many-row write for INV-MCP-005 (`recategorizesRows`). Undo restores payee columns only, so an alias-only edit records no history entry.
