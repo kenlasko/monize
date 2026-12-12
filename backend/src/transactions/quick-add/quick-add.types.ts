@@ -123,6 +123,12 @@ export interface QuickAddCandidatePayee {
   readonly name: string;
   readonly defaultCategoryId: string | null;
   readonly aliases: readonly string[];
+  /**
+   * The payee's abbreviations (one namespace with category abbreviations,
+   * PAYEE-ABBR-1); a word typed exactly as one, ignoring case, names this
+   * payee before any name does. Absent: none.
+   */
+  readonly abbreviations?: readonly string[];
 }
 
 export interface QuickAddCandidateCategory {

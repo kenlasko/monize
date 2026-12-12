@@ -71,6 +71,7 @@ describe("CategoriesService: groups, marks and abbreviations", () => {
   let rows: Map<string, Category>;
   /** What the abbreviation pre-check finds. */
   let abbreviationHolder: { name: string } | null;
+  let payeeAbbreviationHolder: { name: string; abbreviation: string } | null;
   /** The subtree rows `clearUnfitBudgetMarks` reads. */
   let markedSubtree: Array<{
     id: string;
@@ -83,6 +84,7 @@ describe("CategoriesService: groups, marks and abbreviations", () => {
   beforeEach(() => {
     rows = new Map();
     abbreviationHolder = null;
+    payeeAbbreviationHolder = null;
     markedSubtree = [];
     categories = {
       create: jest.fn((data) => ({ ...data })),
@@ -108,8 +110,19 @@ describe("CategoriesService: groups, marks and abbreviations", () => {
     ]);
     manager = scoped.manager;
     manager.query.mockImplementation((sql: string) => {
-      if (sql.includes("lower(abbreviation) = lower($2)")) {
-        return Promise.resolve(abbreviationHolder ? [abbreviationHolder] : []);
+      // The namespace holder lookup (PAYEE-ABBR-1): payees first, then
+      // categories.
+      if (sql.includes("FROM payees p, unnest(p.abbreviations)")) {
+        return Promise.resolve(
+          payeeAbbreviationHolder ? [payeeAbbreviationHolder] : [],
+        );
+      }
+      if (sql.includes("lower(abbreviation) = ANY ($2::text[])")) {
+        return Promise.resolve(
+          abbreviationHolder
+            ? [{ ...abbreviationHolder, abbreviation: "x" }]
+            : [],
+        );
       }
       if (sql.includes("FOR UPDATE OF c")) {
         return Promise.resolve(markedSubtree);
@@ -399,7 +412,7 @@ describe("CategoriesService: groups, marks and abbreviations", () => {
       const check = manager.query.mock.calls.find(([sql]) =>
         String(sql).includes("lower(abbreviation)"),
       );
-      expect(check?.[1]).toEqual([USER, "gr", null]);
+      expect(check?.[1]).toEqual([USER, ["gr"], null]);
     });
 
     it("answers 409 when a concurrent write wins the unique index", async () => {
@@ -412,6 +425,30 @@ describe("CategoriesService: groups, marks and abbreviations", () => {
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
+    it("answers 409 naming a payee that holds it (PAYEE-ABBR-1), before writing", async () => {
+      payeeAbbreviationHolder = { name: "Home Depot", abbreviation: "hd" };
+
+      const error = await service
+        .create(USER, { name: "Hardware", abbreviation: "HD" })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ConflictException);
+      expect((error as ConflictException).getResponse()).toEqual({
+        message: expect.stringContaining("Home Depot"),
+        errorCode: "CATEGORY_ABBREVIATION_TAKEN",
+      });
+      expect(writes()).toBe(0);
+    });
+
+    it("answers 409 when a payee wins the namespace trigger", async () => {
+      categories.save.mockRejectedValue(
+        uniqueViolation("abbreviation_namespace"),
+      );
+
+      await expect(
+        service.create(USER, { name: "Hardware", abbreviation: "hd" }),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
     it("excludes the category itself on update, and clears with an empty value", async () => {
       rows.set("cat-1", category({ abbreviation: "gr" }));
 
@@ -419,7 +456,7 @@ describe("CategoriesService: groups, marks and abbreviations", () => {
       const check = manager.query.mock.calls.find(([sql]) =>
         String(sql).includes("lower(abbreviation)"),
       );
-      expect(check?.[1]).toEqual([USER, "GR", "cat-1"]);
+      expect(check?.[1]).toEqual([USER, ["gr"], "cat-1"]);
 
       const cleared = await service.update(USER, "cat-1", {
         abbreviation: " ",

@@ -497,7 +497,9 @@ export class JointAccountsService {
     taxFormLines: Array<
       Pick<TaxFormLine, "id" | "taxFormId" | "lineNumber" | "name">
     >;
-    payees: Array<Pick<Payee, "id" | "name" | "defaultCategoryId">>;
+    payees: Array<
+      Pick<Payee, "id" | "name" | "defaultCategoryId" | "abbreviations">
+    >;
     payeesCanCreate: boolean;
     categoriesCanCreate: boolean;
   }> {
@@ -559,7 +561,9 @@ export class JointAccountsService {
         ).sort(compareTaxFormLines);
         const ownerPayees = await manager.getRepository(Payee).find({
           where: { userId: access.ownerUserId, isActive: true },
-          select: ["id", "name", "defaultCategoryId"],
+          // The owner's abbreviations pick the owner's payees in the
+          // grantee's picker, as the categories' do.
+          select: ["id", "name", "defaultCategoryId", "abbreviations"],
           order: { name: "ASC" },
         });
         return [

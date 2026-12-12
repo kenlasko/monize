@@ -77,6 +77,7 @@ import { withResolvedMortgageTypeProperty } from "../accounts/legacy-mortgage-ty
 import { withResolvedCategoryTypeProperty } from "../categories/legacy-income-flag.util";
 import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
+import { withLivePayeeAbbreviations } from "../payees/payee-abbreviations.util";
 import { Tag } from "../tags/entities/tag.entity";
 import { stripTagFromSchedules } from "../tags/tag-references";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
@@ -696,6 +697,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "email",
     "phone",
     "is_active",
+    "abbreviations",
     "created_at",
   ]),
   tags: new Set([
@@ -1177,7 +1179,20 @@ export class ActionHistoryService {
         await this.undoCategory(action, manager);
         return this.movedNothing();
       case "payee":
-        await this.undoSimpleEntity(action, manager, Payee, "payees");
+        await this.undoSimpleEntity(
+          {
+            ...action,
+            beforeData: await withLivePayeeAbbreviations(
+              manager,
+              action.userId,
+              action.entityId,
+              action.beforeData,
+            ),
+          },
+          manager,
+          Payee,
+          "payees",
+        );
         return this.movedNothing();
       case "tag":
         await this.undoSimpleEntity(action, manager, Tag, "tags");

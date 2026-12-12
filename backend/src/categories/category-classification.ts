@@ -5,6 +5,10 @@ import {
 } from "@nestjs/common";
 import { EntityManager, QueryFailedError } from "typeorm";
 import { tr } from "../i18n/translate";
+import {
+  abbreviationTaken,
+  findAbbreviationHolder,
+} from "../common/abbreviation-namespace";
 import { returnedRows } from "../common/db/query-result";
 import { CategoryGroup } from "./entities/category-group.entity";
 import {
@@ -32,6 +36,9 @@ import {
 
 /** The partial unique index on `(user_id, lower(abbreviation))` (CT-5). */
 export const ABBREVIATION_UNIQUE_INDEX = "uq_categories_user_abbreviation";
+
+/** The stable code sent with a category save refused for a taken abbreviation. */
+export const CATEGORY_ABBREVIATION_TAKEN = "CATEGORY_ABBREVIATION_TAKEN";
 
 /** The case-insensitive unique index on a group's name. */
 export const CATEGORY_GROUP_NAME_UNIQUE_INDEX = "uq_category_groups_user_name";
@@ -134,7 +141,7 @@ export function abbreviationConflict(
           `The abbreviation "${abbreviation}" is already used by another category`,
           { abbreviation },
         ),
-    errorCode: "CATEGORY_ABBREVIATION_TAKEN",
+    errorCode: CATEGORY_ABBREVIATION_TAKEN,
   });
 }
 
@@ -166,16 +173,15 @@ export async function assertAbbreviationFree(
   abbreviation: string,
   excludeCategoryId?: string,
 ): Promise<void> {
-  const rows = returnedRows<{ name: string }>(
-    await m.query(
-      `SELECT name FROM categories
-        WHERE user_id = $1 AND lower(abbreviation) = lower($2)
-          AND ($3::uuid IS NULL OR id <> $3::uuid)
-        LIMIT 1`,
-      [userId, abbreviation, excludeCategoryId ?? null],
-    ),
-  );
-  if (rows.length > 0) throw abbreviationConflict(abbreviation, rows[0].name);
+  // One namespace with payee abbreviations (PAYEE-ABBR-1).
+  const holder = await findAbbreviationHolder(m, userId, [abbreviation], {
+    categoryId: excludeCategoryId,
+  });
+  if (!holder) return;
+  if (holder.kind === "category") {
+    throw abbreviationConflict(abbreviation, holder.name);
+  }
+  throw abbreviationTaken(CATEGORY_ABBREVIATION_TAKEN, abbreviation, holder);
 }
 
 /** Refuses a budget mark the category's type does not take (CT-1). */

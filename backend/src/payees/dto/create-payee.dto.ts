@@ -1,5 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsString,
   IsOptional,
@@ -10,6 +13,11 @@ import {
   ValidateIf,
 } from "class-validator";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
+import {
+  ABBREVIATION_MAX_LENGTH,
+  PAYEE_ABBREVIATIONS_MAX,
+  normalizePayeeAbbreviations,
+} from "../../common/abbreviation-namespace";
 
 export class CreatePayeeDto {
   @ApiProperty({ example: "Starbucks", description: "Name of the payee" })
@@ -109,6 +117,21 @@ export class CreatePayeeDto {
   @MaxLength(50)
   @SanitizeHtml()
   phone?: string | null;
+
+  @ApiProperty({
+    example: ["hd"],
+    required: false,
+    type: [String],
+    description:
+      "Short codes typed to pick this payee in the payee picker and Quick Add. Replaces the whole list; each is trimmed, blanks and case-insensitive repeats are dropped. One namespace with category abbreviations: a code another payee or a category holds is refused with 409.",
+  })
+  @IsOptional()
+  @Transform(({ value }) => normalizePayeeAbbreviations(value))
+  @IsArray()
+  @ArrayMaxSize(PAYEE_ABBREVIATIONS_MAX)
+  @IsString({ each: true })
+  @MaxLength(ABBREVIATION_MAX_LENGTH, { each: true })
+  abbreviations?: string[];
 
   @ApiProperty({
     example: true,

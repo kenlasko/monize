@@ -1,4 +1,8 @@
 import { EntityManager } from "typeorm";
+import {
+  findAbbreviationHolder,
+  isAbbreviationNamespaceViolation,
+} from "../../../common/abbreviation-namespace";
 import { returnedRows } from "../../../common/db/query-result";
 import { Category } from "../../../categories/entities/category.entity";
 import { CategoryType } from "../../../categories/category-type.util";
@@ -147,7 +151,12 @@ async function readCategories(
   );
 }
 
-/** Lower-cased abbreviation -> the category holding it, across the user's categories. */
+/**
+ * Lower-cased abbreviation -> the category or payee holding it, across the
+ * user's categories and payees: the two share one namespace (PAYEE-ABBR-1),
+ * so a code a payee holds is skipped with the same warning as one another
+ * category holds.
+ */
 async function readAbbreviationHolders(
   manager: EntityManager,
   userId: string,
@@ -155,7 +164,11 @@ async function readAbbreviationHolders(
   const rows = returnedRows<{ id: string; name: string; abbreviation: string }>(
     await manager.query(
       `SELECT id, name, abbreviation FROM categories
-        WHERE user_id = $1 AND abbreviation IS NOT NULL`,
+        WHERE user_id = $1 AND abbreviation IS NOT NULL
+       UNION ALL
+       SELECT p.id, p.name, a AS abbreviation
+         FROM payees p, unnest(p.abbreviations) AS a
+        WHERE p.user_id = $1`,
       [userId],
     ),
   );
@@ -292,13 +305,19 @@ async function writeAbbreviation(
     // abbreviation does not leave one more savepoint on the transaction.
     await manager.query(`ROLLBACK TO SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
     await manager.query(`RELEASE SAVEPOINT ${ABBREVIATION_SAVEPOINT}`);
-    if (!isUniqueViolationOf(error, ABBREVIATION_UNIQUE_INDEX)) throw error;
-    const [holder] = returnedRows<{ name: string }>(
-      await manager.query(
-        `SELECT name FROM categories
-          WHERE user_id = $1 AND LOWER(abbreviation) = LOWER($2) AND id <> $3`,
-        [userId, abbreviation, id],
-      ),
+    // A payee holding the code is the namespace trigger's refusal
+    // (PAYEE-ABBR-1), answered the same way.
+    if (
+      !isUniqueViolationOf(error, ABBREVIATION_UNIQUE_INDEX) &&
+      !isAbbreviationNamespaceViolation(error)
+    ) {
+      throw error;
+    }
+    const holder = await findAbbreviationHolder(
+      manager,
+      userId,
+      [abbreviation],
+      { categoryId: id },
     );
     warnings.push({
       code: "duplicateCategoryAbbreviation",

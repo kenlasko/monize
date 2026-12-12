@@ -71,6 +71,7 @@ import {
 } from "./category-type.util";
 import {
   ABBREVIATION_UNIQUE_INDEX,
+  CATEGORY_ABBREVIATION_TAKEN,
   ClearedCategoryValue,
   type ClearedCategoryValueRecord,
   publicClearedValue,
@@ -102,6 +103,10 @@ import {
   type BudgetMark,
   type TaxTreatment,
 } from "./category-tax.types";
+import {
+  abbreviationTaken,
+  isAbbreviationNamespaceViolation,
+} from "../common/abbreviation-namespace";
 
 /** A category as the single-category read answers it. */
 export type CategoryWithInherited = Category & {
@@ -288,6 +293,15 @@ export class CategoriesService {
         isUniqueViolationOf(error, ABBREVIATION_UNIQUE_INDEX)
       ) {
         throw abbreviationConflict(abbreviation);
+      }
+      // A payee took the code between the pre-check and the write
+      // (PAYEE-ABBR-1): the namespace trigger refused it.
+      if (abbreviation !== null && isAbbreviationNamespaceViolation(error)) {
+        throw abbreviationTaken(
+          CATEGORY_ABBREVIATION_TAKEN,
+          abbreviation,
+          null,
+        );
       }
       throw error;
     }

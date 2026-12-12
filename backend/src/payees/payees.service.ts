@@ -12,6 +12,12 @@ import { tr } from "../i18n/translate";
 import { DataSource, In, Not, IsNull } from "typeorm";
 import { Payee } from "./entities/payee.entity";
 import { PayeeAlias } from "./entities/payee-alias.entity";
+import {
+  abbreviationsChanged,
+  assertPayeeAbbreviationsFree,
+  mergeAbbreviationLists,
+  mapPayeeAbbreviationViolation,
+} from "./payee-abbreviations.util";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { assertReconciledRowsMatchingMutable } from "../transactions/reconciled-lock.util";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
@@ -361,6 +367,8 @@ export class PayeesService {
         userId,
         createPayeeDto.defaultCategoryId,
       );
+      const abbreviations = createPayeeDto.abbreviations ?? [];
+      await assertPayeeAbbreviationsFree(m, userId, abbreviations);
 
       const payee = repo.create({
         ...createPayeeDto,
@@ -378,10 +386,11 @@ export class PayeesService {
               contactLookupSource: options.contactLookup.source,
             }
           : {}),
+        abbreviations,
         userId,
       });
 
-      return repo.save(payee);
+      return mapPayeeAbbreviationViolation(() => repo.save(payee));
     });
 
     this.actionHistoryService.record(userId, {
@@ -398,6 +407,7 @@ export class PayeesService {
         phone: saved.phone,
         defaultCategoryId: saved.defaultCategoryId,
         isActive: saved.isActive,
+        abbreviations: saved.abbreviations,
       },
       description: `Created payee "${saved.name}"`,
       descriptionKey: "createdPayee",
@@ -1173,6 +1183,7 @@ export class PayeesService {
       phone: payee.phone,
       defaultCategoryId: payee.defaultCategoryId,
       isActive: payee.isActive,
+      abbreviations: payee.abbreviations,
     };
 
     // Check for name conflicts if name is being updated
@@ -1252,6 +1263,13 @@ export class PayeesService {
         normalizeContactField(updatePayeeDto.address) ?? null;
     if (updatePayeeDto.isActive !== undefined)
       updateFields.isActive = updatePayeeDto.isActive;
+    // A resent list is not an edit: only a list that moved is checked and
+    // written.
+    const abbreviationsMoved =
+      updatePayeeDto.abbreviations !== undefined &&
+      abbreviationsChanged(payee.abbreviations, updatePayeeDto.abbreviations);
+    if (abbreviationsMoved)
+      updateFields.abbreviations = updatePayeeDto.abbreviations;
 
     // The default category the payee ends up with: the new value when one was
     // supplied, otherwise the existing one. Drives the optional backfill below
@@ -1285,8 +1303,18 @@ export class PayeesService {
             updatePayeeDto.defaultCategoryId,
           );
         }
+        if (abbreviationsMoved) {
+          await assertPayeeAbbreviationsFree(
+            m,
+            userId,
+            updateFields.abbreviations ?? [],
+            id,
+          );
+        }
         if (Object.keys(updateFields).length > 0) {
-          await m.update(Payee, { id, userId }, updateFields);
+          await mapPayeeAbbreviationViolation(() =>
+            m.update(Payee, { id, userId }, updateFields),
+          );
         }
 
         if (nameChanged) {
@@ -1346,6 +1374,7 @@ export class PayeesService {
         phone: refreshed.phone,
         defaultCategoryId: refreshed.defaultCategoryId,
         isActive: refreshed.isActive,
+        abbreviations: refreshed.abbreviations,
       },
       description: `Updated payee "${refreshed.name}"`,
       descriptionKey: "updatedPayee",
@@ -1374,6 +1403,7 @@ export class PayeesService {
       phone: payee.phone,
       defaultCategoryId: payee.defaultCategoryId,
       isActive: payee.isActive,
+      abbreviations: payee.abbreviations,
     };
     // Lock, count and delete in one transaction: a reference committed while
     // this waits for the lock is counted, and a refusal has written nothing.
@@ -2114,8 +2144,37 @@ export class PayeesService {
         }
       }
 
-      // 3. Delete the source payee
+      // 3. Delete the source payee, reading its abbreviations under the lock
+      // the delete takes anyway.
+      const sourceAbbreviations =
+        (
+          await m.getRepository(Payee).findOne({
+            where: { id: sourcePayeeId, userId },
+            select: { id: true, abbreviations: true },
+            lock: { mode: "pessimistic_write" },
+          })
+        )?.abbreviations ?? [];
       await m.remove(Payee, sourcePayee);
+
+      // 4. The source's abbreviations now name the target (PAYEE-ABBR-1).
+      // Written after the source row is gone, so the namespace trigger does
+      // not find them on it; past the cap the target's own come first.
+      if (sourceAbbreviations.length > 0) {
+        const target = await m.getRepository(Payee).findOne({
+          where: { id: targetPayeeId, userId },
+          select: { id: true, abbreviations: true },
+          lock: { mode: "pessimistic_write" },
+        });
+        const own = target?.abbreviations ?? [];
+        const merged = mergeAbbreviationLists(own, sourceAbbreviations);
+        if (abbreviationsChanged(own, merged)) {
+          await m.update(
+            Payee,
+            { id: targetPayeeId, userId },
+            { abbreviations: merged },
+          );
+        }
+      }
 
       return {
         transactionsMigrated,

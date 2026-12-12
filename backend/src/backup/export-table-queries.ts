@@ -407,7 +407,7 @@ export function buildExportTableQueries(
                    contact_lookup_at, contact_lookup_source,
                    encode(logo_data, 'base64') AS logo_data,
                    logo_content_type, has_logo, logo_fetched_at,
-                   is_active, created_at
+                   is_active, created_at, abbreviations
             FROM payees WHERE user_id = $1 ORDER BY name`,
     },
     {
