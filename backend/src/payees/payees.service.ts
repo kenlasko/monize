@@ -61,6 +61,7 @@ import {
 import { stripHtml } from "../common/sanitization.util";
 import type { LlmPayeeList, LlmPayeeQuery } from "./llm-payee-query";
 import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
+import { lockAbbreviationNamespace } from "../common/db/locks";
 import { normalizeWebsite } from "../common/normalize-website";
 import {
   formatPhoneForDisplay,
@@ -340,7 +341,10 @@ export class PayeesService {
     const address = contact.address ?? null;
     const email = contact.email ?? null;
     const phone = contact.phone ?? null;
+    const abbreviations = createPayeeDto.abbreviations ?? [];
     const saved = await withScopedDb(this.dataSource, async (m) => {
+      // Before any other lock: the namespace trigger takes it too (PAYEE-ABBR-1).
+      if (abbreviations.length > 0) await lockAbbreviationNamespace(m, userId);
       const repo = m.getRepository(Payee);
       // Check if payee with same name already exists for this user
       const existing = await repo.findOne({
@@ -367,7 +371,6 @@ export class PayeesService {
         userId,
         createPayeeDto.defaultCategoryId,
       );
-      const abbreviations = createPayeeDto.abbreviations ?? [];
       await assertPayeeAbbreviationsFree(m, userId, abbreviations);
 
       const payee = repo.create({
@@ -1291,6 +1294,9 @@ export class PayeesService {
     const transactionsCategorized = await withScopedDb(
       this.dataSource,
       async (m) => {
+        // Before the category-owner lock and every row lock: the namespace
+        // trigger takes the same lock once the payee row is locked.
+        if (abbreviationsMoved) await lockAbbreviationNamespace(m, userId);
         // A change of default is a value difference: a form resends the one
         // the payee holds, and a stored one is never refused again.
         if (
@@ -2098,6 +2104,9 @@ export class PayeesService {
     const sourcePayee = await this.findOne(userId, sourcePayeeId);
 
     return withScopedDb(this.dataSource, async (m) => {
+      // The source's abbreviations move to the target below, through the
+      // namespace trigger: its lock first, before any row lock (PAYEE-ABBR-1).
+      await lockAbbreviationNamespace(m, userId);
       // The merge rewrites the source's transactions, reconciled ones included:
       // refused under the strict lock, before any write.
       await assertReconciledRowsMatchingMutable(m, userId, "payee_id = $2", [

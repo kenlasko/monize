@@ -770,7 +770,7 @@ describe("ActionHistoryService", () => {
       calls.filter(([sql]) => /pg_advisory_xact_lock/.test(sql));
 
     it.each(["undo", "redo"] as const)(
-      "%s reads, executes and marks in one transaction, the history lock first",
+      "%s reads, executes and marks in one transaction, behind the namespace and history locks",
       async (which) => {
         mockRepository.findOne.mockResolvedValue({
           ...mockAction,
@@ -807,20 +807,21 @@ describe("ActionHistoryService", () => {
         await service[which](userId);
 
         expect(mockDataSource.transaction).toHaveBeenCalledTimes(1);
-        expect(order[0]).toBe("lock");
-        expect(order.indexOf("read")).toBe(1);
+        // The abbreviation-namespace lock (13) comes before the history lock
+        // (11): a replayed payee or category may meet the namespace trigger.
+        expect(order.slice(0, 2)).toEqual(["lock", "lock"]);
+        expect(order.indexOf("read")).toBe(2);
         expect(order[order.length - 1]).toBe("mark");
-        expect(advisoryOnly(mockQueryRunner.query.mock.calls)[0][1]).toEqual([
-          11,
-          userId,
-        ]);
+        const advisory = advisoryOnly(mockQueryRunner.query.mock.calls);
+        expect(advisory[0][1]).toEqual([13, userId]);
+        expect(advisory[1][1]).toEqual([11, userId]);
       },
     );
 
     it("takes the lock before it finds there is nothing to undo", async () => {
       mockRepository.findOne.mockResolvedValue(null);
       await expect(service.undo(userId)).rejects.toThrow(NotFoundException);
-      expect(advisoryOnly(mockQueryRunner.query.mock.calls)).toHaveLength(1);
+      expect(advisoryOnly(mockQueryRunner.query.mock.calls)).toHaveLength(2);
     });
   });
 

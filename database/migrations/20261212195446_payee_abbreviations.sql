@@ -9,13 +9,19 @@
 -- which every writer meets (the forms, the Money import, a restore).
 --
 -- The trigger serialises one user's abbreviation writes on a transaction-level
--- advisory lock keyed on the user, then looks for the code among the user's
+-- advisory lock keyed on the user (LockScope.AbbreviationNamespace, 13, in
+-- backend/src/common/db/locks.ts), then looks for the code among the user's
 -- other payees and categories. Two concurrent writers of the same code are
 -- therefore ordered, and the second sees the first's committed row (READ
 -- COMMITTED takes a fresh snapshot per statement inside PL/pgSQL). A clash is
 -- raised as a unique violation named abbreviation_namespace, which the
 -- services answer with the same 409 as their own pre-check. Comparison
 -- ignores case, as the category index does.
+--
+-- The trigger meets the lock with its row already locked, so a service path
+-- that may lock payee or category rows first takes the same lock as the first
+-- statement of its transaction (lockAbbreviationNamespace); the trigger's
+-- acquisition is then re-entrant and the advisory-before-row order holds.
 
 ALTER TABLE payees ADD COLUMN IF NOT EXISTS abbreviations TEXT[] NOT NULL DEFAULT '{}'::text[];
 
@@ -51,7 +57,7 @@ BEGIN
         END IF;
     END IF;
 
-    PERFORM pg_advisory_xact_lock(hashtextextended('abbreviation-namespace:' || NEW.user_id::text, 0));
+    PERFORM pg_advisory_xact_lock(13, hashtext(NEW.user_id::text));
 
     SELECT a INTO clash
       FROM payees p, unnest(p.abbreviations) AS a

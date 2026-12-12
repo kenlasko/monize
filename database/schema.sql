@@ -473,8 +473,9 @@ CREATE INDEX idx_payees_name_trgm ON payees USING gin (name gin_trgm_ops);
 
 -- A payee or category abbreviation names one payee or one category of its
 -- owner, never both. Category against category is uq_categories_user_abbreviation;
--- the rest is this trigger, serialised per user on an advisory lock and raised
--- as a unique violation named abbreviation_namespace.
+-- the rest is this trigger, serialised per user on an advisory lock
+-- (LockScope.AbbreviationNamespace, 13) and raised as a unique violation named
+-- abbreviation_namespace.
 CREATE OR REPLACE FUNCTION enforce_abbreviation_namespace() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
@@ -503,7 +504,7 @@ BEGIN
         END IF;
     END IF;
 
-    PERFORM pg_advisory_xact_lock(hashtextextended('abbreviation-namespace:' || NEW.user_id::text, 0));
+    PERFORM pg_advisory_xact_lock(13, hashtext(NEW.user_id::text));
 
     SELECT a INTO clash
       FROM payees p, unnest(p.abbreviations) AS a

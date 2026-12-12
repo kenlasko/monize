@@ -28,6 +28,7 @@ import {
   runOutsideActiveScopedManager,
   withScopedDb,
 } from "../common/db/scoped-db";
+import { lockAbbreviationNamespace } from "../common/db/locks";
 import {
   withPreserveTimestamps,
   withSystemContext,
@@ -413,6 +414,9 @@ export class BackupRestoreService {
               : [];
             return withPreserveTimestamps(() =>
               withScopedDb(this.dataSource, async (manager) => {
+                // The wipe locks payee and category rows before the restored
+                // ones meet the abbreviation trigger: its lock goes first.
+                await lockAbbreviationNamespace(manager, userId);
                 if (preservedIds) {
                   await reserveOriginalUuidRestore(manager);
                   // The privileged check is read-only. Keep the writer under

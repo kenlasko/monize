@@ -54,6 +54,7 @@ import {
 import { qualifiedCategoryName } from "./category-name.util";
 import { searchIncludes } from "../common/helpers/search-match";
 import {
+  lockAbbreviationNamespace,
   lockCategoryOwnerExclusive,
   lockCategoryOwnerShared,
 } from "../common/db/locks";
@@ -202,6 +203,8 @@ export class CategoriesService {
     const abbreviation = normalizeAbbreviation(requestedAbbreviation) ?? null;
 
     const saved = await withScopedDb(this.dataSource, async (m) => {
+      // Before any other lock: the namespace trigger takes it too (PAYEE-ABBR-1).
+      if (abbreviation !== null) await lockAbbreviationNamespace(m, userId);
       if (options?.beforeWrite) await options.beforeWrite(m);
       let type: CategoryType = requestedType ?? "expense";
       if (createCategoryDto.parentId) {
@@ -851,6 +854,11 @@ export class CategoriesService {
       taxAppliedToDescendants,
       descendantTaxIds,
     } = await withScopedDb(this.dataSource, async (m) => {
+      // A new abbreviation takes the namespace lock before the owner lock and
+      // every row lock, the order the namespace trigger needs (PAYEE-ABBR-1).
+      if (normalizeAbbreviation(updateCategoryDto.abbreviation)) {
+        await lockAbbreviationNamespace(m, userId);
+      }
       if (mayRetype) await lockCategoryOwnerExclusive(m, userId);
       return this.updateUnderLock(userId, id, updateCategoryDto, m);
     });

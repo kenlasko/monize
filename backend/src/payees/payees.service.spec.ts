@@ -2953,6 +2953,21 @@ describe("PayeesService", () => {
           : [],
       );
 
+    const NAMESPACE_LOCK = 13;
+    const callIndex = (match: (sql: string, params: unknown[]) => boolean) =>
+      txManager.query.mock.calls.findIndex(
+        ([sql, params]: [string, unknown[]]) => match(sql, params ?? []),
+      );
+    const namespaceLockAt = () =>
+      callIndex(
+        (sql, params) =>
+          sql.includes("pg_advisory_xact_lock") && params[0] === NAMESPACE_LOCK,
+      );
+    const holderCheckAt = () =>
+      callIndex((sql) =>
+        sql.includes("FROM payees p, unnest(p.abbreviations)"),
+      );
+
     it("creates a payee with its abbreviations after checking the namespace", async () => {
       payeesRepository.findOne.mockResolvedValue(null);
       holderQuery(null);
@@ -2969,6 +2984,9 @@ describe("PayeesService", () => {
         sql.includes("FROM payees p, unnest(p.abbreviations)"),
       );
       expect(check?.[1]).toEqual([userId, ["hd", "depot"], null]);
+      // The trigger's lock, taken first so it precedes every row lock.
+      expect(namespaceLockAt()).toBe(0);
+      expect(namespaceLockAt()).toBeLessThan(holderCheckAt());
     });
 
     it("refuses a create whose abbreviation another payee holds, before writing", async () => {
@@ -3022,6 +3040,7 @@ describe("PayeesService", () => {
         sql.includes("FROM payees p, unnest(p.abbreviations)"),
       );
       expect(check?.[1]).toEqual([userId, ["sb", "bux"], "payee-1"]);
+      expect(namespaceLockAt()).toBe(0);
     });
 
     it("neither checks nor writes a resent list", async () => {
@@ -3040,6 +3059,8 @@ describe("PayeesService", () => {
         { id: "payee-1", userId },
         { notes: "edited" },
       );
+      // An unchanged list meets no trigger, so it takes no namespace lock.
+      expect(namespaceLockAt()).toBe(-1);
     });
 
     it("refuses an update whose new abbreviation a category holds, writing nothing", async () => {
@@ -3079,6 +3100,7 @@ describe("PayeesService", () => {
         { id: "payee-1", userId },
         { abbreviations: ["hd", "dep"] },
       );
+      expect(namespaceLockAt()).toBe(0);
     });
   });
 

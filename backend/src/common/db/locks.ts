@@ -135,6 +135,15 @@ export enum LockScope {
   ActionHistory = 11,
   /** Serializes restores which can introduce backup-chosen UUIDs. */
   OriginalUuidRestore = 12,
+  /**
+   * One person's payee and category abbreviations (id = the owner's user id):
+   * a code belongs to one payee or one category (PAYEE-ABBR-1). The database
+   * trigger `enforce_abbreviation_namespace` takes it before it looks for a
+   * holder (`database/schema.sql`), which is why the value is permanent and
+   * equals the literal there. A transaction that may lock a payee or category
+   * row before the trigger runs takes it first (`lockAbbreviationNamespace`).
+   */
+  AbbreviationNamespace = 13,
 }
 
 /**
@@ -227,6 +236,24 @@ export function lockCategoryOwnerExclusive(
   ownerUserId: string,
 ): Promise<void> {
   return acquireAdvisoryLock(manager, LockScope.CategoryOwner, ownerUserId);
+}
+
+/**
+ * Take the abbreviation-namespace lock: a write that may set a payee's or a
+ * category's abbreviations. Call it as the first statement of the transaction,
+ * before any row lock and before the category-owner and action-history locks:
+ * the trigger takes the same lock after its row is locked, so a writer that
+ * locked rows first could meet another in a cycle (PostgreSQL 40P01).
+ */
+export function lockAbbreviationNamespace(
+  manager: EntityManager,
+  ownerUserId: string,
+): Promise<void> {
+  return acquireAdvisoryLock(
+    manager,
+    LockScope.AbbreviationNamespace,
+    ownerUserId,
+  );
 }
 
 /** Serialize refresh-token rotation against family revocation. */

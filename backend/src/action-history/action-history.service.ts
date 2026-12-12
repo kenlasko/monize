@@ -98,7 +98,11 @@ import {
   isActionHistoryEntityType,
   undoNotSupportedFor,
 } from "./action-history-entity-type";
-import { acquireAdvisoryLock, LockScope } from "../common/db/locks";
+import {
+  acquireAdvisoryLock,
+  LockScope,
+  lockAbbreviationNamespace,
+} from "../common/db/locks";
 import { withSystemContext } from "../common/db/with-context";
 import {
   runOutsideActiveScopedManager,
@@ -1089,6 +1093,9 @@ export class ActionHistoryService {
     const { action, afterCommit } = await withScopedDb(
       this.dataSource,
       async (manager) => {
+        // A replayed payee or category may write abbreviations through the
+        // namespace trigger, whose lock comes before this one (PAYEE-ABBR-1).
+        await lockAbbreviationNamespace(manager, userId);
         await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
         const found = await manager.getRepository(ActionHistory).findOne({
           where: { userId, isUndone: false },
@@ -1126,6 +1133,9 @@ export class ActionHistoryService {
     const { action, afterCommit } = await withScopedDb(
       this.dataSource,
       async (manager) => {
+        // A replayed payee or category may write abbreviations through the
+        // namespace trigger, whose lock comes before this one (PAYEE-ABBR-1).
+        await lockAbbreviationNamespace(manager, userId);
         await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
         const found = await manager.getRepository(ActionHistory).findOne({
           where: { userId, isUndone: true },
