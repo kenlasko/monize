@@ -58,6 +58,14 @@ export class TaxSummaryCategory {
   withAttachmentCount: number;
   /** Source currencies of this category with no rate into the report's. */
   missingCurrencies: string[];
+  /**
+   * The tags the category's link to this line requires (issue #3021): its
+   * figures count only rows carrying one of them, and a drill to the register
+   * filters on them. Empty when the line counts every row.
+   */
+  requiredTagIds: string[];
+  /** The names of those tags, A-Z; a tag deleted since is left out. */
+  requiredTagNames: string[];
 }
 
 export class TaxSummaryLine {
@@ -140,6 +148,14 @@ export class TaxSummaryResponse {
    * tax-advantaged account is never counted and is not in this number.
    */
   uncountedTransferCount: number;
+
+  /**
+   * Rows of tax-included categories (a whole transaction or one split line
+   * each) that no tax form line of their category counted, because every
+   * line the category is on requires a tag the row (its transaction, or its
+   * split line) does not carry (issue #3021). They are in no figure.
+   */
+  untaggedRowCount: number;
 
   /** Reporting currency every figure above is expressed in. */
   currency: string;

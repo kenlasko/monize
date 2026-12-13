@@ -8,6 +8,7 @@ import { TagsService } from "../../tags/tags.service";
 import { TagToolPrepService } from "../../tags/tag-tool-prep.service";
 import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
 import { CategoryToolPrepService } from "../../categories/category-tool-prep.service";
+import { CategoryTaxLineToolPrepService } from "../../tax-forms/category-tax-line-tool-prep.service";
 import { AiReviewWorkService } from "../../ai-review/ai-review-work.service";
 import { EmailReceiptParserToolsService } from "../../email-receipts/parsers/email-receipt-parser-tools.service";
 import { BondSeriesService } from "../../bonds/bond-series.service";
@@ -88,6 +89,7 @@ describe("ToolExecutorService manage_categories", () => {
         sharedReviewProvider(),
         ToolExecutorService,
         { provide: CategoryToolPrepService, useValue: prep },
+        { provide: CategoryTaxLineToolPrepService, useValue: {} },
         {
           provide: AiActionBuilderService,
           useValue: new AiActionBuilderService(signing),

@@ -30,6 +30,12 @@ export interface CategoryTaxLine {
   /** A line of `taxFormId`, never of another form. */
   taxFormLineId: string | null;
   taxFormCopy: string | null;
+  /**
+   * Tags the line requires (issue #3021): the category counts on it only for
+   * a transaction or split line carrying any of them; empty counts every row.
+   * Absent on a write keeps the stored tags.
+   */
+  requiredTagIds?: string[];
 }
 
 export interface Category {
@@ -202,4 +208,10 @@ export interface CategoryGroupInput {
   description?: string | null;
 }
 
-export interface UpdateCategoryData extends Partial<CreateCategoryData> {}
+export interface UpdateCategoryData extends Partial<CreateCategoryData> {
+  /**
+   * The tax form lines the client read, tags included (issue #3021): the
+   * server refuses the update with 409, writing nothing, when they changed.
+   */
+  expectedTaxLines?: CategoryTaxLine[];
+}

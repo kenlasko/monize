@@ -15,8 +15,10 @@ import {
   CategoryTaxLineInput,
   CategoryTaxLineRef,
   copyTaxLines,
+  normalizeTaxLine,
   normalizeTaxLines,
   sameTaxLines,
+  taxLineKey,
 } from "./category-tax-line.types";
 import {
   assertTaxLinesValid,
@@ -393,7 +395,9 @@ export async function resolveCategoryTaxFields(
 
   // Form lines (CT-2).
   if (request.taxLines !== undefined) {
-    const lines = normalizeTaxLines(request.taxLines);
+    const lines = normalizeTaxLines(
+      keepStoredRequiredTags(request.taxLines, current.taxLines),
+    );
     if (!sameTaxLines(lines, current.taxLines)) {
       await assertTaxLinesValid(m, userId, lines);
     }
@@ -415,6 +419,31 @@ export function withoutUnfitTreatment(
   return fields.taxTreatment && !taxTreatmentFits(fields.taxTreatment, type)
     ? { ...fields, taxTreatment: null, taxPercentage: null }
     : fields;
+}
+
+/**
+ * The request's links, each one that does not say which tags it requires
+ * (`requiredTagIds` absent) given the tags the stored link of the same form,
+ * line and copy requires: a client that does not know about required tags
+ * (issue #3021) resending the list does not clear them. An explicit empty
+ * list clears them.
+ */
+export function keepStoredRequiredTags(
+  requested: readonly CategoryTaxLineInput[],
+  stored: readonly CategoryTaxLineRef[],
+): CategoryTaxLineInput[] {
+  const storedTags = new Map(
+    stored.map((line) => [taxLineKey(line), line.requiredTagIds]),
+  );
+  return requested.map((line) =>
+    line.requiredTagIds !== undefined
+      ? line
+      : {
+          ...line,
+          requiredTagIds:
+            storedTags.get(taxLineKey(normalizeTaxLine(line))) ?? [],
+        },
+  );
 }
 
 /**

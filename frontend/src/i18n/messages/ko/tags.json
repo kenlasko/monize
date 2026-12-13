@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, other {# 개의 거래 분할 항목}}",
         "scheduledTransactions": "{count, plural, other {# 개의 예약 거래}}",
         "scheduledSplits": "{count, plural, other {# 개의 예약 분할 항목}}",
-        "securities": "{count, plural, other {# 개의 증권}}"
+        "securities": "{count, plural, other {# 개의 증권}}",
+        "categoryTaxLines": "{count, plural, other {# 개의 카테고리 세금 양식 항목(필요한 태그가 없어진 항목은 모든 거래를 집계함)}}"
       }
     },
     "toasts": {

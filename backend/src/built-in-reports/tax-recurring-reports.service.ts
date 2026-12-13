@@ -116,6 +116,45 @@ const HISTORY_REPORTABLE_TX_AMOUNT = reportableTransactionAmountSql(
   { excludeAssetValueChanges: true },
 );
 
+/**
+ * The tags a Tax Summary row carries, as a text array: its transaction's and,
+ * when `splitAlias` names a split line, the line's own (the report tag
+ * filter's rule, `tagFilterExistsSql`, so a register drill shows the same
+ * rows; a transfer's other leg is not read). A category's tax form line that
+ * requires tags counts the row only when it carries one of them (issue
+ * #3021). The aliases are the query's own, never user input.
+ */
+function rowTagIdsSql(transactionAlias: string, splitAlias?: string): string {
+  const own = `SELECT tt.tag_id FROM transaction_tags tt WHERE tt.transaction_id = ${transactionAlias}.id`;
+  const split = splitAlias
+    ? ` UNION SELECT stt.tag_id FROM transaction_split_tags stt WHERE stt.transaction_split_id = ${splitAlias}.id`
+    : "";
+  return `ARRAY(${own}${split})::text[]`;
+}
+
+/**
+ * The tags an investment posting carries: those of its settlement row (the
+ * linked cash row, or an embedded line's split parent) and of the split line
+ * it settles through (issue #3021). A reinvestment, which moved no cash, has
+ * none. The alias is the query's own, never user input.
+ */
+function postingTagIdsSql(postingAlias: string): string {
+  // A lookup of the posting's own row by id for its settlement links, so it
+  // includes VOID: the postings themselves already leave a VOID row out.
+  const row = `(SELECT pit.transaction_id, pit.transaction_split_id,
+                  COALESCE(pit.transaction_id, ps.transaction_id) AS settlement_id
+             FROM investment_transactions pit
+             LEFT JOIN transaction_splits ps ON ps.id = pit.transaction_split_id
+            WHERE pit.id = ${postingAlias}.investment_transaction_id)`;
+  return `ARRAY(
+    SELECT tt.tag_id FROM ${row} s
+      JOIN transaction_tags tt ON tt.transaction_id = s.settlement_id
+    UNION
+    SELECT stt.tag_id FROM ${row} s
+      JOIN transaction_split_tags stt ON stt.transaction_split_id = s.transaction_split_id
+  )::text[]`;
+}
+
 @Injectable()
 export class TaxRecurringReportsService {
   constructor(
@@ -179,7 +218,8 @@ export class TaxRecurringReportsService {
         t.id as transaction_id,
         (att.transaction_id IS NOT NULL) as has_attachment,
         false as transfer_leg,
-        false as transfer_uncounted
+        false as transfer_uncounted,
+        ${rowTagIdsSql("t", "ts")} as tag_ids
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -206,7 +246,8 @@ export class TaxRecurringReportsService {
         NULL::uuid as transaction_id,
         false as has_attachment,
         false as transfer_leg,
-        false as transfer_uncounted
+        false as transfer_uncounted,
+        ${postingTagIdsSql("p")} as tag_ids
       FROM ${investmentCategoryPostingsSql()} p
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
       UNION ALL
@@ -230,7 +271,8 @@ export class TaxRecurringReportsService {
         (att.transaction_id IS NOT NULL) as has_attachment,
         true as transfer_leg,
         (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
-          AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted
+          AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted,
+        ${rowTagIdsSql("t")} as tag_ids
       FROM transactions t
       JOIN categories tc ON tc.id = t.category_id AND tc.tax_include = true
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -264,7 +306,8 @@ export class TaxRecurringReportsService {
         (att.transaction_id IS NOT NULL) as has_attachment,
         true as transfer_leg,
         (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
-          AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted
+          AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted,
+        ${rowTagIdsSql("t", "ts")} as tag_ids
       FROM transactions t
       JOIN transaction_splits ts ON ts.transaction_id = t.id
       JOIN categories tc ON tc.id = ts.category_id AND tc.tax_include = true

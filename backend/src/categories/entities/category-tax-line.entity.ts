@@ -4,12 +4,15 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
+  Unique,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 import { TaxForm } from "../../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../../tax-forms/entities/tax-form-line.entity";
 import { Category } from "./category.entity";
+import { CategoryTaxLineTag } from "./category-tax-line-tag.entity";
 
 /**
  * One tax form line a category is reported on
@@ -26,6 +29,8 @@ import { Category } from "./category.entity";
  * `src/categories/category-tax-lines.ts`.
  */
 @Entity("category_tax_lines")
+// The target of the (category_tax_line_id, user_id) key of category_tax_line_tags.
+@Unique("uq_category_tax_lines_id_user", ["id", "userId"])
 export class CategoryTaxLine {
   @PrimaryGeneratedColumn("uuid")
   id: string;
@@ -95,4 +100,8 @@ export class CategoryTaxLine {
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
+
+  /** The tags the link requires (issue #3021); none counts every row. */
+  @OneToMany(() => CategoryTaxLineTag, (tag) => tag.link)
+  requiredTags?: CategoryTaxLineTag[];
 }

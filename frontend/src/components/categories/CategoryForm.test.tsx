@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act, waitFor } from '@/test/render';
 import { CategoryForm } from './CategoryForm';
 import { categoryGroupsApi } from '@/lib/category-groups';
 import { taxFormsApi } from '@/lib/tax-forms';
+import { tagsApi } from '@/lib/tags';
 import toast from 'react-hot-toast';
 
 vi.mock('@/lib/category-groups', () => ({
@@ -11,6 +12,12 @@ vi.mock('@/lib/category-groups', () => ({
 }));
 vi.mock('@/lib/tax-forms', () => ({
   taxFormsApi: { getAll: vi.fn(() => new Promise(() => {})), create: vi.fn(), createLine: vi.fn() },
+}));
+vi.mock('@/lib/tags', () => ({
+  tagsApi: {
+    // Pending by default so a mount does not update state after a sync test ends.
+    getAll: vi.fn(() => new Promise(() => {})),
+  },
 }));
 vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -425,14 +432,22 @@ describe('CategoryForm automatic sign', () => {
     const base = (extra: any = {}) =>
       ({ id: 'c1', name: 'Food', parentId: null, categoryType: 'expense' as const, description: '', ...extra }) as any;
     const lastSubmit = (fn: any) => fn.mock.calls[fn.mock.calls.length - 1][0];
-    const taxLine = (taxFormId: string, taxFormLineId: string | null = null, taxFormCopy: string | null = null) =>
-      ({ taxFormId, taxFormLineId, taxFormCopy });
+    const taxLine = (
+      taxFormId: string,
+      taxFormLineId: string | null = null,
+      taxFormCopy: string | null = null,
+      requiredTagIds: string[] = [],
+    ) => ({ taxFormId, taxFormLineId, taxFormCopy, requiredTagIds });
     const addTaxLine = async () => {
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add a tax form line' })); });
     };
 
     beforeEach(() => {
       vi.mocked(taxFormsApi.getAll).mockResolvedValue(forms as any);
+      vi.mocked(tagsApi.getAll).mockResolvedValue([
+        { id: 't-family', name: 'Family' },
+        { id: 't-kids', name: 'Kids' },
+      ] as any);
       vi.mocked(categoryGroupsApi.getAll).mockResolvedValue([] as any);
     });
 
@@ -520,6 +535,28 @@ describe('CategoryForm automatic sign', () => {
 
       await act(async () => { fireEvent.click(submitButton()); });
       expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f2', 'l2', '2'), taxLine('f1')]);
+    });
+
+    it('round-trips the tags a line requires and saves one picked on its row (#3021)', async () => {
+      const onSubmit = await renderEdit(
+        base({
+          taxInclude: true,
+          taxTreatment: 'DEDUCTIBLE',
+          taxLines: [taxLine('f1', 'l1', null, ['t-family']), taxLine('f2')],
+        }),
+      );
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f1', 'l1', null, ['t-family']), taxLine('f2')]);
+
+      // The second row's picker: nothing required yet, so it reads "Any transaction".
+      const pickers = screen.getAllByText('Any transaction');
+      await act(async () => { fireEvent.click(pickers[pickers.length - 1]); });
+      await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: 'Kids' })); });
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit).taxLines).toEqual([
+        taxLine('f1', 'l1', null, ['t-family']),
+        taxLine('f2', null, null, ['t-kids']),
+      ]);
     });
 
     it('leaves a row with no form out of the save, and sends an empty list when every row is removed', async () => {

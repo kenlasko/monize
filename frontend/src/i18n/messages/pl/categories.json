@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Szukaj pozycji lub wpisz nową pozycję",
     "taxCopyLabel": "Kopia formularza",
     "taxCopyPlaceholder": "Na przykład 2 lub Wynajem: ul. Główna",
+    "taxRequiredTagsLabel": "Tylko z tagiem",
+    "taxRequiredTagsPlaceholder": "Dowolna transakcja",
+    "taxRequiredTagsHint": "Gdy podasz tu tagi, kategoria liczy się w tej pozycji tylko dla transakcji lub linii podziału, które mają jeden z nich.",
+    "tagsLoadFailed": "Nie udało się wczytać tagów",
     "taxLinesLegend": "Pozycje formularzy podatkowych",
     "taxLinesEmpty": "Jeszcze nie ma jej na żadnej pozycji formularza podatkowego.",
     "taxLineAdd": "Dodaj pozycję formularza podatkowego",
@@ -184,7 +188,8 @@
     "percentageRange": "Wpisz procent od 0,01 do 100",
     "taxLineDuplicate": "Ten sam formularz, pozycja i egzemplarz występują dwa razy",
     "taxLineNeedsForm": "Wybierz formularz podatkowy albo usuń tę pozycję",
-    "taxLinesTooMany": "Kategoria może być na najwyżej 20 pozycjach formularzy podatkowych"
+    "taxLinesTooMany": "Kategoria może być na najwyżej 20 pozycjach formularzy podatkowych",
+    "taxLineTagsTooMany": "Pozycja formularza podatkowego może wymagać najwyżej 20 tagów"
   },
   "groups": {
     "title": "Zarządzaj grupami kategorii",

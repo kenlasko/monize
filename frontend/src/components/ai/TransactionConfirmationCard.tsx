@@ -10,6 +10,7 @@ import { splitTagChangeText } from '@/components/ai/split-tag-change-text';
 import { foreignEntryText } from '@/components/ai/foreign-entry-text';
 import { mergeMovesText } from '@/components/ai/payee-edit-text';
 import { referenceDataCard } from '@/components/ai/reference-data-card';
+import { tagCardRows } from '@/components/ai/tag-card-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { formatPhoneForDisplay } from '@/lib/phone-number';
 import { RuleEffectsLines } from '@/components/ai/RuleEffectsLines';
@@ -485,37 +486,7 @@ export function TransactionConfirmationCard({
     type === 'update_tag' ||
     type === 'delete_tag'
   ) {
-    // A rename shows the name the tag has now beside the one it gets.
-    if (preview.previousName)
-      rows.push({
-        label: t('confirmAction.tagCurrentName'),
-        value: preview.previousName,
-      });
-    rows.push({
-      label: preview.previousName
-        ? t('confirmAction.tagNewName')
-        : t('confirmAction.name'),
-      value: preview.name || none,
-    });
-    // Only what the action sets: a rename that leaves the colour alone must
-    // not read as clearing it.
-    if (preview.tagColor !== undefined)
-      rows.push({
-        label: t('confirmAction.tagColor'),
-        value: preview.tagColor || none,
-      });
-    if (preview.tagIcon !== undefined)
-      rows.push({
-        label: t('confirmAction.tagIcon'),
-        value: preview.tagIcon || none,
-      });
-    if (type === 'delete_tag')
-      rows.push({
-        label: t('confirmAction.tagRemovedFrom'),
-        value: t('confirmAction.tagCarriedCount', {
-          count: preview.tagCarriedCount ?? 0,
-        }),
-      });
+    rows.push(...tagCardRows(type, preview, t));
   } else if (refCard) {
     rows.push(...refCard.rows);
   } else if (type === 'delete_payee') {

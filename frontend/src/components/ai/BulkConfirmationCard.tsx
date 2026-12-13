@@ -12,6 +12,7 @@ import {
   taxFormBulkTitle,
 } from '@/components/ai/tax-form-card-text';
 import * as categoryCard from '@/components/ai/category-card-text';
+import { tagRemovedFromText } from '@/components/ai/tag-card-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -344,8 +345,7 @@ export function BulkConfirmationCard({
         parts.push(`${t('confirmAction.tagColor')}: ${row.tagColor || t('confirmAction.none')}`);
       if (row.tagIcon !== undefined)
         parts.push(`${t('confirmAction.tagIcon')}: ${row.tagIcon || t('confirmAction.none')}`);
-      if (row.tagCarriedCount !== undefined)
-        parts.push(t('confirmAction.tagCarriedCount', { count: row.tagCarriedCount }));
+      if (row.tagCarriedCount !== undefined) parts.push(tagRemovedFromText(row, t));
       return { primary: row.name || '', secondary: parts.join(' · ') };
     }
     if (taxFormOp) {

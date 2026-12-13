@@ -448,7 +448,9 @@ CREATE TABLE category_tax_lines (
         FOREIGN KEY (tax_form_line_id, tax_form_id) REFERENCES tax_form_lines(id, tax_form_id) ON DELETE CASCADE,
     -- One link per form, line and copy on a category.
     CONSTRAINT uq_category_tax_lines_link
-        UNIQUE NULLS NOT DISTINCT (category_id, tax_form_id, tax_form_line_id, tax_form_copy)
+        UNIQUE NULLS NOT DISTINCT (category_id, tax_form_id, tax_form_line_id, tax_form_copy),
+    -- The target of the (category_tax_line_id, user_id) key of category_tax_line_tags.
+    CONSTRAINT uq_category_tax_lines_id_user UNIQUE (id, user_id)
 );
 
 CREATE INDEX idx_category_tax_lines_user ON category_tax_lines(user_id);
@@ -907,11 +909,32 @@ CREATE TABLE tags (
     color VARCHAR(7),
     icon VARCHAR(50),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- The target of the (tag_id, user_id) key of category_tax_line_tags.
+    CONSTRAINT uq_tags_id_user UNIQUE (id, user_id)
 );
 
 CREATE UNIQUE INDEX idx_tags_user_name ON tags(user_id, LOWER(name));
 CREATE INDEX idx_tags_user ON tags(user_id);
+
+-- The tags a category's tax form line requires (migration 20261213174131,
+-- issue #3021, docs/specs/category-tax-groups.md section 5): a link with none
+-- counts every row of its category, a link with some counts a row whose
+-- transaction or split line carries any of them. Same-owner by construction;
+-- deleting the link or the tag deletes the row.
+CREATE TABLE category_tax_line_tags (
+    category_tax_line_id UUID NOT NULL,
+    tag_id UUID NOT NULL,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (category_tax_line_id, tag_id),
+    CONSTRAINT fk_category_tax_line_tags_link_owner
+        FOREIGN KEY (category_tax_line_id, user_id) REFERENCES category_tax_lines(id, user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_category_tax_line_tags_tag_owner
+        FOREIGN KEY (tag_id, user_id) REFERENCES tags(id, user_id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_category_tax_line_tags_user ON category_tax_line_tags(user_id);
+CREATE INDEX idx_category_tax_line_tags_tag ON category_tax_line_tags(tag_id);
 
 -- Transaction Tags (many-to-many)
 CREATE TABLE transaction_tags (
@@ -5490,6 +5513,17 @@ CREATE POLICY category_tax_lines_isolation ON category_tax_lines
                    AND d.delegate_user_id = (SELECT app_real_user_id())))
   WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
 
+-- category_tax_line_tags: the same delegation read arm (migration 20261213174131).
+DROP POLICY IF EXISTS category_tax_line_tags_isolation ON category_tax_line_tags;
+CREATE POLICY category_tax_line_tags_isolation ON category_tax_line_tags
+  USING (user_id = (SELECT app_current_user_id())
+      OR (SELECT app_bypass_rls())
+      OR EXISTS (SELECT 1 FROM account_delegates d
+                 WHERE d.owner_user_id = category_tax_line_tags.user_id
+                   AND d.status = 'active'
+                   AND d.delegate_user_id = (SELECT app_real_user_id())))
+  WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
 -- ---------------------------------------------------------------------------
 -- Group B: keyed by the AUTHENTICATED user (4 tables)
 --
@@ -5672,6 +5706,11 @@ CREATE POLICY tax_form_lines_owner_delete ON tax_form_lines
 
 DROP POLICY IF EXISTS category_tax_lines_owner_delete ON category_tax_lines;
 CREATE POLICY category_tax_lines_owner_delete ON category_tax_lines
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS category_tax_line_tags_owner_delete ON category_tax_line_tags;
+CREATE POLICY category_tax_line_tags_owner_delete ON category_tax_line_tags
   AS RESTRICTIVE FOR DELETE
   USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
 

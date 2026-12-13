@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Search lines, or type a new line",
     "taxCopyLabel": "Form copy",
     "taxCopyPlaceholder": "For example 2, or Rental: Main St",
+    "taxRequiredTagsLabel": "Only when tagged",
+    "taxRequiredTagsPlaceholder": "Any transaction",
+    "taxRequiredTagsHint": "With tags here, the category counts on this line only for transactions or split lines carrying one of them.",
+    "tagsLoadFailed": "Failed to load tags",
     "taxLinesLegend": "Tax form lines",
     "taxLinesEmpty": "Not on any tax form line yet.",
     "taxLineAdd": "Add a tax form line",
@@ -184,7 +188,8 @@
     "percentageRange": "Enter a percentage between 0.01 and 100",
     "taxLineDuplicate": "The same form, line and copy is listed twice",
     "taxLineNeedsForm": "Choose a tax form, or remove this line",
-    "taxLinesTooMany": "A category can be on at most 20 tax form lines"
+    "taxLinesTooMany": "A category can be on at most 20 tax form lines",
+    "taxLineTagsTooMany": "A tax form line can require at most 20 tags"
   },
   "groups": {
     "title": "Manage category groups",

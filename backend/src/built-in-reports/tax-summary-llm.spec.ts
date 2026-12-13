@@ -32,6 +32,8 @@ function category(
     transactionCount: 2,
     withAttachmentCount: 1,
     missingCurrencies: [],
+    requiredTagIds: [],
+    requiredTagNames: [],
     ...extra,
   };
 }
@@ -100,6 +102,7 @@ function response(
     },
     untrackedCategoryCount: 3,
     uncountedTransferCount: 0,
+    untaggedRowCount: 0,
     currency: "CAD",
     missingCurrencies: [],
     excludedCount: 0,
@@ -191,6 +194,29 @@ describe("toLlmTaxSummary", () => {
       transactionCount: 2,
       withAttachmentCount: 1,
     });
+  });
+
+  it("names the tags a line requires of a category, and the rows it left out for want of one (#3021)", () => {
+    const result = toLlmTaxSummary(
+      response({
+        sections: [
+          section("CREDIT", [
+            category("Medical", 140, 140, {
+              requiredTagIds: ["t1"],
+              requiredTagNames: ["Family"],
+            }),
+            category("Vision", 40, 40),
+          ]),
+        ],
+        untaggedRowCount: 2,
+      }),
+    );
+    const [medical, vision] = result.sections[0].forms[0].lines[0].categories;
+    expect(medical.requiredTags).toEqual(["Family"]);
+    expect(vision).not.toHaveProperty("requiredTags");
+    expect(JSON.stringify(result)).not.toContain('"t1"');
+    expect(result.untaggedRowCount).toBe(2);
+    expect(toLlmTaxSummary(response())).not.toHaveProperty("untaggedRowCount");
   });
 
   it("keeps a withheld total null, its known subtotal beside it, and names the currency", () => {

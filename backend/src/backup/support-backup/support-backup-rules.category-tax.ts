@@ -54,4 +54,10 @@ export const CATEGORY_TAX_RULES: Record<string, TableRules> = {
     position: keep,
     created_at: keep,
   },
+  // The tags a link requires (issue #3021): structure only.
+  category_tax_line_tags: {
+    category_tax_line_id: keep,
+    tag_id: keep,
+    user_id: keep,
+  },
 };

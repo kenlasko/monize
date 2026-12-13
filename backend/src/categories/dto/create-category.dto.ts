@@ -23,7 +23,10 @@ import {
   TAX_TREATMENTS,
   TaxTreatment,
 } from "../category-tax.types";
-import { MAX_CATEGORY_TAX_LINES } from "../category-tax-line.types";
+import {
+  MAX_CATEGORY_TAX_LINES,
+  MAX_CATEGORY_TAX_LINE_TAGS,
+} from "../category-tax-line.types";
 import {
   SanitizeHtml,
   sanitizeHtmlString,
@@ -74,6 +77,19 @@ export class CategoryTaxLineDto {
   @IsString()
   @MaxLength(50)
   taxFormCopy?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Tags the line requires (issue #3021): the category counts on this line only for a transaction or split line carrying any of them. Absent or empty counts every row.",
+    type: [String],
+    format: "uuid",
+    maxItems: MAX_CATEGORY_TAX_LINE_TAGS,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_CATEGORY_TAX_LINE_TAGS)
+  @IsUUID(undefined, { each: true })
+  requiredTagIds?: string[];
 }
 
 export class CreateCategoryDto {

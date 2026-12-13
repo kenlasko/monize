@@ -81,7 +81,8 @@ export type AiActionType =
   | "delete_tax_form_line"
   | "create_category"
   | "update_category"
-  | "delete_category";
+  | "delete_category"
+  | "update_category_tax_lines";
 
 export const AI_ACTION_TYPES: AiActionType[] = [
   "create_transaction",
@@ -120,6 +121,7 @@ export const AI_ACTION_TYPES: AiActionType[] = [
   "create_category",
   "update_category",
   "delete_category",
+  "update_category_tax_lines",
 ];
 
 /**
@@ -998,6 +1000,20 @@ export type BatchUpdateTagRow = Omit<UpdateTagDescriptor, keyof BaseDescriptor>;
 /** One tag deletion inside a `batch_actions` envelope (operation `delete_tag`). */
 export type BatchDeleteTagRow = Omit<DeleteTagDescriptor, keyof BaseDescriptor>;
 
+/**
+ * Replace a category's tax form lines (`manage_category_tax_lines`, issue
+ * #3021): one link added, edited (its copy or the tags it requires) or
+ * removed, signed as the whole list it leaves. `expectedTaxLines` is the list
+ * the card read; confirm refuses, writing nothing, when the stored list is no
+ * longer that one (`CategoriesService.update`).
+ */
+export interface UpdateCategoryTaxLinesDescriptor extends BaseDescriptor {
+  type: "update_category_tax_lines";
+  categoryId: string;
+  expectedTaxLines: CategoryTaxLineRef[];
+  taxLines: CategoryTaxLineRef[];
+}
+
 /** The tax form descriptors (`manage_tax_forms`), one card each. */
 export type TaxFormDescriptor =
   | CreateTaxFormDescriptor
@@ -1308,7 +1324,8 @@ export type AiActionDescriptor =
   | UpdateTagDescriptor
   | DeleteTagDescriptor
   | TaxFormDescriptor
-  | CategoryDescriptor;
+  | CategoryDescriptor
+  | UpdateCategoryTaxLinesDescriptor;
 
 /**
  * Display-only preview of one category-split line on a split create/update card.
@@ -1434,6 +1451,18 @@ export interface TaxFormPreviewFields {
   taxFormLineCount?: number;
   /** A deletion: the categories that lose the form or line (and keep everything else). */
   taxFormCategoryCount?: number;
+  /** update_category_tax_lines: what the card does to the category's link. */
+  categoryTaxLineOp?: "add" | "update" | "remove";
+  /** update_category_tax_lines: the link's line as "number name"; null for the form alone. */
+  taxLineLabel?: string | null;
+  /** update_category_tax_lines: the link's copy after the action (null: none). */
+  taxFormCopy?: string | null;
+  /** update_category_tax_lines: the copy the link has now, when the edit changes it. */
+  previousTaxFormCopy?: string | null;
+  /** update_category_tax_lines: the tags the link requires after the action. */
+  requiredTagNames?: string[];
+  /** update_category_tax_lines: the tags it requires now, when the edit changes them. */
+  previousRequiredTagNames?: string[];
 }
 
 /** A tax form line a category is reported on, by name, as a card shows it. */
@@ -1557,6 +1586,8 @@ export interface AiActionPreview
   tagIcon?: string | null;
   /** delete_tag: the transactions and split lines that carry the tag and lose it. */
   tagCarriedCount?: number;
+  /** delete_tag: the category tax form lines that require the tag (issue #3021); absent for none. */
+  tagTaxLineCount?: number;
   /** Payee website, as the commit would store it (create_payee/update_payee). */
   website?: string | null;
   /** Payee contact fields, as the commit would store them. */
@@ -1677,6 +1708,8 @@ export interface AiActionPreviewRow
   tagIcon?: string | null;
   /** delete_tag: the transactions and split lines that carry the tag and lose it. */
   tagCarriedCount?: number;
+  /** delete_tag: the category tax form lines that require the tag (issue #3021); absent for none. */
+  tagTaxLineCount?: number;
   website?: string | null;
   address?: string | null;
   email?: string | null;

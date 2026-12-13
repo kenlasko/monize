@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Tìm dòng, hoặc nhập dòng mới",
     "taxCopyLabel": "Bản sao biểu mẫu",
     "taxCopyPlaceholder": "Ví dụ 2, hoặc Cho thuê: Main St",
+    "taxRequiredTagsLabel": "Chỉ khi có thẻ",
+    "taxRequiredTagsPlaceholder": "Mọi giao dịch",
+    "taxRequiredTagsHint": "Khi có thẻ ở đây, danh mục chỉ được tính trên dòng này cho các giao dịch hoặc dòng chia mang một trong các thẻ đó.",
+    "tagsLoadFailed": "Không tải được thẻ",
     "taxLinesLegend": "Các dòng biểu mẫu thuế",
     "taxLinesEmpty": "Chưa nằm trên dòng biểu mẫu thuế nào.",
     "taxLineAdd": "Thêm dòng biểu mẫu thuế",
@@ -184,7 +188,8 @@
     "percentageRange": "Nhập tỷ lệ phần trăm từ 0,01 đến 100",
     "taxLineDuplicate": "Cùng một biểu mẫu, dòng và bản sao được liệt kê hai lần",
     "taxLineNeedsForm": "Chọn một biểu mẫu thuế, hoặc xóa dòng này",
-    "taxLinesTooMany": "Một danh mục chỉ có thể nằm trên tối đa 20 dòng biểu mẫu thuế"
+    "taxLinesTooMany": "Một danh mục chỉ có thể nằm trên tối đa 20 dòng biểu mẫu thuế",
+    "taxLineTagsTooMany": "Một dòng biểu mẫu thuế chỉ có thể yêu cầu tối đa 20 thẻ"
   },
   "groups": {
     "title": "Quản lý nhóm danh mục",

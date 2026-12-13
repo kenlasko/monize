@@ -59,6 +59,8 @@ function category(overrides: Partial<TaxSummaryCategory> & { categoryId: string;
     transactionCount: 1,
     withAttachmentCount: 1,
     missingCurrencies: [],
+    requiredTagIds: [],
+    requiredTagNames: [],
     ...overrides,
   };
 }
@@ -218,6 +220,7 @@ function response(overrides: Partial<TaxSummaryResponse> = {}): TaxSummaryRespon
     },
     untrackedCategoryCount: 0,
     uncountedTransferCount: 0,
+    untaggedRowCount: 0,
     currency: 'CAD',
     missingCurrencies: [],
     excludedCount: 0,
@@ -401,6 +404,78 @@ describe('TaxSummaryReport', () => {
     );
   });
 
+  describe('a line that requires tags (#3021)', () => {
+    /** The summary with the meals line holding `categories` in place of meals alone. */
+    const withMealsLine = (categories: TaxSummaryCategory[]) => {
+      const base = response();
+      const deductible = base.sections[1];
+      const [t2125, ...rest] = deductible.forms;
+      return {
+        ...base,
+        sections: [
+          base.sections[0],
+          {
+            ...deductible,
+            forms: [{ ...t2125, lines: [{ ...t2125.lines[0], categories }] }, ...rest],
+          },
+        ],
+      };
+    };
+
+    it('drills the line and its category with the tags they require', async () => {
+      mockGetTaxSummary.mockResolvedValue(
+        withMealsLine([{ ...meals, requiredTagIds: ['tag-biz'], requiredTagNames: ['Business'] }]),
+      );
+      await renderReport();
+      // The category says its figure here counts only tagged rows.
+      expect(within(rowNamed('Dining: Client meals')).getByText('Only when tagged Business')).toBeInTheDocument();
+
+      fireEvent.click(rowNamed('8523 Meals and entertainment'));
+      expect(mockPush).toHaveBeenLastCalledWith(expect.stringContaining('tagIds=tag-biz'));
+      fireEvent.click(rowNamed('Dining: Client meals'));
+      expect(mockPush).toHaveBeenLastCalledWith(expect.stringContaining('tagIds=tag-biz'));
+      const pill = within(rowNamed('8523 Meals and entertainment')).getByRole('link', { name: /12 of 15 with receipts/ });
+      expect(pill.getAttribute('href')).toContain('tagIds=tag-biz');
+    });
+
+    it('offers no line drill when its categories require different tags', async () => {
+      const other = { ...meals, categoryId: 'cat-gifts', name: 'Client gifts', requiredTagIds: [] };
+      mockGetTaxSummary.mockResolvedValue(withMealsLine([{ ...meals, requiredTagIds: ['tag-biz'] }, other]));
+      await renderReport();
+
+      const lineRow = rowNamed('8523 Meals and entertainment');
+      fireEvent.click(lineRow);
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(within(lineRow).queryByRole('link')).not.toBeInTheDocument();
+      // Each category still drills on its own terms.
+      fireEvent.click(rowNamed('Client gifts'));
+      expect(mockPush).toHaveBeenLastCalledWith(expect.not.stringContaining('tagIds'));
+    });
+
+    it('says how many transactions no line counted for want of a tag, and where to change it', async () => {
+      mockGetTaxSummary.mockResolvedValue(response({ untaggedRowCount: 3 }));
+      await renderReport();
+      const note = screen.getByTestId('tax-summary-untagged-rows');
+      expect(note).toHaveTextContent(
+        '3 transactions or split lines in 2026 are not counted because every tax form line their category is on requires a tag they do not carry.',
+      );
+      expect(within(note).getByRole('link', { name: 'Tax forms & lines' })).toHaveAttribute('href', '/taxes/forms');
+    });
+
+    it('does not advise including categories when every row was left out for want of a tag', async () => {
+      mockGetTaxSummary.mockResolvedValue(response({ sections: [], untaggedRowCount: 2 }));
+      await renderReport();
+      expect(screen.getByText('Nothing counts on a tax form line in 2026')).toBeInTheDocument();
+      expect(screen.queryByText(/No tax-included category/)).not.toBeInTheDocument();
+    });
+
+    it('shows no such note when every row counted', async () => {
+      mockGetTaxSummary.mockResolvedValue(response());
+      await renderReport();
+      expect(screen.queryByTestId('tax-summary-untagged-rows')).not.toBeInTheDocument();
+    });
+  });
+
   it('links the missing receipts to the register with -has:attachment', async () => {
     mockGetTaxSummary.mockResolvedValue(response());
     await renderReport();
@@ -437,6 +512,7 @@ describe('TaxSummaryReport', () => {
       'Line number',
       'Line name',
       'Category',
+      'Only when tagged',
       'Treatment',
       'Percentage',
       'Amount',
@@ -446,13 +522,14 @@ describe('TaxSummaryReport', () => {
       'No rate for',
     ]);
     expect(rows).toEqual([
-      ['T1', null, '10100', 'Employment income', 'Salary', 'Taxable income', null, 80000, 80000, 24, 24, ''],
+      ['T1', null, '10100', 'Employment income', 'Salary', '', 'Taxable income', null, 80000, 80000, 24, 24, ''],
       [
         'T2125',
         '2',
         '8523',
         'Meals and entertainment',
         'Dining: Client meals',
+        '',
         'Deductible expenses',
         50,
         1200,
@@ -461,7 +538,7 @@ describe('TaxSummaryReport', () => {
         12,
         '',
       ],
-      ['Unassigned', null, null, null, 'Donations', 'Deductible expenses', null, 300, 300, 3, 3, ''],
+      ['Unassigned', null, null, null, 'Donations', '', 'Deductible expenses', null, 300, 300, 3, 3, ''],
     ]);
   });
 
@@ -492,7 +569,7 @@ describe('TaxSummaryReport', () => {
     fireEvent.click(screen.getByText(/CSV/i));
     const rows = mockExportToCsv.mock.calls[0][2] as unknown[][];
     expect(rows).toEqual([
-      ['T1', null, '10100', 'Employment income', 'Salary', 'Taxable income', null, null, null, 24, 24, 'EUR'],
+      ['T1', null, '10100', 'Employment income', 'Salary', '', 'Taxable income', null, null, null, 24, 24, 'EUR'],
     ]);
   });
 

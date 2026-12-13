@@ -45,6 +45,7 @@ export const AI_ACTION_CARD_KIND: Readonly<Record<AiActionType, AiActionCardKind
   create_category: 'single',
   update_category: 'single',
   delete_category: 'single',
+  update_category_tax_lines: 'single',
 };
 
 /**

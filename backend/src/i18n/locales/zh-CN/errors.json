@@ -414,7 +414,10 @@
     "tooManyTaxLines": "一个类别最多可在 {{ max }} 个税表行次中申报。",
     "deleteNeedsReassign": "“{{ name }}”被 {{ count }} 条记录使用。请提供 reassignTo（其他类别或“Uncategorized”）以移动这些记录，然后再删除。",
     "deleteUsedBeyondReassign": "“{{ name }}”仍被 {{ count }} 条重新分配无法移动的记录使用，例如预算、规则或已保存的报表。请先移除这些记录。",
-    "nameHasSeparator": "类别名称不能包含“:”。要将“{{ name }}”放在另一个类别下，请只提供新名称，并在 parent 中提供父类别。"
+    "nameHasSeparator": "类别名称不能包含“:”。要将“{{ name }}”放在另一个类别下，请只提供新名称，并在 parent 中提供父类别。",
+    "taxLineNoChange": "{{ line }} 上的 {{ category }} 已是这些值：请提供不同的 newCopy 或 requiredTags。",
+    "taxLineTagsLimit": "一个税表行次最多可要求 {{ max }} 个标签。",
+    "taxFormCopyTooLong": "税表副本最多 {{ max }} 个字符。"
   },
   "taxForms": {
     "notFound": "未找到税表 {{ id }}",

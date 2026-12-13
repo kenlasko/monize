@@ -127,6 +127,8 @@ import type {
   ManageCategoryOperation,
   ManageCategoryRow,
 } from "../../categories/category-tool.types";
+import { CategoryTaxLineToolPrepService } from "../../tax-forms/category-tax-line-tool-prep.service";
+import type { ManageCategoryTaxLinesInput } from "./category-tax-line-tool-schema";
 import type {
   ManageTaxFormOperation,
   ManageTaxFormRow,
@@ -394,6 +396,8 @@ export class ToolExecutorService {
     private readonly tagPrep: TagToolPrepService,
     // `manage_tax_forms`.
     private readonly taxFormPrep: TaxFormToolPrepService,
+    // `manage_category_tax_lines` (issue #3021).
+    private readonly categoryTaxLinePrep: CategoryTaxLineToolPrepService,
     private readonly dataSource: DataSource,
     // `manage_categories`. CategoriesModule is reached through a forwardRef.
     @Inject(forwardRef(() => CategoryToolPrepService))
@@ -541,6 +545,9 @@ export class ToolExecutorService {
           break;
         case "manage_categories":
           result = await this.manageCategories(userId, validatedInput);
+          break;
+        case "manage_category_tax_lines":
+          result = await this.manageCategoryTaxLines(userId, validatedInput);
           break;
         default:
           this.logger.warn(`execute unknown tool=${toolName} user=${userId}`);
@@ -3541,6 +3548,61 @@ export class ToolExecutorService {
   }
 
   /**
+   * `manage_category_tax_lines` (issue #3021): `list` reads a category's tax
+   * form lines through `CategoryTaxLineToolPrepService.list`; a write
+   * previews through the same door the MCP tool uses and proposes one card.
+   * Nothing is written until the user approves.
+   */
+  private async manageCategoryTaxLines(
+    userId: string,
+    input: Record<string, unknown>,
+  ): Promise<ToolResult> {
+    const args = input as ManageCategoryTaxLinesInput;
+    try {
+      if (args.operation === "list") {
+        const result = await this.categoryTaxLinePrep.list(
+          userId,
+          args.category,
+        );
+        const count = result.lines.length;
+        return {
+          data: result,
+          summary: `${result.category} is on ${count} tax form line${count === 1 ? "" : "s"}${result.taxInclude ? "" : " (Include on Tax Reports is off)"}.`,
+          sources: [{ type: "categories", description: "Category tax lines" }],
+        };
+      }
+      const preview = await this.categoryTaxLinePrep.prepare(
+        userId,
+        args.operation,
+        { ...args, form: args.form ?? "" },
+      );
+      const pendingAction = this.actionBuilder.buildCategoryTaxLinesAction(
+        userId,
+        preview,
+      );
+      const { display } = preview;
+      const where = display.taxLineLabel
+        ? `${display.taxFormName} ${display.taxLineLabel}`
+        : display.taxFormName;
+      const tags = display.requiredTagNames.length
+        ? `, counted only for transactions tagged ${display.requiredTagNames.join(" or ")}`
+        : "";
+      const verb = { add: "add", update: "edit", remove: "remove" }[preview.op];
+      return {
+        data: PENDING_ACTION_TOOL_RESULT,
+        summary: `Prepared to ${verb} ${preview.categoryName} on ${where}${preview.op === "remove" ? "" : tags}. Awaiting user confirmation.`,
+        sources: [],
+        pendingAction,
+      };
+    } catch (err) {
+      return this.toolErrorFromException(
+        err,
+        "Could not prepare the category tax line change.",
+      );
+    }
+  }
+
+  /**
    * `manage_tax_forms`: `list` reads through `TaxFormToolPrepService.list`;
    * a write previews through `TaxFormToolPrepService` (the MCP tool's door)
    * and proposes cards, one per item or one for a batch, as `manage_tags`
@@ -3755,7 +3817,10 @@ export class ToolExecutorService {
           : ` "${name}"`;
         const lost =
           operation === "delete"
-            ? `; it is removed from ${pendingAction.preview.tagCarriedCount ?? 0} place(s): transactions, split lines, scheduled transactions and securities`
+            ? `; it is removed from ${pendingAction.preview.tagCarriedCount ?? 0} place(s): transactions, split lines, scheduled transactions and securities` +
+              (pendingAction.preview.tagTaxLineCount
+                ? `, and from ${pendingAction.preview.tagTaxLineCount} category tax form line(s) that require it (a line left requiring no tag counts every transaction)`
+                : "")
             : "";
         return {
           data: PENDING_ACTION_TOOL_RESULT,
@@ -4003,6 +4068,9 @@ export class ToolExecutorService {
             : "") +
           (data.uncountedTransferCount
             ? ` ${data.uncountedTransferCount} deductible or credit transfer${data.uncountedTransferCount === 1 ? " is" : "s are"} not counted because the money did not go into one of the user's accounts marked tax-advantaged (an account setting).`
+            : "") +
+          (data.untaggedRowCount
+            ? ` ${data.untaggedRowCount} transaction${data.untaggedRowCount === 1 ? " or split line is" : "s or split lines are"} not counted because every tax form line their category is on requires a tag they do not carry (a category tax setting).`
             : ""),
         sources: [
           {

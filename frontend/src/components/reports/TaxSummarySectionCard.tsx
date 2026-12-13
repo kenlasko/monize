@@ -10,7 +10,13 @@ import { TABLE_BODY_CLASS, TABLE_CLASS, Td, Th } from '@/components/ui/Table';
 import { INTERACTIVE_ROW_FOCUS_CLASS, activateOnKey } from '@/components/ui/interactive-row';
 import { TaxSummaryFigure } from '@/components/reports/TaxSummaryFigure';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { lineCategoryIds, missingCurrenciesUnder, taxSummaryRegisterHref } from '@/lib/tax-summary';
+import {
+  categoryDrill,
+  lineDrill,
+  missingCurrenciesUnder,
+  taxSummaryRegisterHref,
+  type TaxSummaryDrill,
+} from '@/lib/tax-summary';
 import type {
   TaxSummaryCategory,
   TaxSummaryCoverage,
@@ -88,12 +94,13 @@ function ToggleButton({
  */
 function CoveragePill({
   coverage,
-  categoryIds,
+  drill,
   taxYear,
   t,
 }: {
   coverage: TaxSummaryCoverage;
-  categoryIds: readonly string[];
+  /** `null`: no one register filter shows these rows, so the pill is no link. */
+  drill: TaxSummaryDrill | null;
   taxYear: TaxYearRange;
   t: Translate;
 }) {
@@ -108,12 +115,14 @@ function CoveragePill({
   if (withAttachmentCount >= transactionCount) {
     return <Badge variant="green">{label}</Badge>;
   }
+  if (!drill) return <Badge variant="amber">{label}</Badge>;
   return (
     <Badge
       as={Link}
       variant="amber"
-      href={taxSummaryRegisterHref(categoryIds, taxYear, {
+      href={taxSummaryRegisterHref(drill.categoryIds, taxYear, {
         missingReceipts: true,
+        tagIds: drill.tagIds,
       })}
       aria-label={t('taxSummary.missingReceiptsLink', {
         withAttachment: withAttachmentCount,
@@ -154,9 +163,10 @@ function FigureCells({ node, showClaimable, currency }: FigureCellsProps) {
   );
 }
 
-/** A row that opens the register for `categoryIds` over the tax year. */
-function DrillRow({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+/** A row that opens the register at `href`; a plain row when there is none. */
+function DrillRow({ href, children, className }: { href: string | null; children: ReactNode; className?: string }) {
   const router = useRouter();
+  if (href === null) return <tr className={className}>{children}</tr>;
   const open = () => router.push(href);
   return (
     <tr
@@ -279,9 +289,12 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                       const lineKey = `${formKey}:line:${line.lineId ?? ''}`;
                       const lineOpen = !collapsed.has(lineKey);
                       const name = lineLabel(line, t);
-                      const ids = lineCategoryIds(line);
+                      const drill = lineDrill(line);
+                      const lineHref = drill
+                        ? taxSummaryRegisterHref(drill.categoryIds, taxYear, { tagIds: drill.tagIds })
+                        : null;
                       return [
-                        <DrillRow key={lineKey} href={taxSummaryRegisterHref(ids, taxYear)}>
+                        <DrillRow key={lineKey} href={lineHref}>
                           <Td className="pl-8 font-medium">
                             <span className="flex items-center gap-2">
                               <ToggleButton open={lineOpen} name={name} onToggle={() => toggle(lineKey)} t={t} />
@@ -290,14 +303,16 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                           </Td>
                           <FigureCells node={line} showClaimable={showClaimable} currency={currency} />
                           <Td align="right">
-                            <CoveragePill coverage={line} categoryIds={ids} taxYear={taxYear} t={t} />
+                            <CoveragePill coverage={line} drill={drill} taxYear={taxYear} t={t} />
                           </Td>
                         </DrillRow>,
                         ...(lineOpen
                           ? line.categories.map((category) => (
                               <DrillRow
                                 key={`${lineKey}:${category.categoryId}`}
-                                href={taxSummaryRegisterHref([category.categoryId], taxYear)}
+                                href={taxSummaryRegisterHref([category.categoryId], taxYear, {
+                                  tagIds: category.requiredTagIds,
+                                })}
                               >
                                 <Td className="pl-16">
                                   <span className="flex flex-wrap items-center gap-2">
@@ -305,13 +320,20 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                                     {category.percentage !== null && (
                                       <Badge variant="blue">{formatPercentTrimmed(category.percentage)}</Badge>
                                     )}
+                                    {category.requiredTagNames?.length > 0 && (
+                                      <Badge variant="gray">
+                                        {t('taxSummary.requiredTagsBadge', {
+                                          tags: category.requiredTagNames.join(', '),
+                                        })}
+                                      </Badge>
+                                    )}
                                   </span>
                                 </Td>
                                 <FigureCells node={category} showClaimable={showClaimable} currency={currency} />
                                 <Td align="right">
                                   <CoveragePill
                                     coverage={category}
-                                    categoryIds={[category.categoryId]}
+                                    drill={categoryDrill(category)}
                                     taxYear={taxYear}
                                     t={t}
                                   />

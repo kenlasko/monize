@@ -27,6 +27,8 @@ export interface TagDeleteImpact {
   scheduledTransactions: number;
   scheduledSplits: number;
   securities: number;
+  /** Category tax form lines that require the tag (issue #3021). */
+  categoryTaxLines: number;
   rules: number;
   customReports: number;
 }

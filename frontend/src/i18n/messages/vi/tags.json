@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, other {# dòng chia giao dịch}}",
         "scheduledTransactions": "{count, plural, other {# giao dịch định kỳ}}",
         "scheduledSplits": "{count, plural, other {# dòng chia định kỳ}}",
-        "securities": "{count, plural, other {# chứng khoán}}"
+        "securities": "{count, plural, other {# chứng khoán}}",
+        "categoryTaxLines": "{count, plural, other {# dòng biểu mẫu thuế của danh mục (dòng không còn yêu cầu thẻ nào sẽ tính mọi giao dịch)}}"
       }
     },
     "toasts": {

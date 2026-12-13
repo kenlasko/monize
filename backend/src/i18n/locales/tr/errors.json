@@ -414,7 +414,10 @@
     "tooManyTaxLines": "Bir kategori en fazla {{ max }} vergi formu satırında raporlanabilir.",
     "deleteNeedsReassign": "\"{{ name }}\" {{ count }} kayıt tarafından kullanılıyor. Bunları taşımak için reassignTo (başka bir kategori veya \"Uncategorized\") verin, ardından silin.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" hâlâ yeniden atamanın taşımadığı {{ count }} kayıt tarafından kullanılıyor; örneğin bir bütçe, bir kural veya kayıtlı bir rapor. Önce bunları kaldırın.",
-    "nameHasSeparator": "Bir kategori adı \":\" içeremez. \"{{ name }}\" kategorisini başka bir kategorinin altına koymak için yalnızca yeni adı verin ve üst kategoriyi parent alanında belirtin."
+    "nameHasSeparator": "Bir kategori adı \":\" içeremez. \"{{ name }}\" kategorisini başka bir kategorinin altına koymak için yalnızca yeni adı verin ve üst kategoriyi parent alanında belirtin.",
+    "taxLineNoChange": "{{ line }} üzerindeki {{ category }} zaten bu değerlere sahip: farklı bir newCopy veya requiredTags verin.",
+    "taxLineTagsLimit": "Bir vergi formu satırı en fazla {{ max }} etiket gerektirebilir.",
+    "taxFormCopyTooLong": "Bir vergi formu kopyası en fazla {{ max }} karakter olabilir."
   },
   "taxForms": {
     "notFound": "{{ id }} numaralı vergi formu bulunamadı",

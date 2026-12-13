@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "搜索行次，或输入新行次",
     "taxCopyLabel": "税表副本",
     "taxCopyPlaceholder": "例如 2，或 出租：Main St",
+    "taxRequiredTagsLabel": "仅限带标签时",
+    "taxRequiredTagsPlaceholder": "任何交易",
+    "taxRequiredTagsHint": "在此设置标签后，只有带有其中某个标签的交易或拆分行，此分类才会计入此行次。",
+    "tagsLoadFailed": "无法加载标签",
     "taxLinesLegend": "税表行次",
     "taxLinesEmpty": "尚未列入任何税表行次。",
     "taxLineAdd": "添加税表行次",
@@ -184,7 +188,8 @@
     "percentageRange": "请输入 0.01 到 100 之间的百分比",
     "taxLineDuplicate": "同一税表、行次和副本列出了两次",
     "taxLineNeedsForm": "请选择一个税表，或移除此行",
-    "taxLinesTooMany": "一个分类最多可列入 20 个税表行次"
+    "taxLinesTooMany": "一个分类最多可列入 20 个税表行次",
+    "taxLineTagsTooMany": "一个税表行最多可要求 20 个标签"
   },
   "groups": {
     "title": "管理分类分组",

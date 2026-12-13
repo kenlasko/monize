@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, other {# 件の取引分割行}}",
         "scheduledTransactions": "{count, plural, other {# 件の予定取引}}",
         "scheduledSplits": "{count, plural, other {# 件の予定分割行}}",
-        "securities": "{count, plural, other {# 件の証券}}"
+        "securities": "{count, plural, other {# 件の証券}}",
+        "categoryTaxLines": "{count, plural, other {# 件のカテゴリの税務フォームの行（必要なタグがなくなった行はすべての取引を集計します）}}"
       }
     },
     "toasts": {

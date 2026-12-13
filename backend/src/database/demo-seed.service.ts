@@ -400,6 +400,7 @@ export class DemoSeedService {
                     ? (lineIds.get(`${tax.form}|${tax.lineNumber}`) ?? null)
                     : null,
                   taxFormCopy: null,
+                  requiredTagIds: [],
                 },
               ],
             },

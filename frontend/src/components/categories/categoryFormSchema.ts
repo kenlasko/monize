@@ -6,17 +6,23 @@ import { CATEGORY_TYPES } from '@/lib/category-type';
 /** The most tax form lines one category may carry; the server refuses more. */
 export const MAX_CATEGORY_TAX_LINES = 20;
 
+/** The most tags one tax form line may require; the server refuses more. */
+export const MAX_CATEGORY_TAX_LINE_TAGS = 20;
+
 /** A tax form line row as the form holds it: '' is none. */
 export interface TaxLineFormValue {
   taxFormId: string;
   taxFormLineId: string;
   taxFormCopy: string;
+  /** Tags the line requires (issue #3021); empty counts every transaction. */
+  requiredTagIds: string[];
 }
 
 export const emptyTaxLine = (): TaxLineFormValue => ({
   taxFormId: '',
   taxFormLineId: '',
   taxFormCopy: '',
+  requiredTagIds: [],
 });
 
 /** A row with no form chosen is left out of the save. */
@@ -34,6 +40,7 @@ export function taxLinesToFormValues(
     taxFormId: line.taxFormId,
     taxFormLineId: line.taxFormLineId ?? '',
     taxFormCopy: line.taxFormCopy ?? '',
+    requiredTagIds: line.requiredTagIds ?? [],
   }));
 }
 
@@ -62,6 +69,9 @@ export const buildCategorySchema = (t: (key: string) => string) => z.object({
         taxFormId: z.string(),
         taxFormLineId: z.string(),
         taxFormCopy: z.string().max(50),
+        requiredTagIds: z
+          .array(z.string())
+          .max(MAX_CATEGORY_TAX_LINE_TAGS, t('validation.taxLineTagsTooMany')),
       }),
     )
     .max(MAX_CATEGORY_TAX_LINES, t('validation.taxLinesTooMany'))
@@ -124,6 +134,7 @@ export function toSubmitData(v: CategoryFormData): CategorySubmitData {
       taxFormId: row.taxFormId,
       taxFormLineId: row.taxFormLineId || null,
       taxFormCopy: row.taxFormCopy.trim() || null,
+      requiredTagIds: row.requiredTagIds,
     })),
     ...(applyTaxToDescendants && { applyTaxToDescendants: true as const }),
   };

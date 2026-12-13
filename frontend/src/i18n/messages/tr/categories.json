@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Satır arayın ya da yeni bir satır yazın",
     "taxCopyLabel": "Form kopyası",
     "taxCopyPlaceholder": "Örneğin 2 veya Kira: Main Cd.",
+    "taxRequiredTagsLabel": "Yalnızca etiketliyse",
+    "taxRequiredTagsPlaceholder": "Herhangi bir işlem",
+    "taxRequiredTagsHint": "Burada etiket varsa kategori bu satırda yalnızca bunlardan birini taşıyan işlemler veya bölme satırları için sayılır.",
+    "tagsLoadFailed": "Etiketler yüklenemedi",
     "taxLinesLegend": "Vergi formu satırları",
     "taxLinesEmpty": "Henüz hiçbir vergi formu satırında değil.",
     "taxLineAdd": "Vergi formu satırı ekle",
@@ -184,7 +188,8 @@
     "percentageRange": "0,01 ile 100 arasında bir yüzde girin",
     "taxLineDuplicate": "Aynı form, satır ve kopya iki kez listelenmiş",
     "taxLineNeedsForm": "Bir vergi formu seçin veya bu satırı kaldırın",
-    "taxLinesTooMany": "Bir kategori en fazla 20 vergi formu satırında olabilir"
+    "taxLinesTooMany": "Bir kategori en fazla 20 vergi formu satırında olabilir",
+    "taxLineTagsTooMany": "Bir vergi formu satırı en fazla 20 etiket gerektirebilir"
   },
   "groups": {
     "title": "Kategori gruplarını yönet",

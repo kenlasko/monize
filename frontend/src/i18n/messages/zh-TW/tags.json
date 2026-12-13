@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, other {# 條交易拆分行}}",
         "scheduledTransactions": "{count, plural, other {# 筆排程交易}}",
         "scheduledSplits": "{count, plural, other {# 條排程拆分行}}",
-        "securities": "{count, plural, other {# 檔證券}}"
+        "securities": "{count, plural, other {# 檔證券}}",
+        "categoryTaxLines": "{count, plural, other {# 個類別稅表欄位（不再要求任何標籤的欄位會計入每筆交易）}}"
       }
     },
     "toasts": {

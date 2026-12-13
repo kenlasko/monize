@@ -414,7 +414,10 @@
     "tooManyTaxLines": "Una categoría se declara en {{ max }} líneas de formulario fiscal como máximo.",
     "deleteNeedsReassign": "«{{ name }}» se usa en {{ count }} registro(s). Indique reassignTo (otra categoría o «Uncategorized») para moverlos y luego elimínela.",
     "deleteUsedBeyondReassign": "«{{ name }}» todavía se usa en {{ count }} registro(s) que una reasignación no mueve, como un presupuesto, una regla o un informe guardado. Quítelos primero.",
-    "nameHasSeparator": "Un nombre de categoría no puede contener «:». Para colocar «{{ name }}» bajo otra categoría, indique solo el nuevo nombre y la categoría principal en parent."
+    "nameHasSeparator": "Un nombre de categoría no puede contener «:». Para colocar «{{ name }}» bajo otra categoría, indique solo el nuevo nombre y la categoría principal en parent.",
+    "taxLineNoChange": "{{ category }} en {{ line }} ya tiene estos valores: indica un newCopy o requiredTags distintos.",
+    "taxLineTagsLimit": "Una línea de formulario fiscal exige como máximo {{ max }} etiquetas.",
+    "taxFormCopyTooLong": "Una copia de formulario fiscal tiene como máximo {{ max }} caracteres."
   },
   "taxForms": {
     "notFound": "Formulario fiscal {{ id }} no encontrado",

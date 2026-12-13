@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Zeilen suchen oder neue Zeile eingeben",
     "taxCopyLabel": "Formularkopie",
     "taxCopyPlaceholder": "Zum Beispiel 2 oder Vermietung: Hauptstraße",
+    "taxRequiredTagsLabel": "Nur mit Tag",
+    "taxRequiredTagsPlaceholder": "Jede Buchung",
+    "taxRequiredTagsHint": "Mit Tags hier zählt die Kategorie auf dieser Zeile nur für Buchungen oder Aufteilungszeilen, die eines davon tragen.",
+    "tagsLoadFailed": "Tags konnten nicht geladen werden",
     "taxLinesLegend": "Steuerformularzeilen",
     "taxLinesEmpty": "Noch auf keiner Steuerformularzeile.",
     "taxLineAdd": "Steuerformularzeile hinzufügen",
@@ -184,7 +188,8 @@
     "percentageRange": "Geben Sie einen Prozentsatz zwischen 0,01 und 100 ein",
     "taxLineDuplicate": "Dasselbe Formular mit derselben Zeile und Kopie ist doppelt aufgeführt",
     "taxLineNeedsForm": "Wählen Sie ein Steuerformular oder entfernen Sie diese Zeile",
-    "taxLinesTooMany": "Eine Kategorie kann auf höchstens 20 Steuerformularzeilen stehen"
+    "taxLinesTooMany": "Eine Kategorie kann auf höchstens 20 Steuerformularzeilen stehen",
+    "taxLineTagsTooMany": "Eine Steuerformularzeile kann höchstens 20 Tags verlangen"
   },
   "groups": {
     "title": "Kategoriegruppen verwalten",

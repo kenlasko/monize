@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "搜尋欄位，或輸入新欄位",
     "taxCopyLabel": "稅表副本",
     "taxCopyPlaceholder": "例如 2，或 出租：Main St",
+    "taxRequiredTagsLabel": "僅限加上標籤時",
+    "taxRequiredTagsPlaceholder": "任何交易",
+    "taxRequiredTagsHint": "在此設定標籤後，只有帶有其中某個標籤的交易或拆分行，此類別才會計入此欄位。",
+    "tagsLoadFailed": "無法載入標籤",
     "taxLinesLegend": "稅表欄位",
     "taxLinesEmpty": "尚未列入任何稅表欄位。",
     "taxLineAdd": "新增稅表欄位",
@@ -184,7 +188,8 @@
     "percentageRange": "請輸入 0.01 到 100 之間的百分比",
     "taxLineDuplicate": "同一稅表、欄位與副本列出了兩次",
     "taxLineNeedsForm": "請選擇一個稅表，或移除此列",
-    "taxLinesTooMany": "一個類別最多可列入 20 個稅表欄位"
+    "taxLinesTooMany": "一個類別最多可列入 20 個稅表欄位",
+    "taxLineTagsTooMany": "一個稅表行最多可要求 20 個標籤"
   },
   "groups": {
     "title": "管理類別群組",

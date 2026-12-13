@@ -302,6 +302,7 @@ export async function writeQifCategoryTax(
                 ? (lines.idByKey.get(plan.resolution.line.key) ?? null)
                 : null,
               taxFormCopy: null,
+              requiredTagIds: [],
             },
           ],
         },

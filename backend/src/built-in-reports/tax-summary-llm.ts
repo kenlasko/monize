@@ -42,6 +42,12 @@ export interface LlmTaxCategory extends LlmTaxFigures {
   transactionCount: number;
   withAttachmentCount: number;
   missingCurrencies?: string[];
+  /**
+   * The tags this line requires of the category (issue #3021): its figures
+   * here count only transactions carrying one of them, so the same category
+   * may read differently on another line. Absent when none is required.
+   */
+  requiredTags?: string[];
 }
 
 export interface LlmTaxLine extends LlmTaxFigures {
@@ -82,6 +88,11 @@ export interface LlmTaxSummary {
    * into is not marked tax-advantaged; present only when there are any.
    */
   uncountedTransferCount?: number;
+  /**
+   * Rows left out because every tax form line their category is on requires
+   * a tag they do not carry (issue #3021); present only when there are any.
+   */
+  untaggedRowCount?: number;
   categoryCount: number;
   truncated: boolean;
   omittedCategories?: number;
@@ -178,6 +189,9 @@ export function toLlmTaxSummary(
             ...(category.missingCurrencies.length > 0
               ? { missingCurrencies: category.missingCurrencies }
               : {}),
+            ...(category.requiredTagNames.length > 0
+              ? { requiredTags: category.requiredTagNames }
+              : {}),
           }));
         const lineOmitted = line.categories.length - categories.length;
         formOmitted += lineOmitted;
@@ -238,6 +252,9 @@ export function toLlmTaxSummary(
     untrackedCategoryCount: response.untrackedCategoryCount,
     ...(response.uncountedTransferCount > 0
       ? { uncountedTransferCount: response.uncountedTransferCount }
+      : {}),
+    ...(response.untaggedRowCount > 0
+      ? { untaggedRowCount: response.untaggedRowCount }
       : {}),
     categoryCount,
     truncated: omittedCount > 0,

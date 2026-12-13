@@ -545,6 +545,44 @@ describe("ActionHistoryService", () => {
       );
     });
 
+    it("undoing a tag delete requires it again of the tax form lines it left (#3021)", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        action: "delete",
+        entityType: "tag",
+        entityId: "tag-1",
+        beforeData: {
+          id: "tag-1",
+          name: "Family",
+          color: null,
+          icon: null,
+          taxLineIds: ["link-1", "link-2"],
+        },
+      });
+      mockQueryRunner.query.mockResolvedValue([]);
+
+      await service.undo(userId);
+
+      const calls = mockQueryRunner.query.mock.calls.map(([sql]) =>
+        String(sql),
+      );
+      const reinsert = calls.findIndex((sql) =>
+        sql.includes(`INSERT INTO "tags"`),
+      );
+      const restore = calls.findIndex((sql) =>
+        sql.includes("INSERT INTO category_tax_line_tags"),
+      );
+      expect(reinsert).toBeGreaterThanOrEqual(0);
+      expect(restore).toBeGreaterThan(reinsert);
+      expect(mockQueryRunner.query.mock.calls[restore][1]).toEqual([
+        userId,
+        "tag-1",
+        ["link-1", "link-2"],
+      ]);
+      // The snapshot's link ids are not a column of tags.
+      expect(calls[reinsert]).not.toContain("tax_line_ids");
+    });
+
     it("undoing a loan's creation clears the loan's link, then deletes its schedule", async () => {
       mockRepository.findOne.mockResolvedValue({
         ...mockAction,

@@ -32,6 +32,7 @@ import { TagsService } from "../../tags/tags.service";
 import { TagToolPrepService } from "../../tags/tag-tool-prep.service";
 import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
 import { CategoryToolPrepService } from "../../categories/category-tool-prep.service";
+import { CategoryTaxLineToolPrepService } from "../../tax-forms/category-tax-line-tool-prep.service";
 import { TransactionRuleToolPrepService } from "../../transaction-rules/rule-tool-prep.service";
 
 const USER = "user-1";
@@ -158,6 +159,7 @@ describe("ToolExecutorService transaction rule tools", () => {
         { provide: TagToolPrepService, useValue: {} },
         { provide: TaxFormToolPrepService, useValue: {} },
         { provide: CategoryToolPrepService, useValue: {} },
+        { provide: CategoryTaxLineToolPrepService, useValue: {} },
         { provide: TransactionRuleToolPrepService, useValue: prep },
         ...unused,
       ],

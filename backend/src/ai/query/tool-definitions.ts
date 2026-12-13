@@ -47,7 +47,10 @@ import {
   BUDGET_MARKS,
   TAX_TREATMENTS,
 } from "../../categories/category-tax.types";
-import { MAX_CATEGORY_TAX_LINES } from "../../categories/category-tax-line.types";
+import {
+  MAX_CATEGORY_TAX_LINES,
+  MAX_CATEGORY_TAX_LINE_TAGS,
+} from "../../categories/category-tax-line.types";
 
 /** One tax form line a category is reported on, by name (manage_categories). */
 const CATEGORY_TAX_LINE_ITEM = {
@@ -1645,7 +1648,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
   {
     name: "manage_tax_forms",
     description:
-      "List, create, edit or delete the user's tax forms and their lines (the forms a category's tax settings point at, e.g. 'T1 General' line '33099 Medical expenses'). list (no items, optional search) returns every form with its lines and how many categories use each. Writes do NOT change anything immediately: they show the user a confirmation card (or cards) they must approve. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows); an item acts on a line of `form` when `line` is given, else on the form, and one call acts on forms only or on lines only. Form create: { form, description?, jurisdiction?, lines?: [{ name, lineNumber? }] } (form is the new name; the lines are created with it). Form update: { form, newName?, description?, jurisdiction? } (form is the current name; an empty string clears description or jurisdiction). Form delete: { form } -- its lines go with it, and categories using it lose the form and line and keep everything else. Line create: { form, line, lineNumber? } (line is the new line's name). Line update: { form, line, newName?, lineNumber? } (line is the line's current name, number or 'number name'; an empty lineNumber clears it). Line delete: { form, line } -- categories using it keep the form. Form names are unique per user regardless of case; a form's lines are unique on number and name together. To report a category on a form or line use manage_categories (addTaxLines / removeTaxLines); this tool does not change categories. approvalMode: by default 6 or more items show one card for the batch and 1-5 one card each; 'individual' forces one card per item. After a write, briefly tell the user to review and approve the card(s); never claim the change was made.",
+      "List, create, edit or delete the user's tax forms and their lines (the forms a category's tax settings point at, e.g. 'T1 General' line '33099 Medical expenses'). list (no items, optional search) returns every form with its lines and how many categories use each. Writes do NOT change anything immediately: they show the user a confirmation card (or cards) they must approve. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows); an item acts on a line of `form` when `line` is given, else on the form, and one call acts on forms only or on lines only. Form create: { form, description?, jurisdiction?, lines?: [{ name, lineNumber? }] } (form is the new name; the lines are created with it). Form update: { form, newName?, description?, jurisdiction? } (form is the current name; an empty string clears description or jurisdiction). Form delete: { form } -- its lines go with it, and categories using it lose the form and line and keep everything else. Line create: { form, line, lineNumber? } (line is the new line's name). Line update: { form, line, newName?, lineNumber? } (line is the line's current name, number or 'number name'; an empty lineNumber clears it). Line delete: { form, line } -- categories using it keep the form. Form names are unique per user regardless of case; a form's lines are unique on number and name together. To report a category on a form or line use manage_categories (addTaxLines / removeTaxLines), and manage_category_tax_lines to make a line require tags; this tool does not change categories. approvalMode: by default 6 or more items show one card for the batch and 1-5 one card each; 'individual' forces one card per item. After a write, briefly tell the user to review and approve the card(s); never claim the change was made.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1837,6 +1840,51 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
         },
       },
       required: ["operation", "items"],
+    },
+  },
+  {
+    name: "manage_category_tax_lines",
+    description:
+      "Read or change the tax form lines a category is reported on, and the tags each line requires (a category can count on a line only for transactions, or split lines, tagged with one of that line's tags; a line with no required tag counts every transaction). operation 'list' (category only) returns the category's tax settings and its lines. 'add' puts the category on a line: { category, form, line?, copy?, requiredTags? }. 'update' edits one line the category is on, named by form, line and copy: give newCopy (an empty string clears it) and/or requiredTags (the whole list of tag names; [] removes every tag requirement). 'remove' takes the category off that line. category is the name or 'Parent: Child'; form is a tax form's name; line is its name, number or 'number name' (omit for the form alone); tags are named as the user's existing tags. Writes do NOT change anything immediately: they show the user a confirmation card they must approve. Treatment, percentage and Include on Tax Reports are set with manage_categories. After a write, briefly tell the user to review and approve the card; never claim the change was made.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        operation: {
+          type: "string",
+          enum: ["list", "add", "update", "remove"],
+        },
+        category: {
+          type: "string",
+          description: "The category's name or 'Parent: Child'.",
+        },
+        form: {
+          type: "string",
+          description: "add/update/remove: the tax form's name.",
+        },
+        line: {
+          type: "string",
+          description:
+            "A line of form: its name, number or 'number name'. Omit for the form alone.",
+        },
+        copy: {
+          type: "string",
+          description:
+            "Which copy of the form the link is (e.g. '2'); omit for none. Identifies the link for update/remove.",
+        },
+        newCopy: {
+          type: "string",
+          description:
+            "update: the link's new copy; an empty string clears it.",
+        },
+        requiredTags: {
+          type: "array",
+          maxItems: MAX_CATEGORY_TAX_LINE_TAGS,
+          items: { type: "string" },
+          description:
+            "add/update: tag names the line requires (any one of them). update: the whole new list; [] clears it, omit to keep it.",
+        },
+      },
+      required: ["operation", "category"],
     },
   },
 ];

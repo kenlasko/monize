@@ -414,7 +414,10 @@
     "tooManyTaxLines": "Kategori dilaporkan pada paling banyak {{ max }} baris formulir pajak.",
     "deleteNeedsReassign": "\"{{ name }}\" digunakan oleh {{ count }} catatan. Berikan reassignTo (kategori lain, atau \"Uncategorized\") untuk memindahkannya, lalu hapus.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" masih digunakan oleh {{ count }} catatan yang tidak dipindahkan oleh penetapan ulang, seperti anggaran, aturan, atau laporan tersimpan. Hapus semuanya terlebih dahulu.",
-    "nameHasSeparator": "Nama kategori tidak boleh berisi \":\". Untuk menempatkan \"{{ name }}\" di bawah kategori lain, berikan nama baru saja dan kategori induk di parent."
+    "nameHasSeparator": "Nama kategori tidak boleh berisi \":\". Untuk menempatkan \"{{ name }}\" di bawah kategori lain, berikan nama baru saja dan kategori induk di parent.",
+    "taxLineNoChange": "{{ category }} di {{ line }} sudah memiliki nilai ini: berikan newCopy atau requiredTags yang berbeda.",
+    "taxLineTagsLimit": "Sebuah baris formulir pajak mewajibkan paling banyak {{ max }} tag.",
+    "taxFormCopyTooLong": "Salinan formulir pajak paling banyak {{ max }} karakter."
   },
   "taxForms": {
     "notFound": "Formulir pajak {{ id }} tidak ditemukan",

@@ -7,6 +7,7 @@ import { Category } from "../categories/entities/category.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { CategoryTaxLine } from "../categories/entities/category-tax-line.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
+import { Tag } from "../tags/entities/tag.entity";
 import type { TaxTreatment } from "../categories/category-tax.types";
 import {
   createScopedDbMocks,
@@ -74,7 +75,8 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
     taxFormId: string,
     taxFormLineId: string | null = null,
     taxFormCopy: string | null = null,
-  ) => ({ taxFormId, taxFormLineId, taxFormCopy });
+    requiredTagIds: string[] = [],
+  ) => ({ taxFormId, taxFormLineId, taxFormCopy, requiredTagIds });
 
   const form = (id: string, name: string): TaxForm =>
     ({ id, userId, name }) as TaxForm;
@@ -115,7 +117,10 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
           (c.taxLines ?? []).map((link, position) => ({
             categoryId: c.id,
             position,
-            ...link,
+            taxFormId: link.taxFormId,
+            taxFormLineId: link.taxFormLineId,
+            taxFormCopy: link.taxFormCopy,
+            requiredTags: link.requiredTagIds.map((tagId) => ({ tagId })),
           })),
         );
       }),
@@ -137,6 +142,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       [TaxForm, formsRepository as never],
       [TaxFormLine, linesRepository as never],
       [CategoryTaxLine, taxLinesRepository as never],
+      [Tag, { find: jest.fn().mockResolvedValue([]) } as never],
     ]);
     manager = mocks.manager;
     manager.findOne.mockResolvedValue(null);
@@ -492,6 +498,143 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       expect(forms).toHaveLength(1);
       expect(forms[0]).toMatchObject({ formId: null, total: 1200 });
       expect(forms[0].lines[0].categories).toHaveLength(2);
+    });
+  });
+
+  describe("a tax form line that requires tags (#3021)", () => {
+    beforeEach(() => {
+      categoriesRepository.find.mockResolvedValue([
+        // Medical counts on line 330 only when tagged Family or Dependant, and
+        // on the informational line with no tag required.
+        category(
+          "medical",
+          "Medical",
+          "expense",
+          included("CREDIT", {
+            taxLines: [
+              taxLine("t1", "l-330", null, ["tag-family", "tag-dependant"]),
+              taxLine("t1", "l-info"),
+            ],
+          }),
+        ),
+        // Daycare counts only on line 214, only when tagged Kids.
+        category(
+          "daycare",
+          "Daycare",
+          "expense",
+          included("DEDUCTIBLE", {
+            taxLines: [taxLine("t1", "l-214", null, ["tag-kids"])],
+          }),
+        ),
+      ]);
+      formsRepository.find.mockResolvedValue([form("t1", "T1 General")]);
+      linesRepository.find.mockResolvedValue([
+        line("l-330", "t1", "33099", "Medical expenses"),
+        line("l-info", "t1", null, "Medical (all)"),
+        line("l-214", "t1", "21400", "Child care expenses"),
+      ]);
+      manager.query.mockResolvedValue([
+        row("medical", "-100.00", "tx-family", { tag_ids: ["tag-family"] }),
+        row("medical", "-40.00", "tx-dep", {
+          tag_ids: ["tag-dependant", "tag-other"],
+        }),
+        row("medical", "-25.00", "tx-mine", { tag_ids: ["tag-other"] }),
+        row("medical", "-10.00", "tx-none", { tag_ids: null }),
+        row("daycare", "-300.00", "tx-kids", { tag_ids: ["tag-kids"] }),
+        row("daycare", "-50.00", "tx-untagged", { tag_ids: [] }),
+      ]);
+    });
+
+    const linesOf = (result: TaxSummaryResponse, treatment: TaxTreatment) =>
+      sectionOf(result, treatment)!.forms.flatMap((f) =>
+        f.lines.map((l) => [
+          l.lineName,
+          l.total,
+          l.transactionCount,
+          l.categories.map((c) => [c.name, c.total]),
+        ]),
+      );
+
+    it("counts a row on a line only when it carries one of the line's tags", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      expect(linesOf(result, "CREDIT")).toEqual([
+        ["Medical expenses", 140, 2, [["Medical", 140]]],
+        ["Medical (all)", 175, 4, [["Medical", 175]]],
+      ]);
+      expect(linesOf(result, "DEDUCTIBLE")).toEqual([
+        ["Child care expenses", 300, 1, [["Daycare", 300]]],
+      ]);
+    });
+
+    it("names the tags each category's link to a line requires, for its drill", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      const tagsByLine = sectionOf(result, "CREDIT")!.forms[0].lines.map(
+        (l) => [l.lineName, l.categories.map((c) => c.requiredTagIds)],
+      );
+      expect(tagsByLine).toEqual([
+        ["Medical expenses", [["tag-dependant", "tag-family"]]],
+        ["Medical (all)", [[]]],
+      ]);
+    });
+
+    it("counts each admitted row once in its form and section, whatever the lines it reached", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      const credit = sectionOf(result, "CREDIT")!;
+      expect(credit.forms[0]).toMatchObject({ total: 175 });
+      expect(credit).toMatchObject({ total: 175 });
+      expect(result.totals.credit).toEqual({ headline: 175, known: 175 });
+    });
+
+    it("leaves out, and counts, a row no line of its category admits", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({ total: 300 });
+      expect(result.totals.deductible).toEqual({ headline: 300, known: 300 });
+      expect(result.untaggedRowCount).toBe(1);
+    });
+
+    it("lets no left-out row withhold its category's currency group for want of a rate", async () => {
+      currencyService.convertRow.mockImplementation(
+        (amount: number, raw: RawRateBasis & { transaction_id?: string }) =>
+          raw.transaction_id === "tx-untagged" ? null : amount,
+      );
+      const result = await service.getTaxSummary(userId, 2025);
+      expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({ total: 300 });
+      expect(result.missingCurrencies).toEqual([]);
+      expect(result.excludedCount).toBe(0);
+    });
+
+    it("counts each transaction or split line left out", async () => {
+      manager.query.mockResolvedValue([
+        row("daycare", "-50.00", "tx-split", { tag_ids: [] }),
+        row("daycare", "-20.00", "tx-split", { tag_ids: [] }),
+        row("daycare", "-5.00", "tx-other", { tag_ids: [] }),
+      ]);
+      const result = await service.getTaxSummary(userId, 2025);
+      expect(result.untaggedRowCount).toBe(3);
+    });
+
+    it("drops a category from its section when none of its rows carries a required tag", async () => {
+      manager.query.mockResolvedValue([
+        row("daycare", "-50.00", "tx-untagged", { tag_ids: [] }),
+      ]);
+      const result = await service.getTaxSummary(userId, 2025);
+      expect(sectionOf(result, "DEDUCTIBLE")).toBeUndefined();
+      expect(result.totals.deductible).toEqual({ headline: 0, known: 0 });
+      expect(result.untaggedRowCount).toBe(1);
+    });
+
+    it("counts every row, and none untagged, when no line requires a tag", async () => {
+      categoriesRepository.find.mockResolvedValue([
+        category(
+          "daycare",
+          "Daycare",
+          "expense",
+          included("DEDUCTIBLE", { taxLines: [taxLine("t1", "l-214")] }),
+        ),
+      ]);
+      const result = await service.getTaxSummary(userId, 2025);
+      expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({ total: 350 });
+      expect(result.untaggedRowCount).toBe(0);
     });
   });
 

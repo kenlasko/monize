@@ -83,6 +83,10 @@ describe("Tax Summary v2 (integration)", () => {
   beforeEach(async () => {
     await cleanTables(db, [
       "action_history",
+      "category_tax_line_tags",
+      "transaction_split_tags",
+      "transaction_tags",
+      "tags",
       "transaction_attachments",
       "warranties",
       "transaction_splits",
@@ -335,6 +339,114 @@ describe("Tax Summary v2 (integration)", () => {
     expect(section(result, "INFORMATIONAL")).toMatchObject({ total: 50 });
     expect(result.uncountedTransferCount).toBe(2);
     expect(result.untrackedCategoryCount).toBe(0);
+  });
+
+  it("counts a row on a line that requires tags only when the row or its split line carries one (issue #3021)", async () => {
+    const tag = async (name: string) =>
+      (
+        await db.query(
+          `INSERT INTO tags (user_id, name) VALUES ($1, $2) RETURNING id`,
+          [userId, name],
+        )
+      )[0].id as string;
+    const family = await tag("Family");
+    const kids = await tag("Kids");
+    const other = await tag("Other");
+    // Medical's line requires Family or Kids.
+    await db.query(
+      `INSERT INTO category_tax_line_tags (user_id, category_tax_line_id, tag_id)
+       SELECT $1, id, t FROM category_tax_lines, unnest($3::uuid[]) AS t
+        WHERE category_id = $2`,
+      [userId, medical, [family, kids]],
+    );
+    // Tagged on the transaction.
+    await create({
+      transactionDate: "2025-05-01",
+      amount: -100,
+      categoryId: medical,
+      tagIds: [family],
+    });
+    // A split whose medical line carries Kids and whose other line does not.
+    await create({
+      transactionDate: "2025-05-02",
+      amount: -90,
+      splits: [
+        { amount: -60, categoryId: medical, tagIds: [kids] },
+        { amount: -30, categoryId: medical },
+      ],
+    });
+    // Another tag only, and none at all.
+    await create({
+      transactionDate: "2025-05-03",
+      amount: -25,
+      categoryId: medical,
+      tagIds: [other],
+    });
+    await create({
+      transactionDate: "2025-05-04",
+      amount: -10,
+      categoryId: medical,
+    });
+
+    const result = await summary();
+
+    const credit = section(result, "CREDIT")!;
+    expect(credit.forms[0].lines[0]).toMatchObject({
+      lineId: medicalLine,
+      total: 160,
+      transactionCount: 2,
+    });
+    expect(credit.forms[0].lines[0].categories[0].requiredTagIds).toEqual(
+      [family, kids].sort(),
+    );
+    expect(credit).toMatchObject({ total: 160 });
+    // The split's untagged line, the Other row and the untagged row.
+    expect(result.untaggedRowCount).toBe(3);
+  });
+
+  it("counts a transfer on a line that requires a tag only when its own leg carries it, as the register filter reads it (issue #3021)", async () => {
+    const spouse = (
+      await db.query(
+        `INSERT INTO tags (user_id, name) VALUES ($1, 'Spouse') RETURNING id`,
+        [userId],
+      )
+    )[0].id as string;
+    await db.query(
+      `INSERT INTO category_tax_line_tags (user_id, category_tax_line_id, tag_id)
+       SELECT $1, id, $3 FROM category_tax_lines WHERE category_id = $2`,
+      [userId, rrsp, spouse],
+    );
+    const transfer = (to: string, date: string, amount: number) =>
+      asUser(() =>
+        transactions.createTransfer(userId, {
+          fromAccountId: chequing,
+          toAccountId: to,
+          transactionDate: date,
+          amount,
+          categoryId: rrsp,
+        } as never),
+      ) as Promise<{
+        fromTransaction: { id: string };
+        toTransaction: { id: string };
+      }>;
+    const tagged = await transfer(rrspAccount, "2025-05-01", 5000);
+    const receivingOnly = await transfer(rrspAccount, "2025-06-01", 700);
+    // The first on its outgoing leg, the counted one; the second only on the
+    // receiving (RRSP) leg, which the line does not read.
+    await db.query(
+      `INSERT INTO transaction_tags (transaction_id, tag_id)
+       VALUES ($1, $3), ($2, $3)`,
+      [tagged.fromTransaction.id, receivingOnly.toTransaction.id, spouse],
+    );
+
+    const result = await summary();
+
+    expect(section(result, "DEDUCTIBLE")!.forms[0].lines[0]).toMatchObject({
+      lineId: rrspLine,
+      total: 5000,
+      transactionCount: 1,
+    });
+    expect(result.untaggedRowCount).toBe(1);
   });
 
   it("leaves a VOID row out", async () => {

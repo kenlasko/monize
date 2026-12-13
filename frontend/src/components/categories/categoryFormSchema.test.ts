@@ -26,10 +26,16 @@ const values = (over: Partial<CategoryFormData> = {}): CategoryFormData => ({
   ...over,
 });
 
-const row = (taxFormId: string, taxFormLineId = '', taxFormCopy = '') => ({
+const row = (
+  taxFormId: string,
+  taxFormLineId = '',
+  taxFormCopy = '',
+  requiredTagIds: string[] = [],
+) => ({
   taxFormId,
   taxFormLineId,
   taxFormCopy,
+  requiredTagIds,
 });
 
 describe('category form tax lines (#3016)', () => {
@@ -75,22 +81,34 @@ describe('category form tax lines (#3016)', () => {
     ]);
   });
 
+  it('refuses more than twenty required tags on a line, with a translated message on its row (#3021)', () => {
+    const tags = Array.from({ length: 21 }, (_, i) => `t${i}`);
+    const result = schema.safeParse(values({ taxLines: [row('f1', '', '', tags)] }));
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ['taxLines', 0, 'requiredTagIds'],
+        message: 'validation.taxLineTagsTooMany',
+      }),
+    ]);
+    expect(schema.safeParse(values({ taxLines: [row('f1', '', '', tags.slice(0, 20))] })).success).toBe(true);
+  });
+
   it('submits the chosen rows in order, with blanks as null, and leaves out a row with no form', () => {
     expect(
       toSubmitData(values({ taxLines: [row('f2', 'l2', ' 2 '), emptyTaxLine(), row('f1')] })).taxLines,
     ).toEqual([
-      { taxFormId: 'f2', taxFormLineId: 'l2', taxFormCopy: '2' },
-      { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null },
+      { taxFormId: 'f2', taxFormLineId: 'l2', taxFormCopy: '2', requiredTagIds: [] },
+      { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null, requiredTagIds: [] },
     ]);
   });
 
   it('loads stored lines as rows and round-trips them unchanged', () => {
     const stored = [
-      { taxFormId: 'f1', taxFormLineId: 'l1', taxFormCopy: null },
-      { taxFormId: 'f2', taxFormLineId: null, taxFormCopy: '2' },
+      { taxFormId: 'f1', taxFormLineId: 'l1', taxFormCopy: null, requiredTagIds: ['t1'] },
+      { taxFormId: 'f2', taxFormLineId: null, taxFormCopy: '2', requiredTagIds: [] },
     ];
     const rows = taxLinesToFormValues(stored);
-    expect(rows).toEqual([row('f1', 'l1'), row('f2', '', '2')]);
+    expect(rows).toEqual([row('f1', 'l1', '', ['t1']), row('f2', '', '2')]);
     expect(toSubmitData(values({ taxLines: rows })).taxLines).toEqual(stored);
     expect(taxLinesToFormValues(undefined)).toEqual([]);
   });

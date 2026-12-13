@@ -90,7 +90,14 @@ describe("AiActionsService category actions", () => {
       taxInclude: true,
       taxTreatment: "DEDUCTIBLE",
       taxPercentage: 50,
-      taxLines: [{ taxFormId: FORM, taxFormLineId: LINE, taxFormCopy: null }],
+      taxLines: [
+        {
+          taxFormId: FORM,
+          taxFormLineId: LINE,
+          taxFormCopy: null,
+          requiredTagIds: [],
+        },
+      ],
       taxLineNames: [{ form: "T1", line: "33099 Medical", copy: null }],
     });
     expect(card.type).toBe("create_category");
@@ -143,7 +150,14 @@ describe("AiActionsService category actions", () => {
       parentName: null,
       categoryGroupId: null,
       groupName: null,
-      taxLines: [{ taxFormId: FORM, taxFormLineId: null, taxFormCopy: null }],
+      taxLines: [
+        {
+          taxFormId: FORM,
+          taxFormLineId: null,
+          taxFormCopy: null,
+          requiredTagIds: [],
+        },
+      ],
       expectedTaxLines: [],
       taxLineNames: [{ form: "T1", line: null, copy: null }],
       addedTaxLines: [{ form: "T1", line: null, copy: null }],
@@ -212,7 +226,12 @@ describe("AiActionsService category actions", () => {
       currentType: "expense",
       taxLines: [],
       expectedTaxLines: [
-        { taxFormId: FORM, taxFormLineId: LINE, taxFormCopy: null },
+        {
+          taxFormId: FORM,
+          taxFormLineId: LINE,
+          taxFormCopy: null,
+          requiredTagIds: [],
+        },
       ],
       taxLineNames: [],
     });

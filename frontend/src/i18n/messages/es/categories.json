@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Busca líneas, o escribe una línea nueva",
     "taxCopyLabel": "Copia del formulario",
     "taxCopyPlaceholder": "Por ejemplo 2, o Alquiler: Calle Mayor",
+    "taxRequiredTagsLabel": "Solo con etiqueta",
+    "taxRequiredTagsPlaceholder": "Cualquier transacción",
+    "taxRequiredTagsHint": "Con etiquetas aquí, la categoría cuenta en esta línea solo para las transacciones o líneas de división que lleven una de ellas.",
+    "tagsLoadFailed": "No se pudieron cargar las etiquetas",
     "taxLinesLegend": "Líneas de formulario fiscal",
     "taxLinesEmpty": "Todavía no está en ninguna línea de formulario fiscal.",
     "taxLineAdd": "Añadir una línea de formulario fiscal",
@@ -184,7 +188,8 @@
     "percentageRange": "Introduce un porcentaje entre 0,01 y 100",
     "taxLineDuplicate": "El mismo formulario, línea y copia aparece dos veces",
     "taxLineNeedsForm": "Elija un formulario fiscal o quite esta línea",
-    "taxLinesTooMany": "Una categoría puede estar como máximo en 20 líneas de formulario fiscal"
+    "taxLinesTooMany": "Una categoría puede estar como máximo en 20 líneas de formulario fiscal",
+    "taxLineTagsTooMany": "Una línea de formulario fiscal puede exigir como máximo 20 etiquetas"
   },
   "groups": {
     "title": "Administrar grupos de categorías",

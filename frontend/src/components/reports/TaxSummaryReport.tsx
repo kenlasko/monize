@@ -41,8 +41,8 @@ export interface TaxSummaryCsv {
 }
 
 /**
- * The CSV: one row per category, with its form, copy and line, figures as the
- * server sent them. A figure that could not be converted is an empty cell
+ * The CSV: one row per category, with its form, copy and line, the tags the
+ * line requires of it, and its figures as the server sent them. A figure that could not be converted is an empty cell
  * (never 0), and the last column names the currencies that had no rate.
  */
 export function taxSummaryCsv(response: TaxSummaryResponse, t: Translate): TaxSummaryCsv {
@@ -52,6 +52,7 @@ export function taxSummaryCsv(response: TaxSummaryResponse, t: Translate): TaxSu
     t('taxSummary.csvColLineNumber'),
     t('taxSummary.csvColLineName'),
     t('taxSummary.csvColCategory'),
+    t('taxSummary.csvColRequiredTags'),
     t('taxSummary.csvColTreatment'),
     t('taxSummary.csvColPercentage'),
     t('taxSummary.csvColAmount'),
@@ -66,6 +67,9 @@ export function taxSummaryCsv(response: TaxSummaryResponse, t: Translate): TaxSu
     line.lineNumber,
     line.lineName,
     category.name,
+    // The tags the line requires of the category (issue #3021): its figures
+    // on this line count only rows carrying one of them.
+    (category.requiredTagNames ?? []).join(', '),
     t(`taxSummary.treatments.${section.treatment}`),
     category.percentage,
     category.total,
@@ -132,20 +136,29 @@ function TaxSummaryBody({ response }: { response: TaxSummaryResponse }) {
     return (
       <div className={CARD_CLASS}>
         <EmptyState
-          title={t('taxSummary.emptyTitle', { label: taxYear.label })}
+          title={
+            // Rows moved, but every one was left out for want of a required
+            // tag (issue #3021): the note above says why; the include advice
+            // would point at categories that are already included.
+            response.untaggedRowCount > 0
+              ? t('taxSummary.emptyUntaggedTitle', { label: taxYear.label })
+              : t('taxSummary.emptyTitle', { label: taxYear.label })
+          }
           className="px-6 sm:px-10"
           description={
             <div className="space-y-2">
-              <p>
-                {t.rich('taxSummary.emptyIncludeHint', {
-                  categories: (chunks) => (
-                    <Link href="/categories" className={LINK_CLASS}>
-                      {chunks}
-                    </Link>
-                  ),
-                  b: (chunks) => <strong className={EMPHASIS_CLASS}>{chunks}</strong>,
-                })}
-              </p>
+              {response.untaggedRowCount === 0 && (
+                <p>
+                  {t.rich('taxSummary.emptyIncludeHint', {
+                    categories: (chunks) => (
+                      <Link href="/categories" className={LINK_CLASS}>
+                        {chunks}
+                      </Link>
+                    ),
+                    b: (chunks) => <strong className={EMPHASIS_CLASS}>{chunks}</strong>,
+                  })}
+                </p>
+              )}
               <p>
                 {t.rich('taxSummary.emptyFormsHint', {
                   forms: (chunks) => (
@@ -374,6 +387,23 @@ export function TaxSummaryReport() {
                 label: response.taxYear.label,
                 link: (chunks) => (
                   <Link href="/accounts" className={LINK_CLASS}>
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          )}
+
+          {response.untaggedRowCount > 0 && (
+            <p
+              className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900 dark:bg-blue-900/20 dark:text-blue-100"
+              data-testid="tax-summary-untagged-rows"
+            >
+              {t.rich('taxSummary.untaggedRowsHint', {
+                count: response.untaggedRowCount,
+                label: response.taxYear.label,
+                link: (chunks) => (
+                  <Link href="/taxes/forms" className={LINK_CLASS}>
                     {chunks}
                   </Link>
                 ),

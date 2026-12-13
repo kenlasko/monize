@@ -36,6 +36,9 @@ export const CATEGORY_REFERENCES = {
   // it to the target (CategoriesService.remove), a plain delete takes it with
   // the category and the next sync finds the category by name.
   "kmy_sync_entities.category_id": { policy: "part" },
+  // The tax form lines a category is reported on (issue #3016): the
+  // category's own settings, which go with it (ON DELETE CASCADE).
+  "category_tax_lines.category_id": { policy: "part" },
   "payees.default_category_id": { policy: "clear" },
   "transactions.category_id": {
     policy: "refuse",

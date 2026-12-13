@@ -20,6 +20,7 @@ import {
 } from "../reports/category-group-scope";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
+import { Tag } from "../tags/entities/tag.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   defaultCategoryNameKey,
@@ -159,6 +160,12 @@ export interface LlmCategoryTaxLine {
   /** "<line number> <line name>", or the name when the line has no number. */
   line: string | null;
   copy: string | null;
+  /**
+   * The tags the line requires (issue #3021): the category counts on it only
+   * for a transaction or split line carrying any of them; empty counts every
+   * row.
+   */
+  requiredTags: string[];
 }
 
 /** A category's tax reporting as the LLM tools read it: names, never ids. */
@@ -652,7 +659,11 @@ export class CategoriesService {
 
     const taxNames = filtered.some((c) => c.taxLines.length > 0)
       ? await this.loadTaxFormNames(userId)
-      : { forms: new Map<string, string>(), lines: new Map<string, string>() };
+      : {
+          forms: new Map<string, string>(),
+          lines: new Map<string, string>(),
+          tags: new Map<string, string>(),
+        };
 
     const categories = filtered
       .map((c) => {
@@ -683,6 +694,9 @@ export class CategoriesService {
                       ? (taxNames.lines.get(link.taxFormLineId) ?? null)
                       : null,
                     copy: link.taxFormCopy,
+                    requiredTags: link.requiredTagIds
+                      .map((tagId) => taxNames.tags.get(tagId))
+                      .filter((name): name is string => name !== undefined),
                   })),
                 },
               }
@@ -750,14 +764,17 @@ export class CategoriesService {
   private async loadTaxFormNames(userId: string): Promise<{
     forms: Map<string, string>;
     lines: Map<string, string>;
+    tags: Map<string, string>;
   }> {
     return withScopedDb(this.dataSource, async (m) => {
       const forms = await m.getRepository(TaxForm).find({ where: { userId } });
       const lines = await m
         .getRepository(TaxFormLine)
         .find({ where: { userId } });
+      const tags = await m.getRepository(Tag).find({ where: { userId } });
       return {
         forms: new Map(forms.map((f) => [f.id, f.name])),
+        tags: new Map(tags.map((t) => [t.id, t.name])),
         lines: new Map(
           lines.map((l) => [
             l.id,
@@ -864,8 +881,8 @@ export class CategoriesService {
   }
 
   /**
-   * `options.expectedTaxLines` (an AI card's): the tax form lines the card
-   * read. The update refuses (409) before writing when the stored list
+   * `options.expectedTaxLines` (an AI card's), or the request's own
+   * `expectedTaxLines` (issue #3021): the tax form lines the caller read. The update refuses (409) before writing when the stored list
    * differs, so a card's add or remove never overwrites a change made since.
    */
   async update(
@@ -900,7 +917,14 @@ export class CategoriesService {
         await lockAbbreviationNamespace(m, userId);
       }
       if (mayRetype) await lockCategoryOwnerExclusive(m, userId);
-      return this.updateUnderLock(userId, id, updateCategoryDto, m, options);
+      // The expected lines come from an AI card (`options`) or from a screen
+      // that resends a category's lines after reading them (the request's
+      // `expectedTaxLines`, issue #3021).
+      const expectedTaxLines =
+        options.expectedTaxLines ?? updateCategoryDto.expectedTaxLines;
+      return this.updateUnderLock(userId, id, updateCategoryDto, m, {
+        expectedTaxLines,
+      });
     });
 
     // A redo writes the category's new tax fields to the same descendants

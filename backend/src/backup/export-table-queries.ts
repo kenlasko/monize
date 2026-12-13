@@ -444,6 +444,11 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM tags WHERE user_id = $1 ORDER BY name",
     },
     {
+      // After the category tax lines and the tags every row references.
+      key: "category_tax_line_tags",
+      sql: "SELECT * FROM category_tax_line_tags WHERE user_id = $1 ORDER BY category_tax_line_id, tag_id",
+    },
+    {
       // The user's rules. Their account, payee, category and tag ids live in
       // the condition/actions JSONB rather than in foreign keys, and the
       // restore's id remap rewrites ids nested inside JSONB, so the rules keep

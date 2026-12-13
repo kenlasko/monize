@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, one {# Buchungs-Aufteilungszeile} other {# Buchungs-Aufteilungszeilen}}",
         "scheduledTransactions": "{count, plural, one {# geplante Buchung} other {# geplante Buchungen}}",
         "scheduledSplits": "{count, plural, one {# geplante Aufteilungszeile} other {# geplante Aufteilungszeilen}}",
-        "securities": "{count, plural, one {# Wertpapier} other {# Wertpapiere}}"
+        "securities": "{count, plural, one {# Wertpapier} other {# Wertpapiere}}",
+        "categoryTaxLines": "{count, plural, one {# Steuerformularzeile einer Kategorie (eine Zeile, die danach kein Etikett mehr verlangt, zählt jede Buchung)} other {# Steuerformularzeilen von Kategorien (eine Zeile, die danach kein Etikett mehr verlangt, zählt jede Buchung)}}"
       }
     },
     "toasts": {

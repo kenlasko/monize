@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, one {# riga di suddivisione di transazione} other {# righe di suddivisione di transazione}}",
         "scheduledTransactions": "{count, plural, one {# transazione pianificata} other {# transazioni pianificate}}",
         "scheduledSplits": "{count, plural, one {# riga di suddivisione pianificata} other {# righe di suddivisione pianificate}}",
-        "securities": "{count, plural, one {# titolo} other {# titoli}}"
+        "securities": "{count, plural, one {# titolo} other {# titoli}}",
+        "categoryTaxLines": "{count, plural, one {# riga di modulo fiscale di una categoria (una riga che non richiede più alcuna etichetta conta ogni transazione)} other {# righe di modulo fiscale di categorie (una riga che non richiede più alcuna etichetta conta ogni transazione)}}"
       }
     },
     "toasts": {

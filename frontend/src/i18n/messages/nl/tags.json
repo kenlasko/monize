@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, one {# transactiesplitsregel} other {# transactiesplitsregels}}",
         "scheduledTransactions": "{count, plural, one {# geplande transactie} other {# geplande transacties}}",
         "scheduledSplits": "{count, plural, one {# geplande splitsregel} other {# geplande splitsregels}}",
-        "securities": "{count, plural, one {# effect} other {# effecten}}"
+        "securities": "{count, plural, one {# effect} other {# effecten}}",
+        "categoryTaxLines": "{count, plural, one {# belastingformulierregel van een categorie (een regel die daarna geen tag meer vereist, telt elke transactie)} other {# belastingformulierregels van categorieën (een regel die daarna geen tag meer vereist, telt elke transactie)}}"
       }
     },
     "toasts": {

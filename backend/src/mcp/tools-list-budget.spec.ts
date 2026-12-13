@@ -175,6 +175,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   list_tags: 990,
   manage_tags: 2370,
   manage_tax_forms: 2940,
+  manage_category_tax_lines: 2384,
   get_next_prompt: 1360,
   post_response: 1050,
   report_progress: 1140,
@@ -276,7 +277,14 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // 0.01` (a client's float arithmetic refuses 0.07 under that). 3,772 ->
 // 3,808 bytes measured (+36); cap 3,780 -> 3,810; total 78,438 -> 78,474
 // (78,456 measured, the margin kept).
-const TOTAL_BYTE_BUDGET = 78_474;
+//
+// Added by the measured bytes, as for manage_tax_forms (issue #3021, the owner
+// approved a new tool of about 2 to 3 KB on the issue): `manage_category_tax_lines`
+// (2,384 bytes: read a category's tax form lines, add one, edit its copy or the
+// tags it requires, or remove it, as one confirmation card). Merged after
+// manage_categories: total 78,474 -> 80,858 = exactly the tool's measured
+// bytes; no existing cap moved.
+const TOTAL_BYTE_BUDGET = 80_858;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**
@@ -314,6 +322,7 @@ const EXPECTED_TOOL_ORDER = [
   "list_tags",
   "manage_tags",
   "manage_tax_forms",
+  "manage_category_tax_lines",
   "get_next_prompt",
   "post_response",
   "report_progress",
@@ -542,6 +551,7 @@ describe("tools/list payload budget", () => {
       noopProvider,
       noopProvider,
       {} as any,
+      noopProvider,
       noopProvider,
       noopProvider,
       noopProvider,

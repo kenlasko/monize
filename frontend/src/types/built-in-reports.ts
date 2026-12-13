@@ -656,6 +656,13 @@ export interface TaxSummaryCategory extends TaxSummaryFigures, TaxSummaryCoverag
   percentage: number | null;
   /** Source currencies of this category with no rate into the report's. */
   missingCurrencies: string[];
+  /**
+   * The tags the category's link to this line requires (issue #3021): its
+   * figures count only rows carrying one of them. Empty counts every row.
+   */
+  requiredTagIds: string[];
+  /** The names of those tags, A-Z; a tag deleted since is left out. */
+  requiredTagNames: string[];
 }
 
 export interface TaxSummaryLine extends TaxSummaryFigures, TaxSummaryCoverage {
@@ -718,6 +725,11 @@ export interface TaxSummaryResponse {
    * tax-advantaged account is never counted and is not in this number.
    */
   uncountedTransferCount: number;
+  /**
+   * Rows of tax-included categories no line counted, because every line their
+   * category is on requires a tag they do not carry (issue #3021).
+   */
+  untaggedRowCount: number;
   /** Reporting currency every figure is expressed in. */
   currency: string;
   /** Source currencies with no rate into `currency`. Empty when complete. */

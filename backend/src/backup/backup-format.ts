@@ -389,6 +389,11 @@ export interface BackupData {
    * form lines; its categories carry their one link in their own columns.
    */
   category_tax_lines?: Record<string, unknown>[];
+  /**
+   * Absent from a backup taken before a category's tax form line could
+   * require tags (issue #3021); its links then require none.
+   */
+  category_tax_line_tags?: Record<string, unknown>[];
   payees: Record<string, unknown>[];
   payee_aliases: Record<string, unknown>[];
   institutions: Record<string, unknown>[];

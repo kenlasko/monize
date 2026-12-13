@@ -203,7 +203,12 @@ describe("CategoryToolPrepService", () => {
         taxTreatment: "DEDUCTIBLE",
         taxPercentage: null,
         taxLines: [
-          { taxFormId: "form-t1", taxFormLineId: "line-med", taxFormCopy: "2" },
+          {
+            taxFormId: "form-t1",
+            taxFormLineId: "line-med",
+            taxFormCopy: "2",
+            requiredTagIds: [],
+          },
         ],
         taxLineNames: [
           { form: "T1 General", line: "33099 Medical expenses", copy: "2" },

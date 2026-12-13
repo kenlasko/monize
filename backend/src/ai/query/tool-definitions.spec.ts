@@ -8,8 +8,8 @@ import {
 } from "./tool-input-schemas";
 
 describe("FINANCIAL_TOOLS", () => {
-  it("defines exactly 29 tools", () => {
-    expect(FINANCIAL_TOOLS).toHaveLength(29);
+  it("defines exactly 30 tools", () => {
+    expect(FINANCIAL_TOOLS).toHaveLength(30);
   });
 
   it("has unique tool names", () => {
@@ -47,6 +47,7 @@ describe("FINANCIAL_TOOLS", () => {
     "manage_tags",
     "manage_tax_forms",
     "manage_categories",
+    "manage_category_tax_lines",
   ];
 
   it("matches the expected tool set exactly", () => {

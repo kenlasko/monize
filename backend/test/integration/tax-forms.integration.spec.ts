@@ -86,7 +86,9 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
   beforeEach(async () => {
     await cleanTables(db, [
       "action_history",
+      "category_tax_line_tags",
       "category_tax_lines",
+      "tags",
       "categories",
       "tax_form_lines",
       "tax_forms",
@@ -333,6 +335,86 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       expect(await db.query(`SELECT 1 FROM category_tax_lines`)).toEqual([]);
     });
 
+    it("stores the tags a line requires, keeps them on a resend without them, and refuses a stale card (issue #3021)", async () => {
+      const a = await createForm("A");
+      const lineA = await createLine(a.id, "LA");
+      const tag = async (owner: string, name: string) =>
+        (
+          await db.query(
+            `INSERT INTO tags (user_id, name) VALUES ($1, $2) RETURNING id`,
+            [owner, name],
+          )
+        )[0].id as string;
+      const family = await tag(userId, "Family");
+      const theirs = await tag(otherUserId, "Theirs");
+      const cat = await createCategory({
+        name: "Medical",
+        taxLines: [
+          {
+            taxFormId: a.id,
+            taxFormLineId: lineA.id,
+            requiredTagIds: [family],
+          },
+        ],
+      });
+      const read = () => asUser(() => categories.findOne(userId, cat.id));
+      expect((await read()).taxLines).toEqual([
+        {
+          taxFormId: a.id,
+          taxFormLineId: lineA.id,
+          taxFormCopy: null,
+          requiredTagIds: [family],
+        },
+      ]);
+
+      // A client that does not know about required tags resends the list.
+      await updateCategory(cat.id, {
+        taxLines: [{ taxFormId: a.id, taxFormLineId: lineA.id }],
+      });
+      expect((await read()).taxLines?.[0]?.requiredTagIds).toEqual([family]);
+
+      await expect(
+        updateCategory(cat.id, {
+          taxLines: [
+            {
+              taxFormId: a.id,
+              taxFormLineId: lineA.id,
+              requiredTagIds: [theirs],
+            },
+          ],
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      // A card that read the line without its tag is refused, nothing written.
+      await expect(
+        asUser(() =>
+          categories.update(
+            userId,
+            cat.id,
+            { taxLines: [] },
+            {
+              expectedTaxLines: [
+                {
+                  taxFormId: a.id,
+                  taxFormLineId: lineA.id,
+                  taxFormCopy: null,
+                  requiredTagIds: [],
+                },
+              ],
+            },
+          ),
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect((await read()).taxLines?.[0]?.requiredTagIds).toEqual([family]);
+
+      await updateCategory(cat.id, {
+        taxLines: [
+          { taxFormId: a.id, taxFormLineId: lineA.id, requiredTagIds: [] },
+        ],
+      });
+      expect((await read()).taxLines?.[0]?.requiredTagIds).toEqual([]);
+    });
+
     it("stores several lines on several forms in order, and an update replaces the list", async () => {
       const a = await createForm("A");
       const b = await createForm("B");
@@ -357,7 +439,12 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
         taxLines: [{ taxFormId: a.id, taxFormLineId: lineA.id }],
       });
       expect(updated.taxLines).toEqual([
-        { taxFormId: a.id, taxFormLineId: lineA.id, taxFormCopy: null },
+        {
+          taxFormId: a.id,
+          taxFormLineId: lineA.id,
+          taxFormCopy: null,
+          requiredTagIds: [],
+        },
       ]);
       expect((await stored(cat.id)).lines).toEqual([link(a.id, lineA.id)]);
       const read = await asUser(() => categories.findOne(userId, cat.id));

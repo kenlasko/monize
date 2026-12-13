@@ -70,12 +70,22 @@ export function taxLinesOfSnapshot(
   if (!snapshot) return null;
   if (Array.isArray(snapshot.taxLines)) {
     return normalizeTaxLines(
-      snapshot.taxLines.filter(
-        (line: unknown): line is CategoryTaxLineInput =>
-          typeof line === "object" &&
-          line !== null &&
-          typeof (line as CategoryTaxLineInput).taxFormId === "string",
-      ),
+      snapshot.taxLines
+        .filter(
+          (line: unknown): line is CategoryTaxLineInput =>
+            typeof line === "object" &&
+            line !== null &&
+            typeof (line as CategoryTaxLineInput).taxFormId === "string",
+        )
+        .map((line: CategoryTaxLineInput) => ({
+          ...line,
+          // A snapshot from before issue #3021 has no required tags.
+          requiredTagIds: Array.isArray(line.requiredTagIds)
+            ? line.requiredTagIds.filter(
+                (id): id is string => typeof id === "string",
+              )
+            : [],
+        })),
     );
   }
   if (!("taxFormId" in snapshot)) return null;

@@ -166,6 +166,9 @@ export async function resolveTaxLines(
         taxFormId: form.id,
         taxFormLineId: line?.id ?? null,
         taxFormCopy: copy,
+        // A line manage_categories adds requires no tag; required tags are
+        // manage_category_tax_lines' (issue #3021).
+        requiredTagIds: [],
       },
       view: {
         form: form.name,

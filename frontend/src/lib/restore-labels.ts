@@ -13,6 +13,7 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   taxFormLines: 'Tax Form Lines',
   categories: 'Categories',
   categoryTaxLines: 'Category Tax Lines',
+  categoryTaxLineTags: 'Category Tax Line Tags',
   payees: 'Payees',
   payeeAliases: 'Payee Aliases',
   accounts: 'Accounts',

@@ -11,7 +11,10 @@ import {
   fromScaledUnits,
   toScaledUnits,
 } from "../common/round.util";
-import type { CategoryTaxLineRef } from "../categories/category-tax-line.types";
+import {
+  type CategoryTaxLineRef,
+  taxLineCountsRow,
+} from "../categories/category-tax-line.types";
 import type { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import type { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import {
@@ -50,6 +53,12 @@ export interface TaxSectionRow {
   /** The register transaction behind it (a split's parent); null for an investment posting. */
   transactionId: string | null;
   hasAttachment: boolean;
+  /**
+   * The tags the row carries: its transaction's and, for a split line, the
+   * line's own. A link that requires tags counts the row only when it carries
+   * one of them (issue #3021); absent is none.
+   */
+  tagIds?: ReadonlySet<string>;
 }
 
 export interface TaxSectionsInput<R extends TaxSectionRow> {
@@ -59,6 +68,8 @@ export interface TaxSectionsInput<R extends TaxSectionRow> {
   lines: ReadonlyMap<string, TaxFormLine>;
   /** Each category's tax form lines, in order; a category with none is absent. */
   taxLines: ReadonlyMap<string, readonly CategoryTaxLineRef[]>;
+  /** Tag names by id, to name the tags a category's link requires; absent names none. */
+  tagNames?: ReadonlyMap<string, string>;
   reportingCurrency: string;
   places: number;
   /**
@@ -141,6 +152,8 @@ interface CategoryNode extends Figures {
   percentage: number | null;
   transactions: Set<string>;
   attached: Set<string>;
+  /** Under a line: the tags the category's link to it requires (issue #3021). */
+  requiredTagIds: string[];
 }
 
 interface LineNode extends Figures {
@@ -154,6 +167,8 @@ interface FormNode extends Figures {
   form: TaxForm | null;
   copy: string | null;
   lines: Map<string, LineNode>;
+  /** The categories already folded into the form's figures. */
+  folded: Set<string>;
 }
 
 interface SectionNode extends Figures {
@@ -199,27 +214,142 @@ function totalFigure(
   };
 }
 
-/** Each tax-included category's net and claimable, from its rows. */
-function categoryNodes<R extends TaxSectionRow>(
-  input: TaxSectionsInput<R>,
-): CategoryNode[] {
-  const { rows, categories, reportingCurrency, convert } = input;
-  const accumulators = new Map<
-    string,
-    {
-      category: Category;
-      percentage: number | null;
-      net: FxAggregate;
-      claim: FxAggregate;
-      transactions: Set<string>;
-      attached: Set<string>;
+/**
+ * Where a category sits: each of its links whose form still resolves, as a
+ * (form, copy, line) placement with the tags it requires, or one placement
+ * with no form when none does (the Unassigned bucket, which requires no tag).
+ * A line that no longer resolves leaves the form. Two links that land on one
+ * placement (a line deleted from under one of them) require what either
+ * requires: none when either requires none, else any tag of both.
+ */
+interface Placement {
+  formKey: string;
+  lineKey: string;
+  form: TaxForm | null;
+  copy: string | null;
+  line: TaxFormLine | null;
+  requiredTagIds: string[];
+}
+
+/** What placing a category reads: its links, and the forms and lines they name. */
+export type TaxPlacementReference = Pick<
+  TaxSectionsInput<TaxSectionRow>,
+  "taxLines" | "forms" | "lines"
+>;
+
+function placementsOf(
+  input: TaxPlacementReference,
+  category: Category,
+): Placement[] {
+  const byKey = new Map<string, Placement>();
+  for (const link of input.taxLines.get(category.id) ?? []) {
+    const form = input.forms.get(link.taxFormId) ?? null;
+    if (!form) continue;
+    const line = link.taxFormLineId
+      ? (input.lines.get(link.taxFormLineId) ?? null)
+      : null;
+    const copy = link.taxFormCopy ?? null;
+    const formKey = `${form.id}|${copy ?? ""}`;
+    const lineKey = line?.id ?? "";
+    const key = `${formKey}|${lineKey}`;
+    const tags = link.requiredTagIds ?? [];
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, {
+        formKey,
+        lineKey,
+        form,
+        copy,
+        line,
+        requiredTagIds: [...tags],
+      });
+    } else if (existing.requiredTagIds.length > 0 && tags.length > 0) {
+      existing.requiredTagIds = [
+        ...new Set([...existing.requiredTagIds, ...tags]),
+      ];
+    } else {
+      existing.requiredTagIds = [];
     }
-  >();
+  }
+  return byKey.size > 0
+    ? [...byKey.values()]
+    : [
+        {
+          formKey: "|",
+          lineKey: "",
+          form: null,
+          copy: null,
+          line: null,
+          requiredTagIds: [],
+        },
+      ];
+}
+
+/** One category's rows counted at one node: its section, a form, or a line. */
+interface Accumulator {
+  /** How many rows were counted here. */
+  rows: number;
+  net: FxAggregate;
+  claim: FxAggregate;
+  transactions: Set<string>;
+  attached: Set<string>;
+}
+
+const newAccumulator = (): Accumulator => ({
+  rows: 0,
+  net: new FxAggregate(),
+  claim: new FxAggregate(),
+  transactions: new Set(),
+  attached: new Set(),
+});
+
+/**
+ * A tax-included category's rows, each counted once at its section, once at
+ * each form one of its placements on that form admits it to, and once at
+ * each placement that admits it (`taxLineCountsRow`, issue #3021).
+ */
+interface CategoryRows {
+  category: Category;
+  percentage: number | null;
+  placements: Placement[];
+  section: Accumulator;
+  forms: Map<string, Accumulator>;
+  lines: Map<string, Accumulator>;
+}
+
+const NO_TAGS: ReadonlySet<string> = new Set();
+
+/**
+ * Whether any placement of `category` counts a row carrying `rowTagIds`
+ * (issue #3021). A row none admits is in no figure, so the summary drops it
+ * before converting anything: a row that never counts must not withhold its
+ * category's currency group for want of a rate (INV-FX-001).
+ */
+export function taxRowAdmitted(
+  reference: TaxPlacementReference,
+  category: Category,
+  rowTagIds: ReadonlySet<string>,
+): boolean {
+  return placementsOf(reference, category).some((placement) =>
+    taxLineCountsRow(placement, rowTagIds),
+  );
+}
+
+/**
+ * Each tax-included category's accumulators, from its rows. A row no
+ * placement of its category admits reaches no node; the summary has already
+ * dropped and counted such rows (`summarizeTaxRows`, `taxRowAdmitted`).
+ */
+function categoryRows<R extends TaxSectionRow>(
+  input: TaxSectionsInput<R>,
+): CategoryRows[] {
+  const { rows, categories, reportingCurrency, convert } = input;
+  const byCategory = new Map<string, CategoryRows>();
   for (const row of rows) {
     const category = row.categoryId ? categories.get(row.categoryId) : null;
     // Only a tax-included category reaches the sections (CT-4).
     if (!category?.taxInclude) continue;
-    let entry = accumulators.get(category.id);
+    let entry = byCategory.get(category.id);
     if (!entry) {
       const percentage =
         treatmentTakesPercentage(category.taxTreatment) &&
@@ -230,115 +360,139 @@ function categoryNodes<R extends TaxSectionRow>(
       entry = {
         category,
         percentage,
-        net: new FxAggregate(),
-        claim: new FxAggregate(),
-        transactions: new Set(),
-        attached: new Set(),
+        placements: placementsOf(input, category),
+        section: newAccumulator(),
+        forms: new Map(),
+        lines: new Map(),
       };
-      accumulators.set(category.id, entry);
+      byCategory.set(category.id, entry);
     }
-    entry.net.add(
-      convert(row, row.amount),
-      row.currencyCode,
-      reportingCurrency,
+    const tagIds = row.tagIds ?? NO_TAGS;
+    const reached = entry.placements.filter((placement) =>
+      taxLineCountsRow(placement, tagIds),
     );
-    if (entry.percentage !== null) {
-      entry.claim.add(
-        convert(row, percentOf(row.amount, entry.percentage)),
-        row.currencyCode,
-        reportingCurrency,
-      );
-    }
-    if (row.transactionId) {
-      entry.transactions.add(row.transactionId);
-      if (row.hasAttachment) entry.attached.add(row.transactionId);
+    if (reached.length === 0) continue;
+    const net = convert(row, row.amount);
+    const claim =
+      entry.percentage === null
+        ? null
+        : convert(row, percentOf(row.amount, entry.percentage));
+    const count = (into: Accumulator) => {
+      into.rows += 1;
+      into.net.add(net, row.currencyCode, reportingCurrency);
+      if (entry.percentage !== null) {
+        into.claim.add(claim, row.currencyCode, reportingCurrency);
+      }
+      if (row.transactionId) {
+        into.transactions.add(row.transactionId);
+        if (row.hasAttachment) into.attached.add(row.transactionId);
+      }
+    };
+    count(entry.section);
+    const formsCounted = new Set<string>();
+    for (const placement of reached) {
+      if (!formsCounted.has(placement.formKey)) {
+        formsCounted.add(placement.formKey);
+        let form = entry.forms.get(placement.formKey);
+        if (!form) {
+          form = newAccumulator();
+          entry.forms.set(placement.formKey, form);
+        }
+        count(form);
+      }
+      const lineKey = `${placement.formKey}|${placement.lineKey}`;
+      let line = entry.lines.get(lineKey);
+      if (!line) {
+        line = newAccumulator();
+        entry.lines.set(lineKey, line);
+      }
+      count(line);
     }
   }
+  return [...byCategory.values()];
+}
 
-  return [...accumulators.values()].map((entry) => {
-    const spending = readsSpending(entry.category, treatmentOf(entry.category));
-    const total = oriented(entry.net, spending);
-    return {
-      category: entry.category,
-      percentage: entry.percentage,
-      total,
-      claim:
-        entry.percentage === null
-          ? oriented(entry.net, spending)
-          : oriented(entry.claim, spending),
-      transactions: entry.transactions,
-      attached: entry.attached,
-    };
-  });
+/** An accumulator as a category node, read in its section's direction. */
+function nodeOf(
+  entry: CategoryRows,
+  rows: Accumulator,
+  requiredTagIds: string[] = [],
+): CategoryNode {
+  const spending = readsSpending(entry.category, treatmentOf(entry.category));
+  return {
+    category: entry.category,
+    percentage: entry.percentage,
+    total: oriented(rows.net, spending),
+    claim:
+      entry.percentage === null
+        ? oriented(rows.net, spending)
+        : oriented(rows.claim, spending),
+    transactions: rows.transactions,
+    attached: rows.attached,
+    requiredTagIds,
+  };
 }
 
 /**
- * Where a category sits: each of its links whose form still resolves, as a
- * (form, copy, line) placement, or one placement with no form when none does
- * (the Unassigned bucket). A line that no longer resolves leaves the form.
+ * The sections tree. A category counts once at its section (each of its
+ * admitted rows once), once at each form (the rows any of its lines on that
+ * form admits) and once at each line, where it is listed with the rows that
+ * line admits. A category none of whose rows a placement admitted is not
+ * listed there.
  */
-function placementsOf<R extends TaxSectionRow>(
-  input: TaxSectionsInput<R>,
-  category: Category,
-): { form: TaxForm | null; copy: string | null; line: TaxFormLine | null }[] {
-  const placements = (input.taxLines.get(category.id) ?? []).flatMap((link) => {
-    const form = input.forms.get(link.taxFormId) ?? null;
-    if (!form) return [];
-    const line = link.taxFormLineId
-      ? (input.lines.get(link.taxFormLineId) ?? null)
-      : null;
-    return [{ form, copy: link.taxFormCopy ?? null, line }];
-  });
-  return placements.length > 0
-    ? placements
-    : [{ form: null, copy: null, line: null }];
-}
-
-/** The sections tree, its nodes' figures folded from their categories. */
-function sectionTree<R extends TaxSectionRow>(
-  input: TaxSectionsInput<R>,
-  nodes: readonly CategoryNode[],
+function sectionTree(
+  entries: readonly CategoryRows[],
 ): Map<TaxTreatment, SectionNode> {
   const sections = new Map<TaxTreatment, SectionNode>();
-  for (const node of nodes) {
-    const { category } = node;
-    const treatment = treatmentOf(category);
+  for (const entry of entries) {
+    // Every row of the category was left out for want of a tag.
+    if (entry.section.rows === 0) continue;
+    const treatment = treatmentOf(entry.category);
 
     let section = sections.get(treatment);
     if (!section) {
       section = { ...newFigures(), forms: new Map() };
       sections.set(treatment, section);
     }
-    fold(section, node);
+    fold(section, nodeOf(entry, entry.section));
 
-    // A node counts the category once, however many of its links reach it.
-    const formsFolded = new Set<string>();
-    const linesFolded = new Set<string>();
-    for (const { form, copy, line } of placementsOf(input, category)) {
-      const formKey = `${form?.id ?? ""}|${copy ?? ""}`;
-      let formNode = section.forms.get(formKey);
+    for (const placement of entry.placements) {
+      const formRows = entry.forms.get(placement.formKey);
+      const lineRows = entry.lines.get(
+        `${placement.formKey}|${placement.lineKey}`,
+      );
+      if (!formRows || !lineRows) continue;
+      let formNode = section.forms.get(placement.formKey);
       if (!formNode) {
-        formNode = { ...newFigures(), form, copy, lines: new Map() };
-        section.forms.set(formKey, formNode);
+        formNode = {
+          ...newFigures(),
+          form: placement.form,
+          copy: placement.copy,
+          lines: new Map(),
+          folded: new Set(),
+        };
+        section.forms.set(placement.formKey, formNode);
       }
-      if (!formsFolded.has(formKey)) {
-        formsFolded.add(formKey);
-        fold(formNode, node);
+      if (!formNode.folded.has(entry.category.id)) {
+        formNode.folded.add(entry.category.id);
+        fold(formNode, nodeOf(entry, formRows));
       }
-      const lineKey = line?.id ?? "";
-      if (linesFolded.has(`${formKey}|${lineKey}`)) continue;
-      linesFolded.add(`${formKey}|${lineKey}`);
-      let lineNode = formNode.lines.get(lineKey);
+      let lineNode = formNode.lines.get(placement.lineKey);
       if (!lineNode) {
         lineNode = {
           ...newFigures(),
-          line,
+          line: placement.line,
           transactions: new Set(),
           attached: new Set(),
           categories: [],
         };
-        formNode.lines.set(lineKey, lineNode);
+        formNode.lines.set(placement.lineKey, lineNode);
       }
+      const node = nodeOf(
+        entry,
+        lineRows,
+        [...placement.requiredTagIds].sort(),
+      );
       lineNode.categories.push(node);
       for (const id of node.transactions) lineNode.transactions.add(id);
       for (const id of node.attached) lineNode.attached.add(id);
@@ -352,6 +506,7 @@ function categoryOut(
   node: CategoryNode,
   categories: ReadonlyMap<string, Category>,
   places: number,
+  tagNames?: ReadonlyMap<string, string>,
 ): TaxSummaryCategory {
   return {
     categoryId: node.category.id,
@@ -361,6 +516,11 @@ function categoryOut(
     transactionCount: node.transactions.size,
     withAttachmentCount: node.attached.size,
     missingCurrencies: missingCurrenciesOf(node.total, node.claim),
+    requiredTagIds: node.requiredTagIds,
+    requiredTagNames: node.requiredTagIds
+      .map((id) => tagNames?.get(id))
+      .filter((name): name is string => name !== undefined)
+      .sort((a, b) => a.localeCompare(b)),
   };
 }
 
@@ -368,6 +528,7 @@ function lineOut(
   node: LineNode,
   categories: ReadonlyMap<string, Category>,
   places: number,
+  tagNames?: ReadonlyMap<string, string>,
 ): TaxSummaryLine {
   return {
     lineId: node.line?.id ?? null,
@@ -377,7 +538,7 @@ function lineOut(
     transactionCount: node.transactions.size,
     withAttachmentCount: node.attached.size,
     categories: node.categories
-      .map((category) => categoryOut(category, categories, places))
+      .map((category) => categoryOut(category, categories, places, tagNames))
       .sort((a, b) => compareNumericText(a.name, b.name)),
   };
 }
@@ -386,6 +547,7 @@ function formOut(
   node: FormNode,
   categories: ReadonlyMap<string, Category>,
   places: number,
+  tagNames?: ReadonlyMap<string, string>,
 ): TaxSummaryForm {
   return {
     formId: node.form?.id ?? null,
@@ -393,7 +555,7 @@ function formOut(
     copy: node.copy,
     ...figuresOut(node, places),
     lines: [...node.lines.values()]
-      .map((line) => lineOut(line, categories, places))
+      .map((line) => lineOut(line, categories, places, tagNames))
       .sort(
         (a, b) =>
           // The form's categories that name no line come last.
@@ -416,7 +578,7 @@ export function buildTaxSections<R extends TaxSectionRow>(
   input: TaxSectionsInput<R>,
 ): { sections: TaxSummarySection[]; totals: TaxSummaryTotals } {
   const { categories, places } = input;
-  const tree = sectionTree(input, categoryNodes(input));
+  const tree = sectionTree(categoryRows(input));
 
   const sections: TaxSummarySection[] = TAX_TREATMENTS.filter((treatment) =>
     tree.has(treatment),
@@ -426,7 +588,7 @@ export function buildTaxSections<R extends TaxSectionRow>(
       treatment,
       ...figuresOut(node, places),
       forms: [...node.forms.values()]
-        .map((form) => formOut(form, categories, places))
+        .map((form) => formOut(form, categories, places, input.tagNames))
         .sort(
           (a, b) =>
             compareNullsLast(a.formName, b.formName) ||
