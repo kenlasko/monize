@@ -64,7 +64,7 @@ function confirmLineFor(card: PendingAiAction): string {
     (p.tagIcon !== undefined ? `\nIcon: ${p.tagIcon ?? "(cleared)"}` : "");
   switch (card.type) {
     case "delete_tag":
-      return `Delete this tag?\nName: ${p.name}\nIt is removed from ${p.tagCarriedCount ?? 0} place(s): transactions, split lines, scheduled transactions and securities; nothing else on them changes.`;
+      return `Delete this tag?\nName: ${p.name}\nIt is removed from ${p.tagCarriedCount ?? 0} place(s): transactions, split lines, scheduled transactions and securities; nothing else on them changes.${p.tagTaxLineCount ? `\n${p.tagTaxLineCount} category tax form line(s) stop requiring it; a line left requiring no tag counts every transaction.` : ""}`;
     case "update_tag":
       return `Apply this tag edit?\nTag: ${p.previousName ?? p.name}${p.previousName ? `\nRename to: ${p.name}` : ""}${look}`;
     default:

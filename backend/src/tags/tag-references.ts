@@ -17,6 +17,7 @@ export type TagReferenceKind =
   | "transactions"
   | "scheduledTransactions"
   | "securities"
+  | "categoryTaxLines"
   | "rules"
   | "customReports";
 
@@ -58,6 +59,14 @@ export const TAG_REFERENCES = {
     sql: "SELECT count(*)::int AS count FROM security_tags x JOIN tags g ON g.id = x.tag_id WHERE g.user_id = $1 AND x.tag_id = $2",
     listSql:
       "SELECT g.id, count(*)::int AS count FROM security_tags x JOIN tags g ON g.id = x.tag_id WHERE g.user_id = $1 GROUP BY g.id",
+  },
+  // A category tax form line that requires the tag (issue #3021).
+  "category_tax_line_tags.tag_id": {
+    policy: "clear",
+    kind: "categoryTaxLines",
+    sql: "SELECT count(*)::int AS count FROM category_tax_line_tags x JOIN tags g ON g.id = x.tag_id WHERE g.user_id = $1 AND x.tag_id = $2",
+    listSql:
+      "SELECT g.id, count(*)::int AS count FROM category_tax_line_tags x JOIN tags g ON g.id = x.tag_id WHERE g.user_id = $1 GROUP BY g.id",
   },
   // A KMyMoney sync's mapping of its tag id (docs/specs/kmymoney-sync.md
   // 4.3): the tag's own bookkeeping, not a row that carries it, so it goes

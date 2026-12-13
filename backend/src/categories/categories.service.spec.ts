@@ -12,6 +12,7 @@ import { Category } from "./entities/category.entity";
 import { CategoryGroup } from "./entities/category-group.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
+import { Tag } from "../tags/entities/tag.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Payee } from "../payees/entities/payee.entity";
@@ -44,6 +45,7 @@ describe("CategoriesService", () => {
   const groupsFind = jest.fn();
   const taxFormsFind = jest.fn();
   const taxFormLinesFind = jest.fn();
+  const tagsFind = jest.fn().mockResolvedValue([]);
 
   const mockCategory: Category = {
     id: "cat-1",
@@ -163,6 +165,7 @@ describe("CategoriesService", () => {
       [CategoryGroup, { find: groupsFind }],
       [TaxForm, { find: taxFormsFind }],
       [TaxFormLine, { find: taxFormLinesFind }],
+      [Tag, { find: tagsFind }],
     ]));
     // The list's usage counts (`countCategoryUsage`) read raw rows.
     txManager.query.mockResolvedValue([]);
@@ -1422,8 +1425,18 @@ describe("CategoriesService", () => {
         taxTreatment: "CREDIT",
         taxPercentage: null,
         taxLines: [
-          { taxFormId: "f1", taxFormLineId: "l1", taxFormCopy: "A" },
-          { taxFormId: "f1", taxFormLineId: null, taxFormCopy: null },
+          {
+            taxFormId: "f1",
+            taxFormLineId: "l1",
+            taxFormCopy: "A",
+            requiredTagIds: ["tag-family", "tag-gone"],
+          },
+          {
+            taxFormId: "f1",
+            taxFormLineId: null,
+            taxFormCopy: null,
+            requiredTagIds: [],
+          },
         ],
       };
       jest.spyOn(service, "findAll").mockResolvedValue([taxed]);
@@ -1431,6 +1444,7 @@ describe("CategoriesService", () => {
       taxFormLinesFind.mockResolvedValue([
         { id: "l1", lineNumber: "34900", name: "Donations" },
       ]);
+      tagsFind.mockResolvedValue([{ id: "tag-family", name: "Family" }]);
 
       const { categories } = await service.getLlmCategories("user-1");
 
@@ -1439,11 +1453,17 @@ describe("CategoriesService", () => {
         treatment: "CREDIT",
         percentage: null,
         lines: [
-          { form: "T1", line: "34900 Donations", copy: "A" },
-          { form: "T1", line: null, copy: null },
+          {
+            form: "T1",
+            line: "34900 Donations",
+            copy: "A",
+            requiredTags: ["Family"],
+          },
+          { form: "T1", line: null, copy: null, requiredTags: [] },
         ],
       });
       expect(JSON.stringify(categories)).not.toContain("f1");
+      expect(JSON.stringify(categories)).not.toContain("tag-family");
     });
   });
 

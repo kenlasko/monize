@@ -62,6 +62,22 @@ const CATEGORY_TAX_REFS: Record<string, RefRule[]> = {
       scope: ["tax_form_id"],
     },
   ],
+  // A link's required tag cannot outlive the link or the tag (NOT NULL,
+  // CASCADE), issue #3021.
+  category_tax_line_tags: [
+    {
+      column: "category_tax_line_id",
+      refTable: "category_tax_lines",
+      onMissing: "dropRow",
+      scope: ["user_id"],
+    },
+    {
+      column: "tag_id",
+      refTable: "tags",
+      onMissing: "dropRow",
+      scope: ["user_id"],
+    },
+  ],
 };
 
 /** `core` with the category group and tax form rules appended per table. */

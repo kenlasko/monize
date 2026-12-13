@@ -6,10 +6,13 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
+  Unique,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 
 @Entity("tags")
+// The target of the (tag_id, user_id) key of category_tax_line_tags.
+@Unique("uq_tags_id_user", ["id", "userId"])
 export class Tag {
   @PrimaryGeneratedColumn("uuid")
   id: string;

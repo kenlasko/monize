@@ -100,6 +100,7 @@ function response(
     },
     untrackedCategoryCount: 3,
     uncountedTransferCount: 0,
+    untaggedRowCount: 0,
     currency: "CAD",
     missingCurrencies: [],
     excludedCount: 0,

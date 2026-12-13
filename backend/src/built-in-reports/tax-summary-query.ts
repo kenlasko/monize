@@ -40,6 +40,11 @@ export interface RawTaxRow extends RawRateBasis {
    * counted in `uncountedTransferCount`, never in a figure.
    */
   transfer_uncounted?: boolean;
+  /**
+   * The tags the row carries: its transaction's and, for a split line, the
+   * line's own (issue #3021). Null or absent is none.
+   */
+  tag_ids?: readonly string[] | null;
 }
 
 /**
@@ -77,7 +82,7 @@ export async function summarizeTaxRows(
     groupKey,
     (row) => [rowAmount(row)],
   );
-  const { sections, totals } = await loadTaxSections(
+  const { sections, totals, untaggedRowCount } = await loadTaxSections(
     dataSource,
     userId,
     taxRows,
@@ -105,6 +110,7 @@ export async function summarizeTaxRows(
       categories,
     ),
     uncountedTransferCount,
+    untaggedRowCount,
     missingCurrencies: gaps.missingCurrencies,
     excludedCount: gaps.excludedCount,
   };
@@ -143,6 +149,7 @@ export async function loadTaxSections(
       amount: toMoneyNumber(raw.amount, MONEY_SCALE),
       transactionId: raw.transaction_id ?? null,
       hasAttachment: raw.has_attachment === true,
+      tagIds: new Set(raw.tag_ids ?? []),
     })),
     categories,
     forms: new Map(forms.map((form) => [form.id, form])),

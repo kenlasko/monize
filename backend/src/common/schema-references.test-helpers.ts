@@ -12,11 +12,14 @@ const uncommented = readFileSync(SCHEMA_PATH, "utf8")
 /**
  * Every `table.column` with a foreign key to `<table>(id)` in
  * `database/schema.sql`: an inline REFERENCES, a FOREIGN KEY clause inside
- * CREATE TABLE, or an ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY. Sorted.
+ * CREATE TABLE, or an ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY. A
+ * composite same-owner key, `FOREIGN KEY (x_id, user_id) REFERENCES
+ * <table>(id, user_id)`, counts as a reference from its first column. Sorted.
  */
 export function foreignKeysTo(table: string): string[] {
   const references: string[] = [];
   const target = String.raw`REFERENCES\s+${table}\s*\(\s*id\s*\)`;
+  const compositeTarget = String.raw`REFERENCES\s+${table}\s*\(\s*id\s*,\s*\w+\s*\)`;
   const tableBlocks = uncommented.matchAll(
     /CREATE TABLE(?: IF NOT EXISTS)?\s+(\w+)\s*\(([\s\S]*?)\n\);/g,
   );
@@ -28,6 +31,14 @@ export function foreignKeysTo(table: string): string[] {
     }
     for (const match of body.matchAll(
       new RegExp(String.raw`FOREIGN KEY\s*\((\w+)\)\s*${target}`, "gi"),
+    )) {
+      references.push(`${owner}.${match[1]}`);
+    }
+    for (const match of body.matchAll(
+      new RegExp(
+        String.raw`FOREIGN KEY\s*\((\w+)\s*,\s*\w+\s*\)\s*${compositeTarget}`,
+        "gi",
+      ),
     )) {
       references.push(`${owner}.${match[1]}`);
     }

@@ -441,6 +441,8 @@ export async function writeCategoryAttributes(
                 ? (lines.idByKey.get(taxLine.lineKey) ?? null)
                 : null,
               taxFormCopy: taxLine.copy,
+              // Money has no tag requirement on a tax line (issue #3021).
+              requiredTagIds: [],
             })),
           ),
         },

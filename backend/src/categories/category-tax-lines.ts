@@ -1,4 +1,4 @@
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { EntityManager, In } from "typeorm";
 import { tr } from "../i18n/translate";
 import { returnedRows } from "../common/db/query-result";
@@ -11,6 +11,7 @@ import {
   CategoryTaxLineRef,
   distinctTaxLines,
   firstDuplicateTaxLine,
+  normalizeTagIds,
 } from "./category-tax-line.types";
 
 /**
@@ -35,6 +36,7 @@ export async function loadCategoryTaxLines(
     where: categoryIds
       ? { userId, categoryId: In([...categoryIds]) }
       : { userId },
+    relations: { requiredTags: true },
     order: { categoryId: "ASC", position: "ASC", createdAt: "ASC", id: "ASC" },
   });
   const byCategory = new Map<string, CategoryTaxLineRef[]>();
@@ -44,6 +46,9 @@ export async function loadCategoryTaxLines(
       taxFormId: row.taxFormId,
       taxFormLineId: row.taxFormLineId,
       taxFormCopy: row.taxFormCopy,
+      requiredTagIds: normalizeTagIds(
+        (row.requiredTags ?? []).map((tag) => tag.tagId),
+      ),
     });
     byCategory.set(row.categoryId, list);
   }
@@ -70,9 +75,10 @@ export async function withTaxLines<T extends { id: string }>(
 /**
  * Refuse, before any write, a list of links the rules forbid: one link named
  * twice (the unique link constraint would refuse it later, as a 500), a form
- * that is not `userId`'s (404), a line that is not theirs (404), or a line of
- * another form than the one named beside it (400, CT-2). Two statements
- * whatever the list's length.
+ * that is not `userId`'s (404), a line that is not theirs (404), a line of
+ * another form than the one named beside it (400, CT-2), or a required tag
+ * that is not theirs (404, issue #3021). Three statements whatever the list's
+ * length.
  */
 export async function assertTaxLinesValid(
   m: EntityManager,
@@ -99,6 +105,19 @@ export async function assertTaxLinesValid(
   );
   const missingForm = formIds.find((id) => !ownedForms.has(id));
   if (missingForm) throw taxFormNotFound(missingForm);
+
+  const tagIds = [...new Set(lines.flatMap((line) => line.requiredTagIds))];
+  if (tagIds.length > 0) {
+    const ownedTags = await ownedTagIds(m, userId, tagIds);
+    const missingTag = tagIds.find((id) => !ownedTags.has(id));
+    if (missingTag) {
+      throw new NotFoundException(
+        tr("errors.tags.notFound", `Tag with ID ${missingTag} not found`, {
+          id: missingTag,
+        }),
+      );
+    }
+  }
 
   const lineIds = [
     ...new Set(
@@ -133,10 +152,28 @@ export async function assertTaxLinesValid(
   }
 }
 
+/** The ids among `tagIds` that name a tag of `userId`. */
+async function ownedTagIds(
+  m: EntityManager,
+  userId: string,
+  tagIds: readonly string[],
+): Promise<Set<string>> {
+  return new Set(
+    returnedRows<{ id: string }>(
+      await m.query(
+        `SELECT id FROM tags WHERE user_id = $1 AND id = ANY($2::uuid[])`,
+        [userId, [...tagIds]],
+      ),
+    ).map((row) => row.id),
+  );
+}
+
 /**
  * `lines` without the links whose form or line has been deleted since they
- * were recorded (an undo or a redo replaying an old snapshot), and without a
- * repeat of a link: what can still be written. Never refuses.
+ * were recorded (an undo or a redo replaying an old snapshot), without a
+ * repeat of a link, and each without the required tags deleted since: what
+ * can still be written. A link whose every tag is gone requires none, as a
+ * tag delete leaves it (issue #3021). Never refuses.
  */
 export async function liveTaxLines(
   m: EntityManager,
@@ -171,13 +208,23 @@ export async function liveTaxLines(
           ),
         ).map((row) => [row.id, row.tax_form_id]),
   );
+  const tagIds = [...new Set(lines.flatMap((line) => line.requiredTagIds))];
+  const liveTags =
+    tagIds.length === 0
+      ? new Set<string>()
+      : await ownedTagIds(m, userId, tagIds);
   return distinctTaxLines(
-    lines.filter(
-      (line) =>
-        liveForms.has(line.taxFormId) &&
-        (line.taxFormLineId === null ||
-          formOfLine.get(line.taxFormLineId) === line.taxFormId),
-    ),
+    lines
+      .filter(
+        (line) =>
+          liveForms.has(line.taxFormId) &&
+          (line.taxFormLineId === null ||
+            formOfLine.get(line.taxFormLineId) === line.taxFormId),
+      )
+      .map((line) => ({
+        ...line,
+        requiredTagIds: line.requiredTagIds.filter((id) => liveTags.has(id)),
+      })),
   );
 }
 
@@ -216,6 +263,7 @@ export async function replaceCategoryTaxLines(
     ),
   ).map((row) => row.id);
   if (locked.length === 0) return;
+  // The links' required tags go with them (ON DELETE CASCADE).
   await m.query(
     `DELETE FROM category_tax_lines
       WHERE user_id = $1 AND category_id = ANY($2::uuid[])`,
@@ -239,17 +287,78 @@ export async function replaceCategoryTaxLines(
   }
   await mirrorFirstLink(m, userId, locked, byCategory);
   if (categoryIds.length === 0) return;
+  const inserted = returnedRows<{
+    id: string;
+    category_id: string;
+    position: number;
+  }>(
+    await m.query(
+      `INSERT INTO category_tax_lines
+              (user_id, category_id, tax_form_id, tax_form_line_id,
+               tax_form_copy, position)
+       SELECT $1, v.category_id, v.tax_form_id, v.tax_form_line_id,
+              v.tax_form_copy, v.position
+         FROM unnest($2::uuid[], $3::uuid[], $4::uuid[], $5::text[],
+                     $6::smallint[])
+              AS v(category_id, tax_form_id, tax_form_line_id, tax_form_copy,
+                   position)
+       RETURNING id, category_id, position`,
+      [userId, categoryIds, formIds, lineIds, copies, positions],
+    ),
+  );
+  await insertRequiredTags(m, userId, inserted, byCategory);
+}
+
+/**
+ * The required tags of the links just inserted, each found by its category
+ * and position (unique within one write). One statement, none when no link
+ * requires a tag.
+ */
+async function insertRequiredTags(
+  m: EntityManager,
+  userId: string,
+  inserted: readonly { id: string; category_id: string; position: number }[],
+  byCategory: ReadonlyMap<string, readonly CategoryTaxLineRef[]>,
+): Promise<void> {
+  const linkIds: string[] = [];
+  const tagIds: string[] = [];
+  for (const row of inserted) {
+    const line = byCategory.get(row.category_id)?.[Number(row.position)];
+    for (const tagId of normalizeTagIds(line?.requiredTagIds)) {
+      linkIds.push(row.id);
+      tagIds.push(tagId);
+    }
+  }
+  if (linkIds.length === 0) return;
   await m.query(
-    `INSERT INTO category_tax_lines
-            (user_id, category_id, tax_form_id, tax_form_line_id,
-             tax_form_copy, position)
-     SELECT $1, v.category_id, v.tax_form_id, v.tax_form_line_id,
-            v.tax_form_copy, v.position
-       FROM unnest($2::uuid[], $3::uuid[], $4::uuid[], $5::text[],
-                   $6::smallint[])
-            AS v(category_id, tax_form_id, tax_form_line_id, tax_form_copy,
-                 position)`,
-    [userId, categoryIds, formIds, lineIds, copies, positions],
+    `INSERT INTO category_tax_line_tags (user_id, category_tax_line_id, tag_id)
+     SELECT $1, v.link_id, v.tag_id
+       FROM unnest($2::uuid[], $3::uuid[]) AS v(link_id, tag_id)`,
+    [userId, linkIds, tagIds],
+  );
+}
+
+/**
+ * How many of `userId`'s category tax form lines require each of `tagIds`
+ * (issue #3021): the count a tag delete names, since the delete removes the
+ * tag from them. A tag no link requires is absent from the map.
+ */
+export async function countTaxLinesRequiringTags(
+  m: EntityManager,
+  userId: string,
+  tagIds: readonly string[],
+): Promise<Map<string, number>> {
+  if (tagIds.length === 0) return new Map();
+  return new Map(
+    returnedRows<{ tag_id: string; count: string }>(
+      await m.query(
+        `SELECT tag_id, COUNT(*)::text AS count
+           FROM category_tax_line_tags
+          WHERE user_id = $1 AND tag_id = ANY($2::uuid[])
+          GROUP BY tag_id`,
+        [userId, [...tagIds]],
+      ),
+    ).map((row) => [row.tag_id, Number(row.count)]),
   );
 }
 

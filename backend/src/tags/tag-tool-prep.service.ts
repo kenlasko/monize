@@ -59,6 +59,11 @@ export interface DeleteTagPreview {
    * future-dated rows and each leg of a transfer are included.
    */
   carriedCount: number;
+  /**
+   * The category tax form lines that require the tag (issue #3021): the
+   * delete removes it from them, and one left with none counts every row.
+   */
+  taxLineCount: number;
 }
 
 export type TagPreview = CreateTagPreview | UpdateTagPreview | DeleteTagPreview;
@@ -82,6 +87,9 @@ export function tagPreviewRow(
       status: "ok",
       name: preview.name,
       tagCarriedCount: preview.carriedCount,
+      ...(preview.taxLineCount > 0
+        ? { tagTaxLineCount: preview.taxLineCount }
+        : {}),
     };
   }
   if ("tagId" in preview) {
@@ -202,6 +210,7 @@ export class TagToolPrepService {
           n.scheduledTransactions +
           n.scheduledSplits +
           n.securities,
+        taxLineCount: n.categoryTaxLines,
       };
     });
   }

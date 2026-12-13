@@ -39,6 +39,11 @@ export interface TagDeleteImpact {
   scheduledTransactions: number;
   scheduledSplits: number;
   securities: number;
+  /**
+   * Category tax form lines that require the tag (issue #3021): the delete
+   * removes it from them, and one left with no tag counts every row again.
+   */
+  categoryTaxLines: number;
   /** Rules and saved reports keep the tag id in JSON; while any names it, the delete is refused (409). */
   rules: number;
   customReports: number;
@@ -69,6 +74,8 @@ export async function countTagReferences(
          WHERE g.user_id = $3 AND x.tag_id = $1) AS scheduled_splits,
        (SELECT COUNT(*) FROM security_tags x JOIN tags g ON g.id = x.tag_id
          WHERE g.user_id = $3 AND x.tag_id = $1) AS securities,
+       (SELECT COUNT(*) FROM category_tax_line_tags x JOIN tags g ON g.id = x.tag_id
+         WHERE g.user_id = $3 AND x.tag_id = $1) AS category_tax_lines,
        (SELECT COUNT(*) FROM transaction_rules
          WHERE user_id = $3 AND (lower(condition::text) LIKE $2 OR lower(actions::text) LIKE $2)) AS rules,
        (SELECT COUNT(*) FROM custom_reports
@@ -82,6 +89,7 @@ export async function countTagReferences(
     scheduledTransactions: Number(row.scheduled),
     scheduledSplits: Number(row.scheduled_splits),
     securities: Number(row.securities),
+    categoryTaxLines: Number(row.category_tax_lines ?? 0),
     rules: Number(row.rules),
     customReports: Number(row.reports),
   };

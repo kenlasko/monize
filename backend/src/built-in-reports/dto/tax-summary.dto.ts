@@ -141,6 +141,14 @@ export class TaxSummaryResponse {
    */
   uncountedTransferCount: number;
 
+  /**
+   * Rows of tax-included categories that no tax form line of their category
+   * counted, because every line the category is on requires a tag the row
+   * (its transaction, or its split line) does not carry (issue #3021). They
+   * are in no figure.
+   */
+  untaggedRowCount: number;
+
   /** Reporting currency every figure above is expressed in. */
   currency: string;
 

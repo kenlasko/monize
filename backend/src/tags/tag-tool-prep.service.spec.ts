@@ -126,11 +126,19 @@ describe("TagToolPrepService", () => {
           scheduled: "1",
           scheduled_splits: "1",
           securities: "1",
+          category_tax_lines: "2",
         },
       ]);
+      // The tax lines requiring the tag are named apart, never as rows
+      // carrying it (issue #3021).
       await expect(
         service.prepareDelete(userId, { name: "trip" }),
-      ).resolves.toEqual({ tagId: "tag-trip", name: "Trip", carriedCount: 8 });
+      ).resolves.toEqual({
+        tagId: "tag-trip",
+        name: "Trip",
+        carriedCount: 8,
+        taxLineCount: 2,
+      });
     });
   });
 

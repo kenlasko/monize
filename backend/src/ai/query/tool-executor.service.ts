@@ -3659,7 +3659,10 @@ export class ToolExecutorService {
           : ` "${name}"`;
         const lost =
           operation === "delete"
-            ? `; it is removed from ${pendingAction.preview.tagCarriedCount ?? 0} place(s): transactions, split lines, scheduled transactions and securities`
+            ? `; it is removed from ${pendingAction.preview.tagCarriedCount ?? 0} place(s): transactions, split lines, scheduled transactions and securities` +
+              (pendingAction.preview.tagTaxLineCount
+                ? `, and from ${pendingAction.preview.tagTaxLineCount} category tax form line(s) that require it (a line left requiring no tag counts every transaction)`
+                : "")
             : "";
         return {
           data: PENDING_ACTION_TOOL_RESULT,
@@ -3907,6 +3910,9 @@ export class ToolExecutorService {
             : "") +
           (data.uncountedTransferCount
             ? ` ${data.uncountedTransferCount} deductible or credit transfer${data.uncountedTransferCount === 1 ? " is" : "s are"} not counted because the money did not go into one of the user's accounts marked tax-advantaged (an account setting).`
+            : "") +
+          (data.untaggedRowCount
+            ? ` ${data.untaggedRowCount} transaction${data.untaggedRowCount === 1 ? " is" : "s are"} not counted because every tax form line their category is on requires a tag they do not carry (a category tax setting).`
             : ""),
         sources: [
           {

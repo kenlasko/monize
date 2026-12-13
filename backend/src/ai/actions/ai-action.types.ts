@@ -1396,6 +1396,8 @@ export interface AiActionPreview
   tagIcon?: string | null;
   /** delete_tag: the transactions and split lines that carry the tag and lose it. */
   tagCarriedCount?: number;
+  /** delete_tag: the category tax form lines that require the tag (issue #3021); absent for none. */
+  tagTaxLineCount?: number;
   /** Payee website, as the commit would store it (create_payee/update_payee). */
   website?: string | null;
   /** Payee contact fields, as the commit would store them. */
@@ -1512,6 +1514,8 @@ export interface AiActionPreviewRow
   tagIcon?: string | null;
   /** delete_tag: the transactions and split lines that carry the tag and lose it. */
   tagCarriedCount?: number;
+  /** delete_tag: the category tax form lines that require the tag (issue #3021); absent for none. */
+  tagTaxLineCount?: number;
   website?: string | null;
   address?: string | null;
   email?: string | null;

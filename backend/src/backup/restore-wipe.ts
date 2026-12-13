@@ -271,6 +271,12 @@ export async function deleteAllUserData(
   // Transactions
   await manager.query("DELETE FROM transactions WHERE user_id = $1", [userId]);
 
+  // The tags a category's tax form lines require cascade from both, but are
+  // cleared on their own, like every table with an owner column.
+  await manager.query("DELETE FROM category_tax_line_tags WHERE user_id = $1", [
+    userId,
+  ]);
+
   // Tags
   await manager.query("DELETE FROM tags WHERE user_id = $1", [userId]);
 

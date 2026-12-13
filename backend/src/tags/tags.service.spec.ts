@@ -433,6 +433,7 @@ describe("TagsService", () => {
           scheduled: "2",
           scheduled_splits: "1",
           securities: "5",
+          category_tax_lines: "8",
           rules: "6",
           reports: "7",
         },
@@ -444,6 +445,7 @@ describe("TagsService", () => {
         scheduledTransactions: 2,
         scheduledSplits: 1,
         securities: 5,
+        categoryTaxLines: 8,
         rules: 6,
         customReports: 7,
       });

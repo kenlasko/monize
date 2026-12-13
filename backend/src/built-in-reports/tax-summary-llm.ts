@@ -82,6 +82,11 @@ export interface LlmTaxSummary {
    * into is not marked tax-advantaged; present only when there are any.
    */
   uncountedTransferCount?: number;
+  /**
+   * Rows left out because every tax form line their category is on requires
+   * a tag they do not carry (issue #3021); present only when there are any.
+   */
+  untaggedRowCount?: number;
   categoryCount: number;
   truncated: boolean;
   omittedCategories?: number;
@@ -238,6 +243,9 @@ export function toLlmTaxSummary(
     untrackedCategoryCount: response.untrackedCategoryCount,
     ...(response.uncountedTransferCount > 0
       ? { uncountedTransferCount: response.uncountedTransferCount }
+      : {}),
+    ...(response.untaggedRowCount > 0
+      ? { untaggedRowCount: response.untaggedRowCount }
       : {}),
     categoryCount,
     truncated: omittedCount > 0,

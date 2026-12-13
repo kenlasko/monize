@@ -156,6 +156,7 @@ describe("CategoriesService: tax fields", () => {
               taxFormId: formIds[index],
               taxFormLineId: lineIds[index],
               taxFormCopy: copies[index],
+              requiredTagIds: [],
             },
           ]);
         }
@@ -193,7 +194,13 @@ describe("CategoriesService: tax fields", () => {
     taxFormId: string,
     taxFormLineId: string | null = null,
     taxFormCopy: string | null = null,
-  ): CategoryTaxLineRef => ({ taxFormId, taxFormLineId, taxFormCopy });
+    requiredTagIds: string[] = [],
+  ): CategoryTaxLineRef => ({
+    taxFormId,
+    taxFormLineId,
+    taxFormCopy,
+    requiredTagIds,
+  });
   /** A stored category with its links, as the read attaches them. */
   const stored = (over: Partial<Category> = {}) => {
     const row = category(over);
