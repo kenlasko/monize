@@ -8,7 +8,7 @@ import { Th, Td, TABLE_CLASS, TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { FundingReportControls } from '@/hooks/useFundingReportControls';
-import { monthlyFundsSummary } from '@/lib/monthly-funds-summary';
+import { monthlyFundsSummary, type MonthlySpent } from '@/lib/monthly-funds-summary';
 import type { BreakdownPeriod } from '@/lib/breakdown-period';
 
 interface MonthlyTaggedBalanceSummaryProps {
@@ -20,6 +20,12 @@ interface MonthlyTaggedBalanceSummaryProps {
   months: readonly string[];
   /** The report's column width. Defaults to monthly. */
   period?: BreakdownPeriod;
+  /**
+   * The table's own expenses, which carry its tag filter (spec section
+   * 11.5.1): the Expenses row reads them. Null while the table's answer is not
+   * in (the block shows its skeleton); absent reads the funding answer's.
+   */
+  spent?: MonthlySpent | null;
 }
 
 const DASH = '—';
@@ -29,13 +35,15 @@ const DASH = '—';
  * (`docs/specs/report-tag-key-breakdown.md` section 11.5): Income, Tagged
  * inflows, Expenses, Tagged outflows (only when a shown month has some),
  * Balance and Balance %, from the Income vs Expenses answer for the same window
- * and accounts, per month or per year as the table above is. The category rows above it never include a transfer. Renders
+ * and accounts, per month or per year as the table above is; with `spent`, the
+ * Expenses row is the filtered table's own (section 11.5.1). The category rows above it never include a transfer. Renders
  * nothing unless the funding view is on and the page asks for a window.
  */
 export function MonthlyTaggedBalanceSummary({
   controls,
   months,
   period = 'month',
+  spent,
 }: MonthlyTaggedBalanceSummaryProps) {
   const t = useTranslations('reports');
   const { formatMonth } = useDateFormat();
@@ -44,10 +52,10 @@ export function MonthlyTaggedBalanceSummary({
 
   const summary = useMemo(
     () =>
-      funding.response
-        ? monthlyFundsSummary(funding.response, filter.tagValue, months)
+      funding.response && spent !== null
+        ? monthlyFundsSummary(funding.response, filter.tagValue, months, spent)
         : null,
-    [funding.response, filter.tagValue, months],
+    [funding.response, filter.tagValue, months, spent],
   );
 
   // `off`: the page asks for no window (only the column in progress is in

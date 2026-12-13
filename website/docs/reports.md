@@ -124,7 +124,7 @@ In **Cash Flow Statement**, **Spending After Refunds by Category** shows the net
 
 ![Income vs Expenses broken down by the values of a tag key](images/report-tag-breakdown.png)
 
-**Spending by Category**, **Income by Source**, **Budget vs Actual**, and **Monthly & Yearly Breakdown** can instead focus on a single **Tag value**: they then show the **Available funds** for that value (its income plus the transfers tagged with it) next to what was spent.
+**Spending by Category**, **Income by Source**, **Budget vs Actual**, and **Monthly & Yearly Breakdown** can instead focus on a single **Tag value**: they then show the **Available funds** for that value (its income plus the transfers tagged with it) next to what was spent. In **Spending by Category** and **Monthly & Yearly Breakdown**, choosing a value also narrows the report's own rows to transactions tagged with it. A tag on a single split line counts that line only. **All values** shows every row. Investment activity carries no tags, so it is left out while a value is chosen.
 
 ### Net Worth Reports
 

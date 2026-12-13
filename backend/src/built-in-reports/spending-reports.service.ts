@@ -37,7 +37,7 @@ import {
   PostingFilter,
   postingFilterSql,
 } from "../common/investment-category-postings";
-import { tagValuesArrayExpr } from "./tag-values-sql";
+import { tagValueMatchSql, tagValuesArrayExpr } from "./tag-values-sql";
 import {
   CategoryGroupScope,
   categoryGroupFilterSql,
@@ -359,12 +359,7 @@ export class SpendingReportsService {
     if (tagKey && tagValue) {
       const keyParam = `$${params.length + 1}`;
       const valueParam = `$${params.length + 2}`;
-      // Two details matter. The cast: without it PostgreSQL types the parameter
-      // from the array on the right and reads the value as an array literal.
-      // The COALESCE: `ANY((SELECT ...))` is read as ANY over a sub-select's
-      // rows, not over the array it returns, and a row with no `K:*` tag has a
-      // NULL array, which then matches nothing.
-      query += ` AND ${valueParam}::text = ANY(COALESCE(${tagValuesArrayExpr("t", "ts", keyParam)}, ARRAY[]::text[]))`;
+      query += ` AND ${tagValueMatchSql(tagValuesArrayExpr("t", "ts", keyParam), valueParam)}`;
       params.push(tagKey, tagValue);
     }
 

@@ -776,6 +776,30 @@ describe("BuiltInReportsController", () => {
         { accountIds: ["acct-1"] },
       );
     });
+
+    it("passes the period and the tag filter through", async () => {
+      mockService.getMonthlyCategoryBreakdown.mockResolvedValue({});
+
+      await controller.getMonthlyCategoryBreakdown(mockReq, {
+        startDate: "2024-01-01",
+        endDate: "2024-12-31",
+        period: "year",
+        tagKey: "cc",
+        tagValue: "home",
+      } as any);
+
+      expect(mockService.getMonthlyCategoryBreakdown).toHaveBeenCalledWith(
+        "user-1",
+        "2024-01-01",
+        "2024-12-31",
+        {
+          accountIds: undefined,
+          period: "year",
+          tagKey: "cc",
+          tagValue: "home",
+        },
+      );
+    });
   });
 
   describe("getCashFlowSankey()", () => {

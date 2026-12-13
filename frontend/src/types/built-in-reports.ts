@@ -399,6 +399,14 @@ export interface MonthlyCategoryBreakdownParams extends ReportQueryParams {
   accountIds?: string[];
   /** Column width; the server folds a year's months before it reads them. Defaults to month. */
   period?: 'month' | 'year';
+  /**
+   * Keep only rows tagged `tagKey:tagValue`
+   * (`docs/specs/report-tag-key-breakdown.md` section 11.5.1). Send both or
+   * neither; absent renders today's response unchanged.
+   */
+  tagKey?: string;
+  /** See {@link MonthlyCategoryBreakdownParams.tagKey}. */
+  tagValue?: string;
 }
 
 /**

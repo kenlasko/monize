@@ -64,3 +64,16 @@ export function collectTagValues(names: Iterable<string>, key: string): string[]
   }
   return [...values].sort((a, b) => a.localeCompare(b));
 }
+
+/**
+ * A chosen key and value as a report request's tag filter; null unless both
+ * are chosen, since the server rejects one without the other.
+ */
+export function tagFilterParams(filter: {
+  tagKey: string;
+  tagValue: string;
+}): { tagKey: string; tagValue: string } | null {
+  return filter.tagKey !== '' && filter.tagValue !== ''
+    ? { tagKey: filter.tagKey, tagValue: filter.tagValue }
+    : null;
+}

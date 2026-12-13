@@ -605,7 +605,7 @@ their own numbers, not a per-value copy of them.
 | F4 | **Cents, not floats.** Sums go through `sumMoney` (integer cents); a percentage is divided once and rounded to two decimals; a non-finite input is unknown. |
 | F5 | **Unknown is not zero.** A month or window the Income vs Expenses answer does not cover is unknown (a dash, a gap in a line), never 0. A missing exchange rate leaves the figure a subtotal: it is marked through `PartialTotal` (windows) or an asterisk and the missing currencies (series). Balance % is withheld when its base is not a total. |
 | F6 | **The untagged tab never shows flows.** The value control offers the values of the chosen key and no "untagged" choice; a transfer that carries no `K:*` tag appears nowhere. |
-| F7 | **The switch, not the value, turns the funding view on.** Choosing a key and a value narrows only what the report's own server query supports (11.3 and 11.4 say which); the switch "Include tagged transfers" (persisted per report, default OFF, shown only while a key and a value are chosen) adds the funding figure. |
+| F7 | **The switch, not the value, turns the funding view on.** Choosing a key and a value narrows only what the report's own server query supports (11.3, 11.4 and 11.5 say which); the switch "Include tagged transfers" (persisted per report, default OFF, shown only while a key and a value are chosen) adds the funding figure. |
 | F8 | **Same account scope for every call of a page.** A page with an account filter sends one `accountIds` to its own report and to the funding fetch, or its figures would describe different sets of accounts. Internal transfers inside the scope are already left out of the tagged flows (section 10.8); under "All Accounts" the scope is every offered account (section 10.8.1). |
 
 Funding arithmetic, `taggedFunds({income, taggedInflows, taggedOutflows})`:
@@ -630,8 +630,8 @@ them. It is a transfer figure, not income.
   (aria-label "Tag value"; no untagged choice, F6) and
   `IncludeTaggedTransfersToggle`. Hidden when the user has no `KEY:VALUE` tags.
 - **The empty value (follow-up from the reporter's test).** In Spending by
-  Category an empty value is "no tag filter" and reads "All values". In Income
-  by Source, Monthly Breakdown and Budget vs Actual the value only picks whose
+  Category and Monthly Breakdown (11.5.1) an empty value is "no tag filter" and
+  reads "All values". In Income by Source and Budget vs Actual the value only picks whose
   tagged transfers the funding view shows, and the view is per value (F7), so
   an empty value shows nothing: there it reads "Select a value", and choosing a
   key that has exactly one value selects that value. The reporter read "All
@@ -758,6 +758,71 @@ Balance = 7,795 - 8,486 = -691        Balance % = -691 / 7,795 * 100 = -8.86
 - Completeness: a funding answer with a missing rate marks every Balance cell of
   the block with an asterisk and withholds Balance %, and says so in a note.
 
+### 11.5.1 Monthly Breakdown tag filter (follow-up)
+
+A tester migrating from MS Money, who keeps cost centres and projects as two
+tag keys, chose a key and a value and saw the category totals unchanged: the
+value only picked the funding view. The value now also FILTERS the report, as
+it does in Spending by Category (11.4), and the empty value reads "All values"
+(`useTaggedFundsFilter(key, { valueRequired: false })`).
+
+- **Server: `tagKey` and `tagValue`** on `GET /built-in-reports/monthly-category-breakdown`
+  (`MonthlyCategoryBreakdownQueryDto`, the same validation as
+  `SpendingByCategoryQueryDto`: both or neither, trimmed, non-empty, at most 100
+  characters; one without the other is a 400).
+- **Category rows.** A row (a transaction, or one split of it) counts when its own
+  `K:*` values contain `tagValue`: `$v::text = ANY(COALESCE(tagValuesArrayExpr(t, ts, $k),
+  ARRAY[]::text[]))`, the predicate of 11.4, so a value at both levels attributes
+  once and every other exclusion is untouched. The investment postings half
+  (categorized charges and distributions) is left out while filtered: a posting
+  carries no tag, exactly as in 11.4.
+- **Transfer rows.** The same filter applies to the transfer group, so the page
+  describes one population: a whole transfer leg counts when its own transaction
+  tags carry the value (`transactionTagValuesArrayExpr`, a whole leg has no
+  split), a split's transfer line when its transaction's or its own split's tags
+  do (`tagValuesArrayExpr`). The predicate is `tagValueMatchSql`, shared with
+  11.4. Each leg is matched on its own tags, so a transfer
+  tagged on one side only shows that side, and the group need not net to zero
+  while filtered. A tagged transfer still never enters income, expenses, a
+  section or the Balance row (INV-REPORT-003, F2).
+- **Columns.** While filtered, the columns are every period of the window
+  (`addWindowColumns`, from the start's month to the end's, folded into years in a
+  yearly table), so a month no matching row falls in reads 0, the block below
+  keeps its column, and an average divides by the window. A column that lost a
+  row to a missing rate is not added (unknown is never 0, INV-FX-001), as
+  unfiltered. With no start (all time) only the months that hold a row are
+  columns, as unfiltered.
+- **Balance block.** Its Expenses row is the table's own expenses
+  (`summary.expenses`, money out positive), which carries the value filter, as
+  Spending by Category's "spent" does (11.4), so the block and the table above it
+  agree. Income and the tagged flows still come from the Income vs Expenses
+  answer (F3), and each column's Balance and Balance % are `taggedBalance` over
+  the four amounts, not the server's per-period Balance (that one subtracts every
+  expense). An empty column of the table is a known 0; a column the table does
+  not list is unknown, never 0 (F5). A missing rate in
+  the table makes Balance a subtotal and withholds Balance %, as a funding gap
+  does (F5). While the table's answer for the current request (window,
+  accounts, period, key and value) is not in, the block shows its skeleton; while
+  the table's request has failed, the block is not drawn.
+- **Unchanged.** With neither param the SQL and its parameters are byte for byte
+  today's. The funding block below the table (11.5) is still turned on by the
+  switch, not the value (F7). Clicking a cell still opens Transactions without
+  the tag (the Transactions tag filter has no exact-value match), as in 11.4,
+  and the CSV export carries no note of the filter, as 11.4's does not.
+- **Not covered.** An AND of values under two different keys (cost centre AND
+  project) and grouping by a key are separate requests, not part of this filter.
+
+Truth table (key `cc`, March; groceries -40 tagged `cc:home`, fuel -60 tagged
+`cc:car`, a split of -30 / -20 with `cc:home` on the -30 line, salary +1,000
+untagged, a 200 transfer Chequing -> Savings with both legs tagged `cc:home`):
+
+| Filter | Expenses (spent) | Income | Transfers group |
+|---|---|---|---|
+| none | 150 | 1,000 | Chequing 200 out, Savings 200 in |
+| `cc` = `home` | 70 (40 + the 30 line) | none | Chequing 200 out, Savings 200 in |
+| `cc` = `car` | 60 | none | none |
+| `cc` = `none-such` | none | none | none |
+
 ### 11.6 Budget vs Actual
 
 - **Frontend only.** The budgets module is untouched: `budgeted`, `actual`,
@@ -801,8 +866,10 @@ Backend: spending-by-category with `tagKey`/`tagValue` (value match, a split-lev
 tag attributing only its own split, a value on both levels summed once, VOID and
 investment exclusion unchanged, only one of the two params is a 400, absent =
 today's SQL and params byte for byte), monthly-category-breakdown `accountIds` (on
-both queries, absent unchanged, DTO validation, array bound), each as unit specs
-and against PostgreSQL.
+both queries, absent unchanged, DTO validation, array bound), monthly-category-breakdown
+`tagKey`/`tagValue` (11.5.1: category query and both transfer branches filtered,
+postings half dropped while filtered, only one param is a 400, absent unchanged,
+the truth table of 11.5.1), each as unit specs and against PostgreSQL.
 
 Frontend, per report: switch off or no key = today's calls and labels (parity;
 the funding fetch is NOT made); switch on = the figures of the numeric examples

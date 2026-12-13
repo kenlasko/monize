@@ -3,6 +3,7 @@ import {
   parseTag,
   isKeyValueTag,
   normalizeTagKey,
+  tagFilterParams,
   collectTagKeys,
   collectTagValues,
 } from "./tag-key-value";
@@ -75,5 +76,19 @@ describe('collectTagValues', () => {
 
   it('is empty for an unknown key', () => {
     expect(collectTagValues(['scope:a'], 'other')).toEqual([]);
+  });
+});
+
+describe('tagFilterParams', () => {
+  it('sends a chosen key and value', () => {
+    expect(tagFilterParams({ tagKey: 'cc', tagValue: 'home' })).toEqual({
+      tagKey: 'cc',
+      tagValue: 'home',
+    });
+  });
+
+  it('sends nothing unless both are chosen', () => {
+    expect(tagFilterParams({ tagKey: 'cc', tagValue: '' })).toBeNull();
+    expect(tagFilterParams({ tagKey: '', tagValue: 'home' })).toBeNull();
   });
 });
