@@ -147,6 +147,8 @@ function rowTagIdsSql(
  * none. The alias is the query's own, never user input.
  */
 function postingTagIdsSql(postingAlias: string): string {
+  // A lookup of the posting's own row by id for its settlement links, so it
+  // includes VOID: the postings themselves already leave a VOID row out.
   const row = `(SELECT pit.transaction_id, pit.transaction_split_id,
                   COALESCE(pit.transaction_id, ps.transaction_id) AS settlement_id
              FROM investment_transactions pit
