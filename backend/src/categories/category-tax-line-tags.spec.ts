@@ -8,7 +8,6 @@ import {
 } from "./category-tax-line.types";
 import {
   assertTaxLinesValid,
-  countTaxLinesRequiringTags,
   liveTaxLines,
   replaceCategoryTaxLines,
 } from "./category-tax-lines";
@@ -38,7 +37,6 @@ function managerWith(live: {
   lines?: Array<{ id: string; formId: string }>;
   tags?: string[];
   inserted?: Array<{ id: string; category_id: string; position: number }>;
-  counts?: Array<{ tag_id: string; count: string }>;
 }): EntityManager & { query: jest.Mock } {
   const query = jest.fn(async (sql: string, params: unknown[]) => {
     if (sql.includes("FROM tax_forms")) {
@@ -65,7 +63,6 @@ function managerWith(live: {
       return live.inserted ?? [];
     }
     if (sql.trim().startsWith("INSERT INTO category_tax_line_tags")) return [];
-    if (sql.includes("FROM category_tax_line_tags")) return live.counts ?? [];
     throw new Error(`unexpected query: ${sql}`);
   });
   return { query } as unknown as EntityManager & { query: jest.Mock };
@@ -210,20 +207,6 @@ describe("category tax line tags (#3021)", () => {
           String(sql).includes("category_tax_line_tags"),
         ),
       ).toBe(false);
-    });
-  });
-
-  describe("countTaxLinesRequiringTags", () => {
-    it("counts the links requiring each tag, and reads nothing for none", async () => {
-      const m = managerWith({ counts: [{ tag_id: "t1", count: "3" }] });
-      await expect(
-        countTaxLinesRequiringTags(m, "u1", ["t1", "t2"]),
-      ).resolves.toEqual(new Map([["t1", 3]]));
-      const idle = managerWith({});
-      await expect(countTaxLinesRequiringTags(idle, "u1", [])).resolves.toEqual(
-        new Map(),
-      );
-      expect(idle.query).not.toHaveBeenCalled();
     });
   });
 

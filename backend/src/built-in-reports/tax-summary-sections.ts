@@ -336,17 +336,15 @@ export function taxRowAdmitted(
 }
 
 /**
- * Each tax-included category's accumulators, from its rows, and how many rows
- * no placement of their category admitted (a category whose every line
- * requires a tag the row does not carry): left out of every figure and
- * counted, so the report can say so.
+ * Each tax-included category's accumulators, from its rows. A row no
+ * placement of its category admits reaches no node; the summary has already
+ * dropped and counted such rows (`summarizeTaxRows`, `taxRowAdmitted`).
  */
 function categoryRows<R extends TaxSectionRow>(
   input: TaxSectionsInput<R>,
-): { byCategory: CategoryRows[]; untaggedRowCount: number } {
+): CategoryRows[] {
   const { rows, categories, reportingCurrency, convert } = input;
   const byCategory = new Map<string, CategoryRows>();
-  let untaggedRowCount = 0;
   for (const row of rows) {
     const category = row.categoryId ? categories.get(row.categoryId) : null;
     // Only a tax-included category reaches the sections (CT-4).
@@ -373,10 +371,7 @@ function categoryRows<R extends TaxSectionRow>(
     const reached = entry.placements.filter((placement) =>
       taxLineCountsRow(placement, tagIds),
     );
-    if (reached.length === 0) {
-      untaggedRowCount += 1;
-      continue;
-    }
+    if (reached.length === 0) continue;
     const net = convert(row, row.amount);
     const claim =
       entry.percentage === null
@@ -414,7 +409,7 @@ function categoryRows<R extends TaxSectionRow>(
       count(line);
     }
   }
-  return { byCategory: [...byCategory.values()], untaggedRowCount };
+  return [...byCategory.values()];
 }
 
 /** An accumulator as a category node, read in its section's direction. */
@@ -581,14 +576,9 @@ function formOut(
  */
 export function buildTaxSections<R extends TaxSectionRow>(
   input: TaxSectionsInput<R>,
-): {
-  sections: TaxSummarySection[];
-  totals: TaxSummaryTotals;
-  untaggedRowCount: number;
-} {
+): { sections: TaxSummarySection[]; totals: TaxSummaryTotals } {
   const { categories, places } = input;
-  const { byCategory, untaggedRowCount } = categoryRows(input);
-  const tree = sectionTree(byCategory);
+  const tree = sectionTree(categoryRows(input));
 
   const sections: TaxSummarySection[] = TAX_TREATMENTS.filter((treatment) =>
     tree.has(treatment),
@@ -622,7 +612,6 @@ export function buildTaxSections<R extends TaxSectionRow>(
       creditClaimable: totalFigure(section("CREDIT")?.claim, places),
       taxPaid: totalFigure(section("TAX_PAID")?.total, places),
     },
-    untaggedRowCount,
   };
 }
 

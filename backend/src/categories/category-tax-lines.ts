@@ -379,30 +379,6 @@ async function insertRequiredTags(
 }
 
 /**
- * How many of `userId`'s category tax form lines require each of `tagIds`
- * (issue #3021): the count a tag delete names, since the delete removes the
- * tag from them. A tag no link requires is absent from the map.
- */
-export async function countTaxLinesRequiringTags(
-  m: EntityManager,
-  userId: string,
-  tagIds: readonly string[],
-): Promise<Map<string, number>> {
-  if (tagIds.length === 0) return new Map();
-  return new Map(
-    returnedRows<{ tag_id: string; count: string }>(
-      await m.query(
-        `SELECT tag_id, COUNT(*)::text AS count
-           FROM category_tax_line_tags
-          WHERE user_id = $1 AND tag_id = ANY($2::uuid[])
-          GROUP BY tag_id`,
-        [userId, [...tagIds]],
-      ),
-    ).map((row) => [row.tag_id, Number(row.count)]),
-  );
-}
-
-/**
  * Copy each category's first link into the superseded `tax_form_id`,
  * `tax_form_line_id` and `tax_form_copy` columns (none for a category with
  * no link), so the previous release, which reads only those, still shows a
