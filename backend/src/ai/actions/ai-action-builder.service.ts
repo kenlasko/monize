@@ -17,6 +17,11 @@ import {
   taxFormPreviewRow,
 } from "../../tax-forms/tax-form-tool.types";
 import type { CategoryTaxLinesPreview } from "../../tax-forms/category-tax-line-tool-prep.service";
+import {
+  CategoryPreview,
+  categoryCommitRow,
+  categoryPreviewRow,
+} from "../../categories/category-tool.types";
 import { randomUUID } from "crypto";
 import {
   foreignEntryDisplayFields,
@@ -46,6 +51,7 @@ import {
   UpdateCategoryTaxLinesDescriptor,
   DeleteTagDescriptor,
   TaxFormDescriptor,
+  CategoryDescriptor,
   CreateSecurityDescriptor,
   UpdateSecurityDescriptor,
   DeleteSecurityDescriptor,
@@ -597,6 +603,34 @@ export class AiActionBuilderService {
       expiresAt,
     } as TaxFormDescriptor;
     const { status: _status, ...display } = taxFormPreviewRow(preview);
+    return {
+      actionId,
+      type: descriptor.type,
+      expiresAt,
+      descriptor,
+      signature: this.signingService.sign(descriptor),
+      preview: display,
+    };
+  }
+
+  /**
+   * One category card (`manage_categories`). The descriptor is the preview's
+   * commit row (`categoryCommitRow`, which a batch row is too) and the card
+   * shows the same preview through `categoryPreviewRow`.
+   */
+  buildCategoryAction(
+    userId: string,
+    preview: CategoryPreview,
+  ): PendingAiAction {
+    const { actionId, expiresAt } = this.newEnvelope();
+    const descriptor = {
+      ...categoryCommitRow(preview),
+      type: preview.type,
+      userId,
+      actionId,
+      expiresAt,
+    } as CategoryDescriptor;
+    const { status: _status, ...display } = categoryPreviewRow(preview);
     return {
       actionId,
       type: descriptor.type,

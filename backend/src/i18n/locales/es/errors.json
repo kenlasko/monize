@@ -398,15 +398,26 @@
     "taxFormLineNeedsForm": "Una línea de formulario fiscal necesita su formulario fiscal",
     "taxFormLineMismatch": "La línea de formulario fiscal {{ id }} no pertenece al formulario fiscal de la categoría",
     "taxLineDuplicate": "La misma línea de formulario fiscal y copia aparece dos veces",
-    "unknownName": "Categoría desconocida: {{ name }}.{{ suggestion }}",
-    "ambiguousName": "\"{{ name }}\" coincide con más de una categoría: {{ candidates }}. Indícala como \"Padre: Hija\".",
-    "taxLineAlreadyOn": "{{ category }} ya está en {{ line }}.",
-    "taxLineNotOn": "{{ category }} no está en {{ line }}.",
+    "reassignToSelf": "No se pueden reasignar los registros de una categoría a la categoría que se está eliminando",
+    "taxLinesChanged": "Las líneas de formulario fiscal de «{{ name }}» cambiaron después de preparar este cambio. Vuelva a consultar para verlas como están ahora.",
+    "repeatedInBatch": "Otro elemento de esta solicitud ya nombra esta categoría.",
+    "noChange": "La categoría «{{ name }}» ya tiene estos valores: indique un cambio distinto.",
+    "nameRequired": "Una categoría necesita un nombre.",
+    "nameTooLong": "El nombre de una categoría tiene como máximo {{ max }} caracteres.",
+    "invalidColor": "\"{{ color }}\" no es un color: usa #RRGGBB, por ejemplo #FF5733.",
+    "unknownName": "No tiene ninguna categoría llamada «{{ name }}».{{ suggestion }}",
+    "nameAmbiguous": "«{{ name }}» coincide con varias de sus categorías: {{ list }}. Use el nombre completo, como «Parent: Child».",
+    "nameTaken": "Ya existe una categoría de nivel superior llamada «{{ name }}».",
+    "nameTakenUnderParent": "{{ parent }} ya tiene una subcategoría llamada «{{ name }}».",
+    "taxLineNotOnCategory": "«{{ name }}» no se declara en {{ line }}.",
+    "taxLineAlreadyOnCategory": "«{{ name }}» ya se declara en {{ line }}.",
+    "tooManyTaxLines": "Una categoría se declara en {{ max }} líneas de formulario fiscal como máximo.",
+    "deleteNeedsReassign": "«{{ name }}» se usa en {{ count }} registro(s). Indique reassignTo (otra categoría o «Uncategorized») para moverlos y luego elimínela.",
+    "deleteUsedBeyondReassign": "«{{ name }}» todavía se usa en {{ count }} registro(s) que una reasignación no mueve, como un presupuesto, una regla o un informe guardado. Quítelos primero.",
+    "nameHasSeparator": "Un nombre de categoría no puede contener «:». Para colocar «{{ name }}» bajo otra categoría, indique solo el nuevo nombre y la categoría principal en parent.",
     "taxLineNoChange": "{{ category }} en {{ line }} ya tiene estos valores: indica un newCopy o requiredTags distintos.",
-    "taxLinesLimit": "Una categoría está como máximo en {{ max }} líneas de formulario fiscal.",
     "taxLineTagsLimit": "Una línea de formulario fiscal exige como máximo {{ max }} etiquetas.",
-    "taxFormCopyTooLong": "Una copia de formulario fiscal tiene como máximo {{ max }} caracteres.",
-    "taxLinesChanged": "Las líneas de formulario fiscal de esta categoría cambiaron después de mostrarse la confirmación; no se cambió nada. Vuelve a pedirlo para verlas como están ahora."
+    "taxFormCopyTooLong": "Una copia de formulario fiscal tiene como máximo {{ max }} caracteres."
   },
   "taxForms": {
     "notFound": "Formulario fiscal {{ id }} no encontrado",
@@ -429,7 +440,8 @@
     "notFound": "Grupo de categorías {{ id }} no encontrado",
     "inReports": "{{ count }} informes personalizados guardados filtran por este grupo; elimínelo con clearReferences=true para quitarlo de sus filtros",
     "nameConflict": "Ya existe un grupo de categorías llamado \"{{ name }}\"",
-    "unknownName": "No hay ningún grupo de categorías llamado \"{{ name }}\". Usa un nombre de grupo que devuelva list_categories, o \"No group\"."
+    "unknownName": "No hay ningún grupo de categorías llamado \"{{ name }}\". Usa un nombre de grupo que devuelva list_categories, o \"No group\".",
+    "unknownToolName": "No tiene ningún grupo de categorías llamado «{{ name }}».{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "La abreviatura \"{{ abbreviation }}\" ya la usa otro beneficiario u otra categoría",

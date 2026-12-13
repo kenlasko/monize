@@ -39,7 +39,7 @@ export function categoryTaxLineCardRows(
   if (p.previousTaxFormCopy !== undefined)
     rows.push({ label: t('confirmAction.categoryTaxLineCurrentCopy'), value: p.previousTaxFormCopy || none });
   if (p.taxFormCopy || p.previousTaxFormCopy !== undefined)
-    rows.push({ label: t('confirmAction.categoryTaxLineCopy'), value: p.taxFormCopy || none });
+    rows.push({ label: t('confirmAction.categoryTaxLineCopyLabel'), value: p.taxFormCopy || none });
   if (p.previousRequiredTagNames !== undefined)
     rows.push({
       label: t('confirmAction.categoryTaxLineCurrentTags'),

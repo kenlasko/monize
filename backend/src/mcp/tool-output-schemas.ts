@@ -632,6 +632,11 @@ export const manageTagsOutput = manageToolOutput({
   id: str.optional(),
 });
 
+/** `manage_categories`: the shared write envelope (a single write names the category). */
+export const manageCategoriesOutput = manageToolOutput({
+  id: str.optional(),
+});
+
 // ---------------------------------------------------------------------------
 // tax-forms.tool.ts
 // ---------------------------------------------------------------------------

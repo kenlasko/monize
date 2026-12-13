@@ -11,6 +11,7 @@ import {
   taxFormBulkSecondary,
   taxFormBulkTitle,
 } from '@/components/ai/tax-form-card-text';
+import * as categoryCard from '@/components/ai/category-card-text';
 import { tagRemovedFromText } from '@/components/ai/tag-card-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
@@ -38,7 +39,7 @@ export function BulkConfirmationCard({
   onCancel,
 }: BulkConfirmationCardProps) {
   const t = useTranslations('ai');
-  const { formatCurrency, formatCurrencyPrecise, formatQuantity, formatNumber } =
+  const { formatCurrency, formatCurrencyPrecise, formatQuantity, formatNumber, formatPercentTrimmed } =
     useNumberFormat();
   const { preview, type, status } = action;
   // The generic batch envelope carries the operation on the (verbatim)
@@ -68,6 +69,7 @@ export function BulkConfirmationCard({
     batchOp === 'update_tag' ||
     batchOp === 'delete_tag';
   const taxFormOp = isTaxFormActionType(batchOp) ? batchOp : null;
+  const categoryOp = categoryCard.isCategoryActionType(batchOp) ? batchOp : null;
 
   const rows = preview.rows ?? [];
   const validCount = rows.filter((r) => r.status === 'ok').length;
@@ -79,7 +81,9 @@ export function BulkConfirmationCard({
       : batchOp === 'update_tag'
         ? t('confirmAction.updateTagsTitle')
         : t('confirmAction.deleteTagsTitle');
-  const title = taxFormOp
+  const title = categoryOp
+    ? categoryCard.categoryBulkTitle(categoryOp, t)
+    : taxFormOp
     ? taxFormBulkTitle(taxFormOp, t)
     : isTag
     ? tagTitle
@@ -121,6 +125,8 @@ export function BulkConfirmationCard({
           ? { href: '/tags', label: t('confirmAction.viewTags') }
         : taxFormOp
           ? { href: '/taxes/forms', label: t('confirmAction.viewTaxForms') }
+        : categoryOp
+          ? { href: '/categories', label: t('confirmAction.viewCategories') }
         : { href: '/transactions', label: t('confirmAction.viewTransaction') };
 
   // On success, prefer the server's actual affected count; fall back to the
@@ -132,7 +138,9 @@ export function BulkConfirmationCard({
       : batchOp === 'update_tag'
         ? t('confirmAction.updatedTags', { count: createdCount })
         : t('confirmAction.deletedTags', { count: createdCount });
-  const successMessage = taxFormOp
+  const successMessage = categoryOp
+    ? categoryCard.categoryBulkDone(categoryOp, createdCount, t)
+    : taxFormOp
     ? taxFormBulkDone(taxFormOp, createdCount, t)
     : isTag
     ? tagSuccess
@@ -344,6 +352,13 @@ export function BulkConfirmationCard({
       return {
         primary: row.name || '',
         secondary: taxFormBulkSecondary(taxFormOp, row, t),
+      };
+    }
+    if (categoryOp) {
+      const text = { t, formatPercent: formatPercentTrimmed };
+      return {
+        primary: row.name || '',
+        secondary: categoryCard.categoryBulkSecondary(categoryOp, row, text),
       };
     }
     if (isSecurity) {

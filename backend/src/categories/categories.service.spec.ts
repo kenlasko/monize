@@ -2135,6 +2135,29 @@ describe("CategoriesService", () => {
           });
         });
 
+        it("refuses, clearing nothing, a plain delete an AI card showed unused once an investment row holds it", async () => {
+          txManager.query.mockImplementation((sql: string) => {
+            if (sql.includes("FROM investment_transaction_charges"))
+              return Promise.resolve([{ charges: 1, income: 0 }]);
+            return Promise.resolve([[], 0]);
+          });
+
+          await expect(
+            service.remove("user-1", "cat-1", undefined, {
+              refuseInvestmentHolders: true,
+            }),
+          ).rejects.toThrow(ConflictException);
+
+          expect(
+            txManager.query.mock.calls.filter(([sql]: [string]) =>
+              sql.includes("UPDATE investment_transaction_charges"),
+            ),
+          ).toHaveLength(0);
+          expect(
+            (service as any).actionHistoryService.record,
+          ).not.toHaveBeenCalled();
+        });
+
         it("records null as the target for uncategorized", async () => {
           answer(true);
 
@@ -2302,6 +2325,52 @@ describe("CategoriesService", () => {
       await expect(service.getUsage("user-1", "nope")).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  describe("assertReassignTargetFitsFor", () => {
+    it("refuses a target an investment charge cannot move to, in its own transaction", async () => {
+      categoriesRepository.findOne.mockResolvedValue({
+        ...mockCategory,
+        id: "cat-income",
+        name: "Bonus",
+        categoryType: "income",
+      });
+      const mockManager = {
+        getRepository: jest.fn(() => categoriesRepository),
+        query: jest
+          .fn()
+          .mockImplementation((sql: string) =>
+            Promise.resolve(
+              sql.includes("EXISTS")
+                ? [{ held: false }]
+                : sql.includes("investment_transaction_charges")
+                  ? [{ charges: 2, income: 0 }]
+                  : [],
+            ),
+          ),
+      };
+      mockDataSource.transaction.mockImplementation(
+        async (fn: (m: unknown) => unknown) => fn(mockManager),
+      );
+
+      await expect(
+        service.assertReassignTargetFitsFor("user-1", "cat-1", "cat-income"),
+      ).rejects.toThrow(/fee or a tax on an investment transaction/);
+    });
+
+    it("accepts Uncategorized, which every row takes", async () => {
+      const mockManager = {
+        getRepository: jest.fn(() => categoriesRepository),
+        query: jest.fn().mockResolvedValue([{ held: true }]),
+      };
+      mockDataSource.transaction.mockImplementation(
+        async (fn: (m: unknown) => unknown) => fn(mockManager),
+      );
+
+      await expect(
+        service.assertReassignTargetFitsFor("user-1", "cat-1", null),
+      ).resolves.toBeUndefined();
     });
   });
 

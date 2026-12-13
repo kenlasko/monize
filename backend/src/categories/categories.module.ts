@@ -14,6 +14,7 @@ import { CategoryDetailService } from "./category-detail.service";
 import { CategoriesController } from "./categories.controller";
 import { CategoryGroupsService } from "./category-groups.service";
 import { CategoryGroupsController } from "./category-groups.controller";
+import { CategoryToolPrepService } from "./category-tool-prep.service";
 import { ActionHistoryModule } from "../action-history/action-history.module";
 import { DelegationModule } from "../delegation/delegation.module";
 
@@ -43,8 +44,10 @@ import { DelegationModule } from "../delegation/delegation.module";
     CategoryDetailService,
     JointCategoriesService,
     CategoryGroupsService,
+    // manage_categories' shared previews (assistant and MCP).
+    CategoryToolPrepService,
   ],
   controllers: [CategoriesController, CategoryGroupsController],
-  exports: [CategoriesService, CategoryGroupsService],
+  exports: [CategoriesService, CategoryGroupsService, CategoryToolPrepService],
 })
 export class CategoriesModule {}

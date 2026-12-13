@@ -7,11 +7,10 @@ import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
+import { MultiSelect, type MultiSelectOption } from '@/components/ui/MultiSelect';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SuggestTaxCategoriesDialog } from '@/components/taxes/SuggestTaxCategoriesDialog';
 import { TaxLineCategoryTags, type TaxLineCategoryLink } from '@/components/taxes/TaxLineCategoryTags';
-import type { MultiSelectOption } from '@/components/ui/MultiSelect';
-import { categoriesApi } from '@/lib/categories';
 import { buildCategoryLabelMap } from '@/lib/categoryUtils';
 import { tagsApi } from '@/lib/tags';
 import { buildTagOptions } from '@/lib/tag-options';
@@ -22,6 +21,7 @@ import { taxFormsApi } from '@/lib/tax-forms';
 import type { TaxForm, TaxFormLine } from '@/types/tax-form';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
+import { useLineCategories } from './useLineCategories';
 
 const logger = createLogger('TaxFormsManager');
 
@@ -33,17 +33,25 @@ interface NameRowProps {
   initialName?: string;
   initialNumber?: string | null;
   withNumber?: boolean;
-  onSubmit: (name: string, number: string) => Promise<boolean>;
+  /** Offer the category picker (a line's row); `null` while the categories are not loaded. */
+  categoryOptions?: MultiSelectOption[] | null;
+  initialCategoryIds?: string[];
+  onSubmit: (name: string, number: string, categoryIds: string[]) => Promise<boolean>;
   onCancel?: () => void;
 }
 
-/** A name field (and a number field for a line) with its save button: the create row and the inline edit. */
+/**
+ * A name field (and, for a line, a number field and the categories on the
+ * line) with its save button: the create row and the inline edit.
+ */
 function NameRow({
   label,
   submitLabel,
   initialName = '',
   initialNumber = '',
   withNumber = false,
+  categoryOptions,
+  initialCategoryIds,
   onSubmit,
   onCancel,
 }: NameRowProps) {
@@ -51,6 +59,7 @@ function NameRow({
   const tc = useTranslations('common');
   const [name, setName] = useState(initialName);
   const [number, setNumber] = useState(initialNumber ?? '');
+  const [categoryIds, setCategoryIds] = useState<string[]>(initialCategoryIds ?? []);
   const [busy, setBusy] = useState(false);
   const [invalid, setInvalid] = useState(false);
 
@@ -62,11 +71,12 @@ function NameRow({
     }
     setInvalid(false);
     setBusy(true);
-    const ok = await onSubmit(name.trim(), number.trim());
+    const ok = await onSubmit(name.trim(), number.trim(), categoryIds);
     setBusy(false);
     if (ok && !onCancel) {
       setName('');
       setNumber('');
+      setCategoryIds([]);
     }
   };
 
@@ -93,6 +103,17 @@ function NameRow({
           onChange={(e) => setName(e.target.value)}
         />
       </div>
+      {categoryOptions && (
+        <div className="basis-full order-last">
+          <MultiSelect
+            ariaLabel={t('lineCategoriesLabel')}
+            options={categoryOptions}
+            value={categoryIds}
+            onChange={setCategoryIds}
+            placeholder={t('lineCategoriesPlaceholder')}
+          />
+        </div>
+      )}
       <Button type="submit" isLoading={busy} disabled={busy}>
         {submitLabel}
       </Button>
@@ -121,8 +142,12 @@ export function TaxFormsManager() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showSuggest, setShowSuggest] = useState(false);
-  // The categories on each line and the tags they require there (issue #3021).
-  const [categories, setCategories] = useState<Category[]>([]);
+  const lineCategories = useLineCategories();
+  const { loadCategories } = lineCategories;
+  // The tags each category requires on a line (issue #3021), over the same
+  // categories the line picker reads; a category saved from the panel since
+  // the last load is shown as saved.
+  const [savedCategories, setSavedCategories] = useState<ReadonlyMap<string, Category>>(new Map());
   const [tagOptions, setTagOptions] = useState<MultiSelectOption[]>([]);
   const [openLineKey, setOpenLineKey] = useState<string | null>(null);
 
@@ -130,6 +155,10 @@ export function TaxFormsManager() {
     const run = async () => {
       try {
         setForms(await taxFormsApi.getAll());
+        setSavedCategories(new Map());
+        // The forms still show when the categories fail to load; only the picker is withheld.
+        const categoriesError = await loadCategories();
+        if (categoriesError) setError(categoriesError);
       } catch (e) {
         setError(getErrorMessage(e, t('loadFailed')));
         logger.error(e);
@@ -138,7 +167,7 @@ export function TaxFormsManager() {
       }
     };
     return run();
-  }, [t]);
+  }, [t, loadCategories]);
 
   useEffect(() => {
     load();
@@ -146,12 +175,11 @@ export function TaxFormsManager() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([categoriesApi.getAll(), tagsApi.getAll()])
-      .then(([allCategories, tags]) => {
-        if (cancelled) return;
-        setCategories(allCategories);
+    tagsApi
+      .getAll()
+      .then((tags) => {
         // A requirement, not a tag applied to a transaction: A-Z.
-        setTagOptions(buildTagOptions(tags, {}));
+        if (!cancelled) setTagOptions(buildTagOptions(tags, {}));
       })
       .catch((e) => {
         logger.error(e);
@@ -162,6 +190,10 @@ export function TaxFormsManager() {
     };
   }, [t]);
 
+  const categories = useMemo(
+    () => (lineCategories.categories ?? []).map((c) => savedCategories.get(c.id) ?? c),
+    [lineCategories.categories, savedCategories],
+  );
   const categoryNames = useMemo(() => buildCategoryLabelMap(categories), [categories]);
   /** Every category's links to `lineId` of `formId` (null: the form with no line). */
   const linksOf = (formId: string, lineId: string | null): TaxLineCategoryLink[] =>
@@ -173,9 +205,11 @@ export function TaxFormsManager() {
       )
       .sort((a, b) => a.name.localeCompare(b.name));
   const replaceCategory = (saved: Category) =>
-    setCategories((current) =>
-      current.map((c) => (c.id === saved.id ? { ...c, taxLines: saved.taxLines } : c)),
-    );
+    setSavedCategories((current) => {
+      const base = current.get(saved.id) ?? lineCategories.categories?.find((c) => c.id === saved.id);
+      if (!base) return current;
+      return new Map(current).set(saved.id, { ...base, taxLines: saved.taxLines });
+    });
   const toggleLine = (key: string) => setOpenLineKey((open) => (open === key ? null : key));
   const lineCategoriesPanel = (formId: string, lineId: string | null) =>
     openLineKey === `${formId}|${lineId ?? ''}` && (
@@ -187,11 +221,13 @@ export function TaxFormsManager() {
   const selected = forms.find((f) => f.id === selectedId) ?? null;
 
   /** One write: its failure (a 409 duplicate included) shows inline; the list reloads after a success. */
-  const write = async (action: () => Promise<void>, fallback: string): Promise<boolean> => {
+  const write = async (action: () => Promise<string | null | void>, fallback: string): Promise<boolean> => {
     setError(null);
     try {
-      await action();
+      // A message from the action is a part that did not go through after the main write did.
+      const partial = await action();
       await load();
+      if (partial) setError(partial);
       return true;
     } catch (e) {
       setError(getErrorMessage(e, fallback));
@@ -216,16 +252,29 @@ export function TaxFormsManager() {
     return ok;
   };
 
-  const createLine = (form: TaxForm, name: string, number: string) =>
+  const createLine = (form: TaxForm, name: string, number: string, categoryIds: string[]) =>
     write(async () => {
-      await taxFormsApi.createLine(form.id, { name, lineNumber: number || null });
+      const created = await taxFormsApi.createLine(form.id, { name, lineNumber: number || null });
       toast.success(t('toasts.lineCreated'));
+      return lineCategories.assign(form.id, created.id, categoryIds);
     }, t('toasts.lineCreateFailed'));
 
-  const updateLine = async (form: TaxForm, line: TaxFormLine, name: string, number: string) => {
+  const updateLine = async (
+    form: TaxForm,
+    line: TaxFormLine,
+    name: string,
+    number: string,
+    categoryIds: string[],
+  ) => {
     const ok = await write(async () => {
-      await taxFormsApi.updateLine(form.id, line.id, { name, lineNumber: number || null });
+      const lineNumber = number || null;
+      // A category-only edit leaves the line row alone.
+      if (name !== line.name || lineNumber !== line.lineNumber) {
+        await taxFormsApi.updateLine(form.id, line.id, { name, lineNumber });
+      }
+      const partial = await lineCategories.assign(form.id, line.id, categoryIds);
       toast.success(t('toasts.lineUpdated'));
+      return partial;
     }, t('toasts.lineUpdateFailed'));
     if (ok) setEditingLineId(null);
     return ok;
@@ -356,7 +405,8 @@ export function TaxFormsManager() {
                 withNumber
                 label={t('lineNameLabel')}
                 submitLabel={t('addLine')}
-                onSubmit={(name, number) => createLine(selected, name, number)}
+                categoryOptions={lineCategories.options}
+                onSubmit={(name, number, categoryIds) => createLine(selected, name, number, categoryIds)}
               />
               {formOnlyCount > 0 && (
                 <div className="mt-4 rounded-md border border-gray-200 p-3 dark:border-gray-700">
@@ -385,12 +435,20 @@ export function TaxFormsManager() {
                     <li key={line.id} className="p-3">
                       {editingLineId === line.id ? (
                         <NameRow
+                          // The selection is read once, at mount: a row opened while the
+                          // categories were unavailable starts empty, so it is remounted
+                          // when they arrive rather than saving that empty list over the line's.
+                          key={lineCategories.options ? 'with-categories' : 'without-categories'}
                           withNumber
                           label={t('lineNameLabel')}
                           submitLabel={t('save')}
                           initialName={line.name}
                           initialNumber={line.lineNumber}
-                          onSubmit={(name, number) => updateLine(selected, line, name, number)}
+                          categoryOptions={lineCategories.options}
+                          initialCategoryIds={lineCategories.idsOnLine(line.id)}
+                          onSubmit={(name, number, categoryIds) =>
+                            updateLine(selected, line, name, number, categoryIds)
+                          }
                           onCancel={() => setEditingLineId(null)}
                         />
                       ) : (

@@ -50,6 +50,7 @@ import { TaxFormLinesService } from "../../tax-forms/tax-form-lines.service";
 import { CategoriesService } from "../../categories/categories.service";
 import { UpdateCategoryDto } from "../../categories/dto/update-category.dto";
 import { commitTaxFormRow, taxFormWrites } from "./tax-form-commit";
+import { commitCategoryRow } from "../../categories/category-tool-commit";
 import { tr } from "../../i18n/translate";
 import { isPostCommitFailure } from "../../common/post-commit-failure";
 import { AiActionSigningService } from "./ai-action-signing.service";
@@ -106,6 +107,8 @@ import {
   TaxFormDescriptor,
   UpdateCategoryTaxLinesDescriptor,
   isTaxFormActionType,
+  BatchCategoryRow,
+  CategoryActionType,
 } from "./ai-action.types";
 import {
   updateTransactionCommitArgs,
@@ -179,7 +182,8 @@ export class AiActionsService {
     private readonly jointRegister: JointRegisterService,
     private readonly taxFormsService: TaxFormsService,
     private readonly taxFormLinesService: TaxFormLinesService,
-    // manage_category_tax_lines' confirm (issue #3021).
+    // `manage_categories` and `manage_category_tax_lines` (issue #3021): an
+    // approved category card commits through it.
     @Inject(forwardRef(() => CategoriesService))
     private readonly categoriesService: CategoriesService,
   ) {}
@@ -512,9 +516,37 @@ export class AiActionsService {
           type: descriptor.type,
           id: await this.executeTaxFormRow(userId, descriptor.type, descriptor),
         };
+      case "create_category":
+      case "update_category":
+      case "delete_category":
+        return {
+          type: descriptor.type,
+          id: await this.executeCategoryRow(
+            userId,
+            descriptor.type,
+            descriptor,
+          ),
+        };
       case "update_category_tax_lines":
         return this.executeUpdateCategoryTaxLines(userId, descriptor);
     }
+  }
+
+  /** One category write, singular or a batch row (`commitCategoryRow`). */
+  private executeCategoryRow(
+    userId: string,
+    type: CategoryActionType,
+    row: BatchCategoryRow,
+  ): Promise<string> {
+    return commitCategoryRow(
+      {
+        categories: this.categoriesService,
+        validate: (cls, plain) => this.toValidatedDto(cls, plain),
+      },
+      userId,
+      type,
+      row,
+    );
   }
 
   /**
@@ -980,6 +1012,14 @@ export class AiActionsService {
           userId,
           operation,
           row as BatchTaxFormRow,
+        );
+      case "create_category":
+      case "update_category":
+      case "delete_category":
+        return this.executeCategoryRow(
+          userId,
+          operation,
+          row as BatchCategoryRow,
         );
     }
   }

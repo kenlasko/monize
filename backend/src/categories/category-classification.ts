@@ -407,6 +407,21 @@ export async function resolveCategoryTaxFields(
 }
 
 /**
+ * `fields` as `clearUnfitTaxTreatments` leaves them on a category of `type`:
+ * a treatment the type does not take is cleared with its percentage, and
+ * everything else stays (CT-1, CT-4). What a preview shows for a move or a
+ * type change, by the rule the write's clear applies.
+ */
+export function withoutUnfitTreatment(
+  fields: CategoryTaxFields,
+  type: CategoryType,
+): CategoryTaxFields {
+  return fields.taxTreatment && !taxTreatmentFits(fields.taxTreatment, type)
+    ? { ...fields, taxTreatment: null, taxPercentage: null }
+    : fields;
+}
+
+/**
  * The request's links, each one that does not say which tags it requires
  * (`requiredTagIds` absent) given the tags the stored link of the same form,
  * line and copy requires: a client that does not know about required tags

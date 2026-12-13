@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { EntityManager, In } from "typeorm";
 import { tr } from "../i18n/translate";
 import { returnedRows } from "../common/db/query-result";
@@ -16,8 +12,6 @@ import {
   distinctTaxLines,
   firstDuplicateTaxLine,
   normalizeTagIds,
-  normalizeTaxLines,
-  sameTaxLines,
 } from "./category-tax-line.types";
 
 /**
@@ -59,37 +53,6 @@ export async function loadCategoryTaxLines(
     byCategory.set(row.categoryId, list);
   }
   return byCategory;
-}
-
-/**
- * Refuse (409), before any write, when `categoryId`'s tax form lines are no
- * longer `expected`: the list a confirmation card read and replaced (issue
- * #3021). The category row is locked first, the lock every replace takes,
- * so a concurrent replace either committed before this read or waits for
- * the caller's commit.
- */
-export async function assertTaxLinesUnchanged(
-  m: EntityManager,
-  userId: string,
-  categoryId: string,
-  expected: readonly CategoryTaxLineRef[],
-): Promise<void> {
-  await m.query(
-    `SELECT id FROM categories
-      WHERE user_id = $1 AND id = ANY($2::uuid[])
-        FOR UPDATE`,
-    [userId, [categoryId]],
-  );
-  const stored =
-    (await loadCategoryTaxLines(m, userId, [categoryId])).get(categoryId) ?? [];
-  if (!sameTaxLines(stored, normalizeTaxLines(expected))) {
-    throw new ConflictException(
-      tr(
-        "errors.categories.taxLinesChanged",
-        "This category's tax form lines changed after the confirmation was shown; nothing was changed. Ask again to see them as they are now.",
-      ),
-    );
-  }
 }
 
 /** Each category with its `taxLines` (an empty list for one with none). */

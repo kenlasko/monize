@@ -398,15 +398,26 @@
     "taxFormLineNeedsForm": "税務フォームの行にはその税務フォームが必要です",
     "taxFormLineMismatch": "税務フォームの行{{ id }}は、このカテゴリの税務フォームに属していません",
     "taxLineDuplicate": "同じ税務フォームの行と写しが2回指定されています",
-    "unknownName": "不明なカテゴリ: {{ name }}.{{ suggestion }}",
-    "ambiguousName": "「{{ name }}」は複数のカテゴリに一致します: {{ candidates }}。「Parent: Child」の形式で指定してください。",
-    "taxLineAlreadyOn": "{{ category }} はすでに {{ line }} にあります。",
-    "taxLineNotOn": "{{ category }} は {{ line }} にありません。",
+    "reassignToSelf": "カテゴリのレコードを、削除中のそのカテゴリ自体に再割り当てすることはできません",
+    "taxLinesChanged": "この変更の準備後に「{{ name }}」の税務フォームの行が変更されました。現在の状態を確認するには、もう一度依頼してください。",
+    "repeatedInBatch": "このリクエストの別の項目がすでにこのカテゴリを指定しています。",
+    "noChange": "カテゴリ「{{ name }}」はすでにこれらの値です。異なる変更を指定してください。",
+    "nameRequired": "カテゴリには名前が必要です。",
+    "nameTooLong": "カテゴリ名は最大 {{ max }} 文字です。",
+    "invalidColor": "「{{ color }}」は色ではありません。#RRGGBB（例: #FF5733）で指定してください。",
+    "unknownName": "「{{ name }}」という名前のカテゴリはありません。{{ suggestion }}",
+    "nameAmbiguous": "「{{ name }}」は複数のカテゴリに一致します: {{ list }}。「Parent: Child」の形式で完全な名前を使用してください。",
+    "nameTaken": "「{{ name }}」という名前の最上位カテゴリはすでに存在します。",
+    "nameTakenUnderParent": "{{ parent }} には「{{ name }}」という名前のサブカテゴリがすでにあります。",
+    "taxLineNotOnCategory": "「{{ name }}」は {{ line }} に報告されていません。",
+    "taxLineAlreadyOnCategory": "「{{ name }}」はすでに {{ line }} に報告されています。",
+    "tooManyTaxLines": "1 つのカテゴリを報告できる税務フォームの行は最大 {{ max }} 行です。",
+    "deleteNeedsReassign": "「{{ name }}」は {{ count }} 件のレコードで使用されています。reassignTo（別のカテゴリ、または「Uncategorized」）を指定して移動してから削除してください。",
+    "deleteUsedBeyondReassign": "「{{ name }}」は、再割り当てでは移動されない {{ count }} 件のレコード（予算、ルール、保存済みレポートなど）でまだ使用されています。先にそれらを削除してください。",
+    "nameHasSeparator": "カテゴリ名に「:」は使用できません。「{{ name }}」を別のカテゴリの下に置くには、新しい名前のみを指定し、親カテゴリを parent に指定してください。",
     "taxLineNoChange": "{{ line }} の {{ category }} はすでにこの値です。異なる newCopy または requiredTags を指定してください。",
-    "taxLinesLimit": "1 つのカテゴリを含められる税務フォームの行は最大 {{ max }} 件です。",
     "taxLineTagsLimit": "1 つの税務フォームの行に必要とできるタグは最大 {{ max }} 件です。",
-    "taxFormCopyTooLong": "税務フォームの写しは最大 {{ max }} 文字です。",
-    "taxLinesChanged": "確認の表示後にこのカテゴリの税務フォームの行が変更されたため、何も変更されませんでした。現在の状態を確認するには、もう一度依頼してください。"
+    "taxFormCopyTooLong": "税務フォームの写しは最大 {{ max }} 文字です。"
   },
   "taxForms": {
     "notFound": "税務フォーム{{ id }}が見つかりません",
@@ -429,7 +440,8 @@
     "notFound": "カテゴリグループ{{ id }}が見つかりません",
     "inReports": "{{ count }} 件の保存済みカスタムレポートがこのグループで絞り込んでいます。フィルターから外すには clearReferences=true を指定して削除してください",
     "nameConflict": "「{{ name }}」というカテゴリグループは既に存在します",
-    "unknownName": "「{{ name }}」というカテゴリグループはありません。list_categories が返すグループ名、または「No group」を使用してください"
+    "unknownName": "「{{ name }}」というカテゴリグループはありません。list_categories が返すグループ名、または「No group」を使用してください",
+    "unknownToolName": "「{{ name }}」という名前のカテゴリグループはありません。{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "略称「{{ abbreviation }}」は、別の支払先またはカテゴリですでに使用されています",

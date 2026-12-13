@@ -398,15 +398,26 @@
     "taxFormLineNeedsForm": "Eine Steuerformularzeile benötigt ihr Steuerformular",
     "taxFormLineMismatch": "Steuerformularzeile {{ id }} gehört nicht zum Steuerformular der Kategorie",
     "taxLineDuplicate": "Dieselbe Steuerformularzeile mit derselben Kopie ist doppelt aufgeführt",
-    "unknownName": "Unbekannte Kategorie: {{ name }}.{{ suggestion }}",
-    "ambiguousName": "„{{ name }}“ passt zu mehr als einer Kategorie: {{ candidates }}. Geben Sie sie als „Übergeordnet: Untergeordnet“ an.",
-    "taxLineAlreadyOn": "{{ category }} steht bereits auf {{ line }}.",
-    "taxLineNotOn": "{{ category }} steht nicht auf {{ line }}.",
+    "reassignToSelf": "Die Datensätze einer Kategorie können nicht der Kategorie zugewiesen werden, die gelöscht wird",
+    "taxLinesChanged": "Die Steuerformularzeilen von „{{ name }}“ haben sich geändert, nachdem diese Änderung vorbereitet wurde. Fragen Sie erneut, um den aktuellen Stand zu sehen.",
+    "repeatedInBatch": "Ein anderes Element dieser Anfrage nennt bereits diese Kategorie.",
+    "noChange": "Die Kategorie „{{ name }}“ hat bereits diese Werte: Geben Sie eine abweichende Änderung an.",
+    "nameRequired": "Eine Kategorie braucht einen Namen.",
+    "nameTooLong": "Ein Kategoriename hat höchstens {{ max }} Zeichen.",
+    "invalidColor": "\"{{ color }}\" ist keine Farbe: Verwenden Sie #RRGGBB, zum Beispiel #FF5733.",
+    "unknownName": "Sie haben keine Kategorie namens „{{ name }}“.{{ suggestion }}",
+    "nameAmbiguous": "„{{ name }}“ passt auf mehrere Ihrer Kategorien: {{ list }}. Verwenden Sie den vollständigen Namen, als „Parent: Child“.",
+    "nameTaken": "Eine Kategorie der obersten Ebene namens „{{ name }}“ existiert bereits.",
+    "nameTakenUnderParent": "{{ parent }} hat bereits eine Unterkategorie namens „{{ name }}“.",
+    "taxLineNotOnCategory": "„{{ name }}“ wird nicht in {{ line }} ausgewiesen.",
+    "taxLineAlreadyOnCategory": "„{{ name }}“ wird bereits in {{ line }} ausgewiesen.",
+    "tooManyTaxLines": "Eine Kategorie wird in höchstens {{ max }} Steuerformularzeilen ausgewiesen.",
+    "deleteNeedsReassign": "„{{ name }}“ wird von Datensätzen verwendet (Anzahl: {{ count }}). Geben Sie reassignTo an (eine andere Kategorie oder „Uncategorized“), um sie zu verschieben, und löschen Sie dann.",
+    "deleteUsedBeyondReassign": "„{{ name }}“ wird noch von Datensätzen verwendet, die eine Neuzuweisung nicht verschiebt (Anzahl: {{ count }}), etwa einem Budget, einer Regel oder einem gespeicherten Bericht. Entfernen Sie diese zuerst.",
+    "nameHasSeparator": "Ein Kategoriename darf kein „:“ enthalten. Um „{{ name }}“ unter eine andere Kategorie zu stellen, geben Sie nur den neuen Namen und die übergeordnete Kategorie in parent an.",
     "taxLineNoChange": "{{ category }} auf {{ line }} hat bereits diese Werte: Geben Sie ein newCopy oder requiredTags an, die sich unterscheiden.",
-    "taxLinesLimit": "Eine Kategorie steht auf höchstens {{ max }} Steuerformularzeilen.",
     "taxLineTagsLimit": "Eine Steuerformularzeile verlangt höchstens {{ max }} Tags.",
-    "taxFormCopyTooLong": "Eine Steuerformularkopie hat höchstens {{ max }} Zeichen.",
-    "taxLinesChanged": "Die Steuerformularzeilen dieser Kategorie haben sich geändert, nachdem die Bestätigung angezeigt wurde; es wurde nichts geändert. Fragen Sie erneut, um sie im aktuellen Stand zu sehen."
+    "taxFormCopyTooLong": "Eine Steuerformularkopie hat höchstens {{ max }} Zeichen."
   },
   "taxForms": {
     "notFound": "Steuerformular {{ id }} nicht gefunden",
@@ -429,7 +440,8 @@
     "notFound": "Kategoriegruppe {{ id }} nicht gefunden",
     "inReports": "{{ count }} gespeicherte benutzerdefinierte Berichte filtern nach dieser Gruppe; mit clearReferences=true löschen, um sie aus ihren Filtern zu entfernen",
     "nameConflict": "Eine Kategoriegruppe namens „{{ name }}“ existiert bereits",
-    "unknownName": "Keine Kategoriegruppe namens „{{ name }}“. Verwenden Sie einen von list_categories zurückgegebenen Gruppennamen oder „No group“."
+    "unknownName": "Keine Kategoriegruppe namens „{{ name }}“. Verwenden Sie einen von list_categories zurückgegebenen Gruppennamen oder „No group“.",
+    "unknownToolName": "Sie haben keine Kategoriegruppe namens „{{ name }}“.{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "Die Abkürzung „{{ abbreviation }}“ wird bereits von einem anderen Zahlungsempfänger oder einer anderen Kategorie verwendet",

@@ -100,6 +100,7 @@ export const DELEGATE_DENIED_AI_TOOLS: readonly string[] = [
   "manage_transactions",
   "manage_payees",
   "manage_tags",
+  "manage_categories",
   // Prepares a confirm card for a write (its `list` is folded into the tool).
   "manage_tax_forms",
   "manage_category_tax_lines",

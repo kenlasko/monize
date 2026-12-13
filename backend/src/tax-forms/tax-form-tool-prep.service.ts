@@ -1,13 +1,7 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { tr } from "../i18n/translate";
 import { withScopedDb } from "../common/db/scoped-db";
-import { sanitizeHtmlString } from "../common/decorators/sanitize-html.decorator";
-import { didYouMean } from "../common/name-suggestions.util";
 import { BulkCreateSkip, bulkSkipReason } from "../common/bulk-create.types";
 import type {
   AiActionPreviewRow,
@@ -17,6 +11,13 @@ import { TaxForm } from "./entities/tax-form.entity";
 import { TaxFormLine } from "./entities/tax-form-line.entity";
 import { TaxFormsService } from "./tax-forms.service";
 import { taxFormLineConflict, taxFormNameConflict } from "./tax-form-errors";
+import {
+  cleanTaxFormText,
+  findTaxFormByName,
+  resolveTaxFormByName,
+  resolveTaxFormLine,
+  taxFormLinesOf,
+} from "./tax-form-name-resolution";
 import { TAX_FORM_NAME_MAX } from "./tax-form-limits";
 import {
   CreateTaxFormLinePreview,
@@ -62,9 +63,7 @@ export interface PrepareTaxFormsResult {
 }
 
 /** Text as the REST DTOs store it: angle brackets stripped, trimmed. */
-function clean(raw: string): string {
-  return sanitizeHtmlString(raw).trim();
-}
+const clean = cleanTaxFormText;
 
 /** undefined: not given; null: cleared (an empty string); else the text. */
 function cleanOptional(raw: string | undefined): string | null | undefined {
@@ -134,7 +133,7 @@ export class TaxFormToolPrepService {
         }
         return this.deleteForm(m, userId, row);
       }
-      const form = await this.resolveForm(m, userId, row.form);
+      const form = await resolveTaxFormByName(m, userId, row.form);
       if (operation === "create") return this.createLine(m, form, row);
       if (operation === "update") {
         return this.updateLine(m, form, row, freed);
@@ -203,7 +202,8 @@ export class TaxFormToolPrepService {
     row: ManageTaxFormRow,
   ): Promise<CreateTaxFormPreview> {
     const name = this.cleanName(row.form);
-    if (await this.findForm(m, userId, name)) throw taxFormNameConflict(name);
+    if (await findTaxFormByName(m, userId, name))
+      throw taxFormNameConflict(name);
     const seen = new Set<string>();
     const lines = (row.lines ?? []).map((input) => {
       const line = {
@@ -230,7 +230,7 @@ export class TaxFormToolPrepService {
     row: ManageTaxFormRow,
     freed: ReadonlySet<string>,
   ): Promise<UpdateTaxFormPreview> {
-    const form = await this.resolveForm(m, userId, row.form);
+    const form = await resolveTaxFormByName(m, userId, row.form);
     const preview: UpdateTaxFormPreview = {
       type: "update_tax_form",
       taxFormId: form.id,
@@ -239,7 +239,7 @@ export class TaxFormToolPrepService {
     if (row.newName !== undefined) {
       const name = this.cleanName(row.newName);
       if (name !== form.name) {
-        const other = await this.findForm(m, userId, name);
+        const other = await findTaxFormByName(m, userId, name);
         if (other && other.id !== form.id && !freed.has(other.id)) {
           throw taxFormNameConflict(name);
         }
@@ -275,7 +275,7 @@ export class TaxFormToolPrepService {
     userId: string,
     row: ManageTaxFormRow,
   ): Promise<DeleteTaxFormPreview> {
-    const form = await this.resolveForm(m, userId, row.form);
+    const form = await resolveTaxFormByName(m, userId, row.form);
     const lineCount = await m
       .getRepository(TaxFormLine)
       .count({ where: { userId, taxFormId: form.id } });
@@ -300,7 +300,7 @@ export class TaxFormToolPrepService {
   ): Promise<CreateTaxFormLinePreview> {
     const name = this.cleanName(row.line ?? "");
     const lineNumber = cleanOptional(row.lineNumber) ?? null;
-    const lines = await this.linesOf(m, form);
+    const lines = await taxFormLinesOf(m, form);
     if (
       lines.some(
         (l) => lineKey(l.name, l.lineNumber) === lineKey(name, lineNumber),
@@ -323,8 +323,8 @@ export class TaxFormToolPrepService {
     row: ManageTaxFormRow,
     freed: ReadonlySet<string>,
   ): Promise<UpdateTaxFormLinePreview> {
-    const lines = await this.linesOf(m, form);
-    const line = this.resolveLine(form, lines, row.line ?? "");
+    const lines = await taxFormLinesOf(m, form);
+    const line = resolveTaxFormLine(form, lines, row.line ?? "");
     const preview: UpdateTaxFormLinePreview = {
       type: "update_tax_form_line",
       taxFormId: form.id,
@@ -373,9 +373,9 @@ export class TaxFormToolPrepService {
     form: TaxForm,
     row: ManageTaxFormRow,
   ): Promise<DeleteTaxFormLinePreview> {
-    const line = this.resolveLine(
+    const line = resolveTaxFormLine(
       form,
-      await this.linesOf(m, form),
+      await taxFormLinesOf(m, form),
       row.line ?? "",
     );
     return {
@@ -452,97 +452,6 @@ export class TaxFormToolPrepService {
       case "delete_tax_form_line":
         return [`lineId:${preview.lineId}`];
     }
-  }
-
-  private findForm(
-    m: EntityManager,
-    userId: string,
-    name: string,
-  ): Promise<TaxForm | null> {
-    return m
-      .getRepository(TaxForm)
-      .createQueryBuilder("f")
-      .where("f.userId = :userId", { userId })
-      .andWhere("LOWER(f.name) = LOWER(:name)", { name })
-      .getOne();
-  }
-
-  /**
-   * The user's form of this name (ignoring case), or a refusal naming the
-   * closest. Also `manage_category_tax_lines`' form lookup.
-   */
-  async resolveForm(
-    m: EntityManager,
-    userId: string,
-    raw: string,
-  ): Promise<TaxForm> {
-    // Matched as names are stored (markup stripped), so a name created from
-    // this same text is found by it.
-    const name = clean(raw);
-    const form = name ? await this.findForm(m, userId, name) : null;
-    if (form) return form;
-    const all = (
-      await m.getRepository(TaxForm).find({ where: { userId } })
-    ).map((f) => f.name);
-    const suggestion = didYouMean(name, all);
-    throw new NotFoundException(
-      tr(
-        "errors.taxForms.unknownName",
-        `Unknown tax form: ${name}.${suggestion}`,
-        {
-          name,
-          suggestion,
-        },
-      ),
-    );
-  }
-
-  linesOf(m: EntityManager, form: TaxForm): Promise<TaxFormLine[]> {
-    return m
-      .getRepository(TaxFormLine)
-      .find({ where: { userId: form.userId, taxFormId: form.id } });
-  }
-
-  /**
-   * The form's line named by its name, its number or "number name" (ignoring
-   * case). Text matching more than one line is refused with each of them, so a
-   * guess never picks one: "number name" tells them apart, since a form's lines
-   * are unique on the two together. Also `manage_category_tax_lines`' line
-   * lookup.
-   */
-  resolveLine(form: TaxForm, lines: TaxFormLine[], raw: string): TaxFormLine {
-    const typed = clean(raw);
-    const text = typed.toLowerCase();
-    const label = (l: TaxFormLine) => taxLineLabel(l.lineNumber, l.name);
-    const matches = text
-      ? lines.filter(
-          (l) =>
-            l.name.toLowerCase() === text ||
-            (l.lineNumber ?? "").toLowerCase() === text ||
-            label(l).toLowerCase() === text,
-        )
-      : [];
-    const exact = matches.filter((l) => label(l).toLowerCase() === text);
-    if (matches.length === 1) return matches[0];
-    if (exact.length === 1) return exact[0];
-    if (matches.length > 1) {
-      const candidates = matches.map(label).join(", ");
-      throw new BadRequestException(
-        tr(
-          "errors.taxForms.lineAmbiguous",
-          `"${typed}" matches more than one line of ${form.name}: ${candidates}. Name the line as "number name".`,
-          { line: typed, form: form.name, candidates },
-        ),
-      );
-    }
-    const suggestion = didYouMean(typed, lines.map(label));
-    throw new NotFoundException(
-      tr(
-        "errors.taxForms.unknownLine",
-        `${form.name} has no line "${typed}".${suggestion}`,
-        { line: typed, form: form.name, suggestion },
-      ),
-    );
   }
 
   private async countCategories(

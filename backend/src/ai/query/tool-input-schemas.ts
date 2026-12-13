@@ -53,6 +53,7 @@ import {
 } from "../../tags/tag-llm-shape";
 import { MAX_RULE_ACTIONS } from "../../transaction-rules/rule-validation";
 import { manageTaxFormsSchema } from "./tax-form-tool-schema";
+import { manageCategoriesSchema } from "./category-tool-schema";
 import { manageCategoryTaxLinesSchema } from "./category-tax-line-tool-schema";
 import {
   MAX_RULE_RUN_ACCOUNTS,
@@ -1379,6 +1380,7 @@ export const toolInputSchemas: Record<string, z.ZodSchema> = {
   list_tags: listTagsSchema,
   manage_tags: manageTagsSchema,
   manage_tax_forms: manageTaxFormsSchema,
+  manage_categories: manageCategoriesSchema,
   manage_category_tax_lines: manageCategoryTaxLinesSchema,
 };
 

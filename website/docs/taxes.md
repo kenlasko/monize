@@ -29,11 +29,15 @@ The page has two panes. **Forms** lists your forms; click a form's name to selec
 |----|---------|
 | Add a form | Type a name under **Forms** and click **Add form**. Names are unique, ignoring case |
 | Rename a form | Click **Rename**, change the name and click **Save** |
-| Add a line | Select a form, enter the line's number (optional) and name, and click **Add line**. A form cannot have the same number and name twice |
-| Edit a line | Click **Edit** on the line, change its number or name and click **Save** |
+| Add a line | Select a form, enter the line's number (optional) and name, optionally tick the categories it reports in **Categories**, and click **Add line**. A form cannot have the same number and name twice |
+| Edit a line | Click **Edit** on the line, change its number or name, or tick and untick the categories on it under **Categories on this line**, and click **Save** |
 | Delete a form or line | Click **Delete** and confirm. Deleting a form deletes its lines |
 
-Click the category count on a line to see the categories on it. Each has an **Only when tagged** picker: pick one or more tags and the category counts on that line only for transactions, or split lines, carrying one of them; leave it on **Any transaction** to count them all. A change saves as soon as you make it, and it is the same setting as the row in the category's own Tax section. Categories on a form with no line are listed under **On the form, no line**.
+![The Tax forms & lines page with the RRSP deduction line open for editing and its Categories list open, narrowed to the Transfers categories, with Transfers: RRSP Contributions ticked](images/taxes-line-categories.png)
+
+Assigning categories to a line here does the same as adding the line in each category's Tax section: a category you tick gets the line added to its other forms and lines, and is switched on for tax reports if it was not. A category you untick loses the line, every copy of it included, and keeps everything else. A category can be on at most 20 lines; one that already is is not changed, and the page names it. Each changed category can be undone like any other category edit.
+
+Click the category count on a line to see the categories on it and the tags each requires there. Each has an **Only when tagged** picker: pick one or more tags and the category counts on that line only for transactions, or split lines, carrying one of them; leave it on **Any transaction** to count them all. A change saves as soon as you make it, and it is the same setting as the row in the category's own Tax section. Categories on a form with no line are listed under **On the form, no line**.
 
 If categories use the form or line you delete, the confirmation says how many. Confirming removes that form, or that line, from those categories; they keep their other forms and lines and everything else about their tax settings.
 

@@ -716,6 +716,50 @@ describe("needsHumanAnswer", () => {
       ],
       true,
     ],
+    // Copying a category's tax settings rewrites every subcategory (#3015).
+    [
+      "a category edit copying its tax settings to the subcategories",
+      [
+        item({
+          type: "update_category",
+          categoryId: "c1",
+          applyTaxToDescendants: true,
+        }),
+      ],
+      true,
+    ],
+    [
+      "a one-row batch of category edits copying tax settings down",
+      [
+        item({
+          type: "batch_actions",
+          operation: "update_category",
+          rows: [{ categoryId: "c1", applyTaxToDescendants: true }],
+        }),
+      ],
+      true,
+    ],
+    [
+      "a category move, which re-types its subcategories",
+      [item({ type: "update_category", categoryId: "c1", parentId: null })],
+      true,
+    ],
+    [
+      "a one-row batch of category type changes",
+      [
+        item({
+          type: "batch_actions",
+          operation: "update_category",
+          rows: [{ categoryId: "c1", categoryType: "income" }],
+        }),
+      ],
+      true,
+    ],
+    [
+      "a single category edit",
+      [item({ type: "update_category", categoryId: "c1", color: "#000000" })],
+      false,
+    ],
     [
       "a one-row batch of payee edits with no backfill",
       [

@@ -29,3 +29,4 @@ touches:
 - `investment-void-classification.guard` flags any new `FROM investment_transactions`. Put an "includes VOID" comment beside a lookup by id.
 - Specs that run `getTaxSummary` need a `Tag` repository mock, because `loadTaxReference` reads tag names.
 - Locally, `backup-restore*` and the budget alert spec fail outside `TZ=UTC`. CI runs in UTC.
+- After merging #3015/#3017: `manage_categories` also adds and removes tax lines. It adds them with `requiredTagIds: []` and keeps stored links as read. Required tags stay `manage_category_tax_lines`' job. The refusals reuse `manage_categories`' error keys (`unknownName`, `nameAmbiguous`, `taxLineAlreadyOnCategory`, `taxLineNotOnCategory`, `tooManyTaxLines`, `taxLinesChanged`). `CategoriesService.update`'s `expectedTaxLines` check lives in `updateUnderLock`. `confirmAction.categoryTaxLineCopy` is main's string, so the card label is `categoryTaxLineCopyLabel`.

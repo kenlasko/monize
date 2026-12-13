@@ -398,15 +398,26 @@
     "taxFormLineNeedsForm": "Pozycja formularza podatkowego wymaga formularza podatkowego",
     "taxFormLineMismatch": "Pozycja formularza podatkowego {{ id }} nie należy do formularza podatkowego kategorii",
     "taxLineDuplicate": "Ta sama pozycja formularza podatkowego i egzemplarz występują dwa razy",
-    "unknownName": "Nieznana kategoria: {{ name }}.{{ suggestion }}",
-    "ambiguousName": "\"{{ name }}\" pasuje do więcej niż jednej kategorii: {{ candidates }}. Podaj ją jako \"Nadrzędna: Podrzędna\".",
-    "taxLineAlreadyOn": "{{ category }} jest już w pozycji {{ line }}.",
-    "taxLineNotOn": "{{ category }} nie jest w pozycji {{ line }}.",
+    "reassignToSelf": "Nie można przypisać rekordów kategorii do kategorii, która jest usuwana",
+    "taxLinesChanged": "Pozycje formularza podatkowego kategorii „{{ name }}” zmieniły się po przygotowaniu tej zmiany. Zapytaj ponownie, aby zobaczyć ich obecny stan.",
+    "repeatedInBatch": "Inny element tego żądania wskazuje już tę kategorię.",
+    "noChange": "Kategoria „{{ name }}” ma już te wartości: podaj inną zmianę.",
+    "nameRequired": "Kategoria musi mieć nazwę.",
+    "nameTooLong": "Nazwa kategorii ma najwyżej {{ max }} znaków.",
+    "invalidColor": "„{{ color }}” nie jest kolorem: użyj #RRGGBB, na przykład #FF5733.",
+    "unknownName": "Nie masz kategorii o nazwie „{{ name }}”.{{ suggestion }}",
+    "nameAmbiguous": "„{{ name }}” pasuje do kilku Twoich kategorii: {{ list }}. Użyj pełnej nazwy w postaci „Parent: Child”.",
+    "nameTaken": "Kategoria najwyższego poziomu o nazwie „{{ name }}” już istnieje.",
+    "nameTakenUnderParent": "{{ parent }} ma już podkategorię o nazwie „{{ name }}”.",
+    "taxLineNotOnCategory": "Kategoria „{{ name }}” nie jest wykazywana w pozycji {{ line }}.",
+    "taxLineAlreadyOnCategory": "Kategoria „{{ name }}” jest już wykazywana w pozycji {{ line }}.",
+    "tooManyTaxLines": "Kategoria może być wykazywana najwyżej w tylu pozycjach formularza podatkowego: {{ max }}.",
+    "deleteNeedsReassign": "Kategoria „{{ name }}” jest używana w rekordach (liczba: {{ count }}). Podaj reassignTo (inną kategorię lub „Uncategorized”), aby je przenieść, a następnie usuń kategorię.",
+    "deleteUsedBeyondReassign": "Kategoria „{{ name }}” jest nadal używana w rekordach, których ponowne przypisanie nie przenosi (liczba: {{ count }}), takich jak budżet, reguła lub zapisany raport. Najpierw je usuń.",
+    "nameHasSeparator": "Nazwa kategorii nie może zawierać „:”. Aby umieścić „{{ name }}” pod inną kategorią, podaj samą nową nazwę, a kategorię nadrzędną w parent.",
     "taxLineNoChange": "{{ category }} w pozycji {{ line }} ma już te wartości: podaj newCopy lub requiredTags, które się różnią.",
-    "taxLinesLimit": "Kategoria może być w najwyżej {{ max }} pozycjach formularzy podatkowych.",
     "taxLineTagsLimit": "Pozycja formularza podatkowego wymaga najwyżej {{ max }} tagów.",
-    "taxFormCopyTooLong": "Kopia formularza podatkowego ma najwyżej {{ max }} znaków.",
-    "taxLinesChanged": "Pozycje formularzy podatkowych tej kategorii zmieniły się po wyświetleniu potwierdzenia; niczego nie zmieniono. Zapytaj ponownie, aby zobaczyć ich obecny stan."
+    "taxFormCopyTooLong": "Kopia formularza podatkowego ma najwyżej {{ max }} znaków."
   },
   "taxForms": {
     "notFound": "Nie znaleziono formularza podatkowego {{ id }}",
@@ -429,7 +440,8 @@
     "notFound": "Nie znaleziono grupy kategorii {{ id }}",
     "inReports": "Zapisane raporty niestandardowe filtrujące według tej grupy: {{ count }}; usuń z clearReferences=true, aby usunąć ją z ich filtrów",
     "nameConflict": "Grupa kategorii o nazwie \"{{ name }}\" już istnieje",
-    "unknownName": "Brak grupy kategorii o nazwie \"{{ name }}\". Użyj nazwy grupy zwróconej przez list_categories lub \"No group\"."
+    "unknownName": "Brak grupy kategorii o nazwie \"{{ name }}\". Użyj nazwy grupy zwróconej przez list_categories lub \"No group\".",
+    "unknownToolName": "Nie masz grupy kategorii o nazwie „{{ name }}”.{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "Skrót „{{ abbreviation }}” jest już używany przez innego odbiorcę lub inną kategorię",

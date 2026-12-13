@@ -122,6 +122,11 @@ import {
   TagToolPrepService,
 } from "../../tags/tag-tool-prep.service";
 import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
+import { CategoryToolPrepService } from "../../categories/category-tool-prep.service";
+import type {
+  ManageCategoryOperation,
+  ManageCategoryRow,
+} from "../../categories/category-tool.types";
 import { CategoryTaxLineToolPrepService } from "../../tax-forms/category-tax-line-tool-prep.service";
 import type { ManageCategoryTaxLinesInput } from "./category-tax-line-tool-schema";
 import type {
@@ -394,6 +399,9 @@ export class ToolExecutorService {
     // `manage_category_tax_lines` (issue #3021).
     private readonly categoryTaxLinePrep: CategoryTaxLineToolPrepService,
     private readonly dataSource: DataSource,
+    // `manage_categories`. CategoriesModule is reached through a forwardRef.
+    @Inject(forwardRef(() => CategoryToolPrepService))
+    private readonly categoryPrep: CategoryToolPrepService,
   ) {}
 
   /**
@@ -534,6 +542,9 @@ export class ToolExecutorService {
           break;
         case "manage_tax_forms":
           result = await this.manageTaxForms(userId, validatedInput);
+          break;
+        case "manage_categories":
+          result = await this.manageCategories(userId, validatedInput);
           break;
         case "manage_category_tax_lines":
           result = await this.manageCategoryTaxLines(userId, validatedInput);
@@ -3685,6 +3696,91 @@ export class ToolExecutorService {
     return {
       data: PENDING_ACTION_TOOL_RESULT,
       summary: `Prepared to ${verb} ${prep.okPreviews.length} ${what}s on one card${skippedNote}. Awaiting user confirmation.`,
+      sources: [],
+      pendingAction,
+    };
+  }
+
+  /**
+   * `manage_categories`: previews through `CategoryToolPrepService` (the MCP
+   * tool's door) and proposes cards, one per item or one for a batch, as
+   * `manage_tags` does. Nothing is written until the user approves.
+   */
+  private async manageCategories(
+    userId: string,
+    input: Record<string, unknown>,
+  ): Promise<ToolResult> {
+    const operation = input.operation as ManageCategoryOperation;
+    const items = (input.items as ManageCategoryRow[]) ?? [];
+    const verb = { create: "create", update: "edit", delete: "delete" }[
+      operation
+    ];
+    if (items.length === 1) {
+      try {
+        const preview = await this.categoryPrep.prepareOne(
+          userId,
+          operation,
+          items[0],
+        );
+        const pendingAction = this.actionBuilder.buildCategoryAction(
+          userId,
+          preview,
+        );
+        const p = pendingAction.preview;
+        const renamed = p.previousName
+          ? ` "${p.previousName}" (renaming it to "${p.name}")`
+          : ` "${p.name}"`;
+        const moved =
+          p.categoryUsageCount !== undefined && p.categoryUsageCount > 0
+            ? `; ${p.categoryUsageCount} record(s) move to ${p.categoryReassignTo ?? "Uncategorized"}`
+            : "";
+        return {
+          data: PENDING_ACTION_TOOL_RESULT,
+          summary: `Prepared to ${verb} the category${renamed}${moved}. Awaiting user confirmation.`,
+          sources: [],
+          pendingAction,
+        };
+      } catch (err) {
+        return this.toolErrorFromException(
+          err,
+          "Could not prepare the category change.",
+        );
+      }
+    }
+
+    const prep = await this.categoryPrep.prepareMany(userId, operation, items);
+    if (prep.okPreviews.length === 0) {
+      return this.toolError(
+        `None of the category changes could be prepared.${describeSkippedRows(prep.skipped, items.length)}`,
+      );
+    }
+    const skippedNote = prep.skipped.length
+      ? ` (${prep.skipped.length} skipped)${describeSkippedRows(prep.skipped, items.length)}`
+      : "";
+    const mode = resolveApprovalMode(
+      input.approvalMode as "bulk" | "individual" | undefined,
+      items.length,
+    );
+    if (mode === "individual") {
+      const pendingActions = prep.okPreviews.map((p) =>
+        this.actionBuilder.buildCategoryAction(userId, p),
+      );
+      return {
+        data: PENDING_ACTION_TOOL_RESULT,
+        summary: `Prepared ${pendingActions.length} category card${pendingActions.length === 1 ? "" : "s"} to ${verb}${skippedNote}. Awaiting user confirmation.`,
+        sources: [],
+        pendingActions,
+      };
+    }
+    const pendingAction = this.actionBuilder.buildBatchActions(
+      userId,
+      prep.okPreviews[0].type,
+      prep.okRows,
+      prep.previewRows,
+    );
+    return {
+      data: PENDING_ACTION_TOOL_RESULT,
+      summary: `Prepared to ${verb} ${prep.okPreviews.length} categories on one card${skippedNote}. Awaiting user confirmation.`,
       sources: [],
       pendingAction,
     };

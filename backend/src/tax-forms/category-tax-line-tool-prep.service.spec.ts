@@ -1,12 +1,39 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { CategoryTaxLineToolPrepService } from "./category-tax-line-tool-prep.service";
-import { TaxFormToolPrepService } from "./tax-form-tool-prep.service";
 import { TaxForm } from "./entities/tax-form.entity";
 import { TaxFormLine } from "./entities/tax-form-line.entity";
 import { Category } from "../categories/entities/category.entity";
 import { CategoryTaxLine } from "../categories/entities/category-tax-line.entity";
 import { Tag } from "../tags/entities/tag.entity";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
+
+const mockT1 = { id: "form-t1", userId: "user-1", name: "T1 General" };
+const mockMedical = {
+  id: "line-med",
+  userId: "user-1",
+  taxFormId: "form-t1",
+  lineNumber: "33099",
+  name: "Medical expenses",
+};
+
+// The form and line lookups are `manage_tax_forms`' own, tested there.
+jest.mock("./tax-form-name-resolution", () => ({
+  resolveTaxFormByName: jest.fn(
+    async (_m: unknown, _u: unknown, raw: string) => {
+      if (raw.toLowerCase() === "t1 general") return mockT1;
+      throw new NotFoundException(`Unknown tax form: ${raw}.`);
+    },
+  ),
+  taxFormLinesOf: jest.fn(async () => [mockMedical]),
+  resolveTaxFormLine: jest.fn(
+    (_form: unknown, _lines: unknown, raw: string) => {
+      if (["33099", "medical expenses"].includes(raw.toLowerCase())) {
+        return mockMedical;
+      }
+      throw new NotFoundException(`T1 General has no line "${raw}".`);
+    },
+  ),
+}));
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -40,7 +67,6 @@ describe("CategoryTaxLineToolPrepService", () => {
 
   let stored: Array<Record<string, unknown>>;
   let service: CategoryTaxLineToolPrepService;
-  let taxFormPrep: Record<string, jest.Mock>;
 
   beforeEach(() => {
     stored = [];
@@ -51,23 +77,7 @@ describe("CategoryTaxLineToolPrepService", () => {
       [TaxFormLine, { find: jest.fn().mockResolvedValue([medical]) }],
       [CategoryTaxLine, { find: jest.fn(async () => stored) }],
     ]);
-    taxFormPrep = {
-      resolveForm: jest.fn(async (_m, _u, raw: string) => {
-        if (raw.toLowerCase() === "t1 general") return t1;
-        throw new NotFoundException(`Unknown tax form: ${raw}.`);
-      }),
-      linesOf: jest.fn().mockResolvedValue([medical]),
-      resolveLine: jest.fn((_form, _lines, raw: string) => {
-        if (["33099", "medical expenses"].includes(raw.toLowerCase())) {
-          return medical;
-        }
-        throw new NotFoundException(`T1 General has no line "${raw}".`);
-      }),
-    };
-    service = new CategoryTaxLineToolPrepService(
-      mocks.dataSource as never,
-      taxFormPrep as unknown as TaxFormToolPrepService,
-    );
+    service = new CategoryTaxLineToolPrepService(mocks.dataSource as never);
   });
 
   const storedLink = (over: Record<string, unknown> = {}) => ({

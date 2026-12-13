@@ -6,6 +6,7 @@ const WRITE_TOOLS = new Set([
   "manage_payees",
   "manage_tags",
   "manage_tax_forms",
+  "manage_categories",
   "manage_category_tax_lines",
   "manage_securities",
   "manage_investment_transactions",
@@ -34,13 +35,14 @@ const DESTRUCTIVE_TOOLS = new Set([
   "manage_payees",
   "manage_tags",
   "manage_tax_forms",
+  "manage_categories",
   "manage_category_tax_lines",
   "manage_securities",
   "manage_investment_transactions",
   "manage_transaction_rules",
 ]);
 
-const EXPECTED_TOOL_COUNT = 31;
+const EXPECTED_TOOL_COUNT = 32;
 
 describe("MCP tool spec compliance", () => {
   const configs = collectToolConfigs();

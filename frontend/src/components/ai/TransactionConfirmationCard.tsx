@@ -9,14 +9,8 @@ import type { PendingAction } from '@/types/ai';
 import { splitTagChangeText } from '@/components/ai/split-tag-change-text';
 import { foreignEntryText } from '@/components/ai/foreign-entry-text';
 import { mergeMovesText } from '@/components/ai/payee-edit-text';
-import {
-  isTaxFormActionType,
-  taxFormCardDone,
-  taxFormCardRows,
-  taxFormCardTitle,
-} from '@/components/ai/tax-form-card-text';
+import { referenceDataCard } from '@/components/ai/reference-data-card';
 import { tagCardRows } from '@/components/ai/tag-card-text';
-import { categoryTaxLineCardRows } from '@/components/ai/category-tax-line-card-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { formatPhoneForDisplay } from '@/lib/phone-number';
 import { RuleEffectsLines } from '@/components/ai/RuleEffectsLines';
@@ -54,7 +48,7 @@ export function TransactionConfirmationCard({
   const t = useTranslations('ai');
   // The un-split card lists its lines in the words the app's dialog uses.
   const tTx = useTranslations('transactions');
-  const { formatCurrency, formatCurrencyPrecise, formatQuantity, formatBytes, formatNumber } =
+  const { formatCurrency, formatCurrencyPrecise, formatQuantity, formatBytes, formatNumber, formatPercentTrimmed } =
     useNumberFormat();
   const { formatDate } = useDateFormat();
   const { preview, type, status } = action;
@@ -100,11 +94,16 @@ export function TransactionConfirmationCard({
     create_tag: t('confirmAction.createTagTitle'),
     update_tag: t('confirmAction.updateTagTitle'),
     delete_tag: t('confirmAction.deleteTagTitle'),
-    update_category_tax_lines: t('confirmAction.categoryTaxLinesTitle'),
   };
-  const title = isTaxFormActionType(type)
-    ? taxFormCardTitle(type, t)
-    : (titleByType[type] ?? t('confirmAction.unknownTitle'));
+  // The affected record's home, surfaced as a "view" link on success. For
+  // list-backed destinations we deep-link to the created/edited record
+  // (?highlight=<id>) so the list flashes and scrolls to it; without a result
+  // id we fall back to the plain list.
+  const highlightHref = (base: string) =>
+    action.resultId ? `${base}?highlight=${action.resultId}` : base;
+  // Tax forms and categories: title, rows, message and link from one helper.
+  const refCard = referenceDataCard(type, preview, { t, formatPercent: formatPercentTrimmed }, highlightHref);
+  const title = refCard?.title ?? titleByType[type] ?? t('confirmAction.unknownTitle');
 
   const none = t('confirmAction.none');
   const rows: Array<{ label: string; value: string }> = [];
@@ -488,10 +487,8 @@ export function TransactionConfirmationCard({
     type === 'delete_tag'
   ) {
     rows.push(...tagCardRows(type, preview, t));
-  } else if (type === 'update_category_tax_lines') {
-    rows.push(...categoryTaxLineCardRows(preview, t));
-  } else if (isTaxFormActionType(type)) {
-    rows.push(...taxFormCardRows(type, preview, t));
+  } else if (refCard) {
+    rows.push(...refCard.rows);
   } else if (type === 'delete_payee') {
     rows.push({
       label: t('confirmAction.name'),
@@ -594,16 +591,10 @@ export function TransactionConfirmationCard({
     type === 'delete_investment_transaction' ||
     type === 'delete_payee' ||
     type === 'delete_security' ||
-    type === 'delete_tag' ||
-    type === 'delete_tax_form' ||
-    type === 'delete_tax_form_line';
-  // The affected record's home, surfaced as a "view" link on success. For
-  // list-backed destinations we deep-link to the created/edited record
-  // (?highlight=<id>) so the list flashes and scrolls to it; without a result
-  // id we fall back to the plain list.
-  const highlightHref = (base: string) =>
-    action.resultId ? `${base}?highlight=${action.resultId}` : base;
-  const viewLink = isDeletion
+    type === 'delete_tag';
+  const viewLink = refCard
+    ? refCard.viewLink
+    : isDeletion
     ? null
     : isInvestmentTxType
       ? { href: '/investments', label: t('confirmAction.viewInvestments') }
@@ -613,10 +604,6 @@ export function TransactionConfirmationCard({
           ? { href: highlightHref('/payees'), label: t('confirmAction.viewPayees') }
           : isTagWriteType
             ? { href: '/tags', label: t('confirmAction.viewTags') }
-            : type === 'update_category_tax_lines'
-            ? { href: '/categories', label: t('confirmAction.viewCategories') }
-            : isTaxFormActionType(type)
-            ? { href: '/taxes/forms', label: t('confirmAction.viewTaxForms') }
             : isCashTxType ||
                 isTransferType ||
                 type === 'categorize_transaction' ||
@@ -658,11 +645,8 @@ export function TransactionConfirmationCard({
     create_tag: t('confirmAction.createdTag'),
     update_tag: t('confirmAction.updatedTag'),
     delete_tag: t('confirmAction.deletedTag'),
-    update_category_tax_lines: t('confirmAction.categoryTaxLinesDone'),
   };
-  const successMessage = isTaxFormActionType(type)
-    ? taxFormCardDone(type, t)
-    : (successByType[type] ?? t('confirmAction.unknownDone'));
+  const successMessage = refCard?.done ?? successByType[type] ?? t('confirmAction.unknownDone');
 
   return (
     <div className="rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-900/20 overflow-hidden">

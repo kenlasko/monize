@@ -47,6 +47,7 @@ import { HelpService } from "../../help/help.service";
 import { TagsService } from "../../tags/tags.service";
 import { TagToolPrepService } from "../../tags/tag-tool-prep.service";
 import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
+import { CategoryToolPrepService } from "../../categories/category-tool-prep.service";
 import { CategoryTaxLineToolPrepService } from "../../tax-forms/category-tax-line-tool-prep.service";
 import { LlmWarrantyList } from "../../warranties/warranty-llm-shape";
 import { TransactionRuleToolPrepService } from "../../transaction-rules/rule-tool-prep.service";
@@ -914,6 +915,7 @@ describe("ToolExecutorService", () => {
         { provide: TagToolPrepService, useValue: tagPrep },
         // Exercised in tool-executor.tax-forms.spec.ts.
         { provide: TaxFormToolPrepService, useValue: {} },
+        { provide: CategoryToolPrepService, useValue: {} },
         { provide: CategoryTaxLineToolPrepService, useValue: {} },
         { provide: TransactionRuleToolPrepService, useValue: {} },
         // Real prep + builder wrapping the mocked services, so the executor's

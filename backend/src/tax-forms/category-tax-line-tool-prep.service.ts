@@ -26,7 +26,11 @@ import {
 import type { TaxTreatment } from "../categories/category-tax.types";
 import { TaxForm } from "./entities/tax-form.entity";
 import { TaxFormLine } from "./entities/tax-form-line.entity";
-import { TaxFormToolPrepService } from "./tax-form-tool-prep.service";
+import {
+  resolveTaxFormByName,
+  resolveTaxFormLine,
+  taxFormLinesOf,
+} from "./tax-form-name-resolution";
 import { taxLineLabel } from "./tax-form-tool.types";
 
 /** The most characters a link's copy holds (`CategoryTaxLineDto.taxFormCopy`). */
@@ -122,10 +126,7 @@ interface Names {
  */
 @Injectable()
 export class CategoryTaxLineToolPrepService {
-  constructor(
-    private readonly dataSource: DataSource,
-    private readonly taxFormPrep: TaxFormToolPrepService,
-  ) {}
+  constructor(private readonly dataSource: DataSource) {}
 
   /** A category's tax settings and its tax form lines, by name. */
   async list(userId: string, category: string): Promise<LlmCategoryTaxLines> {
@@ -169,13 +170,9 @@ export class CategoryTaxLineToolPrepService {
         (await loadCategoryTaxLines(m, userId, [found.row.id])).get(
           found.row.id,
         ) ?? [];
-      const form = await this.taxFormPrep.resolveForm(m, userId, input.form);
+      const form = await resolveTaxFormByName(m, userId, input.form);
       const line = input.line
-        ? this.taxFormPrep.resolveLine(
-            form,
-            await this.taxFormPrep.linesOf(m, form),
-            input.line,
-          )
+        ? resolveTaxFormLine(form, await taxFormLinesOf(m, form), input.line)
         : null;
       const copy = cleanCopy(input.copy);
       const key = taxLineKey({
@@ -205,17 +202,17 @@ export class CategoryTaxLineToolPrepService {
         if (index >= 0) {
           throw new BadRequestException(
             tr(
-              "errors.categories.taxLineAlreadyOn",
-              `${found.name} is already on ${what}.`,
-              { category: found.name, line: what },
+              "errors.categories.taxLineAlreadyOnCategory",
+              `"${found.name}" is already reported on ${what}.`,
+              { name: found.name, line: what },
             ),
           );
         }
         if (current.length >= MAX_CATEGORY_TAX_LINES) {
           throw new BadRequestException(
             tr(
-              "errors.categories.taxLinesLimit",
-              `A category is on at most ${MAX_CATEGORY_TAX_LINES} tax form lines.`,
+              "errors.categories.tooManyTaxLines",
+              `A category is reported on at most ${MAX_CATEGORY_TAX_LINES} tax form lines.`,
               { max: MAX_CATEGORY_TAX_LINES },
             ),
           );
@@ -241,9 +238,9 @@ export class CategoryTaxLineToolPrepService {
       if (index < 0) {
         throw new NotFoundException(
           tr(
-            "errors.categories.taxLineNotOn",
-            `${found.name} is not on ${what}.`,
-            { category: found.name, line: what },
+            "errors.categories.taxLineNotOnCategory",
+            `"${found.name}" is not reported on ${what}.`,
+            { name: found.name, line: what },
           ),
         );
       }
@@ -292,9 +289,9 @@ export class CategoryTaxLineToolPrepService {
           (nextCopy ? ` (copy ${nextCopy})` : "");
         throw new BadRequestException(
           tr(
-            "errors.categories.taxLineAlreadyOn",
-            `${found.name} is already on ${taken}.`,
-            { category: found.name, line: taken },
+            "errors.categories.taxLineAlreadyOnCategory",
+            `"${found.name}" is already reported on ${taken}.`,
+            { name: found.name, line: taken },
           ),
         );
       }
@@ -348,9 +345,9 @@ export class CategoryTaxLineToolPrepService {
       const candidates = match.candidates.join(", ");
       throw new BadRequestException(
         tr(
-          "errors.categories.ambiguousName",
-          `"${raw}" matches more than one category: ${candidates}. Name it as "Parent: Child".`,
-          { name: raw, candidates },
+          "errors.categories.nameAmbiguous",
+          `"${raw}" matches several of your categories: ${candidates}. Use the full name, as "Parent: Child".`,
+          { name: raw, list: candidates },
         ),
       );
     }
@@ -358,7 +355,7 @@ export class CategoryTaxLineToolPrepService {
     throw new NotFoundException(
       tr(
         "errors.categories.unknownName",
-        `Unknown category: ${raw}.${suggestion}`,
+        `You have no category named "${raw}".${suggestion}`,
         {
           name: raw,
           suggestion,
