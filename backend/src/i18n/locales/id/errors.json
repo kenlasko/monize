@@ -397,7 +397,24 @@
     "taxPercentageNotAllowed": "Persentase pajak hanya berlaku untuk perlakuan dapat dikurangkan atau kredit",
     "taxFormLineNeedsForm": "Baris formulir pajak memerlukan formulir pajaknya",
     "taxFormLineMismatch": "Baris formulir pajak {{ id }} bukan milik formulir pajak kategori",
-    "taxLineDuplicate": "Baris formulir pajak dan salinan yang sama tercantum dua kali"
+    "taxLineDuplicate": "Baris formulir pajak dan salinan yang sama tercantum dua kali",
+    "reassignToSelf": "Tidak dapat menetapkan ulang catatan sebuah kategori ke kategori yang sedang dihapus",
+    "taxLinesChanged": "Baris formulir pajak \"{{ name }}\" berubah setelah perubahan ini disiapkan. Tanyakan lagi untuk melihat keadaannya sekarang.",
+    "repeatedInBatch": "Item lain dalam permintaan ini sudah menyebut kategori ini.",
+    "noChange": "Kategori \"{{ name }}\" sudah memiliki nilai ini: berikan perubahan yang berbeda.",
+    "nameRequired": "Kategori memerlukan nama.",
+    "nameTooLong": "Nama kategori paling banyak {{ max }} karakter.",
+    "invalidColor": "\"{{ color }}\" bukan warna: gunakan #RRGGBB, misalnya #FF5733.",
+    "unknownName": "Anda tidak memiliki kategori bernama \"{{ name }}\".{{ suggestion }}",
+    "nameAmbiguous": "\"{{ name }}\" cocok dengan beberapa kategori Anda: {{ list }}. Gunakan nama lengkap, seperti \"Parent: Child\".",
+    "nameTaken": "Kategori tingkat atas bernama \"{{ name }}\" sudah ada.",
+    "nameTakenUnderParent": "{{ parent }} sudah memiliki subkategori bernama \"{{ name }}\".",
+    "taxLineNotOnCategory": "\"{{ name }}\" tidak dilaporkan pada {{ line }}.",
+    "taxLineAlreadyOnCategory": "\"{{ name }}\" sudah dilaporkan pada {{ line }}.",
+    "tooManyTaxLines": "Kategori dilaporkan pada paling banyak {{ max }} baris formulir pajak.",
+    "deleteNeedsReassign": "\"{{ name }}\" digunakan oleh {{ count }} catatan. Berikan reassignTo (kategori lain, atau \"Uncategorized\") untuk memindahkannya, lalu hapus.",
+    "deleteUsedBeyondReassign": "\"{{ name }}\" masih digunakan oleh {{ count }} catatan yang tidak dipindahkan oleh penetapan ulang, seperti anggaran, aturan, atau laporan tersimpan. Hapus semuanya terlebih dahulu.",
+    "nameHasSeparator": "Nama kategori tidak boleh berisi \":\". Untuk menempatkan \"{{ name }}\" di bawah kategori lain, berikan nama baru saja dan kategori induk di parent."
   },
   "taxForms": {
     "notFound": "Formulir pajak {{ id }} tidak ditemukan",
@@ -420,7 +437,8 @@
     "notFound": "Grup kategori {{ id }} tidak ditemukan",
     "inReports": "{{ count }} laporan kustom tersimpan memfilter grup ini; hapus dengan clearReferences=true untuk menghapusnya dari filter mereka",
     "nameConflict": "Grup kategori bernama \"{{ name }}\" sudah ada",
-    "unknownName": "Tidak ada grup kategori bernama \"{{ name }}\". Gunakan nama grup yang dikembalikan list_categories, atau \"No group\"."
+    "unknownName": "Tidak ada grup kategori bernama \"{{ name }}\". Gunakan nama grup yang dikembalikan list_categories, atau \"No group\".",
+    "unknownToolName": "Anda tidak memiliki grup kategori bernama \"{{ name }}\".{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "Singkatan \"{{ abbreviation }}\" sudah digunakan oleh penerima atau kategori lain",
