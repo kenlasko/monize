@@ -36,6 +36,7 @@ type CategoryFields = Pick<
   | 'categoryGroupInherited'
   | 'categorySubtreeRetyped'
   | 'categoryBudgetMark'
+  | 'categoryBudgetMarkInherited'
   | 'categoryAbbreviation'
   | 'categoryTaxInclude'
   | 'categoryTaxTreatment'
@@ -179,7 +180,9 @@ export function categoryCardRows(
   if (p.categoryBudgetMark !== undefined)
     push(
       field('markLabel'),
-      p.categoryBudgetMark ? field(`marks.${p.categoryBudgetMark}`) : field('markInherit'),
+      p.categoryBudgetMark
+        ? field(`marks.${p.categoryBudgetMark}`)
+        : field(p.categoryBudgetMarkInherited ? 'markInherit' : 'markNone'),
     );
   if (p.categoryAbbreviation !== undefined)
     push(field('abbreviationLabel'), p.categoryAbbreviation || none);

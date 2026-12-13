@@ -91,7 +91,10 @@ describe('category confirmation cards', () => {
     expect(screen.getByText('Bills: Cell Phone')).toBeInTheDocument();
     expect(screen.getByText('Current parent category')).toBeInTheDocument();
     expect(screen.getByText('None (top level)')).toBeInTheDocument();
-    expect(screen.getByText('Inherit from parent')).toBeInTheDocument();
+    // Now top-level, a cleared group and mark take nothing from a parent.
+    expect(screen.getByText('No group')).toBeInTheDocument();
+    expect(screen.getByText('Not marked')).toBeInTheDocument();
+    expect(screen.queryByText('Inherit from parent')).toBeNull();
     expect(screen.getByText('Tax form lines added')).toBeInTheDocument();
     expect(screen.getByText('Tax form lines removed')).toBeInTheDocument();
     expect(screen.getByText('Get the same tax settings')).toBeInTheDocument();
@@ -121,6 +124,23 @@ describe('category confirmation cards', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Inherit from parent')).toBeInTheDocument();
     expect(screen.queryByText('No group')).toBeNull();
+  });
+
+  it('shows a cleared mark on a subcategory as the parent one', () => {
+    single(
+      makeAction({
+        type: 'update_category',
+        descriptor: { type: 'update_category' },
+        preview: {
+          name: 'Bills: Phone',
+          categoryBudgetMark: null,
+          categoryBudgetMarkInherited: true,
+        },
+      }),
+    );
+    expect(screen.getByText('Mark as (budgeting and trending)')).toBeInTheDocument();
+    expect(screen.getByText('Inherit from parent')).toBeInTheDocument();
+    expect(screen.queryByText('Not marked')).toBeNull();
   });
 
   it('says where a deleted category records go, with no link once deleted', () => {

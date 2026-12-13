@@ -355,6 +355,7 @@
       "groupPlaceholder": "[XX-No group-XX]",
       "markLabel": "[XX-Mark as (budgeting and trending)-XX]",
       "markInherit": "[XX-Inherit from parent-XX]",
+      "markNone": "[XX-Not marked-XX]",
       "abbreviationLabel": "[XX-Abbreviation (optional)-XX]",
       "taxIncludeLabel": "[XX-Include on tax reports-XX]",
       "taxTreatmentLabel": "[XX-Tax treatment-XX]",

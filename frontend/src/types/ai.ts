@@ -498,8 +498,10 @@ export interface PendingActionPreview
   categoryGroupInherited?: boolean;
   /** update_category: subcategories that take the new type with it. */
   categorySubtreeRetyped?: number;
-  /** "Mark as"; null takes its parent's. */
+  /** "Mark as"; null takes its parent's (none on a top-level category). */
   categoryBudgetMark?: string | null;
+  /** A cleared mark on a subcategory: it takes its parent's. */
+  categoryBudgetMarkInherited?: boolean;
   categoryAbbreviation?: string | null;
   categoryTaxInclude?: boolean;
   categoryTaxTreatment?: string | null;
@@ -722,8 +724,10 @@ export interface PendingActionPreviewRow
   categoryGroupInherited?: boolean;
   /** update_category: subcategories that take the new type with it. */
   categorySubtreeRetyped?: number;
-  /** "Mark as"; null takes its parent's. */
+  /** "Mark as"; null takes its parent's (none on a top-level category). */
   categoryBudgetMark?: string | null;
+  /** A cleared mark on a subcategory: it takes its parent's. */
+  categoryBudgetMarkInherited?: boolean;
   categoryAbbreviation?: string | null;
   categoryTaxInclude?: boolean;
   categoryTaxTreatment?: string | null;

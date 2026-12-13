@@ -365,6 +365,7 @@
       "groupPlaceholder": "कोई समूह नहीं",
       "markLabel": "इस रूप में चिह्नित करें (बजट और रुझान)",
       "markInherit": "मूल श्रेणी से लें",
+      "markNone": "चिह्नित नहीं",
       "abbreviationLabel": "संक्षिप्त नाम (वैकल्पिक)",
       "taxIncludeLabel": "कर रिपोर्ट में शामिल करें",
       "taxTreatmentLabel": "कर उपचार",

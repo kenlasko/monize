@@ -365,6 +365,7 @@
       "groupPlaceholder": "Keine Gruppe",
       "markLabel": "Markieren als (Budgetierung und Trends)",
       "markInherit": "Von übergeordneter Kategorie erben",
+      "markNone": "Nicht markiert",
       "abbreviationLabel": "Kürzel (optional)",
       "taxIncludeLabel": "In Steuerberichte aufnehmen",
       "taxTreatmentLabel": "Steuerbehandlung",

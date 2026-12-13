@@ -365,6 +365,7 @@
       "groupPlaceholder": "Без групи",
       "markLabel": "Позначити як (бюджетування та тренди)",
       "markInherit": "Успадкувати від батьківської",
+      "markNone": "Не позначено",
       "abbreviationLabel": "Скорочення (необов'язково)",
       "taxIncludeLabel": "Включати до податкових звітів",
       "taxTreatmentLabel": "Податковий режим",

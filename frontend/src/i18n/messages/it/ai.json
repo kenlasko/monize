@@ -365,6 +365,7 @@
       "groupPlaceholder": "Nessun gruppo",
       "markLabel": "Contrassegna come (budget e andamento)",
       "markInherit": "Eredita dalla categoria principale",
+      "markNone": "Non contrassegnata",
       "abbreviationLabel": "Abbreviazione (facoltativa)",
       "taxIncludeLabel": "Includi nei report fiscali",
       "taxTreatmentLabel": "Trattamento fiscale",

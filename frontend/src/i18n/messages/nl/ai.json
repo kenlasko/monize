@@ -365,6 +365,7 @@
       "groupPlaceholder": "Geen groep",
       "markLabel": "Markeren als (budgettering en trends)",
       "markInherit": "Overnemen van bovenliggende categorie",
+      "markNone": "Niet gemarkeerd",
       "abbreviationLabel": "Afkorting (optioneel)",
       "taxIncludeLabel": "Opnemen in belastingrapporten",
       "taxTreatmentLabel": "Fiscale behandeling",

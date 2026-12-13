@@ -365,6 +365,7 @@
       "groupPlaceholder": "Tanpa grup",
       "markLabel": "Tandai sebagai (anggaran dan tren)",
       "markInherit": "Warisi dari induk",
+      "markNone": "Tidak ditandai",
       "abbreviationLabel": "Singkatan (opsional)",
       "taxIncludeLabel": "Sertakan di laporan pajak",
       "taxTreatmentLabel": "Perlakuan pajak",

@@ -567,6 +567,30 @@ describe("CategoryToolPrepService", () => {
     });
   });
 
+  it("says a cleared mark takes the parent's only on a subcategory", async () => {
+    categoryRepo.find.mockResolvedValue([
+      bills,
+      { ...billsPhone, budgetMark: "NEED" },
+      { ...business, budgetMark: "WANT" },
+    ]);
+    const child = await service.prepareOne(userId, "update", {
+      category: "Bills: Cell Phone",
+      markAs: "",
+    });
+    expect(categoryPreviewRow(child)).toMatchObject({
+      categoryBudgetMark: null,
+      categoryBudgetMarkInherited: true,
+    });
+    const top = await service.prepareOne(userId, "update", {
+      category: "Business",
+      markAs: "",
+    });
+    expect(categoryPreviewRow(top)).toMatchObject({ categoryBudgetMark: null });
+    expect(categoryPreviewRow(top)).not.toHaveProperty(
+      "categoryBudgetMarkInherited",
+    );
+  });
+
   it("skips a batch row giving a sibling the name an earlier row gives it", async () => {
     const result = await service.prepareMany(userId, "update", [
       { category: "Medical", newName: "Health" },

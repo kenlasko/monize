@@ -365,6 +365,7 @@
       "groupPlaceholder": "Bez grupy",
       "markLabel": "Oznacz jako (budżetowanie i trendy)",
       "markInherit": "Dziedzicz z kategorii nadrzędnej",
+      "markNone": "Nieoznaczona",
       "abbreviationLabel": "Skrót (opcjonalnie)",
       "taxIncludeLabel": "Uwzględnij w raportach podatkowych",
       "taxTreatmentLabel": "Traktowanie podatkowe",

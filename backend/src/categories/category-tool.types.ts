@@ -263,6 +263,10 @@ export function categoryPreviewRow(
     case "update_category": {
       const renamed = preview.name !== undefined;
       const moved = preview.parentId !== undefined;
+      // A cleared group or mark takes the parent's; a top-level category,
+      // with no parent, then has none.
+      const hasParent =
+        (moved ? preview.parentId : preview.currentParentId) !== null;
       return {
         status: "ok",
         name: renamed ? (preview.name as string) : preview.currentName,
@@ -292,9 +296,7 @@ export function categoryPreviewRow(
         ...(preview.categoryGroupId !== undefined
           ? {
               categoryGroup: preview.groupName ?? null,
-              // A cleared group takes the parent's; only a top-level one has none.
-              ...(preview.categoryGroupId === null &&
-              (moved ? preview.parentId : preview.currentParentId) !== null
+              ...(preview.categoryGroupId === null && hasParent
                 ? { categoryGroupInherited: true }
                 : {}),
             }
@@ -303,7 +305,12 @@ export function categoryPreviewRow(
           ? { categorySubtreeRetyped: preview.subcategoriesRetyped }
           : {}),
         ...(preview.budgetMark !== undefined
-          ? { categoryBudgetMark: preview.budgetMark }
+          ? {
+              categoryBudgetMark: preview.budgetMark,
+              ...(preview.budgetMark === null && hasParent
+                ? { categoryBudgetMarkInherited: true }
+                : {}),
+            }
           : {}),
         ...(preview.abbreviation !== undefined
           ? { categoryAbbreviation: preview.abbreviation }

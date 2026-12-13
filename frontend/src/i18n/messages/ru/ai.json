@@ -365,6 +365,7 @@
       "groupPlaceholder": "Без группы",
       "markLabel": "Пометить как (бюджетирование и тренды)",
       "markInherit": "Наследовать от родителя",
+      "markNone": "Не помечено",
       "abbreviationLabel": "Сокращение (необязательно)",
       "taxIncludeLabel": "Включать в налоговые отчёты",
       "taxTreatmentLabel": "Налоговый режим",

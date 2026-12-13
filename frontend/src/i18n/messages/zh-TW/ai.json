@@ -365,6 +365,7 @@
       "groupPlaceholder": "無群組",
       "markLabel": "標記為（用於預算與趨勢）",
       "markInherit": "繼承上層類別",
+      "markNone": "未標記",
       "abbreviationLabel": "縮寫（選填）",
       "taxIncludeLabel": "納入稅務報表",
       "taxTreatmentLabel": "稅務處理",

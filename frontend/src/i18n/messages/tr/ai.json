@@ -365,6 +365,7 @@
       "groupPlaceholder": "Grup yok",
       "markLabel": "Şu olarak işaretle (bütçeleme ve eğilimler)",
       "markInherit": "Üst kategoriden devral",
+      "markNone": "İşaretlenmedi",
       "abbreviationLabel": "Kısaltma (isteğe bağlı)",
       "taxIncludeLabel": "Vergi raporlarına dahil et",
       "taxTreatmentLabel": "Vergi işlemi",

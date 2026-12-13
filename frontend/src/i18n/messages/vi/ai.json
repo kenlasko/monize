@@ -365,6 +365,7 @@
       "groupPlaceholder": "Không có nhóm",
       "markLabel": "Đánh dấu là (lập ngân sách và xu hướng)",
       "markInherit": "Kế thừa từ danh mục cha",
+      "markNone": "Không đánh dấu",
       "abbreviationLabel": "Viết tắt (tùy chọn)",
       "taxIncludeLabel": "Đưa vào báo cáo thuế",
       "taxTreatmentLabel": "Cách xử lý thuế",

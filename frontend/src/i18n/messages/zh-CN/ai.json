@@ -365,6 +365,7 @@
       "groupPlaceholder": "无分组",
       "markLabel": "标记为（用于预算和趋势）",
       "markInherit": "继承上级分类",
+      "markNone": "未标记",
       "abbreviationLabel": "缩写（可选）",
       "taxIncludeLabel": "计入税务报表",
       "taxTreatmentLabel": "税务处理",

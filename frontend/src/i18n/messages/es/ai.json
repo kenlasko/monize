@@ -365,6 +365,7 @@
       "groupPlaceholder": "Sin grupo",
       "markLabel": "Marcar como (presupuestos y tendencias)",
       "markInherit": "Heredar de la categoría principal",
+      "markNone": "Sin marcar",
       "abbreviationLabel": "Abreviatura (opcional)",
       "taxIncludeLabel": "Incluir en los informes de impuestos",
       "taxTreatmentLabel": "Tratamiento fiscal",

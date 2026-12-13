@@ -365,6 +365,7 @@
       "groupPlaceholder": "그룹 없음",
       "markLabel": "구분 (예산 및 추이용)",
       "markInherit": "상위에서 상속",
+      "markNone": "구분 안 함",
       "abbreviationLabel": "약어 (선택 사항)",
       "taxIncludeLabel": "세금 보고서에 포함",
       "taxTreatmentLabel": "세무 처리",

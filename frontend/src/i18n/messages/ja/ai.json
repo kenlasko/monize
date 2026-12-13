@@ -365,6 +365,7 @@
       "groupPlaceholder": "グループなし",
       "markLabel": "区分（予算と推移用）",
       "markInherit": "親から継承",
+      "markNone": "区分なし",
       "abbreviationLabel": "略称（任意）",
       "taxIncludeLabel": "税金レポートに含める",
       "taxTreatmentLabel": "税務上の扱い",
