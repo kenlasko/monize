@@ -143,7 +143,7 @@ describe('the categories list on a phone', () => {
     expect(header).toHaveLength(1);
     expect(header[0]).toHaveAttribute('aria-sort', 'descending');
     const buttons = within(header[0]).getAllByRole('button');
-    expect(buttons.map((b) => (b.textContent ?? '').replace(/[^A-Za-z]/g, ''))).toEqual(['Name', 'Type', 'Count']);
+    expect(buttons.map((b) => (b.textContent ?? '').replace(/[^A-Za-z]/g, ''))).toEqual(['Name', 'Type', 'Count', 'Group', 'Tax']);
     fireEvent.click(buttons[2]);
     expect(onSort).toHaveBeenCalledWith('count');
   });

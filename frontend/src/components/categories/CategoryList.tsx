@@ -67,7 +67,7 @@ function buildCategoryActions(
 
 export type { DensityLevel } from '@/hooks/useTableDensity';
 
-export type SortField = 'name' | 'type' | 'count';
+export type SortField = 'name' | 'type' | 'count' | 'group' | 'tax';
 export type SortDirection = 'asc' | 'desc';
 
 /**
@@ -87,7 +87,16 @@ const SORT_FIELD_ORDER: Record<SortField, number> = {
   name: 0,
   type: 1,
   count: 2,
+  group: 3,
+  tax: 4,
 };
+
+/** What the Tax column shows, as a sortable key: treatment, then percentage. */
+function taxSortKey(category: Category): string {
+  if (!category.taxInclude || !category.taxTreatment) return '';
+  const pct = Number(category.taxPercentage ?? 0);
+  return `${category.taxTreatment} ${String(pct).padStart(8, '0')}`;
+}
 
 const TYPE_SORT_ORDER: Record<CategoryType, number> = { income: 0, expense: 1, transfer: 2 };
 
@@ -439,6 +448,8 @@ export function CategoryList({
     name: t('list.colName'),
     type: t('list.colType'),
     count: t('list.colCount'),
+    group: t('list.colGroup'),
+    tax: t('list.colTax'),
   };
 
   const handleSort = useCallback((field: SortField) => {
@@ -508,7 +519,13 @@ export function CategoryList({
   const sortCategories = useCallback((cats: Category[]) => {
     return [...cats].sort((a, b) => {
       let comparison = 0;
-      if (sortField === 'name') {
+      if (sortField === 'group' || sortField === 'tax') {
+        // A row with no value files last whichever way the column runs.
+        const ka = sortField === 'group' ? (a.effectiveCategoryGroupName ?? '') : taxSortKey(a);
+        const kb = sortField === 'group' ? (b.effectiveCategoryGroupName ?? '') : taxSortKey(b);
+        if (!ka || !kb) return ka === kb ? 0 : ka ? -1 : 1;
+        comparison = ka.localeCompare(kb, undefined, { numeric: true });
+      } else if (sortField === 'name') {
         comparison = a.name.localeCompare(b.name);
       } else if (sortField === 'type') {
         // Income, then Expense, then Transfer when ascending
@@ -688,10 +705,14 @@ export function CategoryList({
                 {sortFieldLabels.count}
               </SortableTh>
               {isVisible('group') && (
-                <Th className={`${headerPadding} hidden md:table-cell`}>{t('list.colGroup')}</Th>
+                <SortableTh {...sortProps} field="group" className={`${headerPadding} hidden md:table-cell`}>
+                  {sortFieldLabels.group}
+                </SortableTh>
               )}
               {isVisible('tax') && (
-                <Th className={`${headerPadding} hidden lg:table-cell`}>{t('list.colTax')}</Th>
+                <SortableTh {...sortProps} field="tax" className={`${headerPadding} hidden lg:table-cell`}>
+                  {sortFieldLabels.tax}
+                </SortableTh>
               )}
               {density === 'normal' && (
                 <Th className={headerPadding}>{t('list.colDescription')}</Th>
