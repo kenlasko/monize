@@ -182,9 +182,8 @@ describe('TaxFormsManager', () => {
       taxFormCopy,
       requiredTagIds,
     });
-    const medical = cat('c-med', 'Medical', {
-      taxLines: [link('l1', ['t-family']), link(null)],
-    });
+    const medicalLinks = [link('l1', ['t-family']), link(null)];
+    const medical = cat('c-med', 'Medical', { taxLines: medicalLinks });
 
     beforeEach(() => {
       categories.getAll.mockResolvedValue([medical, cat('c-rent', 'Rent', { taxLines: [link('l2')] })]);
@@ -217,7 +216,7 @@ describe('TaxFormsManager', () => {
       fireEvent.click(screen.getByRole('checkbox', { name: 'Kids' }));
       await waitFor(() =>
         expect(categories.update).toHaveBeenCalledWith('c-med', {
-          expectedTaxLines: medical.taxLines,
+          expectedTaxLines: medicalLinks,
           taxLines: [
             link('l1', ['t-family', 't-kids']),
             { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null },
