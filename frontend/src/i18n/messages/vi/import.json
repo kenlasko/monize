@@ -620,6 +620,7 @@
     "payeeAbbreviationTooLong": "{count, plural, other {# người nhận}} có chữ viết tắt dài hơn 20 ký tự, nên được nhập mà không có chữ viết tắt đó.",
     "payeeAbbreviationLimit": "{count, plural, other {# chữ viết tắt của người nhận}} đã bị bỏ qua vì một người nhận chỉ có tối đa 10.",
     "duplicateCategoryTaxLine": "{count, plural, other {# danh mục có}} nhiều hơn một dòng thuế trong Money; dòng đầu tiên được giữ lại.",
+    "categoryTaxLineLimit": "{count, plural, other {# danh mục}} có hơn 20 dòng thuế trong Money; đã giữ lại 20 dòng đầu tiên.",
     "neutralTaxLine": "{count, plural, other {# dòng thuế}} không xác định được cho phiên bản Money này, nên {count, plural, other {chúng}} được nhập thành dòng đánh số trên một biểu mẫu, Microsoft Money tax lines. Hãy đổi tên {count, plural, other {chúng}} trong Công cụ, Thuế.",
     "showTransactions": "Hiện {count, plural, other {# giao dịch}}",
     "hideTransactions": "Ẩn giao dịch",

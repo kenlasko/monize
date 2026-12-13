@@ -182,7 +182,9 @@
   "validation": {
     "nameRequired": "El nombre de la categoría es obligatorio",
     "percentageRange": "Introduce un porcentaje entre 0,01 y 100",
-    "taxLineDuplicate": "El mismo formulario, línea y copia aparece dos veces"
+    "taxLineDuplicate": "El mismo formulario, línea y copia aparece dos veces",
+    "taxLineNeedsForm": "Elija un formulario fiscal o quite esta línea",
+    "taxLinesTooMany": "Una categoría puede estar como máximo en 20 líneas de formulario fiscal"
   },
   "groups": {
     "title": "Administrar grupos de categorías",

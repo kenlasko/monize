@@ -182,7 +182,9 @@
   "validation": {
     "nameRequired": "Kategoriename ist erforderlich",
     "percentageRange": "Geben Sie einen Prozentsatz zwischen 0,01 und 100 ein",
-    "taxLineDuplicate": "Dasselbe Formular mit derselben Zeile und Kopie ist doppelt aufgeführt"
+    "taxLineDuplicate": "Dasselbe Formular mit derselben Zeile und Kopie ist doppelt aufgeführt",
+    "taxLineNeedsForm": "Wählen Sie ein Steuerformular oder entfernen Sie diese Zeile",
+    "taxLinesTooMany": "Eine Kategorie kann auf höchstens 20 Steuerformularzeilen stehen"
   },
   "groups": {
     "title": "Kategoriegruppen verwalten",

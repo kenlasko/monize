@@ -182,7 +182,9 @@
   "validation": {
     "nameRequired": "Kategori adı zorunludur",
     "percentageRange": "0,01 ile 100 arasında bir yüzde girin",
-    "taxLineDuplicate": "Aynı form, satır ve kopya iki kez listelenmiş"
+    "taxLineDuplicate": "Aynı form, satır ve kopya iki kez listelenmiş",
+    "taxLineNeedsForm": "Bir vergi formu seçin veya bu satırı kaldırın",
+    "taxLinesTooMany": "Bir kategori en fazla 20 vergi formu satırında olabilir"
   },
   "groups": {
     "title": "Kategori gruplarını yönet",

@@ -182,7 +182,9 @@
   "validation": {
     "nameRequired": "Categorienaam is verplicht",
     "percentageRange": "Voer een percentage in tussen 0,01 en 100",
-    "taxLineDuplicate": "Hetzelfde formulier, dezelfde regel en hetzelfde exemplaar staan er twee keer in"
+    "taxLineDuplicate": "Hetzelfde formulier, dezelfde regel en hetzelfde exemplaar staan er twee keer in",
+    "taxLineNeedsForm": "Kies een belastingformulier of verwijder deze regel",
+    "taxLinesTooMany": "Een categorie kan op hoogstens 20 belastingformulierregels staan"
   },
   "groups": {
     "title": "Categoriegroepen beheren",

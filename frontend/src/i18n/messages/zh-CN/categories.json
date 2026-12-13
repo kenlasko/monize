@@ -182,7 +182,9 @@
   "validation": {
     "nameRequired": "分类名称为必填项",
     "percentageRange": "请输入 0.01 到 100 之间的百分比",
-    "taxLineDuplicate": "同一税表、行次和副本列出了两次"
+    "taxLineDuplicate": "同一税表、行次和副本列出了两次",
+    "taxLineNeedsForm": "请选择一个税表，或移除此行",
+    "taxLinesTooMany": "一个分类最多可列入 20 个税表行次"
   },
   "groups": {
     "title": "管理分类分组",

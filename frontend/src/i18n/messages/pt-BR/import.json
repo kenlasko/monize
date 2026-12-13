@@ -620,6 +620,7 @@
     "payeeAbbreviationTooLong": "{count, plural, one {# favorecido tem} other {# favorecidos têm}} uma abreviação com mais de 20 caracteres, por isso {count, plural, one {foi importado} other {foram importados}} sem ela.",
     "payeeAbbreviationLimit": "{count, plural, one {# abreviação de favorecido foi omitida} other {# abreviações de favorecido foram omitidas}} porque um favorecido pode ter no máximo 10.",
     "duplicateCategoryTaxLine": "{count, plural, one {# categoria tem} other {# categorias têm}} mais de uma linha fiscal no Money; a primeira foi mantida.",
+    "categoryTaxLineLimit": "{count, plural, one {# categoria tem} other {# categorias têm}} mais de 20 linhas fiscais no Money; foram mantidas as 20 primeiras.",
     "neutralTaxLine": "{count, plural, one {# linha fiscal não pôde ser identificada} other {# linhas fiscais não puderam ser identificadas}} nesta edição do Money, por isso {count, plural, one {foi importada como linha numerada} other {foram importadas como linhas numeradas}} em um único formulário, Linhas fiscais do Microsoft Money. Renomeie {count, plural, one {o nome dela} other {o nome delas}} em Ferramentas, Impostos.",
     "showTransactions": "{count, plural, one {Mostrar a # transação} other {Mostrar as # transações}}",
     "hideTransactions": "Ocultar transações",

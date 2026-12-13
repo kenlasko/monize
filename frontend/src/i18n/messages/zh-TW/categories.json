@@ -182,7 +182,9 @@
   "validation": {
     "nameRequired": "類別名稱為必填",
     "percentageRange": "請輸入 0.01 到 100 之間的百分比",
-    "taxLineDuplicate": "同一稅表、欄位與副本列出了兩次"
+    "taxLineDuplicate": "同一稅表、欄位與副本列出了兩次",
+    "taxLineNeedsForm": "請選擇一個稅表，或移除此列",
+    "taxLinesTooMany": "一個類別最多可列入 20 個稅表欄位"
   },
   "groups": {
     "title": "管理類別群組",
