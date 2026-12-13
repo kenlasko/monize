@@ -373,6 +373,7 @@ If you have duplicate payees (e.g., "Amazon" and "Amazon.com"), you can merge th
 | **Aliases moved** | The source payee's aliases now belong to the target payee |
 | **Abbreviations moved** | The source payee's [abbreviations](#payee-abbreviations) are added to the target's own, up to ten |
 | **Everything else linked moved** | Warranties, email receipt parsers, a loan's overpayment payee and shared-expense people linked to the source now point at the target |
+| **Rules and saved reports repointed** | Rules and [custom report](reports.md) payee conditions that name the source name the target instead. A condition set to **All payees except** the source drops it from the list rather than hiding the target. The moved transactions then follow the target everywhere: a report that hides the target hides them too |
 | **Alias created** (optional) | The source payee's name is added as an alias on the target payee |
 | **Source deleted** | The source payee itself is permanently deleted; nothing that pointed at it is left without a payee |
 

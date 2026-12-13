@@ -116,7 +116,10 @@ export function repointReportFilters(
                     ...c,
                     // "All payees except A": once A is merged into B its rows
                     // are B's, and hiding B would hide rows the report showed.
-                    // The merged payee is dropped from the list instead.
+                    // The merged payee is dropped from the list instead. The
+                    // other direction is by design: once merged, A's rows ARE
+                    // B's, so a report hiding B hides them too (documented in
+                    // website/docs/categories-and-payees.md, "Merging Payees").
                     value:
                       c.exclude === true
                         ? drop(c.value, from)

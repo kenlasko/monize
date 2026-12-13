@@ -24,20 +24,11 @@ export interface MultiSelectOption {
   icon?: ReactNode;
 }
 
-interface MultiSelectProps {
+interface MultiSelectBaseProps {
   label?: string;
   ariaLabel?: string;
   options: MultiSelectOption[];
   value: string[];
-  /** Required unless `onSelectionChange` is given, which then receives every change. */
-  onChange?: (values: string[]) => void;
-  /**
-   * Offer the "all except" mode (a flat list of options only): Select all
-   * with no search typed ticks every option and from then on `value` holds
-   * the options UNticked, so "every payee but these" is a short list. Every
-   * change arrives here with the mode it is in; `exclude` is the current one.
-   */
-  onSelectionChange?: (values: string[], exclude: boolean) => void;
   /** Whether `value` is the options unticked (see `onSelectionChange`). */
   exclude?: boolean;
   /** The trigger's text with every option ticked in "all except" mode. */
@@ -84,6 +75,28 @@ interface MultiSelectProps {
    */
   menuFitsOptions?: boolean;
 }
+
+/**
+ * Every MultiSelect reports its changes: through `onChange`, through
+ * `onSelectionChange`, or both. The type refuses one with neither.
+ */
+type MultiSelectHandlers =
+  | {
+      onChange: (values: string[]) => void;
+      onSelectionChange?: (values: string[], exclude: boolean) => void;
+    }
+  | {
+      onChange?: (values: string[]) => void;
+      /**
+       * Offer the "all except" mode (a flat list of options only): Select all
+       * with no search typed ticks every option and from then on `value` holds
+       * the options UNticked, so "every payee but these" is a short list. Every
+       * change arrives here with the mode it is in; `exclude` is the current one.
+       */
+      onSelectionChange: (values: string[], exclude: boolean) => void;
+    };
+
+type MultiSelectProps = MultiSelectBaseProps & MultiSelectHandlers;
 
 /** The caret variant's menu: wide enough for an account name and its checkbox. */
 const CARET_MENU_MIN_WIDTH = 256;

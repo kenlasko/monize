@@ -29,17 +29,26 @@ describe("FilterConditionDto exclude", () => {
     ).toEqual(["exclude"]);
   });
 
-  it("refuses a payee value that is not a payee id, in either mode", async () => {
+  it("refuses an excluded payee value that is not a payee id", async () => {
     expect(
       await errorsFor({ field: "payee", value: ["x"], exclude: true }),
     ).toEqual(["value"]);
-    expect(await errorsFor({ field: "payee", value: "x" })).toEqual(["value"]);
+  });
+
+  it("accepts any UUID version as an excluded payee", async () => {
     expect(
       await errorsFor({
         field: "payee",
-        value: ["11111111-1111-4111-8111-111111111111"],
+        value: ["6ba7b810-9dad-11d1-80b4-00c04fd430c8"],
+        exclude: true,
       }),
     ).toEqual([]);
+  });
+
+  // A report saved before the check must still save when only its name changes.
+  it("leaves an include condition's values as they were accepted before", async () => {
+    expect(await errorsFor({ field: "payee", value: "x" })).toEqual([]);
+    expect(await errorsFor({ field: "payee", value: [P1] })).toEqual([]);
   });
 
   it("refuses a non-boolean exclude", async () => {

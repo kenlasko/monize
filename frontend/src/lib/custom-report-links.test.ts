@@ -121,6 +121,27 @@ describe('reportRegisterFilters', () => {
     ).toEqual([]);
   });
 
+  it('leaves off an included payee list longer than the Transactions URL holds', () => {
+    const many = Array.from({ length: MAX_FILTER_IDS + 1 }, (_, i) =>
+      `33333333-3333-4333-8333-${String(i).padStart(12, '0')}`,
+    );
+    expect(
+      reportRegisterFilters({ filterGroups: [{ conditions: [{ field: 'payee', value: many }] }] }).payeeIds,
+    ).toEqual([]);
+    expect(reportRegisterFilters({ payeeIds: many }).payeeIds).toEqual([]);
+  });
+
+  it('ignores an "All payees" group, so a payee list in another group still carries over', () => {
+    expect(
+      reportRegisterFilters({
+        filterGroups: [
+          { conditions: [{ field: 'payee', value: [], exclude: true }] },
+          { conditions: [{ field: 'payee', value: [P1] }] },
+        ],
+      }).payeeIds,
+    ).toEqual([P1]);
+  });
+
   it('drops an "all except" payee condition ORed with another payee condition', () => {
     const P2 = '33333333-3333-4333-8333-222222222222';
     expect(

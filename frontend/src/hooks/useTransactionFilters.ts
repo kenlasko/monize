@@ -385,9 +385,16 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   const categoryFilterLabels = useCategoryFilterLabels();
   const selectedCategories = resolveSelectedCategories(filterCategoryIds, categories, categoryFilterLabels);
 
-  const selectedPayees = filterPayeeIds
-    .map(id => payees.find(p => p.id === id))
-    .filter((p): p is Payee => p !== undefined);
+  // An "all except" list may name hundreds of payees out of thousands: one
+  // lookup table, not a scan per id.
+  const payeesById = useMemo(() => new Map(payees.map(p => [p.id, p])), [payees]);
+  const selectedPayees = useMemo(
+    () =>
+      filterPayeeIds
+        .map(id => payeesById.get(id))
+        .filter((p): p is Payee => p !== undefined),
+    [filterPayeeIds, payeesById],
+  );
 
   const selectedAccounts = filterAccountIds
     .map(id => accounts.find(a => a.id === id))

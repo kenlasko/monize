@@ -55,17 +55,19 @@ class IsStringOrStringArray implements ValidatorConstraintInterface {
 }
 
 /**
- * A payee condition names payees by id: the report binds them against the
- * uuid column, so anything else is refused here rather than failing the run.
+ * An "all except" payee condition binds its ids against the uuid column in
+ * `<> ALL(:ids)`, so anything but a payee id is refused here rather than
+ * failing the run. An include condition keeps the contract it had, so a
+ * report saved before this check still saves; any UUID version is a payee id.
  */
 @ValidatorConstraint({ name: "payeeValuesAreUuids", async: false })
 class PayeeValuesAreUuids implements ValidatorConstraintInterface {
   validate(value: unknown, args: ValidationArguments) {
-    const condition = args.object as { field?: unknown };
-    if (condition.field !== "payee") return true;
+    const condition = args.object as { field?: unknown; exclude?: unknown };
+    if (condition.field !== "payee" || condition.exclude !== true) return true;
     const values = Array.isArray(value) ? value : [value];
     return values.every(
-      (v) => typeof v === "string" && (v === "" || isUUID(v, "4")),
+      (v) => typeof v === "string" && (v === "" || isUUID(v)),
     );
   }
 
