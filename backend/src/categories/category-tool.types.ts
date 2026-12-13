@@ -49,7 +49,8 @@ export interface ManageCategoryRow {
   autoSign?: boolean | null;
   /** One of the user's category groups, by name. */
   group?: string;
-  budgetMark?: BudgetMark | "";
+  /** "Mark as" (the stored budget mark). */
+  markAs?: BudgetMark | "";
   abbreviation?: string;
   taxInclude?: boolean;
   taxTreatment?: TaxTreatment | "";
@@ -163,7 +164,6 @@ const UPDATE_COMMIT_FIELDS = [
   "icon",
   "autoSign",
   "categoryGroupId",
-  "budgetMark",
   "abbreviation",
   "taxInclude",
   "taxTreatment",
@@ -191,7 +191,7 @@ export function categoryCommitRow(preview: CategoryPreview): BatchCategoryRow {
         icon: preview.icon,
         autoSign: preview.autoSign,
         categoryGroupId: preview.categoryGroupId,
-        budgetMark: preview.budgetMark,
+        markAs: preview.budgetMark,
         abbreviation: preview.abbreviation,
         taxInclude: preview.taxInclude,
         taxTreatment: preview.taxTreatment,
@@ -202,6 +202,9 @@ export function categoryCommitRow(preview: CategoryPreview): BatchCategoryRow {
       return {
         categoryId: preview.categoryId,
         ...present(preview, UPDATE_COMMIT_FIELDS),
+        ...(preview.budgetMark !== undefined
+          ? { markAs: preview.budgetMark }
+          : {}),
       };
     case "delete_category":
       return {

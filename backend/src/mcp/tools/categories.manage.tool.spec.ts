@@ -140,11 +140,11 @@ describe("McpCategoriesTools manage_categories", () => {
   it("commits one confirmed card through the confirm endpoint's executors", async () => {
     const result = await call({
       operation: "create",
-      items: [{ category: "Internet", budgetMark: "NEED" }],
+      items: [{ category: "Internet", markAs: "NEED" }],
     });
     expect(prep.prepareOne).toHaveBeenCalledWith("u1", "create", {
       category: "Internet",
-      budgetMark: "NEED",
+      markAs: "NEED",
     });
     expect(aiActions.commitApproved).toHaveBeenCalledWith(
       "u1",

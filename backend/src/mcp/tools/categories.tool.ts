@@ -198,10 +198,10 @@ export class McpCategoriesTools {
         annotations: WRITE,
         description:
           "Create, edit or delete categories with every setting: parent, " +
-          "type, look, group, Mark as (budgetMark), abbreviation and tax " +
+          "type, look, group, Mark as (markAs), abbreviation and tax " +
           "reporting. `category` is a name, qualifiedName or abbreviation " +
           "(a create's new name). A subcategory has its parent's type; " +
-          "budgetMark and taxTreatment must fit the type. Update: only what " +
+          "markAs and taxTreatment must fit the type. Update: only what " +
           "changes; empty strings clear, an empty parent makes it top-level. " +
           "Tax lines name a tax form and its line (name or number); removing " +
           "a form without line removes all its lines. Delete: one in use " +
@@ -227,7 +227,7 @@ export class McpCategoriesTools {
                 .max(CATEGORY_GROUP_NAME_MAX)
                 .optional()
                 .describe("A category group's name."),
-              budgetMark: z.enum([...BUDGET_MARKS, ""]).optional(),
+              markAs: z.enum([...BUDGET_MARKS, ""]).optional(),
               abbreviation: z
                 .string()
                 .max(CATEGORY_ABBREVIATION_MAX)

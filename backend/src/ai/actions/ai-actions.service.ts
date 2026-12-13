@@ -49,7 +49,7 @@ import { TaxFormsService } from "../../tax-forms/tax-forms.service";
 import { TaxFormLinesService } from "../../tax-forms/tax-form-lines.service";
 import { commitTaxFormRow, taxFormWrites } from "./tax-form-commit";
 import { CategoriesService } from "../../categories/categories.service";
-import { commitCategoryRow } from "./category-commit";
+import { commitCategoryRow } from "../../categories/category-tool-commit";
 import { tr } from "../../i18n/translate";
 import { isPostCommitFailure } from "../../common/post-commit-failure";
 import { AiActionSigningService } from "./ai-action-signing.service";

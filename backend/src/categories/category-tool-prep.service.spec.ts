@@ -180,7 +180,7 @@ describe("CategoryToolPrepService", () => {
         parent: "bills",
         color: "#112233",
         group: "essentials",
-        budgetMark: "NEED",
+        markAs: "NEED",
         abbreviation: " NET ",
         taxInclude: true,
         addTaxLines: [{ form: "t1 general", line: "33099", copy: "2" }],
@@ -245,7 +245,7 @@ describe("CategoryToolPrepService", () => {
         service.prepareOne(userId, "create", {
           category: "Bonus",
           type: "income",
-          budgetMark: "NEED",
+          markAs: "NEED",
         }),
       ).rejects.toThrow(BadRequestException);
     });
@@ -303,7 +303,7 @@ describe("CategoryToolPrepService", () => {
       const preview = await service.prepareOne(userId, "update", {
         category: "Salary",
         group: "Essentials",
-        budgetMark: "REGULAR_INCOME",
+        markAs: "REGULAR_INCOME",
         abbreviation: "",
       });
       expect(preview).toEqual({
@@ -402,6 +402,19 @@ describe("CategoryToolPrepService", () => {
         categoryType: "expense",
         budgetMark: null,
       });
+    });
+
+    it("shows a treatment the new type does not take cleared, with its percentage", async () => {
+      const preview = await service.prepareOne(userId, "update", {
+        category: "Medical",
+        parent: "Salary",
+      });
+      expect(preview).toMatchObject({
+        categoryType: "income",
+        taxTreatment: null,
+        taxPercentage: null,
+      });
+      expect(preview).not.toHaveProperty("taxInclude");
     });
 
     it("refuses moving a category under itself or its own subcategory", async () => {

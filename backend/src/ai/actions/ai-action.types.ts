@@ -1048,7 +1048,8 @@ export interface CreateCategoryDescriptor extends BaseDescriptor {
   icon: string | null;
   autoSign: boolean | null;
   categoryGroupId: string | null;
-  budgetMark: BudgetMark | null;
+  /** "Mark as"; null takes the parent's. */
+  markAs: BudgetMark | null;
   abbreviation: string | null;
   taxInclude: boolean;
   taxTreatment: TaxTreatment | null;
@@ -1074,7 +1075,7 @@ export interface UpdateCategoryDescriptor extends BaseDescriptor {
   icon?: string | null;
   autoSign?: boolean | null;
   categoryGroupId?: string | null;
-  budgetMark?: BudgetMark | null;
+  markAs?: BudgetMark | null;
   abbreviation?: string | null;
   taxInclude?: boolean;
   taxTreatment?: TaxTreatment | null;

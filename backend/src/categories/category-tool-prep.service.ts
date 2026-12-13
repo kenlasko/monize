@@ -37,10 +37,11 @@ import {
   EMPTY_TAX_FIELDS,
   assertAbbreviationFree,
   assertBudgetMarkFits,
-  normalizeAbbreviation,
+  normalizeOptionalText,
   resolveCategoryTaxFields,
+  withoutUnfitTreatment,
 } from "./category-classification";
-import { budgetMarkFits, taxTreatmentFits } from "./category-tax.types";
+import { budgetMarkFits } from "./category-tax.types";
 import {
   CategoryTaxLineRef,
   MAX_CATEGORY_TAX_LINES,
@@ -78,11 +79,14 @@ function clean(raw: string): string {
   return sanitizeHtmlString(raw).trim();
 }
 
-/** undefined: not given; null: cleared (an empty string); else the text. */
+/**
+ * As the DTOs store optional text: markup stripped, trimmed, and an empty
+ * string is null (a clear); undefined is "not given".
+ */
 function cleanOptional(raw: string | undefined): string | null | undefined {
-  if (raw === undefined) return undefined;
-  const text = clean(raw);
-  return text === "" ? null : text;
+  return raw === undefined
+    ? undefined
+    : normalizeOptionalText(sanitizeHtmlString(raw));
 }
 
 /** A sibling-name key: the parent and the name, ignoring case. */
@@ -201,9 +205,9 @@ export class CategoryToolPrepService {
     }
     this.assertNameFree(snapshot, parent?.id ?? null, name);
     const group = await this.resolveGroup(m, userId, row.group);
-    const budgetMark = row.budgetMark ? row.budgetMark : null;
+    const budgetMark = row.markAs ? row.markAs : null;
     if (budgetMark) assertBudgetMarkFits(budgetMark, categoryType);
-    const abbreviation = this.cleanAbbreviation(row.abbreviation) ?? null;
+    const abbreviation = cleanOptional(row.abbreviation) ?? null;
     if (abbreviation !== null) {
       await assertAbbreviationFree(m, userId, abbreviation);
     }
@@ -328,7 +332,7 @@ export class CategoryToolPrepService {
       }
     }
     this.applyBudgetMark(preview, category, row, finalType, retypedOrMoved);
-    const abbreviation = this.cleanAbbreviation(row.abbreviation);
+    const abbreviation = cleanOptional(row.abbreviation);
     if (abbreviation !== undefined && abbreviation !== category.abbreviation) {
       if (abbreviation !== null) {
         await assertAbbreviationFree(m, userId, abbreviation, category.id);
@@ -375,8 +379,8 @@ export class CategoryToolPrepService {
     finalType: CategoryType,
     retypedOrMoved: boolean,
   ): void {
-    if (row.budgetMark !== undefined) {
-      const mark = row.budgetMark === "" ? null : row.budgetMark;
+    if (row.markAs !== undefined) {
+      const mark = row.markAs === "" ? null : row.markAs;
       if (mark) assertBudgetMarkFits(mark, finalType);
       if (mark !== category.budgetMark) preview.budgetMark = mark;
       return;
@@ -441,7 +445,7 @@ export class CategoryToolPrepService {
       added = await this.resolveTaxLines(m, userId, row.addTaxLines ?? []);
       lines = this.appendTaxLines(lines, added, context.name);
     }
-    const next = await resolveCategoryTaxFields(
+    const resolved = await resolveCategoryTaxFields(
       m,
       userId,
       current,
@@ -456,10 +460,7 @@ export class CategoryToolPrepService {
     );
     // A stored treatment a move or a type change leaves unfit is cleared by
     // the write, with its percentage (`clearUnfitTaxTreatments`).
-    if (next.taxTreatment && !taxTreatmentFits(next.taxTreatment, finalType)) {
-      next.taxTreatment = null;
-      next.taxPercentage = null;
-    }
+    const next = withoutUnfitTreatment(resolved, finalType);
     if (next.taxInclude !== current.taxInclude) {
       preview.taxInclude = next.taxInclude;
     }
@@ -913,13 +914,5 @@ export class CategoryToolPrepService {
       );
     }
     return color;
-  }
-
-  /** As the DTO stores it: markup stripped, trimmed, empty is null. */
-  private cleanAbbreviation(
-    raw: string | undefined,
-  ): string | null | undefined {
-    if (raw === undefined) return undefined;
-    return normalizeAbbreviation(sanitizeHtmlString(raw));
   }
 }

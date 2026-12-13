@@ -107,6 +107,7 @@ describe("AiActionsService category actions", () => {
       categoryTaxPercentage: 50,
       categoryTaxLines: [{ form: "T1", line: "33099 Medical", copy: null }],
     });
+    expect(card.descriptor).toMatchObject({ markAs: "NEED" });
     const result = await confirm(card.descriptor);
     expect(categories.create).toHaveBeenCalledWith(
       USER,
@@ -155,7 +156,7 @@ describe("AiActionsService category actions", () => {
       }),
     );
     expect(card.descriptor).not.toHaveProperty("name");
-    expect(card.descriptor).not.toHaveProperty("budgetMark");
+    expect(card.descriptor).not.toHaveProperty("markAs");
     expect(card.preview).toMatchObject({
       name: "Bills: Phone",
       categoryParent: null,
