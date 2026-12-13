@@ -1620,7 +1620,8 @@ export function MonthlyCategoryBreakdownReport() {
     <div className="space-y-6">
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
+        <div className="space-y-4">
+        <div className="flex flex-wrap gap-4 items-center justify-start">
           <FundingReportControls controls={funds} />
           <div
             className={SEGMENTED_GROUP_CLASS}
@@ -1656,6 +1657,10 @@ export function MonthlyCategoryBreakdownReport() {
             customEndDate={endDate}
             onCustomEndDateChange={setEndDate}
           />
+        </div>
+        {/* Toggles share a row with the export button, so a date selector
+            that changes width never reflows them. */}
+        <div className="flex flex-wrap gap-4 items-center justify-between">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
               <ToggleSwitch
@@ -1697,6 +1702,7 @@ export function MonthlyCategoryBreakdownReport() {
           {/* CSV only: this view is a matrix of figures, with nothing to render
               as a picture. */}
           <ReportToolbarActions onExportCsv={handleExportCsv} disabled={isLoading || !!error || !hasData} />
+        </div>
         </div>
       </div>
 
