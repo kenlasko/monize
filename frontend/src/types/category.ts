@@ -30,6 +30,12 @@ export interface CategoryTaxLine {
   /** A line of `taxFormId`, never of another form. */
   taxFormLineId: string | null;
   taxFormCopy: string | null;
+  /**
+   * Tags the line requires (issue #3021): the category counts on it only for
+   * a transaction or split line carrying any of them; empty counts every row.
+   * Absent on a write keeps the stored tags.
+   */
+  requiredTagIds?: string[];
 }
 
 export interface Category {

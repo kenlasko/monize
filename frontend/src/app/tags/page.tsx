@@ -41,6 +41,7 @@ const DELETE_IMPACT_KEYS = {
   scheduledTransactions: 'scheduledTransactions',
   scheduledSplits: 'scheduledSplits',
   securities: 'securities',
+  categoryTaxLines: 'categoryTaxLines',
 } as const;
 
 /** The impact's refusing kinds, as the entries a RECORD_IN_USE body carries. */

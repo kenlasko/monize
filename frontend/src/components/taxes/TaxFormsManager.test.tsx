@@ -11,10 +11,12 @@ const api = vi.hoisted(() => ({
   updateLine: vi.fn(),
   deleteLine: vi.fn(),
 }));
-const categories = vi.hoisted(() => ({ getAll: vi.fn(), update: vi.fn() }));
+const categories = vi.hoisted(() => ({ getAll: vi.fn(), getById: vi.fn(), update: vi.fn() }));
+const tags = vi.hoisted(() => ({ getAll: vi.fn() }));
 
 vi.mock('@/lib/tax-forms', () => ({ taxFormsApi: api }));
 vi.mock('@/lib/categories', () => ({ categoriesApi: categories }));
+vi.mock('@/lib/tags', () => ({ tagsApi: tags }));
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
 }));
@@ -51,6 +53,11 @@ const cat = (id: string, name: string, extra = {}) => ({
 describe('TaxFormsManager', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    categories.getAll.mockResolvedValue([]);
+    tags.getAll.mockResolvedValue([
+      { id: 't-family', name: 'Family' },
+      { id: 't-kids', name: 'Kids' },
+    ]);
     api.getAll.mockResolvedValue([
       form('f1', 'T1', 0, [line('l1', 'Medical expenses', 3, '33099'), line('l2', 'Rent', 0)]),
       form('f2', 'Schedule A', 4),
@@ -166,5 +173,63 @@ describe('TaxFormsManager', () => {
     await waitFor(() => expect(categories.update).toHaveBeenCalledTimes(1));
     expect(categories.update).toHaveBeenCalledWith('c2', { taxInclude: true });
     await waitFor(() => expect(api.getAll).toHaveBeenCalledTimes(2));
+  });
+
+  describe('the tags each category requires on a line (#3021)', () => {
+    const link = (taxFormLineId: string | null, requiredTagIds: string[] = [], taxFormCopy: string | null = null) => ({
+      taxFormId: 'f1',
+      taxFormLineId,
+      taxFormCopy,
+      requiredTagIds,
+    });
+    const medical = cat('c-med', 'Medical', {
+      taxLines: [link('l1', ['t-family']), link(null)],
+    });
+
+    beforeEach(() => {
+      categories.getAll.mockResolvedValue([medical, cat('c-rent', 'Rent', { taxLines: [link('l2')] })]);
+    });
+
+    const openLine = async () => {
+      await open();
+      fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Show the categories on Medical expenses and the tags they require' }),
+      );
+    };
+
+    it('lists the categories on a line with the tags they require there', async () => {
+      await openLine();
+      const list = screen.getByRole('list', { name: 'Categories on this line' });
+      expect(within(list).getByText('Medical')).toBeInTheDocument();
+      expect(within(list).getByText('Family')).toBeInTheDocument();
+      expect(within(list).queryByText('Rent')).not.toBeInTheDocument();
+    });
+
+    it('saves a change to this link alone, leaving the other links to keep their stored tags', async () => {
+      categories.getById.mockResolvedValue(medical);
+      categories.update.mockResolvedValue({
+        ...medical,
+        taxLines: [link('l1', ['t-family', 't-kids']), link(null)],
+      });
+      await openLine();
+      fireEvent.click(screen.getByText('Family'));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Kids' }));
+      await waitFor(() =>
+        expect(categories.update).toHaveBeenCalledWith('c-med', {
+          taxLines: [
+            link('l1', ['t-family', 't-kids']),
+            { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null },
+          ],
+        }),
+      );
+      expect(await screen.findByText('2 selected')).toBeInTheDocument();
+    });
+
+    it('shows the categories on the form with no line apart', async () => {
+      await open();
+      fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));
+      expect(await screen.findByText('On the form, no line')).toBeInTheDocument();
+    });
   });
 });

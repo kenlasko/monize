@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +9,13 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SuggestTaxCategoriesDialog } from '@/components/taxes/SuggestTaxCategoriesDialog';
+import { TaxLineCategoryTags, type TaxLineCategoryLink } from '@/components/taxes/TaxLineCategoryTags';
+import type { MultiSelectOption } from '@/components/ui/MultiSelect';
+import { categoriesApi } from '@/lib/categories';
+import { buildCategoryLabelMap } from '@/lib/categoryUtils';
+import { tagsApi } from '@/lib/tags';
+import { buildTagOptions } from '@/lib/tag-options';
+import type { Category } from '@/types/category';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { taxFormsApi } from '@/lib/tax-forms';
@@ -114,6 +121,10 @@ export function TaxFormsManager() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showSuggest, setShowSuggest] = useState(false);
+  // The categories on each line and the tags they require there (issue #3021).
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [tagOptions, setTagOptions] = useState<MultiSelectOption[]>([]);
+  const [openLineKey, setOpenLineKey] = useState<string | null>(null);
 
   const load = useCallback(() => {
     const run = async () => {
@@ -132,6 +143,46 @@ export function TaxFormsManager() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([categoriesApi.getAll(), tagsApi.getAll()])
+      .then(([allCategories, tags]) => {
+        if (cancelled) return;
+        setCategories(allCategories);
+        // A requirement, not a tag applied to a transaction: A-Z.
+        setTagOptions(buildTagOptions(tags, {}));
+      })
+      .catch((e) => {
+        logger.error(e);
+        if (!cancelled) setError(getErrorMessage(e, t('lineCategories.loadFailed')));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  const categoryNames = useMemo(() => buildCategoryLabelMap(categories), [categories]);
+  /** Every category's links to `lineId` of `formId` (null: the form with no line). */
+  const linksOf = (formId: string, lineId: string | null): TaxLineCategoryLink[] =>
+    categories
+      .flatMap((category) =>
+        (category.taxLines ?? [])
+          .filter((link) => link.taxFormId === formId && (link.taxFormLineId ?? null) === lineId)
+          .map((link) => ({ category, name: categoryNames.get(category.id) ?? category.name, link })),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+  const replaceCategory = (saved: Category) =>
+    setCategories((current) =>
+      current.map((c) => (c.id === saved.id ? { ...c, taxLines: saved.taxLines } : c)),
+    );
+  const toggleLine = (key: string) => setOpenLineKey((open) => (open === key ? null : key));
+  const lineCategoriesPanel = (formId: string, lineId: string | null) =>
+    openLineKey === `${formId}|${lineId ?? ''}` && (
+      <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+        <TaxLineCategoryTags links={linksOf(formId, lineId)} tagOptions={tagOptions} onSaved={replaceCategory} />
+      </div>
+    );
 
   const selected = forms.find((f) => f.id === selectedId) ?? null;
 
@@ -203,6 +254,8 @@ export function TaxFormsManager() {
       }, t('toasts.lineDeleteFailed'));
     }
   };
+
+  const formOnlyCount = selected ? linksOf(selected.id, null).length : 0;
 
   // The categories that lose a reference with a form: those naming it and those naming any of its lines.
   const pendingUsage =
@@ -305,6 +358,25 @@ export function TaxFormsManager() {
                 submitLabel={t('addLine')}
                 onSubmit={(name, number) => createLine(selected, name, number)}
               />
+              {formOnlyCount > 0 && (
+                <div className="mt-4 rounded-md border border-gray-200 p-3 dark:border-gray-700">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="flex-1 min-w-0 text-sm font-medium text-gray-900 dark:text-gray-100">
+                      {t('lineCategories.formOnly')}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-expanded={openLineKey === `${selected.id}|`}
+                      aria-label={t('lineCategories.toggleAria', { name: t('lineCategories.formOnly') })}
+                      onClick={() => toggleLine(`${selected.id}|`)}
+                    >
+                      {t('categoryCount', { count: formOnlyCount })}
+                    </Button>
+                  </div>
+                  {lineCategoriesPanel(selected.id, null)}
+                </div>
+              )}
               {selected.lines.length === 0 ? (
                 <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{t('noLines')}</p>
               ) : (
@@ -329,9 +401,15 @@ export function TaxFormsManager() {
                           <span className="flex-1 min-w-0 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
                             {line.name}
                           </span>
-                          <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-expanded={openLineKey === `${selected.id}|${line.id}`}
+                            aria-label={t('lineCategories.toggleAria', { name: line.name })}
+                            onClick={() => toggleLine(`${selected.id}|${line.id}`)}
+                          >
                             {t('categoryCount', { count: line.categoryCount })}
-                          </span>
+                          </Button>
                           <Button
                             size="sm"
                             variant="outline"
@@ -353,6 +431,7 @@ export function TaxFormsManager() {
                           </Button>
                         </div>
                       )}
+                      {lineCategoriesPanel(selected.id, line.id)}
                     </li>
                   ))}
                 </ul>

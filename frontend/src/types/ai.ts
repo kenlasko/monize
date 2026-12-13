@@ -299,6 +299,9 @@ export const AI_ACTION_TYPES = [
   'create_tax_form_line',
   'update_tax_form_line',
   'delete_tax_form_line',
+  // A category's tax form lines and the tags each requires
+  // (`manage_category_tax_lines`, issue #3021): one card on the single card.
+  'update_category_tax_lines',
 ] as const;
 
 export type AiActionType = (typeof AI_ACTION_TYPES)[number];
@@ -449,6 +452,8 @@ export interface PendingActionPreview
   tagIcon?: string | null;
   /** delete_tag: how many rows (transactions, split lines, schedules, securities) carry the tag. */
   tagCarriedCount?: number;
+  /** delete_tag: the category tax form lines that require the tag (issue #3021); absent for none. */
+  tagTaxLineCount?: number;
   // Tax form display fields (`manage_tax_forms`); `name` is the form's or
   // the line's name after the action, `previousName` its name now on a rename.
   /** A line action: the form the line belongs to. */
@@ -466,6 +471,18 @@ export interface PendingActionPreview
   taxFormLineCount?: number;
   /** A deletion: the categories that lose the form or line. */
   taxFormCategoryCount?: number;
+  /** update_category_tax_lines: what the card does to the category's link. */
+  categoryTaxLineOp?: 'add' | 'update' | 'remove';
+  /** update_category_tax_lines: the link's line as "number name"; null for the form alone. */
+  taxLineLabel?: string | null;
+  /** update_category_tax_lines: the link's copy after the action. */
+  taxFormCopy?: string | null;
+  /** update_category_tax_lines: the copy it has now, when the edit changes it. */
+  previousTaxFormCopy?: string | null;
+  /** update_category_tax_lines: the tags the link requires after the action. */
+  requiredTagNames?: string[];
+  /** update_category_tax_lines: the tags it requires now, when the edit changes them. */
+  previousRequiredTagNames?: string[];
   /** Payee website, as the commit would store it. */
   website?: string | null;
   /** Payee contact details, as the commit would store them. */
@@ -638,6 +655,8 @@ export interface PendingActionPreviewRow
   tagIcon?: string | null;
   /** delete_tag: how many rows (transactions, split lines, schedules, securities) carry the tag. */
   tagCarriedCount?: number;
+  /** delete_tag: the category tax form lines that require the tag (issue #3021); absent for none. */
+  tagTaxLineCount?: number;
   // Tax form display fields (`manage_tax_forms`); `name` is the form's or
   // the line's name after the action, `previousName` its name now on a rename.
   /** A line action: the form the line belongs to. */
@@ -655,6 +674,18 @@ export interface PendingActionPreviewRow
   taxFormLineCount?: number;
   /** A deletion: the categories that lose the form or line. */
   taxFormCategoryCount?: number;
+  /** update_category_tax_lines: what the card does to the category's link. */
+  categoryTaxLineOp?: 'add' | 'update' | 'remove';
+  /** update_category_tax_lines: the link's line as "number name"; null for the form alone. */
+  taxLineLabel?: string | null;
+  /** update_category_tax_lines: the link's copy after the action. */
+  taxFormCopy?: string | null;
+  /** update_category_tax_lines: the copy it has now, when the edit changes it. */
+  previousTaxFormCopy?: string | null;
+  /** update_category_tax_lines: the tags the link requires after the action. */
+  requiredTagNames?: string[];
+  /** update_category_tax_lines: the tags it requires now, when the edit changes them. */
+  previousRequiredTagNames?: string[];
   /** Payee website, as the commit would store it. */
   website?: string | null;
   /** Payee contact details, as the commit would store them. */

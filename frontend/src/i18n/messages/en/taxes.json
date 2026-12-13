@@ -137,6 +137,18 @@
     "delete": "Delete",
     "close": "Close",
     "categoryCount": "{count, plural, one {# category} other {# categories}}",
+    "lineCategories": {
+      "heading": "Categories on this line",
+      "toggleAria": "Show the categories on {name} and the tags they require",
+      "formOnly": "On the form, no line",
+      "none": "No category is on this line.",
+      "anyTransaction": "Any transaction",
+      "nameWithCopy": "{name} (copy {copy})",
+      "saved": "Required tags saved for {name}",
+      "saveFailed": "Failed to save the required tags",
+      "gone": "{name} is no longer on this line; the list was refreshed.",
+      "loadFailed": "Failed to load the categories and tags"
+    },
     "lineNumberLabel": "Line number",
     "lineNameLabel": "Line name",
     "addLine": "Add line",

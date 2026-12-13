@@ -15,6 +15,8 @@ import {
   taxFormCardRows,
   taxFormCardTitle,
 } from '@/components/ai/tax-form-card-text';
+import { tagCardRows } from '@/components/ai/tag-card-text';
+import { categoryTaxLineCardRows } from '@/components/ai/category-tax-line-card-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { formatPhoneForDisplay } from '@/lib/phone-number';
 import { RuleEffectsLines } from '@/components/ai/RuleEffectsLines';
@@ -98,6 +100,7 @@ export function TransactionConfirmationCard({
     create_tag: t('confirmAction.createTagTitle'),
     update_tag: t('confirmAction.updateTagTitle'),
     delete_tag: t('confirmAction.deleteTagTitle'),
+    update_category_tax_lines: t('confirmAction.categoryTaxLinesTitle'),
   };
   const title = isTaxFormActionType(type)
     ? taxFormCardTitle(type, t)
@@ -484,37 +487,9 @@ export function TransactionConfirmationCard({
     type === 'update_tag' ||
     type === 'delete_tag'
   ) {
-    // A rename shows the name the tag has now beside the one it gets.
-    if (preview.previousName)
-      rows.push({
-        label: t('confirmAction.tagCurrentName'),
-        value: preview.previousName,
-      });
-    rows.push({
-      label: preview.previousName
-        ? t('confirmAction.tagNewName')
-        : t('confirmAction.name'),
-      value: preview.name || none,
-    });
-    // Only what the action sets: a rename that leaves the colour alone must
-    // not read as clearing it.
-    if (preview.tagColor !== undefined)
-      rows.push({
-        label: t('confirmAction.tagColor'),
-        value: preview.tagColor || none,
-      });
-    if (preview.tagIcon !== undefined)
-      rows.push({
-        label: t('confirmAction.tagIcon'),
-        value: preview.tagIcon || none,
-      });
-    if (type === 'delete_tag')
-      rows.push({
-        label: t('confirmAction.tagRemovedFrom'),
-        value: t('confirmAction.tagCarriedCount', {
-          count: preview.tagCarriedCount ?? 0,
-        }),
-      });
+    rows.push(...tagCardRows(type, preview, t));
+  } else if (type === 'update_category_tax_lines') {
+    rows.push(...categoryTaxLineCardRows(preview, t));
   } else if (isTaxFormActionType(type)) {
     rows.push(...taxFormCardRows(type, preview, t));
   } else if (type === 'delete_payee') {
@@ -638,6 +613,8 @@ export function TransactionConfirmationCard({
           ? { href: highlightHref('/payees'), label: t('confirmAction.viewPayees') }
           : isTagWriteType
             ? { href: '/tags', label: t('confirmAction.viewTags') }
+            : type === 'update_category_tax_lines'
+            ? { href: '/categories', label: t('confirmAction.viewCategories') }
             : isTaxFormActionType(type)
             ? { href: '/taxes/forms', label: t('confirmAction.viewTaxForms') }
             : isCashTxType ||
@@ -681,6 +658,7 @@ export function TransactionConfirmationCard({
     create_tag: t('confirmAction.createdTag'),
     update_tag: t('confirmAction.updatedTag'),
     delete_tag: t('confirmAction.deletedTag'),
+    update_category_tax_lines: t('confirmAction.categoryTaxLinesDone'),
   };
   const successMessage = isTaxFormActionType(type)
     ? taxFormCardDone(type, t)

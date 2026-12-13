@@ -58,6 +58,12 @@ export class TaxSummaryCategory {
   withAttachmentCount: number;
   /** Source currencies of this category with no rate into the report's. */
   missingCurrencies: string[];
+  /**
+   * The tags the category's link to this line requires (issue #3021): its
+   * figures count only rows carrying one of them, and a drill to the register
+   * filters on them. Empty when the line counts every row.
+   */
+  requiredTagIds: string[];
 }
 
 export class TaxSummaryLine {

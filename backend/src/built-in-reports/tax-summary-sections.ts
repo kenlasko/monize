@@ -150,6 +150,8 @@ interface CategoryNode extends Figures {
   percentage: number | null;
   transactions: Set<string>;
   attached: Set<string>;
+  /** Under a line: the tags the category's link to it requires (issue #3021). */
+  requiredTagIds: string[];
 }
 
 interface LineNode extends Figures {
@@ -392,7 +394,11 @@ function categoryRows<R extends TaxSectionRow>(
 }
 
 /** An accumulator as a category node, read in its section's direction. */
-function nodeOf(entry: CategoryRows, rows: Accumulator): CategoryNode {
+function nodeOf(
+  entry: CategoryRows,
+  rows: Accumulator,
+  requiredTagIds: string[] = [],
+): CategoryNode {
   const spending = readsSpending(entry.category, treatmentOf(entry.category));
   return {
     category: entry.category,
@@ -404,6 +410,7 @@ function nodeOf(entry: CategoryRows, rows: Accumulator): CategoryNode {
         : oriented(rows.claim, spending),
     transactions: rows.transactions,
     attached: rows.attached,
+    requiredTagIds,
   };
 }
 
@@ -462,7 +469,7 @@ function sectionTree(
         };
         formNode.lines.set(placement.lineKey, lineNode);
       }
-      const node = nodeOf(entry, lineRows);
+      const node = nodeOf(entry, lineRows, [...placement.requiredTagIds].sort());
       lineNode.categories.push(node);
       for (const id of node.transactions) lineNode.transactions.add(id);
       for (const id of node.attached) lineNode.attached.add(id);
@@ -485,6 +492,7 @@ function categoryOut(
     transactionCount: node.transactions.size,
     withAttachmentCount: node.attached.size,
     missingCurrencies: missingCurrenciesOf(node.total, node.claim),
+    requiredTagIds: node.requiredTagIds,
   };
 }
 

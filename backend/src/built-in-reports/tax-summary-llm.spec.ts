@@ -32,6 +32,7 @@ function category(
     transactionCount: 2,
     withAttachmentCount: 1,
     missingCurrencies: [],
+    requiredTagIds: [],
     ...extra,
   };
 }

@@ -8,6 +8,9 @@ import { NumericInput } from "@/components/ui/NumericInput";
 import { Select } from "@/components/ui/Select";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { taxFormsApi } from "@/lib/tax-forms";
+import { tagsApi } from "@/lib/tags";
+import { buildTagOptions } from "@/lib/tag-options";
+import type { MultiSelectOption } from "@/components/ui/MultiSelect";
 import { getErrorMessage } from "@/lib/errors";
 import { createLogger } from "@/lib/logger";
 import {
@@ -68,7 +71,26 @@ export function CategoryTaxFields({
   const percentage = useWatch({ control, name: "taxPercentage" });
   const apply = useWatch({ control, name: "applyTaxToDescendants" });
   const [forms, setForms] = useState<TaxForm[]>([]);
+  const [tagOptions, setTagOptions] = useState<MultiSelectOption[]>([]);
   const disabled = !include;
+
+  // The tags a line may require (issue #3021), A-Z: a requirement, not a tag
+  // applied to a transaction, so no recent-first order.
+  useEffect(() => {
+    let cancelled = false;
+    tagsApi
+      .getAll()
+      .then((all) => {
+        if (!cancelled) setTagOptions(buildTagOptions(all, {}));
+      })
+      .catch((error) => {
+        logger.error(error);
+        if (!cancelled) toast.error(getErrorMessage(error, t("tagsLoadFailed")));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -216,6 +238,7 @@ export function CategoryTaxFields({
               form={form}
               index={index}
               forms={forms}
+              tagOptions={tagOptions}
               disabled={disabled}
               onRemove={() => remove(index)}
               onCreateForm={(name) => handleCreateForm(field.id, name)}

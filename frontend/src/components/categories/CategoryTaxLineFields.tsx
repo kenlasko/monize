@@ -2,9 +2,10 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useWatch, type UseFormReturn } from "react-hook-form";
+import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { Combobox } from "@/components/ui/Combobox";
 import { Input } from "@/components/ui/Input";
+import { MultiSelect, type MultiSelectOption } from "@/components/ui/MultiSelect";
 import { RemoveSplitLineButton } from "@/components/transactions/SplitLineButtons";
 import type { TaxForm } from "@/types/tax-form";
 import type { CategoryFormData } from "./categoryFormSchema";
@@ -13,6 +14,8 @@ interface CategoryTaxLineFieldsProps {
   form: UseFormReturn<CategoryFormData>;
   index: number;
   forms: TaxForm[];
+  /** The user's tags, for the ones this line requires (issue #3021). */
+  tagOptions: MultiSelectOption[];
   disabled: boolean;
   onRemove: () => void;
   /** Creates a form named `name` and puts it on this row. */
@@ -23,13 +26,16 @@ interface CategoryTaxLineFieldsProps {
 
 /**
  * One tax form line of a category (issue #3016): a form, optionally one of
- * its lines, and optionally a copy. Changing the form clears the line, which
- * belongs to the form it was picked from (CT-2).
+ * its lines, optionally a copy, and the tags the line requires (issue
+ * #3021): with any, the category counts on the line only for a transaction
+ * or split line carrying one of them. Changing the form clears the line,
+ * which belongs to the form it was picked from (CT-2).
  */
 export function CategoryTaxLineFields({
   form,
   index,
   forms,
+  tagOptions,
   disabled,
   onRemove,
   onCreateForm,
@@ -122,6 +128,27 @@ export function CategoryTaxLineFields({
         error={errors?.taxFormCopy?.message}
         {...register(`taxLines.${index}.taxFormCopy`)}
       />
+
+      <div>
+        <Controller
+          control={control}
+          name={`taxLines.${index}.requiredTagIds`}
+          render={({ field }) => (
+            <MultiSelect
+              label={t("taxRequiredTagsLabel")}
+              placeholder={t("taxRequiredTagsPlaceholder")}
+              options={tagOptions}
+              value={field.value ?? []}
+              onChange={field.onChange}
+              disabled={disabled}
+              error={errors?.requiredTagIds?.message}
+            />
+          )}
+        />
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          {t("taxRequiredTagsHint")}
+        </p>
+      </div>
     </div>
   );
 }

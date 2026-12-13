@@ -564,6 +564,18 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       ]);
     });
 
+    it("names the tags each category's link to a line requires, for its drill", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      const tagsByLine = sectionOf(result, "CREDIT")!.forms[0].lines.map((l) => [
+        l.lineName,
+        l.categories.map((c) => c.requiredTagIds),
+      ]);
+      expect(tagsByLine).toEqual([
+        ["Medical expenses", [["tag-dependant", "tag-family"]]],
+        ["Medical (all)", [[]]],
+      ]);
+    });
+
     it("counts each admitted row once in its form and section, whatever the lines it reached", async () => {
       const result = await service.getTaxSummary(userId, 2025);
       const credit = sectionOf(result, "CREDIT")!;

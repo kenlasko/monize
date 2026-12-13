@@ -87,7 +87,7 @@ const mockGetAll = vi.fn().mockResolvedValue([]);
 const mockCreate = vi.fn();
 const mockUpdate = vi.fn();
 const mockDelete = vi.fn();
-const none = { transactions: 0, transactionSplits: 0, scheduledTransactions: 0, scheduledSplits: 0, securities: 0, rules: 0, customReports: 0 };
+const none = { transactions: 0, transactionSplits: 0, scheduledTransactions: 0, scheduledSplits: 0, securities: 0, categoryTaxLines: 0, rules: 0, customReports: 0 };
 const mockGetDeleteImpact = vi.fn().mockResolvedValue(none);
 const mockGetAllTransactionCounts = vi.fn().mockResolvedValue({});
 
@@ -538,6 +538,13 @@ describe('TagsPage', () => {
     expect(text).toContain('3 scheduled split lines');
     expect(text).toContain('1 security');
     expect(text).toMatch(/removed from: .*1 security\. Nothing else/);
+  });
+
+  it('names the category tax form lines that require the tag (#3021)', async () => {
+    mockGetDeleteImpact.mockResolvedValue({ ...none, transactions: 1, categoryTaxLines: 2 });
+    await openDelete();
+    const text = screen.getByTestId('dialog-message').textContent;
+    expect(text).toContain('2 category tax form lines (a line left requiring no tag counts every transaction)');
   });
 
   it('refuses a tag named by a rule or a saved report, with links, and offers no confirmation', async () => {

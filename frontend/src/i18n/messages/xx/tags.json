@@ -32,7 +32,8 @@
         "transactionSplits": "[XX-{count, plural, one {# transaction split line} other {# transaction split lines}}-XX]",
         "scheduledTransactions": "[XX-{count, plural, one {# scheduled transaction} other {# scheduled transactions}}-XX]",
         "scheduledSplits": "[XX-{count, plural, one {# scheduled split line} other {# scheduled split lines}}-XX]",
-        "securities": "[XX-{count, plural, one {# security} other {# securities}}-XX]"
+        "securities": "[XX-{count, plural, one {# security} other {# securities}}-XX]",
+        "categoryTaxLines": "[XX-{count, plural, one {# category tax form line (a line left requiring no tag counts every transaction)} other {# category tax form lines (a line left requiring no tag counts every transaction)}}-XX]"
       }
     },
     "toasts": {
