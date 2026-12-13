@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }} 不是 {{ type }} 分类的税务处理；请使用 {{ allowed }} 之一",
     "taxPercentageNotAllowed": "税务百分比仅适用于可抵扣或税收抵免处理",
     "taxFormLineNeedsForm": "税表行次需要指定其税表",
-    "taxFormLineMismatch": "税表行次 {{ id }} 不属于该分类的税表"
+    "taxFormLineMismatch": "税表行次 {{ id }} 不属于该分类的税表",
+    "taxLineDuplicate": "同一税表行次和副本列出了两次"
   },
   "taxForms": {
     "notFound": "未找到税表 {{ id }}",

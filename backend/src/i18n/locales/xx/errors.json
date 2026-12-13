@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "[XX-{{ treatment }} is not a tax treatment for a {{ type }} category; use one of {{ allowed }}-XX]",
     "taxPercentageNotAllowed": "[XX-A tax percentage applies only to a deductible or credit treatment-XX]",
     "taxFormLineNeedsForm": "[XX-A tax form line needs its tax form-XX]",
-    "taxFormLineMismatch": "[XX-Tax form line {{ id }} does not belong to the category's tax form-XX]"
+    "taxFormLineMismatch": "[XX-Tax form line {{ id }} does not belong to the category's tax form-XX]",
+    "taxLineDuplicate": "[XX-The same tax form line and copy is listed twice-XX]"
   },
   "taxForms": {
     "notFound": "[XX-Tax form {{ id }} not found-XX]",

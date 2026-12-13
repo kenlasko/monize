@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }} không phải là cách xử lý thuế cho danh mục {{ type }}; hãy dùng một trong {{ allowed }}",
     "taxPercentageNotAllowed": "Tỷ lệ phần trăm thuế chỉ áp dụng cho cách xử lý được khấu trừ hoặc tín dụng thuế",
     "taxFormLineNeedsForm": "Dòng biểu mẫu thuế cần có biểu mẫu thuế của nó",
-    "taxFormLineMismatch": "Dòng biểu mẫu thuế {{ id }} không thuộc biểu mẫu thuế của danh mục"
+    "taxFormLineMismatch": "Dòng biểu mẫu thuế {{ id }} không thuộc biểu mẫu thuế của danh mục",
+    "taxLineDuplicate": "Cùng một dòng biểu mẫu thuế và bản sao được liệt kê hai lần"
   },
   "taxForms": {
     "notFound": "Không tìm thấy biểu mẫu thuế {{ id }}",

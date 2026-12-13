@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }}は{{ type }}カテゴリの税務上の扱いではありません。{{ allowed }}のいずれかを使用してください",
     "taxPercentageNotAllowed": "税額の割合は、控除対象または税額控除の扱いにのみ適用されます",
     "taxFormLineNeedsForm": "税務フォームの行にはその税務フォームが必要です",
-    "taxFormLineMismatch": "税務フォームの行{{ id }}は、このカテゴリの税務フォームに属していません"
+    "taxFormLineMismatch": "税務フォームの行{{ id }}は、このカテゴリの税務フォームに属していません",
+    "taxLineDuplicate": "同じ税務フォームの行と写しが2回指定されています"
   },
   "taxForms": {
     "notFound": "税務フォーム{{ id }}が見つかりません",

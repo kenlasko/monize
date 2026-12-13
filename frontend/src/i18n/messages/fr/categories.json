@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Rechercher des lignes, ou saisir une nouvelle ligne",
     "taxCopyLabel": "Exemplaire du formulaire",
     "taxCopyPlaceholder": "Par exemple 2, ou Location : Rue Principale",
+    "taxLinesLegend": "Lignes de formulaire fiscal",
+    "taxLinesEmpty": "Sur aucune ligne de formulaire fiscal pour l'instant.",
+    "taxLineAdd": "Ajouter une ligne de formulaire fiscal",
+    "taxLineRemove": "Retirer la ligne de formulaire fiscal {index}",
     "taxApplyToSubcategories": "{count, plural, one {Appliquer à # sous-catégorie} other {Appliquer à # sous-catégories}}",
     "taxAppliedCount": "{count, plural, =0 {Aucune sous-catégorie n'avait besoin de modification} one {Paramètres fiscaux appliqués à # sous-catégorie} other {Paramètres fiscaux appliqués à # sous-catégories}}",
     "taxFormLoadFailed": "Échec du chargement des formulaires fiscaux",
@@ -177,7 +181,8 @@
   },
   "validation": {
     "nameRequired": "Le nom de la catégorie est obligatoire",
-    "percentageRange": "Saisissez un pourcentage entre 0,01 et 100"
+    "percentageRange": "Saisissez un pourcentage entre 0,01 et 100",
+    "taxLineDuplicate": "Le même formulaire, la même ligne et la même copie figurent deux fois"
   },
   "groups": {
     "title": "Gérer les groupes de catégories",

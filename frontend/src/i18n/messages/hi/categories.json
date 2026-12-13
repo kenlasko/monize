@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "पंक्तियाँ खोजें, या नई पंक्ति टाइप करें",
     "taxCopyLabel": "फ़ॉर्म की प्रति",
     "taxCopyPlaceholder": "उदाहरण के लिए 2, या किराया: मुख्य मार्ग",
+    "taxLinesLegend": "कर फ़ॉर्म पंक्तियाँ",
+    "taxLinesEmpty": "अभी किसी कर फ़ॉर्म पंक्ति पर नहीं है।",
+    "taxLineAdd": "कर फ़ॉर्म पंक्ति जोड़ें",
+    "taxLineRemove": "कर फ़ॉर्म पंक्ति {index} हटाएँ",
     "taxApplyToSubcategories": "{count, plural, one {# उप-श्रेणी पर लागू करें} other {# उप-श्रेणियों पर लागू करें}}",
     "taxAppliedCount": "{count, plural, =0 {किसी उप-श्रेणी में बदलाव की ज़रूरत नहीं थी} one {कर सेटिंग # उप-श्रेणी पर लागू की गई} other {कर सेटिंग # उप-श्रेणियों पर लागू की गईं}}",
     "taxFormLoadFailed": "कर फ़ॉर्म लोड नहीं हो सके",
@@ -177,7 +181,8 @@
   },
   "validation": {
     "nameRequired": "श्रेणी का नाम आवश्यक है",
-    "percentageRange": "0.01 और 100 के बीच प्रतिशत दर्ज करें"
+    "percentageRange": "0.01 और 100 के बीच प्रतिशत दर्ज करें",
+    "taxLineDuplicate": "एक ही फ़ॉर्म, पंक्ति और प्रति दो बार सूचीबद्ध है"
   },
   "groups": {
     "title": "श्रेणी समूह प्रबंधित करें",

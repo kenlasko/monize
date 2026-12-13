@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "行を検索、または新しい行を入力",
     "taxCopyLabel": "フォームの写し",
     "taxCopyPlaceholder": "例：2、または賃貸：本町アパート",
+    "taxLinesLegend": "税務フォームの行",
+    "taxLinesEmpty": "まだどの税務フォームの行にもありません。",
+    "taxLineAdd": "税務フォームの行を追加",
+    "taxLineRemove": "税務フォームの行{index}を削除",
     "taxApplyToSubcategories": "{count, plural, other {#個のサブカテゴリに適用}}",
     "taxAppliedCount": "{count, plural, =0 {変更が必要なサブカテゴリはありませんでした} other {#個のサブカテゴリに税務設定を適用しました}}",
     "taxFormLoadFailed": "税務フォームの読み込みに失敗しました",
@@ -177,7 +181,8 @@
   },
   "validation": {
     "nameRequired": "カテゴリ名は必須です",
-    "percentageRange": "0.01から100の間の割合を入力してください"
+    "percentageRange": "0.01から100の間の割合を入力してください",
+    "taxLineDuplicate": "同じフォーム、行、写しが2回指定されています"
   },
   "groups": {
     "title": "カテゴリグループの管理",

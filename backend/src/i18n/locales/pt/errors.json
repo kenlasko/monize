@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }} não é um tratamento fiscal para uma categoria do tipo {{ type }}; use um de {{ allowed }}",
     "taxPercentageNotAllowed": "Uma percentagem fiscal aplica-se apenas ao tratamento dedutível ou de crédito",
     "taxFormLineNeedsForm": "Uma linha de formulário fiscal precisa do respetivo formulário fiscal",
-    "taxFormLineMismatch": "A linha de formulário fiscal {{ id }} não pertence ao formulário fiscal da categoria"
+    "taxFormLineMismatch": "A linha de formulário fiscal {{ id }} não pertence ao formulário fiscal da categoria",
+    "taxLineDuplicate": "A mesma linha de formulário fiscal e cópia aparecem duas vezes"
   },
   "taxForms": {
     "notFound": "Formulário fiscal {{ id }} não encontrado",

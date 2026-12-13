@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Zeilen suchen oder neue Zeile eingeben",
     "taxCopyLabel": "Formularkopie",
     "taxCopyPlaceholder": "Zum Beispiel 2 oder Vermietung: Hauptstraße",
+    "taxLinesLegend": "Steuerformularzeilen",
+    "taxLinesEmpty": "Noch auf keiner Steuerformularzeile.",
+    "taxLineAdd": "Steuerformularzeile hinzufügen",
+    "taxLineRemove": "Steuerformularzeile {index} entfernen",
     "taxApplyToSubcategories": "{count, plural, one {Auf # Unterkategorie anwenden} other {Auf # Unterkategorien anwenden}}",
     "taxAppliedCount": "{count, plural, =0 {Keine Unterkategorie musste geändert werden} one {Steuereinstellungen auf # Unterkategorie angewendet} other {Steuereinstellungen auf # Unterkategorien angewendet}}",
     "taxFormLoadFailed": "Steuerformulare konnten nicht geladen werden",
@@ -177,7 +181,8 @@
   },
   "validation": {
     "nameRequired": "Kategoriename ist erforderlich",
-    "percentageRange": "Geben Sie einen Prozentsatz zwischen 0,01 und 100 ein"
+    "percentageRange": "Geben Sie einen Prozentsatz zwischen 0,01 und 100 ein",
+    "taxLineDuplicate": "Dasselbe Formular mit derselben Zeile und Kopie ist doppelt aufgeführt"
   },
   "groups": {
     "title": "Kategoriegruppen verwalten",

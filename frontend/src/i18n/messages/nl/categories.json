@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Zoek regels, of typ een nieuwe regel",
     "taxCopyLabel": "Formulierkopie",
     "taxCopyPlaceholder": "Bijvoorbeeld 2, of Verhuur: Hoofdstraat",
+    "taxLinesLegend": "Belastingformulierregels",
+    "taxLinesEmpty": "Nog op geen enkele belastingformulierregel.",
+    "taxLineAdd": "Belastingformulierregel toevoegen",
+    "taxLineRemove": "Belastingformulierregel {index} verwijderen",
     "taxApplyToSubcategories": "{count, plural, one {Toepassen op # subcategorie} other {Toepassen op # subcategorieën}}",
     "taxAppliedCount": "{count, plural, =0 {Geen enkele subcategorie hoefde te worden gewijzigd} one {Belastinginstellingen toegepast op # subcategorie} other {Belastinginstellingen toegepast op # subcategorieën}}",
     "taxFormLoadFailed": "Belastingformulieren laden mislukt",
@@ -177,7 +181,8 @@
   },
   "validation": {
     "nameRequired": "Categorienaam is verplicht",
-    "percentageRange": "Voer een percentage in tussen 0,01 en 100"
+    "percentageRange": "Voer een percentage in tussen 0,01 en 100",
+    "taxLineDuplicate": "Hetzelfde formulier, dezelfde regel en hetzelfde exemplaar staan er twee keer in"
   },
   "groups": {
     "title": "Categoriegroepen beheren",

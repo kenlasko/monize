@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }}, {{ type }} türündeki bir kategori için geçerli bir vergi işlemi değil; şunlardan birini kullanın: {{ allowed }}",
     "taxPercentageNotAllowed": "Vergi yüzdesi yalnızca indirilebilir veya vergi indirimi işleminde uygulanır",
     "taxFormLineNeedsForm": "Bir vergi formu satırı için vergi formu gerekir",
-    "taxFormLineMismatch": "{{ id }} numaralı vergi formu satırı, kategorinin vergi formuna ait değil"
+    "taxFormLineMismatch": "{{ id }} numaralı vergi formu satırı, kategorinin vergi formuna ait değil",
+    "taxLineDuplicate": "Aynı vergi formu satırı ve kopya iki kez listelenmiş"
   },
   "taxForms": {
     "notFound": "{{ id }} numaralı vergi formu bulunamadı",

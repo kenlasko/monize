@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "搜索行次，或输入新行次",
     "taxCopyLabel": "税表副本",
     "taxCopyPlaceholder": "例如 2，或 出租：Main St",
+    "taxLinesLegend": "税表行次",
+    "taxLinesEmpty": "尚未列入任何税表行次。",
+    "taxLineAdd": "添加税表行次",
+    "taxLineRemove": "移除税表行次 {index}",
     "taxApplyToSubcategories": "{count, plural, other {应用到 # 个子分类}}",
     "taxAppliedCount": "{count, plural, =0 {没有子分类需要更改} other {已将税务设置应用到 # 个子分类}}",
     "taxFormLoadFailed": "无法加载税表",
@@ -177,7 +181,8 @@
   },
   "validation": {
     "nameRequired": "分类名称为必填项",
-    "percentageRange": "请输入 0.01 到 100 之间的百分比"
+    "percentageRange": "请输入 0.01 到 100 之间的百分比",
+    "taxLineDuplicate": "同一税表、行次和副本列出了两次"
   },
   "groups": {
     "title": "管理分类分组",

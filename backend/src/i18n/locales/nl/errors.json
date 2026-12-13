@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }} is geen fiscale behandeling voor een categorie van het type {{ type }}; gebruik een van {{ allowed }}",
     "taxPercentageNotAllowed": "Een belastingpercentage geldt alleen voor de behandeling aftrekbaar of belastingkorting",
     "taxFormLineNeedsForm": "Een regel van een belastingformulier heeft het bijbehorende belastingformulier nodig",
-    "taxFormLineMismatch": "Belastingformulierregel {{ id }} hoort niet bij het belastingformulier van de categorie"
+    "taxFormLineMismatch": "Belastingformulierregel {{ id }} hoort niet bij het belastingformulier van de categorie",
+    "taxLineDuplicate": "Dezelfde belastingformulierregel en hetzelfde exemplaar staan er twee keer in"
   },
   "taxForms": {
     "notFound": "Belastingformulier {{ id }} niet gevonden",

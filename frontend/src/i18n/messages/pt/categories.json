@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Pesquise linhas ou escreva uma nova linha",
     "taxCopyLabel": "Cópia do formulário",
     "taxCopyPlaceholder": "Por exemplo 2 ou Arrendamento: Rua Principal",
+    "taxLinesLegend": "Linhas de formulário fiscal",
+    "taxLinesEmpty": "Ainda não está em nenhuma linha de formulário fiscal.",
+    "taxLineAdd": "Adicionar uma linha de formulário fiscal",
+    "taxLineRemove": "Remover a linha de formulário fiscal {index}",
     "taxApplyToSubcategories": "{count, plural, one {Aplicar a # subcategoria} other {Aplicar a # subcategorias}}",
     "taxAppliedCount": "{count, plural, =0 {Nenhuma subcategoria precisou de alteração} one {Definições fiscais aplicadas a # subcategoria} other {Definições fiscais aplicadas a # subcategorias}}",
     "taxFormLoadFailed": "Falha ao carregar os formulários fiscais",
@@ -177,7 +181,8 @@
   },
   "validation": {
     "nameRequired": "O nome da categoria é obrigatório",
-    "percentageRange": "Introduza uma percentagem entre 0,01 e 100"
+    "percentageRange": "Introduza uma percentagem entre 0,01 e 100",
+    "taxLineDuplicate": "O mesmo formulário, linha e cópia aparecem duas vezes"
   },
   "groups": {
     "title": "Gerir grupos de categorias",

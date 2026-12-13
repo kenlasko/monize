@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }} ist keine Steuerbehandlung für eine Kategorie vom Typ {{ type }}; verwenden Sie eine von {{ allowed }}",
     "taxPercentageNotAllowed": "Ein Steuerprozentsatz gilt nur für die Behandlung „absetzbar“ oder „Gutschrift“",
     "taxFormLineNeedsForm": "Eine Steuerformularzeile benötigt ihr Steuerformular",
-    "taxFormLineMismatch": "Steuerformularzeile {{ id }} gehört nicht zum Steuerformular der Kategorie"
+    "taxFormLineMismatch": "Steuerformularzeile {{ id }} gehört nicht zum Steuerformular der Kategorie",
+    "taxLineDuplicate": "Dieselbe Steuerformularzeile mit derselben Kopie ist doppelt aufgeführt"
   },
   "taxForms": {
     "notFound": "Steuerformular {{ id }} nicht gefunden",
