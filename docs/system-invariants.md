@@ -10795,6 +10795,12 @@ Enforcement         database/migrations/20261213151046_category_tax_lines.sql (i
                     400 for a line of another form or a repeated link) and writes through
                     replaceCategoryTaxLines (src/categories/category-tax-lines.ts), which locks
                     the category row first, so two replaces of one category's list never merge.
+                    The tags a link requires (category_tax_line_tags, migration 20261213174131,
+                    issue #3021) are same-owner by construction too:
+                    fk_category_tax_line_tags_link_owner and fk_category_tax_line_tags_tag_owner
+                    carry user_id, both cascade, and the replace writes them with the links it
+                    inserts; assertTaxLinesValid refuses another owner's tag (404) and locks the
+                    tags it checks (FOR KEY SHARE), so a concurrent tag delete waits.
                     The superseded columns categories.tax_form_id, tax_form_line_id and
                     tax_form_copy keep their old constraints until a later release drops them;
                     nothing reads them, and the replace mirrors the first link into them for the

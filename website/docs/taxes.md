@@ -33,9 +33,11 @@ The page has two panes. **Forms** lists your forms; click a form's name to selec
 | Edit a line | Click **Edit** on the line, change its number or name and click **Save** |
 | Delete a form or line | Click **Delete** and confirm. Deleting a form deletes its lines |
 
+Click the category count on a line to see the categories on it. Each has an **Only when tagged** picker: pick one or more tags and the category counts on that line only for transactions, or split lines, carrying one of them; leave it on **Any transaction** to count them all. A change saves as soon as you make it, and it is the same setting as the row in the category's own Tax section. Categories on a form with no line are listed under **On the form, no line**.
+
 If categories use the form or line you delete, the confirmation says how many. Confirming removes that form, or that line, from those categories; they keep their other forms and lines and everything else about their tax settings.
 
-You can also ask the [AI assistant](ai.md#making-changes) to do any of this, for example "create a Schedule A form with lines 1 Medical and 5 Taxes". Nothing changes until you approve its confirmation card.
+You can also ask the [AI assistant](ai.md#making-changes) to do any of this, for example "create a Schedule A form with lines 1 Medical and 5 Taxes", or to put a category on a line only for some tags, for example "count Medical on T1 line 33099 only when tagged Family". Nothing changes until you approve its confirmation card.
 
 ### Suggest Tax Categories
 

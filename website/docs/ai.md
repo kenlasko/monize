@@ -371,6 +371,7 @@ The approval step is a confirmation dialog that Monize asks your MCP client to s
 | `manage_payees` | Create, update, delete, or merge payees, add or remove their aliases, and apply a payee's default category to its uncategorized transactions | **write** |
 | `manage_tags` | Create, rename, recolour, or delete tags | **write** |
 | `manage_tax_forms` | List tax forms and their lines (read), or create, edit, or delete them (write) | read / **write** |
+| `manage_category_tax_lines` | List the tax form lines a category is on and the tags each requires (read), or put the category on a line, change its copy or required tags, or take it off (write) | read / **write** |
 | `manage_securities` | List securities, active or deactivated (read), or create, update, deactivate, reactivate, or delete them (write) | read / **write** |
 | `manage_investment_transactions` | Create, update, or delete investment transactions | **write** |
 | `manage_transaction_rules` | List and test transaction rules (read), or create, update, delete and run them (write) | read / **write** |

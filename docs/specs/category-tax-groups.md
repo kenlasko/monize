@@ -77,6 +77,16 @@ The tax form lines a category is reported on are rows of `category_tax_lines` (m
 | `tax_form_copy` | varchar(50) null | free text, such as "2" or "Rental: Main St" |
 | `position` | smallint not null default 0 | the order the category's links are listed in |
 
+The tags a link requires are rows of `category_tax_line_tags` (migration `20261213174131`, issue #3021):
+
+| Column | Type | Rule |
+|---|---|---|
+| `category_tax_line_id` | uuid not null | composite FK `(category_tax_line_id, user_id)` to `category_tax_lines (id, user_id)`, ON DELETE CASCADE |
+| `tag_id` | uuid not null | composite FK `(tag_id, user_id)` to `tags (id, user_id)`, ON DELETE CASCADE |
+| `user_id` | uuid not null | the owner; the categories' delegation read arm and owner-only delete |
+
+Primary key `(category_tax_line_id, tag_id)`. A link with no row counts every row of its category; a link with rows counts a row whose transaction, or whose split line, carries any of them (section 15, "Tax form lines that require tags").
+
 `UNIQUE NULLS NOT DISTINCT (category_id, tax_form_id, tax_form_line_id, tax_form_copy)`: one form, line and copy appears once per category. The keys cascade rather than SET NULL: a link nulled to "no line" could collide with a form-only link of the same category, and a form delete reaches a link both through the form and through its line.
 
 On `user_preferences`: `tax_year_start_month` smallint default 1 (1-12) and `tax_year_start_day` smallint default 1 (1-31, clamped to the month's length).
@@ -125,7 +135,7 @@ Catalog IDs (`docs/system-invariants.md`):
 
 ### 8.1 Category read and write
 
-Every category response adds: `categoryGroupId`, `effectiveCategoryGroupId`, `effectiveCategoryGroupName`, `budgetMark`, `effectiveBudgetMark`, `abbreviation`, `taxInclude`, `taxTreatment`, `taxPercentage`, `taxLines` (each `{ taxFormId, taxFormLineId | null, taxFormCopy | null }`, in order). Create and update accept the non-effective fields; `taxLines`, when sent, replaces the stored list (at most 20, an empty list clears it). `applyTaxToDescendants: true` on update copies `taxInclude`, `taxTreatment`, `taxPercentage` and `taxLines` to every descendant that the treatment fits (CT-1), and reports how many changed.
+Every category response adds: `categoryGroupId`, `effectiveCategoryGroupId`, `effectiveCategoryGroupName`, `budgetMark`, `effectiveBudgetMark`, `abbreviation`, `taxInclude`, `taxTreatment`, `taxPercentage`, `taxLines` (each `{ taxFormId, taxFormLineId | null, taxFormCopy | null, requiredTagIds }`, in order). Create and update accept the non-effective fields; `taxLines`, when sent, replaces the stored list (at most 20, an empty list clears it). A link sent without `requiredTagIds` keeps the tags the stored link of the same form, line and copy requires, an empty list clears them, and a tag that is not the caller's is refused (404) before anything is written (at most 20 per link). An update may carry `expectedTaxLines`, the lines the client read: it is refused (409), writing nothing, when the stored lines differ. `applyTaxToDescendants: true` on update copies `taxInclude`, `taxTreatment`, `taxPercentage` and `taxLines` to every descendant that the treatment fits (CT-1), and reports how many changed.
 
 ### 8.2 Groups, forms, lines
 
@@ -147,7 +157,8 @@ sections: [{
       lineId | null, lineNumber | null, lineName | null,
       total, claimable, transactionCount, withAttachmentCount,
       categories: [{ categoryId, name, percentage | null, total, claimable,
-                     transactionCount, withAttachmentCount }]
+                     transactionCount, withAttachmentCount,
+                     requiredTagIds, requiredTagNames }]
     }]
   }]
 }]
@@ -155,6 +166,7 @@ totals: { taxableIncome, nonTaxableIncome, deductible, deductibleClaimable,
           credit, creditClaimable, taxPaid }   each as { headline, known }, like today's totals
 untrackedCategoryCount: number  (expense/income categories with activity in the year that are not tax-included)
 uncountedTransferCount: number  (tax-included DEDUCTIBLE/CREDIT transfers left out because the account they went into is not one of the owner's tax-advantaged accounts, CT-7)
+untaggedRowCount: number  (rows of tax-included categories, a transaction or a split line each, that no line of their category counted for want of a required tag, issue #3021)
 ```
 
 Amounts are signed by direction within their section: income positive, spending positive as spent, and a refund lowers its category (INV-REPORT-004). The FX handling (whole groups per category, INV-FX-001) is unchanged. Receipt coverage counts distinct register transactions (`transactions.id`) behind each row, with or without at least one `transaction_attachments` row. Investment postings count toward the amounts and toward neither coverage count. The legacy fields `incomeBySource`, `deductibleExpenses` and `allExpenses` were removed with the old keyword guess; the response carries only the shape above.
@@ -180,6 +192,9 @@ Amounts are signed by direction within their section: income positive, spending 
 | Taxes : Federal | true | TAX_PAID | - | -12,000 | Tax paid | 12,000 | 12,000 |
 | Groceries | false | DEDUCTIBLE (kept) | - | -7,000 | not shown; counted in `untrackedCategoryCount` | - | - |
 | Donations | true | DEDUCTIBLE, no form | - | -300 | Deductible, form "Unassigned" | 300 | 300 |
+| Medical, line 33099 requires tag Family (issue #3021) | true | CREDIT | - | -100 tagged Family, -40 untagged | Tax credit, line 33099 | 100 | 100 |
+| Medical, the same untagged -40, no other line | true | CREDIT | - | -40 | not counted; counted in `untaggedRowCount` | - | - |
+| Medical, also on an informational line with no tag required | true | CREDIT | - | -100 tagged, -40 untagged | line 33099 100, the other line 140; the section 140 (each row once) | 140 | 140 |
 
 ## 10. Money import
 
@@ -264,6 +279,8 @@ Every task of the retired task list is built. What remains open:
 **Decided, scheduled for later**
 
 **Built after the plan was retired**
+
+- **Tax form lines that require tags** (issue #3021). A person may want a category counted on one of its tax form lines only when the transaction also carries a tag ("Medical" on the medical expenses line only when tagged "Family"). Decided 2026-12-13 (Ken, on the issue): the tags are per link, in `category_tax_line_tags` (section 5), set from the category form's tax line rows and from Tools > Taxes > Tax forms & lines, where each line lists the categories on it with the same picker; a line requires any of its tags, matched on the transaction or, for a split line, on the line itself (the report tag filter's rule); an investment posting carries its settlement row's and split line's tags, a whole transfer either leg's. The Tax Summary counts a row on a link only when the link requires no tag or the row carries one of its tags; each admitted row still counts once per form and once per section. A row no link of its category admits is left out of every figure before any conversion (so it cannot withhold its category's currency group for want of a rate, INV-FX-001) and counted in `untaggedRowCount`, which the report and the assistant name with what to change. Each category under a line names the tags its link requires (`requiredTagIds`, `requiredTagNames`, the badge "Only when tagged", a CSV column, and `requiredTags` in the LLM shape); a register drill carries them as the tag filter, and a line whose categories require different tags offers no drill, since one filter cannot say "this category when tagged X, or that one". Deleting a tag removes it from every link that requires it, after the delete dialog (and the AI and MCP delete cards) name how many; a link left with none counts every row again, and undoing the delete requires the tag again of the links still there. The assistant and the MCP server read and change a category's lines and their tags through `manage_category_tax_lines`, one confirmation card whose descriptor signs the lines it read and the lines it leaves; confirm writes through the category update, which refuses (409) when the stored lines are no longer the ones the card read. Rejected: tags on the category as a whole or on a tax form line for every category (the requirement is about one category on one line), all-of matching (any-of is the register's tag filter), and refusing a tag delete while a link requires it.
 
 - **A category on several tax form lines** (issue #3016). A Money file links one category to several lines (`TXSRC` holds a row per link, and the import used to keep only the lowest `htxsrc`), and a person may report one category on more than one line. Decided: each link is a form, an optional line of that form and an optional copy, in `category_tax_lines` (section 5); treatment and percentage stay on the category. The category form edits the links as a list of rows. The Tax Summary lists the category under each of its lines, and every node counts it at most once: a form holding two of its lines adds it once, and a section adds it once however many forms it is on, so a section's figure is not the sum of its forms' when a category sits on more than one. A category none of whose forms resolves goes to the Unassigned bucket. Deleting a line now deletes the links naming it, where it used to leave the category on the form alone. The Money import carries every `TXSRC` link (the first decides the treatment) and no longer raises `duplicateCategoryTaxLine`; the QIF import adds its one `R` line only to a category with none. The LLM shape's `tax` carries `lines: [{ form, line, copy }]`. Undo reads both the list and the single link a snapshot from before the change holds, and a backup without the table restores each category's one link as a row (`restore-legacy-normalizations.ts`). The three superseded columns are dropped by a later release (expand, then contract); until then every replace mirrors the first link into them, so the previous release still shows it during a rollout or after a rollback. An edit the previous release makes during the rollout lands only in those columns and is not seen by this release.
 
