@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "Vergi yüzdesi yalnızca indirilebilir veya vergi indirimi işleminde uygulanır",
     "taxFormLineNeedsForm": "Bir vergi formu satırı için vergi formu gerekir",
     "taxFormLineMismatch": "{{ id }} numaralı vergi formu satırı, kategorinin vergi formuna ait değil",
-    "taxLineDuplicate": "Aynı vergi formu satırı ve kopya iki kez listelenmiş"
+    "taxLineDuplicate": "Aynı vergi formu satırı ve kopya iki kez listelenmiş",
+    "unknownName": "Bilinmeyen kategori: {{ name }}.{{ suggestion }}",
+    "ambiguousName": "\"{{ name }}\" birden fazla kategoriyle eşleşiyor: {{ candidates }}. \"Üst: Alt\" biçiminde adlandırın.",
+    "taxLineAlreadyOn": "{{ category }} zaten {{ line }} üzerinde.",
+    "taxLineNotOn": "{{ category }}, {{ line }} üzerinde değil.",
+    "taxLineNoChange": "{{ line }} üzerindeki {{ category }} zaten bu değerlere sahip: farklı bir newCopy veya requiredTags verin.",
+    "taxLinesLimit": "Bir kategori en fazla {{ max }} vergi formu satırında olabilir.",
+    "taxLineTagsLimit": "Bir vergi formu satırı en fazla {{ max }} etiket gerektirebilir.",
+    "taxFormCopyTooLong": "Bir vergi formu kopyası en fazla {{ max }} karakter olabilir.",
+    "taxLinesChanged": "Bu kategorinin vergi formu satırları onay gösterildikten sonra değişti; hiçbir şey değiştirilmedi. Güncel hâllerini görmek için yeniden isteyin."
   },
   "taxForms": {
     "notFound": "{{ id }} numaralı vergi formu bulunamadı",

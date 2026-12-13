@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "Procent podatku dotyczy tylko traktowania jako odliczenie lub ulga",
     "taxFormLineNeedsForm": "Pozycja formularza podatkowego wymaga formularza podatkowego",
     "taxFormLineMismatch": "Pozycja formularza podatkowego {{ id }} nie należy do formularza podatkowego kategorii",
-    "taxLineDuplicate": "Ta sama pozycja formularza podatkowego i egzemplarz występują dwa razy"
+    "taxLineDuplicate": "Ta sama pozycja formularza podatkowego i egzemplarz występują dwa razy",
+    "unknownName": "Nieznana kategoria: {{ name }}.{{ suggestion }}",
+    "ambiguousName": "\"{{ name }}\" pasuje do więcej niż jednej kategorii: {{ candidates }}. Podaj ją jako \"Nadrzędna: Podrzędna\".",
+    "taxLineAlreadyOn": "{{ category }} jest już w pozycji {{ line }}.",
+    "taxLineNotOn": "{{ category }} nie jest w pozycji {{ line }}.",
+    "taxLineNoChange": "{{ category }} w pozycji {{ line }} ma już te wartości: podaj newCopy lub requiredTags, które się różnią.",
+    "taxLinesLimit": "Kategoria może być w najwyżej {{ max }} pozycjach formularzy podatkowych.",
+    "taxLineTagsLimit": "Pozycja formularza podatkowego wymaga najwyżej {{ max }} tagów.",
+    "taxFormCopyTooLong": "Kopia formularza podatkowego ma najwyżej {{ max }} znaków.",
+    "taxLinesChanged": "Pozycje formularzy podatkowych tej kategorii zmieniły się po wyświetleniu potwierdzenia; niczego nie zmieniono. Zapytaj ponownie, aby zobaczyć ich obecny stan."
   },
   "taxForms": {
     "notFound": "Nie znaleziono formularza podatkowego {{ id }}",

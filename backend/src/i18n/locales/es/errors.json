@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "Un porcentaje fiscal solo se aplica a un tratamiento deducible o de crédito",
     "taxFormLineNeedsForm": "Una línea de formulario fiscal necesita su formulario fiscal",
     "taxFormLineMismatch": "La línea de formulario fiscal {{ id }} no pertenece al formulario fiscal de la categoría",
-    "taxLineDuplicate": "La misma línea de formulario fiscal y copia aparece dos veces"
+    "taxLineDuplicate": "La misma línea de formulario fiscal y copia aparece dos veces",
+    "unknownName": "Categoría desconocida: {{ name }}.{{ suggestion }}",
+    "ambiguousName": "\"{{ name }}\" coincide con más de una categoría: {{ candidates }}. Indícala como \"Padre: Hija\".",
+    "taxLineAlreadyOn": "{{ category }} ya está en {{ line }}.",
+    "taxLineNotOn": "{{ category }} no está en {{ line }}.",
+    "taxLineNoChange": "{{ category }} en {{ line }} ya tiene estos valores: indica un newCopy o requiredTags distintos.",
+    "taxLinesLimit": "Una categoría está como máximo en {{ max }} líneas de formulario fiscal.",
+    "taxLineTagsLimit": "Una línea de formulario fiscal exige como máximo {{ max }} etiquetas.",
+    "taxFormCopyTooLong": "Una copia de formulario fiscal tiene como máximo {{ max }} caracteres.",
+    "taxLinesChanged": "Las líneas de formulario fiscal de esta categoría cambiaron después de mostrarse la confirmación; no se cambió nada. Vuelve a pedirlo para verlas como están ahora."
   },
   "taxForms": {
     "notFound": "Formulario fiscal {{ id }} no encontrado",

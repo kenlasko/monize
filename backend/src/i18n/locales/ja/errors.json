@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "税額の割合は、控除対象または税額控除の扱いにのみ適用されます",
     "taxFormLineNeedsForm": "税務フォームの行にはその税務フォームが必要です",
     "taxFormLineMismatch": "税務フォームの行{{ id }}は、このカテゴリの税務フォームに属していません",
-    "taxLineDuplicate": "同じ税務フォームの行と写しが2回指定されています"
+    "taxLineDuplicate": "同じ税務フォームの行と写しが2回指定されています",
+    "unknownName": "不明なカテゴリ: {{ name }}.{{ suggestion }}",
+    "ambiguousName": "「{{ name }}」は複数のカテゴリに一致します: {{ candidates }}。「Parent: Child」の形式で指定してください。",
+    "taxLineAlreadyOn": "{{ category }} はすでに {{ line }} にあります。",
+    "taxLineNotOn": "{{ category }} は {{ line }} にありません。",
+    "taxLineNoChange": "{{ line }} の {{ category }} はすでにこの値です。異なる newCopy または requiredTags を指定してください。",
+    "taxLinesLimit": "1 つのカテゴリを含められる税務フォームの行は最大 {{ max }} 件です。",
+    "taxLineTagsLimit": "1 つの税務フォームの行に必要とできるタグは最大 {{ max }} 件です。",
+    "taxFormCopyTooLong": "税務フォームの写しは最大 {{ max }} 文字です。",
+    "taxLinesChanged": "確認の表示後にこのカテゴリの税務フォームの行が変更されたため、何も変更されませんでした。現在の状態を確認するには、もう一度依頼してください。"
   },
   "taxForms": {
     "notFound": "税務フォーム{{ id }}が見つかりません",

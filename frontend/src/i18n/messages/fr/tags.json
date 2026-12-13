@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, one {# ligne de ventilation de transaction} other {# lignes de ventilation de transaction}}",
         "scheduledTransactions": "{count, plural, one {# transaction planifiée} other {# transactions planifiées}}",
         "scheduledSplits": "{count, plural, one {# ligne de ventilation planifiée} other {# lignes de ventilation planifiées}}",
-        "securities": "{count, plural, one {# titre} other {# titres}}"
+        "securities": "{count, plural, one {# titre} other {# titres}}",
+        "categoryTaxLines": "{count, plural, one {# ligne de formulaire fiscal d'une catégorie (une ligne qui n'exige plus aucune étiquette compte toutes les transactions)} other {# lignes de formulaire fiscal de catégories (une ligne qui n'exige plus aucune étiquette compte toutes les transactions)}}"
       }
     },
     "toasts": {

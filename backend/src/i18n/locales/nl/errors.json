@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "Een belastingpercentage geldt alleen voor de behandeling aftrekbaar of belastingkorting",
     "taxFormLineNeedsForm": "Een regel van een belastingformulier heeft het bijbehorende belastingformulier nodig",
     "taxFormLineMismatch": "Belastingformulierregel {{ id }} hoort niet bij het belastingformulier van de categorie",
-    "taxLineDuplicate": "Dezelfde belastingformulierregel en hetzelfde exemplaar staan er twee keer in"
+    "taxLineDuplicate": "Dezelfde belastingformulierregel en hetzelfde exemplaar staan er twee keer in",
+    "unknownName": "Onbekende categorie: {{ name }}.{{ suggestion }}",
+    "ambiguousName": "\"{{ name }}\" komt overeen met meer dan een categorie: {{ candidates }}. Noem hem als \"Ouder: Kind\".",
+    "taxLineAlreadyOn": "{{ category }} staat al op {{ line }}.",
+    "taxLineNotOn": "{{ category }} staat niet op {{ line }}.",
+    "taxLineNoChange": "{{ category }} op {{ line }} heeft al deze waarden: geef een newCopy of requiredTags die verschillen.",
+    "taxLinesLimit": "Een categorie staat op hoogstens {{ max }} belastingformulierregels.",
+    "taxLineTagsLimit": "Een belastingformulierregel vereist hoogstens {{ max }} tags.",
+    "taxFormCopyTooLong": "Een kopie van een belastingformulier is hoogstens {{ max }} tekens lang.",
+    "taxLinesChanged": "De belastingformulierregels van deze categorie zijn gewijzigd nadat de bevestiging werd getoond; er is niets gewijzigd. Vraag het opnieuw om ze te zien zoals ze nu zijn."
   },
   "taxForms": {
     "notFound": "Belastingformulier {{ id }} niet gevonden",

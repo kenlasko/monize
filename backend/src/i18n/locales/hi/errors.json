@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "कर प्रतिशत केवल कटौती योग्य या क्रेडिट उपचार पर लागू होता है",
     "taxFormLineNeedsForm": "कर फ़ॉर्म की पंक्ति के लिए उसका कर फ़ॉर्म ज़रूरी है",
     "taxFormLineMismatch": "कर फ़ॉर्म पंक्ति {{ id }} श्रेणी के कर फ़ॉर्म की नहीं है",
-    "taxLineDuplicate": "एक ही कर फ़ॉर्म पंक्ति और प्रति दो बार सूचीबद्ध है"
+    "taxLineDuplicate": "एक ही कर फ़ॉर्म पंक्ति और प्रति दो बार सूचीबद्ध है",
+    "unknownName": "अज्ञात श्रेणी: {{ name }}.{{ suggestion }}",
+    "ambiguousName": "\"{{ name }}\" एक से अधिक श्रेणियों से मेल खाता है: {{ candidates }}। इसे \"Parent: Child\" के रूप में लिखें।",
+    "taxLineAlreadyOn": "{{ category }} पहले से {{ line }} पर है।",
+    "taxLineNotOn": "{{ category }} {{ line }} पर नहीं है।",
+    "taxLineNoChange": "{{ line }} पर {{ category }} के पहले से यही मान हैं: अलग newCopy या requiredTags दें।",
+    "taxLinesLimit": "एक श्रेणी अधिकतम {{ max }} कर फ़ॉर्म पंक्तियों पर हो सकती है।",
+    "taxLineTagsLimit": "एक कर फ़ॉर्म पंक्ति के लिए अधिकतम {{ max }} टैग आवश्यक हो सकते हैं।",
+    "taxFormCopyTooLong": "कर फ़ॉर्म की प्रति अधिकतम {{ max }} वर्णों की हो सकती है।",
+    "taxLinesChanged": "पुष्टि दिखाए जाने के बाद इस श्रेणी की कर फ़ॉर्म पंक्तियाँ बदल गईं; कुछ भी नहीं बदला गया। उन्हें वर्तमान रूप में देखने के लिए फिर से पूछें।"
   },
   "taxForms": {
     "notFound": "कर फ़ॉर्म {{ id }} नहीं मिला",

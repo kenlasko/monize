@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "Persentase pajak hanya berlaku untuk perlakuan dapat dikurangkan atau kredit",
     "taxFormLineNeedsForm": "Baris formulir pajak memerlukan formulir pajaknya",
     "taxFormLineMismatch": "Baris formulir pajak {{ id }} bukan milik formulir pajak kategori",
-    "taxLineDuplicate": "Baris formulir pajak dan salinan yang sama tercantum dua kali"
+    "taxLineDuplicate": "Baris formulir pajak dan salinan yang sama tercantum dua kali",
+    "unknownName": "Kategori tidak dikenal: {{ name }}.{{ suggestion }}",
+    "ambiguousName": "\"{{ name }}\" cocok dengan lebih dari satu kategori: {{ candidates }}. Sebut sebagai \"Induk: Anak\".",
+    "taxLineAlreadyOn": "{{ category }} sudah ada di {{ line }}.",
+    "taxLineNotOn": "{{ category }} tidak ada di {{ line }}.",
+    "taxLineNoChange": "{{ category }} di {{ line }} sudah memiliki nilai ini: berikan newCopy atau requiredTags yang berbeda.",
+    "taxLinesLimit": "Sebuah kategori berada di paling banyak {{ max }} baris formulir pajak.",
+    "taxLineTagsLimit": "Sebuah baris formulir pajak mewajibkan paling banyak {{ max }} tag.",
+    "taxFormCopyTooLong": "Salinan formulir pajak paling banyak {{ max }} karakter.",
+    "taxLinesChanged": "Baris formulir pajak kategori ini berubah setelah konfirmasi ditampilkan; tidak ada yang diubah. Minta lagi untuk melihat kondisinya saat ini."
   },
   "taxForms": {
     "notFound": "Formulir pajak {{ id }} tidak ditemukan",

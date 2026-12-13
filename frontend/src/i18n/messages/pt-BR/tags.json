@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, one {# linha de divisão de transação} other {# linhas de divisão de transação}}",
         "scheduledTransactions": "{count, plural, one {# transação agendada} other {# transações agendadas}}",
         "scheduledSplits": "{count, plural, one {# linha de divisão agendada} other {# linhas de divisão agendadas}}",
-        "securities": "{count, plural, one {# título} other {# títulos}}"
+        "securities": "{count, plural, one {# título} other {# títulos}}",
+        "categoryTaxLines": "{count, plural, one {# linha de formulário fiscal de categoria (uma linha que fique sem tags exigidas conta todas as transações)} other {# linhas de formulário fiscal de categorias (uma linha que fique sem tags exigidas conta todas as transações)}}"
       }
     },
     "toasts": {

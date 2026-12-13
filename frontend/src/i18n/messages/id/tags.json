@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, other {# baris pemisahan transaksi}}",
         "scheduledTransactions": "{count, plural, other {# transaksi terjadwal}}",
         "scheduledSplits": "{count, plural, other {# baris pemisahan terjadwal}}",
-        "securities": "{count, plural, other {# sekuritas}}"
+        "securities": "{count, plural, other {# sekuritas}}",
+        "categoryTaxLines": "{count, plural, other {# baris formulir pajak kategori (baris yang tidak lagi mewajibkan tag menghitung setiap transaksi)}}"
       }
     },
     "toasts": {

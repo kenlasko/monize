@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "Una percentuale fiscale si applica solo al trattamento deducibile o credito",
     "taxFormLineNeedsForm": "Una riga di modulo fiscale richiede il relativo modulo fiscale",
     "taxFormLineMismatch": "La riga di modulo fiscale {{ id }} non appartiene al modulo fiscale della categoria",
-    "taxLineDuplicate": "La stessa riga di modulo fiscale e la stessa copia compaiono due volte"
+    "taxLineDuplicate": "La stessa riga di modulo fiscale e la stessa copia compaiono due volte",
+    "unknownName": "Categoria sconosciuta: {{ name }}.{{ suggestion }}",
+    "ambiguousName": "\"{{ name }}\" corrisponde a più di una categoria: {{ candidates }}. Indicala come \"Padre: Figlia\".",
+    "taxLineAlreadyOn": "{{ category }} è già su {{ line }}.",
+    "taxLineNotOn": "{{ category }} non è su {{ line }}.",
+    "taxLineNoChange": "{{ category }} su {{ line }} ha già questi valori: indica un newCopy o dei requiredTags diversi.",
+    "taxLinesLimit": "Una categoria può trovarsi al massimo su {{ max }} righe di modulo fiscale.",
+    "taxLineTagsLimit": "Una riga di modulo fiscale richiede al massimo {{ max }} tag.",
+    "taxFormCopyTooLong": "Una copia di modulo fiscale ha al massimo {{ max }} caratteri.",
+    "taxLinesChanged": "Le righe di modulo fiscale di questa categoria sono cambiate dopo che è stata mostrata la conferma; non è stato modificato nulla. Chiedi di nuovo per vederle come sono ora."
   },
   "taxForms": {
     "notFound": "Modulo fiscale {{ id }} non trovato",

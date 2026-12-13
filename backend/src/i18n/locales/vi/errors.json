@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "Tỷ lệ phần trăm thuế chỉ áp dụng cho cách xử lý được khấu trừ hoặc tín dụng thuế",
     "taxFormLineNeedsForm": "Dòng biểu mẫu thuế cần có biểu mẫu thuế của nó",
     "taxFormLineMismatch": "Dòng biểu mẫu thuế {{ id }} không thuộc biểu mẫu thuế của danh mục",
-    "taxLineDuplicate": "Cùng một dòng biểu mẫu thuế và bản sao được liệt kê hai lần"
+    "taxLineDuplicate": "Cùng một dòng biểu mẫu thuế và bản sao được liệt kê hai lần",
+    "unknownName": "Danh mục không xác định: {{ name }}.{{ suggestion }}",
+    "ambiguousName": "\"{{ name }}\" khớp với nhiều danh mục: {{ candidates }}. Hãy ghi theo dạng \"Parent: Child\".",
+    "taxLineAlreadyOn": "{{ category }} đã có trên {{ line }}.",
+    "taxLineNotOn": "{{ category }} không có trên {{ line }}.",
+    "taxLineNoChange": "{{ category }} trên {{ line }} đã có các giá trị này: hãy cung cấp newCopy hoặc requiredTags khác.",
+    "taxLinesLimit": "Một danh mục có thể nằm trên tối đa {{ max }} dòng biểu mẫu thuế.",
+    "taxLineTagsLimit": "Một dòng biểu mẫu thuế có thể yêu cầu tối đa {{ max }} thẻ.",
+    "taxFormCopyTooLong": "Bản sao biểu mẫu thuế có tối đa {{ max }} ký tự.",
+    "taxLinesChanged": "Các dòng biểu mẫu thuế của danh mục này đã thay đổi sau khi hiển thị xác nhận; không có gì được thay đổi. Hãy yêu cầu lại để xem trạng thái hiện tại."
   },
   "taxForms": {
     "notFound": "Không tìm thấy biểu mẫu thuế {{ id }}",

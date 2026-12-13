@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "税务百分比仅适用于可抵扣或税收抵免处理",
     "taxFormLineNeedsForm": "税表行次需要指定其税表",
     "taxFormLineMismatch": "税表行次 {{ id }} 不属于该分类的税表",
-    "taxLineDuplicate": "同一税表行次和副本列出了两次"
+    "taxLineDuplicate": "同一税表行次和副本列出了两次",
+    "unknownName": "未知分类：{{ name }}.{{ suggestion }}",
+    "ambiguousName": "“{{ name }}”匹配多个分类：{{ candidates }}。请以“Parent: Child”的形式指定。",
+    "taxLineAlreadyOn": "{{ category }} 已在 {{ line }} 上。",
+    "taxLineNotOn": "{{ category }} 不在 {{ line }} 上。",
+    "taxLineNoChange": "{{ line }} 上的 {{ category }} 已是这些值：请提供不同的 newCopy 或 requiredTags。",
+    "taxLinesLimit": "一个分类最多可在 {{ max }} 个税表行次上。",
+    "taxLineTagsLimit": "一个税表行次最多可要求 {{ max }} 个标签。",
+    "taxFormCopyTooLong": "税表副本最多 {{ max }} 个字符。",
+    "taxLinesChanged": "显示确认后此分类的税表行次已更改；未做任何更改。请再次询问以查看其当前状态。"
   },
   "taxForms": {
     "notFound": "未找到税表 {{ id }}",

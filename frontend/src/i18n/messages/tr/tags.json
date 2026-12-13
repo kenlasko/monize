@@ -32,7 +32,8 @@
         "transactionSplits": "{count, plural, other {# işlem bölme satırı}}",
         "scheduledTransactions": "{count, plural, other {# planlı işlem}}",
         "scheduledSplits": "{count, plural, other {# planlı bölme satırı}}",
-        "securities": "{count, plural, other {# menkul kıymet}}"
+        "securities": "{count, plural, other {# menkul kıymet}}",
+        "categoryTaxLines": "{count, plural, other {# kategori vergi formu satırı (gerekli etiketi kalmayan bir satır her işlemi sayar)}}"
       }
     },
     "toasts": {

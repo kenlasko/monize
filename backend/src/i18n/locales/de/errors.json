@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "Ein Steuerprozentsatz gilt nur für die Behandlung „absetzbar“ oder „Gutschrift“",
     "taxFormLineNeedsForm": "Eine Steuerformularzeile benötigt ihr Steuerformular",
     "taxFormLineMismatch": "Steuerformularzeile {{ id }} gehört nicht zum Steuerformular der Kategorie",
-    "taxLineDuplicate": "Dieselbe Steuerformularzeile mit derselben Kopie ist doppelt aufgeführt"
+    "taxLineDuplicate": "Dieselbe Steuerformularzeile mit derselben Kopie ist doppelt aufgeführt",
+    "unknownName": "Unbekannte Kategorie: {{ name }}.{{ suggestion }}",
+    "ambiguousName": "„{{ name }}“ passt zu mehr als einer Kategorie: {{ candidates }}. Geben Sie sie als „Übergeordnet: Untergeordnet“ an.",
+    "taxLineAlreadyOn": "{{ category }} steht bereits auf {{ line }}.",
+    "taxLineNotOn": "{{ category }} steht nicht auf {{ line }}.",
+    "taxLineNoChange": "{{ category }} auf {{ line }} hat bereits diese Werte: Geben Sie ein newCopy oder requiredTags an, die sich unterscheiden.",
+    "taxLinesLimit": "Eine Kategorie steht auf höchstens {{ max }} Steuerformularzeilen.",
+    "taxLineTagsLimit": "Eine Steuerformularzeile verlangt höchstens {{ max }} Tags.",
+    "taxFormCopyTooLong": "Eine Steuerformularkopie hat höchstens {{ max }} Zeichen.",
+    "taxLinesChanged": "Die Steuerformularzeilen dieser Kategorie haben sich geändert, nachdem die Bestätigung angezeigt wurde; es wurde nichts geändert. Fragen Sie erneut, um sie im aktuellen Stand zu sehen."
   },
   "taxForms": {
     "notFound": "Steuerformular {{ id }} nicht gefunden",

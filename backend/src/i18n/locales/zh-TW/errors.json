@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "稅務百分比僅適用於可扣除或稅額抵減處理",
     "taxFormLineNeedsForm": "稅表欄位需要指定其稅表",
     "taxFormLineMismatch": "稅表欄位 {{ id }} 不屬於該類別的稅表",
-    "taxLineDuplicate": "同一稅表欄位與副本列出了兩次"
+    "taxLineDuplicate": "同一稅表欄位與副本列出了兩次",
+    "unknownName": "未知類別：{{ name }}.{{ suggestion }}",
+    "ambiguousName": "「{{ name }}」符合多個類別：{{ candidates }}。請以「Parent: Child」的格式指定。",
+    "taxLineAlreadyOn": "{{ category }} 已在 {{ line }} 上。",
+    "taxLineNotOn": "{{ category }} 不在 {{ line }} 上。",
+    "taxLineNoChange": "{{ line }} 上的 {{ category }} 已是這些值：請提供不同的 newCopy 或 requiredTags。",
+    "taxLinesLimit": "一個類別最多可在 {{ max }} 個稅表欄位上。",
+    "taxLineTagsLimit": "一個稅表欄位最多可要求 {{ max }} 個標籤。",
+    "taxFormCopyTooLong": "稅表副本最多 {{ max }} 個字元。",
+    "taxLinesChanged": "顯示確認後此類別的稅表欄位已變更；未做任何變更。請再次詢問以查看其目前狀態。"
   },
   "taxForms": {
     "notFound": "找不到稅表 {{ id }}",
