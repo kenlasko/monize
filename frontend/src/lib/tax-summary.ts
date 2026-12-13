@@ -38,6 +38,18 @@ export function taxYearStartOf(
   };
 }
 
+/** A leap year, so 29 February stays a day a tax year can start on. */
+const LEAP_YEAR = 2000;
+
+/**
+ * The last day a tax year starting in `month` (1-12) can name: the month's
+ * length in a leap year, so 31 February or 31 April is never offered and 29
+ * February is (the server clamps it to the 28th in a common year).
+ */
+export function lastTaxYearStartDay(month: number): number {
+  return daysInMonth(LEAP_YEAR, month);
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /**
