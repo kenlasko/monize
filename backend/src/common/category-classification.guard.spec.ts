@@ -117,7 +117,11 @@ const WRITERS: Readonly<Record<string, { mark: boolean; treatment: boolean }>> =
     "database/demo-seed.service.ts": { mark: true, treatment: true },
     // manage_categories' previews (issue #3015): the mark and treatment a
     // card shows, by the checks the write runs.
-    "categories/category-tool-prep.service.ts": { mark: true, treatment: true },
+    "categories/category-tool-prep.service.ts": {
+      mark: true,
+      treatment: false,
+    },
+    "categories/category-tool-tax-lines.ts": { mark: false, treatment: true },
   };
 
 describe("a category's mark and treatment fit its type (INV-CATEGORY-005)", () => {

@@ -7,22 +7,12 @@ import {
 import { DataSource, EntityManager } from "typeorm";
 import { tr } from "../i18n/translate";
 import { withScopedDb } from "../common/db/scoped-db";
-import { sanitizeHtmlString } from "../common/decorators/sanitize-html.decorator";
 import { didYouMean, formatDidYouMean } from "../common/name-suggestions.util";
 import { BulkCreateSkip, bulkSkipReason } from "../common/bulk-create.types";
 import type {
   AiActionPreviewRow,
   BatchCategoryRow,
-  CategoryTaxLinePreview,
 } from "../ai/actions/ai-action.types";
-import { TaxForm } from "../tax-forms/entities/tax-form.entity";
-import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
-import {
-  resolveTaxFormByName,
-  resolveTaxFormLine,
-  taxFormLinesOf,
-} from "../tax-forms/tax-form-name-resolution";
-import { taxLineLabel } from "../tax-forms/tax-form-tool.types";
 import { Category } from "./entities/category.entity";
 import { CategoryGroup } from "./entities/category-group.entity";
 import { CategoriesService } from "./categories.service";
@@ -33,23 +23,20 @@ import {
   suggestQualifiedCategoryNames,
 } from "./category-name.util";
 import {
-  CategoryTaxFields,
   EMPTY_TAX_FIELDS,
   assertAbbreviationFree,
   assertBudgetMarkFits,
-  normalizeOptionalText,
   resolveCategoryTaxFields,
-  withoutUnfitTreatment,
 } from "./category-classification";
 import { budgetMarkFits } from "./category-tax.types";
+import { copyTaxLines } from "./category-tax-line.types";
 import {
-  CategoryTaxLineRef,
-  MAX_CATEGORY_TAX_LINES,
-  copyTaxLines,
-  sameTaxLines,
-  taxLineKey,
-} from "./category-tax-line.types";
-import { loadCategoryTaxLines } from "./category-tax-lines";
+  appendTaxLines,
+  applyTaxEdit,
+  clean,
+  cleanOptional,
+  resolveTaxLines,
+} from "./category-tool-tax-lines";
 import {
   CATEGORY_NAME_MAX,
   CategoryPreview,
@@ -57,7 +44,6 @@ import {
   DeleteCategoryPreview,
   ManageCategoryOperation,
   ManageCategoryRow,
-  ManageCategoryTaxLineInput,
   REASSIGN_UNCATEGORIZED,
   UpdateCategoryPreview,
   categoryCommitRow,
@@ -73,21 +59,6 @@ export interface PrepareCategoriesResult {
 }
 
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
-
-/** Text as the REST DTOs store it: angle brackets stripped, trimmed. */
-function clean(raw: string): string {
-  return sanitizeHtmlString(raw).trim();
-}
-
-/**
- * As the DTOs store optional text: markup stripped, trimmed, and an empty
- * string is null (a clear); undefined is "not given".
- */
-function cleanOptional(raw: string | undefined): string | null | undefined {
-  return raw === undefined
-    ? undefined
-    : normalizeOptionalText(sanitizeHtmlString(raw));
-}
 
 /**
  * Whether a batch row's claim collides with an earlier row's: the same
@@ -111,12 +82,6 @@ interface Snapshot {
   categories: Category[];
   qualified: Map<string, string>;
   byId: Map<string, Category>;
-}
-
-/** A tax form line resolved from a model's names. */
-interface ResolvedTaxLine {
-  ref: CategoryTaxLineRef;
-  view: CategoryTaxLinePreview;
 }
 
 /**
@@ -223,8 +188,8 @@ export class CategoryToolPrepService {
     if (abbreviation !== null) {
       await assertAbbreviationFree(m, userId, abbreviation);
     }
-    const added = await this.resolveTaxLines(m, userId, row.addTaxLines ?? []);
-    const lines = this.appendTaxLines([], added, name);
+    const added = await resolveTaxLines(m, userId, row.addTaxLines ?? []);
+    const lines = appendTaxLines([], added, name);
     const tax = await resolveCategoryTaxFields(
       m,
       userId,
@@ -359,7 +324,7 @@ export class CategoryToolPrepService {
       }
       preview.abbreviation = abbreviation;
     }
-    await this.applyTax(m, userId, preview, category, row, finalType, {
+    await applyTaxEdit(m, userId, preview, category, row, finalType, {
       retypedOrMoved,
       name: currentName,
     });
@@ -413,94 +378,6 @@ export class CategoryToolPrepService {
       !budgetMarkFits(category.budgetMark, finalType)
     ) {
       preview.budgetMark = null;
-    }
-  }
-
-  /**
-   * The tax fields after the edit, worked out by the write's own
-   * `resolveCategoryTaxFields` from the stored ones, with the tax form lines
-   * added and removed. Only what changes is set on the preview; an edit of
-   * the lines signs the list it read.
-   */
-  private async applyTax(
-    m: EntityManager,
-    userId: string,
-    preview: UpdateCategoryPreview,
-    category: Category,
-    row: ManageCategoryRow,
-    finalType: CategoryType,
-    context: { retypedOrMoved: boolean; name: string },
-  ): Promise<void> {
-    const stored =
-      (await loadCategoryTaxLines(m, userId, [category.id])).get(category.id) ??
-      [];
-    const current: CategoryTaxFields = {
-      taxInclude: category.taxInclude,
-      taxTreatment: category.taxTreatment,
-      taxPercentage: category.taxPercentage,
-      taxLines: copyTaxLines(stored),
-    };
-    const editsLines =
-      row.addTaxLines !== undefined || row.removeTaxLines !== undefined;
-    let lines = copyTaxLines(stored);
-    const removed: CategoryTaxLinePreview[] = [];
-    let added: ResolvedTaxLine[] = [];
-    if (editsLines) {
-      const names = await this.taxFormNames(m, userId);
-      for (const input of row.removeTaxLines ?? []) {
-        const match = await this.matchTaxLines(m, userId, input);
-        const kept = lines.filter((line) => !match(line));
-        if (kept.length === lines.length) {
-          throw new BadRequestException(
-            tr(
-              "errors.categories.taxLineNotOnCategory",
-              `"${context.name}" is not reported on ${this.describeInput(input)}.`,
-              { name: context.name, line: this.describeInput(input) },
-            ),
-          );
-        }
-        removed.push(
-          ...lines.filter(match).map((line) => this.viewOf(line, names)),
-        );
-        lines = kept;
-      }
-      added = await this.resolveTaxLines(m, userId, row.addTaxLines ?? []);
-      lines = this.appendTaxLines(lines, added, context.name);
-    }
-    const resolved = await resolveCategoryTaxFields(
-      m,
-      userId,
-      current,
-      {
-        taxInclude: row.taxInclude,
-        taxTreatment: row.taxTreatment === "" ? null : row.taxTreatment,
-        taxPercentage: row.taxPercentage,
-        ...(editsLines ? { taxLines: lines } : {}),
-      },
-      finalType,
-      { retypedOrMoved: context.retypedOrMoved },
-    );
-    // A stored treatment a move or a type change leaves unfit is cleared by
-    // the write, with its percentage (`clearUnfitTaxTreatments`).
-    const next = withoutUnfitTreatment(resolved, finalType);
-    if (next.taxInclude !== current.taxInclude) {
-      preview.taxInclude = next.taxInclude;
-    }
-    if (next.taxTreatment !== current.taxTreatment) {
-      preview.taxTreatment = next.taxTreatment;
-    }
-    if (next.taxPercentage !== current.taxPercentage) {
-      preview.taxPercentage = next.taxPercentage;
-    }
-    if (!sameTaxLines(next.taxLines, current.taxLines)) {
-      const names = await this.taxFormNames(m, userId);
-      preview.taxLines = copyTaxLines(next.taxLines);
-      preview.expectedTaxLines = copyTaxLines(current.taxLines);
-      preview.taxLineNames = next.taxLines.map((line) =>
-        this.viewOf(line, names),
-      );
-      if (added.length > 0) preview.addedTaxLines = added.map((l) => l.view);
-      if (removed.length > 0) preview.removedTaxLines = removed;
     }
   }
 
@@ -804,136 +681,6 @@ export class CategoryToolPrepService {
         { name, suggestion },
       ),
     );
-  }
-
-  /** Each line a model named, resolved to the user's form and line. */
-  private async resolveTaxLines(
-    m: EntityManager,
-    userId: string,
-    inputs: readonly ManageCategoryTaxLineInput[],
-  ): Promise<ResolvedTaxLine[]> {
-    const resolved: ResolvedTaxLine[] = [];
-    for (const input of inputs) {
-      const form = await resolveTaxFormByName(m, userId, input.form);
-      const line =
-        input.line !== undefined && clean(input.line) !== ""
-          ? resolveTaxFormLine(form, await taxFormLinesOf(m, form), input.line)
-          : null;
-      const copy = cleanOptional(input.copy) ?? null;
-      resolved.push({
-        ref: {
-          taxFormId: form.id,
-          taxFormLineId: line?.id ?? null,
-          taxFormCopy: copy,
-        },
-        view: {
-          form: form.name,
-          line: line ? taxLineLabel(line.lineNumber, line.name) : null,
-          copy,
-        },
-      });
-    }
-    return resolved;
-  }
-
-  /**
-   * Which stored links a remove entry names: its form, and its line and copy
-   * when given (a form alone names every link to the form).
-   */
-  private async matchTaxLines(
-    m: EntityManager,
-    userId: string,
-    input: ManageCategoryTaxLineInput,
-  ): Promise<(line: CategoryTaxLineRef) => boolean> {
-    const form = await resolveTaxFormByName(m, userId, input.form);
-    const line =
-      input.line !== undefined && clean(input.line) !== ""
-        ? resolveTaxFormLine(form, await taxFormLinesOf(m, form), input.line)
-        : null;
-    const copy = cleanOptional(input.copy);
-    return (stored) =>
-      stored.taxFormId === form.id &&
-      (line === null || stored.taxFormLineId === line.id) &&
-      (copy === undefined || stored.taxFormCopy === copy);
-  }
-
-  /** `lines` with `added` after them, refusing a link already there and too many. */
-  private appendTaxLines(
-    lines: readonly CategoryTaxLineRef[],
-    added: readonly ResolvedTaxLine[],
-    name: string,
-  ): CategoryTaxLineRef[] {
-    const next = copyTaxLines(lines);
-    const keys = new Set(next.map(taxLineKey));
-    for (const { ref, view } of added) {
-      const key = taxLineKey(ref);
-      if (keys.has(key)) {
-        const line = this.describeView(view);
-        throw new BadRequestException(
-          tr(
-            "errors.categories.taxLineAlreadyOnCategory",
-            `"${name}" is already reported on ${line}.`,
-            { name, line },
-          ),
-        );
-      }
-      keys.add(key);
-      next.push({ ...ref });
-    }
-    if (next.length > MAX_CATEGORY_TAX_LINES) {
-      throw new BadRequestException(
-        tr(
-          "errors.categories.tooManyTaxLines",
-          `A category is reported on at most ${MAX_CATEGORY_TAX_LINES} tax form lines.`,
-          { max: MAX_CATEGORY_TAX_LINES },
-        ),
-      );
-    }
-    return next;
-  }
-
-  /** The user's form names and line labels by id, for the card. */
-  private async taxFormNames(
-    m: EntityManager,
-    userId: string,
-  ): Promise<{ forms: Map<string, string>; lines: Map<string, string> }> {
-    const forms = await m.getRepository(TaxForm).find({ where: { userId } });
-    const lines = await m
-      .getRepository(TaxFormLine)
-      .find({ where: { userId } });
-    return {
-      forms: new Map(forms.map((f) => [f.id, f.name])),
-      lines: new Map(
-        lines.map((l) => [l.id, taxLineLabel(l.lineNumber, l.name)]),
-      ),
-    };
-  }
-
-  private viewOf(
-    line: CategoryTaxLineRef,
-    names: { forms: Map<string, string>; lines: Map<string, string> },
-  ): CategoryTaxLinePreview {
-    return {
-      form: names.forms.get(line.taxFormId) ?? "",
-      line: line.taxFormLineId
-        ? (names.lines.get(line.taxFormLineId) ?? null)
-        : null,
-      copy: line.taxFormCopy,
-    };
-  }
-
-  /** A line as an error message names it, in the words the model used. */
-  private describeInput(input: ManageCategoryTaxLineInput): string {
-    return this.describeView({
-      form: clean(input.form),
-      line: input.line ? clean(input.line) : null,
-      copy: input.copy ? clean(input.copy) : null,
-    });
-  }
-
-  private describeView(view: CategoryTaxLinePreview): string {
-    const where = view.line ? `${view.form} ${view.line}` : view.form;
-    return view.copy ? `${where} (${view.copy})` : where;
   }
 
   private cleanName(raw: string): string {
