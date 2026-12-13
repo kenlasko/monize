@@ -1,4 +1,5 @@
 import { Test, TestingModule } from "@nestjs/testing";
+import { CategoryTaxLine } from "./entities/category-tax-line.entity";
 import {
   NotFoundException,
   BadRequestException,
@@ -152,6 +153,7 @@ describe("CategoriesService", () => {
 
     ({ manager: txManager, dataSource: mockDataSource } = createScopedDbMocks([
       [Category, categoriesRepository],
+      [CategoryTaxLine, { find: jest.fn().mockResolvedValue([]) }],
       [Transaction, transactionsRepository],
       [TransactionSplit, splitsRepository],
       [Payee, payeesRepository],
@@ -1411,7 +1413,7 @@ describe("CategoriesService", () => {
       expect(rent).toMatchObject({ group: "Essentials", groupInherited: true });
     });
 
-    it("resolves the tax form and line to names, not ids", async () => {
+    it("resolves every tax form and line to names, not ids", async () => {
       const taxed = {
         ...base,
         id: "t",
@@ -1419,9 +1421,10 @@ describe("CategoriesService", () => {
         taxInclude: true,
         taxTreatment: "CREDIT",
         taxPercentage: null,
-        taxFormId: "f1",
-        taxFormLineId: "l1",
-        taxFormCopy: "A",
+        taxLines: [
+          { taxFormId: "f1", taxFormLineId: "l1", taxFormCopy: "A" },
+          { taxFormId: "f1", taxFormLineId: null, taxFormCopy: null },
+        ],
       };
       jest.spyOn(service, "findAll").mockResolvedValue([taxed]);
       taxFormsFind.mockResolvedValue([{ id: "f1", name: "T1" }]);
@@ -1435,9 +1438,10 @@ describe("CategoriesService", () => {
         include: true,
         treatment: "CREDIT",
         percentage: null,
-        form: "T1",
-        line: "34900 Donations",
-        copy: "A",
+        lines: [
+          { form: "T1", line: "34900 Donations", copy: "A" },
+          { form: "T1", line: null, copy: null },
+        ],
       });
       expect(JSON.stringify(categories)).not.toContain("f1");
     });

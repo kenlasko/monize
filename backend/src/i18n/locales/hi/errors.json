@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }} {{ type }} श्रेणी के लिए मान्य कर उपचार नहीं है; {{ allowed }} में से एक का उपयोग करें",
     "taxPercentageNotAllowed": "कर प्रतिशत केवल कटौती योग्य या क्रेडिट उपचार पर लागू होता है",
     "taxFormLineNeedsForm": "कर फ़ॉर्म की पंक्ति के लिए उसका कर फ़ॉर्म ज़रूरी है",
-    "taxFormLineMismatch": "कर फ़ॉर्म पंक्ति {{ id }} श्रेणी के कर फ़ॉर्म की नहीं है"
+    "taxFormLineMismatch": "कर फ़ॉर्म पंक्ति {{ id }} श्रेणी के कर फ़ॉर्म की नहीं है",
+    "taxLineDuplicate": "एक ही कर फ़ॉर्म पंक्ति और प्रति दो बार सूचीबद्ध है"
   },
   "taxForms": {
     "notFound": "कर फ़ॉर्म {{ id }} नहीं मिला",

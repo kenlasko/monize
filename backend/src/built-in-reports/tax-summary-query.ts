@@ -3,6 +3,8 @@ import { withScopedDb } from "../common/db/scoped-db";
 import type { FxConversion } from "../common/fx-conversion";
 import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
 import type { Category } from "../categories/entities/category.entity";
+import type { CategoryTaxLineRef } from "../categories/category-tax-line.types";
+import { loadCategoryTaxLines } from "../categories/category-tax-lines";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import {
@@ -121,12 +123,17 @@ export async function loadTaxSections(
   places: number,
   convert: (row: RawTaxRow, amount: number) => FxConversion | null,
 ) {
-  const { forms, lines } =
+  const { forms, lines, taxLines } =
     rows.length === 0
-      ? { forms: [] as TaxForm[], lines: [] as TaxFormLine[] }
+      ? {
+          forms: [] as TaxForm[],
+          lines: [] as TaxFormLine[],
+          taxLines: new Map<string, CategoryTaxLineRef[]>(),
+        }
       : await withScopedDb(dataSource, async (m) => ({
           forms: await m.getRepository(TaxForm).find({ where: { userId } }),
           lines: await m.getRepository(TaxFormLine).find({ where: { userId } }),
+          taxLines: await loadCategoryTaxLines(m, userId),
         }));
   return buildTaxSections({
     rows: rows.map((raw) => ({
@@ -140,6 +147,7 @@ export async function loadTaxSections(
     categories,
     forms: new Map(forms.map((form) => [form.id, form])),
     lines: new Map(lines.map((line) => [line.id, line])),
+    taxLines,
     reportingCurrency,
     places,
     convert: (row, amount) => convert(row.raw, amount),

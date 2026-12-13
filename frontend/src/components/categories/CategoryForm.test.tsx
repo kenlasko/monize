@@ -425,6 +425,11 @@ describe('CategoryForm automatic sign', () => {
     const base = (extra: any = {}) =>
       ({ id: 'c1', name: 'Food', parentId: null, categoryType: 'expense' as const, description: '', ...extra }) as any;
     const lastSubmit = (fn: any) => fn.mock.calls[fn.mock.calls.length - 1][0];
+    const taxLine = (taxFormId: string, taxFormLineId: string | null = null, taxFormCopy: string | null = null) =>
+      ({ taxFormId, taxFormLineId, taxFormCopy });
+    const addTaxLine = async () => {
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add a tax form line' })); });
+    };
 
     beforeEach(() => {
       vi.mocked(taxFormsApi.getAll).mockResolvedValue(forms as any);
@@ -454,7 +459,7 @@ describe('CategoryForm automatic sign', () => {
 
     it('greys out the tax fields on untick but keeps their values', async () => {
       const onSubmit = await renderEdit(
-        base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50, taxFormId: 'f1', taxFormLineId: 'l1', taxFormCopy: '2' }),
+        base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50, taxLines: [taxLine('f1', 'l1', '2')] }),
       );
       const treatment = screen.getByLabelText('Tax treatment') as HTMLSelectElement;
       expect(treatment).not.toBeDisabled();
@@ -464,10 +469,11 @@ describe('CategoryForm automatic sign', () => {
       expect(include).toHaveAttribute('aria-checked', 'false');
       expect(treatment).toBeDisabled();
       expect(screen.getByLabelText('Form copy')).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Add a tax form line' })).toBeDisabled();
       await act(async () => { fireEvent.click(submitButton()); });
       expect(lastSubmit(onSubmit)).toMatchObject({
         taxInclude: false, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50,
-        taxFormId: 'f1', taxFormLineId: 'l1', taxFormCopy: '2',
+        taxLines: [taxLine('f1', 'l1', '2')],
       });
     });
 
@@ -483,7 +489,7 @@ describe('CategoryForm automatic sign', () => {
 
     it('lists only the chosen form\'s lines and clears the line when the form changes', async () => {
       const onSubmit = await renderEdit(
-        base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxFormId: 'f1', taxFormLineId: 'l1' }),
+        base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxLines: [taxLine('f1', 'l1')] }),
       );
       const lineInput = screen.getByPlaceholderText('Search lines, or type a new line');
       await act(async () => { fireEvent.focus(lineInput); });
@@ -494,11 +500,70 @@ describe('CategoryForm automatic sign', () => {
       await act(async () => { fireEvent.focus(formInput); });
       await act(async () => { fireEvent.click(screen.getByText('T1 General')); });
       await act(async () => { fireEvent.click(submitButton()); });
-      expect(lastSubmit(onSubmit)).toMatchObject({ taxFormId: 'f2', taxFormLineId: null });
+      expect(lastSubmit(onSubmit)).toMatchObject({ taxLines: [taxLine('f2')] });
+    });
+
+    it('shows a row per stored line, adds and removes rows, and saves them in order', async () => {
+      const onSubmit = await renderEdit(
+        base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxLines: [taxLine('f1', 'l1'), taxLine('f2', 'l2', '2')] }),
+      );
+      expect(screen.getAllByTestId('category-tax-line')).toHaveLength(2);
+
+      await addTaxLine();
+      expect(screen.getAllByTestId('category-tax-line')).toHaveLength(3);
+      const formInputs = screen.getAllByPlaceholderText('Search forms and lines, or type a new form');
+      await act(async () => { fireEvent.focus(formInputs[2]); });
+      await act(async () => { fireEvent.click(screen.getByText('Schedule A')); });
+
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove tax form line 1' })); });
+      expect(screen.getAllByTestId('category-tax-line')).toHaveLength(2);
+
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f2', 'l2', '2'), taxLine('f1')]);
+    });
+
+    it('leaves a row with no form out of the save, and sends an empty list when every row is removed', async () => {
+      const onSubmit = await renderEdit(base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxLines: [taxLine('f1')] }));
+      await addTaxLine();
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f1')]);
+
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove tax form line 2' })); });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove tax form line 1' })); });
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit).taxLines).toEqual([]);
+      expect(screen.getByText('Not on any tax form line yet.')).toBeInTheDocument();
+    });
+
+    it('puts a form created inline on its own row when a row above is removed while the create is in flight', async () => {
+      let answer: (form: unknown) => void = () => {};
+      vi.mocked(taxFormsApi.create).mockImplementation(
+        () => new Promise((resolve) => { answer = resolve as (form: unknown) => void; }),
+      );
+      const onSubmit = await renderEdit(base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxLines: [taxLine('f1')] }));
+      await addTaxLine();
+      await addTaxLine();
+      // Row 3 is on T1 General; the form is created from row 2.
+      const third = screen.getAllByPlaceholderText('Search forms and lines, or type a new form')[2];
+      await act(async () => { fireEvent.focus(third); });
+      await act(async () => { fireEvent.click(screen.getByText('T1 General')); });
+      const input = screen.getAllByPlaceholderText('Search forms and lines, or type a new form')[1];
+      await act(async () => { fireEvent.focus(input); });
+      await new Promise((r) => setTimeout(r, 150));
+      await act(async () => { fireEvent.change(input, { target: { value: 'Form 9' } }); });
+      await act(async () => { fireEvent.click(screen.getByText('Create "Form 9"')); });
+
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove tax form line 1' })); });
+      await act(async () => { answer({ ...forms[0], id: 'f9', name: 'Form 9', lines: [] }); });
+
+      await act(async () => { fireEvent.click(submitButton()); });
+      // Not onto T1 General's row, which now holds the old index.
+      expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f9'), taxLine('f2')]);
     });
 
     it('finds a form by one of its line names', async () => {
       await renderEdit(base({ taxInclude: true }));
+      await addTaxLine();
       const formInput = screen.getByPlaceholderText('Search forms and lines, or type a new form');
       await act(async () => { fireEvent.focus(formInput); });
       await new Promise((r) => setTimeout(r, 150));
@@ -512,6 +577,7 @@ describe('CategoryForm automatic sign', () => {
       vi.mocked(taxFormsApi.create).mockResolvedValue({ ...forms[0], id: 'f9', name: 'Form 9', lines: [] } as any);
       vi.mocked(taxFormsApi.createLine).mockResolvedValue({ id: 'l9', taxFormId: 'f9', lineNumber: null, name: 'Line 9', externalRef: null, createdAt: '', categoryCount: 0 });
       const onSubmit = await renderEdit(base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE' }));
+      await addTaxLine();
 
       const create = async (placeholder: string, text: string) => {
         const input = screen.getByPlaceholderText(placeholder);
@@ -530,7 +596,7 @@ describe('CategoryForm automatic sign', () => {
       expect(taxFormsApi.create).toHaveBeenCalledWith({ name: 'Form 9' });
       expect(taxFormsApi.createLine).toHaveBeenCalledWith('f9', { name: 'Line 9' });
       await act(async () => { fireEvent.click(submitButton()); });
-      expect(lastSubmit(onSubmit)).toMatchObject({ categoryGroupId: 'g9', taxFormId: 'f9', taxFormLineId: 'l9' });
+      expect(lastSubmit(onSubmit)).toMatchObject({ categoryGroupId: 'g9', taxLines: [taxLine('f9', 'l9')] });
     });
 
     it('shows the inherited group and mark when the parent has them', async () => {

@@ -23,14 +23,16 @@ const SCHEDULED_CHARGES_MIGRATION =
 const ICONS_MIGRATION = "20261204145327_lucide_icon_names.sql";
 const COMMISSION_CHECK_MIGRATION =
   "20261208033446_investment_commission_check_triggers.sql";
+const TAX_LINES_MIGRATION = "20261213151046_category_tax_lines.sql";
 const entry = LEGACY_NORMALIZATIONS.find(
   (e) => e.migration === SKIP_PRICE_MIGRATION,
 )!;
 
 /**
  * An artifact with only the members the decision reads. It carries the charge
- * lines table, as every artifact written since that table exists does, so a
- * marker-less one is not older than it unless a case says so.
+ * lines and category tax lines tables, as every artifact written since those
+ * tables exist does, so a marker-less one is not older than them unless a
+ * case says so.
  */
 const artifact = (members: Record<string, unknown>): BackupData =>
   ({
@@ -38,6 +40,7 @@ const artifact = (members: Record<string, unknown>): BackupData =>
     exportedAt: "2026-10-22T00:00:00.000Z",
     investment_transaction_charges: [],
     scheduled_investment_charges: [],
+    category_tax_lines: [],
     ...members,
   }) as never;
 
@@ -184,7 +187,7 @@ describe("restore legacy normalizations", () => {
         manager,
         "user-1",
         artifact({
-          producedBy: { schemaMigration: COMMISSION_CHECK_MIGRATION },
+          producedBy: { schemaMigration: TAX_LINES_MIGRATION },
         }),
       );
       expect(query).not.toHaveBeenCalled();
@@ -204,13 +207,14 @@ describe("restore legacy normalizations", () => {
       legacyNormalizationsFor(data)
         .map((e) => e.migration)
         // The entries outside this sequence: the older price switch, and the
-        // icon rename and the commission settlement, which every artifact
-        // before them also gets.
+        // icon rename, the commission settlement and the category tax lines,
+        // which every artifact before them also gets.
         .filter(
           (m) =>
             m !== SKIP_PRICE_MIGRATION &&
             m !== ICONS_MIGRATION &&
-            m !== COMMISSION_CHECK_MIGRATION,
+            m !== COMMISSION_CHECK_MIGRATION &&
+            m !== TAX_LINES_MIGRATION,
         );
 
     const managerDouble = () => {
@@ -330,9 +334,9 @@ describe("restore legacy normalizations", () => {
       );
       // Newer than the skip_price_updates migration, so only these two run,
       // and the charge-line backfill, the cash row move, the template
-      // charge-line backfill, the icon rename and the commission settlement
-      // every artifact this old also needs.
-      expect(query.mock.calls).toHaveLength(7);
+      // charge-line backfill, the icon rename, the commission settlement and
+      // the category tax lines every artifact this old also needs.
+      expect(query.mock.calls).toHaveLength(8);
       const calls = query.mock.calls.slice(0, 2);
       const [backfill, strip] = calls;
 
@@ -367,7 +371,7 @@ describe("restore legacy normalizations", () => {
       // The cash row move and the schedules' template backfill follow it;
       // the icon rename, which reads none of their rows, and the commission
       // settlement, which reads what the backfill wrote, come last.
-      expect(LEGACY_NORMALIZATIONS.slice(-5, -2)).toEqual([
+      expect(LEGACY_NORMALIZATIONS.slice(-6, -3)).toEqual([
         charges,
         LEGACY_NORMALIZATIONS.find((e) => e.migration === CASH_ROW_MIGRATION),
         LEGACY_NORMALIZATIONS.find(
@@ -492,7 +496,7 @@ describe("restore legacy normalizations", () => {
     )!;
 
     it("is registered after the cash row move, followed by the icon rename and the commission settlement", () => {
-      expect(LEGACY_NORMALIZATIONS.slice(-3)).toEqual([
+      expect(LEGACY_NORMALIZATIONS.slice(-4, -1)).toEqual([
         scheduled,
         LEGACY_NORMALIZATIONS.find((e) => e.migration === ICONS_MIGRATION),
         LEGACY_NORMALIZATIONS.find(
@@ -633,6 +637,48 @@ describe("restore legacy normalizations", () => {
       expect(query.mock.calls).toEqual([
         ["SELECT settle_investment_charge_lines($1::uuid)", ["user-1"]],
       ]);
+    });
+  });
+
+  describe("category tax lines (#3016)", () => {
+    const taxLines = LEGACY_NORMALIZATIONS.find(
+      (e) => e.migration === TAX_LINES_MIGRATION,
+    )!;
+
+    it("is registered last", () => {
+      expect(LEGACY_NORMALIZATIONS[LEGACY_NORMALIZATIONS.length - 1]).toBe(
+        taxLines,
+      );
+    });
+
+    it("treats an artifact as older exactly when it has no category_tax_lines table", () => {
+      const { category_tax_lines: _links, ...older } = artifact({
+        producedBy: {
+          schemaMigration: "20991231235959_some_later_migration.sql",
+        },
+      }) as unknown as Record<string, unknown>;
+      expect(artifactPredates(taxLines, older as never)).toBe(true);
+      expect(artifactPredates(taxLines, artifact({}))).toBe(false);
+      expect(
+        artifactPredates(
+          taxLines,
+          artifact({ category_tax_lines: [{ id: "l1" }] }),
+        ),
+      ).toBe(false);
+    });
+
+    it("copies each restored category's one link for the restoring user alone", async () => {
+      const query = jest.fn().mockResolvedValue([]);
+      await taxLines.apply({ query } as unknown as EntityManager, "user-1");
+      expect(query).toHaveBeenCalledTimes(1);
+      const [sql, params] = query.mock.calls[0];
+      expect(params).toEqual(["user-1"]);
+      const text = String(sql).replace(/\s+/g, " ");
+      expect(text).toContain("INSERT INTO category_tax_lines");
+      expect(text).toContain(
+        "WHERE c.user_id = $1 AND c.tax_form_id IS NOT NULL",
+      );
+      expect(text).toContain("ON CONFLICT DO NOTHING");
     });
   });
 });

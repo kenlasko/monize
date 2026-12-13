@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "Der Steuerbereich",
-            "body": "Kreuzen Sie **In Steuerberichte aufnehmen** an und wählen Sie dann die **Steuerbehandlung**: steuerpflichtiges oder steuerfreies Einkommen, absetzbar, Steuergutschrift, gezahlte Steuer oder nur zur Information. Eine absetzbare Kategorie oder eine Gutschrift-Kategorie kann über **Prozentsatz** nur einen Teil ihres Betrags geltend machen. Wählen Sie **Steuerformular** und **Formularzeile** (beides können Sie direkt hier anlegen), und halten Sie mit **Formularkopie** getrennte Exemplare auseinander, etwa eines pro Mietobjekt. Bei einer übergeordneten Kategorie überträgt **Auf Unterkategorien anwenden** diese Einstellungen nach unten."
+            "body": "Kreuzen Sie **In Steuerberichte aufnehmen** an und wählen Sie dann die **Steuerbehandlung**: steuerpflichtiges oder steuerfreies Einkommen, absetzbar, Steuergutschrift, gezahlte Steuer oder nur zur Information. Eine absetzbare Kategorie oder eine Gutschrift-Kategorie kann über **Prozentsatz** nur einen Teil ihres Betrags geltend machen. Klicken Sie für jede Formularzeile, auf der die Kategorie gemeldet wird, auf **Steuerformularzeile hinzufügen** und wählen Sie in dieser Zeile **Steuerformular** und **Formularzeile** (beides können Sie direkt hier anlegen); mit **Formularkopie** halten Sie getrennte Exemplare auseinander, etwa eines pro Mietobjekt. Bei einer übergeordneten Kategorie überträgt **Auf Unterkategorien anwenden** diese Einstellungen nach unten."
           },
           "closeCategory": {
             "title": "Speichern oder abbrechen",

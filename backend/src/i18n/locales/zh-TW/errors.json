@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }} 不是 {{ type }} 類別的稅務處理；請使用 {{ allowed }} 之一",
     "taxPercentageNotAllowed": "稅務百分比僅適用於可扣除或稅額抵減處理",
     "taxFormLineNeedsForm": "稅表欄位需要指定其稅表",
-    "taxFormLineMismatch": "稅表欄位 {{ id }} 不屬於該類別的稅表"
+    "taxFormLineMismatch": "稅表欄位 {{ id }} 不屬於該類別的稅表",
+    "taxLineDuplicate": "同一稅表欄位與副本列出了兩次"
   },
   "taxForms": {
     "notFound": "找不到稅表 {{ id }}",

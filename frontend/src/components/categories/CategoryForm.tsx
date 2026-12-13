@@ -17,6 +17,7 @@ import { FormActions } from '@/components/ui/FormActions';
 import { Category, BudgetMark, TaxTreatment } from '@/types/category';
 import {
   buildCategorySchema,
+  taxLinesToFormValues,
   toSubmitData,
   type CategoryFormData,
   type CategorySubmitData,
@@ -70,9 +71,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           taxInclude: category.taxInclude ?? false,
           taxTreatment: category.taxTreatment || '',
           taxPercentage: category.taxPercentage != null ? String(category.taxPercentage) : '',
-          taxFormId: category.taxFormId || '',
-          taxFormLineId: category.taxFormLineId || '',
-          taxFormCopy: category.taxFormCopy || '',
+          taxLines: taxLinesToFormValues(category.taxLines),
           applyTaxToDescendants: false,
         }
       : {
@@ -85,9 +84,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           taxInclude: false,
           taxTreatment: '',
           taxPercentage: '',
-          taxFormId: '',
-          taxFormLineId: '',
-          taxFormCopy: '',
+          taxLines: [],
           applyTaxToDescendants: false,
         },
   });

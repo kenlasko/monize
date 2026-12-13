@@ -11,6 +11,15 @@ import {
   type TaxTreatment,
 } from "./category-tax.types";
 import type { CategoryType } from "./category-type.util";
+import {
+  type CategoryTaxLineInput,
+  type CategoryTaxLineRef,
+  copyTaxLines,
+  distinctTaxLines,
+  normalizeTaxLines,
+  taxLineKey,
+} from "./category-tax-line.types";
+import { liveTaxLines, replaceCategoryTaxLines } from "./category-tax-lines";
 
 /**
  * The group, mark, abbreviation and tax columns an undo of a category edit or
@@ -26,9 +35,7 @@ export function categoryAttributeSnapshot(
     | "taxInclude"
     | "taxTreatment"
     | "taxPercentage"
-    | "taxFormId"
-    | "taxFormLineId"
-    | "taxFormCopy"
+    | "taxLines"
   >,
 ): Record<string, unknown> {
   return {
@@ -38,19 +45,88 @@ export function categoryAttributeSnapshot(
     taxInclude: category.taxInclude,
     taxTreatment: category.taxTreatment,
     taxPercentage: category.taxPercentage,
-    taxFormId: category.taxFormId,
-    taxFormLineId: category.taxFormLineId,
-    taxFormCopy: category.taxFormCopy,
+    taxLines: copyTaxLines(category.taxLines),
   };
 }
 
+/** The snapshot keys that carry a category's tax form lines, now and before #3016. */
+const TAX_LINE_SNAPSHOT_KEYS = [
+  "taxLines",
+  "taxFormId",
+  "taxFormLineId",
+  "taxFormCopy",
+] as const;
+
 /**
- * A snapshot replayed later may name a group, form or line deleted since, or
- * an abbreviation another category has taken since. Writing it back as it
+ * The tax form lines a category snapshot carries, or null when it carries
+ * none of the keys (a snapshot from before tax reporting, which leaves the
+ * stored lines as they are). A snapshot recorded before a category could be
+ * on several lines holds the one link as `taxFormId`, `taxFormLineId` and
+ * `taxFormCopy`; it is read as a list of that link, or of none.
+ */
+export function taxLinesOfSnapshot(
+  snapshot: Record<string, any> | null | undefined,
+): CategoryTaxLineRef[] | null {
+  if (!snapshot) return null;
+  if (Array.isArray(snapshot.taxLines)) {
+    return normalizeTaxLines(
+      snapshot.taxLines.filter(
+        (line: unknown): line is CategoryTaxLineInput =>
+          typeof line === "object" &&
+          line !== null &&
+          typeof (line as CategoryTaxLineInput).taxFormId === "string",
+      ),
+    );
+  }
+  if (!("taxFormId" in snapshot)) return null;
+  return typeof snapshot.taxFormId === "string" && snapshot.taxFormId !== ""
+    ? normalizeTaxLines([
+        {
+          taxFormId: snapshot.taxFormId,
+          taxFormLineId: snapshot.taxFormLineId ?? null,
+          taxFormCopy: snapshot.taxFormCopy ?? null,
+        },
+      ])
+    : [];
+}
+
+/**
+ * A category snapshot without its tax form line keys: the lines are rows of
+ * `category_tax_lines`, never columns of the category, and are written back
+ * by `restoreCategoryTaxLines`.
+ */
+export function withoutTaxLineKeys(
+  snapshot: Record<string, any>,
+): Record<string, any> {
+  const next = { ...snapshot };
+  for (const key of TAX_LINE_SNAPSHOT_KEYS) delete next[key];
+  return next;
+}
+
+/**
+ * Write a category's tax form lines back from an undo (or redo) snapshot, in
+ * its own transaction: a link whose form or line has been deleted since is
+ * dropped rather than failing the whole undo on a foreign key (CT-2).
+ */
+export async function restoreCategoryTaxLines(
+  manager: EntityManager,
+  userId: string,
+  categoryId: string,
+  lines: readonly CategoryTaxLineRef[],
+): Promise<void> {
+  await replaceCategoryTaxLines(manager, userId, [
+    { categoryId, lines: await liveTaxLines(manager, userId, lines) },
+  ]);
+}
+
+/**
+ * A snapshot replayed later may name a group deleted since, or an
+ * abbreviation another category has taken since. Writing it back as it
  * stands would fail the whole undo on a foreign key or the unique index, so
- * each reference that no longer resolves is dropped: the group, the form with
- * its line (CT-2), the line alone, or the abbreviation. Snapshots from before
+ * each reference that no longer resolves is dropped. Snapshots from before
  * these columns existed carry none of the keys and pass through unchanged.
+ * The tax form lines are filtered the same way when they are written back
+ * (`restoreCategoryTaxLines`).
  */
 export async function withLiveCategoryReferences(
   manager: EntityManager,
@@ -66,24 +142,6 @@ export async function withLiveCategoryReferences(
     );
     if (!group) next.categoryGroupId = null;
   }
-  if (next.taxFormId) {
-    const [form] = await manager.query(
-      `SELECT 1 FROM tax_forms WHERE id = $1 AND user_id = $2`,
-      [next.taxFormId, userId],
-    );
-    if (!form) {
-      next.taxFormId = null;
-      next.taxFormLineId = null;
-    }
-  }
-  if (next.taxFormLineId) {
-    const [line] = await manager.query(
-      `SELECT 1 FROM tax_form_lines
-        WHERE id = $1 AND tax_form_id = $2 AND user_id = $3`,
-      [next.taxFormLineId, next.taxFormId, userId],
-    );
-    if (!line) next.taxFormLineId = null;
-  }
   if (next.abbreviation) {
     // Another category or a payee may hold it now (PAYEE-ABBR-1).
     const taken = await findAbbreviationHolder(
@@ -98,7 +156,7 @@ export async function withLiveCategoryReferences(
 }
 
 /**
- * The descendants an "Apply to subcategories" edit rewrote, with the six tax
+ * The descendants an "Apply to subcategories" edit rewrote, with the tax
  * fields each held on this side of the edit, when the snapshot carries them.
  * Like a delete's `movedRows`, the list is not a column: the undo strips it
  * before replaying the category itself.
@@ -139,12 +197,13 @@ function lastPerId<T extends { id: string }>(entries: readonly T[]): T[] {
 
 /**
  * Write each listed descendant's tax fields back, in the undo's (or redo's)
- * own transaction. A descendant deleted since is skipped; a form or line
- * deleted since is dropped, as `withLiveCategoryReferences` drops it (a dead
- * form takes its line with it, CT-2); a treatment the descendant's current
- * type no longer takes is cleared with its percentage, as a re-type clears it
- * (CT-1). A fixed number of statements whatever the list's length: one lock,
- * one read each of the live forms and lines, one write.
+ * own transaction. A descendant deleted since is skipped; a tax form line
+ * whose form or line has been deleted since is dropped, as
+ * `restoreCategoryTaxLines` drops it (CT-2); a treatment the descendant's
+ * current type no longer takes is cleared with its percentage, as a re-type
+ * clears it (CT-1). A fixed number of statements whatever the list's length:
+ * one lock, one read each of the live forms and lines, one write of the
+ * columns and one replace of the lines.
  */
 export async function restoreDescendantTax(
   manager: EntityManager,
@@ -161,44 +220,20 @@ export async function restoreDescendantTax(
   const live = unique.filter((entry) => types.has(entry.id));
   if (live.length === 0) return;
 
-  const distinct = (values: (string | null | undefined)[]) => [
-    ...new Set(values.filter((v): v is string => !!v)),
-  ];
-  const formIds = distinct(live.map((entry) => entry.taxFormId));
-  const lineIds = distinct(live.map((entry) => entry.taxFormLineId));
-  const liveForms = new Set(
-    formIds.length === 0
-      ? []
-      : returnedRows<{ id: string }>(
-          await manager.query(
-            `SELECT id FROM tax_forms WHERE user_id = $1 AND id = ANY($2::uuid[])`,
-            [userId, formIds],
-          ),
-        ).map((row) => row.id),
-  );
-  const lineForm = new Map(
-    lineIds.length === 0
-      ? []
-      : returnedRows<{ id: string; tax_form_id: string }>(
-          await manager.query(
-            `SELECT id, tax_form_id FROM tax_form_lines
-              WHERE user_id = $1 AND id = ANY($2::uuid[])`,
-            [userId, lineIds],
-          ),
-        ).map((row) => [row.id, row.tax_form_id]),
+  // An entry recorded before #3016 carries the one link as three fields.
+  const linesOf = (entry: DescendantTaxFields) =>
+    taxLinesOfSnapshot(entry as unknown as Record<string, any>) ?? [];
+  const liveKeys = new Set(
+    (
+      await liveTaxLines(
+        manager,
+        userId,
+        live.flatMap((entry) => linesOf(entry)),
+      )
+    ).map(taxLineKey),
   );
 
   const rows = live.map((entry) => {
-    const formId =
-      entry.taxFormId && liveForms.has(entry.taxFormId)
-        ? entry.taxFormId
-        : null;
-    const lineId =
-      formId &&
-      entry.taxFormLineId &&
-      lineForm.get(entry.taxFormLineId) === formId
-        ? entry.taxFormLineId
-        : null;
     const treatment =
       entry.taxTreatment &&
       taxTreatmentFits(entry.taxTreatment, types.get(entry.id) as CategoryType)
@@ -209,21 +244,17 @@ export async function restoreDescendantTax(
       include: entry.taxInclude === true,
       treatment,
       percentage: treatment === null ? null : (entry.taxPercentage ?? null),
-      formId,
-      lineId,
-      copy: entry.taxFormCopy ?? null,
+      lines: distinctTaxLines(
+        linesOf(entry).filter((line) => liveKeys.has(taxLineKey(line))),
+      ),
     };
   });
   await manager.query(
     `UPDATE categories c
         SET tax_include = v.tax_include, tax_treatment = v.tax_treatment,
-            tax_percentage = v.tax_percentage, tax_form_id = v.tax_form_id,
-            tax_form_line_id = v.tax_form_line_id,
-            tax_form_copy = v.tax_form_copy
-       FROM unnest($2::uuid[], $3::boolean[], $4::text[], $5::numeric[],
-                   $6::uuid[], $7::uuid[], $8::text[])
-            AS v(id, tax_include, tax_treatment, tax_percentage, tax_form_id,
-                 tax_form_line_id, tax_form_copy)
+            tax_percentage = v.tax_percentage
+       FROM unnest($2::uuid[], $3::boolean[], $4::text[], $5::numeric[])
+            AS v(id, tax_include, tax_treatment, tax_percentage)
       WHERE c.id = v.id AND c.user_id = $1`,
     [
       userId,
@@ -231,10 +262,12 @@ export async function restoreDescendantTax(
       rows.map((row) => row.include),
       rows.map((row) => row.treatment),
       rows.map((row) => row.percentage),
-      rows.map((row) => row.formId),
-      rows.map((row) => row.lineId),
-      rows.map((row) => row.copy),
     ],
+  );
+  await replaceCategoryTaxLines(
+    manager,
+    userId,
+    rows.map((row) => ({ categoryId: row.id, lines: row.lines })),
   );
 }
 

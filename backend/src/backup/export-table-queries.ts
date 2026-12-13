@@ -396,6 +396,11 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM categories WHERE user_id = $1 ORDER BY parent_id NULLS FIRST, name",
     },
     {
+      // After the categories, forms and lines every link references.
+      key: "category_tax_lines",
+      sql: "SELECT * FROM category_tax_lines WHERE user_id = $1 ORDER BY category_id, position, created_at, id",
+    },
+    {
       // Columns are listed rather than `SELECT *` because logo_data is BYTEA:
       // the driver returns a Buffer, which JSON.stringify turns into
       // {"type":"Buffer",...} and the restore then feeds to decode(...,

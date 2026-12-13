@@ -1,11 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
-import { useWatch, type UseFormReturn } from "react-hook-form";
-import { Combobox } from "@/components/ui/Combobox";
-import { Input } from "@/components/ui/Input";
+import { useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { Select } from "@/components/ui/Select";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
@@ -19,7 +17,13 @@ import {
 } from "@/lib/category-tax";
 import type { CategoryType } from "@/lib/category-type";
 import type { TaxForm } from "@/types/tax-form";
-import type { CategoryFormData } from "./categoryFormSchema";
+import {
+  MAX_CATEGORY_TAX_LINES,
+  emptyTaxLine,
+  type CategoryFormData,
+} from "./categoryFormSchema";
+import { CategoryTaxLineFields } from "./CategoryTaxLineFields";
+import { AddLineFooterButton } from "@/components/transactions/SplitLineButtons";
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const logger = createLogger("CategoryTaxFields");
@@ -29,30 +33,38 @@ interface CategoryTaxFieldsProps {
   type: CategoryType;
   /** How many subcategories the edited category has; above 0 offers "apply to". */
   descendantCount: number;
-  initialFormName?: string;
-  initialLineName?: string;
 }
 
 /**
  * The category form's Tax section (docs/specs/category-tax-groups.md
  * section 11). Unticking "Include on tax reports" only greys the fields out:
- * their values are kept (CT-4).
+ * their values are kept (CT-4). A category may be on several tax form lines,
+ * on one form or on several (issue #3016): one row each, in order.
  */
 export function CategoryTaxFields({
   form,
   type,
   descendantCount,
-  initialFormName,
-  initialLineName,
 }: CategoryTaxFieldsProps) {
   const t = useTranslations("categories.form");
   const tt = useTranslations("categories.list.taxTreatment");
-  const { control, register, setValue, formState } = form;
+  const { control, setValue, getValues, formState } = form;
   const { errors } = formState;
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "taxLines",
+  });
+  // The rows as they stand now: an inline create writes to its row by the
+  // row's id once the request answers, since a row above it may have been
+  // removed while it was in flight.
+  const fieldsRef = useRef(fields);
+  useEffect(() => {
+    fieldsRef.current = fields;
+  }, [fields]);
+  const indexOfRow = (rowId: string) =>
+    fieldsRef.current.findIndex((field) => field.id === rowId);
   const include = useWatch({ control, name: "taxInclude" });
   const treatment = useWatch({ control, name: "taxTreatment" });
-  const formId = useWatch({ control, name: "taxFormId" });
-  const lineId = useWatch({ control, name: "taxFormLineId" });
   const percentage = useWatch({ control, name: "taxPercentage" });
   const apply = useWatch({ control, name: "applyTaxToDescendants" });
   const [forms, setForms] = useState<TaxForm[]>([]);
@@ -75,28 +87,6 @@ export function CategoryTaxFields({
     };
   }, [t]);
 
-  // A form is found by its name or by any of its lines' names and numbers.
-  const formOptions = useMemo(
-    () =>
-      forms.map((f) => ({
-        value: f.id,
-        label: f.name,
-        keywords: f.lines.flatMap((l) => [
-          l.name,
-          ...(l.lineNumber ? [l.lineNumber] : []),
-        ]),
-      })),
-    [forms],
-  );
-  const lineOptions = useMemo(
-    () =>
-      (forms.find((f) => f.id === formId)?.lines ?? []).map((l) => ({
-        value: l.id,
-        label: l.lineNumber ? `${l.lineNumber} ${l.name}` : l.name,
-      })),
-    [forms, formId],
-  );
-
   const touch = { shouldDirty: true } as const;
 
   const handleInclude = (checked: boolean) => {
@@ -110,14 +100,8 @@ export function CategoryTaxFields({
     if (!treatmentTakesPercentage(next)) setValue("taxPercentage", "", touch);
   };
 
-  const handleFormChange = (id: string) => {
-    if (id === formId) return;
-    setValue("taxFormId", id, touch);
-    setValue("taxFormLineId", "", touch);
-  };
-
   const handleCreateForm = useCallback(
-    async (name: string) => {
+    async (rowId: string, name: string) => {
       if (!name) return;
       try {
         const created = await taxFormsApi.create({ name });
@@ -125,8 +109,10 @@ export function CategoryTaxFields({
           ...current,
           { ...created, lines: created.lines ?? [] },
         ]);
-        setValue("taxFormId", created.id, touch);
-        setValue("taxFormLineId", "", touch);
+        const index = indexOfRow(rowId);
+        if (index < 0) return;
+        setValue(`taxLines.${index}.taxFormId`, created.id, touch);
+        setValue(`taxLines.${index}.taxFormLineId`, "", touch);
       } catch (error) {
         logger.error(error);
         toast.error(getErrorMessage(error, t("taxFormCreateFailed")));
@@ -137,7 +123,8 @@ export function CategoryTaxFields({
   );
 
   const handleCreateLine = useCallback(
-    async (name: string) => {
+    async (rowId: string, name: string) => {
+      const formId = getValues(`taxLines.${indexOfRow(rowId)}.taxFormId`);
       if (!name || !formId) return;
       try {
         const created = await taxFormsApi.createLine(formId, { name });
@@ -146,14 +133,18 @@ export function CategoryTaxFields({
             f.id === formId ? { ...f, lines: [...f.lines, created] } : f,
           ),
         );
-        setValue("taxFormLineId", created.id, touch);
+        // Only onto the row it was created for, still on that form.
+        const index = indexOfRow(rowId);
+        if (index < 0 || getValues(`taxLines.${index}.taxFormId`) !== formId)
+          return;
+        setValue(`taxLines.${index}.taxFormLineId`, created.id, touch);
       } catch (error) {
         logger.error(error);
         toast.error(getErrorMessage(error, t("taxLineCreateFailed")));
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [formId, setValue, t],
+    [getValues, setValue, t],
   );
 
   const treatmentOptions = [
@@ -210,43 +201,40 @@ export function CategoryTaxFields({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Combobox
-            label={t("taxFormLabel")}
-            placeholder={t("taxFormPlaceholder")}
-            options={formOptions}
-            value={formId ?? ""}
-            initialDisplayValue={initialFormName}
-            onChange={handleFormChange}
-            onCreateNew={handleCreateForm}
-            disabled={disabled}
-            allowCustomValue
-            valueIsId
-            usePortal
-          />
-
-          <Combobox
-            label={t("taxLineLabel")}
-            placeholder={t("taxLinePlaceholder")}
-            options={lineOptions}
-            value={lineId ?? ""}
-            initialDisplayValue={initialLineName}
-            onChange={(id) => setValue("taxFormLineId", id, touch)}
-            onCreateNew={handleCreateLine}
-            disabled={disabled || !formId}
-            allowCustomValue
-            valueIsId
-            usePortal
-          />
-        </div>
-
-        <Input
-          label={t("taxCopyLabel")}
-          placeholder={t("taxCopyPlaceholder")}
-          disabled={disabled}
-          error={errors.taxFormCopy?.message}
-          {...register("taxFormCopy")}
-        />
+        <fieldset className="space-y-3">
+          <legend className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            {t("taxLinesLegend")}
+          </legend>
+          {fields.length === 0 && (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {t("taxLinesEmpty")}
+            </p>
+          )}
+          {fields.map((field, index) => (
+            <CategoryTaxLineFields
+              key={field.id}
+              form={form}
+              index={index}
+              forms={forms}
+              disabled={disabled}
+              onRemove={() => remove(index)}
+              onCreateForm={(name) => handleCreateForm(field.id, name)}
+              onCreateLine={(name) => handleCreateLine(field.id, name)}
+            />
+          ))}
+          {(errors.taxLines?.root?.message ?? errors.taxLines?.message) && (
+            <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+              {errors.taxLines?.root?.message ?? errors.taxLines?.message}
+            </p>
+          )}
+          {fields.length < MAX_CATEGORY_TAX_LINES && (
+            <AddLineFooterButton
+              onClick={() => append(emptyTaxLine())}
+              disabled={disabled}
+              label={t("taxLineAdd")}
+            />
+          )}
+        </fieldset>
       </div>
 
       {descendantCount > 0 && (

@@ -173,6 +173,17 @@ function lacksProducedByMember(data: BackupData): boolean {
   return !Object.prototype.hasOwnProperty.call(data, "producedBy");
 }
 
+/**
+ * Evidence that an artifact predates a category's tax form lines table
+ * (`20261213151046_category_tax_lines.sql`): the export writes
+ * `category_tax_lines` from that release on, so a file without the key was
+ * written before it, and its categories carry their one link in their own
+ * `tax_form_*` columns.
+ */
+function lacksCategoryTaxLines(data: BackupData): boolean {
+  return !Array.isArray(backupTables(data).category_tax_lines);
+}
+
 export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
   {
     // `skip_price_updates` became the user's own "disable price updates" switch:
@@ -311,6 +322,28 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
       await manager.query("SELECT settle_investment_charge_lines($1::uuid)", [
         userId,
       ]);
+    },
+  },
+  {
+    // A category on several tax form lines (issue #3016): an artifact older
+    // than the link table carries each category's one link in its own
+    // columns, which nothing reads any more. The migration's own copy, for
+    // the categories this restore inserted; the file's shape decides.
+    migration: "20261213151046_category_tax_lines.sql",
+    markerlessArtifactIsOlder: lacksCategoryTaxLines,
+    olderDespiteMarker: lacksCategoryTaxLines,
+    apply: async (manager, userId) => {
+      await manager.query(
+        `INSERT INTO category_tax_lines
+                (user_id, category_id, tax_form_id, tax_form_line_id,
+                 tax_form_copy, position)
+         SELECT c.user_id, c.id, c.tax_form_id, c.tax_form_line_id,
+                c.tax_form_copy, 0
+           FROM categories c
+          WHERE c.user_id = $1 AND c.tax_form_id IS NOT NULL
+         ON CONFLICT DO NOTHING`,
+        [userId],
+      );
     },
   },
 ];

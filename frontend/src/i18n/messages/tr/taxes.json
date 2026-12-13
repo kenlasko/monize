@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "\"{name}\" formu silinsin mi?",
       "message": "Satırları da silinir.",
-      "inUseMessage": "{count, plural, one {# kategori} other {# kategori}} bu formu veya satırlarını kullanıyor. Silerseniz form ve satır bu {count, plural, one {kategoriden} other {kategorilerden}} temizlenir; geri kalan her şey korunur.",
+      "inUseMessage": "{count, plural, one {# kategori} other {# kategori}} bu formu veya satırlarını kullanıyor. Silmek formu ve satırlarını {count, plural, other {bu kategorilerden}} kaldırır; diğer formları, satırları ve geri kalan her şey korunur.",
       "confirm": "Formu sil"
     },
     "deleteLine": {
       "title": "\"{name}\" satırı silinsin mi?",
       "message": "Satır formdan kaldırılır.",
-      "inUseMessage": "{count, plural, one {# kategori} other {# kategori}} bu satırı kullanıyor. Silerseniz satır bu {count, plural, one {kategoriden} other {kategorilerden}} temizlenir; geri kalan her şey korunur.",
+      "inUseMessage": "{count, plural, one {# kategori} other {# kategori}} bu satırı kullanıyor. Silmek bu satırı {count, plural, other {bu kategorilerden}} kaldırır; bu formda yalnızca bu satırla yer alan bir kategori artık formda olmaz. Diğer formları, satırları ve geri kalan her şey korunur.",
       "confirm": "Satırı sil"
     },
     "suggest": {

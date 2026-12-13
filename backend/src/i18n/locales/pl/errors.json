@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }} nie jest traktowaniem podatkowym dla kategorii typu {{ type }}; użyj jednego z: {{ allowed }}",
     "taxPercentageNotAllowed": "Procent podatku dotyczy tylko traktowania jako odliczenie lub ulga",
     "taxFormLineNeedsForm": "Pozycja formularza podatkowego wymaga formularza podatkowego",
-    "taxFormLineMismatch": "Pozycja formularza podatkowego {{ id }} nie należy do formularza podatkowego kategorii"
+    "taxFormLineMismatch": "Pozycja formularza podatkowego {{ id }} nie należy do formularza podatkowego kategorii",
+    "taxLineDuplicate": "Ta sama pozycja formularza podatkowego i egzemplarz występują dwa razy"
   },
   "taxForms": {
     "notFound": "Nie znaleziono formularza podatkowego {{ id }}",

@@ -1293,6 +1293,132 @@ describe("Backup export/restore round-trip (integration)", () => {
     ]);
   });
 
+  describe("a category's tax form lines (#3016)", () => {
+    /** A user with one category on two lines of one form and on a second form. */
+    async function exportedWithTaxLines(): Promise<Record<string, unknown>> {
+      const user = await createTestUserDirect(dataSource, {
+        email: `tax-lines-${randomUUID()}@example.com`,
+      });
+      const [{ id: categoryId }] = await dataSource.query(
+        `INSERT INTO categories (user_id, name, tax_include, tax_treatment)
+         VALUES ($1, 'Mortgage interest', true, 'DEDUCTIBLE') RETURNING id`,
+        [user.id],
+      );
+      const [{ id: formA }] = await dataSource.query(
+        `INSERT INTO tax_forms (user_id, name) VALUES ($1, 'Schedule A') RETURNING id`,
+        [user.id],
+      );
+      const [{ id: formB }] = await dataSource.query(
+        `INSERT INTO tax_forms (user_id, name) VALUES ($1, 'State') RETURNING id`,
+        [user.id],
+      );
+      const [{ id: line8a }] = await dataSource.query(
+        `INSERT INTO tax_form_lines (user_id, tax_form_id, line_number, name)
+         VALUES ($1, $2, '8a', 'Interest') RETURNING id`,
+        [user.id, formA],
+      );
+      const links: Array<[string, string | null, string | null, number]> = [
+        [formA, line8a, null, 0],
+        [formA, null, "2", 1],
+        [formB, null, null, 2],
+      ];
+      for (const [formId, lineId, copy, position] of links) {
+        await dataSource.query(
+          `INSERT INTO category_tax_lines
+             (user_id, category_id, tax_form_id, tax_form_line_id,
+              tax_form_copy, position)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [user.id, categoryId, formId, lineId, copy, position],
+        );
+      }
+      const { buffer } = await withUserContext(user.id, () =>
+        service.exportToBuffer(user.id),
+      );
+      return JSON.parse(gunzipSync(buffer).toString("utf-8"));
+    }
+
+    /** Restores `doc` into a new user and reads back the links by name. */
+    async function restoredLinks(doc: Record<string, unknown>) {
+      const target = await createTestUserDirect(dataSource, {
+        email: `tax-lines-target-${randomUUID()}@example.com`,
+      });
+      await withUserContext(target.id, () =>
+        service.restoreData(target.id, {
+          compressedData: gzipSync(Buffer.from(JSON.stringify(doc))),
+          password: PASSWORD,
+        }),
+      );
+      return dataSource.query(
+        `SELECT c.name AS category, f.name AS form, l.line_number AS line,
+                t.tax_form_copy AS copy
+           FROM category_tax_lines t
+           JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+           JOIN tax_forms f ON f.id = t.tax_form_id AND f.user_id = t.user_id
+           LEFT JOIN tax_form_lines l ON l.id = t.tax_form_line_id
+          WHERE t.user_id = $1
+          ORDER BY t.position`,
+        [target.id],
+      );
+    }
+
+    it("carries every link through an export and a restore into another user", async () => {
+      const doc = await exportedWithTaxLines();
+      expect(doc.category_tax_lines).toHaveLength(3);
+      expect(await restoredLinks(doc)).toEqual([
+        {
+          category: "Mortgage interest",
+          form: "Schedule A",
+          line: "8a",
+          copy: null,
+        },
+        {
+          category: "Mortgage interest",
+          form: "Schedule A",
+          line: null,
+          copy: "2",
+        },
+        {
+          category: "Mortgage interest",
+          form: "State",
+          line: null,
+          copy: null,
+        },
+      ]);
+    });
+
+    it("turns an older artifact's one link per category into a row of the table", async () => {
+      const doc = await exportedWithTaxLines();
+      const categories = doc.categories as Array<Record<string, unknown>>;
+      const forms = doc.tax_forms as Array<Record<string, unknown>>;
+      const lines = doc.tax_form_lines as Array<Record<string, unknown>>;
+      const { category_tax_lines: _links, ...older } = doc;
+      // The shape a backup taken before the table carried: the category's
+      // own columns hold its one link.
+      const legacyCategories = categories.map((c) => ({
+        ...c,
+        tax_form_id: forms.find((f) => f.name === "Schedule A")!.id,
+        tax_form_line_id: lines[0].id,
+        tax_form_copy: "3",
+      }));
+      expect(
+        await restoredLinks({
+          ...older,
+          categories: legacyCategories,
+          producedBy: {
+            schemaMigration: "20261212195446_payee_abbreviations.sql",
+          },
+        }),
+      ).toEqual([
+        {
+          category: "Mortgage interest",
+          form: "Schedule A",
+          line: "8a",
+          copy: "3",
+        },
+      ]);
+    });
+  });
+
   describe("investment charge lines (docs/specs/investment-charges.md)", () => {
     /** A dividend of 10.00 gross with three tax lines and an income category. */
     const seedDividend = async (userId: string): Promise<string> => {

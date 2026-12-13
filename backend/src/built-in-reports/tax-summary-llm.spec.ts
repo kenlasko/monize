@@ -313,6 +313,41 @@ describe("toLlmTaxSummary", () => {
     ]);
   });
 
+  it("counts and keeps a category on several lines once, and sends it under each (#3016)", () => {
+    const big = category("Interest", 900, 900);
+    const small = category("Fees", 5, 5);
+    const other = category("Tolls", 50, 50);
+    const base = section("DEDUCTIBLE", [big, small]);
+    const twoLines: TaxSummarySection = {
+      ...base,
+      forms: [
+        {
+          ...base.forms[0],
+          lines: [
+            base.forms[0].lines[0],
+            {
+              ...base.forms[0].lines[0],
+              lineId: "line-2",
+              lineNumber: "2",
+              categories: [big, other],
+            },
+          ],
+        },
+      ],
+    };
+    const result = toLlmTaxSummary(response({ sections: [twoLines] }), 2);
+
+    // Three categories, not four placements; the two largest are kept.
+    expect(result).toMatchObject({
+      categoryCount: 3,
+      truncated: true,
+      omittedCategories: 1,
+    });
+    const [line1, line2] = result.sections[0].forms[0].lines;
+    expect(line1.categories.map((c) => c.name)).toEqual(["Interest"]);
+    expect(line2.categories.map((c) => c.name)).toEqual(["Interest", "Tolls"]);
+  });
+
   it("caps at the documented row count", () => {
     const many = Array.from(
       { length: TAX_SUMMARY_LLM_MAX_CATEGORIES + 1 },

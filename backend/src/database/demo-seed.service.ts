@@ -1,3 +1,4 @@
+import { replaceCategoryTaxLines } from "../categories/category-tax-lines";
 import { writeInvestmentCharges } from "../securities/investment-charge-lines";
 import { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
@@ -370,12 +371,12 @@ export class DemoSeedService {
       )?.type;
       if (type && c.mark) assertBudgetMarkFits(c.mark, type);
       if (type && tax) assertTaxTreatmentFits(tax.treatment, type);
-      await withScopedDb(this.dataSource, (manager) =>
-        manager.query(
+      const formId = tax ? (formIds.get(tax.form) ?? null) : null;
+      await withScopedDb(this.dataSource, async (manager) => {
+        await manager.query(
           `UPDATE categories SET
              category_group_id = $3, budget_mark = $4, abbreviation = $5,
-             tax_include = $6, tax_treatment = $7, tax_percentage = $8,
-             tax_form_id = $9, tax_form_line_id = $10
+             tax_include = $6, tax_treatment = $7, tax_percentage = $8
            WHERE id = $1 AND user_id = $2`,
           [
             categoryId,
@@ -386,13 +387,25 @@ export class DemoSeedService {
             !!tax,
             tax?.treatment ?? null,
             tax?.percentage ?? null,
-            tax ? (formIds.get(tax.form) ?? null) : null,
-            tax?.lineNumber
-              ? (lineIds.get(`${tax.form}|${tax.lineNumber}`) ?? null)
-              : null,
           ],
-        ),
-      );
+        );
+        if (formId) {
+          await replaceCategoryTaxLines(manager, userId, [
+            {
+              categoryId,
+              lines: [
+                {
+                  taxFormId: formId,
+                  taxFormLineId: tax?.lineNumber
+                    ? (lineIds.get(`${tax.form}|${tax.lineNumber}`) ?? null)
+                    : null,
+                  taxFormCopy: null,
+                },
+              ],
+            },
+          ]);
+        }
+      });
     }
 
     this.logger.log(

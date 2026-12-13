@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "Formular „{name}“ löschen?",
       "message": "Dadurch werden auch seine Zeilen gelöscht.",
-      "inUseMessage": "{count, plural, one {# Kategorie verwendet} other {# Kategorien verwenden}} dieses Formular oder seine Zeilen. Beim Löschen werden Formular und Zeile bei {count, plural, one {dieser Kategorie} other {diesen Kategorien}} entfernt; alles andere bleibt erhalten.",
+      "inUseMessage": "{count, plural, one {# Kategorie verwendet} other {# Kategorien verwenden}} dieses Formular oder seine Zeilen. Beim Löschen werden das Formular und seine Zeilen bei {count, plural, one {dieser Kategorie} other {diesen Kategorien}} entfernt; ihre anderen Formulare und Zeilen und alles andere bleiben erhalten.",
       "confirm": "Formular löschen"
     },
     "deleteLine": {
       "title": "Zeile „{name}“ löschen?",
       "message": "Die Zeile wird aus dem Formular entfernt.",
-      "inUseMessage": "{count, plural, one {# Kategorie verwendet} other {# Kategorien verwenden}} diese Zeile. Beim Löschen wird die Zeile bei {count, plural, one {dieser Kategorie} other {diesen Kategorien}} entfernt; alles andere bleibt erhalten.",
+      "inUseMessage": "{count, plural, one {# Kategorie verwendet} other {# Kategorien verwenden}} diese Zeile. Beim Löschen wird die Zeile bei {count, plural, one {dieser Kategorie} other {diesen Kategorien}} entfernt; eine Kategorie, die nur über diese Zeile auf dem Formular stand, steht danach nicht mehr darauf. Ihre anderen Formulare und Zeilen und alles andere bleiben erhalten.",
       "confirm": "Zeile löschen"
     },
     "suggest": {

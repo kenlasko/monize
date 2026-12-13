@@ -84,7 +84,6 @@ import {
   clearUnfitTaxTreatments,
   applyTaxToDescendants,
   resolveCategoryTaxFields,
-  normalizeTaxFormCopy,
   EMPTY_TAX_FIELDS,
   type CategoryTaxFields,
   type DescendantTaxFields,
@@ -92,6 +91,15 @@ import {
   isUniqueViolationOf,
   normalizeAbbreviation,
 } from "./category-classification";
+import {
+  type CategoryTaxLineRef,
+  copyTaxLines,
+  sameTaxLines,
+} from "./category-tax-line.types";
+import {
+  loadCategoryTaxLines,
+  replaceCategoryTaxLines,
+} from "./category-tax-lines";
 import {
   EffectiveCategoryValues,
   loadCategoryAncestry,
@@ -116,26 +124,38 @@ export type CategoryWithInherited = Category & {
   effectiveAutoSign: boolean;
 };
 
-/** The six tax fields of a stored category. */
+/** The tax fields of a stored category, its tax form lines included. */
 function taxFieldsOf(category: Category): CategoryTaxFields {
   return {
     taxInclude: category.taxInclude,
     taxTreatment: category.taxTreatment,
     taxPercentage: category.taxPercentage,
-    taxFormId: category.taxFormId,
-    taxFormLineId: category.taxFormLineId,
-    taxFormCopy: category.taxFormCopy,
+    taxLines: copyTaxLines(category.taxLines),
   };
 }
 
-/** The tax fields a create sets: those that differ from a category with none. */
-function changedTaxFields(tax: CategoryTaxFields): Partial<CategoryTaxFields> {
-  return Object.fromEntries(
-    Object.entries(tax).filter(
-      ([key, value]) =>
-        value !== EMPTY_TAX_FIELDS[key as keyof CategoryTaxFields],
-    ),
-  );
+/**
+ * The tax columns a create sets: those that differ from a category with
+ * none. The tax form lines are rows of their own, written after the INSERT.
+ */
+function changedTaxColumns(
+  tax: CategoryTaxFields,
+): Partial<Pick<Category, "taxInclude" | "taxTreatment" | "taxPercentage">> {
+  return {
+    ...(tax.taxInclude !== EMPTY_TAX_FIELDS.taxInclude && {
+      taxInclude: tax.taxInclude,
+    }),
+    ...(tax.taxTreatment !== null && { taxTreatment: tax.taxTreatment }),
+    ...(tax.taxPercentage !== null && { taxPercentage: tax.taxPercentage }),
+  };
+}
+
+/** One tax form line of a category as the LLM tools read it: names, never ids. */
+export interface LlmCategoryTaxLine {
+  form: string | null;
+  /** "<line number> <line name>", or the name when the line has no number. */
+  line: string | null;
+  copy: string | null;
 }
 
 /** A category's tax reporting as the LLM tools read it: names, never ids. */
@@ -143,10 +163,8 @@ export interface LlmCategoryTax {
   include: boolean;
   treatment: TaxTreatment | null;
   percentage: number | null;
-  form: string | null;
-  /** "<line number> <line name>", or the name when the line has no number. */
-  line: string | null;
-  copy: string | null;
+  /** Every tax form line the category is reported on, in order (issue #3016). */
+  lines: LlmCategoryTaxLine[];
 }
 
 @Injectable()
@@ -195,9 +213,7 @@ export class CategoriesService {
       taxInclude,
       taxTreatment,
       taxPercentage,
-      taxFormId,
-      taxFormLineId,
-      taxFormCopy,
+      taxLines,
       ...rest
     } = createCategoryDto;
     const abbreviation = normalizeAbbreviation(requestedAbbreviation) ?? null;
@@ -228,32 +244,33 @@ export class CategoriesService {
         await assertAbbreviationFree(m, userId, abbreviation);
       }
       // The tax fields are checked against the type this create gives the
-      // category (CT-1 to CT-3); the line must belong to the form (CT-2).
+      // category (CT-1 to CT-3); each line must belong to its form (CT-2).
       const tax = await resolveCategoryTaxFields(
         m,
         userId,
         EMPTY_TAX_FIELDS,
-        {
-          taxInclude,
-          taxTreatment,
-          taxPercentage,
-          taxFormId,
-          taxFormLineId,
-          taxFormCopy: normalizeTaxFormCopy(taxFormCopy),
-        },
+        { taxInclude, taxTreatment, taxPercentage, taxLines },
         type,
       );
       const repo = m.getRepository(Category);
       const category = repo.create({
         ...rest,
-        ...changedTaxFields(tax),
+        ...changedTaxColumns(tax),
         ...(categoryGroupId && { categoryGroupId }),
         ...(budgetMark && { budgetMark }),
         ...(abbreviation !== null && { abbreviation }),
         categoryType: type,
         userId,
       });
-      return this.saveCategory(() => repo.save(category), abbreviation);
+      const created = await this.saveCategory(
+        () => repo.save(category),
+        abbreviation,
+      );
+      await replaceCategoryTaxLines(m, userId, [
+        { categoryId: created.id, lines: tax.taxLines },
+      ]);
+      created.taxLines = tax.taxLines;
+      return created;
     });
 
     this.actionHistoryService.record(userId, {
@@ -404,6 +421,7 @@ export class CategoriesService {
   ): Promise<
     (Category &
       EffectiveCategoryValues & {
+        taxLines: CategoryTaxLineRef[];
         transactionCount: number;
         usageCount?: number;
       })[]
@@ -467,8 +485,11 @@ export class CategoriesService {
           groupNames,
         );
 
+        const taxLines = await loadCategoryTaxLines(m, userId, categoryIds);
+
         return categories.map((category) => ({
           ...category,
+          taxLines: taxLines.get(category.id) ?? [],
           ...(effective.get(category.id) as EffectiveCategoryValues),
           transactionCount: countMap.get(category.id) || 0,
           ...(usageMap && { usageCount: usageMap.get(category.id) || 0 }),
@@ -626,7 +647,7 @@ export class CategoriesService {
       filtered = filtered.filter((c) => matchIds.has(c.id));
     }
 
-    const taxNames = filtered.some((c) => c.taxFormId)
+    const taxNames = filtered.some((c) => c.taxLines.length > 0)
       ? await this.loadTaxFormNames(userId)
       : { forms: new Map<string, string>(), lines: new Map<string, string>() };
 
@@ -653,13 +674,13 @@ export class CategoriesService {
                   include: c.taxInclude,
                   treatment: c.taxTreatment,
                   percentage: c.taxPercentage,
-                  form: c.taxFormId
-                    ? (taxNames.forms.get(c.taxFormId) ?? null)
-                    : null,
-                  line: c.taxFormLineId
-                    ? (taxNames.lines.get(c.taxFormLineId) ?? null)
-                    : null,
-                  copy: c.taxFormCopy,
+                  lines: c.taxLines.map((link) => ({
+                    form: taxNames.forms.get(link.taxFormId) ?? null,
+                    line: link.taxFormLineId
+                      ? (taxNames.lines.get(link.taxFormLineId) ?? null)
+                      : null,
+                    copy: link.taxFormCopy,
+                  })),
                 },
               }
             : {}),
@@ -754,6 +775,7 @@ export class CategoriesService {
   ): Promise<CategoryWithInherited & EffectiveCategoryValues> {
     return withScopedDb(this.dataSource, async (m) => {
       const category = await this.findOneRow(userId, id);
+      category.taxLines = await this.storedTaxLines(m, userId, id);
       const { chain, groupNames } = await loadCategoryAncestry(m, userId, id);
       const effective = resolveEffectiveCategoryValues(
         chain.length > 0 ? chain : [category],
@@ -768,6 +790,15 @@ export class CategoriesService {
         }),
       };
     });
+  }
+
+  /** The tax form lines one category is reported on, in order. */
+  private async storedTaxLines(
+    m: EntityManager,
+    userId: string,
+    id: string,
+  ): Promise<CategoryTaxLineRef[]> {
+    return (await loadCategoryTaxLines(m, userId, [id])).get(id) ?? [];
   }
 
   /**
@@ -912,6 +943,7 @@ export class CategoriesService {
     descendantTaxIds: string[];
   }> {
     const category = await this.findOneRow(userId, id);
+    category.taxLines = await this.storedTaxLines(m, userId, id);
     const beforeType = categoryTypeOf(category);
     const beforeData = {
       name: category.name,
@@ -1024,19 +1056,18 @@ export class CategoriesService {
     this.applyBudgetMark(category, updateCategoryDto.budgetMark, newType, {
       retypedOrMoved: retyped || moved,
     });
+    const taxBefore = taxFieldsOf(category);
     Object.assign(
       category,
       await resolveCategoryTaxFields(
         m,
         userId,
-        taxFieldsOf(category),
+        taxBefore,
         {
           taxInclude: updateCategoryDto.taxInclude,
           taxTreatment: updateCategoryDto.taxTreatment,
           taxPercentage: updateCategoryDto.taxPercentage,
-          taxFormId: updateCategoryDto.taxFormId,
-          taxFormLineId: updateCategoryDto.taxFormLineId,
-          taxFormCopy: normalizeTaxFormCopy(updateCategoryDto.taxFormCopy),
+          taxLines: updateCategoryDto.taxLines,
         },
         newType,
         { retypedOrMoved: retyped || moved },
@@ -1064,6 +1095,15 @@ export class CategoriesService {
       () => m.save(Category, category),
       abbreviation,
     );
+    // The tax form lines are rows of their own; a list equal to the stored
+    // one is no change and is not rewritten.
+    const taxLines = copyTaxLines(category.taxLines);
+    if (!sameTaxLines(taxLines, taxBefore.taxLines)) {
+      await replaceCategoryTaxLines(m, userId, [
+        { categoryId: id, lines: taxLines },
+      ]);
+    }
+    savedCategory.taxLines = taxLines;
     let clearedValues: ClearedCategoryValueRecord[] = [];
     if (retyped || moved) {
       await this.updateDescendantTypes(userId, id, newType, m);
@@ -1351,7 +1391,7 @@ export class CategoriesService {
       );
     }
 
-    const beforeData = {
+    const beforeData: Record<string, unknown> = {
       id: category.id,
       name: category.name,
       description: category.description,
@@ -1398,6 +1438,10 @@ export class CategoriesService {
           }),
         );
       }
+      // For the undo entry, read under the row lock that the delete holds: a
+      // link written before it is in the list, and the cascade deletes no
+      // link the entry does not name.
+      beforeData.taxLines = await this.storedTaxLines(m, userId, id);
       if (reassignTo !== undefined) {
         let target: string | null = null;
         // A UUID is valid in either case; stored JSON ids are lowercase.
@@ -1489,9 +1533,9 @@ export class CategoriesService {
       // The moved ids let the undo move them back; an entry over the history's
       // size limit is not recorded at all, which is safer than a wrong undo.
       beforeData: movedRows ? { ...beforeData, movedRows } : beforeData,
-      description: `Deleted category "${beforeData.name}"`,
+      description: `Deleted category "${category.name}"`,
       descriptionKey: "deletedCategory",
-      descriptionParams: { name: beforeData.name },
+      descriptionParams: { name: category.name },
     });
   }
 

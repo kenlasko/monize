@@ -138,24 +138,25 @@ describe("Tax Summary v2 (integration)", () => {
         formId?: string;
         lineId?: string;
       },
-    ) =>
-      (
+    ) => {
+      const id = (
         await db.query(
           `INSERT INTO categories
-             (user_id, name, category_type, tax_include, tax_treatment,
-              tax_form_id, tax_form_line_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-          [
-            userId,
-            name,
-            type,
-            tax.include,
-            tax.treatment,
-            tax.formId ?? null,
-            tax.lineId ?? null,
-          ],
+             (user_id, name, category_type, tax_include, tax_treatment)
+           VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [userId, name, type, tax.include, tax.treatment],
         )
       )[0].id as string;
+      if (tax.formId) {
+        await db.query(
+          `INSERT INTO category_tax_lines
+             (user_id, category_id, tax_form_id, tax_form_line_id)
+           VALUES ($1, $2, $3, $4)`,
+          [userId, id, tax.formId, tax.lineId ?? null],
+        );
+      }
+      return id;
+    };
     rrsp = await category("RRSP contributions", "transfer", {
       include: true,
       treatment: "DEDUCTIBLE",

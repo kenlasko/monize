@@ -19,8 +19,8 @@ import { compareTaxFormLines } from "./tax-line-order";
 
 /**
  * The lines of a tax form (docs/specs/category-tax-groups.md section
- * 8.2). A line belongs to one form of its owner for life; a category names a
- * line only together with its form (CT-2).
+ * 8.2). A line belongs to one form of its owner for life; a category's link
+ * names a line only together with its form (CT-2).
  */
 @Injectable()
 export class TaxFormLinesService {
@@ -37,8 +37,8 @@ export class TaxFormLinesService {
       });
       const counts: { id: string; n: number }[] =
         (await m.query(
-          `SELECT tax_form_line_id AS id, COUNT(*)::int AS n
-             FROM categories
+          `SELECT tax_form_line_id AS id, COUNT(DISTINCT category_id)::int AS n
+             FROM category_tax_lines
             WHERE user_id = $1 AND tax_form_id = $2
               AND tax_form_line_id IS NOT NULL
             GROUP BY tax_form_line_id`,
@@ -121,9 +121,9 @@ export class TaxFormLinesService {
 
   /**
    * Delete a line. One categories name answers 409 with the count unless
-   * `clearReferences`; the foreign key's `ON DELETE SET NULL
-   * (tax_form_line_id)` then clears only their line, keeping the form. The
-   * line row is locked first, as a form's is (CONC-011).
+   * `clearReferences`; the foreign key's `ON DELETE CASCADE` then deletes the
+   * categories' links to that line, and each keeps its other links. The line
+   * row is locked first, as a form's is (CONC-011).
    */
   async remove(
     userId: string,
@@ -145,7 +145,8 @@ export class TaxFormLinesService {
       if (!line) throw taxFormLineNotFound(lineId);
       const [row] =
         ((await m.query(
-          `SELECT COUNT(*)::int AS n FROM categories
+          `SELECT COUNT(DISTINCT category_id)::int AS n
+             FROM category_tax_lines
             WHERE user_id = $1 AND tax_form_line_id = $2`,
           [userId, lineId],
         )) as { n: number }[] | undefined) ?? [];

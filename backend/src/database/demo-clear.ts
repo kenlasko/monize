@@ -118,6 +118,7 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   kmy_sync_transactions: "cascades from kmy_sync_files",
   payee_aliases: "cascades from payees",
   tax_form_lines: "cascades from tax_forms",
+  category_tax_lines: "cascades from categories and tax_forms",
   payroll_deduction_rule_periods: "cascades from payroll_deduction_rules",
   payroll_deduction_rules: "cascades from scheduled_transactions",
   shared_commands: "cascades from shared_groups",

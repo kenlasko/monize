@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }} non è un trattamento fiscale valido per una categoria di tipo {{ type }}; usa uno tra {{ allowed }}",
     "taxPercentageNotAllowed": "Una percentuale fiscale si applica solo al trattamento deducibile o credito",
     "taxFormLineNeedsForm": "Una riga di modulo fiscale richiede il relativo modulo fiscale",
-    "taxFormLineMismatch": "La riga di modulo fiscale {{ id }} non appartiene al modulo fiscale della categoria"
+    "taxFormLineMismatch": "La riga di modulo fiscale {{ id }} non appartiene al modulo fiscale della categoria",
+    "taxLineDuplicate": "La stessa riga di modulo fiscale e la stessa copia compaiono due volte"
   },
   "taxForms": {
     "notFound": "Modulo fiscale {{ id }} non trovato",

@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Cari baris, atau ketik baris baru",
     "taxCopyLabel": "Salinan formulir",
     "taxCopyPlaceholder": "Contoh: 2, atau Sewa: Jl. Utama",
+    "taxLinesLegend": "Baris formulir pajak",
+    "taxLinesEmpty": "Belum ada di baris formulir pajak mana pun.",
+    "taxLineAdd": "Tambahkan baris formulir pajak",
+    "taxLineRemove": "Hapus baris formulir pajak {index}",
     "taxApplyToSubcategories": "{count, plural, other {Terapkan ke # subkategori}}",
     "taxAppliedCount": "{count, plural, =0 {Tidak ada subkategori yang perlu diubah} other {Pengaturan pajak diterapkan ke # subkategori}}",
     "taxFormLoadFailed": "Gagal memuat formulir pajak",
@@ -177,7 +181,10 @@
   },
   "validation": {
     "nameRequired": "Nama kategori diperlukan",
-    "percentageRange": "Masukkan persentase antara 0,01 dan 100"
+    "percentageRange": "Masukkan persentase antara 0,01 dan 100",
+    "taxLineDuplicate": "Formulir, baris, dan salinan yang sama tercantum dua kali",
+    "taxLineNeedsForm": "Pilih formulir pajak, atau hapus baris ini",
+    "taxLinesTooMany": "Satu kategori dapat berada di paling banyak 20 baris formulir pajak"
   },
   "groups": {
     "title": "Kelola grup kategori",

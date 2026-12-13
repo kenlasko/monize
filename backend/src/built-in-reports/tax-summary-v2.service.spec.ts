@@ -5,6 +5,7 @@ import { TaxRecurringReportsService } from "./tax-recurring-reports.service";
 import { RawRateBasis, ReportCurrencyService } from "./report-currency.service";
 import { Category } from "../categories/entities/category.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
+import { CategoryTaxLine } from "../categories/entities/category-tax-line.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import type { TaxTreatment } from "../categories/category-tax.types";
 import {
@@ -33,6 +34,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
   let categoriesRepository: { find: jest.Mock };
   let formsRepository: { find: jest.Mock };
   let linesRepository: { find: jest.Mock };
+  let taxLinesRepository: { find: jest.Mock };
   let currencyService: Record<string, jest.Mock>;
 
   const category = (
@@ -68,6 +70,12 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
     ...extra,
   });
 
+  const taxLine = (
+    taxFormId: string,
+    taxFormLineId: string | null = null,
+    taxFormCopy: string | null = null,
+  ) => ({ taxFormId, taxFormLineId, taxFormCopy });
+
   const form = (id: string, name: string): TaxForm =>
     ({ id, userId, name }) as TaxForm;
   const line = (
@@ -97,6 +105,21 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
     categoriesRepository = { find: jest.fn().mockResolvedValue([]) };
     formsRepository = { find: jest.fn().mockResolvedValue([]) };
     linesRepository = { find: jest.fn().mockResolvedValue([]) };
+    // Each category's links, from the categories the read returned.
+    taxLinesRepository = {
+      find: jest.fn(async () => {
+        const results = categoriesRepository.find.mock.results;
+        const read = results[results.length - 1];
+        const categories: Category[] = read ? await read.value : [];
+        return categories.flatMap((c) =>
+          (c.taxLines ?? []).map((link, position) => ({
+            categoryId: c.id,
+            position,
+            ...link,
+          })),
+        );
+      }),
+    };
     currencyService = {
       getDefaultCurrency: jest.fn().mockResolvedValue("USD"),
       getReportPlaces: reportPlacesMock(),
@@ -113,6 +136,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       [Category, categoriesRepository as never],
       [TaxForm, formsRepository as never],
       [TaxFormLine, linesRepository as never],
+      [CategoryTaxLine, taxLinesRepository as never],
     ]);
     manager = mocks.manager;
     manager.findOne.mockResolvedValue(null);
@@ -138,8 +162,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         "Salary",
         "income",
         included("TAXABLE_INCOME", {
-          taxFormId: "t1",
-          taxFormLineId: "l-employment",
+          taxLines: [taxLine("t1", "l-employment")],
         }),
       ),
       category("dining", "Dining", "expense"),
@@ -149,8 +172,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         "expense",
         included("DEDUCTIBLE", {
           taxPercentage: 50,
-          taxFormId: "t2125",
-          taxFormLineId: "l-meals",
+          taxLines: [taxLine("t2125", "l-meals")],
         }),
         "dining",
       ),
@@ -159,7 +181,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         "dental",
         "Dental",
         "expense",
-        included("CREDIT", { taxFormId: "t1", taxFormLineId: "l-medical" }),
+        included("CREDIT", { taxLines: [taxLine("t1", "l-medical")] }),
         "health",
       ),
       category(
@@ -167,8 +189,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         "RRSP",
         "transfer",
         included("DEDUCTIBLE", {
-          taxFormId: "t1",
-          taxFormLineId: "l-rrsp",
+          taxLines: [taxLine("t1", "l-rrsp")],
         }),
       ),
       category("taxes", "Taxes", "expense"),
@@ -176,7 +197,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         "federal",
         "Federal",
         "expense",
-        included("TAX_PAID", { taxFormId: "t1", taxFormLineId: "l-tax" }),
+        included("TAX_PAID", { taxLines: [taxLine("t1", "l-tax")] }),
         "taxes",
       ),
       // Unticked: the treatment is kept (CT-4) and the report ignores it.
@@ -337,8 +358,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         "Medical",
         "expense",
         included("CREDIT", {
-          taxFormId: "t1",
-          taxFormLineId: "l-medical",
+          taxLines: [taxLine("t1", "l-medical")],
         }),
       ),
       category(
@@ -346,8 +366,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         "Vision",
         "expense",
         included("CREDIT", {
-          taxFormId: "t1",
-          taxFormLineId: "l-medical",
+          taxLines: [taxLine("t1", "l-medical")],
         }),
       ),
     ]);
@@ -382,6 +401,98 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       ["Medical", 85, 2, 1],
       ["Vision", 40, 1, 1],
     ]);
+  });
+
+  describe("a category on several tax form lines (#3016)", () => {
+    beforeEach(() => {
+      categoriesRepository.find.mockResolvedValue([
+        category(
+          "interest",
+          "Mortgage interest",
+          "expense",
+          included("DEDUCTIBLE", {
+            taxPercentage: 50,
+            taxLines: [
+              taxLine("schA", "l-8a"),
+              taxLine("schA", "l-8b"),
+              taxLine("state", "l-s1"),
+              taxLine("schA", null, "2"),
+            ],
+          }),
+        ),
+        category(
+          "points",
+          "Points",
+          "expense",
+          included("DEDUCTIBLE", { taxLines: [taxLine("schA", "l-8a")] }),
+        ),
+      ]);
+      formsRepository.find.mockResolvedValue([
+        form("schA", "Schedule A"),
+        form("state", "State return"),
+      ]);
+      linesRepository.find.mockResolvedValue([
+        line("l-8a", "schA", "8a", "Home mortgage interest"),
+        line("l-8b", "schA", "8b", "Interest not on a 1098"),
+        line("l-s1", "state", "1", "Mortgage interest"),
+      ]);
+      manager.query.mockResolvedValue([
+        row("interest", "-1000.00", "tx-interest"),
+        row("points", "-200.00", "tx-points"),
+      ]);
+    });
+
+    it("lists it under each of its lines", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      const forms = sectionOf(result, "DEDUCTIBLE")!.forms;
+      expect(
+        forms.map((f) => [
+          f.formName,
+          f.copy,
+          f.lines.map((l) => [
+            l.lineNumber,
+            l.total,
+            l.categories.map((c) => c.name),
+          ]),
+        ]),
+      ).toEqual([
+        [
+          "Schedule A",
+          null,
+          [
+            ["8a", 1200, ["Mortgage interest", "Points"]],
+            ["8b", 1000, ["Mortgage interest"]],
+          ],
+        ],
+        ["Schedule A", "2", [[null, 1000, ["Mortgage interest"]]]],
+        ["State return", null, [["1", 1000, ["Mortgage interest"]]]],
+      ]);
+    });
+
+    it("counts it once in each form and once in its section and the totals", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      const section = sectionOf(result, "DEDUCTIBLE")!;
+      expect(section.forms[0]).toMatchObject({ total: 1200, claimable: 700 });
+      expect(section).toMatchObject({ total: 1200, claimable: 700 });
+      expect(result.totals.deductible).toEqual({
+        headline: 1200,
+        known: 1200,
+      });
+      expect(result.totals.deductibleClaimable).toEqual({
+        headline: 700,
+        known: 700,
+      });
+    });
+
+    it("puts it in the Unassigned bucket when none of its forms resolves", async () => {
+      formsRepository.find.mockResolvedValue([]);
+      linesRepository.find.mockResolvedValue([]);
+      const result = await service.getTaxSummary(userId, 2025);
+      const forms = sectionOf(result, "DEDUCTIBLE")!.forms;
+      expect(forms).toHaveLength(1);
+      expect(forms[0]).toMatchObject({ formId: null, total: 1200 });
+      expect(forms[0].lines[0].categories).toHaveLength(2);
+    });
   });
 
   it("counts an investment posting in the amount and in neither coverage count", async () => {

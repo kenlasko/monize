@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "La sezione fiscale",
-            "body": "Spunta **Includi nei report fiscali**, poi scegli il **Trattamento fiscale**: reddito imponibile o non imponibile, deducibile, credito, imposta pagata o informativo. Una categoria deducibile o di credito può richiedere solo una parte del suo importo tramite **Percentuale**. Scegli il **Modulo fiscale** e la **Riga del modulo** (puoi crearli entrambi direttamente qui) e usa **Copia del modulo** per tenere distinte copie separate, ad esempio una per ogni immobile in affitto. Su una categoria principale, **Applica alle sottocategorie** copia queste impostazioni verso il basso."
+            "body": "Spunta **Includi nei report fiscali**, poi scegli il **Trattamento fiscale**: reddito imponibile o non imponibile, deducibile, credito, imposta pagata o informativo. Una categoria deducibile o di credito può richiedere solo una parte del suo importo tramite **Percentuale**. Fai clic su **Aggiungi una riga di modulo fiscale** per ogni riga di modulo su cui la categoria viene dichiarata, poi scegli in quella riga il **Modulo fiscale** e la **Riga del modulo** (puoi crearli direttamente qui); usa **Copia del modulo** per tenere separate copie distinte, per esempio una per immobile in affitto. Su una categoria principale, **Applica alle sottocategorie** copia queste impostazioni verso il basso."
           },
           "closeCategory": {
             "title": "Salva o annulla",

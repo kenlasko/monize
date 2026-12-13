@@ -1,4 +1,5 @@
 import { FxConversion } from "../common/fx-conversion";
+import { CategoryTaxLine } from "../categories/entities/category-tax-line.entity";
 import { DataSource } from "typeorm";
 import { roundMoney } from "../common/round.util";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -99,6 +100,7 @@ describe("TaxRecurringReportsService", () => {
         [Category, categoriesRepository as never],
         [TaxForm, { find: jest.fn().mockResolvedValue([]) }],
         [TaxFormLine, { find: jest.fn().mockResolvedValue([]) }],
+        [CategoryTaxLine, { find: jest.fn().mockResolvedValue([]) }],
       ]));
 
     const module: TestingModule = await Test.createTestingModule({

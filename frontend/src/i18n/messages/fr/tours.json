@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "La section fiscale",
-            "body": "Cochez **Inclure dans les rapports fiscaux**, puis choisissez le **Traitement fiscal** : revenu imposable ou non imposable, déductible, crédit, impôt payé ou informatif. Une catégorie déductible ou de crédit peut ne déclarer qu'une partie de son montant grâce à **Pourcentage**. Choisissez le **Formulaire fiscal** et la **Ligne du formulaire** (vous pouvez créer l'un ou l'autre ici même), et utilisez **Exemplaire du formulaire** pour séparer des exemplaires distincts, par exemple un par immeuble locatif. Sur une catégorie parente, **Appliquer aux sous-catégories** recopie ces réglages vers le bas."
+            "body": "Cochez **Inclure dans les rapports fiscaux**, puis choisissez le **Traitement fiscal** : revenu imposable ou non imposable, déductible, crédit, impôt payé ou informatif. Une catégorie déductible ou de crédit peut ne déclarer qu'une partie de son montant grâce à **Pourcentage**. Cliquez sur **Ajouter une ligne de formulaire fiscal** pour chaque ligne de formulaire sur laquelle la catégorie est déclarée, puis choisissez dans cette rangée le **Formulaire fiscal** et la **Ligne du formulaire** (vous pouvez créer l'un ou l'autre ici même) ; utilisez **Exemplaire du formulaire** pour séparer des exemplaires distincts, par exemple un par immeuble locatif. Sur une catégorie parente, **Appliquer aux sous-catégories** recopie ces réglages vers le bas."
           },
           "closeCategory": {
             "title": "Enregistrer ou annuler",

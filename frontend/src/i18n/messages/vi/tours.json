@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "Phần Thuế",
-            "body": "Đánh dấu **Đưa vào báo cáo thuế**, rồi chọn **Cách xử lý thuế**: thu nhập chịu thuế hoặc không chịu thuế, được khấu trừ, tín dụng thuế, thuế đã nộp hoặc chỉ để tham khảo. Danh mục được khấu trừ hoặc tín dụng thuế có thể chỉ kê khai một phần số tiền thông qua **Tỷ lệ phần trăm**. Chọn **Biểu mẫu thuế** và **Dòng biểu mẫu** (bạn có thể tạo ngay tại đây), và dùng **Bản sao biểu mẫu** để tách riêng các bản sao khác nhau, chẳng hạn mỗi bất động sản cho thuê một bản. Trên danh mục cha, **Áp dụng cho danh mục con** sao chép các thiết lập này xuống dưới."
+            "body": "Đánh dấu **Đưa vào báo cáo thuế**, rồi chọn **Cách xử lý thuế**: thu nhập chịu thuế hoặc không chịu thuế, được khấu trừ, tín dụng thuế, thuế đã nộp hoặc chỉ để tham khảo. Danh mục được khấu trừ hoặc tín dụng thuế có thể chỉ kê khai một phần số tiền thông qua **Tỷ lệ phần trăm**. Nhấn **Thêm dòng biểu mẫu thuế** cho mỗi dòng biểu mẫu mà danh mục được khai báo, rồi chọn **Biểu mẫu thuế** và **Dòng biểu mẫu** trong hàng đó (có thể tạo ngay tại đây), và dùng **Bản sao biểu mẫu** để tách các bản sao riêng, ví dụ mỗi bất động sản cho thuê một bản. Trên danh mục cha, **Áp dụng cho danh mục con** sao chép các thiết lập này xuống dưới."
           },
           "closeCategory": {
             "title": "Lưu hoặc hủy",

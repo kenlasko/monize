@@ -1,3 +1,4 @@
+import { CategoryTaxLine } from "./entities/category-tax-line.entity";
 import {
   BadRequestException,
   ConflictException,
@@ -106,6 +107,7 @@ describe("CategoriesService: groups, marks and abbreviations", () => {
     };
     const scoped = createScopedDbMocks([
       [Category, categories],
+      [CategoryTaxLine, { find: jest.fn().mockResolvedValue([]) }],
       [CategoryGroup, groups],
     ]);
     manager = scoped.manager;
@@ -507,8 +509,13 @@ describe("CategoriesService: groups, marks and abbreviations", () => {
           getRawMany: jest.fn().mockResolvedValue([]),
         })),
       };
+      const links = { find: jest.fn().mockResolvedValue([]) };
       manager.getRepository.mockImplementation((entity: unknown) =>
-        entity === Category ? categories : counts,
+        entity === Category
+          ? categories
+          : entity === CategoryTaxLine
+            ? links
+            : counts,
       );
       manager.query.mockImplementation((sql: string) =>
         Promise.resolve(

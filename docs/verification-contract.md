@@ -240,7 +240,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-CATEGORY-003 a category's type is its parent's | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-CATEGORY-004 an expense is a category of type expense | required | **required** | -- | -- | -- | -- | -- | -- |
 | INV-CATEGORY-005 a mark and treatment fit the type | required | required | **required** | -- | -- | -- | -- | -- |
-| INV-CATEGORY-006 a tax line belongs to its form | supporting | -- | **required** | -- | -- | -- | -- | -- |
+| INV-CATEGORY-006 a category's tax lines each belong to their form | supporting | -- | **required** | -- | -- | -- | -- | -- |
 | INV-CATEGORY-007 a percentage only on deductible or credit | supporting | -- | **required** | -- | -- | -- | -- | -- |
 | INV-CATEGORY-008 unticking keeps the tax settings | required | required | **required** | -- | -- | -- | -- | -- |
 | INV-CATEGORY-009 an abbreviation names one category | supporting | -- | **required** | -- | -- | -- | -- | -- |

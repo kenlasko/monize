@@ -1,6 +1,7 @@
 import { EntityManager } from "typeorm";
 import { returnedRows } from "../common/db/query-result";
 import { Category } from "../categories/entities/category.entity";
+import { replaceCategoryTaxLines } from "../categories/category-tax-lines";
 import { CategoryType } from "../categories/category-type.util";
 import {
   TaxTreatment,
@@ -38,8 +39,8 @@ import {
  * user's language, and is counted (CT-8: never invent a tax meaning).
  *
  * Fill blanks only, as the Money import does: a category that already has a
- * `tax_include`, treatment or form keeps it, and the form and line go on
- * only as a pair, where the category has no form. The treatment is the Money
+ * `tax_include`, treatment or tax form line keeps it, and the form and line
+ * go on only as a pair, as the category's one link, where it has none. The treatment is the Money
  * import's rule (withholding lines are TAX_PAID, an income category is
  * taxable income, anything else a deduction) and always fits the stored
  * type.
@@ -170,7 +171,7 @@ interface StoredTaxCategory {
   category_type: CategoryType;
   tax_include: boolean;
   tax_treatment: TaxTreatment | null;
-  tax_form_id: string | null;
+  has_tax_lines: boolean;
 }
 
 export async function writeQifCategoryTax(
@@ -206,9 +207,12 @@ export async function writeQifCategoryTax(
     returnedRows<StoredTaxCategory & { id: string }>(
       // Locked: a person may edit the same category while the import runs.
       await manager.query(
-        `SELECT id, category_type, tax_include, tax_treatment, tax_form_id
-           FROM categories
-          WHERE user_id = $1 AND id = ANY($2::uuid[])
+        `SELECT c.id, c.category_type, c.tax_include, c.tax_treatment,
+                EXISTS (SELECT 1 FROM category_tax_lines l
+                         WHERE l.category_id = c.id AND l.user_id = c.user_id)
+                  AS has_tax_lines
+           FROM categories c
+          WHERE c.user_id = $1 AND c.id = ANY($2::uuid[])
           ORDER BY id
             FOR UPDATE`,
         [userId, [...merged.keys()]],
@@ -233,7 +237,7 @@ export async function writeQifCategoryTax(
       counts.includeSet += 1;
     }
     let resolution: Resolution | null = null;
-    if (wish.schedule && row.tax_form_id === null) {
+    if (wish.schedule && !row.has_tax_lines) {
       resolution =
         resolutions.get(wish.schedule) ??
         resolveSchedule(wish.schedule, translate);
@@ -270,21 +274,39 @@ export async function writeQifCategoryTax(
 
   const repo = manager.getRepository(Category);
   for (const plan of plans) {
+    if (!plan.taxInclude && !plan.taxTreatment) continue;
     await repo.update(
       { id: plan.id, userId },
       {
         ...(plan.taxInclude ? { taxInclude: true } : {}),
         ...(plan.taxTreatment ? { taxTreatment: plan.taxTreatment } : {}),
-        ...(plan.resolution
-          ? {
-              taxFormId: forms.idByKey.get(plan.resolution.form.key),
-              taxFormLineId: plan.resolution.line
-                ? lines.idByKey.get(plan.resolution.line.key)
-                : null,
-            }
-          : {}),
       },
     );
   }
+  // A link only where the category had none (`has_tax_lines`, read under the
+  // row lock above), so the replace adds it and removes nothing.
+  await replaceCategoryTaxLines(
+    manager,
+    userId,
+    plans.flatMap((plan) => {
+      if (!plan.resolution) return [];
+      const formId = forms.idByKey.get(plan.resolution.form.key);
+      if (!formId) return [];
+      return [
+        {
+          categoryId: plan.id,
+          lines: [
+            {
+              taxFormId: formId,
+              taxFormLineId: plan.resolution.line
+                ? (lines.idByKey.get(plan.resolution.line.key) ?? null)
+                : null,
+              taxFormCopy: null,
+            },
+          ],
+        },
+      ];
+    }),
+  );
   return counts;
 }

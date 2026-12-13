@@ -396,7 +396,8 @@
     "taxTreatmentMismatch": "{{ treatment }}은(는) {{ type }} 카테고리의 세무 처리가 아닙니다. {{ allowed }} 중 하나를 사용하세요",
     "taxPercentageNotAllowed": "세금 비율은 공제 가능 또는 세액 공제 처리에만 적용됩니다",
     "taxFormLineNeedsForm": "세금 양식 항목에는 해당 세금 양식이 필요합니다",
-    "taxFormLineMismatch": "세금 양식 항목 {{ id }}은(는) 이 카테고리의 세금 양식에 속하지 않습니다"
+    "taxFormLineMismatch": "세금 양식 항목 {{ id }}은(는) 이 카테고리의 세금 양식에 속하지 않습니다",
+    "taxLineDuplicate": "같은 세금 양식 항목과 사본이 두 번 지정되어 있습니다"
   },
   "taxForms": {
     "notFound": "세금 양식 {{ id }}을(를) 찾을 수 없습니다",

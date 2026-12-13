@@ -435,7 +435,7 @@ export function categoryAttributesSummary(tables: MnyTables): string[] {
     `  abbreviations:   ${all.filter((category) => category.abbreviation !== null).length}`,
     `  comments:        ${all.filter((category) => category.comment !== null).length}`,
     `  tax categories:  ${taxed.length} (${tally(taxed.map((category) => category.taxTreatment as string))}); ${all.filter((category) => category.taxInclude).length} with Include on Tax Reports`,
-    `  tax forms:       ${attributes.forms.length} (${tally(all.flatMap((category) => (category.tax ? [formName.get(category.tax.formKey) ?? category.tax.formKey] : [])))})`,
+    `  tax forms:       ${attributes.forms.length} (${tally(all.flatMap((category) => category.taxLines.map((taxLine) => formName.get(taxLine.formKey) ?? taxLine.formKey)))})`,
     `  tax lines:       ${attributes.lines.length}`,
     tables.reference.taxSourcesAvailability.present
       ? `  TXSRC rows:      ${linked} linked, ${unlinked} for categories not imported, ${otherSourceTypes} of another srct`

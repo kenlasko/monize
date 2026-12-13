@@ -620,6 +620,7 @@
     "payeeAbbreviationTooLong": "{count, plural, other {#件の支払先}}の略称が20文字を超えているため、略称なしでインポートしました。",
     "payeeAbbreviationLimit": "{count, plural, other {#件の支払先の略称}}は、支払先に設定できる略称が最大10個のため、取り込みませんでした。",
     "duplicateCategoryTaxLine": "{count, plural, other {#件のカテゴリ}}にMoneyの税務行が複数あったため、最初の行を残しました。",
+    "categoryTaxLineLimit": "{count, plural, other {#件のカテゴリ}}にMoneyで20を超える税務行があります。最初の20行を残しました。",
     "neutralTaxLine": "{count, plural, other {#件の税務行}}をこのMoneyのエディションで識別できなかったため、1つのフォーム「Microsoft Money tax lines」に番号付きの行としてインポートしました。ツール、税金で名前を変更してください。",
     "showTransactions": "{count, plural, other {# 件の取引}}を表示",
     "hideTransactions": "取引を隠す",

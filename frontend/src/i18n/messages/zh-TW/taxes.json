@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "刪除稅表「{name}」？",
       "message": "這也會刪除其所有欄位。",
-      "inUseMessage": "{count, plural, other {# 個類別使用}}此稅表或其欄位。刪除後會清除{count, plural, other {這些類別}}的稅表與欄位；其他內容保持不變。",
+      "inUseMessage": "{count, plural, other {# 個類別使用}}此稅表或其欄位。刪除後，這些類別將不再列入此稅表及其欄位；它們的其他稅表、欄位和其餘設定保持不變。",
       "confirm": "刪除稅表"
     },
     "deleteLine": {
       "title": "刪除欄位「{name}」？",
       "message": "該欄位將從稅表中移除。",
-      "inUseMessage": "{count, plural, other {# 個類別使用}}此欄位。刪除後會清除{count, plural, other {這些類別}}的該欄位；其他內容保持不變。",
+      "inUseMessage": "{count, plural, other {# 個類別使用}}此欄位。刪除後，這些類別將不再列入此欄位；僅透過此欄位列入此稅表的類別也將不再列入此稅表。它們的其他稅表、欄位和其餘設定保持不變。",
       "confirm": "刪除欄位"
     },
     "suggest": {

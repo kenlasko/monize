@@ -19,7 +19,7 @@ Open **Tools > Taxes**. Each tool is a card; click one to open it. Taxes is avai
 
 ## Tax Forms and Lines
 
-Open **Tools > Taxes > Tax forms & lines** to keep the list of tax forms you report on, such as a T1 or a Schedule A, and the lines of each form, such as line 21900 or 1a. A category can then name its form and line, so a tax report can group your categories the way the form does.
+Open **Tools > Taxes > Tax forms & lines** to keep the list of tax forms you report on, such as a T1 or a Schedule A, and the lines of each form, such as line 21900 or 1a. A category can then name the forms and lines it is reported on, one or several, so a tax report can group your categories the way the forms do.
 
 The page has two panes. **Forms** lists your forms; click a form's name to select it, and its lines appear in the **Lines** pane. Every form and every line shows how many categories use it.
 
@@ -33,7 +33,7 @@ The page has two panes. **Forms** lists your forms; click a form's name to selec
 | Edit a line | Click **Edit** on the line, change its number or name and click **Save** |
 | Delete a form or line | Click **Delete** and confirm. Deleting a form deletes its lines |
 
-If categories use the form or line you delete, the confirmation says how many. Confirming clears the form and line from those categories, which keep everything else about their tax settings.
+If categories use the form or line you delete, the confirmation says how many. Confirming removes that form, or that line, from those categories; they keep their other forms and lines and everything else about their tax settings.
 
 You can also ask the [AI assistant](ai.md#making-changes) to do any of this, for example "create a Schedule A form with lines 1 Medical and 5 Taxes". Nothing changes until you approve its confirmation card.
 

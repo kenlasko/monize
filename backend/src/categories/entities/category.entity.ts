@@ -6,10 +6,12 @@ import {
   ManyToOne,
   OneToMany,
   JoinColumn,
+  Unique,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 import { CategoryType } from "../category-type.util";
 import type { BudgetMark, TaxTreatment } from "../category-tax.types";
+import type { CategoryTaxLineRef } from "../category-tax-line.types";
 
 const numericTransformer = {
   to: (value: number | null): number | null => value,
@@ -18,6 +20,8 @@ const numericTransformer = {
 };
 
 @Entity("categories")
+// The target of the `(category_id, user_id)` key of `category_tax_lines`.
+@Unique("uq_categories_id_user", ["id", "userId"])
 export class Category {
   @PrimaryGeneratedColumn("uuid")
   id: string;
@@ -73,8 +77,8 @@ export class Category {
   isSystem: boolean;
 
   // Category groups, budget marks and tax reporting
-  // (docs/specs/category-tax-groups.md sections 5 to 7). The three
-  // references are plain columns, not relations: each is a composite foreign
+  // (docs/specs/category-tax-groups.md sections 5 to 7). The group
+  // reference is a plain column, not relations: each is a composite foreign
   // key in `database/schema.sql` with `ON DELETE SET NULL (column)`, which
   // TypeORM cannot declare (it would null `user_id` or `tax_form_id` too). The
   // integration harness replays them from the migration. The CHECKs and the
@@ -124,21 +128,50 @@ export class Category {
   })
   taxPercentage: number | null;
 
-  @Column({ type: "uuid", name: "tax_form_id", nullable: true })
-  taxFormId: string | null;
+  /**
+   * The tax form lines the category is reported on, in order: not a column
+   * but the rows of `category_tax_lines`, attached by the reads that answer
+   * a category (`loadCategoryTaxLines`). The three `tax_form_*` columns this
+   * replaced stay in the table until a later release drops them; nothing
+   * reads them, and `replaceCategoryTaxLines` mirrors the first link into
+   * them for the previous release.
+   */
+  taxLines?: CategoryTaxLineRef[];
 
-  /** A line of `taxFormId`, never of another form (CT-2). */
-  @Column({ type: "uuid", name: "tax_form_line_id", nullable: true })
-  taxFormLineId: string | null;
+  // The superseded columns, mapped only so the entity-built test schema has
+  // the columns the CHECKs carried from `schema.sql` name. Never selected,
+  // inserted or updated through the entity; only the raw mirror in
+  // `src/categories/category-tax-lines.ts` writes them.
+  @Column({
+    type: "uuid",
+    name: "tax_form_id",
+    nullable: true,
+    select: false,
+    insert: false,
+    update: false,
+  })
+  legacyTaxFormId?: string | null;
 
-  /** Which copy of the form, such as "2" or "Rental: Main St"; free text. */
+  @Column({
+    type: "uuid",
+    name: "tax_form_line_id",
+    nullable: true,
+    select: false,
+    insert: false,
+    update: false,
+  })
+  legacyTaxFormLineId?: string | null;
+
   @Column({
     type: "varchar",
     length: 50,
     name: "tax_form_copy",
     nullable: true,
+    select: false,
+    insert: false,
+    update: false,
   })
-  taxFormCopy: string | null;
+  legacyTaxFormCopy?: string | null;
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

@@ -107,19 +107,38 @@ function omitted(count: number): { omittedCategories?: number } {
 }
 
 /**
- * The categories a model is sent: every one while they fit, else the
- * `max` largest by the absolute amount that converted, ties in report order.
+ * Every category the report lists, once each, in report order. A category
+ * on several tax form lines (#3016) appears under each of them with the same
+ * figures; it is one category.
+ */
+function distinctCategories(
+  response: TaxSummaryResponse,
+): TaxSummaryCategory[] {
+  const byId = new Map<string, TaxSummaryCategory>();
+  for (const section of response.sections) {
+    for (const form of section.forms) {
+      for (const line of form.lines) {
+        for (const category of line.categories) {
+          if (!byId.has(category.categoryId)) {
+            byId.set(category.categoryId, category);
+          }
+        }
+      }
+    }
+  }
+  return [...byId.values()];
+}
+
+/**
+ * The ids of the categories a model is sent: every one while they fit, else
+ * the `max` largest by the absolute amount that converted, ties in report
+ * order. A kept category is sent under each of its lines.
  */
 function keptCategories(
-  response: TaxSummaryResponse,
+  all: readonly TaxSummaryCategory[],
   max: number,
-): ReadonlySet<TaxSummaryCategory> {
-  const all = response.sections.flatMap((section) =>
-    section.forms.flatMap((form) =>
-      form.lines.flatMap((line) => line.categories),
-    ),
-  );
-  if (all.length <= max) return new Set(all);
+): ReadonlySet<string> {
+  if (all.length <= max) return new Set(all.map((c) => c.categoryId));
   const ranked = all
     .map((category, index) => ({ category, index }))
     .sort(
@@ -127,15 +146,18 @@ function keptCategories(
         Math.abs(b.category.knownTotal) - Math.abs(a.category.knownTotal) ||
         a.index - b.index,
     );
-  return new Set(ranked.slice(0, max).map(({ category }) => category));
+  return new Set(
+    ranked.slice(0, max).map(({ category }) => category.categoryId),
+  );
 }
 
 export function toLlmTaxSummary(
   response: TaxSummaryResponse,
   max: number = TAX_SUMMARY_LLM_MAX_CATEGORIES,
 ): LlmTaxSummary {
-  const kept = keptCategories(response, max);
-  let categoryCount = 0;
+  const all = distinctCategories(response);
+  const kept = keptCategories(all, max);
+  const categoryCount = all.length;
 
   const sections = response.sections.map((section): LlmTaxSection => {
     const claim = treatmentTakesPercentage(section.treatment);
@@ -143,9 +165,8 @@ export function toLlmTaxSummary(
     const forms = section.forms.flatMap((form): LlmTaxForm[] => {
       let formOmitted = 0;
       const lines = form.lines.flatMap((line): LlmTaxLine[] => {
-        categoryCount += line.categories.length;
         const categories = line.categories
-          .filter((category) => kept.has(category))
+          .filter((category) => kept.has(category.categoryId))
           .map((category): LlmTaxCategory => ({
             name: category.name,
             ...figures(category, claim),

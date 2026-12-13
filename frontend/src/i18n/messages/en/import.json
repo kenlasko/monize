@@ -620,6 +620,7 @@
     "payeeAbbreviationTooLong": "{count, plural, one {# payee has} other {# payees have}} an abbreviation longer than 20 characters, so {count, plural, one {it was} other {they were}} imported without it.",
     "payeeAbbreviationLimit": "{count, plural, one {# payee abbreviation was} other {# payee abbreviations were}} left out because a payee can have at most 10.",
     "duplicateCategoryTaxLine": "{count, plural, one {# category has} other {# categories have}} more than one tax line in Money; the first was kept.",
+    "categoryTaxLineLimit": "{count, plural, one {# category has} other {# categories have}} more than 20 tax lines in Money; the first 20 were kept.",
     "neutralTaxLine": "{count, plural, one {# tax line} other {# tax lines}} could not be identified for this edition of Money, so {count, plural, one {it was imported as a numbered line} other {they were imported as numbered lines}} on one form, Microsoft Money tax lines. Rename {count, plural, one {it} other {them}} under Tools, Taxes.",
     "showTransactions": "Show {count, plural, one {the # transaction} other {the # transactions}}",
     "hideTransactions": "Hide transactions",

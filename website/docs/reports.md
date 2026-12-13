@@ -146,7 +146,7 @@ Payroll deductions with yearly maximums are tracked on the [Taxes](taxes.md) pag
 
 #### Tax Summary
 
-The Tax Summary lists only the categories you have included on tax reports. To include one, edit the category on the [Categories](categories-and-payees.md) page, tick **Include on tax reports** and choose its treatment: Taxable income, Non-taxable income, Deductible expense, Tax credit, Tax paid or Informational. A deductible expense or tax credit can carry a percentage, such as 50 for client meals, and the category can name the tax form, line and copy it belongs to. Forms and lines are kept under [Tools > Taxes > Tax forms & lines](taxes.md#tax-forms-and-lines).
+The Tax Summary lists only the categories you have included on tax reports. To include one, edit the category on the [Categories](categories-and-payees.md) page, tick **Include on tax reports** and choose its treatment: Taxable income, Non-taxable income, Deductible expense, Tax credit, Tax paid or Informational. A deductible expense or tax credit can carry a percentage, such as 50 for client meals, and the category can name the tax forms, lines and copies it belongs to, one or several. Forms and lines are kept under [Tools > Taxes > Tax forms & lines](taxes.md#tax-forms-and-lines).
 
 Pick the year with **Tax year**. The year starts on the date set under **Tax year starts on** in [Settings](settings-and-security.md#dates--numbers): a year starting 1 January is labelled 2026, and one starting 6 April is labelled 2026-2027 and runs from 6 April 2026 to 5 April 2027. The report opens on the tax year that holds today.
 
@@ -156,7 +156,7 @@ Pick the year with **Tax year**. The year starts on the date set under **Tax yea
 |------|---------------|
 | **Summary cards** | Taxable income, non-taxable income, the deductions and tax credits you can claim (with the amount recorded beneath each), and tax paid |
 | **Sections** | One card per treatment, with its **Total**, and its **Claimable** amount for deductible expenses and tax credits. Click a card's heading to fold it away |
-| **Forms and lines** | Inside each section, each form (and copy, such as "T2125 (copy 2)") lists its lines, and each line its categories. Categories with no form appear under **Unassigned**, last; categories with a form but no line appear under **No line**. Use the arrow beside a form or line to fold it |
+| **Forms and lines** | Inside each section, each form (and copy, such as "T2125 (copy 2)") lists its lines, and each line its categories. Categories with no form appear under **Unassigned**, last; categories with a form but no line appear under **No line**. A category on several lines appears under each of them, and each form and each section counts it once, so a section's total is not the sum of its forms' when a category is on more than one form. The CSV likewise has a row for each line a category is on, so do not add up its amounts across lines. Use the arrow beside a form or line to fold it |
 | **Percentage** | A category with a percentage shows it beside its name, and its claimable amount is its total times that percentage. A refund lowers its category |
 | **Receipts** | Each line and category shows how many of its transactions have a receipt or other attachment, such as "12 of 15 with receipts". When some are missing the pill is a link that opens those transactions only, using the search `-has:attachment` |
 

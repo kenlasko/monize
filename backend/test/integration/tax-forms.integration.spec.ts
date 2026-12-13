@@ -47,17 +47,28 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
     id: string,
     dto: Parameters<CategoriesService["update"]>[2],
   ) => asUser(() => categories.update(userId, id, dto));
-  const stored = async (id: string) =>
-    (
-      await db.query(
-        `SELECT category_type AS "type", tax_include AS "include",
-                tax_treatment AS "treatment", tax_percentage::float AS "pct",
-                tax_form_id AS "formId", tax_form_line_id AS "lineId",
-                tax_form_copy AS "copy"
-           FROM categories WHERE id = $1`,
-        [id],
-      )
-    )[0];
+  /** A category's tax columns and its tax form lines, in order. */
+  const stored = async (id: string) => {
+    const [row] = await db.query(
+      `SELECT category_type AS "type", tax_include AS "include",
+              tax_treatment AS "treatment", tax_percentage::float AS "pct"
+         FROM categories WHERE id = $1`,
+      [id],
+    );
+    const lines = await db.query(
+      `SELECT tax_form_id AS "formId", tax_form_line_id AS "lineId",
+              tax_form_copy AS "copy"
+         FROM category_tax_lines WHERE category_id = $1
+        ORDER BY position`,
+      [id],
+    );
+    return { ...row, lines };
+  };
+  const link = (
+    formId: string,
+    lineId: string | null = null,
+    copy: string | null = null,
+  ) => ({ formId, lineId, copy });
 
   beforeAll(async () => {
     module = await createIntegrationModule([CategoriesModule, TaxFormsModule]);
@@ -75,6 +86,7 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
   beforeEach(async () => {
     await cleanTables(db, [
       "action_history",
+      "category_tax_lines",
       "categories",
       "tax_form_lines",
       "tax_forms",
@@ -184,31 +196,40 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
     it("answers 409 with the count, then clears every reference with clearReferences", async () => {
       const form = await createForm("Schedule A");
       const line = await createLine(form.id, "Medical", "1");
+      const other = await createForm("Schedule B");
+      // On the form twice (a line and the form alone), and on another form.
       const a = await createCategory({
         name: "Dental",
-        taxFormId: form.id,
-        taxFormLineId: line.id,
+        taxLines: [
+          { taxFormId: form.id, taxFormLineId: line.id },
+          { taxFormId: form.id },
+          { taxFormId: other.id },
+        ],
       });
-      const b = await createCategory({ name: "Drugs", taxFormId: form.id });
+      const b = await createCategory({
+        name: "Drugs",
+        taxLines: [{ taxFormId: form.id }],
+      });
 
       const list = await asUser(() => forms.findAll(userId));
-      expect(list[0].categoryCount).toBe(2);
-      expect(list[0].lines[0].categoryCount).toBe(1);
+      const schedA = list.find((f) => f.id === form.id)!;
+      // Categories, not links: Dental counts once.
+      expect(schedA.categoryCount).toBe(2);
+      expect(schedA.lines[0].categoryCount).toBe(1);
 
       const refused = await asUser(() => forms.remove(userId, form.id)).catch(
         (e) => e,
       );
       expect(refused).toBeInstanceOf(ConflictException);
       expect(refused.message).toContain("2");
-      expect((await stored(a.id)).formId).toBe(form.id);
+      expect((await stored(a.id)).lines).toHaveLength(3);
 
       await expect(
         asUser(() => forms.remove(userId, form.id, true)),
       ).resolves.toEqual({ categoriesCleared: 2 });
-      expect(await stored(a.id)).toEqual(
-        expect.objectContaining({ formId: null, lineId: null }),
-      );
-      expect((await stored(b.id)).formId).toBeNull();
+      // Each keeps its links to other forms.
+      expect((await stored(a.id)).lines).toEqual([link(other.id)]);
+      expect((await stored(b.id)).lines).toEqual([]);
       expect(
         await db.query(`SELECT 1 FROM tax_form_lines WHERE id = $1`, [line.id]),
       ).toEqual([]);
@@ -217,11 +238,17 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
     it("refuses a confirmed delete that would clear more categories than the card showed, deleting nothing", async () => {
       const form = await createForm("Schedule A");
       const line = await createLine(form.id, "Medical", "1");
-      await createCategory({ name: "Dental", taxFormId: form.id });
+      await createCategory({
+        name: "Dental",
+        taxLines: [{ taxFormId: form.id }],
+      });
+      // Two links on the form, one category: the count is of categories.
       await createCategory({
         name: "Drugs",
-        taxFormId: form.id,
-        taxFormLineId: line.id,
+        taxLines: [
+          { taxFormId: form.id, taxFormLineId: line.id },
+          { taxFormId: form.id, taxFormCopy: "2" },
+        ],
       });
 
       const refused = await asUser(() =>
@@ -249,13 +276,17 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       expect(await db.query(`SELECT 1 FROM tax_form_lines`)).toEqual([]);
     });
 
-    it("a line in use answers 409, and clearReferences keeps the form on the category", async () => {
+    it("a line in use answers 409, and clearReferences deletes only the links to that line", async () => {
       const form = await createForm("Schedule A");
       const line = await createLine(form.id, "Medical", "1");
+      const kept = await createLine(form.id, "Dental", "2");
       const cat = await createCategory({
         name: "Dental",
-        taxFormId: form.id,
-        taxFormLineId: line.id,
+        taxLines: [
+          { taxFormId: form.id, taxFormLineId: line.id },
+          { taxFormId: form.id, taxFormLineId: kept.id },
+          { taxFormId: form.id },
+        ],
       });
 
       await expect(
@@ -264,9 +295,10 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       await expect(
         asUser(() => lines.remove(userId, form.id, line.id, true)),
       ).resolves.toEqual({ categoriesCleared: 1 });
-      expect(await stored(cat.id)).toEqual(
-        expect.objectContaining({ formId: form.id, lineId: null }),
-      );
+      expect((await stored(cat.id)).lines).toEqual([
+        link(form.id, kept.id),
+        link(form.id),
+      ]);
     });
 
     it("404s another owner's form", async () => {
@@ -278,21 +310,115 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
   });
 
   describe("category tax fields", () => {
-    it("refuses a line of another form and a line with no form, writing nothing", async () => {
+    it("refuses a line of another form and a link named twice, writing nothing", async () => {
       const a = await createForm("A");
       const b = await createForm("B");
       const lineOfB = await createLine(b.id, "L");
       await expect(
         createCategory({
           name: "X",
-          taxFormId: a.id,
-          taxFormLineId: lineOfB.id,
+          taxLines: [
+            { taxFormId: b.id, taxFormLineId: lineOfB.id },
+            { taxFormId: a.id, taxFormLineId: lineOfB.id },
+          ],
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
       await expect(
-        createCategory({ name: "X", taxFormLineId: lineOfB.id }),
+        createCategory({
+          name: "X",
+          taxLines: [{ taxFormId: a.id }, { taxFormId: a.id }],
+        }),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(await db.query(`SELECT 1 FROM categories`)).toEqual([]);
+      expect(await db.query(`SELECT 1 FROM category_tax_lines`)).toEqual([]);
+    });
+
+    it("stores several lines on several forms in order, and an update replaces the list", async () => {
+      const a = await createForm("A");
+      const b = await createForm("B");
+      const lineA = await createLine(a.id, "LA");
+      const lineB = await createLine(b.id, "LB");
+      const cat = await createCategory({
+        name: "Interest",
+        taxLines: [
+          { taxFormId: b.id, taxFormLineId: lineB.id },
+          { taxFormId: a.id, taxFormLineId: lineA.id },
+          { taxFormId: a.id, taxFormLineId: lineA.id, taxFormCopy: "2" },
+        ],
+      });
+      expect(cat.taxLines).toHaveLength(3);
+      expect((await stored(cat.id)).lines).toEqual([
+        link(b.id, lineB.id),
+        link(a.id, lineA.id),
+        link(a.id, lineA.id, "2"),
+      ]);
+
+      const updated = await updateCategory(cat.id, {
+        taxLines: [{ taxFormId: a.id, taxFormLineId: lineA.id }],
+      });
+      expect(updated.taxLines).toEqual([
+        { taxFormId: a.id, taxFormLineId: lineA.id, taxFormCopy: null },
+      ]);
+      expect((await stored(cat.id)).lines).toEqual([link(a.id, lineA.id)]);
+      const read = await asUser(() => categories.findOne(userId, cat.id));
+      expect(read.taxLines).toEqual(updated.taxLines);
+
+      await updateCategory(cat.id, { taxLines: [] });
+      expect((await stored(cat.id)).lines).toEqual([]);
+    });
+
+    it("mirrors the first line into the previous release's columns, and clears them with the list", async () => {
+      const a = await createForm("A");
+      const b = await createForm("B");
+      const lineB = await createLine(b.id, "LB");
+      const legacy = async (id: string) =>
+        (
+          await db.query(
+            `SELECT tax_form_id AS "formId", tax_form_line_id AS "lineId",
+                    tax_form_copy AS "copy"
+               FROM categories WHERE id = $1`,
+            [id],
+          )
+        )[0];
+      const cat = await createCategory({
+        name: "Interest",
+        taxLines: [
+          { taxFormId: b.id, taxFormLineId: lineB.id, taxFormCopy: "2" },
+          { taxFormId: a.id },
+        ],
+      });
+      expect(await legacy(cat.id)).toEqual(link(b.id, lineB.id, "2"));
+
+      await updateCategory(cat.id, { taxLines: [{ taxFormId: a.id }] });
+      expect(await legacy(cat.id)).toEqual(link(a.id));
+
+      await updateCategory(cat.id, { taxLines: [] });
+      expect(await legacy(cat.id)).toEqual({
+        formId: null,
+        lineId: null,
+        copy: null,
+      });
+    });
+
+    it("deletes a category's links with it, and the undo puts them back", async () => {
+      const a = await createForm("A");
+      const lineA = await createLine(a.id, "LA");
+      const cat = await createCategory({
+        name: "Interest",
+        taxLines: [
+          { taxFormId: a.id, taxFormLineId: lineA.id },
+          { taxFormId: a.id, taxFormCopy: "2" },
+        ],
+      });
+      await asUser(() => categories.remove(userId, cat.id));
+      expect(await db.query(`SELECT 1 FROM category_tax_lines`)).toEqual([]);
+
+      await settlePendingHistoryWrites();
+      await asUser(() => history.undo(userId));
+      expect((await stored(cat.id)).lines).toEqual([
+        link(a.id, lineA.id),
+        link(a.id, null, "2"),
+      ]);
     });
 
     it("refuses another owner's form with a 404", async () => {
@@ -300,7 +426,7 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
         forms.create(otherUserId, { name: "Theirs" }),
       );
       await expect(
-        createCategory({ name: "X", taxFormId: theirs.id }),
+        createCategory({ name: "X", taxLines: [{ taxFormId: theirs.id }] }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -310,15 +436,14 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
         name: "Meals",
         taxInclude: true,
         taxPercentage: 50,
-        taxFormId: form.id,
-        taxFormCopy: " 2 ",
+        taxLines: [{ taxFormId: form.id, taxFormCopy: " 2 " }],
       });
       expect(await stored(cat.id)).toEqual(
         expect.objectContaining({
           include: true,
           treatment: "DEDUCTIBLE",
           pct: 50,
-          copy: "2",
+          lines: [link(form.id, null, "2")],
         }),
       );
 
@@ -328,28 +453,13 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
           include: false,
           treatment: "DEDUCTIBLE",
           pct: 50,
-          formId: form.id,
+          lines: [link(form.id, null, "2")],
         }),
       );
 
       await updateCategory(cat.id, { taxTreatment: "TAX_PAID" });
       expect(await stored(cat.id)).toEqual(
         expect.objectContaining({ treatment: "TAX_PAID", pct: null }),
-      );
-    });
-
-    it("changing the form without a line clears the line", async () => {
-      const a = await createForm("A");
-      const b = await createForm("B");
-      const line = await createLine(a.id, "L");
-      const cat = await createCategory({
-        name: "X",
-        taxFormId: a.id,
-        taxFormLineId: line.id,
-      });
-      await updateCategory(cat.id, { taxFormId: b.id });
-      expect(await stored(cat.id)).toEqual(
-        expect.objectContaining({ formId: b.id, lineId: null }),
       );
     });
 
@@ -405,9 +515,10 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
         taxInclude: true,
         taxTreatment: "DEDUCTIBLE",
         taxPercentage: 50,
-        taxFormId: form.id,
-        taxFormLineId: line.id,
-        taxFormCopy: "2",
+        taxLines: [
+          { taxFormId: form.id, taxFormLineId: line.id, taxFormCopy: "2" },
+          { taxFormId: form.id },
+        ],
         applyTaxToDescendants: true,
       });
 
@@ -419,14 +530,12 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
         include: true,
         treatment: "DEDUCTIBLE",
         pct: 50,
-        formId: form.id,
-        lineId: line.id,
-        copy: "2",
+        lines: [link(form.id, line.id, "2"), link(form.id)],
       });
       expect(await stored(kid.id)).toEqual(expected);
       expect(await stored(grandkid.id)).toEqual(expected);
       expect(await stored(misfit.id)).toEqual(
-        expect.objectContaining({ include: false, treatment: null }),
+        expect.objectContaining({ include: false, treatment: null, lines: [] }),
       );
     });
 
@@ -443,9 +552,10 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
         parentId: root.id,
         taxInclude: true,
         taxTreatment: "INFORMATIONAL",
-        taxFormId: formB.id,
-        taxFormLineId: lineB.id,
-        taxFormCopy: "1",
+        taxLines: [
+          { taxFormId: formB.id, taxFormLineId: lineB.id, taxFormCopy: "1" },
+          { taxFormId: formC.id },
+        ],
       });
       const kidC = await createCategory({
         name: "Repairs",
@@ -453,8 +563,7 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
         taxInclude: true,
         taxTreatment: "CREDIT",
         taxPercentage: 15,
-        taxFormId: formC.id,
-        taxFormLineId: lineC.id,
+        taxLines: [{ taxFormId: formC.id, taxFormLineId: lineC.id }],
       });
       const kidBBefore = await stored(kidB.id);
       const kidCBefore = await stored(kidC.id);
@@ -463,14 +572,14 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
         taxInclude: true,
         taxTreatment: "DEDUCTIBLE",
         taxPercentage: 50,
-        taxFormId: formA.id,
-        taxFormLineId: lineA.id,
-        taxFormCopy: "2",
+        taxLines: [
+          { taxFormId: formA.id, taxFormLineId: lineA.id, taxFormCopy: "2" },
+        ],
         applyTaxToDescendants: true,
       });
       const applied = await stored(kidB.id);
       expect(applied).toEqual(
-        expect.objectContaining({ formId: formA.id, lineId: lineA.id }),
+        expect.objectContaining({ lines: [link(formA.id, lineA.id, "2")] }),
       );
       expect(await stored(kidC.id)).toEqual(applied);
 
@@ -478,7 +587,7 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       await asUser(() => history.undo(userId));
 
       expect(await stored(root.id)).toEqual(
-        expect.objectContaining({ include: false, formId: null }),
+        expect.objectContaining({ include: false, lines: [] }),
       );
       expect(await stored(kidB.id)).toEqual(kidBBefore);
       expect(await stored(kidC.id)).toEqual(kidCBefore);

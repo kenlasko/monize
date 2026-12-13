@@ -92,6 +92,12 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
   { table: "tax_forms", countKey: "taxForms", scopeToUser: true },
   { table: "tax_form_lines", countKey: "taxFormLines", scopeToUser: true },
   { table: "categories", countKey: "categories", scopeToUser: true },
+  // After the categories, forms and lines each link references (CASCADE).
+  {
+    table: "category_tax_lines",
+    countKey: "categoryTaxLines",
+    scopeToUser: true,
+  },
   { table: "payees", countKey: "payees", scopeToUser: true },
   { table: "payee_aliases", countKey: "payeeAliases", scopeToUser: true },
   { table: "institutions", countKey: "institutions", scopeToUser: true },

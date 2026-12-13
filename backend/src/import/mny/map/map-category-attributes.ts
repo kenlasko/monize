@@ -18,6 +18,7 @@ import {
   moneyTaxCatalogueFor,
 } from "../model/money-tax-lines";
 import { MappedCategories, MappedCategory } from "../model/mny-import-model";
+import { MAX_CATEGORY_TAX_LINES } from "../../../categories/category-tax-line.types";
 import { MnyCategory, MnyTaxSource } from "../model/mny-rows";
 import { MnyWarning } from "../model/mny-warnings";
 import { MnyReferenceData } from "../tables/read-reference";
@@ -134,7 +135,11 @@ export interface MappedCategoryAttributes {
   readonly comment: string | null;
   /** `CAT.fTax`. */
   readonly taxInclude: boolean;
-  readonly tax: MappedCategoryTax | null;
+  /**
+   * Every tax line `TXSRC` links the category to, in `htxsrc` order, one per
+   * form, line and copy (issue #3016); empty for none.
+   */
+  readonly taxLines: readonly MappedCategoryTax[];
   /** Set whenever `taxInclude` is on or a tax line is attached. */
   readonly taxTreatment: TaxTreatment | null;
 }
@@ -398,10 +403,7 @@ function markFor(
   return mark;
 }
 
-/**
- * Category links from `TXSRC`, one per category: the lowest `htxsrc` wins and
- * any other row for the same category is reported.
- */
+/** Category links from `TXSRC`, by category, in `htxsrc` order. */
 function taxSourcesByCategory(
   rows: readonly MnyTaxSource[],
 ): Map<number, MnyTaxSource[]> {
@@ -512,23 +514,35 @@ export function mapCategoryAttributes(
       }
     }
 
-    const links = sources.get(handle) ?? [];
-    for (const extra of links.slice(1)) {
-      warnings.push({
-        code: "duplicateCategoryTaxLine",
-        subject,
-        detail: `txn=${extra.refnum} (kept txn=${links[0].refnum})`,
-      });
+    // Every link becomes one of the category's tax lines; the same form,
+    // line and copy named twice is one. The first link decides the
+    // treatment.
+    const taxLines: MappedCategoryTax[] = [];
+    const seenLinks = new Set<string>();
+    let resolved: ResolvedTaxLine | null = null;
+    for (const link of sources.get(handle) ?? []) {
+      const linkResolved = resolver.resolve(link.refnum);
+      resolved ??= linkResolved;
+      const taxLine: MappedCategoryTax = {
+        formKey: linkResolved.form.key,
+        lineKey: linkResolved.line?.key ?? null,
+        copy: link.copy > 1 ? String(link.copy) : null,
+      };
+      const key = `${taxLine.formKey}|${taxLine.lineKey ?? ""}|${taxLine.copy ?? ""}`;
+      if (seenLinks.has(key)) continue;
+      seenLinks.add(key);
+      taxLines.push(taxLine);
     }
-    const link = links[0];
-    const resolved = link ? resolver.resolve(link.refnum) : null;
-    const tax: MappedCategoryTax | null = resolved
-      ? {
-          formKey: resolved.form.key,
-          lineKey: resolved.line?.key ?? null,
-          copy: link.copy > 1 ? String(link.copy) : null,
-        }
-      : null;
+    // A category holds at most MAX_CATEGORY_TAX_LINES; the rest are reported,
+    // so the category can still be saved from its form afterwards.
+    if (taxLines.length > MAX_CATEGORY_TAX_LINES) {
+      warnings.push({
+        code: "categoryTaxLineLimit",
+        subject,
+        detail: `${taxLines.length} lines, kept ${MAX_CATEGORY_TAX_LINES}`,
+      });
+      taxLines.length = MAX_CATEGORY_TAX_LINES;
+    }
 
     byHandle.set(handle, {
       handle,
@@ -540,9 +554,9 @@ export function mapCategoryAttributes(
       abbreviation,
       comment: row.comment,
       taxInclude: row.taxRelated,
-      tax,
+      taxLines,
       taxTreatment:
-        row.taxRelated || tax !== null
+        row.taxRelated || taxLines.length > 0
           ? treatmentFor(type, row, resolved)
           : null,
     });

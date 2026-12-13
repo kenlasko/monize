@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "La sección de impuestos",
-            "body": "Marca **Incluir en los informes de impuestos** y elige el **Tratamiento fiscal**: ingreso gravable o no gravable, deducible, crédito, impuesto pagado o informativo. Una categoría deducible o de crédito puede aplicar solo una parte de su importe mediante **Porcentaje**. Elige el **Formulario fiscal** y la **Línea del formulario** (puedes crear cualquiera de los dos aquí mismo) y usa **Copia del formulario** para mantener separadas distintas copias, por ejemplo una por cada propiedad en alquiler. En una categoría principal, **Aplicar a subcategorías** copia estos ajustes hacia abajo."
+            "body": "Marca **Incluir en los informes de impuestos** y elige el **Tratamiento fiscal**: ingreso gravable o no gravable, deducible, crédito, impuesto pagado o informativo. Una categoría deducible o de crédito puede aplicar solo una parte de su importe mediante **Porcentaje**. Pulse **Añadir una línea de formulario fiscal** por cada línea de formulario en la que se declara la categoría y elija en esa fila el **Formulario fiscal** y la **Línea del formulario** (puede crear cualquiera de los dos aquí mismo); use **Copia del formulario** para separar copias distintas, por ejemplo una por inmueble en alquiler. En una categoría principal, **Aplicar a subcategorías** copia estos ajustes hacia abajo."
           },
           "closeCategory": {
             "title": "Guarda o cancela",

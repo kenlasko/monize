@@ -239,7 +239,7 @@ implied.
 | INV-CATEGORY-003 | A category's type is its parent's, and `category_type` is the only statement of it | partial |
 | INV-CATEGORY-004 | An expense is a category of type expense, never one that is merely not income | enforced |
 | INV-CATEGORY-005 | A category's budget mark and tax treatment fit its type | enforced |
-| INV-CATEGORY-006 | A category's tax line belongs to its tax form | enforced |
+| INV-CATEGORY-006 | A category's tax lines each belong to their tax form | enforced |
 | INV-CATEGORY-007 | A tax percentage exists only on a deductible or credit treatment | enforced |
 | INV-CATEGORY-008 | Unticking Include on Tax Reports keeps the tax settings | enforced |
 | INV-CATEGORY-009 | An abbreviation names one category of its owner | enforced |
@@ -10777,37 +10777,42 @@ The database refuses an unknown value but not a pairing with the wrong type;
 the source scan is what fails a write that skips the helpers (a new importer,
 a raw query). Plan: docs/specs/category-tax-groups.md section 7, CT-1.
 
-### INV-CATEGORY-006 -- a category's tax line belongs to its tax form
+### INV-CATEGORY-006 -- a category's tax lines each belong to their tax form
 
 ```text
-Statement           When a category has a tax line, it has a tax form, and the line is one of that form's lines, of the same owner.
-Source of truth     categories.tax_form_id, categories.tax_form_line_id, tax_form_lines.tax_form_id.
-Enforcement         Three layers in database/migrations/20261211195328_category_tax_groups.sql.
-                    The composite foreign key fk_categories_tax_form_line
+Statement           Each tax form line a category is reported on names a tax form, optionally one of that form's lines, and optionally a copy, all of the category's owner; one form, line and copy appears once per category.
+Source of truth     category_tax_lines (category_id, tax_form_id, tax_form_line_id, tax_form_copy), tax_form_lines.tax_form_id.
+Enforcement         database/migrations/20261213151046_category_tax_lines.sql (issue #3016).
+                    The composite foreign key fk_category_tax_lines_line
                     (tax_form_line_id, tax_form_id) -> tax_form_lines(id, tax_form_id) refuses a
-                    line of another form; fk_categories_tax_form_owner and
-                    fk_categories_category_group_owner carry user_id so the reference cannot cross
-                    owners. The CHECK chk_categories_tax_line_needs_form refuses a line beside a
-                    NULL form, which the MATCH SIMPLE foreign key alone would accept. The trigger
-                    trg_categories_clear_tax_line_without_form (BEFORE UPDATE OF tax_form_id)
-                    clears the line whenever the form becomes NULL, so a form delete's SET NULL
-                    never trips the CHECK. The service pre-checks with assertTaxFormOwned and
-                    assertTaxFormLineOfForm (404 for another owner's, 400 for a line of another
-                    form).
-Concurrency scope   per category row
-Retry semantics     A repeated write is idempotent.
-Crash semantics     Constraint and trigger act inside the statement; nothing partial.
-Failure response    400 or 404 from the service; 23514 or 23503 from a write that skips it
+                    line of another form; tax_form_id is NOT NULL, so a line never stands without
+                    its form. fk_category_tax_lines_category_owner and
+                    fk_category_tax_lines_form_owner carry user_id, so a link cannot cross
+                    owners. uq_category_tax_lines_link (UNIQUE NULLS NOT DISTINCT on category,
+                    form, line and copy) refuses a repeated link. Every key cascades, so deleting
+                    the category, the form or the line deletes the links naming it. The service
+                    pre-checks with assertTaxLinesValid (404 for another owner's form or line,
+                    400 for a line of another form or a repeated link) and writes through
+                    replaceCategoryTaxLines (src/categories/category-tax-lines.ts), which locks
+                    the category row first, so two replaces of one category's list never merge.
+                    The superseded columns categories.tax_form_id, tax_form_line_id and
+                    tax_form_copy keep their old constraints until a later release drops them;
+                    nothing reads them, and the replace mirrors the first link into them for the
+                    previous release.
+Concurrency scope   per category row (the replace's FOR UPDATE)
+Retry semantics     A repeated write is idempotent: the same list replaces the same list.
+Crash semantics     The replace's delete and insert share the caller's transaction; nothing partial.
+Failure response    400 or 404 from the service; 23503 or 23505 from a write that skips it
 Required tests      Integration: test/integration/category-tax-schema.integration.spec.ts
-                    ("refuses a line from a different form (CT-2)", "refuses a line without a
-                    form (CT-2)", the delete-a-form and delete-a-line cases),
-                    tax-forms.integration.spec.ts ("refuses a line of another form and a line with
-                    no form, writing nothing").
+                    ("refuses a line from a different form (CT-2)", "refuses one form, line and
+                    copy twice on a category", the delete-a-form, delete-a-line and
+                    delete-a-category cases), tax-forms.integration.spec.ts ("refuses a line of
+                    another form and a link named twice, writing nothing").
 Status              enforced
 ```
 
-Deleting a line nulls only the line; deleting a form nulls the form and the
-line on its categories. Plan: CT-2.
+Deleting a line deletes only the links naming it; deleting a form deletes the
+links to it and to its lines; a category keeps its other links. Plan: CT-2.
 
 ### INV-CATEGORY-007 -- a percentage exists only on a deductible or credit treatment
 

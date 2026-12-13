@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Tìm dòng, hoặc nhập dòng mới",
     "taxCopyLabel": "Bản sao biểu mẫu",
     "taxCopyPlaceholder": "Ví dụ 2, hoặc Cho thuê: Main St",
+    "taxLinesLegend": "Các dòng biểu mẫu thuế",
+    "taxLinesEmpty": "Chưa nằm trên dòng biểu mẫu thuế nào.",
+    "taxLineAdd": "Thêm dòng biểu mẫu thuế",
+    "taxLineRemove": "Xóa dòng biểu mẫu thuế {index}",
     "taxApplyToSubcategories": "{count, plural, other {Áp dụng cho # danh mục con}}",
     "taxAppliedCount": "{count, plural, =0 {Không có danh mục con nào cần thay đổi} other {Đã áp dụng cài đặt thuế cho # danh mục con}}",
     "taxFormLoadFailed": "Không tải được biểu mẫu thuế",
@@ -177,7 +181,10 @@
   },
   "validation": {
     "nameRequired": "Tên danh mục là bắt buộc",
-    "percentageRange": "Nhập tỷ lệ phần trăm từ 0,01 đến 100"
+    "percentageRange": "Nhập tỷ lệ phần trăm từ 0,01 đến 100",
+    "taxLineDuplicate": "Cùng một biểu mẫu, dòng và bản sao được liệt kê hai lần",
+    "taxLineNeedsForm": "Chọn một biểu mẫu thuế, hoặc xóa dòng này",
+    "taxLinesTooMany": "Một danh mục chỉ có thể nằm trên tối đa 20 dòng biểu mẫu thuế"
   },
   "groups": {
     "title": "Quản lý nhóm danh mục",

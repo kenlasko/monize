@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Cerca righe, o digita una nuova riga",
     "taxCopyLabel": "Copia del modulo",
     "taxCopyPlaceholder": "Ad esempio 2, oppure Affitto: Via Roma",
+    "taxLinesLegend": "Righe del modulo fiscale",
+    "taxLinesEmpty": "Non ancora su nessuna riga di modulo fiscale.",
+    "taxLineAdd": "Aggiungi una riga di modulo fiscale",
+    "taxLineRemove": "Rimuovi la riga di modulo fiscale {index}",
     "taxApplyToSubcategories": "{count, plural, one {Applica a # sottocategoria} other {Applica a # sottocategorie}}",
     "taxAppliedCount": "{count, plural, =0 {Nessuna sottocategoria richiedeva modifiche} one {Impostazioni fiscali applicate a # sottocategoria} other {Impostazioni fiscali applicate a # sottocategorie}}",
     "taxFormLoadFailed": "Impossibile caricare i moduli fiscali",
@@ -177,7 +181,10 @@
   },
   "validation": {
     "nameRequired": "Il nome della categoria è obbligatorio",
-    "percentageRange": "Inserisci una percentuale tra 0,01 e 100"
+    "percentageRange": "Inserisci una percentuale tra 0,01 e 100",
+    "taxLineDuplicate": "Lo stesso modulo, la stessa riga e la stessa copia compaiono due volte",
+    "taxLineNeedsForm": "Scegli un modulo fiscale o rimuovi questa riga",
+    "taxLinesTooMany": "Una categoria può trovarsi al massimo su 20 righe di modulo fiscale"
   },
   "groups": {
     "title": "Gestisci i gruppi di categorie",

@@ -105,7 +105,7 @@ describe("mapCategoryAttributes", () => {
         abbreviation: "EM",
         comment: "Both cars",
         taxInclude: false,
-        tax: null,
+        taxLines: [],
         taxTreatment: null,
       });
       expect(map(ref).groups).toEqual([
@@ -282,7 +282,13 @@ describe("mapCategoryAttributes", () => {
       expect(result.byHandle.get(322)).toMatchObject({
         taxInclude: true,
         taxTreatment: "TAX_PAID",
-        tax: { formKey: "W-2", lineKey: "TXF:463", copy: null },
+        taxLines: [
+          expect.objectContaining({
+            formKey: "W-2",
+            lineKey: "TXF:463",
+            copy: null,
+          }),
+        ],
       });
       expect(result.forms).toEqual([
         {
@@ -319,7 +325,7 @@ describe("mapCategoryAttributes", () => {
 
       expect(attributesOf(ref, 321)).toMatchObject({
         taxTreatment: "TAX_PAID",
-        tax: { formKey: "T1 General" },
+        taxLines: [expect.objectContaining({ formKey: "T1 General" })],
       });
     });
 
@@ -331,7 +337,12 @@ describe("mapCategoryAttributes", () => {
 
       expect(attributesOf(ref, 300)).toMatchObject({
         taxTreatment: "DEDUCTIBLE",
-        tax: { formKey: "Schedule A", lineKey: "TXF:283" },
+        taxLines: [
+          expect.objectContaining({
+            formKey: "Schedule A",
+            lineKey: "TXF:283",
+          }),
+        ],
       });
     });
 
@@ -367,7 +378,7 @@ describe("mapCategoryAttributes", () => {
       const result = map(ref);
 
       expect(result.byHandle.get(321)).toMatchObject({
-        tax: null,
+        taxLines: [],
         taxTreatment: "TAX_PAID",
       });
       expect(result.byHandle.get(300)?.taxTreatment).toBe("DEDUCTIBLE");
@@ -382,7 +393,12 @@ describe("mapCategoryAttributes", () => {
       expect(attributesOf(ref, 300)).toMatchObject({
         taxInclude: false,
         taxTreatment: "TAXABLE_INCOME",
-        tax: { formKey: "Schedule B", lineKey: "TXF:287" },
+        taxLines: [
+          expect.objectContaining({
+            formKey: "Schedule B",
+            lineKey: "TXF:287",
+          }),
+        ],
       });
     });
 
@@ -398,7 +414,7 @@ describe("mapCategoryAttributes", () => {
         [mnyTaxSource({ sourceHandle: 300, refnum: 460, copy: 2 })],
       );
 
-      expect(attributesOf(ref, 300).tax?.copy).toBe("2");
+      expect(attributesOf(ref, 300).taxLines[0]?.copy).toBe("2");
     });
 
     it("links a form with no line when the file names a form header", () => {
@@ -407,11 +423,9 @@ describe("mapCategoryAttributes", () => {
         [mnyTaxSource({ sourceHandle: 300, refnum: 458 })],
       );
 
-      expect(attributesOf(ref, 300).tax).toEqual({
-        formKey: "W-2",
-        lineKey: null,
-        copy: null,
-      });
+      expect(attributesOf(ref, 300).taxLines).toEqual([
+        { formKey: "W-2", lineKey: null, copy: null },
+      ]);
       expect(map(ref).lines).toEqual([]);
     });
 
@@ -436,24 +450,69 @@ describe("mapCategoryAttributes", () => {
       });
     });
 
-    it("keeps the lowest htxsrc when a category has two rows", () => {
+    it("keeps every line of a category with several rows, in htxsrc order (#3016)", () => {
       const ref = reference(
         [income({ handle: 300, name: "Salary" })],
         [
           mnyTaxSource({ handle: 9, sourceHandle: 300, refnum: 506 }),
           mnyTaxSource({ handle: 4, sourceHandle: 300, refnum: 460 }),
+          mnyTaxSource({ handle: 6, sourceHandle: 300, refnum: 460, copy: 2 }),
         ],
       );
       const result = map(ref);
 
-      expect(result.byHandle.get(300)?.tax?.lineKey).toBe("TXF:460");
+      expect(
+        result.byHandle.get(300)?.taxLines.map((t) => [t.lineKey, t.copy]),
+      ).toEqual([
+        ["TXF:460", null],
+        ["TXF:460", "2"],
+        ["TXF:506", null],
+      ]);
+      expect(result.lines.map((line) => line.key).sort()).toEqual([
+        "TXF:460",
+        "TXF:506",
+      ]);
+      expect(result.warnings).toEqual([]);
+    });
+
+    it("keeps the first 20 lines of a category with more, and warns (#3016)", () => {
+      // 25 distinct copies of the W-2 wages line, in htxsrc order.
+      const ref = reference(
+        [income({ handle: 300, name: "Salary" })],
+        Array.from({ length: 25 }, (_, i) =>
+          mnyTaxSource({
+            handle: i + 1,
+            sourceHandle: 300,
+            refnum: 460,
+            copy: i + 1,
+          }),
+        ),
+      );
+      const result = map(ref);
+
+      const lines = result.byHandle.get(300)?.taxLines ?? [];
+      expect(lines).toHaveLength(20);
+      expect(lines[0].copy).toBeNull();
+      expect(lines[19].copy).toBe("20");
       expect(result.warnings).toEqual([
         {
-          code: "duplicateCategoryTaxLine",
+          code: "categoryTaxLineLimit",
           subject: "Salary",
-          detail: "txn=506 (kept txn=460)",
+          detail: "25 lines, kept 20",
         },
       ]);
+    });
+
+    it("keeps one line a category's rows name twice once", () => {
+      const ref = reference(
+        [income({ handle: 300, name: "Salary" })],
+        [
+          mnyTaxSource({ handle: 1, sourceHandle: 300, refnum: 460 }),
+          mnyTaxSource({ handle: 2, sourceHandle: 300, refnum: 460 }),
+        ],
+      );
+
+      expect(attributesOf(ref, 300).taxLines).toHaveLength(1);
     });
 
     it("reads only srct 1 rows as category links, and counts the rest", () => {
@@ -466,7 +525,7 @@ describe("mapCategoryAttributes", () => {
       );
       const result = map(ref);
 
-      expect(result.byHandle.get(300)?.tax).toBeNull();
+      expect(result.byHandle.get(300)?.taxLines).toEqual([]);
       expect(result.taxSources).toEqual({
         linked: 0,
         unlinked: 1,
@@ -552,7 +611,9 @@ describe("mapCategoryAttributes", () => {
         "W-2",
         "Microsoft Money tax lines",
       ]);
-      expect(result.byHandle.get(301)?.tax?.lineKey).toBe("MNY:1033:715");
+      expect(result.byHandle.get(301)?.taxLines[0]?.lineKey).toBe(
+        "MNY:1033:715",
+      );
       expect(result.warnings).toEqual([
         {
           code: "neutralTaxLine",
@@ -673,7 +734,7 @@ describe("category attributes over every fixture", () => {
       categories: mapCategories(tables.reference, null),
     });
     const linked = [...result.byHandle.values()].filter(
-      (category) => category.tax !== null,
+      (category) => category.taxLines.length > 0,
     );
 
     expect(tables.reference.defaults?.localeId).toBe(3079);
@@ -709,7 +770,9 @@ describe("category attributes over every fixture", () => {
     expect(byName.get("Wages & Salary:Bonus")).toMatchObject({
       groupName: "Periodic Income",
       taxTreatment: "TAXABLE_INCOME",
-      tax: { formKey: "W-2", lineKey: "TXF:460" },
+      taxLines: [
+        expect.objectContaining({ formKey: "W-2", lineKey: "TXF:460" }),
+      ],
     });
     expect(byName.get("Taxes:Medicare Tax")?.taxTreatment).toBe("TAX_PAID");
     expect(result.warnings).toEqual([]);

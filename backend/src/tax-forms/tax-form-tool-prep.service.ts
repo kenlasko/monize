@@ -553,7 +553,9 @@ export class TaxFormToolPrepService {
   ): Promise<number> {
     const [row] =
       ((await m.query(
-        `SELECT COUNT(*)::int AS n FROM categories
+        // Categories, not links: one category on two lines of a form is one
+        // (category_tax_lines, issue #3016).
+        `SELECT COUNT(DISTINCT category_id)::int AS n FROM category_tax_lines
           WHERE user_id = $1 AND ${column} = $2`,
         [userId, id],
       )) as { n: number }[] | undefined) ?? [];

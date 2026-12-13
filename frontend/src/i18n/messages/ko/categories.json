@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "항목을 검색하거나 새 항목을 입력하세요",
     "taxCopyLabel": "양식 사본",
     "taxCopyPlaceholder": "예: 2 또는 임대: 중앙로",
+    "taxLinesLegend": "세금 양식 항목",
+    "taxLinesEmpty": "아직 어떤 세금 양식 항목에도 없습니다.",
+    "taxLineAdd": "세금 양식 항목 추가",
+    "taxLineRemove": "세금 양식 항목 {index} 삭제",
     "taxApplyToSubcategories": "{count, plural, other {하위 카테고리 #개에 적용}}",
     "taxAppliedCount": "{count, plural, =0 {변경이 필요한 하위 카테고리가 없습니다} other {하위 카테고리 #개에 세금 설정을 적용했습니다}}",
     "taxFormLoadFailed": "세금 양식을 불러오지 못했습니다",
@@ -177,7 +181,10 @@
   },
   "validation": {
     "nameRequired": "카테고리 이름은 필수입니다",
-    "percentageRange": "0.01에서 100 사이의 비율을 입력하세요"
+    "percentageRange": "0.01에서 100 사이의 비율을 입력하세요",
+    "taxLineDuplicate": "같은 양식, 항목, 사본이 두 번 지정되어 있습니다",
+    "taxLineNeedsForm": "세금 양식을 선택하거나 이 항목을 삭제하세요",
+    "taxLinesTooMany": "한 카테고리는 세금 양식 항목을 최대 20개까지 가질 수 있습니다"
   },
   "groups": {
     "title": "카테고리 그룹 관리",

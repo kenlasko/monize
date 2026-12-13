@@ -47,7 +47,8 @@ export interface TaxFormWithLines {
 /**
  * User-defined tax forms (docs/specs/category-tax-groups.md sections
  * 3 decisions 4 and 5, 5 and 8.2). Forms are reference data of their owner; a
- * category names at most one, and a line only of that form (CT-2).
+ * category may be reported on several forms and lines (`category_tax_lines`,
+ * issue #3016), each line only beside its own form (CT-2).
  */
 @Injectable()
 export class TaxFormsService {
@@ -213,11 +214,12 @@ export class TaxFormsService {
   /**
    * Delete a form and its lines. A form categories name answers 409 with the
    * count unless `clearReferences`, which deletes it anyway: the foreign
-   * keys' `ON DELETE SET NULL` (and the B1 trigger) clear the categories'
-   * form and line. The form row is locked first (CONC-011): a category write
-   * naming the form or one of its lines holds `FOR KEY SHARE` on it until its
-   * commit, so the count is of every category the delete then clears, and a
-   * write after the lock waits and is refused by the foreign key.
+   * keys' `ON DELETE CASCADE` delete the categories' links to the form and
+   * its lines; each category keeps its other links. The form row is locked
+   * first (CONC-011): a category write naming the form or one of its lines
+   * holds `FOR KEY SHARE` on it until its commit, so the count is of every
+   * category the delete then clears, and a write after the lock waits and is
+   * refused by the foreign key.
    */
   async remove(
     userId: string,
@@ -238,7 +240,8 @@ export class TaxFormsService {
       if (!form) throw taxFormNotFound(id);
       const [row] =
         ((await m.query(
-          `SELECT COUNT(*)::int AS n FROM categories
+          `SELECT COUNT(DISTINCT category_id)::int AS n
+             FROM category_tax_lines
             WHERE user_id = $1 AND tax_form_id = $2`,
           [userId, id],
         )) as { n: number }[] | undefined) ?? [];
@@ -264,8 +267,8 @@ export class TaxFormsService {
   ): Promise<Map<string, number>> {
     const rows: { id: string; n: number }[] =
       (await m.query(
-        `SELECT ${column} AS id, COUNT(*)::int AS n
-           FROM categories
+        `SELECT ${column} AS id, COUNT(DISTINCT category_id)::int AS n
+           FROM category_tax_lines
           WHERE user_id = $1 AND ${column} IS NOT NULL
           GROUP BY ${column}`,
         [userId],

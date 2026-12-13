@@ -25,7 +25,7 @@ Give a Monize category every option Microsoft Money's category dialog offers, ex
 2. **Category groups** are user-defined named groups that cut across the parent/child tree. A category belongs to at most one group. A category with no group of its own takes its nearest ancestor's. Groups are created inline from the category form's dropdown and managed from the Categories page.
 3. **Tax treatment.** Ticking "Include on Tax Reports" enables a Treatment field: Taxable income, Non-taxable income, Deductible expense, Tax credit, Tax paid, or Informational. Deductible and credit carry an optional percentage (for example meals at 50%). Ken did not ask for Tax paid; section 13 Q1 covers it.
 4. **No starter tax-form sets.** Users build their own forms and lines, inline or under Tools, Taxes. Import creates forms and lines from the file.
-5. **Tax lines belong to a form.** A line can only be picked after a form, and only from that form's lines. Both are optional on an included category.
+5. **Tax lines belong to a form.** A line can only be picked after a form, and only from that form's lines. Both are optional on an included category. A category may be on several tax form lines, on one form or on several, each with its own copy (issue #3016, section 15).
 6. **Abbreviation** is a new optional field. Money's Comment maps to the existing description.
 7. **Tax Summary** groups by treatment, then form (and copy), then line, then category. It applies percentages, has an Unassigned bucket, and drills to the register. CSV export continues. Each line shows receipt coverage with a missing-receipts drill. The tax year can start on any month and day.
 8. **Groups appear** on the Categories page (group-by and filter), in reports (group-by and filter), in transaction search (`group:`), and in the MCP and AI tools.
@@ -63,9 +63,21 @@ New columns on `categories`:
 | `tax_include` | boolean not null default false | |
 | `tax_treatment` | varchar(20) null | CHECK in TAXABLE_INCOME, NON_TAXABLE_INCOME, DEDUCTIBLE, CREDIT, TAX_PAID, INFORMATIONAL |
 | `tax_percentage` | numeric(5,2) null | CHECK `> 0 AND <= 100`; non-null only when the treatment is DEDUCTIBLE or CREDIT |
-| `tax_form_id` | uuid null | FK `tax_forms`, ON DELETE SET NULL |
-| `tax_form_line_id` | uuid null | composite FK `(tax_form_line_id, tax_form_id)` to `tax_form_lines (id, tax_form_id)`, ON DELETE SET NULL (`tax_form_line_id`) |
+| `tax_form_id` | uuid null | superseded by `category_tax_lines` (below); read by nothing since issue #3016, which writes each category's first link here as a mirror for the previous release (a rolling deployment or a rollback); dropped by a later release |
+| `tax_form_line_id` | uuid null | superseded, as `tax_form_id` |
+| `tax_form_copy` | varchar(50) null | superseded, as `tax_form_id` |
+
+The tax form lines a category is reported on are rows of `category_tax_lines` (migration `20261213151046`, issue #3016):
+
+| Column | Type | Rule |
+|---|---|---|
+| `category_id` | uuid not null | composite FK `(category_id, user_id)` to `categories (id, user_id)`, ON DELETE CASCADE |
+| `tax_form_id` | uuid not null | composite FK `(tax_form_id, user_id)` to `tax_forms`, ON DELETE CASCADE |
+| `tax_form_line_id` | uuid null | composite FK `(tax_form_line_id, tax_form_id)` to `tax_form_lines (id, tax_form_id)`, ON DELETE CASCADE |
 | `tax_form_copy` | varchar(50) null | free text, such as "2" or "Rental: Main St" |
+| `position` | smallint not null default 0 | the order the category's links are listed in |
+
+`UNIQUE NULLS NOT DISTINCT (category_id, tax_form_id, tax_form_line_id, tax_form_copy)`: one form, line and copy appears once per category. The keys cascade rather than SET NULL: a link nulled to "no line" could collide with a form-only link of the same category, and a form delete reaches a link both through the form and through its line.
 
 On `user_preferences`: `tax_year_start_month` smallint default 1 (1-12) and `tax_year_start_day` smallint default 1 (1-31, clamped to the month's length).
 
@@ -86,7 +98,7 @@ Ticking "Include on Tax Reports" defaults the treatment to TAXABLE_INCOME for an
 | ID | Statement | Mechanism |
 |---|---|---|
 | CT-1 | A category's mark and treatment fit its type (section 6). | Service validation on write. A move that changes a category's type, along with its descendants', clears the marks and treatments that no longer fit, and the response lists them. |
-| CT-2 | A category's tax line belongs to its tax form. | Composite FK. A line without a form is rejected. |
+| CT-2 | Each of a category's tax lines belongs to the tax form named beside it. | Composite FK on `category_tax_lines`; the form is NOT NULL. A repeated form, line and copy is refused by the unique link constraint. |
 | CT-3 | A percentage exists only on DEDUCTIBLE or CREDIT. | CHECK, plus a service-side clear when the treatment changes. |
 | CT-4 | Tax settings are kept when `tax_include` is false. Only the Tax Summary reads `tax_include`. | No code path clears the tax fields on untick. |
 | CT-5 | An abbreviation resolves to exactly one category of its owner. | Partial unique index. |
@@ -113,7 +125,7 @@ Catalog IDs (`docs/system-invariants.md`):
 
 ### 8.1 Category read and write
 
-Every category response adds: `categoryGroupId`, `effectiveCategoryGroupId`, `effectiveCategoryGroupName`, `budgetMark`, `effectiveBudgetMark`, `abbreviation`, `taxInclude`, `taxTreatment`, `taxPercentage`, `taxFormId`, `taxFormLineId`, `taxFormCopy`. Create and update accept the non-effective fields. `applyTaxToDescendants: true` on update copies `taxInclude`, `taxTreatment`, `taxPercentage`, `taxFormId`, `taxFormLineId` and `taxFormCopy` to every descendant that the treatment fits (CT-1), and reports how many changed.
+Every category response adds: `categoryGroupId`, `effectiveCategoryGroupId`, `effectiveCategoryGroupName`, `budgetMark`, `effectiveBudgetMark`, `abbreviation`, `taxInclude`, `taxTreatment`, `taxPercentage`, `taxLines` (each `{ taxFormId, taxFormLineId | null, taxFormCopy | null }`, in order). Create and update accept the non-effective fields; `taxLines`, when sent, replaces the stored list (at most 20, an empty list clears it). `applyTaxToDescendants: true` on update copies `taxInclude`, `taxTreatment`, `taxPercentage` and `taxLines` to every descendant that the treatment fits (CT-1), and reports how many changed.
 
 ### 8.2 Groups, forms, lines
 
@@ -191,7 +203,7 @@ Measured with `npm run mny:inspect -- <file> --table <T> --rows 600` on four fil
 - **Groups.** One Monize group per distinct `lConcept` in use, named from an embedded id table. Names are translated through Monize's own i18n catalogue in the importing user's language (English source text from the table above). An existing group with the same name is reused.
 - **Mark.** `lType` 0, 1, 2 and 3 map to NEED, WANT, REGULAR_INCOME and IRREGULAR_INCOME. A mark that does not fit the imported category's type (CT-1) is dropped with a warning.
 - **Abbreviation** comes from `szAls`. A case-insensitive duplicate keeps the lowest `hcat` and warns. **Comment**: `mComment` fills `description` when it is empty.
-- **Tax.** `tax_include` = `fTax`. From `TXSRC`, the edition catalogue (10.3) supplies the form name, line number, line name and `external_ref`. One `tax_forms` row is created per form, and one `tax_form_lines` row per refnum in use. `txcpy` above 1 becomes `tax_form_copy` = that number. Treatment, when the catalogue row's sign is E and its form is a withholding form (W-2, 1099-G withholding, 1099R withholding) or the category's group is one of 2, 4, 6 or 7 (state, federal, Medicare and Social Security taxes): TAX_PAID. Otherwise DEDUCTIBLE for expense categories and TAXABLE_INCOME for income. On Ken's file this gives 77 tax categories (fTax on, or a line): 29 TAXABLE_INCOME, 40 DEDUCTIBLE, and 8 TAX_PAID (Taxes : Federal Income Tax, State/Provincial, CPP/QPP Contributions, EI Premiums, Local Income Tax, Social Security Tax, State Income Tax, Medicare Tax). They use 10 forms: Schedule A 22, W-2 15, Form 2441 12, Form 1040 9, Schedule B 4, 1099-G 3, T1 General 3, 1099R 2, Schedule C 1, Schedule E 1.
+- **Tax.** `tax_include` = `fTax`. From `TXSRC`, the edition catalogue (10.3) supplies the form name, line number, line name and `external_ref`. One `tax_forms` row is created per form, and one `tax_form_lines` row per refnum in use. Every `TXSRC` row of a category becomes one of its tax lines (`category_tax_lines`, issue #3016), in `htxsrc` order. `txcpy` above 1 becomes `tax_form_copy` = that number. Treatment, from the first link, when the catalogue row's sign is E and its form is a withholding form (W-2, 1099-G withholding, 1099R withholding) or the category's group is one of 2, 4, 6 or 7 (state, federal, Medicare and Social Security taxes): TAX_PAID. Otherwise DEDUCTIBLE for expense categories and TAXABLE_INCOME for income. On Ken's file this gives 77 tax categories (fTax on, or a line): 29 TAXABLE_INCOME, 40 DEDUCTIBLE, and 8 TAX_PAID (Taxes : Federal Income Tax, State/Provincial, CPP/QPP Contributions, EI Premiums, Local Income Tax, Social Security Tax, State Income Tax, Medicare Tax). They use 10 forms: Schedule A 22, W-2 15, Form 2441 12, Form 1040 9, Schedule B 4, 1099-G 3, T1 General 3, 1099R 2, Schedule C 1, Schedule E 1.
 - **Form names.** A US form takes its `tax.tbl` header name ("Schedule A", "W-2"). Canadian headers name T1 sections ("Total Income", "Net income"), so every Canadian line goes on one form, "T1 General", and the line number comes from the `Line` column (`1998:T1:104`).
 
 ### 10.3 Edition catalogues
@@ -252,6 +264,8 @@ Every task of the retired task list is built. What remains open:
 **Decided, scheduled for later**
 
 **Built after the plan was retired**
+
+- **A category on several tax form lines** (issue #3016). A Money file links one category to several lines (`TXSRC` holds a row per link, and the import used to keep only the lowest `htxsrc`), and a person may report one category on more than one line. Decided: each link is a form, an optional line of that form and an optional copy, in `category_tax_lines` (section 5); treatment and percentage stay on the category. The category form edits the links as a list of rows. The Tax Summary lists the category under each of its lines, and every node counts it at most once: a form holding two of its lines adds it once, and a section adds it once however many forms it is on, so a section's figure is not the sum of its forms' when a category sits on more than one. A category none of whose forms resolves goes to the Unassigned bucket. Deleting a line now deletes the links naming it, where it used to leave the category on the form alone. The Money import carries every `TXSRC` link (the first decides the treatment) and no longer raises `duplicateCategoryTaxLine`; the QIF import adds its one `R` line only to a category with none. The LLM shape's `tax` carries `lines: [{ form, line, copy }]`. Undo reads both the list and the single link a snapshot from before the change holds, and a backup without the table restores each category's one link as a row (`restore-legacy-normalizations.ts`). The three superseded columns are dropped by a later release (expand, then contract); until then every replace mirrors the first link into them, so the previous release still shows it during a rollout or after a rollback. An edit the previous release makes during the rollout lands only in those columns and is not seen by this release.
 
 - **CT-7 and withdrawals** (issue #3002). The Tax Summary counted any outgoing transfer leg under a tax-included category, so an RRSP withdrawal categorised under "RRSP contributions" counted as deductible. Decided 2026-12-12 (Ken): a tax-advantaged account flag, `accounts.is_tax_advantaged`, like Money's tax-deferred account setting, set in the account form on every type that holds money. A DEDUCTIBLE or CREDIT transfer counts only from an unflagged account into a flagged one of the owner's. Rejected: an account-type heuristic (an HSA or RESP held as a savings account, and RRSP-to-TFSA moves) and a per-category account link (set up per category, and the Money import cannot fill it). A **cross-owner transfer** (the other account belongs to someone else, and may not be visible under row-level security) is not counted and is counted in `uncountedTransferCount`: the owner's ledger cannot see whether the money reached a tax-advantaged account. TAXABLE_INCOME, NON_TAXABLE_INCOME, TAX_PAID and INFORMATIONAL keep the outgoing-leg rule. The demo RRSP is flagged. The Money import does not set the flag: `ACCT.fTaxRel` and `ACCT.fRetirement` exist in every edition measured but are false on every fixture row, so which one is Money's tax-deferred setting is unmeasured (`docs/ms-money-data-model.md`, "ACCT").
 

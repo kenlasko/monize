@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "Eliminar o formulário \"{name}\"?",
       "message": "Isto também elimina as respetivas linhas.",
-      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorias usam}} este formulário ou as suas linhas. Eliminá-lo limpa o formulário e a linha {count, plural, one {dessa categoria} other {dessas categorias}}; mantêm tudo o resto.",
+      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorias usam}} este formulário ou as suas linhas. Eliminá-lo remove o formulário e as suas linhas {count, plural, one {dessa categoria} other {dessas categorias}}; mantêm os outros formulários e linhas e tudo o resto.",
       "confirm": "Eliminar formulário"
     },
     "deleteLine": {
       "title": "Eliminar a linha \"{name}\"?",
       "message": "A linha será removida do formulário.",
-      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorias usam}} esta linha. Eliminá-la limpa a linha {count, plural, one {dessa categoria} other {dessas categorias}}; mantêm tudo o resto.",
+      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorias usam}} esta linha. Eliminá-la remove a linha {count, plural, one {dessa categoria} other {dessas categorias}}; uma categoria que só estava neste formulário por esta linha deixa de estar nele. Mantêm os outros formulários e linhas e tudo o resto.",
       "confirm": "Eliminar linha"
     },
     "suggest": {

@@ -21,6 +21,17 @@ export type TaxTreatment =
   | 'TAX_PAID'
   | 'INFORMATIONAL';
 
+/**
+ * One tax form line a category is reported on: a form, optionally a line of
+ * that form, and optionally a copy of the form ("2", "Rental: Main St").
+ */
+export interface CategoryTaxLine {
+  taxFormId: string;
+  /** A line of `taxFormId`, never of another form. */
+  taxFormLineId: string | null;
+  taxFormCopy: string | null;
+}
+
 export interface Category {
   id: string;
   userId: string;
@@ -74,10 +85,8 @@ export interface Category {
   taxTreatment?: TaxTreatment | null;
   /** The claimable share in percent (0 to 100); only on a DEDUCTIBLE or CREDIT treatment. */
   taxPercentage?: number | null;
-  taxFormId?: string | null;
-  /** A line of `taxFormId`, never of another form. */
-  taxFormLineId?: string | null;
-  taxFormCopy?: string | null;
+  /** The tax form lines the category is reported on, in order; empty for none. */
+  taxLines?: CategoryTaxLine[];
   transactionCount?: number;
   /** Every row the delete guard refuses for (schedules, budget lines, ...); the list shows this. */
   usageCount?: number;
@@ -172,9 +181,8 @@ export interface CreateCategoryData {
   taxInclude?: boolean;
   taxTreatment?: TaxTreatment | null;
   taxPercentage?: number | null;
-  taxFormId?: string | null;
-  taxFormLineId?: string | null;
-  taxFormCopy?: string | null;
+  /** Replaces the stored list when sent; an empty list clears it. */
+  taxLines?: CategoryTaxLine[];
 }
 
 /** A user-defined category group, from GET /category-groups. */

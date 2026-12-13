@@ -16,6 +16,11 @@ import { writeCategoryAttributes } from "./write-category-attributes";
 
 const USER = "user-1";
 
+/**
+ * A category row. `tax_form_id`, `tax_form_line_id` and `tax_form_copy` read
+ * as the category's first row of `category_tax_lines` (null for none), so a
+ * case reads as before and after; `FakeDb.links` holds them all.
+ */
 interface CategoryRow {
   id: string;
   name: string;
@@ -56,6 +61,13 @@ interface FakeDb {
   committedAbbreviations: Map<string, string>;
   /** The savepoint statements, in order. */
   savepoints: string[];
+  /** Every row of `category_tax_lines` the writer inserted, in order. */
+  links: {
+    category_id: string;
+    tax_form_id: string;
+    tax_form_line_id: string | null;
+    tax_form_copy: string | null;
+  }[];
 }
 
 function categoryRow(overrides: Partial<CategoryRow> = {}): CategoryRow {
@@ -85,6 +97,7 @@ function fakeDb(overrides: Partial<FakeDb> = {}): FakeDb {
     racedNames: new Set(),
     committedAbbreviations: new Map(),
     savepoints: [],
+    links: [],
     ...overrides,
   };
 }
@@ -96,9 +109,6 @@ const COLUMN_BY_PROPERTY: Record<string, keyof CategoryRow> = {
   description: "description",
   taxInclude: "tax_include",
   taxTreatment: "tax_treatment",
-  taxFormId: "tax_form_id",
-  taxFormLineId: "tax_form_line_id",
-  taxFormCopy: "tax_form_copy",
 };
 
 function managerFor(db: FakeDb): {
@@ -125,9 +135,72 @@ function managerFor(db: FakeDb): {
       const name = db.committedAbbreviations.get(lower(code));
       return name ? [{ name, abbreviation: code }] : [];
     }
-    if (text.startsWith("SELECT id, name, category_type")) {
+    if (text.startsWith("SELECT c.id, c.name, c.category_type")) {
       const ids = params[1] as string[];
-      return db.categories.filter((row) => ids.includes(row.id));
+      return db.categories
+        .filter((row) => ids.includes(row.id))
+        .map((row) => ({ ...row, has_tax_lines: row.tax_form_id !== null }));
+    }
+    // replaceCategoryTaxLines: the lock, the delete, the insert.
+    if (text.startsWith("SELECT id FROM categories")) {
+      const ids = params[1] as string[];
+      return db.categories
+        .filter((row) => ids.includes(row.id))
+        .map((row) => ({ id: row.id }));
+    }
+    // The superseded columns' mirror of the first link: the same view.
+    if (text.includes("SET tax_form_id = v.tax_form_id")) {
+      const [, ids, forms, lines, copies] = params as [
+        string,
+        string[],
+        (string | null)[],
+        (string | null)[],
+        (string | null)[],
+      ];
+      for (const [index, id] of ids.entries()) {
+        const row = db.categories.find((c) => c.id === id);
+        if (!row) continue;
+        row.tax_form_id = forms[index];
+        row.tax_form_line_id = lines[index];
+        row.tax_form_copy = copies[index];
+      }
+      return [[], ids.length];
+    }
+    if (text.startsWith("DELETE FROM category_tax_lines")) {
+      const ids = params[1] as string[];
+      db.links = db.links.filter((link) => !ids.includes(link.category_id));
+      for (const row of db.categories) {
+        if (!ids.includes(row.id)) continue;
+        row.tax_form_id = null;
+        row.tax_form_line_id = null;
+        row.tax_form_copy = null;
+      }
+      return [];
+    }
+    if (text.startsWith("INSERT INTO category_tax_lines")) {
+      const [userId, categoryIds, formIds, lineIds, copies] = params as [
+        string,
+        string[],
+        string[],
+        (string | null)[],
+        (string | null)[],
+      ];
+      expect(userId).toBe(USER);
+      for (const [index, categoryId] of categoryIds.entries()) {
+        db.links.push({
+          category_id: categoryId,
+          tax_form_id: formIds[index],
+          tax_form_line_id: lineIds[index],
+          tax_form_copy: copies[index],
+        });
+        const row = db.categories.find((c) => c.id === categoryId);
+        if (row && row.tax_form_id === null) {
+          row.tax_form_id = formIds[index];
+          row.tax_form_line_id = lineIds[index];
+          row.tax_form_copy = copies[index];
+        }
+      }
+      return [];
     }
     if (text.startsWith("SELECT id, name, abbreviation FROM categories")) {
       return db.categories.filter((row) => row.abbreviation !== null);
@@ -264,7 +337,7 @@ function attributes(
     abbreviation: "PK",
     comment: "Downtown lot",
     taxInclude: true,
-    tax: { formKey: "Schedule A", lineKey: "TXF:272", copy: "2" },
+    taxLines: [{ formKey: "Schedule A", lineKey: "TXF:272", copy: "2" }],
     taxTreatment: "DEDUCTIBLE",
     ...overrides,
   };
@@ -673,7 +746,7 @@ describe("writeCategoryAttributes", () => {
           fullName: "RRSP",
           budgetMark: "REGULAR_INCOME",
           taxTreatment: "TAX_PAID",
-          tax: null,
+          taxLines: [],
         }),
       ]),
       ids([["RRSP", "cat-rrsp"]]),
@@ -703,7 +776,7 @@ describe("writeCategoryAttributes", () => {
         [
           attributes({
             taxInclude: false,
-            tax: { formKey: "Schedule A", lineKey: null, copy: null },
+            taxLines: [{ formKey: "Schedule A", lineKey: null, copy: null }],
           }),
         ],
         [SCHEDULE_A],
@@ -719,6 +792,83 @@ describe("writeCategoryAttributes", () => {
       tax_form_copy: null,
     });
     expect(db.categories[0].tax_form_id).toBe(db.forms[0].id);
+  });
+
+  it("puts every tax line of the file on a category with none, in order (#3016)", async () => {
+    const db = fakeDb({ categories: [categoryRow()] });
+    const { manager } = managerFor(db);
+    const lineB: MappedTaxLine = {
+      ...LINE_MISC,
+      key: "TXF:273",
+      lineNumber: "17",
+      name: "Another line",
+      externalRef: "TXF:273",
+    };
+
+    const written = await writeCategoryAttributes(
+      manager,
+      USER,
+      attributeSet(
+        [
+          attributes({
+            taxLines: [
+              { formKey: "Schedule A", lineKey: "TXF:273", copy: null },
+              { formKey: "Schedule A", lineKey: "TXF:272", copy: "2" },
+              { formKey: "Schedule A", lineKey: null, copy: null },
+            ],
+          }),
+        ],
+        [SCHEDULE_A],
+        [LINE_MISC, lineB],
+      ),
+      ids([["Automobile:Parking", "cat-1"]]),
+    );
+
+    const formId = db.forms[0].id;
+    const lineId = (number: string) =>
+      db.lines.find((line) => line.line_number === number)?.id;
+    expect(db.links).toEqual([
+      {
+        category_id: "cat-1",
+        tax_form_id: formId,
+        tax_form_line_id: lineId("17"),
+        tax_form_copy: null,
+      },
+      {
+        category_id: "cat-1",
+        tax_form_id: formId,
+        tax_form_line_id: lineId("16"),
+        tax_form_copy: "2",
+      },
+      {
+        category_id: "cat-1",
+        tax_form_id: formId,
+        tax_form_line_id: null,
+        tax_form_copy: null,
+      },
+    ]);
+    expect(written).toMatchObject({
+      taxFormsCreated: 1,
+      taxFormLinesCreated: 2,
+      taxCategoriesSet: 1,
+    });
+  });
+
+  it("adds none of the file's tax lines to a category that has one", async () => {
+    const db = fakeDb({
+      categories: [categoryRow({ tax_form_id: "form-mine" })],
+    });
+    const { manager } = managerFor(db);
+
+    await writeCategoryAttributes(
+      manager,
+      USER,
+      attributeSet([attributes()]),
+      ids([["Automobile:Parking", "cat-1"]]),
+    );
+
+    expect(db.links).toEqual([]);
+    expect(db.categories[0].tax_form_id).toBe("form-mine");
   });
 
   it("writes a Money category that maps onto the same Monize category once, the lowest handle first", async () => {
@@ -752,7 +902,7 @@ describe("writeCategoryAttributes", () => {
       manager,
       USER,
       attributeSet([
-        attributes({ tax: null, taxTreatment: null, taxInclude: false }),
+        attributes({ taxLines: [], taxTreatment: null, taxInclude: false }),
       ]),
       ids([["Automobile:Parking", "cat-1"]]),
     );
