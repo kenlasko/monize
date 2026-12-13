@@ -13,7 +13,14 @@ describe("McpCategoriesTools", () => {
       getLlmCategories: jest.fn(),
     };
 
-    tool = new McpCategoriesTools(categoriesService as any);
+    tool = new McpCategoriesTools(
+      categoriesService as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
 
     server = {
       registerTool: jest.fn((name, _opts, handler) => {
@@ -25,8 +32,11 @@ describe("McpCategoriesTools", () => {
     tool.register(server as any);
   });
 
-  it("should register 1 tool", () => {
-    expect(server.registerTool).toHaveBeenCalledTimes(1);
+  it("registers list_categories and manage_categories", () => {
+    expect(server.registerTool.mock.calls.map(([name]) => name)).toEqual([
+      "list_categories",
+      "manage_categories",
+    ]);
   });
 
   describe("list_categories", () => {

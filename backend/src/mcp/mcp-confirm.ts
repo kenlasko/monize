@@ -163,17 +163,27 @@ function deletesRecords(typeOrOperation: string): boolean {
  * row of a `batch_actions` envelope.
  */
 function recategorizesRows(card: unknown): boolean {
-  const { applyCategoryToTransactions, rows } = (card ?? {}) as {
-    applyCategoryToTransactions?: unknown;
-    rows?: unknown;
-  };
-  if (applyCategoryToTransactions !== undefined) return true;
+  return carriesOnCardOrRow(card, "applyCategoryToTransactions");
+}
+
+/**
+ * Whether a category card rewrites its subcategories too: an edit carrying
+ * `applyTaxToDescendants` copies its tax settings to every descendant the
+ * treatment fits, so it needs a human answer as a backfill does. Read on the
+ * card and on each row of a `batch_actions` envelope.
+ */
+function rewritesDescendants(card: unknown): boolean {
+  return carriesOnCardOrRow(card, "applyTaxToDescendants");
+}
+
+/** Whether the card, or any row of its `rows`, carries `field`. */
+function carriesOnCardOrRow(card: unknown, field: string): boolean {
+  const value = (card ?? {}) as Record<string, unknown>;
+  if (value[field] !== undefined) return true;
   return (
-    Array.isArray(rows) &&
-    rows.some(
-      (row) =>
-        (row as { applyCategoryToTransactions?: unknown } | null)
-          ?.applyCategoryToTransactions !== undefined,
+    Array.isArray(value.rows) &&
+    value.rows.some(
+      (row) => (row as Record<string, unknown> | null)?.[field] !== undefined,
     )
   );
 }
@@ -187,7 +197,8 @@ function actionType(action: unknown): string | undefined {
  * Whether a round may write only on a human's answer: more than one action
  * card, a deletion (any `delete_*` action, so a new one is covered without a
  * list edit, or a payee merge: `deletesRecords`), or a card that writes many
- * rows (a bulk type, or a payee edit carrying a backfill: `recategorizesRows`).
+ * rows (a bulk type, a payee edit carrying a backfill: `recategorizesRows`, or
+ * a category edit copying its tax settings down: `rewritesDescendants`).
  *
  * Fails closed: an action that is missing, has no string `type` or has a type
  * this server does not know is not a single create or edit, so it needs an
@@ -204,6 +215,7 @@ export function needsHumanAnswer(items: readonly ConfirmItem[]): boolean {
         !SINGLE_ACTION_TYPES.has(type) ||
         deletesRecords(type) ||
         recategorizesRows(card) ||
+        rewritesDescendants(card) ||
         (BULK_ACTION_TYPES.has(type as AiActionType) &&
           !isOneRowNonDeleteCard(card))
       );

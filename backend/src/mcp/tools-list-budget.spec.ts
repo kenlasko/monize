@@ -152,6 +152,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   compare_periods: 1900,
   manage_transactions: 7031,
   list_categories: 1200,
+  manage_categories: 3790,
   list_payees: 2010,
   manage_payees: 3582,
   generate_report: 3172,
@@ -259,7 +260,16 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // lines, on the shared manage_* envelope). Total 71,729 -> 74,666 = exactly the
 // tool's measured bytes (74,648 measured, the 18-byte margin kept); no existing
 // cap moved. Pending the owner's review on the PR.
-const TOTAL_BYTE_BUDGET = 74_666;
+//
+// Added by the measured bytes, as for manage_tax_forms (issue #3015, the owner
+// asked for one tool that performs every category function: tax form lines,
+// category group, Mark as, abbreviation): `manage_categories` (3,784 bytes:
+// create, update or delete categories by name with every setting the
+// Categories page has, the tax form lines added and removed by name, on the
+// shared manage_* envelope; no enum is restated in prose). Total 74,666 ->
+// 78,450 = exactly the tool's measured bytes (78,432 measured, the 18-byte
+// margin kept); no existing cap moved. Pending the owner's review on the PR.
+const TOTAL_BYTE_BUDGET = 78_450;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**
@@ -274,6 +284,7 @@ const EXPECTED_TOOL_ORDER = [
   "compare_periods",
   "manage_transactions",
   "list_categories",
+  "manage_categories",
   "list_payees",
   "manage_payees",
   "generate_report",
