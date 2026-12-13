@@ -32,6 +32,9 @@ import {
   taxLineLabel,
 } from "./tax-form-tool.types";
 
+/** The longest form or line name the REST DTOs accept. */
+const TAX_FORM_NAME_MAX = 255;
+
 /** Most forms one `list` answer carries; `truncated` says when there were more. */
 export const LLM_TAX_FORMS_MAX = 100;
 
@@ -426,7 +429,9 @@ export class TaxFormToolPrepService {
     userId: string,
     raw: string,
   ): Promise<TaxForm> {
-    const name = raw.trim();
+    // Matched as names are stored (markup stripped), so a name created from
+    // this same text is found by it.
+    const name = clean(raw);
     const form = name ? await this.findForm(m, userId, name) : null;
     if (form) return form;
     const all = (
@@ -462,7 +467,8 @@ export class TaxFormToolPrepService {
     lines: TaxFormLine[],
     raw: string,
   ): TaxFormLine {
-    const text = raw.trim().toLowerCase();
+    const typed = clean(raw);
+    const text = typed.toLowerCase();
     const label = (l: TaxFormLine) => taxLineLabel(l.lineNumber, l.name);
     const matches = text
       ? lines.filter(
@@ -480,17 +486,17 @@ export class TaxFormToolPrepService {
       throw new BadRequestException(
         tr(
           "errors.taxForms.lineAmbiguous",
-          `"${raw.trim()}" matches more than one line of ${form.name}: ${candidates}. Name the line as "number name".`,
-          { line: raw.trim(), form: form.name, candidates },
+          `"${typed}" matches more than one line of ${form.name}: ${candidates}. Name the line as "number name".`,
+          { line: typed, form: form.name, candidates },
         ),
       );
     }
-    const suggestion = didYouMean(raw.trim(), lines.map(label));
+    const suggestion = didYouMean(typed, lines.map(label));
     throw new NotFoundException(
       tr(
         "errors.taxForms.unknownLine",
-        `${form.name} has no line "${raw.trim()}".${suggestion}`,
-        { line: raw.trim(), form: form.name, suggestion },
+        `${form.name} has no line "${typed}".${suggestion}`,
+        { line: typed, form: form.name, suggestion },
       ),
     );
   }
@@ -515,6 +521,17 @@ export class TaxFormToolPrepService {
     if (!name) {
       throw new BadRequestException(
         tr("errors.taxForms.nameRequired", "A tax form or line needs a name."),
+      );
+    }
+    // The REST DTOs' cap: a longer name would be shown on a card that confirm
+    // then refuses (`line` itself may be longer, to hold "number name").
+    if (name.length > TAX_FORM_NAME_MAX) {
+      throw new BadRequestException(
+        tr(
+          "errors.taxForms.nameTooLong",
+          `A tax form or line name is at most ${TAX_FORM_NAME_MAX} characters.`,
+          { max: TAX_FORM_NAME_MAX },
+        ),
       );
     }
     return name;

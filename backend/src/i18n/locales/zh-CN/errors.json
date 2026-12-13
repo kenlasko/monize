@@ -411,7 +411,9 @@
     "noChange": "税表“{{ name }}”已是这些值：请提供不同的 newName、description 或 jurisdiction。",
     "lineNoChange": "行次“{{ line }}”已是这些值：请提供不同的 newName 或 lineNumber。",
     "repeatedInBatch": "此请求中的另一项已指明此税表或行次。",
-    "nameRequired": "税表或行次需要名称。"
+    "nameRequired": "税表或行次需要名称。",
+    "nameTooLong": "税表或行次名称最多 {{ max }} 个字符。",
+    "referencesChanged": "现在有 {{ count }} 个类别使用它，而不是确认时显示的 {{ expected }} 个；未删除任何内容。请重新请求以查看当前数量。"
   },
   "categoryGroups": {
     "notFound": "未找到分类分组 {{ id }}",

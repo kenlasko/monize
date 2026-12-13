@@ -411,7 +411,9 @@
     "noChange": "\"{{ name }}\" vergi formu zaten bu değerlere sahip: farklı bir newName, description veya jurisdiction verin.",
     "lineNoChange": "\"{{ line }}\" satırı zaten bu değerlere sahip: farklı bir newName veya lineNumber verin.",
     "repeatedInBatch": "Bu istekteki başka bir öğe zaten bu vergi formunu veya satırı belirtiyor.",
-    "nameRequired": "Bir vergi formunun veya satırın adı olmalıdır."
+    "nameRequired": "Bir vergi formunun veya satırın adı olmalıdır.",
+    "nameTooLong": "Bir vergi formunun veya satırın adı en fazla {{ max }} karakterdir.",
+    "referencesChanged": "Bunu artık onayda gösterilen {{ expected }} değil, {{ count }} kategori kullanıyor; hiçbir şey silinmedi. Güncel sayıyı görmek için yeniden isteyin."
   },
   "categoryGroups": {
     "notFound": "{{ id }} numaralı kategori grubu bulunamadı",

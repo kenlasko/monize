@@ -411,7 +411,9 @@
     "noChange": "[XX-The tax form \"{{ name }}\" already has these values: give a newName, description or jurisdiction that differs.-XX]",
     "lineNoChange": "[XX-The line \"{{ line }}\" already has these values: give a newName or lineNumber that differs.-XX]",
     "repeatedInBatch": "[XX-Another item in this request already names this tax form or line.-XX]",
-    "nameRequired": "[XX-A tax form or line needs a name.-XX]"
+    "nameRequired": "[XX-A tax form or line needs a name.-XX]",
+    "nameTooLong": "[XX-A tax form or line name is at most {{ max }} characters.-XX]",
+    "referencesChanged": "[XX-{{ count }} categories use this now, not the {{ expected }} the confirmation showed; nothing was deleted. Ask again to see the current count.-XX]"
   },
   "categoryGroups": {
     "notFound": "[XX-Category group {{ id }} not found-XX]",

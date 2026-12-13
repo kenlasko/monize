@@ -341,6 +341,29 @@ describe("McpTaxFormsTools", () => {
       expect(result.structuredContent.ids).toEqual(["l1", "l2"]);
     });
 
+    it("reports a card refused at commit by its item index, keeping the cards written", async () => {
+      server.server.getClientCapabilities.mockReturnValue({
+        elicitation: { form: {} },
+      });
+      aiActions.commitApproved
+        .mockResolvedValueOnce({ type: "create_tax_form_line", id: "l1" })
+        .mockRejectedValueOnce(
+          new NotFoundException("Tax form line l2 not found"),
+        )
+        .mockResolvedValueOnce({ type: "create_tax_form_line", id: "l3" });
+      const result = await call({
+        operation: "create",
+        items: ["A", "B", "C"].map((line) => ({ form: "T1", line })),
+      });
+      expect(aiActions.commitApproved).toHaveBeenCalledTimes(3);
+      expect(limiter.record).toHaveBeenCalledTimes(2);
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent.ids).toEqual(["l1", "l3"]);
+      expect(result.structuredContent.skipped).toEqual([
+        { index: 1, reason: "Tax form line l2 not found" },
+      ]);
+    });
+
     it("refuses a batch where nothing could be prepared", async () => {
       prep.prepareMany.mockResolvedValue({
         okPreviews: [],

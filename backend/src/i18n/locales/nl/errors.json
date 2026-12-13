@@ -411,7 +411,9 @@
     "noChange": "Het belastingformulier \"{{ name }}\" heeft deze waarden al: geef een andere newName, description of jurisdiction.",
     "lineNoChange": "De regel \"{{ line }}\" heeft deze waarden al: geef een andere newName of lineNumber.",
     "repeatedInBatch": "Een ander item in dit verzoek noemt dit belastingformulier of deze regel al.",
-    "nameRequired": "Een belastingformulier of regel heeft een naam nodig."
+    "nameRequired": "Een belastingformulier of regel heeft een naam nodig.",
+    "nameTooLong": "De naam van een belastingformulier of regel is hoogstens {{ max }} tekens.",
+    "referencesChanged": "Nu gebruiken {{ count }} categorieën dit, niet de {{ expected }} die de bevestiging toonde; er is niets verwijderd. Vraag het opnieuw om het huidige aantal te zien."
   },
   "categoryGroups": {
     "notFound": "Categoriegroep {{ id }} niet gevonden",

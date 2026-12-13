@@ -411,7 +411,9 @@
     "noChange": "O formulário fiscal \"{{ name }}\" já tem estes valores: indique um newName, uma description ou uma jurisdiction diferentes.",
     "lineNoChange": "A linha \"{{ line }}\" já tem estes valores: indique um newName ou um lineNumber diferente.",
     "repeatedInBatch": "Outro item deste pedido já indica este formulário fiscal ou esta linha.",
-    "nameRequired": "Um formulário fiscal ou uma linha precisa de um nome."
+    "nameRequired": "Um formulário fiscal ou uma linha precisa de um nome.",
+    "nameTooLong": "O nome de um formulário fiscal ou de uma linha tem no máximo {{ max }} caracteres.",
+    "referencesChanged": "Agora {{ count }} categorias usam isto, não as {{ expected }} que a confirmação mostrou; nada foi eliminado. Peça novamente para ver o número atual."
   },
   "categoryGroups": {
     "notFound": "Grupo de categorias {{ id }} não encontrado",

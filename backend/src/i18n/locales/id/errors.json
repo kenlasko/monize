@@ -411,7 +411,9 @@
     "noChange": "Formulir pajak \"{{ name }}\" sudah memiliki nilai ini: berikan newName, description, atau jurisdiction yang berbeda.",
     "lineNoChange": "Baris \"{{ line }}\" sudah memiliki nilai ini: berikan newName atau lineNumber yang berbeda.",
     "repeatedInBatch": "Item lain dalam permintaan ini sudah menyebut formulir pajak atau baris ini.",
-    "nameRequired": "Formulir pajak atau baris memerlukan nama."
+    "nameRequired": "Formulir pajak atau baris memerlukan nama.",
+    "nameTooLong": "Nama formulir pajak atau baris paling banyak {{ max }} karakter.",
+    "referencesChanged": "Sekarang {{ count }} kategori menggunakannya, bukan {{ expected }} seperti yang ditampilkan konfirmasi; tidak ada yang dihapus. Minta lagi untuk melihat jumlah saat ini."
   },
   "categoryGroups": {
     "notFound": "Grup kategori {{ id }} tidak ditemukan",

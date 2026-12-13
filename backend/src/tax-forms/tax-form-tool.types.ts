@@ -109,8 +109,8 @@ export function taxLineLabel(lineNumber: string | null, name: string): string {
 /**
  * What a card commits for a preview, without the envelope: the single card's
  * descriptor is this plus `type`, and a `batch_actions` row is this as it is.
- * A deletion clears references only when the preview counted some, so a form
- * or line a category started naming after the card was built is refused.
+ * A deletion signs the categories the preview counted, so one that more
+ * categories name by confirm is refused rather than clearing them unseen.
  */
 export function taxFormCommitRow(preview: TaxFormPreview): BatchTaxFormRow {
   switch (preview.type) {
@@ -135,7 +135,7 @@ export function taxFormCommitRow(preview: TaxFormPreview): BatchTaxFormRow {
     case "delete_tax_form":
       return {
         taxFormId: preview.taxFormId,
-        clearReferences: preview.categoryCount > 0,
+        expectedCategoryCount: preview.categoryCount,
       };
     case "create_tax_form_line":
       return {
@@ -156,7 +156,7 @@ export function taxFormCommitRow(preview: TaxFormPreview): BatchTaxFormRow {
       return {
         taxFormId: preview.taxFormId,
         lineId: preview.lineId,
-        clearReferences: preview.categoryCount > 0,
+        expectedCategoryCount: preview.categoryCount,
       };
   }
 }

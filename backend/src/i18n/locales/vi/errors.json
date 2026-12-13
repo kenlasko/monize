@@ -411,7 +411,9 @@
     "noChange": "Biểu mẫu thuế \"{{ name }}\" đã có các giá trị này: hãy cung cấp newName, description hoặc jurisdiction khác.",
     "lineNoChange": "Dòng \"{{ line }}\" đã có các giá trị này: hãy cung cấp newName hoặc lineNumber khác.",
     "repeatedInBatch": "Một mục khác trong yêu cầu này đã nêu biểu mẫu thuế hoặc dòng này.",
-    "nameRequired": "Biểu mẫu thuế hoặc dòng cần có tên."
+    "nameRequired": "Biểu mẫu thuế hoặc dòng cần có tên.",
+    "nameTooLong": "Tên biểu mẫu thuế hoặc dòng tối đa {{ max }} ký tự.",
+    "referencesChanged": "Hiện có {{ count }} danh mục dùng mục này, không phải {{ expected }} như xác nhận đã hiển thị; chưa có gì bị xóa. Hãy yêu cầu lại để xem số hiện tại."
   },
   "categoryGroups": {
     "notFound": "Không tìm thấy nhóm danh mục {{ id }}",

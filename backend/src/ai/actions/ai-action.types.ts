@@ -450,14 +450,14 @@ export interface UpdateTaxFormDescriptor extends BaseDescriptor {
 }
 
 /**
- * Delete a tax form and its lines. `clearReferences` is true only when the card
- * counted categories naming the form; a form the card showed unused that a
- * category names by confirm is refused (409), nothing deleted.
+ * Delete a tax form and its lines. `expectedCategoryCount` is how many
+ * categories the card showed losing the form: confirm clears at most that many
+ * and refuses (409), deleting nothing, when more name it by then.
  */
 export interface DeleteTaxFormDescriptor extends BaseDescriptor {
   type: "delete_tax_form";
   taxFormId: string;
-  clearReferences: boolean;
+  expectedCategoryCount: number;
 }
 
 /** Add a line to a tax form; confirm refuses a number and name the form has. */
@@ -477,12 +477,12 @@ export interface UpdateTaxFormLineDescriptor extends BaseDescriptor {
   lineNumber?: string | null;
 }
 
-/** Delete a line, clearing it from categories only when the card counted them. */
+/** Delete a line, clearing it from at most the categories the card counted. */
 export interface DeleteTaxFormLineDescriptor extends BaseDescriptor {
   type: "delete_tax_form_line";
   taxFormId: string;
   lineId: string;
-  clearReferences: boolean;
+  expectedCategoryCount: number;
 }
 
 export interface CreateSecurityDescriptor extends BaseDescriptor {

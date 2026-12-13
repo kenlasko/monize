@@ -15,6 +15,7 @@ import {
   taxFormLineConflict,
   taxFormNameConflict,
   taxFormNotFound,
+  taxFormReferencesChanged,
 } from "./tax-form-errors";
 import { compareTaxFormLines } from "./tax-line-order";
 
@@ -222,6 +223,11 @@ export class TaxFormsService {
     userId: string,
     id: string,
     clearReferences = false,
+    /**
+     * The categories a confirmation card showed losing the reference: a
+     * deletion that would clear more is refused before anything is deleted.
+     */
+    expectedCategories?: number,
   ): Promise<{ categoriesCleared: number }> {
     return withScopedDb(this.dataSource, async (m) => {
       const repo = m.getRepository(TaxForm);
@@ -239,6 +245,12 @@ export class TaxFormsService {
       const categoriesCleared = Number(row?.n ?? 0);
       if (categoriesCleared > 0 && !clearReferences) {
         throw taxFormInUse(categoriesCleared);
+      }
+      if (
+        expectedCategories !== undefined &&
+        categoriesCleared > expectedCategories
+      ) {
+        throw taxFormReferencesChanged(categoriesCleared, expectedCategories);
       }
       await repo.delete({ id, userId });
       return { categoriesCleared };

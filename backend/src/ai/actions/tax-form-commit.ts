@@ -74,7 +74,12 @@ export async function commitTaxFormRow(
     }
     case "delete_tax_form": {
       const r = row as BatchTaxFormRow<DeleteTaxFormDescriptor>;
-      await taxForms.remove(userId, r.taxFormId, r.clearReferences === true);
+      await taxForms.remove(
+        userId,
+        r.taxFormId,
+        r.expectedCategoryCount > 0,
+        r.expectedCategoryCount,
+      );
       return r.taxFormId;
     }
     case "create_tax_form_line": {
@@ -99,7 +104,8 @@ export async function commitTaxFormRow(
         userId,
         r.taxFormId,
         r.lineId,
-        r.clearReferences === true,
+        r.expectedCategoryCount > 0,
+        r.expectedCategoryCount,
       );
       return r.lineId;
     }

@@ -411,7 +411,9 @@
     "noChange": "税務フォーム「{{ name }}」はすでにこれらの値です。異なる newName、description、または jurisdiction を指定してください。",
     "lineNoChange": "行「{{ line }}」はすでにこれらの値です。異なる newName または lineNumber を指定してください。",
     "repeatedInBatch": "このリクエストの別の項目がすでにこの税務フォームまたは行を指定しています。",
-    "nameRequired": "税務フォームまたは行には名前が必要です。"
+    "nameRequired": "税務フォームまたは行には名前が必要です。",
+    "nameTooLong": "税務フォームまたは行の名前は最大 {{ max }} 文字です。",
+    "referencesChanged": "現在 {{ count }} 件のカテゴリがこれを使用しており、確認で表示された {{ expected }} 件ではありません。何も削除されていません。現在の件数を確認するには、もう一度依頼してください。"
   },
   "categoryGroups": {
     "notFound": "カテゴリグループ{{ id }}が見つかりません",

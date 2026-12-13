@@ -411,7 +411,9 @@
     "noChange": "Formularz podatkowy „{{ name }}” ma już te wartości: podaj inną wartość newName, description lub jurisdiction.",
     "lineNoChange": "Pozycja „{{ line }}” ma już te wartości: podaj inną wartość newName lub lineNumber.",
     "repeatedInBatch": "Inny element tego żądania wskazuje już ten formularz podatkowy lub tę pozycję.",
-    "nameRequired": "Formularz podatkowy lub pozycja musi mieć nazwę."
+    "nameRequired": "Formularz podatkowy lub pozycja musi mieć nazwę.",
+    "nameTooLong": "Nazwa formularza podatkowego lub pozycji ma najwyżej {{ max }} znaków.",
+    "referencesChanged": "Teraz używa tego {{ count }} kategorii, a nie {{ expected }}, jak pokazało potwierdzenie; nic nie usunięto. Poproś ponownie, aby zobaczyć aktualną liczbę."
   },
   "categoryGroups": {
     "notFound": "Nie znaleziono grupy kategorii {{ id }}",

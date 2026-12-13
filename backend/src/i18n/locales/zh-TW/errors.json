@@ -411,7 +411,9 @@
     "noChange": "稅表「{{ name }}」已是這些值：請提供不同的 newName、description 或 jurisdiction。",
     "lineNoChange": "欄位「{{ line }}」已是這些值：請提供不同的 newName 或 lineNumber。",
     "repeatedInBatch": "此請求中的另一項已指明此稅表或欄位。",
-    "nameRequired": "稅表或欄位需要名稱。"
+    "nameRequired": "稅表或欄位需要名稱。",
+    "nameTooLong": "稅表或欄位名稱最多 {{ max }} 個字元。",
+    "referencesChanged": "現在有 {{ count }} 個類別使用它，而非確認時顯示的 {{ expected }} 個；未刪除任何內容。請重新要求以查看目前數量。"
   },
   "categoryGroups": {
     "notFound": "找不到類別群組 {{ id }}",

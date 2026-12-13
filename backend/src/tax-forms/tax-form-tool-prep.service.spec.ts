@@ -216,6 +216,24 @@ describe("TaxFormToolPrepService", () => {
       });
     });
 
+    it("refuses a new line name longer than the REST DTO accepts", async () => {
+      await expect(
+        service.prepareOne(userId, "create", {
+          form: "T1 General",
+          line: "x".repeat(256),
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("finds a line typed with the markup its stored name was stripped of", async () => {
+      await expect(
+        service.prepareOne(userId, "delete", {
+          form: "<T1> General",
+          line: "<Donations>",
+        }),
+      ).resolves.toMatchObject({ lineId: "line-don" });
+    });
+
     it("refuses a line the form already has", async () => {
       await expect(
         service.prepareOne(userId, "create", {
@@ -330,8 +348,8 @@ describe("TaxFormToolPrepService", () => {
       ]);
       expect(result.okIndex).toEqual([0, 3]);
       expect(result.okRows).toEqual([
-        { taxFormId: "form-t1", lineId: "line-don", clearReferences: true },
-        { taxFormId: "form-t1", lineId: "line-med", clearReferences: true },
+        { taxFormId: "form-t1", lineId: "line-don", expectedCategoryCount: 2 },
+        { taxFormId: "form-t1", lineId: "line-med", expectedCategoryCount: 2 },
       ]);
       expect(result.skipped.map((s) => s.index)).toEqual([1, 2]);
       expect(result.previewRows.map((r) => r.status)).toEqual([

@@ -143,7 +143,7 @@ describe("ToolExecutorService manage_tax_forms", () => {
     expect(result.pendingAction?.type).toBe("delete_tax_form");
     expect(result.pendingAction?.descriptor).toMatchObject({
       taxFormId: FORM,
-      clearReferences: true,
+      expectedCategoryCount: 3,
     });
     expect(result.summary).toBe(
       'Prepared to delete the tax form "T1"; 3 categories lose it. Awaiting user confirmation.',

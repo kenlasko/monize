@@ -136,7 +136,7 @@ describe("AiActionsService tax form actions", () => {
     });
   });
 
-  it("deletes an unused form without clearing references, so a category named since refuses it", async () => {
+  it("deletes an unused form without clearing references, so a category that names it by confirm refuses it", async () => {
     const card = builder.buildTaxFormAction(USER, {
       type: "delete_tax_form",
       taxFormId: FORM,
@@ -150,10 +150,10 @@ describe("AiActionsService tax form actions", () => {
       taxFormCategoryCount: 0,
     });
     await confirm(card.descriptor);
-    expect(forms.remove).toHaveBeenCalledWith(USER, FORM, false);
+    expect(forms.remove).toHaveBeenCalledWith(USER, FORM, false, 0);
   });
 
-  it("clears references on a form the card showed in use", async () => {
+  it("clears at most the references the card showed on a form in use", async () => {
     const card = builder.buildTaxFormAction(USER, {
       type: "delete_tax_form",
       taxFormId: FORM,
@@ -162,7 +162,7 @@ describe("AiActionsService tax form actions", () => {
       categoryCount: 2,
     });
     await confirm(card.descriptor);
-    expect(forms.remove).toHaveBeenCalledWith(USER, FORM, true);
+    expect(forms.remove).toHaveBeenCalledWith(USER, FORM, true, 2);
   });
 
   it("adds, edits and deletes a line of the form the card names", async () => {
@@ -214,7 +214,7 @@ describe("AiActionsService tax form actions", () => {
       categoryCount: 1,
     });
     const result = await confirm(remove.descriptor);
-    expect(lines.remove).toHaveBeenCalledWith(USER, FORM, LINE, true);
+    expect(lines.remove).toHaveBeenCalledWith(USER, FORM, LINE, true, 1);
     expect(result).toEqual({ type: "delete_tax_form_line", id: LINE });
   });
 
@@ -278,6 +278,6 @@ describe("AiActionsService tax form actions", () => {
       categoryCount: 0,
     });
     await service.commitApproved(USER, card.descriptor);
-    expect(lines.remove).toHaveBeenCalledWith(USER, FORM, LINE, false);
+    expect(lines.remove).toHaveBeenCalledWith(USER, FORM, LINE, false, 0);
   });
 });
