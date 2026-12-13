@@ -428,7 +428,7 @@ describe('CategoryForm automatic sign', () => {
     const taxLine = (taxFormId: string, taxFormLineId: string | null = null, taxFormCopy: string | null = null) =>
       ({ taxFormId, taxFormLineId, taxFormCopy });
     const addTaxLine = async () => {
-      await act(async () => { fireEvent.click(screen.getByText('Add a tax form line')); });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add a tax form line' })); });
     };
 
     beforeEach(() => {
@@ -469,7 +469,7 @@ describe('CategoryForm automatic sign', () => {
       expect(include).toHaveAttribute('aria-checked', 'false');
       expect(treatment).toBeDisabled();
       expect(screen.getByLabelText('Form copy')).toBeDisabled();
-      expect(screen.getByText('Add a tax form line')).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Add a tax form line' })).toBeDisabled();
       await act(async () => { fireEvent.click(submitButton()); });
       expect(lastSubmit(onSubmit)).toMatchObject({
         taxInclude: false, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50,

@@ -23,6 +23,7 @@ import {
   type CategoryFormData,
 } from "./categoryFormSchema";
 import { CategoryTaxLineFields } from "./CategoryTaxLineFields";
+import { AddLineFooterButton } from "@/components/transactions/SplitLineButtons";
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const logger = createLogger("CategoryTaxFields");
@@ -227,14 +228,11 @@ export function CategoryTaxFields({
             </p>
           )}
           {fields.length < MAX_CATEGORY_TAX_LINES && (
-            <button
-              type="button"
+            <AddLineFooterButton
               onClick={() => append(emptyTaxLine())}
               disabled={disabled}
-              className="rounded text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400 dark:hover:text-blue-300"
-            >
-              {t("taxLineAdd")}
-            </button>
+              label={t("taxLineAdd")}
+            />
           )}
         </fieldset>
       </div>
