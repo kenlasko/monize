@@ -66,7 +66,13 @@ export type AiActionType =
   | "run_transaction_rule"
   | "create_tag"
   | "update_tag"
-  | "delete_tag";
+  | "delete_tag"
+  | "create_tax_form"
+  | "update_tax_form"
+  | "delete_tax_form"
+  | "create_tax_form_line"
+  | "update_tax_form_line"
+  | "delete_tax_form_line";
 
 export const AI_ACTION_TYPES: AiActionType[] = [
   "create_transaction",
@@ -96,6 +102,12 @@ export const AI_ACTION_TYPES: AiActionType[] = [
   "create_tag",
   "update_tag",
   "delete_tag",
+  "create_tax_form",
+  "update_tax_form",
+  "delete_tax_form",
+  "create_tax_form_line",
+  "update_tax_form_line",
+  "delete_tax_form_line",
 ];
 
 /**
@@ -411,6 +423,66 @@ export interface UpdateTagDescriptor extends BaseDescriptor {
 export interface DeleteTagDescriptor extends BaseDescriptor {
   type: "delete_tag";
   tagId: string;
+}
+
+/**
+ * Create a tax form (`manage_tax_forms`), with the lines it is created with, in
+ * one transaction; confirm refuses a name the user already has.
+ */
+export interface CreateTaxFormDescriptor extends BaseDescriptor {
+  type: "create_tax_form";
+  name: string;
+  description: string | null;
+  jurisdiction: string | null;
+  lines: { name: string; lineNumber: string | null }[];
+}
+
+/**
+ * Edit a tax form. Only the fields the edit changes are present: an absent
+ * field is left as it is, a null description or jurisdiction clears it.
+ */
+export interface UpdateTaxFormDescriptor extends BaseDescriptor {
+  type: "update_tax_form";
+  taxFormId: string;
+  name?: string;
+  description?: string | null;
+  jurisdiction?: string | null;
+}
+
+/**
+ * Delete a tax form and its lines. `clearReferences` is true only when the card
+ * counted categories naming the form; a form the card showed unused that a
+ * category names by confirm is refused (409), nothing deleted.
+ */
+export interface DeleteTaxFormDescriptor extends BaseDescriptor {
+  type: "delete_tax_form";
+  taxFormId: string;
+  clearReferences: boolean;
+}
+
+/** Add a line to a tax form; confirm refuses a number and name the form has. */
+export interface CreateTaxFormLineDescriptor extends BaseDescriptor {
+  type: "create_tax_form_line";
+  taxFormId: string;
+  name: string;
+  lineNumber: string | null;
+}
+
+/** Edit a line: only what changes is present; a null number clears it. */
+export interface UpdateTaxFormLineDescriptor extends BaseDescriptor {
+  type: "update_tax_form_line";
+  taxFormId: string;
+  lineId: string;
+  name?: string;
+  lineNumber?: string | null;
+}
+
+/** Delete a line, clearing it from categories only when the card counted them. */
+export interface DeleteTaxFormLineDescriptor extends BaseDescriptor {
+  type: "delete_tax_form_line";
+  taxFormId: string;
+  lineId: string;
+  clearReferences: boolean;
 }
 
 export interface CreateSecurityDescriptor extends BaseDescriptor {
@@ -914,6 +986,25 @@ export type BatchUpdateTagRow = Omit<UpdateTagDescriptor, keyof BaseDescriptor>;
 /** One tag deletion inside a `batch_actions` envelope (operation `delete_tag`). */
 export type BatchDeleteTagRow = Omit<DeleteTagDescriptor, keyof BaseDescriptor>;
 
+/** The tax form descriptors (`manage_tax_forms`), one card each. */
+export type TaxFormDescriptor =
+  | CreateTaxFormDescriptor
+  | UpdateTaxFormDescriptor
+  | DeleteTaxFormDescriptor
+  | CreateTaxFormLineDescriptor
+  | UpdateTaxFormLineDescriptor
+  | DeleteTaxFormLineDescriptor;
+
+/** A tax form action type: a descriptor's `type` and a batch's `operation`. */
+export type TaxFormActionType = TaxFormDescriptor["type"];
+
+/**
+ * One tax form or line write inside a `batch_actions` envelope: its
+ * descriptor without the envelope, per member (`TaxFormDescriptor` distributes).
+ */
+export type BatchTaxFormRow<D extends TaxFormDescriptor = TaxFormDescriptor> =
+  D extends unknown ? Omit<D, keyof BaseDescriptor> : never;
+
 /** One resolved new security inside a `batch_actions` envelope (operation `create_security`). */
 export interface BatchCreateSecurityRow {
   symbol: string;
@@ -968,7 +1059,8 @@ export type BatchActionRow =
   | BatchDeleteSecurityRow
   | BatchCreateTagRow
   | BatchUpdateTagRow
-  | BatchDeleteTagRow;
+  | BatchDeleteTagRow
+  | BatchTaxFormRow;
 
 /**
  * Generic homogeneous bulk envelope executed as one unit. `operation` selects
@@ -996,7 +1088,8 @@ export interface BatchActionsDescriptor extends BaseDescriptor {
     | "delete_security"
     | "create_tag"
     | "update_tag"
-    | "delete_tag";
+    | "delete_tag"
+    | TaxFormActionType;
   /** Order is load-bearing: covered by the signature and preserved on confirm. */
   rows: BatchActionRow[];
 }
@@ -1093,7 +1186,8 @@ export type AiActionDescriptor =
   | RunTransactionRuleDescriptor
   | CreateTagDescriptor
   | UpdateTagDescriptor
-  | DeleteTagDescriptor;
+  | DeleteTagDescriptor
+  | TaxFormDescriptor;
 
 /**
  * Display-only preview of one category-split line on a split create/update card.
@@ -1198,6 +1292,29 @@ export interface AiActionRulePreview extends AiActionRuleState {
  * What a payee alias edit, backfill or merge card shows (display only; the
  * descriptor carries the ids). Shared by the single card and a bulk row.
  */
+/**
+ * Tax form display fields (`manage_tax_forms` cards and batch rows). `name` is
+ * the form's or the line's name after the action and `previousName` its name
+ * now when the edit renames it. A field the action leaves alone is absent.
+ */
+export interface TaxFormPreviewFields {
+  /** A line action: the form the line belongs to. */
+  taxFormName?: string;
+  /** A line's number after the action (null: none); absent on an edit that keeps it. */
+  taxLineNumber?: string | null;
+  /** update_tax_form_line: the number the line has now, when the edit changes it. */
+  previousTaxLineNumber?: string | null;
+  /** The form's description and jurisdiction the action sets (null clears). */
+  taxFormDescription?: string | null;
+  taxFormJurisdiction?: string | null;
+  /** create_tax_form: the lines created with the form, as "number name". */
+  taxFormLines?: string[];
+  /** delete_tax_form: the lines deleted with the form. */
+  taxFormLineCount?: number;
+  /** A deletion: the categories that lose the form or line (and keep everything else). */
+  taxFormCategoryCount?: number;
+}
+
 export interface PayeeEditPreviewFields {
   /** update_payee: alias texts added, as stored. */
   addAliases?: string[];
@@ -1220,7 +1337,7 @@ export interface PayeeEditPreviewFields {
 }
 
 export interface AiActionPreview
-  extends ForeignEntryFields, PayeeEditPreviewFields {
+  extends ForeignEntryFields, PayeeEditPreviewFields, TaxFormPreviewFields {
   /**
    * delete_cash_leg_splits: the split lines the un-split removes; a transfer
    * line names the account whose leg goes with it.
@@ -1364,7 +1481,7 @@ export interface AiActionPreview
  * rows are NOT part of the signed descriptor; only `status: "ok"` rows are.
  */
 export interface AiActionPreviewRow
-  extends ForeignEntryFields, PayeeEditPreviewFields {
+  extends ForeignEntryFields, PayeeEditPreviewFields, TaxFormPreviewFields {
   status: "ok" | "error";
   /** Human-readable reason the row was dropped, when status is "error". */
   error?: string;

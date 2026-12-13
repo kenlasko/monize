@@ -15,6 +15,7 @@ import { McpBondSeriesTools } from "../tools/bond-series.tool";
 import { McpWarrantiesTools } from "../tools/warranties.tool";
 import { McpHelpTools } from "../tools/help.tool";
 import { McpTagsTools } from "../tools/tags.tool";
+import { McpTaxFormsTools } from "../tools/tax-forms.tool";
 
 /**
  * Test helper: capture every tool's `registerTool` config without booting Nest.
@@ -99,6 +100,13 @@ export function collectToolConfigs(): CapturedToolConfig[] {
     new McpHelpTools({} as any) as unknown as ToolProvider,
     new McpTagsTools(
       {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    ) as unknown as ToolProvider,
+    new McpTaxFormsTools(
       {} as any,
       {} as any,
       {} as any,

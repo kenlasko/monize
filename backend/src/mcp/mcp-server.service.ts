@@ -22,6 +22,7 @@ import { McpBondSeriesTools } from "./tools/bond-series.tool";
 import { McpWarrantiesTools } from "./tools/warranties.tool";
 import { McpHelpTools } from "./tools/help.tool";
 import { McpTagsTools } from "./tools/tags.tool";
+import { McpTaxFormsTools } from "./tools/tax-forms.tool";
 import { McpAccountListResource } from "./resources/account-list.resource";
 import { McpCategoryTreeResource } from "./resources/category-tree.resource";
 import { McpRecentTransactionsResource } from "./resources/recent-transactions.resource";
@@ -76,6 +77,7 @@ export class McpServerService {
     private readonly transactionLookupPrompt: McpTransactionLookupPrompt,
     private readonly spendingAnalysisPrompt: McpSpendingAnalysisPrompt,
     private readonly tagsTools: McpTagsTools,
+    private readonly taxFormsTools: McpTaxFormsTools,
   ) {}
 
   /**
@@ -190,6 +192,7 @@ export class McpServerService {
     this.warrantiesTools.register(server);
     this.helpTools.register(server);
     this.tagsTools.register(server);
+    this.taxFormsTools.register(server);
     this.relayTools.register(server);
 
     this.accountListResource.register(server);

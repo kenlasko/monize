@@ -209,6 +209,42 @@ describe("tax forms and lines", () => {
       );
     });
 
+    it("creates the lines given with a form under it, in the form's transaction", async () => {
+      const saved = await forms.create(USER, { name: "Schedule A" }, [
+        { name: "Medical", lineNumber: "1" },
+        { name: "Gifts" },
+      ]);
+      expect(saved.id).toBe("f-new");
+      expect(lineRepo.save).toHaveBeenCalledTimes(2);
+      expect(lineRepo.save).toHaveBeenNthCalledWith(1, {
+        userId: USER,
+        taxFormId: "f-new",
+        name: "Medical",
+        lineNumber: "1",
+        externalRef: null,
+      });
+      expect(lineRepo.save).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ name: "Gifts", lineNumber: null }),
+      );
+    });
+
+    it("answers 409 for a line the unique index refuses, so the form rolls back with it", async () => {
+      lineRepo.save.mockRejectedValue(
+        uniqueViolation(TAX_FORM_LINE_UNIQUE_INDEX),
+      );
+      await expect(
+        forms.create(USER, { name: "Schedule A" }, [{ name: "Medical" }]),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("rethrows any other line save error", async () => {
+      lineRepo.save.mockRejectedValue(new Error("boom"));
+      await expect(
+        forms.create(USER, { name: "Schedule A" }, [{ name: "Medical" }]),
+      ).rejects.toThrow("boom");
+    });
+
     it("answers 409 for a duplicate name found by the pre-check", async () => {
       conflicting = form();
       await expect(

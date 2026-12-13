@@ -11,6 +11,11 @@ import {
   tagChangeDisplayFields,
   tagChangeWriteFields,
 } from "../../tags/tag-change.util";
+import {
+  TaxFormPreview,
+  taxFormCommitRow,
+  taxFormPreviewRow,
+} from "../../tax-forms/tax-form-tool.types";
 import { randomUUID } from "crypto";
 import {
   foreignEntryDisplayFields,
@@ -38,6 +43,7 @@ import {
   CreateTagDescriptor,
   UpdateTagDescriptor,
   DeleteTagDescriptor,
+  TaxFormDescriptor,
   CreateSecurityDescriptor,
   UpdateSecurityDescriptor,
   DeleteSecurityDescriptor,
@@ -564,6 +570,31 @@ export class AiActionBuilderService {
               icon: preview.icon,
             };
     const { status: _status, ...display } = tagPreviewRow(preview);
+    return {
+      actionId,
+      type: descriptor.type,
+      expiresAt,
+      descriptor,
+      signature: this.signingService.sign(descriptor),
+      preview: display,
+    };
+  }
+
+  /**
+   * One tax form or line card (`manage_tax_forms`). The descriptor is the
+   * preview's commit row (`taxFormCommitRow`, which a batch row is too) and
+   * the card shows the same preview through `taxFormPreviewRow`.
+   */
+  buildTaxFormAction(userId: string, preview: TaxFormPreview): PendingAiAction {
+    const { actionId, expiresAt } = this.newEnvelope();
+    const descriptor = {
+      ...taxFormCommitRow(preview),
+      type: preview.type,
+      userId,
+      actionId,
+      expiresAt,
+    } as TaxFormDescriptor;
+    const { status: _status, ...display } = taxFormPreviewRow(preview);
     return {
       actionId,
       type: descriptor.type,

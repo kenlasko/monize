@@ -45,6 +45,9 @@ import { UpdateSecurityDto } from "../../securities/dto/update-security.dto";
 import { TagsService } from "../../tags/tags.service";
 import { CreateTagDto } from "../../tags/dto/create-tag.dto";
 import { UpdateTagDto } from "../../tags/dto/update-tag.dto";
+import { TaxFormsService } from "../../tax-forms/tax-forms.service";
+import { TaxFormLinesService } from "../../tax-forms/tax-form-lines.service";
+import { commitTaxFormRow } from "./tax-form-commit";
 import { tr } from "../../i18n/translate";
 import { isPostCommitFailure } from "../../common/post-commit-failure";
 import { AiActionSigningService } from "./ai-action-signing.service";
@@ -96,6 +99,8 @@ import {
   BatchCreateTagRow,
   BatchUpdateTagRow,
   BatchDeleteTagRow,
+  BatchTaxFormRow,
+  TaxFormActionType,
 } from "./ai-action.types";
 import {
   updateTransactionCommitArgs,
@@ -167,6 +172,8 @@ export class AiActionsService {
     // joint; `createInAccount` takes the path the account needs (#2953).
     @Inject(forwardRef(() => JointRegisterService))
     private readonly jointRegister: JointRegisterService,
+    private readonly taxFormsService: TaxFormsService,
+    private readonly taxFormLinesService: TaxFormLinesService,
   ) {}
 
   async confirm(
@@ -442,7 +449,36 @@ export class AiActionsService {
           type: descriptor.type,
           id: await this.executeTagRow(userId, descriptor.type, descriptor),
         };
+      case "create_tax_form":
+      case "update_tax_form":
+      case "delete_tax_form":
+      case "create_tax_form_line":
+      case "update_tax_form_line":
+      case "delete_tax_form_line":
+        // The row fields are the descriptor's; the envelope is not read.
+        return {
+          type: descriptor.type,
+          id: await this.executeTaxFormRow(userId, descriptor.type, descriptor),
+        };
     }
+  }
+
+  /** One tax form or line write, singular or a batch row (`commitTaxFormRow`). */
+  private executeTaxFormRow(
+    userId: string,
+    type: TaxFormActionType,
+    row: BatchTaxFormRow,
+  ): Promise<string> {
+    return commitTaxFormRow(
+      {
+        taxForms: this.taxFormsService,
+        taxFormLines: this.taxFormLinesService,
+        validate: (cls, plain) => this.toValidatedDto(cls, plain),
+      },
+      userId,
+      type,
+      row,
+    );
   }
 
   /**
@@ -852,6 +888,17 @@ export class AiActionsService {
           userId,
           operation,
           row as BatchCreateTagRow | BatchUpdateTagRow | BatchDeleteTagRow,
+        );
+      case "create_tax_form":
+      case "update_tax_form":
+      case "delete_tax_form":
+      case "create_tax_form_line":
+      case "update_tax_form_line":
+      case "delete_tax_form_line":
+        return this.executeTaxFormRow(
+          userId,
+          operation,
+          row as BatchTaxFormRow,
         );
     }
   }

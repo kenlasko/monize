@@ -7,9 +7,12 @@ import { TaxForm } from "./entities/tax-form.entity";
 import { TaxFormLine } from "./entities/tax-form-line.entity";
 import { CreateTaxFormDto } from "./dto/create-tax-form.dto";
 import { UpdateTaxFormDto } from "./dto/update-tax-form.dto";
+import { CreateTaxFormLineDto } from "./dto/create-tax-form-line.dto";
 import {
+  TAX_FORM_LINE_UNIQUE_INDEX,
   TAX_FORM_NAME_UNIQUE_INDEX,
   taxFormInUse,
+  taxFormLineConflict,
   taxFormNameConflict,
   taxFormNotFound,
 } from "./tax-form-errors";
@@ -138,10 +141,19 @@ export class TaxFormsService {
     });
   }
 
-  async create(userId: string, dto: CreateTaxFormDto): Promise<TaxForm> {
+  /**
+   * Create a form, and with it `lines` (the assistant's `create_tax_form`
+   * card) in the same transaction: a line refused by the unique index on
+   * number and name rolls the form back too.
+   */
+  async create(
+    userId: string,
+    dto: CreateTaxFormDto,
+    lines: readonly CreateTaxFormLineDto[] = [],
+  ): Promise<TaxForm> {
     return withScopedDb(this.dataSource, async (m) => {
       await this.assertNameFree(m, userId, dto.name);
-      return this.saveMappingConflict(
+      const form = await this.saveMappingConflict(
         m,
         m.getRepository(TaxForm).create({
           userId,
@@ -151,6 +163,27 @@ export class TaxFormsService {
           externalRef: dto.externalRef ?? null,
         }),
       );
+      const lineRepo = m.getRepository(TaxFormLine);
+      for (const line of lines) {
+        const lineNumber = line.lineNumber ?? null;
+        try {
+          await lineRepo.save(
+            lineRepo.create({
+              userId,
+              taxFormId: form.id,
+              name: line.name,
+              lineNumber,
+              externalRef: line.externalRef ?? null,
+            }),
+          );
+        } catch (error) {
+          if (isUniqueViolationOf(error, TAX_FORM_LINE_UNIQUE_INDEX)) {
+            throw taxFormLineConflict(line.name, lineNumber);
+          }
+          throw error;
+        }
+      }
+      return form;
     });
   }
 

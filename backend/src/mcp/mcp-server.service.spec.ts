@@ -23,6 +23,7 @@ import { McpBondSeriesTools } from "./tools/bond-series.tool";
 import { McpWarrantiesTools } from "./tools/warranties.tool";
 import { McpHelpTools } from "./tools/help.tool";
 import { McpTagsTools } from "./tools/tags.tool";
+import { McpTaxFormsTools } from "./tools/tax-forms.tool";
 import { McpAccountListResource } from "./resources/account-list.resource";
 import { McpCategoryTreeResource } from "./resources/category-tree.resource";
 import { McpRecentTransactionsResource } from "./resources/recent-transactions.resource";
@@ -64,6 +65,7 @@ describe("McpServerService", () => {
         { provide: McpWarrantiesTools, useValue: mockToolProvider },
         { provide: McpHelpTools, useValue: mockToolProvider },
         { provide: McpTagsTools, useValue: mockToolProvider },
+        { provide: McpTaxFormsTools, useValue: mockToolProvider },
         { provide: McpRelayTools, useValue: mockToolProvider },
         {
           provide: AiRelayService,
@@ -152,7 +154,7 @@ describe("McpServerService", () => {
 
   it("should register all tools", () => {
     service.createServer();
-    expect(mockToolProvider.register).toHaveBeenCalledTimes(17);
+    expect(mockToolProvider.register).toHaveBeenCalledTimes(18);
   });
 
   it("should register all resources", () => {

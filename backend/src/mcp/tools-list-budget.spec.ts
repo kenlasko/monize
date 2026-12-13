@@ -173,6 +173,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   search_help: 1090,
   list_tags: 990,
   manage_tags: 2370,
+  manage_tax_forms: 2940,
   get_next_prompt: 1360,
   post_response: 1050,
   report_progress: 1140,
@@ -250,7 +251,15 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // steering name variants away from rules. 2,860 -> 3,582 bytes measured
 // (+722); cap 2,860 -> 3,582; total 71,007 -> 71,729 (71,711 measured, the
 // margin kept). Pending the owner's review on the PR.
-const TOTAL_BYTE_BUDGET = 71_729;
+//
+// Added by the measured bytes, as for list_tags and manage_tags (issue #3014,
+// the owner asked for one tool that creates, edits and deletes tax forms and
+// their lines): `manage_tax_forms` (2,937 bytes: list, create, update or delete
+// forms by name and their lines by name or number, a form created with its
+// lines, on the shared manage_* envelope). Total 71,729 -> 74,666 = exactly the
+// tool's measured bytes (74,648 measured, the 18-byte margin kept); no existing
+// cap moved. Pending the owner's review on the PR.
+const TOTAL_BYTE_BUDGET = 74_666;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**
@@ -286,6 +295,7 @@ const EXPECTED_TOOL_ORDER = [
   "search_help",
   "list_tags",
   "manage_tags",
+  "manage_tax_forms",
   "get_next_prompt",
   "post_response",
   "report_progress",
@@ -514,6 +524,7 @@ describe("tools/list payload budget", () => {
       noopProvider,
       noopProvider,
       {} as any,
+      noopProvider,
       noopProvider,
       noopProvider,
       noopProvider,
