@@ -182,6 +182,7 @@ describe("AiActionsService", () => {
       jointRegister as never,
       {} as never,
       {} as never,
+      {} as never,
     );
   });
 

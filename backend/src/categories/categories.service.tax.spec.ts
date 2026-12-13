@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from "@nestjs/common";
 import { CategoriesService } from "./categories.service";
 import { Category } from "./entities/category.entity";
 import { CategoryType } from "./category-type.util";
@@ -548,6 +552,36 @@ describe("CategoriesService: tax fields", () => {
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(writes()).toBe(0);
       expect(links.get("cat-1")).toEqual([link(FORM, LINE)]);
+    });
+
+    it("refuses an AI card's edit when the stored lines changed since it read them, writing nothing", async () => {
+      stored({ taxLines: [link(FORM, LINE), link(OTHER_FORM)] });
+      await expect(
+        service.update(
+          USER,
+          "cat-1",
+          { taxLines: [{ taxFormId: FORM, taxFormLineId: LINE }] },
+          { expectedTaxLines: [link(FORM, LINE)] },
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(writes()).toBe(0);
+      expect(links.get("cat-1")).toEqual([link(FORM, LINE), link(OTHER_FORM)]);
+      // The row is locked before the stored list is compared.
+      expect(categories.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+      );
+    });
+
+    it("applies an AI card's edit when the stored lines are the ones it read", async () => {
+      stored({ taxLines: [link(FORM, LINE)] });
+      const saved = await service.update(
+        USER,
+        "cat-1",
+        { taxLines: [] },
+        { expectedTaxLines: [{ taxFormId: FORM, taxFormLineId: LINE }] },
+      );
+      expect(saved.taxLines).toEqual([]);
+      expect(links.get("cat-1")).toBeUndefined();
     });
 
     it("trims the copy and stores an empty one as null", async () => {

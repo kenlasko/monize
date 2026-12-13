@@ -397,7 +397,23 @@
     "taxPercentageNotAllowed": "[XX-A tax percentage applies only to a deductible or credit treatment-XX]",
     "taxFormLineNeedsForm": "[XX-A tax form line needs its tax form-XX]",
     "taxFormLineMismatch": "[XX-Tax form line {{ id }} does not belong to the category's tax form-XX]",
-    "taxLineDuplicate": "[XX-The same tax form line and copy is listed twice-XX]"
+    "taxLineDuplicate": "[XX-The same tax form line and copy is listed twice-XX]",
+    "reassignToSelf": "[XX-Cannot reassign a category's rows to the category being deleted-XX]",
+    "taxLinesChanged": "[XX-The tax form lines of \"{{ name }}\" changed after this change was prepared. Ask again to see them as they are now.-XX]",
+    "repeatedInBatch": "[XX-Another item in this request already names this category.-XX]",
+    "noChange": "[XX-The category \"{{ name }}\" already has these values: give a change that differs.-XX]",
+    "nameRequired": "[XX-A category needs a name.-XX]",
+    "nameTooLong": "[XX-A category name is at most {{ max }} characters.-XX]",
+    "invalidColor": "[XX-\"{{ color }}\" is not a colour: use #RRGGBB, for example #FF5733.-XX]",
+    "unknownName": "[XX-You have no category named \"{{ name }}\".{{ suggestion }}-XX]",
+    "nameAmbiguous": "[XX-\"{{ name }}\" matches several of your categories: {{ list }}. Use the full name, as \"Parent: Child\".-XX]",
+    "nameTaken": "[XX-A top-level category named \"{{ name }}\" already exists.-XX]",
+    "nameTakenUnderParent": "[XX-{{ parent }} already has a subcategory named \"{{ name }}\".-XX]",
+    "taxLineNotOnCategory": "[XX-\"{{ name }}\" is not reported on {{ line }}.-XX]",
+    "taxLineAlreadyOnCategory": "[XX-\"{{ name }}\" is already reported on {{ line }}.-XX]",
+    "tooManyTaxLines": "[XX-A category is reported on at most {{ max }} tax form lines.-XX]",
+    "deleteNeedsReassign": "[XX-\"{{ name }}\" is used by {{ count }} record(s). Give reassignTo (another category, or \"Uncategorized\") to move them, then delete.-XX]",
+    "deleteUsedBeyondReassign": "[XX-\"{{ name }}\" is still used by {{ count }} record(s) a reassign does not move, such as a budget, a rule or a saved report. Remove those first.-XX]"
   },
   "taxForms": {
     "notFound": "[XX-Tax form {{ id }} not found-XX]",
@@ -420,7 +436,8 @@
     "notFound": "[XX-Category group {{ id }} not found-XX]",
     "inReports": "[XX-{{ count }} saved custom reports filter on this group; delete with clearReferences=true to remove it from their filters-XX]",
     "nameConflict": "[XX-A category group named \"{{ name }}\" already exists-XX]",
-    "unknownName": "[XX-No category group named \"{{ name }}\". Use a group name list_categories returns, or \"No group\".-XX]"
+    "unknownName": "[XX-No category group named \"{{ name }}\". Use a group name list_categories returns, or \"No group\".-XX]",
+    "unknownToolName": "[XX-You have no category group named \"{{ name }}\".{{ suggestion }}-XX]"
   },
   "abbreviations": {
     "taken": "[XX-The abbreviation \"{{ abbreviation }}\" is already used by another payee or category-XX]",
