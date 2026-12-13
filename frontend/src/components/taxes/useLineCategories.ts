@@ -57,27 +57,38 @@ export function useLineCategories() {
     async (formId: string, lineId: string, selectedIds: readonly string[]): Promise<string | null> => {
       if (!categories) return null;
       const changes = planLineCategoryChanges(categories, formId, lineId, selectedIds);
-      const full = changes.filter((c) => c.linkCount > MAX_CATEGORY_TAX_LINES);
-      const sendable = changes.filter((c) => c.linkCount <= MAX_CATEGORY_TAX_LINES);
+      // Only an addition can break the cap: a removal always goes through,
+      // even from a category holding more links than the cap allows today.
+      const overCap = (c: (typeof changes)[number]) =>
+        c.kind === 'added' && c.linkCount > MAX_CATEGORY_TAX_LINES;
+      const full = changes.filter(overCap);
+      const sendable = changes.filter((c) => !overCap(c));
       const results = await Promise.allSettled(
         sendable.map((change) => categoriesApi.update(change.categoryId, change.data)),
       );
       const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
       failed.forEach((r) => logger.error(r.reason));
-      if (full.length > 0) {
-        const byId = new Map(categories.map((c) => [c.id, c.name]));
-        return t('categoriesTooManyLines', {
-          names: full.map((c) => byId.get(c.categoryId) ?? c.categoryId).join(', '),
-          max: MAX_CATEGORY_TAX_LINES,
-        });
-      }
+      // Both are reported: a category withheld for the cap and a rejected update.
+      const messages: string[] = [];
       if (failed.length > 0) {
         const fallback = t('categoriesAssignFailedFallback');
-        return t('categoriesAssignFailed', {
-          count: failed.length,
-          reason: getErrorMessage(failed[0].reason, fallback),
-        });
+        messages.push(
+          t('categoriesAssignFailed', {
+            count: failed.length,
+            reason: getErrorMessage(failed[0].reason, fallback),
+          }),
+        );
       }
+      if (full.length > 0) {
+        const byId = new Map(categories.map((c) => [c.id, c.name]));
+        messages.push(
+          t('categoriesTooManyLines', {
+            names: full.map((c) => byId.get(c.categoryId) ?? c.categoryId).join(', '),
+            max: MAX_CATEGORY_TAX_LINES,
+          }),
+        );
+      }
+      if (messages.length > 0) return messages.join(' ');
       return null;
     },
     [categories, t],

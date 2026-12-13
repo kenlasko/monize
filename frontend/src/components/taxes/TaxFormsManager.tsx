@@ -357,6 +357,10 @@ export function TaxFormsManager() {
                     <li key={line.id} className="p-3">
                       {editingLineId === line.id ? (
                         <NameRow
+                          // The selection is read once, at mount: a row opened while the
+                          // categories were unavailable starts empty, so it is remounted
+                          // when they arrive rather than saving that empty list over the line's.
+                          key={lineCategories.options ? 'with-categories' : 'without-categories'}
                           withNumber
                           label={t('lineNameLabel')}
                           submitLabel={t('save')}
