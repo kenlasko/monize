@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { ConflictException, NotFoundException } from "@nestjs/common";
 import { McpTagsTools } from "./tags.tool";
 import { McpWriteLimiter } from "../mcp-write-limiter";
 import { AuthAttemptCounterService } from "../../auth/auth-attempt-counter.service";
@@ -286,6 +286,29 @@ describe("McpTagsTools", () => {
       expect(actionBuilder.buildTagAction).toHaveBeenCalledTimes(2);
       expect(aiActions.commitApproved).toHaveBeenCalledTimes(2);
       expect(result.structuredContent.count).toBe(2);
+    });
+
+    it("reports a card refused at commit by its item index, keeping the cards written", async () => {
+      server.server.getClientCapabilities.mockReturnValue({
+        elicitation: { form: {} },
+      });
+      aiActions.commitApproved
+        .mockResolvedValueOnce({ type: "create_tag", id: "t1" })
+        .mockRejectedValueOnce(
+          new ConflictException('A tag named "B" already exists'),
+        )
+        .mockResolvedValueOnce({ type: "create_tag", id: "t3" });
+      const result = await call("manage_tags", {
+        operation: "create",
+        items: [{ name: "A" }, { name: "B" }, { name: "C" }],
+      });
+      expect(aiActions.commitApproved).toHaveBeenCalledTimes(3);
+      expect(limiter.record).toHaveBeenCalledTimes(2);
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent.ids).toEqual(["t1", "t3"]);
+      expect(result.structuredContent.skipped).toEqual([
+        { index: 1, reason: 'A tag named "B" already exists' },
+      ]);
     });
   });
 });
