@@ -295,6 +295,7 @@
       "no": "否"
     },
     "allPayeesExcept": "除 {count} 个外的所有收款人",
+    "onlyNoPayee": "仅无收款人的交易",
     "placeholders": {
       "accounts": "所有账户",
       "payees": "所有收款人",

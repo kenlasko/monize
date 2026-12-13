@@ -41,6 +41,12 @@ function swap(value: unknown, from: string, to: string): unknown {
   return [...new Set(value.map((v) => (v === from ? to : v)))];
 }
 
+function drop(value: unknown, id: string): unknown {
+  if (value === id) return [];
+  if (!Array.isArray(value) || !value.includes(id)) return value;
+  return value.filter((v) => v !== id);
+}
+
 export function repointRuleCondition(
   node: unknown,
   from: string,
@@ -106,7 +112,16 @@ export function repointReportFilters(
             ...g,
             conditions: g.conditions.map((c) =>
               isRecord(c) && c.field === "payee"
-                ? { ...c, value: swap(c.value, from, to) }
+                ? {
+                    ...c,
+                    // "All payees except A": once A is merged into B its rows
+                    // are B's, and hiding B would hide rows the report showed.
+                    // The merged payee is dropped from the list instead.
+                    value:
+                      c.exclude === true
+                        ? drop(c.value, from)
+                        : swap(c.value, from, to),
+                  }
                 : c,
             ),
           }

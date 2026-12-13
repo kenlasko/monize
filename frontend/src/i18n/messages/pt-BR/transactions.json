@@ -295,6 +295,7 @@
       "no": "Não"
     },
     "allPayeesExcept": "Todos os favorecidos exceto {count}",
+    "onlyNoPayee": "Apenas transações sem favorecido",
     "placeholders": {
       "accounts": "Todas as contas",
       "payees": "Todos os beneficiários",

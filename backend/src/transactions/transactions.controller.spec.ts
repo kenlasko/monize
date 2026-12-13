@@ -1934,6 +1934,7 @@ describe("TransactionsController", () => {
         undefined,
         [],
         false,
+        undefined, // excludePayeeIds
       );
     });
 
@@ -1961,6 +1962,7 @@ describe("TransactionsController", () => {
         undefined,
         [],
         false,
+        undefined, // excludePayeeIds
       );
     });
 
@@ -1996,6 +1998,7 @@ describe("TransactionsController", () => {
         [uuid1, uuid2],
         [],
         false,
+        undefined, // excludePayeeIds
       );
     });
 
@@ -2042,6 +2045,7 @@ describe("TransactionsController", () => {
         undefined,
         [],
         false,
+        undefined, // excludePayeeIds
       );
     });
 
@@ -2287,6 +2291,67 @@ describe("TransactionsController", () => {
       expect(call[1]).toEqual([uuid2]);
       expect(call[10]).toEqual([]);
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
+    });
+  });
+
+  // The register's "all payees except" filter reaches every analytics read
+  // the page draws beside the list, so its totals match the rows shown.
+  describe("excludePayeeIds on the analytics endpoints", () => {
+    const callWith = (
+      fn: (...a: unknown[]) => unknown,
+      index: number,
+      leading: unknown[],
+      value: unknown,
+    ) => {
+      const args: unknown[] = [mockReq, ...leading];
+      while (args.length < index) args.push(undefined);
+      args[index] = value;
+      return fn.apply(controller, args);
+    };
+    const summary = (v: unknown) =>
+      callWith(controller.getSummary as never, 14, [], v);
+    const grouped = (v: unknown) =>
+      callWith(controller.getGroupedTotals as never, 13, ["payee"], v);
+    const tagKey = (v: unknown) =>
+      callWith(controller.getTagKeyBreakdown as never, 12, ["country"], v);
+
+    beforeEach(() => {
+      mockService.getSummary.mockResolvedValue({});
+      mockService.getGroupedTotals.mockResolvedValue([]);
+      mockService.getTagKeyBreakdown.mockResolvedValue([]);
+    });
+
+    it("passes the hidden payees to the summary as its last argument", async () => {
+      await summary(`${uuid1},${uuid2}`);
+      const call = mockService.getSummary.mock.calls[0] as unknown[];
+      expect(call[call.length - 1]).toEqual([uuid1, uuid2]);
+    });
+
+    it("passes the hidden payees to grouped totals", async () => {
+      await grouped(uuid1);
+      expect(mockService.getGroupedTotals).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({ excludePayeeIds: [uuid1] }),
+      );
+    });
+
+    it("passes the hidden payees to the tag-key breakdown", async () => {
+      await tagKey(uuid2);
+      expect(mockService.getTagKeyBreakdown).toHaveBeenCalledWith(
+        "user-1",
+        "country",
+        expect.objectContaining({ excludePayeeIds: [uuid2] }),
+      );
+    });
+
+    it("refuses a repeated key on each endpoint with a 400", async () => {
+      await expect(summary([uuid1, uuid2])).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(grouped([uuid1, uuid2])).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(() => tagKey([uuid1, uuid2])).toThrow(BadRequestException);
     });
   });
 

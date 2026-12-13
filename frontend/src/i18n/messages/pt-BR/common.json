@@ -142,6 +142,7 @@
     "selectedCount": "{count} selecionados",
     "all": "Todos",
     "allExcept": "Todos exceto {count}",
+    "allExcluded": "Nenhum",
     "tooMany": "Muitos selecionados. Escolha {max} ou menos.",
     "tooManyUseSelectAll": "Muitos selecionados. Use Selecionar tudo e depois desmarque os que você não quer.",
     "tooManyClearSearch": "Muitos selecionados. Limpe a busca, use Selecionar tudo e depois desmarque os que você não quer."

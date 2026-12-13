@@ -694,7 +694,8 @@
       "tag": "Chọn thẻ..."
     },
     "allPayees": "Tất cả người nhận",
-    "allPayeesExcept": "Tất cả người nhận trừ {count}"
+    "allPayeesExcept": "Tất cả người nhận trừ {count}",
+    "onlyNoPayee": "Chỉ các giao dịch không có người nhận"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Phân tích nhóm linh hoạt",

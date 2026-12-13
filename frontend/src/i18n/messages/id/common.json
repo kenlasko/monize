@@ -142,6 +142,7 @@
     "selectedCount": "{count} dipilih",
     "all": "Semua",
     "allExcept": "Semua kecuali {count}",
+    "allExcluded": "Tidak ada",
     "tooMany": "Terlalu banyak yang dipilih. Pilih {max} atau kurang.",
     "tooManyUseSelectAll": "Terlalu banyak yang dipilih. Gunakan Pilih Semua, lalu hapus centang yang tidak Anda inginkan.",
     "tooManyClearSearch": "Terlalu banyak yang dipilih. Hapus pencarian, gunakan Pilih Semua, lalu hapus centang yang tidak Anda inginkan."

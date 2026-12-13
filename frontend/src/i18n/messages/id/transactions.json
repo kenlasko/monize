@@ -295,6 +295,7 @@
       "no": "Tidak"
     },
     "allPayeesExcept": "Semua penerima kecuali {count}",
+    "onlyNoPayee": "Hanya transaksi tanpa penerima",
     "placeholders": {
       "accounts": "Semua akun",
       "payees": "Semua penerima",

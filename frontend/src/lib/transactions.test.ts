@@ -37,6 +37,16 @@ describe('transactionsApi', () => {
     expect(params.accountIds).toBe('a1,a2');
   });
 
+  it('getTagKeyBreakdown sends the payees hidden by an "all except" filter', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
+    await transactionsApi.getTagKeyBreakdown({ key: 'country', excludePayeeIds: ['p1', 'p2'] });
+    const [url, config] = vi.mocked(apiClient.get).mock.calls[0];
+    expect(url).toBe('/transactions/tag-key-breakdown');
+    const params = config!.params as Record<string, unknown>;
+    expect(params.excludePayeeIds).toBe('p1,p2');
+    expect(params.payeeIds).toBeUndefined();
+  });
+
   it('getAll uses accountId when accountIds is empty', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { items: [], total: 0 } });
     await transactionsApi.getAll({ accountId: 'a1', accountIds: [] });

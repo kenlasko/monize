@@ -389,7 +389,7 @@ The **Filters (optional)** section narrows the report to the transactions you ca
 3. Click **Add OR condition** to add another condition to the same group: a transaction matches the group if it matches any of its conditions
 4. Click **Add AND group** to add another group: a transaction must match every group
 
-A **Payee** condition can match every payee but a few: click **Select All** with the search box empty, then untick the payees to leave out. The condition reads **All payees except** and the number left out, and transactions with no payee still match it. A Payee condition can name up to 315 payees.
+A **Payee** condition can match every payee but a few: click **Select All** with the search box empty, then untick the payees to leave out. The condition reads **All payees except** and the number left out, and transactions with no payee still match it; with every payee unticked it reads **Only transactions with no payee**. A Payee condition can name up to 315 payees.
 
 Under the filter groups, **Category groups** limits the report to the groups you tick. **No group** matches lines whose category has no group, and lines with no category. A category with no group of its own counts as being in its parent's group. This filter applies together with every filter group above it, so a line must satisfy both.
 

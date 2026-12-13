@@ -694,7 +694,8 @@
       "tag": "Виберіть тег..."
     },
     "allPayees": "Усі одержувачі",
-    "allPayeesExcept": "Усі одержувачі, крім {count}"
+    "allPayeesExcept": "Усі одержувачі, крім {count}",
+    "onlyNoPayee": "Лише операції без одержувача"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Аналіз гнучких груп",

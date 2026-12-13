@@ -5107,8 +5107,8 @@ describe("TransactionsService", () => {
       );
 
       expect(mockQb.andWhere).toHaveBeenCalledWith(
-        "transaction.payeeId IN (:...payeeIds)",
-        { payeeIds: ["payee-1"] },
+        "transaction.payeeId = ANY(:payeeFilterInclude)",
+        { payeeFilterInclude: ["payee-1"] },
       );
     });
 
@@ -5862,8 +5862,8 @@ describe("TransactionsService", () => {
         { bfEndDate: "2026-12-31" },
       );
       expect(filteredIdsQb.andWhere).toHaveBeenCalledWith(
-        "bf.payeeId IN (:...bfPayeeIds)",
-        { bfPayeeIds: ["payee-1"] },
+        "bf.payeeId = ANY(:bfPayeeInclude)",
+        { bfPayeeInclude: ["payee-1"] },
       );
       // The status filter is one of the four that used to narrow the listing
       // and reach neither the page count nor the balance.
@@ -6166,8 +6166,8 @@ describe("TransactionsService", () => {
 
         // The idsQb (buildFilteredIdsSubquery) should filter by payee
         expect(idsQb.andWhere).toHaveBeenCalledWith(
-          "bf.payeeId IN (:...bfPayeeIds)",
-          { bfPayeeIds: ["payee-1", "payee-2"] },
+          "bf.payeeId = ANY(:bfPayeeInclude)",
+          { bfPayeeInclude: ["payee-1", "payee-2"] },
         );
       });
 
@@ -7562,8 +7562,8 @@ describe("TransactionsService", () => {
       );
 
       expect(mockQb.andWhere).toHaveBeenCalledWith(
-        "transaction.payeeId IN (:...payeeIds)",
-        { payeeIds: ["payee-1"] },
+        "transaction.payeeId = ANY(:payeeFilterInclude)",
+        { payeeFilterInclude: ["payee-1"] },
       );
     });
 

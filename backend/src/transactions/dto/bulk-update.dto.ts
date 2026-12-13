@@ -83,14 +83,15 @@ class ReportCategoryScopeDto extends RegisterNarrowingFiltersDto {
 
 /**
  * Upper bound on an id list in the bulk filter: the most the register's own
- * page URL can carry, so a select-all accepts exactly what the register could
- * list and no more. The page writes each list comma-joined into its URL
- * (`URLSearchParams`, so 39 bytes per UUID with its `%2C`), inside Node's
- * default 16 KiB request-header limit less 4 KiB for the path, the other
- * filters and the cookies. The client's `MAX_FILTER_IDS`
- * (frontend/src/lib/payee-selection.ts) is the same figure.
+ * list request can carry, so a select-all accepts exactly what the register
+ * could list and no more. That request sends each list comma-joined in its
+ * query string, inside Node's default 16 KiB request-header limit, at 37 bytes
+ * per UUID with its separator; no id list it can send is longer than this.
+ * The account list it sends is not in the page URL, so it is held to this
+ * and not to the client's stricter page-URL cap (`MAX_FILTER_IDS` in
+ * frontend/src/lib/payee-selection.ts), which every payee list is under.
  */
-export const MAX_FILTER_IDS = Math.floor((12 * 1024) / 39);
+export const MAX_FILTER_IDS = Math.floor((16 * 1024) / 37);
 
 /**
  * The register's filters for a select-all ("filter" mode) bulk command. Every

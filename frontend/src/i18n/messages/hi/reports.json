@@ -694,7 +694,8 @@
       "tag": "टैग चुनें..."
     },
     "allPayees": "सभी प्राप्तकर्ता",
-    "allPayeesExcept": "{count} को छोड़कर सभी प्राप्तकर्ता"
+    "allPayeesExcept": "{count} को छोड़कर सभी प्राप्तकर्ता",
+    "onlyNoPayee": "केवल बिना प्राप्तकर्ता वाले लेन-देन"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "लचीले समूह विश्लेषण",

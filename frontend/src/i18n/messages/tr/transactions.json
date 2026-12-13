@@ -295,6 +295,7 @@
       "no": "Hayır"
     },
     "allPayeesExcept": "{count} hariç tüm alacaklılar",
+    "onlyNoPayee": "Yalnızca alacaklısı olmayan işlemler",
     "placeholders": {
       "accounts": "Tüm hesaplar",
       "payees": "Tüm alacaklılar",

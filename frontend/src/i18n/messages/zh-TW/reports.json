@@ -694,7 +694,8 @@
       "tag": "選擇標籤..."
     },
     "allPayees": "所有收款人",
-    "allPayeesExcept": "除 {count} 個外的所有收款人"
+    "allPayeesExcept": "除 {count} 個外的所有收款人",
+    "onlyNoPayee": "僅無受款人的交易"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "彈性群組分析",

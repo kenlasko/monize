@@ -142,6 +142,7 @@
     "selectedCount": "Đã chọn {count}",
     "all": "Tất cả",
     "allExcept": "Tất cả trừ {count}",
+    "allExcluded": "Không có",
     "tooMany": "Đã chọn quá nhiều. Hãy chọn tối đa {max}.",
     "tooManyUseSelectAll": "Đã chọn quá nhiều. Dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn.",
     "tooManyClearSearch": "Đã chọn quá nhiều. Xóa nội dung tìm kiếm, dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn."

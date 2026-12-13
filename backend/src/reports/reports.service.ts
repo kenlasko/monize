@@ -52,6 +52,7 @@ import {
   TableColumn,
   SortDirection,
   TransferMeasure,
+  FilterGroup,
 } from "./entities/custom-report.entity";
 import { aggregationConfig, resolveReportConfig } from "./report-config";
 import {
@@ -2083,7 +2084,7 @@ export class ReportsService {
         (filters?.accountIds?.length ?? 0) > 0 ||
         (filters?.payeeIds?.length ?? 0) > 0 ||
         !!filters?.searchText ||
-        (filters?.filterGroups?.length ?? 0) > 0 ||
+        filterGroupsNarrow(filters?.filterGroups) ||
         groupFiltered;
       const seen = new Set(data.map((row) => row.point.id));
       let includesLinkedIncome = false;
@@ -2369,4 +2370,28 @@ export class ReportsService {
       }
     });
   }
+}
+
+/**
+ * Whether advanced filter groups leave out any row. A group matches every row
+ * when it has no conditions or when one of its ORed conditions is "every payee
+ * but none" (an exclude condition with no payees), the FilterBuilder's
+ * "All payees".
+ */
+export function filterGroupsNarrow(
+  groups: ReadonlyArray<FilterGroup> | undefined,
+): boolean {
+  return (groups ?? []).some(
+    (group) =>
+      (group.conditions?.length ?? 0) > 0 &&
+      !group.conditions.some(
+        (condition) =>
+          condition.field === "payee" &&
+          condition.exclude === true &&
+          (Array.isArray(condition.value)
+            ? condition.value
+            : [condition.value]
+          ).filter(Boolean).length === 0,
+      ),
+  );
 }

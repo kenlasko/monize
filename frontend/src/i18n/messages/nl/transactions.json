@@ -295,6 +295,7 @@
       "no": "Nee"
     },
     "allPayeesExcept": "Alle begunstigden behalve {count}",
+    "onlyNoPayee": "Alleen transacties zonder begunstigde",
     "placeholders": {
       "accounts": "Alle rekeningen",
       "payees": "Alle begunstigden",

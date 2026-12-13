@@ -295,6 +295,7 @@
       "no": "いいえ"
     },
     "allPayeesExcept": "{count} 件を除くすべての支払先",
+    "onlyNoPayee": "受取人のない取引のみ",
     "placeholders": {
       "accounts": "すべての口座",
       "payees": "すべての支払先",

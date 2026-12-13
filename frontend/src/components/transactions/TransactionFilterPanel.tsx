@@ -522,6 +522,7 @@ export function TransactionFilterPanel({
                   onSelectionChange={handlePayeeSelection}
                   allLabel={t('filter.placeholders.payees')}
                   allExceptLabel={(count) => t('filter.allPayeesExcept', { count })}
+                  allExcludedLabel={t('filter.onlyNoPayee')}
                   maxSelected={MAX_FILTER_IDS}
                   placeholder={t('filter.placeholders.payees')}
                 />

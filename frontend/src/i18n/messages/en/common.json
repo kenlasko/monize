@@ -142,6 +142,7 @@
     "selectedCount": "{count} selected",
     "all": "All",
     "allExcept": "All except {count}",
+    "allExcluded": "None",
     "tooMany": "Too many selected. Choose {max} or fewer.",
     "tooManyUseSelectAll": "Too many selected. Use Select All, then untick the ones you don't want.",
     "tooManyClearSearch": "Too many selected. Clear the search, use Select All, then untick the ones you don't want."

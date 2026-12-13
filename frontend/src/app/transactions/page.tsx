@@ -2183,6 +2183,7 @@ function TransactionsContent() {
               tagKey={filters.filterTagKey}
               params={{
                 accountIds: accountIdsForQuery,
+                ...payeeQuery,
                 startDate: filters.filterStartDate || undefined,
                 endDate: filters.filterEndDate || undefined,
                 tagIds:

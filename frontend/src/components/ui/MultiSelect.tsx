@@ -44,6 +44,8 @@ interface MultiSelectProps {
   allLabel?: string;
   /** The trigger's text with `count` options unticked in "all except" mode. */
   allExceptLabel?: (count: number) => string;
+  /** The trigger's text with every option unticked in "all except" mode. */
+  allExcludedLabel?: string;
   /**
    * The most options the list may name, ticked or (in "all except" mode)
    * left out. A change that would pass it is refused with a message saying
@@ -96,6 +98,7 @@ export function MultiSelect({
   exclude = false,
   allLabel,
   allExceptLabel,
+  allExcludedLabel,
   maxSelected,
   placeholder = 'Select...',
   showSearch = true,
@@ -112,6 +115,21 @@ export function MultiSelect({
   const [isOpen, setIsOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [limitHit, setLimitHit] = useState<null | 'tick' | 'search' | 'exclude'>(null);
+  // A refused change's message belongs to the list it was refused on: it goes
+  // when the search changes or the dropdown closes.
+  const changeSearch = (text: string) => {
+    setSearchText(text);
+    setLimitHit(null);
+  };
+  const close = () => {
+    setIsOpen(false);
+    setSearchText('');
+    setLimitHit(null);
+  };
+  const toggleOpen = () => {
+    setIsOpen((open) => !open);
+    setLimitHit(null);
+  };
   const excludable = onSelectionChange !== undefined;
   const excluding = excludable && exclude;
   // Membership is asked once per drawn row; a Set keeps a list of thousands
@@ -372,6 +390,7 @@ export function MultiSelect({
       if (dropdownRef.current?.contains(event.target as Node)) return;
       setIsOpen(false);
       setSearchText('');
+      setLimitHit(null);
     };
     window.addEventListener('scroll', handleScrollOrResize, true);
     window.addEventListener('resize', handleScrollOrResize);
@@ -382,10 +401,7 @@ export function MultiSelect({
   }, [isOpen]);
 
   // Close on click outside
-  useClickOutside([wrapperRef, dropdownRef], () => {
-    setIsOpen(false);
-    setSearchText('');
-  });
+  useClickOutside([wrapperRef, dropdownRef], close);
 
   // Focus search input when opening
   useEffect(() => {
@@ -409,9 +425,11 @@ export function MultiSelect({
   // Display text
   const displayText = useMemo(() => {
     if (excluding) {
-      return value.length === 0
-        ? (allLabel ?? t('multiSelect.all'))
-        : (allExceptLabel?.(value.length) ?? t('multiSelect.allExcept', { count: value.length }));
+      if (value.length === 0) return allLabel ?? t('multiSelect.all');
+      if (flatOptions.length > 0 && flatOptions.every(o => valueSet.has(o.value))) {
+        return allExcludedLabel ?? t('multiSelect.allExcluded');
+      }
+      return allExceptLabel?.(value.length) ?? t('multiSelect.allExcept', { count: value.length });
     }
     if (value.length === 0) return placeholder;
     if (value.length === 1) {
@@ -419,7 +437,7 @@ export function MultiSelect({
       return opt?.label || t('multiSelect.selectedCount', { count: 1 });
     }
     return t('multiSelect.selectedCount', { count: value.length });
-  }, [excluding, allLabel, allExceptLabel, value, flatOptions, placeholder, t]);
+  }, [excluding, allLabel, allExceptLabel, allExcludedLabel, value, valueSet, flatOptions, placeholder, t]);
 
   return (
     <div ref={wrapperRef} className={isCaret ? 'relative inline-block' : 'w-full relative'}>
@@ -434,7 +452,7 @@ export function MultiSelect({
         <button
           ref={triggerRef}
           type="button"
-          onClick={() => !disabled && setIsOpen(!isOpen)}
+          onClick={() => !disabled && toggleOpen()}
           disabled={disabled}
           aria-label={ariaLabel}
           title={ariaLabel}
@@ -455,7 +473,7 @@ export function MultiSelect({
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => !disabled && setIsOpen(!isOpen)}
+        onClick={() => !disabled && toggleOpen()}
         disabled={disabled}
         aria-label={ariaLabel}
         className={cn(
@@ -542,7 +560,7 @@ export function MultiSelect({
                   ref={searchInputRef}
                   type="text"
                   value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
+                  onChange={(e) => changeSearch(e.target.value)}
                   placeholder={t('multiSelect.search')}
                   className={cn(
                     'block w-full rounded-md border-gray-300 shadow-sm text-sm pr-8',
@@ -554,7 +572,7 @@ export function MultiSelect({
                   <button
                     type="button"
                     onClick={() => {
-                      setSearchText('');
+                      changeSearch('');
                       searchInputRef.current?.focus();
                     }}
                     aria-label={t('multiSelect.clearSearch')}
@@ -677,8 +695,7 @@ export function MultiSelect({
                 type="button"
                 onClick={() => {
                   onCreateNew();
-                  setIsOpen(false);
-                  setSearchText('');
+                  close();
                 }}
                 className={cn(
                   'flex items-center gap-2 w-full px-3 py-2 text-sm',

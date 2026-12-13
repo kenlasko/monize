@@ -1781,8 +1781,32 @@ describe("TransactionAnalyticsService", () => {
         );
 
         expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-          "transaction.payeeId IN (:...payeeIds)",
-          { payeeIds: ["payee-1", "payee-2"] },
+          "transaction.payeeId = ANY(:payeeFilterInclude)",
+          { payeeFilterInclude: ["payee-1", "payee-2"] },
+        );
+      });
+
+      it("hides excluded payees but keeps rows with no payee", async () => {
+        await service.getSummary(
+          userId,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { excludePayeeIds: ["payee-3"] },
+        );
+
+        expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+          "(transaction.payeeId IS NULL OR transaction.payeeId <> ALL(:payeeFilterExclude))",
+          { payeeFilterExclude: ["payee-3"] },
         );
       });
 
@@ -1797,7 +1821,7 @@ describe("TransactionAnalyticsService", () => {
         );
 
         expect(mockQueryBuilder.andWhere).not.toHaveBeenCalledWith(
-          "transaction.payeeId IN (:...payeeIds)",
+          "transaction.payeeId = ANY(:payeeFilterInclude)",
           expect.anything(),
         );
       });
@@ -1950,8 +1974,8 @@ describe("TransactionAnalyticsService", () => {
           { endDate: "2026-12-31" },
         );
         expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-          "transaction.payeeId IN (:...payeeIds)",
-          { payeeIds: ["payee-1"] },
+          "transaction.payeeId = ANY(:payeeFilterInclude)",
+          { payeeFilterInclude: ["payee-1"] },
         );
         expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
           ...expectedSearch("rent", {
@@ -2973,8 +2997,8 @@ describe("TransactionAnalyticsService", () => {
       );
 
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        "transaction.payeeId IN (:...payeeIds)",
-        { payeeIds: ["payee-1"] },
+        "transaction.payeeId = ANY(:payeeFilterInclude)",
+        { payeeFilterInclude: ["payee-1"] },
       );
     });
 
@@ -3955,8 +3979,8 @@ describe("TransactionAnalyticsService", () => {
       });
 
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        "transaction.payeeId IN (:...payeeIds)",
-        { payeeIds: ["payee-1"] },
+        "transaction.payeeId = ANY(:payeeFilterInclude)",
+        { payeeFilterInclude: ["payee-1"] },
       );
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
         "COALESCE(splits.amount, transaction.amount) >= :amountFrom",

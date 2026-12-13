@@ -295,6 +295,7 @@
       "no": "Nein"
     },
     "allPayeesExcept": "Alle Zahlungsempfänger außer {count}",
+    "onlyNoPayee": "Nur Buchungen ohne Zahlungsempfänger",
     "placeholders": {
       "accounts": "Alle Konten",
       "payees": "Alle Zahlungsempfänger",

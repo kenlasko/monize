@@ -295,6 +295,7 @@
       "no": "नहीं"
     },
     "allPayeesExcept": "{count} को छोड़कर सभी प्राप्तकर्ता",
+    "onlyNoPayee": "केवल बिना प्राप्तकर्ता वाले लेन-देन",
     "placeholders": {
       "accounts": "सभी खाते",
       "payees": "सभी भुगतानकर्ता",

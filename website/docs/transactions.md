@@ -275,7 +275,7 @@ The filter panel provides powerful options for finding specific transactions. **
 |--------|-------------|
 | **Show Accounts** | Offer **All**, **Active**, or **Closed** accounts in the account filter |
 | **Accounts** | Filter by one or more accounts |
-| **Payees** | Filter by one or more payees |
+| **Payees** | Filter by one or more payees, or by [every payee but a few](#every-payee-but-a-few) |
 | **Categories** | Filter by one or more categories |
 | **Tags** | Filter by one or more [tags](tags.md). A transaction, or a line of a split, that carries several of the chosen tags counts once in the totals |
 | **Status** | Filter by one or more reconciliation statuses (Unreconciled, Cleared, Reconciled, Void) |
@@ -283,15 +283,15 @@ The filter panel provides powerful options for finding specific transactions. **
 | **Time Period** | Quick presets that set the date range for you: All Dates, Today, Yesterday, This Week, Last Week, Last 30 Days, Month to Date, Last Month, Last 365 Days, Year to Date, Last Year, or Custom |
 | **Start Date** and **End Date** | Set the date range yourself |
 | **Amount From** and **Amount To** | Set a minimum and/or maximum amount |
-
-#### Every payee but a few
-
-To see every payee except a few, open **Payees**, click **Select All** with the search box empty, then untick the payees you want to hide. In this mode the list also offers inactive payees, so you can hide them too; otherwise their transactions show. The box then reads **All payees except** and the number you unticked, and each hidden payee gets a **Not:** chip above the list. Click the **x** on a chip to show that payee again, or **Clear** in the list to start over. Transactions with no payee still show. Bulk edits made with **Select all matching** leave the hidden payees out too.
-
-With a search typed, **Select All** and **Clear** affect only the payees that match it. The filter can name up to 315 payees, ticked or hidden: for more ticked, clear the search, use **Select All** and untick the ones you don't want.
 | **Currency** | Transactions entered in a particular foreign currency |
 | **Attachments** | **Yes** or **No** to find transactions with or without attachments |
 | **Search** | Free text, or the [search syntax](#search-syntax) |
+
+#### Every payee but a few
+
+To see every payee except a few, open **Payees**, click **Select All** with the search box empty, then untick the payees you want to hide. In this mode the list also offers inactive payees, so you can hide them too; otherwise their transactions show. The box then reads **All payees except** and the number you unticked, and each hidden payee gets a **Not:** chip above the list. Click the **x** on a chip to show that payee again, or **Clear** in the list to start over. Transactions with no payee still show; untick every payee and the box reads **Only transactions with no payee**. Bulk edits made with **Select all matching** leave the hidden payees out too.
+
+With a search typed, **Select All** and **Clear** affect only the payees that match it. The filter can name up to 315 payees, ticked or hidden: for more ticked, clear the search, use **Select All** and untick the ones you don't want.
 
 Choosing **Transfers** in the category filter, or searching `is:transfer`, lists every transfer, including a split's transfer line: the split shows only that line and its amount, as a split filtered by category shows only its matching lines. A bulk edit through either view reaches such a split, but changing the category there leaves the split's category lines as they are; filter by their category to change them.
 

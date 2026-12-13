@@ -295,6 +295,7 @@
       "no": "Không"
     },
     "allPayeesExcept": "Tất cả người nhận trừ {count}",
+    "onlyNoPayee": "Chỉ các giao dịch không có người nhận",
     "placeholders": {
       "accounts": "Tất cả tài khoản",
       "payees": "Tất cả người nhận",

@@ -694,7 +694,8 @@
       "tag": "Seleccionar etiqueta..."
     },
     "allPayees": "Todos los beneficiarios",
-    "allPayeesExcept": "Todos los beneficiarios excepto {count}"
+    "allPayeesExcept": "Todos los beneficiarios excepto {count}",
+    "onlyNoPayee": "Solo transacciones sin beneficiario"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Análisis de grupos flexibles",

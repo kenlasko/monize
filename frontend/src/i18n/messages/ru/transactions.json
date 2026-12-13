@@ -295,6 +295,7 @@
       "no": "Нет"
     },
     "allPayeesExcept": "Все получатели, кроме {count}",
+    "onlyNoPayee": "Только операции без получателя",
     "placeholders": {
       "accounts": "Все счета",
       "payees": "Все получатели",

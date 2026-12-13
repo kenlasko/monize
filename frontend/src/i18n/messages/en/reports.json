@@ -694,7 +694,8 @@
       "tag": "Select Tag..."
     },
     "allPayees": "All payees",
-    "allPayeesExcept": "All payees except {count}"
+    "allPayeesExcept": "All payees except {count}",
+    "onlyNoPayee": "Only transactions with no payee"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Flex Group Analysis",

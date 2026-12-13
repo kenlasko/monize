@@ -142,6 +142,7 @@
     "selectedCount": "{count} geselecteerd",
     "all": "Alle",
     "allExcept": "Alle behalve {count}",
+    "allExcluded": "Geen",
     "tooMany": "Te veel geselecteerd. Kies er {max} of minder.",
     "tooManyUseSelectAll": "Te veel geselecteerd. Gebruik Alles selecteren en vink daarna uit wat u niet wilt.",
     "tooManyClearSearch": "Te veel geselecteerd. Wis de zoekopdracht, gebruik Alles selecteren en vink daarna uit wat u niet wilt."

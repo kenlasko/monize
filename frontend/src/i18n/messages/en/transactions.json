@@ -295,6 +295,7 @@
       "no": "No"
     },
     "allPayeesExcept": "All payees except {count}",
+    "onlyNoPayee": "Only transactions with no payee",
     "placeholders": {
       "accounts": "All accounts",
       "payees": "All payees",

@@ -694,7 +694,8 @@
       "tag": "Wybierz tag..."
     },
     "allPayees": "Wszyscy odbiorcy",
-    "allPayeesExcept": "Wszyscy odbiorcy oprócz {count}"
+    "allPayeesExcept": "Wszyscy odbiorcy oprócz {count}",
+    "onlyNoPayee": "Tylko transakcje bez odbiorcy"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Analiza grup elastycznych",

@@ -669,6 +669,8 @@ export class TransactionAnalyticsService {
        * filtered by a category lists ledger rows only, so it leaves this off.
        */
       withInvestmentPostings?: boolean;
+      /** Payees left out; a row with no payee is kept. */
+      excludePayeeIds?: string[];
     } = {},
   ): Promise<{
     /** `null` when the period holds more than one currency: read `converted`. */
@@ -698,6 +700,7 @@ export class TransactionAnalyticsService {
         endDate,
         categoryIds,
         payeeIds,
+        excludePayeeIds: options.excludePayeeIds,
         search,
         amountFrom,
         amountTo,
@@ -1288,6 +1291,7 @@ export class TransactionAnalyticsService {
       endDate?: string;
       categoryIds?: string[];
       payeeIds?: string[];
+      excludePayeeIds?: string[];
       tagIds?: string[];
       search?: string;
       amountFrom?: number;
@@ -1548,6 +1552,7 @@ export class TransactionAnalyticsService {
       endDate?: string;
       categoryIds?: string[];
       payeeIds?: string[];
+      excludePayeeIds?: string[];
       tagIds?: string[];
       search?: string;
       amountFrom?: number;

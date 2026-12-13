@@ -241,6 +241,7 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
                                 updateCondition(gi, ci, exclude ? { value: values, exclude: true } : { value: values, exclude: undefined }),
                               allLabel: t('filterBuilder.allPayees'),
                               allExceptLabel: (count: number) => t('filterBuilder.allPayeesExcept', { count }),
+                              allExcludedLabel: t('filterBuilder.onlyNoPayee'),
                               // A drill-down carries the list into the
                               // Transactions URL, which holds this many.
                               maxSelected: MAX_FILTER_IDS,

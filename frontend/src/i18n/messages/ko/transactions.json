@@ -295,6 +295,7 @@
       "no": "아니오"
     },
     "allPayeesExcept": "{count}개를 제외한 모든 수취인",
+    "onlyNoPayee": "수취인이 없는 거래만",
     "placeholders": {
       "accounts": "모든 계정",
       "payees": "모든 수취인",

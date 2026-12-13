@@ -295,6 +295,7 @@
       "no": "[XX-No-XX]"
     },
     "allPayeesExcept": "[XX-All payees except {count}-XX]",
+    "onlyNoPayee": "[XX-Only transactions with no payee-XX]",
     "placeholders": {
       "accounts": "[XX-All accounts-XX]",
       "payees": "[XX-All payees-XX]",

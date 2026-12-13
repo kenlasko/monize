@@ -417,6 +417,7 @@ export const transactionsApi = {
     endDate?: string;
     categoryIds?: string[];
     payeeIds?: string[];
+    excludePayeeIds?: string[];
     tagIds?: string[];
     search?: string;
     amountFrom?: number;

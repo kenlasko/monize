@@ -694,7 +694,8 @@
       "tag": "タグを選択..."
     },
     "allPayees": "すべての支払先",
-    "allPayeesExcept": "{count} 件を除くすべての支払先"
+    "allPayeesExcept": "{count} 件を除くすべての支払先",
+    "onlyNoPayee": "受取人のない取引のみ"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "フレックスグループ分析",

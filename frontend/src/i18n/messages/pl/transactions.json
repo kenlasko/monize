@@ -295,6 +295,7 @@
       "no": "Nie"
     },
     "allPayeesExcept": "Wszyscy odbiorcy oprócz {count}",
+    "onlyNoPayee": "Tylko transakcje bez odbiorcy",
     "placeholders": {
       "accounts": "Wszystkie konta",
       "payees": "Wszyscy odbiorcy",

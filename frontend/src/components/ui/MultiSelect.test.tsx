@@ -978,6 +978,54 @@ describe('MultiSelect "all except" mode', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Clear the search');
   });
 
+  it('drops a refusal message once the search changes or the list closes', () => {
+    render(
+      <MultiSelect
+        placeholder="Choose"
+        options={flatOptions}
+        value={[]}
+        maxSelected={1}
+        onSelectionChange={vi.fn()}
+      />,
+    );
+    open();
+    const search = screen.getByPlaceholderText('Search...');
+    fireEvent.change(search, { target: { value: 'a' } });
+    fireEvent.click(screen.getByText('Select All'));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'al' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'a' } });
+    fireEvent.click(screen.getByText('Select All'));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    open(); // close
+    open(); // reopen
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('names the state where every option is left out', () => {
+    const { rerender } = render(
+      <MultiSelect
+        placeholder="Choose"
+        options={flatOptions}
+        value={['a', 'b', 'c']}
+        exclude
+        onSelectionChange={vi.fn()}
+        allExceptLabel={(count) => `All payees except ${count}`}
+        allExcludedLabel="Only transactions with no payee"
+      />,
+    );
+    expect(screen.getAllByText('Only transactions with no payee').length).toBeGreaterThan(0);
+    expect(screen.queryByText('All payees except 3')).not.toBeInTheDocument();
+
+    rerender(
+      <MultiSelect placeholder="Choose" options={flatOptions} value={['a', 'b', 'c']} exclude onSelectionChange={vi.fn()} />,
+    );
+    expect(screen.getAllByText('None').length).toBeGreaterThan(0);
+  });
+
   it('keeps the plain onChange contract when no onSelectionChange is given', () => {
     const onChange = vi.fn();
     render(<MultiSelect placeholder="Choose" options={flatOptions} value={[]} onChange={onChange} />);

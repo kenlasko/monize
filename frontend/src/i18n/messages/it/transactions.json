@@ -295,6 +295,7 @@
       "no": "No"
     },
     "allPayeesExcept": "Tutti i beneficiari tranne {count}",
+    "onlyNoPayee": "Solo transazioni senza beneficiario",
     "placeholders": {
       "accounts": "Tutti i conti",
       "payees": "Tutti i beneficiari",

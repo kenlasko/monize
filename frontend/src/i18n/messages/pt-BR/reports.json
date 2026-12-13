@@ -694,7 +694,8 @@
       "tag": "Selecionar etiqueta..."
     },
     "allPayees": "Todos os favorecidos",
-    "allPayeesExcept": "Todos os favorecidos exceto {count}"
+    "allPayeesExcept": "Todos os favorecidos exceto {count}",
+    "onlyNoPayee": "Apenas transações sem favorecido"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Análise de Grupos Flexíveis",

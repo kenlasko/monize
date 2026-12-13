@@ -5405,6 +5405,7 @@ export class TransactionsService {
     tagIds?: string[],
     jointAccountIds?: string[],
     withInvestmentPostings = false,
+    excludePayeeIds?: string[],
   ) {
     return this.analyticsService.getSummary(
       userId,
@@ -5420,7 +5421,7 @@ export class TransactionsService {
       undefined,
       tagIds,
       jointAccountIds,
-      { inReportingCurrency: true, withInvestmentPostings },
+      { inReportingCurrency: true, withInvestmentPostings, excludePayeeIds },
     );
   }
 
@@ -5441,6 +5442,7 @@ export class TransactionsService {
       endDate?: string;
       categoryIds?: string[];
       payeeIds?: string[];
+      excludePayeeIds?: string[];
       tagIds?: string[];
       search?: string;
       amountFrom?: number;
@@ -5462,6 +5464,7 @@ export class TransactionsService {
       endDate?: string;
       categoryIds?: string[];
       payeeIds?: string[];
+      excludePayeeIds?: string[];
       tagIds?: string[];
       search?: string;
       amountFrom?: number;
