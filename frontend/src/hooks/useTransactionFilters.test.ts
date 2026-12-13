@@ -721,6 +721,18 @@ describe('useTransactionFilters - derived data and options', () => {
     expect(labels.includes('Gamma')).toBe(false);
   });
 
+  it('offers an inactive payee the filter names, and every payee in "all except" mode', () => {
+    const { result } = renderHook(() => useTransactionFilters({ ...defaultOptions, payees } as any));
+    act(() => result.current.setFilterPayeeSelection(['p3'], false));
+    expect(result.current.payeeFilterOptions.map(o => o.label)).toEqual(['Alpha', 'Beta', 'Gamma']);
+
+    act(() => result.current.setFilterPayeeSelection([], true));
+    expect(result.current.payeeFilterOptions.map(o => o.label)).toEqual(['Alpha', 'Beta', 'Gamma']);
+
+    act(() => result.current.setFilterPayeeSelection([], false));
+    expect(result.current.payeeFilterOptions.map(o => o.label)).toEqual(['Alpha', 'Beta']);
+  });
+
   it('sorts tag options alphabetically', () => {
     const { result } = renderHook(() => useTransactionFilters({ ...defaultOptions, tags } as any));
     expect(result.current.tagFilterOptions.map(o => o.label)).toEqual(['Tag A', 'Tag B']);

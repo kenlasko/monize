@@ -143,7 +143,8 @@
     "all": "Todos",
     "allExcept": "Todos exceto {count}",
     "tooMany": "Demasiados selecionados. Escolha {max} ou menos.",
-    "tooManyUseSelectAll": "Demasiados selecionados. Use Selecionar tudo e depois desmarque os que não pretende."
+    "tooManyUseSelectAll": "Demasiados selecionados. Use Selecionar tudo e depois desmarque os que não pretende.",
+    "tooManyClearSearch": "Demasiados selecionados. Limpe a pesquisa, use Selecionar tudo e depois desmarque os que não pretende."
   },
   "categoryFilter": {
     "uncategorized": "Não Categorizado",

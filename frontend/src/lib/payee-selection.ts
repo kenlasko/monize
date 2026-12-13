@@ -15,11 +15,14 @@ export interface PayeeSelection {
 export const EMPTY_PAYEE_SELECTION: PayeeSelection = { ids: [], exclude: false };
 
 /**
- * The most ids one filter list may carry: what the register's GET can hold
- * (Node's 16 KiB header limit over a 36-character UUID and its comma). The
- * backend's `MAX_FILTER_IDS` in backend/src/transactions/dto/bulk-update.dto.ts.
+ * The most ids one filter list may carry: what the register's URL can hold.
+ * Node refuses a request whose headers pass 16 KiB; 4 KiB of that is left for
+ * the path, the other filters and the cookies, and each id costs 39 bytes in
+ * the page URL (36 for the UUID, 3 for the comma `URLSearchParams` writes as
+ * `%2C`). The backend's `MAX_FILTER_IDS` in
+ * backend/src/transactions/dto/bulk-update.dto.ts.
  */
-export const MAX_FILTER_IDS = Math.floor((16 * 1024) / 37);
+export const MAX_FILTER_IDS = Math.floor((12 * 1024) / 39);
 
 /** The selection as the transactions API's two parameters; empty lists are left out. */
 export function payeeSelectionParams(

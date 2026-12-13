@@ -143,7 +143,8 @@
     "all": "Tất cả",
     "allExcept": "Tất cả trừ {count}",
     "tooMany": "Đã chọn quá nhiều. Hãy chọn tối đa {max}.",
-    "tooManyUseSelectAll": "Đã chọn quá nhiều. Dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn."
+    "tooManyUseSelectAll": "Đã chọn quá nhiều. Dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn.",
+    "tooManyClearSearch": "Đã chọn quá nhiều. Xóa nội dung tìm kiếm, dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn."
   },
   "categoryFilter": {
     "uncategorized": "Chưa phân loại",

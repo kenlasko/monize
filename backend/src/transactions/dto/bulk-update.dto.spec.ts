@@ -169,8 +169,10 @@ describe("BulkUpdateDto filter fields", () => {
   // fit in Node's 16 KiB header limit (37 bytes each with the comma), so the
   // bulk filter accepts no more than that: each id costs a category walk and
   // a query parameter, and a larger cap only amplifies one request.
-  it("caps an id list at what the register's list request can carry", () => {
-    expect(MAX_FILTER_IDS).toBe(442);
+  it("caps an id list at what the register's page URL can carry", () => {
+    // 12 KiB of Node's 16 KiB header limit at 39 bytes per encoded UUID; the
+    // client's MAX_FILTER_IDS (frontend/src/lib/payee-selection.ts) matches.
+    expect(MAX_FILTER_IDS).toBe(315);
   });
 
   it("accepts the largest bounded id lists", async () => {

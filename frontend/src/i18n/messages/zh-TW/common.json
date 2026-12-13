@@ -143,7 +143,8 @@
     "all": "全部",
     "allExcept": "除 {count} 個外的全部",
     "tooMany": "選擇過多。請選擇不超過 {max} 個。",
-    "tooManyUseSelectAll": "選擇過多。請使用「全選」，然後取消勾選不需要的項目。"
+    "tooManyUseSelectAll": "選擇過多。請使用「全選」，然後取消勾選不需要的項目。",
+    "tooManyClearSearch": "選擇過多。請清除搜尋，使用「全選」，然後取消勾選不需要的項目。"
   },
   "categoryFilter": {
     "uncategorized": "未分類",

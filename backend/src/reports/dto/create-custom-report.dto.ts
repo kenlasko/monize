@@ -19,6 +19,7 @@ import {
   ValidatorConstraintInterface,
   ValidationArguments,
   Validate,
+  isUUID,
 } from "class-validator";
 import { Type, Transform } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -53,6 +54,26 @@ class IsStringOrStringArray implements ValidatorConstraintInterface {
   }
 }
 
+/**
+ * A payee condition names payees by id: the report binds them against the
+ * uuid column, so anything else is refused here rather than failing the run.
+ */
+@ValidatorConstraint({ name: "payeeValuesAreUuids", async: false })
+class PayeeValuesAreUuids implements ValidatorConstraintInterface {
+  validate(value: unknown, args: ValidationArguments) {
+    const condition = args.object as { field?: unknown };
+    if (condition.field !== "payee") return true;
+    const values = Array.isArray(value) ? value : [value];
+    return values.every(
+      (v) => typeof v === "string" && (v === "" || isUUID(v, "4")),
+    );
+  }
+
+  defaultMessage() {
+    return "a payee condition's values must be payee ids";
+  }
+}
+
 /** `exclude` is the payee picker's "all except" mode; no other field has one. */
 @ValidatorConstraint({ name: "excludeOnlyOnPayee", async: false })
 class ExcludeOnlyOnPayee implements ValidatorConstraintInterface {
@@ -81,6 +102,7 @@ export class FilterConditionDto {
     oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
   })
   @Validate(IsStringOrStringArray)
+  @Validate(PayeeValuesAreUuids)
   @Transform(({ value }) => {
     if (typeof value === "string") return value.replace(/[<>]/g, "");
     if (Array.isArray(value))

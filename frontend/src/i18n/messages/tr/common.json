@@ -143,7 +143,8 @@
     "all": "Tümü",
     "allExcept": "{count} hariç tümü",
     "tooMany": "Çok fazla seçildi. En fazla {max} seçin.",
-    "tooManyUseSelectAll": "Çok fazla seçildi. Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın."
+    "tooManyUseSelectAll": "Çok fazla seçildi. Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
+    "tooManyClearSearch": "Çok fazla seçildi. Aramayı temizleyin, Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın."
   },
   "categoryFilter": {
     "uncategorized": "Kategorisiz",

@@ -2,6 +2,7 @@ import { addDays, endOfMonth, format, parseISO } from 'date-fns';
 import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { buildTransactionsHref } from '@/lib/transactions-href';
 import { isUuid } from '@/lib/uuid';
+import { MAX_FILTER_IDS } from '@/lib/payee-selection';
 import {
   GroupByType,
   type FilterField,
@@ -76,7 +77,11 @@ export function reportRegisterFilters(filters: ReportFilters | null | undefined)
     accountIds: carried('account'),
     categoryIds: carried('category'),
     payeeIds: carried('payee'),
-    excludePayeeIds: constrained.get('payee') === 1 ? excludedPayees : [],
+    // A list past what the Transactions URL holds (a report saved before the
+    // picker capped it) is left off: the register then lists more than the
+    // report, never fails to open.
+    excludePayeeIds:
+      constrained.get('payee') === 1 && excludedPayees.length <= MAX_FILTER_IDS ? excludedPayees : [],
     tagIds: carried('tag'),
     search: carried('text')[0] ?? '',
   };

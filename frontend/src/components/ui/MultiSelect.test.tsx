@@ -940,6 +940,44 @@ describe('MultiSelect "all except" mode', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith(['b'], false);
   });
 
+  it('caps the list left out too, in "all except" mode', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <MultiSelect
+        placeholder="Choose"
+        options={flatOptions}
+        value={['a']}
+        exclude
+        maxSelected={1}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    open();
+    // A search then Clear would leave out a second option: refused.
+    fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: 'bet' } });
+    fireEvent.click(screen.getByText('Clear'));
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose 1 or fewer');
+  });
+
+  it('with a search typed, a Select All past the cap says to clear the search first', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <MultiSelect
+        placeholder="Choose"
+        options={flatOptions}
+        value={[]}
+        maxSelected={1}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    open();
+    fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: 'a' } });
+    fireEvent.click(screen.getByText('Select All'));
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Clear the search');
+  });
+
   it('keeps the plain onChange contract when no onSelectionChange is given', () => {
     const onChange = vi.fn();
     render(<MultiSelect placeholder="Choose" options={flatOptions} value={[]} onChange={onChange} />);

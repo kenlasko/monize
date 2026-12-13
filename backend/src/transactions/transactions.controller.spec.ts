@@ -774,6 +774,32 @@ describe("TransactionsController", () => {
       ]);
     });
 
+    describe("excludePayeeIds", () => {
+      const findAllExcluding = (excludePayeeIds: unknown) => {
+        const args = [mockReq, ...Array(28).fill(undefined)];
+        args[29] = excludePayeeIds;
+        return (controller.findAll as (...a: unknown[]) => Promise<unknown>)(
+          ...args,
+        );
+      };
+
+      it("passes the payees hidden to the service as its last argument", async () => {
+        mockService.findAll.mockResolvedValue({ data: [], total: 0 });
+
+        await findAllExcluding(`${uuid1},${uuid2}`);
+
+        const call = mockService.findAll.mock.calls[0] as unknown[];
+        expect(call[call.length - 1]).toEqual([uuid1, uuid2]);
+      });
+
+      it("refuses a repeated key with a 400, not a 500", async () => {
+        await expect(findAllExcluding([uuid1, uuid2])).rejects.toThrow(
+          BadRequestException,
+        );
+        expect(mockService.findAll).not.toHaveBeenCalled();
+      });
+    });
+
     describe("the float filter (issue #2922)", () => {
       const budgetId = "11111111-2222-4333-8444-555555555555";
       const categoryId = "66666666-7777-4888-8999-aaaaaaaaaaaa";

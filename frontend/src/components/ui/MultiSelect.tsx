@@ -45,9 +45,9 @@ interface MultiSelectProps {
   /** The trigger's text with `count` options unticked in "all except" mode. */
   allExceptLabel?: (count: number) => string;
   /**
-   * The most options a ticked list may name. A tick or Select all that would
-   * pass it is refused with a message pointing at Select all (which, with
-   * `onSelectionChange`, needs no list at all).
+   * The most options the list may name, ticked or (in "all except" mode)
+   * left out. A change that would pass it is refused with a message saying
+   * how to get there another way.
    */
   maxSelected?: number;
   placeholder?: string;
@@ -111,7 +111,7 @@ export function MultiSelect({
   const t = useTranslations('common');
   const [isOpen, setIsOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
-  const [limitHit, setLimitHit] = useState(false);
+  const [limitHit, setLimitHit] = useState<null | 'tick' | 'search' | 'exclude'>(null);
   const excludable = onSelectionChange !== undefined;
   const excluding = excludable && exclude;
   // Membership is asked once per drawn row; a Set keeps a list of thousands
@@ -119,16 +119,21 @@ export function MultiSelect({
   const valueSet = useMemo(() => new Set(value), [value]);
 
   /**
-   * Report a change. A ticked list longer than `maxSelected` is refused: the
-   * request it would become cannot be sent (the register's URL), and Select
-   * all says the same thing as the few left out.
+   * Report a change. A list longer than `maxSelected` that grows is refused,
+   * in either mode: the request it would become cannot be sent (the
+   * register's URL). The message says what to do instead: with a search
+   * typed, clear it so Select All leaves nothing out; ticking by hand, use
+   * Select All; leaving out too many, there is no shorter way to say it.
    */
   const emit = (next: string[], nextExclude: boolean = excluding) => {
-    if (!nextExclude && maxSelected !== undefined && next.length > maxSelected && next.length > value.length) {
-      setLimitHit(true);
+    const grows = nextExclude !== excluding || next.length > value.length;
+    if (maxSelected !== undefined && next.length > maxSelected && grows) {
+      setLimitHit(
+        nextExclude ? 'exclude' : !excludable ? 'tick' : searchText ? 'search' : 'tick',
+      );
       return;
     }
-    setLimitHit(false);
+    setLimitHit(null);
     if (onSelectionChange) onSelectionChange(next, nextExclude);
     else onChange?.(next);
   };
@@ -581,9 +586,11 @@ export function MultiSelect({
           </div>
           {limitHit && (
             <p role="alert" className="px-3 py-2 text-xs text-amber-700 dark:text-amber-400 border-b border-gray-200 dark:border-gray-700">
-              {excludable
-                ? t('multiSelect.tooManyUseSelectAll', { max: maxSelected ?? 0 })
-                : t('multiSelect.tooMany', { max: maxSelected ?? 0 })}
+              {limitHit === 'search'
+                ? t('multiSelect.tooManyClearSearch', { max: maxSelected ?? 0 })
+                : limitHit === 'tick' && excludable
+                  ? t('multiSelect.tooManyUseSelectAll', { max: maxSelected ?? 0 })
+                  : t('multiSelect.tooMany', { max: maxSelected ?? 0 })}
             </p>
           )}
 

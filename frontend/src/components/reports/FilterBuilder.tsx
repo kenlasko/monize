@@ -13,6 +13,7 @@ import { PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
+import { MAX_FILTER_IDS } from '@/lib/payee-selection';
 
 interface FilterBuilderProps {
   value: FilterGroup[];
@@ -240,6 +241,9 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
                                 updateCondition(gi, ci, exclude ? { value: values, exclude: true } : { value: values, exclude: undefined }),
                               allLabel: t('filterBuilder.allPayees'),
                               allExceptLabel: (count: number) => t('filterBuilder.allPayeesExcept', { count }),
+                              // A drill-down carries the list into the
+                              // Transactions URL, which holds this many.
+                              maxSelected: MAX_FILTER_IDS,
                             }
                           : {})}
                         placeholder={t(`filterBuilder.selectPlaceholder.${condition.field}`)}

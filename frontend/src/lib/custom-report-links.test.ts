@@ -8,6 +8,7 @@ import {
   savedGroupFilterBlocksDrill,
 } from './custom-report-links';
 import { GroupByType, type ReportFilters } from '@/types/custom-report';
+import { MAX_FILTER_IDS } from '@/lib/payee-selection';
 
 const A1 = '11111111-1111-4111-8111-111111111111';
 const A2 = '11111111-1111-4111-8111-222222222222';
@@ -107,6 +108,17 @@ describe('reportRegisterFilters', () => {
         filterGroups: [{ conditions: [{ field: 'payee', value: [P1], exclude: true }] }],
       }),
     ).toEqual({ accountIds: [], categoryIds: [], payeeIds: [], excludePayeeIds: [P1], tagIds: [], search: '' });
+  });
+
+  it('leaves off an "all except" list longer than the Transactions URL holds', () => {
+    const many = Array.from({ length: MAX_FILTER_IDS + 1 }, (_, i) =>
+      `33333333-3333-4333-8333-${String(i).padStart(12, '0')}`,
+    );
+    expect(
+      reportRegisterFilters({
+        filterGroups: [{ conditions: [{ field: 'payee', value: many, exclude: true }] }],
+      }).excludePayeeIds,
+    ).toEqual([]);
   });
 
   it('drops an "all except" payee condition ORed with another payee condition', () => {

@@ -435,12 +435,17 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       .map(account => ({ value: account.id, label: account.name, icon: accountIcon(account) }));
   }, [filteredAccounts, accountIcon]);
 
+  // Active payees, plus every payee the filter names, so a payee made
+  // inactive after it was picked or hidden can still be unticked or shown
+  // again. In "all except" mode the list is every payee: Select All means
+  // every payee there is, so an inactive one must be there to be left out.
   const payeeFilterOptions = useMemo(() => {
+    const named = new Set(filterPayeeIds);
     return payees
-      .filter(payee => payee.isActive)
+      .filter(payee => filterPayeeExclude || payee.isActive || named.has(payee.id))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
       .map(payee => ({ value: payee.id, label: payee.name, icon: payeeOptionIcon(payee) }));
-  }, [payees]);
+  }, [payees, filterPayeeExclude, filterPayeeIds]);
 
   const tagFilterOptions = useMemo(() => {
     return [...tags]

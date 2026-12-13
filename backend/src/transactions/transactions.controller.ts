@@ -902,7 +902,9 @@ export class TransactionsController {
       endDate: raw.endDate,
       categoryIds: parseCategoryIds(raw.categoryIds ?? raw.categoryId),
       payeeIds: parseIds(raw.payeeIds, raw.payeeId),
-      excludePayeeIds: parseUuids(raw.excludePayeeIds),
+      excludePayeeIds: parseUuids(
+        assertStringParam(raw.excludePayeeIds, "excludePayeeIds"),
+      ),
       includeInvestmentBrokerage: raw.includeInvestmentBrokerage === true,
       search: sanitizedSearch,
       amountFrom: parsedAmountFrom,
@@ -1614,7 +1616,7 @@ export class TransactionsController {
       reportSide,
       investmentPostings === true,
       budgetFloat,
-      parseUuids(excludePayeeIds),
+      parseUuids(assertStringParam(excludePayeeIds, "excludePayeeIds")),
     );
   }
 
