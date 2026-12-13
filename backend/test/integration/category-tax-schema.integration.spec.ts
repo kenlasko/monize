@@ -125,7 +125,9 @@ describe("Category groups and tax forms schema (integration)", () => {
 
   beforeEach(async () => {
     await cleanTables(dataSource, [
+      "category_tax_line_tags",
       "category_tax_lines",
+      "tags",
       "categories",
       "category_groups",
       "tax_form_lines",
@@ -198,6 +200,79 @@ describe("Category groups and tax forms schema (integration)", () => {
       ]);
 
       expect(await groupOf(parking)).toBeNull();
+    });
+  });
+
+  describe("the tags a link requires (issue #3021)", () => {
+    const tag = (owner: string, name: string) =>
+      insertId(`INSERT INTO tags (user_id, name) VALUES ($1, $2)`, [
+        owner,
+        name,
+      ]);
+    const requireTag = (linkId: string, tagId: string, owner = userId) =>
+      dataSource.query(
+        `INSERT INTO category_tax_line_tags (user_id, category_tax_line_id, tag_id)
+         VALUES ($1, $2, $3)`,
+        [owner, linkId, tagId],
+      );
+    const tagsOf = async (linkId: string) =>
+      (
+        await dataSource.query(
+          `SELECT tag_id AS "tagId" FROM category_tax_line_tags
+            WHERE category_tax_line_id = $1 ORDER BY tag_id`,
+          [linkId],
+        )
+      ).map((r: { tagId: string }) => r.tagId);
+
+    it("deleting a tag removes it from the links requiring it and keeps the links", async () => {
+      const form = await taxForm(userId, "T1");
+      const linkId = await link(await category("Medical"), form);
+      const family = await tag(userId, "Family");
+      const kids = await tag(userId, "Kids");
+      await requireTag(linkId, family);
+      await requireTag(linkId, kids);
+      await dataSource.query(`DELETE FROM tags WHERE id = $1`, [family]);
+      expect(await tagsOf(linkId)).toEqual([kids]);
+      expect(
+        await dataSource.query(
+          `SELECT 1 FROM category_tax_lines WHERE id = $1`,
+          [linkId],
+        ),
+      ).toHaveLength(1);
+    });
+
+    it("deleting a link deletes the tags it required, and keeps the tags", async () => {
+      const form = await taxForm(userId, "T1");
+      const categoryId = await category("Medical");
+      const linkId = await link(categoryId, form);
+      const family = await tag(userId, "Family");
+      await requireTag(linkId, family);
+      await dataSource.query(`DELETE FROM categories WHERE id = $1`, [
+        categoryId,
+      ]);
+      expect(
+        await dataSource.query(`SELECT 1 FROM category_tax_line_tags`),
+      ).toHaveLength(0);
+      expect(
+        await dataSource.query(`SELECT 1 FROM tags WHERE id = $1`, [family]),
+      ).toHaveLength(1);
+    });
+
+    it("refuses another user's tag on a link", async () => {
+      const form = await taxForm(userId, "T1");
+      const linkId = await link(await category("Medical"), form);
+      const theirs = await tag(otherUserId, "Family");
+      expect(await refusedAs(requireTag(linkId, theirs))).toBe(
+        "fk_category_tax_line_tags_tag_owner",
+      );
+    });
+
+    it("refuses a tag twice on one link", async () => {
+      const form = await taxForm(userId, "T1");
+      const linkId = await link(await category("Medical"), form);
+      const family = await tag(userId, "Family");
+      await requireTag(linkId, family);
+      expect(await refusedAs(requireTag(linkId, family))).not.toBe("accepted");
     });
   });
 

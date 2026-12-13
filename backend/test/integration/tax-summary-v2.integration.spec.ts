@@ -83,6 +83,10 @@ describe("Tax Summary v2 (integration)", () => {
   beforeEach(async () => {
     await cleanTables(db, [
       "action_history",
+      "category_tax_line_tags",
+      "transaction_split_tags",
+      "transaction_tags",
+      "tags",
       "transaction_attachments",
       "warranties",
       "transaction_splits",
@@ -335,6 +339,69 @@ describe("Tax Summary v2 (integration)", () => {
     expect(section(result, "INFORMATIONAL")).toMatchObject({ total: 50 });
     expect(result.uncountedTransferCount).toBe(2);
     expect(result.untrackedCategoryCount).toBe(0);
+  });
+
+  it("counts a row on a line that requires tags only when the row or its split line carries one (issue #3021)", async () => {
+    const tag = async (name: string) =>
+      (
+        await db.query(
+          `INSERT INTO tags (user_id, name) VALUES ($1, $2) RETURNING id`,
+          [userId, name],
+        )
+      )[0].id as string;
+    const family = await tag("Family");
+    const kids = await tag("Kids");
+    const other = await tag("Other");
+    // Medical's line requires Family or Kids.
+    await db.query(
+      `INSERT INTO category_tax_line_tags (user_id, category_tax_line_id, tag_id)
+       SELECT $1, id, t FROM category_tax_lines, unnest($3::uuid[]) AS t
+        WHERE category_id = $2`,
+      [userId, medical, [family, kids]],
+    );
+    // Tagged on the transaction.
+    await create({
+      transactionDate: "2025-05-01",
+      amount: -100,
+      categoryId: medical,
+      tagIds: [family],
+    });
+    // A split whose medical line carries Kids and whose other line does not.
+    await create({
+      transactionDate: "2025-05-02",
+      amount: -90,
+      splits: [
+        { amount: -60, categoryId: medical, tagIds: [kids] },
+        { amount: -30, categoryId: medical },
+      ],
+    });
+    // Another tag only, and none at all.
+    await create({
+      transactionDate: "2025-05-03",
+      amount: -25,
+      categoryId: medical,
+      tagIds: [other],
+    });
+    await create({
+      transactionDate: "2025-05-04",
+      amount: -10,
+      categoryId: medical,
+    });
+
+    const result = await summary();
+
+    const credit = section(result, "CREDIT")!;
+    expect(credit.forms[0].lines[0]).toMatchObject({
+      lineId: medicalLine,
+      total: 160,
+      transactionCount: 2,
+    });
+    expect(credit.forms[0].lines[0].categories[0].requiredTagIds).toEqual(
+      [family, kids].sort(),
+    );
+    expect(credit).toMatchObject({ total: 160 });
+    // The split's untagged line, the Other row and the untagged row.
+    expect(result.untaggedRowCount).toBe(3);
   });
 
   it("leaves a VOID row out", async () => {
