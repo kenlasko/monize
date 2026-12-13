@@ -18,6 +18,7 @@ import {
   moneyTaxCatalogueFor,
 } from "../model/money-tax-lines";
 import { MappedCategories, MappedCategory } from "../model/mny-import-model";
+import { MAX_CATEGORY_TAX_LINES } from "../../../categories/category-tax-line.types";
 import { MnyCategory, MnyTaxSource } from "../model/mny-rows";
 import { MnyWarning } from "../model/mny-warnings";
 import { MnyReferenceData } from "../tables/read-reference";
@@ -531,6 +532,16 @@ export function mapCategoryAttributes(
       if (seenLinks.has(key)) continue;
       seenLinks.add(key);
       taxLines.push(taxLine);
+    }
+    // A category holds at most MAX_CATEGORY_TAX_LINES; the rest are reported,
+    // so the category can still be saved from its form afterwards.
+    if (taxLines.length > MAX_CATEGORY_TAX_LINES) {
+      warnings.push({
+        code: "categoryTaxLineLimit",
+        subject,
+        detail: `${taxLines.length} lines, kept ${MAX_CATEGORY_TAX_LINES}`,
+      });
+      taxLines.length = MAX_CATEGORY_TAX_LINES;
     }
 
     byHandle.set(handle, {

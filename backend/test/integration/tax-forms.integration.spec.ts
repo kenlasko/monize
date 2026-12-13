@@ -303,6 +303,39 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       expect((await stored(cat.id)).lines).toEqual([]);
     });
 
+    it("mirrors the first line into the previous release's columns, and clears them with the list", async () => {
+      const a = await createForm("A");
+      const b = await createForm("B");
+      const lineB = await createLine(b.id, "LB");
+      const legacy = async (id: string) =>
+        (
+          await db.query(
+            `SELECT tax_form_id AS "formId", tax_form_line_id AS "lineId",
+                    tax_form_copy AS "copy"
+               FROM categories WHERE id = $1`,
+            [id],
+          )
+        )[0];
+      const cat = await createCategory({
+        name: "Interest",
+        taxLines: [
+          { taxFormId: b.id, taxFormLineId: lineB.id, taxFormCopy: "2" },
+          { taxFormId: a.id },
+        ],
+      });
+      expect(await legacy(cat.id)).toEqual(link(b.id, lineB.id, "2"));
+
+      await updateCategory(cat.id, { taxLines: [{ taxFormId: a.id }] });
+      expect(await legacy(cat.id)).toEqual(link(a.id));
+
+      await updateCategory(cat.id, { taxLines: [] });
+      expect(await legacy(cat.id)).toEqual({
+        formId: null,
+        lineId: null,
+        copy: null,
+      });
+    });
+
     it("deletes a category's links with it, and the undo puts them back", async () => {
       const a = await createForm("A");
       const lineA = await createLine(a.id, "LA");

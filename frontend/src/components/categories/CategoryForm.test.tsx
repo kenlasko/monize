@@ -535,6 +535,32 @@ describe('CategoryForm automatic sign', () => {
       expect(screen.getByText('Not on any tax form line yet.')).toBeInTheDocument();
     });
 
+    it('puts a form created inline on its own row when a row above is removed while the create is in flight', async () => {
+      let answer: (form: unknown) => void = () => {};
+      vi.mocked(taxFormsApi.create).mockImplementation(
+        () => new Promise((resolve) => { answer = resolve as (form: unknown) => void; }),
+      );
+      const onSubmit = await renderEdit(base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxLines: [taxLine('f1')] }));
+      await addTaxLine();
+      await addTaxLine();
+      // Row 3 is on T1 General; the form is created from row 2.
+      const third = screen.getAllByPlaceholderText('Search forms and lines, or type a new form')[2];
+      await act(async () => { fireEvent.focus(third); });
+      await act(async () => { fireEvent.click(screen.getByText('T1 General')); });
+      const input = screen.getAllByPlaceholderText('Search forms and lines, or type a new form')[1];
+      await act(async () => { fireEvent.focus(input); });
+      await new Promise((r) => setTimeout(r, 150));
+      await act(async () => { fireEvent.change(input, { target: { value: 'Form 9' } }); });
+      await act(async () => { fireEvent.click(screen.getByText('Create "Form 9"')); });
+
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove tax form line 1' })); });
+      await act(async () => { answer({ ...forms[0], id: 'f9', name: 'Form 9', lines: [] }); });
+
+      await act(async () => { fireEvent.click(submitButton()); });
+      // Not onto T1 General's row, which now holds the old index.
+      expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f9'), taxLine('f2')]);
+    });
+
     it('finds a form by one of its line names', async () => {
       await renderEdit(base({ taxInclude: true }));
       await addTaxLine();

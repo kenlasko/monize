@@ -53,13 +53,26 @@ describe('category form tax lines (#3016)', () => {
     ]);
   });
 
+  it('flags a row with a copy or a line but no form, so nothing typed is lost on save', () => {
+    const result = schema.safeParse(values({ taxLines: [row('f1'), row('', '', '2'), row('', 'l1')] }));
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({ path: ['taxLines', 1, 'taxFormId'], message: 'validation.taxLineNeedsForm' }),
+      expect.objectContaining({ path: ['taxLines', 2, 'taxFormId'], message: 'validation.taxLineNeedsForm' }),
+    ]);
+    // Whitespace alone is no copy.
+    expect(schema.safeParse(values({ taxLines: [row('', '', '  ')] })).success).toBe(true);
+  });
+
   it('does not count rows with no form chosen as repeats', () => {
     expect(schema.safeParse(values({ taxLines: [emptyTaxLine(), emptyTaxLine()] })).success).toBe(true);
   });
 
-  it('refuses more than twenty lines', () => {
+  it('refuses more than twenty lines, saying so on the list', () => {
     const many = Array.from({ length: 21 }, (_, i) => row(`f${i}`));
-    expect(schema.safeParse(values({ taxLines: many })).success).toBe(false);
+    const result = schema.safeParse(values({ taxLines: many }));
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({ path: ['taxLines'], message: 'validation.taxLinesTooMany' }),
+    ]);
   });
 
   it('submits the chosen rows in order, with blanks as null, and leaves out a row with no form', () => {

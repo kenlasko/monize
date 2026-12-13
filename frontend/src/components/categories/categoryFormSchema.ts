@@ -64,12 +64,22 @@ export const buildCategorySchema = (t: (key: string) => string) => z.object({
         taxFormCopy: z.string().max(50),
       }),
     )
-    .max(MAX_CATEGORY_TAX_LINES)
+    .max(MAX_CATEGORY_TAX_LINES, t('validation.taxLinesTooMany'))
     // A repeat is flagged on its own row, so the reader sees which one.
     .superRefine((rows, ctx) => {
       const seen = new Set<string>();
       rows.forEach((row, index) => {
-        if (row.taxFormId === '') return;
+        if (row.taxFormId === '') {
+          // A copy or a line typed on a row with no form would be lost on save.
+          if (row.taxFormCopy.trim() !== '' || row.taxFormLineId !== '') {
+            ctx.addIssue({
+              code: 'custom',
+              path: [index, 'taxFormId'],
+              message: t('validation.taxLineNeedsForm'),
+            });
+          }
+          return;
+        }
         const key = taxLineKey(row);
         if (seen.has(key)) {
           ctx.addIssue({

@@ -46,6 +46,8 @@ function makeManager(rows: Stored[]) {
       return rows.map((row) => ({ id: row.id }));
     }
     if (sql.includes("DELETE FROM category_tax_lines")) return [];
+    // The superseded columns' mirror of the first link.
+    if (sql.includes("SET tax_form_id = v.tax_form_id")) return [[], 0];
     if (sql.includes("INSERT INTO category_tax_lines")) {
       const [, ids, forms, lines] = params as [
         string,

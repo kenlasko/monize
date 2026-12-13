@@ -96,4 +96,13 @@ export const UNIQUE_MASKED_TEXT: Record<string, UniqueTextKey[]> = {
       maxLen: 255,
     },
   ],
+  // UNIQUE NULLS NOT DISTINCT (category, form, line, copy): two copies of one
+  // line on a category must stay two once masked. A null copy stays null.
+  category_tax_lines: [
+    {
+      column: "tax_form_copy",
+      groupBy: ["category_id", "tax_form_id", "tax_form_line_id"],
+      maxLen: 50,
+    },
+  ],
 };

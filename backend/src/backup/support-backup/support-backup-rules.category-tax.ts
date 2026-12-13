@@ -41,14 +41,16 @@ export const CATEGORY_TAX_RULES: Record<string, TableRules> = {
     created_at: keep,
   },
   // A category's links to forms and lines. The copy is free text the user
-  // wrote ("Rental: Main St"), so it is removed.
+  // wrote ("Rental: Main St"), so it is masked like a name; not dropped,
+  // because two links that differ only by copy would then collide on the
+  // unique link constraint (`UNIQUE_MASKED_TEXT` dedupes the masked values).
   category_tax_lines: {
     id: keep,
     user_id: keep,
     category_id: keep,
     tax_form_id: keep,
     tax_form_line_id: keep,
-    tax_form_copy: drop,
+    tax_form_copy: mask,
     position: keep,
     created_at: keep,
   },

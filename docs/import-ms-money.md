@@ -177,7 +177,10 @@ and import the resulting `.mny`.
     fit the category's type, or an unknown code), `unknownCategoryGroup` (a
     group id outside Money's list), `duplicateCategoryAbbreviation` (the lowest
     handle keeps it), `categoryAbbreviationTooLong` (over 20 characters),
-    `duplicateCategoryTaxLine` (the first tax line wins) and `neutralTaxLine`.
+    `categoryTaxLineLimit` (more than 20 tax lines on one category; the first 20
+    are kept) and `neutralTaxLine`. Every `TXSRC` link of a category is
+    imported as one of its tax lines (issue #3016); `duplicateCategoryTaxLine`,
+    raised when only the first was kept, is no longer raised.
 
 ## What is not imported (v1)
 

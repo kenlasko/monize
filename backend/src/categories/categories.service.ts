@@ -1366,10 +1366,6 @@ export class CategoriesService {
    */
   async remove(userId: string, id: string, reassignTo?: string): Promise<void> {
     const category = await this.findOneRow(userId, id);
-    // For the undo entry: the links are deleted with the category (CASCADE).
-    category.taxLines = await withScopedDb(this.dataSource, (m) =>
-      this.storedTaxLines(m, userId, id),
-    );
 
     if (category.isSystem) {
       throw new BadRequestException(
@@ -1395,7 +1391,7 @@ export class CategoriesService {
       );
     }
 
-    const beforeData = {
+    const beforeData: Record<string, unknown> = {
       id: category.id,
       name: category.name,
       description: category.description,
@@ -1442,6 +1438,10 @@ export class CategoriesService {
           }),
         );
       }
+      // For the undo entry, read under the row lock that the delete holds: a
+      // link written before it is in the list, and the cascade deletes no
+      // link the entry does not name.
+      beforeData.taxLines = await this.storedTaxLines(m, userId, id);
       if (reassignTo !== undefined) {
         let target: string | null = null;
         // A UUID is valid in either case; stored JSON ids are lowercase.
@@ -1533,9 +1533,9 @@ export class CategoriesService {
       // The moved ids let the undo move them back; an entry over the history's
       // size limit is not recorded at all, which is safer than a wrong undo.
       beforeData: movedRows ? { ...beforeData, movedRows } : beforeData,
-      description: `Deleted category "${beforeData.name}"`,
+      description: `Deleted category "${category.name}"`,
       descriptionKey: "deletedCategory",
-      descriptionParams: { name: beforeData.name },
+      descriptionParams: { name: category.name },
     });
   }
 

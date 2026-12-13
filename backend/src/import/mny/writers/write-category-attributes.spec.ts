@@ -148,6 +148,24 @@ function managerFor(db: FakeDb): {
         .filter((row) => ids.includes(row.id))
         .map((row) => ({ id: row.id }));
     }
+    // The superseded columns' mirror of the first link: the same view.
+    if (text.includes("SET tax_form_id = v.tax_form_id")) {
+      const [, ids, forms, lines, copies] = params as [
+        string,
+        string[],
+        (string | null)[],
+        (string | null)[],
+        (string | null)[],
+      ];
+      for (const [index, id] of ids.entries()) {
+        const row = db.categories.find((c) => c.id === id);
+        if (!row) continue;
+        row.tax_form_id = forms[index];
+        row.tax_form_line_id = lines[index];
+        row.tax_form_copy = copies[index];
+      }
+      return [[], ids.length];
+    }
     if (text.startsWith("DELETE FROM category_tax_lines")) {
       const ids = params[1] as string[];
       db.links = db.links.filter((link) => !ids.includes(link.category_id));

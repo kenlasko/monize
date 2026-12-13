@@ -36,6 +36,7 @@ function managerWith(live: {
         .filter((a) => wanted.includes(a.toLowerCase()))
         .map((abbreviation) => ({ name: "A payee", abbreviation }));
     }
+    if (sql.includes("SET tax_form_id = v.tax_form_id")) return [[], 0];
     if (sql.includes("SELECT id FROM categories")) {
       return (params[1] as string[]).map((id) => ({ id }));
     }
@@ -181,6 +182,11 @@ describe("restoreCategoryTaxLines", () => {
       [null, "2"],
       [0, 1],
     ]);
+    // The previous release's columns mirror the first link written.
+    const mirror = query.mock.calls.find(([sql]) =>
+      String(sql).includes("SET tax_form_id = v.tax_form_id"),
+    );
+    expect(mirror?.[1]).toEqual(["u1", ["c1"], ["f1"], ["l1"], [null]]);
     // The stored links are replaced, never merged with.
     expect(
       query.mock.calls.some(([sql]) =>

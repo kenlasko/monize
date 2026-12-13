@@ -150,6 +150,11 @@ export const MNY_WARNING_CODES = [
    */
   "duplicateCategoryTaxLine",
   /**
+   * A category has more `TXSRC` rows than a category can hold
+   * (`MAX_CATEGORY_TAX_LINES`); the first, in `htxsrc` order, are kept.
+   */
+  "categoryTaxLineLimit",
+  /**
    * A tax line whose meaning this file's edition of Money does not tell
    * (no catalogue for its `DHD.lcid`, or a refnum the catalogue lacks). It
    * imports as a neutral "Line <n>" on the form "Microsoft Money tax lines",

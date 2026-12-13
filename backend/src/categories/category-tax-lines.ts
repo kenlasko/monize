@@ -237,6 +237,7 @@ export async function replaceCategoryTaxLines(
       positions.push(position);
     }
   }
+  await mirrorFirstLink(m, userId, locked, byCategory);
   if (categoryIds.length === 0) return;
   await m.query(
     `INSERT INTO category_tax_lines
@@ -249,5 +250,41 @@ export async function replaceCategoryTaxLines(
             AS v(category_id, tax_form_id, tax_form_line_id, tax_form_copy,
                  position)`,
     [userId, categoryIds, formIds, lineIds, copies, positions],
+  );
+}
+
+/**
+ * Copy each category's first link into the superseded `tax_form_id`,
+ * `tax_form_line_id` and `tax_form_copy` columns (none for a category with
+ * no link), so the previous release, which reads only those, still shows a
+ * category's first line while a rolling deployment runs both releases or
+ * after a rollback. Nothing in this release reads them; the later release
+ * that drops the columns drops this write with them. One statement, and a
+ * row already holding the values is not rewritten.
+ */
+async function mirrorFirstLink(
+  m: EntityManager,
+  userId: string,
+  categoryIds: readonly string[],
+  byCategory: ReadonlyMap<string, readonly CategoryTaxLineRef[]>,
+): Promise<void> {
+  const first = categoryIds.map((id) => byCategory.get(id)?.[0] ?? null);
+  await m.query(
+    `UPDATE categories c
+        SET tax_form_id = v.tax_form_id,
+            tax_form_line_id = v.tax_form_line_id,
+            tax_form_copy = v.tax_form_copy
+       FROM unnest($2::uuid[], $3::uuid[], $4::uuid[], $5::text[])
+            AS v(id, tax_form_id, tax_form_line_id, tax_form_copy)
+      WHERE c.id = v.id AND c.user_id = $1
+        AND (c.tax_form_id, c.tax_form_line_id, c.tax_form_copy)
+            IS DISTINCT FROM (v.tax_form_id, v.tax_form_line_id, v.tax_form_copy)`,
+    [
+      userId,
+      [...categoryIds],
+      first.map((link) => link?.taxFormId ?? null),
+      first.map((link) => link?.taxFormLineId ?? null),
+      first.map((link) => link?.taxFormCopy ?? null),
+    ],
   );
 }

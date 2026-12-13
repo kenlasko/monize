@@ -182,7 +182,9 @@
   "validation": {
     "nameRequired": "[XX-Category name is required-XX]",
     "percentageRange": "[XX-Enter a percentage between 0.01 and 100-XX]",
-    "taxLineDuplicate": "[XX-The same form, line and copy is listed twice-XX]"
+    "taxLineDuplicate": "[XX-The same form, line and copy is listed twice-XX]",
+    "taxLineNeedsForm": "[XX-Choose a tax form, or remove this line-XX]",
+    "taxLinesTooMany": "[XX-A category can be on at most 20 tax form lines-XX]"
   },
   "groups": {
     "title": "[XX-Manage category groups-XX]",

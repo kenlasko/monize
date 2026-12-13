@@ -475,6 +475,34 @@ describe("mapCategoryAttributes", () => {
       expect(result.warnings).toEqual([]);
     });
 
+    it("keeps the first 20 lines of a category with more, and warns (#3016)", () => {
+      // 25 distinct copies of the W-2 wages line, in htxsrc order.
+      const ref = reference(
+        [income({ handle: 300, name: "Salary" })],
+        Array.from({ length: 25 }, (_, i) =>
+          mnyTaxSource({
+            handle: i + 1,
+            sourceHandle: 300,
+            refnum: 460,
+            copy: i + 1,
+          }),
+        ),
+      );
+      const result = map(ref);
+
+      const lines = result.byHandle.get(300)?.taxLines ?? [];
+      expect(lines).toHaveLength(20);
+      expect(lines[0].copy).toBeNull();
+      expect(lines[19].copy).toBe("20");
+      expect(result.warnings).toEqual([
+        {
+          code: "categoryTaxLineLimit",
+          subject: "Salary",
+          detail: "25 lines, kept 20",
+        },
+      ]);
+    });
+
     it("keeps one line a category's rows name twice once", () => {
       const ref = reference(
         [income({ handle: 300, name: "Salary" })],

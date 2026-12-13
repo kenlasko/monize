@@ -21,7 +21,9 @@
 --
 -- The existing links are copied across. The three columns on categories stay
 -- (expand only): the previous release still reads and writes them during a
--- rollout, and this release reads neither. A later release drops them.
+-- rollout. This release reads neither and writes each category's first link
+-- into them as a mirror, so the previous release, during the rollout or
+-- after a rollback, still shows it. A later release drops them.
 --
 -- Idempotent: safe to run repeatedly.
 

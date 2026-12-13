@@ -16,9 +16,9 @@ interface CategoryTaxLineFieldsProps {
   disabled: boolean;
   onRemove: () => void;
   /** Creates a form named `name` and puts it on this row. */
-  onCreateForm: (index: number, name: string) => void;
+  onCreateForm: (name: string) => void;
   /** Creates a line named `name` on this row's form and puts it on this row. */
-  onCreateLine: (index: number, name: string) => void;
+  onCreateLine: (name: string) => void;
 }
 
 /**
@@ -90,7 +90,7 @@ export function CategoryTaxLineFields({
           options={formOptions}
           value={formId ?? ""}
           onChange={handleFormChange}
-          onCreateNew={(name) => onCreateForm(index, name)}
+          onCreateNew={onCreateForm}
           disabled={disabled}
           error={errors?.taxFormId?.message}
           allowCustomValue
@@ -106,7 +106,7 @@ export function CategoryTaxLineFields({
           onChange={(id) =>
             setValue(`taxLines.${index}.taxFormLineId`, id, touch)
           }
-          onCreateNew={(name) => onCreateLine(index, name)}
+          onCreateNew={onCreateLine}
           disabled={disabled || !formId}
           allowCustomValue
           valueIsId

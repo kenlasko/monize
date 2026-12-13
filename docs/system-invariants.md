@@ -10797,7 +10797,8 @@ Enforcement         database/migrations/20261213151046_category_tax_lines.sql (i
                     the category row first, so two replaces of one category's list never merge.
                     The superseded columns categories.tax_form_id, tax_form_line_id and
                     tax_form_copy keep their old constraints until a later release drops them;
-                    nothing reads or writes them.
+                    nothing reads them, and the replace mirrors the first link into them for the
+                    previous release.
 Concurrency scope   per category row (the replace's FOR UPDATE)
 Retry semantics     A repeated write is idempotent: the same list replaces the same list.
 Crash semantics     The replace's delete and insert share the caller's transaction; nothing partial.

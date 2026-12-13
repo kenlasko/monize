@@ -132,14 +132,16 @@ export class Category {
    * The tax form lines the category is reported on, in order: not a column
    * but the rows of `category_tax_lines`, attached by the reads that answer
    * a category (`loadCategoryTaxLines`). The three `tax_form_*` columns this
-   * replaced stay in the table until a later release drops them, and nothing
-   * reads or writes them.
+   * replaced stay in the table until a later release drops them; nothing
+   * reads them, and `replaceCategoryTaxLines` mirrors the first link into
+   * them for the previous release.
    */
   taxLines?: CategoryTaxLineRef[];
 
   // The superseded columns, mapped only so the entity-built test schema has
   // the columns the CHECKs carried from `schema.sql` name. Never selected,
-  // inserted or updated.
+  // inserted or updated through the entity; only the raw mirror in
+  // `src/categories/category-tax-lines.ts` writes them.
   @Column({
     type: "uuid",
     name: "tax_form_id",

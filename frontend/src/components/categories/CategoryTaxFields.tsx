@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import { useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
@@ -53,6 +53,15 @@ export function CategoryTaxFields({
     control,
     name: "taxLines",
   });
+  // The rows as they stand now: an inline create writes to its row by the
+  // row's id once the request answers, since a row above it may have been
+  // removed while it was in flight.
+  const fieldsRef = useRef(fields);
+  useEffect(() => {
+    fieldsRef.current = fields;
+  }, [fields]);
+  const indexOfRow = (rowId: string) =>
+    fieldsRef.current.findIndex((field) => field.id === rowId);
   const include = useWatch({ control, name: "taxInclude" });
   const treatment = useWatch({ control, name: "taxTreatment" });
   const percentage = useWatch({ control, name: "taxPercentage" });
@@ -91,7 +100,7 @@ export function CategoryTaxFields({
   };
 
   const handleCreateForm = useCallback(
-    async (index: number, name: string) => {
+    async (rowId: string, name: string) => {
       if (!name) return;
       try {
         const created = await taxFormsApi.create({ name });
@@ -99,6 +108,8 @@ export function CategoryTaxFields({
           ...current,
           { ...created, lines: created.lines ?? [] },
         ]);
+        const index = indexOfRow(rowId);
+        if (index < 0) return;
         setValue(`taxLines.${index}.taxFormId`, created.id, touch);
         setValue(`taxLines.${index}.taxFormLineId`, "", touch);
       } catch (error) {
@@ -111,8 +122,8 @@ export function CategoryTaxFields({
   );
 
   const handleCreateLine = useCallback(
-    async (index: number, name: string) => {
-      const formId = getValues(`taxLines.${index}.taxFormId`);
+    async (rowId: string, name: string) => {
+      const formId = getValues(`taxLines.${indexOfRow(rowId)}.taxFormId`);
       if (!name || !formId) return;
       try {
         const created = await taxFormsApi.createLine(formId, { name });
@@ -121,6 +132,10 @@ export function CategoryTaxFields({
             f.id === formId ? { ...f, lines: [...f.lines, created] } : f,
           ),
         );
+        // Only onto the row it was created for, still on that form.
+        const index = indexOfRow(rowId);
+        if (index < 0 || getValues(`taxLines.${index}.taxFormId`) !== formId)
+          return;
         setValue(`taxLines.${index}.taxFormLineId`, created.id, touch);
       } catch (error) {
         logger.error(error);
@@ -202,10 +217,15 @@ export function CategoryTaxFields({
               forms={forms}
               disabled={disabled}
               onRemove={() => remove(index)}
-              onCreateForm={handleCreateForm}
-              onCreateLine={handleCreateLine}
+              onCreateForm={(name) => handleCreateForm(field.id, name)}
+              onCreateLine={(name) => handleCreateLine(field.id, name)}
             />
           ))}
+          {(errors.taxLines?.root?.message ?? errors.taxLines?.message) && (
+            <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+              {errors.taxLines?.root?.message ?? errors.taxLines?.message}
+            </p>
+          )}
           {fields.length < MAX_CATEGORY_TAX_LINES && (
             <button
               type="button"

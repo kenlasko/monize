@@ -362,8 +362,9 @@ CREATE TABLE categories (
     tax_include BOOLEAN NOT NULL DEFAULT false,
     tax_treatment VARCHAR(20),
     tax_percentage NUMERIC(5,2),
-    -- Superseded by category_tax_lines (migration 20261213151046): read and
-    -- written by nothing since 1.23.0, and dropped by a later release.
+    -- Superseded by category_tax_lines (migration 20261213151046): read by
+    -- nothing since 1.23.0, which writes only a mirror of each category's
+    -- first link here for the previous release; dropped by a later release.
     tax_form_id UUID,
     tax_form_line_id UUID,
     tax_form_copy VARCHAR(50),
