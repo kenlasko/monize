@@ -467,8 +467,11 @@ export class TaxFormToolPrepService {
       .getOne();
   }
 
-  /** The user's form of this name (ignoring case), or a refusal naming the closest. */
-  private async resolveForm(
+  /**
+   * The user's form of this name (ignoring case), or a refusal naming the
+   * closest. Also `manage_category_tax_lines`' form lookup.
+   */
+  async resolveForm(
     m: EntityManager,
     userId: string,
     raw: string,
@@ -494,7 +497,7 @@ export class TaxFormToolPrepService {
     );
   }
 
-  private linesOf(m: EntityManager, form: TaxForm): Promise<TaxFormLine[]> {
+  linesOf(m: EntityManager, form: TaxForm): Promise<TaxFormLine[]> {
     return m
       .getRepository(TaxFormLine)
       .find({ where: { userId: form.userId, taxFormId: form.id } });
@@ -504,13 +507,10 @@ export class TaxFormToolPrepService {
    * The form's line named by its name, its number or "number name" (ignoring
    * case). Text matching more than one line is refused with each of them, so a
    * guess never picks one: "number name" tells them apart, since a form's lines
-   * are unique on the two together.
+   * are unique on the two together. Also `manage_category_tax_lines`' line
+   * lookup.
    */
-  private resolveLine(
-    form: TaxForm,
-    lines: TaxFormLine[],
-    raw: string,
-  ): TaxFormLine {
+  resolveLine(form: TaxForm, lines: TaxFormLine[], raw: string): TaxFormLine {
     const typed = clean(raw);
     const text = typed.toLowerCase();
     const label = (l: TaxFormLine) => taxLineLabel(l.lineNumber, l.name);

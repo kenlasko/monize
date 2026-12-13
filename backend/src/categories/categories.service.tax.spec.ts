@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from "@nestjs/common";
 import { CategoriesService } from "./categories.service";
 import { Category } from "./entities/category.entity";
 import { CategoryType } from "./category-type.util";
@@ -111,7 +115,10 @@ describe("CategoriesService: tax fields", () => {
             (links.get(id) ?? []).map((stored, position) => ({
               categoryId: id,
               position,
-              ...stored,
+              taxFormId: stored.taxFormId,
+              taxFormLineId: stored.taxFormLineId,
+              taxFormCopy: stored.taxFormCopy,
+              requiredTags: stored.requiredTagIds.map((tagId) => ({ tagId })),
             })),
           ),
         );
@@ -140,6 +147,13 @@ describe("CategoriesService: tax fields", () => {
       }
       if (sql.includes("SELECT id FROM categories")) {
         return Promise.resolve((params[1] as string[]).map((id) => ({ id })));
+      }
+      if (sql.includes("SELECT id FROM tags")) {
+        return Promise.resolve(
+          (params[1] as string[])
+            .filter((id) => id === "tag-1")
+            .map((id) => ({ id })),
+        );
       }
       if (sql.startsWith("INSERT INTO category_tax_lines")) {
         const [, categoryIds, formIds, lineIds, copies] = params as [
@@ -520,6 +534,59 @@ describe("CategoriesService: tax fields", () => {
         USER,
         ["cat-1"],
       ]);
+    });
+
+    describe("required tags (#3021)", () => {
+      it("keeps a link's stored tags when the request does not name them", async () => {
+        stored({ taxLines: [link(FORM, LINE, null, ["tag-1"])] });
+        const saved = await service.update(USER, "cat-1", {
+          taxLines: [
+            { taxFormId: FORM, taxFormLineId: LINE },
+            { taxFormId: OTHER_FORM },
+          ],
+        });
+        expect(saved.taxLines).toEqual([
+          link(FORM, LINE, null, ["tag-1"]),
+          link(OTHER_FORM),
+        ]);
+      });
+
+      it("refuses a tag that is not the caller's, writing nothing", async () => {
+        stored({ taxLines: [] });
+        await expect(
+          service.update(USER, "cat-1", {
+            taxLines: [{ taxFormId: FORM, requiredTagIds: ["tag-theirs"] }],
+          }),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        expect(sqlCalls("DELETE FROM category_tax_lines")).toHaveLength(0);
+        expect(record).not.toHaveBeenCalled();
+      });
+
+      it("writes when the stored lines are the ones the card read", async () => {
+        stored({ taxLines: [link(FORM, LINE)] });
+        await service.update(
+          USER,
+          "cat-1",
+          { taxLines: [{ taxFormId: FORM, taxFormLineId: LINE }] },
+          { expectedTaxLines: [link(FORM, LINE)] },
+        );
+        expect(record).toHaveBeenCalled();
+      });
+
+      it("refuses, writing nothing, when the stored lines changed since the card", async () => {
+        stored({ taxLines: [link(FORM, LINE, null, ["tag-1"])] });
+        await expect(
+          service.update(
+            USER,
+            "cat-1",
+            { taxLines: [] },
+            { expectedTaxLines: [link(FORM, LINE)] },
+          ),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(links.get("cat-1")).toEqual([link(FORM, LINE, null, ["tag-1"])]);
+        expect(sqlCalls("DELETE FROM category_tax_lines")).toHaveLength(0);
+        expect(record).not.toHaveBeenCalled();
+      });
     });
 
     it("clears every line with an empty list", async () => {

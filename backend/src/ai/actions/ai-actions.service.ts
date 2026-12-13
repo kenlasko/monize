@@ -47,6 +47,8 @@ import { CreateTagDto } from "../../tags/dto/create-tag.dto";
 import { UpdateTagDto } from "../../tags/dto/update-tag.dto";
 import { TaxFormsService } from "../../tax-forms/tax-forms.service";
 import { TaxFormLinesService } from "../../tax-forms/tax-form-lines.service";
+import { CategoriesService } from "../../categories/categories.service";
+import { UpdateCategoryDto } from "../../categories/dto/update-category.dto";
 import { commitTaxFormRow, taxFormWrites } from "./tax-form-commit";
 import { tr } from "../../i18n/translate";
 import { isPostCommitFailure } from "../../common/post-commit-failure";
@@ -102,6 +104,7 @@ import {
   BatchTaxFormRow,
   TaxFormActionType,
   TaxFormDescriptor,
+  UpdateCategoryTaxLinesDescriptor,
   isTaxFormActionType,
 } from "./ai-action.types";
 import {
@@ -176,6 +179,9 @@ export class AiActionsService {
     private readonly jointRegister: JointRegisterService,
     private readonly taxFormsService: TaxFormsService,
     private readonly taxFormLinesService: TaxFormLinesService,
+    // manage_category_tax_lines' confirm (issue #3021).
+    @Inject(forwardRef(() => CategoriesService))
+    private readonly categoriesService: CategoriesService,
   ) {}
 
   async confirm(
@@ -506,7 +512,36 @@ export class AiActionsService {
           type: descriptor.type,
           id: await this.executeTaxFormRow(userId, descriptor.type, descriptor),
         };
+      case "update_category_tax_lines":
+        return this.executeUpdateCategoryTaxLines(userId, descriptor);
     }
+  }
+
+  /**
+   * A category's tax form lines as the card leaves them (issue #3021),
+   * through the category update with the REST DTO's validation. The update
+   * refuses, writing nothing, when the stored lines are no longer the ones
+   * the card read, and records the change for undo.
+   */
+  private async executeUpdateCategoryTaxLines(
+    userId: string,
+    descriptor: UpdateCategoryTaxLinesDescriptor,
+  ): Promise<ConfirmActionResult> {
+    const dto = await this.toValidatedDto(UpdateCategoryDto, {
+      taxLines: descriptor.taxLines.map((line) => ({
+        taxFormId: line.taxFormId,
+        taxFormLineId: line.taxFormLineId,
+        taxFormCopy: line.taxFormCopy,
+        requiredTagIds: line.requiredTagIds,
+      })),
+    });
+    const saved = await this.categoriesService.update(
+      userId,
+      descriptor.categoryId,
+      dto,
+      { expectedTaxLines: descriptor.expectedTaxLines },
+    );
+    return { type: descriptor.type, id: saved.id };
   }
 
   /** One tax form or line write, singular or a batch row (`commitTaxFormRow`). */

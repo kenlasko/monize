@@ -122,6 +122,8 @@ import {
   TagToolPrepService,
 } from "../../tags/tag-tool-prep.service";
 import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
+import { CategoryTaxLineToolPrepService } from "../../tax-forms/category-tax-line-tool-prep.service";
+import type { ManageCategoryTaxLinesInput } from "./category-tax-line-tool-schema";
 import type {
   ManageTaxFormOperation,
   ManageTaxFormRow,
@@ -389,6 +391,8 @@ export class ToolExecutorService {
     private readonly tagPrep: TagToolPrepService,
     // `manage_tax_forms`.
     private readonly taxFormPrep: TaxFormToolPrepService,
+    // `manage_category_tax_lines` (issue #3021).
+    private readonly categoryTaxLinePrep: CategoryTaxLineToolPrepService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -530,6 +534,9 @@ export class ToolExecutorService {
           break;
         case "manage_tax_forms":
           result = await this.manageTaxForms(userId, validatedInput);
+          break;
+        case "manage_category_tax_lines":
+          result = await this.manageCategoryTaxLines(userId, validatedInput);
           break;
         default:
           this.logger.warn(`execute unknown tool=${toolName} user=${userId}`);
@@ -3527,6 +3534,61 @@ export class ToolExecutorService {
         },
       ],
     };
+  }
+
+  /**
+   * `manage_category_tax_lines` (issue #3021): `list` reads a category's tax
+   * form lines through `CategoryTaxLineToolPrepService.list`; a write
+   * previews through the same door the MCP tool uses and proposes one card.
+   * Nothing is written until the user approves.
+   */
+  private async manageCategoryTaxLines(
+    userId: string,
+    input: Record<string, unknown>,
+  ): Promise<ToolResult> {
+    const args = input as ManageCategoryTaxLinesInput;
+    try {
+      if (args.operation === "list") {
+        const result = await this.categoryTaxLinePrep.list(
+          userId,
+          args.category,
+        );
+        const count = result.lines.length;
+        return {
+          data: result,
+          summary: `${result.category} is on ${count} tax form line${count === 1 ? "" : "s"}${result.taxInclude ? "" : " (Include on Tax Reports is off)"}.`,
+          sources: [{ type: "categories", description: "Category tax lines" }],
+        };
+      }
+      const preview = await this.categoryTaxLinePrep.prepare(
+        userId,
+        args.operation,
+        { ...args, form: args.form ?? "" },
+      );
+      const pendingAction = this.actionBuilder.buildCategoryTaxLinesAction(
+        userId,
+        preview,
+      );
+      const { display } = preview;
+      const where = display.taxLineLabel
+        ? `${display.taxFormName} ${display.taxLineLabel}`
+        : display.taxFormName;
+      const tags = display.requiredTagNames.length
+        ? `, counted only for transactions tagged ${display.requiredTagNames.join(" or ")}`
+        : "";
+      const verb = { add: "add", update: "edit", remove: "remove" }[preview.op];
+      return {
+        data: PENDING_ACTION_TOOL_RESULT,
+        summary: `Prepared to ${verb} ${preview.categoryName} on ${where}${preview.op === "remove" ? "" : tags}. Awaiting user confirmation.`,
+        sources: [],
+        pendingAction,
+      };
+    } catch (err) {
+      return this.toolErrorFromException(
+        err,
+        "Could not prepare the category tax line change.",
+      );
+    }
   }
 
   /**

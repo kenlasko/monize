@@ -397,7 +397,16 @@
     "taxPercentageNotAllowed": "[XX-A tax percentage applies only to a deductible or credit treatment-XX]",
     "taxFormLineNeedsForm": "[XX-A tax form line needs its tax form-XX]",
     "taxFormLineMismatch": "[XX-Tax form line {{ id }} does not belong to the category's tax form-XX]",
-    "taxLineDuplicate": "[XX-The same tax form line and copy is listed twice-XX]"
+    "taxLineDuplicate": "[XX-The same tax form line and copy is listed twice-XX]",
+    "unknownName": "[XX-Unknown category: {{ name }}.{{ suggestion }}-XX]",
+    "ambiguousName": "[XX-\"{{ name }}\" matches more than one category: {{ candidates }}. Name it as \"Parent: Child\".-XX]",
+    "taxLineAlreadyOn": "[XX-{{ category }} is already on {{ line }}.-XX]",
+    "taxLineNotOn": "[XX-{{ category }} is not on {{ line }}.-XX]",
+    "taxLineNoChange": "[XX-{{ category }} on {{ line }} already has these values: give a newCopy or requiredTags that differ.-XX]",
+    "taxLinesLimit": "[XX-A category is on at most {{ max }} tax form lines.-XX]",
+    "taxLineTagsLimit": "[XX-A tax form line requires at most {{ max }} tags.-XX]",
+    "taxFormCopyTooLong": "[XX-A tax form copy is at most {{ max }} characters.-XX]",
+    "taxLinesChanged": "[XX-This category's tax form lines changed after the confirmation was shown; nothing was changed. Ask again to see them as they are now.-XX]"
   },
   "taxForms": {
     "notFound": "[XX-Tax form {{ id }} not found-XX]",

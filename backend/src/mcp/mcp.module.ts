@@ -50,6 +50,7 @@ import { McpWarrantiesTools } from "./tools/warranties.tool";
 import { McpHelpTools } from "./tools/help.tool";
 import { McpTagsTools } from "./tools/tags.tool";
 import { McpTaxFormsTools } from "./tools/tax-forms.tool";
+import { McpCategoryTaxLinesTools } from "./tools/category-tax-lines.tool";
 
 import { McpAccountListResource } from "./resources/account-list.resource";
 import { McpCategoryTreeResource } from "./resources/category-tree.resource";
@@ -104,7 +105,8 @@ import { McpSpendingAnalysisPrompt } from "./prompts/spending-analysis.prompt";
     HelpModule,
     // list_tags and manage_tags: TagsService.getLlmTags and TagToolPrepService.
     TagsModule,
-    // manage_tax_forms: TaxFormToolPrepService.
+    // manage_tax_forms and manage_category_tax_lines: TaxFormToolPrepService
+    // and CategoryTaxLineToolPrepService.
     TaxFormsModule,
     // relay first-use notice (SecurityNoticeService).
     NotificationsModule,
@@ -131,6 +133,7 @@ import { McpSpendingAnalysisPrompt } from "./prompts/spending-analysis.prompt";
     McpHelpTools,
     McpTagsTools,
     McpTaxFormsTools,
+    McpCategoryTaxLinesTools,
     McpAccountListResource,
     McpCategoryTreeResource,
     McpRecentTransactionsResource,

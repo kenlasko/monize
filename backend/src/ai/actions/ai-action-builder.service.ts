@@ -16,6 +16,7 @@ import {
   taxFormCommitRow,
   taxFormPreviewRow,
 } from "../../tax-forms/tax-form-tool.types";
+import type { CategoryTaxLinesPreview } from "../../tax-forms/category-tax-line-tool-prep.service";
 import { randomUUID } from "crypto";
 import {
   foreignEntryDisplayFields,
@@ -42,6 +43,7 @@ import {
   PayeeEditPreviewFields,
   CreateTagDescriptor,
   UpdateTagDescriptor,
+  UpdateCategoryTaxLinesDescriptor,
   DeleteTagDescriptor,
   TaxFormDescriptor,
   CreateSecurityDescriptor,
@@ -602,6 +604,39 @@ export class AiActionBuilderService {
       descriptor,
       signature: this.signingService.sign(descriptor),
       preview: display,
+    };
+  }
+
+  /**
+   * One `manage_category_tax_lines` card (issue #3021): the descriptor signs
+   * the category's lines as read and as the card leaves them; the preview
+   * names the link it changes.
+   */
+  buildCategoryTaxLinesAction(
+    userId: string,
+    preview: CategoryTaxLinesPreview,
+  ): PendingAiAction {
+    const { actionId, expiresAt } = this.newEnvelope();
+    const descriptor: UpdateCategoryTaxLinesDescriptor = {
+      type: "update_category_tax_lines",
+      userId,
+      actionId,
+      expiresAt,
+      categoryId: preview.categoryId,
+      expectedTaxLines: preview.expectedTaxLines,
+      taxLines: preview.taxLines,
+    };
+    return {
+      actionId,
+      type: descriptor.type,
+      expiresAt,
+      descriptor,
+      signature: this.signingService.sign(descriptor),
+      preview: {
+        name: preview.categoryName,
+        categoryTaxLineOp: preview.op,
+        ...preview.display,
+      },
     };
   }
 

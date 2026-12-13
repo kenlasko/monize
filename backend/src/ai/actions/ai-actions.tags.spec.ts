@@ -55,6 +55,7 @@ describe("AiActionsService tag actions", () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
   });
 
@@ -115,6 +116,7 @@ describe("AiActionsService tag actions", () => {
       tagId: TAG,
       name: "Trip",
       carriedCount: 4,
+      taxLineCount: 0,
     });
     expect(card.preview).toEqual({ name: "Trip", tagCarriedCount: 4 });
     const result = await confirm(card.descriptor);

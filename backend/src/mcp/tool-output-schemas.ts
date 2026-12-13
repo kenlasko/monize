@@ -649,6 +649,23 @@ export const manageTaxFormsOutput = manageToolOutput({
 });
 
 // ---------------------------------------------------------------------------
+// category-tax-lines.tool.ts
+// ---------------------------------------------------------------------------
+
+/**
+ * `manage_category_tax_lines`: the shared write envelope (a write names the
+ * category), and the `list` answer: the category, its tax settings and its
+ * lines with the tags each requires.
+ */
+export const manageCategoryTaxLinesOutput = manageToolOutput({
+  id: str.optional(),
+  category: str.optional(),
+  taxInclude: bool.optional(),
+  treatment: str.nullable().optional(),
+  lines: rows().optional(),
+});
+
+// ---------------------------------------------------------------------------
 // help.tool.ts
 // ---------------------------------------------------------------------------
 

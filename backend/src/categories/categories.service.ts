@@ -98,6 +98,7 @@ import {
   sameTaxLines,
 } from "./category-tax-line.types";
 import {
+  assertTaxLinesUnchanged,
   loadCategoryTaxLines,
   replaceCategoryTaxLines,
 } from "./category-tax-lines";
@@ -881,6 +882,13 @@ export class CategoriesService {
     userId: string,
     id: string,
     updateCategoryDto: UpdateCategoryDto,
+    options: {
+      /**
+       * The tax form lines the caller read (an AI card, issue #3021): the
+       * update is refused, writing nothing, when the stored list differs.
+       */
+      expectedTaxLines?: readonly CategoryTaxLineRef[];
+    } = {},
   ): Promise<
     Category & {
       clearedValues: ClearedCategoryValue[];
@@ -908,6 +916,9 @@ export class CategoriesService {
         await lockAbbreviationNamespace(m, userId);
       }
       if (mayRetype) await lockCategoryOwnerExclusive(m, userId);
+      if (options.expectedTaxLines) {
+        await assertTaxLinesUnchanged(m, userId, id, options.expectedTaxLines);
+      }
       return this.updateUnderLock(userId, id, updateCategoryDto, m);
     });
 
