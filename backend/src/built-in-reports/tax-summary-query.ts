@@ -79,17 +79,17 @@ export async function summarizeTaxRows(
   // A row no tax form line of its category counts, because every line it is
   // on requires a tag the row does not carry (issue #3021), is in no figure:
   // it is dropped before anything is converted, so it cannot withhold its
-  // category's currency group for want of a rate, and only counted, by its
-  // register transaction, so the report can say so.
+  // category's currency group for want of a rate, and only counted (a whole
+  // transaction or one split line each), so the report can say so.
   const admitted: RawTaxRow[] = [];
-  const untagged = new Set<string>();
-  for (const [index, row] of taxRows.entries()) {
+  let untaggedRowCount = 0;
+  for (const row of taxRows) {
     const category = categories.get(row.category_id ?? "");
     if (
       category &&
       !taxRowAdmitted(reference, category, new Set(row.tag_ids ?? []))
     ) {
-      untagged.add(row.transaction_id ?? `posting:${index}`);
+      untaggedRowCount += 1;
     } else {
       admitted.push(row);
     }
@@ -134,7 +134,7 @@ export async function summarizeTaxRows(
       categories,
     ),
     uncountedTransferCount,
-    untaggedRowCount: untagged.size,
+    untaggedRowCount,
     missingCurrencies: gaps.missingCurrencies,
     excludedCount: gaps.excludedCount,
   };

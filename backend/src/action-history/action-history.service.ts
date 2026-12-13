@@ -82,7 +82,10 @@ import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
 import { withLivePayeeAbbreviations } from "../payees/payee-abbreviations.util";
 import { Tag } from "../tags/entities/tag.entity";
-import { stripTagFromSchedules } from "../tags/tag-references";
+import {
+  restoreTaxLinesRequiringTag,
+  stripTagFromSchedules,
+} from "../tags/tag-references";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import {
   restorableIncomeCategoryId,
@@ -3380,10 +3383,21 @@ export class ActionHistoryService {
         break;
       case "delete":
         if (action.beforeData) {
-          const data = this.replayableSnapshot(tableName, action.beforeData);
+          const { taxLineIds, ...data } = this.replayableSnapshot(
+            tableName,
+            action.beforeData,
+          );
           // Ensure userId is set from the action
           data.userId = action.userId;
           await this.reinsertEntity(manager, tableName, data);
+          if (tableName === "tags" && action.entityId) {
+            await restoreTaxLinesRequiringTag(
+              manager,
+              action.userId,
+              action.entityId,
+              taxLineIds,
+            );
+          }
           if (tableName === "budgets") {
             await restoreBudgetChildren(manager, action, (table, row) =>
               this.reinsertEntity(manager, table, row),

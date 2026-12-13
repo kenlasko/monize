@@ -404,6 +404,52 @@ describe("Tax Summary v2 (integration)", () => {
     expect(result.untaggedRowCount).toBe(3);
   });
 
+  it("counts a transfer on a line that requires a tag put on either of its legs (issue #3021)", async () => {
+    const spouse = (
+      await db.query(
+        `INSERT INTO tags (user_id, name) VALUES ($1, 'Spouse') RETURNING id`,
+        [userId],
+      )
+    )[0].id as string;
+    await db.query(
+      `INSERT INTO category_tax_line_tags (user_id, category_tax_line_id, tag_id)
+       SELECT $1, id, $3 FROM category_tax_lines WHERE category_id = $2`,
+      [userId, rrsp, spouse],
+    );
+    const transfer = (await asUser(() =>
+      transactions.createTransfer(userId, {
+        fromAccountId: chequing,
+        toAccountId: rrspAccount,
+        transactionDate: "2025-05-01",
+        amount: 5000,
+        categoryId: rrsp,
+      } as never),
+    )) as { toTransaction: { id: string } };
+    await asUser(() =>
+      transactions.createTransfer(userId, {
+        fromAccountId: chequing,
+        toAccountId: rrspAccount,
+        transactionDate: "2025-06-01",
+        amount: 700,
+        categoryId: rrsp,
+      } as never),
+    );
+    // Tagged on the incoming (RRSP) leg only.
+    await db.query(
+      `INSERT INTO transaction_tags (transaction_id, tag_id) VALUES ($1, $2)`,
+      [transfer.toTransaction.id, spouse],
+    );
+
+    const result = await summary();
+
+    expect(section(result, "DEDUCTIBLE")!.forms[0].lines[0]).toMatchObject({
+      lineId: rrspLine,
+      total: 5000,
+      transactionCount: 1,
+    });
+    expect(result.untaggedRowCount).toBe(1);
+  });
+
   it("leaves a VOID row out", async () => {
     const voided = await create({
       transactionDate: "2025-05-01",

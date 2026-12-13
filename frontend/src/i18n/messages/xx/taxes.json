@@ -147,6 +147,7 @@
       "saved": "[XX-Required tags saved for {name}-XX]",
       "saveFailed": "[XX-Failed to save the required tags-XX]",
       "gone": "[XX-{name} is no longer on this line; the list was refreshed.-XX]",
+      "changed": "[XX-The tags {name} requires here changed elsewhere; the list was refreshed. Make the change again.-XX]",
       "loadFailed": "[XX-Failed to load the categories and tags-XX]"
     },
     "lineNumberLabel": "[XX-Line number-XX]",

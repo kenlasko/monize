@@ -27,6 +27,8 @@ interface TaxLineCategoryTagsProps {
   onSaved: (category: Category) => void;
 }
 
+const tagKey = (ids: readonly string[] | undefined) => [...(ids ?? [])].sort().join(',');
+
 const sameLink = (a: CategoryTaxLine, b: CategoryTaxLine) =>
   a.taxFormId === b.taxFormId &&
   (a.taxFormLineId ?? null) === (b.taxFormLineId ?? null) &&
@@ -57,8 +59,16 @@ export function TaxLineCategoryTags({ links, tagOptions, onSaved }: TaxLineCateg
       // elsewhere since the page loaded is not undone.
       const current = await categoriesApi.getById(entry.category.id);
       const stored = current.taxLines ?? [];
-      if (!stored.some((link) => sameLink(link, entry.link))) {
+      const storedLink = stored.find((link) => sameLink(link, entry.link));
+      if (!storedLink) {
         toast.error(t('lineCategories.gone', { name: entry.name }));
+        onSaved(current);
+        return;
+      }
+      // The picker's change is over the tags this page loaded; if they were
+      // changed elsewhere since, saving would undo that change.
+      if (tagKey(storedLink.requiredTagIds) !== tagKey(entry.link.requiredTagIds)) {
+        toast.error(t('lineCategories.changed', { name: entry.name }));
         onSaved(current);
         return;
       }

@@ -3974,7 +3974,7 @@ export class ToolExecutorService {
             ? ` ${data.uncountedTransferCount} deductible or credit transfer${data.uncountedTransferCount === 1 ? " is" : "s are"} not counted because the money did not go into one of the user's accounts marked tax-advantaged (an account setting).`
             : "") +
           (data.untaggedRowCount
-            ? ` ${data.untaggedRowCount} transaction${data.untaggedRowCount === 1 ? " is" : "s are"} not counted because every tax form line their category is on requires a tag they do not carry (a category tax setting).`
+            ? ` ${data.untaggedRowCount} transaction${data.untaggedRowCount === 1 ? " or split line is" : "s or split lines are"} not counted because every tax form line their category is on requires a tag they do not carry (a category tax setting).`
             : ""),
         sources: [
           {

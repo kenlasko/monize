@@ -603,14 +603,14 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       expect(result.excludedCount).toBe(0);
     });
 
-    it("counts the transactions left out, a split's lines once", async () => {
+    it("counts each transaction or split line left out", async () => {
       manager.query.mockResolvedValue([
         row("daycare", "-50.00", "tx-split", { tag_ids: [] }),
         row("daycare", "-20.00", "tx-split", { tag_ids: [] }),
         row("daycare", "-5.00", "tx-other", { tag_ids: [] }),
       ]);
       const result = await service.getTaxSummary(userId, 2025);
-      expect(result.untaggedRowCount).toBe(2);
+      expect(result.untaggedRowCount).toBe(3);
     });
 
     it("drops a category from its section when none of its rows carries a required tag", async () => {

@@ -31,6 +31,7 @@ import {
   findTagBlockers,
   refuseWhileNamed,
   stripTagFromSchedules,
+  taxLinesRequiringTag,
 } from "./tag-references";
 
 export interface TagDeleteImpact {
@@ -283,7 +284,7 @@ export class TagsService {
     // A UUID is valid in either case; the JSON ids below are lowercase.
     id = id.toLowerCase();
     const tag = await this.findOne(userId, id);
-    const beforeData = {
+    const beforeData: Record<string, unknown> = {
       id: tag.id,
       name: tag.name,
       color: tag.color,
@@ -306,6 +307,9 @@ export class TagsService {
       const references = await findTagBlockers(m, userId, id);
       refuseWhileNamed(locked.name, references);
       await stripTagFromSchedules(m, locked.userId, id);
+      // The undo requires the tag again of the tax form lines it leaves.
+      const taxLineIds = await taxLinesRequiringTag(m, locked.userId, id);
+      if (taxLineIds.length > 0) beforeData.taxLineIds = taxLineIds;
       await m.getRepository(Tag).remove(locked);
     });
     this.actionHistoryService.record(userId, {

@@ -226,6 +226,18 @@ describe('TaxFormsManager', () => {
       expect(await screen.findByText('2 selected')).toBeInTheDocument();
     });
 
+    it('refuses a change over tags changed elsewhere since the page loaded, writing nothing', async () => {
+      categories.getById.mockResolvedValue({
+        ...medical,
+        taxLines: [link('l1', ['t-family', 't-kids']), link(null)],
+      });
+      await openLine();
+      fireEvent.click(screen.getByText('Family'));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Kids' }));
+      expect(await screen.findByText('2 selected')).toBeInTheDocument();
+      expect(categories.update).not.toHaveBeenCalled();
+    });
+
     it('shows the categories on the form with no line apart', async () => {
       await open();
       fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));

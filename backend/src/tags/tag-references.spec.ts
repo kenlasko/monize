@@ -4,7 +4,9 @@ import {
   TAG_REFERENCES,
   findTagBlockers,
   findTagReferences,
+  restoreTaxLinesRequiringTag,
   stripTagFromSchedules,
+  taxLinesRequiringTag,
 } from "./tag-references";
 
 describe("TAG_REFERENCES", () => {
@@ -136,5 +138,49 @@ describe("findTagReferences with an uppercase id", () => {
       expect.stringContaining("FROM custom_reports"),
       ["u", "%abc-1%"],
     );
+  });
+});
+
+describe("the category tax form lines a deleted tag leaves (#3021)", () => {
+  it("reads the owner's lines requiring the tag", async () => {
+    const m = {
+      query: jest
+        .fn()
+        .mockResolvedValue([
+          { category_tax_line_id: "l1" },
+          { category_tax_line_id: "l2" },
+        ]),
+    };
+    await expect(
+      taxLinesRequiringTag(m as unknown as EntityManager, "u", "t"),
+    ).resolves.toEqual(["l1", "l2"]);
+    expect(m.query.mock.calls[0][1]).toEqual(["u", "t"]);
+  });
+
+  it("requires the restored tag again of the owner's lines still there", async () => {
+    const m = { query: jest.fn().mockResolvedValue([]) };
+    await restoreTaxLinesRequiringTag(m as unknown as EntityManager, "u", "t", [
+      "l1",
+      7,
+      "l2",
+    ]);
+    expect(m.query).toHaveBeenCalledWith(
+      expect.stringContaining("FROM category_tax_lines l"),
+      ["u", "t", ["l1", "l2"]],
+    );
+    expect(m.query.mock.calls[0][0]).toContain("ON CONFLICT DO NOTHING");
+  });
+
+  it("writes nothing for a snapshot from before #3021 or with no lines", async () => {
+    const m = { query: jest.fn() };
+    for (const ids of [undefined, [], "l1"]) {
+      await restoreTaxLinesRequiringTag(
+        m as unknown as EntityManager,
+        "u",
+        "t",
+        ids,
+      );
+    }
+    expect(m.query).not.toHaveBeenCalled();
   });
 });

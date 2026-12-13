@@ -170,6 +170,47 @@ export async function stripTagFromSchedules(
   );
 }
 
+/**
+ * The category tax form lines that require a tag (issue #3021), read before
+ * the tag is deleted so the delete's undo can require it of them again.
+ */
+export async function taxLinesRequiringTag(
+  m: EntityManager,
+  userId: string,
+  tagId: string,
+): Promise<string[]> {
+  const rows = (await m.query(
+    `SELECT category_tax_line_id FROM category_tax_line_tags
+      WHERE user_id = $1 AND tag_id = $2
+      ORDER BY category_tax_line_id`,
+    [userId, tagId],
+  )) as { category_tax_line_id: string }[] | undefined;
+  return (rows ?? []).map((row) => row.category_tax_line_id);
+}
+
+/**
+ * Require a restored tag again of the category tax form lines its delete took
+ * it from (the undo of a delete, issue #3021), so a line that required only
+ * it does not keep counting every row. A line replaced since (a category save
+ * writes its lines anew) is no longer there and is left as it is.
+ */
+export async function restoreTaxLinesRequiringTag(
+  m: EntityManager,
+  userId: string,
+  tagId: string,
+  taxLineIds: unknown,
+): Promise<void> {
+  if (!Array.isArray(taxLineIds) || taxLineIds.length === 0) return;
+  const ids = taxLineIds.filter((id): id is string => typeof id === "string");
+  await m.query(
+    `INSERT INTO category_tax_line_tags (user_id, category_tax_line_id, tag_id)
+     SELECT $1, l.id, $2 FROM category_tax_lines l
+      WHERE l.user_id = $1 AND l.id = ANY($3::uuid[])
+     ON CONFLICT DO NOTHING`,
+    [userId, tagId, ids],
+  );
+}
+
 /** Throw the 409 for a delete (or its preview) while a rule or a saved report names the tag. */
 export function refuseWhileNamed(
   name: string,

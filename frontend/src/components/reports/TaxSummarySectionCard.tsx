@@ -320,6 +320,13 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                                     {category.percentage !== null && (
                                       <Badge variant="blue">{formatPercentTrimmed(category.percentage)}</Badge>
                                     )}
+                                    {category.requiredTagNames?.length > 0 && (
+                                      <Badge variant="gray">
+                                        {t('taxSummary.requiredTagsBadge', {
+                                          tags: category.requiredTagNames.join(', '),
+                                        })}
+                                      </Badge>
+                                    )}
                                   </span>
                                 </Td>
                                 <FigureCells node={category} showClaimable={showClaimable} currency={currency} />

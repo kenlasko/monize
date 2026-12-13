@@ -661,6 +661,8 @@ export interface TaxSummaryCategory extends TaxSummaryFigures, TaxSummaryCoverag
    * figures count only rows carrying one of them. Empty counts every row.
    */
   requiredTagIds: string[];
+  /** The names of those tags, A-Z; a tag deleted since is left out. */
+  requiredTagNames: string[];
 }
 
 export interface TaxSummaryLine extends TaxSummaryFigures, TaxSummaryCoverage {
