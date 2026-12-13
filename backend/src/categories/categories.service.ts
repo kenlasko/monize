@@ -1396,8 +1396,16 @@ export class CategoriesService {
    * Delete a category. With `reassignTo` (a category id or `uncategorized`) its
    * rows are moved first, in the same transaction as the in-use check, so a
    * refusal rolls the move back and a refused delete has moved nothing.
+   * `options.refuseInvestmentHolders` (an AI card's plain delete, which showed
+   * the category unused): a charge line or distribution holding it refuses
+   * the delete, under its row lock, instead of being cleared unseen.
    */
-  async remove(userId: string, id: string, reassignTo?: string): Promise<void> {
+  async remove(
+    userId: string,
+    id: string,
+    reassignTo?: string,
+    options: { refuseInvestmentHolders?: boolean } = {},
+  ): Promise<void> {
     const category = await this.findOneRow(userId, id);
 
     if (category.isSystem) {
@@ -1521,6 +1529,19 @@ export class CategoriesService {
           );
         }
       } else {
+        if (options.refuseInvestmentHolders) {
+          const held = await investmentCategoryHolders(m, userId, id);
+          const count = held.charges + held.income;
+          if (count > 0) {
+            throw new ConflictException(
+              tr(
+                "errors.categories.deleteNeedsReassign",
+                `"${locked.name}" is used by ${count} record(s). Give reassignTo (another category, or "Uncategorized") to move them, then delete.`,
+                { name: locked.name, count },
+              ),
+            );
+          }
+        }
         // A plain delete clears the investment charge lines and distributions
         // that hold the category (spec section 8). Cleared here rather than
         // by the foreign key's ON DELETE SET NULL, so the ids are recorded and

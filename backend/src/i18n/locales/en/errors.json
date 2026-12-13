@@ -413,7 +413,8 @@
     "taxLineAlreadyOnCategory": "\"{{ name }}\" is already reported on {{ line }}.",
     "tooManyTaxLines": "A category is reported on at most {{ max }} tax form lines.",
     "deleteNeedsReassign": "\"{{ name }}\" is used by {{ count }} record(s). Give reassignTo (another category, or \"Uncategorized\") to move them, then delete.",
-    "deleteUsedBeyondReassign": "\"{{ name }}\" is still used by {{ count }} record(s) a reassign does not move, such as a budget, a rule or a saved report. Remove those first."
+    "deleteUsedBeyondReassign": "\"{{ name }}\" is still used by {{ count }} record(s) a reassign does not move, such as a budget, a rule or a saved report. Remove those first.",
+    "nameHasSeparator": "A category name cannot contain \":\". To put \"{{ name }}\" under another category, give the new name alone and the parent in parent."
   },
   "taxForms": {
     "notFound": "Tax form {{ id }} not found",

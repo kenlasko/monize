@@ -1464,6 +1464,10 @@ export interface CategoryPreviewFields {
   categoryAutoSign?: boolean | null;
   /** The category's own group by name; null takes its parent's. */
   categoryGroup?: string | null;
+  /** A cleared group on a subcategory: it takes its parent's. */
+  categoryGroupInherited?: boolean;
+  /** update_category: subcategories that take the new type with it. */
+  categorySubtreeRetyped?: number;
   /** "Mark as"; null takes its parent's. */
   categoryBudgetMark?: BudgetMark | null;
   categoryAbbreviation?: string | null;

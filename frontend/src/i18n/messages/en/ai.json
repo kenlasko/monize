@@ -338,6 +338,7 @@
     "categoryTaxLineCopy": "{label} (copy {copy})",
     "categorySubcategories": "Subcategories",
     "categoryTaxToDescendants": "Get the same tax settings",
+    "categorySubtreeRetyped": "{count, plural, one {# subcategory takes the same type} other {# subcategories take the same type}}; a mark or tax treatment that type does not take is cleared",
     "categoryRecordsMoved": "Records moved",
     "categoryRecordCount": "{count, plural, =0 {None} one {# record} other {# records}}",
     "categoryMovedTo": "Moved to",

@@ -99,6 +99,30 @@ describe('category confirmation cards', () => {
     expect(screen.queryByText('Tax treatment')).toBeNull();
   });
 
+  it('says how many subcategories a type change re-types, and shows a cleared group as the parent one', () => {
+    single(
+      makeAction({
+        type: 'update_category',
+        descriptor: { type: 'update_category' },
+        preview: {
+          name: 'Bills',
+          categoryType: 'income',
+          previousCategoryType: 'expense',
+          categorySubtreeRetyped: 2,
+          categoryGroup: null,
+          categoryGroupInherited: true,
+        },
+      }),
+    );
+    expect(screen.getByText('Current type')).toBeInTheDocument();
+    expect(screen.getByText('Income')).toBeInTheDocument();
+    expect(
+      screen.getByText(/^2 subcategories take the same type; a mark or tax treatment/),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Inherit from parent')).toBeInTheDocument();
+    expect(screen.queryByText('No group')).toBeNull();
+  });
+
   it('says where a deleted category records go, with no link once deleted', () => {
     single(
       makeAction({

@@ -89,6 +89,18 @@ function cleanOptional(raw: string | undefined): string | null | undefined {
     : normalizeOptionalText(sanitizeHtmlString(raw));
 }
 
+/**
+ * Whether a batch row's claim collides with an earlier row's: the same
+ * category acted on (`id:`), the same sibling name given (`name:`), or a
+ * category one row acts on that another row's delete moves its records to
+ * (`ref:`, which any number of deletes may share).
+ */
+function conflicts(claimed: ReadonlySet<string>, key: string): boolean {
+  if (key.startsWith("ref:")) return claimed.has(`id:${key.slice(4)}`);
+  if (claimed.has(key)) return true;
+  return key.startsWith("id:") && claimed.has(`ref:${key.slice(3)}`);
+}
+
 /** A sibling-name key: the parent and the name, ignoring case. */
 function siblingKey(parentId: string | null, name: string): string {
   return `name:${parentId ?? ""}:${name.toLowerCase()}`;
@@ -162,7 +174,7 @@ export class CategoryToolPrepService {
       try {
         const preview = await this.prepareOne(userId, operation, row);
         const keys = this.claimedKeys(preview);
-        if (keys.some((key) => claimed.has(key))) {
+        if (keys.some((key) => conflicts(claimed, key))) {
           throw new BadRequestException(
             tr(
               "errors.categories.repeatedInBatch",
@@ -266,6 +278,8 @@ export class CategoryToolPrepService {
       currentParentName: currentParent
         ? (snapshot.qualified.get(currentParent.id) ?? currentParent.name)
         : null,
+      currentParentId: category.parentId,
+      currentLeafName: category.name,
       currentType,
     };
 
@@ -292,7 +306,13 @@ export class CategoryToolPrepService {
     } else if (row.type !== undefined) {
       finalType = row.type;
     }
-    if (finalType !== currentType) preview.categoryType = finalType;
+    if (finalType !== currentType) {
+      preview.categoryType = finalType;
+      // The whole subtree takes the new type (INV-CATEGORY-003), and loses a
+      // mark or treatment that type does not take: the card says how many.
+      const below = this.descendantCount(snapshot, category.id);
+      if (below > 0) preview.subcategoriesRetyped = below;
+    }
     const retypedOrMoved = moved || finalType !== currentType;
 
     if (row.newName !== undefined) {
@@ -352,6 +372,8 @@ export class CategoryToolPrepService {
           "categoryId",
           "currentName",
           "currentParentName",
+          "currentParentId",
+          "currentLeafName",
           "currentType",
         ].includes(key),
     );
@@ -578,10 +600,28 @@ export class CategoryToolPrepService {
     switch (preview.type) {
       case "create_category":
         return [siblingKey(preview.parentId, preview.name)];
-      case "update_category":
-        return [`id:${preview.categoryId}`];
+      case "update_category": {
+        const keys = [`id:${preview.categoryId}`];
+        if (preview.name !== undefined || preview.parentId !== undefined) {
+          keys.push(
+            siblingKey(
+              preview.parentId !== undefined
+                ? preview.parentId
+                : preview.currentParentId,
+              preview.name ?? preview.currentLeafName,
+            ),
+          );
+        }
+        return keys;
+      }
       case "delete_category":
-        return [`id:${preview.categoryId}`];
+        return [
+          `id:${preview.categoryId}`,
+          ...(preview.reassignTo &&
+          preview.reassignTo !== REASSIGN_UNCATEGORIZED
+            ? [`ref:${preview.reassignTo}`]
+            : []),
+        ];
     }
   }
 
@@ -654,6 +694,22 @@ export class CategoryToolPrepService {
       );
     }
     return parentType;
+  }
+
+  /** How many categories sit below `id`, at any depth. */
+  private descendantCount(snapshot: Snapshot, id: string): number {
+    const below = new Set<string>([id]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const c of snapshot.categories) {
+        if (c.parentId && below.has(c.parentId) && !below.has(c.id)) {
+          below.add(c.id);
+          grew = true;
+        }
+      }
+    }
+    return below.size - 1;
   }
 
   /** A category cannot move under itself or one of its own subcategories. */
@@ -885,6 +941,17 @@ export class CategoryToolPrepService {
     if (!name) {
       throw new BadRequestException(
         tr("errors.categories.nameRequired", "A category needs a name."),
+      );
+    }
+    // A name holding the separator would read as "Parent: Child" and could
+    // never be told from a real subcategory again; a parent is `parent`.
+    if (name.includes(":")) {
+      throw new BadRequestException(
+        tr(
+          "errors.categories.nameHasSeparator",
+          `A category name cannot contain ":". To put "${name}" under another category, give the new name alone and the parent in parent.`,
+          { name },
+        ),
       );
     }
     if (name.length > CATEGORY_NAME_MAX) {

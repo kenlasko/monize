@@ -136,6 +136,8 @@ describe("AiActionsService category actions", () => {
       categoryId: CAT,
       currentName: "Bills: Phone",
       currentParentName: "Bills",
+      currentParentId: PARENT,
+      currentLeafName: "Phone",
       currentType: "expense",
       parentId: null,
       parentName: null,
@@ -183,6 +185,8 @@ describe("AiActionsService category actions", () => {
       categoryId: CAT,
       currentName: "Gifts",
       currentParentName: null,
+      currentParentId: null,
+      currentLeafName: "Gifts",
       currentType: "expense",
       categoryType: "income",
       budgetMark: null,
@@ -203,6 +207,8 @@ describe("AiActionsService category actions", () => {
       categoryId: CAT,
       currentName: "Medical",
       currentParentName: null,
+      currentParentId: null,
+      currentLeafName: "Gifts",
       currentType: "expense",
       taxLines: [],
       expectedTaxLines: [
@@ -229,7 +235,9 @@ describe("AiActionsService category actions", () => {
       categoryReassignTo: "Health",
     });
     await confirm(card.descriptor);
-    expect(categories.remove).toHaveBeenCalledWith(USER, CAT, OTHER);
+    expect(categories.remove).toHaveBeenCalledWith(USER, CAT, OTHER, {
+      refuseInvestmentHolders: false,
+    });
   });
 
   it("deletes an unused category with no reassign", async () => {
@@ -241,7 +249,11 @@ describe("AiActionsService category actions", () => {
     });
     expect(card.descriptor).not.toHaveProperty("reassignTo");
     await confirm(card.descriptor);
-    expect(categories.remove).toHaveBeenCalledWith(USER, CAT, undefined);
+    // The card showed it unused: an investment charge that holds it by now
+    // refuses the delete rather than being cleared unseen.
+    expect(categories.remove).toHaveBeenCalledWith(USER, CAT, undefined, {
+      refuseInvestmentHolders: true,
+    });
   });
 
   it("commits a batch row by row, skipping one the service refuses", async () => {
@@ -261,6 +273,7 @@ describe("AiActionsService category actions", () => {
       USER,
       OTHER,
       "uncategorized",
+      { refuseInvestmentHolders: false },
     );
   });
 });

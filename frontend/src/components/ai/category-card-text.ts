@@ -33,6 +33,8 @@ type CategoryFields = Pick<
   | 'categoryIcon'
   | 'categoryAutoSign'
   | 'categoryGroup'
+  | 'categoryGroupInherited'
+  | 'categorySubtreeRetyped'
   | 'categoryBudgetMark'
   | 'categoryAbbreviation'
   | 'categoryTaxInclude'
@@ -155,6 +157,11 @@ export function categoryCardRows(
   if (p.previousCategoryType !== undefined)
     push(t('confirmAction.categoryCurrentType'), typeLabel(p.previousCategoryType, t));
   if (p.categoryType !== undefined) push(field('typeLabel'), typeLabel(p.categoryType, t));
+  if (p.categorySubtreeRetyped)
+    push(
+      t('confirmAction.categorySubcategories'),
+      t('confirmAction.categorySubtreeRetyped', { count: p.categorySubtreeRetyped }),
+    );
   if (p.categoryDescription !== undefined)
     push(t('confirmAction.description'), p.categoryDescription || none);
   if (p.categoryColor !== undefined) push(t('confirmAction.tagColor'), p.categoryColor || none);
@@ -165,7 +172,10 @@ export function categoryCardRows(
       p.categoryAutoSign === null ? field('autoSignInherit') : onOff(p.categoryAutoSign),
     );
   if (p.categoryGroup !== undefined)
-    push(field('groupLabel'), p.categoryGroup ?? field('groupPlaceholder'));
+    push(
+      field('groupLabel'),
+      p.categoryGroup ?? field(p.categoryGroupInherited ? 'markInherit' : 'groupPlaceholder'),
+    );
   if (p.categoryBudgetMark !== undefined)
     push(
       field('markLabel'),

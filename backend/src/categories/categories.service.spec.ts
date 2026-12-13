@@ -2115,6 +2115,29 @@ describe("CategoriesService", () => {
           });
         });
 
+        it("refuses, clearing nothing, a plain delete an AI card showed unused once an investment row holds it", async () => {
+          txManager.query.mockImplementation((sql: string) => {
+            if (sql.includes("FROM investment_transaction_charges"))
+              return Promise.resolve([{ charges: 1, income: 0 }]);
+            return Promise.resolve([[], 0]);
+          });
+
+          await expect(
+            service.remove("user-1", "cat-1", undefined, {
+              refuseInvestmentHolders: true,
+            }),
+          ).rejects.toThrow(ConflictException);
+
+          expect(
+            txManager.query.mock.calls.filter(([sql]: [string]) =>
+              sql.includes("UPDATE investment_transaction_charges"),
+            ),
+          ).toHaveLength(0);
+          expect(
+            (service as any).actionHistoryService.record,
+          ).not.toHaveBeenCalled();
+        });
+
         it("records null as the target for uncategorized", async () => {
           answer(true);
 

@@ -101,7 +101,12 @@ export interface UpdateCategoryPreview {
   /** The category's qualified name now. */
   currentName: string;
   currentParentName: string | null;
+  /** The parent and the category's own name now (for the batch's name check). */
+  currentParentId: string | null;
+  currentLeafName: string;
   currentType: CategoryType;
+  /** Subcategories that take the new type with it, when the type changes. */
+  subcategoriesRetyped?: number;
   name?: string;
   parentId?: string | null;
   parentName?: string | null;
@@ -285,7 +290,17 @@ export function categoryPreviewRow(
           ? { categoryAutoSign: preview.autoSign }
           : {}),
         ...(preview.categoryGroupId !== undefined
-          ? { categoryGroup: preview.groupName ?? null }
+          ? {
+              categoryGroup: preview.groupName ?? null,
+              // A cleared group takes the parent's; only a top-level one has none.
+              ...(preview.categoryGroupId === null &&
+              (moved ? preview.parentId : preview.currentParentId) !== null
+                ? { categoryGroupInherited: true }
+                : {}),
+            }
+          : {}),
+        ...(preview.subcategoriesRetyped !== undefined
+          ? { categorySubtreeRetyped: preview.subcategoriesRetyped }
           : {}),
         ...(preview.budgetMark !== undefined
           ? { categoryBudgetMark: preview.budgetMark }

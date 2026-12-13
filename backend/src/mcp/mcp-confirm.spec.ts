@@ -740,6 +740,22 @@ describe("needsHumanAnswer", () => {
       true,
     ],
     [
+      "a category move, which re-types its subcategories",
+      [item({ type: "update_category", categoryId: "c1", parentId: null })],
+      true,
+    ],
+    [
+      "a one-row batch of category type changes",
+      [
+        item({
+          type: "batch_actions",
+          operation: "update_category",
+          rows: [{ categoryId: "c1", categoryType: "income" }],
+        }),
+      ],
+      true,
+    ],
+    [
       "a single category edit",
       [item({ type: "update_category", categoryId: "c1", color: "#000000" })],
       false,

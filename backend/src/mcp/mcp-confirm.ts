@@ -167,13 +167,27 @@ function recategorizesRows(card: unknown): boolean {
 }
 
 /**
- * Whether a category card rewrites its subcategories too: an edit carrying
- * `applyTaxToDescendants` copies its tax settings to every descendant the
- * treatment fits, so it needs a human answer as a backfill does. Read on the
+ * Whether a category card rewrites its subcategories too, so it needs a human
+ * answer as a backfill does: an edit carrying `applyTaxToDescendants` copies
+ * its tax settings to every descendant the treatment fits, and a move
+ * (`parentId`) or a type change (`categoryType`) re-types the whole subtree
+ * and clears the marks and treatments the new type does not take. Read on the
  * card and on each row of a `batch_actions` envelope.
  */
 function rewritesDescendants(card: unknown): boolean {
-  return carriesOnCardOrRow(card, "applyTaxToDescendants");
+  if (carriesOnCardOrRow(card, "applyTaxToDescendants")) return true;
+  const { type, operation } = (card ?? {}) as {
+    type?: unknown;
+    operation?: unknown;
+  };
+  const categoryEdit =
+    type === "update_category" ||
+    (type === "batch_actions" && operation === "update_category");
+  return (
+    categoryEdit &&
+    (carriesOnCardOrRow(card, "parentId") ||
+      carriesOnCardOrRow(card, "categoryType"))
+  );
 }
 
 /** Whether the card, or any row of its `rows`, carries `field`. */

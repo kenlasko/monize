@@ -85,7 +85,11 @@ export async function commitCategoryRow(
     }
     case "delete_category": {
       const r = row as BatchCategoryRow<DeleteCategoryDescriptor>;
-      await categories.remove(userId, r.categoryId, r.reassignTo);
+      // A plain delete was shown unused: a holder that appeared since refuses
+      // it rather than being cleared.
+      await categories.remove(userId, r.categoryId, r.reassignTo, {
+        refuseInvestmentHolders: r.reassignTo === undefined,
+      });
       return r.categoryId;
     }
   }

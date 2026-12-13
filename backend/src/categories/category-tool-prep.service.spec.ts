@@ -311,6 +311,8 @@ describe("CategoryToolPrepService", () => {
         categoryId: "cat-salary",
         currentName: "Salary",
         currentParentName: null,
+        currentParentId: null,
+        currentLeafName: "Salary",
         currentType: "income",
         categoryGroupId: "grp-ess",
         groupName: "Essentials",
@@ -513,6 +515,68 @@ describe("CategoryToolPrepService", () => {
         }),
       ).rejects.toThrow(ConflictException);
     });
+  });
+
+  it("refuses a name holding the separator, which would read as a path", async () => {
+    await expect(
+      service.prepareOne(userId, "create", { category: "Bills: Internet" }),
+    ).rejects.toThrow(/cannot contain ":"/);
+    await expect(
+      service.prepareOne(userId, "update", {
+        category: "Medical",
+        newName: "Health: Medical",
+      }),
+    ).rejects.toThrow(/cannot contain ":"/);
+  });
+
+  it("counts the subcategories a type change re-types", async () => {
+    await expect(
+      service.prepareOne(userId, "update", {
+        category: "Bills",
+        type: "income",
+      }),
+    ).resolves.toMatchObject({
+      categoryType: "income",
+      subcategoriesRetyped: 1,
+    });
+  });
+
+  it("shows a cleared group on a subcategory as its parent's", async () => {
+    categoryRepo.find.mockResolvedValue([
+      bills,
+      { ...billsPhone, categoryGroupId: "grp-ess" },
+    ]);
+    const preview = await service.prepareOne(userId, "update", {
+      category: "Bills: Cell Phone",
+      group: "",
+    });
+    expect(categoryPreviewRow(preview)).toMatchObject({
+      categoryGroup: null,
+      categoryGroupInherited: true,
+    });
+  });
+
+  it("skips a batch row giving a sibling the name an earlier row gives it", async () => {
+    const result = await service.prepareMany(userId, "update", [
+      { category: "Medical", newName: "Health" },
+      { category: "Salary", newName: "health" },
+    ]);
+    expect(result.okIndex).toEqual([0]);
+    expect(result.skipped.map((s) => s.index)).toEqual([1]);
+  });
+
+  it("skips a batch delete of a category an earlier delete moves records to", async () => {
+    categoriesService.getUsage.mockResolvedValue({
+      count: 2,
+      movableCount: 2,
+    });
+    const result = await service.prepareMany(userId, "delete", [
+      { category: "Medical", reassignTo: "Salary" },
+      { category: "Salary", reassignTo: "Uncategorized" },
+      { category: "Business: Cell Phone", reassignTo: "Salary" },
+    ]);
+    expect(result.okIndex).toEqual([0, 2]);
+    expect(result.skipped.map((s) => s.index)).toEqual([1]);
   });
 
   it("skips a batch row acting on a category an earlier row acts on", async () => {
