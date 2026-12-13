@@ -384,6 +384,11 @@ export interface BackupData {
   tax_forms?: Record<string, unknown>[];
   tax_form_lines?: Record<string, unknown>[];
   categories: Record<string, unknown>[];
+  /**
+   * Absent from a backup taken before a category could be on several tax
+   * form lines; its categories carry their one link in their own columns.
+   */
+  category_tax_lines?: Record<string, unknown>[];
   payees: Record<string, unknown>[];
   payee_aliases: Record<string, unknown>[];
   institutions: Record<string, unknown>[];

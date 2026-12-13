@@ -87,6 +87,11 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     tax_form_id: "tax_forms",
     tax_form_line_id: "tax_form_lines",
   },
+  category_tax_lines: {
+    category_id: "categories",
+    tax_form_id: "tax_forms",
+    tax_form_line_id: "tax_form_lines",
+  },
   payees: { default_category_id: "categories" },
   payee_aliases: { payee_id: "payees" },
   email_receipt_parsers: { payee_id: "payees" },

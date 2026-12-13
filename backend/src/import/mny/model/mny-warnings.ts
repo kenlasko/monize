@@ -143,7 +143,11 @@ export const MNY_WARNING_CODES = [
    * codes past ten are left out.
    */
   "payeeAbbreviationLimit",
-  /** A category has more than one `TXSRC` row; the lowest `htxsrc` wins. */
+  /**
+   * A category had more than one `TXSRC` row and only the lowest `htxsrc`
+   * was kept. No longer raised: every link is imported (issue #3016); kept
+   * so a report saved before then still reads.
+   */
   "duplicateCategoryTaxLine",
   /**
    * A tax line whose meaning this file's edition of Money does not tell

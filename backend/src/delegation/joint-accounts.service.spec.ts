@@ -1,3 +1,4 @@
+import { CategoryTaxLine } from "../categories/entities/category-tax-line.entity";
 import {
   BadRequestException,
   ForbiddenException,
@@ -114,6 +115,7 @@ describe("JointAccountsService", () => {
     const scoped = createScopedDbMocks([
       [Currency, currencyPlacesRepoMock({ BTC: 8 })],
       [Account, accountsRepo as never],
+      [CategoryTaxLine, { find: jest.fn().mockResolvedValue([]) }],
       [AccountDelegate, delegatesRepo as never],
       [AccountDelegateGrant, grantsRepo as never],
       [User, usersRepo as never],
@@ -426,7 +428,9 @@ describe("JointAccountsService", () => {
       const result = await service.jointReferenceData(GRANTEE, ACCOUNT_ID);
 
       // The owner's rows as read: no derived income flag beside the type.
-      expect(result.categories).toEqual([{ id: "c1", name: "Groceries" }]);
+      expect(result.categories).toEqual([
+        { id: "c1", name: "Groceries", taxLines: [] },
+      ]);
       // The owner's groups, read as the owner's categories are (CT-9).
       expect(result.categoryGroups).toEqual([{ id: "g1", name: "Kids" }]);
       expect(categoryGroupsRepo.find).toHaveBeenCalledWith(
@@ -449,7 +453,7 @@ describe("JointAccountsService", () => {
             "categoryGroupId",
             "abbreviation",
             "taxInclude",
-            "taxFormLineId",
+            "taxTreatment",
           ]),
         }),
       );

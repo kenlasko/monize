@@ -18,9 +18,12 @@ import {
   isUniqueViolationOf,
   normalizeAbbreviation,
 } from "../../../categories/category-classification";
+import { distinctTaxLines } from "../../../categories/category-tax-line.types";
+import { replaceCategoryTaxLines } from "../../../categories/category-tax-lines";
 import {
   MappedCategoryAttributeSet,
   MappedCategoryAttributes,
+  MappedCategoryTax,
   MappedTaxForm,
   MappedTaxLine,
 } from "../map/map-category-attributes";
@@ -43,9 +46,9 @@ import {
  * **Fill blanks only.** A category may already have existed (a re-import, or
  * a name match on a category a person made), so the import never overwrites
  * a value: it sets a field only where the row holds none -- a null group,
- * mark, abbreviation, treatment or copy, a null or blank description, a
- * `tax_include` of false -- and the form and line only as a pair, where the
- * row has no form. A brand-new category has every field blank, so it takes
+ * mark, abbreviation or treatment, a null or blank description, a
+ * `tax_include` of false -- and the tax lines (form, line and copy) only
+ * where the category has none, all of the file's at once. A brand-new category has every field blank, so it takes
  * the file's values whole. `tax_percentage` is never set (Money has none).
  *
  * Groups, forms and lines are find-or-create, and only for a category that
@@ -79,9 +82,7 @@ interface StoredCategory {
   description: string | null;
   taxInclude: boolean;
   taxTreatment: TaxTreatment | null;
-  taxFormId: string | null;
-  taxFormLineId: string | null;
-  taxFormCopy: string | null;
+  hasTaxLines: boolean;
 }
 
 /** What one category takes from the file, with keys still unresolved. */
@@ -93,9 +94,7 @@ interface CategoryPlan {
   description?: string;
   taxInclude?: true;
   taxTreatment?: TaxTreatment;
-  taxFormKey?: string;
-  taxFormLineKey?: string | null;
-  taxFormCopy?: string;
+  taxLines?: readonly MappedCategoryTax[];
 }
 
 async function readCategories(
@@ -113,20 +112,21 @@ async function readCategories(
     description: string | null;
     tax_include: boolean;
     tax_treatment: TaxTreatment | null;
-    tax_form_id: string | null;
-    tax_form_line_id: string | null;
-    tax_form_copy: string | null;
+    has_tax_lines: boolean;
   }>(
     // Locked: the values are read to decide what to fill, and a person may
     // edit the same category while the import runs.
     await manager.query(
-      `SELECT id, name, category_type, category_group_id, budget_mark,
-              abbreviation, description, tax_include, tax_treatment,
-              tax_form_id, tax_form_line_id, tax_form_copy
-         FROM categories
-        WHERE user_id = $1 AND id = ANY($2::uuid[])
-        ORDER BY id
-          FOR UPDATE`,
+      `SELECT c.id, c.name, c.category_type, c.category_group_id,
+              c.budget_mark, c.abbreviation, c.description, c.tax_include,
+              c.tax_treatment,
+              EXISTS (SELECT 1 FROM category_tax_lines l
+                       WHERE l.category_id = c.id AND l.user_id = c.user_id)
+                AS has_tax_lines
+         FROM categories c
+        WHERE c.user_id = $1 AND c.id = ANY($2::uuid[])
+        ORDER BY c.id
+          FOR UPDATE OF c`,
       [userId, ids],
     ),
   );
@@ -143,9 +143,7 @@ async function readCategories(
         description: row.description,
         taxInclude: row.tax_include,
         taxTreatment: row.tax_treatment,
-        taxFormId: row.tax_form_id,
-        taxFormLineId: row.tax_form_line_id,
-        taxFormCopy: row.tax_form_copy,
+        hasTaxLines: row.has_tax_lines,
       },
     ]),
   );
@@ -252,16 +250,10 @@ function planCategory(
     stored.taxTreatment = treatment;
     taxSet = true;
   }
-  if (attributes.tax !== null && stored.taxFormId === null) {
-    plan.taxFormKey = attributes.tax.formKey;
-    plan.taxFormLineKey = attributes.tax.lineKey;
-    // A key, not an id, as for the group above.
-    stored.taxFormId = attributes.tax.formKey;
+  if (attributes.taxLines.length > 0 && !stored.hasTaxLines) {
+    plan.taxLines = attributes.taxLines;
+    stored.hasTaxLines = true;
     taxSet = true;
-    if (attributes.tax.copy !== null && stored.taxFormCopy === null) {
-      plan.taxFormCopy = attributes.tax.copy;
-      stored.taxFormCopy = attributes.tax.copy;
-    }
   }
   return { plan, taxSet };
 }
@@ -378,17 +370,17 @@ export async function writeCategoryAttributes(
     if (plan.groupName !== undefined) {
       groupsWanted.set(fold(plan.groupName), plan.groupName);
     }
-    if (plan.taxFormKey !== undefined) {
+    for (const taxLine of plan.taxLines ?? []) {
       formsWanted.set(
-        plan.taxFormKey,
-        formByKey.get(plan.taxFormKey) as MappedTaxForm,
+        taxLine.formKey,
+        formByKey.get(taxLine.formKey) as MappedTaxForm,
       );
-    }
-    if (plan.taxFormLineKey) {
-      linesWanted.set(
-        plan.taxFormLineKey,
-        lineByKey.get(plan.taxFormLineKey) as MappedTaxLine,
-      );
+      if (taxLine.lineKey) {
+        linesWanted.set(
+          taxLine.lineKey,
+          lineByKey.get(taxLine.lineKey) as MappedTaxLine,
+        );
+      }
     }
   }
 
@@ -430,22 +422,31 @@ export async function writeCategoryAttributes(
       ...(plan.taxTreatment !== undefined
         ? { taxTreatment: plan.taxTreatment }
         : {}),
-      ...(plan.taxFormKey !== undefined
-        ? {
-            taxFormId: forms.idByKey.get(plan.taxFormKey),
-            taxFormLineId: plan.taxFormLineKey
-              ? lines.idByKey.get(plan.taxFormLineKey)
-              : null,
-          }
-        : {}),
-      ...(plan.taxFormCopy !== undefined
-        ? { taxFormCopy: plan.taxFormCopy }
-        : {}),
     };
-    const hasFields = Object.keys(fields).length > 0;
-    if (hasFields) {
+    const hasColumns = Object.keys(fields).length > 0;
+    if (hasColumns) {
       await repo.update({ id: plan.id, userId }, fields);
     }
+    // Only where the category had none (`hasTaxLines`, read under the row
+    // lock), so the replace adds the file's lines and removes nothing.
+    const taxLines = plan.taxLines ?? [];
+    if (taxLines.length > 0) {
+      await replaceCategoryTaxLines(manager, userId, [
+        {
+          categoryId: plan.id,
+          lines: distinctTaxLines(
+            taxLines.map((taxLine) => ({
+              taxFormId: forms.idByKey.get(taxLine.formKey) as string,
+              taxFormLineId: taxLine.lineKey
+                ? (lines.idByKey.get(taxLine.lineKey) ?? null)
+                : null,
+              taxFormCopy: taxLine.copy,
+            })),
+          ),
+        },
+      ]);
+    }
+    const hasFields = hasColumns || taxLines.length > 0;
     const abbreviationSet =
       plan.abbreviation !== undefined &&
       (await writeAbbreviation(

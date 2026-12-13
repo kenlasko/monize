@@ -10,7 +10,8 @@ import type { RefRule, UniqueTextKey } from "./support-backup-integrity";
  * Every key is composite: a group or a form with its owner, a line with its
  * form. A category's group, form and line are optional, so a missing one
  * clears the link; a line cannot outlive its form (NOT NULL, CASCADE), so a
- * missing form drops the line.
+ * missing form drops the line. A category's link cannot outlive its
+ * category or its form (NOT NULL, CASCADE), and its line is optional.
  */
 const CATEGORY_TAX_REFS: Record<string, RefRule[]> = {
   categories: [
@@ -39,6 +40,26 @@ const CATEGORY_TAX_REFS: Record<string, RefRule[]> = {
       refTable: "tax_forms",
       onMissing: "dropRow",
       scope: ["user_id"],
+    },
+  ],
+  category_tax_lines: [
+    {
+      column: "category_id",
+      refTable: "categories",
+      onMissing: "dropRow",
+      scope: ["user_id"],
+    },
+    {
+      column: "tax_form_id",
+      refTable: "tax_forms",
+      onMissing: "dropRow",
+      scope: ["user_id"],
+    },
+    {
+      column: "tax_form_line_id",
+      refTable: "tax_form_lines",
+      onMissing: "dropRow",
+      scope: ["tax_form_id"],
     },
   ],
 };

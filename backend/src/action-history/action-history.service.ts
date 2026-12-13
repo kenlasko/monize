@@ -39,8 +39,11 @@ import {
   clearedDescendantsOf,
   descendantTaxOf,
   restoreClearedDescendants,
+  restoreCategoryTaxLines,
   restoreDescendantTax,
+  taxLinesOfSnapshot,
   withLiveCategoryReferences,
+  withoutTaxLineKeys,
 } from "../categories/category-undo-snapshot";
 import {
   restoreAccountIdInWidgetConfig,
@@ -686,9 +689,6 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "tax_include",
     "tax_treatment",
     "tax_percentage",
-    "tax_form_id",
-    "tax_form_line_id",
-    "tax_form_copy",
   ]),
   payees: new Set([
     "id",
@@ -3191,6 +3191,9 @@ export class ActionHistoryService {
    * `descendantTax` (the descendants an "Apply to subcategories" edit
    * rewrote) and `clearedDescendants` (the descendants' marks and treatments
    * a move or type change cleared), each stripped and restored the same way.
+   * A snapshot's tax form lines (`taxLines`, or the one link a snapshot from
+   * before #3016 holds as three fields) are rows of `category_tax_lines`:
+   * stripped too, and written back once the category row exists again.
    */
   private async undoCategory(
     action: ActionHistory,
@@ -3209,6 +3212,19 @@ export class ActionHistoryService {
           action.beforeData,
         )
       : action.beforeData;
+    // Undoing a create deletes the category, and its lines with it.
+    const taxLines =
+      action.action === "create" ? null : taxLinesOfSnapshot(live);
+    const restoreTaxLines = async () => {
+      if (taxLines && action.entityId) {
+        await restoreCategoryTaxLines(
+          manager,
+          action.userId,
+          action.entityId,
+          taxLines,
+        );
+      }
+    };
     if (!moved) {
       // An "Apply to subcategories" edit lists the descendants it rewrote; a
       // redo arrives here with the sides swapped, so the same list restores
@@ -3225,11 +3241,12 @@ export class ActionHistoryService {
         ...snapshot
       } = live ?? {};
       await this.undoSimpleEntity(
-        { ...action, beforeData: live ? snapshot : live },
+        { ...action, beforeData: live ? withoutTaxLineKeys(snapshot) : live },
         manager,
         Category,
         "categories",
       );
+      await restoreTaxLines();
       if (descendants) {
         await restoreDescendantTax(manager, action.userId, descendants);
       }
@@ -3251,11 +3268,12 @@ export class ActionHistoryService {
     }
     const { movedRows: _movedRows, ...snapshot } = live ?? {};
     await this.undoSimpleEntity(
-      { ...action, beforeData: snapshot },
+      { ...action, beforeData: withoutTaxLineKeys(snapshot) },
       manager,
       Category,
       "categories",
     );
+    await restoreTaxLines();
     if (action.entityId) {
       await moveListedRows(
         manager,

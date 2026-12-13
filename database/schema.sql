@@ -362,10 +362,14 @@ CREATE TABLE categories (
     tax_include BOOLEAN NOT NULL DEFAULT false,
     tax_treatment VARCHAR(20),
     tax_percentage NUMERIC(5,2),
+    -- Superseded by category_tax_lines (migration 20261213151046): read and
+    -- written by nothing since 1.23.0, and dropped by a later release.
     tax_form_id UUID,
     tax_form_line_id UUID,
     tax_form_copy VARCHAR(50),
     UNIQUE(user_id, name, parent_id),
+    -- The target of the (category_id, user_id) key of category_tax_lines.
+    CONSTRAINT uq_categories_id_user UNIQUE (id, user_id),
     CONSTRAINT chk_categories_category_type
         CHECK (category_type IN ('income', 'expense', 'transfer')),
     CONSTRAINT chk_categories_budget_mark
@@ -418,6 +422,37 @@ END $$;
 CREATE TRIGGER trg_categories_clear_tax_line_without_form
     BEFORE UPDATE OF tax_form_id ON categories
     FOR EACH ROW EXECUTE FUNCTION categories_clear_tax_line_without_form();
+
+-- The tax form lines a category is reported on (migration 20261213151046,
+-- docs/specs/category-tax-groups.md section 5): one row per form, optional
+-- line of that form, and optional copy. Every reference is same-owner by
+-- construction, and the line's composite key keeps it on its form (CT-2).
+-- Deleting the category, the form or the line deletes the link.
+CREATE TABLE category_tax_lines (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    category_id UUID NOT NULL,
+    tax_form_id UUID NOT NULL,
+    tax_form_line_id UUID,
+    -- Which copy of the form, such as "2" or "Rental: Main St"; free text.
+    tax_form_copy VARCHAR(50),
+    -- The order the category's links are listed in, from 0.
+    position SMALLINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT fk_category_tax_lines_category_owner
+        FOREIGN KEY (category_id, user_id) REFERENCES categories(id, user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_category_tax_lines_form_owner
+        FOREIGN KEY (tax_form_id, user_id) REFERENCES tax_forms(id, user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_category_tax_lines_line
+        FOREIGN KEY (tax_form_line_id, tax_form_id) REFERENCES tax_form_lines(id, tax_form_id) ON DELETE CASCADE,
+    -- One link per form, line and copy on a category.
+    CONSTRAINT uq_category_tax_lines_link
+        UNIQUE NULLS NOT DISTINCT (category_id, tax_form_id, tax_form_line_id, tax_form_copy)
+);
+
+CREATE INDEX idx_category_tax_lines_user ON category_tax_lines(user_id);
+CREATE INDEX idx_category_tax_lines_form ON category_tax_lines(tax_form_id);
+CREATE INDEX idx_category_tax_lines_line ON category_tax_lines(tax_form_line_id);
 
 -- Payees
 CREATE TABLE payees (
@@ -5443,6 +5478,17 @@ CREATE POLICY tax_form_lines_isolation ON tax_form_lines
                    AND d.delegate_user_id = (SELECT app_real_user_id())))
   WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
 
+-- category_tax_lines: the same delegation read arm (migration 20261213151046).
+DROP POLICY IF EXISTS category_tax_lines_isolation ON category_tax_lines;
+CREATE POLICY category_tax_lines_isolation ON category_tax_lines
+  USING (user_id = (SELECT app_current_user_id())
+      OR (SELECT app_bypass_rls())
+      OR EXISTS (SELECT 1 FROM account_delegates d
+                 WHERE d.owner_user_id = category_tax_lines.user_id
+                   AND d.status = 'active'
+                   AND d.delegate_user_id = (SELECT app_real_user_id())))
+  WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
 -- ---------------------------------------------------------------------------
 -- Group B: keyed by the AUTHENTICATED user (4 tables)
 --
@@ -5620,6 +5666,11 @@ CREATE POLICY tax_forms_owner_delete ON tax_forms
 
 DROP POLICY IF EXISTS tax_form_lines_owner_delete ON tax_form_lines;
 CREATE POLICY tax_form_lines_owner_delete ON tax_form_lines
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS category_tax_lines_owner_delete ON category_tax_lines;
+CREATE POLICY category_tax_lines_owner_delete ON category_tax_lines
   AS RESTRICTIVE FOR DELETE
   USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
 

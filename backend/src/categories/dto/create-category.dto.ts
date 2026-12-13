@@ -1,4 +1,6 @@
 import {
+  ArrayMaxSize,
+  IsArray,
   IsString,
   IsOptional,
   IsBoolean,
@@ -10,8 +12,9 @@ import {
   MaxLength,
   Matches,
   ValidateIf,
+  ValidateNested,
 } from "class-validator";
-import { Transform } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { CATEGORY_TYPES, CategoryType } from "../category-type.util";
 import {
@@ -20,6 +23,7 @@ import {
   TAX_TREATMENTS,
   TaxTreatment,
 } from "../category-tax.types";
+import { MAX_CATEGORY_TAX_LINES } from "../category-tax-line.types";
 import {
   SanitizeHtml,
   sanitizeHtmlString,
@@ -41,6 +45,36 @@ const abbreviationValue = ({ value }: { value: unknown }) => {
 
 /** Trimmed, HTML angle brackets stripped; nothing left is `null` (no copy). */
 const taxFormCopyValue = abbreviationValue;
+
+/** One tax form line a category is reported on (issue #3016). */
+export class CategoryTaxLineDto {
+  @ApiProperty({ description: "One of the user's tax forms", format: "uuid" })
+  @IsUUID()
+  taxFormId: string;
+
+  @ApiPropertyOptional({
+    description: "A line of taxFormId; null or empty for the form alone",
+    nullable: true,
+    format: "uuid",
+  })
+  @Transform(emptyAsNull)
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsUUID()
+  taxFormLineId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Which copy of the form, such as "2"; trimmed, and empty is no copy',
+    nullable: true,
+    maxLength: 50,
+  })
+  @Transform(taxFormCopyValue)
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  taxFormCopy?: string | null;
+}
 
 export class CreateCategoryDto {
   @ApiProperty({ description: "Category name" })
@@ -166,35 +200,14 @@ export class CreateCategoryDto {
 
   @ApiPropertyOptional({
     description:
-      "One of the user's tax forms; null or empty clears it and the line",
-    nullable: true,
+      "The tax form lines the category is reported on, in order; replaces the stored list, and an empty list clears it. Each names one of the user's tax forms, optionally a line of that form, and optionally a copy; one form, line and copy may appear once",
+    type: () => [CategoryTaxLineDto],
+    maxItems: MAX_CATEGORY_TAX_LINES,
   })
-  @Transform(emptyAsNull)
   @IsOptional()
-  @ValidateIf((_o, v) => v !== null && v !== "")
-  @IsUUID()
-  taxFormId?: string | null;
-
-  @ApiPropertyOptional({
-    description:
-      "A line of taxFormId; needs the form. Changing the form without naming a line clears the line",
-    nullable: true,
-  })
-  @Transform(emptyAsNull)
-  @IsOptional()
-  @ValidateIf((_o, v) => v !== null && v !== "")
-  @IsUUID()
-  taxFormLineId?: string | null;
-
-  @ApiPropertyOptional({
-    description:
-      'Which copy of the form, such as "2"; trimmed, and empty clears it',
-    nullable: true,
-    maxLength: 50,
-  })
-  @Transform(taxFormCopyValue)
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  taxFormCopy?: string | null;
+  @IsArray()
+  @ArrayMaxSize(MAX_CATEGORY_TAX_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => CategoryTaxLineDto)
+  taxLines?: CategoryTaxLineDto[];
 }

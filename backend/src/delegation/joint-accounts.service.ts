@@ -32,6 +32,8 @@ import {
 import { DelegateOperation } from "./decorators/delegate-access.decorator";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
 import { loadProvisionalCounts } from "../common/provisional-count.util";
+import type { CategoryTaxLineRef } from "../categories/category-tax-line.types";
+import { withTaxLines } from "../categories/category-tax-lines";
 
 /**
  * The single definition of which account types a joint grantee may WRITE to
@@ -485,10 +487,7 @@ export class JointAccountsService {
         | "taxInclude"
         | "taxTreatment"
         | "taxPercentage"
-        | "taxFormId"
-        | "taxFormLineId"
-        | "taxFormCopy"
-      >
+      > & { taxLines: CategoryTaxLineRef[] }
     >;
     /** The owner's category groups, as the owner's categories are (CT-9). */
     categoryGroups: Array<Pick<CategoryGroup, "id" | "name">>;
@@ -534,12 +533,15 @@ export class JointAccountsService {
             "taxInclude",
             "taxTreatment",
             "taxPercentage",
-            "taxFormId",
-            "taxFormLineId",
-            "taxFormCopy",
           ],
           order: { name: "ASC" },
         });
+        // The links carry the same delegation read arm (#3016).
+        const withLines = await withTaxLines(
+          manager,
+          access.ownerUserId,
+          ownerCategories,
+        );
         // Groups carry the same delegation read arm as categories (B1).
         const ownerGroups = await manager.getRepository(CategoryGroup).find({
           where: { userId: access.ownerUserId },
@@ -567,7 +569,7 @@ export class JointAccountsService {
           order: { name: "ASC" },
         });
         return [
-          ownerCategories,
+          withLines,
           ownerGroups,
           ownerForms,
           ownerLines,

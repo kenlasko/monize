@@ -19,12 +19,45 @@ const stored = (over: Partial<Stored> = {}): Stored => ({
   ...over,
 });
 
-/** A manager whose queries answer by statement; tracks the inserts. */
+/**
+ * A manager whose queries answer by statement; tracks the inserts. `written`
+ * holds, per category, every column the writer set and the link it added
+ * (`taxFormId`, `taxFormLineId`), as one patch. `tax_form_id` on a stored
+ * row stands for a category that already has a link.
+ */
 function makeManager(rows: Stored[]) {
   const inserts: Array<{ table: string; params: unknown[] }> = [];
-  const update = jest.fn().mockResolvedValue(undefined);
+  const written = new Map<string, Record<string, unknown>>();
+  const merge = (id: string, patch: Record<string, unknown>) =>
+    written.set(id, { ...(written.get(id) ?? {}), ...patch });
+  const update = jest.fn(
+    async (criteria: { id: string }, patch: Record<string, unknown>) => {
+      merge(criteria.id, patch);
+    },
+  );
   const query = jest.fn(async (sql: string, params: unknown[]) => {
-    if (sql.includes("FROM categories")) return rows;
+    if (sql.includes("has_tax_lines")) {
+      return rows.map(({ tax_form_id, ...row }) => ({
+        ...row,
+        has_tax_lines: tax_form_id !== null,
+      }));
+    }
+    if (sql.includes("SELECT id FROM categories")) {
+      return rows.map((row) => ({ id: row.id }));
+    }
+    if (sql.includes("DELETE FROM category_tax_lines")) return [];
+    if (sql.includes("INSERT INTO category_tax_lines")) {
+      const [, ids, forms, lines] = params as [
+        string,
+        string[],
+        string[],
+        (string | null)[],
+      ];
+      for (const [index, id] of ids.entries()) {
+        merge(id, { taxFormId: forms[index], taxFormLineId: lines[index] });
+      }
+      return [];
+    }
     if (sql.includes("SELECT id, name FROM tax_forms")) return [];
     if (sql.includes("SELECT id, tax_form_id")) return [];
     if (sql.includes("INSERT INTO tax_forms")) {
@@ -44,7 +77,7 @@ function makeManager(rows: Stored[]) {
       return { update };
     },
   } as unknown as EntityManager;
-  return { manager, inserts, update };
+  return { manager, inserts, update, written };
 }
 
 const target = (taxRelated: boolean, taxSchedule: string, id = "c1") => ({
@@ -55,7 +88,7 @@ const target = (taxRelated: boolean, taxSchedule: string, id = "c1") => ({
 
 describe("writeQifCategoryTax", () => {
   it("does nothing for a category with neither T nor R", async () => {
-    const { manager, update } = makeManager([stored()]);
+    const { manager, update, written } = makeManager([stored()]);
     const counts = await writeQifCategoryTax(manager, "u1", [
       target(false, ""),
     ]);
@@ -66,32 +99,33 @@ describe("writeQifCategoryTax", () => {
       kept: 0,
     });
     expect(update).not.toHaveBeenCalled();
+    expect(written.size).toBe(0);
   });
 
   it("T ticks tax_include with the type's default treatment", async () => {
-    const { manager, update, inserts } = makeManager([stored()]);
+    const { manager, inserts, written } = makeManager([stored()]);
     const counts = await writeQifCategoryTax(manager, "u1", [target(true, "")]);
     expect(counts.includeSet).toBe(1);
     expect(inserts).toEqual([]);
-    expect(update).toHaveBeenCalledWith(
-      { id: "c1", userId: "u1" },
-      { taxInclude: true, taxTreatment: "DEDUCTIBLE" },
-    );
+    expect(written.get("c1")).toEqual({
+      taxInclude: true,
+      taxTreatment: "DEDUCTIBLE",
+    });
   });
 
   it("T on an income category takes taxable income", async () => {
-    const { manager, update } = makeManager([
+    const { manager, written } = makeManager([
       stored({ category_type: "income" }),
     ]);
     await writeQifCategoryTax(manager, "u1", [target(true, "")]);
-    expect(update).toHaveBeenCalledWith(
-      { id: "c1", userId: "u1" },
-      { taxInclude: true, taxTreatment: "TAXABLE_INCOME" },
-    );
+    expect(written.get("c1")).toEqual({
+      taxInclude: true,
+      taxTreatment: "TAXABLE_INCOME",
+    });
   });
 
   it("R resolves to the catalogue form and line, as a pair", async () => {
-    const { manager, update, inserts } = makeManager([stored()]);
+    const { manager, inserts, written } = makeManager([stored()]);
     const counts = await writeQifCategoryTax(manager, "u1", [
       target(false, "271"),
     ]);
@@ -102,28 +136,26 @@ describe("writeQifCategoryTax", () => {
       "tax_form_lines",
     ]);
     expect(inserts[0].params.slice(1, 3)).toEqual(["Schedule A", "US"]);
-    expect(update).toHaveBeenCalledWith(
-      { id: "c1", userId: "u1" },
-      {
-        taxTreatment: "DEDUCTIBLE",
-        taxFormId: "form-1",
-        taxFormLineId: "line-2",
-      },
-    );
+    expect(written.get("c1")).toEqual({
+      taxTreatment: "DEDUCTIBLE",
+      taxFormId: "form-1",
+      taxFormLineId: "line-2",
+    });
   });
 
   it("an R naming a form header sets the form with no line", async () => {
-    const { manager, update, inserts } = makeManager([stored()]);
+    const { manager, inserts, written } = makeManager([stored()]);
     await writeQifCategoryTax(manager, "u1", [target(false, "270")]);
     expect(inserts.map((i) => i.table)).toEqual(["tax_forms"]);
-    expect(update).toHaveBeenCalledWith(
-      { id: "c1", userId: "u1" },
-      { taxTreatment: "DEDUCTIBLE", taxFormId: "form-1", taxFormLineId: null },
-    );
+    expect(written.get("c1")).toEqual({
+      taxTreatment: "DEDUCTIBLE",
+      taxFormId: "form-1",
+      taxFormLineId: null,
+    });
   });
 
   it("a Canadian refnum resolves against the Canadian catalogue", async () => {
-    const { manager, update, inserts } = makeManager([
+    const { manager, inserts, written } = makeManager([
       stored({ category_type: "income" }),
     ]);
     const counts = await writeQifCategoryTax(manager, "u1", [
@@ -133,14 +165,11 @@ describe("writeQifCategoryTax", () => {
     expect(counts.neutralLines).toBe(0);
     expect(inserts[0].params.slice(1, 2)).toEqual(["T1 General"]);
     expect(inserts[1].params).toContain("MNY:702");
-    expect(update).toHaveBeenCalledWith(
-      { id: "c1", userId: "u1" },
-      {
-        taxTreatment: "TAXABLE_INCOME",
-        taxFormId: "form-1",
-        taxFormLineId: "line-2",
-      },
-    );
+    expect(written.get("c1")).toEqual({
+      taxTreatment: "TAXABLE_INCOME",
+      taxFormId: "form-1",
+      taxFormLineId: "line-2",
+    });
   });
 
   it("a refnum in neither catalogue, between the US and Canadian ranges, is neutral", async () => {
@@ -154,7 +183,7 @@ describe("writeQifCategoryTax", () => {
   });
 
   it("an unknown R goes onto a neutral line and is counted", async () => {
-    const { manager, update, inserts } = makeManager([stored()]);
+    const { manager, inserts, written } = makeManager([stored()]);
     const counts = await writeQifCategoryTax(manager, "u1", [
       target(false, "99999"),
     ]);
@@ -169,14 +198,11 @@ describe("writeQifCategoryTax", () => {
       "Line 99999",
       "QIF:99999",
     ]);
-    expect(update).toHaveBeenCalledWith(
-      { id: "c1", userId: "u1" },
-      {
-        taxTreatment: "DEDUCTIBLE",
-        taxFormId: "form-1",
-        taxFormLineId: "line-2",
-      },
-    );
+    expect(written.get("c1")).toEqual({
+      taxTreatment: "DEDUCTIBLE",
+      taxFormId: "form-1",
+      taxFormLineId: "line-2",
+    });
   });
 
   it("names the neutral form and line with the translator it is given, the user's stored language, never the request's", async () => {
@@ -213,7 +239,7 @@ describe("writeQifCategoryTax", () => {
   });
 
   it("keeps an existing category's values", async () => {
-    const { manager, update, inserts } = makeManager([
+    const { manager, update, inserts, written } = makeManager([
       stored({
         tax_include: true,
         tax_treatment: "CREDIT",
@@ -227,49 +253,51 @@ describe("writeQifCategoryTax", () => {
     expect(counts.includeSet).toBe(0);
     expect(inserts).toEqual([]);
     expect(update).not.toHaveBeenCalled();
+    expect(written.size).toBe(0);
   });
 
-  it("sets a line only where the category has no form", async () => {
-    const { manager, update } = makeManager([
+  it("sets a line only where the category has none", async () => {
+    const { manager, update, written } = makeManager([
       stored({ tax_form_id: "own-form", tax_treatment: "DEDUCTIBLE" }),
     ]);
     await writeQifCategoryTax(manager, "u1", [target(false, "270")]);
     expect(update).not.toHaveBeenCalled();
+    expect(written.size).toBe(0);
   });
 
   it("withholding on a W-2 expense line is TAX_PAID", async () => {
     // 461: W-2 box 2, federal income tax withheld.
-    const { manager, update } = makeManager([stored()]);
+    const { manager, written } = makeManager([stored()]);
     await writeQifCategoryTax(manager, "u1", [target(false, "461")]);
-    expect(update.mock.calls[0][1]).toMatchObject({ taxTreatment: "TAX_PAID" });
+    expect(written.get("c1")).toMatchObject({ taxTreatment: "TAX_PAID" });
   });
 
   it("gives a transfer category no treatment its type refuses", async () => {
-    const { manager, update } = makeManager([
+    const { manager, written } = makeManager([
       stored({ category_type: "transfer" }),
     ]);
     await writeQifCategoryTax(manager, "u1", [target(true, "")]);
-    const patch = update.mock.calls[0][1] as { taxTreatment: string };
+    const patch = written.get("c1") as { taxTreatment: string };
     expect(patch.taxTreatment).not.toBe("TAX_PAID");
     expect(patch.taxTreatment).not.toBe("TAXABLE_INCOME");
   });
 
   it("an income category never takes TAX_PAID, even on a withholding line", async () => {
-    const { manager, update } = makeManager([
+    const { manager, written } = makeManager([
       stored({ category_type: "income" }),
     ]);
     await writeQifCategoryTax(manager, "u1", [target(false, "461")]);
-    const patch = update.mock.calls[0][1] as { taxTreatment: string };
+    const patch = written.get("c1") as { taxTreatment: string };
     expect(patch.taxTreatment).toBe("TAXABLE_INCOME");
   });
 
   it("merges two records for one category: any T, first R", async () => {
-    const { manager, update } = makeManager([stored()]);
+    const { manager, update, written } = makeManager([stored()]);
     await writeQifCategoryTax(manager, "u1", [
       target(false, "271"),
       target(true, "285"),
     ]);
     expect(update).toHaveBeenCalledTimes(1);
-    expect(update.mock.calls[0][1]).toMatchObject({ taxInclude: true });
+    expect(written.get("c1")).toMatchObject({ taxInclude: true });
   });
 });

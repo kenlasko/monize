@@ -368,6 +368,12 @@ export async function deleteAllUserData(
   // accounts so no rows still point at them)
   await manager.query("DELETE FROM institutions WHERE user_id = $1", [userId]);
 
+  // A category's tax form lines cascade from it but are cleared on their
+  // own, like every table with an owner column.
+  await manager.query("DELETE FROM category_tax_lines WHERE user_id = $1", [
+    userId,
+  ]);
+
   // Categories
   await manager.query("DELETE FROM categories WHERE user_id = $1", [userId]);
 

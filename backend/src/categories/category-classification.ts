@@ -12,9 +12,17 @@ import {
 import { returnedRows } from "../common/db/query-result";
 import { CategoryGroup } from "./entities/category-group.entity";
 import {
-  taxFormLineNotFound,
-  taxFormNotFound,
-} from "../tax-forms/tax-form-errors";
+  CategoryTaxLineInput,
+  CategoryTaxLineRef,
+  copyTaxLines,
+  normalizeTaxLines,
+  sameTaxLines,
+} from "./category-tax-line.types";
+import {
+  assertTaxLinesValid,
+  loadCategoryTaxLines,
+  replaceCategoryTaxLines,
+} from "./category-tax-lines";
 import { CategoryType } from "./category-type.util";
 import {
   BUDGET_MARKS_BY_CATEGORY_TYPE,
@@ -276,31 +284,43 @@ export function assertTaxTreatmentFits(
   );
 }
 
-/** The six tax fields of a category (docs/specs/category-tax-groups.md section 5). */
+/**
+ * The tax fields of a category (docs/specs/category-tax-groups.md section 5):
+ * three columns of its row and the tax form lines it is reported on, the rows
+ * of `category_tax_lines` (issue #3016).
+ */
 export interface CategoryTaxFields {
   taxInclude: boolean;
   taxTreatment: TaxTreatment | null;
   taxPercentage: number | null;
-  taxFormId: string | null;
-  taxFormLineId: string | null;
-  taxFormCopy: string | null;
+  taxLines: CategoryTaxLineRef[];
 }
 
 /** The tax fields of a category nothing has set. */
-export const EMPTY_TAX_FIELDS: Readonly<CategoryTaxFields> = {
+export const EMPTY_TAX_FIELDS: Readonly<CategoryTaxFields> = Object.freeze({
   taxInclude: false,
   taxTreatment: null,
   taxPercentage: null,
-  taxFormId: null,
-  taxFormLineId: null,
-  taxFormCopy: null,
-};
+  taxLines: [],
+});
 
 /** The tax fields a create or update request may carry; `undefined` is "not sent". */
-export type CategoryTaxRequest = Partial<CategoryTaxFields>;
+export type CategoryTaxRequest = Partial<
+  Omit<CategoryTaxFields, "taxLines">
+> & { taxLines?: readonly CategoryTaxLineInput[] };
 
-/** An empty or whitespace-only copy is no copy. */
-export const normalizeTaxFormCopy = normalizeOptionalText;
+/** Whether two sets of tax fields hold the same values. */
+export function sameTaxFields(
+  a: CategoryTaxFields,
+  b: CategoryTaxFields,
+): boolean {
+  return (
+    a.taxInclude === b.taxInclude &&
+    a.taxTreatment === b.taxTreatment &&
+    a.taxPercentage === b.taxPercentage &&
+    sameTaxLines(a.taxLines, b.taxLines)
+  );
+}
 
 /**
  * The tax fields a write leaves on a category of `type`, from the stored
@@ -315,9 +335,11 @@ export const normalizeTaxFormCopy = normalizeOptionalText;
  * - a percentage exists only with DEDUCTIBLE or CREDIT: sent with another
  *   treatment it is refused (the stored one resent beside a treatment change
  *   is dropped), and changing the treatment away clears it (CT-3);
- * - a line needs a form, belongs to it, and both are the caller's (CT-2),
- *   refused here before the foreign key would; changing the form without
- *   naming a line clears the line;
+ * - the tax form lines, when sent, replace the stored list; each names a
+ *   form of the caller's and, optionally, a line of that form (CT-2), and no
+ *   link is named twice, refused here before the foreign keys and the unique
+ *   link constraint would. A list equal to the stored one is no change and
+ *   is not looked up again;
  * - unticking `taxInclude` clears nothing (CT-4).
  */
 export async function resolveCategoryTaxFields(
@@ -328,7 +350,10 @@ export async function resolveCategoryTaxFields(
   type: CategoryType,
   options: { retypedOrMoved?: boolean } = {},
 ): Promise<CategoryTaxFields> {
-  const next: CategoryTaxFields = { ...current };
+  const next: CategoryTaxFields = {
+    ...current,
+    taxLines: copyTaxLines(current.taxLines),
+  };
   if (request.taxInclude !== undefined) next.taxInclude = request.taxInclude;
 
   if (request.taxTreatment !== undefined) {
@@ -366,92 +391,22 @@ export async function resolveCategoryTaxFields(
   }
   if (!treatmentTakesPercentage(next.taxTreatment)) next.taxPercentage = null;
 
-  // Form and line (CT-2).
-  if (request.taxFormId !== undefined) {
-    next.taxFormId = request.taxFormId;
-    if (request.taxFormId !== current.taxFormId) next.taxFormLineId = null;
-  }
-  if (request.taxFormLineId !== undefined) {
-    next.taxFormLineId = request.taxFormLineId;
-  }
-  if (next.taxFormId === null && next.taxFormLineId !== null) {
-    throw new BadRequestException(
-      tr(
-        "errors.categories.taxFormLineNeedsForm",
-        "A tax form line needs its tax form",
-      ),
-    );
-  }
-  if (next.taxFormId !== null && next.taxFormId !== current.taxFormId) {
-    await assertTaxFormOwned(m, userId, next.taxFormId);
-  }
-  if (
-    next.taxFormLineId !== null &&
-    (next.taxFormLineId !== current.taxFormLineId ||
-      next.taxFormId !== current.taxFormId)
-  ) {
-    await assertTaxFormLineOfForm(
-      m,
-      userId,
-      next.taxFormLineId,
-      next.taxFormId as string,
-    );
-  }
-
-  if (request.taxFormCopy !== undefined) {
-    next.taxFormCopy = request.taxFormCopy;
+  // Form lines (CT-2).
+  if (request.taxLines !== undefined) {
+    const lines = normalizeTaxLines(request.taxLines);
+    if (!sameTaxLines(lines, current.taxLines)) {
+      await assertTaxLinesValid(m, userId, lines);
+    }
+    next.taxLines = lines;
   }
   return next;
-}
-
-/** The form is one of `userId`'s; a 404 rather than the foreign key's error. */
-export async function assertTaxFormOwned(
-  m: EntityManager,
-  userId: string,
-  formId: string,
-): Promise<void> {
-  const rows = returnedRows<{ id: string }>(
-    await m.query(`SELECT id FROM tax_forms WHERE id = $1 AND user_id = $2`, [
-      formId,
-      userId,
-    ]),
-  );
-  if (rows.length === 0) throw taxFormNotFound(formId);
-}
-
-/**
- * The line is one of `userId`'s and belongs to `formId` (CT-2): a missing or
- * foreign line is a 404, another form's own line a 400.
- */
-export async function assertTaxFormLineOfForm(
-  m: EntityManager,
-  userId: string,
-  lineId: string,
-  formId: string,
-): Promise<void> {
-  const rows = returnedRows<{ tax_form_id: string }>(
-    await m.query(
-      `SELECT tax_form_id FROM tax_form_lines WHERE id = $1 AND user_id = $2`,
-      [lineId, userId],
-    ),
-  );
-  if (rows.length === 0) throw taxFormLineNotFound(lineId);
-  if (rows[0].tax_form_id !== formId) {
-    throw new BadRequestException(
-      tr(
-        "errors.categories.taxFormLineMismatch",
-        `Tax form line ${lineId} does not belong to the category's tax form`,
-        { id: lineId },
-      ),
-    );
-  }
 }
 
 /**
  * Clear, on `rootId` and every descendant, a tax treatment its (possibly
  * new) type does not take, with the percentage that went with it, and return
  * what was cleared (CT-1). The sibling of `clearUnfitBudgetMarks`, run beside
- * it in the same transaction; the form, line, copy and `taxInclude` stay
+ * it in the same transaction; the tax form lines and `taxInclude` stay
  * (CT-4). Rows are locked before they are read and the clear is keyed on the
  * treatment that was read.
  */
@@ -516,7 +471,7 @@ export interface TaxAppliedToDescendants {
   skippedCategoryIds: string[];
 }
 
-/** One descendant's six tax fields, as an undo entry keeps them. */
+/** One descendant's tax fields, as an undo entry keeps them. */
 export interface DescendantTaxFields extends CategoryTaxFields {
   id: string;
 }
@@ -531,11 +486,12 @@ export interface DescendantTaxChange {
 }
 
 /**
- * Copy the six tax fields of `source` to every descendant whose type its
- * treatment fits (CT-1, docs/specs/category-tax-groups.md section
- * 8.1); a descendant it does not fit is skipped and named. A source with no
- * treatment fits every type. The descendants are locked before they are
- * read, and a row already holding the values is not rewritten.
+ * Copy the tax fields of `source`, its tax form lines included, to every
+ * descendant whose type its treatment fits (CT-1,
+ * docs/specs/category-tax-groups.md section 8.1); a descendant it does not
+ * fit is skipped and named. A source with no treatment fits every type. The
+ * descendants are locked before they are read, and a row already holding the
+ * values is not rewritten.
  */
 export async function applyTaxToDescendants(
   m: EntityManager,
@@ -549,9 +505,6 @@ export async function applyTaxToDescendants(
     tax_include: boolean;
     tax_treatment: TaxTreatment | null;
     tax_percentage: string | null;
-    tax_form_id: string | null;
-    tax_form_line_id: string | null;
-    tax_form_copy: string | null;
   }>(
     await m.query(
       `WITH RECURSIVE sub AS (
@@ -562,14 +515,18 @@ export async function applyTaxToDescendants(
           WHERE c.user_id = $1 AND sub.depth < 64
        )
        SELECT c.id, c.category_type, c.tax_include, c.tax_treatment,
-              c.tax_percentage, c.tax_form_id, c.tax_form_line_id,
-              c.tax_form_copy
+              c.tax_percentage
          FROM categories c
         WHERE c.id IN (SELECT id FROM sub) AND c.id <> $2
         ORDER BY c.id
           FOR UPDATE OF c`,
       [userId, rootId],
     ),
+  );
+  const storedLines = await loadCategoryTaxLines(
+    m,
+    userId,
+    rows.map((row) => row.id),
   );
   const skippedCategoryIds: string[] = [];
   const toChange: string[] = [];
@@ -582,32 +539,21 @@ export async function applyTaxToDescendants(
       skippedCategoryIds.push(row.id);
       continue;
     }
-    const same =
-      row.tax_include === source.taxInclude &&
-      row.tax_treatment === source.taxTreatment &&
-      (row.tax_percentage === null ? null : Number(row.tax_percentage)) ===
-        source.taxPercentage &&
-      row.tax_form_id === source.taxFormId &&
-      row.tax_form_line_id === source.taxFormLineId &&
-      row.tax_form_copy === source.taxFormCopy;
-    if (same) continue;
-    toChange.push(row.id);
-    previous.push({
-      id: row.id,
+    const held: CategoryTaxFields = {
       taxInclude: row.tax_include,
       taxTreatment: row.tax_treatment,
       taxPercentage:
         row.tax_percentage === null ? null : Number(row.tax_percentage),
-      taxFormId: row.tax_form_id,
-      taxFormLineId: row.tax_form_line_id,
-      taxFormCopy: row.tax_form_copy,
-    });
+      taxLines: storedLines.get(row.id) ?? [],
+    };
+    if (sameTaxFields(held, source)) continue;
+    toChange.push(row.id);
+    previous.push({ id: row.id, ...held });
   }
   if (toChange.length > 0) {
     await m.query(
       `UPDATE categories
-          SET tax_include = $3, tax_treatment = $4, tax_percentage = $5,
-              tax_form_id = $6, tax_form_line_id = $7, tax_form_copy = $8
+          SET tax_include = $3, tax_treatment = $4, tax_percentage = $5
         WHERE user_id = $1 AND id = ANY($2::uuid[])`,
       [
         userId,
@@ -615,10 +561,12 @@ export async function applyTaxToDescendants(
         source.taxInclude,
         source.taxTreatment,
         source.taxPercentage,
-        source.taxFormId,
-        source.taxFormLineId,
-        source.taxFormCopy,
       ],
+    );
+    await replaceCategoryTaxLines(
+      m,
+      userId,
+      toChange.map((categoryId) => ({ categoryId, lines: source.taxLines })),
     );
   }
   return {

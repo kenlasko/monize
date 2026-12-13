@@ -102,6 +102,7 @@ describe("a delegate's read arm admits no DELETE", () => {
       "accounts",
       "categories",
       "category_groups",
+      "category_tax_lines",
       "monthly_account_balances",
       "payees",
       "tags",

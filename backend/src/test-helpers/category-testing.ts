@@ -14,9 +14,7 @@ export const CATEGORY_TAX_DEFAULTS: Pick<
   | "taxInclude"
   | "taxTreatment"
   | "taxPercentage"
-  | "taxFormId"
-  | "taxFormLineId"
-  | "taxFormCopy"
+  | "taxLines"
 > = {
   categoryGroupId: null,
   budgetMark: null,
@@ -24,7 +22,5 @@ export const CATEGORY_TAX_DEFAULTS: Pick<
   taxInclude: false,
   taxTreatment: null,
   taxPercentage: null,
-  taxFormId: null,
-  taxFormLineId: null,
-  taxFormCopy: null,
+  taxLines: [],
 };

@@ -8,6 +8,8 @@ import {
   TaxTreatment,
 } from "./category-tax.types";
 import { CATEGORY_TAX_DEFAULTS } from "../test-helpers/category-testing";
+import type { CategoryTaxLineRef } from "./category-tax-line.types";
+import { CategoryTaxLine } from "./entities/category-tax-line.entity";
 import {
   createScopedDbMocks,
   ManagerMock,
@@ -77,6 +79,8 @@ describe("CategoriesService: tax fields", () => {
     tax_percentage?: string | null;
   }>;
   let descendants: Array<Record<string, unknown>>;
+  /** category_tax_lines by category, in order. */
+  let links: Map<string, CategoryTaxLineRef[]>;
   let record: jest.Mock;
 
   beforeEach(() => {
@@ -88,6 +92,7 @@ describe("CategoriesService: tax fields", () => {
     ]);
     treatedSubtree = [];
     descendants = [];
+    links = new Map();
     categories = {
       create: jest.fn((data) => ({ ...data })),
       save: jest.fn((data) => Promise.resolve({ id: "new-cat", ...data })),
@@ -97,17 +102,68 @@ describe("CategoriesService: tax fields", () => {
       find: jest.fn(() => Promise.resolve([...rows.values()])),
       createQueryBuilder: jest.fn(),
     };
-    const scoped = createScopedDbMocks([[Category, categories]]);
+    const taxLineRepository = {
+      find: jest.fn(({ where }: { where: { categoryId?: unknown } }) => {
+        const ids = (where.categoryId as { value?: string[] } | undefined)
+          ?.value ?? [...links.keys()];
+        return Promise.resolve(
+          ids.flatMap((id) =>
+            (links.get(id) ?? []).map((stored, position) => ({
+              categoryId: id,
+              position,
+              ...stored,
+            })),
+          ),
+        );
+      }),
+    };
+    const scoped = createScopedDbMocks([
+      [Category, categories],
+      [CategoryTaxLine, taxLineRepository as never],
+    ]);
     manager = scoped.manager;
     manager.query.mockImplementation((sql: string, params: unknown[]) => {
-      if (sql.includes("FROM tax_forms WHERE id")) {
+      if (sql.includes("FROM tax_forms WHERE user_id = $1 AND id = ANY")) {
         return Promise.resolve(
-          ownedForms.has(params[0] as string) ? [{ id: params[0] }] : [],
+          (params[1] as string[])
+            .filter((id) => ownedForms.has(id))
+            .map((id) => ({ id })),
         );
       }
-      if (sql.includes("FROM tax_form_lines WHERE id")) {
-        const form = ownedLines.get(params[0] as string);
-        return Promise.resolve(form ? [{ tax_form_id: form }] : []);
+      if (sql.includes("FROM tax_form_lines")) {
+        return Promise.resolve(
+          (params[1] as string[]).flatMap((id) => {
+            const form = ownedLines.get(id);
+            return form ? [{ id, tax_form_id: form }] : [];
+          }),
+        );
+      }
+      if (sql.includes("SELECT id FROM categories")) {
+        return Promise.resolve((params[1] as string[]).map((id) => ({ id })));
+      }
+      if (sql.startsWith("INSERT INTO category_tax_lines")) {
+        const [, categoryIds, formIds, lineIds, copies] = params as [
+          string,
+          string[],
+          string[],
+          (string | null)[],
+          (string | null)[],
+        ];
+        for (const [index, id] of categoryIds.entries()) {
+          links.set(id, [
+            ...(links.get(id) ?? []),
+            {
+              taxFormId: formIds[index],
+              taxFormLineId: lineIds[index],
+              taxFormCopy: copies[index],
+            },
+          ]);
+        }
+        return Promise.resolve([]);
+      }
+      if (sql.startsWith("DELETE FROM category_tax_lines")) {
+        for (const id of params[1] as string[]) links.delete(id);
+        return Promise.resolve([]);
       }
       if (sql.includes("c.tax_treatment IS NOT NULL")) {
         return Promise.resolve(treatedSubtree);
@@ -133,6 +189,18 @@ describe("CategoriesService: tax fields", () => {
     categories.save.mock.calls.length + manager.save.mock.calls.length;
   const sqlCalls = (fragment: string) =>
     manager.query.mock.calls.filter(([sql]) => String(sql).includes(fragment));
+  const link = (
+    taxFormId: string,
+    taxFormLineId: string | null = null,
+    taxFormCopy: string | null = null,
+  ): CategoryTaxLineRef => ({ taxFormId, taxFormLineId, taxFormCopy });
+  /** A stored category with its links, as the read attaches them. */
+  const stored = (over: Partial<Category> = {}) => {
+    const row = category(over);
+    rows.set(row.id, row);
+    links.set(row.id, [...(over.taxLines ?? [])]);
+    return row;
+  };
 
   describe("section 6: the treatments each type takes (CT-1)", () => {
     it.each(CELLS)(
@@ -336,138 +404,213 @@ describe("CategoriesService: tax fields", () => {
     });
   });
 
-  describe("form and line (CT-2)", () => {
-    it("accepts a line of the category's form", async () => {
+  describe("tax form lines (CT-2, #3016)", () => {
+    const linkInserts = () => sqlCalls("INSERT INTO category_tax_lines");
+
+    it("accepts a line of the form named beside it", async () => {
       const saved = await service.create(USER, {
         name: "X",
-        taxFormId: FORM,
-        taxFormLineId: LINE,
+        taxLines: [{ taxFormId: FORM, taxFormLineId: LINE }],
       });
-      expect(saved).toEqual(
-        expect.objectContaining({ taxFormId: FORM, taxFormLineId: LINE }),
-      );
+      expect(saved.taxLines).toEqual([link(FORM, LINE)]);
+      expect(links.get("new-cat")).toEqual([link(FORM, LINE)]);
+    });
+
+    it("stores several lines, on one form or on several, in order", async () => {
+      const saved = await service.create(USER, {
+        name: "X",
+        taxLines: [
+          { taxFormId: OTHER_FORM, taxFormLineId: OTHER_LINE },
+          { taxFormId: FORM, taxFormLineId: LINE },
+          { taxFormId: FORM, taxFormCopy: "2" },
+        ],
+      });
+      const expected = [
+        link(OTHER_FORM, OTHER_LINE),
+        link(FORM, LINE),
+        link(FORM, null, "2"),
+      ];
+      expect(saved.taxLines).toEqual(expected);
+      expect(links.get("new-cat")).toEqual(expected);
+      const [insert] = linkInserts();
+      expect(insert[1][5]).toEqual([0, 1, 2]);
     });
 
     it("refuses a line of another form before any write", async () => {
       await expect(
         service.create(USER, {
           name: "X",
-          taxFormId: FORM,
-          taxFormLineId: OTHER_LINE,
+          taxLines: [
+            { taxFormId: FORM, taxFormLineId: LINE },
+            { taxFormId: FORM, taxFormLineId: OTHER_LINE },
+          ],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(writes()).toBe(0);
+      expect(linkInserts()).toHaveLength(0);
+    });
+
+    it("refuses the same form, line and copy listed twice", async () => {
+      await expect(
+        service.create(USER, {
+          name: "X",
+          taxLines: [
+            { taxFormId: FORM, taxFormLineId: LINE, taxFormCopy: "2" },
+            { taxFormId: FORM, taxFormLineId: LINE, taxFormCopy: " 2 " },
+          ],
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(writes()).toBe(0);
     });
 
-    it("refuses a line with no form", async () => {
-      await expect(
-        service.create(USER, { name: "X", taxFormLineId: LINE }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+    it("accepts one line twice on two copies of the form", async () => {
+      const saved = await service.create(USER, {
+        name: "X",
+        taxLines: [
+          { taxFormId: FORM, taxFormLineId: LINE },
+          { taxFormId: FORM, taxFormLineId: LINE, taxFormCopy: "2" },
+        ],
+      });
+      expect(saved.taxLines).toHaveLength(2);
     });
 
     it("refuses another owner's form and line with a 404", async () => {
       ownedForms.clear();
       await expect(
-        service.create(USER, { name: "X", taxFormId: FORM }),
+        service.create(USER, { name: "X", taxLines: [{ taxFormId: FORM }] }),
       ).rejects.toBeInstanceOf(NotFoundException);
       ownedForms.add(FORM);
       ownedLines.clear();
       await expect(
         service.create(USER, {
           name: "X",
-          taxFormId: FORM,
-          taxFormLineId: LINE,
+          taxLines: [{ taxFormId: FORM, taxFormLineId: LINE }],
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(writes()).toBe(0);
+      expect(linkInserts()).toHaveLength(0);
     });
 
-    it("clears the line when the form changes without a line", async () => {
-      rows.set("cat-1", category({ taxFormId: FORM, taxFormLineId: LINE }));
+    it("writes no link for a category created with none", async () => {
+      const saved = await service.create(USER, { name: "X" });
+      expect(saved.taxLines).toEqual([]);
+      expect(linkInserts()).toHaveLength(0);
+    });
+
+    it("replaces the stored lines with the list sent", async () => {
+      stored({ taxLines: [link(FORM, LINE)] });
       const saved = await service.update(USER, "cat-1", {
-        taxFormId: OTHER_FORM,
+        taxLines: [
+          { taxFormId: OTHER_FORM, taxFormLineId: OTHER_LINE },
+          { taxFormId: FORM, taxFormLineId: LINE },
+        ],
       });
-      expect(saved.taxFormId).toBe(OTHER_FORM);
-      expect(saved.taxFormLineId).toBeNull();
+      const expected = [link(OTHER_FORM, OTHER_LINE), link(FORM, LINE)];
+      expect(saved.taxLines).toEqual(expected);
+      expect(links.get("cat-1")).toEqual(expected);
+      // The category is locked before its links are replaced.
+      expect(sqlCalls("SELECT id FROM categories")[0][1]).toEqual([
+        USER,
+        ["cat-1"],
+      ]);
     });
 
-    it("refuses the old line resent beside a changed form", async () => {
-      rows.set("cat-1", category({ taxFormId: FORM, taxFormLineId: LINE }));
+    it("clears every line with an empty list", async () => {
+      stored({ taxLines: [link(FORM, LINE), link(OTHER_FORM)] });
+      const saved = await service.update(USER, "cat-1", { taxLines: [] });
+      expect(saved.taxLines).toEqual([]);
+      expect(links.get("cat-1")).toBeUndefined();
+    });
+
+    it("keeps the stored lines when the request names none", async () => {
+      stored({ taxLines: [link(FORM, LINE)] });
+      const saved = await service.update(USER, "cat-1", { name: "Food" });
+      expect(saved.taxLines).toEqual([link(FORM, LINE)]);
+      expect(sqlCalls("DELETE FROM category_tax_lines")).toHaveLength(0);
+    });
+
+    it("looks nothing up and writes nothing when the stored lines are resent", async () => {
+      stored({ taxLines: [link(FORM, LINE, "2")] });
+      await service.update(USER, "cat-1", {
+        taxLines: [{ taxFormId: FORM, taxFormLineId: LINE, taxFormCopy: "2" }],
+      });
+      expect(sqlCalls("FROM tax_forms")).toHaveLength(0);
+      expect(sqlCalls("FROM tax_form_lines")).toHaveLength(0);
+      expect(sqlCalls("DELETE FROM category_tax_lines")).toHaveLength(0);
+    });
+
+    it("refuses a bad list on update before any write", async () => {
+      stored({ taxLines: [link(FORM, LINE)] });
       await expect(
         service.update(USER, "cat-1", {
-          taxFormId: OTHER_FORM,
-          taxFormLineId: LINE,
+          taxLines: [{ taxFormId: OTHER_FORM, taxFormLineId: LINE }],
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(writes()).toBe(0);
-    });
-
-    it("clears the line with the form", async () => {
-      rows.set("cat-1", category({ taxFormId: FORM, taxFormLineId: LINE }));
-      const saved = await service.update(USER, "cat-1", { taxFormId: null });
-      expect(saved.taxFormId).toBeNull();
-      expect(saved.taxFormLineId).toBeNull();
-    });
-
-    it("looks nothing up when the stored form and line are resent", async () => {
-      rows.set("cat-1", category({ taxFormId: FORM, taxFormLineId: LINE }));
-      await service.update(USER, "cat-1", {
-        taxFormId: FORM,
-        taxFormLineId: LINE,
-      });
-      expect(sqlCalls("FROM tax_forms WHERE id")).toHaveLength(0);
-      expect(sqlCalls("FROM tax_form_lines WHERE id")).toHaveLength(0);
+      expect(links.get("cat-1")).toEqual([link(FORM, LINE)]);
     });
 
     it("trims the copy and stores an empty one as null", async () => {
       expect(
-        (await service.create(USER, { name: "X", taxFormCopy: "  2 " }))
-          .taxFormCopy,
-      ).toBe("2");
+        (
+          await service.create(USER, {
+            name: "X",
+            taxLines: [{ taxFormId: FORM, taxFormCopy: "  2 " }],
+          })
+        ).taxLines,
+      ).toEqual([link(FORM, null, "2")]);
       expect(
-        (await service.create(USER, { name: "X", taxFormCopy: "  " }))
-          .taxFormCopy ?? null,
-      ).toBeNull();
+        (
+          await service.create(USER, {
+            name: "X",
+            taxLines: [{ taxFormId: FORM, taxFormCopy: "  " }],
+          })
+        ).taxLines,
+      ).toEqual([link(FORM)]);
+    });
+
+    it("keeps the lines in the undo entry on both sides", async () => {
+      stored({ taxLines: [link(FORM, LINE)] });
+      await service.update(USER, "cat-1", {
+        taxLines: [{ taxFormId: FORM }, { taxFormId: OTHER_FORM }],
+      });
+      const [, entry] = record.mock.calls[0];
+      expect(entry.beforeData.taxLines).toEqual([link(FORM, LINE)]);
+      expect(entry.afterData.taxLines).toEqual([link(FORM), link(OTHER_FORM)]);
     });
   });
 
   describe("unticking keeps every field (CT-4)", () => {
     it("changes only taxInclude", async () => {
-      rows.set(
-        "cat-1",
-        category({
-          taxInclude: true,
-          taxTreatment: "DEDUCTIBLE",
-          taxPercentage: 50,
-          taxFormId: FORM,
-          taxFormLineId: LINE,
-          taxFormCopy: "2",
-        }),
-      );
+      stored({
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxPercentage: 50,
+        taxLines: [link(FORM, LINE, "2"), link(OTHER_FORM)],
+      });
       const saved = await service.update(USER, "cat-1", { taxInclude: false });
       expect(saved).toEqual(
         expect.objectContaining({
           taxInclude: false,
           taxTreatment: "DEDUCTIBLE",
           taxPercentage: 50,
-          taxFormId: FORM,
-          taxFormLineId: LINE,
-          taxFormCopy: "2",
+          taxLines: [link(FORM, LINE, "2"), link(OTHER_FORM)],
         }),
       );
+      expect(links.get("cat-1")).toEqual([
+        link(FORM, LINE, "2"),
+        link(OTHER_FORM),
+      ]);
     });
   });
 
   describe("a move or type change (CT-1)", () => {
     beforeEach(() => {
-      rows.set(
-        "cat-1",
-        category({
-          taxInclude: true,
-          taxTreatment: "TAX_PAID",
-          taxFormId: FORM,
-        }),
-      );
+      stored({
+        taxInclude: true,
+        taxTreatment: "TAX_PAID",
+        taxLines: [link(FORM)],
+      });
       rows.set(
         "salary",
         category({ id: "salary", name: "Salary", categoryType: "income" }),
@@ -500,8 +643,8 @@ describe("CategoriesService: tax fields", () => {
 
       expect(saved.taxTreatment).toBeNull();
       expect(saved.taxPercentage).toBeNull();
-      // Form and tick stay (CT-4).
-      expect(saved.taxFormId).toBe(FORM);
+      // Lines and tick stay (CT-4).
+      expect(saved.taxLines).toEqual([link(FORM)]);
       expect(saved.taxInclude).toBe(true);
       expect(saved.clearedValues).toEqual([
         {
@@ -620,9 +763,6 @@ describe("CategoriesService: tax fields", () => {
       tax_include: false,
       tax_treatment: null,
       tax_percentage: null,
-      tax_form_id: null,
-      tax_form_line_id: null,
-      tax_form_copy: null,
       ...over,
     });
 
@@ -630,7 +770,7 @@ describe("CategoriesService: tax fields", () => {
       rows.set("cat-1", category());
     });
 
-    it("copies the six fields to the descendants the treatment fits, and skips the rest", async () => {
+    it("copies the tax fields and lines to the descendants the treatment fits, and skips the rest", async () => {
       descendants = [
         descendant("expense-child", "expense"),
         descendant("income-child", "income"),
@@ -638,19 +778,19 @@ describe("CategoriesService: tax fields", () => {
           tax_include: true,
           tax_treatment: "DEDUCTIBLE",
           tax_percentage: "50.00",
-          tax_form_id: FORM,
-          tax_form_line_id: LINE,
-          tax_form_copy: "2",
         }),
       ];
+      links.set("same", [link(FORM, LINE, "2"), link(OTHER_FORM)]);
+      links.set("expense-child", [link(OTHER_FORM, OTHER_LINE)]);
 
       const saved = await service.update(USER, "cat-1", {
         taxInclude: true,
         taxTreatment: "DEDUCTIBLE",
         taxPercentage: 50,
-        taxFormId: FORM,
-        taxFormLineId: LINE,
-        taxFormCopy: "2",
+        taxLines: [
+          { taxFormId: FORM, taxFormLineId: LINE, taxFormCopy: "2" },
+          { taxFormId: OTHER_FORM },
+        ],
         applyTaxToDescendants: true,
       });
 
@@ -665,10 +805,12 @@ describe("CategoriesService: tax fields", () => {
         true,
         "DEDUCTIBLE",
         50,
-        FORM,
-        LINE,
-        "2",
       ]);
+      expect(links.get("expense-child")).toEqual([
+        link(FORM, LINE, "2"),
+        link(OTHER_FORM),
+      ]);
+      expect(links.get("income-child")).toBeUndefined();
       // The category itself is saved once, not through the descendant copy.
       expect(manager.save).toHaveBeenCalledTimes(1);
     });
@@ -695,26 +837,22 @@ describe("CategoriesService: tax fields", () => {
         descendant("kid-1", "expense", {
           tax_include: true,
           tax_treatment: "INFORMATIONAL",
-          tax_form_id: OTHER_FORM,
-          tax_form_line_id: OTHER_LINE,
-          tax_form_copy: "1",
         }),
         descendant("kid-2", "expense", {
           tax_include: true,
           tax_treatment: "CREDIT",
           tax_percentage: "15.00",
-          tax_form_id: FORM,
         }),
         descendant("skipped", "income"),
       ];
+      links.set("kid-1", [link(OTHER_FORM, OTHER_LINE, "1")]);
+      links.set("kid-2", [link(FORM)]);
 
       await service.update(USER, "cat-1", {
         taxInclude: true,
         taxTreatment: "DEDUCTIBLE",
         taxPercentage: 50,
-        taxFormId: FORM,
-        taxFormLineId: LINE,
-        taxFormCopy: "2",
+        taxLines: [{ taxFormId: FORM, taxFormLineId: LINE, taxFormCopy: "2" }],
         applyTaxToDescendants: true,
       });
 
@@ -725,27 +863,21 @@ describe("CategoriesService: tax fields", () => {
           taxInclude: true,
           taxTreatment: "INFORMATIONAL",
           taxPercentage: null,
-          taxFormId: OTHER_FORM,
-          taxFormLineId: OTHER_LINE,
-          taxFormCopy: "1",
+          taxLines: [link(OTHER_FORM, OTHER_LINE, "1")],
         },
         {
           id: "kid-2",
           taxInclude: true,
           taxTreatment: "CREDIT",
           taxPercentage: 15,
-          taxFormId: FORM,
-          taxFormLineId: null,
-          taxFormCopy: null,
+          taxLines: [link(FORM)],
         },
       ]);
       const applied = {
         taxInclude: true,
         taxTreatment: "DEDUCTIBLE",
         taxPercentage: 50,
-        taxFormId: FORM,
-        taxFormLineId: LINE,
-        taxFormCopy: "2",
+        taxLines: [link(FORM, LINE, "2")],
       };
       expect(entry.afterData.descendantTax).toEqual([
         { id: "kid-1", ...applied },

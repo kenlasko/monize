@@ -4772,6 +4772,9 @@ describe("ActionHistoryService", () => {
       expect(clear?.[1]).toEqual(["cat-1", userId, "NEED"]);
     });
 
+    // A snapshot recorded before #3016 holds each category's one tax form
+    // link as taxFormId, taxFormLineId and taxFormCopy: replayed as a list
+    // of that link.
     describe("an edit that applied its tax fields to the subcategories", () => {
       const FORM_A = "form-a";
       const LINE_A = "line-a";
@@ -4835,7 +4838,7 @@ describe("ActionHistoryService", () => {
         },
       });
       // The batched write's columns, read back as one tuple per descendant:
-      // [id, user, include, treatment, percentage, form, line, copy].
+      // [id, user, include, treatment, percentage].
       const descendantWrites = () =>
         mockQueryRunner.query.mock.calls
           .filter(([sql]: [string]) =>
@@ -4853,6 +4856,22 @@ describe("ActionHistoryService", () => {
               ...columns.map((column) => column[i]),
             ]);
           });
+      // The links written back, one tuple per link: [category, form, line, copy].
+      const linkWrites = () =>
+        mockQueryRunner.query.mock.calls
+          .filter(([sql]: [string]) =>
+            String(sql).startsWith("INSERT INTO category_tax_lines"),
+          )
+          .flatMap(([, params]: [string, unknown[]]) => {
+            const [, ids, forms, lines, copies] = params as [
+              string,
+              string[],
+              string[],
+              (string | null)[],
+              (string | null)[],
+            ];
+            return ids.map((id, i) => [id, forms[i], lines[i], copies[i]]);
+          });
       let typeOf: (id: string) => string | null = () => "expense";
 
       beforeEach(() => {
@@ -4861,6 +4880,13 @@ describe("ActionHistoryService", () => {
         mockQueryRunner.query.mockImplementation(
           (sql: string, params: unknown[] = []) => {
             const q = String(sql);
+            if (q.startsWith("SELECT id FROM categories")) {
+              return Promise.resolve(
+                (params[1] as string[]).flatMap((id) =>
+                  id === "parent" || typeOf(id) ? [{ id }] : [],
+                ),
+              );
+            }
             if (q.startsWith("SELECT id, category_type FROM categories")) {
               return Promise.resolve(
                 (params[1] as string[]).flatMap((id) => {
@@ -4904,11 +4930,15 @@ describe("ActionHistoryService", () => {
               sql.includes("= ANY($2::uuid[])") ||
               sql.includes("SET tax_include = v.tax_include"),
           );
-        // One lock, one read each of the forms and lines, one write: four,
-        // not three to five per descendant.
-        expect(descendantSql).toHaveLength(4);
-        expect(descendantSql[0]).toContain("ORDER BY id");
-        expect(descendantSql[0]).toContain("FOR UPDATE");
+        // The parent's own lines: a lock and a delete (it had none). The
+        // descendants: one lock, one read each of the forms and lines, one
+        // write of the columns, and one replace of the lines (a lock and a
+        // delete counted here, and one insert of every link): eight, not
+        // several per descendant.
+        expect(descendantSql).toHaveLength(8);
+        expect(linkWrites()).toHaveLength(1);
+        expect(descendantSql[2]).toContain("ORDER BY id");
+        expect(descendantSql[2]).toContain("FOR UPDATE");
       });
 
       it("undo restores each descendant's own fields, dropping a form deleted since", async () => {
@@ -4920,11 +4950,14 @@ describe("ActionHistoryService", () => {
           ([, id]: [unknown, string]) => id === "parent",
         );
         expect(fields).not.toHaveProperty("descendantTax");
-        expect(fields).toMatchObject({ taxInclude: false, taxFormId: null });
+        expect(fields).toMatchObject({ taxInclude: false });
+        expect(fields).not.toHaveProperty("taxFormId");
         expect(descendantWrites()).toEqual([
-          ["kid-1", userId, true, "INFORMATIONAL", null, FORM_A, LINE_A, "1"],
-          ["kid-2", userId, true, "CREDIT", 15, null, null, null],
+          ["kid-1", userId, true, "INFORMATIONAL", null],
+          ["kid-2", userId, true, "CREDIT", 15],
         ]);
+        // kid-2's form is gone, so it is written back with no line.
+        expect(linkWrites()).toEqual([["kid-1", FORM_A, LINE_A, "1"]]);
       });
 
       it("redo writes the category's new fields to the same descendants again", async () => {
@@ -4936,18 +4969,46 @@ describe("ActionHistoryService", () => {
           ([, id]: [unknown, string]) => id === "parent",
         );
         expect(fields).not.toHaveProperty("descendantTax");
-        expect(fields).toMatchObject({ taxInclude: true, taxFormId: FORM_A });
-        const write = (id: string) => [
-          id,
-          userId,
-          true,
-          "DEDUCTIBLE",
-          50,
-          FORM_A,
-          LINE_A,
-          "2",
-        ];
+        expect(fields).toMatchObject({ taxInclude: true });
+        expect(fields).not.toHaveProperty("taxFormId");
+        const write = (id: string) => [id, userId, true, "DEDUCTIBLE", 50];
         expect(descendantWrites()).toEqual([write("kid-1"), write("kid-2")]);
+        expect(linkWrites()).toEqual([
+          ["parent", FORM_A, LINE_A, "2"],
+          ["kid-1", FORM_A, LINE_A, "2"],
+          ["kid-2", FORM_A, LINE_A, "2"],
+        ]);
+      });
+
+      it("writes back a snapshot's list of lines, dropping one whose form is gone (#3016)", async () => {
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "category",
+          action: "update",
+          entityId: "parent",
+          isUndone: false,
+          beforeData: {
+            name: "Home",
+            taxInclude: true,
+            taxLines: [
+              { taxFormId: FORM_A, taxFormLineId: LINE_A, taxFormCopy: null },
+              { taxFormId: FORM_GONE, taxFormLineId: null, taxFormCopy: null },
+              { taxFormId: FORM_A, taxFormLineId: null, taxFormCopy: "2" },
+            ],
+          },
+          afterData: { name: "Home", taxInclude: true, taxLines: [] },
+        });
+
+        await service.undo(userId);
+
+        const [, , fields] = mockQueryRunner.manager.update.mock.calls.find(
+          ([, id]: [unknown, string]) => id === "parent",
+        );
+        expect(fields).not.toHaveProperty("taxLines");
+        expect(linkWrites()).toEqual([
+          ["parent", FORM_A, LINE_A, null],
+          ["parent", FORM_A, null, "2"],
+        ]);
       });
 
       it("skips a descendant deleted since, and clears a treatment its type no longer takes", async () => {
@@ -4957,8 +5018,9 @@ describe("ActionHistoryService", () => {
         await service.undo(userId);
 
         expect(descendantWrites()).toEqual([
-          ["kid-2", userId, true, null, null, null, null, null],
+          ["kid-2", userId, true, null, null],
         ]);
+        expect(linkWrites()).toEqual([]);
       });
     });
 

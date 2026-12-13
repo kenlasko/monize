@@ -11,6 +11,7 @@ import {
   fromScaledUnits,
   toScaledUnits,
 } from "../common/round.util";
+import type { CategoryTaxLineRef } from "../categories/category-tax-line.types";
 import type { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import type { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import {
@@ -32,6 +33,12 @@ import type {
  * sections 7 to 9): the tax-included categories (CT-4) by treatment, then
  * form and copy, then line, each node's figures folded from its categories'
  * aggregates and rounded once when read (INV-REPORT-005).
+ *
+ * A category reported on several tax form lines (issue #3016) is listed
+ * under each of them, and each node counts it at most once: a form holding
+ * two of its lines adds it once, and its section adds it once whatever the
+ * number of its lines. A section's figure is therefore not the sum of its
+ * forms' when a category sits on more than one form.
  */
 
 /** One posting the summary reads: a row, a split line, a transfer leg. */
@@ -50,6 +57,8 @@ export interface TaxSectionsInput<R extends TaxSectionRow> {
   categories: ReadonlyMap<string, Category>;
   forms: ReadonlyMap<string, TaxForm>;
   lines: ReadonlyMap<string, TaxFormLine>;
+  /** Each category's tax form lines, in order; a category with none is absent. */
+  taxLines: ReadonlyMap<string, readonly CategoryTaxLineRef[]>;
   reportingCurrency: string;
   places: number;
   /**
@@ -263,6 +272,28 @@ function categoryNodes<R extends TaxSectionRow>(
   });
 }
 
+/**
+ * Where a category sits: each of its links whose form still resolves, as a
+ * (form, copy, line) placement, or one placement with no form when none does
+ * (the Unassigned bucket). A line that no longer resolves leaves the form.
+ */
+function placementsOf<R extends TaxSectionRow>(
+  input: TaxSectionsInput<R>,
+  category: Category,
+): { form: TaxForm | null; copy: string | null; line: TaxFormLine | null }[] {
+  const placements = (input.taxLines.get(category.id) ?? []).flatMap((link) => {
+    const form = input.forms.get(link.taxFormId) ?? null;
+    if (!form) return [];
+    const line = link.taxFormLineId
+      ? (input.lines.get(link.taxFormLineId) ?? null)
+      : null;
+    return [{ form, copy: link.taxFormCopy ?? null, line }];
+  });
+  return placements.length > 0
+    ? placements
+    : [{ form: null, copy: null, line: null }];
+}
+
 /** The sections tree, its nodes' figures folded from their categories. */
 function sectionTree<R extends TaxSectionRow>(
   input: TaxSectionsInput<R>,
@@ -272,44 +303,47 @@ function sectionTree<R extends TaxSectionRow>(
   for (const node of nodes) {
     const { category } = node;
     const treatment = treatmentOf(category);
-    const form = category.taxFormId
-      ? (input.forms.get(category.taxFormId) ?? null)
-      : null;
-    const copy = form ? (category.taxFormCopy ?? null) : null;
-    const line =
-      form && category.taxFormLineId
-        ? (input.lines.get(category.taxFormLineId) ?? null)
-        : null;
 
     let section = sections.get(treatment);
     if (!section) {
       section = { ...newFigures(), forms: new Map() };
       sections.set(treatment, section);
     }
-    const formKey = `${form?.id ?? ""}|${copy ?? ""}`;
-    let formNode = section.forms.get(formKey);
-    if (!formNode) {
-      formNode = { ...newFigures(), form, copy, lines: new Map() };
-      section.forms.set(formKey, formNode);
-    }
-    const lineKey = line?.id ?? "";
-    let lineNode = formNode.lines.get(lineKey);
-    if (!lineNode) {
-      lineNode = {
-        ...newFigures(),
-        line,
-        transactions: new Set(),
-        attached: new Set(),
-        categories: [],
-      };
-      formNode.lines.set(lineKey, lineNode);
-    }
-    lineNode.categories.push(node);
-    for (const id of node.transactions) lineNode.transactions.add(id);
-    for (const id of node.attached) lineNode.attached.add(id);
-    fold(lineNode, node);
-    fold(formNode, node);
     fold(section, node);
+
+    // A node counts the category once, however many of its links reach it.
+    const formsFolded = new Set<string>();
+    const linesFolded = new Set<string>();
+    for (const { form, copy, line } of placementsOf(input, category)) {
+      const formKey = `${form?.id ?? ""}|${copy ?? ""}`;
+      let formNode = section.forms.get(formKey);
+      if (!formNode) {
+        formNode = { ...newFigures(), form, copy, lines: new Map() };
+        section.forms.set(formKey, formNode);
+      }
+      if (!formsFolded.has(formKey)) {
+        formsFolded.add(formKey);
+        fold(formNode, node);
+      }
+      const lineKey = line?.id ?? "";
+      if (linesFolded.has(`${formKey}|${lineKey}`)) continue;
+      linesFolded.add(`${formKey}|${lineKey}`);
+      let lineNode = formNode.lines.get(lineKey);
+      if (!lineNode) {
+        lineNode = {
+          ...newFigures(),
+          line,
+          transactions: new Set(),
+          attached: new Set(),
+          categories: [],
+        };
+        formNode.lines.set(lineKey, lineNode);
+      }
+      lineNode.categories.push(node);
+      for (const id of node.transactions) lineNode.transactions.add(id);
+      for (const id of node.attached) lineNode.attached.add(id);
+      fold(lineNode, node);
+    }
   }
   return sections;
 }

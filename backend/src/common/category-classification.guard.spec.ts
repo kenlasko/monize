@@ -235,9 +235,9 @@ describe("unticking Include on Tax Reports keeps the tax settings (INV-CATEGORY-
     }
   });
 
-  it("assigns null to a tax field in code only where a clear or an undo of a form that is gone does", () => {
+  it("assigns null to a tax field in code only where a clear does", () => {
     const pattern =
-      /\.(?:taxTreatment|taxPercentage|taxFormId|taxFormLineId|taxFormCopy)\s*=\s*null\b/;
+      /\.(?:taxTreatment|taxPercentage|taxLines)\s*=\s*(?:null|\[\])/;
     const found = files
       .filter(({ code }) => pattern.test(code))
       .map(({ path }) => path)
@@ -245,8 +245,27 @@ describe("unticking Include on Tax Reports keeps the tax settings (INV-CATEGORY-
     expect(found).toEqual([
       "categories/categories.service.ts",
       "categories/category-classification.ts",
-      "categories/category-undo-snapshot.ts",
     ]);
+  });
+
+  it("deletes a category's tax form lines only in the one replace (#3016)", () => {
+    // A replace writes the list a request, an import or an undo names; no
+    // statement deletes the lines on its own, so unticking cannot drop them.
+    // The restore's wipe clears every table of the restoring user.
+    const found = files
+      .filter(({ code }) => /DELETE FROM category_tax_lines/.test(code))
+      .map(({ path }) => path)
+      .sort();
+    expect(found).toEqual([
+      "backup/restore-wipe.ts",
+      "categories/category-tax-lines.ts",
+    ]);
+    const helper = files.find(
+      (f) => f.path === "categories/category-tax-lines.ts",
+    )?.code as string;
+    const deletes = helper.match(/DELETE FROM category_tax_lines[^`]*/g) ?? [];
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0]).not.toMatch(/tax_include/);
   });
 
   it("reads taxInclude in resolveCategoryTaxFields only to set or tick it", () => {
