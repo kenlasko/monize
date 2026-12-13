@@ -1,4 +1,5 @@
 import { manageTaxFormsSchema } from "./tax-form-tool-schema";
+import { MAX_TAX_FORM_CREATE_LINES } from "../../tax-forms/tax-form-limits";
 
 const issues = (input: unknown): string[] => {
   const result = manageTaxFormsSchema.safeParse(input);
@@ -103,7 +104,12 @@ describe("manageTaxFormsSchema", () => {
   });
 
   it("bounds the lines a form create carries", () => {
-    const lines = Array.from({ length: 51 }, (_, i) => ({ name: `L${i}` }));
+    const lines = Array.from(
+      { length: MAX_TAX_FORM_CREATE_LINES + 1 },
+      (_, i) => ({
+        name: `L${i}`,
+      }),
+    );
     expect(
       issues({ operation: "create", items: [{ form: "T1", lines }] }),
     ).toHaveLength(1);

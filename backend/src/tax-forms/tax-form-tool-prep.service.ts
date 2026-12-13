@@ -17,6 +17,7 @@ import { TaxForm } from "./entities/tax-form.entity";
 import { TaxFormLine } from "./entities/tax-form-line.entity";
 import { TaxFormsService } from "./tax-forms.service";
 import { taxFormLineConflict, taxFormNameConflict } from "./tax-form-errors";
+import { TAX_FORM_NAME_MAX } from "./tax-form-limits";
 import {
   CreateTaxFormLinePreview,
   CreateTaxFormPreview,
@@ -31,9 +32,6 @@ import {
   taxFormPreviewRow,
   taxLineLabel,
 } from "./tax-form-tool.types";
-
-/** The longest form or line name the REST DTOs accept. */
-const TAX_FORM_NAME_MAX = 255;
 
 /** Most forms one `list` answer carries; `truncated` says when there were more. */
 export const LLM_TAX_FORMS_MAX = 100;

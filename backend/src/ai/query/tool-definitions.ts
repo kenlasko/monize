@@ -41,6 +41,8 @@ import {
   LLM_TAGS_MAX_LIMIT,
 } from "../../tags/tag-llm-shape";
 
+import { MAX_TAX_FORM_CREATE_LINES } from "../../tax-forms/tax-form-limits";
+
 export { RULE_LANGUAGE_GUIDE };
 
 export const FINANCIAL_TOOLS: AiToolDefinition[] = [
@@ -1671,7 +1673,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
               },
               lines: {
                 type: "array",
-                maxItems: 50,
+                maxItems: MAX_TAX_FORM_CREATE_LINES,
                 description: "Form create: lines created with the form.",
                 items: {
                   type: "object",

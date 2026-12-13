@@ -3,6 +3,14 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import type { ServerContext } from "@modelcontextprotocol/server";
 import { manageTaxFormsSchema } from "../../ai/query/tax-form-tool-schema";
+import {
+  MAX_TAX_FORM_CREATE_LINES,
+  TAX_FORM_CODE_MAX,
+  TAX_FORM_DESCRIPTION_MAX,
+  TAX_FORM_LINE_REF_MAX,
+  TAX_FORM_NAME_MAX,
+} from "../../tax-forms/tax-form-limits";
+import { TAX_FORM_SEARCH_MAX } from "../../tax-forms/dto/tax-form-query.dto";
 import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
 import type {
   ManageTaxFormOperation,
@@ -108,23 +116,31 @@ export class McpTaxFormsTools {
           "its lines; categories using a deleted form or line lose only it.",
         inputSchema: z.object({
           operation: manageOperation("list"),
-          search: z.string().max(100).optional().describe("list: text."),
+          search: z
+            .string()
+            .max(TAX_FORM_SEARCH_MAX)
+            .optional()
+            .describe("list: text."),
           items: itemsArray(
             z.object({
-              form: z.string().max(255),
-              newName: z.string().max(255).optional().describe("update."),
-              description: z.string().max(1000).optional(),
-              jurisdiction: z.string().max(50).optional(),
-              line: z.string().max(306).optional(),
-              lineNumber: z.string().max(50).optional(),
+              form: z.string().max(TAX_FORM_NAME_MAX),
+              newName: z
+                .string()
+                .max(TAX_FORM_NAME_MAX)
+                .optional()
+                .describe("update."),
+              description: z.string().max(TAX_FORM_DESCRIPTION_MAX).optional(),
+              jurisdiction: z.string().max(TAX_FORM_CODE_MAX).optional(),
+              line: z.string().max(TAX_FORM_LINE_REF_MAX).optional(),
+              lineNumber: z.string().max(TAX_FORM_CODE_MAX).optional(),
               lines: z
                 .array(
                   z.object({
-                    name: z.string().max(255),
-                    lineNumber: z.string().max(50).optional(),
+                    name: z.string().max(TAX_FORM_NAME_MAX),
+                    lineNumber: z.string().max(TAX_FORM_CODE_MAX).optional(),
                   }),
                 )
-                .max(50)
+                .max(MAX_TAX_FORM_CREATE_LINES)
                 .optional()
                 .describe("Form create: its lines."),
             }),

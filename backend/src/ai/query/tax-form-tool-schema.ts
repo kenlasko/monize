@@ -1,14 +1,18 @@
 import { z } from "zod";
 import { MAX_BULK_ACTION_ROWS } from "../actions/ai-action.types";
 import { TAX_FORM_SEARCH_MAX } from "../../tax-forms/dto/tax-form-query.dto";
-
-/** Most lines one form create carries (`lines`). */
-export const MAX_TAX_FORM_CREATE_LINES = 50;
+import {
+  MAX_TAX_FORM_CREATE_LINES,
+  TAX_FORM_CODE_MAX,
+  TAX_FORM_DESCRIPTION_MAX,
+  TAX_FORM_LINE_REF_MAX,
+  TAX_FORM_NAME_MAX,
+} from "../../tax-forms/tax-form-limits";
 
 /** A line created with a new form. */
 export const taxFormLineInputSchema = z.object({
-  name: z.string().trim().min(1).max(255),
-  lineNumber: z.string().max(50).optional(),
+  name: z.string().trim().min(1).max(TAX_FORM_NAME_MAX),
+  lineNumber: z.string().max(TAX_FORM_CODE_MAX).optional(),
 });
 
 /**
@@ -17,12 +21,12 @@ export const taxFormLineInputSchema = z.object({
  * `CreateTaxFormLineDto`); `line` may be "number name", so it allows both.
  */
 export const manageTaxFormItemSchema = z.object({
-  form: z.string().trim().min(1).max(255),
-  newName: z.string().trim().min(1).max(255).optional(),
-  description: z.string().max(1000).optional(),
-  jurisdiction: z.string().max(50).optional(),
-  line: z.string().trim().min(1).max(306).optional(),
-  lineNumber: z.string().max(50).optional(),
+  form: z.string().trim().min(1).max(TAX_FORM_NAME_MAX),
+  newName: z.string().trim().min(1).max(TAX_FORM_NAME_MAX).optional(),
+  description: z.string().max(TAX_FORM_DESCRIPTION_MAX).optional(),
+  jurisdiction: z.string().max(TAX_FORM_CODE_MAX).optional(),
+  line: z.string().trim().min(1).max(TAX_FORM_LINE_REF_MAX).optional(),
+  lineNumber: z.string().max(TAX_FORM_CODE_MAX).optional(),
   lines: z
     .array(taxFormLineInputSchema)
     .max(MAX_TAX_FORM_CREATE_LINES)
