@@ -291,6 +291,14 @@ export const AI_ACTION_TYPES = [
   'create_tag',
   'update_tag',
   'delete_tag',
+  // Tax forms and their lines (`manage_tax_forms`): one card each on the single
+  // card, or a batch_actions envelope with that operation on the bulk card.
+  'create_tax_form',
+  'update_tax_form',
+  'delete_tax_form',
+  'create_tax_form_line',
+  'update_tax_form_line',
+  'delete_tax_form_line',
 ] as const;
 
 export type AiActionType = (typeof AI_ACTION_TYPES)[number];
@@ -441,6 +449,23 @@ export interface PendingActionPreview
   tagIcon?: string | null;
   /** delete_tag: how many rows (transactions, split lines, schedules, securities) carry the tag. */
   tagCarriedCount?: number;
+  // Tax form display fields (`manage_tax_forms`); `name` is the form's or
+  // the line's name after the action, `previousName` its name now on a rename.
+  /** A line action: the form the line belongs to. */
+  taxFormName?: string;
+  /** A line's number after the action (null: none); absent when an edit keeps it. */
+  taxLineNumber?: string | null;
+  /** update_tax_form_line: the number the line has now, when the edit changes it. */
+  previousTaxLineNumber?: string | null;
+  /** The form's description and jurisdiction the action sets (null clears). */
+  taxFormDescription?: string | null;
+  taxFormJurisdiction?: string | null;
+  /** create_tax_form: the lines created with the form, as "number name". */
+  taxFormLines?: string[];
+  /** delete_tax_form: the lines deleted with the form. */
+  taxFormLineCount?: number;
+  /** A deletion: the categories that lose the form or line. */
+  taxFormCategoryCount?: number;
   /** Payee website, as the commit would store it. */
   website?: string | null;
   /** Payee contact details, as the commit would store them. */
@@ -613,6 +638,23 @@ export interface PendingActionPreviewRow
   tagIcon?: string | null;
   /** delete_tag: how many rows (transactions, split lines, schedules, securities) carry the tag. */
   tagCarriedCount?: number;
+  // Tax form display fields (`manage_tax_forms`); `name` is the form's or
+  // the line's name after the action, `previousName` its name now on a rename.
+  /** A line action: the form the line belongs to. */
+  taxFormName?: string;
+  /** A line's number after the action (null: none); absent when an edit keeps it. */
+  taxLineNumber?: string | null;
+  /** update_tax_form_line: the number the line has now, when the edit changes it. */
+  previousTaxLineNumber?: string | null;
+  /** The form's description and jurisdiction the action sets (null clears). */
+  taxFormDescription?: string | null;
+  taxFormJurisdiction?: string | null;
+  /** create_tax_form: the lines created with the form, as "number name". */
+  taxFormLines?: string[];
+  /** delete_tax_form: the lines deleted with the form. */
+  taxFormLineCount?: number;
+  /** A deletion: the categories that lose the form or line. */
+  taxFormCategoryCount?: number;
   /** Payee website, as the commit would store it. */
   website?: string | null;
   /** Payee contact details, as the commit would store them. */
