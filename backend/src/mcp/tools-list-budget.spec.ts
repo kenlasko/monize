@@ -152,6 +152,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   compare_periods: 1900,
   manage_transactions: 7031,
   list_categories: 1200,
+  manage_categories: 3810,
   list_payees: 2010,
   manage_payees: 3582,
   generate_report: 3172,
@@ -259,7 +260,23 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // lines, on the shared manage_* envelope). Total 71,729 -> 74,666 = exactly the
 // tool's measured bytes (74,648 measured, the 18-byte margin kept); no existing
 // cap moved. Pending the owner's review on the PR.
-const TOTAL_BYTE_BUDGET = 74_666;
+//
+// Added by the measured bytes, as for manage_tax_forms (issue #3015, the owner
+// asked for one tool that performs every category function: tax form lines,
+// category group, Mark as, abbreviation): `manage_categories` (3,772 bytes:
+// create, update or delete categories by name with every setting the
+// Categories page has, the tax form lines added and removed by name, on the
+// shared manage_* envelope; no enum is restated in prose). Total 74,666 ->
+// 78,438 = exactly the tool's measured bytes (78,420 measured, the 18-byte
+// margin kept); no existing cap moved. Pending the owner's review on the PR.
+//
+// Raised by the measured bytes, in the same PR (review of #3015): the tool's
+// `taxPercentage` says "At most 2 decimals.", the DTO's rule, which the server
+// checks with a float-tolerant refine rather than publishing `multipleOf:
+// 0.01` (a client's float arithmetic refuses 0.07 under that). 3,772 ->
+// 3,808 bytes measured (+36); cap 3,780 -> 3,810; total 78,438 -> 78,474
+// (78,456 measured, the margin kept).
+const TOTAL_BYTE_BUDGET = 78_474;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**
@@ -274,6 +291,7 @@ const EXPECTED_TOOL_ORDER = [
   "compare_periods",
   "manage_transactions",
   "list_categories",
+  "manage_categories",
   "list_payees",
   "manage_payees",
   "generate_report",

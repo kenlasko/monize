@@ -397,7 +397,24 @@
     "taxPercentageNotAllowed": "税务百分比仅适用于可抵扣或税收抵免处理",
     "taxFormLineNeedsForm": "税表行次需要指定其税表",
     "taxFormLineMismatch": "税表行次 {{ id }} 不属于该分类的税表",
-    "taxLineDuplicate": "同一税表行次和副本列出了两次"
+    "taxLineDuplicate": "同一税表行次和副本列出了两次",
+    "reassignToSelf": "无法将类别的记录重新分配到正在删除的类别",
+    "taxLinesChanged": "准备此更改后，“{{ name }}”的税表行次已发生变化。请再次询问以查看其当前状态。",
+    "repeatedInBatch": "此请求中的另一项已指明此类别。",
+    "noChange": "类别“{{ name }}”已是这些值：请提供不同的更改。",
+    "nameRequired": "类别需要名称。",
+    "nameTooLong": "类别名称最多 {{ max }} 个字符。",
+    "invalidColor": "“{{ color }}”不是颜色：请使用 #RRGGBB，例如 #FF5733。",
+    "unknownName": "您没有名为“{{ name }}”的类别。{{ suggestion }}",
+    "nameAmbiguous": "“{{ name }}”匹配您的多个类别：{{ list }}。请使用完整名称，格式为“Parent: Child”。",
+    "nameTaken": "已存在名为“{{ name }}”的顶级类别。",
+    "nameTakenUnderParent": "{{ parent }} 下已有名为“{{ name }}”的子类别。",
+    "taxLineNotOnCategory": "“{{ name }}”未在 {{ line }} 中申报。",
+    "taxLineAlreadyOnCategory": "“{{ name }}”已在 {{ line }} 中申报。",
+    "tooManyTaxLines": "一个类别最多可在 {{ max }} 个税表行次中申报。",
+    "deleteNeedsReassign": "“{{ name }}”被 {{ count }} 条记录使用。请提供 reassignTo（其他类别或“Uncategorized”）以移动这些记录，然后再删除。",
+    "deleteUsedBeyondReassign": "“{{ name }}”仍被 {{ count }} 条重新分配无法移动的记录使用，例如预算、规则或已保存的报表。请先移除这些记录。",
+    "nameHasSeparator": "类别名称不能包含“:”。要将“{{ name }}”放在另一个类别下，请只提供新名称，并在 parent 中提供父类别。"
   },
   "taxForms": {
     "notFound": "未找到税表 {{ id }}",
@@ -420,7 +437,8 @@
     "notFound": "未找到分类分组 {{ id }}",
     "inReports": "{{ count }} 个已保存的自定义报告按此分组筛选；使用 clearReferences=true 删除以将其从筛选条件中移除",
     "nameConflict": "名为“{{ name }}”的分类分组已存在",
-    "unknownName": "没有名为“{{ name }}”的分类分组。请使用 list_categories 返回的分组名称，或 \"No group\"。"
+    "unknownName": "没有名为“{{ name }}”的分类分组。请使用 list_categories 返回的分组名称，或 \"No group\"。",
+    "unknownToolName": "您没有名为“{{ name }}”的分类分组。{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "缩写“{{ abbreviation }}”已被其他收款人或类别使用",

@@ -55,6 +55,7 @@ describe("AiActionsService tag actions", () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
   });
 

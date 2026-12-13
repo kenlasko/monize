@@ -12,6 +12,7 @@ import { HelpService } from "../../help/help.service";
 import { TagsService } from "../../tags/tags.service";
 import { TagToolPrepService } from "../../tags/tag-tool-prep.service";
 import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
+import { CategoryToolPrepService } from "../../categories/category-tool-prep.service";
 import { EMAIL_RECEIPT_PARSER_TOOL_DESCRIPTION } from "../../email-receipts/parsers/parser-tool.guide";
 import { AiActionBuilderService } from "../actions/ai-action-builder.service";
 import { AccountsService } from "../../accounts/accounts.service";
@@ -97,6 +98,7 @@ describe("ToolExecutorService email_receipt_parsers", () => {
         { provide: TagsService, useValue: {} },
         { provide: TagToolPrepService, useValue: {} },
         { provide: TaxFormToolPrepService, useValue: {} },
+        { provide: CategoryToolPrepService, useValue: {} },
         ...unused,
       ],
     }).compile();

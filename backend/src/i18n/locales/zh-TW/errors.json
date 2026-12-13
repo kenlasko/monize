@@ -397,7 +397,24 @@
     "taxPercentageNotAllowed": "稅務百分比僅適用於可扣除或稅額抵減處理",
     "taxFormLineNeedsForm": "稅表欄位需要指定其稅表",
     "taxFormLineMismatch": "稅表欄位 {{ id }} 不屬於該類別的稅表",
-    "taxLineDuplicate": "同一稅表欄位與副本列出了兩次"
+    "taxLineDuplicate": "同一稅表欄位與副本列出了兩次",
+    "reassignToSelf": "無法將類別的記錄重新指派到正在刪除的類別",
+    "taxLinesChanged": "準備此變更後，「{{ name }}」的稅表欄位已有變動。請再次詢問以查看目前的狀態。",
+    "repeatedInBatch": "此請求中的另一項已指明此類別。",
+    "noChange": "類別「{{ name }}」已是這些值：請提供不同的變更。",
+    "nameRequired": "類別需要名稱。",
+    "nameTooLong": "類別名稱最多 {{ max }} 個字元。",
+    "invalidColor": "「{{ color }}」不是顏色：請使用 #RRGGBB，例如 #FF5733。",
+    "unknownName": "您沒有名為「{{ name }}」的類別。{{ suggestion }}",
+    "nameAmbiguous": "「{{ name }}」符合您的多個類別：{{ list }}。請使用完整名稱，格式為「Parent: Child」。",
+    "nameTaken": "已存在名為「{{ name }}」的最上層類別。",
+    "nameTakenUnderParent": "{{ parent }} 下已有名為「{{ name }}」的子類別。",
+    "taxLineNotOnCategory": "「{{ name }}」未在 {{ line }} 中申報。",
+    "taxLineAlreadyOnCategory": "「{{ name }}」已在 {{ line }} 中申報。",
+    "tooManyTaxLines": "一個類別最多可在 {{ max }} 個稅表欄位中申報。",
+    "deleteNeedsReassign": "「{{ name }}」被 {{ count }} 筆記錄使用。請提供 reassignTo（其他類別或「Uncategorized」）以移動這些記錄，然後再刪除。",
+    "deleteUsedBeyondReassign": "「{{ name }}」仍被 {{ count }} 筆重新指派無法移動的記錄使用，例如預算、規則或已儲存的報表。請先移除這些記錄。",
+    "nameHasSeparator": "類別名稱不能包含「:」。若要將「{{ name }}」放在另一個類別下，請只提供新名稱，並在 parent 中提供上層類別。"
   },
   "taxForms": {
     "notFound": "找不到稅表 {{ id }}",
@@ -420,7 +437,8 @@
     "notFound": "找不到類別群組 {{ id }}",
     "inReports": "{{ count }} 個已儲存的自訂報表依此群組篩選；使用 clearReferences=true 刪除以將其從篩選條件中移除",
     "nameConflict": "名為「{{ name }}」的類別群組已存在",
-    "unknownName": "沒有名為「{{ name }}」的類別群組。請使用 list_categories 傳回的群組名稱，或 \"No group\"。"
+    "unknownName": "沒有名為「{{ name }}」的類別群組。請使用 list_categories 傳回的群組名稱，或 \"No group\"。",
+    "unknownToolName": "您沒有名為「{{ name }}」的類別群組。{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "縮寫「{{ abbreviation }}」已被其他收款人或類別使用",

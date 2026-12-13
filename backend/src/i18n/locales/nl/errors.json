@@ -397,7 +397,24 @@
     "taxPercentageNotAllowed": "Een belastingpercentage geldt alleen voor de behandeling aftrekbaar of belastingkorting",
     "taxFormLineNeedsForm": "Een regel van een belastingformulier heeft het bijbehorende belastingformulier nodig",
     "taxFormLineMismatch": "Belastingformulierregel {{ id }} hoort niet bij het belastingformulier van de categorie",
-    "taxLineDuplicate": "Dezelfde belastingformulierregel en hetzelfde exemplaar staan er twee keer in"
+    "taxLineDuplicate": "Dezelfde belastingformulierregel en hetzelfde exemplaar staan er twee keer in",
+    "reassignToSelf": "De records van een categorie kunnen niet opnieuw worden toegewezen aan de categorie die wordt verwijderd",
+    "taxLinesChanged": "De belastingformulierregels van \"{{ name }}\" zijn gewijzigd nadat deze wijziging was voorbereid. Vraag het opnieuw om ze te zien zoals ze nu zijn.",
+    "repeatedInBatch": "Een ander item in dit verzoek noemt deze categorie al.",
+    "noChange": "De categorie \"{{ name }}\" heeft deze waarden al: geef een wijziging die afwijkt.",
+    "nameRequired": "Een categorie heeft een naam nodig.",
+    "nameTooLong": "Een categorienaam is hoogstens {{ max }} tekens.",
+    "invalidColor": "\"{{ color }}\" is geen kleur: gebruik #RRGGBB, bijvoorbeeld #FF5733.",
+    "unknownName": "Je hebt geen categorie met de naam \"{{ name }}\".{{ suggestion }}",
+    "nameAmbiguous": "\"{{ name }}\" komt overeen met meerdere van je categorieën: {{ list }}. Gebruik de volledige naam, als \"Parent: Child\".",
+    "nameTaken": "Er bestaat al een categorie op het hoogste niveau met de naam \"{{ name }}\".",
+    "nameTakenUnderParent": "{{ parent }} heeft al een subcategorie met de naam \"{{ name }}\".",
+    "taxLineNotOnCategory": "\"{{ name }}\" wordt niet gerapporteerd op {{ line }}.",
+    "taxLineAlreadyOnCategory": "\"{{ name }}\" wordt al gerapporteerd op {{ line }}.",
+    "tooManyTaxLines": "Een categorie wordt op hoogstens {{ max }} belastingformulierregels gerapporteerd.",
+    "deleteNeedsReassign": "\"{{ name }}\" wordt gebruikt door {{ count }} record(s). Geef reassignTo op (een andere categorie, of \"Uncategorized\") om ze te verplaatsen en verwijder daarna.",
+    "deleteUsedBeyondReassign": "\"{{ name }}\" wordt nog gebruikt door {{ count }} record(s) die een nieuwe toewijzing niet verplaatst, zoals een budget, een regel of een opgeslagen rapport. Verwijder die eerst.",
+    "nameHasSeparator": "Een categorienaam mag geen \":\" bevatten. Om \"{{ name }}\" onder een andere categorie te plaatsen, geef je alleen de nieuwe naam en de bovenliggende categorie in parent."
   },
   "taxForms": {
     "notFound": "Belastingformulier {{ id }} niet gevonden",
@@ -420,7 +437,8 @@
     "notFound": "Categoriegroep {{ id }} niet gevonden",
     "inReports": "{{ count }} opgeslagen aangepaste rapporten filteren op deze groep; verwijder met clearReferences=true om hem uit hun filters te halen",
     "nameConflict": "Er bestaat al een categoriegroep met de naam \"{{ name }}\"",
-    "unknownName": "Geen categoriegroep met de naam \"{{ name }}\". Gebruik een groepsnaam die list_categories teruggeeft, of \"No group\"."
+    "unknownName": "Geen categoriegroep met de naam \"{{ name }}\". Gebruik een groepsnaam die list_categories teruggeeft, of \"No group\".",
+    "unknownToolName": "Je hebt geen categoriegroep met de naam \"{{ name }}\".{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "De afkorting \"{{ abbreviation }}\" wordt al gebruikt door een andere begunstigde of categorie",

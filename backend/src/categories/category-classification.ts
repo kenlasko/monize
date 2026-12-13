@@ -403,6 +403,21 @@ export async function resolveCategoryTaxFields(
 }
 
 /**
+ * `fields` as `clearUnfitTaxTreatments` leaves them on a category of `type`:
+ * a treatment the type does not take is cleared with its percentage, and
+ * everything else stays (CT-1, CT-4). What a preview shows for a move or a
+ * type change, by the rule the write's clear applies.
+ */
+export function withoutUnfitTreatment(
+  fields: CategoryTaxFields,
+  type: CategoryType,
+): CategoryTaxFields {
+  return fields.taxTreatment && !taxTreatmentFits(fields.taxTreatment, type)
+    ? { ...fields, taxTreatment: null, taxPercentage: null }
+    : fields;
+}
+
+/**
  * Clear, on `rootId` and every descendant, a tax treatment its (possibly
  * new) type does not take, with the percentage that went with it, and return
  * what was cleared (CT-1). The sibling of `clearUnfitBudgetMarks`, run beside

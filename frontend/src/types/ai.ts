@@ -299,9 +299,22 @@ export const AI_ACTION_TYPES = [
   'create_tax_form_line',
   'update_tax_form_line',
   'delete_tax_form_line',
+  // Categories (`manage_categories`): one card each, or a batch_actions
+  // envelope with that operation on the bulk card.
+  'create_category',
+  'update_category',
+  'delete_category',
 ] as const;
 
 export type AiActionType = (typeof AI_ACTION_TYPES)[number];
+
+/** A tax form line a category is reported on, by name, as a card shows it. */
+export interface CategoryTaxLinePreview {
+  form: string;
+  /** "number name", or the name; null for the form alone. */
+  line: string | null;
+  copy: string | null;
+}
 
 /** The four transaction-rule action types. */
 export type RuleAiActionType =
@@ -466,6 +479,43 @@ export interface PendingActionPreview
   taxFormLineCount?: number;
   /** A deletion: the categories that lose the form or line. */
   taxFormCategoryCount?: number;
+  // Category display fields (`manage_categories`); `name` is the category's
+  // name after the action, `previousName` its qualified name now on a rename.
+  // On an edit a field the action leaves alone is absent; null is a clear.
+  /** The parent's qualified name; null for a top-level category. */
+  categoryParent?: string | null;
+  /** update_category: the parent now, when the edit moves the category. */
+  previousCategoryParent?: string | null;
+  categoryType?: 'income' | 'expense' | 'transfer';
+  previousCategoryType?: 'income' | 'expense' | 'transfer';
+  categoryDescription?: string | null;
+  categoryColor?: string | null;
+  categoryIcon?: string | null;
+  categoryAutoSign?: boolean | null;
+  /** The category's own group; null takes its parent's. */
+  categoryGroup?: string | null;
+  /** A cleared group on a subcategory: it takes its parent's. */
+  categoryGroupInherited?: boolean;
+  /** update_category: subcategories that take the new type with it. */
+  categorySubtreeRetyped?: number;
+  /** "Mark as"; null takes its parent's (none on a top-level category). */
+  categoryBudgetMark?: string | null;
+  /** A cleared mark on a subcategory: it takes its parent's. */
+  categoryBudgetMarkInherited?: boolean;
+  categoryAbbreviation?: string | null;
+  categoryTaxInclude?: boolean;
+  categoryTaxTreatment?: string | null;
+  categoryTaxPercentage?: number | null;
+  /** Every tax form line the category is reported on after the action. */
+  categoryTaxLines?: CategoryTaxLinePreview[];
+  addedCategoryTaxLines?: CategoryTaxLinePreview[];
+  removedCategoryTaxLines?: CategoryTaxLinePreview[];
+  /** update_category: the tax settings are copied to the subcategories. */
+  categoryTaxToDescendants?: boolean;
+  /** delete_category: records moved to `categoryReassignTo`. */
+  categoryUsageCount?: number;
+  /** delete_category: where the records go; null is Uncategorized. */
+  categoryReassignTo?: string | null;
   /** Payee website, as the commit would store it. */
   website?: string | null;
   /** Payee contact details, as the commit would store them. */
@@ -655,6 +705,43 @@ export interface PendingActionPreviewRow
   taxFormLineCount?: number;
   /** A deletion: the categories that lose the form or line. */
   taxFormCategoryCount?: number;
+  // Category display fields (`manage_categories`); `name` is the category's
+  // name after the action, `previousName` its qualified name now on a rename.
+  // On an edit a field the action leaves alone is absent; null is a clear.
+  /** The parent's qualified name; null for a top-level category. */
+  categoryParent?: string | null;
+  /** update_category: the parent now, when the edit moves the category. */
+  previousCategoryParent?: string | null;
+  categoryType?: 'income' | 'expense' | 'transfer';
+  previousCategoryType?: 'income' | 'expense' | 'transfer';
+  categoryDescription?: string | null;
+  categoryColor?: string | null;
+  categoryIcon?: string | null;
+  categoryAutoSign?: boolean | null;
+  /** The category's own group; null takes its parent's. */
+  categoryGroup?: string | null;
+  /** A cleared group on a subcategory: it takes its parent's. */
+  categoryGroupInherited?: boolean;
+  /** update_category: subcategories that take the new type with it. */
+  categorySubtreeRetyped?: number;
+  /** "Mark as"; null takes its parent's (none on a top-level category). */
+  categoryBudgetMark?: string | null;
+  /** A cleared mark on a subcategory: it takes its parent's. */
+  categoryBudgetMarkInherited?: boolean;
+  categoryAbbreviation?: string | null;
+  categoryTaxInclude?: boolean;
+  categoryTaxTreatment?: string | null;
+  categoryTaxPercentage?: number | null;
+  /** Every tax form line the category is reported on after the action. */
+  categoryTaxLines?: CategoryTaxLinePreview[];
+  addedCategoryTaxLines?: CategoryTaxLinePreview[];
+  removedCategoryTaxLines?: CategoryTaxLinePreview[];
+  /** update_category: the tax settings are copied to the subcategories. */
+  categoryTaxToDescendants?: boolean;
+  /** delete_category: records moved to `categoryReassignTo`. */
+  categoryUsageCount?: number;
+  /** delete_category: where the records go; null is Uncategorized. */
+  categoryReassignTo?: string | null;
   /** Payee website, as the commit would store it. */
   website?: string | null;
   /** Payee contact details, as the commit would store them. */

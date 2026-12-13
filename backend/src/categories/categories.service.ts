@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from "@nestjs/common";
 import { I18nService } from "nestjs-i18n";
 import { tr, translateInLocale } from "../i18n/translate";
@@ -92,8 +93,10 @@ import {
   normalizeAbbreviation,
 } from "./category-classification";
 import {
+  type CategoryTaxLineInput,
   type CategoryTaxLineRef,
   copyTaxLines,
+  normalizeTaxLines,
   sameTaxLines,
 } from "./category-tax-line.types";
 import {
@@ -860,10 +863,16 @@ export class CategoriesService {
     });
   }
 
+  /**
+   * `options.expectedTaxLines` (an AI card's): the tax form lines the card
+   * read. The update refuses (409) before writing when the stored list
+   * differs, so a card's add or remove never overwrites a change made since.
+   */
   async update(
     userId: string,
     id: string,
     updateCategoryDto: UpdateCategoryDto,
+    options: { expectedTaxLines?: readonly CategoryTaxLineInput[] } = {},
   ): Promise<
     Category & {
       clearedValues: ClearedCategoryValue[];
@@ -891,7 +900,7 @@ export class CategoriesService {
         await lockAbbreviationNamespace(m, userId);
       }
       if (mayRetype) await lockCategoryOwnerExclusive(m, userId);
-      return this.updateUnderLock(userId, id, updateCategoryDto, m);
+      return this.updateUnderLock(userId, id, updateCategoryDto, m, options);
     });
 
     // A redo writes the category's new tax fields to the same descendants
@@ -935,6 +944,7 @@ export class CategoriesService {
     id: string,
     updateCategoryDto: UpdateCategoryDto,
     m: EntityManager,
+    options: { expectedTaxLines?: readonly CategoryTaxLineInput[] } = {},
   ): Promise<{
     saved: Category;
     beforeData: Record<string, unknown>;
@@ -942,8 +952,31 @@ export class CategoriesService {
     taxAppliedToDescendants?: TaxAppliedToDescendants;
     descendantTaxIds: string[];
   }> {
+    if (options.expectedTaxLines) {
+      // Locked first, so the stored list cannot change between this check
+      // and the write.
+      await m.getRepository(Category).findOne({
+        where: { id, userId },
+        lock: { mode: "pessimistic_write" },
+      });
+    }
     const category = await this.findOneRow(userId, id);
     category.taxLines = await this.storedTaxLines(m, userId, id);
+    if (
+      options.expectedTaxLines &&
+      !sameTaxLines(
+        category.taxLines,
+        normalizeTaxLines(options.expectedTaxLines),
+      )
+    ) {
+      throw new ConflictException(
+        tr(
+          "errors.categories.taxLinesChanged",
+          `The tax form lines of "${category.name}" changed after this change was prepared. Ask again to see them as they are now.`,
+          { name: category.name },
+        ),
+      );
+    }
     const beforeType = categoryTypeOf(category);
     const beforeData = {
       name: category.name,
@@ -1363,8 +1396,16 @@ export class CategoriesService {
    * Delete a category. With `reassignTo` (a category id or `uncategorized`) its
    * rows are moved first, in the same transaction as the in-use check, so a
    * refusal rolls the move back and a refused delete has moved nothing.
+   * `options.refuseInvestmentHolders` (an AI card's plain delete, which showed
+   * the category unused): a charge line or distribution holding it refuses
+   * the delete, under its row lock, instead of being cleared unseen.
    */
-  async remove(userId: string, id: string, reassignTo?: string): Promise<void> {
+  async remove(
+    userId: string,
+    id: string,
+    reassignTo?: string,
+    options: { refuseInvestmentHolders?: boolean } = {},
+  ): Promise<void> {
     const category = await this.findOneRow(userId, id);
 
     if (category.isSystem) {
@@ -1488,6 +1529,19 @@ export class CategoriesService {
           );
         }
       } else {
+        if (options.refuseInvestmentHolders) {
+          const held = await investmentCategoryHolders(m, userId, id);
+          const count = held.charges + held.income;
+          if (count > 0) {
+            throw new ConflictException(
+              tr(
+                "errors.categories.deleteNeedsReassign",
+                `"${locked.name}" is used by ${count} record(s). Give reassignTo (another category, or "Uncategorized") to move them, then delete.`,
+                { name: locked.name, count },
+              ),
+            );
+          }
+        }
         // A plain delete clears the investment charge lines and distributions
         // that hold the category (spec section 8). Cleared here rather than
         // by the foreign key's ON DELETE SET NULL, so the ids are recorded and
@@ -1647,6 +1701,21 @@ export class CategoriesService {
       [userId, categoryId],
     );
     return row?.held === true;
+  }
+
+  /**
+   * The check a delete's reassign runs on its target, on its own: what an AI
+   * card asks before it offers the delete, so it does not offer one confirm
+   * would refuse. `toCategoryId` null is Uncategorized.
+   */
+  async assertReassignTargetFitsFor(
+    userId: string,
+    fromCategoryId: string,
+    toCategoryId: string | null,
+  ): Promise<void> {
+    await withScopedDb(this.dataSource, (m) =>
+      this.assertReassignTargetFits(m, userId, fromCategoryId, toCategoryId),
+    );
   }
 
   /**

@@ -163,17 +163,41 @@ function deletesRecords(typeOrOperation: string): boolean {
  * row of a `batch_actions` envelope.
  */
 function recategorizesRows(card: unknown): boolean {
-  const { applyCategoryToTransactions, rows } = (card ?? {}) as {
-    applyCategoryToTransactions?: unknown;
-    rows?: unknown;
+  return carriesOnCardOrRow(card, "applyCategoryToTransactions");
+}
+
+/**
+ * Whether a category card rewrites its subcategories too, so it needs a human
+ * answer as a backfill does: an edit carrying `applyTaxToDescendants` copies
+ * its tax settings to every descendant the treatment fits, and a move
+ * (`parentId`) or a type change (`categoryType`) re-types the whole subtree
+ * and clears the marks and treatments the new type does not take. Read on the
+ * card and on each row of a `batch_actions` envelope.
+ */
+function rewritesDescendants(card: unknown): boolean {
+  if (carriesOnCardOrRow(card, "applyTaxToDescendants")) return true;
+  const { type, operation } = (card ?? {}) as {
+    type?: unknown;
+    operation?: unknown;
   };
-  if (applyCategoryToTransactions !== undefined) return true;
+  const categoryEdit =
+    type === "update_category" ||
+    (type === "batch_actions" && operation === "update_category");
   return (
-    Array.isArray(rows) &&
-    rows.some(
-      (row) =>
-        (row as { applyCategoryToTransactions?: unknown } | null)
-          ?.applyCategoryToTransactions !== undefined,
+    categoryEdit &&
+    (carriesOnCardOrRow(card, "parentId") ||
+      carriesOnCardOrRow(card, "categoryType"))
+  );
+}
+
+/** Whether the card, or any row of its `rows`, carries `field`. */
+function carriesOnCardOrRow(card: unknown, field: string): boolean {
+  const value = (card ?? {}) as Record<string, unknown>;
+  if (value[field] !== undefined) return true;
+  return (
+    Array.isArray(value.rows) &&
+    value.rows.some(
+      (row) => (row as Record<string, unknown> | null)?.[field] !== undefined,
     )
   );
 }
@@ -187,7 +211,8 @@ function actionType(action: unknown): string | undefined {
  * Whether a round may write only on a human's answer: more than one action
  * card, a deletion (any `delete_*` action, so a new one is covered without a
  * list edit, or a payee merge: `deletesRecords`), or a card that writes many
- * rows (a bulk type, or a payee edit carrying a backfill: `recategorizesRows`).
+ * rows (a bulk type, a payee edit carrying a backfill: `recategorizesRows`, or
+ * a category edit copying its tax settings down: `rewritesDescendants`).
  *
  * Fails closed: an action that is missing, has no string `type` or has a type
  * this server does not know is not a single create or edit, so it needs an
@@ -204,6 +229,7 @@ export function needsHumanAnswer(items: readonly ConfirmItem[]): boolean {
         !SINGLE_ACTION_TYPES.has(type) ||
         deletesRecords(type) ||
         recategorizesRows(card) ||
+        rewritesDescendants(card) ||
         (BULK_ACTION_TYPES.has(type as AiActionType) &&
           !isOneRowNonDeleteCard(card))
       );

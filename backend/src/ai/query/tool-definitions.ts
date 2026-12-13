@@ -42,6 +42,30 @@ import {
 } from "../../tags/tag-llm-shape";
 
 import { MAX_TAX_FORM_CREATE_LINES } from "../../tax-forms/tax-form-limits";
+import { CATEGORY_TYPES } from "../../categories/category-type.util";
+import {
+  BUDGET_MARKS,
+  TAX_TREATMENTS,
+} from "../../categories/category-tax.types";
+import { MAX_CATEGORY_TAX_LINES } from "../../categories/category-tax-line.types";
+
+/** One tax form line a category is reported on, by name (manage_categories). */
+const CATEGORY_TAX_LINE_ITEM = {
+  type: "object",
+  properties: {
+    form: { type: "string", description: "The tax form's name." },
+    line: {
+      type: "string",
+      description:
+        "A line of the form: its name, number or 'number name'. Omit for the form alone.",
+    },
+    copy: {
+      type: "string",
+      description: "Which copy of the form, e.g. '2'.",
+    },
+  },
+  required: ["form"],
+};
 
 export { RULE_LANGUAGE_GUIDE };
 
@@ -1621,7 +1645,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
   {
     name: "manage_tax_forms",
     description:
-      "List, create, edit or delete the user's tax forms and their lines (the forms a category's tax settings point at, e.g. 'T1 General' line '33099 Medical expenses'). list (no items, optional search) returns every form with its lines and how many categories use each. Writes do NOT change anything immediately: they show the user a confirmation card (or cards) they must approve. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows); an item acts on a line of `form` when `line` is given, else on the form, and one call acts on forms only or on lines only. Form create: { form, description?, jurisdiction?, lines?: [{ name, lineNumber? }] } (form is the new name; the lines are created with it). Form update: { form, newName?, description?, jurisdiction? } (form is the current name; an empty string clears description or jurisdiction). Form delete: { form } -- its lines go with it, and categories using it lose the form and line and keep everything else. Line create: { form, line, lineNumber? } (line is the new line's name). Line update: { form, line, newName?, lineNumber? } (line is the line's current name, number or 'number name'; an empty lineNumber clears it). Line delete: { form, line } -- categories using it keep the form. Form names are unique per user regardless of case; a form's lines are unique on number and name together. To point a category at a form or line use the Categories page; this tool does not change categories. approvalMode: by default 6 or more items show one card for the batch and 1-5 one card each; 'individual' forces one card per item. After a write, briefly tell the user to review and approve the card(s); never claim the change was made.",
+      "List, create, edit or delete the user's tax forms and their lines (the forms a category's tax settings point at, e.g. 'T1 General' line '33099 Medical expenses'). list (no items, optional search) returns every form with its lines and how many categories use each. Writes do NOT change anything immediately: they show the user a confirmation card (or cards) they must approve. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows); an item acts on a line of `form` when `line` is given, else on the form, and one call acts on forms only or on lines only. Form create: { form, description?, jurisdiction?, lines?: [{ name, lineNumber? }] } (form is the new name; the lines are created with it). Form update: { form, newName?, description?, jurisdiction? } (form is the current name; an empty string clears description or jurisdiction). Form delete: { form } -- its lines go with it, and categories using it lose the form and line and keep everything else. Line create: { form, line, lineNumber? } (line is the new line's name). Line update: { form, line, newName?, lineNumber? } (line is the line's current name, number or 'number name'; an empty lineNumber clears it). Line delete: { form, line } -- categories using it keep the form. Form names are unique per user regardless of case; a form's lines are unique on number and name together. To report a category on a form or line use manage_categories (addTaxLines / removeTaxLines); this tool does not change categories. approvalMode: by default 6 or more items show one card for the batch and 1-5 one card each; 'individual' forces one card per item. After a write, briefly tell the user to review and approve the card(s); never claim the change was made.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1696,6 +1720,123 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
         },
       },
       required: ["operation"],
+    },
+  },
+  {
+    name: "manage_categories",
+    description:
+      "Create, edit or delete the user's categories, with every setting the Categories page has: name, parent, type, description, colour, icon, auto-sign, category group, 'Mark as' (markAs), abbreviation, and tax reporting (Include on Tax Reports, treatment, percentage, the tax form lines it is reported on). This does NOT change anything immediately: it shows the user a confirmation card (or cards) they must approve. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows). `category` names the category by its name, its 'Parent: Child' name (list_categories' qualifiedName) or its abbreviation; on a create it is the new name. A subcategory has its parent's type, so give type only for a top-level category. On an update give only what changes; an empty string clears description, color, icon, group, markAs, abbreviation or taxTreatment, an empty parent makes the category top-level, and newName renames it. group names one of the user's category groups (an empty group takes the parent's). markAs: NEED, WANT or SAVING on an expense or transfer category, REGULAR_INCOME or IRREGULAR_INCOME on an income one. taxTreatment: TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL on income; DEDUCTIBLE, CREDIT or INFORMATIONAL on expense or transfer, and TAX_PAID on expense; taxPercentage (0.01-100, at most 2 decimals) only with DEDUCTIBLE or CREDIT, null clears it. addTaxLines appends tax form lines (by form name and line name or number; see manage_tax_forms list); removeTaxLines removes stored ones (a form without line removes every line of that form). applyTaxToDescendants copies the category's tax settings to its subcategories. delete: { category, reassignTo? } -- a category with subcategories cannot be deleted; one in use needs reassignTo, another category or 'Uncategorized', and its transactions, schedules and investment charges move there. approvalMode: by default 6 or more items show one card for the batch and 1-5 one card each; 'individual' forces one card per item. After calling, briefly tell the user to review and approve the card(s); never claim the change was made.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        operation: {
+          type: "string",
+          enum: ["create", "update", "delete"],
+          description: "The operation to perform on every item.",
+        },
+        items: {
+          type: "array",
+          minItems: 1,
+          maxItems: 25,
+          items: {
+            type: "object",
+            properties: {
+              category: {
+                type: "string",
+                description:
+                  "create: the new category's name. update/delete: its name, 'Parent: Child' name or abbreviation.",
+              },
+              newName: {
+                type: "string",
+                description: "update: rename to this.",
+              },
+              parent: {
+                type: "string",
+                description:
+                  "create: the parent category. update: move under this category; an empty string makes it top-level.",
+              },
+              type: {
+                type: "string",
+                enum: [...CATEGORY_TYPES],
+                description:
+                  "A top-level category's type; create defaults to expense.",
+              },
+              description: { type: "string" },
+              color: {
+                type: "string",
+                description: "#RRGGBB; an empty string clears it.",
+              },
+              icon: {
+                type: "string",
+                description:
+                  "Lucide icon name (https://lucide.dev/icons), e.g. shopping-cart; an empty string clears it.",
+              },
+              autoSign: {
+                type: ["boolean", "null"],
+                description:
+                  "Automatic amount sign; null inherits from the parent.",
+              },
+              group: {
+                type: "string",
+                description:
+                  "A category group's name; an empty string takes the parent's group.",
+              },
+              markAs: {
+                type: "string",
+                enum: [...BUDGET_MARKS, ""],
+                description: "'Mark as'; an empty string takes the parent's.",
+              },
+              abbreviation: {
+                type: "string",
+                description:
+                  "A short code, unique across categories and payees; an empty string clears it.",
+              },
+              taxInclude: {
+                type: "boolean",
+                description:
+                  "Include on Tax Reports. Ticking it with no treatment sets TAXABLE_INCOME (income) or DEDUCTIBLE; unticking keeps the other tax settings.",
+              },
+              taxTreatment: {
+                type: "string",
+                enum: [...TAX_TREATMENTS, ""],
+              },
+              taxPercentage: {
+                type: ["number", "null"],
+                description:
+                  "The share claimable, at most 2 decimals; null clears it.",
+              },
+              addTaxLines: {
+                type: "array",
+                maxItems: MAX_CATEGORY_TAX_LINES,
+                items: CATEGORY_TAX_LINE_ITEM,
+              },
+              removeTaxLines: {
+                type: "array",
+                maxItems: MAX_CATEGORY_TAX_LINES,
+                description: "update only.",
+                items: CATEGORY_TAX_LINE_ITEM,
+              },
+              applyTaxToDescendants: {
+                type: "boolean",
+                description: "update only.",
+              },
+              reassignTo: {
+                type: "string",
+                description:
+                  "delete: the category its records move to, or 'Uncategorized'.",
+              },
+            },
+            required: ["category"],
+          },
+        },
+        approvalMode: {
+          type: "string",
+          enum: ["bulk", "individual"],
+          description:
+            "'individual' forces one card per item; by default 6 or more items share one card.",
+        },
+      },
+      required: ["operation", "items"],
     },
   },
 ];

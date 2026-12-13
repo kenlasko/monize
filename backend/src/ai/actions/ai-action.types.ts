@@ -25,6 +25,12 @@ import type {
   RuleEffectsLabels,
   RuleEffectsPreview,
 } from "../../transaction-rules/transaction-rules-applier.service";
+import type { CategoryType } from "../../categories/category-type.util";
+import type {
+  BudgetMark,
+  TaxTreatment,
+} from "../../categories/category-tax.types";
+import type { CategoryTaxLineRef } from "../../categories/category-tax-line.types";
 import type { RuleAction } from "../../transaction-rules/rule-action.types";
 import type { RuleConditionNode } from "../../transaction-rules/rule-condition.types";
 import type { RuleDefinitionLabels } from "../../transaction-rules/rule-labels";
@@ -72,7 +78,10 @@ export type AiActionType =
   | "delete_tax_form"
   | "create_tax_form_line"
   | "update_tax_form_line"
-  | "delete_tax_form_line";
+  | "delete_tax_form_line"
+  | "create_category"
+  | "update_category"
+  | "delete_category";
 
 export const AI_ACTION_TYPES: AiActionType[] = [
   "create_transaction",
@@ -108,6 +117,9 @@ export const AI_ACTION_TYPES: AiActionType[] = [
   "create_tax_form_line",
   "update_tax_form_line",
   "delete_tax_form_line",
+  "create_category",
+  "update_category",
+  "delete_category",
 ];
 
 /**
@@ -1021,6 +1033,96 @@ export function isTaxFormActionType(
 export type BatchTaxFormRow<D extends TaxFormDescriptor = TaxFormDescriptor> =
   D extends unknown ? Omit<D, keyof BaseDescriptor> : never;
 
+/**
+ * Create a category (`manage_categories`) with every attribute the Categories
+ * page sets, ids resolved from the names the model gave. Confirm commits
+ * through `CategoriesService.create`, which checks them all again.
+ */
+export interface CreateCategoryDescriptor extends BaseDescriptor {
+  type: "create_category";
+  name: string;
+  parentId: string | null;
+  categoryType: CategoryType;
+  description: string | null;
+  color: string | null;
+  icon: string | null;
+  autoSign: boolean | null;
+  categoryGroupId: string | null;
+  /** "Mark as"; null takes the parent's. */
+  markAs: BudgetMark | null;
+  abbreviation: string | null;
+  taxInclude: boolean;
+  taxTreatment: TaxTreatment | null;
+  taxPercentage: number | null;
+  taxLines: CategoryTaxLineRef[];
+}
+
+/**
+ * Edit a category. Only the fields the edit changes are present; null clears
+ * a nullable one, and a null `parentId` makes the category top-level.
+ * `taxLines` is the whole list after the edit and `expectedTaxLines` the list
+ * the card read: confirm refuses (409) when the stored list differs, so an
+ * add or remove never overwrites a change made since.
+ */
+export interface UpdateCategoryDescriptor extends BaseDescriptor {
+  type: "update_category";
+  categoryId: string;
+  name?: string;
+  parentId?: string | null;
+  categoryType?: CategoryType;
+  description?: string | null;
+  color?: string | null;
+  icon?: string | null;
+  autoSign?: boolean | null;
+  categoryGroupId?: string | null;
+  markAs?: BudgetMark | null;
+  abbreviation?: string | null;
+  taxInclude?: boolean;
+  taxTreatment?: TaxTreatment | null;
+  taxPercentage?: number | null;
+  taxLines?: CategoryTaxLineRef[];
+  expectedTaxLines?: CategoryTaxLineRef[];
+  applyTaxToDescendants?: true;
+}
+
+/**
+ * Delete a category. With `reassignTo` (a category id, or `uncategorized`)
+ * its records move first, in the delete's transaction; without it a category
+ * still in use is refused at confirm, nothing deleted.
+ */
+export interface DeleteCategoryDescriptor extends BaseDescriptor {
+  type: "delete_category";
+  categoryId: string;
+  reassignTo?: string;
+}
+
+/** The category descriptors (`manage_categories`), one card each. */
+export type CategoryDescriptor =
+  | CreateCategoryDescriptor
+  | UpdateCategoryDescriptor
+  | DeleteCategoryDescriptor;
+
+/** A category action type: a descriptor's `type` and a batch's `operation`. */
+export type CategoryActionType = CategoryDescriptor["type"];
+
+/** The three category action types (`manage_categories`). */
+export const CATEGORY_ACTION_TYPES: readonly CategoryActionType[] = [
+  "create_category",
+  "update_category",
+  "delete_category",
+];
+
+export function isCategoryActionType(
+  type: string | undefined,
+): type is CategoryActionType {
+  return (CATEGORY_ACTION_TYPES as readonly string[]).includes(type ?? "");
+}
+
+/** One category write inside a `batch_actions` envelope, per member. */
+export type BatchCategoryRow<
+  D extends CategoryDescriptor = CategoryDescriptor,
+> = D extends unknown ? Omit<D, keyof BaseDescriptor> : never;
+
 /** One resolved new security inside a `batch_actions` envelope (operation `create_security`). */
 export interface BatchCreateSecurityRow {
   symbol: string;
@@ -1076,7 +1178,8 @@ export type BatchActionRow =
   | BatchCreateTagRow
   | BatchUpdateTagRow
   | BatchDeleteTagRow
-  | BatchTaxFormRow;
+  | BatchTaxFormRow
+  | BatchCategoryRow;
 
 /**
  * Generic homogeneous bulk envelope executed as one unit. `operation` selects
@@ -1105,7 +1208,8 @@ export interface BatchActionsDescriptor extends BaseDescriptor {
     | "create_tag"
     | "update_tag"
     | "delete_tag"
-    | TaxFormActionType;
+    | TaxFormActionType
+    | CategoryActionType;
   /** Order is load-bearing: covered by the signature and preserved on confirm. */
   rows: BatchActionRow[];
 }
@@ -1203,7 +1307,8 @@ export type AiActionDescriptor =
   | CreateTagDescriptor
   | UpdateTagDescriptor
   | DeleteTagDescriptor
-  | TaxFormDescriptor;
+  | TaxFormDescriptor
+  | CategoryDescriptor;
 
 /**
  * Display-only preview of one category-split line on a split create/update card.
@@ -1331,6 +1436,58 @@ export interface TaxFormPreviewFields {
   taxFormCategoryCount?: number;
 }
 
+/** A tax form line a category is reported on, by name, as a card shows it. */
+export interface CategoryTaxLinePreview {
+  form: string;
+  /** "number name", or the name; null for the form alone. */
+  line: string | null;
+  copy: string | null;
+}
+
+/**
+ * Category display fields (`manage_categories` cards and batch rows). `name`
+ * is the category's name after the action and `previousName` its qualified
+ * name now on a rename. On an edit a field the action leaves alone is absent;
+ * null is a value it clears.
+ */
+export interface CategoryPreviewFields {
+  /** The parent's qualified name; null for a top-level category. */
+  categoryParent?: string | null;
+  /** update_category: the parent now, when the edit moves the category. */
+  previousCategoryParent?: string | null;
+  categoryType?: CategoryType;
+  /** update_category: the type now, when the edit changes it. */
+  previousCategoryType?: CategoryType;
+  categoryDescription?: string | null;
+  categoryColor?: string | null;
+  categoryIcon?: string | null;
+  categoryAutoSign?: boolean | null;
+  /** The category's own group by name; null takes its parent's. */
+  categoryGroup?: string | null;
+  /** A cleared group on a subcategory: it takes its parent's. */
+  categoryGroupInherited?: boolean;
+  /** update_category: subcategories that take the new type with it. */
+  categorySubtreeRetyped?: number;
+  /** "Mark as"; null takes its parent's (none on a top-level category). */
+  categoryBudgetMark?: BudgetMark | null;
+  /** A cleared mark on a subcategory: it takes its parent's. */
+  categoryBudgetMarkInherited?: boolean;
+  categoryAbbreviation?: string | null;
+  categoryTaxInclude?: boolean;
+  categoryTaxTreatment?: TaxTreatment | null;
+  categoryTaxPercentage?: number | null;
+  /** Every tax form line the category is reported on after the action. */
+  categoryTaxLines?: CategoryTaxLinePreview[];
+  addedCategoryTaxLines?: CategoryTaxLinePreview[];
+  removedCategoryTaxLines?: CategoryTaxLinePreview[];
+  /** update_category: the tax settings are copied to the subcategories. */
+  categoryTaxToDescendants?: boolean;
+  /** delete_category: records moved to `categoryReassignTo`. */
+  categoryUsageCount?: number;
+  /** delete_category: where the records go; null is Uncategorized. */
+  categoryReassignTo?: string | null;
+}
+
 export interface PayeeEditPreviewFields {
   /** update_payee: alias texts added, as stored. */
   addAliases?: string[];
@@ -1353,7 +1510,11 @@ export interface PayeeEditPreviewFields {
 }
 
 export interface AiActionPreview
-  extends ForeignEntryFields, PayeeEditPreviewFields, TaxFormPreviewFields {
+  extends
+    ForeignEntryFields,
+    PayeeEditPreviewFields,
+    TaxFormPreviewFields,
+    CategoryPreviewFields {
   /**
    * delete_cash_leg_splits: the split lines the un-split removes; a transfer
    * line names the account whose leg goes with it.
@@ -1497,7 +1658,11 @@ export interface AiActionPreview
  * rows are NOT part of the signed descriptor; only `status: "ok"` rows are.
  */
 export interface AiActionPreviewRow
-  extends ForeignEntryFields, PayeeEditPreviewFields, TaxFormPreviewFields {
+  extends
+    ForeignEntryFields,
+    PayeeEditPreviewFields,
+    TaxFormPreviewFields,
+    CategoryPreviewFields {
   status: "ok" | "error";
   /** Human-readable reason the row was dropped, when status is "error". */
   error?: string;

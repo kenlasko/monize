@@ -397,7 +397,24 @@
     "taxPercentageNotAllowed": "Uma percentagem fiscal aplica-se apenas ao tratamento dedutível ou de crédito",
     "taxFormLineNeedsForm": "Uma linha de formulário fiscal precisa do respetivo formulário fiscal",
     "taxFormLineMismatch": "A linha de formulário fiscal {{ id }} não pertence ao formulário fiscal da categoria",
-    "taxLineDuplicate": "A mesma linha de formulário fiscal e cópia aparecem duas vezes"
+    "taxLineDuplicate": "A mesma linha de formulário fiscal e cópia aparecem duas vezes",
+    "reassignToSelf": "Não é possível reatribuir os registos de uma categoria à categoria que está a ser eliminada",
+    "taxLinesChanged": "As linhas de formulário fiscal de \"{{ name }}\" mudaram depois de esta alteração ser preparada. Pergunte novamente para as ver como estão agora.",
+    "repeatedInBatch": "Outro item deste pedido já indica esta categoria.",
+    "noChange": "A categoria \"{{ name }}\" já tem estes valores: indique uma alteração diferente.",
+    "nameRequired": "Uma categoria precisa de um nome.",
+    "nameTooLong": "O nome de uma categoria tem no máximo {{ max }} caracteres.",
+    "invalidColor": "\"{{ color }}\" não é uma cor: use #RRGGBB, por exemplo #FF5733.",
+    "unknownName": "Não tem nenhuma categoria com o nome \"{{ name }}\".{{ suggestion }}",
+    "nameAmbiguous": "\"{{ name }}\" corresponde a várias das suas categorias: {{ list }}. Use o nome completo, como \"Parent: Child\".",
+    "nameTaken": "Já existe uma categoria de nível superior com o nome \"{{ name }}\".",
+    "nameTakenUnderParent": "{{ parent }} já tem uma subcategoria com o nome \"{{ name }}\".",
+    "taxLineNotOnCategory": "\"{{ name }}\" não é declarada em {{ line }}.",
+    "taxLineAlreadyOnCategory": "\"{{ name }}\" já é declarada em {{ line }}.",
+    "tooManyTaxLines": "Uma categoria pode ser declarada em no máximo {{ max }} linhas de formulário fiscal.",
+    "deleteNeedsReassign": "\"{{ name }}\" é usada por {{ count }} registo(s). Indique reassignTo (outra categoria, ou \"Uncategorized\") para os mover e depois elimine-a.",
+    "deleteUsedBeyondReassign": "\"{{ name }}\" ainda é usada por {{ count }} registo(s) que uma reatribuição não move, como um orçamento, uma regra ou um relatório guardado. Remova-os primeiro.",
+    "nameHasSeparator": "Um nome de categoria não pode conter \":\". Para colocar \"{{ name }}\" sob outra categoria, indique apenas o novo nome e a categoria principal em parent."
   },
   "taxForms": {
     "notFound": "Formulário fiscal {{ id }} não encontrado",
@@ -420,7 +437,8 @@
     "notFound": "Grupo de categorias {{ id }} não encontrado",
     "inReports": "{{ count }} relatórios personalizados guardados filtram por este grupo; elimine com clearReferences=true para o remover dos respetivos filtros",
     "nameConflict": "Já existe um grupo de categorias com o nome \"{{ name }}\"",
-    "unknownName": "Não existe um grupo de categorias com o nome \"{{ name }}\". Use um nome de grupo devolvido por list_categories, ou \"No group\"."
+    "unknownName": "Não existe um grupo de categorias com o nome \"{{ name }}\". Use um nome de grupo devolvido por list_categories, ou \"No group\".",
+    "unknownToolName": "Não tem nenhum grupo de categorias com o nome \"{{ name }}\".{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "A abreviatura \"{{ abbreviation }}\" já é utilizada por outro beneficiário ou outra categoria",

@@ -397,7 +397,24 @@
     "taxPercentageNotAllowed": "Un pourcentage fiscal ne s'applique qu'à un traitement déductible ou de crédit",
     "taxFormLineNeedsForm": "Une ligne de formulaire fiscal nécessite son formulaire fiscal",
     "taxFormLineMismatch": "La ligne de formulaire fiscal {{ id }} n'appartient pas au formulaire fiscal de la catégorie",
-    "taxLineDuplicate": "La même ligne de formulaire fiscal et la même copie figurent deux fois"
+    "taxLineDuplicate": "La même ligne de formulaire fiscal et la même copie figurent deux fois",
+    "reassignToSelf": "Impossible de réaffecter les enregistrements d'une catégorie à la catégorie en cours de suppression",
+    "taxLinesChanged": "Les lignes de formulaire fiscal de « {{ name }} » ont changé après la préparation de cette modification. Redemandez pour les voir telles qu'elles sont maintenant.",
+    "repeatedInBatch": "Un autre élément de cette requête désigne déjà cette catégorie.",
+    "noChange": "La catégorie « {{ name }} » a déjà ces valeurs : indiquez une modification différente.",
+    "nameRequired": "Une catégorie doit avoir un nom.",
+    "nameTooLong": "Le nom d'une catégorie comporte au plus {{ max }} caractères.",
+    "invalidColor": "« {{ color }} » n'est pas une couleur : utilisez #RRGGBB, par exemple #FF5733.",
+    "unknownName": "Vous n'avez aucune catégorie nommée « {{ name }} ».{{ suggestion }}",
+    "nameAmbiguous": "« {{ name }} » correspond à plusieurs de vos catégories : {{ list }}. Utilisez le nom complet, sous la forme « Parent: Child ».",
+    "nameTaken": "Une catégorie de premier niveau nommée « {{ name }} » existe déjà.",
+    "nameTakenUnderParent": "{{ parent }} a déjà une sous-catégorie nommée « {{ name }} ».",
+    "taxLineNotOnCategory": "« {{ name }} » n'est pas déclarée sur {{ line }}.",
+    "taxLineAlreadyOnCategory": "« {{ name }} » est déjà déclarée sur {{ line }}.",
+    "tooManyTaxLines": "Une catégorie est déclarée sur au plus {{ max }} lignes de formulaire fiscal.",
+    "deleteNeedsReassign": "« {{ name }} » est utilisée par {{ count }} enregistrement(s). Indiquez reassignTo (une autre catégorie, ou « Uncategorized ») pour les déplacer, puis supprimez-la.",
+    "deleteUsedBeyondReassign": "« {{ name }} » est encore utilisée par {{ count }} enregistrement(s) qu'une réaffectation ne déplace pas, comme un budget, une règle ou un rapport enregistré. Supprimez-les d'abord.",
+    "nameHasSeparator": "Un nom de catégorie ne peut pas contenir « : ». Pour placer « {{ name }} » sous une autre catégorie, indiquez uniquement le nouveau nom et la catégorie parente dans parent."
   },
   "taxForms": {
     "notFound": "Formulaire fiscal {{ id }} introuvable",
@@ -420,7 +437,8 @@
     "notFound": "Groupe de catégories {{ id }} introuvable",
     "inReports": "{{ count }} rapports personnalisés enregistrés filtrent sur ce groupe ; supprimez-le avec clearReferences=true pour le retirer de leurs filtres",
     "nameConflict": "Un groupe de catégories nommé « {{ name }} » existe déjà",
-    "unknownName": "Aucun groupe de catégories nommé « {{ name }} ». Utilisez un nom de groupe renvoyé par list_categories, ou « No group »."
+    "unknownName": "Aucun groupe de catégories nommé « {{ name }} ». Utilisez un nom de groupe renvoyé par list_categories, ou « No group ».",
+    "unknownToolName": "Vous n'avez aucun groupe de catégories nommé « {{ name }} ».{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "L’abréviation « {{ abbreviation }} » est déjà utilisée par un autre bénéficiaire ou une autre catégorie",

@@ -397,7 +397,24 @@
     "taxPercentageNotAllowed": "Tỷ lệ phần trăm thuế chỉ áp dụng cho cách xử lý được khấu trừ hoặc tín dụng thuế",
     "taxFormLineNeedsForm": "Dòng biểu mẫu thuế cần có biểu mẫu thuế của nó",
     "taxFormLineMismatch": "Dòng biểu mẫu thuế {{ id }} không thuộc biểu mẫu thuế của danh mục",
-    "taxLineDuplicate": "Cùng một dòng biểu mẫu thuế và bản sao được liệt kê hai lần"
+    "taxLineDuplicate": "Cùng một dòng biểu mẫu thuế và bản sao được liệt kê hai lần",
+    "reassignToSelf": "Không thể gán lại các bản ghi của một danh mục cho chính danh mục đang bị xóa",
+    "taxLinesChanged": "Các dòng biểu mẫu thuế của \"{{ name }}\" đã thay đổi sau khi thay đổi này được chuẩn bị. Hãy hỏi lại để xem trạng thái hiện tại.",
+    "repeatedInBatch": "Một mục khác trong yêu cầu này đã nêu danh mục này.",
+    "noChange": "Danh mục \"{{ name }}\" đã có các giá trị này: hãy đưa ra một thay đổi khác.",
+    "nameRequired": "Danh mục cần có tên.",
+    "nameTooLong": "Tên danh mục tối đa {{ max }} ký tự.",
+    "invalidColor": "\"{{ color }}\" không phải là màu: hãy dùng #RRGGBB, ví dụ #FF5733.",
+    "unknownName": "Bạn không có danh mục nào tên \"{{ name }}\".{{ suggestion }}",
+    "nameAmbiguous": "\"{{ name }}\" khớp với nhiều danh mục của bạn: {{ list }}. Hãy dùng tên đầy đủ, theo dạng \"Parent: Child\".",
+    "nameTaken": "Đã có danh mục cấp cao nhất tên \"{{ name }}\".",
+    "nameTakenUnderParent": "{{ parent }} đã có danh mục con tên \"{{ name }}\".",
+    "taxLineNotOnCategory": "\"{{ name }}\" không được báo cáo trên {{ line }}.",
+    "taxLineAlreadyOnCategory": "\"{{ name }}\" đã được báo cáo trên {{ line }}.",
+    "tooManyTaxLines": "Một danh mục được báo cáo trên tối đa {{ max }} dòng biểu mẫu thuế.",
+    "deleteNeedsReassign": "\"{{ name }}\" đang được {{ count }} bản ghi sử dụng. Hãy cung cấp reassignTo (một danh mục khác, hoặc \"Uncategorized\") để chuyển chúng, rồi xóa.",
+    "deleteUsedBeyondReassign": "\"{{ name }}\" vẫn đang được dùng bởi {{ count }} bản ghi mà việc gán lại không chuyển được, chẳng hạn ngân sách, quy tắc hoặc báo cáo đã lưu. Hãy gỡ chúng trước.",
+    "nameHasSeparator": "Tên danh mục không được chứa \":\". Để đặt \"{{ name }}\" dưới một danh mục khác, hãy chỉ cung cấp tên mới và danh mục cha trong parent."
   },
   "taxForms": {
     "notFound": "Không tìm thấy biểu mẫu thuế {{ id }}",
@@ -420,7 +437,8 @@
     "notFound": "Không tìm thấy nhóm danh mục {{ id }}",
     "inReports": "{{ count }} báo cáo tùy chỉnh đã lưu lọc theo nhóm này; xóa với clearReferences=true để gỡ nhóm khỏi bộ lọc của chúng",
     "nameConflict": "Đã có nhóm danh mục tên \"{{ name }}\"",
-    "unknownName": "Không có nhóm danh mục tên \"{{ name }}\". Hãy dùng tên nhóm mà list_categories trả về, hoặc \"No group\"."
+    "unknownName": "Không có nhóm danh mục tên \"{{ name }}\". Hãy dùng tên nhóm mà list_categories trả về, hoặc \"No group\".",
+    "unknownToolName": "Bạn không có nhóm danh mục nào tên \"{{ name }}\".{{ suggestion }}"
   },
   "abbreviations": {
     "taken": "Chữ viết tắt \"{{ abbreviation }}\" đã được một người nhận hoặc danh mục khác sử dụng",
