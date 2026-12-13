@@ -326,7 +326,12 @@ export class BuiltInReportsController {
       req.user.id,
       query.startDate,
       query.endDate,
-      { accountIds: query.accountIds, period: query.period },
+      {
+        accountIds: query.accountIds,
+        period: query.period,
+        tagKey: query.tagKey,
+        tagValue: query.tagValue,
+      },
     );
   }
 }

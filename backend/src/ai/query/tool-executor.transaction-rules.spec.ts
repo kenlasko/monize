@@ -30,6 +30,7 @@ import { WarrantiesService } from "../../warranties/warranties.service";
 import { HelpService } from "../../help/help.service";
 import { TagsService } from "../../tags/tags.service";
 import { TagToolPrepService } from "../../tags/tag-tool-prep.service";
+import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
 import { TransactionRuleToolPrepService } from "../../transaction-rules/rule-tool-prep.service";
 
 const USER = "user-1";
@@ -154,6 +155,7 @@ describe("ToolExecutorService transaction rule tools", () => {
         { provide: HelpService, useValue: {} },
         { provide: TagsService, useValue: {} },
         { provide: TagToolPrepService, useValue: {} },
+        { provide: TaxFormToolPrepService, useValue: {} },
         { provide: TransactionRuleToolPrepService, useValue: prep },
         ...unused,
       ],

@@ -17,6 +17,7 @@ import {
   rateIndexOf,
 } from "../test-helpers/report-rate-testing";
 import { CATEGORY_TAX_DEFAULTS } from "../test-helpers/category-testing";
+import { investmentCategoryPostingsSql } from "../common/investment-category-postings";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -938,6 +939,164 @@ describe("MonthlyCategoryBreakdownService", () => {
       expect(categorySql).toContain("status != 'VOID'");
       expect(categorySql).toContain("INVESTMENT_BROKERAGE");
       expect(transferSql).toContain("status != 'VOID'");
+    });
+  });
+
+  // docs/specs/report-tag-key-breakdown.md section 11.5.1.
+  describe("tag value filter", () => {
+    const START = "2025-01-01";
+    const END = "2025-12-31";
+
+    it("adds no tag predicate and no parameter without both a key and a value", async () => {
+      await service.getMonthlyCategoryBreakdown(mockUserId, START, END);
+      await service.getMonthlyCategoryBreakdown(mockUserId, START, END, {
+        tagKey: "cc",
+      });
+      await service.getMonthlyCategoryBreakdown(mockUserId, START, END, {
+        tagValue: "home",
+      });
+
+      const calls = scopedManager.query.mock.calls;
+      // Per request: the category query, then the transfer rows' two branches.
+      expect(calls).toHaveLength(9);
+      for (const [sql, params] of calls) {
+        expect(sql).not.toContain("tv_match");
+        expect(params).toEqual([mockUserId, END, "USD", START]);
+      }
+      // A half-specified filter is today's query, SQL for SQL.
+      for (let i = 0; i < 3; i++) {
+        expect(calls[i + 3][0]).toBe(calls[i][0]);
+        expect(calls[i + 6][0]).toBe(calls[i][0]);
+      }
+      // The unfiltered report still reads the investment postings half.
+      expect(calls[0][0]).toContain(investmentCategoryPostingsSql());
+    });
+
+    it("filters the category query by the row's own tag values, parameterized", async () => {
+      await service.getMonthlyCategoryBreakdown(mockUserId, START, END, {
+        tagKey: "cc",
+        tagValue: "home",
+      });
+
+      const [sql, params] = scopedManager.query.mock.calls[0];
+      expect(sql).toContain("$6::text = ANY(COALESCE(");
+      expect(sql).toContain("= LOWER($5)");
+      // Transaction-level and split-level tags are both read.
+      expect(sql).toContain("tv_tt.transaction_id = t.id");
+      expect(sql).toContain("tv_tst.transaction_split_id = ts.id");
+      expect(sql).not.toContain("home");
+      expect(params).toEqual([mockUserId, END, "USD", START, "cc", "home"]);
+    });
+
+    it("drops the untagged investment postings half while filtered", async () => {
+      await service.getMonthlyCategoryBreakdown(mockUserId, START, END, {
+        tagKey: "cc",
+        tagValue: "home",
+      });
+
+      const [sql] = scopedManager.query.mock.calls[0];
+      expect(sql).not.toContain(investmentCategoryPostingsSql());
+      expect(sql).not.toContain("UNION ALL");
+      expect(sql.trim().endsWith("ORDER BY month")).toBe(true);
+    });
+
+    it("filters both transfer branches, each by the tags it can see", async () => {
+      await service.getMonthlyCategoryBreakdown(mockUserId, START, END, {
+        tagKey: "cc",
+        tagValue: "home",
+      });
+
+      const [wholeSql, wholeParams] = scopedManager.query.mock.calls[1];
+      const [lineSql, lineParams] = scopedManager.query.mock.calls[2];
+      for (const [sql, params] of [
+        [wholeSql, wholeParams],
+        [lineSql, lineParams],
+      ] as const) {
+        expect(sql).toContain("$6::text = ANY(COALESCE(");
+        expect(sql).toContain("tv_tt.transaction_id = t.id");
+        expect(sql).not.toContain("home");
+        expect(params).toEqual([mockUserId, END, "USD", START, "cc", "home"]);
+      }
+      // A whole leg joins no split; a split's transfer line reads its own tags.
+      expect(wholeSql).not.toContain("transaction_split_tags");
+      expect(lineSql).toContain("tv_tst.transaction_split_id = ts.id");
+    });
+
+    it("numbers the tag parameters after the account scope and around an absent start", async () => {
+      await service.getMonthlyCategoryBreakdown(mockUserId, undefined, END, {
+        accountIds: ["acct-1"],
+        tagKey: "cc",
+        tagValue: "home",
+      });
+
+      for (const [sql, params] of scopedManager.query.mock.calls) {
+        expect(sql).toContain("t.account_id = ANY($4::uuid[])");
+        expect(sql).toContain("$6::text = ANY(COALESCE(");
+        expect(sql).toContain("= LOWER($5)");
+        expect(params).toEqual([
+          mockUserId,
+          END,
+          "USD",
+          ["acct-1"],
+          "cc",
+          "home",
+        ]);
+      }
+    });
+
+    it("keeps every other exclusion on all three queries when filtered", async () => {
+      await service.getMonthlyCategoryBreakdown(mockUserId, START, END, {
+        tagKey: "cc",
+        tagValue: "home",
+      });
+      const [categorySql] = scopedManager.query.mock.calls[0];
+      expect(categorySql).toContain("AND t.is_transfer = false");
+      expect(categorySql).toContain("asset_category_id");
+      expect(categorySql).toContain("INVESTMENT_BROKERAGE");
+      for (const [sql] of scopedManager.query.mock.calls) {
+        expect(sql).toContain("status != 'VOID'");
+        expect(sql).toContain("parent_transaction_id IS NULL");
+      }
+    });
+
+    it("shows every column of the window while filtered, and today's columns otherwise", async () => {
+      const filtered = await service.getMonthlyCategoryBreakdown(
+        mockUserId,
+        "2025-11-01",
+        "2026-01-31",
+        { tagKey: "cc", tagValue: "home" },
+      );
+      expect(filtered.months).toEqual(["2025-11", "2025-12", "2026-01"]);
+      expect(filtered.summary.expenses.valuesByMonth).toEqual({
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+      });
+
+      const unfiltered = await service.getMonthlyCategoryBreakdown(
+        mockUserId,
+        "2025-11-01",
+        "2026-01-31",
+      );
+      expect(unfiltered.months).toEqual([]);
+    });
+
+    it("folds the window's columns into years, and adds none with no start", async () => {
+      const yearly = await service.getMonthlyCategoryBreakdown(
+        mockUserId,
+        "2024-07-01",
+        "2025-03-31",
+        { tagKey: "cc", tagValue: "home", period: "year" },
+      );
+      expect(yearly.months).toEqual(["2024", "2025"]);
+
+      const allTime = await service.getMonthlyCategoryBreakdown(
+        mockUserId,
+        undefined,
+        "2025-03-31",
+        { tagKey: "cc", tagValue: "home" },
+      );
+      expect(allTime.months).toEqual([]);
     });
   });
 });

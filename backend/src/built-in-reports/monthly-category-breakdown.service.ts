@@ -13,6 +13,16 @@ import {
   rateBasisColumnsSql,
 } from "./report-currency.service";
 import { ownTransferLegs } from "./transfer-rate-sql";
+import {
+  bindTagFilter,
+  tagValueMatchSql,
+  tagValuesArrayExpr,
+  transactionTagValuesArrayExpr,
+} from "./tag-values-sql";
+import {
+  addWindowColumns,
+  type MonthlyCategoryBreakdownOptions,
+} from "./monthly-category-breakdown-options";
 import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
 import { FxConversion } from "../common/fx-conversion";
 import { FxAggregate } from "../common/fx-aggregate";
@@ -35,9 +45,6 @@ import {
   BreakdownTransferFlows,
   sectionKeyOf,
 } from "./monthly-category-breakdown-totals";
-
-/** The breakdown's column width: one calendar month or one calendar year. */
-export type BreakdownPeriod = "month" | "year";
 
 /**
  * Investment scope is LINKAGE, never account type (INV-REPORT-001, issue #1257):
@@ -247,9 +254,9 @@ export class MonthlyCategoryBreakdownService {
     userId: string,
     startDate: string | undefined,
     endDate: string,
-    options: { accountIds?: string[]; period?: BreakdownPeriod } = {},
+    options: MonthlyCategoryBreakdownOptions = {},
   ): Promise<MonthlyCategoryBreakdownResponse> {
-    const { accountIds, period = "month" } = options;
+    const { accountIds, period = "month", tagKey, tagValue } = options;
     // The column a `YYYY-MM` month falls in. A year folds its months'
     // aggregates before it is read, so a yearly cell is one rounding of its
     // rows, never the sum of twelve monthly readings.
@@ -316,13 +323,24 @@ export class MonthlyCategoryBreakdownService {
       params.push(accountIds);
     }
 
-    // The categorized charges and distributions of investment transactions,
-    // whose cash rows the ledger half excludes by linkage
-    // (`docs/specs/investment-charges.md` section 9.3, INV-CHARGE-005).
+    // The tag filter (section 11.5.1): the row's own values, transaction-level
+    // and this split's, de-duplicated, so a value at both levels counts once.
+    const tagFilter = tagKey && tagValue ? { tagKey, tagValue } : undefined;
+    if (tagFilter) {
+      const { keyParam, valueParam } = bindTagFilter(params, tagFilter);
+      query += ` AND ${tagValueMatchSql(tagValuesArrayExpr("t", "ts", keyParam), valueParam)}`;
+    }
+
     query += `
       GROUP BY TO_CHAR(t.transaction_date, 'YYYY-MM'),
                COALESCE(ts.category_id, t.category_id), t.currency_code,
-               ${RATE_BASIS_GROUP_BY}
+               ${RATE_BASIS_GROUP_BY}`;
+    // The categorized charges and distributions of investment transactions,
+    // whose cash rows the ledger half excludes by linkage
+    // (`docs/specs/investment-charges.md` section 9.3, INV-CHARGE-005). None
+    // while filtered: a posting carries no tag, as in Spending by Category.
+    if (!tagFilter) {
+      query += `
       UNION ALL
       SELECT
         TO_CHAR(p.transaction_date, 'YYYY-MM') as month,
@@ -335,7 +353,9 @@ export class MonthlyCategoryBreakdownService {
       FROM ${investmentCategoryPostingsSql()} p
       WHERE ${postingFilterSql("p", postingFilter)}
       GROUP BY TO_CHAR(p.transaction_date, 'YYYY-MM'), p.category_id,
-               p.currency_code, ${RATE_BASIS_GROUP_BY}
+               p.currency_code, ${RATE_BASIS_GROUP_BY}`;
+    }
+    query += `
       ORDER BY month
     `;
 
@@ -362,6 +382,7 @@ export class MonthlyCategoryBreakdownService {
 
     const accumulators = new Map<string, CategoryAccumulator>();
     const monthSet = new Set<string>();
+    const gapColumns = new Set<string>(); // lost a row to a missing rate
     // A row with no rate into the reporting currency is unknown, never its
     // unconverted figure (INV-FX-001): it is in no category value, no deposit or
     // withdrawal total, no transfer row and no month, and its currency is named.
@@ -387,6 +408,7 @@ export class MonthlyCategoryBreakdownService {
           row.currency_code,
           `${month}|${row.category_id ?? ""}|${row.currency_code}`,
         );
+        gapColumns.add(columnOf(month));
         continue;
       }
       const column = columnOf(month);
@@ -443,11 +465,17 @@ export class MonthlyCategoryBreakdownService {
       places,
       monthSet,
       gaps,
+      gapColumns,
       columnOf,
       categoryMap,
       accountIds,
+      tagFilter,
     );
 
+    // Filtered, the columns are the window's; unfiltered, today's.
+    if (tagFilter && startDate) {
+      addWindowColumns(monthSet, gapColumns, startDate, endDate, columnOf);
+    }
     const months = Array.from(monthSet).sort();
 
     const built = Array.from(accumulators.values()).map((acc) =>
@@ -511,6 +539,9 @@ export class MonthlyCategoryBreakdownService {
    * holding an Income or Expense category stays on its account's row, as
    * before. Every leg is on exactly one non-subtotal row, so the group total is
    * what it was.
+   *
+   * `tag` keeps the legs carrying `tagKey:tagValue` (section 11.5.1): a whole
+   * leg by its transaction's tags, a line by its transaction's and its split's.
    */
   private async getTransferRows(
     userId: string,
@@ -520,9 +551,11 @@ export class MonthlyCategoryBreakdownService {
     places: number,
     monthSet: Set<string>,
     gaps: ConversionGaps,
+    gapColumns: Set<string>,
     columnOf: (month: string) => string,
     categoryMap: ReadonlyMap<string, Category>,
     accountIds?: string[],
+    tag?: { tagKey: string; tagValue: string },
   ): Promise<{
     rows: {
       row: Omit<MonthlyBreakdownTransferRow, "total" | "average">;
@@ -551,6 +584,13 @@ export class MonthlyCategoryBreakdownService {
     if (accountIds && accountIds.length > 0) {
       scope += ` AND t.account_id = ANY($${params.length + 1}::uuid[])`;
       params.push(accountIds);
+    }
+    let wholeTagScope = "";
+    let lineTagScope = "";
+    if (tag) {
+      const { keyParam, valueParam } = bindTagFilter(params, tag);
+      wholeTagScope = ` AND ${tagValueMatchSql(transactionTagValuesArrayExpr("t", keyParam), valueParam)}`;
+      lineTagScope = ` AND ${tagValueMatchSql(tagValuesArrayExpr("t", "ts", keyParam), valueParam)}`;
     }
 
     // A whole transfer row, or a split's transfer line (counted on its
@@ -589,7 +629,7 @@ export class MonthlyCategoryBreakdownService {
         AND (t.status IS NULL OR t.status != 'VOID')
         AND t.parent_transaction_id IS NULL
         AND ${INVESTMENT_EXCLUSION_NO_SPLITS}
-        ${scope}
+        ${scope}${wholeTagScope}
       ${groupBy}`;
     const lineQuery = `${selectList(true)}
       FROM transactions t
@@ -602,7 +642,7 @@ export class MonthlyCategoryBreakdownService {
         AND (t.status IS NULL OR t.status != 'VOID')
         AND t.parent_transaction_id IS NULL
         AND ${INVESTMENT_EXCLUSION}
-        ${scope}
+        ${scope}${lineTagScope}
       ${groupBy}`;
 
     const rawResults: RawTransferAggregate[] = await withScopedDb(
@@ -636,6 +676,7 @@ export class MonthlyCategoryBreakdownService {
       const inflow = convert(toMoneyNumber(row.inflow, MONEY_SCALE), row);
       if (outflow === null || inflow === null) {
         gaps.record(row.currency_code, groupKey(row));
+        gapColumns.add(columnOf(row.month));
         continue;
       }
       provisionalCount += Number(row.provisional_count) || 0;

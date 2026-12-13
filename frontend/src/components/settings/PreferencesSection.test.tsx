@@ -442,6 +442,109 @@ describe("PreferencesSection", () => {
       ).toBe("6");
     });
 
+    // #3023: the day list once offered 1-31 for every month, so 31 February
+    // could be picked.
+    it("offers only the days the chosen month has", async () => {
+      (
+        userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>
+      ).mockResolvedValue(mockPreferences);
+
+      render(
+        <PreferencesSection
+          preferences={{
+            ...mockPreferences,
+            taxYearStartMonth: 1,
+            taxYearStartDay: 31,
+          }}
+          onPreferencesUpdated={mockOnPreferencesUpdated}
+        />,
+      );
+
+      const month = screen.getByLabelText(
+        "Tax year start month",
+      ) as HTMLSelectElement;
+      const day = () =>
+        screen.getByLabelText("Tax year start day") as HTMLSelectElement;
+      expect(day().options).toHaveLength(31);
+
+      // A shorter month pulls the day back to its last day, saved together.
+      await act(async () => {
+        fireEvent.change(month, { target: { value: "2" } });
+      });
+      await waitFor(() =>
+        expect(userSettingsApi.updatePreferences).toHaveBeenCalledWith({
+          taxYearStartMonth: 2,
+          taxYearStartDay: 29,
+        }),
+      );
+      expect(day().options).toHaveLength(29);
+      expect(day().value).toBe("29");
+      expect(
+        Array.from(day().options).some((o) => o.value === "31"),
+      ).toBe(false);
+
+      await act(async () => {
+        fireEvent.change(month, { target: { value: "4" } });
+      });
+      await waitFor(() =>
+        expect(userSettingsApi.updatePreferences).toHaveBeenLastCalledWith({
+          taxYearStartMonth: 4,
+        }),
+      );
+      expect(day().options).toHaveLength(30);
+      expect(day().value).toBe("29");
+    });
+
+    it("shows a stored day past its month's end as the month's last day", async () => {
+      await act(async () => {
+        render(
+          <PreferencesSection
+            preferences={{
+              ...mockPreferences,
+              taxYearStartMonth: 2,
+              taxYearStartDay: 31,
+            }}
+            onPreferencesUpdated={mockOnPreferencesUpdated}
+          />,
+        );
+      });
+      const day = screen.getByLabelText(
+        "Tax year start day",
+      ) as HTMLSelectElement;
+      expect(day.options).toHaveLength(29);
+      expect(day.value).toBe("29");
+      expect(userSettingsApi.updatePreferences).not.toHaveBeenCalled();
+    });
+
+    it("puts back both parts when a combined save fails", async () => {
+      (
+        userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>
+      ).mockRejectedValue(new Error("boom"));
+
+      render(
+        <PreferencesSection
+          preferences={{
+            ...mockPreferences,
+            taxYearStartMonth: 3,
+            taxYearStartDay: 31,
+          }}
+          onPreferencesUpdated={mockOnPreferencesUpdated}
+        />,
+      );
+
+      const month = screen.getByLabelText(
+        "Tax year start month",
+      ) as HTMLSelectElement;
+      await act(async () => {
+        fireEvent.change(month, { target: { value: "6" } });
+      });
+      await waitFor(() => expect(month.value).toBe("3"));
+      expect(
+        (screen.getByLabelText("Tax year start day") as HTMLSelectElement)
+          .value,
+      ).toBe("31");
+    });
+
     it("writes nothing while the reader only looks", async () => {
       (
         userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>

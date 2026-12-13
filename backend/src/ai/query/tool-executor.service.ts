@@ -121,6 +121,11 @@ import {
   ManageTagRow,
   TagToolPrepService,
 } from "../../tags/tag-tool-prep.service";
+import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
+import type {
+  ManageTaxFormOperation,
+  ManageTaxFormRow,
+} from "../../tax-forms/tax-form-tool.types";
 import { LlmWarrantyQuery } from "../../warranties/warranty-llm-shape";
 import { HelpService } from "../../help/help.service";
 import { LlmHelpQuery } from "../../help/help-llm-shape";
@@ -382,6 +387,8 @@ export class ToolExecutorService {
     // `list_tags` and `manage_tags`.
     private readonly tagsService: TagsService,
     private readonly tagPrep: TagToolPrepService,
+    // `manage_tax_forms`.
+    private readonly taxFormPrep: TaxFormToolPrepService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -520,6 +527,9 @@ export class ToolExecutorService {
           break;
         case "manage_tags":
           result = await this.manageTags(userId, validatedInput);
+          break;
+        case "manage_tax_forms":
+          result = await this.manageTaxForms(userId, validatedInput);
           break;
         default:
           this.logger.warn(`execute unknown tool=${toolName} user=${userId}`);
@@ -3516,6 +3526,105 @@ export class ToolExecutorService {
           description: search ? `Tags matching "${search}"` : "Tags",
         },
       ],
+    };
+  }
+
+  /**
+   * `manage_tax_forms`: `list` reads through `TaxFormToolPrepService.list`;
+   * a write previews through `TaxFormToolPrepService` (the MCP tool's door)
+   * and proposes cards, one per item or one for a batch, as `manage_tags`
+   * does. Nothing is written until the user approves.
+   */
+  private async manageTaxForms(
+    userId: string,
+    input: Record<string, unknown>,
+  ): Promise<ToolResult> {
+    if (input.operation === "list") {
+      const search = input.search as string | undefined;
+      const result = await this.taxFormPrep.list(userId, search);
+      const count = result.forms.length;
+      return {
+        data: result,
+        summary: `${count} tax form${count === 1 ? "" : "s"}${
+          search ? ` matching "${search}"` : ""
+        }${result.truncated ? ` (of ${result.total})` : ""}.`,
+        sources: [{ type: "tax_forms", description: "Tax forms" }],
+      };
+    }
+    const operation = input.operation as ManageTaxFormOperation;
+    const items = (input.items as ManageTaxFormRow[]) ?? [];
+    const verb = { create: "create", update: "edit", delete: "delete" }[
+      operation
+    ];
+    const what = items[0]?.line !== undefined ? "tax form line" : "tax form";
+    if (items.length === 1) {
+      try {
+        const preview = await this.taxFormPrep.prepareOne(
+          userId,
+          operation,
+          items[0],
+        );
+        const pendingAction = this.actionBuilder.buildTaxFormAction(
+          userId,
+          preview,
+        );
+        const p = pendingAction.preview;
+        const renamed = p.previousName
+          ? ` "${p.previousName}" (renaming it to "${p.name}")`
+          : ` "${p.name}"`;
+        const lost =
+          p.taxFormCategoryCount !== undefined
+            ? `; ${p.taxFormCategoryCount} categor${p.taxFormCategoryCount === 1 ? "y loses" : "ies lose"} it`
+            : "";
+        return {
+          data: PENDING_ACTION_TOOL_RESULT,
+          summary: `Prepared to ${verb} the ${what}${renamed}${lost}. Awaiting user confirmation.`,
+          sources: [],
+          pendingAction,
+        };
+      } catch (err) {
+        return this.toolErrorFromException(
+          err,
+          "Could not prepare the tax form change.",
+        );
+      }
+    }
+
+    const prep = await this.taxFormPrep.prepareMany(userId, operation, items);
+    if (prep.okPreviews.length === 0) {
+      return this.toolError(
+        `None of the tax form changes could be prepared.${describeSkippedRows(prep.skipped, items.length)}`,
+      );
+    }
+    const skippedNote = prep.skipped.length
+      ? ` (${prep.skipped.length} skipped)${describeSkippedRows(prep.skipped, items.length)}`
+      : "";
+    const mode = resolveApprovalMode(
+      input.approvalMode as "bulk" | "individual" | undefined,
+      items.length,
+    );
+    if (mode === "individual") {
+      const pendingActions = prep.okPreviews.map((p) =>
+        this.actionBuilder.buildTaxFormAction(userId, p),
+      );
+      return {
+        data: PENDING_ACTION_TOOL_RESULT,
+        summary: `Prepared ${pendingActions.length} ${what} card${pendingActions.length === 1 ? "" : "s"} to ${verb}${skippedNote}. Awaiting user confirmation.`,
+        sources: [],
+        pendingActions,
+      };
+    }
+    const pendingAction = this.actionBuilder.buildBatchActions(
+      userId,
+      prep.okPreviews[0].type,
+      prep.okRows,
+      prep.previewRows,
+    );
+    return {
+      data: PENDING_ACTION_TOOL_RESULT,
+      summary: `Prepared to ${verb} ${prep.okPreviews.length} ${what}s on one card${skippedNote}. Awaiting user confirmation.`,
+      sources: [],
+      pendingAction,
     };
   }
 

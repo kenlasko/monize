@@ -1,6 +1,9 @@
 import { taggedBalance } from './tagged-balance';
-import { findFundingBucket, fundingCompleteness } from './tagged-funding';
-import type { IncomeVsExpensesResponse } from '@/types/built-in-reports';
+import { findFundingBucket, fundingCompleteness, mergeCompleteness } from './tagged-funding';
+import type {
+  IncomeVsExpensesResponse,
+  MonthlyCategoryBreakdownResponse,
+} from '@/types/built-in-reports';
 
 export interface MonthlyFundsColumn {
   /** The column key: `YYYY-MM`, or `YYYY` in a yearly summary. */
@@ -13,6 +16,26 @@ export interface MonthlyFundsColumn {
   taggedOutflows: number | null;
   balance: number | null;
   balancePercent: number | null;
+}
+
+/**
+ * The report's own expenses per column (money out positive) and the gaps behind
+ * them: the figure the Expenses row reads in place of the funding answer's
+ * while the table carries a tag filter (spec section 11.5.1).
+ */
+export interface MonthlySpent {
+  valuesByMonth: Record<string, number>;
+  missingCurrencies: string[];
+  excludedCount: number;
+}
+
+/** The breakdown table's own expenses and gaps, as the Balance block reads them. */
+export function spentFromBreakdown(response: MonthlyCategoryBreakdownResponse): MonthlySpent {
+  return {
+    valuesByMonth: response.summary.expenses.valuesByMonth,
+    missingCurrencies: response.missingCurrencies,
+    excludedCount: response.excludedCount,
+  };
 }
 
 export interface MonthlyFundsSummary {
@@ -37,14 +60,24 @@ export interface MonthlyFundsSummary {
  * unknown, never 0; a period the chosen bucket has no row for had no tagged
  * transfer, which is a known zero. Under a gap (a missing rate) Balance is a
  * subtotal and Balance % is withheld.
+ *
+ * With `spent` (section 11.5.1) the Expenses row is the table's own, filtered
+ * figure, as Spending by Category's "spent" is (the server lists every column
+ * of the window, an empty one as 0; one it does not list is unknown); Balance and Balance % are then `taggedBalance` over the four amounts, since
+ * the server's per-period Balance subtracts every expense. A gap in `spent`
+ * makes Balance a subtotal as a funding gap does.
  */
 export function monthlyFundsSummary(
   response: IncomeVsExpensesResponse,
   tagValue: string,
   months: readonly string[],
+  spent?: MonthlySpent,
 ): MonthlyFundsSummary {
   const bucket = findFundingBucket(response, tagValue);
-  const { complete, missingCurrencies } = fundingCompleteness(response, tagValue);
+  const funding = fundingCompleteness(response, tagValue);
+  const gaps = spent ? mergeCompleteness(funding, spent) : funding;
+  const complete = funding.complete && gaps.missingCurrencies.length === 0 && gaps.excludedCount === 0;
+  const { missingCurrencies } = gaps;
 
   const flowsByKey = new Map((bucket?.data ?? []).map((d) => [d.period, d]));
   const itemsByKey = new Map(response.data.map((d) => [d.period, d]));
@@ -66,10 +99,13 @@ export function monthlyFundsSummary(
     const flows = flowsByKey.get(month);
     const taggedInflows = flows?.taggedInflows ?? 0;
     const taggedOutflows = flows?.taggedOutflows ?? 0;
-    const served = flows?.balance !== undefined;
+    // The server fills every column it lists; a column it did not list is unknown.
+    const expenses = spent ? (spent.valuesByMonth[month] ?? null) : item.expenses;
+    // The server's Balance subtracts every expense: not the filtered table's.
+    const served = !spent && flows?.balance !== undefined;
     const fallback = taggedBalance({
       income: item.income,
-      expenses: item.expenses,
+      expenses,
       taggedInflows,
       taggedOutflows,
     });
@@ -80,7 +116,7 @@ export function monthlyFundsSummary(
       known: true,
       income: item.income,
       taggedInflows,
-      expenses: item.expenses,
+      expenses,
       taggedOutflows,
       balance,
       balancePercent: complete ? balancePercent : null,

@@ -633,6 +633,22 @@ export const manageTagsOutput = manageToolOutput({
 });
 
 // ---------------------------------------------------------------------------
+// tax-forms.tool.ts
+// ---------------------------------------------------------------------------
+
+/**
+ * `manage_tax_forms`: the shared write envelope (a single write names the form
+ * or line), and the `list` answer: the forms with their lines, how many
+ * matched, and whether the cap cut the list.
+ */
+export const manageTaxFormsOutput = manageToolOutput({
+  id: str.optional(),
+  forms: rows().optional(),
+  total: num.optional(),
+  truncated: bool.optional(),
+});
+
+// ---------------------------------------------------------------------------
 // help.tool.ts
 // ---------------------------------------------------------------------------
 

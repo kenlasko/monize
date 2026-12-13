@@ -41,6 +41,8 @@ import {
   LLM_TAGS_MAX_LIMIT,
 } from "../../tags/tag-llm-shape";
 
+import { MAX_TAX_FORM_CREATE_LINES } from "../../tax-forms/tax-form-limits";
+
 export { RULE_LANGUAGE_GUIDE };
 
 export const FINANCIAL_TOOLS: AiToolDefinition[] = [
@@ -1614,6 +1616,86 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
         },
       },
       required: ["operation", "items"],
+    },
+  },
+  {
+    name: "manage_tax_forms",
+    description:
+      "List, create, edit or delete the user's tax forms and their lines (the forms a category's tax settings point at, e.g. 'T1 General' line '33099 Medical expenses'). list (no items, optional search) returns every form with its lines and how many categories use each. Writes do NOT change anything immediately: they show the user a confirmation card (or cards) they must approve. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows); an item acts on a line of `form` when `line` is given, else on the form, and one call acts on forms only or on lines only. Form create: { form, description?, jurisdiction?, lines?: [{ name, lineNumber? }] } (form is the new name; the lines are created with it). Form update: { form, newName?, description?, jurisdiction? } (form is the current name; an empty string clears description or jurisdiction). Form delete: { form } -- its lines go with it, and categories using it lose the form and line and keep everything else. Line create: { form, line, lineNumber? } (line is the new line's name). Line update: { form, line, newName?, lineNumber? } (line is the line's current name, number or 'number name'; an empty lineNumber clears it). Line delete: { form, line } -- categories using it keep the form. Form names are unique per user regardless of case; a form's lines are unique on number and name together. To point a category at a form or line use the Categories page; this tool does not change categories. approvalMode: by default 6 or more items show one card for the batch and 1-5 one card each; 'individual' forces one card per item. After a write, briefly tell the user to review and approve the card(s); never claim the change was made.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        operation: {
+          type: "string",
+          enum: ["list", "create", "update", "delete"],
+          description: "list reads; the others apply to every item.",
+        },
+        search: {
+          type: "string",
+          description:
+            "list: case-insensitive text in a form name, a line name or a line number.",
+        },
+        items: {
+          type: "array",
+          minItems: 1,
+          maxItems: 25,
+          items: {
+            type: "object",
+            properties: {
+              form: {
+                type: "string",
+                description:
+                  "A form create: the new form's name. Otherwise the form's current name.",
+              },
+              newName: {
+                type: "string",
+                description:
+                  "update: rename the form, or the line when line is given.",
+              },
+              description: {
+                type: "string",
+                description: "Form create/update; an empty string clears it.",
+              },
+              jurisdiction: {
+                type: "string",
+                description:
+                  "Form create/update, free text such as 'CA' or 'US'; an empty string clears it.",
+              },
+              line: {
+                type: "string",
+                description:
+                  "Acts on a line. create: the new line's name. update/delete: its name, number or 'number name'.",
+              },
+              lineNumber: {
+                type: "string",
+                description:
+                  "Line create: its number, e.g. '33099'. Line update: the new number; an empty string clears it.",
+              },
+              lines: {
+                type: "array",
+                maxItems: MAX_TAX_FORM_CREATE_LINES,
+                description: "Form create: lines created with the form.",
+                items: {
+                  type: "object",
+                  properties: {
+                    name: { type: "string" },
+                    lineNumber: { type: "string" },
+                  },
+                  required: ["name"],
+                },
+              },
+            },
+            required: ["form"],
+          },
+        },
+        approvalMode: {
+          type: "string",
+          enum: ["bulk", "individual"],
+          description:
+            "'individual' forces one card per item; by default 6 or more items share one card.",
+        },
+      },
+      required: ["operation"],
     },
   },
 ];

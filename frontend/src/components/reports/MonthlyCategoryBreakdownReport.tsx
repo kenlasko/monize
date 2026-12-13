@@ -36,6 +36,8 @@ import { PartialDataNotice, partialDataNoticeText } from '@/components/reports/P
 import { ProvisionalDataNotice } from '@/components/reports/ProvisionalDataNotice';
 import { exportToCsv } from '@/lib/csv-export';
 import { gainLossColor } from '@/lib/format';
+import { spentFromBreakdown } from '@/lib/monthly-funds-summary';
+import { tagFilterParams } from '@/lib/tag-key-value';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { FundingReportControls } from '@/components/reports/FundingReportControls';
 import { MonthlyTaggedBalanceSummary } from '@/components/reports/MonthlyTaggedBalanceSummary';
@@ -736,8 +738,19 @@ export function MonthlyCategoryBreakdownReport() {
   });
   const accountIds = funds.scope.selectedAccountIds;
   const selectedAccountIds = accountIds;
+  // A chosen tag value filters the table's rows (spec section 11.5.1).
+  const tagFilter = tagFilterParams(funds.filter);
+  // Every input of the table's request, so a held answer is known to be this
+  // request's (the Balance block reads its expenses).
+  const tableRequestKey = JSON.stringify([
+    reportStart,
+    requestEnd,
+    period,
+    funds.scope.accountIdsKey,
+    tagFilter,
+  ]);
 
-  const { data, isLoading, error, reload } = useReportData(
+  const { data, dataKey, isLoading, error, reload } = useReportData(
     () =>
       !isValid
         ? Promise.resolve(null)
@@ -748,8 +761,10 @@ export function MonthlyCategoryBreakdownReport() {
               endDate: requestEnd,
               period,
               ...(accountIds.length > 0 ? { accountIds } : {}),
+              ...(tagFilter ?? {}),
             }),
-    [isValid, reportStart, requestEnd, period, funds.scope.accountIdsKey],
+    [isValid, tableRequestKey],
+    { requestKey: tableRequestKey },
   );
 
   const currency = data?.currency;
@@ -759,6 +774,13 @@ export function MonthlyCategoryBreakdownReport() {
   // width (a toggle while the new request is in flight) is not drawn under
   // this one's headers.
   const columns = data && data.period === period ? data : null;
+
+  // The Balance block's Expenses row reads this request's table only, so new
+  // funding figures never meet the expenses of a view the reader has left.
+  const balanceSpent = useMemo(
+    () => (columns && dataKey === tableRequestKey ? spentFromBreakdown(columns) : null),
+    [columns, dataKey, tableRequestKey],
+  );
 
   const model = useMemo(() => {
     if (!columns) return null;
@@ -1598,7 +1620,8 @@ export function MonthlyCategoryBreakdownReport() {
     <div className="space-y-6">
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
+        <div className="space-y-4">
+        <div className="flex flex-wrap gap-4 items-center justify-start">
           <FundingReportControls controls={funds} />
           <div
             className={SEGMENTED_GROUP_CLASS}
@@ -1634,6 +1657,10 @@ export function MonthlyCategoryBreakdownReport() {
             customEndDate={endDate}
             onCustomEndDateChange={setEndDate}
           />
+        </div>
+        {/* Toggles share a row with the export button, so a date selector
+            that changes width never reflows them. */}
+        <div className="flex flex-wrap gap-4 items-center justify-between">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
               <ToggleSwitch
@@ -1675,6 +1702,7 @@ export function MonthlyCategoryBreakdownReport() {
           {/* CSV only: this view is a matrix of figures, with nothing to render
               as a picture. */}
           <ReportToolbarActions onExportCsv={handleExportCsv} disabled={isLoading || !!error || !hasData} />
+        </div>
         </div>
       </div>
 
@@ -2018,7 +2046,16 @@ export function MonthlyCategoryBreakdownReport() {
           </div>
         )}
       </div>
-      <MonthlyTaggedBalanceSummary controls={funds} months={months} period={period} />
+      {/* The block reads the table's expenses: with the table in error, the
+          table's own message and retry stand for both. */}
+      {!error && (
+        <MonthlyTaggedBalanceSummary
+          controls={funds}
+          months={months}
+          period={period}
+          spent={balanceSpent}
+        />
+      )}
     </div>
   );
 }

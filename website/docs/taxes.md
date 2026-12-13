@@ -35,6 +35,8 @@ The page has two panes. **Forms** lists your forms; click a form's name to selec
 
 If categories use the form or line you delete, the confirmation says how many. Confirming removes that form, or that line, from those categories; they keep their other forms and lines and everything else about their tax settings.
 
+You can also ask the [AI assistant](ai.md#making-changes) to do any of this, for example "create a Schedule A form with lines 1 Medical and 5 Taxes". Nothing changes until you approve its confirmation card.
+
 ### Suggest Tax Categories
 
 Click **Suggest tax categories** to see the expense categories whose names look tax related (medical, donation, tuition, RRSP and similar) and that are not yet included on tax reports. Every box starts unticked: tick the categories you want and click **Include**. Only the ticked categories change, and only to be included on tax reports; their other settings stay as they are.

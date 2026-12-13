@@ -405,7 +405,16 @@
     "nameConflict": "Esiste già un modulo fiscale chiamato \"{{ name }}\"",
     "lineConflict": "Questo modulo ha già una riga \"{{ name }}\" con numero di riga \"{{ lineNumber }}\"",
     "inUse": "{{ count }} categorie usano questo modulo fiscale; elimina con clearReferences=true per rimuovere i riferimenti",
-    "lineInUse": "{{ count }} categorie usano questa riga di modulo fiscale; elimina con clearReferences=true per rimuovere i riferimenti"
+    "lineInUse": "{{ count }} categorie usano questa riga di modulo fiscale; elimina con clearReferences=true per rimuovere i riferimenti",
+    "unknownName": "Modulo fiscale sconosciuto: {{ name }}.{{ suggestion }}",
+    "unknownLine": "{{ form }} non ha la riga \"{{ line }}\".{{ suggestion }}",
+    "lineAmbiguous": "\"{{ line }}\" corrisponde a più righe di {{ form }}: {{ candidates }}. Indica la riga come \"numero nome\".",
+    "noChange": "Il modulo fiscale \"{{ name }}\" ha già questi valori: indica un newName, una description o una jurisdiction diversi.",
+    "lineNoChange": "La riga \"{{ line }}\" ha già questi valori: indica un newName o un lineNumber diverso.",
+    "repeatedInBatch": "Un altro elemento di questa richiesta nomina già questo modulo fiscale o questa riga.",
+    "nameRequired": "Un modulo fiscale o una riga deve avere un nome.",
+    "nameTooLong": "Il nome di un modulo fiscale o di una riga ha al massimo {{ max }} caratteri.",
+    "referencesChanged": "Ora lo usano {{ count }} categorie, non le {{ expected }} mostrate dalla conferma; non è stato eliminato nulla. Chiedi di nuovo per vedere il numero attuale."
   },
   "categoryGroups": {
     "notFound": "Gruppo di categorie {{ id }} non trovato",

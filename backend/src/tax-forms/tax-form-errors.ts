@@ -54,6 +54,24 @@ export function taxFormInUse(count: number): ConflictException {
   );
 }
 
+/**
+ * A deletion confirmed from a card (`manage_tax_forms`) that counted fewer
+ * categories than use the form or line now: the person approved clearing
+ * `expected`, not `count`.
+ */
+export function taxFormReferencesChanged(
+  count: number,
+  expected: number,
+): ConflictException {
+  return new ConflictException(
+    tr(
+      "errors.taxForms.referencesChanged",
+      `${count} categories use this now, not the ${expected} the confirmation showed; nothing was deleted. Ask again to see the current count.`,
+      { count, expected },
+    ),
+  );
+}
+
 export function taxFormLineInUse(count: number): ConflictException {
   return new ConflictException(
     tr(

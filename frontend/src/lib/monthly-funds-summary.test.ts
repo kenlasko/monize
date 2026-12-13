@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { monthlyFundsSummary } from './monthly-funds-summary';
-import type { IncomeVsExpensesResponse } from '@/types/built-in-reports';
+import { monthlyFundsSummary, spentFromBreakdown } from './monthly-funds-summary';
+import type {
+  IncomeVsExpensesResponse,
+  MonthlyCategoryBreakdownResponse,
+} from '@/types/built-in-reports';
 
 const totals = { income: 3279, expenses: 8486, net: -5207, knownIncome: 3279, knownExpenses: 8486, knownNet: -5207 };
 const item = (period: string, income: number, expenses: number) => ({
@@ -55,6 +58,49 @@ describe('monthlyFundsSummary', () => {
     expect(s.columns[0]).toMatchObject({ balance: 1000, balancePercent: 33.33 });
     expect(s.complete).toBe(true);
     expect(s.showOutflows).toBe(false);
+  });
+
+  it("reads the filtered table's expenses when given them (spec 11.5.1)", () => {
+    // August's server Balance subtracts every expense; the filtered spend is 500.
+    const withServerBalance = response({
+      buckets: [
+        {
+          ...response().buckets![0],
+          data: [flow('2026-07', 0), { ...flow('2026-08', 4516), balance: -691, balancePercent: -8.86 }],
+        },
+      ],
+    });
+    const s = monthlyFundsSummary(withServerBalance, 'household', ['2026-07', '2026-08'], {
+      valuesByMonth: { '2026-07': 0, '2026-08': 500 },
+      missingCurrencies: [],
+      excludedCount: 0,
+    });
+    // 3,279 + 4,516 - 500 = 7,295, over 7,795.
+    expect(s.columns[1]).toMatchObject({ expenses: 500, balance: 7295, balancePercent: 93.59 });
+    // An empty column of the table is a known 0.
+    expect(s.columns[0]).toMatchObject({ known: true, expenses: 0, balance: 3000, balancePercent: 100 });
+    expect(s.complete).toBe(true);
+  });
+
+  it('reads a column the table did not list as unknown, never 0', () => {
+    const s = monthlyFundsSummary(response(), 'household', ['2026-07', '2026-08'], {
+      valuesByMonth: { '2026-08': 500 },
+      missingCurrencies: [],
+      excludedCount: 0,
+    });
+    expect(s.columns[0]).toMatchObject({ expenses: null, balance: null, balancePercent: null });
+    expect(s.columns[1]).toMatchObject({ balance: 7295 });
+  });
+
+  it("makes Balance a subtotal on a gap in the table's expenses", () => {
+    const s = monthlyFundsSummary(response(), 'household', ['2026-08'], {
+      valuesByMonth: { '2026-08': 500 },
+      missingCurrencies: ['EUR'],
+      excludedCount: 1,
+    });
+    expect(s.complete).toBe(false);
+    expect(s.missingCurrencies).toEqual(['EUR']);
+    expect(s.columns[0]).toMatchObject({ balance: 7295, balancePercent: null });
   });
 
   it('shows the outflows row only when a shown month has some', () => {
@@ -152,6 +198,21 @@ describe('monthlyFundsSummary', () => {
     expect(monthlyFundsSummary(r, 'household', ['2026-08']).columns[0]).toMatchObject({
       balance: -100,
       balancePercent: null,
+    });
+  });
+});
+
+describe('spentFromBreakdown', () => {
+  it("reads the table's expenses and its gaps", () => {
+    const response = {
+      summary: { expenses: { valuesByMonth: { '2026-02': 200 } } },
+      missingCurrencies: ['EUR'],
+      excludedCount: 2,
+    } as unknown as MonthlyCategoryBreakdownResponse;
+    expect(spentFromBreakdown(response)).toEqual({
+      valuesByMonth: { '2026-02': 200 },
+      missingCurrencies: ['EUR'],
+      excludedCount: 2,
     });
   });
 });
