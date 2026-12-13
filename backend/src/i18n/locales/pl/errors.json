@@ -404,7 +404,16 @@
     "nameConflict": "Formularz podatkowy o nazwie \"{{ name }}\" już istnieje",
     "lineConflict": "Ten formularz ma już pozycję \"{{ name }}\" o numerze \"{{ lineNumber }}\"",
     "inUse": "Kategorie używające tego formularza podatkowego: {{ count }}; usuń z clearReferences=true, aby je wyczyścić",
-    "lineInUse": "Kategorie używające tej pozycji formularza podatkowego: {{ count }}; usuń z clearReferences=true, aby je wyczyścić"
+    "lineInUse": "Kategorie używające tej pozycji formularza podatkowego: {{ count }}; usuń z clearReferences=true, aby je wyczyścić",
+    "unknownName": "Nieznany formularz podatkowy: {{ name }}.{{ suggestion }}",
+    "unknownLine": "{{ form }} nie ma pozycji „{{ line }}”.{{ suggestion }}",
+    "lineAmbiguous": "„{{ line }}” pasuje do więcej niż jednej pozycji formularza {{ form }}: {{ candidates }}. Podaj pozycję jako „numer nazwa”.",
+    "noChange": "Formularz podatkowy „{{ name }}” ma już te wartości: podaj inną wartość newName, description lub jurisdiction.",
+    "lineNoChange": "Pozycja „{{ line }}” ma już te wartości: podaj inną wartość newName lub lineNumber.",
+    "repeatedInBatch": "Inny element tego żądania wskazuje już ten formularz podatkowy lub tę pozycję.",
+    "nameRequired": "Formularz podatkowy lub pozycja musi mieć nazwę.",
+    "nameTooLong": "Nazwa formularza podatkowego lub pozycji ma najwyżej {{ max }} znaków.",
+    "referencesChanged": "Teraz używa tego {{ count }} kategorii, a nie {{ expected }}, jak pokazało potwierdzenie; nic nie usunięto. Poproś ponownie, aby zobaczyć aktualną liczbę."
   },
   "categoryGroups": {
     "notFound": "Nie znaleziono grupy kategorii {{ id }}",

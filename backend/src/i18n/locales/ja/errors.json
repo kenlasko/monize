@@ -404,7 +404,16 @@
     "nameConflict": "「{{ name }}」という税務フォームは既に存在します",
     "lineConflict": "このフォームには、行番号「{{ lineNumber }}」の行「{{ name }}」が既にあります",
     "inUse": "{{ count }}件のカテゴリがこの税務フォームを使用しています。クリアするには clearReferences=true を指定して削除してください",
-    "lineInUse": "{{ count }}件のカテゴリがこの税務フォームの行を使用しています。クリアするには clearReferences=true を指定して削除してください"
+    "lineInUse": "{{ count }}件のカテゴリがこの税務フォームの行を使用しています。クリアするには clearReferences=true を指定して削除してください",
+    "unknownName": "不明な税務フォーム: {{ name }}。{{ suggestion }}",
+    "unknownLine": "{{ form }} に行「{{ line }}」はありません。{{ suggestion }}",
+    "lineAmbiguous": "「{{ line }}」は {{ form }} の複数の行に一致します: {{ candidates }}。行を「番号 名前」で指定してください。",
+    "noChange": "税務フォーム「{{ name }}」はすでにこれらの値です。異なる newName、description、または jurisdiction を指定してください。",
+    "lineNoChange": "行「{{ line }}」はすでにこれらの値です。異なる newName または lineNumber を指定してください。",
+    "repeatedInBatch": "このリクエストの別の項目がすでにこの税務フォームまたは行を指定しています。",
+    "nameRequired": "税務フォームまたは行には名前が必要です。",
+    "nameTooLong": "税務フォームまたは行の名前は最大 {{ max }} 文字です。",
+    "referencesChanged": "現在 {{ count }} 件のカテゴリがこれを使用しており、確認で表示された {{ expected }} 件ではありません。何も削除されていません。現在の件数を確認するには、もう一度依頼してください。"
   },
   "categoryGroups": {
     "notFound": "カテゴリグループ{{ id }}が見つかりません",

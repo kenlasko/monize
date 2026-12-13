@@ -52,6 +52,7 @@ import {
   LLM_TAGS_MAX_LIMIT,
 } from "../../tags/tag-llm-shape";
 import { MAX_RULE_ACTIONS } from "../../transaction-rules/rule-validation";
+import { manageTaxFormsSchema } from "./tax-form-tool-schema";
 import {
   MAX_RULE_RUN_ACCOUNTS,
   MAX_RULE_RUN_LIMIT,
@@ -1376,6 +1377,7 @@ export const toolInputSchemas: Record<string, z.ZodSchema> = {
   search_help: searchHelpSchema,
   list_tags: listTagsSchema,
   manage_tags: manageTagsSchema,
+  manage_tax_forms: manageTaxFormsSchema,
 };
 
 /**

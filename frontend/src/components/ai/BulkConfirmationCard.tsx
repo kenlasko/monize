@@ -5,6 +5,12 @@ import { useTranslations } from 'next-intl';
 import { splitTagChangeText } from '@/components/ai/split-tag-change-text';
 import { foreignEntryText } from '@/components/ai/foreign-entry-text';
 import { mergeMovesText, payeeAliasEditParts } from '@/components/ai/payee-edit-text';
+import {
+  isTaxFormActionType,
+  taxFormBulkDone,
+  taxFormBulkSecondary,
+  taxFormBulkTitle,
+} from '@/components/ai/tax-form-card-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -60,6 +66,7 @@ export function BulkConfirmationCard({
     batchOp === 'create_tag' ||
     batchOp === 'update_tag' ||
     batchOp === 'delete_tag';
+  const taxFormOp = isTaxFormActionType(batchOp) ? batchOp : null;
 
   const rows = preview.rows ?? [];
   const validCount = rows.filter((r) => r.status === 'ok').length;
@@ -71,7 +78,9 @@ export function BulkConfirmationCard({
       : batchOp === 'update_tag'
         ? t('confirmAction.updateTagsTitle')
         : t('confirmAction.deleteTagsTitle');
-  const title = isTag
+  const title = taxFormOp
+    ? taxFormBulkTitle(taxFormOp, t)
+    : isTag
     ? tagTitle
     : batchOp === 'update_investment'
       ? t('confirmAction.updateInvestmentTransactionsTitle')
@@ -109,6 +118,8 @@ export function BulkConfirmationCard({
         ? { href: '/securities', label: t('confirmAction.viewSecurities') }
         : isTag
           ? { href: '/tags', label: t('confirmAction.viewTags') }
+        : taxFormOp
+          ? { href: '/taxes/forms', label: t('confirmAction.viewTaxForms') }
         : { href: '/transactions', label: t('confirmAction.viewTransaction') };
 
   // On success, prefer the server's actual affected count; fall back to the
@@ -120,7 +131,9 @@ export function BulkConfirmationCard({
       : batchOp === 'update_tag'
         ? t('confirmAction.updatedTags', { count: createdCount })
         : t('confirmAction.deletedTags', { count: createdCount });
-  const successMessage = isTag
+  const successMessage = taxFormOp
+    ? taxFormBulkDone(taxFormOp, createdCount, t)
+    : isTag
     ? tagSuccess
     : batchOp === 'update_investment'
       ? t('confirmAction.updatedInvestmentTransactions', { count: createdCount })
@@ -326,6 +339,12 @@ export function BulkConfirmationCard({
       if (row.tagCarriedCount !== undefined)
         parts.push(t('confirmAction.tagCarriedCount', { count: row.tagCarriedCount }));
       return { primary: row.name || '', secondary: parts.join(' · ') };
+    }
+    if (taxFormOp) {
+      return {
+        primary: row.name || '',
+        secondary: taxFormBulkSecondary(taxFormOp, row, t),
+      };
     }
     if (isSecurity) {
       const parts = [row.securityName || ''];

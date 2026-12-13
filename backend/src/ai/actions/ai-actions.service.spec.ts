@@ -180,6 +180,8 @@ describe("AiActionsService", () => {
       scheduled as never,
       {} as never,
       jointRegister as never,
+      {} as never,
+      {} as never,
     );
   });
 

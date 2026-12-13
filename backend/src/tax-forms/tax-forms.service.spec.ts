@@ -209,6 +209,42 @@ describe("tax forms and lines", () => {
       );
     });
 
+    it("creates the lines given with a form under it, in the form's transaction", async () => {
+      const saved = await forms.create(USER, { name: "Schedule A" }, [
+        { name: "Medical", lineNumber: "1" },
+        { name: "Gifts" },
+      ]);
+      expect(saved.id).toBe("f-new");
+      expect(lineRepo.save).toHaveBeenCalledTimes(2);
+      expect(lineRepo.save).toHaveBeenNthCalledWith(1, {
+        userId: USER,
+        taxFormId: "f-new",
+        name: "Medical",
+        lineNumber: "1",
+        externalRef: null,
+      });
+      expect(lineRepo.save).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ name: "Gifts", lineNumber: null }),
+      );
+    });
+
+    it("answers 409 for a line the unique index refuses, so the form rolls back with it", async () => {
+      lineRepo.save.mockRejectedValue(
+        uniqueViolation(TAX_FORM_LINE_UNIQUE_INDEX),
+      );
+      await expect(
+        forms.create(USER, { name: "Schedule A" }, [{ name: "Medical" }]),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("rethrows any other line save error", async () => {
+      lineRepo.save.mockRejectedValue(new Error("boom"));
+      await expect(
+        forms.create(USER, { name: "Schedule A" }, [{ name: "Medical" }]),
+      ).rejects.toThrow("boom");
+    });
+
     it("answers 409 for a duplicate name found by the pre-check", async () => {
       conflicting = form();
       await expect(
@@ -296,6 +332,23 @@ describe("tax forms and lines", () => {
       manager.query.mockResolvedValue([{ n: 3 }]);
       await expect(forms.remove(USER, "f-1", true)).resolves.toEqual({
         categoriesCleared: 3,
+      });
+      expect(formRepo.delete).toHaveBeenCalled();
+    });
+
+    it("refuses, deleting nothing, when more categories use the form than the card showed", async () => {
+      manager.query.mockResolvedValue([{ n: 5 }]);
+      const error = await forms.remove(USER, "f-1", true, 2).catch((e) => e);
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(error.message).toContain("5");
+      expect(error.message).toContain("2");
+      expect(formRepo.delete).not.toHaveBeenCalled();
+    });
+
+    it("deletes when no more categories use the form than the card showed", async () => {
+      manager.query.mockResolvedValue([{ n: 1 }]);
+      await expect(forms.remove(USER, "f-1", true, 2)).resolves.toEqual({
+        categoriesCleared: 1,
       });
       expect(formRepo.delete).toHaveBeenCalled();
     });
@@ -428,6 +481,15 @@ describe("tax forms and lines", () => {
         categoriesCleared: 2,
       });
       expect(lineRepo.delete).toHaveBeenCalledWith({ id: "l-1", userId: USER });
+    });
+
+    it("refuses a line delete that would clear more categories than the card showed", async () => {
+      lineRepo.findOne.mockResolvedValue(line());
+      manager.query.mockResolvedValue([{ n: 3 }]);
+      await expect(
+        lines.remove(USER, "f-1", "l-1", true, 1),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(lineRepo.delete).not.toHaveBeenCalled();
     });
   });
 });

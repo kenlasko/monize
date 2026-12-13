@@ -21,7 +21,10 @@ import {
   PendingAiAction,
   resolveApprovalMode,
 } from "../../ai/actions/ai-action.types";
-import { describeSkippedRows } from "../../common/bulk-create.types";
+import {
+  bulkSkipReason,
+  describeSkippedRows,
+} from "../../common/bulk-create.types";
 import { RELAY_PREVIEW_SHOWN, emitRelayCard } from "../mcp-relay-confirm";
 import {
   resolveUserContext,
@@ -306,16 +309,31 @@ export class McpTagsTools {
       );
       if (!(answers instanceof Map)) return answers.ask;
       const ids: string[] = [];
+      const skippedAtCommit: { index: number; reason: string }[] = [];
       for (const [index, card] of cards.entries()) {
         if (answers.get(cardKey(index)) === "declined") continue;
-        const result = await this.aiActions.commitApproved(
-          userId,
-          card.descriptor,
-        );
-        await this.writeLimiter.record(userId, card.type);
-        ids.push(result.id);
+        // Each card commits on its own: one refused at confirm (a tag renamed
+        // or deleted since it was built) is reported by its item index and
+        // never hides the cards already written.
+        try {
+          const result = await this.aiActions.commitApproved(
+            userId,
+            card.descriptor,
+          );
+          await this.writeLimiter.record(userId, card.type);
+          ids.push(result.id);
+        } catch (err: unknown) {
+          skippedAtCommit.push({
+            index: prep.okIndex[index] ?? index,
+            reason: bulkSkipReason(err),
+          });
+        }
       }
-      return toolResult({ ids, count: ids.length, skipped: prep.skipped });
+      return toolResult({
+        ids,
+        count: ids.length,
+        skipped: [...prep.skipped, ...skippedAtCommit],
+      });
     }
 
     const action = this.actionBuilder.buildBatchActions(

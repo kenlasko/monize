@@ -404,7 +404,16 @@
     "nameConflict": "Formulir pajak bernama \"{{ name }}\" sudah ada",
     "lineConflict": "Formulir ini sudah memiliki baris \"{{ name }}\" dengan nomor baris \"{{ lineNumber }}\"",
     "inUse": "{{ count }} kategori memakai formulir pajak ini; hapus dengan clearReferences=true untuk mengosongkannya",
-    "lineInUse": "{{ count }} kategori memakai baris formulir pajak ini; hapus dengan clearReferences=true untuk mengosongkannya"
+    "lineInUse": "{{ count }} kategori memakai baris formulir pajak ini; hapus dengan clearReferences=true untuk mengosongkannya",
+    "unknownName": "Formulir pajak tidak dikenal: {{ name }}.{{ suggestion }}",
+    "unknownLine": "{{ form }} tidak memiliki baris \"{{ line }}\".{{ suggestion }}",
+    "lineAmbiguous": "\"{{ line }}\" cocok dengan lebih dari satu baris {{ form }}: {{ candidates }}. Sebutkan baris sebagai \"nomor nama\".",
+    "noChange": "Formulir pajak \"{{ name }}\" sudah memiliki nilai ini: berikan newName, description, atau jurisdiction yang berbeda.",
+    "lineNoChange": "Baris \"{{ line }}\" sudah memiliki nilai ini: berikan newName atau lineNumber yang berbeda.",
+    "repeatedInBatch": "Item lain dalam permintaan ini sudah menyebut formulir pajak atau baris ini.",
+    "nameRequired": "Formulir pajak atau baris memerlukan nama.",
+    "nameTooLong": "Nama formulir pajak atau baris paling banyak {{ max }} karakter.",
+    "referencesChanged": "Sekarang {{ count }} kategori menggunakannya, bukan {{ expected }} seperti yang ditampilkan konfirmasi; tidak ada yang dihapus. Minta lagi untuk melihat jumlah saat ini."
   },
   "categoryGroups": {
     "notFound": "Grup kategori {{ id }} tidak ditemukan",

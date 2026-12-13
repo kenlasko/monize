@@ -404,7 +404,16 @@
     "nameConflict": "Er bestaat al een belastingformulier met de naam \"{{ name }}\"",
     "lineConflict": "Dit formulier heeft al een regel \"{{ name }}\" met regelnummer \"{{ lineNumber }}\"",
     "inUse": "{{ count }} categorieën gebruiken dit belastingformulier; verwijder met clearReferences=true om ze te wissen",
-    "lineInUse": "{{ count }} categorieën gebruiken deze belastingformulierregel; verwijder met clearReferences=true om ze te wissen"
+    "lineInUse": "{{ count }} categorieën gebruiken deze belastingformulierregel; verwijder met clearReferences=true om ze te wissen",
+    "unknownName": "Onbekend belastingformulier: {{ name }}.{{ suggestion }}",
+    "unknownLine": "{{ form }} heeft geen regel \"{{ line }}\".{{ suggestion }}",
+    "lineAmbiguous": "\"{{ line }}\" komt overeen met meer dan één regel van {{ form }}: {{ candidates }}. Noem de regel als \"nummer naam\".",
+    "noChange": "Het belastingformulier \"{{ name }}\" heeft deze waarden al: geef een andere newName, description of jurisdiction.",
+    "lineNoChange": "De regel \"{{ line }}\" heeft deze waarden al: geef een andere newName of lineNumber.",
+    "repeatedInBatch": "Een ander item in dit verzoek noemt dit belastingformulier of deze regel al.",
+    "nameRequired": "Een belastingformulier of regel heeft een naam nodig.",
+    "nameTooLong": "De naam van een belastingformulier of regel is hoogstens {{ max }} tekens.",
+    "referencesChanged": "Nu gebruiken {{ count }} categorieën dit, niet de {{ expected }} die de bevestiging toonde; er is niets verwijderd. Vraag het opnieuw om het huidige aantal te zien."
   },
   "categoryGroups": {
     "notFound": "Categoriegroep {{ id }} niet gevonden",

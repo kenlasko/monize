@@ -10,6 +10,7 @@ import { WarrantiesService } from "../../warranties/warranties.service";
 import { HelpService } from "../../help/help.service";
 import { TagsService } from "../../tags/tags.service";
 import { TagToolPrepService } from "../../tags/tag-tool-prep.service";
+import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
 import { ASSISTANT_CLAIM_KEY } from "../../ai-review/ai-review-work.types";
 import { AiActionBuilderService } from "../actions/ai-action-builder.service";
 import { AccountsService } from "../../accounts/accounts.service";
@@ -97,6 +98,7 @@ describe("ToolExecutorService ai_review_requests", () => {
         { provide: HelpService, useValue: {} },
         { provide: TagsService, useValue: {} },
         { provide: TagToolPrepService, useValue: {} },
+        { provide: TaxFormToolPrepService, useValue: {} },
         ...unused,
       ],
     }).compile();

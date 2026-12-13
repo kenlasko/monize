@@ -111,6 +111,38 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
     });
   });
 
+  describe("a form created with its lines (manage_tax_forms)", () => {
+    it("writes the form and every line in one transaction", async () => {
+      const form = await asUser(() =>
+        forms.create(userId, { name: "Schedule A" }, [
+          { name: "Medical", lineNumber: "1" },
+          { name: "Gifts" },
+        ]),
+      );
+      const rows = await db.query(
+        `SELECT name, line_number AS "lineNumber" FROM tax_form_lines
+          WHERE tax_form_id = $1 ORDER BY name`,
+        [form.id],
+      );
+      expect(rows).toEqual([
+        { name: "Gifts", lineNumber: null },
+        { name: "Medical", lineNumber: "1" },
+      ]);
+    });
+
+    it("rolls the form back when a line is refused by the unique index", async () => {
+      const refused = await asUser(() =>
+        forms.create(userId, { name: "Schedule A" }, [
+          { name: "Medical", lineNumber: "1" },
+          { name: "MEDICAL", lineNumber: "1" },
+        ]),
+      ).catch((e) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(await db.query(`SELECT 1 FROM tax_forms`)).toEqual([]);
+      expect(await db.query(`SELECT 1 FROM tax_form_lines`)).toEqual([]);
+    });
+  });
+
   describe("search", () => {
     it("matches form name, line name and line number, ignoring case, with the matching lines", async () => {
       const t1 = await createForm("T1 General");
@@ -180,6 +212,32 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       expect(
         await db.query(`SELECT 1 FROM tax_form_lines WHERE id = $1`, [line.id]),
       ).toEqual([]);
+    });
+
+    it("refuses a confirmed delete that would clear more categories than the card showed, deleting nothing", async () => {
+      const form = await createForm("Schedule A");
+      const line = await createLine(form.id, "Medical", "1");
+      await createCategory({ name: "Dental", taxFormId: form.id });
+      await createCategory({
+        name: "Drugs",
+        taxFormId: form.id,
+        taxFormLineId: line.id,
+      });
+
+      const refused = await asUser(() =>
+        forms.remove(userId, form.id, true, 1),
+      ).catch((e) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(await db.query(`SELECT 1 FROM tax_forms`)).toHaveLength(1);
+
+      const lineRefused = await asUser(() =>
+        lines.remove(userId, form.id, line.id, false, 0),
+      ).catch((e) => e);
+      expect(lineRefused).toBeInstanceOf(ConflictException);
+
+      await expect(
+        asUser(() => forms.remove(userId, form.id, true, 2)),
+      ).resolves.toEqual({ categoriesCleared: 2 });
     });
 
     it("deletes an unused form and its lines without a flag", async () => {

@@ -51,6 +51,7 @@ import { BondsModule } from "../bonds/bonds.module";
 import { WarrantiesModule } from "../warranties/warranties.module";
 import { HelpModule } from "../help/help.module";
 import { TagsModule } from "../tags/tags.module";
+import { TaxFormsModule } from "../tax-forms/tax-forms.module";
 
 @Module({
   imports: [
@@ -101,6 +102,9 @@ import { TagsModule } from "../tags/tags.module";
     // `list_tags` / `manage_tags`: TagsService and TagToolPrepService, and the
     // executor of an approved tag card.
     TagsModule,
+    // `manage_tax_forms`: TaxFormToolPrepService, and the services an
+    // approved tax form card commits through.
+    TaxFormsModule,
   ],
   providers: [
     AiService,
