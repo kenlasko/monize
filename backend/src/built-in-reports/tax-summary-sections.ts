@@ -68,6 +68,8 @@ export interface TaxSectionsInput<R extends TaxSectionRow> {
   lines: ReadonlyMap<string, TaxFormLine>;
   /** Each category's tax form lines, in order; a category with none is absent. */
   taxLines: ReadonlyMap<string, readonly CategoryTaxLineRef[]>;
+  /** Tag names by id, to name the tags a category's link requires; absent names none. */
+  tagNames?: ReadonlyMap<string, string>;
   reportingCurrency: string;
   places: number;
   /**
@@ -229,8 +231,14 @@ interface Placement {
   requiredTagIds: string[];
 }
 
-function placementsOf<R extends TaxSectionRow>(
-  input: TaxSectionsInput<R>,
+/** What placing a category reads: its links, and the forms and lines they name. */
+export type TaxPlacementReference = Pick<
+  TaxSectionsInput<TaxSectionRow>,
+  "taxLines" | "forms" | "lines"
+>;
+
+function placementsOf(
+  input: TaxPlacementReference,
   category: Category,
 ): Placement[] {
   const byKey = new Map<string, Placement>();
@@ -310,6 +318,22 @@ interface CategoryRows {
 }
 
 const NO_TAGS: ReadonlySet<string> = new Set();
+
+/**
+ * Whether any placement of `category` counts a row carrying `rowTagIds`
+ * (issue #3021). A row none admits is in no figure, so the summary drops it
+ * before converting anything: a row that never counts must not withhold its
+ * category's currency group for want of a rate (INV-FX-001).
+ */
+export function taxRowAdmitted(
+  reference: TaxPlacementReference,
+  category: Category,
+  rowTagIds: ReadonlySet<string>,
+): boolean {
+  return placementsOf(reference, category).some((placement) =>
+    taxLineCountsRow(placement, rowTagIds),
+  );
+}
 
 /**
  * Each tax-included category's accumulators, from its rows, and how many rows
@@ -469,7 +493,11 @@ function sectionTree(
         };
         formNode.lines.set(placement.lineKey, lineNode);
       }
-      const node = nodeOf(entry, lineRows, [...placement.requiredTagIds].sort());
+      const node = nodeOf(
+        entry,
+        lineRows,
+        [...placement.requiredTagIds].sort(),
+      );
       lineNode.categories.push(node);
       for (const id of node.transactions) lineNode.transactions.add(id);
       for (const id of node.attached) lineNode.attached.add(id);
@@ -483,6 +511,7 @@ function categoryOut(
   node: CategoryNode,
   categories: ReadonlyMap<string, Category>,
   places: number,
+  tagNames?: ReadonlyMap<string, string>,
 ): TaxSummaryCategory {
   return {
     categoryId: node.category.id,
@@ -493,6 +522,10 @@ function categoryOut(
     withAttachmentCount: node.attached.size,
     missingCurrencies: missingCurrenciesOf(node.total, node.claim),
     requiredTagIds: node.requiredTagIds,
+    requiredTagNames: node.requiredTagIds
+      .map((id) => tagNames?.get(id))
+      .filter((name): name is string => name !== undefined)
+      .sort((a, b) => a.localeCompare(b)),
   };
 }
 
@@ -500,6 +533,7 @@ function lineOut(
   node: LineNode,
   categories: ReadonlyMap<string, Category>,
   places: number,
+  tagNames?: ReadonlyMap<string, string>,
 ): TaxSummaryLine {
   return {
     lineId: node.line?.id ?? null,
@@ -509,7 +543,7 @@ function lineOut(
     transactionCount: node.transactions.size,
     withAttachmentCount: node.attached.size,
     categories: node.categories
-      .map((category) => categoryOut(category, categories, places))
+      .map((category) => categoryOut(category, categories, places, tagNames))
       .sort((a, b) => compareNumericText(a.name, b.name)),
   };
 }
@@ -518,6 +552,7 @@ function formOut(
   node: FormNode,
   categories: ReadonlyMap<string, Category>,
   places: number,
+  tagNames?: ReadonlyMap<string, string>,
 ): TaxSummaryForm {
   return {
     formId: node.form?.id ?? null,
@@ -525,7 +560,7 @@ function formOut(
     copy: node.copy,
     ...figuresOut(node, places),
     lines: [...node.lines.values()]
-      .map((line) => lineOut(line, categories, places))
+      .map((line) => lineOut(line, categories, places, tagNames))
       .sort(
         (a, b) =>
           // The form's categories that name no line come last.
@@ -563,7 +598,7 @@ export function buildTaxSections<R extends TaxSectionRow>(
       treatment,
       ...figuresOut(node, places),
       forms: [...node.forms.values()]
-        .map((form) => formOut(form, categories, places))
+        .map((form) => formOut(form, categories, places, input.tagNames))
         .sort(
           (a, b) =>
             compareNullsLast(a.formName, b.formName) ||

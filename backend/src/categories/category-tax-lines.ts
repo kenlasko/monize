@@ -198,7 +198,10 @@ async function ownedTagIds(
   return new Set(
     returnedRows<{ id: string }>(
       await m.query(
-        `SELECT id FROM tags WHERE user_id = $1 AND id = ANY($2::uuid[])`,
+        // Held until the write commits, so a tag deleted meanwhile waits
+        // rather than failing the link's foreign key after this check.
+        `SELECT id FROM tags WHERE user_id = $1 AND id = ANY($2::uuid[])
+            FOR KEY SHARE`,
         [userId, [...tagIds]],
       ),
     ).map((row) => row.id),

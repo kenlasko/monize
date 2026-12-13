@@ -3,8 +3,8 @@ import { withScopedDb } from "../common/db/scoped-db";
 import type { FxConversion } from "../common/fx-conversion";
 import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
 import type { Category } from "../categories/entities/category.entity";
-import type { CategoryTaxLineRef } from "../categories/category-tax-line.types";
 import { loadCategoryTaxLines } from "../categories/category-tax-lines";
+import { Tag } from "../tags/entities/tag.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import {
@@ -14,7 +14,9 @@ import {
   wholeGroups,
 } from "./report-currency.service";
 import {
+  type TaxPlacementReference,
   buildTaxSections,
+  taxRowAdmitted,
   untrackedCategoryCount,
 } from "./tax-summary-sections";
 import type { TaxSummaryResponse } from "./dto/tax-summary.dto";
@@ -69,6 +71,29 @@ export async function summarizeTaxRows(
   // can say so rather than lose it silently (CT-7, INV-TAXSUM-001).
   const taxRows = included.filter((row) => row.transfer_uncounted !== true);
   const uncountedTransferCount = included.length - taxRows.length;
+  const reference = await loadTaxReference(
+    dataSource,
+    userId,
+    taxRows.length > 0,
+  );
+  // A row no tax form line of its category counts, because every line it is
+  // on requires a tag the row does not carry (issue #3021), is in no figure:
+  // it is dropped before anything is converted, so it cannot withhold its
+  // category's currency group for want of a rate, and only counted, by its
+  // register transaction, so the report can say so.
+  const admitted: RawTaxRow[] = [];
+  const untagged = new Set<string>();
+  for (const [index, row] of taxRows.entries()) {
+    const category = categories.get(row.category_id ?? "");
+    if (
+      category &&
+      !taxRowAdmitted(reference, category, new Set(row.tag_ids ?? []))
+    ) {
+      untagged.add(row.transaction_id ?? `posting:${index}`);
+    } else {
+      admitted.push(row);
+    }
+  }
   // A category nets its ordinary rows with its outgoing transfer legs, so its
   // whole (category, currency) group is left out when any of them has no rate
   // on its date (INV-FX-001): a debit kept beside a dropped refund would
@@ -77,15 +102,14 @@ export async function summarizeTaxRows(
     `${row.category_id ?? ""}|${row.currency_code}`;
   const rowAmount = (row: RawTaxRow) => toMoneyNumber(row.amount, MONEY_SCALE);
   const convert = wholeGroups(
-    taxRows,
-    await buildConverter(taxRows),
+    admitted,
+    await buildConverter(admitted),
     groupKey,
     (row) => [rowAmount(row)],
   );
-  const { sections, totals, untaggedRowCount } = await loadTaxSections(
-    dataSource,
-    userId,
-    taxRows,
+  const { sections, totals } = buildSections(
+    admitted,
+    reference,
     categories,
     reportingCurrency,
     places,
@@ -95,7 +119,7 @@ export async function summarizeTaxRows(
   // currency and counted once. A category the report does not show (not
   // tax-included) withholds nothing.
   const gaps = new ConversionGaps();
-  for (const row of taxRows) {
+  for (const row of admitted) {
     if (convert(rowAmount(row), row) === null) {
       gaps.record(row.currency_code, groupKey(row));
     }
@@ -110,37 +134,59 @@ export async function summarizeTaxRows(
       categories,
     ),
     uncountedTransferCount,
-    untaggedRowCount,
+    untaggedRowCount: untagged.size,
     missingCurrencies: gaps.missingCurrencies,
     excludedCount: gaps.excludedCount,
   };
 }
 
+/** The user's forms, lines, category tax lines and tag names the sections read. */
+export interface TaxReference extends TaxPlacementReference {
+  tagNames: ReadonlyMap<string, string>;
+}
+
 /**
- * The section 8.3 sections from the tax-included rows, with the user's forms
- * and lines to name them; no form is read when nothing tax-included moved.
+ * The reference data the sections are built over; nothing is read when no
+ * tax-included row moved (`needed` false).
  */
-export async function loadTaxSections(
+export async function loadTaxReference(
   dataSource: DataSource,
   userId: string,
+  needed: boolean,
+): Promise<TaxReference> {
+  if (!needed) {
+    return {
+      forms: new Map(),
+      lines: new Map(),
+      taxLines: new Map(),
+      tagNames: new Map(),
+    };
+  }
+  return withScopedDb(dataSource, async (m) => {
+    const forms = await m.getRepository(TaxForm).find({ where: { userId } });
+    const lines = await m
+      .getRepository(TaxFormLine)
+      .find({ where: { userId } });
+    const taxLines = await loadCategoryTaxLines(m, userId);
+    const tags = await m.getRepository(Tag).find({ where: { userId } });
+    return {
+      forms: new Map(forms.map((form) => [form.id, form])),
+      lines: new Map(lines.map((line) => [line.id, line])),
+      taxLines,
+      tagNames: new Map(tags.map((tag) => [tag.id, tag.name])),
+    };
+  });
+}
+
+/** The section 8.3 sections from the admitted tax-included rows. */
+export function buildSections(
   rows: readonly RawTaxRow[],
+  reference: TaxReference,
   categories: ReadonlyMap<string, Category>,
   reportingCurrency: string,
   places: number,
   convert: (row: RawTaxRow, amount: number) => FxConversion | null,
 ) {
-  const { forms, lines, taxLines } =
-    rows.length === 0
-      ? {
-          forms: [] as TaxForm[],
-          lines: [] as TaxFormLine[],
-          taxLines: new Map<string, CategoryTaxLineRef[]>(),
-        }
-      : await withScopedDb(dataSource, async (m) => ({
-          forms: await m.getRepository(TaxForm).find({ where: { userId } }),
-          lines: await m.getRepository(TaxFormLine).find({ where: { userId } }),
-          taxLines: await loadCategoryTaxLines(m, userId),
-        }));
   return buildTaxSections({
     rows: rows.map((raw) => ({
       raw,
@@ -152,9 +198,7 @@ export async function loadTaxSections(
       tagIds: new Set(raw.tag_ids ?? []),
     })),
     categories,
-    forms: new Map(forms.map((form) => [form.id, form])),
-    lines: new Map(lines.map((line) => [line.id, line])),
-    taxLines,
+    ...reference,
     reportingCurrency,
     places,
     convert: (row, amount) => convert(row.raw, amount),

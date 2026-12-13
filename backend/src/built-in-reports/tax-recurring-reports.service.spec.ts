@@ -10,6 +10,7 @@ import { Transaction } from "../transactions/entities/transaction.entity";
 import { Category } from "../categories/entities/category.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
+import { Tag } from "../tags/entities/tag.entity";
 import {
   investmentExclusionSql,
   reportableTransactionAmountSql,
@@ -100,6 +101,7 @@ describe("TaxRecurringReportsService", () => {
         [Category, categoriesRepository as never],
         [TaxForm, { find: jest.fn().mockResolvedValue([]) }],
         [TaxFormLine, { find: jest.fn().mockResolvedValue([]) }],
+        [Tag, { find: jest.fn().mockResolvedValue([]) }],
         [CategoryTaxLine, { find: jest.fn().mockResolvedValue([]) }],
       ]));
 

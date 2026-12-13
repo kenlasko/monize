@@ -64,6 +64,8 @@ export class TaxSummaryCategory {
    * filters on them. Empty when the line counts every row.
    */
   requiredTagIds: string[];
+  /** The names of those tags, A-Z; a tag deleted since is left out. */
+  requiredTagNames: string[];
 }
 
 export class TaxSummaryLine {

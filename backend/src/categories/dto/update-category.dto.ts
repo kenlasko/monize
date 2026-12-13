@@ -1,6 +1,14 @@
 import { ApiPropertyOptional, PartialType } from "@nestjs/swagger";
-import { IsBoolean, IsOptional } from "class-validator";
-import { CreateCategoryDto } from "./create-category.dto";
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsOptional,
+  ValidateNested,
+} from "class-validator";
+import { Type } from "class-transformer";
+import { CategoryTaxLineDto, CreateCategoryDto } from "./create-category.dto";
+import { MAX_CATEGORY_TAX_LINES } from "../category-tax-line.types";
 
 export class UpdateCategoryDto extends PartialType(CreateCategoryDto) {
   @ApiPropertyOptional({
@@ -10,4 +18,16 @@ export class UpdateCategoryDto extends PartialType(CreateCategoryDto) {
   @IsOptional()
   @IsBoolean()
   applyTaxToDescendants?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "The tax form lines the client read, tags included (issue #3021): the update is refused with 409, writing nothing, when the stored lines differ. Sent by a screen that edits one line's tags and resends the rest.",
+    type: [CategoryTaxLineDto],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_CATEGORY_TAX_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => CategoryTaxLineDto)
+  expectedTaxLines?: CategoryTaxLineDto[];
 }

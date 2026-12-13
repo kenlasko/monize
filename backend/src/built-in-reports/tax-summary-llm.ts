@@ -42,6 +42,12 @@ export interface LlmTaxCategory extends LlmTaxFigures {
   transactionCount: number;
   withAttachmentCount: number;
   missingCurrencies?: string[];
+  /**
+   * The tags this line requires of the category (issue #3021): its figures
+   * here count only transactions carrying one of them, so the same category
+   * may read differently on another line. Absent when none is required.
+   */
+  requiredTags?: string[];
 }
 
 export interface LlmTaxLine extends LlmTaxFigures {
@@ -182,6 +188,9 @@ export function toLlmTaxSummary(
             withAttachmentCount: category.withAttachmentCount,
             ...(category.missingCurrencies.length > 0
               ? { missingCurrencies: category.missingCurrencies }
+              : {}),
+            ...(category.requiredTagNames.length > 0
+              ? { requiredTags: category.requiredTagNames }
               : {}),
           }));
         const lineOmitted = line.categories.length - categories.length;

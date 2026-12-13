@@ -7,6 +7,7 @@ import { Category } from "../categories/entities/category.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { CategoryTaxLine } from "../categories/entities/category-tax-line.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
+import { Tag } from "../tags/entities/tag.entity";
 import type { TaxTreatment } from "../categories/category-tax.types";
 import {
   createScopedDbMocks,
@@ -141,6 +142,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       [TaxForm, formsRepository as never],
       [TaxFormLine, linesRepository as never],
       [CategoryTaxLine, taxLinesRepository as never],
+      [Tag, { find: jest.fn().mockResolvedValue([]) } as never],
     ]);
     manager = mocks.manager;
     manager.findOne.mockResolvedValue(null);
@@ -566,10 +568,9 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
 
     it("names the tags each category's link to a line requires, for its drill", async () => {
       const result = await service.getTaxSummary(userId, 2025);
-      const tagsByLine = sectionOf(result, "CREDIT")!.forms[0].lines.map((l) => [
-        l.lineName,
-        l.categories.map((c) => c.requiredTagIds),
-      ]);
+      const tagsByLine = sectionOf(result, "CREDIT")!.forms[0].lines.map(
+        (l) => [l.lineName, l.categories.map((c) => c.requiredTagIds)],
+      );
       expect(tagsByLine).toEqual([
         ["Medical expenses", [["tag-dependant", "tag-family"]]],
         ["Medical (all)", [[]]],
@@ -589,6 +590,27 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({ total: 300 });
       expect(result.totals.deductible).toEqual({ headline: 300, known: 300 });
       expect(result.untaggedRowCount).toBe(1);
+    });
+
+    it("lets no left-out row withhold its category's currency group for want of a rate", async () => {
+      currencyService.convertRow.mockImplementation(
+        (amount: number, raw: RawRateBasis & { transaction_id?: string }) =>
+          raw.transaction_id === "tx-untagged" ? null : amount,
+      );
+      const result = await service.getTaxSummary(userId, 2025);
+      expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({ total: 300 });
+      expect(result.missingCurrencies).toEqual([]);
+      expect(result.excludedCount).toBe(0);
+    });
+
+    it("counts the transactions left out, a split's lines once", async () => {
+      manager.query.mockResolvedValue([
+        row("daycare", "-50.00", "tx-split", { tag_ids: [] }),
+        row("daycare", "-20.00", "tx-split", { tag_ids: [] }),
+        row("daycare", "-5.00", "tx-other", { tag_ids: [] }),
+      ]);
+      const result = await service.getTaxSummary(userId, 2025);
+      expect(result.untaggedRowCount).toBe(2);
     });
 
     it("drops a category from its section when none of its rows carries a required tag", async () => {

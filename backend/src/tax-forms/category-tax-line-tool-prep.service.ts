@@ -286,11 +286,15 @@ export class CategoryTaxLineToolPrepService {
           (other, i) => i !== index && taxLineKey(other) === taxLineKey(edited),
         )
       ) {
+        // Named by the copy it would take, the one already in use.
+        const taken =
+          (label ? `${form.name} ${label}` : form.name) +
+          (nextCopy ? ` (copy ${nextCopy})` : "");
         throw new BadRequestException(
           tr(
             "errors.categories.taxLineAlreadyOn",
-            `${found.name} is already on ${what}.`,
-            { category: found.name, line: what },
+            `${found.name} is already on ${taken}.`,
+            { category: found.name, line: taken },
           ),
         );
       }

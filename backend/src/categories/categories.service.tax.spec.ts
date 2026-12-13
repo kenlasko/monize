@@ -573,6 +573,19 @@ describe("CategoriesService: tax fields", () => {
         expect(record).toHaveBeenCalled();
       });
 
+      it("takes the expected lines from the request too, as the Tax forms & lines screen sends them", async () => {
+        stored({ taxLines: [link(FORM, LINE, null, ["tag-1"])] });
+        await expect(
+          service.update(USER, "cat-1", {
+            taxLines: [
+              { taxFormId: FORM, taxFormLineId: LINE, requiredTagIds: [] },
+            ],
+            expectedTaxLines: [{ taxFormId: FORM, taxFormLineId: LINE }],
+          }),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(sqlCalls("DELETE FROM category_tax_lines")).toHaveLength(0);
+      });
+
       it("refuses, writing nothing, when the stored lines changed since the card", async () => {
         stored({ taxLines: [link(FORM, LINE, null, ["tag-1"])] });
         await expect(

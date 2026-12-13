@@ -208,4 +208,10 @@ export interface CategoryGroupInput {
   description?: string | null;
 }
 
-export interface UpdateCategoryData extends Partial<CreateCategoryData> {}
+export interface UpdateCategoryData extends Partial<CreateCategoryData> {
+  /**
+   * The tax form lines the client read, tags included (issue #3021): the
+   * server refuses the update with 409, writing nothing, when they changed.
+   */
+  expectedTaxLines?: CategoryTaxLine[];
+}

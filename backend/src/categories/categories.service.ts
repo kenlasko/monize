@@ -95,6 +95,7 @@ import {
 import {
   type CategoryTaxLineRef,
   copyTaxLines,
+  normalizeTaxLines,
   sameTaxLines,
 } from "./category-tax-line.types";
 import {
@@ -916,8 +917,13 @@ export class CategoriesService {
         await lockAbbreviationNamespace(m, userId);
       }
       if (mayRetype) await lockCategoryOwnerExclusive(m, userId);
-      if (options.expectedTaxLines) {
-        await assertTaxLinesUnchanged(m, userId, id, options.expectedTaxLines);
+      const expected =
+        options.expectedTaxLines ??
+        (updateCategoryDto.expectedTaxLines
+          ? normalizeTaxLines(updateCategoryDto.expectedTaxLines)
+          : undefined);
+      if (expected) {
+        await assertTaxLinesUnchanged(m, userId, id, expected);
       }
       return this.updateUnderLock(userId, id, updateCategoryDto, m);
     });

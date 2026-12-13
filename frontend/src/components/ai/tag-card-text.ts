@@ -14,7 +14,10 @@ export function tagRemovedFromText(
 ): string {
   const carried = t('confirmAction.tagCarriedCount', { count: row.tagCarriedCount ?? 0 });
   return row.tagTaxLineCount
-    ? `${carried} · ${t('confirmAction.tagTaxLineCount', { count: row.tagTaxLineCount })}`
+    ? t('confirmAction.tagRemovedFromWithTaxLines', {
+        carried,
+        taxLines: t('confirmAction.tagTaxLineCount', { count: row.tagTaxLineCount }),
+      })
     : carried;
 }
 

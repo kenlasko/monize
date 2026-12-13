@@ -39,7 +39,8 @@ const sameLink = (a: CategoryTaxLine, b: CategoryTaxLine) =>
  * or split line carrying one of its tags, and every transaction when none is
  * set. A change saves at once through the category update, sending only this
  * link's tags: the category's other links are sent without theirs, which the
- * server keeps as stored.
+ * server keeps as stored, and the links as read go with it as the expected
+ * list, so a change made elsewhere in between is refused rather than undone.
  */
 export function TaxLineCategoryTags({ links, tagOptions, onSaved }: TaxLineCategoryTagsProps) {
   const t = useTranslations('taxes.forms');
@@ -62,6 +63,8 @@ export function TaxLineCategoryTags({ links, tagOptions, onSaved }: TaxLineCateg
         return;
       }
       const saved = await categoriesApi.update(entry.category.id, {
+        // Refused (409), nothing written, if the links changed after this read.
+        expectedTaxLines: stored,
         taxLines: stored.map((link) =>
           sameLink(link, entry.link)
             ? { ...link, requiredTagIds: tagIds }
