@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "Sekcja podatkowa",
-            "body": "Zaznacz **Uwzględnij w raportach podatkowych**, a następnie wybierz **Traktowanie podatkowe**: dochód opodatkowany lub nieopodatkowany, odliczenie, ulga, zapłacony podatek albo informacyjnie. Kategoria z odliczeniem lub ulgą może uwzględnić tylko część kwoty dzięki polu **Procent**. Wybierz **Formularz podatkowy** i **Pozycja formularza** (oba możesz utworzyć od razu tutaj), a pole **Kopia formularza** pozwala rozdzielić osobne egzemplarze, np. jeden na każdą wynajmowaną nieruchomość. W kategorii nadrzędnej opcja **Zastosuj do podkategorii** kopiuje te ustawienia w dół."
+            "body": "Zaznacz **Uwzględnij w raportach podatkowych**, a następnie wybierz **Traktowanie podatkowe**: dochód opodatkowany lub nieopodatkowany, odliczenie, ulga, zapłacony podatek albo informacyjnie. Kategoria z odliczeniem lub ulgą może uwzględnić tylko część kwoty dzięki polu **Procent**. Kliknij **Dodaj pozycję formularza podatkowego** dla każdej pozycji formularza, na której kategoria jest wykazywana, a następnie wybierz w tym wierszu **Formularz podatkowy** i **Pozycja formularza** (oba możesz utworzyć tutaj); użyj **Kopia formularza**, aby rozdzielić osobne egzemplarze, na przykład jeden na każdą nieruchomość na wynajem. jeden na każdą wynajmowaną nieruchomość. W kategorii nadrzędnej opcja **Zastosuj do podkategorii** kopiuje te ustawienia w dół."
           },
           "closeCategory": {
             "title": "Zapisz lub anuluj",

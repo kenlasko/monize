@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "Xóa biểu mẫu \"{name}\"?",
       "message": "Thao tác này cũng xóa các dòng của nó.",
-      "inUseMessage": "{count, plural, other {# danh mục dùng}} biểu mẫu hoặc các dòng của biểu mẫu này. Xóa sẽ gỡ biểu mẫu và dòng khỏi {count, plural, other {các danh mục đó}}; mọi thứ khác vẫn được giữ.",
+      "inUseMessage": "{count, plural, other {# danh mục dùng}} biểu mẫu hoặc các dòng của biểu mẫu này. Xóa biểu mẫu sẽ gỡ biểu mẫu và các dòng của nó khỏi {count, plural, other {các danh mục đó}}; các biểu mẫu, dòng khác và mọi thiết lập còn lại vẫn giữ nguyên.",
       "confirm": "Xóa biểu mẫu"
     },
     "deleteLine": {
       "title": "Xóa dòng \"{name}\"?",
       "message": "Dòng sẽ bị xóa khỏi biểu mẫu.",
-      "inUseMessage": "{count, plural, other {# danh mục dùng}} dòng này. Xóa sẽ gỡ dòng khỏi {count, plural, other {các danh mục đó}}; mọi thứ khác vẫn được giữ.",
+      "inUseMessage": "{count, plural, other {# danh mục dùng}} dòng này. Xóa dòng sẽ gỡ dòng này khỏi {count, plural, other {các danh mục đó}}; danh mục chỉ có mặt trên biểu mẫu này qua dòng này sẽ không còn trên biểu mẫu. Các biểu mẫu, dòng khác và mọi thiết lập còn lại vẫn giữ nguyên.",
       "confirm": "Xóa dòng"
     },
     "suggest": {

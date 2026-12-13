@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "[XX-Delete form \"{name}\"?-XX]",
       "message": "[XX-This also deletes its lines.-XX]",
-      "inUseMessage": "[XX-{count, plural, one {# category uses} other {# categories use}} this form or its lines. Deleting it clears the form and line from {count, plural, one {that category} other {those categories}}; they keep everything else.-XX]",
+      "inUseMessage": "[XX-{count, plural, one {# category uses} other {# categories use}} this form or its lines. Deleting it removes the form and its lines from {count, plural, one {that category} other {those categories}}; they keep their other forms and lines and everything else.-XX]",
       "confirm": "[XX-Delete form-XX]"
     },
     "deleteLine": {
       "title": "[XX-Delete line \"{name}\"?-XX]",
       "message": "[XX-The line will be removed from the form.-XX]",
-      "inUseMessage": "[XX-{count, plural, one {# category uses} other {# categories use}} this line. Deleting it clears the line from {count, plural, one {that category} other {those categories}}; they keep everything else.-XX]",
+      "inUseMessage": "[XX-{count, plural, one {# category uses} other {# categories use}} this line. Deleting it removes the line from {count, plural, one {that category} other {those categories}}; a category whose only place on this form was this line is no longer on the form. They keep their other forms and lines and everything else.-XX]",
       "confirm": "[XX-Delete line-XX]"
     },
     "suggest": {

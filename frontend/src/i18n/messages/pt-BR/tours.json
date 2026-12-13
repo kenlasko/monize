@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "A seção fiscal",
-            "body": "Marque **Incluir nos relatórios fiscais** e escolha o **Tratamento fiscal**: renda tributável ou não tributável, dedutível, crédito, imposto pago ou informativo. Uma categoria dedutível ou de crédito pode aproveitar só parte do valor por meio de **Porcentagem**. Escolha o **Formulário fiscal** e a **Linha do formulário** (você pode criar qualquer um deles aqui mesmo) e use **Cópia do formulário** para manter cópias separadas, como uma por imóvel alugado. Em uma categoria principal, **Aplicar a subcategorias** copia essas configurações para baixo."
+            "body": "Marque **Incluir nos relatórios fiscais** e escolha o **Tratamento fiscal**: renda tributável ou não tributável, dedutível, crédito, imposto pago ou informativo. Uma categoria dedutível ou de crédito pode aproveitar só parte do valor por meio de **Porcentagem**. Clique em **Adicionar uma linha de formulário fiscal** para cada linha de formulário em que a categoria é declarada e escolha nessa linha o **Formulário fiscal** e a **Linha do formulário** (você pode criar qualquer um deles aqui mesmo); use **Cópia do formulário** para separar cópias distintas, por exemplo uma por imóvel alugado. Em uma categoria principal, **Aplicar a subcategorias** copia essas configurações para baixo."
           },
           "closeCategory": {
             "title": "Salvar ou cancelar",

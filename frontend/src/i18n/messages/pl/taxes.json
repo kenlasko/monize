@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "Usunąć formularz \"{name}\"?",
       "message": "Usunie to również jego pozycje.",
-      "inUseMessage": "{count, plural, one {# kategoria używa} few {# kategorie używają} many {# kategorii używa} other {# kategorii używa}} tego formularza lub jego pozycji. Usunięcie go wyczyści formularz i pozycję w {count, plural, one {tej kategorii} few {tych kategoriach} many {tych kategoriach} other {tych kategoriach}}; pozostałe ustawienia zostaną zachowane.",
+      "inUseMessage": "{count, plural, one {# kategoria używa} few {# kategorie używają} many {# kategorii używa} other {# kategorii używa}} tego formularza lub jego pozycji. Usunięcie go usunie formularz i jego pozycje z {count, plural, one {tej kategorii} few {tych kategorii} many {tych kategorii} other {tych kategorii}}; pozostałe formularze, pozycje i ustawienia zostaną zachowane.",
       "confirm": "Usuń formularz"
     },
     "deleteLine": {
       "title": "Usunąć pozycję \"{name}\"?",
       "message": "Pozycja zostanie usunięta z formularza.",
-      "inUseMessage": "{count, plural, one {# kategoria używa} few {# kategorie używają} many {# kategorii używa} other {# kategorii używa}} tej pozycji. Usunięcie jej wyczyści pozycję w {count, plural, one {tej kategorii} few {tych kategoriach} many {tych kategoriach} other {tych kategoriach}}; pozostałe ustawienia zostaną zachowane.",
+      "inUseMessage": "{count, plural, one {# kategoria używa} few {# kategorie używają} many {# kategorii używa} other {# kategorii używa}} tej pozycji. Usunięcie jej usunie pozycję z {count, plural, one {tej kategorii} few {tych kategorii} many {tych kategorii} other {tych kategorii}}; kategoria, która była na tym formularzu tylko przez tę pozycję, przestanie na nim być. Pozostałe formularze, pozycje i ustawienia zostaną zachowane.",
       "confirm": "Usuń pozycję"
     },
     "suggest": {

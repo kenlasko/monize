@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "删除税表“{name}”？",
       "message": "这也会删除其所有行次。",
-      "inUseMessage": "{count, plural, other {# 个分类使用}}此税表或其行次。删除后会清除{count, plural, other {这些分类}}的税表和行次；其他内容保持不变。",
+      "inUseMessage": "{count, plural, other {# 个分类使用}}此税表或其行次。删除后，这些分类将不再列入此税表及其行次；它们的其他税表、行次和其余设置保持不变。",
       "confirm": "删除税表"
     },
     "deleteLine": {
       "title": "删除行次“{name}”？",
       "message": "该行次将从税表中移除。",
-      "inUseMessage": "{count, plural, other {# 个分类使用}}此行次。删除后会清除{count, plural, other {这些分类}}的该行次；其他内容保持不变。",
+      "inUseMessage": "{count, plural, other {# 个分类使用}}此行次。删除后，这些分类将不再列入此行次；仅通过此行次列入此税表的分类也将不再列入此税表。它们的其他税表、行次和其余设置保持不变。",
       "confirm": "删除行次"
     },
     "suggest": {

@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "Het belastinggedeelte",
-            "body": "Vink **Opnemen in belastingrapporten** aan en kies dan de **Fiscale behandeling**: belastbaar of onbelast inkomen, aftrekbaar, heffingskorting, betaalde belasting of informatief. Een aftrekbare categorie of kortingscategorie kan via **Percentage** maar een deel van het bedrag claimen. Kies het **Belastingformulier** en de **Formulierregel** (die kun je allebei hier meteen aanmaken), en gebruik **Formulierkopie** om aparte exemplaren gescheiden te houden, bijvoorbeeld één per verhuurpand. Bij een bovenliggende categorie kopieert **Toepassen op subcategorieën** deze instellingen naar beneden."
+            "body": "Vink **Opnemen in belastingrapporten** aan en kies dan de **Fiscale behandeling**: belastbaar of onbelast inkomen, aftrekbaar, heffingskorting, betaalde belasting of informatief. Een aftrekbare categorie of kortingscategorie kan via **Percentage** maar een deel van het bedrag claimen. Klik op **Belastingformulierregel toevoegen** voor elke formulierregel waarop de categorie wordt aangegeven en kies in die rij het **Belastingformulier** en de **Formulierregel** (beide kunt u hier meteen aanmaken); gebruik **Formulierkopie** om aparte exemplaren uit elkaar te houden, bijvoorbeeld één per huurpand. Bij een bovenliggende categorie kopieert **Toepassen op subcategorieën** deze instellingen naar beneden."
           },
           "closeCategory": {
             "title": "Opslaan of annuleren",

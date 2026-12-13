@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "[XX-The Tax section-XX]",
-            "body": "[XX-Tick **Include on tax reports**, then pick the **Tax treatment**: taxable or non-taxable income, deductible, credit, tax paid or informational. A deductible or credit category can claim only part of its amount through **Percentage**. Choose the **Tax form** and **Form line** (you can create either right here), and use **Form copy** to keep separate copies apart, such as one per rental property. On a parent category, **Apply to subcategories** copies these settings down.-XX]"
+            "body": "[XX-Tick **Include on tax reports**, then pick the **Tax treatment**: taxable or non-taxable income, deductible, credit, tax paid or informational. A deductible or credit category can claim only part of its amount through **Percentage**. Click **Add a tax form line** for each form line the category is reported on, then choose the **Tax form** and **Form line** in that row (you can create either right here), and use **Form copy** to keep separate copies apart, such as one per rental property. On a parent category, **Apply to subcategories** copies these settings down.-XX]"
           },
           "closeCategory": {
             "title": "[XX-Save or cancel-XX]",

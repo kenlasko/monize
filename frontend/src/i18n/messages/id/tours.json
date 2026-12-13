@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "Bagian Pajak",
-            "body": "Centang **Sertakan di laporan pajak**, lalu pilih **Perlakuan pajak**: penghasilan kena pajak atau tidak kena pajak, dapat dikurangkan, kredit, pajak yang dibayar, atau informasi. Kategori yang dapat dikurangkan atau kredit bisa mengklaim sebagian jumlahnya saja melalui **Persentase**. Pilih **Formulir pajak** dan **Baris formulir** (keduanya bisa dibuat langsung di sini), dan gunakan **Salinan formulir** untuk memisahkan salinan yang berbeda, misalnya satu per properti sewaan. Pada kategori induk, **Terapkan ke subkategori** menyalin pengaturan ini ke bawah."
+            "body": "Centang **Sertakan di laporan pajak**, lalu pilih **Perlakuan pajak**: penghasilan kena pajak atau tidak kena pajak, dapat dikurangkan, kredit, pajak yang dibayar, atau informasi. Kategori yang dapat dikurangkan atau kredit bisa mengklaim sebagian jumlahnya saja melalui **Persentase**. Klik **Tambahkan baris formulir pajak** untuk setiap baris formulir tempat kategori dilaporkan, lalu pilih **Formulir pajak** dan **Baris formulir** di baris itu (keduanya dapat dibuat di sini), dan gunakan **Salinan formulir** untuk memisahkan salinan yang berbeda, misalnya satu per properti sewaan. Pada kategori induk, **Terapkan ke subkategori** menyalin pengaturan ini ke bawah."
           },
           "closeCategory": {
             "title": "Simpan atau batal",

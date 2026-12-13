@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "Hapus formulir \"{name}\"?",
       "message": "Baris-barisnya juga akan dihapus.",
-      "inUseMessage": "{count, plural, other {# kategori memakai}} formulir ini atau barisnya. Menghapusnya akan mengosongkan formulir dan baris dari {count, plural, other {kategori tersebut}}; pengaturan lainnya tetap.",
+      "inUseMessage": "{count, plural, other {# kategori memakai}} formulir ini atau barisnya. Menghapusnya akan melepas formulir dan baris-barisnya dari {count, plural, other {kategori tersebut}}; formulir dan baris lainnya serta pengaturan lain tetap ada.",
       "confirm": "Hapus formulir"
     },
     "deleteLine": {
       "title": "Hapus baris \"{name}\"?",
       "message": "Baris akan dihapus dari formulir.",
-      "inUseMessage": "{count, plural, other {# kategori memakai}} baris ini. Menghapusnya akan mengosongkan baris dari {count, plural, other {kategori tersebut}}; pengaturan lainnya tetap.",
+      "inUseMessage": "{count, plural, other {# kategori memakai}} baris ini. Menghapusnya akan melepas baris ini dari {count, plural, other {kategori tersebut}}; kategori yang ada di formulir ini hanya lewat baris ini tidak lagi ada di formulir. Formulir dan baris lainnya serta pengaturan lain tetap ada.",
       "confirm": "Hapus baris"
     },
     "suggest": {

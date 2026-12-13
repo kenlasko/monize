@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "Eliminare il modulo \"{name}\"?",
       "message": "Verranno eliminate anche le sue righe.",
-      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorie usano}} questo modulo o le sue righe. Eliminandolo, il modulo e la riga vengono rimossi da {count, plural, one {quella categoria} other {quelle categorie}}; il resto resta invariato.",
+      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorie usano}} questo modulo o le sue righe. Eliminandolo, il modulo e le sue righe vengono tolti {count, plural, one {da quella categoria} other {da quelle categorie}}; restano gli altri moduli e righe e tutto il resto.",
       "confirm": "Elimina modulo"
     },
     "deleteLine": {
       "title": "Eliminare la riga \"{name}\"?",
       "message": "La riga verrà rimossa dal modulo.",
-      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorie usano}} questa riga. Eliminandola, la riga viene rimossa da {count, plural, one {quella categoria} other {quelle categorie}}; il resto resta invariato.",
+      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorie usano}} questa riga. Eliminandola, la riga viene tolta {count, plural, one {da quella categoria} other {da quelle categorie}}; una categoria che era su questo modulo solo tramite questa riga non vi compare più. Restano gli altri moduli e righe e tutto il resto.",
       "confirm": "Elimina riga"
     },
     "suggest": {

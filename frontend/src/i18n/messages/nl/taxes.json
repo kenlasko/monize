@@ -160,13 +160,13 @@
     "deleteForm": {
       "title": "Formulier \"{name}\" verwijderen?",
       "message": "Hiermee worden ook de regels verwijderd.",
-      "inUseMessage": "{count, plural, one {# categorie gebruikt} other {# categorieën gebruiken}} dit formulier of de regels ervan. Bij verwijderen worden het formulier en de regel gewist bij {count, plural, one {die categorie} other {die categorieën}}; alle andere instellingen blijven behouden.",
+      "inUseMessage": "{count, plural, one {# categorie gebruikt} other {# categorieën gebruiken}} dit formulier of de regels ervan. Verwijderen haalt het formulier en zijn regels weg bij {count, plural, one {die categorie} other {die categorieën}}; hun andere formulieren en regels en al het andere blijven behouden.",
       "confirm": "Formulier verwijderen"
     },
     "deleteLine": {
       "title": "Regel \"{name}\" verwijderen?",
       "message": "De regel wordt uit het formulier verwijderd.",
-      "inUseMessage": "{count, plural, one {# categorie gebruikt} other {# categorieën gebruiken}} deze regel. Bij verwijderen wordt de regel gewist bij {count, plural, one {die categorie} other {die categorieën}}; alle andere instellingen blijven behouden.",
+      "inUseMessage": "{count, plural, one {# categorie gebruikt} other {# categorieën gebruiken}} deze regel. Verwijderen haalt de regel weg bij {count, plural, one {die categorie} other {die categorieën}}; een categorie die alleen via deze regel op dit formulier stond, staat er daarna niet meer op. Hun andere formulieren en regels en al het andere blijven behouden.",
       "confirm": "Regel verwijderen"
     },
     "suggest": {

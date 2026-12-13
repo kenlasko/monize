@@ -673,7 +673,7 @@
           },
           "categoryTax": {
             "title": "Vergi bölümü",
-            "body": "**Vergi raporlarına dahil et** seçeneğini işaretleyin, ardından **Vergi işlemi** seçin: vergiye tabi veya vergiden muaf gelir, indirilebilir, kredi, ödenen vergi ya da bilgi amaçlı. İndirilebilir veya kredi kategorisi, **Yüzde** ile tutarının yalnızca bir kısmını talep edebilir. **Vergi formu** ve **Form satırı** seçin (ikisini de burada oluşturabilirsiniz) ve ayrı kopyaları birbirinden ayırmak için **Form kopyası** kullanın; örneğin her kiralık mülk için bir tane. Üst kategoride **Alt kategorilere uygula** bu ayarları alt kategorilere kopyalar."
+            "body": "**Vergi raporlarına dahil et** seçeneğini işaretleyin, ardından **Vergi işlemi** seçin: vergiye tabi veya vergiden muaf gelir, indirilebilir, kredi, ödenen vergi ya da bilgi amaçlı. İndirilebilir veya kredi kategorisi, **Yüzde** ile tutarının yalnızca bir kısmını talep edebilir. Kategorinin bildirildiği her form satırı için **Vergi formu satırı ekle** düğmesine tıklayın, ardından o satırda **Vergi formu** ve **Form satırı** seçin (ikisini de burada oluşturabilirsiniz); ayrı kopyaları birbirinden ayırmak için, örneğin her kiralık mülk için bir tane, **Form kopyası** kullanın. Üst kategoride **Alt kategorilere uygula** bu ayarları alt kategorilere kopyalar."
           },
           "closeCategory": {
             "title": "Kaydedin veya iptal edin",
