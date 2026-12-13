@@ -1,22 +1,31 @@
 ---
-title: "Tag-gated category tax lines (#3021): open design questions"
+title: "Tag-gated category tax lines (#3021): category_tax_line_tags, the Tax Summary and manage_category_tax_lines"
 author: Node
 date: 2026-12-13
 branch: claude/issue-3021
 cost: { minutes: 2, tokens: 91757 }
 touches:
-  - backend/src/transactions/tag-key-filter.util.ts
+  - backend/src/categories/category-tax-lines.ts
+  - backend/src/built-in-reports/tax-summary-query.ts
   - backend/src/built-in-reports/tax-summary-sections.ts
+  - backend/src/built-in-reports/tax-recurring-reports.service.ts
+  - backend/src/tax-forms/category-tax-line-tool-prep.service.ts
+  - backend/src/mcp/tools/category-tax-lines.tool.ts
+  - frontend/src/components/taxes/TaxLineCategoryTags.tsx
 ---
 
 ## Decided
-- Nothing built yet; asked the owner first (issue #3021). Proposed: required tags per `category_tax_lines` link (new `category_tax_line_tags` table), editable from the category form's tax line rows and from Tools > Taxes per line; any-of tag match on the transaction or the split line, as `tagFilterExistsSql` (`backend/src/transactions/tag-key-filter.util.ts`) does for reports.
-- Proposed Tax Summary rule: a row reaching no line of a category whose every link is tag-gated is left out and counted, like `uncountedTransferCount`.
+- Ken approved the recommendations on the issue: required tags per `category_tax_lines` link (`category_tax_line_tags`, composite same-owner FKs, both cascade); any-of match on the transaction's or split line's tags (the report tag filter's rule); set from the category form row and from Tools > Taxes > Tax forms & lines; a tag delete names the count and widens a link left with none; a new `manage_category_tax_lines` tool.
+- The API field is `requiredTagIds` on each `taxLines` item. A link resent WITHOUT it keeps its stored tags (`keepStoredRequiredTags`), so an old client cannot wipe them. An update may carry `expectedTaxLines` (REST) or `options.expectedTaxLines` (AI card), and is refused with 409 before any write (`assertTaxLinesUnchanged`).
+- Tax Summary: rows that no link admits are dropped in `summarizeTaxRows` BEFORE `wholeGroups`, so they cannot withhold a currency group (INV-FX-001). They are counted in `untaggedRowCount`, one per transaction or split line. Investment postings take their settlement row's tags (`postingTagIdsSql`), and a whole transfer takes either leg's.
+- Undo of a tag delete re-requires the tag on the links still there (`beforeData.taxLineIds` -> `restoreTaxLinesRequiringTag`).
 
 ## Tried and ruled out
-- Nothing implemented, so nothing ruled out by testing.
+- A second `CategoryTaxLineTag` repository read in `loadCategoryTaxLines`: every spec that mocks repositories would have needed one. A `requiredTags` OneToMany relation on `CategoryTaxLine` loads the tags in the same `find`.
+- Counting distinct transactions for `untaggedRowCount`: a split with one admitted and one dropped line then read as "not counted". Rows are counted instead, and the copy says "transactions or split lines".
 
 ## Watch out
-- No AI/MCP tool writes category tax settings today: `list_categories` only reads them and `manage_tax_forms` edits forms and lines. "Do it via AI/MCP" means a new write path (and a tools-list budget increase that needs owner review).
-- Tax Summary sections fold a category once per line, form and section (`backend/src/built-in-reports/tax-summary-sections.ts`); per-link filtering has to keep that rule.
-- Tag deletion cascades through join tables, so a link whose last required tag is deleted would quietly widen to every row unless that is handled.
+- `foreignKeysTo` (`src/common/schema-references.test-helpers.ts`) now sees composite `(x_id, user_id) REFERENCES t(id, user_id)` keys. That is why `category_tax_lines.category_id` is now in `CATEGORY_REFERENCES` as `part`.
+- `investment-void-classification.guard` flags any new `FROM investment_transactions`. Put an "includes VOID" comment beside a lookup by id.
+- Specs that run `getTaxSummary` need a `Tag` repository mock, because `loadTaxReference` reads tag names.
+- Locally, `backup-restore*` and the budget alert spec fail outside `TZ=UTC`. CI runs in UTC.
