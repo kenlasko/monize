@@ -163,6 +163,8 @@ describe("tag delete vs scheduled tag_ids (integration)", () => {
       scheduledTransactions: 1,
       scheduledSplits: 0,
       securities: 0,
+      // Category tax form lines that require the tag (issue #3021).
+      categoryTaxLines: 0,
       rules: 0,
       customReports: 0,
     });
