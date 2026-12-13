@@ -25,7 +25,9 @@ export interface TaggedFundsFilter {
    * The value only picks whose tagged transfers the funding view shows, so the
    * report needs one to show anything (spec 11.2): the empty choice reads
    * "Select a value", not "All values", and a key with a single value selects
-   * it. False where an empty value means "no tag filter" (Spending by Category).
+   * it. False where the value also filters the report and an empty value means
+   * "no tag filter" (Spending by Category, Monthly Breakdown: sections 11.4,
+   * 11.5.1).
    */
   valueRequired: boolean;
 }

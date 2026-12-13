@@ -75,3 +75,34 @@ export function tagValuesArrayExpr(
           ) tv_match
         )`;
 }
+
+/**
+ * The tag-value filter's row predicate (`docs/specs/report-tag-key-breakdown.md`
+ * sections 11.4 and 11.5.1): `valueParam` is one of the values `valuesExpr`
+ * (`tagValuesArrayExpr` or `transactionTagValuesArrayExpr`) reads. Two details
+ * matter. The cast: without it PostgreSQL types the parameter from the array on
+ * the right and reads the value as an array literal. The COALESCE: `ANY((SELECT
+ * ...))` is read as ANY over a sub-select's rows, not over the array it returns,
+ * and a row with no `K:*` tag has a NULL array, which then matches nothing.
+ */
+export function tagValueMatchSql(
+  valuesExpr: string,
+  valueParam: string,
+): string {
+  return `${valueParam}::text = ANY(COALESCE(${valuesExpr}, ARRAY[]::text[]))`;
+}
+
+/**
+ * Binds a tag filter's key and value as the next two positional parameters and
+ * returns their placeholders, for `tagValuesArrayExpr` and `tagValueMatchSql`.
+ */
+export function bindTagFilter(
+  params: unknown[],
+  filter: { tagKey: string; tagValue: string },
+): { keyParam: string; valueParam: string } {
+  params.push(filter.tagKey, filter.tagValue);
+  return {
+    keyParam: `$${params.length - 1}`,
+    valueParam: `$${params.length}`,
+  };
+}

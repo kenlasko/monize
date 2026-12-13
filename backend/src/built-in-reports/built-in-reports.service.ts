@@ -19,6 +19,7 @@ import { type LlmTaxSummary, toLlmTaxSummary } from "./tax-summary-llm";
 import { DataQualityReportsService } from "./data-quality-reports.service";
 import { MonthlyComparisonService } from "./monthly-comparison.service";
 import { MonthlyCategoryBreakdownService } from "./monthly-category-breakdown.service";
+import type { MonthlyCategoryBreakdownOptions } from "./monthly-category-breakdown-options";
 import { CashFlowSankeyService } from "./cash-flow-sankey.service";
 import {
   SpendingByCategoryResponse,
@@ -241,7 +242,7 @@ export class BuiltInReportsService {
     userId: string,
     startDate: string | undefined,
     endDate: string,
-    options?: { accountIds?: string[]; period?: "month" | "year" },
+    options?: MonthlyCategoryBreakdownOptions,
   ): Promise<MonthlyCategoryBreakdownResponse> {
     return this.monthlyCategoryBreakdown.getMonthlyCategoryBreakdown(
       userId,
