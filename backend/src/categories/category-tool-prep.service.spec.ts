@@ -591,6 +591,45 @@ describe("CategoryToolPrepService", () => {
     );
   });
 
+  it("skips a batch row editing inside a subtree another row re-types, in either order", async () => {
+    // Setting a mark on "Bills: Cell Phone" and re-typing "Bills" in one
+    // batch: the re-type would clear the mark the first card promised.
+    const markFirst = await service.prepareMany(userId, "update", [
+      { category: "Bills: Cell Phone", markAs: "WANT" },
+      { category: "Bills", type: "income" },
+    ]);
+    expect(markFirst.okIndex).toEqual([0]);
+    expect(markFirst.skipped.map((s) => s.index)).toEqual([1]);
+    const retypeFirst = await service.prepareMany(userId, "update", [
+      { category: "Bills", type: "income" },
+      { category: "Bills: Cell Phone", markAs: "WANT" },
+    ]);
+    expect(retypeFirst.okIndex).toEqual([0]);
+    expect(retypeFirst.skipped.map((s) => s.index)).toEqual([1]);
+  });
+
+  it("skips a batch row changing the parent another row moves a category under", async () => {
+    const result = await service.prepareMany(userId, "update", [
+      { category: "Medical", parent: "Business" },
+      { category: "Business", type: "income" },
+    ]);
+    expect(result.okIndex).toEqual([0]);
+    expect(result.skipped.map((s) => s.index)).toEqual([1]);
+  });
+
+  it("never signs or shows the descendants a type change claims", async () => {
+    const preview = await service.prepareOne(userId, "update", {
+      category: "Bills",
+      type: "income",
+    });
+    expect(categoryCommitRow(preview)).not.toHaveProperty(
+      "retypedDescendantIds",
+    );
+    expect(categoryPreviewRow(preview)).not.toHaveProperty(
+      "retypedDescendantIds",
+    );
+  });
+
   it("skips a batch row giving a sibling the name an earlier row gives it", async () => {
     const result = await service.prepareMany(userId, "update", [
       { category: "Medical", newName: "Health" },

@@ -62,9 +62,10 @@ const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
 /**
  * Whether a batch row's claim collides with an earlier row's: the same
- * category acted on (`id:`), the same sibling name given (`name:`), or a
- * category one row acts on that another row's delete moves its records to
- * (`ref:`, which any number of deletes may share).
+ * category acted on (`id:`, a type change claiming its whole subtree), the
+ * same sibling name given (`name:`), or a category one row acts on that
+ * another row depends on (`ref:`: the target a delete moves records to, the
+ * parent a move takes the type of; any number of rows may share one).
  */
 function conflicts(claimed: ReadonlySet<string>, key: string): boolean {
   if (key.startsWith("ref:")) return claimed.has(`id:${key.slice(4)}`);
@@ -275,8 +276,11 @@ export class CategoryToolPrepService {
       preview.categoryType = finalType;
       // The whole subtree takes the new type (INV-CATEGORY-003), and loses a
       // mark or treatment that type does not take: the card says how many.
-      const below = this.descendantCount(snapshot, category.id);
-      if (below > 0) preview.subcategoriesRetyped = below;
+      const below = this.descendantIds(snapshot, category.id);
+      if (below.length > 0) {
+        preview.subcategoriesRetyped = below.length;
+        preview.retypedDescendantIds = below;
+      }
     }
     const retypedOrMoved = moved || finalType !== currentType;
 
@@ -339,6 +343,7 @@ export class CategoryToolPrepService {
           "currentParentName",
           "currentParentId",
           "currentLeafName",
+          "retypedDescendantIds",
           "currentType",
         ].includes(key),
     );
@@ -481,7 +486,14 @@ export class CategoryToolPrepService {
       case "create_category":
         return [siblingKey(preview.parentId, preview.name)];
       case "update_category": {
-        const keys = [`id:${preview.categoryId}`];
+        // A type change re-types every descendant and clears what that type
+        // does not take, so it acts on each of them too; a move depends on
+        // its new parent's type, which no other row may change meanwhile.
+        const keys = [
+          `id:${preview.categoryId}`,
+          ...(preview.retypedDescendantIds ?? []).map((id) => `id:${id}`),
+          ...(preview.parentId ? [`ref:${preview.parentId}`] : []),
+        ];
         if (preview.name !== undefined || preview.parentId !== undefined) {
           keys.push(
             siblingKey(
@@ -576,8 +588,8 @@ export class CategoryToolPrepService {
     return parentType;
   }
 
-  /** How many categories sit below `id`, at any depth. */
-  private descendantCount(snapshot: Snapshot, id: string): number {
+  /** The categories below `id`, at any depth. */
+  private descendantIds(snapshot: Snapshot, id: string): string[] {
     const below = new Set<string>([id]);
     let grew = true;
     while (grew) {
@@ -589,7 +601,8 @@ export class CategoryToolPrepService {
         }
       }
     }
-    return below.size - 1;
+    below.delete(id);
+    return [...below];
   }
 
   /** A category cannot move under itself or one of its own subcategories. */

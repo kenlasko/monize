@@ -107,6 +107,8 @@ export interface UpdateCategoryPreview {
   currentType: CategoryType;
   /** Subcategories that take the new type with it, when the type changes. */
   subcategoriesRetyped?: number;
+  /** Those subcategories, for the batch's repeat check; never signed or shown. */
+  retypedDescendantIds?: string[];
   name?: string;
   parentId?: string | null;
   parentName?: string | null;
