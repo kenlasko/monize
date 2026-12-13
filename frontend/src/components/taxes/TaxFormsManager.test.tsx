@@ -51,6 +51,7 @@ const cat = (id: string, name: string, extra = {}) => ({
 describe('TaxFormsManager', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    categories.getAll.mockResolvedValue([]);
     api.getAll.mockResolvedValue([
       form('f1', 'T1', 0, [line('l1', 'Medical expenses', 3, '33099'), line('l2', 'Rent', 0)]),
       form('f2', 'Schedule A', 4),
@@ -166,5 +167,155 @@ describe('TaxFormsManager', () => {
     await waitFor(() => expect(categories.update).toHaveBeenCalledTimes(1));
     expect(categories.update).toHaveBeenCalledWith('c2', { taxInclude: true });
     await waitFor(() => expect(api.getAll).toHaveBeenCalledTimes(2));
+  });
+
+  describe('categories on a line', () => {
+    const link = (taxFormLineId: string, taxFormCopy: string | null = null) => ({
+      taxFormId: 'f1',
+      taxFormLineId,
+      taxFormCopy,
+    });
+
+    const showT1 = async () => {
+      await open();
+      fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));
+      await screen.findByText('Medical expenses');
+    };
+
+    it('preselects the categories on a line and writes only the changed ones', async () => {
+      categories.getAll.mockResolvedValue([
+        cat('c1', 'Medical', { taxInclude: true, taxLines: [link('l1', '2')] }),
+        cat('c2', 'Dental', { taxLines: [] }),
+        cat('c3', 'Pharmacy', { taxInclude: true, taxLines: [link('l1'), link('l2')] }),
+      ]);
+      categories.update.mockResolvedValue({});
+      await showT1();
+      fireEvent.click(screen.getByRole('button', { name: 'Edit line Medical expenses' }));
+      const row = screen.getByLabelText('Line name', { selector: 'input[value="Medical expenses"]' }).closest('form')!;
+      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      expect(screen.getByLabelText('Medical')).toBeChecked();
+      expect(screen.getByLabelText('Pharmacy')).toBeChecked();
+      expect(screen.getByLabelText('Dental')).not.toBeChecked();
+
+      fireEvent.click(screen.getByLabelText('Dental'));
+      fireEvent.click(screen.getByLabelText('Pharmacy'));
+      fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(categories.update).toHaveBeenCalledTimes(2));
+      expect(categories.update).toHaveBeenCalledWith('c2', { taxLines: [link('l1')], taxInclude: true });
+      expect(categories.update).toHaveBeenCalledWith('c3', { taxLines: [link('l2')] });
+      // Name and number unchanged: the line itself is not rewritten.
+      expect(api.updateLine).not.toHaveBeenCalled();
+      await waitFor(() => expect(api.getAll).toHaveBeenCalledTimes(2));
+    });
+
+    it('assigns categories to a new line once it is created', async () => {
+      categories.getAll.mockResolvedValue([cat('c1', 'Medical', { taxLines: [] })]);
+      categories.update.mockResolvedValue({});
+      api.createLine.mockResolvedValue(line('l9', 'Dental', 0));
+      await showT1();
+      fireEvent.change(screen.getByLabelText('Line name'), { target: { value: 'Dental' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByLabelText('Medical'));
+      fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
+      await waitFor(() =>
+        expect(categories.update).toHaveBeenCalledWith('c1', { taxLines: [link('l9')], taxInclude: true }),
+      );
+    });
+
+    it('does not send a category already on the most lines, and names it', async () => {
+      const full = Array.from({ length: 20 }, (_, i) => link(`x${i}`));
+      categories.getAll.mockResolvedValue([cat('c1', 'Medical', { taxLines: full })]);
+      await showT1();
+      fireEvent.click(screen.getByRole('button', { name: 'Edit line Rent' }));
+      const row = screen.getByLabelText('Line name', { selector: 'input[value="Rent"]' }).closest('form')!;
+      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByLabelText('Medical'));
+      fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(/\(20\): Medical/);
+      expect(categories.update).not.toHaveBeenCalled();
+    });
+
+    it('reports a category update that failed', async () => {
+      categories.getAll.mockResolvedValue([cat('c1', 'Medical', { taxLines: [] })]);
+      categories.update.mockRejectedValue(new Error('boom'));
+      await showT1();
+      fireEvent.click(screen.getByRole('button', { name: 'Edit line Rent' }));
+      const row = screen.getByLabelText('Line name', { selector: 'input[value="Rent"]' }).closest('form')!;
+      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByLabelText('Medical'));
+      fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Failed to update 1 category');
+    });
+
+    const editRent = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Edit line Rent' }));
+      return screen.getByLabelText('Line name', { selector: 'input[value="Rent"]' }).closest('form')!;
+    };
+
+    it('does not take a line off its categories from an edit row opened before they loaded', async () => {
+      categories.getAll
+        .mockRejectedValueOnce(new Error('down'))
+        .mockResolvedValue([cat('c1', 'Medical', { taxInclude: true, taxLines: [link('l2')] })]);
+      categories.update.mockResolvedValue({});
+      api.createLine.mockResolvedValue(line('l9', 'Other', 0));
+      await showT1();
+      editRent();
+      expect(screen.queryByRole('button', { name: 'Categories on this line' })).not.toBeInTheDocument();
+
+      // Another write reloads the page, and the categories load this time.
+      const addRow = screen.getByRole('button', { name: 'Add line' }).closest('form')!;
+      fireEvent.change(within(addRow).getByLabelText('Line name'), { target: { value: 'Other' } });
+      fireEvent.click(within(addRow).getByRole('button', { name: 'Add line' }));
+      await waitFor(() => expect(categories.getAll).toHaveBeenCalledTimes(2));
+
+      const row = screen.getByLabelText('Line name', { selector: 'input[value="Rent"]' }).closest('form')!;
+      fireEvent.click(await within(row).findByRole('button', { name: 'Categories on this line' }));
+      expect(screen.getByLabelText('Medical')).toBeChecked();
+      fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(api.getAll).toHaveBeenCalledTimes(3));
+      expect(categories.update).not.toHaveBeenCalled();
+    });
+
+    it('takes the line off a category holding more links than the cap', async () => {
+      const many = [link('l2'), ...Array.from({ length: 21 }, (_, i) => link(`x${i}`))];
+      categories.getAll.mockResolvedValue([cat('c1', 'Medical', { taxInclude: true, taxLines: many })]);
+      categories.update.mockResolvedValue({});
+      await showT1();
+      const row = editRent();
+      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByLabelText('Medical'));
+      fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(categories.update).toHaveBeenCalledWith('c1', { taxLines: many.slice(1) }));
+      await waitFor(() => expect(api.getAll).toHaveBeenCalledTimes(2));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('reports a rejected update beside a category withheld for the cap', async () => {
+      const full = Array.from({ length: 20 }, (_, i) => link(`x${i}`));
+      categories.getAll.mockResolvedValue([
+        cat('c1', 'Medical', { taxLines: full }),
+        cat('c2', 'Dental', { taxLines: [] }),
+      ]);
+      categories.update.mockRejectedValue(new Error('boom'));
+      await showT1();
+      const row = editRent();
+      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByLabelText('Medical'));
+      fireEvent.click(screen.getByLabelText('Dental'));
+      fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Failed to update 1 category: boom');
+      expect(alert).toHaveTextContent(/\(20\): Medical/);
+      expect(categories.update).toHaveBeenCalledTimes(1);
+      expect(categories.update).toHaveBeenCalledWith('c2', expect.anything());
+    });
+
+    it('withholds the picker and says why when the categories fail to load', async () => {
+      categories.getAll.mockRejectedValue(new Error('down'));
+      await showT1();
+      expect(screen.getByRole('alert')).toHaveTextContent(/Failed to load categories/);
+      expect(screen.queryByRole('button', { name: 'Categories on this line' })).not.toBeInTheDocument();
+    });
   });
 });

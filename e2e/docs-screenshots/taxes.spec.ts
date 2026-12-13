@@ -334,6 +334,24 @@ test("taxes-forms-lines", async () => {
   await docShot(page, "taxes-forms-lines");
 });
 
+test("taxes-line-categories", async () => {
+  // A line's edit row with its category picker open, the line's categories ticked.
+  await openForms();
+  await page.getByRole("button", { name: "Edit line RRSP deduction" }).click();
+  const row = page
+    .locator("form")
+    .filter({ has: page.locator('input[value="RRSP deduction"]') });
+  await row.getByRole("button", { name: "Categories on this line" }).click();
+  // Narrowed to the Transfers branch, so the line's ticked category is in view.
+  await page.getByPlaceholder("Search...").fill("Transfers");
+  await expect(
+    page.getByRole("checkbox", { name: "Transfers: RRSP Contributions" }),
+  ).toBeChecked();
+  await waitForReady(page);
+  await docShot(page, "taxes-line-categories");
+  await page.keyboard.press("Escape");
+});
+
 test("taxes-suggest-categories", async () => {
   // The helper opened and two boxes ticked; nothing is applied.
   await openForms();
