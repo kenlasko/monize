@@ -371,7 +371,7 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       await updateCategory(cat.id, {
         taxLines: [{ taxFormId: a.id, taxFormLineId: lineA.id }],
       });
-      expect((await read()).taxLines[0].requiredTagIds).toEqual([family]);
+      expect((await read()).taxLines?.[0]?.requiredTagIds).toEqual([family]);
 
       await expect(
         updateCategory(cat.id, {
@@ -405,14 +405,14 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
           ),
         ),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect((await read()).taxLines[0].requiredTagIds).toEqual([family]);
+      expect((await read()).taxLines?.[0]?.requiredTagIds).toEqual([family]);
 
       await updateCategory(cat.id, {
         taxLines: [
           { taxFormId: a.id, taxFormLineId: lineA.id, requiredTagIds: [] },
         ],
       });
-      expect((await read()).taxLines[0].requiredTagIds).toEqual([]);
+      expect((await read()).taxLines?.[0]?.requiredTagIds).toEqual([]);
     });
 
     it("stores several lines on several forms in order, and an update replaces the list", async () => {
