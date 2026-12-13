@@ -4366,6 +4366,57 @@ describe("ActionHistoryService", () => {
       expect(splitCalls[1][1]).toEqual([null, "split-2", userId]);
     });
 
+    it("should restore a split line's tags without touching its category when only its tags were recorded (issue #3031)", async () => {
+      const bulkAction = {
+        ...mockAction,
+        entityType: "bulk_transaction",
+        action: "bulk_update",
+        entityId: null,
+        beforeData: {
+          transactions: [
+            {
+              id: "tx-2",
+              accountId: "acc-1",
+              splits: [
+                { id: "split-1", tagIds: ["tag-old"] },
+                // No tags before: the restore clears the line's tags.
+                { id: "split-2", tagIds: [] },
+              ],
+            },
+          ],
+        },
+      };
+      mockRepository.findOne.mockResolvedValue(bulkAction);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockResolvedValue([
+        { opening_balance: "0", tx_sum: "0" },
+      ]);
+
+      const result = await service.undo(userId);
+
+      expect(result.description).toContain("Undone");
+      const sqlCalls = (fragment: string) =>
+        mockQueryRunner.query.mock.calls.filter(
+          (call: any[]) =>
+            typeof call[0] === "string" && call[0].includes(fragment),
+        );
+      // A line recorded with tags only keeps its category.
+      expect(sqlCalls("UPDATE transaction_splits")).toHaveLength(0);
+      // The parent's own tags were not recorded, so they are left alone.
+      expect(sqlCalls("FROM transaction_tags")).toHaveLength(0);
+      // I3: both writes are scoped through the line's parent transaction.
+      const deletes = sqlCalls("DELETE FROM transaction_split_tags");
+      expect(deletes).toHaveLength(2);
+      expect(deletes[0][0]).toContain("t.user_id = $2");
+      expect(deletes[0][1]).toEqual(["split-1", userId]);
+      expect(deletes[1][1]).toEqual(["split-2", userId]);
+      const inserts = sqlCalls("INSERT INTO transaction_split_tags");
+      expect(inserts).toHaveLength(1);
+      expect(inserts[0][0]).toContain("t.user_id = $2");
+      expect(inserts[0][0]).toContain("tg.user_id = $2");
+      expect(inserts[0][1]).toEqual(["split-1", userId, ["tag-old"]]);
+    });
+
     it("should redo a bulk update by applying the after side's split categories", async () => {
       // executeRedo swaps before/after, so redo replays afterData's splits.
       const bulkAction = {

@@ -2287,6 +2287,224 @@ describe("TransactionBulkUpdateService", () => {
       );
     });
 
+    describe("tags on split parents (issue #3031)", () => {
+      /** A plain row and a split parent, selected by id. */
+      const selectPlainAndSplit = () => {
+        const tx1 = makeTransaction({ id: "tx-1" });
+        const tx2 = makeTransaction({ id: "tx-2", isSplit: true });
+        transactionsRepository.createQueryBuilder
+          .mockReturnValueOnce(
+            createMockQueryBuilder({
+              getMany: jest
+                .fn()
+                .mockResolvedValue([{ id: "tx-1" }, { id: "tx-2" }]),
+            }),
+          )
+          .mockReturnValueOnce(
+            createMockQueryBuilder({
+              getMany: jest.fn().mockResolvedValue([tx1, tx2]),
+            }),
+          );
+      };
+
+      /** Serve the snapshot SELECT and the shown-line tag read. */
+      const stageQueries = (
+        lines: { id: string; transaction_id: string; tag_ids: string[] }[],
+      ) => {
+        mockManagerQuery.mockImplementation((sql: string) => {
+          if (typeof sql !== "string") return Promise.resolve([]);
+          if (sql.includes("FROM transaction_splits s")) {
+            return Promise.resolve(lines);
+          }
+          if (sql.includes("FROM transaction_tags tt")) {
+            return Promise.resolve([
+              { transaction_id: "tx-2", tag_id: "parent-tag" },
+            ]);
+          }
+          if (sql.includes("FROM transactions WHERE user_id")) {
+            return Promise.resolve([
+              { id: "tx-1", account_id: "account-1" },
+              { id: "tx-2", account_id: "account-1" },
+            ]);
+          }
+          return Promise.resolve([]);
+        });
+      };
+
+      const lineTagReads = () =>
+        mockManagerQuery.mock.calls.filter(
+          ([sql]) =>
+            typeof sql === "string" &&
+            sql.includes("FROM transaction_splits s"),
+        );
+
+      it("tags the split lines in the filtered category, not the split parent", async () => {
+        categoriesRepository.find.mockResolvedValue([
+          { id: "cat-1", parentId: null },
+          { id: "cat-1-child", parentId: "cat-1" },
+        ]);
+        selectPlainAndSplit();
+        stageQueries([
+          { id: "split-1", transaction_id: "tx-2", tag_ids: ["old-tag"] },
+        ]);
+
+        const result = await service.bulkUpdate(userId, {
+          mode: "ids",
+          transactionIds: ["tx-1", "tx-2"],
+          categoryFilterIds: ["cat-1"],
+          tagIds: ["tag-a"],
+        });
+
+        // The plain row takes the tag; the split parent does not...
+        expect(tagsService.setTransactionTagsBulk).toHaveBeenCalledTimes(1);
+        expect(tagsService.setTransactionTagsBulk).toHaveBeenCalledWith(
+          ["tx-1"],
+          ["tag-a"],
+          userId,
+        );
+        // ...its line in the filtered category does (I2: category lines only,
+        // read through the parent, I3).
+        expect(tagsService.setSplitTagsBulk).toHaveBeenCalledWith(
+          ["split-1"],
+          ["tag-a"],
+          userId,
+        );
+        const reads = lineTagReads();
+        expect(reads).toHaveLength(1);
+        expect(reads[0][0]).toContain("s.kind = 'category'");
+        expect(reads[0][0]).toContain("t.user_id = $1");
+        expect(reads[0][1]).toEqual([
+          userId,
+          ["tx-2"],
+          ["cat-1", "cat-1-child"],
+        ]);
+        // The lines are read under the parent's lock (I6).
+        expect(lockTransactionRows).toHaveBeenCalledWith(
+          expect.anything(),
+          ["tx-2"],
+          userId,
+        );
+        expect(result.updated).toBe(2);
+        expect(result.splitLinesUpdated).toBeUndefined();
+
+        // Undo restores the line's tags and leaves the parent's alone.
+        expect(actionHistoryService.record).toHaveBeenCalledWith(
+          userId,
+          expect.objectContaining({
+            beforeData: {
+              transactions: [
+                { id: "tx-1", accountId: "account-1", tagIds: [] },
+                {
+                  id: "tx-2",
+                  accountId: "account-1",
+                  splits: [{ id: "split-1", tagIds: ["old-tag"] }],
+                },
+              ],
+            },
+            afterData: {
+              transactions: [
+                { id: "tx-1", accountId: "account-1", tagIds: ["tag-a"] },
+                {
+                  id: "tx-2",
+                  accountId: "account-1",
+                  splits: [{ id: "split-1", tagIds: ["tag-a"] }],
+                },
+              ],
+            },
+          }),
+        );
+      });
+
+      it("records one line entry with both its category and its tags when a run sets both", async () => {
+        categoriesRepository.findOne.mockResolvedValue({ id: "cat-9", userId });
+        categoriesRepository.find.mockResolvedValue([
+          { id: "cat-1", parentId: null },
+        ]);
+        selectPlainAndSplit();
+        mockManagerCreateQueryBuilder.mockReturnValue(
+          createMockQueryBuilder({
+            execute: jest.fn().mockResolvedValue({ affected: 1 }),
+          }),
+        );
+        stageQueries([{ id: "split-1", transaction_id: "tx-2", tag_ids: [] }]);
+        splitService.bulkRecategorizeCategorySplits.mockResolvedValue([
+          {
+            splitId: "split-1",
+            transactionId: "tx-2",
+            previousCategoryId: "cat-1",
+          },
+        ]);
+
+        await service.bulkUpdate(userId, {
+          mode: "ids",
+          transactionIds: ["tx-1", "tx-2"],
+          categoryFilterIds: ["cat-1"],
+          categoryId: "cat-9",
+          tagIds: ["tag-a"],
+        });
+
+        const recorded = actionHistoryService.record.mock.calls[0][1];
+        expect(recorded.beforeData.transactions[1]).toEqual({
+          id: "tx-2",
+          accountId: "account-1",
+          splits: [{ id: "split-1", categoryId: "cat-1", tagIds: [] }],
+        });
+        expect(recorded.afterData.transactions[1]).toEqual({
+          id: "tx-2",
+          accountId: "account-1",
+          splits: [{ id: "split-1", categoryId: "cat-9", tagIds: ["tag-a"] }],
+        });
+      });
+
+      it("tags the split parent when no filter draws it by its lines", async () => {
+        selectPlainAndSplit();
+        stageQueries([
+          { id: "split-1", transaction_id: "tx-2", tag_ids: ["old-tag"] },
+        ]);
+
+        await service.bulkUpdate(userId, {
+          mode: "ids",
+          transactionIds: ["tx-1", "tx-2"],
+          tagIds: ["tag-a"],
+        });
+
+        expect(tagsService.setTransactionTagsBulk).toHaveBeenCalledWith(
+          ["tx-1", "tx-2"],
+          ["tag-a"],
+          userId,
+        );
+        expect(tagsService.setSplitTagsBulk).not.toHaveBeenCalled();
+        expect(lineTagReads()).toHaveLength(0);
+        const recorded = actionHistoryService.record.mock.calls[0][1];
+        expect(recorded.beforeData.transactions[1]).toEqual({
+          id: "tx-2",
+          accountId: "account-1",
+          tagIds: ["parent-tag"],
+        });
+      });
+
+      it("tags the split parent when none of its category lines is shown", async () => {
+        // The Transfers filter draws a split by its transfer line alone: no
+        // category line is shown, so the tag stays on the whole transaction.
+        selectPlainAndSplit();
+        stageQueries([]);
+
+        await service.bulkUpdate(userId, {
+          mode: "ids",
+          transactionIds: ["tx-1", "tx-2"],
+          categoryFilterIds: ["transfer"],
+          tagIds: ["tag-a"],
+        });
+
+        expect(tagsService.setTransactionTagsBulk).toHaveBeenCalledWith(
+          ["tx-1", "tx-2"],
+          ["tag-a"],
+          userId,
+        );
+        expect(tagsService.setSplitTagsBulk).not.toHaveBeenCalled();
+      });
+    });
+
     it("applies filters in filter mode", async () => {
       const tx = makeTransaction({ id: "tx-1" });
 

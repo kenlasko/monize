@@ -76,6 +76,10 @@ import {
 } from "./reconciled-lock.util";
 
 import { ReportPosting, reportSelectionChanged } from "./report-bulk-preview";
+import {
+  TaggedSplitLine,
+  readShownSplitLineTags,
+} from "./bulk-split-line-tags";
 
 export interface BulkDeleteResult {
   deleted: number;
@@ -492,10 +496,13 @@ export class TransactionBulkUpdateService {
         isUpdatingCategory &&
         splitParentIds.length > 0 &&
         !categoryPlan.skipsCategoryLines;
+      // A tag change reaches a split parent's lines the register drew it by,
+      // as a recategorization does (issue #3031).
+      const tagsSplitLines = isUpdatingTags && splitParentIds.length > 0;
       // Read the shown lines under the parent locks, before this command can
       // change a description, payee, tag or status used by the selection.
       let lineRestriction: string[] | { splitIds: string[] } | undefined;
-      if (recategorizesLines) {
+      if (recategorizesLines || tagsSplitLines) {
         if (reportPostings) {
           lineRestriction = {
             splitIds: reportPostings.flatMap((row) =>
@@ -525,6 +532,26 @@ export class TransactionBulkUpdateService {
           }
         }
       }
+
+      // Under a filter that draws a split by its lines (a category, tag,
+      // search, range or income/expense view), the tags go on the lines it
+      // showed and the parent keeps its own (issue #3031). With no such
+      // filter, or none of a parent's category lines shown, the parent takes
+      // them as before. The lines and their tags are read under the parent
+      // locks (I6), before the first write.
+      let taggedLines: TaggedSplitLine[] = [];
+      if (tagsSplitLines && lineRestriction !== undefined) {
+        await lockTransactionRows(m, splitParentIds, userId);
+        taggedLines = await readShownSplitLineTags(
+          m,
+          userId,
+          splitParentIds,
+          lineRestriction,
+        );
+      }
+      const lineTaggedParentIds = new Set(
+        taggedLines.map((line) => line.transactionId),
+      );
 
       // Step 3: Handle balance adjustments for VOID status changes
       if (isUpdatingStatus) {
@@ -660,10 +687,17 @@ export class TransactionBulkUpdateService {
       // eligible transactions.
       if (isUpdatingTags) {
         await this.tagsService.setTransactionTagsBulk(
-          eligibleIds,
+          eligibleIds.filter((id) => !lineTaggedParentIds.has(id)),
           dto.tagIds ?? [],
           userId,
         );
+        if (taggedLines.length > 0) {
+          await this.tagsService.setSplitTagsBulk(
+            taggedLines.map((line) => line.splitId),
+            dto.tagIds ?? [],
+            userId,
+          );
+        }
 
         // Keep transfer counterparts in step, mirroring the single-edit flow
         // (updateTransfer wrapper): plain transfer legs share tags with their
@@ -698,6 +732,7 @@ export class TransactionBulkUpdateService {
         changedLines,
         dto.categoryId ?? null,
         new Set(snapshotIds.filter((id) => !eligibleIds.includes(id))),
+        taggedLines,
       );
       snapshot = built;
     });
@@ -1867,7 +1902,9 @@ export class TransactionBulkUpdateService {
    * Assemble the before/after snapshots for the Action History record. Split
    * parents never carry `categoryId` in either side (undo/redo must not write a
    * parent category onto a split -- invariant I1); their changed lines ride
-   * along as `splits: [{ id, categoryId }]`.
+   * along as `splits: [{ id, categoryId?, tagIds? }]`, each key present only
+   * when the batch wrote it. A parent whose lines took the tags carries no
+   * `tagIds` of its own: its tags were not written (issue #3031).
    */
   private buildSnapshots(
     parentSnapshot: {
@@ -1887,11 +1924,34 @@ export class TransactionBulkUpdateService {
      * updateFields or the tag set, which apply only to the selected rows.
      */
     statusOnlyIdSet: Set<string> = new Set(),
+    taggedLines: readonly TaggedSplitLine[] = [],
   ): BulkUpdateSnapshot {
-    const linesByParent = new Map<string, ChangedSplitLine[]>();
+    type LineEntry = {
+      before: Record<string, unknown>;
+      after: Record<string, unknown>;
+    };
+    // Per parent, per line: the category and the tags the batch wrote.
+    const linesByParent = new Map<string, Map<string, LineEntry>>();
+    const entryFor = (transactionId: string, splitId: string): LineEntry => {
+      const lines =
+        linesByParent.get(transactionId) ?? new Map<string, LineEntry>();
+      linesByParent.set(transactionId, lines);
+      const entry = lines.get(splitId) ?? {
+        before: { id: splitId },
+        after: { id: splitId },
+      };
+      lines.set(splitId, entry);
+      return entry;
+    };
     for (const line of changedLines) {
-      const list = linesByParent.get(line.transactionId) ?? [];
-      linesByParent.set(line.transactionId, [...list, line]);
+      const entry = entryFor(line.transactionId, line.splitId);
+      entry.before.categoryId = line.previousCategoryId;
+      entry.after.categoryId = newCategoryId;
+    }
+    for (const line of taggedLines) {
+      const entry = entryFor(line.transactionId, line.splitId);
+      entry.before.tagIds = line.previousTagIds;
+      entry.after.tagIds = newTagIds ?? [];
     }
 
     const before: Record<string, unknown>[] = [];
@@ -1926,21 +1986,16 @@ export class TransactionBulkUpdateService {
         delete afterRow.categoryId;
       }
 
-      if (isUpdatingTags && !statusOnly) {
+      const lines = [...(linesByParent.get(id)?.values() ?? [])];
+      const linesTookTags = lines.some((line) => "tagIds" in line.after);
+      if (isUpdatingTags && !statusOnly && !linesTookTags) {
         beforeRow.tagIds = parentSnapshot.tagsByTransaction.get(id) ?? [];
         afterRow.tagIds = newTagIds ?? [];
       }
 
-      const lines = linesByParent.get(id);
-      if (lines && lines.length > 0) {
-        beforeRow.splits = lines.map((l) => ({
-          id: l.splitId,
-          categoryId: l.previousCategoryId,
-        }));
-        afterRow.splits = lines.map((l) => ({
-          id: l.splitId,
-          categoryId: newCategoryId,
-        }));
+      if (lines.length > 0) {
+        beforeRow.splits = lines.map((line) => line.before);
+        afterRow.splits = lines.map((line) => line.after);
       }
 
       before.push(beforeRow);

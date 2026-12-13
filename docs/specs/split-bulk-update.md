@@ -34,8 +34,18 @@ The ordinary category-type filter still yields +33 and −21 in the first case.
    filter) all category-kind lines change. Transfer-kind and investment-kind
    lines are never touched. The parent stays a split; its amount is unchanged,
    so no balance is affected. Split parents are no longer dropped from the
-   batch: parent-level fields (payee, description, status, tags) apply to them
-   in the same run.
+   batch: parent-level fields (payee, description, status) apply to them in
+   the same run.
+4. **Bulk tags go where the register drew the split** (issue #3031). Under a
+   filter that draws a split by its lines (a category, tag or income/expense
+   filter, a search, the uncategorized pseudo-id, with or without a range),
+   the tag set replaces the tags of the category lines the register showed,
+   the same lines a recategorization through that view rewrites
+   (`resolveLineRestriction`), and the parent keeps its own tags. With no such
+   filter, or when none of the parent's category lines is shown (the Transfers
+   filter, an `is:transfer` search), the parent takes the tags as before.
+   Undo restores each line's recorded tags (`splits: [{ id, tagIds }]`) and
+   leaves the line's category alone unless the run recorded one.
 2. **AI category or amount changes on an existing split require the full
    `splits` array.** Providing `splits` replaces the whole set, validated
    against the effective post-edit amount. Non-category parent fields (payee,
@@ -90,6 +100,8 @@ the same lines the register showed before the edit.
 | `categoryId=X` only | the `uncategorized` pseudo-id in the filter (either selection mode, with or without a range; INV-REPORT-006) | P's lines with no category, plus its lines with category in F, each in the range when one is active: the lines the register listed | as the F row; a categorized line the register hid keeps its category. A select-all reaches P only through a real category in F (the uncategorized arm takes whole rows, INV-REGISTER-002) |
 | `categoryId=X` only | F non-empty (or a tag filter, `tagFilterIds`) with an amount range (`amountFilterFrom` / `amountFilterTo`, or the filter's own range) | lines with category in F whose own amount is in the range | as the F row; a line the register hid is never rewritten |
 | `categoryId=X` plus any parent field | any | as above | always updated (parent fields applied); no skip reason |
+| `tagIds` | a filter that draws P by its lines (any row above but the first) | the shown category lines' tags replaced; P's own tags unchanged (decision 4) | updated |
+| `tagIds` | no line filter, or none of P's category lines shown | none; P's tags replaced | updated |
 | parent fields only, no `categoryId` | any | none | unchanged from previous behavior |
 | `categoryId=null` | any | matching lines → NULL | uniform treatment (decision 3) |
 

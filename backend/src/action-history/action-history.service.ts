@@ -2750,7 +2750,11 @@ export class ActionHistoryService {
     if (
       action.beforeData.transactions.some(
         (txData: Record<string, unknown>) =>
-          "categoryId" in txData || Array.isArray(txData.splits),
+          "categoryId" in txData ||
+          (Array.isArray(txData.splits) &&
+            txData.splits.some(
+              (split: Record<string, unknown>) => "categoryId" in split,
+            )),
       )
     ) {
       await lockCategoryOwnerShared(manager, action.userId);
@@ -2856,11 +2860,22 @@ export class ActionHistoryService {
         }
       }
 
-      // Restore split-line categories if captured (bulk recategorization).
-      // transaction_splits has no user_id, so the write is scoped through its
-      // parent transaction (invariant I3, docs/specs/split-bulk-update.md).
+      // Restore split-line categories and tags where captured (a bulk
+      // recategorization, a bulk tag change under a line filter, issue #3031);
+      // a line records only the keys the batch wrote. transaction_splits has
+      // no user_id, so each write is scoped through its parent transaction
+      // (invariant I3, docs/specs/split-bulk-update.md).
       if (Array.isArray(txData.splits)) {
         for (const split of txData.splits) {
+          if (Array.isArray(split.tagIds)) {
+            await this.restoreBulkSplitLineTags(
+              manager,
+              action.userId,
+              split.id,
+              split.tagIds,
+            );
+          }
+          if (!("categoryId" in split)) continue;
           await manager.query(
             // category-fit-ok: the undo restores the lines as their history recorded them
             `UPDATE transaction_splits SET category_id = $1
@@ -2888,6 +2903,39 @@ export class ActionHistoryService {
       );
     }
     return moved;
+  }
+
+  /**
+   * Put back the tags a bulk tag change recorded for one split line, scoped
+   * through the line's parent (invariant I3). A tag or a line deleted since
+   * is skipped rather than failing the whole undo.
+   */
+  private async restoreBulkSplitLineTags(
+    manager: EntityManager,
+    userId: string,
+    splitId: string,
+    tagIds: readonly string[],
+  ): Promise<void> {
+    await manager.query(
+      `DELETE FROM transaction_split_tags stt
+        USING transaction_splits s, transactions t
+        WHERE stt.transaction_split_id = $1
+          AND s.id = stt.transaction_split_id
+          AND t.id = s.transaction_id
+          AND t.user_id = $2`,
+      [splitId, userId],
+    );
+    if (tagIds.length === 0) return;
+    await manager.query(
+      `INSERT INTO transaction_split_tags (transaction_split_id, tag_id)
+       SELECT s.id, tg.id
+         FROM transaction_splits s
+         JOIN transactions t ON t.id = s.transaction_id
+         JOIN tags tg ON tg.id = ANY($3::uuid[]) AND tg.user_id = $2
+        WHERE s.id = $1 AND t.user_id = $2
+       ON CONFLICT DO NOTHING`,
+      [splitId, userId, [...tagIds]],
+    );
   }
 
   // --- Bond links and the engine's prices ---
