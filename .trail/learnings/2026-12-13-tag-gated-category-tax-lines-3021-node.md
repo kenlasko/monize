@@ -17,7 +17,7 @@ touches:
 ## Decided
 - Ken approved the recommendations on the issue: required tags per `category_tax_lines` link (`category_tax_line_tags`, composite same-owner FKs, both cascade); any-of match on the transaction's or split line's tags (the report tag filter's rule); set from the category form row and from Tools > Taxes > Tax forms & lines; a tag delete names the count and widens a link left with none; a new `manage_category_tax_lines` tool.
 - The API field is `requiredTagIds` on each `taxLines` item. A link resent WITHOUT it keeps its stored tags (`keepStoredRequiredTags`), so an old client cannot wipe them. An update may carry `expectedTaxLines` (REST) or `options.expectedTaxLines` (AI card), and is refused with 409 before any write (`assertTaxLinesUnchanged`).
-- Tax Summary: rows that no link admits are dropped in `summarizeTaxRows` BEFORE `wholeGroups`, so they cannot withhold a currency group (INV-FX-001). They are counted in `untaggedRowCount`, one per transaction or split line. Investment postings take their settlement row's tags (`postingTagIdsSql`), and a whole transfer takes either leg's.
+- Tax Summary: rows that no link admits are dropped in `summarizeTaxRows` BEFORE `wholeGroups`, so they cannot withhold a currency group (INV-FX-001). They are counted in `untaggedRowCount`, one per transaction or split line. Investment postings take their settlement row's tags (`postingTagIdsSql`). A transfer leg takes only its own tags, as `tagFilterExistsSql` does, so a register drill shows the same rows.
 - Undo of a tag delete re-requires the tag on the links still there (`beforeData.taxLineIds` -> `restoreTaxLinesRequiringTag`).
 
 ## Tried and ruled out

@@ -119,25 +119,17 @@ const HISTORY_REPORTABLE_TX_AMOUNT = reportableTransactionAmountSql(
 /**
  * The tags a Tax Summary row carries, as a text array: its transaction's and,
  * when `splitAlias` names a split line, the line's own (the report tag
- * filter's rule, `tagFilterExistsSql`), and a whole transfer's other leg's
- * (`linkedAlias`). A category's tax form line that
+ * filter's rule, `tagFilterExistsSql`, so a register drill shows the same
+ * rows; a transfer's other leg is not read). A category's tax form line that
  * requires tags counts the row only when it carries one of them (issue
  * #3021). The aliases are the query's own, never user input.
  */
-function rowTagIdsSql(
-  transactionAlias: string,
-  splitAlias?: string,
-  linkedAlias?: string,
-): string {
+function rowTagIdsSql(transactionAlias: string, splitAlias?: string): string {
   const own = `SELECT tt.tag_id FROM transaction_tags tt WHERE tt.transaction_id = ${transactionAlias}.id`;
   const split = splitAlias
     ? ` UNION SELECT stt.tag_id FROM transaction_split_tags stt WHERE stt.transaction_split_id = ${splitAlias}.id`
     : "";
-  // A whole transfer's other leg: a tag put on either side counts.
-  const linked = linkedAlias
-    ? ` UNION SELECT ltt.tag_id FROM transaction_tags ltt WHERE ltt.transaction_id = ${linkedAlias}.id`
-    : "";
-  return `ARRAY(${own}${split}${linked})::text[]`;
+  return `ARRAY(${own}${split})::text[]`;
 }
 
 /**
@@ -280,7 +272,7 @@ export class TaxRecurringReportsService {
         true as transfer_leg,
         (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
           AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted,
-        ${rowTagIdsSql("t", undefined, "lt")} as tag_ids
+        ${rowTagIdsSql("t")} as tag_ids
       FROM transactions t
       JOIN categories tc ON tc.id = t.category_id AND tc.tax_include = true
       LEFT JOIN accounts a ON a.id = t.account_id

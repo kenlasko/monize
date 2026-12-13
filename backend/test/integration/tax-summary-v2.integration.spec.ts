@@ -404,7 +404,7 @@ describe("Tax Summary v2 (integration)", () => {
     expect(result.untaggedRowCount).toBe(3);
   });
 
-  it("counts a transfer on a line that requires a tag put on either of its legs (issue #3021)", async () => {
+  it("counts a transfer on a line that requires a tag only when its own leg carries it, as the register filter reads it (issue #3021)", async () => {
     const spouse = (
       await db.query(
         `INSERT INTO tags (user_id, name) VALUES ($1, 'Spouse') RETURNING id`,
@@ -416,28 +416,27 @@ describe("Tax Summary v2 (integration)", () => {
        SELECT $1, id, $3 FROM category_tax_lines WHERE category_id = $2`,
       [userId, rrsp, spouse],
     );
-    const transfer = (await asUser(() =>
-      transactions.createTransfer(userId, {
-        fromAccountId: chequing,
-        toAccountId: rrspAccount,
-        transactionDate: "2025-05-01",
-        amount: 5000,
-        categoryId: rrsp,
-      } as never),
-    )) as { toTransaction: { id: string } };
-    await asUser(() =>
-      transactions.createTransfer(userId, {
-        fromAccountId: chequing,
-        toAccountId: rrspAccount,
-        transactionDate: "2025-06-01",
-        amount: 700,
-        categoryId: rrsp,
-      } as never),
-    );
-    // Tagged on the incoming (RRSP) leg only.
+    const transfer = (to: string, date: string, amount: number) =>
+      asUser(() =>
+        transactions.createTransfer(userId, {
+          fromAccountId: chequing,
+          toAccountId: to,
+          transactionDate: date,
+          amount,
+          categoryId: rrsp,
+        } as never),
+      ) as Promise<{
+        fromTransaction: { id: string };
+        toTransaction: { id: string };
+      }>;
+    const tagged = await transfer(rrspAccount, "2025-05-01", 5000);
+    const receivingOnly = await transfer(rrspAccount, "2025-06-01", 700);
+    // The first on its outgoing leg, the counted one; the second only on the
+    // receiving (RRSP) leg, which the line does not read.
     await db.query(
-      `INSERT INTO transaction_tags (transaction_id, tag_id) VALUES ($1, $2)`,
-      [transfer.toTransaction.id, spouse],
+      `INSERT INTO transaction_tags (transaction_id, tag_id)
+       VALUES ($1, $3), ($2, $3)`,
+      [tagged.fromTransaction.id, receivingOnly.toTransaction.id, spouse],
     );
 
     const result = await summary();
