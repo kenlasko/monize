@@ -294,6 +294,7 @@
       "yes": "Ja",
       "no": "Nee"
     },
+    "allPayeesExcept": "Alle begunstigden behalve {count}",
     "placeholders": {
       "accounts": "Alle rekeningen",
       "payees": "Alle begunstigden",
@@ -315,6 +316,8 @@
     "chips": {
       "removeAccount": "Filter {name} verwijderen",
       "removePayee": "Filter {name} verwijderen",
+      "notPayee": "Niet: {name}",
+      "restorePayee": "{name} weer tonen",
       "removeCategory": "Filter {name} verwijderen",
       "removeTag": "Filter {name} verwijderen",
       "removeDate": "Datumfilter verwijderen",

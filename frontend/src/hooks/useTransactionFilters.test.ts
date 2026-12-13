@@ -193,6 +193,43 @@ describe('useTransactionFilters - URL/localStorage initialization', () => {
     expect(result.current.filterPayeeIds).toEqual(['p1']);
   });
 
+  it('reads excludePayeeIds as the payees hidden, an empty one as every payee', () => {
+    mockSearchParams = new URLSearchParams('excludePayeeIds=p1,p2');
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    expect(result.current.filterPayeeIds).toEqual(['p1', 'p2']);
+    expect(result.current.filterPayeeExclude).toBe(true);
+
+    mockSearchParams = new URLSearchParams('excludePayeeIds=');
+    const { result: all } = renderHook(() => useTransactionFilters(defaultOptions));
+    expect(all.current.filterPayeeIds).toEqual([]);
+    expect(all.current.filterPayeeExclude).toBe(true);
+  });
+
+  it('writes an exclude selection as excludePayeeIds, even when it hides nobody', () => {
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    const base = {
+      accountIds: [], categoryIds: [], tagIds: [], startDate: '', endDate: '', search: '',
+      amountFrom: '', amountTo: '', statuses: [], originalCurrencyCodes: [],
+      tagKey: '', tagKeyOp: 'hasValue', tagKeyValue: '', hasAttachments: '', payeeIds: [],
+    } as Parameters<ReturnType<typeof useTransactionFilters>['updateUrl']>[1];
+    act(() => result.current.updateUrl(1, { ...base, payeeIds: ['p1'], payeeExclude: true }));
+    let url = new URL(mockReplace.mock.calls.at(-1)?.[0], 'http://localhost');
+    expect(url.searchParams.get('excludePayeeIds')).toBe('p1');
+    expect(url.searchParams.has('payeeIds')).toBe(false);
+
+    act(() => result.current.updateUrl(1, { ...base, payeeIds: [], payeeExclude: true }));
+    url = new URL(mockReplace.mock.calls.at(-1)?.[0], 'http://localhost');
+    expect(url.searchParams.get('excludePayeeIds')).toBe('');
+  });
+
+  it('a plain payee list (a row click) leaves the exclude mode', () => {
+    mockSearchParams = new URLSearchParams('excludePayeeIds=p1');
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => result.current.handlePayeeFilterClick('p2'));
+    expect(result.current.filterPayeeIds).toEqual(['p2']);
+    expect(result.current.filterPayeeExclude).toBe(false);
+  });
+
   it('initializes timePeriod to custom when start/end dates are in URL', () => {
     mockSearchParams = new URLSearchParams('startDate=2024-01-01&endDate=2024-12-31');
     const { result } = renderHook(() => useTransactionFilters(defaultOptions));

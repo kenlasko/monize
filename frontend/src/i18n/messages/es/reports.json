@@ -692,7 +692,9 @@
       "category": "Seleccionar categoría...",
       "payee": "Seleccionar beneficiario...",
       "tag": "Seleccionar etiqueta..."
-    }
+    },
+    "allPayees": "Todos los beneficiarios",
+    "allPayeesExcept": "Todos los beneficiarios excepto {count}"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Análisis de grupos flexibles",

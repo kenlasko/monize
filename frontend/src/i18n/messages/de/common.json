@@ -139,7 +139,11 @@
     "clear": "Löschen",
     "clearSearch": "Suche löschen",
     "noOptions": "Keine Optionen gefunden",
-    "selectedCount": "{count} ausgewählt"
+    "selectedCount": "{count} ausgewählt",
+    "all": "Alle",
+    "allExcept": "Alle außer {count}",
+    "tooMany": "Zu viele ausgewählt. Wählen Sie höchstens {max}.",
+    "tooManyUseSelectAll": "Zu viele ausgewählt. Verwenden Sie „Alle auswählen“ und entfernen Sie dann die Häkchen bei den nicht gewünschten Einträgen."
   },
   "categoryFilter": {
     "uncategorized": "Nicht kategorisiert",

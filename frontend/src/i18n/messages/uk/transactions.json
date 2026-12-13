@@ -294,6 +294,7 @@
       "yes": "Так",
       "no": "Ні"
     },
+    "allPayeesExcept": "Усі одержувачі, крім {count}",
     "placeholders": {
       "accounts": "Всі рахунки",
       "payees": "Всі одержувачі платежів",
@@ -315,6 +316,8 @@
     "chips": {
       "removeAccount": "Видалити фільтр {name}",
       "removePayee": "Видалити фільтр {name}",
+      "notPayee": "Не: {name}",
+      "restorePayee": "Знову показати {name}",
       "removeCategory": "Видалити фільтр {name}",
       "removeTag": "Видалити фільтр {name}",
       "removeDate": "Видалити фільтр за датою",

@@ -294,6 +294,7 @@
       "yes": "是",
       "no": "否"
     },
+    "allPayeesExcept": "除 {count} 个外的所有收款人",
     "placeholders": {
       "accounts": "所有账户",
       "payees": "所有收款人",
@@ -315,6 +316,8 @@
     "chips": {
       "removeAccount": "移除 {name} 筛选",
       "removePayee": "移除 {name} 筛选",
+      "notPayee": "排除：{name}",
+      "restorePayee": "重新显示 {name}",
       "removeCategory": "移除 {name} 筛选",
       "removeTag": "移除 {name} 筛选",
       "removeDate": "移除日期筛选",

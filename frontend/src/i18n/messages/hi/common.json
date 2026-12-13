@@ -139,7 +139,11 @@
     "clear": "साफ़ करें",
     "clearSearch": "खोज साफ़ करें",
     "noOptions": "कोई विकल्प नहीं मिला",
-    "selectedCount": "{count} चयनित"
+    "selectedCount": "{count} चयनित",
+    "all": "सभी",
+    "allExcept": "{count} को छोड़कर सभी",
+    "tooMany": "बहुत अधिक चुने गए। {max} या उससे कम चुनें।",
+    "tooManyUseSelectAll": "बहुत अधिक चुने गए। सभी चुनें का उपयोग करें, फिर जिन्हें आप नहीं चाहते उनका चयन हटाएँ।"
   },
   "categoryFilter": {
     "uncategorized": "अवर्गीकृत",

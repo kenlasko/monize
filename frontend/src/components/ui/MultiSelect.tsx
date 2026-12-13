@@ -29,7 +29,27 @@ interface MultiSelectProps {
   ariaLabel?: string;
   options: MultiSelectOption[];
   value: string[];
-  onChange: (values: string[]) => void;
+  /** Required unless `onSelectionChange` is given, which then receives every change. */
+  onChange?: (values: string[]) => void;
+  /**
+   * Offer the "all except" mode (a flat list of options only): Select all
+   * with no search typed ticks every option and from then on `value` holds
+   * the options UNticked, so "every payee but these" is a short list. Every
+   * change arrives here with the mode it is in; `exclude` is the current one.
+   */
+  onSelectionChange?: (values: string[], exclude: boolean) => void;
+  /** Whether `value` is the options unticked (see `onSelectionChange`). */
+  exclude?: boolean;
+  /** The trigger's text with every option ticked in "all except" mode. */
+  allLabel?: string;
+  /** The trigger's text with `count` options unticked in "all except" mode. */
+  allExceptLabel?: (count: number) => string;
+  /**
+   * The most options a ticked list may name. A tick or Select all that would
+   * pass it is refused with a message pointing at Select all (which, with
+   * `onSelectionChange`, needs no list at all).
+   */
+  maxSelected?: number;
   placeholder?: string;
   showSearch?: boolean;
   error?: string;
@@ -72,6 +92,11 @@ export function MultiSelect({
   options,
   value,
   onChange,
+  onSelectionChange,
+  exclude = false,
+  allLabel,
+  allExceptLabel,
+  maxSelected,
   placeholder = 'Select...',
   showSearch = true,
   error,
@@ -86,6 +111,27 @@ export function MultiSelect({
   const t = useTranslations('common');
   const [isOpen, setIsOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
+  const [limitHit, setLimitHit] = useState(false);
+  const excludable = onSelectionChange !== undefined;
+  const excluding = excludable && exclude;
+  // Membership is asked once per drawn row; a Set keeps a list of thousands
+  // from scanning the whole selection for every one of them.
+  const valueSet = useMemo(() => new Set(value), [value]);
+
+  /**
+   * Report a change. A ticked list longer than `maxSelected` is refused: the
+   * request it would become cannot be sent (the register's URL), and Select
+   * all says the same thing as the few left out.
+   */
+  const emit = (next: string[], nextExclude: boolean = excluding) => {
+    if (!nextExclude && maxSelected !== undefined && next.length > maxSelected && next.length > value.length) {
+      setLimitHit(true);
+      return;
+    }
+    setLimitHit(false);
+    if (onSelectionChange) onSelectionChange(next, nextExclude);
+    else onChange?.(next);
+  };
   const [dropdownPos, setDropdownPos] = useState<{
     top?: number;
     bottom?: number;
@@ -141,17 +187,20 @@ export function MultiSelect({
 
   // Check selection state for a parent option
   const getSelectionState = (optionValue: string, hasChildren: boolean): 'none' | 'some' | 'all' => {
+    if (excluding) {
+      return valueSet.has(optionValue) ? 'none' : 'all';
+    }
     if (!hasChildren) {
-      return value.includes(optionValue) ? 'all' : 'none';
+      return valueSet.has(optionValue) ? 'all' : 'none';
     }
 
     const descendantIds = getDescendantIds(optionValue);
     if (descendantIds.length === 0) {
-      return value.includes(optionValue) ? 'all' : 'none';
+      return valueSet.has(optionValue) ? 'all' : 'none';
     }
 
-    const selectedCount = descendantIds.filter(id => value.includes(id)).length;
-    const parentSelected = value.includes(optionValue);
+    const selectedCount = descendantIds.filter(id => valueSet.has(id)).length;
+    const parentSelected = valueSet.has(optionValue);
 
     if (selectedCount === 0 && !parentSelected) return 'none';
     if (selectedCount === descendantIds.length && parentSelected) return 'all';
@@ -160,7 +209,16 @@ export function MultiSelect({
 
   // Handle option toggle
   const handleToggle = (optionValue: string, hasChildren: boolean) => {
-    const currentlySelected = value.includes(optionValue);
+    if (excluding) {
+      // `value` is the options left out: unticking adds one, ticking frees it.
+      emit(
+        valueSet.has(optionValue)
+          ? value.filter(v => v !== optionValue)
+          : [...value, optionValue],
+      );
+      return;
+    }
+    const currentlySelected = valueSet.has(optionValue);
     let newValue: string[];
 
     if (hasChildren) {
@@ -201,7 +259,7 @@ export function MultiSelect({
       }
     }
 
-    onChange(newValue);
+    emit(newValue);
   };
 
   // Filter options by search
@@ -210,19 +268,38 @@ export function MultiSelect({
     return flatOptions.filter(opt => searchIncludes(opt.label, searchText));
   }, [flatOptions, searchText]);
 
-  // Select all / clear all - only affects visible (filtered) options
+  // Select all / clear all - only affects visible (filtered) options. With
+  // no search typed and the "all except" mode on offer, they switch modes
+  // instead: every option ticked is the empty exclude list, none is the empty
+  // ticked list.
   const handleSelectAll = () => {
+    if (excludable && !searchText) {
+      emit([], true);
+      return;
+    }
     const visibleValues = filteredOptions.map(o => o.value);
+    if (excluding) {
+      const visible = new Set(visibleValues);
+      emit(value.filter(v => !visible.has(v)));
+      return;
+    }
     // Add all visible options to current selection
-    const newValue = [...new Set([...value, ...visibleValues])];
-    onChange(newValue);
+    emit([...new Set([...value, ...visibleValues])]);
   };
 
   const handleClearAll = () => {
-    const visibleValues = new Set(filteredOptions.map(o => o.value));
+    if (excludable && !searchText) {
+      emit([], false);
+      return;
+    }
+    const visibleValues = filteredOptions.map(o => o.value);
+    if (excluding) {
+      emit([...new Set([...value, ...visibleValues])]);
+      return;
+    }
     // Remove only visible options from current selection
-    const newValue = value.filter(v => !visibleValues.has(v));
-    onChange(newValue);
+    const visible = new Set(visibleValues);
+    emit(value.filter(v => !visible.has(v)));
   };
 
   // Calculate dropdown position from trigger button. Opens downward by
@@ -326,13 +403,18 @@ export function MultiSelect({
 
   // Display text
   const displayText = useMemo(() => {
+    if (excluding) {
+      return value.length === 0
+        ? (allLabel ?? t('multiSelect.all'))
+        : (allExceptLabel?.(value.length) ?? t('multiSelect.allExcept', { count: value.length }));
+    }
     if (value.length === 0) return placeholder;
     if (value.length === 1) {
       const opt = flatOptions.find(o => o.value === value[0]);
       return opt?.label || t('multiSelect.selectedCount', { count: 1 });
     }
     return t('multiSelect.selectedCount', { count: value.length });
-  }, [value, flatOptions, placeholder, t]);
+  }, [excluding, allLabel, allExceptLabel, value, flatOptions, placeholder, t]);
 
   return (
     <div ref={wrapperRef} className={isCaret ? 'relative inline-block' : 'w-full relative'}>
@@ -385,7 +467,7 @@ export function MultiSelect({
         <div className="flex items-center justify-between">
           <span className={cn(
             'truncate',
-            value.length === 0 && 'text-gray-400 dark:text-gray-400'
+            !excluding && value.length === 0 && 'text-gray-400 dark:text-gray-400'
           )}>
             {displayText}
           </span>
@@ -497,6 +579,13 @@ export function MultiSelect({
               {t('multiSelect.clear')}
             </button>
           </div>
+          {limitHit && (
+            <p role="alert" className="px-3 py-2 text-xs text-amber-700 dark:text-amber-400 border-b border-gray-200 dark:border-gray-700">
+              {excludable
+                ? t('multiSelect.tooManyUseSelectAll', { max: maxSelected ?? 0 })
+                : t('multiSelect.tooMany', { max: maxSelected ?? 0 })}
+            </p>
+          )}
 
           {/* Options list */}
           <div className="flex-1 min-h-0 overflow-auto py-1">

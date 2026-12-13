@@ -14,6 +14,8 @@ export interface TransactionsHrefOptions {
   categoryIds?: readonly string[];
   accountIds?: readonly string[];
   payeeIds?: readonly string[];
+  /** The payees hidden ("every payee but these"); `payeeIds` wins when both are given. */
+  excludePayeeIds?: readonly string[];
   tagIds?: readonly string[];
   search?: string;
   startDate?: string;
@@ -30,7 +32,7 @@ export interface TransactionsHrefOptions {
 /**
  * The Transactions URL a report links to, in the parameters
  * `useTransactionFilters` reads: `categoryId`, `categoryType`, `categoryIds`,
- * `accountIds`, `payeeIds`, `tagIds` (lists comma-separated), `search`,
+ * `accountIds`, `payeeIds`, `excludePayeeIds`, `tagIds` (lists comma-separated), `search`,
  * `startDate`, `endDate`, `reportSide`, `floatBudgetId`, `floatCategoryId`,
  * `targetTransactionId`, `accountStatus`. An absent or
  * empty value is left out, since any parameter at all replaces the reader's
@@ -47,6 +49,7 @@ export function buildTransactionsHref(options: TransactionsHrefOptions): string 
   setList('accountIds', options.accountIds);
   if (options.accountStatus) params.set('accountStatus', options.accountStatus);
   setList('payeeIds', options.payeeIds);
+  if (!options.payeeIds?.length) setList('excludePayeeIds', options.excludePayeeIds);
   setList('tagIds', options.tagIds);
   if (options.search) params.set('search', options.search);
   if (options.startDate) params.set('startDate', options.startDate);

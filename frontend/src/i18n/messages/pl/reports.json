@@ -692,7 +692,9 @@
       "category": "Wybierz kategorię...",
       "payee": "Wybierz odbiorcę...",
       "tag": "Wybierz tag..."
-    }
+    },
+    "allPayees": "Wszyscy odbiorcy",
+    "allPayeesExcept": "Wszyscy odbiorcy oprócz {count}"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Analiza grup elastycznych",

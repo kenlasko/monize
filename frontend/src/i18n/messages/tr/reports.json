@@ -692,7 +692,9 @@
       "category": "Kategori Seçin...",
       "payee": "Alacaklı Seçin...",
       "tag": "Etiket Seçin..."
-    }
+    },
+    "allPayees": "Tüm alacaklılar",
+    "allPayeesExcept": "{count} hariç tüm alacaklılar"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Esnek Grup Analizi",

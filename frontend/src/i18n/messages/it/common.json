@@ -139,7 +139,11 @@
     "clear": "Cancella",
     "clearSearch": "Cancella ricerca",
     "noOptions": "Nessuna opzione trovata",
-    "selectedCount": "{count} selezionati"
+    "selectedCount": "{count} selezionati",
+    "all": "Tutti",
+    "allExcept": "Tutti tranne {count}",
+    "tooMany": "Troppi elementi selezionati. Scegline al massimo {max}.",
+    "tooManyUseSelectAll": "Troppi elementi selezionati. Usa Seleziona tutto, poi deseleziona quelli che non vuoi."
   },
   "categoryFilter": {
     "uncategorized": "Senza categoria",

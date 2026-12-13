@@ -91,7 +91,8 @@ describe('TransactionFilterPanel', () => {
     setFilterAccountStatus: vi.fn(),
     setFilterAccountIds: vi.fn(),
     setFilterCategoryIds: vi.fn(),
-    setFilterPayeeIds: vi.fn(),
+    filterPayeeExclude: false,
+    setFilterPayeeSelection: vi.fn(),
     setFilterStartDate: vi.fn(),
     setFilterEndDate: vi.fn(),
     setFilterSearch: vi.fn(),
@@ -595,9 +596,78 @@ describe('TransactionFilterPanel', () => {
       fireEvent.click(checkbox);
 
       expect(defaultProps.handleArrayFilterChange).toHaveBeenCalledWith(
-        defaultProps.setFilterPayeeIds,
-        ['payee-1']
+        expect.any(Function),
+        { ids: ['payee-1'], exclude: false }
       );
+    });
+
+    it('Select All with no search switches to "all except" with nothing left out', () => {
+      const options = [
+        { value: 'payee-1', label: 'Supermarket' },
+        { value: 'payee-2', label: 'Gas Station' },
+      ];
+      const handleArrayFilterChange = vi.fn((setter: (v: unknown) => void, value: unknown) => setter(value));
+      const setFilterPayeeSelection = vi.fn();
+      render(
+        <TransactionFilterPanel
+          {...defaultProps}
+          filtersExpanded={true}
+          payeeFilterOptions={options}
+          handleArrayFilterChange={handleArrayFilterChange as never}
+          setFilterPayeeSelection={setFilterPayeeSelection}
+        />
+      );
+
+      fireEvent.click(screen.getByText('All payees'));
+      fireEvent.click(screen.getByText('Select All'));
+
+      expect(setFilterPayeeSelection).toHaveBeenCalledWith([], true);
+    });
+
+    it('unticking a payee in "all except" mode adds it to the payees hidden', () => {
+      const options = [
+        { value: 'payee-1', label: 'Supermarket' },
+        { value: 'payee-2', label: 'Gas Station' },
+      ];
+      render(
+        <TransactionFilterPanel
+          {...defaultProps}
+          filtersExpanded={true}
+          payeeFilterOptions={options}
+          filterPayeeIds={[]}
+          filterPayeeExclude={true}
+        />
+      );
+
+      // Every box is ticked and the trigger names the mode.
+      fireEvent.click(screen.getByText('All payees'));
+      const supermarket = screen.getByRole('checkbox', { name: /Supermarket/i });
+      expect(supermarket).toBeChecked();
+      fireEvent.click(supermarket);
+
+      expect(defaultProps.handleArrayFilterChange).toHaveBeenCalledWith(
+        expect.any(Function),
+        { ids: ['payee-1'], exclude: true }
+      );
+    });
+
+    it('names the count left out on the trigger in "all except" mode', () => {
+      const options = [
+        { value: 'payee-1', label: 'Supermarket' },
+        { value: 'payee-2', label: 'Gas Station' },
+        { value: 'payee-3', label: 'Pharmacy' },
+      ];
+      render(
+        <TransactionFilterPanel
+          {...defaultProps}
+          filtersExpanded={true}
+          payeeFilterOptions={options}
+          filterPayeeIds={['payee-1', 'payee-2']}
+          filterPayeeExclude={true}
+        />
+      );
+
+      expect(screen.getByText('All payees except 2')).toBeInTheDocument();
     });
 
     it('displays selected payee name when one payee is selected', () => {
@@ -1129,8 +1199,30 @@ describe('TransactionFilterPanel', () => {
       fireEvent.click(dismissButton!);
 
       expect(defaultProps.handleArrayFilterChange).toHaveBeenCalledWith(
-        defaultProps.setFilterPayeeIds,
-        []
+        expect.any(Function),
+        { ids: [], exclude: false }
+      );
+    });
+
+    it('labels a hidden payee "Not:" and its dismiss puts the payee back, staying in "all except"', () => {
+      const selectedPayees = [{ id: 'payee-1', name: 'Supermarket' }] as never;
+      render(
+        <TransactionFilterPanel
+          {...defaultProps}
+          activeFilterCount={1}
+          selectedPayees={selectedPayees}
+          filterPayeeIds={['payee-1']}
+          filterPayeeExclude={true}
+        />
+      );
+
+      const chip = screen.getByText('Not: Supermarket').closest('span');
+      fireEvent.click(screen.getByRole('button', { name: 'Show Supermarket again' }));
+
+      expect(chip).toBeTruthy();
+      expect(defaultProps.handleArrayFilterChange).toHaveBeenCalledWith(
+        expect.any(Function),
+        { ids: [], exclude: true }
       );
     });
 

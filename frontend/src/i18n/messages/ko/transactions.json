@@ -294,6 +294,7 @@
       "yes": "예",
       "no": "아니오"
     },
+    "allPayeesExcept": "{count}개를 제외한 모든 수취인",
     "placeholders": {
       "accounts": "모든 계정",
       "payees": "모든 수취인",
@@ -315,6 +316,8 @@
     "chips": {
       "removeAccount": "{name} 필터 제거",
       "removePayee": "{name} 필터 제거",
+      "notPayee": "제외: {name}",
+      "restorePayee": "{name} 다시 표시",
       "removeCategory": "{name} 필터 제거",
       "removeTag": "{name} 필터 제거",
       "removeDate": "날짜 필터 제거",

@@ -139,7 +139,11 @@
     "clear": "Очистить",
     "clearSearch": "Очистить поиск",
     "noOptions": "Варианты не найдены",
-    "selectedCount": "Выбрано {count}"
+    "selectedCount": "Выбрано {count}",
+    "all": "Все",
+    "allExcept": "Все, кроме {count}",
+    "tooMany": "Выбрано слишком много. Выберите не более {max}.",
+    "tooManyUseSelectAll": "Выбрано слишком много. Нажмите «Выбрать все», затем снимите отметки с ненужных."
   },
   "categoryFilter": {
     "uncategorized": "Без категории",

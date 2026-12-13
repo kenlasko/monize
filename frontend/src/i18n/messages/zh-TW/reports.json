@@ -692,7 +692,9 @@
       "category": "選擇類別...",
       "payee": "選擇收款人...",
       "tag": "選擇標籤..."
-    }
+    },
+    "allPayees": "所有收款人",
+    "allPayeesExcept": "除 {count} 個外的所有收款人"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "彈性群組分析",

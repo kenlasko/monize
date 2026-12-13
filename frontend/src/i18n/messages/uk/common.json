@@ -139,7 +139,11 @@
     "clear": "Очистити",
     "clearSearch": "Очистити пошук",
     "noOptions": "Варіанти не знайдено",
-    "selectedCount": "Вибрано {count}"
+    "selectedCount": "Вибрано {count}",
+    "all": "Усі",
+    "allExcept": "Усі, крім {count}",
+    "tooMany": "Вибрано забагато. Виберіть не більше {max}.",
+    "tooManyUseSelectAll": "Вибрано забагато. Натисніть «Вибрати все», а потім зніміть позначки з непотрібних."
   },
   "categoryFilter": {
     "uncategorized": "Некатегоризовані",

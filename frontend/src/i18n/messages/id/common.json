@@ -139,7 +139,11 @@
     "clear": "Hapus",
     "clearSearch": "Hapus pencarian",
     "noOptions": "Tidak ada opsi ditemukan",
-    "selectedCount": "{count} dipilih"
+    "selectedCount": "{count} dipilih",
+    "all": "Semua",
+    "allExcept": "Semua kecuali {count}",
+    "tooMany": "Terlalu banyak yang dipilih. Pilih {max} atau kurang.",
+    "tooManyUseSelectAll": "Terlalu banyak yang dipilih. Gunakan Pilih Semua, lalu hapus centang yang tidak Anda inginkan."
   },
   "categoryFilter": {
     "uncategorized": "Belum Dikategorikan",

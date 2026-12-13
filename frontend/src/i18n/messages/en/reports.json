@@ -692,7 +692,9 @@
       "category": "Select Category...",
       "payee": "Select Payee...",
       "tag": "Select Tag..."
-    }
+    },
+    "allPayees": "All payees",
+    "allPayeesExcept": "All payees except {count}"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Flex Group Analysis",

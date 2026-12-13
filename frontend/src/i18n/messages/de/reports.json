@@ -692,7 +692,9 @@
       "category": "Kategorie auswählen...",
       "payee": "Zahlungsempfänger auswählen...",
       "tag": "Tag auswählen..."
-    }
+    },
+    "allPayees": "Alle Zahlungsempfänger",
+    "allPayeesExcept": "Alle Zahlungsempfänger außer {count}"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Flex-Gruppenanalyse",

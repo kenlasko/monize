@@ -480,14 +480,17 @@ vi.mock('@/components/transactions/TransactionFilterPanel', () => ({
         props.handleArrayFilterChange(props.setFilterCategoryIds, ['cat-1']);
       }}>Set Category Filter</button>
       <button data-testid="set-payee-filter" onClick={() => {
-        props.handleArrayFilterChange(props.setFilterPayeeIds, ['payee-1']);
+        props.handleArrayFilterChange((ids: string[]) => props.setFilterPayeeSelection(ids, false), ['payee-1']);
       }}>Set Payee Filter</button>
+      <button data-testid="set-payee-exclude" onClick={() => {
+        props.handleArrayFilterChange((ids: string[]) => props.setFilterPayeeSelection(ids, true), ['payee-1']);
+      }}>Hide Payee</button>
       <button data-testid="set-many-long-categories" onClick={() => {
         props.handleArrayFilterChange(props.setFilterCategoryIds, ['long-cat-1', 'long-cat-2', 'long-cat-3']);
       }}>Set Many Long Categories</button>
       <button data-testid="set-single-cat-and-many-long-payees" onClick={() => {
         props.handleArrayFilterChange(props.setFilterCategoryIds, ['long-cat-1']);
-        props.handleArrayFilterChange(props.setFilterPayeeIds, ['long-pay-1', 'long-pay-2', 'long-pay-3']);
+        props.handleArrayFilterChange((ids: string[]) => props.setFilterPayeeSelection(ids, false), ['long-pay-1', 'long-pay-2', 'long-pay-3']);
       }}>Single Cat + Many Payees</button>
       <button data-testid="set-date-filter" onClick={() => {
         props.handleFilterChange(props.setFilterStartDate, '2026-01-01');
@@ -1240,6 +1243,25 @@ describe('TransactionsPage', () => {
       await waitFor(() => {
         expect(mockGetAll).toHaveBeenCalled();
       });
+    });
+
+    it('sends payees hidden in "all except" mode as excludePayeeIds, never as payeeIds', async () => {
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('filter-panel')).toBeInTheDocument();
+      });
+
+      mockGetAll.mockClear();
+
+      fireEvent.click(screen.getByTestId('set-payee-exclude'));
+
+      await waitFor(() => {
+        expect(mockGetAll).toHaveBeenCalledWith(
+          expect.objectContaining({ excludePayeeIds: ['payee-1'] }),
+        );
+      });
+      expect(mockGetAll.mock.calls.at(-1)?.[0]).not.toHaveProperty('payeeIds');
     });
 
     it('triggers data reload when date filter changes', async () => {

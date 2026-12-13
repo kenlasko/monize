@@ -283,6 +283,12 @@ The filter panel provides powerful options for finding specific transactions. **
 | **Time Period** | Quick presets that set the date range for you: All Dates, Today, Yesterday, This Week, Last Week, Last 30 Days, Month to Date, Last Month, Last 365 Days, Year to Date, Last Year, or Custom |
 | **Start Date** and **End Date** | Set the date range yourself |
 | **Amount From** and **Amount To** | Set a minimum and/or maximum amount |
+
+#### Every payee but a few
+
+To see every payee except a few, open **Payees**, click **Select All** with the search box empty, then untick the payees you want to hide. The box then reads **All payees except** and the number you unticked, and each hidden payee gets a **Not:** chip above the list. Click the **x** on a chip to show that payee again, or **Clear** in the list to start over. Transactions with no payee still show. Bulk edits made with **Select all matching** leave the hidden payees out too.
+
+With a search typed, **Select All** and **Clear** affect only the payees that match it. A list of payees you tick one by one is limited to 442. For more, use **Select All** and untick the ones you don't want.
 | **Currency** | Transactions entered in a particular foreign currency |
 | **Attachments** | **Yes** or **No** to find transactions with or without attachments |
 | **Search** | Free text, or the [search syntax](#search-syntax) |

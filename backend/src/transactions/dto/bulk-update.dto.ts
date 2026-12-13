@@ -129,6 +129,16 @@ export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
   @IsUUID("4", { each: true })
   payeeIds?: string[];
 
+  @ApiPropertyOptional({
+    description:
+      "Hide these payees; transactions with no payee are kept (the register's excludePayeeIds)",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_FILTER_IDS)
+  @IsUUID("4", { each: true })
+  excludePayeeIds?: string[];
+
   @ApiPropertyOptional({ description: "Search text" })
   @IsOptional()
   @IsString()

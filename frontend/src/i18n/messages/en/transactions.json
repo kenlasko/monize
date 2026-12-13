@@ -294,6 +294,7 @@
       "yes": "Yes",
       "no": "No"
     },
+    "allPayeesExcept": "All payees except {count}",
     "placeholders": {
       "accounts": "All accounts",
       "payees": "All payees",
@@ -315,6 +316,8 @@
     "chips": {
       "removeAccount": "Remove {name} filter",
       "removePayee": "Remove {name} filter",
+      "notPayee": "Not: {name}",
+      "restorePayee": "Show {name} again",
       "removeCategory": "Remove {name} filter",
       "removeTag": "Remove {name} filter",
       "removeDate": "Remove date filter",

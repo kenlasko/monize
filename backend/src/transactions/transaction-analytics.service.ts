@@ -48,6 +48,7 @@ import {
 } from "../common/transaction-split-query.util";
 import { applyTransactionSearch } from "./apply-transaction-search";
 import { registerRangeReadsLines } from "./register-range.util";
+import { applyPayeeFilter } from "./payee-filter";
 import { Tag } from "../tags/entities/tag.entity";
 import { onlyBalanceAffecting } from "./balance-affecting.util";
 import { tagFilterExistsSql } from "./tag-key-filter.util";
@@ -1048,7 +1049,6 @@ export class TransactionAnalyticsService {
       startDate,
       endDate,
       categoryIds,
-      payeeIds,
       search,
       amountFrom,
       amountTo,
@@ -1229,11 +1229,7 @@ export class TransactionAnalyticsService {
       }
     }
 
-    if (payeeIds && payeeIds.length > 0) {
-      queryBuilder.andWhere("transaction.payeeId IN (:...payeeIds)", {
-        payeeIds,
-      });
-    }
+    applyPayeeFilter(queryBuilder, "transaction.payeeId", filters);
 
     // Split grain on the joined `splits` alias: the totals count the
     // matching lines, as the register draws them.
@@ -1660,10 +1656,13 @@ export class TransactionAnalyticsService {
     {
       withInvestmentPostings = false,
       budgetFloat,
+      excludePayeeIds,
     }: {
       withInvestmentPostings?: boolean;
       /** As the register's: only what one budget's float counts. */
       budgetFloat?: FloatRegisterFilter;
+      /** As the register's: hide these payees, keep rows with none. */
+      excludePayeeIds?: string[];
     } = {},
   ): Promise<
     Array<{
@@ -1694,6 +1693,7 @@ export class TransactionAnalyticsService {
         endDate,
         categoryIds,
         payeeIds,
+        excludePayeeIds,
         search,
         amountFrom,
         amountTo,
@@ -3702,6 +3702,8 @@ interface AnalyticsReadFilters {
   endDate?: string;
   categoryIds?: string[];
   payeeIds?: string[];
+  /** Payees hidden; rows with no payee stay (`payee-filter.ts`). */
+  excludePayeeIds?: string[];
   search?: string;
   filterPostingAmounts?: boolean;
   amountFrom?: number;

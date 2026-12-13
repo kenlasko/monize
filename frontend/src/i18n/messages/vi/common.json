@@ -139,7 +139,11 @@
     "clear": "Xóa",
     "clearSearch": "Xóa tìm kiếm",
     "noOptions": "Không tìm thấy tùy chọn",
-    "selectedCount": "Đã chọn {count}"
+    "selectedCount": "Đã chọn {count}",
+    "all": "Tất cả",
+    "allExcept": "Tất cả trừ {count}",
+    "tooMany": "Đã chọn quá nhiều. Hãy chọn tối đa {max}.",
+    "tooManyUseSelectAll": "Đã chọn quá nhiều. Dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn."
   },
   "categoryFilter": {
     "uncategorized": "Chưa phân loại",

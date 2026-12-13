@@ -14,6 +14,8 @@ export interface ReportRegisterFilters {
   accountIds: string[];
   categoryIds: string[];
   payeeIds: string[];
+  /** The payees a payee condition in "all except" mode leaves out. */
+  excludePayeeIds: string[];
   tagIds: string[];
   search: string;
 }
@@ -41,6 +43,7 @@ export function reportRegisterFilters(filters: ReportFilters | null | undefined)
       accountIds: [...(filters?.accountIds ?? [])],
       categoryIds: [...(filters?.categoryIds ?? [])],
       payeeIds: [...(filters?.payeeIds ?? [])],
+      excludePayeeIds: [],
       tagIds: [],
       search: filters?.searchText ?? '',
     };
@@ -49,12 +52,20 @@ export function reportRegisterFilters(filters: ReportFilters | null | undefined)
   // How many groups constrain each field, and what a single-field group asks.
   const constrained = new Map<FilterField, number>();
   const asked = new Map<FilterField, string[]>();
+  let excludedPayees: string[] = [];
   for (const group of groups) {
     const fields = new Set(group.conditions.map((c) => c.field));
     for (const field of fields) constrained.set(field, (constrained.get(field) ?? 0) + 1);
     if (fields.size !== 1) continue;
     const [field] = fields;
     if (field === 'text' && group.conditions.length !== 1) continue;
+    // An "all except" payee condition carries over only alone in its group:
+    // ORed with another payee condition it says something the register's one
+    // list cannot.
+    if (field === 'payee' && group.conditions.some((c) => c.exclude === true)) {
+      if (group.conditions.length === 1) excludedPayees = valuesOf(group.conditions[0].value);
+      continue;
+    }
     const values = [...new Set(group.conditions.flatMap((c) => valuesOf(c.value)))];
     if (values.length > 0) asked.set(field, values);
   }
@@ -65,6 +76,7 @@ export function reportRegisterFilters(filters: ReportFilters | null | undefined)
     accountIds: carried('account'),
     categoryIds: carried('category'),
     payeeIds: carried('payee'),
+    excludePayeeIds: constrained.get('payee') === 1 ? excludedPayees : [],
     tagIds: carried('tag'),
     search: carried('text')[0] ?? '',
   };
@@ -250,6 +262,8 @@ export function customReportDrillDownHref(
     accountStatus: register.accountIds.length > 0 ? 'all' : undefined,
     categoryIds,
     payeeIds,
+    // A clicked payee row names its payee, which replaces the report's own.
+    excludePayeeIds: groupBy === GroupByType.PAYEE ? undefined : register.excludePayeeIds,
     tagIds,
     search: [register.search, groupTerm].filter(Boolean).join(' ') || undefined,
     startDate: startDate || undefined,

@@ -692,7 +692,9 @@
       "category": "Categorie selecteren...",
       "payee": "Begunstigde selecteren...",
       "tag": "Label selecteren..."
-    }
+    },
+    "allPayees": "Alle begunstigden",
+    "allPayeesExcept": "Alle begunstigden behalve {count}"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Flexgroepanalyse",

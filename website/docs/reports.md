@@ -389,6 +389,8 @@ The **Filters (optional)** section narrows the report to the transactions you ca
 3. Click **Add OR condition** to add another condition to the same group: a transaction matches the group if it matches any of its conditions
 4. Click **Add AND group** to add another group: a transaction must match every group
 
+A **Payee** condition can match every payee but a few: click **Select All** with the search box empty, then untick the payees to leave out. The condition reads **All payees except** and the number left out, and transactions with no payee still match it.
+
 Under the filter groups, **Category groups** limits the report to the groups you tick. **No group** matches lines whose category has no group, and lines with no category. A category with no group of its own counts as being in its parent's group. This filter applies together with every filter group above it, so a line must satisfy both.
 
 To require two tags, put each tag in its own group. Both must apply to the same posting. A split line can use its own tags and tags on the parent transaction. Tags on two different split lines do not satisfy the intersection.
@@ -453,7 +455,7 @@ Click a row, bar, slice or legend entry to open the Transactions page over the r
 
 A report grouped by **Category group** shows one row per group, with the groups' names, and a **No group** row for lines whose category has none. Its totals equal the category totals added up by group. Clicking a group row opens the Transactions page over the report's own filters and dates, narrowed to that group with a `group:` search term (**No group** uses `-group:*`). On a report with a **Category groups** filter, other groupings carry the filter into the search: one group as `group:="Home"`, several as one list, `group:="Home"|"Travel"`, and **No group** alone as `-group:*`. A filter the search cannot express makes the report's rows not clickable, and a note says why: **No group** together with other groups (the search cannot combine "no group" with named groups), a group whose name holds a `*`, or a search that would pass 200 characters.
 
-The Transactions page combines its filters with AND and allows several values per filter, so a filter group that mixes two kinds of condition (for example *account OR category*), or two groups on the same kind, is left off and the page lists more than the report rather than fewer. The report's direction (income or expenses only) and its transfer setting are not carried over either.
+The Transactions page combines its filters with AND and allows several values per filter, so a filter group that mixes two kinds of condition (for example *account OR category*), or two groups on the same kind, is left off and the page lists more than the report rather than fewer. A **Payee** condition that matches every payee but a few is carried over as long as it is the only condition in its group. The report's direction (income or expenses only) and its transfer setting are not carried over either.
 
 ---
 

@@ -692,7 +692,9 @@
       "category": "Selecionar categoria...",
       "payee": "Selecionar beneficiário...",
       "tag": "Selecionar etiqueta..."
-    }
+    },
+    "allPayees": "Todos os favorecidos",
+    "allPayeesExcept": "Todos os favorecidos exceto {count}"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Análise de Grupos Flexíveis",

@@ -294,6 +294,7 @@
       "yes": "Ja",
       "no": "Nein"
     },
+    "allPayeesExcept": "Alle Zahlungsempfänger außer {count}",
     "placeholders": {
       "accounts": "Alle Konten",
       "payees": "Alle Zahlungsempfänger",
@@ -315,6 +316,8 @@
     "chips": {
       "removeAccount": "Filter {name} entfernen",
       "removePayee": "Filter {name} entfernen",
+      "notPayee": "Nicht: {name}",
+      "restorePayee": "{name} wieder anzeigen",
       "removeCategory": "Filter {name} entfernen",
       "removeTag": "Filter {name} entfernen",
       "removeDate": "Datumsfilter entfernen",

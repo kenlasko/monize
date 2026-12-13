@@ -106,6 +106,7 @@ import {
   type RegisterSortDirection,
   type TransactionSortField,
 } from "./register-order";
+import { applyPayeeFilter, payeeFilterNarrows } from "./payee-filter";
 import { ownSplitCounterpartsOnly } from "./split-received-amount.util";
 import {
   brokerageExclusionForEntity,
@@ -324,6 +325,8 @@ export interface RegisterRowFilters extends RegisterRowNarrowing {
   endDate: string | undefined;
   categoryIds: string[] | undefined;
   payeeIds: string[] | undefined;
+  /** Payees hidden from the register; rows with no payee stay (`payee-filter.ts`). */
+  excludePayeeIds: string[] | undefined;
   tagIds: string[] | undefined;
   /** Parsed once by `findAll`, so every query reads the string identically. */
   search: ParsedSearch | undefined;
@@ -355,7 +358,7 @@ function hasRegisterContentFilters(
 ): boolean {
   return !!(
     (filters?.categoryIds && filters.categoryIds.length > 0) ||
-    (filters?.payeeIds && filters.payeeIds.length > 0) ||
+    payeeFilterNarrows(filters) ||
     (filters?.tagIds && filters.tagIds.length > 0) ||
     searchNarrows(filters?.search) ||
     filters?.amountFrom !== undefined ||
@@ -380,6 +383,7 @@ export interface RegisterExportListing {
   endDate?: string;
   categoryIds?: string[];
   payeeIds?: string[];
+  excludePayeeIds?: string[];
   includeInvestmentBrokerage: boolean;
   search?: string;
   amountFrom?: number;
@@ -2400,6 +2404,7 @@ export class TransactionsService {
     externalId?: string,
     reportSide?: IncomeExpenseSide,
     budgetFloat?: FloatRegisterFilter,
+    excludePayeeIds?: string[],
   ): Promise<PaginatedTransactions> {
     // A page number for one row is counted by comparing that row against the
     // register's order, and only the date order has a comparison to make here
@@ -2443,6 +2448,7 @@ export class TransactionsService {
       endDate,
       categoryIds,
       payeeIds,
+      excludePayeeIds,
       tagIds,
       search: parsedSearch,
       amountFrom,
@@ -2636,7 +2642,6 @@ export class TransactionsService {
       startDate,
       endDate,
       categoryIds,
-      payeeIds,
       tagIds,
       search: parsedSearch,
       amountFrom,
@@ -2707,11 +2712,7 @@ export class TransactionsService {
       await this.applyCategoryFilters(m, queryBuilder, categoryIds, userId);
     }
 
-    if (payeeIds && payeeIds.length > 0) {
-      queryBuilder.andWhere("transaction.payeeId IN (:...payeeIds)", {
-        payeeIds,
-      });
-    }
+    applyPayeeFilter(queryBuilder, "transaction.payeeId", filters);
 
     // Split grain on the hydrated `splits` alias: a split transaction is
     // drawn with only its matching lines and a filtered total, as the
@@ -2806,6 +2807,7 @@ export class TransactionsService {
         : undefined,
       categoryIds: listing.categoryIds,
       payeeIds: listing.payeeIds,
+      excludePayeeIds: listing.excludePayeeIds,
       tagIds: listing.tagIds,
       search: parsedSearch,
       amountFrom: listing.amountFrom,
@@ -3622,11 +3624,7 @@ export class TransactionsService {
         bfEndDate: filters.endDate,
       });
     }
-    if (filters.payeeIds && filters.payeeIds.length > 0) {
-      qb.andWhere("bf.payeeId IN (:...bfPayeeIds)", {
-        bfPayeeIds: filters.payeeIds,
-      });
-    }
+    applyPayeeFilter(qb, "bf.payeeId", filters, "bfPayee");
 
     // The register hides investment brokerage accounts unless asked, so a
     // balance summed across "every account" must hide them too.
@@ -5512,6 +5510,7 @@ export class TransactionsService {
     reportSide?: IncomeExpenseSide,
     withInvestmentPostings = false,
     budgetFloat?: FloatRegisterFilter,
+    excludePayeeIds?: string[],
   ) {
     return this.analyticsService.getMonthlyTotals(
       userId,
@@ -5526,7 +5525,7 @@ export class TransactionsService {
       tagIds,
       jointAccountIds,
       reportSide,
-      { withInvestmentPostings, budgetFloat },
+      { withInvestmentPostings, budgetFloat, excludePayeeIds },
     );
   }
 

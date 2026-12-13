@@ -1137,6 +1137,11 @@ export class ReportsService {
         const ors: string[] = [];
         for (const condition of group.conditions ?? []) {
           const values = listOf(condition.value);
+          if (condition.field === "payee" && condition.exclude === true) {
+            // A posting has no payee, so "every payee but these" keeps it.
+            ors.push("true");
+            continue;
+          }
           if (values.length === 0) continue;
           if (condition.field === "account") {
             ors.push(`p.account_id = ANY(${bind(values)}::uuid[])`);
@@ -1270,7 +1275,11 @@ export class ReportsService {
   private applyFilterGroups(
     queryBuilder: ReturnType<Repository<Transaction>["createQueryBuilder"]>,
     filterGroups: Array<{
-      conditions: Array<{ field: string; value: string | string[] }>;
+      conditions: Array<{
+        field: string;
+        value: string | string[];
+        exclude?: boolean;
+      }>;
     }>,
     textSearches: Map<string, ParsedSearch | undefined>,
   ): void {
@@ -1349,6 +1358,18 @@ export class ReportsService {
                 const values = Array.isArray(condition.value)
                   ? condition.value
                   : [condition.value];
+                if (condition.exclude === true) {
+                  // "Every payee but these": a row with no payee stays, and
+                  // an empty list hides nothing.
+                  const hidden = values.filter(Boolean);
+                  qb[method](
+                    hidden.length === 0
+                      ? "TRUE"
+                      : `(transaction.payeeId IS NULL OR transaction.payeeId <> ALL(:${param}))`,
+                    hidden.length === 0 ? {} : { [param]: hidden },
+                  );
+                  break;
+                }
                 if (values.length === 1) {
                   qb[method](`transaction.payeeId = :${param}`, {
                     [param]: values[0],

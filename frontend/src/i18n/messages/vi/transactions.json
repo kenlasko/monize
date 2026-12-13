@@ -294,6 +294,7 @@
       "yes": "Có",
       "no": "Không"
     },
+    "allPayeesExcept": "Tất cả người nhận trừ {count}",
     "placeholders": {
       "accounts": "Tất cả tài khoản",
       "payees": "Tất cả người nhận",
@@ -315,6 +316,8 @@
     "chips": {
       "removeAccount": "Xóa bộ lọc {name}",
       "removePayee": "Xóa bộ lọc {name}",
+      "notPayee": "Không: {name}",
+      "restorePayee": "Hiển thị lại {name}",
       "removeCategory": "Xóa bộ lọc {name}",
       "removeTag": "Xóa bộ lọc {name}",
       "removeDate": "Xóa bộ lọc ngày",

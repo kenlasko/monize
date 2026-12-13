@@ -218,6 +218,7 @@ interface RawRegisterFilters {
   categoryIds?: string;
   payeeId?: string;
   payeeIds?: string;
+  excludePayeeIds?: string;
   includeInvestmentBrokerage?: boolean;
   search?: string;
   amountFrom?: string;
@@ -244,6 +245,7 @@ interface RegisterListing {
   endDate?: string;
   categoryIds?: string[];
   payeeIds?: string[];
+  excludePayeeIds?: string[];
   includeInvestmentBrokerage: boolean;
   search?: string;
   amountFrom?: number;
@@ -308,6 +310,12 @@ function RegisterFilterApiQueries() {
       name: "payeeIds",
       required: false,
       description: "Filter by payee IDs (comma-separated)",
+    }),
+    ApiQuery({
+      name: "excludePayeeIds",
+      required: false,
+      description:
+        "Hide these payees (comma-separated); transactions with no payee are kept",
     }),
     ApiQuery({
       name: "includeInvestmentBrokerage",
@@ -609,6 +617,7 @@ export class TransactionsController {
     reportSide?: IncomeExpenseSide,
     @Query("floatBudgetId") floatBudgetId?: string,
     @Query("floatCategoryId") floatCategoryId?: string,
+    @Query("excludePayeeIds") excludePayeeIds?: string,
   ) {
     // Validate pagination parameters
     if (page !== undefined) {
@@ -656,6 +665,7 @@ export class TransactionsController {
       categoryIds,
       payeeId,
       payeeIds,
+      excludePayeeIds,
       includeInvestmentBrokerage,
       search,
       amountFrom,
@@ -741,6 +751,7 @@ export class TransactionsController {
     reportSide?: IncomeExpenseSide,
     @Query("floatBudgetId") floatBudgetId?: string,
     @Query("floatCategoryId") floatCategoryId?: string,
+    @Query("excludePayeeIds") excludePayeeIds?: string,
   ): Promise<{ data: TransactionExportRow[] }> {
     const listing = await this.resolveRegisterListing(req, {
       accountId,
@@ -751,6 +762,7 @@ export class TransactionsController {
       categoryIds,
       payeeId,
       payeeIds,
+      excludePayeeIds,
       includeInvestmentBrokerage,
       search,
       amountFrom,
@@ -890,6 +902,7 @@ export class TransactionsController {
       endDate: raw.endDate,
       categoryIds: parseCategoryIds(raw.categoryIds ?? raw.categoryId),
       payeeIds: parseIds(raw.payeeIds, raw.payeeId),
+      excludePayeeIds: parseUuids(raw.excludePayeeIds),
       includeInvestmentBrokerage: raw.includeInvestmentBrokerage === true,
       search: sanitizedSearch,
       amountFrom: parsedAmountFrom,
@@ -939,6 +952,7 @@ export class TransactionsController {
       listing.externalId,
       listing.reportSide,
       listing.budgetFloat,
+      listing.excludePayeeIds,
     );
   }
 
@@ -1466,6 +1480,12 @@ export class TransactionsController {
     description: "Filter by payee IDs (comma-separated)",
   })
   @ApiQuery({
+    name: "excludePayeeIds",
+    required: false,
+    description:
+      "Hide these payees (comma-separated); transactions with no payee are kept",
+  })
+  @ApiQuery({
     name: "search",
     required: false,
     description: SEARCH_PARAM_DESCRIPTION,
@@ -1524,6 +1544,7 @@ export class TransactionsController {
     investmentPostings?: boolean,
     @Query("floatBudgetId") floatBudgetId?: string,
     @Query("floatCategoryId") floatCategoryId?: string,
+    @Query("excludePayeeIds") excludePayeeIds?: string,
   ) {
     validateDateParam(startDate, "startDate");
     validateDateParam(endDate, "endDate");
@@ -1593,6 +1614,7 @@ export class TransactionsController {
       reportSide,
       investmentPostings === true,
       budgetFloat,
+      parseUuids(excludePayeeIds),
     );
   }
 

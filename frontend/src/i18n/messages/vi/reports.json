@@ -692,7 +692,9 @@
       "category": "Chọn danh mục...",
       "payee": "Chọn người nhận...",
       "tag": "Chọn thẻ..."
-    }
+    },
+    "allPayees": "Tất cả người nhận",
+    "allPayeesExcept": "Tất cả người nhận trừ {count}"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Phân tích nhóm linh hoạt",

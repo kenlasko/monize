@@ -31,7 +31,7 @@ describe('reportRegisterFilters', () => {
         tagIds: [T1],
         searchText: 'gift',
       }),
-    ).toEqual({ accountIds: [A1], categoryIds: [C1], payeeIds: [P1], tagIds: [], search: 'gift' });
+    ).toEqual({ accountIds: [A1], categoryIds: [C1], payeeIds: [P1], excludePayeeIds: [], tagIds: [], search: 'gift' });
   });
 
   it('lets filter groups win over the legacy fields', () => {
@@ -40,7 +40,7 @@ describe('reportRegisterFilters', () => {
         accountIds: [A1],
         filterGroups: [{ conditions: [{ field: 'category', value: [C1] }] }],
       }),
-    ).toEqual({ accountIds: [], categoryIds: [C1], payeeIds: [], tagIds: [], search: '' });
+    ).toEqual({ accountIds: [], categoryIds: [C1], payeeIds: [], excludePayeeIds: [], tagIds: [], search: '' });
   });
 
   it('unions the OR conditions of a single-field group', () => {
@@ -60,6 +60,7 @@ describe('reportRegisterFilters', () => {
       accountIds: [A1, A2],
       categoryIds: [],
       payeeIds: [],
+      excludePayeeIds: [],
       tagIds: [T1],
       search: 'christmas',
     });
@@ -94,13 +95,38 @@ describe('reportRegisterFilters', () => {
       accountIds: [],
       categoryIds: [],
       payeeIds: [],
+      excludePayeeIds: [],
       tagIds: [],
       search: '',
     });
   });
 
+  it('carries an "all except" payee condition alone in its group as the payees hidden', () => {
+    expect(
+      reportRegisterFilters({
+        filterGroups: [{ conditions: [{ field: 'payee', value: [P1], exclude: true }] }],
+      }),
+    ).toEqual({ accountIds: [], categoryIds: [], payeeIds: [], excludePayeeIds: [P1], tagIds: [], search: '' });
+  });
+
+  it('drops an "all except" payee condition ORed with another payee condition', () => {
+    const P2 = '33333333-3333-4333-8333-222222222222';
+    expect(
+      reportRegisterFilters({
+        filterGroups: [
+          {
+            conditions: [
+              { field: 'payee', value: [P1], exclude: true },
+              { field: 'payee', value: [P2] },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ accountIds: [], categoryIds: [], payeeIds: [], excludePayeeIds: [], tagIds: [], search: '' });
+  });
+
   it('reads nothing from a missing filter object or empty groups', () => {
-    const none = { accountIds: [], categoryIds: [], payeeIds: [], tagIds: [], search: '' };
+    const none = { accountIds: [], categoryIds: [], payeeIds: [], excludePayeeIds: [], tagIds: [], search: '' };
     expect(reportRegisterFilters(undefined)).toEqual(none);
     expect(reportRegisterFilters({ filterGroups: [{ conditions: [] }] })).toEqual(none);
   });

@@ -139,7 +139,11 @@
     "clear": "Wyczyść",
     "clearSearch": "Wyczyść wyszukiwanie",
     "noOptions": "Nie znaleziono opcji",
-    "selectedCount": "Wybrano {count}"
+    "selectedCount": "Wybrano {count}",
+    "all": "Wszystkie",
+    "allExcept": "Wszystkie oprócz {count}",
+    "tooMany": "Zaznaczono zbyt wiele. Wybierz najwyżej {max}.",
+    "tooManyUseSelectAll": "Zaznaczono zbyt wiele. Użyj opcji Zaznacz wszystko, a następnie odznacz niechciane pozycje."
   },
   "categoryFilter": {
     "uncategorized": "Bez kategorii",

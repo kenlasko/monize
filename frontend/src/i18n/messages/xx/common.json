@@ -139,7 +139,11 @@
     "clear": "[XX-Clear-XX]",
     "clearSearch": "[XX-Clear Search-XX]",
     "noOptions": "[XX-No options found-XX]",
-    "selectedCount": "[XX-{count} selected-XX]"
+    "selectedCount": "[XX-{count} selected-XX]",
+    "all": "[XX-All-XX]",
+    "allExcept": "[XX-All except {count}-XX]",
+    "tooMany": "[XX-Too many selected. Choose {max} or fewer.-XX]",
+    "tooManyUseSelectAll": "[XX-Too many selected. Use Select All, then untick the ones you don't want.-XX]"
   },
   "categoryFilter": {
     "uncategorized": "[XX-Uncategorized-XX]",

@@ -485,6 +485,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -524,6 +525,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -557,6 +559,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -602,6 +605,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -648,6 +652,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -696,6 +701,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -712,10 +718,10 @@ describe("TransactionsController", () => {
       const calls = mockService.findAll.mock.calls as unknown[][];
       const lastCall = calls[calls.length - 1];
       // hasAttachments sits before the trailing jointAccountIds,
-      // externalId, reportSide and budgetFloat args.
-      expect(lastCall[lastCall.length - 5]).toBe(true);
-      expect(lastCall[lastCall.length - 4]).toEqual([]);
-      expect(lastCall[lastCall.length - 3]).toBeUndefined();
+      // externalId, reportSide, budgetFloat and excludePayeeIds args.
+      expect(lastCall[lastCall.length - 6]).toBe(true);
+      expect(lastCall[lastCall.length - 5]).toEqual([]);
+      expect(lastCall[lastCall.length - 4]).toBeUndefined();
     });
 
     // externalId follows sortBy and sortDirection.
@@ -733,7 +739,7 @@ describe("TransactionsController", () => {
 
       const calls = mockService.findAll.mock.calls as unknown[][];
       const lastCall = calls[calls.length - 1];
-      expect(lastCall[lastCall.length - 3]).toBe(" bank-row-1 ");
+      expect(lastCall[lastCall.length - 4]).toBe(" bank-row-1 ");
     });
 
     it("keeps a bar click on the report owner's ledger, including its monthly totals", async () => {
@@ -742,7 +748,7 @@ describe("TransactionsController", () => {
       args[26] = side;
       await controller.findAll(...args);
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.findAll.mock.calls[0].slice(-2)).toEqual([
+      expect(mockService.findAll.mock.calls[0].slice(-3, -1)).toEqual([
         side,
         undefined,
       ]);
@@ -761,7 +767,7 @@ describe("TransactionsController", () => {
         side,
       );
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-3)).toEqual([
+      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-4, -1)).toEqual([
         side,
         false,
         undefined,
@@ -843,7 +849,7 @@ describe("TransactionsController", () => {
 
           const call = mockService.findAll.mock.calls[0] as unknown[];
           expect(call[1]).toEqual(["acc-1"]);
-          expect(call[call.length - 1]).toEqual({ budgetId });
+          expect(call[call.length - 2]).toEqual({ budgetId });
         });
       });
 
@@ -857,7 +863,7 @@ describe("TransactionsController", () => {
         expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
         expect(
           (mockService.findAll.mock.calls as unknown[][]).map(
-            (call) => call[call.length - 1],
+            (call) => call[call.length - 2],
           ),
         ).toEqual([
           { budgetId, categoryId },
@@ -886,7 +892,7 @@ describe("TransactionsController", () => {
           categoryId,
         );
         expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-1)[0]).toEqual(
+        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-2)[0]).toEqual(
           {
             budgetId,
             categoryId,
@@ -1155,6 +1161,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -2561,6 +2568,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -2783,6 +2791,7 @@ describe("TransactionsController", () => {
         undefined, // reportSide
         false,
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
