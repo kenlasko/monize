@@ -33,6 +33,8 @@ The page has two panes. **Forms** lists your forms; click a form's name to selec
 | Edit a line | Click **Edit** on the line, change its number or name, or tick and untick the categories on it under **Categories on this line**, and click **Save** |
 | Delete a form or line | Click **Delete** and confirm. Deleting a form deletes its lines |
 
+![The Tax forms & lines page with the RRSP deduction line open for editing and its Categories list open, narrowed to the Transfers categories, with Transfers: RRSP Contributions ticked](images/taxes-line-categories.png)
+
 Assigning categories to a line here does the same as adding the line in each category's Tax section: a category you tick gets the line added to its other forms and lines, and is switched on for tax reports if it was not. A category you untick loses the line, every copy of it included, and keeps everything else. A category can be on at most 20 lines; one that already is is not changed, and the page names it. Each changed category can be undone like any other category edit.
 
 If categories use the form or line you delete, the confirmation says how many. Confirming removes that form, or that line, from those categories; they keep their other forms and lines and everything else about their tax settings.
