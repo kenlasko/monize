@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildCategorySchema,
+  emptyTaxLine,
+  taxLinesToFormValues,
+  toSubmitData,
+  type CategoryFormData,
+} from './categoryFormSchema';
+
+const values = (over: Partial<CategoryFormData> = {}): CategoryFormData => ({
+  name: 'Interest',
+  parentId: '',
+  description: '',
+  color: '',
+  icon: '',
+  type: 'expense',
+  autoSign: null,
+  abbreviation: '',
+  categoryGroupId: '',
+  budgetMark: '',
+  taxInclude: true,
+  taxTreatment: 'DEDUCTIBLE',
+  taxPercentage: '',
+  taxLines: [],
+  applyTaxToDescendants: false,
+  ...over,
+});
+
+const row = (taxFormId: string, taxFormLineId = '', taxFormCopy = '') => ({
+  taxFormId,
+  taxFormLineId,
+  taxFormCopy,
+});
+
+describe('category form tax lines (#3016)', () => {
+  const schema = buildCategorySchema((key) => key);
+
+  it('accepts several lines on one form and on several', () => {
+    const result = schema.safeParse(
+      values({ taxLines: [row('f1', 'l1'), row('f1', 'l1', '2'), row('f1'), row('f2', 'l2')] }),
+    );
+    expect(result.success).toBe(true);
+  });
+
+  it('flags a repeat of a form, line and copy on the repeated row, the copy compared trimmed', () => {
+    const result = schema.safeParse(values({ taxLines: [row('f1', '', '2'), row('f2'), row('f1', '', ' 2 ')] }));
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ['taxLines', 2, 'taxFormId'],
+        message: 'validation.taxLineDuplicate',
+      }),
+    ]);
+  });
+
+  it('does not count rows with no form chosen as repeats', () => {
+    expect(schema.safeParse(values({ taxLines: [emptyTaxLine(), emptyTaxLine()] })).success).toBe(true);
+  });
+
+  it('refuses more than twenty lines', () => {
+    const many = Array.from({ length: 21 }, (_, i) => row(`f${i}`));
+    expect(schema.safeParse(values({ taxLines: many })).success).toBe(false);
+  });
+
+  it('submits the chosen rows in order, with blanks as null, and leaves out a row with no form', () => {
+    expect(
+      toSubmitData(values({ taxLines: [row('f2', 'l2', ' 2 '), emptyTaxLine(), row('f1')] })).taxLines,
+    ).toEqual([
+      { taxFormId: 'f2', taxFormLineId: 'l2', taxFormCopy: '2' },
+      { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null },
+    ]);
+  });
+
+  it('loads stored lines as rows and round-trips them unchanged', () => {
+    const stored = [
+      { taxFormId: 'f1', taxFormLineId: 'l1', taxFormCopy: null },
+      { taxFormId: 'f2', taxFormLineId: null, taxFormCopy: '2' },
+    ];
+    const rows = taxLinesToFormValues(stored);
+    expect(rows).toEqual([row('f1', 'l1'), row('f2', '', '2')]);
+    expect(toSubmitData(values({ taxLines: rows })).taxLines).toEqual(stored);
+    expect(taxLinesToFormValues(undefined)).toEqual([]);
+  });
+});

@@ -1,7 +1,41 @@
 import '@/lib/zodConfig';
 import { z } from 'zod';
-import type { BudgetMark, TaxTreatment } from '@/types/category';
+import type { BudgetMark, CategoryTaxLine, TaxTreatment } from '@/types/category';
 import { CATEGORY_TYPES } from '@/lib/category-type';
+
+/** The most tax form lines one category may carry; the server refuses more. */
+export const MAX_CATEGORY_TAX_LINES = 20;
+
+/** A tax form line row as the form holds it: '' is none. */
+export interface TaxLineFormValue {
+  taxFormId: string;
+  taxFormLineId: string;
+  taxFormCopy: string;
+}
+
+export const emptyTaxLine = (): TaxLineFormValue => ({
+  taxFormId: '',
+  taxFormLineId: '',
+  taxFormCopy: '',
+});
+
+/** A row with no form chosen is left out of the save. */
+const chosen = (rows: readonly TaxLineFormValue[]) => rows.filter((row) => row.taxFormId !== '');
+
+/** What the server compares: the form, the line and the trimmed copy. */
+const taxLineKey = (row: TaxLineFormValue) =>
+  `${row.taxFormId}|${row.taxFormLineId}|${row.taxFormCopy.trim()}`;
+
+/** The rows a category's stored tax form lines load into. */
+export function taxLinesToFormValues(
+  lines: readonly CategoryTaxLine[] | undefined,
+): TaxLineFormValue[] {
+  return (lines ?? []).map((line) => ({
+    taxFormId: line.taxFormId,
+    taxFormLineId: line.taxFormLineId ?? '',
+    taxFormCopy: line.taxFormCopy ?? '',
+  }));
+}
 
 export const buildCategorySchema = (t: (key: string) => string) => z.object({
   name: z.string().min(1, t('validation.nameRequired')).max(255),
@@ -22,9 +56,31 @@ export const buildCategorySchema = (t: (key: string) => string) => z.object({
     (v) => v === '' || (Number(v) >= 0.01 && Number(v) <= 100),
     t('validation.percentageRange'),
   ),
-  taxFormId: z.string(),
-  taxFormLineId: z.string(),
-  taxFormCopy: z.string().max(50),
+  taxLines: z
+    .array(
+      z.object({
+        taxFormId: z.string(),
+        taxFormLineId: z.string(),
+        taxFormCopy: z.string().max(50),
+      }),
+    )
+    .max(MAX_CATEGORY_TAX_LINES)
+    // A repeat is flagged on its own row, so the reader sees which one.
+    .superRefine((rows, ctx) => {
+      const seen = new Set<string>();
+      rows.forEach((row, index) => {
+        if (row.taxFormId === '') return;
+        const key = taxLineKey(row);
+        if (seen.has(key)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [index, 'taxFormId'],
+            message: t('validation.taxLineDuplicate'),
+          });
+        }
+        seen.add(key);
+      });
+    }),
   applyTaxToDescendants: z.boolean(),
 });
 
@@ -34,16 +90,14 @@ export type CategoryFormData = z.infer<ReturnType<typeof buildCategorySchema>>;
 export type CategorySubmitData = Omit<
   CategoryFormData,
   | 'abbreviation' | 'categoryGroupId' | 'budgetMark' | 'taxTreatment' | 'taxPercentage'
-  | 'taxFormId' | 'taxFormLineId' | 'taxFormCopy' | 'applyTaxToDescendants'
+  | 'taxLines' | 'applyTaxToDescendants'
 > & {
   abbreviation: string | null;
   categoryGroupId: string | null;
   budgetMark: BudgetMark | null;
   taxTreatment: TaxTreatment | null;
   taxPercentage: number | null;
-  taxFormId: string | null;
-  taxFormLineId: string | null;
-  taxFormCopy: string | null;
+  taxLines: CategoryTaxLine[];
   applyTaxToDescendants?: true;
 };
 
@@ -56,9 +110,11 @@ export function toSubmitData(v: CategoryFormData): CategorySubmitData {
     budgetMark: (v.budgetMark || null) as BudgetMark | null,
     taxTreatment: (v.taxTreatment || null) as TaxTreatment | null,
     taxPercentage: v.taxPercentage === '' ? null : Number(v.taxPercentage),
-    taxFormId: v.taxFormId || null,
-    taxFormLineId: v.taxFormLineId || null,
-    taxFormCopy: v.taxFormCopy.trim() || null,
+    taxLines: chosen(v.taxLines).map((row) => ({
+      taxFormId: row.taxFormId,
+      taxFormLineId: row.taxFormLineId || null,
+      taxFormCopy: row.taxFormCopy.trim() || null,
+    })),
     ...(applyTaxToDescendants && { applyTaxToDescendants: true as const }),
   };
 }

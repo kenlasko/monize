@@ -1,0 +1,127 @@
+"use client";
+
+import { useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { useWatch, type UseFormReturn } from "react-hook-form";
+import { Combobox } from "@/components/ui/Combobox";
+import { Input } from "@/components/ui/Input";
+import { RemoveSplitLineButton } from "@/components/transactions/SplitLineButtons";
+import type { TaxForm } from "@/types/tax-form";
+import type { CategoryFormData } from "./categoryFormSchema";
+
+interface CategoryTaxLineFieldsProps {
+  form: UseFormReturn<CategoryFormData>;
+  index: number;
+  forms: TaxForm[];
+  disabled: boolean;
+  onRemove: () => void;
+  /** Creates a form named `name` and puts it on this row. */
+  onCreateForm: (index: number, name: string) => void;
+  /** Creates a line named `name` on this row's form and puts it on this row. */
+  onCreateLine: (index: number, name: string) => void;
+}
+
+/**
+ * One tax form line of a category (issue #3016): a form, optionally one of
+ * its lines, and optionally a copy. Changing the form clears the line, which
+ * belongs to the form it was picked from (CT-2).
+ */
+export function CategoryTaxLineFields({
+  form,
+  index,
+  forms,
+  disabled,
+  onRemove,
+  onCreateForm,
+  onCreateLine,
+}: CategoryTaxLineFieldsProps) {
+  const t = useTranslations("categories.form");
+  const { control, register, setValue, formState } = form;
+  const errors = formState.errors.taxLines?.[index];
+  const formId = useWatch({ control, name: `taxLines.${index}.taxFormId` });
+  const lineId = useWatch({ control, name: `taxLines.${index}.taxFormLineId` });
+  const ordinal = index + 1;
+  const touch = { shouldDirty: true } as const;
+
+  // A form is found by its name or by any of its lines' names and numbers.
+  const formOptions = useMemo(
+    () =>
+      forms.map((f) => ({
+        value: f.id,
+        label: f.name,
+        keywords: f.lines.flatMap((l) => [
+          l.name,
+          ...(l.lineNumber ? [l.lineNumber] : []),
+        ]),
+      })),
+    [forms],
+  );
+  const lineOptions = useMemo(
+    () =>
+      (forms.find((f) => f.id === formId)?.lines ?? []).map((l) => ({
+        value: l.id,
+        label: l.lineNumber ? `${l.lineNumber} ${l.name}` : l.name,
+      })),
+    [forms, formId],
+  );
+
+  const handleFormChange = (id: string) => {
+    if (id === formId) return;
+    setValue(`taxLines.${index}.taxFormId`, id, touch);
+    setValue(`taxLines.${index}.taxFormLineId`, "", touch);
+  };
+
+  return (
+    <div
+      className="relative space-y-3 rounded-md border border-gray-200 p-3 dark:border-gray-700"
+      data-testid="category-tax-line"
+    >
+      <div className="absolute top-2 right-2">
+        <RemoveSplitLineButton
+          onClick={onRemove}
+          disabled={disabled}
+          title={t("taxLineRemove", { index: ordinal })}
+        />
+      </div>
+      <div className="grid grid-cols-1 gap-4 pr-8 sm:grid-cols-2">
+        <Combobox
+          label={t("taxFormLabel")}
+          placeholder={t("taxFormPlaceholder")}
+          options={formOptions}
+          value={formId ?? ""}
+          onChange={handleFormChange}
+          onCreateNew={(name) => onCreateForm(index, name)}
+          disabled={disabled}
+          error={errors?.taxFormId?.message}
+          allowCustomValue
+          valueIsId
+          usePortal
+        />
+
+        <Combobox
+          label={t("taxLineLabel")}
+          placeholder={t("taxLinePlaceholder")}
+          options={lineOptions}
+          value={lineId ?? ""}
+          onChange={(id) =>
+            setValue(`taxLines.${index}.taxFormLineId`, id, touch)
+          }
+          onCreateNew={(name) => onCreateLine(index, name)}
+          disabled={disabled || !formId}
+          allowCustomValue
+          valueIsId
+          usePortal
+        />
+      </div>
+
+      <Input
+        id={`category-tax-line-copy-${index}`}
+        label={t("taxCopyLabel")}
+        placeholder={t("taxCopyPlaceholder")}
+        disabled={disabled}
+        error={errors?.taxFormCopy?.message}
+        {...register(`taxLines.${index}.taxFormCopy`)}
+      />
+    </div>
+  );
+}

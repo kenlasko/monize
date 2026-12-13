@@ -118,6 +118,10 @@
     "taxLinePlaceholder": "Search lines, or type a new line",
     "taxCopyLabel": "Form copy",
     "taxCopyPlaceholder": "For example 2, or Rental: Main St",
+    "taxLinesLegend": "Tax form lines",
+    "taxLinesEmpty": "Not on any tax form line yet.",
+    "taxLineAdd": "Add a tax form line",
+    "taxLineRemove": "Remove tax form line {index}",
     "taxApplyToSubcategories": "{count, plural, one {Apply to # subcategory} other {Apply to # subcategories}}",
     "taxAppliedCount": "{count, plural, =0 {No subcategory needed a change} one {Tax settings applied to # subcategory} other {Tax settings applied to # subcategories}}",
     "taxFormLoadFailed": "Failed to load tax forms",
@@ -177,7 +181,8 @@
   },
   "validation": {
     "nameRequired": "Category name is required",
-    "percentageRange": "Enter a percentage between 0.01 and 100"
+    "percentageRange": "Enter a percentage between 0.01 and 100",
+    "taxLineDuplicate": "The same form, line and copy is listed twice"
   },
   "groups": {
     "title": "Manage category groups",
