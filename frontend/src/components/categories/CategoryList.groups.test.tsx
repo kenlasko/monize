@@ -224,4 +224,18 @@ describe("CategoryList grouping and the Group and Tax columns", () => {
     });
     expect(screen.queryByText("Fixed costs")).not.toBeInTheDocument();
   });
+  it("sorts by the Group and Tax columns, rows with no value last", () => {
+    renderList();
+    const names = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => r.textContent ?? "");
+    fireEvent.click(screen.getByRole("columnheader", { name: /^Group/ }).querySelector("button")!);
+    expect(names()[0]).toContain("Rent");
+    fireEvent.click(screen.getByRole("columnheader", { name: /^Tax/ }).querySelector("button")!);
+    expect(names()[0]).toContain("Rent");
+    fireEvent.click(screen.getByRole("columnheader", { name: /^Tax/ }).querySelector("button")!);
+    expect(names()[0]).toContain("Rent");
+  });
 });
