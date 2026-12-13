@@ -115,20 +115,30 @@ export class TaxFormToolPrepService {
     };
   }
 
+  /**
+   * One item's preview. `freed` (a batch's) holds the forms and lines an
+   * earlier row of the same batch renames away: their current name or number
+   * is free by the time this row commits, since a batch commits in order.
+   */
   prepareOne(
     userId: string,
     operation: ManageTaxFormOperation,
     row: ManageTaxFormRow,
+    freed: ReadonlySet<string> = new Set(),
   ): Promise<TaxFormPreview> {
     return withScopedDb(this.dataSource, async (m) => {
       if (row.line === undefined) {
         if (operation === "create") return this.createForm(m, userId, row);
-        if (operation === "update") return this.updateForm(m, userId, row);
+        if (operation === "update") {
+          return this.updateForm(m, userId, row, freed);
+        }
         return this.deleteForm(m, userId, row);
       }
       const form = await this.resolveForm(m, userId, row.form);
       if (operation === "create") return this.createLine(m, form, row);
-      if (operation === "update") return this.updateLine(m, form, row);
+      if (operation === "update") {
+        return this.updateLine(m, form, row, freed);
+      }
       return this.deleteLine(m, userId, form, row);
     });
   }
@@ -137,7 +147,9 @@ export class TaxFormToolPrepService {
    * Every row of a batch, best-effort: a row that cannot be prepared is
    * skipped with its reason, and so is a row naming a form or line an earlier
    * row of the same batch already creates or acts on (the second write would
-   * be refused, or act on what the first changed).
+   * be refused, or act on what the first changed). A row may take a name or a
+   * line's number and name that an earlier row renames away: the batch
+   * commits in order, so the earlier row has freed it.
    */
   async prepareMany(
     userId: string,
@@ -152,9 +164,10 @@ export class TaxFormToolPrepService {
       skipped: [],
     };
     const claimed = new Set<string>();
+    const freed = new Set<string>();
     for (const [index, row] of rows.entries()) {
       try {
-        const preview = await this.prepareOne(userId, operation, row);
+        const preview = await this.prepareOne(userId, operation, row, freed);
         const keys = this.claimedKeys(preview);
         if (keys.some((key) => claimed.has(key))) {
           throw new BadRequestException(
@@ -165,6 +178,8 @@ export class TaxFormToolPrepService {
           );
         }
         keys.forEach((key) => claimed.add(key));
+        const renamedAway = this.renamedAway(preview);
+        if (renamedAway) freed.add(renamedAway);
         result.okPreviews.push(preview);
         result.okRows.push(taxFormCommitRow(preview));
         result.okIndex.push(index);
@@ -213,6 +228,7 @@ export class TaxFormToolPrepService {
     m: EntityManager,
     userId: string,
     row: ManageTaxFormRow,
+    freed: ReadonlySet<string>,
   ): Promise<UpdateTaxFormPreview> {
     const form = await this.resolveForm(m, userId, row.form);
     const preview: UpdateTaxFormPreview = {
@@ -224,7 +240,9 @@ export class TaxFormToolPrepService {
       const name = this.cleanName(row.newName);
       if (name !== form.name) {
         const other = await this.findForm(m, userId, name);
-        if (other && other.id !== form.id) throw taxFormNameConflict(name);
+        if (other && other.id !== form.id && !freed.has(other.id)) {
+          throw taxFormNameConflict(name);
+        }
         preview.name = name;
       }
     }
@@ -303,6 +321,7 @@ export class TaxFormToolPrepService {
     m: EntityManager,
     form: TaxForm,
     row: ManageTaxFormRow,
+    freed: ReadonlySet<string>,
   ): Promise<UpdateTaxFormLinePreview> {
     const lines = await this.linesOf(m, form);
     const line = this.resolveLine(form, lines, row.line ?? "");
@@ -339,6 +358,7 @@ export class TaxFormToolPrepService {
       lines.some(
         (l) =>
           l.id !== line.id &&
+          !freed.has(l.id) &&
           lineKey(l.name, l.lineNumber) === lineKey(name, number),
       )
     ) {
@@ -372,6 +392,32 @@ export class TaxFormToolPrepService {
         line.id,
       ),
     };
+  }
+
+  /**
+   * The form or line whose current name (or number and name) an edit gives
+   * up, so a later row of the batch may take it; a change of case only frees
+   * nothing, since names compare ignoring case.
+   */
+  private renamedAway(preview: TaxFormPreview): string | null {
+    if (preview.type === "update_tax_form") {
+      return preview.name !== undefined &&
+        preview.name.toLowerCase() !== preview.currentName.toLowerCase()
+        ? preview.taxFormId
+        : null;
+    }
+    if (preview.type === "update_tax_form_line") {
+      const name = preview.name ?? preview.currentName;
+      const number =
+        preview.lineNumber !== undefined
+          ? preview.lineNumber
+          : preview.currentLineNumber;
+      return lineKey(name, number) !==
+        lineKey(preview.currentName, preview.currentLineNumber)
+        ? preview.lineId
+        : null;
+    }
+    return null;
   }
 
   /** What a preview creates or acts on, for the batch's repeat check. */

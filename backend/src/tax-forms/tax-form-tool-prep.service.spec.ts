@@ -360,6 +360,50 @@ describe("TaxFormToolPrepService", () => {
       ]);
     });
 
+    it("lets a row take a form name an earlier row renames away", async () => {
+      const result = await service.prepareMany(userId, "update", [
+        { form: "T1 General", newName: "T1 Old" },
+        { form: "Schedule A", newName: "t1 general" },
+      ]);
+      expect(result.skipped).toEqual([]);
+      expect(result.okRows).toEqual([
+        { taxFormId: "form-t1", name: "T1 Old" },
+        { taxFormId: "form-a", name: "t1 general" },
+      ]);
+    });
+
+    it("still refuses a name a later row is the one to free, since the batch commits in order", async () => {
+      const result = await service.prepareMany(userId, "update", [
+        { form: "Schedule A", newName: "T1 General" },
+        { form: "T1 General", newName: "T1 Old" },
+      ]);
+      expect(result.okIndex).toEqual([1]);
+      expect(result.skipped.map((s) => s.index)).toEqual([0]);
+    });
+
+    it("does not free a name an earlier row only changes the case of", async () => {
+      const result = await service.prepareMany(userId, "update", [
+        { form: "T1 General", newName: "T1 GENERAL" },
+        { form: "Schedule A", newName: "t1 general" },
+      ]);
+      expect(result.okIndex).toEqual([0]);
+      expect(result.skipped.map((s) => s.index)).toEqual([1]);
+    });
+
+    it("lets a line take the number and name an earlier row moves away from", async () => {
+      const result = await service.prepareMany(userId, "update", [
+        { form: "T1 General", line: "Donations", lineNumber: "34901" },
+        {
+          form: "T1 General",
+          line: "Medical expenses",
+          newName: "Donations",
+          lineNumber: "34900",
+        },
+      ]);
+      expect(result.skipped).toEqual([]);
+      expect(result.okIndex).toEqual([0, 1]);
+    });
+
     it("skips a second new form of the same name", async () => {
       const result = await service.prepareMany(userId, "create", [
         { form: "Schedule B" },
