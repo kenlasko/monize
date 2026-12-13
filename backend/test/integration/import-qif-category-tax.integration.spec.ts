@@ -60,8 +60,9 @@ describe("QIF category tax settings (integration)", () => {
       `SELECT c.name, c.tax_include, c.tax_treatment, f.name AS form,
               l.line_number, l.name AS line, l.external_ref
          FROM categories c
-         LEFT JOIN tax_forms f ON f.id = c.tax_form_id
-         LEFT JOIN tax_form_lines l ON l.id = c.tax_form_line_id
+         LEFT JOIN category_tax_lines t ON t.category_id = c.id
+         LEFT JOIN tax_forms f ON f.id = t.tax_form_id
+         LEFT JOIN tax_form_lines l ON l.id = t.tax_form_line_id
         WHERE c.user_id = $1`,
       [aliceId],
     )) as Row[];
@@ -152,7 +153,9 @@ describe("QIF category tax settings (integration)", () => {
       )) as Array<{ id: string }>
     )[0].id;
     await db.query(
-      `UPDATE categories SET tax_form_id = $2 WHERE user_id = $1 AND name = 'Withheld'`,
+      `INSERT INTO category_tax_lines (user_id, category_id, tax_form_id)
+       SELECT $1, id, $2 FROM categories
+        WHERE user_id = $1 AND name = 'Withheld'`,
       [aliceId, formId],
     );
 

@@ -253,12 +253,15 @@ describe("mny import: category groups, marks and tax lines (integration)", () =>
           WHERE user_id = $1 AND category_group_id IS NOT NULL`,
       ),
       categoriesWithForm: await count(
-        `SELECT COUNT(*) FROM categories
-          WHERE user_id = $1 AND tax_form_id IS NOT NULL`,
+        `SELECT COUNT(DISTINCT category_id) FROM category_tax_lines
+          WHERE user_id = $1`,
       ),
       categoriesWithLine: await count(
-        `SELECT COUNT(*) FROM categories
+        `SELECT COUNT(DISTINCT category_id) FROM category_tax_lines
           WHERE user_id = $1 AND tax_form_line_id IS NOT NULL`,
+      ),
+      links: await count(
+        `SELECT COUNT(*) FROM category_tax_lines WHERE user_id = $1`,
       ),
     };
   }
@@ -357,15 +360,19 @@ describe("mny import: category groups, marks and tax lines (integration)", () =>
         [formId],
       );
       const [{ id: categoryId }] = await dataSource.query(
-        `SELECT id FROM categories
-          WHERE user_id = $1 AND tax_form_id = $2
-          ORDER BY name LIMIT 1`,
+        `SELECT c.id FROM categories c
+          WHERE c.user_id = $1
+            AND EXISTS (SELECT 1 FROM category_tax_lines t
+                         WHERE t.category_id = c.id AND t.tax_form_id = $2)
+          ORDER BY c.name LIMIT 1`,
         [userId, formId],
       );
       await dataSource.query(
-        `UPDATE categories
-            SET tax_form_id = NULL, tax_treatment = 'INFORMATIONAL'
-          WHERE id = $1`,
+        `DELETE FROM category_tax_lines WHERE category_id = $1`,
+        [categoryId],
+      );
+      await dataSource.query(
+        `UPDATE categories SET tax_treatment = 'INFORMATIONAL' WHERE id = $1`,
         [categoryId],
       );
       const before = await snapshot();
@@ -377,8 +384,12 @@ describe("mny import: category groups, marks and tax lines (integration)", () =>
       expect(after.lines).toBe(before.lines);
       const [row] = await dataSource.query(
         `SELECT c.tax_treatment, f.name AS form_name
-           FROM categories c LEFT JOIN tax_forms f ON f.id = c.tax_form_id
-          WHERE c.id = $1`,
+           FROM categories c
+           LEFT JOIN category_tax_lines t ON t.category_id = c.id
+           LEFT JOIN tax_forms f ON f.id = t.tax_form_id
+          WHERE c.id = $1
+          ORDER BY t.position
+          LIMIT 1`,
         [categoryId],
       );
       // The blank form is filled from the file, onto the user's renamed form;
@@ -420,9 +431,10 @@ describe("mny import: category groups, marks and tax lines (integration)", () =>
       // CT-4: the settings are kept although the box is off.
       expect(
         await count(
-          `SELECT COUNT(*) FROM categories
-            WHERE user_id = $1 AND tax_form_id IS NOT NULL
-              AND tax_treatment IS NULL`,
+          `SELECT COUNT(*) FROM categories c
+            WHERE c.user_id = $1 AND c.tax_treatment IS NULL
+              AND EXISTS (SELECT 1 FROM category_tax_lines t
+                           WHERE t.category_id = c.id)`,
         ),
       ).toBe(0);
       const groups: { name: string }[] = await dataSource.query(
@@ -479,7 +491,7 @@ describe("mny import: category groups, marks and tax lines (integration)", () =>
         abbreviation: "PK",
         comment: "Downtown lot",
         taxInclude: false,
-        tax: null,
+        taxLines: [],
         taxTreatment: null,
       };
       const set: MappedCategoryAttributeSet = {

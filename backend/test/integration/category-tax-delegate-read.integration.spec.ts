@@ -37,6 +37,7 @@ describe("Category groups, tax forms and lines read by a grantee (integration)",
   let groupId: string;
   let formId: string;
   let lineId: string;
+  let linkId: string;
 
   const asGrantee = <T>(fn: (query: DataSource["query"]) => Promise<T>) =>
     withUserContext(granteeId, () =>
@@ -64,6 +65,7 @@ describe("Category groups, tax forms and lines read by a grantee (integration)",
     await cleanTables(db, [
       "account_delegate_grants",
       "account_delegates",
+      "category_tax_lines",
       "categories",
       "payees",
       "tags",
@@ -93,14 +95,26 @@ describe("Category groups, tax forms and lines read by a grantee (integration)",
        VALUES ($1, $2, 'Charity') RETURNING id`,
       [ownerId, formId],
     );
+    const [{ id: categoryId }] = await db.query(
+      `INSERT INTO categories (user_id, name) VALUES ($1, 'Donations') RETURNING id`,
+      [ownerId],
+    );
+    [{ id: linkId }] = await db.query(
+      `INSERT INTO category_tax_lines
+         (user_id, category_id, tax_form_id, tax_form_line_id)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
+      [ownerId, categoryId, formId, lineId],
+    );
   });
 
-  it("reads the owner's groups, forms and lines", async () => {
+  it("reads the owner's groups, forms and lines, and the categories' links", async () => {
     const seen = await asGrantee(async (query) => ({
       groups: await query(`SELECT id, name FROM category_groups`),
       forms: await query(`SELECT id, name FROM tax_forms`),
       lines: await query(`SELECT id, name, tax_form_id FROM tax_form_lines`),
+      links: await query(`SELECT id FROM category_tax_lines`),
     }));
+    expect(seen.links).toEqual([{ id: linkId }]);
     expect(seen.groups).toEqual([{ id: groupId, name: "Household" }]);
     expect(seen.forms).toEqual([{ id: formId, name: "Schedule A" }]);
     expect(seen.lines).toEqual([
@@ -113,6 +127,7 @@ describe("Category groups, tax forms and lines read by a grantee (integration)",
       ...(await query(`SELECT id FROM category_groups`)),
       ...(await query(`SELECT id FROM tax_forms`)),
       ...(await query(`SELECT id FROM tax_form_lines`)),
+      ...(await query(`SELECT id FROM category_tax_lines`)),
     ]);
     expect(seen).toEqual([]);
   });
@@ -126,6 +141,7 @@ describe("Category groups, tax forms and lines read by a grantee (integration)",
       ...(await query(`SELECT id FROM category_groups`)),
       ...(await query(`SELECT id FROM tax_forms`)),
       ...(await query(`SELECT id FROM tax_form_lines`)),
+      ...(await query(`SELECT id FROM category_tax_lines`)),
     ]);
     expect(seen).toEqual([]);
   });
@@ -158,10 +174,7 @@ describe("Category groups, tax forms and lines read by a grantee (integration)",
   });
 
   it("deletes none of the owner's reference rows", async () => {
-    await db.query(
-      `INSERT INTO categories (user_id, name) VALUES ($1, 'Gifts')`,
-      [ownerId],
-    );
+    // The owner's category (with its link) is made in beforeEach.
     await db.query(`INSERT INTO payees (user_id, name) VALUES ($1, 'Grocer')`, [
       ownerId,
     ]);
@@ -169,6 +182,7 @@ describe("Category groups, tax forms and lines read by a grantee (integration)",
       ownerId,
     ]);
     const tables = [
+      "category_tax_lines",
       "tax_form_lines",
       "tax_forms",
       "category_groups",
@@ -198,11 +212,14 @@ describe("Category groups, tax forms and lines read by a grantee (integration)",
 
   it("still lets the owner delete them", async () => {
     const deleted = await asUser(ownerId, async (query) => [
+      ...returnedRows(
+        await query(`DELETE FROM category_tax_lines RETURNING id`),
+      ),
       ...returnedRows(await query(`DELETE FROM tax_form_lines RETURNING id`)),
       ...returnedRows(await query(`DELETE FROM tax_forms RETURNING id`)),
       ...returnedRows(await query(`DELETE FROM category_groups RETURNING id`)),
     ]);
-    expect(deleted).toHaveLength(3);
+    expect(deleted).toHaveLength(4);
   });
 
   it("leaves an edit of the owner's rows unapplied", async () => {
