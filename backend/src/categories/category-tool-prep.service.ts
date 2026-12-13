@@ -427,26 +427,9 @@ export class CategoryToolPrepService {
       },
     );
     const usage = await this.categoriesService.getUsage(userId, category.id);
-    if (target === undefined) {
-      // A plain delete refuses while anything uses the category, except the
-      // investment charges and distributions it would clear: the card asks
-      // where they go rather than clearing them unseen.
-      if (usage.count > 0) {
-        throw new BadRequestException(
-          tr(
-            "errors.categories.deleteNeedsReassign",
-            `"${name}" is used by ${usage.count} record(s). Give reassignTo (another category, or "Uncategorized") to move them, then delete.`,
-            { name, count: usage.count },
-          ),
-        );
-      }
-      return {
-        type: "delete_category",
-        categoryId: category.id,
-        name,
-        usageCount: 0,
-      };
-    }
+    // Records no reassign moves (a budget, a rule, a saved report) refuse the
+    // delete whatever the target, so they are named first: asking for a
+    // reassignTo that cannot help would cost the model a round.
     if (usage.count > usage.movableCount) {
       const count = usage.count - usage.movableCount;
       throw new ConflictException(
@@ -456,6 +439,26 @@ export class CategoryToolPrepService {
           { name, count },
         ),
       );
+    }
+    if (target === undefined) {
+      // A plain delete refuses while it would move anything, the investment
+      // charges and distributions it would clear included: the card asks
+      // where they go rather than clearing them unseen.
+      if (usage.movableCount > 0) {
+        throw new BadRequestException(
+          tr(
+            "errors.categories.deleteNeedsReassign",
+            `"${name}" is used by ${usage.movableCount} record(s). Give reassignTo (another category, or "Uncategorized") to move them, then delete.`,
+            { name, count: usage.movableCount },
+          ),
+        );
+      }
+      return {
+        type: "delete_category",
+        categoryId: category.id,
+        name,
+        usageCount: 0,
+      };
     }
     await this.categoriesService.assertReassignTargetFitsFor(
       userId,

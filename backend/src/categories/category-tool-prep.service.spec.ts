@@ -503,6 +503,17 @@ describe("CategoryToolPrepService", () => {
       });
     });
 
+    it("names the records no reassign moves first, even without reassignTo", async () => {
+      // Only a budget uses it: asking for reassignTo would not help.
+      categoriesService.getUsage.mockResolvedValue({
+        count: 1,
+        movableCount: 0,
+      });
+      await expect(
+        service.prepareOne(userId, "delete", { category: "Medical" }),
+      ).rejects.toThrow(/a reassign does not move/);
+    });
+
     it("refuses a delete a reassign cannot clear", async () => {
       categoriesService.getUsage.mockResolvedValue({
         count: 5,
