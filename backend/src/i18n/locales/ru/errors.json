@@ -404,7 +404,14 @@
     "nameConflict": "Налоговая форма «{{ name }}» уже существует",
     "lineConflict": "В этой форме уже есть строка «{{ name }}» с номером «{{ lineNumber }}»",
     "inUse": "Эту налоговую форму используют категории ({{ count }}); удалите с clearReferences=true, чтобы сбросить ссылки",
-    "lineInUse": "Эту строку налоговой формы используют категории ({{ count }}); удалите с clearReferences=true, чтобы сбросить ссылки"
+    "lineInUse": "Эту строку налоговой формы используют категории ({{ count }}); удалите с clearReferences=true, чтобы сбросить ссылки",
+    "unknownName": "Неизвестная налоговая форма: {{ name }}.{{ suggestion }}",
+    "unknownLine": "В форме {{ form }} нет строки «{{ line }}».{{ suggestion }}",
+    "lineAmbiguous": "«{{ line }}» соответствует нескольким строкам формы {{ form }}: {{ candidates }}. Укажите строку как «номер название».",
+    "noChange": "У налоговой формы «{{ name }}» уже эти значения: укажите другие newName, description или jurisdiction.",
+    "lineNoChange": "У строки «{{ line }}» уже эти значения: укажите другие newName или lineNumber.",
+    "repeatedInBatch": "Другой элемент этого запроса уже указывает эту налоговую форму или строку.",
+    "nameRequired": "У налоговой формы или строки должно быть название."
   },
   "categoryGroups": {
     "notFound": "Группа категорий {{ id }} не найдена",

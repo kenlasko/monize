@@ -404,7 +404,14 @@
     "nameConflict": "Ya existe un formulario fiscal llamado \"{{ name }}\"",
     "lineConflict": "Este formulario ya tiene una línea \"{{ name }}\" con el número de línea \"{{ lineNumber }}\"",
     "inUse": "{{ count }} categorías usan este formulario fiscal; elimínalo con clearReferences=true para quitarlas",
-    "lineInUse": "{{ count }} categorías usan esta línea de formulario fiscal; elimínala con clearReferences=true para quitarlas"
+    "lineInUse": "{{ count }} categorías usan esta línea de formulario fiscal; elimínala con clearReferences=true para quitarlas",
+    "unknownName": "Formulario fiscal desconocido: {{ name }}.{{ suggestion }}",
+    "unknownLine": "{{ form }} no tiene la línea «{{ line }}».{{ suggestion }}",
+    "lineAmbiguous": "«{{ line }}» coincide con más de una línea de {{ form }}: {{ candidates }}. Indique la línea como «número nombre».",
+    "noChange": "El formulario fiscal «{{ name }}» ya tiene estos valores: indique un newName, una description o una jurisdiction distintos.",
+    "lineNoChange": "La línea «{{ line }}» ya tiene estos valores: indique un newName o un lineNumber distintos.",
+    "repeatedInBatch": "Otro elemento de esta solicitud ya nombra este formulario fiscal o esta línea.",
+    "nameRequired": "Un formulario fiscal o una línea necesita un nombre."
   },
   "categoryGroups": {
     "notFound": "Grupo de categorías {{ id }} no encontrado",

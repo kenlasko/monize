@@ -404,7 +404,14 @@
     "nameConflict": "Ein Steuerformular namens „{{ name }}“ existiert bereits",
     "lineConflict": "Dieses Formular hat bereits eine Zeile „{{ name }}“ mit der Zeilennummer „{{ lineNumber }}“",
     "inUse": "{{ count }} Kategorien verwenden dieses Steuerformular; mit clearReferences=true löschen, um sie zu entfernen",
-    "lineInUse": "{{ count }} Kategorien verwenden diese Steuerformularzeile; mit clearReferences=true löschen, um sie zu entfernen"
+    "lineInUse": "{{ count }} Kategorien verwenden diese Steuerformularzeile; mit clearReferences=true löschen, um sie zu entfernen",
+    "unknownName": "Unbekanntes Steuerformular: {{ name }}.{{ suggestion }}",
+    "unknownLine": "{{ form }} hat keine Zeile „{{ line }}“.{{ suggestion }}",
+    "lineAmbiguous": "„{{ line }}“ passt auf mehr als eine Zeile von {{ form }}: {{ candidates }}. Nennen Sie die Zeile als „Nummer Name“.",
+    "noChange": "Das Steuerformular „{{ name }}“ hat bereits diese Werte: Geben Sie einen abweichenden newName, eine description oder eine jurisdiction an.",
+    "lineNoChange": "Die Zeile „{{ line }}“ hat bereits diese Werte: Geben Sie einen abweichenden newName oder eine lineNumber an.",
+    "repeatedInBatch": "Ein anderes Element dieser Anfrage nennt bereits dieses Steuerformular oder diese Zeile.",
+    "nameRequired": "Ein Steuerformular oder eine Zeile braucht einen Namen."
   },
   "categoryGroups": {
     "notFound": "Kategoriegruppe {{ id }} nicht gefunden",

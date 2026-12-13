@@ -404,7 +404,14 @@
     "nameConflict": "名为“{{ name }}”的税表已存在",
     "lineConflict": "此税表已有行次“{{ name }}”，行号为“{{ lineNumber }}”",
     "inUse": "有 {{ count }} 个分类使用此税表；请使用 clearReferences=true 删除以清除这些引用",
-    "lineInUse": "有 {{ count }} 个分类使用此税表行次；请使用 clearReferences=true 删除以清除这些引用"
+    "lineInUse": "有 {{ count }} 个分类使用此税表行次；请使用 clearReferences=true 删除以清除这些引用",
+    "unknownName": "未知税表：{{ name }}。{{ suggestion }}",
+    "unknownLine": "{{ form }} 没有行次“{{ line }}”。{{ suggestion }}",
+    "lineAmbiguous": "“{{ line }}”匹配 {{ form }} 的多个行次：{{ candidates }}。请以“行号 名称”指明行次。",
+    "noChange": "税表“{{ name }}”已是这些值：请提供不同的 newName、description 或 jurisdiction。",
+    "lineNoChange": "行次“{{ line }}”已是这些值：请提供不同的 newName 或 lineNumber。",
+    "repeatedInBatch": "此请求中的另一项已指明此税表或行次。",
+    "nameRequired": "税表或行次需要名称。"
   },
   "categoryGroups": {
     "notFound": "未找到分类分组 {{ id }}",
