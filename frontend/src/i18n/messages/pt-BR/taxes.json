@@ -148,6 +148,7 @@
       "saveFailed": "Falha ao salvar as tags exigidas",
       "gone": "{name} não está mais nesta linha; a lista foi atualizada.",
       "changed": "As tags que {name} exige aqui foram alteradas em outro lugar; a lista foi atualizada. Faça a alteração novamente.",
+      "tooManyTags": "Uma linha de formulário fiscal pode exigir no máximo {max} tags; nada foi salvo.",
       "loadFailed": "Falha ao carregar as categorias e as tags"
     },
     "lineNumberLabel": "Número da linha",

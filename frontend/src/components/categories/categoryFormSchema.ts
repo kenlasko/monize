@@ -69,7 +69,9 @@ export const buildCategorySchema = (t: (key: string) => string) => z.object({
         taxFormId: z.string(),
         taxFormLineId: z.string(),
         taxFormCopy: z.string().max(50),
-        requiredTagIds: z.array(z.string()).max(MAX_CATEGORY_TAX_LINE_TAGS),
+        requiredTagIds: z
+          .array(z.string())
+          .max(MAX_CATEGORY_TAX_LINE_TAGS, t('validation.taxLineTagsTooMany')),
       }),
     )
     .max(MAX_CATEGORY_TAX_LINES, t('validation.taxLinesTooMany'))

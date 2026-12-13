@@ -148,6 +148,7 @@
       "saveFailed": "Impossibile salvare i tag richiesti",
       "gone": "{name} non è più su questa riga; l'elenco è stato aggiornato.",
       "changed": "I tag che {name} richiede qui sono stati modificati altrove; l'elenco è stato aggiornato. Ripeti la modifica.",
+      "tooManyTags": "Una riga di modulo fiscale può richiedere al massimo {max} tag; non è stato salvato nulla.",
       "loadFailed": "Impossibile caricare le categorie e i tag"
     },
     "lineNumberLabel": "Numero riga",

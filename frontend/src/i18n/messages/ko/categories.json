@@ -188,7 +188,8 @@
     "percentageRange": "0.01에서 100 사이의 비율을 입력하세요",
     "taxLineDuplicate": "같은 양식, 항목, 사본이 두 번 지정되어 있습니다",
     "taxLineNeedsForm": "세금 양식을 선택하거나 이 항목을 삭제하세요",
-    "taxLinesTooMany": "한 카테고리는 세금 양식 항목을 최대 20개까지 가질 수 있습니다"
+    "taxLinesTooMany": "한 카테고리는 세금 양식 항목을 최대 20개까지 가질 수 있습니다",
+    "taxLineTagsTooMany": "세금 양식 항목 하나에 필수로 지정할 수 있는 태그는 최대 20개입니다"
   },
   "groups": {
     "title": "카테고리 그룹 관리",

@@ -148,6 +148,7 @@
       "saveFailed": "Gerekli etiketler kaydedilemedi",
       "gone": "{name} artık bu satırda değil; liste yenilendi.",
       "changed": "{name} kategorisinin burada gerektirdiği etiketler başka bir yerde değişti; liste yenilendi. Değişikliği yeniden yapın.",
+      "tooManyTags": "Bir vergi formu satırı en fazla {max} etiket gerektirebilir; hiçbir şey kaydedilmedi.",
       "loadFailed": "Kategoriler ve etiketler yüklenemedi"
     },
     "lineNumberLabel": "Satır numarası",

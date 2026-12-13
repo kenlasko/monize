@@ -188,7 +188,8 @@
     "percentageRange": "Geben Sie einen Prozentsatz zwischen 0,01 und 100 ein",
     "taxLineDuplicate": "Dasselbe Formular mit derselben Zeile und Kopie ist doppelt aufgeführt",
     "taxLineNeedsForm": "Wählen Sie ein Steuerformular oder entfernen Sie diese Zeile",
-    "taxLinesTooMany": "Eine Kategorie kann auf höchstens 20 Steuerformularzeilen stehen"
+    "taxLinesTooMany": "Eine Kategorie kann auf höchstens 20 Steuerformularzeilen stehen",
+    "taxLineTagsTooMany": "Eine Steuerformularzeile kann höchstens 20 Tags verlangen"
   },
   "groups": {
     "title": "Kategoriegruppen verwalten",

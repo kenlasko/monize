@@ -148,6 +148,7 @@
       "saveFailed": "无法保存要求的标签",
       "gone": "{name} 已不在此行次上；列表已刷新。",
       "changed": "{name} 在此处要求的标签已在其他地方更改；列表已刷新。请重新进行更改。",
+      "tooManyTags": "一个税表行最多可要求 {max} 个标签；未保存任何内容。",
       "loadFailed": "无法加载分类和标签"
     },
     "lineNumberLabel": "行号",

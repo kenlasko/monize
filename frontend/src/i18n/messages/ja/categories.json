@@ -188,7 +188,8 @@
     "percentageRange": "0.01から100の間の割合を入力してください",
     "taxLineDuplicate": "同じフォーム、行、写しが2回指定されています",
     "taxLineNeedsForm": "税務フォームを選ぶか、この行を削除してください",
-    "taxLinesTooMany": "1つのカテゴリに指定できる税務フォームの行は20行までです"
+    "taxLinesTooMany": "1つのカテゴリに指定できる税務フォームの行は20行までです",
+    "taxLineTagsTooMany": "1つの税務フォームの行に必須にできるタグは20個までです"
   },
   "groups": {
     "title": "カテゴリグループの管理",

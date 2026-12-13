@@ -238,6 +238,20 @@ describe('TaxFormsManager', () => {
       expect(categories.update).not.toHaveBeenCalled();
     });
 
+    it('saves no more than twenty required tags on a line', async () => {
+      const many = Array.from({ length: 21 }, (_, i) => ({ id: `t-${i}`, name: `Tag ${String(i).padStart(2, '0')}` }));
+      tags.getAll.mockResolvedValue(many);
+      categories.getAll.mockResolvedValue([
+        cat('c-med', 'Medical', { taxLines: [link('l1', many.slice(0, 20).map((t) => t.id))] }),
+      ]);
+      await openLine();
+      fireEvent.click(screen.getByText('20 selected'));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Tag 20' }));
+      await waitFor(() => expect(screen.getByText('20 selected')).toBeInTheDocument());
+      expect(categories.getById).not.toHaveBeenCalled();
+      expect(categories.update).not.toHaveBeenCalled();
+    });
+
     it('shows the categories on the form with no line apart', async () => {
       await open();
       fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));

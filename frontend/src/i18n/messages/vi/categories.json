@@ -188,7 +188,8 @@
     "percentageRange": "Nhập tỷ lệ phần trăm từ 0,01 đến 100",
     "taxLineDuplicate": "Cùng một biểu mẫu, dòng và bản sao được liệt kê hai lần",
     "taxLineNeedsForm": "Chọn một biểu mẫu thuế, hoặc xóa dòng này",
-    "taxLinesTooMany": "Một danh mục chỉ có thể nằm trên tối đa 20 dòng biểu mẫu thuế"
+    "taxLinesTooMany": "Một danh mục chỉ có thể nằm trên tối đa 20 dòng biểu mẫu thuế",
+    "taxLineTagsTooMany": "Một dòng biểu mẫu thuế chỉ có thể yêu cầu tối đa 20 thẻ"
   },
   "groups": {
     "title": "Quản lý nhóm danh mục",

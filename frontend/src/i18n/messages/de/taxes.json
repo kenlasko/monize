@@ -148,6 +148,7 @@
       "saveFailed": "Die verlangten Tags konnten nicht gespeichert werden",
       "gone": "{name} steht nicht mehr auf dieser Zeile; die Liste wurde aktualisiert.",
       "changed": "Die Tags, die {name} hier verlangt, wurden an anderer Stelle geändert; die Liste wurde aktualisiert. Nehmen Sie die Änderung erneut vor.",
+      "tooManyTags": "Eine Steuerformularzeile kann höchstens {max} Tags verlangen; es wurde nichts gespeichert.",
       "loadFailed": "Die Kategorien und Tags konnten nicht geladen werden"
     },
     "lineNumberLabel": "Zeilennummer",

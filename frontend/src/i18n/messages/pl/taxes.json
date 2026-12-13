@@ -148,6 +148,7 @@
       "saveFailed": "Nie udało się zapisać wymaganych tagów",
       "gone": "{name} nie jest już w tej pozycji; lista została odświeżona.",
       "changed": "Tagi wymagane tutaj przez {name} zostały zmienione w innym miejscu; lista została odświeżona. Wprowadź zmianę ponownie.",
+      "tooManyTags": "Pozycja formularza podatkowego może wymagać najwyżej {max} tagów; nic nie zostało zapisane.",
       "loadFailed": "Nie udało się wczytać kategorii i tagów"
     },
     "lineNumberLabel": "Numer pozycji",

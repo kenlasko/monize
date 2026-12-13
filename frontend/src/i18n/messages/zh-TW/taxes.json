@@ -148,6 +148,7 @@
       "saveFailed": "無法儲存要求的標籤",
       "gone": "{name} 已不在此欄位上；清單已重新整理。",
       "changed": "{name} 在此處要求的標籤已在其他地方變更；清單已重新整理。請重新進行變更。",
+      "tooManyTags": "一個稅表行最多可要求 {max} 個標籤；未儲存任何內容。",
       "loadFailed": "無法載入類別與標籤"
     },
     "lineNumberLabel": "欄位編號",

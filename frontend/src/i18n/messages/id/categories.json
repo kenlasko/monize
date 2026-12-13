@@ -188,7 +188,8 @@
     "percentageRange": "Masukkan persentase antara 0,01 dan 100",
     "taxLineDuplicate": "Formulir, baris, dan salinan yang sama tercantum dua kali",
     "taxLineNeedsForm": "Pilih formulir pajak, atau hapus baris ini",
-    "taxLinesTooMany": "Satu kategori dapat berada di paling banyak 20 baris formulir pajak"
+    "taxLinesTooMany": "Satu kategori dapat berada di paling banyak 20 baris formulir pajak",
+    "taxLineTagsTooMany": "Baris formulir pajak dapat mewajibkan paling banyak 20 tag"
   },
   "groups": {
     "title": "Kelola grup kategori",

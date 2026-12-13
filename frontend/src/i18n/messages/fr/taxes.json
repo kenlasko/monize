@@ -148,6 +148,7 @@
       "saveFailed": "Échec de l'enregistrement des étiquettes exigées",
       "gone": "{name} ne figure plus sur cette ligne ; la liste a été actualisée.",
       "changed": "Les étiquettes que {name} exige ici ont été modifiées ailleurs ; la liste a été actualisée. Refaites la modification.",
+      "tooManyTags": "Une ligne de formulaire fiscal peut exiger au plus {max} étiquettes ; rien n'a été enregistré.",
       "loadFailed": "Échec du chargement des catégories et des étiquettes"
     },
     "lineNumberLabel": "Numéro de ligne",

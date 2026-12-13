@@ -8,6 +8,7 @@ import { categoriesApi } from '@/lib/categories';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import type { Category, CategoryTaxLine } from '@/types/category';
+import { MAX_CATEGORY_TAX_LINE_TAGS } from '@/components/categories/categoryFormSchema';
 
 const logger = createLogger('TaxLineCategoryTags');
 
@@ -53,6 +54,11 @@ export function TaxLineCategoryTags({ links, tagOptions, onSaved }: TaxLineCateg
   }
 
   const save = async (entry: TaxLineCategoryLink, key: string, tagIds: string[]) => {
+    // The server refuses more; say so here rather than send a request it refuses.
+    if (tagIds.length > MAX_CATEGORY_TAX_LINE_TAGS) {
+      toast.error(t('lineCategories.tooManyTags', { max: MAX_CATEGORY_TAX_LINE_TAGS }));
+      return;
+    }
     setSavingKey(key);
     try {
       // The category's links as stored now, so a link added or removed

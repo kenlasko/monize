@@ -81,6 +81,18 @@ describe('category form tax lines (#3016)', () => {
     ]);
   });
 
+  it('refuses more than twenty required tags on a line, with a translated message on its row (#3021)', () => {
+    const tags = Array.from({ length: 21 }, (_, i) => `t${i}`);
+    const result = schema.safeParse(values({ taxLines: [row('f1', '', '', tags)] }));
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ['taxLines', 0, 'requiredTagIds'],
+        message: 'validation.taxLineTagsTooMany',
+      }),
+    ]);
+    expect(schema.safeParse(values({ taxLines: [row('f1', '', '', tags.slice(0, 20))] })).success).toBe(true);
+  });
+
   it('submits the chosen rows in order, with blanks as null, and leaves out a row with no form', () => {
     expect(
       toSubmitData(values({ taxLines: [row('f2', 'l2', ' 2 '), emptyTaxLine(), row('f1')] })).taxLines,

@@ -188,7 +188,8 @@
     "percentageRange": "Enter a percentage between 0.01 and 100",
     "taxLineDuplicate": "The same form, line and copy is listed twice",
     "taxLineNeedsForm": "Choose a tax form, or remove this line",
-    "taxLinesTooMany": "A category can be on at most 20 tax form lines"
+    "taxLinesTooMany": "A category can be on at most 20 tax form lines",
+    "taxLineTagsTooMany": "A tax form line can require at most 20 tags"
   },
   "groups": {
     "title": "Manage category groups",

@@ -148,6 +148,7 @@
       "saveFailed": "Gagal menyimpan tag wajib",
       "gone": "{name} tidak lagi ada di baris ini; daftar telah dimuat ulang.",
       "changed": "Tag yang diwajibkan {name} di sini telah diubah di tempat lain; daftar telah dimuat ulang. Lakukan perubahan lagi.",
+      "tooManyTags": "Baris formulir pajak dapat mewajibkan paling banyak {max} tag; tidak ada yang disimpan.",
       "loadFailed": "Gagal memuat kategori dan tag"
     },
     "lineNumberLabel": "Nomor baris",

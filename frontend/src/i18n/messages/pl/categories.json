@@ -188,7 +188,8 @@
     "percentageRange": "Wpisz procent od 0,01 do 100",
     "taxLineDuplicate": "Ten sam formularz, pozycja i egzemplarz występują dwa razy",
     "taxLineNeedsForm": "Wybierz formularz podatkowy albo usuń tę pozycję",
-    "taxLinesTooMany": "Kategoria może być na najwyżej 20 pozycjach formularzy podatkowych"
+    "taxLinesTooMany": "Kategoria może być na najwyżej 20 pozycjach formularzy podatkowych",
+    "taxLineTagsTooMany": "Pozycja formularza podatkowego może wymagać najwyżej 20 tagów"
   },
   "groups": {
     "title": "Zarządzaj grupami kategorii",

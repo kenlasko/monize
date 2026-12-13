@@ -148,6 +148,7 @@
       "saveFailed": "Vereiste tags opslaan mislukt",
       "gone": "{name} staat niet meer op deze regel; de lijst is vernieuwd.",
       "changed": "De tags die {name} hier vereist, zijn elders gewijzigd; de lijst is vernieuwd. Breng de wijziging opnieuw aan.",
+      "tooManyTags": "Een belastingformulierregel kan hoogstens {max} tags vereisen; er is niets opgeslagen.",
       "loadFailed": "Categorieën en tags laden mislukt"
     },
     "lineNumberLabel": "Regelnummer",

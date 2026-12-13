@@ -148,6 +148,7 @@
       "saveFailed": "No se pudieron guardar las etiquetas exigidas",
       "gone": "{name} ya no está en esta línea; se actualizó la lista.",
       "changed": "Las etiquetas que {name} exige aquí cambiaron en otro lugar; se actualizó la lista. Vuelva a hacer el cambio.",
+      "tooManyTags": "Una línea de formulario fiscal puede exigir como máximo {max} etiquetas; no se ha guardado nada.",
       "loadFailed": "No se pudieron cargar las categorías y las etiquetas"
     },
     "lineNumberLabel": "Número de línea",
