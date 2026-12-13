@@ -21,6 +21,33 @@ import {
   TAX_FORM_NAME_MAX,
 } from "../../tax-forms/tax-form-limits";
 
+/**
+ * Whether `value` has at most two decimals, as `CreateCategoryDto`'s
+ * `@IsNumber({ maxDecimalPlaces: 2 })` requires, compared with a tolerance
+ * so a float such as 0.07 * 100 is not refused.
+ */
+export function hasAtMostTwoDecimals(value: number): boolean {
+  const cents = value * 100;
+  return (
+    Math.abs(cents - Math.round(cents)) < 1e-9 * Math.max(1, Math.abs(cents))
+  );
+}
+
+/**
+ * A tax percentage on both surfaces: above 0, up to 100, at most two decimals
+ * (the DTO's rule, so a card never shows one confirm refuses); null clears
+ * it. The decimals are checked on the server, not in the published JSON
+ * Schema: a client's `multipleOf: 0.01` in float arithmetic refuses 0.07.
+ */
+export const taxPercentageArg = () =>
+  z
+    .number()
+    .min(0.01)
+    .max(100)
+    .refine(hasAtMostTwoDecimals, "taxPercentage takes at most 2 decimals.")
+    .nullable()
+    .optional();
+
 /** A tax form line a category is reported on, by name. */
 export const categoryTaxLineInputSchema = z.object({
   form: z.string().trim().min(1).max(TAX_FORM_NAME_MAX),
@@ -47,7 +74,7 @@ export const manageCategoryItemSchema = z.object({
   abbreviation: z.string().max(CATEGORY_ABBREVIATION_MAX).optional(),
   taxInclude: booleanArg().optional(),
   taxTreatment: z.enum([...TAX_TREATMENTS, ""]).optional(),
-  taxPercentage: z.number().min(0.01).max(100).nullable().optional(),
+  taxPercentage: taxPercentageArg(),
   addTaxLines: z
     .array(categoryTaxLineInputSchema)
     .max(MAX_CATEGORY_TAX_LINES)

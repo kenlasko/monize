@@ -152,7 +152,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   compare_periods: 1900,
   manage_transactions: 7031,
   list_categories: 1200,
-  manage_categories: 3780,
+  manage_categories: 3810,
   list_payees: 2010,
   manage_payees: 3582,
   generate_report: 3172,
@@ -269,7 +269,14 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // shared manage_* envelope; no enum is restated in prose). Total 74,666 ->
 // 78,438 = exactly the tool's measured bytes (78,420 measured, the 18-byte
 // margin kept); no existing cap moved. Pending the owner's review on the PR.
-const TOTAL_BYTE_BUDGET = 78_438;
+//
+// Raised by the measured bytes, in the same PR (review of #3015): the tool's
+// `taxPercentage` says "At most 2 decimals.", the DTO's rule, which the server
+// checks with a float-tolerant refine rather than publishing `multipleOf:
+// 0.01` (a client's float arithmetic refuses 0.07 under that). 3,772 ->
+// 3,808 bytes measured (+36); cap 3,780 -> 3,810; total 78,438 -> 78,474
+// (78,456 measured, the margin kept).
+const TOTAL_BYTE_BUDGET = 78_474;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

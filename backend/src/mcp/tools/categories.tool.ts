@@ -4,7 +4,10 @@ import { McpServer } from "@modelcontextprotocol/server";
 import type { ServerContext } from "@modelcontextprotocol/server";
 import { CategoriesService } from "../../categories/categories.service";
 import { CategoryToolPrepService } from "../../categories/category-tool-prep.service";
-import { manageCategoriesSchema } from "../../ai/query/category-tool-schema";
+import {
+  manageCategoriesSchema,
+  taxPercentageArg,
+} from "../../ai/query/category-tool-schema";
 import { booleanArg } from "../../common/tool-schemas";
 import { CATEGORY_TYPES } from "../../categories/category-type.util";
 import {
@@ -234,12 +237,7 @@ export class McpCategoriesTools {
                 .optional(),
               taxInclude: booleanArg().optional(),
               taxTreatment: z.enum([...TAX_TREATMENTS, ""]).optional(),
-              taxPercentage: z
-                .number()
-                .min(0.01)
-                .max(100)
-                .nullable()
-                .optional(),
+              taxPercentage: taxPercentageArg().describe("At most 2 decimals."),
               addTaxLines: z
                 .array(taxLineInput)
                 .max(MAX_CATEGORY_TAX_LINES)
