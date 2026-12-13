@@ -998,6 +998,22 @@ export type TaxFormDescriptor =
 /** A tax form action type: a descriptor's `type` and a batch's `operation`. */
 export type TaxFormActionType = TaxFormDescriptor["type"];
 
+/** The six tax form action types (`manage_tax_forms`). */
+export const TAX_FORM_ACTION_TYPES: readonly TaxFormActionType[] = [
+  "create_tax_form",
+  "update_tax_form",
+  "delete_tax_form",
+  "create_tax_form_line",
+  "update_tax_form_line",
+  "delete_tax_form_line",
+];
+
+export function isTaxFormActionType(
+  type: string | undefined,
+): type is TaxFormActionType {
+  return (TAX_FORM_ACTION_TYPES as readonly string[]).includes(type ?? "");
+}
+
 /**
  * One tax form or line write inside a `batch_actions` envelope: its
  * descriptor without the envelope, per member (`TaxFormDescriptor` distributes).

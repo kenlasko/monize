@@ -111,3 +111,25 @@ export async function commitTaxFormRow(
     }
   }
 }
+
+/**
+ * How many rows one tax form write creates or changes, for the daily AI and
+ * MCP write caps: a form created with its lines writes the form and each line,
+ * every other tax form write one row.
+ */
+export function taxFormRowWrites(
+  type: TaxFormActionType,
+  row: BatchTaxFormRow,
+): number {
+  return type === "create_tax_form"
+    ? 1 + (row as BatchTaxFormRow<CreateTaxFormDescriptor>).lines.length
+    : 1;
+}
+
+/** The rows of a set of tax form writes (one type), summed. */
+export function taxFormWrites(
+  type: TaxFormActionType,
+  rows: readonly BatchTaxFormRow[],
+): number {
+  return rows.reduce((sum, row) => sum + taxFormRowWrites(type, row), 0);
+}

@@ -190,8 +190,41 @@ describe("McpTaxFormsTools", () => {
         "u1",
         expect.objectContaining({ type: "create_tax_form", name: "T1" }),
       );
-      expect(limiter.record).toHaveBeenCalledWith("u1", "create_tax_form");
+      expect(limiter.record).toHaveBeenCalledWith("u1", "create_tax_form", 1);
       expect(result.structuredContent).toEqual({ id: FORM, count: 1 });
+    });
+
+    it("reserves and counts a form created with its lines as one write per row", async () => {
+      prep.prepareOne.mockResolvedValue({
+        ...createPreview,
+        lines: [
+          { name: "Medical", lineNumber: "1" },
+          { name: "Gifts", lineNumber: null },
+        ],
+      });
+      const reserve = jest.spyOn(limiter, "reserve");
+      await call({ operation: "create", items: [{ form: "T1" }] });
+      expect(reserve).toHaveBeenCalledWith("u1", 3);
+      expect(limiter.record).toHaveBeenCalledWith("u1", "create_tax_form", 3);
+    });
+
+    it("refuses a form with its lines that would pass the daily cap, writing nothing", async () => {
+      prep.prepareOne.mockResolvedValue({
+        ...createPreview,
+        lines: Array.from({ length: 40 }, (_, i) => ({
+          name: `L${i}`,
+          lineNumber: null,
+        })),
+      });
+      jest
+        .spyOn(limiter, "checkLimit")
+        .mockResolvedValue({ currentCount: 10, limit: 50 } as never);
+      const result = await call({
+        operation: "create",
+        items: [{ form: "T1" }],
+      });
+      expect(result.isError).toBe(true);
+      expect(aiActions.commitApproved).not.toHaveBeenCalled();
     });
 
     it("asks a human before a deletion and reports it deleted", async () => {
@@ -314,8 +347,12 @@ describe("McpTaxFormsTools", () => {
         expect.any(Array),
       );
       expect(aiActions.commitApproved).toHaveBeenCalledTimes(1);
-      expect(limiter.record).toHaveBeenCalledTimes(5);
-      expect(limiter.record).toHaveBeenCalledWith("u1", "create_tax_form_line");
+      expect(limiter.record).toHaveBeenCalledTimes(1);
+      expect(limiter.record).toHaveBeenCalledWith(
+        "u1",
+        "create_tax_form_line",
+        5,
+      );
       expect(result.structuredContent.count).toBe(5);
       expect(result.structuredContent.skipped).toEqual([
         { index: 2, reason: "Could not apply this row." },

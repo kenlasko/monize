@@ -4,6 +4,11 @@ import { McpServer } from "@modelcontextprotocol/server";
 import type { ServerContext } from "@modelcontextprotocol/server";
 import { manageTaxFormsSchema } from "../../ai/query/tax-form-tool-schema";
 import {
+  taxFormRowWrites,
+  taxFormWrites,
+} from "../../ai/actions/tax-form-commit";
+import { taxFormCommitRow } from "../../tax-forms/tax-form-tool.types";
+import {
   MAX_TAX_FORM_CREATE_LINES,
   TAX_FORM_CODE_MAX,
   TAX_FORM_DESCRIPTION_MAX,
@@ -232,7 +237,9 @@ export class McpTaxFormsTools {
     item: ManageTaxFormRow,
   ) {
     const preview = await this.prepService.prepareOne(userId, operation, item);
-    const budget = await this.writeLimiter.reserve(userId, 1);
+    // A form created with its lines writes each line too.
+    const writes = taxFormRowWrites(preview.type, taxFormCommitRow(preview));
+    const budget = await this.writeLimiter.reserve(userId, writes);
     if (budget) return budget;
     const action = this.actionBuilder.buildTaxFormAction(userId, preview);
     // Only the round that ASKS may hand the confirmation to the web chat. On a
@@ -261,7 +268,7 @@ export class McpTaxFormsTools {
       userId,
       action.descriptor,
     );
-    await this.writeLimiter.record(userId, action.type);
+    await this.writeLimiter.record(userId, action.type, writes);
     return toolResult({
       id: result.id,
       count: 1,
@@ -283,9 +290,12 @@ export class McpTaxFormsTools {
         `None of the tax form changes could be prepared.${describeSkippedRows(prep.skipped, items.length)}`,
       );
     }
+    // One call acts on forms or on lines (the shared schema), so every row
+    // has the first one's action type.
+    const batchOperation = prep.okPreviews[0].type;
     const budget = await this.writeLimiter.reserve(
       userId,
-      prep.okPreviews.length,
+      taxFormWrites(batchOperation, prep.okRows),
     );
     if (budget) return budget;
 
@@ -321,7 +331,11 @@ export class McpTaxFormsTools {
             userId,
             card.descriptor,
           );
-          await this.writeLimiter.record(userId, card.type);
+          await this.writeLimiter.record(
+            userId,
+            card.type,
+            taxFormRowWrites(batchOperation, prep.okRows[index]),
+          );
           ids.push(result.id);
         } catch (err: unknown) {
           skippedAtCommit.push({
@@ -337,9 +351,6 @@ export class McpTaxFormsTools {
       });
     }
 
-    // One call acts on forms or on lines (the shared schema), so every row
-    // has the first one's action type.
-    const batchOperation = prep.okPreviews[0].type;
     const action = this.actionBuilder.buildBatchActions(
       userId,
       batchOperation,
@@ -369,9 +380,15 @@ export class McpTaxFormsTools {
       action.descriptor,
     );
     const ids = result.ids ?? [];
-    for (let i = 0; i < ids.length; i++) {
-      await this.writeLimiter.record(userId, batchOperation);
-    }
+    const skippedRows = new Set((result.skipped ?? []).map((s) => s.index));
+    await this.writeLimiter.record(
+      userId,
+      batchOperation,
+      taxFormWrites(
+        batchOperation,
+        prep.okRows.filter((_row, index) => !skippedRows.has(index)),
+      ),
+    );
     // A row the commit skipped is reported by its index in the call's items.
     const skippedAtCommit = (result.skipped ?? []).map((skip) => ({
       index: prep.okIndex[skip.index] ?? skip.index,

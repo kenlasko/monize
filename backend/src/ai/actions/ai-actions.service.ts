@@ -47,7 +47,7 @@ import { CreateTagDto } from "../../tags/dto/create-tag.dto";
 import { UpdateTagDto } from "../../tags/dto/update-tag.dto";
 import { TaxFormsService } from "../../tax-forms/tax-forms.service";
 import { TaxFormLinesService } from "../../tax-forms/tax-form-lines.service";
-import { commitTaxFormRow } from "./tax-form-commit";
+import { commitTaxFormRow, taxFormWrites } from "./tax-form-commit";
 import { tr } from "../../i18n/translate";
 import { isPostCommitFailure } from "../../common/post-commit-failure";
 import { AiActionSigningService } from "./ai-action-signing.service";
@@ -101,6 +101,8 @@ import {
   BatchDeleteTagRow,
   BatchTaxFormRow,
   TaxFormActionType,
+  TaxFormDescriptor,
+  isTaxFormActionType,
 } from "./ai-action.types";
 import {
   updateTransactionCommitArgs,
@@ -293,7 +295,7 @@ export class AiActionsService {
         await this.writeLimiter.record(
           userId,
           descriptor.type,
-          result.count ?? 1,
+          this.committedWriteCount(descriptor as AiActionDescriptor, result),
         );
       }
       return result;
@@ -379,6 +381,9 @@ export class AiActionsService {
    * for singular actions. Used to pre-check the daily write cap.
    */
   private proposedWriteCount(descriptor: AiActionDescriptor): number {
+    // A form created with its lines writes each line too.
+    const taxForm = this.taxFormWriteRows(descriptor);
+    if (taxForm) return taxFormWrites(taxForm.type, taxForm.rows);
     if (
       descriptor.type === "create_transactions" ||
       descriptor.type === "create_investment_transactions" ||
@@ -387,6 +392,47 @@ export class AiActionsService {
       return descriptor.rows.length;
     }
     return 1;
+  }
+
+  /**
+   * How many writes a confirmed descriptor made, for the daily cap: the
+   * entities created (`count`, a bulk action's committed rows), except that a
+   * form created with its lines counts each line, over the rows that were not
+   * skipped.
+   */
+  private committedWriteCount(
+    descriptor: AiActionDescriptor,
+    result: ConfirmActionResult,
+  ): number {
+    const taxForm = this.taxFormWriteRows(descriptor);
+    if (!taxForm || taxForm.type !== "create_tax_form") {
+      return result.count ?? 1;
+    }
+    const skipped = new Set((result.skipped ?? []).map((s) => s.index));
+    return taxFormWrites(
+      taxForm.type,
+      taxForm.rows.filter((_row, index) => !skipped.has(index)),
+    );
+  }
+
+  /** A tax form descriptor's rows (one for a single card), or null for any other. */
+  private taxFormWriteRows(
+    descriptor: AiActionDescriptor,
+  ): { type: TaxFormActionType; rows: BatchTaxFormRow[] } | null {
+    if (descriptor.type === "batch_actions") {
+      return isTaxFormActionType(descriptor.operation)
+        ? {
+            type: descriptor.operation,
+            rows: descriptor.rows.slice(
+              0,
+              MAX_BULK_ACTION_ROWS,
+            ) as BatchTaxFormRow[],
+          }
+        : null;
+    }
+    return isTaxFormActionType(descriptor.type)
+      ? { type: descriptor.type, rows: [descriptor as TaxFormDescriptor] }
+      : null;
   }
 
   private async execute(

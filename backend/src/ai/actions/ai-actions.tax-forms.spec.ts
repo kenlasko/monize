@@ -25,6 +25,7 @@ describe("AiActionsService tax form actions", () => {
   let signing: AiActionSigningService;
   let forms: Record<string, jest.Mock>;
   let lines: Record<string, jest.Mock>;
+  let limiter: AiWriteLimiter;
 
   beforeEach(() => {
     signing = new AiActionSigningService({
@@ -43,15 +44,16 @@ describe("AiActionsService tax form actions", () => {
       update: jest.fn().mockResolvedValue({ id: LINE }),
       remove: jest.fn().mockResolvedValue({ categoriesCleared: 0 }),
     };
+    limiter = new AiWriteLimiter(
+      createAuthAttemptCounterMock() as unknown as AuthAttemptCounterService,
+    );
     service = new AiActionsService(
       {} as never,
       {} as never,
       {} as never,
       {} as never,
       signing,
-      new AiWriteLimiter(
-        createAuthAttemptCounterMock() as unknown as AuthAttemptCounterService,
-      ),
+      limiter,
       {} as never,
       {} as never,
       createSingleUseTokenMock() as never,
@@ -105,6 +107,75 @@ describe("AiActionsService tax form actions", () => {
       ],
     );
     expect(result).toEqual({ type: "create_tax_form", id: FORM });
+  });
+
+  it("counts a form created with its lines as one write per row", async () => {
+    const record = jest.spyOn(limiter, "record");
+    const card = builder.buildTaxFormAction(USER, {
+      type: "create_tax_form",
+      name: "Schedule A",
+      description: null,
+      jurisdiction: null,
+      lines: [
+        { name: "Medical", lineNumber: "1" },
+        { name: "Gifts", lineNumber: null },
+      ],
+    });
+    await confirm(card.descriptor);
+    expect(record).toHaveBeenCalledWith(USER, "create_tax_form", 3);
+  });
+
+  it("refuses a form with its lines that would pass the daily cap, writing nothing", async () => {
+    jest
+      .spyOn(limiter, "checkLimit")
+      .mockResolvedValue({ allowed: true, currentCount: 48, limit: 50 });
+    const card = builder.buildTaxFormAction(USER, {
+      type: "create_tax_form",
+      name: "Schedule A",
+      description: null,
+      jurisdiction: null,
+      lines: [
+        { name: "Medical", lineNumber: "1" },
+        { name: "Gifts", lineNumber: null },
+      ],
+    });
+    await expect(confirm(card.descriptor)).rejects.toThrow();
+    expect(forms.create).not.toHaveBeenCalled();
+  });
+
+  it("counts a batch of forms by the rows each committed one wrote", async () => {
+    const record = jest.spyOn(limiter, "record");
+    forms.create
+      .mockResolvedValueOnce({ id: "f1" })
+      .mockRejectedValueOnce(new Error("taken"))
+      .mockResolvedValueOnce({ id: "f3" });
+    const card = builder.buildBatchActions(
+      USER,
+      "create_tax_form",
+      [
+        {
+          name: "A",
+          description: null,
+          jurisdiction: null,
+          lines: [{ name: "X", lineNumber: null }],
+        },
+        {
+          name: "B",
+          description: null,
+          jurisdiction: null,
+          lines: [
+            { name: "Y", lineNumber: null },
+            { name: "Z", lineNumber: null },
+          ],
+        },
+        { name: "C", description: null, jurisdiction: null, lines: [] },
+      ],
+      [],
+    );
+    const result = await confirm(card.descriptor);
+    expect(result.ids).toEqual(["f1", "f3"]);
+    // A (1 + 1 line) and C (1): B was skipped.
+    expect(record).toHaveBeenCalledWith(USER, "batch_actions", 3);
   });
 
   it("writes only what a form edit changes, clearing a description with null", async () => {
