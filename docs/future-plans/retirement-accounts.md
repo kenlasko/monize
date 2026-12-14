@@ -110,7 +110,7 @@ test:changed` and `npm run build` in `frontend/`. New files are staged
 
 - `frontend/src/types/retirement-plan.ts`, `frontend/src/lib/retirement-plans.ts`
   (the API client and the client-side window helper for the form's preview).
-- `frontend/src/app/taxes/retirement-accounts/page.tsx` and
+- `frontend/src/app/taxes/retirement-accounts/` (the page) and
   `frontend/src/components/taxes/RetirementPlan*.tsx`: the plan cards with
   limit bars and kind rows, the year stepper, the plan form, the year form,
   the states of spec section 7.
