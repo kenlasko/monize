@@ -5,6 +5,7 @@ import { TaxFormLine } from "./entities/tax-form-line.entity";
 import { Category } from "../categories/entities/category.entity";
 import { CategoryTaxLine } from "../categories/entities/category-tax-line.entity";
 import { Tag } from "../tags/entities/tag.entity";
+import { Payee } from "../payees/entities/payee.entity";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 
 const mockT1 = { id: "form-t1", userId: "user-1", name: "T1 General" };
@@ -65,6 +66,11 @@ describe("CategoryTaxLineToolPrepService", () => {
     { id: "tag-kids", userId, name: "Kids" },
   ];
 
+  const payees = [
+    { id: "p-clinic", name: "Smile Clinic" },
+    { id: "p-pharm", name: "Pharmacy" },
+  ];
+
   let stored: Array<Record<string, unknown>>;
   let service: CategoryTaxLineToolPrepService;
 
@@ -73,6 +79,7 @@ describe("CategoryTaxLineToolPrepService", () => {
     const mocks = createScopedDbMocks([
       [Category, { find: jest.fn().mockResolvedValue(categories) }],
       [Tag, { find: jest.fn().mockResolvedValue(tags) }],
+      [Payee, { find: jest.fn().mockResolvedValue(payees) }],
       [TaxForm, { find: jest.fn().mockResolvedValue([t1]) }],
       [TaxFormLine, { find: jest.fn().mockResolvedValue([medical]) }],
       [CategoryTaxLine, { find: jest.fn(async () => stored) }],
@@ -87,6 +94,7 @@ describe("CategoryTaxLineToolPrepService", () => {
     taxFormLineId: "line-med",
     taxFormCopy: null,
     requiredTags: [{ tagId: "tag-family" }],
+    payees: [],
     ...over,
   });
 
@@ -102,6 +110,8 @@ describe("CategoryTaxLineToolPrepService", () => {
           line: "33099 Medical expenses",
           copy: null,
           requiredTags: ["Family"],
+          payeeMode: "any",
+          payees: [],
         },
       ],
     });
@@ -249,5 +259,104 @@ describe("CategoryTaxLineToolPrepService", () => {
         requiredTagIds: ["tag-family"],
       },
     ]);
+  });
+
+  describe("payees (#3044)", () => {
+    it("adds a line counting only some payees, by name", async () => {
+      const preview = await service.prepare(userId, "add", {
+        category: "Health: Dental",
+        form: "T1 General",
+        line: "33099",
+        payeeMode: "only",
+        payees: ["pharmacy", "Smile Clinic"],
+      });
+      expect(preview.taxLines[0]).toMatchObject({
+        payeeMode: "only",
+        payeeIds: ["p-clinic", "p-pharm"],
+      });
+      expect(preview.display).toMatchObject({
+        payeeMode: "only",
+        payeeNames: ["Pharmacy", "Smile Clinic"],
+      });
+    });
+
+    it("refuses an unknown payee, naming the closest", async () => {
+      await expect(
+        service.prepare(userId, "add", {
+          category: "Health: Dental",
+          form: "T1 General",
+          payeeMode: "except",
+          payees: ["Pharmacey"],
+        }),
+      ).rejects.toThrow(/Pharmacy/);
+    });
+
+    it("refuses only or except with no payee", async () => {
+      await expect(
+        service.prepare(userId, "add", {
+          category: "Health: Dental",
+          form: "T1 General",
+          payeeMode: "only",
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("switches a line from only to except, keeping its payees, and shows what it was", async () => {
+      stored = [
+        storedLink({ payees: [{ payeeId: "p-clinic", excluded: false }] }),
+      ];
+      const preview = await service.prepare(userId, "update", {
+        category: "Health: Dental",
+        form: "T1 General",
+        line: "33099",
+        payeeMode: "except",
+      });
+      expect(preview.taxLines[0]).toMatchObject({
+        payeeMode: "except",
+        payeeIds: ["p-clinic"],
+        requiredTagIds: ["tag-family"],
+      });
+      expect(preview.display).toMatchObject({
+        payeeMode: "except",
+        payeeNames: ["Smile Clinic"],
+        previousPayeeMode: "only",
+        previousPayeeNames: ["Smile Clinic"],
+      });
+    });
+
+    it("clears the rule with any, and refuses an update that leaves it as it was", async () => {
+      stored = [
+        storedLink({ payees: [{ payeeId: "p-clinic", excluded: true }] }),
+      ];
+      const cleared = await service.prepare(userId, "update", {
+        category: "Health: Dental",
+        form: "T1 General",
+        line: "33099",
+        payeeMode: "any",
+      });
+      expect(cleared.taxLines[0]).toMatchObject({
+        payeeMode: "any",
+        payeeIds: [],
+      });
+      await expect(
+        service.prepare(userId, "update", {
+          category: "Health: Dental",
+          form: "T1 General",
+          line: "33099",
+          payees: ["Smile Clinic"],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("lists a line's payee rule by name", async () => {
+      stored = [
+        storedLink({ payees: [{ payeeId: "p-pharm", excluded: true }] }),
+      ];
+      const listed = await service.list(userId, "Health: Dental");
+      expect(listed.lines[0]).toMatchObject({
+        payeeMode: "except",
+        payees: ["Pharmacy"],
+      });
+    });
   });
 });

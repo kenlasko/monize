@@ -3587,10 +3587,16 @@ export class ToolExecutorService {
       const tags = display.requiredTagNames.length
         ? `, counted only for transactions tagged ${display.requiredTagNames.join(" or ")}`
         : "";
+      const payees =
+        display.payeeMode === "only"
+          ? `, counted only for payees ${display.payeeNames.join(" or ")}`
+          : display.payeeMode === "except"
+            ? `, counted for every payee except ${display.payeeNames.join(", ")}`
+            : "";
       const verb = { add: "add", update: "edit", remove: "remove" }[preview.op];
       return {
         data: PENDING_ACTION_TOOL_RESULT,
-        summary: `Prepared to ${verb} ${preview.categoryName} on ${where}${preview.op === "remove" ? "" : tags}. Awaiting user confirmation.`,
+        summary: `Prepared to ${verb} ${preview.categoryName} on ${where}${preview.op === "remove" ? "" : tags + payees}. Awaiting user confirmation.`,
         sources: [],
         pendingAction,
       };
