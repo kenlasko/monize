@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "Transaksi apa pun",
     "taxRequiredTagsHint": "Dengan tag di sini, kategori dihitung pada baris ini hanya untuk transaksi atau baris pemisahan yang memiliki salah satunya.",
     "tagsLoadFailed": "Gagal memuat tag",
+    "taxPayeesLabel": "Penerima yang dihitung",
+    "taxPayeesPlaceholder": "Penerima apa pun",
+    "taxPayeesAll": "Penerima apa pun",
+    "taxPayeesAllExcept": "{count, plural, other {Semua penerima kecuali #}}",
+    "taxPayeesNone": "Hanya transaksi tanpa penerima",
+    "taxPayeesHint": "Centang penerima untuk menghitung kategori pada baris ini hanya untuk mereka. Pilih semua, lalu hapus centang beberapa, untuk menghitung semua penerima kecuali itu. Transaksi tanpa penerima dihitung kecuali hanya beberapa penerima yang dicentang.",
+    "payeesLoadFailed": "Gagal memuat penerima",
     "taxLinesLegend": "Baris formulir pajak",
     "taxLinesEmpty": "Belum ada di baris formulir pajak mana pun.",
     "taxLineAdd": "Tambahkan baris formulir pajak",
@@ -189,7 +196,8 @@
     "taxLineDuplicate": "Formulir, baris, dan salinan yang sama tercantum dua kali",
     "taxLineNeedsForm": "Pilih formulir pajak, atau hapus baris ini",
     "taxLinesTooMany": "Satu kategori dapat berada di paling banyak 20 baris formulir pajak",
-    "taxLineTagsTooMany": "Baris formulir pajak dapat mewajibkan paling banyak 20 tag"
+    "taxLineTagsTooMany": "Baris formulir pajak dapat mewajibkan paling banyak 20 tag",
+    "taxLinePayeesTooMany": "Satu baris formulir pajak dapat menyebut paling banyak 50 penerima"
   },
   "groups": {
     "title": "Kelola grup kategori",

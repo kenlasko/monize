@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "副本",
     "categoryTaxLineCurrentTags": "目前要求的標籤",
     "categoryTaxLineTags": "僅限加上標籤時",
+    "categoryTaxLinePayees": "計入的受款人",
+    "categoryTaxLineCurrentPayees": "目前計入的受款人",
+    "categoryTaxLineAnyPayee": "任何受款人",
+    "categoryTaxLinePayeeRule": {
+      "only": "僅 {payees}",
+      "except": "除 {payees} 外的所有受款人"
+    },
     "createRuleTitle": "建立此規則？",
     "updateRuleTitle": "套用此規則的修改？",
     "deleteRuleTitle": "刪除此規則？",

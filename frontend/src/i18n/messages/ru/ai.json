@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "Экземпляр",
     "categoryTaxLineCurrentTags": "Обязательные теги сейчас",
     "categoryTaxLineTags": "Только с тегом",
+    "categoryTaxLinePayees": "Учитываемые получатели",
+    "categoryTaxLineCurrentPayees": "Сейчас учитываемые получатели",
+    "categoryTaxLineAnyPayee": "Любой получатель",
+    "categoryTaxLinePayeeRule": {
+      "only": "Только {payees}",
+      "except": "Все получатели, кроме {payees}"
+    },
     "createRuleTitle": "Создать это правило?",
     "updateRuleTitle": "Применить это изменение правила?",
     "deleteRuleTitle": "Удалить это правило?",

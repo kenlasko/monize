@@ -415,8 +415,10 @@
     "deleteNeedsReassign": "「{{ name }}」は {{ count }} 件のレコードで使用されています。reassignTo（別のカテゴリ、または「Uncategorized」）を指定して移動してから削除してください。",
     "deleteUsedBeyondReassign": "「{{ name }}」は、再割り当てでは移動されない {{ count }} 件のレコード（予算、ルール、保存済みレポートなど）でまだ使用されています。先にそれらを削除してください。",
     "nameHasSeparator": "カテゴリ名に「:」は使用できません。「{{ name }}」を別のカテゴリの下に置くには、新しい名前のみを指定し、親カテゴリを parent に指定してください。",
-    "taxLineNoChange": "{{ line }} の {{ category }} はすでにこの値です。異なる newCopy または requiredTags を指定してください。",
+    "taxLineNoChange": "{{ line }} の {{ category }} はすでにこの値です。異なる newCopy、requiredTags、payeeMode または payees を指定してください。",
     "taxLineTagsLimit": "1 つの税務フォームの行に必要とできるタグは最大 {{ max }} 件です。",
+    "taxLinePayeesLimit": "1 つの税務フォームの行に指定できる支払先は最大 {{ max }} 件です。",
+    "taxLinePayeeModeNeedsPayees": "税務フォームの行で支払先を集計するには、payeeMode を \"only\" または \"except\" にして支払先を1件以上指定します。\"any\" では支払先を指定しません。",
     "taxFormCopyTooLong": "税務フォームの写しは最大 {{ max }} 文字です。"
   },
   "taxForms": {
@@ -699,6 +701,7 @@
     "invalidPhone": "\"{{ phone }}\" は有効な電話番号ではありません",
     "phoneNeedsCountryCode": "\"{{ phone }}\" に国番号を含めてください (例: +1 206 448 8762)",
     "notFound": "ID {{ id }} の支払先が見つかりません",
+    "unknownName": "「{{ name }}」という名前の支払先はありません。{{ suggestion }}",
     "logoNotFound": "この支払先のロゴはありません",
     "categoryIdsNotOwned": "カテゴリIDが見つからないか、ユーザーが所有していません：{{ ids }}",
     "aliasEmpty": "エイリアスは空にできません",

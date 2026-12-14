@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "{count, plural, one {# ऋण खाता (अतिरिक्त भुगतान का प्राप्तकर्ता)} other {# ऋण खाते (अतिरिक्त भुगतान का प्राप्तकर्ता)}}",
       "sharedPeople": "{count, plural, one {# साझा खर्च का व्यक्ति} other {# साझा खर्च के व्यक्ति}}",
       "sharedPostings": "{count, plural, one {# साझा खर्च की प्रविष्टि} other {# साझा खर्च की प्रविष्टियाँ}}",
+      "categoryTaxLines": "{count, plural, one {# श्रेणी कर फ़ॉर्म पंक्ति (इस प्राप्तकर्ता को गिनती है या छोड़ती है)} other {# श्रेणी कर फ़ॉर्म पंक्तियाँ (इस प्राप्तकर्ता को गिनती हैं या छोड़ती हैं)}}",
       "rules": "{count, plural, one {# नियम} other {# नियम}}",
       "subcategories": "{count, plural, one {# उपश्रेणी} other {# उपश्रेणियाँ}}",
       "budgetLines": "{count, plural, one {# बजट पंक्ति} other {# बजट पंक्तियाँ}}",

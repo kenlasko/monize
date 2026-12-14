@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "Cópia",
     "categoryTaxLineCurrentTags": "Tags exigidas agora",
     "categoryTaxLineTags": "Só com tag",
+    "categoryTaxLinePayees": "Favorecidos contados",
+    "categoryTaxLineCurrentPayees": "Favorecidos contados agora",
+    "categoryTaxLineAnyPayee": "Qualquer favorecido",
+    "categoryTaxLinePayeeRule": {
+      "only": "Apenas {payees}",
+      "except": "Todos os favorecidos exceto {payees}"
+    },
     "createRuleTitle": "Criar esta regra?",
     "updateRuleTitle": "Aplicar esta edição da regra?",
     "deleteRuleTitle": "Excluir esta regra?",

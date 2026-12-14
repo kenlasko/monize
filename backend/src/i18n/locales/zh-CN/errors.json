@@ -415,8 +415,10 @@
     "deleteNeedsReassign": "“{{ name }}”被 {{ count }} 条记录使用。请提供 reassignTo（其他类别或“Uncategorized”）以移动这些记录，然后再删除。",
     "deleteUsedBeyondReassign": "“{{ name }}”仍被 {{ count }} 条重新分配无法移动的记录使用，例如预算、规则或已保存的报表。请先移除这些记录。",
     "nameHasSeparator": "类别名称不能包含“:”。要将“{{ name }}”放在另一个类别下，请只提供新名称，并在 parent 中提供父类别。",
-    "taxLineNoChange": "{{ line }} 上的 {{ category }} 已是这些值：请提供不同的 newCopy 或 requiredTags。",
+    "taxLineNoChange": "{{ line }} 上的 {{ category }} 已是这些值：请提供不同的 newCopy、requiredTags、payeeMode 或 payees。",
     "taxLineTagsLimit": "一个税表行次最多可要求 {{ max }} 个标签。",
+    "taxLinePayeesLimit": "一个税表行最多指定 {{ max }} 个收款人。",
+    "taxLinePayeeModeNeedsPayees": "税表行在 payeeMode 为 \"only\" 或 \"except\" 且至少有一个收款人时计入收款人；\"any\" 不接受收款人。",
     "taxFormCopyTooLong": "税表副本最多 {{ max }} 个字符。"
   },
   "taxForms": {
@@ -699,6 +701,7 @@
     "invalidPhone": "\"{{ phone }}\" 不是有效的电话号码",
     "phoneNeedsCountryCode": "请为 \"{{ phone }}\" 添加国家/地区代码，例如 +1 206 448 8762",
     "notFound": "未找到 ID 为 {{ id }} 的收款人",
+    "unknownName": "您没有名为“{{ name }}”的收款人。{{ suggestion }}",
     "logoNotFound": "此收款人没有可用的徽标",
     "categoryIdsNotOwned": "未找到分类 ID 或不属于该用户：{{ ids }}",
     "aliasEmpty": "别名不能为空",

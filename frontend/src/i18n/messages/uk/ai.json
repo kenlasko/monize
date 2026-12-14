@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "Примірник",
     "categoryTaxLineCurrentTags": "Обов'язкові теги зараз",
     "categoryTaxLineTags": "Лише з тегом",
+    "categoryTaxLinePayees": "Враховувані одержувачі",
+    "categoryTaxLineCurrentPayees": "Зараз враховувані одержувачі",
+    "categoryTaxLineAnyPayee": "Будь-який одержувач",
+    "categoryTaxLinePayeeRule": {
+      "only": "Лише {payees}",
+      "except": "Усі одержувачі, крім {payees}"
+    },
     "createRuleTitle": "Створити це правило?",
     "updateRuleTitle": "Застосувати цю зміну правила?",
     "deleteRuleTitle": "Видалити це правило?",

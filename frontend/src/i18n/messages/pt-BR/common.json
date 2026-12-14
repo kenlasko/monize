@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "{count, plural, one {# conta de empréstimo (beneficiário de pagamentos extras)} other {# contas de empréstimo (beneficiário de pagamentos extras)}}",
       "sharedPeople": "{count, plural, one {# pessoa de despesas compartilhadas} other {# pessoas de despesas compartilhadas}}",
       "sharedPostings": "{count, plural, one {# lançamento de despesas compartilhadas} other {# lançamentos de despesas compartilhadas}}",
+      "categoryTaxLines": "{count, plural, one {# linha de formulário fiscal de uma categoria (que conta ou exclui este favorecido)} other {# linhas de formulário fiscal de categorias (que contam ou excluem este favorecido)}}",
       "rules": "{count, plural, one {# regra} other {# regras}}",
       "subcategories": "{count, plural, one {# subcategoria} other {# subcategorias}}",
       "budgetLines": "{count, plural, one {# linha de orçamento} other {# linhas de orçamento}}",

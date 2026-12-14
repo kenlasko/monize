@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "Kopie",
     "categoryTaxLineCurrentTags": "Derzeit verlangte Tags",
     "categoryTaxLineTags": "Nur mit Tag",
+    "categoryTaxLinePayees": "Gezählte Zahlungsempfänger",
+    "categoryTaxLineCurrentPayees": "Derzeit gezählte Zahlungsempfänger",
+    "categoryTaxLineAnyPayee": "Jeder Zahlungsempfänger",
+    "categoryTaxLinePayeeRule": {
+      "only": "Nur {payees}",
+      "except": "Alle Zahlungsempfänger außer {payees}"
+    },
     "createRuleTitle": "Diese Regel erstellen?",
     "updateRuleTitle": "Diese Regeländerung übernehmen?",
     "deleteRuleTitle": "Diese Regel löschen?",

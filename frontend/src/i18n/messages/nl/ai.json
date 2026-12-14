@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "Kopie",
     "categoryTaxLineCurrentTags": "Nu vereiste tags",
     "categoryTaxLineTags": "Alleen met tag",
+    "categoryTaxLinePayees": "Meegetelde begunstigden",
+    "categoryTaxLineCurrentPayees": "Nu meegetelde begunstigden",
+    "categoryTaxLineAnyPayee": "Elke begunstigde",
+    "categoryTaxLinePayeeRule": {
+      "only": "Alleen {payees}",
+      "except": "Alle begunstigden behalve {payees}"
+    },
     "createRuleTitle": "Deze regel aanmaken?",
     "updateRuleTitle": "Deze regelwijziging toepassen?",
     "deleteRuleTitle": "Deze regel verwijderen?",

@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "Kopia",
     "categoryTaxLineCurrentTags": "Obecnie wymagane tagi",
     "categoryTaxLineTags": "Tylko z tagiem",
+    "categoryTaxLinePayees": "Liczeni odbiorcy",
+    "categoryTaxLineCurrentPayees": "Obecnie liczeni odbiorcy",
+    "categoryTaxLineAnyPayee": "Dowolny odbiorca",
+    "categoryTaxLinePayeeRule": {
+      "only": "Tylko {payees}",
+      "except": "Wszyscy odbiorcy oprócz {payees}"
+    },
     "createRuleTitle": "Utworzyć tę regułę?",
     "updateRuleTitle": "Zastosować tę zmianę reguły?",
     "deleteRuleTitle": "Usunąć tę regułę?",

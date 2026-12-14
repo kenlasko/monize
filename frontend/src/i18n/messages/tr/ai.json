@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "Kopya",
     "categoryTaxLineCurrentTags": "Şu an gerekli etiketler",
     "categoryTaxLineTags": "Yalnızca etiketliyse",
+    "categoryTaxLinePayees": "Sayılan alacaklılar",
+    "categoryTaxLineCurrentPayees": "Şu anda sayılan alacaklılar",
+    "categoryTaxLineAnyPayee": "Herhangi bir alacaklı",
+    "categoryTaxLinePayeeRule": {
+      "only": "Yalnızca {payees}",
+      "except": "{payees} hariç tüm alacaklılar"
+    },
     "createRuleTitle": "Bu kural oluşturulsun mu?",
     "updateRuleTitle": "Bu kural düzenlemesi uygulansın mı?",
     "deleteRuleTitle": "Bu kural silinsin mi?",

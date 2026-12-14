@@ -1772,6 +1772,10 @@
     "untrackedHint": "{label}に取引がある{count, plural, other {#件のカテゴリ}}は税金レポートに含まれていません。<link>カテゴリを確認</link>",
     "uncountedTransfersHint": "{label}の{count, plural, other {#件の控除対象または税額控除の振替}}は、税制優遇としてマークされた口座のいずれにもお金が入っていないため集計されていません。RRSP、IRA、HSA などの口座の設定で「税制優遇口座」をオンにすると、その口座への拠出が集計されます。<link>口座を開く</link>",
     "requiredTagsBadge": "タグ付きの場合のみ {tags}",
+    "payeesBadge": {
+      "only": "{payees} のみ",
+      "except": "{payees} を除くすべての支払先"
+    },
     "emptyTitle": "{label}に取引がある税金対象のカテゴリはありません",
     "emptyIncludeHint": "このレポートにカテゴリを追加するには、<categories>カテゴリ</categories>ページでカテゴリを開き、<b>税金レポートに含める</b>をオンにして<b>税務上の扱い</b>を選んでください。",
     "emptyFormsHint": "レポートを確定申告書と同じ構成にまとめるには、<forms>税務フォームと行</forms>ページでフォームと行を作成してください。そのページの<b>税金カテゴリを提案</b>ボタンで、含めるカテゴリを提案させることもできます。",
@@ -1783,6 +1787,7 @@
     "csvColLineName": "行名",
     "csvColCategory": "カテゴリ",
     "csvColRequiredTags": "タグ付きの場合のみ",
+    "csvColPayees": "集計する支払先",
     "csvColTreatment": "扱い",
     "csvColPercentage": "割合",
     "csvColAmount": "金額",

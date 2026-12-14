@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "{count, plural, other {# kredi hesabı (ek ödeme alıcısı)}}",
       "sharedPeople": "{count, plural, other {# paylaşılan gider kişisi}}",
       "sharedPostings": "{count, plural, other {# paylaşılan gider kaydı}}",
+      "categoryTaxLines": "{count, plural, other {# kategori vergi formu satırı (bu alacaklıyı sayan veya dışarıda bırakan)}}",
       "rules": "{count, plural, other {# kural}}",
       "subcategories": "{count, plural, other {# alt kategori}}",
       "budgetLines": "{count, plural, other {# bütçe satırı}}",

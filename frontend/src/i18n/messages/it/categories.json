@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "Qualsiasi transazione",
     "taxRequiredTagsHint": "Con dei tag qui, la categoria conta su questa riga solo per le transazioni o righe di suddivisione che ne hanno uno.",
     "tagsLoadFailed": "Impossibile caricare i tag",
+    "taxPayeesLabel": "Beneficiari conteggiati",
+    "taxPayeesPlaceholder": "Qualsiasi beneficiario",
+    "taxPayeesAll": "Qualsiasi beneficiario",
+    "taxPayeesAllExcept": "{count, plural, one {Tutti i beneficiari tranne #} other {Tutti i beneficiari tranne #}}",
+    "taxPayeesNone": "Solo transazioni senza beneficiario",
+    "taxPayeesHint": "Spunta i beneficiari per conteggiare la categoria su questa riga solo per loro. Seleziona tutto, poi togli la spunta ad alcuni, per conteggiare tutti i beneficiari tranne quelli. Una transazione senza beneficiario conta, a meno che siano spuntati solo alcuni beneficiari.",
+    "payeesLoadFailed": "Impossibile caricare i beneficiari",
     "taxLinesLegend": "Righe del modulo fiscale",
     "taxLinesEmpty": "Non ancora su nessuna riga di modulo fiscale.",
     "taxLineAdd": "Aggiungi una riga di modulo fiscale",
@@ -189,7 +196,8 @@
     "taxLineDuplicate": "Lo stesso modulo, la stessa riga e la stessa copia compaiono due volte",
     "taxLineNeedsForm": "Scegli un modulo fiscale o rimuovi questa riga",
     "taxLinesTooMany": "Una categoria può trovarsi al massimo su 20 righe di modulo fiscale",
-    "taxLineTagsTooMany": "Una riga di modulo fiscale può richiedere al massimo 20 tag"
+    "taxLineTagsTooMany": "Una riga di modulo fiscale può richiedere al massimo 20 tag",
+    "taxLinePayeesTooMany": "Una riga di modulo fiscale può indicare al massimo 50 beneficiari"
   },
   "groups": {
     "title": "Gestisci i gruppi di categorie",

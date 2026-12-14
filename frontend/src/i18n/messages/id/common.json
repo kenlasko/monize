@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "{count, plural, other {# akun pinjaman (penerima pembayaran tambahan)}}",
       "sharedPeople": "{count, plural, other {# orang pengeluaran bersama}}",
       "sharedPostings": "{count, plural, other {# entri pengeluaran bersama}}",
+      "categoryTaxLines": "{count, plural, other {# baris formulir pajak kategori (menghitung atau mengecualikan penerima ini)}}",
       "rules": "{count, plural, other {# aturan}}",
       "subcategories": "{count, plural, other {# subkategori}}",
       "budgetLines": "{count, plural, other {# baris anggaran}}",

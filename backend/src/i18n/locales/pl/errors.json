@@ -415,8 +415,10 @@
     "deleteNeedsReassign": "Kategoria „{{ name }}” jest używana w rekordach (liczba: {{ count }}). Podaj reassignTo (inną kategorię lub „Uncategorized”), aby je przenieść, a następnie usuń kategorię.",
     "deleteUsedBeyondReassign": "Kategoria „{{ name }}” jest nadal używana w rekordach, których ponowne przypisanie nie przenosi (liczba: {{ count }}), takich jak budżet, reguła lub zapisany raport. Najpierw je usuń.",
     "nameHasSeparator": "Nazwa kategorii nie może zawierać „:”. Aby umieścić „{{ name }}” pod inną kategorią, podaj samą nową nazwę, a kategorię nadrzędną w parent.",
-    "taxLineNoChange": "{{ category }} w pozycji {{ line }} ma już te wartości: podaj newCopy lub requiredTags, które się różnią.",
+    "taxLineNoChange": "{{ category }} w {{ line }} ma już te wartości: podaj inne newCopy, requiredTags, payeeMode lub payees.",
     "taxLineTagsLimit": "Pozycja formularza podatkowego wymaga najwyżej {{ max }} tagów.",
+    "taxLinePayeesLimit": "Wiersz formularza podatkowego wskazuje najwyżej {{ max }} odbiorców.",
+    "taxLinePayeeModeNeedsPayees": "Wiersz formularza podatkowego liczy odbiorców przy payeeMode \"only\" lub \"except\" i co najmniej jednym odbiorcy; \"any\" nie przyjmuje żadnego.",
     "taxFormCopyTooLong": "Kopia formularza podatkowego ma najwyżej {{ max }} znaków."
   },
   "taxForms": {
@@ -699,6 +701,7 @@
     "invalidPhone": "\"{{ phone }}\" nie jest prawidłowym numerem telefonu",
     "phoneNeedsCountryCode": "Podaj numer kierunkowy kraju dla \"{{ phone }}\", na przykład +1 206 448 8762",
     "notFound": "Nie znaleziono odbiorcy o ID {{ id }}",
+    "unknownName": "Nie masz odbiorcy o nazwie \"{{ name }}\".{{ suggestion }}",
     "logoNotFound": "Brak logo dla tego odbiorcy",
     "categoryIdsNotOwned": "Identyfikatory kategorii nie zostały znalezione lub nie należą do użytkownika: {{ ids }}",
     "aliasEmpty": "Alias nie może być pusty",

@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "Exemplaire",
     "categoryTaxLineCurrentTags": "Étiquettes exigées actuellement",
     "categoryTaxLineTags": "Uniquement avec une étiquette",
+    "categoryTaxLinePayees": "Bénéficiaires comptés",
+    "categoryTaxLineCurrentPayees": "Bénéficiaires comptés actuellement",
+    "categoryTaxLineAnyPayee": "Tout bénéficiaire",
+    "categoryTaxLinePayeeRule": {
+      "only": "Uniquement {payees}",
+      "except": "Tous les bénéficiaires sauf {payees}"
+    },
     "createRuleTitle": "Créer cette règle ?",
     "updateRuleTitle": "Appliquer cette modification de la règle ?",
     "deleteRuleTitle": "Supprimer cette règle ?",
