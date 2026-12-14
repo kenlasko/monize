@@ -2313,8 +2313,10 @@ describe("TransactionBulkUpdateService", () => {
       ) => {
         mockManagerQuery.mockImplementation((sql: string) => {
           if (typeof sql !== "string") return Promise.resolve([]);
+          if (sql.includes("AS tag_ids")) return Promise.resolve(lines);
           if (sql.includes("FROM transaction_splits s")) {
-            return Promise.resolve(lines);
+            // resolveLineRestriction's read of the lines a filter shows.
+            return Promise.resolve(lines.map(({ id }) => ({ id })));
           }
           if (sql.includes("FROM transaction_tags tt")) {
             return Promise.resolve([
@@ -2333,9 +2335,7 @@ describe("TransactionBulkUpdateService", () => {
 
       const lineTagReads = () =>
         mockManagerQuery.mock.calls.filter(
-          ([sql]) =>
-            typeof sql === "string" &&
-            sql.includes("FROM transaction_splits s"),
+          ([sql]) => typeof sql === "string" && sql.includes("AS tag_ids"),
         );
 
       it("tags the split lines in the filtered category, not the split parent", async () => {
@@ -2377,6 +2377,7 @@ describe("TransactionBulkUpdateService", () => {
           userId,
           ["tx-2"],
           ["cat-1", "cat-1-child"],
+          null,
         ]);
         // The lines are read under the parent's lock (I6).
         expect(lockTransactionRows).toHaveBeenCalledWith(
@@ -2481,6 +2482,76 @@ describe("TransactionBulkUpdateService", () => {
           accountId: "account-1",
           tagIds: ["parent-tag"],
         });
+      });
+
+      it("leaves a parent carrying the filtered tag to take the tags itself", async () => {
+        // Listed under tag T because the parent carries T: the line read
+        // excludes such a parent, so clearing T clears it on the parent.
+        selectPlainAndSplit();
+        stageQueries([]);
+        const served = mockManagerQuery.getMockImplementation()!;
+        mockManagerQuery.mockImplementation((sql: string, params: unknown) =>
+          typeof sql === "string" &&
+          sql.includes("FROM transaction_splits s") &&
+          !sql.includes("AS tag_ids")
+            ? // The tag filter's parent arm draws every line of the parent.
+              Promise.resolve([{ id: "split-1" }])
+            : served(sql, params),
+        );
+
+        await service.bulkUpdate(userId, {
+          mode: "ids",
+          transactionIds: ["tx-1", "tx-2"],
+          tagFilterIds: ["tag-t"],
+          tagIds: [],
+        });
+
+        const reads = lineTagReads();
+        expect(reads).toHaveLength(1);
+        expect(reads[0][0]).toContain(
+          "NOT EXISTS (SELECT 1 FROM transaction_tags pt",
+        );
+        expect(reads[0][1][3]).toEqual(["tag-t"]);
+        expect(tagsService.setTransactionTagsBulk).toHaveBeenCalledWith(
+          ["tx-1", "tx-2"],
+          [],
+          userId,
+        );
+        expect(tagsService.setSplitTagsBulk).not.toHaveBeenCalled();
+      });
+
+      it("locks the split parents before it reads the shown lines", async () => {
+        selectPlainAndSplit();
+        stageQueries([]);
+        const order: string[] = [];
+        (lockTransactionRows as jest.Mock).mockImplementation(
+          async (_m: unknown, ids: string[]) => {
+            order.push(`lock:${ids.join(",")}`);
+            return new Map();
+          },
+        );
+        const served = mockManagerQuery.getMockImplementation()!;
+        mockManagerQuery.mockImplementation((sql: string, params: unknown) => {
+          if (
+            typeof sql === "string" &&
+            sql.includes("FROM transaction_splits s")
+          ) {
+            order.push("read-lines");
+          }
+          return served(sql, params);
+        });
+
+        await service.bulkUpdate(userId, {
+          mode: "ids",
+          transactionIds: ["tx-1", "tx-2"],
+          tagFilterIds: ["tag-t"],
+          tagIds: ["tag-a"],
+        });
+
+        expect(order.indexOf("lock:tx-2")).toBeGreaterThanOrEqual(0);
+        expect(order.indexOf("lock:tx-2")).toBeLessThan(
+          order.indexOf("read-lines"),
+        );
       });
 
       it("tags the split parent when none of its category lines is shown", async () => {

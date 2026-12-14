@@ -18,15 +18,20 @@ export interface TaggedSplitLine {
  * lines in those categories; `{ splitIds }` names the lines themselves.
  *
  * Only category lines are written, as bulk recategorization writes only them
- * (docs/specs/split-bulk-update.md I2). The caller holds the parent row locks
- * (I6) and reads the lines before its first write. `transaction_splits` has no
- * `user_id`, so the read is scoped through the parent (I3).
+ * (docs/specs/split-bulk-update.md I2). A parent that itself carries one of
+ * `tagFilterIds` was listed under the tag filter as a whole transaction (the
+ * filter's parent arm draws every line), so none of its lines is returned and
+ * the parent takes the tags: clearing the filtered tag clears it where it is.
+ * The caller holds the parent row locks (I6) and reads the lines before its
+ * first write. `transaction_splits` has no `user_id`, so the read is scoped
+ * through the parent (I3).
  */
 export async function readShownSplitLineTags(
   m: EntityManager,
   userId: string,
   parentIds: readonly string[],
   restriction: string[] | { splitIds: string[] },
+  tagFilterIds?: readonly string[],
 ): Promise<TaggedSplitLine[]> {
   const ids = Array.isArray(restriction) ? restriction : restriction.splitIds;
   if (parentIds.length === 0 || ids.length === 0) return [];
@@ -51,8 +56,17 @@ export async function readShownSplitLineTags(
           AND s.transaction_id = ANY($2::uuid[])
           AND s.kind = 'category'
           AND ${restrictClause}
+          AND ($4::uuid[] IS NULL
+               OR NOT EXISTS (SELECT 1 FROM transaction_tags pt
+                               WHERE pt.transaction_id = s.transaction_id
+                                 AND pt.tag_id = ANY($4::uuid[])))
         ORDER BY s.id`,
-      [userId, [...parentIds], ids],
+      [
+        userId,
+        [...parentIds],
+        ids,
+        tagFilterIds && tagFilterIds.length > 0 ? [...tagFilterIds] : null,
+      ],
     )) ?? [];
   return rows.map((row) => ({
     splitId: row.id,

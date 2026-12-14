@@ -4557,7 +4557,10 @@ Enforcement         The Cash Flow Sankey (wholeTransferLegsQuery /
                     sends the range and the
                     tag filter as amountFilterFrom / amountFilterTo /
                     tagFilterIds in both modes; an income/expense view
-                    rewrites the postings it listed). The tag-key breakdown
+                    rewrites the postings it listed). A bulk tag change
+                    through any such view writes the same category lines,
+                    not their parent, unless the parent carries the filtered
+                    tag itself (readShownSplitLineTags, issue #3031). The tag-key breakdown
                     (getTransactionBreakdownByTagKey) reads a posting's tags
                     -- its row's, and a split line's own beside its
                     parent's -- and joins one tag per distinct value, so a

@@ -36,16 +36,6 @@ The ordinary category-type filter still yields +33 and −21 in the first case.
    so no balance is affected. Split parents are no longer dropped from the
    batch: parent-level fields (payee, description, status) apply to them in
    the same run.
-4. **Bulk tags go where the register drew the split** (issue #3031). Under a
-   filter that draws a split by its lines (a category, tag or income/expense
-   filter, a search, the uncategorized pseudo-id, with or without a range),
-   the tag set replaces the tags of the category lines the register showed,
-   the same lines a recategorization through that view rewrites
-   (`resolveLineRestriction`), and the parent keeps its own tags. With no such
-   filter, or when none of the parent's category lines is shown (the Transfers
-   filter, an `is:transfer` search), the parent takes the tags as before.
-   Undo restores each line's recorded tags (`splits: [{ id, tagIds }]`) and
-   leaves the line's category alone unless the run recorded one.
 2. **AI category or amount changes on an existing split require the full
    `splits` array.** Providing `splits` replaces the whole set, validated
    against the effective post-edit amount. Non-category parent fields (payee,
@@ -56,6 +46,17 @@ The ordinary category-type filter still yields +33 and −21 in the first case.
 3. **Clearing the category in bulk (`categoryId: null`) treats split lines
    uniformly**: matching category-kind lines get a NULL category (the schema
    permits it; `ON DELETE SET NULL` already produces such rows).
+4. **Bulk tags go where the register drew the split** (issue #3031). Under a
+   filter that draws a split by its lines (a category, tag or income/expense
+   filter, a search, the uncategorized pseudo-id, with or without a range),
+   the tag set replaces the tags of the category lines the register showed,
+   the same lines a recategorization through that view rewrites
+   (`resolveLineRestriction`), and the parent keeps its own tags. With no such
+   filter, when none of the parent's category lines is shown (the Transfers
+   filter, an `is:transfer` search), or when a tag filter listed the parent by
+   a tag it carries itself, the parent takes the tags as before.
+   Undo restores each line's recorded tags (`splits: [{ id, tagIds }]`) and
+   leaves the line's category alone unless the run recorded one.
 
 ## Invariants
 

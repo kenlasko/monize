@@ -2786,6 +2786,22 @@ export class ActionHistoryService {
       ...locked.values(),
     ]);
 
+    // A split line's recorded tags (a bulk tag change under a line filter,
+    // issue #3031) are restored whole or not at all: a tag deleted since
+    // refuses the undo before anything is written.
+    await this.assertTagsStillExist(
+      manager,
+      action.userId,
+      action.beforeData.transactions.flatMap(
+        (txData: Record<string, unknown>) =>
+          Array.isArray(txData.splits)
+            ? txData.splits.flatMap((split: Record<string, unknown>) =>
+                Array.isArray(split.tagIds) ? (split.tagIds as string[]) : [],
+              )
+            : [],
+      ),
+    );
+
     // Decided for every row before the first write of the batch.
     const afterById = new Map<string, Record<string, any>[]>();
     for (const row of Array.isArray(action.afterData?.transactions)
@@ -2907,8 +2923,9 @@ export class ActionHistoryService {
 
   /**
    * Put back the tags a bulk tag change recorded for one split line, scoped
-   * through the line's parent (invariant I3). A tag or a line deleted since
-   * is skipped rather than failing the whole undo.
+   * through the line's parent (invariant I3). The caller has refused a tag
+   * deleted since (`assertTagsStillExist`); a line deleted since (its split
+   * set resent) gets nothing, as its recorded category does.
    */
   private async restoreBulkSplitLineTags(
     manager: EntityManager,

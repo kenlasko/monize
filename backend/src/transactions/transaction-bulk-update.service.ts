@@ -503,6 +503,12 @@ export class TransactionBulkUpdateService {
       // change a description, payee, tag or status used by the selection.
       let lineRestriction: string[] | { splitIds: string[] } | undefined;
       if (recategorizesLines || tagsSplitLines) {
+        // A tags-only run has locked no parent yet: lock them before the
+        // shown lines are read (I6). Re-locking a parent this transaction
+        // already holds is a no-op.
+        if (tagsSplitLines) {
+          await lockTransactionRows(m, splitParentIds, userId);
+        }
         if (reportPostings) {
           lineRestriction = {
             splitIds: reportPostings.flatMap((row) =>
@@ -536,17 +542,17 @@ export class TransactionBulkUpdateService {
       // Under a filter that draws a split by its lines (a category, tag,
       // search, range or income/expense view), the tags go on the lines it
       // showed and the parent keeps its own (issue #3031). With no such
-      // filter, or none of a parent's category lines shown, the parent takes
-      // them as before. The lines and their tags are read under the parent
-      // locks (I6), before the first write.
+      // filter, none of a parent's category lines shown, or a parent listed
+      // under a tag filter by a tag it carries itself, the parent takes them
+      // as before. Read under the parent locks above, before the first write.
       let taggedLines: TaggedSplitLine[] = [];
       if (tagsSplitLines && lineRestriction !== undefined) {
-        await lockTransactionRows(m, splitParentIds, userId);
         taggedLines = await readShownSplitLineTags(
           m,
           userId,
           splitParentIds,
           lineRestriction,
+          this.activeTagFilterIds(dto),
         );
       }
       const lineTaggedParentIds = new Set(
@@ -1581,6 +1587,20 @@ export class TransactionBulkUpdateService {
     // resolveLineRestriction adds back.
     if (realIds === undefined && categoryIds.includes("transfer")) return [];
     return realIds;
+  }
+
+  /**
+   * The tag filter active in the UI, in either selection mode or an
+   * income/expense view; filter-mode `filters.tagIds` is the fallback, as in
+   * `resolveLineRestriction`.
+   */
+  private activeTagFilterIds(dto: BulkUpdateDto): string[] | undefined {
+    const tagIds =
+      dto.tagFilterIds ??
+      (dto.mode === "filter" || dto.reportCategoryScope
+        ? dto.filters?.tagIds
+        : undefined);
+    return tagIds && tagIds.length > 0 ? tagIds : undefined;
   }
 
   /**

@@ -4388,6 +4388,7 @@ describe("ActionHistoryService", () => {
       };
       mockRepository.findOne.mockResolvedValue(bulkAction);
       mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.manager.find.mockResolvedValue([{ id: "tag-old" }]);
       mockQueryRunner.query.mockResolvedValue([
         { opening_balance: "0", tx_sum: "0" },
       ]);
@@ -4415,6 +4416,39 @@ describe("ActionHistoryService", () => {
       expect(inserts[0][0]).toContain("t.user_id = $2");
       expect(inserts[0][0]).toContain("tg.user_id = $2");
       expect(inserts[0][1]).toEqual(["split-1", userId, ["tag-old"]]);
+    });
+
+    it("should refuse to undo a split line's tags once one of them is deleted, before any write (issue #3031)", async () => {
+      const bulkAction = {
+        ...mockAction,
+        entityType: "bulk_transaction",
+        action: "bulk_update",
+        entityId: null,
+        beforeData: {
+          transactions: [
+            {
+              id: "tx-2",
+              accountId: "acc-1",
+              splits: [{ id: "split-1", tagIds: ["tag-kept", "tag-gone"] }],
+            },
+          ],
+        },
+      };
+      mockRepository.findOne.mockResolvedValue(bulkAction);
+      mockQueryRunner.manager.find.mockResolvedValue([{ id: "tag-kept" }]);
+      mockQueryRunner.query.mockResolvedValue([]);
+
+      await expect(service.undo(userId)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+
+      const splitTagWrites = mockQueryRunner.query.mock.calls.filter(
+        (call: any[]) =>
+          typeof call[0] === "string" &&
+          call[0].includes("transaction_split_tags"),
+      );
+      expect(splitTagWrites).toHaveLength(0);
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
     });
 
     it("should redo a bulk update by applying the after side's split categories", async () => {
