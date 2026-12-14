@@ -3,6 +3,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { render } from '@/test/render';
 import { FavouriteAccountsFolio } from './FavouriteAccountsFolio';
 import { FavouriteAccountsPebble } from './FavouriteAccountsPebble';
+import { FavouriteAccountsStandard } from './FavouriteAccountsStandard';
 import type { FavouriteAccountRow, FavouriteAccountsViewProps } from './favourite-accounts-view';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/dashboard' }));
@@ -92,4 +93,31 @@ it('Folio stays the star when there is no institution logo, as Standard does', (
 it("Pebble keeps the account's letter disc when there is no institution logo", () => {
   render(<FavouriteAccountsPebble {...props({ rows: [row({})] })} />);
   expect(screen.getByText('V')).toBeInTheDocument();
+});
+
+/**
+ * A long account name is cut short inside its card, never widening the card
+ * past the widget (#3042). jsdom has no layout, so this pins the mechanism:
+ * the name truncates, and every box between it and the row that is a flex
+ * item carries `min-w-0`, without which a flex item cannot shrink below its
+ * content and `truncate` never takes effect.
+ */
+describe.each([
+  ['Standard', FavouriteAccountsStandard],
+  ['Folio', FavouriteAccountsFolio],
+  ['Pebble', FavouriteAccountsPebble],
+])('FavouriteAccounts%s with a long account name', (_name, Variant) => {
+  it('lets the name truncate rather than overflow the widget', () => {
+    const longName = 'Joint Chequing Account With A Very Long Name That Does Not Fit On A Phone';
+    render(<Variant {...props({ rows: [row({ name: longName })] })} />);
+    const nameEl = screen.getByText(longName);
+    expect(nameEl.className).toContain('truncate');
+    const rowEl = screen.getByTestId('favourite-account-row-visa');
+    for (let el: HTMLElement = nameEl; el !== rowEl; el = el.parentElement!) {
+      const parent = el.parentElement!;
+      if (/(^|\s)flex(\s|$)/.test(parent.className)) {
+        expect(el.className, `<${el.tagName.toLowerCase()} class="${el.className}">`).toMatch(/(^|\s)min-w-0(\s|$)/);
+      }
+    }
+  });
 });
