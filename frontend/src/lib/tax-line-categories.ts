@@ -36,8 +36,11 @@ export interface LineCategoryChange {
  */
 export interface LineTaxTreatment {
   taxTreatment: TaxTreatment | null;
-  /** Only on a treatment that takes one (CT-3); null for none. */
-  taxPercentage: number | null;
+  /**
+   * Only on a treatment that takes one (CT-3): null for none, absent to keep
+   * each category's own (an empty field must not erase percentages that differ).
+   */
+  taxPercentage?: number | null;
 }
 
 /**
@@ -70,7 +73,7 @@ export function sharedTaxTreatment(
   const chosen = categories.filter((c) => selected.has(c.id));
   if (chosen.length === 0) return null;
   const [first, ...rest] = chosen.map((c) => ({
-    taxTreatment: c.taxInclude ? (c.taxTreatment ?? null) : null,
+    taxTreatment: c.taxTreatment ?? null,
     taxPercentage: c.taxPercentage ?? null,
   }));
   if (first.taxTreatment === null) return null;
@@ -83,15 +86,22 @@ export function sharedTaxTreatment(
 /** The tax fields to send so `category` carries `tax`; empty when it already does. */
 function taxTreatmentData(category: Category, tax: LineTaxTreatment | null): UpdateCategoryData {
   if (!tax) return {};
-  const taxPercentage = treatmentTakesPercentage(tax.taxTreatment) ? tax.taxPercentage : null;
-  const unchanged =
-    (category.taxTreatment ?? null) === tax.taxTreatment && (category.taxPercentage ?? null) === taxPercentage;
-  if (unchanged && (tax.taxTreatment === null || category.taxInclude)) return {};
+  // "Not set" holds only on a category already on tax reports: switching one
+  // on gives it its type's default treatment on the server, as the category
+  // form's switch does, so a null sent beside it would not be what is stored.
+  if (tax.taxTreatment === null && !category.taxInclude) return {};
+  const takesPercentage = treatmentTakesPercentage(tax.taxTreatment);
+  // Absent: each category keeps its own percentage (the server clears it on a
+  // treatment that takes none).
+  const taxPercentage = takesPercentage ? tax.taxPercentage : null;
+  const sameTreatment = (category.taxTreatment ?? null) === tax.taxTreatment;
+  const samePercentage = taxPercentage === undefined || (category.taxPercentage ?? null) === taxPercentage;
+  if (sameTreatment && samePercentage && (tax.taxTreatment === null || category.taxInclude)) return {};
   return {
     taxTreatment: tax.taxTreatment,
-    taxPercentage,
+    ...(taxPercentage === undefined ? {} : { taxPercentage }),
     // A treatment counts only on a category included on tax reports, as the
-    // category form's treatment does; "Not set" leaves the inclusion alone.
+    // category form's treatment does.
     ...(tax.taxTreatment !== null && !category.taxInclude ? { taxInclude: true } : {}),
   };
 }

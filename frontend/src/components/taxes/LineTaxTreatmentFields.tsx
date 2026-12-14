@@ -17,10 +17,11 @@ export const NO_TREATMENT = 'NONE';
 export function lineTaxTreatmentOf(choice: string, percentage: number | undefined): LineTaxTreatment | null {
   if (choice === KEEP_TREATMENT) return null;
   if (choice === NO_TREATMENT) return { taxTreatment: null, taxPercentage: null };
-  return {
-    taxTreatment: choice as TaxTreatment,
-    taxPercentage: treatmentTakesPercentage(choice) ? (percentage ?? null) : null,
-  };
+  if (!treatmentTakesPercentage(choice)) return { taxTreatment: choice as TaxTreatment, taxPercentage: null };
+  // An empty percentage keeps each category's own rather than erasing it.
+  return percentage === undefined
+    ? { taxTreatment: choice as TaxTreatment }
+    : { taxTreatment: choice as TaxTreatment, taxPercentage: percentage };
 }
 
 /** The choice a row starts at for a treatment the selected categories share. */

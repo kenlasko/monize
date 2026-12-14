@@ -284,6 +284,41 @@ describe('TaxFormsManager', () => {
       expect(categories.update).toHaveBeenCalledWith('c3', changed);
     });
 
+    it('does not give a category ticked in an edit the treatment the row merely started at (#3045)', async () => {
+      categories.getAll.mockResolvedValue([
+        cat('c1', 'Medical', { taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15, taxLines: [link('l1')] }),
+        cat('c2', 'Dental', { taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50, taxLines: [] }),
+      ]);
+      categories.update.mockResolvedValue({});
+      await showT1();
+      fireEvent.click(screen.getByRole('button', { name: 'Edit line Medical expenses' }));
+      const row = screen.getByLabelText('Line name', { selector: 'input[value="Medical expenses"]' }).closest('form')!;
+      expect(within(row).getByLabelText('Tax treatment of the categories on this line')).toHaveValue('CREDIT');
+      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByLabelText('Dental'));
+      fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(categories.update).toHaveBeenCalledTimes(1));
+      expect(categories.update).toHaveBeenCalledWith('c2', { taxLines: [link('l1')] });
+    });
+
+    it('drops a treatment the selection stops taking, and does not bring it back (#3045)', async () => {
+      categories.getAll.mockResolvedValue([
+        cat('c1', 'Medical', { taxLines: [] }),
+        cat('c9', 'Salary', { categoryType: 'income', taxLines: [] }),
+      ]);
+      await showT1();
+      const treatment = screen.getByLabelText('Tax treatment of the categories on this line');
+      fireEvent.click(screen.getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByLabelText('Medical'));
+      fireEvent.change(treatment, { target: { value: 'DEDUCTIBLE' } });
+      expect(screen.getByLabelText('Claimable percentage')).toBeInTheDocument();
+      fireEvent.click(screen.getByLabelText('Salary'));
+      expect(treatment).toHaveValue('');
+      expect(screen.queryByLabelText('Claimable percentage')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByLabelText('Salary'));
+      expect(treatment).toHaveValue('');
+    });
+
     it('keeps each category\'s own treatment when they differ and none is chosen (#3045)', async () => {
       categories.getAll.mockResolvedValue([
         cat('c1', 'Medical', { taxInclude: true, taxTreatment: 'CREDIT', taxLines: [link('l1')] }),

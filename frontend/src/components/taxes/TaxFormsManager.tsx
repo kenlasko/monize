@@ -98,13 +98,32 @@ function NameRow({
   const [categoryIds, setCategoryIds] = useState<string[]>(initialCategoryIds ?? []);
   const [treatmentChoice, setTreatmentChoice] = useState(() => lineTaxTreatmentChoice(initialTax));
   const [percentage, setPercentage] = useState<number | undefined>(initialTax?.taxPercentage ?? undefined);
-  const treatments = categories ? treatmentsForCategories(categories, categoryIds) : [];
-  // A treatment the selection no longer takes (a category of another type
-  // was ticked) falls back to keeping each category's own.
-  const treatment =
-    treatmentChoice === NO_TREATMENT || treatments.some((value) => value === treatmentChoice)
-      ? treatmentChoice
-      : KEEP_TREATMENT;
+  // The row starts at the treatment the line's categories share, which they
+  // already hold: only a choice made here is written, so a category ticked
+  // without touching the treatment keeps its own.
+  const [treatmentTouched, setTreatmentTouched] = useState(false);
+  const treatmentsOf = (ids: readonly string[]) => (categories ? treatmentsForCategories(categories, ids) : []);
+  const treatments = treatmentsOf(categoryIds);
+
+  const changeCategories = (ids: string[]) => {
+    setCategoryIds(ids);
+    // A treatment the selection no longer takes (a category of another type
+    // was ticked) goes back to keeping each category's own, for good.
+    const next = treatmentsOf(ids);
+    if (treatmentChoice !== NO_TREATMENT && !next.some((value) => value === treatmentChoice)) {
+      setTreatmentChoice(KEEP_TREATMENT);
+      setPercentage(undefined);
+      setTreatmentTouched(false);
+    }
+  };
+  const changeTreatment = (value: string) => {
+    setTreatmentTouched(true);
+    setTreatmentChoice(value);
+  };
+  const changePercentage = (value: number | undefined) => {
+    setTreatmentTouched(true);
+    setPercentage(value);
+  };
   const [busy, setBusy] = useState(false);
   const [invalid, setInvalid] = useState(false);
 
@@ -116,7 +135,7 @@ function NameRow({
     }
     setInvalid(false);
     setBusy(true);
-    const tax = categoryIds.length > 0 ? lineTaxTreatmentOf(treatment, percentage) : null;
+    const tax = categoryIds.length > 0 && treatmentTouched ? lineTaxTreatmentOf(treatmentChoice, percentage) : null;
     const ok = await onSubmit(name.trim(), number.trim(), categoryIds, tax);
     setBusy(false);
     if (ok && !onCancel) {
@@ -125,6 +144,7 @@ function NameRow({
       setCategoryIds([]);
       setTreatmentChoice(KEEP_TREATMENT);
       setPercentage(undefined);
+      setTreatmentTouched(false);
     }
   };
 
@@ -160,16 +180,16 @@ function NameRow({
               ariaLabel={t('lineCategoriesLabel')}
               options={categoryOptions}
               value={categoryIds}
-              onChange={setCategoryIds}
+              onChange={changeCategories}
               placeholder={t('lineCategoriesPlaceholder')}
             />
           </div>
           <LineTaxTreatmentFields
-            treatments={categoryIds.length > 0 ? treatments : []}
-            value={treatment}
-            onChange={setTreatmentChoice}
+            treatments={treatments}
+            value={treatmentChoice}
+            onChange={changeTreatment}
             percentage={percentage}
-            onPercentageChange={setPercentage}
+            onPercentageChange={changePercentage}
           />
         </div>
       )}

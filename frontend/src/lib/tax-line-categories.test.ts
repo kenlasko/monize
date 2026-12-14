@@ -88,6 +88,20 @@ describe('tax-line-categories', () => {
       ).toEqual({ taxTreatment: null, taxPercentage: null });
     });
 
+    it('leaves each category its own percentage when none is given', () => {
+      const credit = cat('c', { taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15, taxLines: [link('f1', 'l1')] });
+      const fifty = cat('d', { taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50, taxLines: [link('f1', 'l1')] });
+      expect(planLineCategoryChanges([credit, fifty], 'f1', 'l1', ['c', 'd'], { taxTreatment: 'DEDUCTIBLE' })).toEqual([
+        { categoryId: 'c', kind: 'updated', linkCount: 1, data: { taxTreatment: 'DEDUCTIBLE' } },
+      ]);
+    });
+
+    it('sends no "Not set" to a category it switches on for tax reports, which the server gives a default', () => {
+      expect(
+        planLineCategoryChanges([cat('new')], 'f1', 'l1', ['new'], { taxTreatment: null, taxPercentage: null })[0].data,
+      ).toEqual({ taxLines: [link('f1', 'l1')], taxInclude: true });
+    });
+
     it('writes no treatment to a removed category', () => {
       const on = cat('on', { taxInclude: true, taxLines: [link('f1', 'l1')] });
       expect(planLineCategoryChanges([on], 'f1', 'l1', [], deductible)[0].data).toEqual({ taxLines: [] });
@@ -110,9 +124,12 @@ describe('tax-line-categories', () => {
       const a = cat('a', { taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15 });
       const b = cat('b', { taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15 });
       const c = cat('c', { taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: null });
+      const off = cat('o', { taxInclude: false, taxTreatment: 'CREDIT', taxPercentage: 15 });
       const unset = cat('u');
       expect(sharedTaxTreatment([a, b, c], ['a', 'b'])).toEqual({ taxTreatment: 'CREDIT', taxPercentage: 15 });
       expect(sharedTaxTreatment([a, b, c], ['a', 'c'])).toBeNull();
+      // A treatment kept while off tax reports (CT-4) still counts.
+      expect(sharedTaxTreatment([a, off], ['a', 'o'])).toEqual({ taxTreatment: 'CREDIT', taxPercentage: 15 });
       expect(sharedTaxTreatment([unset], ['u'])).toBeNull();
       expect(sharedTaxTreatment([a], [])).toBeNull();
     });
