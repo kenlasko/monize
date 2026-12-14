@@ -237,6 +237,68 @@ describe('TaxFormsManager', () => {
       );
     });
 
+    it('gives a new line\'s categories the tax treatment and percentage chosen beside them (#3045)', async () => {
+      categories.getAll.mockResolvedValue([cat('c1', 'Medical', { taxLines: [] })]);
+      categories.update.mockResolvedValue({});
+      api.createLine.mockResolvedValue(line('l9', 'Dental', 0));
+      await showT1();
+      const treatment = screen.getByLabelText('Tax treatment of the categories on this line');
+      // Nothing to treat until a category is selected.
+      expect(treatment).toBeDisabled();
+      fireEvent.change(screen.getByLabelText('Line name'), { target: { value: 'Dental' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByLabelText('Medical'));
+      expect(treatment).toBeEnabled();
+      expect(screen.queryByLabelText('Claimable percentage')).not.toBeInTheDocument();
+      fireEvent.change(treatment, { target: { value: 'DEDUCTIBLE' } });
+      fireEvent.change(screen.getByLabelText('Claimable percentage'), { target: { value: '50' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
+      await waitFor(() =>
+        expect(categories.update).toHaveBeenCalledWith('c1', {
+          taxLines: [link('l9')],
+          taxInclude: true,
+          taxTreatment: 'DEDUCTIBLE',
+          taxPercentage: 50,
+        }),
+      );
+    });
+
+    it('starts an edit at the treatment its categories share and writes a change to each (#3045)', async () => {
+      categories.getAll.mockResolvedValue([
+        cat('c1', 'Medical', { taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15, taxLines: [link('l1')] }),
+        cat('c3', 'Pharmacy', { taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15, taxLines: [link('l1')] }),
+      ]);
+      categories.update.mockResolvedValue({});
+      await showT1();
+      fireEvent.click(screen.getByRole('button', { name: 'Edit line Medical expenses' }));
+      const row = screen.getByLabelText('Line name', { selector: 'input[value="Medical expenses"]' }).closest('form')!;
+      const treatment = within(row).getByLabelText('Tax treatment of the categories on this line');
+      expect(treatment).toHaveValue('CREDIT');
+      // An expense category is offered the expense treatments only.
+      expect(within(treatment).queryByRole('option', { name: 'Taxable income' })).not.toBeInTheDocument();
+      fireEvent.change(treatment, { target: { value: 'INFORMATIONAL' } });
+      fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(categories.update).toHaveBeenCalledTimes(2));
+      const changed = { taxTreatment: 'INFORMATIONAL', taxPercentage: null };
+      expect(categories.update).toHaveBeenCalledWith('c1', changed);
+      expect(categories.update).toHaveBeenCalledWith('c3', changed);
+    });
+
+    it('keeps each category\'s own treatment when they differ and none is chosen (#3045)', async () => {
+      categories.getAll.mockResolvedValue([
+        cat('c1', 'Medical', { taxInclude: true, taxTreatment: 'CREDIT', taxLines: [link('l1')] }),
+        cat('c3', 'Pharmacy', { taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxLines: [link('l1')] }),
+      ]);
+      await showT1();
+      fireEvent.click(screen.getByRole('button', { name: 'Edit line Medical expenses' }));
+      const row = screen.getByLabelText('Line name', { selector: 'input[value="Medical expenses"]' }).closest('form')!;
+      expect(within(row).getByLabelText('Tax treatment of the categories on this line')).toHaveValue('');
+      fireEvent.change(within(row).getByLabelText('Line name'), { target: { value: 'Medical' } });
+      fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(api.updateLine).toHaveBeenCalled());
+      expect(categories.update).not.toHaveBeenCalled();
+    });
+
     it('does not send a category already on the most lines, and names it', async () => {
       const full = Array.from({ length: 20 }, (_, i) => link(`x${i}`));
       categories.getAll.mockResolvedValue([cat('c1', 'Medical', { taxLines: full })]);

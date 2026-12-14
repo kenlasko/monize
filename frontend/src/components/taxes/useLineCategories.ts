@@ -6,7 +6,11 @@ import { categoriesApi } from '@/lib/categories';
 import { getCategorySelectOptions } from '@/lib/categoryUtils';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
-import { categoryIdsOnLine, planLineCategoryChanges } from '@/lib/tax-line-categories';
+import {
+  categoryIdsOnLine,
+  planLineCategoryChanges,
+  type LineTaxTreatment,
+} from '@/lib/tax-line-categories';
 import type { Category } from '@/types/category';
 import { MAX_CATEGORY_TAX_LINES } from '@/components/categories/categoryFormSchema';
 
@@ -50,13 +54,19 @@ export function useLineCategories() {
    * Write the selection: one category update per changed category, so the
    * server validates each and records its undo as a category save does. A
    * category already holding the maximum number of links is not sent and is
-   * named. Returns the message to show, or `null` when every change was
+   * named. `tax` is the treatment chosen on the line's row, written to every
+   * selected category; `null` keeps each category's own. Returns the message to show, or `null` when every change was
    * written.
    */
   const assign = useCallback(
-    async (formId: string, lineId: string, selectedIds: readonly string[]): Promise<string | null> => {
+    async (
+      formId: string,
+      lineId: string,
+      selectedIds: readonly string[],
+      tax: LineTaxTreatment | null = null,
+    ): Promise<string | null> => {
       if (!categories) return null;
-      const changes = planLineCategoryChanges(categories, formId, lineId, selectedIds);
+      const changes = planLineCategoryChanges(categories, formId, lineId, selectedIds, tax);
       // Only an addition can break the cap: a removal always goes through,
       // even from a category holding more links than the cap allows today.
       const overCap = (c: (typeof changes)[number]) =>

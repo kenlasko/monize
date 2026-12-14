@@ -23,6 +23,18 @@ import type { TaxForm, TaxFormLine } from '@/types/tax-form';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { useLineCategories } from './useLineCategories';
+import {
+  KEEP_TREATMENT,
+  LineTaxTreatmentFields,
+  lineTaxTreatmentChoice,
+  lineTaxTreatmentOf,
+  NO_TREATMENT,
+} from './LineTaxTreatmentFields';
+import {
+  sharedTaxTreatment,
+  treatmentsForCategories,
+  type LineTaxTreatment,
+} from '@/lib/tax-line-categories';
 
 const logger = createLogger('TaxFormsManager');
 
@@ -48,13 +60,23 @@ interface NameRowProps {
   /** Offer the category picker (a line's row); `null` while the categories are not loaded. */
   categoryOptions?: MultiSelectOption[] | null;
   initialCategoryIds?: string[];
-  onSubmit: (name: string, number: string, categoryIds: string[]) => Promise<boolean>;
+  /** The categories behind `categoryOptions`: the treatments the selection takes. */
+  categories?: readonly Category[] | null;
+  /** The treatment the line's categories share, to start at; `null` keeps each one's own. */
+  initialTax?: LineTaxTreatment | null;
+  onSubmit: (
+    name: string,
+    number: string,
+    categoryIds: string[],
+    tax: LineTaxTreatment | null,
+  ) => Promise<boolean>;
   onCancel?: () => void;
 }
 
 /**
- * A name field (and, for a line, a number field and the categories on the
- * line) with its save button: the create row and the inline edit.
+ * A name field (and, for a line, a number field, the categories on the line
+ * and their tax treatment) with its save button: the create row and the
+ * inline edit.
  */
 function NameRow({
   label,
@@ -64,6 +86,8 @@ function NameRow({
   withNumber = false,
   categoryOptions,
   initialCategoryIds,
+  categories,
+  initialTax,
   onSubmit,
   onCancel,
 }: NameRowProps) {
@@ -72,6 +96,15 @@ function NameRow({
   const [name, setName] = useState(initialName);
   const [number, setNumber] = useState(initialNumber ?? '');
   const [categoryIds, setCategoryIds] = useState<string[]>(initialCategoryIds ?? []);
+  const [treatmentChoice, setTreatmentChoice] = useState(() => lineTaxTreatmentChoice(initialTax));
+  const [percentage, setPercentage] = useState<number | undefined>(initialTax?.taxPercentage ?? undefined);
+  const treatments = categories ? treatmentsForCategories(categories, categoryIds) : [];
+  // A treatment the selection no longer takes (a category of another type
+  // was ticked) falls back to keeping each category's own.
+  const treatment =
+    treatmentChoice === NO_TREATMENT || treatments.some((value) => value === treatmentChoice)
+      ? treatmentChoice
+      : KEEP_TREATMENT;
   const [busy, setBusy] = useState(false);
   const [invalid, setInvalid] = useState(false);
 
@@ -83,12 +116,15 @@ function NameRow({
     }
     setInvalid(false);
     setBusy(true);
-    const ok = await onSubmit(name.trim(), number.trim(), categoryIds);
+    const tax = categoryIds.length > 0 ? lineTaxTreatmentOf(treatment, percentage) : null;
+    const ok = await onSubmit(name.trim(), number.trim(), categoryIds, tax);
     setBusy(false);
     if (ok && !onCancel) {
       setName('');
       setNumber('');
       setCategoryIds([]);
+      setTreatmentChoice(KEEP_TREATMENT);
+      setPercentage(undefined);
     }
   };
 
@@ -116,13 +152,24 @@ function NameRow({
         />
       </div>
       {categoryOptions && (
-        <div className="basis-full order-last">
-          <MultiSelect
-            ariaLabel={t('lineCategoriesLabel')}
-            options={categoryOptions}
-            value={categoryIds}
-            onChange={setCategoryIds}
-            placeholder={t('lineCategoriesPlaceholder')}
+        // The categories and their treatment share one line from `sm` up,
+        // each half of it, the percentage only as wide as its number.
+        <div className="basis-full order-last flex flex-col gap-2 sm:flex-row sm:items-start">
+          <div className="min-w-0 sm:flex-1">
+            <MultiSelect
+              ariaLabel={t('lineCategoriesLabel')}
+              options={categoryOptions}
+              value={categoryIds}
+              onChange={setCategoryIds}
+              placeholder={t('lineCategoriesPlaceholder')}
+            />
+          </div>
+          <LineTaxTreatmentFields
+            treatments={categoryIds.length > 0 ? treatments : []}
+            value={treatment}
+            onChange={setTreatmentChoice}
+            percentage={percentage}
+            onPercentageChange={setPercentage}
           />
         </div>
       )}
@@ -264,11 +311,17 @@ export function TaxFormsManager() {
     return ok;
   };
 
-  const createLine = (form: TaxForm, name: string, number: string, categoryIds: string[]) =>
+  const createLine = (
+    form: TaxForm,
+    name: string,
+    number: string,
+    categoryIds: string[],
+    tax: LineTaxTreatment | null,
+  ) =>
     write(async () => {
       const created = await taxFormsApi.createLine(form.id, { name, lineNumber: number || null });
       toast.success(t('toasts.lineCreated'));
-      return lineCategories.assign(form.id, created.id, categoryIds);
+      return lineCategories.assign(form.id, created.id, categoryIds, tax);
     }, t('toasts.lineCreateFailed'));
 
   const updateLine = async (
@@ -277,6 +330,7 @@ export function TaxFormsManager() {
     name: string,
     number: string,
     categoryIds: string[],
+    tax: LineTaxTreatment | null,
   ) => {
     const ok = await write(async () => {
       const lineNumber = number || null;
@@ -284,7 +338,7 @@ export function TaxFormsManager() {
       if (name !== line.name || lineNumber !== line.lineNumber) {
         await taxFormsApi.updateLine(form.id, line.id, { name, lineNumber });
       }
-      const partial = await lineCategories.assign(form.id, line.id, categoryIds);
+      const partial = await lineCategories.assign(form.id, line.id, categoryIds, tax);
       toast.success(t('toasts.lineUpdated'));
       return partial;
     }, t('toasts.lineUpdateFailed'));
@@ -431,7 +485,8 @@ export function TaxFormsManager() {
                 label={t('lineNameLabel')}
                 submitLabel={t('addLine')}
                 categoryOptions={lineCategories.options}
-                onSubmit={(name, number, categoryIds) => createLine(selected, name, number, categoryIds)}
+                categories={categories}
+                onSubmit={(name, number, categoryIds, tax) => createLine(selected, name, number, categoryIds, tax)}
               />
               {formOnlyCount > 0 && (
                 <div className="mt-4 rounded-md border border-gray-200 p-3 dark:border-gray-700">
@@ -471,8 +526,10 @@ export function TaxFormsManager() {
                           initialNumber={line.lineNumber}
                           categoryOptions={lineCategories.options}
                           initialCategoryIds={lineCategories.idsOnLine(line.id)}
-                          onSubmit={(name, number, categoryIds) =>
-                            updateLine(selected, line, name, number, categoryIds)
+                          categories={categories}
+                          initialTax={sharedTaxTreatment(categories, lineCategories.idsOnLine(line.id))}
+                          onSubmit={(name, number, categoryIds, tax) =>
+                            updateLine(selected, line, name, number, categoryIds, tax)
                           }
                           onCancel={() => setEditingLineId(null)}
                         />
