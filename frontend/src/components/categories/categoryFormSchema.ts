@@ -2,6 +2,7 @@ import '@/lib/zodConfig';
 import { z } from 'zod';
 import type { BudgetMark, CategoryTaxLine, TaxTreatment } from '@/types/category';
 import { CATEGORY_TYPES } from '@/lib/category-type';
+import { treatmentTakesPercentage } from '@/lib/category-tax';
 
 /** The most tax form lines one category may carry; the server refuses more. */
 export const MAX_CATEGORY_TAX_LINES = 20;
@@ -16,14 +17,33 @@ export interface TaxLineFormValue {
   taxFormCopy: string;
   /** Tags the line requires (issue #3021); empty counts every transaction. */
   requiredTagIds: string[];
+  /** The treatment on this line (issue #3047); '' follows the category's own. */
+  taxTreatment: string;
+  /** The claimable percentage on this line; '' is none. */
+  taxPercentage: string;
 }
 
-export const emptyTaxLine = (): TaxLineFormValue => ({
+/**
+ * A new row, starting with the treatment and percentage the category has
+ * (issue #3047): what a line added without one is given on the server too.
+ */
+export const emptyTaxLine = (
+  start: { taxTreatment?: string; taxPercentage?: string } = {},
+): TaxLineFormValue => ({
   taxFormId: '',
   taxFormLineId: '',
   taxFormCopy: '',
   requiredTagIds: [],
+  taxTreatment: start.taxTreatment ?? '',
+  taxPercentage: start.taxPercentage ?? '',
 });
+
+/** A percentage as the form holds it: '' for none. */
+const percentText = (value: number | null | undefined) => (value != null ? String(value) : '');
+
+/** The percentage a row submits: only beside a treatment that takes one (CT-3). */
+const rowPercentage = (row: TaxLineFormValue): number | null =>
+  treatmentTakesPercentage(row.taxTreatment) && row.taxPercentage !== '' ? Number(row.taxPercentage) : null;
 
 /** A row with no form chosen is left out of the save. */
 const chosen = (rows: readonly TaxLineFormValue[]) => rows.filter((row) => row.taxFormId !== '');
@@ -32,15 +52,22 @@ const chosen = (rows: readonly TaxLineFormValue[]) => rows.filter((row) => row.t
 const taxLineKey = (row: TaxLineFormValue) =>
   `${row.taxFormId}|${row.taxFormLineId}|${row.taxFormCopy.trim()}`;
 
-/** The rows a category's stored tax form lines load into. */
+/**
+ * The rows a category's stored tax form lines load into. A line holding no
+ * treatment of its own reports the category's, so it loads showing that one
+ * (issue #3047).
+ */
 export function taxLinesToFormValues(
   lines: readonly CategoryTaxLine[] | undefined,
+  category: { taxTreatment?: TaxTreatment | null; taxPercentage?: number | null } = {},
 ): TaxLineFormValue[] {
   return (lines ?? []).map((line) => ({
     taxFormId: line.taxFormId,
     taxFormLineId: line.taxFormLineId ?? '',
     taxFormCopy: line.taxFormCopy ?? '',
     requiredTagIds: line.requiredTagIds ?? [],
+    taxTreatment: line.taxTreatment ?? category.taxTreatment ?? '',
+    taxPercentage: line.taxTreatment ? percentText(line.taxPercentage) : percentText(category.taxPercentage),
   }));
 }
 
@@ -72,6 +99,11 @@ export const buildCategorySchema = (t: (key: string) => string) => z.object({
         requiredTagIds: z
           .array(z.string())
           .max(MAX_CATEGORY_TAX_LINE_TAGS, t('validation.taxLineTagsTooMany')),
+        taxTreatment: z.string(),
+        taxPercentage: z.string().refine(
+          (v) => v === '' || (Number(v) >= 0.01 && Number(v) <= 100),
+          t('validation.percentageRange'),
+        ),
       }),
     )
     .max(MAX_CATEGORY_TAX_LINES, t('validation.taxLinesTooMany'))
@@ -135,6 +167,8 @@ export function toSubmitData(v: CategoryFormData): CategorySubmitData {
       taxFormLineId: row.taxFormLineId || null,
       taxFormCopy: row.taxFormCopy.trim() || null,
       requiredTagIds: row.requiredTagIds,
+      taxTreatment: (row.taxTreatment || null) as TaxTreatment | null,
+      taxPercentage: rowPercentage(row),
     })),
     ...(applyTaxToDescendants && { applyTaxToDescendants: true as const }),
   };

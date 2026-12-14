@@ -62,7 +62,7 @@ export function referenceDataCard(
     // A category's tax form line and the tags it requires (issue #3021).
     return {
       title: t('confirmAction.categoryTaxLinesTitle'),
-      rows: categoryTaxLineCardRows(preview, t),
+      rows: categoryTaxLineCardRows(preview, text),
       done: t('confirmAction.categoryTaxLinesDone'),
       viewLink: { href: highlightHref('/categories'), label: t('confirmAction.viewCategories') },
     };

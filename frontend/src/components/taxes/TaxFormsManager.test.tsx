@@ -255,10 +255,9 @@ describe('TaxFormsManager', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
       await waitFor(() =>
         expect(categories.update).toHaveBeenCalledWith('c1', {
-          taxLines: [link('l9')],
+          // On the category's link to the new line (#3047).
+          taxLines: [{ ...link('l9'), taxTreatment: 'DEDUCTIBLE', taxPercentage: 50 }],
           taxInclude: true,
-          taxTreatment: 'DEDUCTIBLE',
-          taxPercentage: 50,
         }),
       );
     });
@@ -279,7 +278,8 @@ describe('TaxFormsManager', () => {
       fireEvent.change(treatment, { target: { value: 'INFORMATIONAL' } });
       fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(categories.update).toHaveBeenCalledTimes(2));
-      const changed = { taxTreatment: 'INFORMATIONAL', taxPercentage: null };
+      // Written to each category's link to this line, not to the category (#3047).
+      const changed = { taxLines: [{ ...link('l1'), taxTreatment: 'INFORMATIONAL', taxPercentage: null }] };
       expect(categories.update).toHaveBeenCalledWith('c1', changed);
       expect(categories.update).toHaveBeenCalledWith('c3', changed);
     });

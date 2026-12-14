@@ -6,6 +6,10 @@ import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { Combobox } from "@/components/ui/Combobox";
 import { Input } from "@/components/ui/Input";
 import { MultiSelect, type MultiSelectOption } from "@/components/ui/MultiSelect";
+import { NumericInput } from "@/components/ui/NumericInput";
+import { Select } from "@/components/ui/Select";
+import { TAX_TREATMENTS_BY_TYPE, treatmentTakesPercentage } from "@/lib/category-tax";
+import type { CategoryType } from "@/lib/category-type";
 import { RemoveSplitLineButton } from "@/components/transactions/SplitLineButtons";
 import type { TaxForm } from "@/types/tax-form";
 import type { CategoryFormData } from "./categoryFormSchema";
@@ -14,6 +18,8 @@ interface CategoryTaxLineFieldsProps {
   form: UseFormReturn<CategoryFormData>;
   index: number;
   forms: TaxForm[];
+  /** The category's type: the treatments the line may carry (CT-1). */
+  type: CategoryType;
   /** The user's tags, for the ones this line requires (issue #3021). */
   tagOptions: MultiSelectOption[];
   disabled: boolean;
@@ -29,12 +35,15 @@ interface CategoryTaxLineFieldsProps {
  * its lines, optionally a copy, and the tags the line requires (issue
  * #3021): with any, the category counts on the line only for a transaction
  * or split line carrying one of them. Changing the form clears the line,
- * which belongs to the form it was picked from (CT-2).
+ * which belongs to the form it was picked from (CT-2). Each line carries its
+ * own treatment and percentage (issue #3047), on the row after the form and
+ * line: a category may be treated differently on each form.
  */
 export function CategoryTaxLineFields({
   form,
   index,
   forms,
+  type,
   tagOptions,
   disabled,
   onRemove,
@@ -42,10 +51,13 @@ export function CategoryTaxLineFields({
   onCreateLine,
 }: CategoryTaxLineFieldsProps) {
   const t = useTranslations("categories.form");
+  const tt = useTranslations("categories.list.taxTreatment");
   const { control, register, setValue, formState } = form;
   const errors = formState.errors.taxLines?.[index];
   const formId = useWatch({ control, name: `taxLines.${index}.taxFormId` });
   const lineId = useWatch({ control, name: `taxLines.${index}.taxFormLineId` });
+  const treatment = useWatch({ control, name: `taxLines.${index}.taxTreatment` });
+  const percentage = useWatch({ control, name: `taxLines.${index}.taxPercentage` });
   const ordinal = index + 1;
   const touch = { shouldDirty: true } as const;
 
@@ -70,6 +82,21 @@ export function CategoryTaxLineFields({
       })),
     [forms, formId],
   );
+
+  const treatmentOptions = [
+    { value: "", label: t("taxTreatmentNone") },
+    ...TAX_TREATMENTS_BY_TYPE[type].map((value) => ({
+      value,
+      label: tt(value),
+    })),
+  ];
+
+  const handleTreatment = (next: string) => {
+    setValue(`taxLines.${index}.taxTreatment`, next, touch);
+    if (!treatmentTakesPercentage(next)) {
+      setValue(`taxLines.${index}.taxPercentage`, "", touch);
+    }
+  };
 
   const handleFormChange = (id: string) => {
     if (id === formId) return;
@@ -118,6 +145,36 @@ export function CategoryTaxLineFields({
           valueIsId
           usePortal
         />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Select
+          id={`category-tax-line-treatment-${index}`}
+          label={t("taxTreatmentLabel")}
+          options={treatmentOptions}
+          value={treatment ?? ""}
+          disabled={disabled}
+          onChange={(e) => handleTreatment(e.target.value)}
+          error={errors?.taxTreatment?.message}
+        />
+        {treatmentTakesPercentage(treatment) && (
+          <NumericInput
+            id={`category-tax-line-percentage-${index}`}
+            label={t("taxPercentageLabel")}
+            value={percentage === "" || percentage == null ? undefined : Number(percentage)}
+            onChange={(v) =>
+              setValue(
+                `taxLines.${index}.taxPercentage`,
+                v === undefined ? "" : String(v),
+                touch,
+              )
+            }
+            decimalPlaces={2}
+            max={100}
+            disabled={disabled}
+            error={errors?.taxPercentage?.message}
+          />
+        )}
       </div>
 
       <Input

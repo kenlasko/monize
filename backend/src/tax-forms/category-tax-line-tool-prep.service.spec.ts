@@ -271,8 +271,8 @@ describe("CategoryTaxLineToolPrepService", () => {
         taxPercentage: null,
       });
       expect(preview.display).toMatchObject({
-        taxTreatment: "CREDIT",
-        taxPercentage: null,
+        lineTaxTreatment: "CREDIT",
+        lineTaxPercentage: null,
       });
     });
 
@@ -307,10 +307,10 @@ describe("CategoryTaxLineToolPrepService", () => {
         requiredTagIds: ["tag-family"],
       });
       expect(preview.display).toMatchObject({
-        taxTreatment: "INFORMATIONAL",
-        taxPercentage: null,
-        previousTaxTreatment: "DEDUCTIBLE",
-        previousTaxPercentage: 30,
+        lineTaxTreatment: "INFORMATIONAL",
+        lineTaxPercentage: null,
+        previousLineTaxTreatment: "DEDUCTIBLE",
+        previousLineTaxPercentage: 30,
       });
     });
 

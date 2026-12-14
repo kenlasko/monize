@@ -1,7 +1,30 @@
 import type { useTranslations } from 'next-intl';
 import type { PendingActionPreviewRow } from '@/types/ai';
+import type { TaxTreatment } from '@/types/category';
 
 type AiTranslator = ReturnType<typeof useTranslations<'ai'>>;
+
+interface CardText {
+  t: AiTranslator;
+  /** `useNumberFormat().formatPercentTrimmed`. */
+  formatPercent: (value: number) => string;
+}
+
+/**
+ * A line's treatment as a person reads it, "Deductible (50%)", or that it
+ * follows the category's own (issue #3047).
+ */
+export function lineTreatmentText(
+  treatment: TaxTreatment | null | undefined,
+  percentage: number | null | undefined,
+  { t, formatPercent }: CardText,
+): string {
+  if (!treatment) return t('confirmAction.categoryTaxLineTreatmentFollows');
+  const label = t(`confirmAction.categoryFields.taxTreatments.${treatment}`);
+  return percentage != null
+    ? t('confirmAction.categoryTaxLineTreatmentPercent', { treatment: label, percent: formatPercent(percentage) })
+    : label;
+}
 
 /** The display fields an `update_category_tax_lines` card reads (issue #3021). */
 type CategoryTaxLineFields = Pick<
@@ -14,18 +37,23 @@ type CategoryTaxLineFields = Pick<
   | 'previousTaxFormCopy'
   | 'requiredTagNames'
   | 'previousRequiredTagNames'
+  | 'lineTaxTreatment'
+  | 'lineTaxPercentage'
+  | 'previousLineTaxTreatment'
+  | 'previousLineTaxPercentage'
 >;
 
 /**
  * The labelled rows of a `manage_category_tax_lines` card: the category, what
- * happens to its link (added, edited or removed), the line, and the tags it
- * requires. An edit shows a copy or tags only when it changes them, beside
- * what they are now.
+ * happens to its link (added, edited or removed), the line, the tags it
+ * requires and its treatment (issue #3047). An edit shows a copy, tags or a
+ * treatment only when it changes them, beside what they are now.
  */
 export function categoryTaxLineCardRows(
   p: CategoryTaxLineFields,
-  t: AiTranslator,
+  text: CardText,
 ): Array<{ label: string; value: string }> {
+  const { t } = text;
   const none = t('confirmAction.none');
   const tags = (names: string[] | undefined) =>
     names && names.length > 0 ? names.join(', ') : t('confirmAction.categoryTaxLineAnyTransaction');
@@ -47,5 +75,15 @@ export function categoryTaxLineCardRows(
     });
   if (op !== 'remove')
     rows.push({ label: t('confirmAction.categoryTaxLineTags'), value: tags(p.requiredTagNames) });
+  if (p.previousLineTaxTreatment !== undefined)
+    rows.push({
+      label: t('confirmAction.categoryTaxLineCurrentTreatment'),
+      value: lineTreatmentText(p.previousLineTaxTreatment, p.previousLineTaxPercentage, text),
+    });
+  if (op !== 'remove' && p.lineTaxTreatment !== undefined)
+    rows.push({
+      label: t('confirmAction.categoryTaxLineTreatment'),
+      value: lineTreatmentText(p.lineTaxTreatment, p.lineTaxPercentage, text),
+    });
   return rows;
 }

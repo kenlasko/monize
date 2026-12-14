@@ -87,8 +87,8 @@ describe("AiActionsService category tax line actions", () => {
         taxLineLabel: "33099 Medical expenses",
         taxFormCopy: null,
         requiredTagNames: ["Family"],
-        taxTreatment: null,
-        taxPercentage: null,
+        lineTaxTreatment: null,
+        lineTaxPercentage: null,
         previousRequiredTagNames: [],
       },
     });
@@ -103,8 +103,8 @@ describe("AiActionsService category tax line actions", () => {
       taxLineLabel: "33099 Medical expenses",
       taxFormCopy: null,
       requiredTagNames: ["Family"],
-      taxTreatment: null,
-      taxPercentage: null,
+      lineTaxTreatment: null,
+      lineTaxPercentage: null,
       previousRequiredTagNames: [],
     });
   });
@@ -135,8 +135,8 @@ describe("AiActionsService category tax line actions", () => {
         taxLineLabel: null,
         taxFormCopy: null,
         requiredTagNames: [],
-        taxTreatment: null,
-        taxPercentage: null,
+        lineTaxTreatment: null,
+        lineTaxPercentage: null,
       },
     });
     await expect(confirm(action.descriptor)).rejects.toThrow();

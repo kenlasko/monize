@@ -5,6 +5,7 @@ import { categoryGroupsApi } from '@/lib/category-groups';
 import { taxFormsApi } from '@/lib/tax-forms';
 import { tagsApi } from '@/lib/tags';
 import toast from 'react-hot-toast';
+import type { TaxTreatment } from '@/types/category';
 
 vi.mock('@/lib/category-groups', () => ({
   // Pending by default so a mount does not update state after a sync test ends.
@@ -437,7 +438,11 @@ describe('CategoryForm automatic sign', () => {
       taxFormLineId: string | null = null,
       taxFormCopy: string | null = null,
       requiredTagIds: string[] = [],
-    ) => ({ taxFormId, taxFormLineId, taxFormCopy, requiredTagIds });
+      // The treatment these tests' categories have, which each line carries
+      // (issue #3047).
+      taxTreatment: TaxTreatment | null = 'DEDUCTIBLE',
+      taxPercentage: number | null = null,
+    ) => ({ taxFormId, taxFormLineId, taxFormCopy, requiredTagIds, taxTreatment, taxPercentage });
     const addTaxLine = async () => {
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add a tax form line' })); });
     };
@@ -489,6 +494,67 @@ describe('CategoryForm automatic sign', () => {
       expect(lastSubmit(onSubmit)).toMatchObject({
         taxInclude: false, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50,
         taxLines: [taxLine('f1', 'l1', '2')],
+      });
+    });
+
+    describe("each line's tax treatment (#3047)", () => {
+      it('shows the treatment on each line, not on the category, and saves each', async () => {
+        const onSubmit = await renderEdit(
+          base({
+            taxInclude: true,
+            taxTreatment: 'DEDUCTIBLE',
+            taxPercentage: 50,
+            taxLines: [
+              taxLine('f1', 'l1', null, [], 'DEDUCTIBLE', 30),
+              // Holds no treatment of its own: shows the category's.
+              taxLine('f2', null, null, [], null),
+            ],
+          }),
+        );
+        const treatments = screen.getAllByLabelText('Tax treatment') as HTMLSelectElement[];
+        expect(treatments).toHaveLength(2);
+        expect(treatments.map((select) => select.value)).toEqual(['DEDUCTIBLE', 'DEDUCTIBLE']);
+        expect(
+          (screen.getAllByLabelText('Percentage (%)') as HTMLInputElement[]).map((input) => input.value),
+        ).toEqual(['30.00', '50.00']);
+        expect(screen.getByText(/Each tax form line has its own tax treatment/)).toBeInTheDocument();
+
+        await act(async () => { fireEvent.change(treatments[1], { target: { value: 'INFORMATIONAL' } }); });
+        expect(screen.getAllByLabelText('Percentage (%)')).toHaveLength(1);
+        await act(async () => { fireEvent.click(submitButton()); });
+        expect(lastSubmit(onSubmit).taxLines).toEqual([
+          taxLine('f1', 'l1', null, [], 'DEDUCTIBLE', 30),
+          taxLine('f2', null, null, [], 'INFORMATIONAL'),
+        ]);
+      });
+
+      it("starts a new line with the category's treatment and percentage", async () => {
+        const onSubmit = await renderEdit(base({ taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15 }));
+        // On no line: the category's own treatment is shown.
+        expect(screen.getAllByLabelText('Tax treatment')).toHaveLength(1);
+        await addTaxLine();
+        const treatments = screen.getAllByLabelText('Tax treatment') as HTMLSelectElement[];
+        expect(treatments).toHaveLength(1);
+        expect(treatments[0].value).toBe('CREDIT');
+        await act(async () => { fireEvent.focus(screen.getByPlaceholderText('Search forms and lines, or type a new form')); });
+        await act(async () => { fireEvent.click(screen.getByText('Schedule A')); });
+        await act(async () => { fireEvent.click(submitButton()); });
+        expect(lastSubmit(onSubmit)).toMatchObject({
+          taxTreatment: 'CREDIT',
+          taxPercentage: 15,
+          taxLines: [taxLine('f1', null, null, [], 'CREDIT', 15)],
+        });
+      });
+
+      it('clears a line treatment the new type does not take', async () => {
+        const onSubmit = await renderEdit(
+          base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxLines: [taxLine('f1', null, null, [], 'TAX_PAID')] }),
+        );
+        await act(async () => {
+          fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'income' } });
+        });
+        await act(async () => { fireEvent.click(submitButton()); });
+        expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f1', null, null, [], null)]);
       });
     });
 

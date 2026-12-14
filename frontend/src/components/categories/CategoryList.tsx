@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useRouter } from 'next/navigation';
 import { TagIcon } from '@heroicons/react/24/outline';
-import { Category, type TaxTreatment } from '@/types/category';
+import { Category } from '@/types/category';
+import { categoryTaxTreatments } from '@/lib/tax-line-categories';
 import { CategoryGlyph } from '@/components/categories/CategoryGlyph';
 import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 import { categoriesApi } from '@/lib/categories';
@@ -91,11 +92,11 @@ const SORT_FIELD_ORDER: Record<SortField, number> = {
   tax: 4,
 };
 
-/** What the Tax column shows, as a sortable key: treatment, then percentage. */
+/** What the Tax column shows, as a sortable key: each treatment, then percentage. */
 function taxSortKey(category: Category): string {
-  if (!category.taxInclude || !category.taxTreatment) return '';
-  const pct = Number(category.taxPercentage ?? 0);
-  return `${category.taxTreatment} ${String(pct).padStart(8, '0')}`;
+  return categoryTaxTreatments(category)
+    .map(({ taxTreatment, taxPercentage }) => `${taxTreatment} ${String(taxPercentage ?? 0).padStart(8, '0')}`)
+    .join(' ');
 }
 
 const TYPE_SORT_ORDER: Record<CategoryType, number> = { income: 0, expense: 1, transfer: 2 };
@@ -164,21 +165,27 @@ function CategoryGroupCell({ category }: { category: Category }) {
 }
 
 /**
- * The short tax treatment, such as "Deductible 50%". Nothing for a category
- * left off the tax reports, whatever settings it still holds.
+ * The short tax treatments, such as "Deductible 50%": one per treatment the
+ * category's tax form lines carry (issue #3047), or its own while it is on
+ * none. Nothing for a category left off the tax reports, whatever settings
+ * it still holds.
  */
 function CategoryTaxCell({ category }: { category: Category }) {
   const t = useTranslations('categories');
   const { formatPercentTrimmed } = useNumberFormat();
-  const treatment: TaxTreatment | null | undefined = category.taxTreatment;
-  if (!category.taxInclude || !treatment) return null;
-  const percentage = category.taxPercentage;
-  if ((treatment === 'DEDUCTIBLE' || treatment === 'CREDIT') && percentage != null) {
-    return (
-      <>{t(`list.taxTreatmentPercent.${treatment}`, { percent: formatPercentTrimmed(Number(percentage)) })}</>
-    );
-  }
-  return <>{t(`list.taxTreatment.${treatment}`)}</>;
+  const treatments = categoryTaxTreatments(category);
+  if (treatments.length === 0) return null;
+  return (
+    <span className="inline-flex flex-wrap gap-x-3">
+      {treatments.map(({ taxTreatment, taxPercentage }) => (
+        <span key={`${taxTreatment}|${taxPercentage ?? ''}`}>
+          {taxPercentage != null && (taxTreatment === 'DEDUCTIBLE' || taxTreatment === 'CREDIT')
+            ? t(`list.taxTreatmentPercent.${taxTreatment}`, { percent: formatPercentTrimmed(Number(taxPercentage)) })
+            : t(`list.taxTreatment.${taxTreatment}`)}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 interface CategoryRowProps {
@@ -301,7 +308,7 @@ const CategoryRow = memo(function CategoryRow({
                 )}
               </div>
               {((isVisible('group') && category.effectiveCategoryGroupName) ||
-                (isVisible('tax') && category.taxInclude && category.taxTreatment)) && (
+                (isVisible('tax') && categoryTaxTreatments(category).length > 0)) && (
                 <div className="col-span-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                   {isVisible('group') && category.effectiveCategoryGroupName && (
                     <div>
@@ -309,7 +316,7 @@ const CategoryRow = memo(function CategoryRow({
                       <CategoryGroupCell category={category} />
                     </div>
                   )}
-                  {isVisible('tax') && category.taxInclude && category.taxTreatment && (
+                  {isVisible('tax') && categoryTaxTreatments(category).length > 0 && (
                     <div>
                       <CellLabel>{t('list.colTax')}</CellLabel>
                       <span className="text-gray-600 dark:text-gray-400">

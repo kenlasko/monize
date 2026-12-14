@@ -1,3 +1,4 @@
+import { lineTreatmentText } from '@/components/ai/category-tax-line-card-text';
 import type { useTranslations } from 'next-intl';
 import type {
   AiActionType,
@@ -110,12 +111,22 @@ export function categoryBulkDone(type: CategoryActionType, count: number, t: AiT
   }
 }
 
-/** A tax form line as a person reads it: "T1 General: 33099 Medical expenses (copy 2)". */
-function taxLineLabel(line: CategoryTaxLinePreview, t: AiTranslator): string {
+/**
+ * A tax form line as a person reads it: "T1 General: 33099 Medical expenses
+ * (copy 2)", with its own treatment when it carries one (issue #3047).
+ */
+function taxLineLabel(line: CategoryTaxLinePreview, text: CategoryCardText): string {
+  const { t } = text;
   const label = line.line
     ? t('confirmAction.categoryTaxLine', { form: line.form, line: line.line })
     : line.form;
-  return line.copy ? t('confirmAction.categoryTaxLineCopy', { label, copy: line.copy }) : label;
+  const copied = line.copy ? t('confirmAction.categoryTaxLineCopy', { label, copy: line.copy }) : label;
+  return line.treatment
+    ? t('confirmAction.categoryTaxLineWithTreatment', {
+        label: copied,
+        treatment: lineTreatmentText(line.treatment, line.percentage, text),
+      })
+    : copied;
 }
 
 function typeLabel(type: 'income' | 'expense' | 'transfer', t: AiTranslator): string {
@@ -144,7 +155,7 @@ export function categoryCardRows(
     value ? value : t('confirmAction.categoryTopLevel');
   const onOff = (value: boolean) => field(value ? 'autoSignOn' : 'autoSignOff');
   const lines = (list: CategoryTaxLinePreview[]) =>
-    list.map((line) => taxLineLabel(line, t)).join('\n');
+    list.map((line) => taxLineLabel(line, { t, formatPercent })).join('\n');
 
   if (p.previousName) push(t('confirmAction.categoryCurrentName'), p.previousName);
   push(

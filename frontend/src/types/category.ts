@@ -36,6 +36,14 @@ export interface CategoryTaxLine {
    * Absent on a write keeps the stored tags.
    */
   requiredTagIds?: string[];
+  /**
+   * How the category is treated on this line (issue #3047); null reports it
+   * under the category's own treatment. Absent on a write keeps the stored
+   * line's, or starts a new line with the category's.
+   */
+  taxTreatment?: TaxTreatment | null;
+  /** The share claimable on this line, only with DEDUCTIBLE or CREDIT. */
+  taxPercentage?: number | null;
 }
 
 export interface Category {

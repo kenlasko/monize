@@ -78,10 +78,10 @@ export interface CategoryTaxLinesDisplay {
   requiredTagNames: string[];
   previousRequiredTagNames?: string[];
   /** The treatment the line carries after the write; null follows the category's. */
-  taxTreatment: TaxTreatment | null;
-  taxPercentage: number | null;
-  previousTaxTreatment?: TaxTreatment | null;
-  previousTaxPercentage?: number | null;
+  lineTaxTreatment: TaxTreatment | null;
+  lineTaxPercentage: number | null;
+  previousLineTaxTreatment?: TaxTreatment | null;
+  previousLineTaxPercentage?: number | null;
 }
 
 /** A prepared `manage_category_tax_lines` write: the list it reads and the list it leaves. */
@@ -262,8 +262,8 @@ export class CategoryTaxLineToolPrepService {
             taxLineLabel: label,
             taxFormCopy: copy,
             requiredTagNames: this.tagNames(names, added.requiredTagIds),
-            taxTreatment: added.taxTreatment,
-            taxPercentage: added.taxPercentage,
+            lineTaxTreatment: added.taxTreatment,
+            lineTaxPercentage: added.taxPercentage,
           },
         };
       }
@@ -287,8 +287,8 @@ export class CategoryTaxLineToolPrepService {
             taxLineLabel: label,
             taxFormCopy: copy,
             requiredTagNames: this.tagNames(names, link.requiredTagIds),
-            taxTreatment: link.taxTreatment,
-            taxPercentage: link.taxPercentage,
+            lineTaxTreatment: link.taxTreatment,
+            lineTaxPercentage: link.taxPercentage,
           },
         };
       }
@@ -354,12 +354,12 @@ export class CategoryTaxLineToolPrepService {
                 ),
               }
             : {}),
-          taxTreatment: edited.taxTreatment,
-          taxPercentage: edited.taxPercentage,
+          lineTaxTreatment: edited.taxTreatment,
+          lineTaxPercentage: edited.taxPercentage,
           ...(treatmentChanged
             ? {
-                previousTaxTreatment: link.taxTreatment,
-                previousTaxPercentage: link.taxPercentage,
+                previousLineTaxTreatment: link.taxTreatment,
+                previousLineTaxPercentage: link.taxPercentage,
               }
             : {}),
         },

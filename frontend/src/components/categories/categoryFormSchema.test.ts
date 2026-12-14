@@ -31,11 +31,15 @@ const row = (
   taxFormLineId = '',
   taxFormCopy = '',
   requiredTagIds: string[] = [],
+  taxTreatment = '',
+  taxPercentage = '',
 ) => ({
   taxFormId,
   taxFormLineId,
   taxFormCopy,
   requiredTagIds,
+  taxTreatment,
+  taxPercentage,
 });
 
 describe('category form tax lines (#3016)', () => {
@@ -97,19 +101,49 @@ describe('category form tax lines (#3016)', () => {
     expect(
       toSubmitData(values({ taxLines: [row('f2', 'l2', ' 2 '), emptyTaxLine(), row('f1')] })).taxLines,
     ).toEqual([
-      { taxFormId: 'f2', taxFormLineId: 'l2', taxFormCopy: '2', requiredTagIds: [] },
-      { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null, requiredTagIds: [] },
+      { taxFormId: 'f2', taxFormLineId: 'l2', taxFormCopy: '2', requiredTagIds: [], taxTreatment: null, taxPercentage: null },
+      { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null, requiredTagIds: [], taxTreatment: null, taxPercentage: null },
     ]);
   });
 
   it('loads stored lines as rows and round-trips them unchanged', () => {
     const stored = [
-      { taxFormId: 'f1', taxFormLineId: 'l1', taxFormCopy: null, requiredTagIds: ['t1'] },
-      { taxFormId: 'f2', taxFormLineId: null, taxFormCopy: '2', requiredTagIds: [] },
+      {
+        taxFormId: 'f1',
+        taxFormLineId: 'l1',
+        taxFormCopy: null,
+        requiredTagIds: ['t1'],
+        taxTreatment: 'DEDUCTIBLE' as const,
+        taxPercentage: 30,
+      },
+      { taxFormId: 'f2', taxFormLineId: null, taxFormCopy: '2', requiredTagIds: [], taxTreatment: null, taxPercentage: null },
     ];
     const rows = taxLinesToFormValues(stored);
-    expect(rows).toEqual([row('f1', 'l1', '', ['t1']), row('f2', '', '2')]);
+    expect(rows).toEqual([row('f1', 'l1', '', ['t1'], 'DEDUCTIBLE', '30'), row('f2', '', '2')]);
     expect(toSubmitData(values({ taxLines: rows })).taxLines).toEqual(stored);
     expect(taxLinesToFormValues(undefined)).toEqual([]);
+  });
+
+  it("loads a line holding no treatment of its own with the category's (#3047)", () => {
+    const rows = taxLinesToFormValues(
+      [{ taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null, taxTreatment: null }],
+      { taxTreatment: 'CREDIT', taxPercentage: 15 },
+    );
+    expect(rows).toEqual([row('f1', '', '', [], 'CREDIT', '15')]);
+  });
+
+  it('submits a percentage only beside a treatment that takes one (#3047)', () => {
+    expect(
+      toSubmitData(values({ taxLines: [row('f1', '', '', [], 'TAX_PAID', '50'), row('f2', '', '', [], 'CREDIT', '')] }))
+        .taxLines.map((line) => [line.taxTreatment, line.taxPercentage]),
+    ).toEqual([
+      ['TAX_PAID', null],
+      ['CREDIT', null],
+    ]);
+  });
+
+  it('refuses a line percentage out of range', () => {
+    const result = schema.safeParse(values({ taxLines: [row('f1', '', '', [], 'DEDUCTIBLE', '150')] }));
+    expect(result.success).toBe(false);
   });
 });

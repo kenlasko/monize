@@ -124,6 +124,7 @@
     "tagsLoadFailed": "Failed to load tags",
     "taxLinesLegend": "Tax form lines",
     "taxLinesEmpty": "Not on any tax form line yet.",
+    "taxLinesTreatmentHint": "Each tax form line has its own tax treatment, since a category may be treated differently on each form.",
     "taxLineAdd": "Add a tax form line",
     "taxLineRemove": "Remove tax form line {index}",
     "taxApplyToSubcategories": "{count, plural, one {Apply to # subcategory} other {Apply to # subcategories}}",

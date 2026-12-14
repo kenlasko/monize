@@ -71,7 +71,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           taxInclude: category.taxInclude ?? false,
           taxTreatment: category.taxTreatment || '',
           taxPercentage: category.taxPercentage != null ? String(category.taxPercentage) : '',
-          taxLines: taxLinesToFormValues(category.taxLines),
+          taxLines: taxLinesToFormValues(category.taxLines, category),
           applyTaxToDescendants: false,
         }
       : {
@@ -93,6 +93,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
     handleSubmit,
     control,
     setValue,
+    getValues,
     setError,
     formState: { errors, isSubmitting, isDirty },
   } = form;
@@ -178,7 +179,14 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
       setValue('taxTreatment', '', { shouldDirty: true });
       setValue('taxPercentage', '', { shouldDirty: true });
     }
-  }, [watchedType, watchedMark, watchedTreatment, setValue]);
+    // Each tax form line's own treatment, likewise (issue #3047).
+    getValues('taxLines').forEach((row, index) => {
+      if (row.taxTreatment && !TAX_TREATMENTS_BY_TYPE[watchedType].includes(row.taxTreatment as TaxTreatment)) {
+        setValue(`taxLines.${index}.taxTreatment`, '', { shouldDirty: true });
+        setValue(`taxLines.${index}.taxPercentage`, '', { shouldDirty: true });
+      }
+    });
+  }, [watchedType, watchedMark, watchedTreatment, setValue, getValues]);
 
   // Check if a parent is selected (type should be locked)
   const hasParent = !!watchedParentId;
