@@ -152,7 +152,7 @@ export function FavouriteAccountsStandard({
                 `open` does nothing while the list is being reordered. */}
             <div
               onClick={row.open}
-              className={`flex-1 rounded-lg border border-gray-200 dark:border-gray-700 transition-colors ${
+              className={`min-w-0 flex-1 rounded-lg border border-gray-200 dark:border-gray-700 transition-colors ${
                 reordering
                   ? ''
                   : `cursor-pointer hover:border-blue-400 dark:hover:border-blue-500 ${HOVER_ROW_ON_CARD}`
@@ -169,19 +169,19 @@ export function FavouriteAccountsStandard({
                   reordering ? 'cursor-default' : ''
                 }`}
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-1 items-center gap-2 min-w-0">
                   <AccountMark icon={row.icon} institution={row.institutionLogo} />
                   <div className="min-w-0">
                     <div className="font-medium text-gray-900 dark:text-gray-100 truncate">{row.name}</div>
                     {row.institution && (
-                      <div className="text-xs text-gray-500 dark:text-gray-400">{row.institution}</div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400 truncate">{row.institution}</div>
                     )}
                   </div>
                 </div>
                 {!row.value.known ? (
                   // Showing the cash we do know, in a total's place, would read
                   // as the account being worth that much.
-                  <div className="text-right ml-2">
+                  <div className="text-right ml-2 shrink-0">
                     <div className="font-semibold whitespace-nowrap text-gray-500 dark:text-gray-400">
                       {'—'}
                     </div>
@@ -190,7 +190,7 @@ export function FavouriteAccountsStandard({
                     </div>
                   </div>
                 ) : (
-                  <div className="text-right ml-2">
+                  <div className="text-right ml-2 shrink-0">
                     <div className={`font-semibold whitespace-nowrap ${gainLossColor(row.value.amount)}`}>
                       {row.value.text}
                     </div>
