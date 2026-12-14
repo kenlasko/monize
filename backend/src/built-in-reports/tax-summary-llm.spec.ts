@@ -37,6 +37,7 @@ function category(
     payeeMode: "any",
     payeeIds: [],
     payeeNames: [],
+    mixedRules: false,
     ...extra,
   };
 }
@@ -238,12 +239,16 @@ describe("toLlmTaxSummary", () => {
               payeeNames: ["Cousin"],
             }),
             category("Dues", 20, 20),
+            category("Medical", 70, 70, { mixedRules: true }),
           ]),
         ],
       }),
     );
-    const [donations, gifts, dues] =
+    const [donations, gifts, dues, medical] =
       result.sections[0].forms[0].lines[0].categories;
+    expect(medical).toMatchObject({ mixedRules: true });
+    expect(medical).not.toHaveProperty("payeeMode");
+    expect(dues).not.toHaveProperty("mixedRules");
     expect(donations).toMatchObject({
       payeeMode: "only",
       payees: ["Red Cross"],

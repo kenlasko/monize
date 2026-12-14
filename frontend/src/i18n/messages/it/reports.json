@@ -1776,6 +1776,7 @@
       "only": "Solo per {payees}",
       "except": "Tutti i beneficiari tranne {payees}"
     },
+    "mixedRulesBadge": "Conteggiata secondo più di una regola sui beneficiari",
     "emptyTitle": "Nessuna categoria inclusa nei report fiscali ha transazioni in {label}",
     "emptyIncludeHint": "Per aggiungere una categoria a questo report, aprila nella pagina <categories>Categorie</categories>, attiva <b>Includi nei report fiscali</b> e scegli il suo <b>Trattamento fiscale</b>.",
     "emptyFormsHint": "Per raggruppare il report come la tua dichiarazione dei redditi, crea moduli e righe nella pagina <forms>Moduli e righe fiscali</forms>. Il suo pulsante <b>Suggerisci categorie fiscali</b> può anche proporre categorie da includere.",

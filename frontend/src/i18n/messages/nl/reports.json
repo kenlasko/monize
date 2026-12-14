@@ -1776,6 +1776,7 @@
       "only": "Alleen voor {payees}",
       "except": "Alle begunstigden behalve {payees}"
     },
+    "mixedRulesBadge": "Meegeteld volgens meer dan één begunstigdenregel",
     "emptyTitle": "Geen enkele categorie die in belastingrapporten is opgenomen heeft transacties in {label}",
     "emptyIncludeHint": "Om een categorie aan dit rapport toe te voegen, opent u die op de pagina <categories>Categorieën</categories>, zet u <b>Opnemen in belastingrapporten</b> aan en kiest u de <b>Fiscale behandeling</b>.",
     "emptyFormsHint": "Om het rapport in te delen zoals uw belastingaangifte, maakt u formulieren en regels aan op de pagina <forms>Belastingformulieren en regels</forms>. De knop <b>Belastingcategorieën voorstellen</b> daar kan ook categorieën voorstellen om op te nemen.",

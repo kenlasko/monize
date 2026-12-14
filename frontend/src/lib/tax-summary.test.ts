@@ -36,7 +36,7 @@ describe('tax summary drills (#3021)', () => {
   });
 
   it('puts the tags in the register href only when there are some', () => {
-    expect(taxSummaryRegisterHref(['a'], year, categoryDrill(category('a', ['t1', 't2'])))).toContain(
+    expect(taxSummaryRegisterHref(['a'], year, categoryDrill(category('a', ['t1', 't2']))!)).toContain(
       'tagIds=t1%2Ct2',
     );
     expect(taxSummaryRegisterHref(['a'], year, { tagIds: [] })).not.toContain('tagIds');
@@ -50,12 +50,12 @@ describe('tax summary drills by payee (#3044)', () => {
   const year = { startDate: '2026-01-01', endDate: '2026-12-31' };
 
   it('drills only these payees as payeeIds and all-but as excludePayeeIds', () => {
-    const only = taxSummaryRegisterHref(['a'], year, drillFilters(categoryDrill(category('a', 'only', ['p1', 'p2']))));
+    const only = taxSummaryRegisterHref(['a'], year, drillFilters(categoryDrill(category('a', 'only', ['p1', 'p2']))!));
     expect(only).toContain('payeeIds=p1%2Cp2');
     expect(only).not.toContain('excludePayeeIds');
-    const except = taxSummaryRegisterHref(['a'], year, drillFilters(categoryDrill(category('a', 'except', ['p1']))));
+    const except = taxSummaryRegisterHref(['a'], year, drillFilters(categoryDrill(category('a', 'except', ['p1']))!));
     expect(except).toContain('excludePayeeIds=p1');
-    const any = taxSummaryRegisterHref(['a'], year, drillFilters(categoryDrill(category('a', 'any', []))));
+    const any = taxSummaryRegisterHref(['a'], year, drillFilters(categoryDrill(category('a', 'any', []))!));
     expect(any).not.toContain('ayeeIds');
   });
 
@@ -66,6 +66,13 @@ describe('tax summary drills by payee (#3044)', () => {
       payeeMode: 'only',
       payeeIds: ['p1'],
     });
+  });
+
+  it('offers no drill for a category whose links count by different payee rules, nor for its line', () => {
+    const mixed = { ...category('a', 'any', []), mixedRules: true } as TaxSummaryCategory;
+    expect(categoryDrill(mixed)).toBeNull();
+    expect(lineDrill(line([mixed]))).toBeNull();
+    expect(lineDrill(line([mixed, category('b', 'any', [])]))).toBeNull();
   });
 
   it('reads a category from a server without payee rules as any payee', () => {

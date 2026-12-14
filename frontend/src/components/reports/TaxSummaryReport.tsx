@@ -72,11 +72,13 @@ export function taxSummaryCsv(response: TaxSummaryResponse, t: Translate): TaxSu
     // on this line count only rows carrying one of them.
     (category.requiredTagNames ?? []).join(', '),
     // The payees the line counts the category for (issue #3044).
-    category.payeeMode && category.payeeMode !== 'any'
-      ? t(`taxSummary.payeesBadge.${category.payeeMode}`, {
-          payees: (category.payeeNames ?? []).join(', '),
-        })
-      : '',
+    category.mixedRules === true
+      ? t('taxSummary.mixedRulesBadge')
+      : category.payeeMode && category.payeeMode !== 'any'
+        ? t(`taxSummary.payeesBadge.${category.payeeMode}`, {
+            payees: (category.payeeNames ?? []).join(', '),
+          })
+        : '',
     t(`taxSummary.treatments.${section.treatment}`),
     category.percentage,
     category.total,

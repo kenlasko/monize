@@ -166,6 +166,8 @@ interface CategoryNode extends Figures {
   /** Under a line: the payees the category's link counts or leaves out (issue #3044). */
   payeeMode: TaxLinePayeeMode;
   payeeIds: string[];
+  /** Under a line: links with differing rules count the category (see `Placement`). */
+  mixedRules: boolean;
 }
 
 interface LineNode extends Figures {
@@ -234,7 +236,10 @@ function totalFigure(
  * placement (a line deleted from under one of them) require what either
  * requires: none when either requires none, else any tag of both. Each link
  * keeps its own rule (`rules`), tags and payees together (issue #3044), so
- * the placement admits a row any one of them admits.
+ * the placement admits a row any one of them admits. When the rules cannot
+ * be shown as one (their payee rules differ), the placement is `mixedRules`
+ * and names no tag and no payee rule rather than one its figure does not
+ * follow.
  */
 interface Placement {
   formKey: string;
@@ -246,6 +251,8 @@ interface Placement {
   /** The payee rule shown beside the category: the links' when they agree, else `any`. */
   payeeMode: TaxLinePayeeMode;
   payeeIds: string[];
+  /** Two or more links whose rules no single tag and payee rule states. */
+  mixedRules: boolean;
   rules: PlacementRule[];
 }
 
@@ -259,6 +266,42 @@ const ANY_ROW: PlacementRule = {
   payeeMode: "any",
   payeeIds: [],
 };
+
+const admitsEveryRow = (rule: PlacementRule) =>
+  rule.requiredTagIds.length === 0 &&
+  (rule.payeeMode === "any" || rule.payeeIds.length === 0);
+
+const payeeRuleKey = (rule: PlacementRule) =>
+  rule.payeeMode === "any" || rule.payeeIds.length === 0
+    ? "any"
+    : `${rule.payeeMode}:${[...rule.payeeIds].sort().join(",")}`;
+
+/**
+ * The one rule several links on a placement amount to, or `mixedRules`. A
+ * link admitting every row admits what any other does. Links sharing one
+ * payee rule amount to it with any tag of theirs (none when one requires
+ * none). Links whose payee rules differ admit rows no single rule describes.
+ */
+function mergedRule(
+  rules: readonly PlacementRule[],
+): PlacementRule & { mixedRules: boolean } {
+  if (rules.some(admitsEveryRow)) {
+    return { ...ANY_ROW, payeeIds: [], requiredTagIds: [], mixedRules: false };
+  }
+  const first = rules[0];
+  if (rules.some((rule) => payeeRuleKey(rule) !== payeeRuleKey(first))) {
+    return { ...ANY_ROW, payeeIds: [], requiredTagIds: [], mixedRules: true };
+  }
+  const requiredTagIds = rules.some((rule) => rule.requiredTagIds.length === 0)
+    ? []
+    : [...new Set(rules.flatMap((rule) => rule.requiredTagIds))];
+  return {
+    requiredTagIds,
+    payeeMode: first.payeeMode,
+    payeeIds: [...first.payeeIds],
+    mixedRules: false,
+  };
+}
 
 /** Whether any link behind `placement` counts the row. */
 function placementAdmits(
@@ -309,25 +352,17 @@ function placementsOf(
         requiredTagIds: [...tags],
         payeeMode: rule.payeeMode,
         payeeIds: rule.payeeIds,
+        mixedRules: false,
         rules: [rule],
       });
       continue;
     }
     existing.rules.push(rule);
-    if (existing.requiredTagIds.length > 0 && tags.length > 0) {
-      existing.requiredTagIds = [
-        ...new Set([...existing.requiredTagIds, ...tags]),
-      ];
-    } else {
-      existing.requiredTagIds = [];
-    }
-    if (
-      existing.payeeMode !== rule.payeeMode ||
-      existing.payeeIds.join(",") !== rule.payeeIds.join(",")
-    ) {
-      existing.payeeMode = "any";
-      existing.payeeIds = [];
-    }
+    const merged = mergedRule(existing.rules);
+    existing.requiredTagIds = merged.requiredTagIds;
+    existing.payeeMode = merged.payeeMode;
+    existing.payeeIds = merged.payeeIds;
+    existing.mixedRules = merged.mixedRules;
   }
   return byKey.size > 0
     ? [...byKey.values()]
@@ -341,6 +376,7 @@ function placementsOf(
           requiredTagIds: [],
           payeeMode: "any",
           payeeIds: [],
+          mixedRules: false,
           rules: [ANY_ROW],
         },
       ];
@@ -494,6 +530,7 @@ function nodeOf(
     requiredTagIds: [...(placement?.requiredTagIds ?? [])].sort(),
     payeeMode: placement?.payeeMode ?? "any",
     payeeIds: [...(placement?.payeeIds ?? [])],
+    mixedRules: placement?.mixedRules ?? false,
   };
 }
 
@@ -598,6 +635,7 @@ function categoryOut(
     payeeMode: node.payeeMode,
     payeeIds: node.payeeIds,
     payeeNames: namesOf(node.payeeIds, names.payeeNames),
+    mixedRules: node.mixedRules,
   };
 }
 

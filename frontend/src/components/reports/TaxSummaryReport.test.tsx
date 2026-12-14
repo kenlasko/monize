@@ -452,6 +452,26 @@ describe('TaxSummaryReport', () => {
       expect(mockPush).toHaveBeenLastCalledWith(expect.stringContaining('excludePayeeIds=payee-cafe'));
     });
 
+    it('names no rule and offers no drill for a category counted by more than one payee rule (#3044)', async () => {
+      mockGetTaxSummary.mockResolvedValue(
+        withMealsLine([{ ...meals, payeeMode: 'any', payeeIds: [], payeeNames: [], mixedRules: true }]),
+      );
+      await renderReport();
+      const categoryRow = rowNamed('Dining: Client meals');
+      expect(within(categoryRow).getByText('Counted by more than one payee rule')).toBeInTheDocument();
+      fireEvent.click(rowNamed('8523 Meals and entertainment'));
+      fireEvent.click(categoryRow);
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(within(categoryRow).queryByRole('link')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /export/i }));
+      fireEvent.click(screen.getByText(/CSV/i));
+      const [, , rows] = mockExportToCsv.mock.calls[0];
+      expect(rows.find((row: unknown[]) => row[4] === 'Dining: Client meals')[6]).toBe(
+        'Counted by more than one payee rule',
+      );
+    });
+
     it('offers no line drill when its categories require different tags', async () => {
       const other = { ...meals, categoryId: 'cat-gifts', name: 'Client gifts', requiredTagIds: [] };
       mockGetTaxSummary.mockResolvedValue(withMealsLine([{ ...meals, requiredTagIds: ['tag-biz'] }, other]));

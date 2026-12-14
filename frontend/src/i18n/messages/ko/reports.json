@@ -1776,6 +1776,7 @@
       "only": "{payees}만",
       "except": "{payees}을(를) 제외한 모든 수취인"
     },
+    "mixedRulesBadge": "둘 이상의 수취인 규칙으로 집계됨",
     "emptyTitle": "{label}에 거래가 있는 세금 포함 카테고리가 없습니다",
     "emptyIncludeHint": "이 보고서에 카테고리를 추가하려면 <categories>카테고리</categories> 페이지에서 카테고리를 열고 <b>세금 보고서에 포함</b>을(를) 켠 다음 <b>세무 처리</b>을(를) 고르세요.",
     "emptyFormsHint": "보고서를 세금 신고서처럼 묶으려면 <forms>세금 양식 및 항목</forms> 페이지에서 양식과 항목을 만드세요. 그 페이지의 <b>세금 카테고리 제안</b> 버튼으로 포함할 카테고리를 제안받을 수도 있습니다.",

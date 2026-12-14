@@ -1776,6 +1776,7 @@
       "only": "僅限 {payees}",
       "except": "除 {payees} 外的所有受款人"
     },
+    "mixedRulesBadge": "依多條受款人規則計入",
     "emptyTitle": "在 {label} 沒有已納入稅務的類別有交易",
     "emptyIncludeHint": "若要將類別加入此報表，請在<categories>類別</categories>頁面開啟該類別，開啟<b>納入稅務報表</b>，並選擇它的<b>稅務處理</b>。",
     "emptyFormsHint": "若要依報稅表的結構將報表分組，請在<forms>稅表與欄位</forms>頁面建立稅表與欄位。該頁面的<b>建議稅務類別</b>按鈕也能建議要納入的類別。",

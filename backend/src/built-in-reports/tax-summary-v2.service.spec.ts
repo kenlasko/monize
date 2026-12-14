@@ -719,6 +719,89 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       expect(result.untaggedRowCount).toBe(1);
     });
 
+    it("flags a category whose links with different payee rules share a line, naming no rule it does not follow", async () => {
+      // One link names no line; the other's line was deleted, so both land on
+      // the form with no line, each with its own payee rule.
+      categoriesRepository.find.mockResolvedValue([
+        category(
+          "donations",
+          "Donations",
+          "expense",
+          included("DEDUCTIBLE", {
+            taxLines: [
+              {
+                ...taxLine("t1", null),
+                payeeMode: "except",
+                payeeIds: ["p-cousin"],
+              },
+              payeeLine("l-gone", "only", ["p-cousin"]),
+            ],
+          }),
+        ),
+      ]);
+      const result = await service.getTaxSummary(userId, 2025);
+      const [formOnly] = sectionOf(result, "DEDUCTIBLE")!.forms[0].lines;
+      // Every row: the cousin's through one link, the rest through the other.
+      expect(formOnly.total).toBe(175);
+      expect(formOnly.categories[0]).toMatchObject({
+        mixedRules: true,
+        payeeMode: "any",
+        payeeIds: [],
+        requiredTagIds: [],
+      });
+    });
+
+    it("does not flag links sharing a line when one of them counts every row", async () => {
+      categoriesRepository.find.mockResolvedValue([
+        category(
+          "donations",
+          "Donations",
+          "expense",
+          included("DEDUCTIBLE", {
+            taxLines: [
+              taxLine("t1", null),
+              payeeLine("l-gone", "only", ["p-charity"]),
+            ],
+          }),
+        ),
+      ]);
+      const result = await service.getTaxSummary(userId, 2025);
+      const [formOnly] = sectionOf(result, "DEDUCTIBLE")!.forms[0].lines;
+      expect(formOnly.total).toBe(175);
+      expect(formOnly.categories[0]).toMatchObject({
+        mixedRules: false,
+        payeeMode: "any",
+      });
+    });
+
+    it("keeps one payee rule for links sharing a line that agree on it", async () => {
+      categoriesRepository.find.mockResolvedValue([
+        category(
+          "donations",
+          "Donations",
+          "expense",
+          included("DEDUCTIBLE", {
+            taxLines: [
+              {
+                ...taxLine("t1", null),
+                payeeMode: "only",
+                payeeIds: ["p-charity"],
+              },
+              payeeLine("l-gone", "only", ["p-charity"]),
+            ],
+          }),
+        ),
+      ]);
+      const result = await service.getTaxSummary(userId, 2025);
+      const [formOnly] = sectionOf(result, "DEDUCTIBLE")!.forms[0].lines;
+      expect(formOnly.total).toBe(100);
+      expect(formOnly.categories[0]).toMatchObject({
+        mixedRules: false,
+        payeeMode: "only",
+        payeeIds: ["p-charity"],
+      });
+    });
+
     it("names the payee rule of each category's link to a line", async () => {
       const result = await service.getTaxSummary(userId, 2025);
       const rules = sectionOf(result, "DEDUCTIBLE")!.forms[0].lines.map((l) =>

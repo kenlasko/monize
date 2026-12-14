@@ -1776,6 +1776,7 @@
       "only": "Chỉ cho {payees}",
       "except": "Tất cả người nhận trừ {payees}"
     },
+    "mixedRulesBadge": "Được tính theo nhiều quy tắc người nhận",
     "emptyTitle": "Không có danh mục nào được đưa vào thuế có giao dịch trong {label}",
     "emptyIncludeHint": "Để thêm một danh mục vào báo cáo này, hãy mở danh mục trên trang <categories>Danh mục</categories>, bật <b>Đưa vào báo cáo thuế</b> và chọn <b>Cách xử lý thuế</b>.",
     "emptyFormsHint": "Để nhóm báo cáo theo tờ khai thuế của bạn, hãy tạo biểu mẫu và dòng trên trang <forms>Biểu mẫu và dòng thuế</forms>. Nút <b>Gợi ý danh mục thuế</b> ở đó cũng có thể đề xuất các danh mục nên đưa vào.",

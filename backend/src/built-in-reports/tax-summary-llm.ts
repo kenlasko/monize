@@ -55,6 +55,11 @@ export interface LlmTaxCategory extends LlmTaxFigures {
    */
   payeeMode?: "only" | "except";
   payees?: string[];
+  /**
+   * Two links with different payee rules count the category on this line,
+   * so its figure here counts rows either admits. Absent otherwise.
+   */
+  mixedRules?: true;
 }
 
 export interface LlmTaxLine extends LlmTaxFigures {
@@ -203,6 +208,7 @@ export function toLlmTaxSummary(
             ...(category.payeeMode !== "any"
               ? { payeeMode: category.payeeMode, payees: category.payeeNames }
               : {}),
+            ...(category.mixedRules ? { mixedRules: true as const } : {}),
           }));
         const lineOmitted = line.categories.length - categories.length;
         formOmitted += lineOmitted;

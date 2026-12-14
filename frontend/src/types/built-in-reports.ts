@@ -672,6 +672,12 @@ export interface TaxSummaryCategory extends TaxSummaryFigures, TaxSummaryCoverag
   payeeIds?: string[];
   /** The names of those payees, A-Z. */
   payeeNames?: string[];
+  /**
+   * Two links of the category land on this line with different payee rules,
+   * so its figure counts rows either admits and the fields above name no
+   * rule. No register filter shows those rows, so there is no drill.
+   */
+  mixedRules?: boolean;
 }
 
 export interface TaxSummaryLine extends TaxSummaryFigures, TaxSummaryCoverage {

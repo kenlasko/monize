@@ -1776,6 +1776,7 @@
       "only": "Tylko dla {payees}",
       "except": "Wszyscy odbiorcy oprócz {payees}"
     },
+    "mixedRulesBadge": "Liczona według więcej niż jednej reguły odbiorców",
     "emptyTitle": "Żadna kategoria uwzględniona w podatkach nie ma transakcji w okresie {label}",
     "emptyIncludeHint": "Aby dodać kategorię do tego raportu, otwórz ją na stronie <categories>Kategorie</categories>, włącz <b>Uwzględnij w raportach podatkowych</b> i wybierz <b>Traktowanie podatkowe</b>.",
     "emptyFormsHint": "Aby pogrupować raport tak jak zeznanie podatkowe, utwórz formularze i pozycje na stronie <forms>Formularze i pozycje podatkowe</forms>. Jej przycisk <b>Zaproponuj kategorie podatkowe</b> może też zaproponować kategorie do uwzględnienia.",

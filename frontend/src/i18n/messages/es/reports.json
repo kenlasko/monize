@@ -1776,6 +1776,7 @@
       "only": "Solo para {payees}",
       "except": "Todos los beneficiarios excepto {payees}"
     },
+    "mixedRulesBadge": "Contada según más de una regla de beneficiarios",
     "emptyTitle": "Ninguna categoría incluida en impuestos tiene transacciones en {label}",
     "emptyIncludeHint": "Para añadir una categoría a este informe, ábrala en la página <categories>Categorías</categories>, active <b>Incluir en los informes de impuestos</b> y elija su <b>Tratamiento fiscal</b>.",
     "emptyFormsHint": "Para agrupar el informe como su declaración de impuestos, cree formularios y líneas en la página <forms>Formularios y líneas fiscales</forms>. Su botón <b>Sugerir categorías fiscales</b> también puede proponer categorías para incluir.",

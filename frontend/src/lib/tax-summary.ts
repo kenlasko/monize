@@ -130,6 +130,7 @@ function ruleKey(category: TaxSummaryCategory): string {
  * one when paid to Y".
  */
 export function lineDrill(line: TaxSummaryLine): TaxSummaryDrill | null {
+  if (line.categories.some((category) => category.mixedRules === true)) return null;
   if (new Set(line.categories.map(ruleKey)).size > 1) return null;
   const first = line.categories[0];
   return {
@@ -148,8 +149,12 @@ function ruleOf(category: TaxSummaryCategory): Omit<TaxSummaryDrill, 'categoryId
   };
 }
 
-/** The drill behind one category under a line. */
-export function categoryDrill(category: TaxSummaryCategory): TaxSummaryDrill {
+/**
+ * The drill behind one category under a line, or `null` when its links there
+ * count by different payee rules (`mixedRules`), which no one filter shows.
+ */
+export function categoryDrill(category: TaxSummaryCategory): TaxSummaryDrill | null {
+  if (category.mixedRules === true) return null;
   return { categoryIds: [category.categoryId], ...ruleOf(category) };
 }
 

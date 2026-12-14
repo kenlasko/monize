@@ -75,6 +75,13 @@ export class TaxSummaryCategory {
   payeeIds: string[];
   /** The names of those payees, A-Z. */
   payeeNames: string[];
+  /**
+   * Two links of the category land on this line (one link's line was
+   * deleted) with payee rules that differ, so its figure here counts the rows
+   * either admits: no single tag and payee rule states it, and the fields
+   * above name none. A register drill cannot show those rows.
+   */
+  mixedRules: boolean;
 }
 
 export class TaxSummaryLine {

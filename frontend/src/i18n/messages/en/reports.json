@@ -1776,6 +1776,7 @@
       "only": "Only for {payees}",
       "except": "All payees except {payees}"
     },
+    "mixedRulesBadge": "Counted by more than one payee rule",
     "emptyTitle": "No tax-included category has transactions in {label}",
     "emptyIncludeHint": "To add a category to this report, open it on the <categories>Categories</categories> page, turn on <b>Include on tax reports</b> and choose its <b>tax treatment</b>.",
     "emptyFormsHint": "To group the report the way your tax return does, create forms and lines on the <forms>Tax forms & lines</forms> page. Its <b>Suggest tax categories</b> button can also propose categories to include.",
