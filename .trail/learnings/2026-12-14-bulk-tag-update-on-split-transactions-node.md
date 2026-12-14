@@ -32,3 +32,8 @@ touches:
 - In the bulk-update spec mocks, `resolveLineRestriction` and the tag read both match "FROM transaction_splits s"; tell them apart by "AS tag_ids". An empty restriction short-circuits the tag read entirely.
 - Pre-existing gaps not fixed: parent-tag undo hits a raw FK error on a deleted tag; `syncTransferTags` counterpart writes aren't in the undo snapshot.
 - No node_modules in a fresh worktree: `npm ci --ignore-scripts` per layer; backend tsc needs `--max-old-space-size=4096`.
+
+## Watch out (review round)
+- The worker's end-of-run WIP commit picks up this worktree's locally modified `.trail/hook.cjs`. After restoring main's copy in a commit, `git update-index --skip-worktree .trail/hook.cjs` keeps the local copy out of later commits.
+- Integration specs run locally against `docker run --tmpfs /var/lib/postgresql -p 55432:5432 -e POSTGRES_DB=monize_test -e POSTGRES_USER=monize_test -e POSTGRES_PASSWORD=test_password mirror.gcr.io/library/postgres:18-alpine` with `DATABASE_PORT=55432 DATABASE_USER=monize_test DATABASE_PASSWORD=test_password npx jest --config ./test/jest-integration.json --runInBand <file>`. The harness builds the schema from `database/schema.sql` itself.
+- `BulkUpdateModal` tests: switching on Tags triggers the usage fetch in `useTagPickerOptions`, so the click must be inside `await act(async () => ...)`, or the act guard fails the test.
