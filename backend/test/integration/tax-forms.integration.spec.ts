@@ -365,6 +365,8 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
           taxFormLineId: lineA.id,
           taxFormCopy: null,
           requiredTagIds: [family],
+          payeeMode: "any",
+          payeeIds: [],
         },
       ]);
 
@@ -445,6 +447,8 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
           taxFormLineId: lineA.id,
           taxFormCopy: null,
           requiredTagIds: [],
+          payeeMode: "any",
+          payeeIds: [],
         },
       ]);
       expect((await stored(cat.id)).lines).toEqual([link(a.id, lineA.id)]);
