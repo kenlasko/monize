@@ -136,14 +136,7 @@ function TaxSummaryBody({ response }: { response: TaxSummaryResponse }) {
     return (
       <div className={CARD_CLASS}>
         <EmptyState
-          title={
-            // Rows moved, but every one was left out for want of a required
-            // tag (issue #3021): the note above says why; the include advice
-            // would point at categories that are already included.
-            response.untaggedRowCount > 0
-              ? t('taxSummary.emptyUntaggedTitle', { label: taxYear.label })
-              : t('taxSummary.emptyTitle', { label: taxYear.label })
-          }
+          title={t('taxSummary.emptyTitle', { label: taxYear.label })}
           className="px-6 sm:px-10"
           description={
             <div className="space-y-2">

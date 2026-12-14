@@ -455,8 +455,8 @@ describe('TaxSummaryReport', () => {
     it('does not advise including categories when every row was left out for want of a tag', async () => {
       mockGetTaxSummary.mockResolvedValue(response({ sections: [], untaggedRowCount: 2 }));
       await renderReport();
-      expect(screen.getByText('Nothing counts on a tax form line in 2026')).toBeInTheDocument();
-      expect(screen.queryByText(/No tax-included category/)).not.toBeInTheDocument();
+      expect(screen.getByText('No tax-included category has transactions in 2026')).toBeInTheDocument();
+      expect(screen.queryByText('Include on tax reports')).not.toBeInTheDocument();
     });
   });
 
