@@ -146,7 +146,7 @@ Payroll deductions with yearly maximums are tracked on the [Taxes](taxes.md) pag
 
 #### Tax Summary
 
-The Tax Summary lists only the categories you have included on tax reports. To include one, edit the category on the [Categories](categories-and-payees.md) page, tick **Include on tax reports** and choose its treatment: Taxable income, Non-taxable income, Deductible expense, Tax credit, Tax paid or Informational. A deductible expense or tax credit can carry a percentage, such as 50 for client meals, and the category can name the tax forms, lines and copies it belongs to, one or several. Forms and lines are kept under [Tools > Taxes > Tax forms & lines](taxes.md#tax-forms-and-lines).
+The Tax Summary lists only the categories you have included on tax reports. To include one, edit the category on the [Categories](categories-and-payees.md) page, tick **Include on tax reports** and choose its treatment: Taxable income, Non-taxable income, Deductible expense, Tax credit, Tax paid or Informational. A deductible expense or tax credit can carry a percentage, such as 50 for client meals, and the category can name the tax forms, lines and copies it belongs to, one or several. Forms and lines are kept under [Tools > Taxes > Tax forms & lines](taxes.md#tax-forms-and-lines). The report toolbar has a **Manage tax forms & lines** link to that page, and the page links back to the report.
 
 Pick the year with **Tax year**. The year starts on the date set under **Tax year starts on** in [Settings](settings-and-security.md#dates--numbers): a year starting 1 January is labelled 2026, and one starting 6 April is labelled 2026-2027 and runs from 6 April 2026 to 5 April 2027. The report opens on the tax year that holds today.
 

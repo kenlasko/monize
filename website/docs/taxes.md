@@ -19,7 +19,7 @@ Open **Tools > Taxes**. Each tool is a card; click one to open it. Taxes is avai
 
 ## Tax Forms and Lines
 
-Open **Tools > Taxes > Tax forms & lines** to keep the list of tax forms you report on, such as a T1 or a Schedule A, and the lines of each form, such as line 21900 or 1a. A category can then name the forms and lines it is reported on, one or several, so a tax report can group your categories the way the forms do. The page links to the [Tax Summary report](reports.md), and the report links back to this page. On a phone each form and each line is a card, with its buttons beneath its name.
+Open **Tools > Taxes > Tax forms & lines** to keep the list of tax forms you report on, such as a T1 or a Schedule A, and the lines of each form, such as line 21900 or 1a. A category can then name the forms and lines it is reported on, one or several, so a tax report can group your categories the way the forms do. The page links to the [Tax Summary report](reports.md#tax-summary), and the report links back to this page. On a phone each form and each line is a card, with its buttons beneath its name.
 
 The page has two panes. **Forms** lists your forms; click a form's name to select it, and its lines appear in the **Lines** pane. Every form and every line shows how many categories use it.
 
