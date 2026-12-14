@@ -366,6 +366,7 @@
     "review": {
       "whole": "Dotyczy całej transakcji, w tym ukrytych pozycji: {fields}.",
       "category": "Kategoria zmieni się tylko w pasujących pozycjach.",
+      "tags": "Tagi zmienią się tylko w pasujących pozycjach.",
       "match": "W raporcie",
       "hidden": "Pozycja ukryta w raporcie",
       "exclude": "Wyklucz transakcję"
@@ -397,7 +398,8 @@
       },
       "notes": {
         "transfer": "Transakcje przelewu spowodują również aktualizację powiązanego przeciwstawnego wpisu.",
-        "split": "Transakcje podzielone: nowa kategoria jest stosowana do ich pozycji podziału (przy aktywnym filtrze kategorii tylko do pozycji pasujących do filtra). Pozycje przelewów i inwestycji pozostają bez zmian."
+        "split": "Transakcje podzielone: nowa kategoria jest stosowana do ich pozycji podziału (przy aktywnym filtrze kategorii tylko do pozycji pasujących do filtra). Pozycje przelewów i inwestycji pozostają bez zmian.",
+        "splitTags": "Transakcje podzielone: gdy filtr pokazuje tylko niektóre ich pozycje podziału (filtr kategorii, tagu lub raportu albo wyszukiwanie), tagi trafiają do tych pozycji, a transakcja zachowuje własne tagi. Bez takiego filtra tagi otrzymuje cała transakcja."
       }
     },
     "toasts": {

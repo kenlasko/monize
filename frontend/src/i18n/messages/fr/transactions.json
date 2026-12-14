@@ -366,6 +366,7 @@
     "review": {
       "whole": "S’applique à toute la transaction, lignes masquées comprises : {fields}.",
       "category": "La catégorie change uniquement pour les lignes correspondantes.",
+      "tags": "Les étiquettes changent uniquement pour les lignes correspondantes.",
       "match": "Dans ce rapport",
       "hidden": "Masquée dans ce rapport",
       "exclude": "Exclure la transaction"
@@ -397,7 +398,8 @@
       },
       "notes": {
         "transfer": "Les transactions de virement auront également leur contrepartie liée mise à jour.",
-        "split": "Transactions réparties : la nouvelle catégorie est appliquée à leurs répartitions (uniquement celles correspondant à votre filtre de catégorie lorsqu'il est actif). Les répartitions de virement et d'investissement restent inchangées."
+        "split": "Transactions réparties : la nouvelle catégorie est appliquée à leurs répartitions (uniquement celles correspondant à votre filtre de catégorie lorsqu'il est actif). Les répartitions de virement et d'investissement restent inchangées.",
+        "splitTags": "Transactions réparties : tant qu’un filtre n’affiche que certaines de leurs répartitions (un filtre de catégorie, d’étiquette ou de rapport, ou une recherche), les étiquettes vont sur ces répartitions et la transaction garde les siennes. Sans un tel filtre, toute la transaction est étiquetée."
       }
     },
     "toasts": {

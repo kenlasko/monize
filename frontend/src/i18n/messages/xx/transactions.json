@@ -366,6 +366,7 @@
     "review": {
       "whole": "[XX-Applies to the entire transaction, including hidden lines: {fields}.-XX]",
       "category": "[XX-The category changes only on matching lines.-XX]",
+      "tags": "[XX-The tags change only on matching lines.-XX]",
       "match": "[XX-In this report-XX]",
       "hidden": "[XX-Hidden in this report-XX]",
       "exclude": "[XX-Exclude transaction-XX]"
@@ -397,7 +398,8 @@
       },
       "notes": {
         "transfer": "[XX-Transfer transactions will have their linked counterpart updated as well.-XX]",
-        "split": "[XX-Split transactions: the new category is applied to their split lines (only lines matching your category filter when one is active). Transfer and investment lines are unchanged.-XX]"
+        "split": "[XX-Split transactions: the new category is applied to their split lines (only lines matching your category filter when one is active). Transfer and investment lines are unchanged.-XX]",
+        "splitTags": "[XX-Split transactions: while a filter lists only some of their lines (a category, tag or report filter, or a search), the tags go on those lines and the split keeps its own tags. With no such filter, the whole split is tagged.-XX]"
       }
     },
     "toasts": {

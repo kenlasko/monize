@@ -187,6 +187,8 @@ export function BulkUpdateModal({
   // Info notes about side effects of the enabled fields
   const showTransferNote = enablePayee;
   const showSplitNote = enableCategory;
+  // Tags on a split go to the lines the register's filter shows (issue #3031).
+  const showSplitTagsNote = enableTags;
 
   return (
     <Modal
@@ -299,7 +301,7 @@ export function BulkUpdateModal({
         </div>
 
         {/* Info notes */}
-        {(showTransferNote || showSplitNote) && (
+        {(showTransferNote || showSplitNote || showSplitTagsNote) && (
           <div className="mt-4 space-y-1">
             {showTransferNote && (
               <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -309,6 +311,11 @@ export function BulkUpdateModal({
             {showSplitNote && (
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 {t('bulk.modal.notes.split')}
+              </p>
+            )}
+            {showSplitTagsNote && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t('bulk.modal.notes.splitTags')}
               </p>
             )}
           </div>

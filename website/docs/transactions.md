@@ -494,13 +494,15 @@ Bulk Update allows you to modify multiple transactions at once, such as changing
 
 Transfers have their linked counterpart updated as well.
 
+Tags on a split transaction go where the register shows it. While a category, tag or Income vs Expenses filter, or a search, lists a split by some of its lines, the tags you set replace the tags of those lines, and the split transaction itself keeps its own: filter by Groceries, select a split whose Groceries line is listed, and set a tag, and only the Groceries line carries it. With no such filter, the tags go on the whole split transaction, and the **Bulk Update** dialog says so when you switch on **Tags**.
+
 The number on the **Update N Transactions** button, and in the bulk delete confirmation, is the number of transactions the change will actually reach, so it can be smaller than the number the banner shows as selected. A bulk change never touches transactions another member of a joint account entered. Under the **Uncategorized** or **Transfer** category filter, selecting all matching transactions changes whole transactions only, so it leaves out a split transaction that the register lists because one of its lines is uncategorized or is a transfer. Pick such a split by hand instead: changing its category then changes only its uncategorized lines (and, with an amount range, only those in range), never a line that already has a category.
 
 ### Bulk actions from Income vs Expenses
 
 When you open an income or expense bar, **Select all matching** keeps the side of the bar and your current register filters across pages. Clear a transaction’s checkbox to leave it out.
 
-Changing the category affects only the lines that contributed to the report. Deletion and changes to status, payee, description or tags affect the whole transaction. For a split with hidden lines, the confirmation shows its full amount and which lines contributed. For example, an income line of +5 and an expense line of −8 appear as +5 in the income register. Deleting that split removes the whole −3 transaction. Choose **Exclude transaction** to keep it, or **Cancel** to keep the entire selection unchanged.
+Changing the category or the tags affects only the lines that contributed to the report. Deletion and changes to status, payee or description affect the whole transaction. For a split with hidden lines, the confirmation shows its full amount and which lines contributed. For example, an income line of +5 and an expense line of −8 appear as +5 in the income register. Deleting that split removes the whole −3 transaction. Choose **Exclude transaction** to keep it, or **Cancel** to keep the entire selection unchanged.
 
 ### Exiting Bulk Update Mode
 

@@ -366,6 +366,7 @@
     "review": {
       "whole": "Aplica-se à transação inteira, incluindo as linhas ocultas: {fields}.",
       "category": "A categoria muda apenas nas linhas correspondentes.",
+      "tags": "As etiquetas mudam apenas nas linhas correspondentes.",
       "match": "Neste relatório",
       "hidden": "Oculta neste relatório",
       "exclude": "Excluir da seleção"
@@ -397,7 +398,8 @@
       },
       "notes": {
         "transfer": "As transações de transferência terão também o seu contraponto associado atualizado.",
-        "split": "Transações com divisões: a nova categoria é aplicada às suas divisões (apenas às divisões que correspondem ao seu filtro de categoria quando um está ativo). As divisões de transferência e investimento permanecem inalteradas."
+        "split": "Transações com divisões: a nova categoria é aplicada às suas divisões (apenas às divisões que correspondem ao seu filtro de categoria quando um está ativo). As divisões de transferência e investimento permanecem inalteradas.",
+        "splitTags": "Transações com divisões: enquanto um filtro mostrar apenas algumas de suas divisões (um filtro de categoria, etiqueta ou relatório, ou uma pesquisa), as etiquetas vão para essas divisões e a transação mantém as suas. Sem esse filtro, toda a transação recebe as etiquetas."
       }
     },
     "toasts": {

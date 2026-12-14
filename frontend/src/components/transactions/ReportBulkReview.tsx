@@ -65,7 +65,6 @@ export function ReportBulkReview({ action, initialData, onClose, onConfirm }: Pr
   const parentFields = [];
   if ('payeeId' in data || 'payeeName' in data) parentFields.push(t('bulk.modal.payee'));
   if ('description' in data) parentFields.push(t('bulk.modal.description'));
-  if ('tagIds' in data) parentFields.push(t('bulk.modal.tags'));
   if (data.status) {
     const label = data.status === TransactionStatus.VOID ? 'void' :
       data.status === TransactionStatus.CLEARED ? 'cleared' : 'pending';
@@ -85,8 +84,10 @@ export function ReportBulkReview({ action, initialData, onClose, onConfirm }: Pr
       {preview && <div className="space-y-3">
         <p>{t('bulk.banner.selected', { count: preview.count })}</p>
         {preview.partial.length > 0 && <>
-          <p>{t('bulk.review.whole', { fields: action === 'delete' ? tc('delete') : parentFields.join(', ') })}</p>
+          {(action === 'delete' || parentFields.length > 0) &&
+            <p>{t('bulk.review.whole', { fields: action === 'delete' ? tc('delete') : parentFields.join(', ') })}</p>}
           {'categoryId' in data && <p>{t('bulk.review.category')}</p>}
+          {'tagIds' in data && <p>{t('bulk.review.tags')}</p>}
           {preview.partial.map(parent => (
             <section key={parent.id} className="space-y-2 rounded border p-3">
               <h3 className="font-semibold">{[formatDate(parent.date), parent.account, parent.payee].filter(Boolean).join(' · ')}</h3>

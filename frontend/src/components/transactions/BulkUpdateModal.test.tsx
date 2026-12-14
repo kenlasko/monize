@@ -221,6 +221,21 @@ describe('BulkUpdateModal', () => {
     expect(screen.getByText(/Transfer and investment lines are unchanged/)).toBeInTheDocument();
   });
 
+  it('says where tags go on a split when tags are enabled (issue #3031)', async () => {
+    render(<BulkUpdateModal {...defaultProps} />);
+    await waitFor(() => {
+      expect(screen.getAllByRole('checkbox')).toHaveLength(5);
+    });
+    expect(screen.queryByText(/the tags go on those lines/)).not.toBeInTheDocument();
+    // Enable only tags (checkbox index 4); the picker then asks for usage.
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('checkbox')[4]);
+    });
+    expect(screen.getByText(/the tags go on those lines/)).toBeInTheDocument();
+    // The category note stays about the category.
+    expect(screen.queryByText(/the new category is applied to their split lines/)).not.toBeInTheDocument();
+  });
+
   it('does not show transfer note when only category is enabled', async () => {
     render(<BulkUpdateModal {...defaultProps} />);
     await waitFor(() => {

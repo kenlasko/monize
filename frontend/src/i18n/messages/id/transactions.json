@@ -366,6 +366,7 @@
     "review": {
       "whole": "Berlaku untuk seluruh transaksi, termasuk baris tersembunyi: {fields}.",
       "category": "Kategori hanya berubah pada baris yang cocok.",
+      "tags": "Tag hanya berubah pada baris yang cocok.",
       "match": "Dalam laporan ini",
       "hidden": "Tersembunyi dalam laporan ini",
       "exclude": "Keluarkan transaksi dari pilihan"
@@ -397,7 +398,8 @@
       },
       "notes": {
         "transfer": "Transaksi transfer akan memiliki tandingannya yang terkait diperbarui juga.",
-        "split": "Transaksi terbagi: kategori baru diterapkan ke baris pembagiannya (hanya baris yang cocok dengan filter kategori Anda saat filter aktif). Baris transfer dan investasi tidak berubah."
+        "split": "Transaksi terbagi: kategori baru diterapkan ke baris pembagiannya (hanya baris yang cocok dengan filter kategori Anda saat filter aktif). Baris transfer dan investasi tidak berubah.",
+        "splitTags": "Transaksi terbagi: selama filter hanya menampilkan sebagian baris pembagiannya (filter kategori, tag, atau laporan, atau pencarian), tag diterapkan pada baris tersebut dan transaksi mempertahankan tagnya sendiri. Tanpa filter seperti itu, seluruh transaksi diberi tag."
       }
     },
     "toasts": {

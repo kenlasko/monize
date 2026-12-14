@@ -366,6 +366,7 @@
     "review": {
       "whole": "Gizli satırlar dahil işlemin tamamına uygulanır: {fields}.",
       "category": "Kategori yalnızca eşleşen satırlarda değişir.",
+      "tags": "Etiketler yalnızca eşleşen satırlarda değişir.",
       "match": "Bu raporda",
       "hidden": "Bu raporda gizli",
       "exclude": "İşlemi seçimden çıkar"
@@ -397,7 +398,8 @@
       },
       "notes": {
         "transfer": "Transfer işlemleri için bağlantılı karşılık da güncellenecektir.",
-        "split": "Bölünmüş işlemler: yeni kategori bölümlerine uygulanır (bir kategori filtresi etkinken yalnızca filtreyle eşleşen bölümlere). Transfer ve yatırım bölümleri değişmez."
+        "split": "Bölünmüş işlemler: yeni kategori bölümlerine uygulanır (bir kategori filtresi etkinken yalnızca filtreyle eşleşen bölümlere). Transfer ve yatırım bölümleri değişmez.",
+        "splitTags": "Bölünmüş işlemler: bir filtre bölümlerinin yalnızca bir kısmını gösterirken (kategori, etiket ya da rapor filtresi veya bir arama), etiketler bu bölümlere uygulanır ve işlem kendi etiketlerini korur. Böyle bir filtre yoksa işlemin tamamı etiketlenir."
       }
     },
     "toasts": {

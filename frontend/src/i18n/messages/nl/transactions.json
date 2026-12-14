@@ -366,6 +366,7 @@
     "review": {
       "whole": "Geldt voor de hele transactie, inclusief verborgen regels: {fields}.",
       "category": "De categorie verandert alleen voor overeenkomende regels.",
+      "tags": "De labels veranderen alleen voor overeenkomende regels.",
       "match": "In dit rapport",
       "hidden": "Verborgen in dit rapport",
       "exclude": "Transactie uitsluiten"
@@ -397,7 +398,8 @@
       },
       "notes": {
         "transfer": "Overboekingstransacties worden samen met hun gekoppelde partij bijgewerkt.",
-        "split": "Gesplitste transacties: de nieuwe categorie wordt toegepast op hun splitsingen (alleen splitsingen die overeenkomen met je categoriefilter wanneer er een actief is). Overboekings- en beleggingssplitsingen blijven ongewijzigd."
+        "split": "Gesplitste transacties: de nieuwe categorie wordt toegepast op hun splitsingen (alleen splitsingen die overeenkomen met je categoriefilter wanneer er een actief is). Overboekings- en beleggingssplitsingen blijven ongewijzigd.",
+        "splitTags": "Gesplitste transacties: zolang een filter maar enkele van hun splitsregels toont (een categorie-, label- of rapportfilter, of een zoekopdracht), komen de labels op die regels en houdt de transactie haar eigen labels. Zonder zo’n filter krijgt de hele transactie de labels."
       }
     },
     "toasts": {

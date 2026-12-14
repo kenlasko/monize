@@ -366,6 +366,7 @@
     "review": {
       "whole": "Aplica-se a toda a transação, incluindo as linhas ocultas: {fields}.",
       "category": "A categoria muda apenas nas linhas correspondentes.",
+      "tags": "As etiquetas mudam apenas nas linhas correspondentes.",
       "match": "Neste relatório",
       "hidden": "Oculta neste relatório",
       "exclude": "Excluir da seleção"
@@ -397,7 +398,8 @@
       },
       "notes": {
         "transfer": "As transações de transferência terão também o seu contraponto associado atualizado.",
-        "split": "Transações com parcelas: a nova categoria é aplicada às suas parcelas (apenas às parcelas que correspondem ao filtro de categoria quando um está ativo). As parcelas de transferência e investimento permanecem inalteradas."
+        "split": "Transações com parcelas: a nova categoria é aplicada às suas parcelas (apenas às parcelas que correspondem ao filtro de categoria quando um está ativo). As parcelas de transferência e investimento permanecem inalteradas.",
+        "splitTags": "Transações com parcelas: enquanto um filtro mostrar apenas algumas das suas parcelas (um filtro de categoria, etiqueta ou relatório, ou uma pesquisa), as etiquetas vão para essas parcelas e a transação mantém as suas. Sem esse filtro, toda a transação é etiquetada."
       }
     },
     "toasts": {
