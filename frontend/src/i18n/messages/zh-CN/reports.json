@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "税务年度：",
+    "manageFormsLink": "管理税表和税表行",
     "yearRange": "{start} 至 {end}",
     "heading": "税务年度 {label}",
     "forReferenceOnly": "仅供参考",
@@ -1771,8 +1772,6 @@
     "untrackedHint": "{count, plural, other {# 个在 {label} 有交易的分类}}未计入税务报表。<link>查看分类</link>",
     "uncountedTransfersHint": "{label} 中的 {count, plural, other {# 笔扣除或抵免类转账}}未计入，因为钱没有转入您标记为税收优惠的任何账户。在您的 RRSP、IRA、HSA 或类似账户的设置中打开“税收优惠账户”，即可计入转入该账户的供款。<link>打开账户</link>",
     "requiredTagsBadge": "仅限带标签时 {tags}",
-    "emptyUntaggedTitle": "{label} 中没有任何内容计入税表行次",
-    "untaggedRowsHint": "{count, plural, other {{label} 中有 # 笔交易或拆分行}}未计入，因为其分类所在的每个税表行次都要求一个它们没有的标签。请为这些交易添加标签，或在分类的税务设置或<link>税表和行次</link>中更改行次要求的标签。",
     "emptyTitle": "在 {label} 没有已计入税务的分类有交易",
     "emptyIncludeHint": "要将分类加入此报表，请在<categories>分类</categories>页面打开该分类，开启<b>计入税务报表</b>，并选择它的<b>税务处理</b>。",
     "emptyFormsHint": "要按纳税申报表的结构对报表分组，请在<forms>税表和行次</forms>页面创建税表和行次。该页面的<b>建议税务分类</b>按钮也可以建议要计入的分类。",

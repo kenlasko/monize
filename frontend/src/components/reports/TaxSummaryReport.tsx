@@ -136,14 +136,7 @@ function TaxSummaryBody({ response }: { response: TaxSummaryResponse }) {
     return (
       <div className={CARD_CLASS}>
         <EmptyState
-          title={
-            // Rows moved, but every one was left out for want of a required
-            // tag (issue #3021): the note above says why; the include advice
-            // would point at categories that are already included.
-            response.untaggedRowCount > 0
-              ? t('taxSummary.emptyUntaggedTitle', { label: taxYear.label })
-              : t('taxSummary.emptyTitle', { label: taxYear.label })
-          }
+          title={t('taxSummary.emptyTitle', { label: taxYear.label })}
           className="px-6 sm:px-10"
           description={
             <div className="space-y-2">
@@ -329,21 +322,26 @@ export function TaxSummaryReport() {
     <div className="space-y-6">
       <div className={`${CARD_CLASS} p-4`} {...tourAnchor(TOUR_ANCHORS.taxSummaryToolbar)}>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <label
-              htmlFor="tax-summary-year"
-              className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap"
-            >
-              {t('taxSummary.taxYear')}
-            </label>
-            <div className="w-36">
-              <Select
-                id="tax-summary-year"
-                value={String(selectedYear)}
-                onChange={(e) => setChosenYear(Number(e.target.value))}
-                options={yearOptions}
-              />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="tax-summary-year"
+                className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap"
+              >
+                {t('taxSummary.taxYear')}
+              </label>
+              <div className="w-36">
+                <Select
+                  id="tax-summary-year"
+                  value={String(selectedYear)}
+                  onChange={(e) => setChosenYear(Number(e.target.value))}
+                  options={yearOptions}
+                />
+              </div>
             </div>
+            <Link href="/taxes/forms" className={`${LINK_CLASS} text-sm`}>
+              {t('taxSummary.manageFormsLink')}
+            </Link>
           </div>
           <ReportToolbarActions onExportCsv={handleExportCsv} onExportPdf={handleExportPdf} disabled={exportDisabled} />
         </div>
@@ -387,23 +385,6 @@ export function TaxSummaryReport() {
                 label: response.taxYear.label,
                 link: (chunks) => (
                   <Link href="/accounts" className={LINK_CLASS}>
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </p>
-          )}
-
-          {response.untaggedRowCount > 0 && (
-            <p
-              className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900 dark:bg-blue-900/20 dark:text-blue-100"
-              data-testid="tax-summary-untagged-rows"
-            >
-              {t.rich('taxSummary.untaggedRowsHint', {
-                count: response.untaggedRowCount,
-                label: response.taxYear.label,
-                link: (chunks) => (
-                  <Link href="/taxes/forms" className={LINK_CLASS}>
                     {chunks}
                   </Link>
                 ),

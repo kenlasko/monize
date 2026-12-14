@@ -452,27 +452,11 @@ describe('TaxSummaryReport', () => {
       expect(mockPush).toHaveBeenLastCalledWith(expect.not.stringContaining('tagIds'));
     });
 
-    it('says how many transactions no line counted for want of a tag, and where to change it', async () => {
-      mockGetTaxSummary.mockResolvedValue(response({ untaggedRowCount: 3 }));
-      await renderReport();
-      const note = screen.getByTestId('tax-summary-untagged-rows');
-      expect(note).toHaveTextContent(
-        '3 transactions or split lines in 2026 are not counted because every tax form line their category is on requires a tag they do not carry.',
-      );
-      expect(within(note).getByRole('link', { name: 'Tax forms & lines' })).toHaveAttribute('href', '/taxes/forms');
-    });
-
     it('does not advise including categories when every row was left out for want of a tag', async () => {
       mockGetTaxSummary.mockResolvedValue(response({ sections: [], untaggedRowCount: 2 }));
       await renderReport();
-      expect(screen.getByText('Nothing counts on a tax form line in 2026')).toBeInTheDocument();
-      expect(screen.queryByText(/No tax-included category/)).not.toBeInTheDocument();
-    });
-
-    it('shows no such note when every row counted', async () => {
-      mockGetTaxSummary.mockResolvedValue(response());
-      await renderReport();
-      expect(screen.queryByTestId('tax-summary-untagged-rows')).not.toBeInTheDocument();
+      expect(screen.getByText('No tax-included category has transactions in 2026')).toBeInTheDocument();
+      expect(screen.queryByText('Include on tax reports')).not.toBeInTheDocument();
     });
   });
 
@@ -584,6 +568,11 @@ describe('TaxSummaryReport', () => {
     expect(screen.getByText('Include on tax reports').tagName).toBe('STRONG');
     expect(screen.getByText('Suggest tax categories').tagName).toBe('STRONG');
     expect(screen.queryByText('Taxable income')).not.toBeInTheDocument();
+  });
+
+  it('always links back to Tax forms & lines from the toolbar', async () => {
+    await renderReport();
+    expect(screen.getByRole('link', { name: 'Manage tax forms & lines' })).toHaveAttribute('href', '/taxes/forms');
   });
 
   it('keeps the reference-only note out of the summary-tile styling', async () => {

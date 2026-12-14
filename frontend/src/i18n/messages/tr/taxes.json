@@ -118,6 +118,7 @@
     "title": "Vergi formları ve satırları",
     "subtitle": "Beyan verdiğiniz formlar ve satırları. Kategoriler bir forma ve satıra bağlanır.",
     "backToTaxes": "Vergiler'e Dön",
+    "taxSummaryLink": "Vergi özeti raporunu görüntüle",
     "loading": "Vergi formları yükleniyor...",
     "loadFailed": "Vergi formları yüklenemedi",
     "formsHeading": "Formlar",

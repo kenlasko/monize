@@ -118,6 +118,7 @@
     "title": "[XX-Tax forms & lines-XX]",
     "subtitle": "[XX-The forms you report on and their lines. Categories point at a form and a line.-XX]",
     "backToTaxes": "[XX-Back to Taxes-XX]",
+    "taxSummaryLink": "[XX-View tax summary report-XX]",
     "loading": "[XX-Loading tax forms...-XX]",
     "loadFailed": "[XX-Failed to load tax forms-XX]",
     "formsHeading": "[XX-Forms-XX]",

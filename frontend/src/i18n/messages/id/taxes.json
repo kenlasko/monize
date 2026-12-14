@@ -118,6 +118,7 @@
     "title": "Formulir & baris pajak",
     "subtitle": "Formulir yang Anda laporkan beserta barisnya. Kategori menunjuk ke satu formulir dan satu baris.",
     "backToTaxes": "Kembali ke Pajak",
+    "taxSummaryLink": "Lihat laporan ringkasan pajak",
     "loading": "Memuat formulir pajak...",
     "loadFailed": "Gagal memuat formulir pajak",
     "formsHeading": "Formulir",

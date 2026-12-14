@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
@@ -24,6 +25,17 @@ import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { useLineCategories } from './useLineCategories';
 
 const logger = createLogger('TaxFormsManager');
+
+/**
+ * The forms and lines lists: one divided, bordered list from `sm` up, and on a
+ * phone one bordered card per row (`LIST_CARD_CLASS`) so a row's name and its
+ * buttons stack instead of squeezing into a table-width line.
+ */
+const LIST_CLASS = `${TABLE_BODY_CLASS} mt-4 sm:border sm:border-gray-200 sm:dark:border-gray-700 sm:rounded-md max-sm:space-y-3 max-sm:divide-y-0`;
+const LIST_CARD_CLASS = 'p-3 max-sm:rounded-md max-sm:border max-sm:border-gray-200 max-sm:dark:border-gray-700';
+/** A row's content: the name above its buttons on a phone, one line from `sm` up. */
+const ROW_CLASS = 'flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3';
+const ROW_ACTIONS_CLASS = 'flex flex-wrap items-center gap-2 sm:gap-3';
 
 type Pending = { kind: 'form'; form: TaxForm } | { kind: 'line'; form: TaxForm; line: TaxFormLine };
 
@@ -320,10 +332,18 @@ export function TaxFormsManager() {
 
   return (
     <div>
-      <div className="mb-4">
-        <Button variant="outline" onClick={() => setShowSuggest(true)} {...tourAnchor(TOUR_ANCHORS.taxFormsSuggest)}>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          className="w-full sm:w-auto"
+          onClick={() => setShowSuggest(true)}
+          {...tourAnchor(TOUR_ANCHORS.taxFormsSuggest)}
+        >
           {t('suggest.button')}
         </Button>
+        <Link href="/reports/tax-summary" className={buttonClassName('outline', 'md', 'w-full sm:w-auto')}>
+          {t('taxSummaryLink')}
+        </Link>
       </div>
 
       {error && (
@@ -341,9 +361,12 @@ export function TaxFormsManager() {
           {forms.length === 0 ? (
             <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{t('noForms')}</p>
           ) : (
-            <ul className={`${TABLE_BODY_CLASS} mt-4 border border-gray-200 dark:border-gray-700 rounded-md`}>
+            <ul className={LIST_CLASS}>
               {forms.map((form) => (
-                <li key={form.id} className={`p-3 ${form.id === selectedId ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}>
+                <li
+                  key={form.id}
+                  className={`${LIST_CARD_CLASS} ${form.id === selectedId ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}
+                >
                   {renamingFormId === form.id ? (
                     <NameRow
                       label={t('formNameLabel')}
@@ -353,7 +376,7 @@ export function TaxFormsManager() {
                       onCancel={() => setRenamingFormId(null)}
                     />
                   ) : (
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className={ROW_CLASS}>
                       <button
                         type="button"
                         className="flex-1 min-w-0 text-left break-words text-sm font-medium text-gray-900 dark:text-gray-100"
@@ -363,28 +386,30 @@ export function TaxFormsManager() {
                       >
                         {form.name}
                       </button>
-                      <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                        {t('categoryCount', { count: form.categoryCount })}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setError(null);
-                          setRenamingFormId(form.id);
-                        }}
-                        aria-label={t('renameAria', { name: form.name })}
-                      >
-                        {t('rename')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onClick={() => askDelete({ kind: 'form', form })}
-                        aria-label={t('deleteAria', { name: form.name })}
-                      >
-                        {t('delete')}
-                      </Button>
+                      <div className={ROW_ACTIONS_CLASS}>
+                        <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap max-sm:mr-auto">
+                          {t('categoryCount', { count: form.categoryCount })}
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setError(null);
+                            setRenamingFormId(form.id);
+                          }}
+                          aria-label={t('renameAria', { name: form.name })}
+                        >
+                          {t('rename')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => askDelete({ kind: 'form', form })}
+                          aria-label={t('deleteAria', { name: form.name })}
+                        >
+                          {t('delete')}
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </li>
@@ -430,9 +455,9 @@ export function TaxFormsManager() {
               {selected.lines.length === 0 ? (
                 <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{t('noLines')}</p>
               ) : (
-                <ul className={`${TABLE_BODY_CLASS} mt-4 border border-gray-200 dark:border-gray-700 rounded-md`}>
+                <ul className={LIST_CLASS}>
                   {selected.lines.map((line) => (
-                    <li key={line.id} className="p-3">
+                    <li key={line.id} className={LIST_CARD_CLASS}>
                       {editingLineId === line.id ? (
                         <NameRow
                           // The selection is read once, at mount: a row opened while the
@@ -452,41 +477,45 @@ export function TaxFormsManager() {
                           onCancel={() => setEditingLineId(null)}
                         />
                       ) : (
-                        <div className="flex flex-wrap items-center gap-3">
-                          {line.lineNumber && (
-                            <span className="text-sm font-mono text-gray-600 dark:text-gray-300">{line.lineNumber}</span>
-                          )}
-                          <span className="flex-1 min-w-0 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
-                            {line.name}
-                          </span>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            aria-expanded={openLineKey === `${selected.id}|${line.id}`}
-                            aria-label={t('lineCategories.toggleAria', { name: line.name })}
-                            onClick={() => toggleLine(`${selected.id}|${line.id}`)}
-                          >
-                            {t('categoryCount', { count: line.categoryCount })}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setError(null);
-                              setEditingLineId(line.id);
-                            }}
-                            aria-label={t('editAria', { name: line.name })}
-                          >
-                            {t('edit')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="danger"
-                            onClick={() => askDelete({ kind: 'line', form: selected, line })}
-                            aria-label={t('deleteAria', { name: line.name })}
-                          >
-                            {t('delete')}
-                          </Button>
+                        <div className={ROW_CLASS}>
+                          <div className="flex min-w-0 flex-1 items-baseline gap-3">
+                            {line.lineNumber && (
+                              <span className="text-sm font-mono text-gray-600 dark:text-gray-300">{line.lineNumber}</span>
+                            )}
+                            <span className="min-w-0 flex-1 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
+                              {line.name}
+                            </span>
+                          </div>
+                          <div className={ROW_ACTIONS_CLASS}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              aria-expanded={openLineKey === `${selected.id}|${line.id}`}
+                              aria-label={t('lineCategories.toggleAria', { name: line.name })}
+                              onClick={() => toggleLine(`${selected.id}|${line.id}`)}
+                            >
+                              {t('categoryCount', { count: line.categoryCount })}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setError(null);
+                                setEditingLineId(line.id);
+                              }}
+                              aria-label={t('editAria', { name: line.name })}
+                            >
+                              {t('edit')}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              onClick={() => askDelete({ kind: 'line', form: selected, line })}
+                              aria-label={t('deleteAria', { name: line.name })}
+                            >
+                              {t('delete')}
+                            </Button>
+                          </div>
                         </div>
                       )}
                       {lineCategoriesPanel(selected.id, line.id)}

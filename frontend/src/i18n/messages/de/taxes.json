@@ -118,6 +118,7 @@
     "title": "Steuerformulare & Zeilen",
     "subtitle": "Die Formulare, für die Sie Angaben machen, und ihre Zeilen. Kategorien verweisen auf ein Formular und eine Zeile.",
     "backToTaxes": "Zurück zu Steuern",
+    "taxSummaryLink": "Steuerzusammenfassung anzeigen",
     "loading": "Steuerformulare werden geladen...",
     "loadFailed": "Steuerformulare konnten nicht geladen werden",
     "formsHeading": "Formulare",

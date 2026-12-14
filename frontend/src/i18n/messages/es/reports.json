@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "Año fiscal:",
+    "manageFormsLink": "Gestionar formularios y líneas fiscales",
     "yearRange": "{start} a {end}",
     "heading": "Año fiscal {label}",
     "forReferenceOnly": "Solo para referencia",
@@ -1771,8 +1772,6 @@
     "untrackedHint": "{count, plural, one {# categoría con transacciones en {label} no está incluida} other {# categorías con transacciones en {label} no están incluidas}} en los informes de impuestos. <link>Revisar categorías</link>",
     "uncountedTransfersHint": "{count, plural, one {# transferencia deducible o con crédito fiscal en {label} no se cuenta} other {# transferencias deducibles o con crédito fiscal en {label} no se cuentan}} porque el dinero no fue a ninguna de sus cuentas marcadas con ventajas fiscales. Active Con ventajas fiscales en la configuración de su cuenta RRSP, IRA, HSA o similar para contar las aportaciones a ella. <link>Abrir cuentas</link>",
     "requiredTagsBadge": "Solo con etiqueta {tags}",
-    "emptyUntaggedTitle": "Nada cuenta en una línea de formulario fiscal en {label}",
-    "untaggedRowsHint": "{count, plural, one {# transacción o línea de división en {label} no se cuenta} other {# transacciones o líneas de división en {label} no se cuentan}} porque cada línea de formulario fiscal en la que está su categoría exige una etiqueta que no llevan. Etiquete las transacciones, o cambie las etiquetas que exigen las líneas en la configuración fiscal de la categoría o en <link>Formularios y líneas fiscales</link>.",
     "emptyTitle": "Ninguna categoría incluida en impuestos tiene transacciones en {label}",
     "emptyIncludeHint": "Para añadir una categoría a este informe, ábrala en la página <categories>Categorías</categories>, active <b>Incluir en los informes de impuestos</b> y elija su <b>Tratamiento fiscal</b>.",
     "emptyFormsHint": "Para agrupar el informe como su declaración de impuestos, cree formularios y líneas en la página <forms>Formularios y líneas fiscales</forms>. Su botón <b>Sugerir categorías fiscales</b> también puede proponer categorías para incluir.",

@@ -118,6 +118,7 @@
     "title": "Formularze i pozycje podatkowe",
     "subtitle": "Formularze, w których składasz zeznania, i ich pozycje. Kategorie wskazują formularz i pozycję.",
     "backToTaxes": "Wróć do podatków",
+    "taxSummaryLink": "Zobacz raport podsumowania podatkowego",
     "loading": "Ładowanie formularzy podatkowych...",
     "loadFailed": "Nie udało się wczytać formularzy podatkowych",
     "formsHeading": "Formularze",

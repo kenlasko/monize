@@ -118,6 +118,7 @@
     "title": "税表和行次",
     "subtitle": "您申报所用的税表及其行次。分类指向某个税表和某一行次。",
     "backToTaxes": "返回税务",
+    "taxSummaryLink": "查看税务汇总报告",
     "loading": "正在加载税表...",
     "loadFailed": "无法加载税表",
     "formsHeading": "税表",
