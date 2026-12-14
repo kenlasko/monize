@@ -115,6 +115,15 @@ describe("reassignPayeeReferences", () => {
     expect(Object.keys(result).sort()).toEqual(
       [...Object.keys(PAYEE_REFERENCE_MOVES), "json"].sort(),
     );
+    expect(m.query).toHaveBeenCalledWith(
+      expect.stringContaining("INSERT INTO category_tax_line_payees"),
+      ["target", userId, "source"],
+    );
+    expect(m.query).toHaveBeenCalledWith(
+      "DELETE FROM category_tax_line_payees WHERE user_id = $1 AND payee_id = $2",
+      [userId, "source"],
+    );
+    expect(result["category_tax_line_payees.payee_id"]).toBe(1);
     expect(result.json).toEqual({ rules: 0, reports: 0 });
     expect(result["transactions.payee_id"]).toBe(2);
     expect(result["shared_people.payee_id"]).toBe(1);
@@ -170,6 +179,27 @@ describe("findPayeeReferences and saved reports", () => {
     expect(
       m.query.mock.calls.some(([sql]) => sql.includes("FROM custom_reports")),
     ).toBe(true);
+  });
+});
+
+describe("findPayeeReferences and category tax lines (#3044)", () => {
+  it("refuses a payee a tax form line counts or leaves out, by kind and count", async () => {
+    const m = {
+      query: jest.fn((sql: string) =>
+        Promise.resolve(
+          sql.startsWith("SELECT id FROM")
+            ? []
+            : [
+                {
+                  count: sql.includes("FROM category_tax_line_payees") ? 3 : 0,
+                },
+              ],
+        ),
+      ),
+    };
+    expect(
+      await findPayeeReferences(m as unknown as EntityManager, "u", "p-1"),
+    ).toEqual([{ kind: "categoryTaxLines", count: 3 }]);
   });
 });
 

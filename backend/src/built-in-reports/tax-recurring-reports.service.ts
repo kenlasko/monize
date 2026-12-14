@@ -155,6 +155,23 @@ function postingTagIdsSql(postingAlias: string): string {
   )::text[]`;
 }
 
+/**
+ * The payee an investment posting is paid to: its settlement row's (the
+ * linked cash row, or an embedded line's split parent), as its tags are
+ * (issue #3044). A reinvestment, which moved no cash, has none. The alias is
+ * the query's own, never user input.
+ */
+function postingPayeeIdSql(postingAlias: string): string {
+  // A lookup of the posting's own row by id for its settlement link, so it
+  // includes VOID: the postings themselves already leave a VOID row out.
+  return `(SELECT st.payee_id::text
+             FROM investment_transactions pit
+             LEFT JOIN transaction_splits ps ON ps.id = pit.transaction_split_id
+             JOIN transactions st
+               ON st.id = COALESCE(pit.transaction_id, ps.transaction_id)
+            WHERE pit.id = ${postingAlias}.investment_transaction_id)`;
+}
+
 @Injectable()
 export class TaxRecurringReportsService {
   constructor(
@@ -219,7 +236,8 @@ export class TaxRecurringReportsService {
         (att.transaction_id IS NOT NULL) as has_attachment,
         false as transfer_leg,
         false as transfer_uncounted,
-        ${rowTagIdsSql("t", "ts")} as tag_ids
+        ${rowTagIdsSql("t", "ts")} as tag_ids,
+        t.payee_id::text as payee_id
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -247,7 +265,8 @@ export class TaxRecurringReportsService {
         false as has_attachment,
         false as transfer_leg,
         false as transfer_uncounted,
-        ${postingTagIdsSql("p")} as tag_ids
+        ${postingTagIdsSql("p")} as tag_ids,
+        ${postingPayeeIdSql("p")} as payee_id
       FROM ${investmentCategoryPostingsSql()} p
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
       UNION ALL
@@ -272,7 +291,8 @@ export class TaxRecurringReportsService {
         true as transfer_leg,
         (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
           AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted,
-        ${rowTagIdsSql("t")} as tag_ids
+        ${rowTagIdsSql("t")} as tag_ids,
+        t.payee_id::text as payee_id
       FROM transactions t
       JOIN categories tc ON tc.id = t.category_id AND tc.tax_include = true
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -307,7 +327,8 @@ export class TaxRecurringReportsService {
         true as transfer_leg,
         (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
           AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted,
-        ${rowTagIdsSql("t", "ts")} as tag_ids
+        ${rowTagIdsSql("t", "ts")} as tag_ids,
+        t.payee_id::text as payee_id
       FROM transactions t
       JOIN transaction_splits ts ON ts.transaction_id = t.id
       JOIN categories tc ON tc.id = ts.category_id AND tc.tax_include = true

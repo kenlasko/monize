@@ -169,6 +169,8 @@ export async function resolveTaxLines(
         // A line manage_categories adds requires no tag; required tags are
         // manage_category_tax_lines' (issue #3021).
         requiredTagIds: [],
+        payeeMode: "any",
+        payeeIds: [],
       },
       view: {
         form: form.name,

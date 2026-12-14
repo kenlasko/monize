@@ -64,7 +64,14 @@ const link = (
   taxFormLineId: string | null = null,
   taxFormCopy: string | null = null,
   requiredTagIds: string[] = [],
-) => ({ taxFormId, taxFormLineId, taxFormCopy, requiredTagIds });
+) => ({
+  taxFormId,
+  taxFormLineId,
+  taxFormCopy,
+  requiredTagIds,
+  payeeMode: "any" as const,
+  payeeIds: [] as string[],
+});
 
 describe("categoryAttributeSnapshot", () => {
   it("carries every group, mark, abbreviation and tax field", () => {

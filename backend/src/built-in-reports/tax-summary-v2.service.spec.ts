@@ -76,7 +76,14 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
     taxFormLineId: string | null = null,
     taxFormCopy: string | null = null,
     requiredTagIds: string[] = [],
-  ) => ({ taxFormId, taxFormLineId, taxFormCopy, requiredTagIds });
+  ) => ({
+    taxFormId,
+    taxFormLineId,
+    taxFormCopy,
+    requiredTagIds,
+    payeeMode: "any" as const,
+    payeeIds: [] as string[],
+  });
 
   const form = (id: string, name: string): TaxForm =>
     ({ id, userId, name }) as TaxForm;
@@ -121,6 +128,10 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
             taxFormLineId: link.taxFormLineId,
             taxFormCopy: link.taxFormCopy,
             requiredTags: link.requiredTagIds.map((tagId) => ({ tagId })),
+            payees: link.payeeIds.map((payeeId) => ({
+              payeeId,
+              excluded: link.payeeMode === "except",
+            })),
           })),
         );
       }),
@@ -635,6 +646,118 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       const result = await service.getTaxSummary(userId, 2025);
       expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({ total: 350 });
       expect(result.untaggedRowCount).toBe(0);
+    });
+  });
+
+  describe("a tax form line that counts or leaves out payees (#3044)", () => {
+    const payeeLine = (
+      taxFormLineId: string,
+      payeeMode: "only" | "except",
+      payeeIds: string[],
+      requiredTagIds: string[] = [],
+    ) => ({
+      ...taxLine("t1", taxFormLineId, null, requiredTagIds),
+      payeeMode,
+      payeeIds,
+    });
+
+    beforeEach(() => {
+      categoriesRepository.find.mockResolvedValue([
+        // Donations count on line 349 only when paid to the charity, and on
+        // line 999 for every payee but the cousin.
+        category(
+          "donations",
+          "Donations",
+          "expense",
+          included("DEDUCTIBLE", {
+            taxLines: [
+              payeeLine("l-349", "only", ["p-charity"]),
+              payeeLine("l-999", "except", ["p-cousin"]),
+            ],
+          }),
+        ),
+      ]);
+      formsRepository.find.mockResolvedValue([form("t1", "T1 General")]);
+      linesRepository.find.mockResolvedValue([
+        line("l-349", "t1", "34900", "Donations and gifts"),
+        line("l-999", "t1", "99900", "Other gifts"),
+      ]);
+      rowsRead = [
+        row("donations", "-100.00", "tx-charity", { payee_id: "p-charity" }),
+        row("donations", "-40.00", "tx-cousin", { payee_id: "p-cousin" }),
+        row("donations", "-25.00", "tx-other", { payee_id: "p-other" }),
+        row("donations", "-10.00", "tx-none", { payee_id: null }),
+      ];
+      // The rows, and the names of the payees the links name.
+      manager.query.mockImplementation(async (sql: string) =>
+        sql.includes("FROM payees")
+          ? [
+              { id: "p-charity", name: "Red Cross" },
+              { id: "p-cousin", name: "Cousin" },
+            ]
+          : rowsRead,
+      );
+    });
+    let rowsRead: ReturnType<typeof row>[] = [];
+
+    const linesOf = (result: TaxSummaryResponse) =>
+      sectionOf(result, "DEDUCTIBLE")!.forms[0].lines.map((l) => [
+        l.lineName,
+        l.total,
+        l.transactionCount,
+      ]);
+
+    it("counts a row on an only-these line only when it is paid to one of them, and on an all-but line unless it is", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      expect(linesOf(result)).toEqual([
+        // Only the charity; a row with no payee is not one of them.
+        ["Donations and gifts", 100, 1],
+        // Every payee but the cousin; a row with no payee is kept.
+        ["Other gifts", 135, 3],
+      ]);
+      expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({ total: 135 });
+      expect(result.untaggedRowCount).toBe(1);
+    });
+
+    it("names the payee rule of each category's link to a line", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      const rules = sectionOf(result, "DEDUCTIBLE")!.forms[0].lines.map((l) =>
+        l.categories.map((c) => [c.payeeMode, c.payeeIds, c.payeeNames]),
+      );
+      expect(rules).toEqual([
+        [["only", ["p-charity"], ["Red Cross"]]],
+        [["except", ["p-cousin"], ["Cousin"]]],
+      ]);
+    });
+
+    it("counts a row only when its tags and its payee both admit it", async () => {
+      categoriesRepository.find.mockResolvedValue([
+        category(
+          "donations",
+          "Donations",
+          "expense",
+          included("DEDUCTIBLE", {
+            taxLines: [payeeLine("l-349", "only", ["p-charity"], ["tag-rcpt"])],
+          }),
+        ),
+      ]);
+      rowsRead = [
+        row("donations", "-100.00", "tx-both", {
+          payee_id: "p-charity",
+          tag_ids: ["tag-rcpt"],
+        }),
+        row("donations", "-60.00", "tx-payee-only", {
+          payee_id: "p-charity",
+          tag_ids: [],
+        }),
+        row("donations", "-30.00", "tx-tag-only", {
+          payee_id: "p-other",
+          tag_ids: ["tag-rcpt"],
+        }),
+      ];
+      const result = await service.getTaxSummary(userId, 2025);
+      expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({ total: 100 });
+      expect(result.untaggedRowCount).toBe(2);
     });
   });
 

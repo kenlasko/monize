@@ -78,6 +78,22 @@ const CATEGORY_TAX_REFS: Record<string, RefRule[]> = {
       scope: ["user_id"],
     },
   ],
+  // A link's payee cannot outlive the link or the payee (NOT NULL, CASCADE),
+  // issue #3044.
+  category_tax_line_payees: [
+    {
+      column: "category_tax_line_id",
+      refTable: "category_tax_lines",
+      onMissing: "dropRow",
+      scope: ["user_id"],
+    },
+    {
+      column: "payee_id",
+      refTable: "payees",
+      onMissing: "dropRow",
+      scope: ["user_id"],
+    },
+  ],
 };
 
 /** `core` with the category group and tax form rules appended per table. */

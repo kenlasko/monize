@@ -34,6 +34,9 @@ function category(
     missingCurrencies: [],
     requiredTagIds: [],
     requiredTagNames: [],
+    payeeMode: "any",
+    payeeIds: [],
+    payeeNames: [],
     ...extra,
   };
 }
@@ -217,6 +220,38 @@ describe("toLlmTaxSummary", () => {
     expect(JSON.stringify(result)).not.toContain('"t1"');
     expect(result.untaggedRowCount).toBe(2);
     expect(toLlmTaxSummary(response())).not.toHaveProperty("untaggedRowCount");
+  });
+
+  it("names the payees a line counts a category for, by name only (#3044)", () => {
+    const result = toLlmTaxSummary(
+      response({
+        sections: [
+          section("DEDUCTIBLE", [
+            category("Donations", 300, 300, {
+              payeeMode: "only",
+              payeeIds: ["p1"],
+              payeeNames: ["Red Cross"],
+            }),
+            category("Gifts", 50, 50, {
+              payeeMode: "except",
+              payeeIds: ["p2"],
+              payeeNames: ["Cousin"],
+            }),
+            category("Dues", 20, 20),
+          ]),
+        ],
+      }),
+    );
+    const [donations, gifts, dues] =
+      result.sections[0].forms[0].lines[0].categories;
+    expect(donations).toMatchObject({
+      payeeMode: "only",
+      payees: ["Red Cross"],
+    });
+    expect(gifts).toMatchObject({ payeeMode: "except", payees: ["Cousin"] });
+    expect(dues).not.toHaveProperty("payeeMode");
+    expect(dues).not.toHaveProperty("payees");
+    expect(JSON.stringify(result)).not.toContain('"p1"');
   });
 
   it("keeps a withheld total null, its known subtotal beside it, and names the currency", () => {

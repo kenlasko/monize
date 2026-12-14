@@ -401,6 +401,8 @@ export class DemoSeedService {
                     : null,
                   taxFormCopy: null,
                   requiredTagIds: [],
+                  payeeMode: "any",
+                  payeeIds: [],
                 },
               ],
             },

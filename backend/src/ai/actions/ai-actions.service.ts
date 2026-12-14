@@ -565,6 +565,8 @@ export class AiActionsService {
         taxFormLineId: line.taxFormLineId,
         taxFormCopy: line.taxFormCopy,
         requiredTagIds: line.requiredTagIds,
+        payeeMode: line.payeeMode,
+        payeeIds: line.payeeIds,
       })),
     });
     const saved = await this.categoriesService.update(

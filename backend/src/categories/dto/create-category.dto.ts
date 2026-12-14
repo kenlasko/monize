@@ -25,7 +25,10 @@ import {
 } from "../category-tax.types";
 import {
   MAX_CATEGORY_TAX_LINES,
+  MAX_CATEGORY_TAX_LINE_PAYEES,
   MAX_CATEGORY_TAX_LINE_TAGS,
+  TAX_LINE_PAYEE_MODES,
+  type TaxLinePayeeMode,
 } from "../category-tax-line.types";
 import {
   SanitizeHtml,
@@ -90,6 +93,27 @@ export class CategoryTaxLineDto {
   @ArrayMaxSize(MAX_CATEGORY_TAX_LINE_TAGS)
   @IsUUID(undefined, { each: true })
   requiredTagIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "Which payees the line counts the category for (issue #3044): every payee (`any`), only those in payeeIds (`only`), or every payee but those (`except`; a transaction with no payee is counted). Absent keeps what the stored link has; `only` or `except` with no payee is `any`.",
+    enum: TAX_LINE_PAYEE_MODES,
+  })
+  @IsOptional()
+  @IsIn(TAX_LINE_PAYEE_MODES)
+  payeeMode?: TaxLinePayeeMode;
+
+  @ApiPropertyOptional({
+    description: "The payees payeeMode counts or leaves out.",
+    type: [String],
+    format: "uuid",
+    maxItems: MAX_CATEGORY_TAX_LINE_PAYEES,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_CATEGORY_TAX_LINE_PAYEES)
+  @IsUUID(undefined, { each: true })
+  payeeIds?: string[];
 }
 
 export class CreateCategoryDto {

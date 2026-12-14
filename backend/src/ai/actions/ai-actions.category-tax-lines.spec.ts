@@ -71,6 +71,8 @@ describe("AiActionsService category tax line actions", () => {
     taxFormLineId: LINE,
     taxFormCopy: null,
     requiredTagIds,
+    payeeMode: "any" as const,
+    payeeIds: [],
   });
 
   const card = () =>

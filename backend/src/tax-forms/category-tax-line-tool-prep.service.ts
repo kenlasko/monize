@@ -180,6 +180,8 @@ export class CategoryTaxLineToolPrepService {
         taxFormLineId: line?.id ?? null,
         taxFormCopy: copy,
         requiredTagIds: [],
+        payeeMode: "any",
+        payeeIds: [],
       });
       const index = current.findIndex((link) => taxLineKey(link) === key);
       const label = line ? taxLineLabel(line.lineNumber, line.name) : null;
@@ -222,6 +224,8 @@ export class CategoryTaxLineToolPrepService {
           taxFormLineId: line?.id ?? null,
           taxFormCopy: copy,
           requiredTagIds: tagIds ?? [],
+          payeeMode: "any",
+          payeeIds: [],
         };
         return {
           ...base,

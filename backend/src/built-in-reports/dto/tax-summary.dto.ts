@@ -66,6 +66,15 @@ export class TaxSummaryCategory {
   requiredTagIds: string[];
   /** The names of those tags, A-Z; a tag deleted since is left out. */
   requiredTagNames: string[];
+  /**
+   * Which payees the category's link to this line counts (issue #3044):
+   * `any`, `only` the ones in `payeeIds`, or every payee `except` them.
+   */
+  payeeMode: "any" | "only" | "except";
+  /** The payees `payeeMode` names; empty for `any`. */
+  payeeIds: string[];
+  /** The names of those payees, A-Z. */
+  payeeNames: string[];
 }
 
 export class TaxSummaryLine {
@@ -153,7 +162,8 @@ export class TaxSummaryResponse {
    * Rows of tax-included categories (a whole transaction or one split line
    * each) that no tax form line of their category counted, because every
    * line the category is on requires a tag the row (its transaction, or its
-   * split line) does not carry (issue #3021). They are in no figure.
+   * split line) does not carry (issue #3021), or leaves out the row's payee
+   * (issue #3044). They are in no figure. The name is kept from issue #3021.
    */
   untaggedRowCount: number;
 

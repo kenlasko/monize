@@ -13,6 +13,7 @@ import { TaxForm } from "../../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../../tax-forms/entities/tax-form-line.entity";
 import { Category } from "./category.entity";
 import { CategoryTaxLineTag } from "./category-tax-line-tag.entity";
+import { CategoryTaxLinePayee } from "./category-tax-line-payee.entity";
 
 /**
  * One tax form line a category is reported on
@@ -104,4 +105,11 @@ export class CategoryTaxLine {
   /** The tags the link requires (issue #3021); none counts every row. */
   @OneToMany(() => CategoryTaxLineTag, (tag) => tag.link)
   requiredTags?: CategoryTaxLineTag[];
+
+  /**
+   * The payees the link counts, or leaves out (issue #3044); none counts
+   * every payee.
+   */
+  @OneToMany(() => CategoryTaxLinePayee, (payee) => payee.link)
+  payees?: CategoryTaxLinePayee[];
 }

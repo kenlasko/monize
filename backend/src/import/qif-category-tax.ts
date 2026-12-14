@@ -303,6 +303,8 @@ export async function writeQifCategoryTax(
                 : null,
               taxFormCopy: null,
               requiredTagIds: [],
+              payeeMode: "any",
+              payeeIds: [],
             },
           ],
         },
