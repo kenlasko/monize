@@ -394,7 +394,8 @@
       },
       "notes": {
         "transfer": "Bei Überweisungsbuchungen wird auch die verknüpfte Gegenbuchung aktualisiert.",
-        "split": "Splitbuchungen: die neue Kategorie wird auf ihre Buchungsteile angewendet (bei aktivem Kategoriefilter nur auf die Teile, die dem Filter entsprechen). Überweisungs- und Investitionsteile bleiben unverändert."
+        "split": "Splitbuchungen: die neue Kategorie wird auf ihre Buchungsteile angewendet (bei aktivem Kategoriefilter nur auf die Teile, die dem Filter entsprechen). Überweisungs- und Investitionsteile bleiben unverändert.",
+        "splitTags": "Splitbuchungen: Solange ein Filter nur einige ihrer Buchungsteile anzeigt (ein Kategorie-, Tag- oder Berichtsfilter oder eine Suche), erhalten diese Buchungsteile die Tags und die Splitbuchung behält ihre eigenen. Ohne einen solchen Filter erhält die ganze Splitbuchung die Tags."
       }
     },
     "toasts": {

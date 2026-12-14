@@ -394,7 +394,8 @@
       },
       "notes": {
         "transfer": "Las transacciones de transferencia también actualizarán su contraparte vinculada.",
-        "split": "Transacciones con desglose: la nueva categoría se aplica a sus desgloses (solo a los desgloses que coinciden con tu filtro de categoría cuando hay uno activo). Los desgloses de transferencia e inversión no se modifican."
+        "split": "Transacciones con desglose: la nueva categoría se aplica a sus desgloses (solo a los desgloses que coinciden con tu filtro de categoría cuando hay uno activo). Los desgloses de transferencia e inversión no se modifican.",
+        "splitTags": "Transacciones con desglose: mientras un filtro muestre solo algunos de sus desgloses (un filtro de categoría, de etiqueta o de informe, o una búsqueda), las etiquetas se aplican a esos desgloses y la transacción conserva las suyas. Sin ese filtro, se etiqueta toda la transacción."
       }
     },
     "toasts": {

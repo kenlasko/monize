@@ -394,7 +394,8 @@
       },
       "notes": {
         "transfer": "Anche la controparte collegata dei trasferimenti verrà aggiornata.",
-        "split": "Transazioni suddivise: la nuova categoria viene applicata alle loro suddivisioni (solo a quelle corrispondenti al filtro categoria quando è attivo). Le suddivisioni di trasferimento e investimento restano invariate."
+        "split": "Transazioni suddivise: la nuova categoria viene applicata alle loro suddivisioni (solo a quelle corrispondenti al filtro categoria quando è attivo). Le suddivisioni di trasferimento e investimento restano invariate.",
+        "splitTags": "Transazioni suddivise: finché un filtro mostra solo alcune delle loro suddivisioni (un filtro per categoria, etichetta o report, o una ricerca), le etichette vanno su quelle suddivisioni e la transazione mantiene le proprie. Senza un filtro simile, viene etichettata l’intera transazione."
       }
     },
     "toasts": {

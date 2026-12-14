@@ -394,7 +394,8 @@
       },
       "notes": {
         "transfer": "Giao tác chuyển khoản cũng sẽ có giao tác liên kết được cập nhật.",
-        "split": "Giao tác chia: danh mục mới được áp dụng cho các phần chia của chúng (chỉ những phần khớp với bộ lọc danh mục khi bộ lọc đang hoạt động). Các phần chuyển khoản và đầu tư không thay đổi."
+        "split": "Giao tác chia: danh mục mới được áp dụng cho các phần chia của chúng (chỉ những phần khớp với bộ lọc danh mục khi bộ lọc đang hoạt động). Các phần chuyển khoản và đầu tư không thay đổi.",
+        "splitTags": "Giao tác chia: khi bộ lọc chỉ hiển thị một số phần chia của chúng (bộ lọc danh mục, thẻ hoặc báo cáo, hay một tìm kiếm), thẻ được gắn vào các phần chia đó và giao tác giữ thẻ của riêng nó. Không có bộ lọc như vậy, toàn bộ giao tác được gắn thẻ."
       }
     },
     "toasts": {
