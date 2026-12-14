@@ -13,10 +13,12 @@ const api = vi.hoisted(() => ({
 }));
 const categories = vi.hoisted(() => ({ getAll: vi.fn(), getById: vi.fn(), update: vi.fn() }));
 const tags = vi.hoisted(() => ({ getAll: vi.fn() }));
+const payees = vi.hoisted(() => ({ getAll: vi.fn() }));
 
 vi.mock('@/lib/tax-forms', () => ({ taxFormsApi: api }));
 vi.mock('@/lib/categories', () => ({ categoriesApi: categories }));
 vi.mock('@/lib/tags', () => ({ tagsApi: tags }));
+vi.mock('@/lib/payees', () => ({ payeesApi: payees }));
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
 }));
@@ -57,6 +59,10 @@ describe('TaxFormsManager', () => {
     tags.getAll.mockResolvedValue([
       { id: 't-family', name: 'Family' },
       { id: 't-kids', name: 'Kids' },
+    ]);
+    payees.getAll.mockResolvedValue([
+      { id: 'p-clinic', name: 'Clinic' },
+      { id: 'p-gym', name: 'Gym' },
     ]);
     api.getAll.mockResolvedValue([
       form('f1', 'T1', 0, [line('l1', 'Medical expenses', 3, '33099'), line('l2', 'Rent', 0)]),
@@ -407,6 +413,38 @@ describe('TaxFormsManager', () => {
       fireEvent.click(screen.getByRole('checkbox', { name: 'Tag 20' }));
       await waitFor(() => expect(screen.getByText('20 selected')).toBeInTheDocument());
       expect(categories.getById).not.toHaveBeenCalled();
+      expect(categories.update).not.toHaveBeenCalled();
+    });
+
+    it('saves the payees a link counts, leaving its tags and the other links as stored (#3044)', async () => {
+      categories.getById.mockResolvedValue(medical);
+      categories.update.mockResolvedValue({
+        ...medical,
+        taxLines: [{ ...link('l1', ['t-family']), payeeMode: 'only', payeeIds: ['p-clinic'] }, link(null)],
+      });
+      await openLine();
+      fireEvent.click(screen.getByRole('button', { name: 'Payees Medical counts on this line' }));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Clinic' }));
+      await waitFor(() =>
+        expect(categories.update).toHaveBeenCalledWith('c-med', {
+          expectedTaxLines: medicalLinks,
+          taxLines: [
+            { ...link('l1', ['t-family']), payeeMode: 'only', payeeIds: ['p-clinic'] },
+            { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null },
+          ],
+        }),
+      );
+    });
+
+    it('refuses a payee change over a payee rule changed elsewhere, writing nothing', async () => {
+      categories.getById.mockResolvedValue({
+        ...medical,
+        taxLines: [{ ...link('l1', ['t-family']), payeeMode: 'except', payeeIds: ['p-gym'] }, link(null)],
+      });
+      await openLine();
+      fireEvent.click(screen.getByRole('button', { name: 'Payees Medical counts on this line' }));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Clinic' }));
+      await waitFor(() => expect(categories.getById).toHaveBeenCalled());
       expect(categories.update).not.toHaveBeenCalled();
     });
 

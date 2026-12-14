@@ -53,6 +53,7 @@ export function taxSummaryCsv(response: TaxSummaryResponse, t: Translate): TaxSu
     t('taxSummary.csvColLineName'),
     t('taxSummary.csvColCategory'),
     t('taxSummary.csvColRequiredTags'),
+    t('taxSummary.csvColPayees'),
     t('taxSummary.csvColTreatment'),
     t('taxSummary.csvColPercentage'),
     t('taxSummary.csvColAmount'),
@@ -70,6 +71,12 @@ export function taxSummaryCsv(response: TaxSummaryResponse, t: Translate): TaxSu
     // The tags the line requires of the category (issue #3021): its figures
     // on this line count only rows carrying one of them.
     (category.requiredTagNames ?? []).join(', '),
+    // The payees the line counts the category for (issue #3044).
+    category.payeeMode && category.payeeMode !== 'any'
+      ? t(`taxSummary.payeesBadge.${category.payeeMode}`, {
+          payees: (category.payeeNames ?? []).join(', '),
+        })
+      : '',
     t(`taxSummary.treatments.${section.treatment}`),
     category.percentage,
     category.total,

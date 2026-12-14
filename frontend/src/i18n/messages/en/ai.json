@@ -407,6 +407,13 @@
     "categoryTaxLineCopyLabel": "Copy",
     "categoryTaxLineCurrentTags": "Tags required now",
     "categoryTaxLineTags": "Only when tagged",
+    "categoryTaxLinePayees": "Payees counted",
+    "categoryTaxLineCurrentPayees": "Payees counted now",
+    "categoryTaxLineAnyPayee": "Any payee",
+    "categoryTaxLinePayeeRule": {
+      "only": "Only {payees}",
+      "except": "All payees except {payees}"
+    },
     "updateSecurityTitle": "Edit this security?",
     "deleteSecurityTitle": "Delete this security?",
     "updatedSecurity": "Security updated",

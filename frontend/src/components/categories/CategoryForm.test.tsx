@@ -4,6 +4,7 @@ import { CategoryForm } from './CategoryForm';
 import { categoryGroupsApi } from '@/lib/category-groups';
 import { taxFormsApi } from '@/lib/tax-forms';
 import { tagsApi } from '@/lib/tags';
+import { payeesApi } from '@/lib/payees';
 import toast from 'react-hot-toast';
 
 vi.mock('@/lib/category-groups', () => ({
@@ -15,6 +16,12 @@ vi.mock('@/lib/tax-forms', () => ({
 }));
 vi.mock('@/lib/tags', () => ({
   tagsApi: {
+    // Pending by default so a mount does not update state after a sync test ends.
+    getAll: vi.fn(() => new Promise(() => {})),
+  },
+}));
+vi.mock('@/lib/payees', () => ({
+  payeesApi: {
     // Pending by default so a mount does not update state after a sync test ends.
     getAll: vi.fn(() => new Promise(() => {})),
   },
@@ -437,7 +444,7 @@ describe('CategoryForm automatic sign', () => {
       taxFormLineId: string | null = null,
       taxFormCopy: string | null = null,
       requiredTagIds: string[] = [],
-    ) => ({ taxFormId, taxFormLineId, taxFormCopy, requiredTagIds });
+    ) => ({ taxFormId, taxFormLineId, taxFormCopy, requiredTagIds, payeeMode: 'any' as const, payeeIds: [] as string[] });
     const addTaxLine = async () => {
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add a tax form line' })); });
     };
@@ -447,6 +454,10 @@ describe('CategoryForm automatic sign', () => {
       vi.mocked(tagsApi.getAll).mockResolvedValue([
         { id: 't-family', name: 'Family' },
         { id: 't-kids', name: 'Kids' },
+      ] as any);
+      vi.mocked(payeesApi.getAll).mockResolvedValue([
+        { id: 'p-clinic', name: 'Clinic' },
+        { id: 'p-gym', name: 'Gym' },
       ] as any);
       vi.mocked(categoryGroupsApi.getAll).mockResolvedValue([] as any);
     });
@@ -556,6 +567,27 @@ describe('CategoryForm automatic sign', () => {
       expect(lastSubmit(onSubmit).taxLines).toEqual([
         taxLine('f1', 'l1', null, ['t-family']),
         taxLine('f2', null, null, ['t-kids']),
+      ]);
+    });
+
+    it('round-trips the payees a line counts and saves one ticked on its row (#3044)', async () => {
+      const excluding = { ...taxLine('f1', 'l1'), payeeMode: 'except' as const, payeeIds: ['p-gym'] };
+      const onSubmit = await renderEdit(
+        base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxLines: [excluding, taxLine('f2')] }),
+      );
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit).taxLines).toEqual([excluding, taxLine('f2')]);
+      // The first row's picker reads as the register's: all payees except one.
+      expect(screen.getByText('All payees except 1')).toBeInTheDocument();
+
+      // The second row's picker: no payee named, so it reads "Any payee".
+      const pickers = screen.getAllByText('Any payee');
+      await act(async () => { fireEvent.click(pickers[pickers.length - 1]); });
+      await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: 'Clinic' })); });
+      await act(async () => { fireEvent.click(submitButton()); });
+      expect(lastSubmit(onSubmit).taxLines).toEqual([
+        excluding,
+        { ...taxLine('f2'), payeeMode: 'only', payeeIds: ['p-clinic'] },
       ]);
     });
 

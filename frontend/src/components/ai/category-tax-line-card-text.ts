@@ -14,13 +14,17 @@ type CategoryTaxLineFields = Pick<
   | 'previousTaxFormCopy'
   | 'requiredTagNames'
   | 'previousRequiredTagNames'
+  | 'payeeMode'
+  | 'payeeNames'
+  | 'previousPayeeMode'
+  | 'previousPayeeNames'
 >;
 
 /**
  * The labelled rows of a `manage_category_tax_lines` card: the category, what
  * happens to its link (added, edited or removed), the line, and the tags it
- * requires. An edit shows a copy or tags only when it changes them, beside
- * what they are now.
+ * requires and the payees it counts (issue #3044). An edit shows a copy,
+ * tags or payees only when it changes them, beside what they are now.
  */
 export function categoryTaxLineCardRows(
   p: CategoryTaxLineFields,
@@ -47,5 +51,16 @@ export function categoryTaxLineCardRows(
     });
   if (op !== 'remove')
     rows.push({ label: t('confirmAction.categoryTaxLineTags'), value: tags(p.requiredTagNames) });
+  const payees = (mode: PendingActionPreviewRow['payeeMode'], names: string[] | undefined) =>
+    mode === 'only' || mode === 'except'
+      ? t(`confirmAction.categoryTaxLinePayeeRule.${mode}`, { payees: (names ?? []).join(', ') })
+      : t('confirmAction.categoryTaxLineAnyPayee');
+  if (p.previousPayeeMode !== undefined)
+    rows.push({
+      label: t('confirmAction.categoryTaxLineCurrentPayees'),
+      value: payees(p.previousPayeeMode, p.previousPayeeNames),
+    });
+  if (op !== 'remove' && (p.payeeMode !== undefined || p.previousPayeeMode !== undefined))
+    rows.push({ label: t('confirmAction.categoryTaxLinePayees'), value: payees(p.payeeMode, p.payeeNames) });
   return rows;
 }

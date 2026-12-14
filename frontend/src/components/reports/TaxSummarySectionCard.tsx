@@ -12,6 +12,7 @@ import { TaxSummaryFigure } from '@/components/reports/TaxSummaryFigure';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import {
   categoryDrill,
+  drillFilters,
   lineDrill,
   missingCurrenciesUnder,
   taxSummaryRegisterHref,
@@ -122,7 +123,7 @@ function CoveragePill({
       variant="amber"
       href={taxSummaryRegisterHref(drill.categoryIds, taxYear, {
         missingReceipts: true,
-        tagIds: drill.tagIds,
+        ...drillFilters(drill),
       })}
       aria-label={t('taxSummary.missingReceiptsLink', {
         withAttachment: withAttachmentCount,
@@ -291,7 +292,7 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                       const name = lineLabel(line, t);
                       const drill = lineDrill(line);
                       const lineHref = drill
-                        ? taxSummaryRegisterHref(drill.categoryIds, taxYear, { tagIds: drill.tagIds })
+                        ? taxSummaryRegisterHref(drill.categoryIds, taxYear, drillFilters(drill))
                         : null;
                       return [
                         <DrillRow key={lineKey} href={lineHref}>
@@ -310,9 +311,11 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                           ? line.categories.map((category) => (
                               <DrillRow
                                 key={`${lineKey}:${category.categoryId}`}
-                                href={taxSummaryRegisterHref([category.categoryId], taxYear, {
-                                  tagIds: category.requiredTagIds,
-                                })}
+                                href={taxSummaryRegisterHref(
+                                  [category.categoryId],
+                                  taxYear,
+                                  drillFilters(categoryDrill(category)),
+                                )}
                               >
                                 <Td className="pl-16">
                                   <span className="flex flex-wrap items-center gap-2">
@@ -324,6 +327,13 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                                       <Badge variant="gray">
                                         {t('taxSummary.requiredTagsBadge', {
                                           tags: category.requiredTagNames.join(', '),
+                                        })}
+                                      </Badge>
+                                    )}
+                                    {category.payeeMode && category.payeeMode !== 'any' && (
+                                      <Badge variant="gray">
+                                        {t(`taxSummary.payeesBadge.${category.payeeMode}`, {
+                                          payees: (category.payeeNames ?? []).join(', '),
                                         })}
                                       </Badge>
                                     )}

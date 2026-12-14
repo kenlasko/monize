@@ -1,6 +1,6 @@
 import '@/lib/zodConfig';
 import { z } from 'zod';
-import type { BudgetMark, CategoryTaxLine, TaxTreatment } from '@/types/category';
+import type { BudgetMark, CategoryTaxLine, TaxLinePayeeMode, TaxTreatment } from '@/types/category';
 import { CATEGORY_TYPES } from '@/lib/category-type';
 
 /** The most tax form lines one category may carry; the server refuses more. */
@@ -9,6 +9,9 @@ export const MAX_CATEGORY_TAX_LINES = 20;
 /** The most tags one tax form line may require; the server refuses more. */
 export const MAX_CATEGORY_TAX_LINE_TAGS = 20;
 
+/** The most payees one tax form line may name; the server refuses more. */
+export const MAX_CATEGORY_TAX_LINE_PAYEES = 50;
+
 /** A tax form line row as the form holds it: '' is none. */
 export interface TaxLineFormValue {
   taxFormId: string;
@@ -16,6 +19,12 @@ export interface TaxLineFormValue {
   taxFormCopy: string;
   /** Tags the line requires (issue #3021); empty counts every transaction. */
   requiredTagIds: string[];
+  /**
+   * Which payees the line counts (issue #3044). The picker's "all except"
+   * mode is `except`; `except` or `only` with no payee saves as `any`.
+   */
+  payeeMode: TaxLinePayeeMode;
+  payeeIds: string[];
 }
 
 export const emptyTaxLine = (): TaxLineFormValue => ({
@@ -23,7 +32,25 @@ export const emptyTaxLine = (): TaxLineFormValue => ({
   taxFormLineId: '',
   taxFormCopy: '',
   requiredTagIds: [],
+  payeeMode: 'any',
+  payeeIds: [],
 });
+
+/** A payee picker's selection as the line's rule: ticked is only, "all except" is except. */
+export function payeeRuleFromSelection(
+  values: string[],
+  exclude: boolean,
+): Pick<TaxLineFormValue, 'payeeMode' | 'payeeIds'> {
+  if (exclude) return { payeeMode: 'except', payeeIds: values };
+  return values.length > 0 ? { payeeMode: 'only', payeeIds: values } : { payeeMode: 'any', payeeIds: [] };
+}
+
+/** The rule as it is saved: `any` whenever no payee is named. */
+function savedPayeeRule(row: TaxLineFormValue): Pick<TaxLineFormValue, 'payeeMode' | 'payeeIds'> {
+  return row.payeeMode === 'any' || row.payeeIds.length === 0
+    ? { payeeMode: 'any', payeeIds: [] }
+    : { payeeMode: row.payeeMode, payeeIds: row.payeeIds };
+}
 
 /** A row with no form chosen is left out of the save. */
 const chosen = (rows: readonly TaxLineFormValue[]) => rows.filter((row) => row.taxFormId !== '');
@@ -41,6 +68,8 @@ export function taxLinesToFormValues(
     taxFormLineId: line.taxFormLineId ?? '',
     taxFormCopy: line.taxFormCopy ?? '',
     requiredTagIds: line.requiredTagIds ?? [],
+    payeeMode: line.payeeMode ?? 'any',
+    payeeIds: line.payeeIds ?? [],
   }));
 }
 
@@ -72,6 +101,10 @@ export const buildCategorySchema = (t: (key: string) => string) => z.object({
         requiredTagIds: z
           .array(z.string())
           .max(MAX_CATEGORY_TAX_LINE_TAGS, t('validation.taxLineTagsTooMany')),
+        payeeMode: z.enum(['any', 'only', 'except']),
+        payeeIds: z
+          .array(z.string())
+          .max(MAX_CATEGORY_TAX_LINE_PAYEES, t('validation.taxLinePayeesTooMany')),
       }),
     )
     .max(MAX_CATEGORY_TAX_LINES, t('validation.taxLinesTooMany'))
@@ -135,6 +168,7 @@ export function toSubmitData(v: CategoryFormData): CategorySubmitData {
       taxFormLineId: row.taxFormLineId || null,
       taxFormCopy: row.taxFormCopy.trim() || null,
       requiredTagIds: row.requiredTagIds,
+      ...savedPayeeRule(row),
     })),
     ...(applyTaxToDescendants && { applyTaxToDescendants: true as const }),
   };

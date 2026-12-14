@@ -1,30 +1,38 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useTranslations } from 'next-intl';
-import toast from 'react-hot-toast';
-import { Button, buttonClassName } from '@/components/ui/Button';
-import { CARD_CLASS } from '@/components/ui/Card';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { Input } from '@/components/ui/Input';
-import { MultiSelect, type MultiSelectOption } from '@/components/ui/MultiSelect';
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { SuggestTaxCategoriesDialog } from '@/components/taxes/SuggestTaxCategoriesDialog';
-import { TaxLineCategoryTags, type TaxLineCategoryLink } from '@/components/taxes/TaxLineCategoryTags';
-import { buildCategoryLabelMap } from '@/lib/categoryUtils';
-import { tagsApi } from '@/lib/tags';
-import { buildTagOptions } from '@/lib/tag-options';
-import type { Category } from '@/types/category';
-import { getErrorMessage } from '@/lib/errors';
-import { createLogger } from '@/lib/logger';
-import { taxFormsApi } from '@/lib/tax-forms';
-import type { TaxForm, TaxFormLine } from '@/types/tax-form';
-import { TABLE_BODY_CLASS } from '@/components/ui/Table';
-import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
-import { useLineCategories } from './useLineCategories';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import toast from "react-hot-toast";
+import { Button, buttonClassName } from "@/components/ui/Button";
+import { CARD_CLASS } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Input } from "@/components/ui/Input";
+import {
+  MultiSelect,
+  type MultiSelectOption,
+} from "@/components/ui/MultiSelect";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { SuggestTaxCategoriesDialog } from "@/components/taxes/SuggestTaxCategoriesDialog";
+import {
+  TaxLineCategoryTags,
+  type TaxLineCategoryLink,
+} from "@/components/taxes/TaxLineCategoryTags";
+import { buildCategoryLabelMap } from "@/lib/categoryUtils";
+import { tagsApi } from "@/lib/tags";
+import { payeesApi } from "@/lib/payees";
+import { payeeOptionIcon } from "@/components/payees/withPayeeIcons";
+import { buildTagOptions } from "@/lib/tag-options";
+import type { Category } from "@/types/category";
+import { getErrorMessage } from "@/lib/errors";
+import { createLogger } from "@/lib/logger";
+import { taxFormsApi } from "@/lib/tax-forms";
+import type { TaxForm, TaxFormLine } from "@/types/tax-form";
+import { TABLE_BODY_CLASS } from "@/components/ui/Table";
+import { TOUR_ANCHORS, tourAnchor } from "@/lib/tours/anchors";
+import { useLineCategories } from "./useLineCategories";
 
-const logger = createLogger('TaxFormsManager');
+const logger = createLogger("TaxFormsManager");
 
 /**
  * The forms and lines lists: one divided, bordered list from `sm` up, and on a
@@ -32,12 +40,16 @@ const logger = createLogger('TaxFormsManager');
  * buttons stack instead of squeezing into a table-width line.
  */
 const LIST_CLASS = `${TABLE_BODY_CLASS} mt-4 sm:border sm:border-gray-200 sm:dark:border-gray-700 sm:rounded-md max-sm:space-y-3 max-sm:divide-y-0`;
-const LIST_CARD_CLASS = 'p-3 max-sm:rounded-md max-sm:border max-sm:border-gray-200 max-sm:dark:border-gray-700';
+const LIST_CARD_CLASS =
+  "p-3 max-sm:rounded-md max-sm:border max-sm:border-gray-200 max-sm:dark:border-gray-700";
 /** A row's content: the name above its buttons on a phone, one line from `sm` up. */
-const ROW_CLASS = 'flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3';
-const ROW_ACTIONS_CLASS = 'flex flex-wrap items-center gap-2 sm:gap-3';
+const ROW_CLASS =
+  "flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3";
+const ROW_ACTIONS_CLASS = "flex flex-wrap items-center gap-2 sm:gap-3";
 
-type Pending = { kind: 'form'; form: TaxForm } | { kind: 'line'; form: TaxForm; line: TaxFormLine };
+type Pending =
+  | { kind: "form"; form: TaxForm }
+  | { kind: "line"; form: TaxForm; line: TaxFormLine };
 
 interface NameRowProps {
   label: string;
@@ -48,7 +60,11 @@ interface NameRowProps {
   /** Offer the category picker (a line's row); `null` while the categories are not loaded. */
   categoryOptions?: MultiSelectOption[] | null;
   initialCategoryIds?: string[];
-  onSubmit: (name: string, number: string, categoryIds: string[]) => Promise<boolean>;
+  onSubmit: (
+    name: string,
+    number: string,
+    categoryIds: string[],
+  ) => Promise<boolean>;
   onCancel?: () => void;
 }
 
@@ -59,19 +75,21 @@ interface NameRowProps {
 function NameRow({
   label,
   submitLabel,
-  initialName = '',
-  initialNumber = '',
+  initialName = "",
+  initialNumber = "",
   withNumber = false,
   categoryOptions,
   initialCategoryIds,
   onSubmit,
   onCancel,
 }: NameRowProps) {
-  const t = useTranslations('taxes.forms');
-  const tc = useTranslations('common');
+  const t = useTranslations("taxes.forms");
+  const tc = useTranslations("common");
   const [name, setName] = useState(initialName);
-  const [number, setNumber] = useState(initialNumber ?? '');
-  const [categoryIds, setCategoryIds] = useState<string[]>(initialCategoryIds ?? []);
+  const [number, setNumber] = useState(initialNumber ?? "");
+  const [categoryIds, setCategoryIds] = useState<string[]>(
+    initialCategoryIds ?? [],
+  );
   const [busy, setBusy] = useState(false);
   const [invalid, setInvalid] = useState(false);
 
@@ -86,8 +104,8 @@ function NameRow({
     const ok = await onSubmit(name.trim(), number.trim(), categoryIds);
     setBusy(false);
     if (ok && !onCancel) {
-      setName('');
-      setNumber('');
+      setName("");
+      setNumber("");
       setCategoryIds([]);
     }
   };
@@ -97,8 +115,8 @@ function NameRow({
       {withNumber && (
         <div className="w-32">
           <Input
-            aria-label={t('lineNumberLabel')}
-            placeholder={t('lineNumberPlaceholder')}
+            aria-label={t("lineNumberLabel")}
+            placeholder={t("lineNumberPlaceholder")}
             maxLength={50}
             value={number}
             onChange={(e) => setNumber(e.target.value)}
@@ -110,7 +128,7 @@ function NameRow({
           aria-label={label}
           placeholder={label}
           maxLength={255}
-          error={invalid ? t('nameRequired') : undefined}
+          error={invalid ? t("nameRequired") : undefined}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -118,11 +136,11 @@ function NameRow({
       {categoryOptions && (
         <div className="basis-full order-last">
           <MultiSelect
-            ariaLabel={t('lineCategoriesLabel')}
+            ariaLabel={t("lineCategoriesLabel")}
             options={categoryOptions}
             value={categoryIds}
             onChange={setCategoryIds}
-            placeholder={t('lineCategoriesPlaceholder')}
+            placeholder={t("lineCategoriesPlaceholder")}
           />
         </div>
       )}
@@ -131,7 +149,7 @@ function NameRow({
       </Button>
       {onCancel && (
         <Button type="button" variant="outline" onClick={onCancel}>
-          {tc('cancel')}
+          {tc("cancel")}
         </Button>
       )}
     </form>
@@ -145,7 +163,7 @@ function NameRow({
  * reference from those categories.
  */
 export function TaxFormsManager() {
-  const t = useTranslations('taxes.forms');
+  const t = useTranslations("taxes.forms");
   const [forms, setForms] = useState<TaxForm[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -159,8 +177,11 @@ export function TaxFormsManager() {
   // The tags each category requires on a line (issue #3021), over the same
   // categories the line picker reads; a category saved from the panel since
   // the last load is shown as saved.
-  const [savedCategories, setSavedCategories] = useState<ReadonlyMap<string, Category>>(new Map());
+  const [savedCategories, setSavedCategories] = useState<
+    ReadonlyMap<string, Category>
+  >(new Map());
   const [tagOptions, setTagOptions] = useState<MultiSelectOption[]>([]);
+  const [payeeOptions, setPayeeOptions] = useState<MultiSelectOption[]>([]);
   const [openLineKey, setOpenLineKey] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -172,7 +193,7 @@ export function TaxFormsManager() {
         const categoriesError = await loadCategories();
         if (categoriesError) setError(categoriesError);
       } catch (e) {
-        setError(getErrorMessage(e, t('loadFailed')));
+        setError(getErrorMessage(e, t("loadFailed")));
         logger.error(e);
       } finally {
         setIsLoading(false);
@@ -195,7 +216,28 @@ export function TaxFormsManager() {
       })
       .catch((e) => {
         logger.error(e);
-        if (!cancelled) setError(getErrorMessage(e, t('lineCategories.loadFailed')));
+        if (!cancelled)
+          setError(getErrorMessage(e, t("lineCategories.loadFailed")));
+      });
+    // The payees a link may count or leave out (issue #3044), A-Z.
+    payeesApi
+      .getAll()
+      .then((payees) => {
+        if (cancelled) return;
+        setPayeeOptions(
+          [...payees]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((p) => ({
+              value: p.id,
+              label: p.name,
+              icon: payeeOptionIcon(p),
+            })),
+        );
+      })
+      .catch((e) => {
+        logger.error(e);
+        if (!cancelled)
+          setError(getErrorMessage(e, t("lineCategories.loadFailed")));
       });
     return () => {
       cancelled = true;
@@ -203,37 +245,68 @@ export function TaxFormsManager() {
   }, [t]);
 
   const categories = useMemo(
-    () => (lineCategories.categories ?? []).map((c) => savedCategories.get(c.id) ?? c),
+    () =>
+      (lineCategories.categories ?? []).map(
+        (c) => savedCategories.get(c.id) ?? c,
+      ),
     [lineCategories.categories, savedCategories],
   );
-  const categoryNames = useMemo(() => buildCategoryLabelMap(categories), [categories]);
+  const categoryNames = useMemo(
+    () => buildCategoryLabelMap(categories),
+    [categories],
+  );
   /** Every category's links to `lineId` of `formId` (null: the form with no line). */
-  const linksOf = (formId: string, lineId: string | null): TaxLineCategoryLink[] =>
+  const linksOf = (
+    formId: string,
+    lineId: string | null,
+  ): TaxLineCategoryLink[] =>
     categories
       .flatMap((category) =>
         (category.taxLines ?? [])
-          .filter((link) => link.taxFormId === formId && (link.taxFormLineId ?? null) === lineId)
-          .map((link) => ({ category, name: categoryNames.get(category.id) ?? category.name, link })),
+          .filter(
+            (link) =>
+              link.taxFormId === formId &&
+              (link.taxFormLineId ?? null) === lineId,
+          )
+          .map((link) => ({
+            category,
+            name: categoryNames.get(category.id) ?? category.name,
+            link,
+          })),
       )
       .sort((a, b) => a.name.localeCompare(b.name));
   const replaceCategory = (saved: Category) =>
     setSavedCategories((current) => {
-      const base = current.get(saved.id) ?? lineCategories.categories?.find((c) => c.id === saved.id);
+      const base =
+        current.get(saved.id) ??
+        lineCategories.categories?.find((c) => c.id === saved.id);
       if (!base) return current;
-      return new Map(current).set(saved.id, { ...base, taxLines: saved.taxLines });
+      return new Map(current).set(saved.id, {
+        ...base,
+        taxLines: saved.taxLines,
+      });
     });
-  const toggleLine = (key: string) => setOpenLineKey((open) => (open === key ? null : key));
+  const toggleLine = (key: string) =>
+    setOpenLineKey((open) => (open === key ? null : key));
   const lineCategoriesPanel = (formId: string, lineId: string | null) =>
-    openLineKey === `${formId}|${lineId ?? ''}` && (
+    openLineKey === `${formId}|${lineId ?? ""}` && (
       <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
-        <TaxLineCategoryTags links={linksOf(formId, lineId)} tagOptions={tagOptions} onSaved={replaceCategory} />
+        <TaxLineCategoryTags
+          links={linksOf(formId, lineId)}
+          tagOptions={tagOptions}
+          payeeOptions={payeeOptions}
+          onSaved={replaceCategory}
+        />
       </div>
     );
 
   const selected = forms.find((f) => f.id === selectedId) ?? null;
 
   /** One write: its failure (a 409 duplicate included) shows inline; the list reloads after a success. */
-  const write = async (action: () => Promise<string | null | void>, fallback: string): Promise<boolean> => {
+  const write = async (
+    action: () => Promise<string | null | void>,
+    fallback: string,
+  ): Promise<boolean> => {
     setError(null);
     try {
       // A message from the action is a part that did not go through after the main write did.
@@ -252,24 +325,32 @@ export function TaxFormsManager() {
     write(async () => {
       const created = await taxFormsApi.create({ name });
       setSelectedId(created.id);
-      toast.success(t('toasts.formCreated'));
-    }, t('toasts.formCreateFailed'));
+      toast.success(t("toasts.formCreated"));
+    }, t("toasts.formCreateFailed"));
 
   const renameForm = async (form: TaxForm, name: string) => {
     const ok = await write(async () => {
       await taxFormsApi.update(form.id, { name });
-      toast.success(t('toasts.formRenamed'));
-    }, t('toasts.formRenameFailed'));
+      toast.success(t("toasts.formRenamed"));
+    }, t("toasts.formRenameFailed"));
     if (ok) setRenamingFormId(null);
     return ok;
   };
 
-  const createLine = (form: TaxForm, name: string, number: string, categoryIds: string[]) =>
+  const createLine = (
+    form: TaxForm,
+    name: string,
+    number: string,
+    categoryIds: string[],
+  ) =>
     write(async () => {
-      const created = await taxFormsApi.createLine(form.id, { name, lineNumber: number || null });
-      toast.success(t('toasts.lineCreated'));
+      const created = await taxFormsApi.createLine(form.id, {
+        name,
+        lineNumber: number || null,
+      });
+      toast.success(t("toasts.lineCreated"));
       return lineCategories.assign(form.id, created.id, categoryIds);
-    }, t('toasts.lineCreateFailed'));
+    }, t("toasts.lineCreateFailed"));
 
   const updateLine = async (
     form: TaxForm,
@@ -284,10 +365,14 @@ export function TaxFormsManager() {
       if (name !== line.name || lineNumber !== line.lineNumber) {
         await taxFormsApi.updateLine(form.id, line.id, { name, lineNumber });
       }
-      const partial = await lineCategories.assign(form.id, line.id, categoryIds);
-      toast.success(t('toasts.lineUpdated'));
+      const partial = await lineCategories.assign(
+        form.id,
+        line.id,
+        categoryIds,
+      );
+      toast.success(t("toasts.lineUpdated"));
       return partial;
-    }, t('toasts.lineUpdateFailed'));
+    }, t("toasts.lineUpdateFailed"));
     if (ok) setEditingLineId(null);
     return ok;
   };
@@ -301,18 +386,24 @@ export function TaxFormsManager() {
     const target = pending;
     if (!target) return;
     setPending(null);
-    if (target.kind === 'form') {
-      const inUse = target.form.categoryCount > 0 || target.form.lines.some((l) => l.categoryCount > 0);
+    if (target.kind === "form") {
+      const inUse =
+        target.form.categoryCount > 0 ||
+        target.form.lines.some((l) => l.categoryCount > 0);
       await write(async () => {
         await taxFormsApi.delete(target.form.id, inUse);
         if (selectedId === target.form.id) setSelectedId(null);
-        toast.success(t('toasts.formDeleted'));
-      }, t('toasts.formDeleteFailed'));
+        toast.success(t("toasts.formDeleted"));
+      }, t("toasts.formDeleteFailed"));
     } else {
       await write(async () => {
-        await taxFormsApi.deleteLine(target.form.id, target.line.id, target.line.categoryCount > 0);
-        toast.success(t('toasts.lineDeleted'));
-      }, t('toasts.lineDeleteFailed'));
+        await taxFormsApi.deleteLine(
+          target.form.id,
+          target.line.id,
+          target.line.categoryCount > 0,
+        );
+        toast.success(t("toasts.lineDeleted"));
+      }, t("toasts.lineDeleteFailed"));
     }
   };
 
@@ -320,15 +411,17 @@ export function TaxFormsManager() {
 
   // The categories that lose a reference with a form: those naming it and those naming any of its lines.
   const pendingUsage =
-    pending?.kind === 'form'
-      ? pending.form.categoryCount + pending.form.lines.reduce((sum, l) => sum + l.categoryCount, 0)
-      : pending?.kind === 'line'
+    pending?.kind === "form"
+      ? pending.form.categoryCount +
+        pending.form.lines.reduce((sum, l) => sum + l.categoryCount, 0)
+      : pending?.kind === "line"
         ? pending.line.categoryCount
         : 0;
-  const pendingKey = pending?.kind === 'line' ? 'deleteLine' : 'deleteForm';
-  const pendingName = pending?.kind === 'line' ? pending.line.name : (pending?.form.name ?? '');
+  const pendingKey = pending?.kind === "line" ? "deleteLine" : "deleteForm";
+  const pendingName =
+    pending?.kind === "line" ? pending.line.name : (pending?.form.name ?? "");
 
-  if (isLoading) return <LoadingSpinner text={t('loading')} />;
+  if (isLoading) return <LoadingSpinner text={t("loading")} />;
 
   return (
     <div>
@@ -339,10 +432,13 @@ export function TaxFormsManager() {
           onClick={() => setShowSuggest(true)}
           {...tourAnchor(TOUR_ANCHORS.taxFormsSuggest)}
         >
-          {t('suggest.button')}
+          {t("suggest.button")}
         </Button>
-        <Link href="/reports/tax-summary" className={buttonClassName('outline', 'md', 'w-full sm:w-auto')}>
-          {t('taxSummaryLink')}
+        <Link
+          href="/reports/tax-summary"
+          className={buttonClassName("outline", "md", "w-full sm:w-auto")}
+        >
+          {t("taxSummaryLink")}
         </Link>
       </div>
 
@@ -352,25 +448,40 @@ export function TaxFormsManager() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" {...tourAnchor(TOUR_ANCHORS.taxFormsPanes)}>
-        <section className={`${CARD_CLASS} p-4`} aria-labelledby="tax-forms-heading">
-          <h2 id="tax-forms-heading" className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
-            {t('formsHeading')}
+      <div
+        className="grid grid-cols-1 lg:grid-cols-2 gap-6"
+        {...tourAnchor(TOUR_ANCHORS.taxFormsPanes)}
+      >
+        <section
+          className={`${CARD_CLASS} p-4`}
+          aria-labelledby="tax-forms-heading"
+        >
+          <h2
+            id="tax-forms-heading"
+            className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100"
+          >
+            {t("formsHeading")}
           </h2>
-          <NameRow label={t('newFormLabel')} submitLabel={t('addForm')} onSubmit={createForm} />
+          <NameRow
+            label={t("newFormLabel")}
+            submitLabel={t("addForm")}
+            onSubmit={createForm}
+          />
           {forms.length === 0 ? (
-            <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{t('noForms')}</p>
+            <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+              {t("noForms")}
+            </p>
           ) : (
             <ul className={LIST_CLASS}>
               {forms.map((form) => (
                 <li
                   key={form.id}
-                  className={`${LIST_CARD_CLASS} ${form.id === selectedId ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}
+                  className={`${LIST_CARD_CLASS} ${form.id === selectedId ? "bg-blue-50 dark:bg-blue-900/20" : ""}`}
                 >
                   {renamingFormId === form.id ? (
                     <NameRow
-                      label={t('formNameLabel')}
-                      submitLabel={t('save')}
+                      label={t("formNameLabel")}
+                      submitLabel={t("save")}
                       initialName={form.name}
                       onSubmit={(name) => renameForm(form, name)}
                       onCancel={() => setRenamingFormId(null)}
@@ -381,14 +492,14 @@ export function TaxFormsManager() {
                         type="button"
                         className="flex-1 min-w-0 text-left break-words text-sm font-medium text-gray-900 dark:text-gray-100"
                         aria-pressed={form.id === selectedId}
-                        aria-label={t('selectAria', { name: form.name })}
+                        aria-label={t("selectAria", { name: form.name })}
                         onClick={() => setSelectedId(form.id)}
                       >
                         {form.name}
                       </button>
                       <div className={ROW_ACTIONS_CLASS}>
                         <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap max-sm:mr-auto">
-                          {t('categoryCount', { count: form.categoryCount })}
+                          {t("categoryCount", { count: form.categoryCount })}
                         </span>
                         <Button
                           size="sm"
@@ -397,17 +508,17 @@ export function TaxFormsManager() {
                             setError(null);
                             setRenamingFormId(form.id);
                           }}
-                          aria-label={t('renameAria', { name: form.name })}
+                          aria-label={t("renameAria", { name: form.name })}
                         >
-                          {t('rename')}
+                          {t("rename")}
                         </Button>
                         <Button
                           size="sm"
                           variant="danger"
-                          onClick={() => askDelete({ kind: 'form', form })}
-                          aria-label={t('deleteAria', { name: form.name })}
+                          onClick={() => askDelete({ kind: "form", form })}
+                          aria-label={t("deleteAria", { name: form.name })}
                         >
-                          {t('delete')}
+                          {t("delete")}
                         </Button>
                       </div>
                     </div>
@@ -418,42 +529,58 @@ export function TaxFormsManager() {
           )}
         </section>
 
-        <section className={`${CARD_CLASS} p-4`} aria-labelledby="tax-lines-heading">
-          <h2 id="tax-lines-heading" className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
-            {selected ? `${t('linesHeading')}: ${selected.name}` : t('linesHeading')}
+        <section
+          className={`${CARD_CLASS} p-4`}
+          aria-labelledby="tax-lines-heading"
+        >
+          <h2
+            id="tax-lines-heading"
+            className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100"
+          >
+            {selected
+              ? `${t("linesHeading")}: ${selected.name}`
+              : t("linesHeading")}
           </h2>
           {!selected ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">{t('noFormSelected')}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {t("noFormSelected")}
+            </p>
           ) : (
             <>
               <NameRow
                 withNumber
-                label={t('lineNameLabel')}
-                submitLabel={t('addLine')}
+                label={t("lineNameLabel")}
+                submitLabel={t("addLine")}
                 categoryOptions={lineCategories.options}
-                onSubmit={(name, number, categoryIds) => createLine(selected, name, number, categoryIds)}
+                onSubmit={(name, number, categoryIds) =>
+                  createLine(selected, name, number, categoryIds)
+                }
               />
               {formOnlyCount > 0 && (
                 <div className="mt-4 rounded-md border border-gray-200 p-3 dark:border-gray-700">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="flex-1 min-w-0 text-sm font-medium text-gray-900 dark:text-gray-100">
-                      {t('lineCategories.formOnly')}
+                      {t("lineCategories.formOnly")}
                     </span>
                     <Button
                       size="sm"
                       variant="outline"
                       aria-expanded={openLineKey === `${selected.id}|`}
-                      aria-label={t('lineCategories.toggleAria', { name: t('lineCategories.formOnly') })}
+                      aria-label={t("lineCategories.toggleAria", {
+                        name: t("lineCategories.formOnly"),
+                      })}
                       onClick={() => toggleLine(`${selected.id}|`)}
                     >
-                      {t('categoryCount', { count: formOnlyCount })}
+                      {t("categoryCount", { count: formOnlyCount })}
                     </Button>
                   </div>
                   {lineCategoriesPanel(selected.id, null)}
                 </div>
               )}
               {selected.lines.length === 0 ? (
-                <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{t('noLines')}</p>
+                <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+                  {t("noLines")}
+                </p>
               ) : (
                 <ul className={LIST_CLASS}>
                   {selected.lines.map((line) => (
@@ -463,16 +590,26 @@ export function TaxFormsManager() {
                           // The selection is read once, at mount: a row opened while the
                           // categories were unavailable starts empty, so it is remounted
                           // when they arrive rather than saving that empty list over the line's.
-                          key={lineCategories.options ? 'with-categories' : 'without-categories'}
+                          key={
+                            lineCategories.options
+                              ? "with-categories"
+                              : "without-categories"
+                          }
                           withNumber
-                          label={t('lineNameLabel')}
-                          submitLabel={t('save')}
+                          label={t("lineNameLabel")}
+                          submitLabel={t("save")}
                           initialName={line.name}
                           initialNumber={line.lineNumber}
                           categoryOptions={lineCategories.options}
                           initialCategoryIds={lineCategories.idsOnLine(line.id)}
                           onSubmit={(name, number, categoryIds) =>
-                            updateLine(selected, line, name, number, categoryIds)
+                            updateLine(
+                              selected,
+                              line,
+                              name,
+                              number,
+                              categoryIds,
+                            )
                           }
                           onCancel={() => setEditingLineId(null)}
                         />
@@ -480,7 +617,9 @@ export function TaxFormsManager() {
                         <div className={ROW_CLASS}>
                           <div className="flex min-w-0 flex-1 items-baseline gap-3">
                             {line.lineNumber && (
-                              <span className="text-sm font-mono text-gray-600 dark:text-gray-300">{line.lineNumber}</span>
+                              <span className="text-sm font-mono text-gray-600 dark:text-gray-300">
+                                {line.lineNumber}
+                              </span>
                             )}
                             <span className="min-w-0 flex-1 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
                               {line.name}
@@ -490,11 +629,19 @@ export function TaxFormsManager() {
                             <Button
                               size="sm"
                               variant="outline"
-                              aria-expanded={openLineKey === `${selected.id}|${line.id}`}
-                              aria-label={t('lineCategories.toggleAria', { name: line.name })}
-                              onClick={() => toggleLine(`${selected.id}|${line.id}`)}
+                              aria-expanded={
+                                openLineKey === `${selected.id}|${line.id}`
+                              }
+                              aria-label={t("lineCategories.toggleAria", {
+                                name: line.name,
+                              })}
+                              onClick={() =>
+                                toggleLine(`${selected.id}|${line.id}`)
+                              }
                             >
-                              {t('categoryCount', { count: line.categoryCount })}
+                              {t("categoryCount", {
+                                count: line.categoryCount,
+                              })}
                             </Button>
                             <Button
                               size="sm"
@@ -503,17 +650,23 @@ export function TaxFormsManager() {
                                 setError(null);
                                 setEditingLineId(line.id);
                               }}
-                              aria-label={t('editAria', { name: line.name })}
+                              aria-label={t("editAria", { name: line.name })}
                             >
-                              {t('edit')}
+                              {t("edit")}
                             </Button>
                             <Button
                               size="sm"
                               variant="danger"
-                              onClick={() => askDelete({ kind: 'line', form: selected, line })}
-                              aria-label={t('deleteAria', { name: line.name })}
+                              onClick={() =>
+                                askDelete({
+                                  kind: "line",
+                                  form: selected,
+                                  line,
+                                })
+                              }
+                              aria-label={t("deleteAria", { name: line.name })}
                             >
-                              {t('delete')}
+                              {t("delete")}
                             </Button>
                           </div>
                         </div>

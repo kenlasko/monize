@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "Any transaction",
     "taxRequiredTagsHint": "With tags here, the category counts on this line only for transactions or split lines carrying one of them.",
     "tagsLoadFailed": "Failed to load tags",
+    "taxPayeesLabel": "Payees counted",
+    "taxPayeesPlaceholder": "Any payee",
+    "taxPayeesAll": "Any payee",
+    "taxPayeesAllExcept": "{count, plural, one {All payees except #} other {All payees except #}}",
+    "taxPayeesNone": "Only transactions with no payee",
+    "taxPayeesHint": "Tick payees to count the category on this line only for them. Select all, then untick some, to count every payee except those. A transaction with no payee counts unless only some payees are ticked.",
+    "payeesLoadFailed": "Failed to load payees",
     "taxLinesLegend": "Tax form lines",
     "taxLinesEmpty": "Not on any tax form line yet.",
     "taxLineAdd": "Add a tax form line",
@@ -189,7 +196,8 @@
     "taxLineDuplicate": "The same form, line and copy is listed twice",
     "taxLineNeedsForm": "Choose a tax form, or remove this line",
     "taxLinesTooMany": "A category can be on at most 20 tax form lines",
-    "taxLineTagsTooMany": "A tax form line can require at most 20 tags"
+    "taxLineTagsTooMany": "A tax form line can require at most 20 tags",
+    "taxLinePayeesTooMany": "A tax form line can name at most 50 payees"
   },
   "groups": {
     "title": "Manage category groups",

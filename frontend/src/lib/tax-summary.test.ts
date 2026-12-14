@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoryDrill, lastTaxYearStartDay, lineDrill, taxSummaryRegisterHref } from './tax-summary';
+import { categoryDrill, drillFilters, lastTaxYearStartDay, lineDrill, taxSummaryRegisterHref } from './tax-summary';
 import type { TaxSummaryCategory, TaxSummaryLine } from '@/types/built-in-reports';
 
 describe('lastTaxYearStartDay', () => {
@@ -20,8 +20,15 @@ describe('tax summary drills (#3021)', () => {
     expect(lineDrill(line([category('a', ['t1']), category('b', ['t1'])]))).toEqual({
       categoryIds: ['a', 'b'],
       tagIds: ['t1'],
+      payeeMode: 'any',
+      payeeIds: [],
     });
-    expect(lineDrill(line([category('a', [])]))).toEqual({ categoryIds: ['a'], tagIds: [] });
+    expect(lineDrill(line([category('a', [])]))).toEqual({
+      categoryIds: ['a'],
+      tagIds: [],
+      payeeMode: 'any',
+      payeeIds: [],
+    });
   });
 
   it('withholds a line drill when its categories require different tags', () => {
@@ -33,5 +40,36 @@ describe('tax summary drills (#3021)', () => {
       'tagIds=t1%2Ct2',
     );
     expect(taxSummaryRegisterHref(['a'], year, { tagIds: [] })).not.toContain('tagIds');
+  });
+});
+
+describe('tax summary drills by payee (#3044)', () => {
+  const category = (categoryId: string, payeeMode: 'any' | 'only' | 'except', payeeIds: string[]) =>
+    ({ categoryId, requiredTagIds: [], payeeMode, payeeIds }) as unknown as TaxSummaryCategory;
+  const line = (categories: TaxSummaryCategory[]) => ({ categories }) as TaxSummaryLine;
+  const year = { startDate: '2026-01-01', endDate: '2026-12-31' };
+
+  it('drills only these payees as payeeIds and all-but as excludePayeeIds', () => {
+    const only = taxSummaryRegisterHref(['a'], year, drillFilters(categoryDrill(category('a', 'only', ['p1', 'p2']))));
+    expect(only).toContain('payeeIds=p1%2Cp2');
+    expect(only).not.toContain('excludePayeeIds');
+    const except = taxSummaryRegisterHref(['a'], year, drillFilters(categoryDrill(category('a', 'except', ['p1']))));
+    expect(except).toContain('excludePayeeIds=p1');
+    const any = taxSummaryRegisterHref(['a'], year, drillFilters(categoryDrill(category('a', 'any', []))));
+    expect(any).not.toContain('ayeeIds');
+  });
+
+  it('withholds a line drill when its categories count different payees', () => {
+    expect(lineDrill(line([category('a', 'only', ['p1']), category('b', 'except', ['p1'])]))).toBeNull();
+    expect(lineDrill(line([category('a', 'only', ['p1']), category('b', 'only', ['p1'])]))).toMatchObject({
+      categoryIds: ['a', 'b'],
+      payeeMode: 'only',
+      payeeIds: ['p1'],
+    });
+  });
+
+  it('reads a category from a server without payee rules as any payee', () => {
+    const legacy = { categoryId: 'a', requiredTagIds: [] } as unknown as TaxSummaryCategory;
+    expect(categoryDrill(legacy)).toMatchObject({ payeeMode: 'any', payeeIds: [] });
   });
 });
