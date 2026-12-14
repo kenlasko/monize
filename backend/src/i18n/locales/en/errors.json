@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "Include the country code for \"{{ phone }}\", for example +1 206 448 8762",
     "notFound": "Payee with ID {{ id }} not found",
     "unknownName": "You have no payee named \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "More than one payee is named \"{{ name }}\" apart from capitals: {{ candidates }}. Give the name exactly as one of them is written.",
     "logoNotFound": "No logo available for this payee",
     "categoryIdsNotOwned": "Category IDs not found or not owned by user: {{ ids }}",
     "aliasEmpty": "Alias cannot be empty",

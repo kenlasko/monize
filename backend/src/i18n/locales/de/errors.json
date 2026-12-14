@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "Geben Sie die Ländervorwahl für \"{{ phone }}\" an, zum Beispiel +1 206 448 8762",
     "notFound": "Zahlungsempfänger mit ID {{ id }} nicht gefunden",
     "unknownName": "Sie haben keinen Zahlungsempfänger namens „{{ name }}“.{{ suggestion }}",
+    "ambiguousName": "Mehr als ein Zahlungsempfänger heißt bis auf die Groß- und Kleinschreibung „{{ name }}“: {{ candidates }}. Geben Sie den Namen genau so an, wie einer von ihnen geschrieben ist.",
     "logoNotFound": "Für diesen Zahlungsempfänger ist kein Logo verfügbar",
     "categoryIdsNotOwned": "Kategorie-IDs nicht gefunden oder nicht im Besitz des Benutzers: {{ ids }}",
     "aliasEmpty": "Alias darf nicht leer sein",

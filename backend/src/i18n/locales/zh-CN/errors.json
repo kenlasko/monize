@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "请为 \"{{ phone }}\" 添加国家/地区代码，例如 +1 206 448 8762",
     "notFound": "未找到 ID 为 {{ id }} 的收款人",
     "unknownName": "您没有名为“{{ name }}”的收款人。{{ suggestion }}",
+    "ambiguousName": "不区分大小写时，有多个收款人名为“{{ name }}”：{{ candidates }}。请按其中一个的写法准确提供名称。",
     "logoNotFound": "此收款人没有可用的徽标",
     "categoryIdsNotOwned": "未找到分类 ID 或不属于该用户：{{ ids }}",
     "aliasEmpty": "别名不能为空",

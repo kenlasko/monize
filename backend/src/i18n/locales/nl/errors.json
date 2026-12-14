@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "Vermeld de landcode bij \"{{ phone }}\", bijvoorbeeld +1 206 448 8762",
     "notFound": "Begunstigde met ID {{ id }} niet gevonden",
     "unknownName": "Je hebt geen begunstigde met de naam \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "Meer dan één begunstigde heet, op hoofdletters na, \"{{ name }}\": {{ candidates }}. Geef de naam precies zoals een van hen geschreven is.",
     "logoNotFound": "Geen logo beschikbaar voor deze begunstigde",
     "categoryIdsNotOwned": "Categorie-ID's niet gevonden of niet eigendom van gebruiker: {{ ids }}",
     "aliasEmpty": "Alias mag niet leeg zijn",

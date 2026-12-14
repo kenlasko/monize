@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "Podaj numer kierunkowy kraju dla \"{{ phone }}\", na przykład +1 206 448 8762",
     "notFound": "Nie znaleziono odbiorcy o ID {{ id }}",
     "unknownName": "Nie masz odbiorcy o nazwie \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "Więcej niż jeden odbiorca nazywa się \"{{ name }}\", pomijając wielkość liter: {{ candidates }}. Podaj nazwę dokładnie tak, jak zapisano jednego z nich.",
     "logoNotFound": "Brak logo dla tego odbiorcy",
     "categoryIdsNotOwned": "Identyfikatory kategorii nie zostały znalezione lub nie należą do użytkownika: {{ ids }}",
     "aliasEmpty": "Alias nie może być pusty",

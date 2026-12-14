@@ -10,8 +10,11 @@ import { sanitizeHtmlString } from "../common/decorators/sanitize-html.decorator
 import { didYouMean } from "../common/name-suggestions.util";
 import { Category } from "../categories/entities/category.entity";
 import { Tag } from "../tags/entities/tag.entity";
-import { Payee } from "../payees/entities/payee.entity";
-import { loadCategoryTaxLines } from "../categories/category-tax-lines";
+import {
+  linkedPayeeNames,
+  loadCategoryTaxLines,
+} from "../categories/category-tax-lines";
+import { returnedRows } from "../common/db/query-result";
 import {
   CategoryTaxLineRef,
   MAX_CATEGORY_TAX_LINES,
@@ -156,7 +159,7 @@ export class CategoryTaxLineToolPrepService {
         (await loadCategoryTaxLines(m, userId, [found.row.id])).get(
           found.row.id,
         ) ?? [];
-      const names = await this.loadNames(m, userId);
+      const names = await this.loadNames(m, userId, links);
       return {
         category: found.name,
         taxInclude: found.row.taxInclude,
@@ -210,7 +213,7 @@ export class CategoryTaxLineToolPrepService {
       const what =
         (label ? `${form.name} ${label}` : form.name) +
         (copy ? ` (copy ${copy})` : "");
-      const names = await this.loadNames(m, userId);
+      const names = await this.loadNames(m, userId, current);
       const tagIds =
         input.requiredTags === undefined
           ? undefined
@@ -218,7 +221,7 @@ export class CategoryTaxLineToolPrepService {
       const payeeIds =
         input.payees === undefined
           ? undefined
-          : this.resolvePayees(names, input.payees);
+          : await this.resolvePayees(m, userId, names, input.payees);
 
       const base = {
         categoryId: found.row.id,
@@ -410,18 +413,24 @@ export class CategoryTaxLineToolPrepService {
     );
   }
 
-  /** The user's form, line ("number name"), tag and payee names by id. */
-  private async loadNames(m: EntityManager, userId: string): Promise<Names> {
+  /**
+   * The user's form, line ("number name") and tag names by id, and the names
+   * of only the payees `links` name: a user's payees can run to thousands,
+   * and a payee named in the request is looked up by that name instead
+   * (`resolvePayees`).
+   */
+  private async loadNames(
+    m: EntityManager,
+    userId: string,
+    links: readonly CategoryTaxLineRef[],
+  ): Promise<Names> {
     const forms = await m.getRepository(TaxForm).find({ where: { userId } });
     const lines = await m
       .getRepository(TaxFormLine)
       .find({ where: { userId } });
     const tags = await m.getRepository(Tag).find({ where: { userId } });
-    const payees = await m
-      .getRepository(Payee)
-      .find({ where: { userId }, select: { id: true, name: true } });
     return {
-      payees: new Map(payees.map((p) => [p.id, p.name])),
+      payees: await linkedPayeeNames(m, userId, [links]),
       forms: new Map(forms.map((f) => [f.id, f.name])),
       lines: new Map(
         lines.map((l) => [l.id, taxLineLabel(l.lineNumber, l.name)]),
@@ -495,18 +504,61 @@ export class CategoryTaxLineToolPrepService {
     );
   }
 
-  /** Each payee name to its id (ignoring case), refusing an unknown one with the closest. */
-  private resolvePayees(names: Names, requested: readonly string[]): string[] {
-    const byName = new Map(
-      [...names.payees].map(([id, name]) => [name.toLowerCase(), id]),
+  /**
+   * Each payee name to its id, ignoring case, looking up only the names
+   * requested. Payee names are unique only as written, so "ACME" and "Acme"
+   * can both exist: a name matching several is the one written exactly so,
+   * else refused, naming them. An unknown name is refused with the closest.
+   * The payees found join `names`, for the card.
+   */
+  private async resolvePayees(
+    m: EntityManager,
+    userId: string,
+    names: Names,
+    requested: readonly string[],
+  ): Promise<string[]> {
+    const wanted = [
+      ...new Set(
+        requested.map((raw) => raw.trim()).filter((name) => name !== ""),
+      ),
+    ];
+    if (wanted.length === 0) return [];
+    const rows = returnedRows<{ id: string; name: string }>(
+      await m.query(
+        `SELECT id, name FROM payees WHERE user_id = $1 AND lower(name) = ANY($2::text[])`,
+        [userId, [...new Set(wanted.map((name) => name.toLowerCase()))]],
+      ),
     );
     const ids: string[] = [];
-    for (const raw of requested) {
-      const name = raw.trim();
-      if (name === "") continue;
-      const id = byName.get(name.toLowerCase());
-      if (!id) {
-        const suggestion = didYouMean(name, [...names.payees.values()]);
+    for (const name of wanted) {
+      const matches = rows.filter(
+        (row) => row.name.toLowerCase() === name.toLowerCase(),
+      );
+      const exact = matches.filter((row) => row.name === name);
+      const match =
+        matches.length === 1
+          ? matches[0]
+          : exact.length === 1
+            ? exact[0]
+            : null;
+      if (matches.length > 1 && !match) {
+        const candidates = matches
+          .map((row) => `"${row.name}"`)
+          .sort((a, b) => a.localeCompare(b))
+          .join(", ");
+        throw new BadRequestException(
+          tr(
+            "errors.payees.ambiguousName",
+            `More than one payee is named "${name}" apart from capitals: ${candidates}. Give the name exactly as one of them is written.`,
+            { name, candidates },
+          ),
+        );
+      }
+      if (!match) {
+        const suggestion = didYouMean(
+          name,
+          await this.allPayeeNames(m, userId),
+        );
         throw new NotFoundException(
           tr(
             "errors.payees.unknownName",
@@ -515,7 +567,8 @@ export class CategoryTaxLineToolPrepService {
           ),
         );
       }
-      ids.push(id);
+      names.payees.set(match.id, match.name);
+      ids.push(match.id);
     }
     const distinct = normalizeTagIds(ids);
     if (distinct.length > MAX_CATEGORY_TAX_LINE_PAYEES) {
@@ -528,6 +581,16 @@ export class CategoryTaxLineToolPrepService {
       );
     }
     return distinct;
+  }
+
+  /** Every payee name, read only to suggest the closest to an unknown one. */
+  private async allPayeeNames(
+    m: EntityManager,
+    userId: string,
+  ): Promise<string[]> {
+    return returnedRows<{ name: string }>(
+      await m.query(`SELECT name FROM payees WHERE user_id = $1`, [userId]),
+    ).map((row) => row.name);
   }
 
   /** The names of `ids`, in name order; a payee merged or deleted since is left out. */

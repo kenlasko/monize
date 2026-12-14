@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "\"{{ phone }}\" に国番号を含めてください (例: +1 206 448 8762)",
     "notFound": "ID {{ id }} の支払先が見つかりません",
     "unknownName": "「{{ name }}」という名前の支払先はありません。{{ suggestion }}",
+    "ambiguousName": "大文字と小文字の違いを除いて「{{ name }}」という名前の支払先が複数あります: {{ candidates }}。いずれかの表記どおりに名前を指定してください。",
     "logoNotFound": "この支払先のロゴはありません",
     "categoryIdsNotOwned": "カテゴリIDが見つからないか、ユーザーが所有していません：{{ ids }}",
     "aliasEmpty": "エイリアスは空にできません",

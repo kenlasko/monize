@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "請為 \"{{ phone }}\" 加上國碼，例如 +1 206 448 8762",
     "notFound": "找不到 ID 為 {{ id }} 的收款人",
     "unknownName": "您沒有名為「{{ name }}」的受款人。{{ suggestion }}",
+    "ambiguousName": "不區分大小寫時，有多個受款人名為「{{ name }}」：{{ candidates }}。請按其中一個的寫法準確提供名稱。",
     "logoNotFound": "此收款人沒有可用的標誌",
     "categoryIdsNotOwned": "找不到類別 ID 或類別不屬於使用者：{{ ids }}",
     "aliasEmpty": "別名不能為空",

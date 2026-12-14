@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "Inclua o código do país para \"{{ phone }}\", por exemplo +1 206 448 8762",
     "notFound": "Beneficiário com ID {{ id }} não encontrado",
     "unknownName": "Você não tem nenhum favorecido chamado \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "Mais de um favorecido se chama \"{{ name }}\", desconsiderando maiúsculas: {{ candidates }}. Informe o nome exatamente como um deles está escrito.",
     "logoNotFound": "Nenhum logotipo disponível para este beneficiário",
     "categoryIdsNotOwned": "IDs de categoria não encontrados ou não pertencentes ao usuário: {{ ids }}",
     "aliasEmpty": "O alias não pode estar vazio",

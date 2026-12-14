@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "Sertakan kode negara untuk \"{{ phone }}\", misalnya +1 206 448 8762",
     "notFound": "Penerima dengan ID {{ id }} tidak ditemukan",
     "unknownName": "Anda tidak memiliki penerima bernama \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "Lebih dari satu penerima bernama \"{{ name }}\" jika huruf besar diabaikan: {{ candidates }}. Berikan nama persis seperti salah satunya ditulis.",
     "logoNotFound": "Tidak ada logo yang tersedia untuk penerima pembayaran ini",
     "categoryIdsNotOwned": "ID kategori tidak ditemukan atau bukan milik pengguna: {{ ids }}",
     "aliasEmpty": "Alias tidak boleh kosong",

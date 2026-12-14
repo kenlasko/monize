@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "Hãy thêm mã quốc gia cho \"{{ phone }}\", ví dụ +1 206 448 8762",
     "notFound": "Không tìm thấy người nhận với ID {{ id }}",
     "unknownName": "Bạn không có người nhận nào tên \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "Có nhiều người nhận tên \"{{ name }}\" nếu bỏ qua chữ hoa: {{ candidates }}. Hãy đưa tên đúng như cách một trong số họ được viết.",
     "logoNotFound": "Không có biểu trưng cho người nhận thanh toán này",
     "categoryIdsNotOwned": "Không tìm thấy ID danh mục hoặc không thuộc sở hữu của người dùng: {{ ids }}",
     "aliasEmpty": "Bí danh không được để trống",

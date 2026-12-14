@@ -702,6 +702,7 @@
     "phoneNeedsCountryCode": "\"{{ phone }}\"에 국가 번호를 포함하세요. 예: +1 206 448 8762",
     "notFound": "ID가 {{ id }}인 수취인을 찾을 수 없습니다",
     "unknownName": "\"{{ name }}\"(이)라는 수취인이 없습니다.{{ suggestion }}",
+    "ambiguousName": "대소문자를 제외하면 이름이 \"{{ name }}\"인 수취인이 둘 이상입니다: {{ candidates }}. 그중 하나의 표기와 똑같이 이름을 지정하세요.",
     "logoNotFound": "이 수취인에 사용할 수 있는 로고가 없습니다",
     "categoryIdsNotOwned": "사용자가 찾을 수 없거나 소유하지 않은 카테고리 ID입니다: {{ ids }}",
     "aliasEmpty": "별칭은 비워둘 수 없습니다",
