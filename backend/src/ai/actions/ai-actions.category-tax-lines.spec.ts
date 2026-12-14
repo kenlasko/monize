@@ -71,6 +71,8 @@ describe("AiActionsService category tax line actions", () => {
     taxFormLineId: LINE,
     taxFormCopy: null,
     requiredTagIds,
+    taxTreatment: null,
+    taxPercentage: null,
   });
 
   const card = () =>
@@ -85,6 +87,8 @@ describe("AiActionsService category tax line actions", () => {
         taxLineLabel: "33099 Medical expenses",
         taxFormCopy: null,
         requiredTagNames: ["Family"],
+        taxTreatment: null,
+        taxPercentage: null,
         previousRequiredTagNames: [],
       },
     });
@@ -99,6 +103,8 @@ describe("AiActionsService category tax line actions", () => {
       taxLineLabel: "33099 Medical expenses",
       taxFormCopy: null,
       requiredTagNames: ["Family"],
+      taxTreatment: null,
+      taxPercentage: null,
       previousRequiredTagNames: [],
     });
   });
@@ -129,6 +135,8 @@ describe("AiActionsService category tax line actions", () => {
         taxLineLabel: null,
         taxFormCopy: null,
         requiredTagNames: [],
+        taxTreatment: null,
+        taxPercentage: null,
       },
     });
     await expect(confirm(action.descriptor)).rejects.toThrow();

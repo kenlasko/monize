@@ -1471,6 +1471,12 @@ export interface CategoryTaxLinePreview {
   /** "number name", or the name; null for the form alone. */
   line: string | null;
   copy: string | null;
+  /**
+   * The treatment the line carries (issue #3047), when the card sets one;
+   * absent when the line starts with, or follows, the category's own.
+   */
+  treatment?: TaxTreatment;
+  percentage?: number | null;
 }
 
 /**

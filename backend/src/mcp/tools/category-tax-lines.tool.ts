@@ -8,6 +8,8 @@ import {
   manageCategoryTaxLinesSchema,
 } from "../../ai/query/category-tax-line-tool-schema";
 import { MAX_CATEGORY_TAX_LINE_TAGS } from "../../categories/category-tax-line.types";
+import { TAX_TREATMENTS } from "../../categories/category-tax.types";
+import { taxPercentageArg } from "../../ai/query/category-tool-schema";
 import {
   TAX_FORM_LINE_REF_MAX,
   TAX_FORM_NAME_MAX,
@@ -90,8 +92,9 @@ export class McpCategoryTaxLinesTools {
           "each line requires: the category counts on a line only for " +
           "transactions or split lines tagged with one of them (none: every " +
           "transaction). A write acts on the link named by form, line and " +
-          "copy; an update changes newCopy and/or requiredTags (the whole " +
-          "list; [] clears it).",
+          "copy; an update changes newCopy, requiredTags (the whole " +
+          "list; [] clears it), taxTreatment ('' follows the category) " +
+          "and/or taxPercentage.",
         inputSchema: z.object({
           operation: z.enum(["list", "add", "update", "remove"]),
           category: z
@@ -113,6 +116,8 @@ export class McpCategoryTaxLinesTools {
             .max(MAX_CATEGORY_TAX_LINE_TAGS)
             .optional()
             .describe("Tag names."),
+          taxTreatment: z.enum([...TAX_TREATMENTS, ""]).optional(),
+          taxPercentage: taxPercentageArg(),
           dryRun: dryRun(),
         }),
         outputSchema: manageCategoryTaxLinesOutput,
@@ -136,6 +141,8 @@ export class McpCategoryTaxLinesTools {
             copy: args.copy,
             newCopy: args.newCopy,
             requiredTags: args.requiredTags,
+            taxTreatment: args.taxTreatment,
+            taxPercentage: args.taxPercentage,
           });
           if (!shared.success) {
             return toolError(

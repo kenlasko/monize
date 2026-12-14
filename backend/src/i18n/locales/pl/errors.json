@@ -415,7 +415,7 @@
     "deleteNeedsReassign": "Kategoria „{{ name }}” jest używana w rekordach (liczba: {{ count }}). Podaj reassignTo (inną kategorię lub „Uncategorized”), aby je przenieść, a następnie usuń kategorię.",
     "deleteUsedBeyondReassign": "Kategoria „{{ name }}” jest nadal używana w rekordach, których ponowne przypisanie nie przenosi (liczba: {{ count }}), takich jak budżet, reguła lub zapisany raport. Najpierw je usuń.",
     "nameHasSeparator": "Nazwa kategorii nie może zawierać „:”. Aby umieścić „{{ name }}” pod inną kategorią, podaj samą nową nazwę, a kategorię nadrzędną w parent.",
-    "taxLineNoChange": "{{ category }} w pozycji {{ line }} ma już te wartości: podaj newCopy lub requiredTags, które się różnią.",
+    "taxLineNoChange": "{{ category }} w pozycji {{ line }} ma już te wartości: podaj newCopy lub requiredTags/taxTreatment/taxPercentage, które się różnią.",
     "taxLineTagsLimit": "Pozycja formularza podatkowego wymaga najwyżej {{ max }} tagów.",
     "taxFormCopyTooLong": "Kopia formularza podatkowego ma najwyżej {{ max }} znaków."
   },

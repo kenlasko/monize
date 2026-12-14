@@ -30,6 +30,8 @@ const link = (
   taxFormLineId,
   taxFormCopy,
   requiredTagIds,
+  taxTreatment: null,
+  taxPercentage: null,
 });
 
 function managerWith(live: {

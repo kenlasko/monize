@@ -415,7 +415,7 @@
     "deleteNeedsReassign": "「{{ name }}」は {{ count }} 件のレコードで使用されています。reassignTo（別のカテゴリ、または「Uncategorized」）を指定して移動してから削除してください。",
     "deleteUsedBeyondReassign": "「{{ name }}」は、再割り当てでは移動されない {{ count }} 件のレコード（予算、ルール、保存済みレポートなど）でまだ使用されています。先にそれらを削除してください。",
     "nameHasSeparator": "カテゴリ名に「:」は使用できません。「{{ name }}」を別のカテゴリの下に置くには、新しい名前のみを指定し、親カテゴリを parent に指定してください。",
-    "taxLineNoChange": "{{ line }} の {{ category }} はすでにこの値です。異なる newCopy または requiredTags を指定してください。",
+    "taxLineNoChange": "{{ line }} の {{ category }} はすでにこの値です。異なる newCopy または requiredTags/taxTreatment/taxPercentage を指定してください。",
     "taxLineTagsLimit": "1 つの税務フォームの行に必要とできるタグは最大 {{ max }} 件です。",
     "taxFormCopyTooLong": "税務フォームの写しは最大 {{ max }} 文字です。"
   },

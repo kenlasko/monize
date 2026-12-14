@@ -393,10 +393,22 @@ export async function resolveCategoryTaxFields(
   }
   if (!treatmentTakesPercentage(next.taxTreatment)) next.taxPercentage = null;
 
-  // Form lines (CT-2).
+  // Form lines (CT-2), each with its treatment (CT-1, CT-3, issue #3047).
   if (request.taxLines !== undefined) {
     const lines = normalizeTaxLines(
-      keepStoredRequiredTags(request.taxLines, current.taxLines),
+      keepStoredLinkFields(
+        keepStoredRequiredTags(request.taxLines, current.taxLines),
+        current.taxLines,
+        next,
+      ),
+    ).map((line, index) =>
+      resolveLinkTreatment(
+        line,
+        request.taxLines?.[index],
+        current.taxLines,
+        type,
+        options,
+      ),
     );
     if (!sameTaxLines(lines, current.taxLines)) {
       await assertTaxLinesValid(m, userId, lines);
@@ -404,6 +416,110 @@ export async function resolveCategoryTaxFields(
     next.taxLines = lines;
   }
   return next;
+}
+
+/**
+ * Refuse a tax form line's treatment the category's type does not take
+ * (CT-1), or a percentage beside a treatment that takes none (CT-3): the
+ * checks `resolveCategoryTaxFields` applies to a link, for a caller that
+ * prepares one link before the write (an assistant card).
+ */
+export function assertLinkTreatmentValid(
+  treatment: TaxTreatment | null,
+  percentage: number | null,
+  type: CategoryType,
+): void {
+  if (treatment !== null) assertTaxTreatmentFits(treatment, type);
+  if (percentage !== null && !treatmentTakesPercentage(treatment)) {
+    throw new BadRequestException(
+      tr(
+        "errors.categories.taxPercentageNotAllowed",
+        "A tax percentage applies only to a deductible or credit treatment",
+      ),
+    );
+  }
+}
+
+/**
+ * The request's links, each one that does not say how it is treated
+ * (`taxTreatment` absent) given the treatment and percentage of the stored
+ * link of the same form, line and copy, or, for a link not stored yet, the
+ * category's own (`fallback`, as the write leaves it): a client that does not
+ * know about per-line treatments (issue #3047) resending the list does not
+ * clear them, and a line added without one starts with the category's. A
+ * treatment sent without a percentage keeps the stored link's percentage,
+ * which `resolveLinkTreatment` drops when the treatment takes none.
+ */
+export function keepStoredLinkFields(
+  requested: readonly CategoryTaxLineInput[],
+  stored: readonly CategoryTaxLineRef[],
+  fallback: Pick<CategoryTaxFields, "taxTreatment" | "taxPercentage">,
+): CategoryTaxLineInput[] {
+  const storedByKey = new Map(stored.map((line) => [taxLineKey(line), line]));
+  return requested.map((line) => {
+    const held = storedByKey.get(taxLineKey(normalizeTaxLine(line)));
+    if (line.taxTreatment === undefined) {
+      return held
+        ? {
+            ...line,
+            taxTreatment: held.taxTreatment,
+            taxPercentage: held.taxPercentage,
+          }
+        : {
+            ...line,
+            taxTreatment: fallback.taxTreatment,
+            taxPercentage: fallback.taxPercentage,
+          };
+    }
+    if (line.taxPercentage === undefined) {
+      return { ...line, taxPercentage: held?.taxPercentage ?? null };
+    }
+    return line;
+  });
+}
+
+/**
+ * One link as the write stores it, refusing what the rules forbid: its
+ * treatment must fit the category's type, except the stored treatment
+ * resent unchanged beside a move or a type change, which
+ * `clearUnfitTaxTreatments` clears instead (CT-1); a percentage sent with a
+ * treatment that takes none is refused, and one carried over from the
+ * stored link or the category is dropped (CT-3).
+ */
+function resolveLinkTreatment(
+  line: CategoryTaxLineRef,
+  sent: CategoryTaxLineInput | undefined,
+  stored: readonly CategoryTaxLineRef[],
+  type: CategoryType,
+  options: { retypedOrMoved?: boolean },
+): CategoryTaxLineRef {
+  const held = stored.find((link) => taxLineKey(link) === taxLineKey(line));
+  const treatment = line.taxTreatment;
+  if (treatment !== null && !taxTreatmentFits(treatment, type)) {
+    const resent =
+      sent?.taxTreatment === undefined || held?.taxTreatment === treatment;
+    if (!(resent && options.retypedOrMoved)) {
+      assertTaxTreatmentFits(treatment, type);
+    }
+  }
+  if (line.taxPercentage === null || treatmentTakesPercentage(treatment)) {
+    return line;
+  }
+  const sentPercentage =
+    sent?.taxPercentage !== undefined && sent.taxPercentage !== null;
+  const resentStale =
+    held !== undefined &&
+    held.taxPercentage === line.taxPercentage &&
+    held.taxTreatment !== treatment;
+  if (sentPercentage && !resentStale) {
+    throw new BadRequestException(
+      tr(
+        "errors.categories.taxPercentageNotAllowed",
+        "A tax percentage applies only to a deductible or credit treatment",
+      ),
+    );
+  }
+  return { ...line, taxPercentage: null };
 }
 
 /**
@@ -495,6 +611,7 @@ export async function clearUnfitTaxTreatments(
       [row.id, userId, row.tax_treatment],
     );
   }
+  await clearUnfitLinkTreatments(m, userId, rootId);
   return unfit.map((row) => ({
     categoryId: row.id,
     name: row.name,
@@ -505,6 +622,53 @@ export async function clearUnfitTaxTreatments(
         ? null
         : Number(row.tax_percentage),
   }));
+}
+
+/**
+ * Clear, on the tax form lines of `rootId` and every descendant, a treatment
+ * the category's (possibly new) type does not take, with its percentage
+ * (CT-1, issue #3047). The line then reports its category's own treatment,
+ * which `clearUnfitTaxTreatments` has made fit. The categories are already
+ * locked by the caller's read; the clear is keyed on the treatment read.
+ */
+async function clearUnfitLinkTreatments(
+  m: EntityManager,
+  userId: string,
+  rootId: string,
+): Promise<void> {
+  const links = returnedRows<{
+    id: string;
+    category_type: CategoryType;
+    tax_treatment: TaxTreatment;
+  }>(
+    await m.query(
+      `WITH RECURSIVE sub AS (
+         SELECT id, 0 AS depth FROM categories WHERE id = $2 AND user_id = $1
+         UNION ALL
+         SELECT c.id, sub.depth + 1 FROM categories c
+           JOIN sub ON c.parent_id = sub.id
+          WHERE c.user_id = $1 AND sub.depth < 64
+       )
+       SELECT l.id, c.category_type, l.tax_treatment
+         FROM category_tax_lines l
+         JOIN categories c ON c.id = l.category_id AND c.user_id = l.user_id
+        WHERE l.user_id = $1 AND c.id IN (SELECT id FROM sub)
+          AND l.tax_treatment IS NOT NULL
+        ORDER BY l.id`,
+      [userId, rootId],
+    ),
+  );
+  const unfit = links.filter(
+    (row) => !taxTreatmentFits(row.tax_treatment, row.category_type),
+  );
+  if (unfit.length === 0) return;
+  await m.query(
+    `UPDATE category_tax_lines l
+        SET tax_treatment = NULL, tax_percentage = NULL
+       FROM unnest($2::uuid[], $3::text[]) AS v(id, tax_treatment)
+      WHERE l.id = v.id AND l.user_id = $1 AND l.tax_treatment = v.tax_treatment`,
+    [userId, unfit.map((row) => row.id), unfit.map((row) => row.tax_treatment)],
+  );
 }
 
 /** What `applyTaxToDescendants` did. */
@@ -577,8 +741,13 @@ export async function applyTaxToDescendants(
   const previous: DescendantTaxFields[] = [];
   for (const row of rows) {
     if (
-      source.taxTreatment !== null &&
-      !taxTreatmentFits(source.taxTreatment, row.category_type)
+      [
+        source.taxTreatment,
+        ...source.taxLines.map((line) => line.taxTreatment),
+      ].some(
+        (treatment) =>
+          treatment !== null && !taxTreatmentFits(treatment, row.category_type),
+      )
     ) {
       skippedCategoryIds.push(row.id);
       continue;

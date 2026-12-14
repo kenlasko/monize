@@ -440,6 +440,17 @@ CREATE TABLE category_tax_lines (
     -- The order the category's links are listed in, from 0.
     position SMALLINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    -- How the category is treated on this line (issue #3047); NULL reports
+    -- it under the category's own treatment and percentage.
+    tax_treatment VARCHAR(20),
+    tax_percentage NUMERIC(5,2),
+    CONSTRAINT chk_category_tax_lines_tax_treatment
+        CHECK (tax_treatment IN ('TAXABLE_INCOME', 'NON_TAXABLE_INCOME', 'DEDUCTIBLE', 'CREDIT', 'TAX_PAID', 'INFORMATIONAL')),
+    CONSTRAINT chk_category_tax_lines_tax_percentage
+        CHECK (tax_percentage > 0 AND tax_percentage <= 100),
+    -- CT-3: a percentage only on a deductible expense or a credit.
+    CONSTRAINT chk_category_tax_lines_tax_percentage_treatment
+        CHECK (tax_percentage IS NULL OR (tax_treatment IS NOT NULL AND tax_treatment IN ('DEDUCTIBLE', 'CREDIT'))),
     CONSTRAINT fk_category_tax_lines_category_owner
         FOREIGN KEY (category_id, user_id) REFERENCES categories(id, user_id) ON DELETE CASCADE,
     CONSTRAINT fk_category_tax_lines_form_owner

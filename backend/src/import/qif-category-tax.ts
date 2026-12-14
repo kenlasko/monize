@@ -303,6 +303,10 @@ export async function writeQifCategoryTax(
                 : null,
               taxFormCopy: null,
               requiredTagIds: [],
+              // The category's treatment as the import set it; null follows
+              // the category's own (issue #3047).
+              taxTreatment: plan.taxTreatment ?? null,
+              taxPercentage: null,
             },
           ],
         },

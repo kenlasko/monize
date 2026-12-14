@@ -86,6 +86,7 @@ import {
   clearUnfitTaxTreatments,
   applyTaxToDescendants,
   resolveCategoryTaxFields,
+  keepStoredLinkFields,
   EMPTY_TAX_FIELDS,
   type CategoryTaxFields,
   type DescendantTaxFields,
@@ -990,7 +991,14 @@ export class CategoriesService {
       options.expectedTaxLines &&
       !sameTaxLines(
         category.taxLines,
-        normalizeTaxLines(options.expectedTaxLines),
+        // An expected link that does not say how it is treated (a client or
+        // a card from before issue #3047) is compared on the rest.
+        normalizeTaxLines(
+          keepStoredLinkFields(options.expectedTaxLines, category.taxLines, {
+            taxTreatment: null,
+            taxPercentage: null,
+          }),
+        ),
       )
     ) {
       throw new ConflictException(

@@ -415,7 +415,7 @@
     "deleteNeedsReassign": "« {{ name }} » est utilisée par {{ count }} enregistrement(s). Indiquez reassignTo (une autre catégorie, ou « Uncategorized ») pour les déplacer, puis supprimez-la.",
     "deleteUsedBeyondReassign": "« {{ name }} » est encore utilisée par {{ count }} enregistrement(s) qu'une réaffectation ne déplace pas, comme un budget, une règle ou un rapport enregistré. Supprimez-les d'abord.",
     "nameHasSeparator": "Un nom de catégorie ne peut pas contenir « : ». Pour placer « {{ name }} » sous une autre catégorie, indiquez uniquement le nouveau nom et la catégorie parente dans parent.",
-    "taxLineNoChange": "{{ category }} sur {{ line }} a déjà ces valeurs : indiquez un newCopy ou des requiredTags différents.",
+    "taxLineNoChange": "{{ category }} sur {{ line }} a déjà ces valeurs : indiquez un newCopy ou des requiredTags/taxTreatment/taxPercentage différents.",
     "taxLineTagsLimit": "Une ligne de formulaire fiscal exige {{ max }} étiquettes au plus.",
     "taxFormCopyTooLong": "Un exemplaire de formulaire fiscal comporte {{ max }} caractères au plus."
   },

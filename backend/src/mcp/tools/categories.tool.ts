@@ -131,6 +131,12 @@ const taxLineInput = z.object({
   copy: z.string().max(CATEGORY_TAX_COPY_MAX).optional(),
 });
 
+/** A line to add, optionally with its own treatment (issue #3047). */
+const addTaxLineInput = taxLineInput.extend({
+  taxTreatment: z.enum(TAX_TREATMENTS).optional(),
+  taxPercentage: taxPercentageArg(),
+});
+
 /**
  * `list_categories` reads; `manage_categories` is a thin adapter over
  * `CategoryToolPrepService`, the methods the assistant's executor calls too.
@@ -239,7 +245,7 @@ export class McpCategoriesTools {
               taxTreatment: z.enum([...TAX_TREATMENTS, ""]).optional(),
               taxPercentage: taxPercentageArg().describe("At most 2 decimals."),
               addTaxLines: z
-                .array(taxLineInput)
+                .array(addTaxLineInput)
                 .max(MAX_CATEGORY_TAX_LINES)
                 .optional(),
               removeTaxLines: z

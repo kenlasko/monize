@@ -90,6 +90,29 @@ export class CategoryTaxLineDto {
   @ArrayMaxSize(MAX_CATEGORY_TAX_LINE_TAGS)
   @IsUUID(undefined, { each: true })
   requiredTagIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "How the category is treated on this line (issue #3047), from the values the category's type takes (see the category's taxTreatment). Absent keeps the stored line's treatment, or starts a new line with the category's own; null reports the line under the category's own treatment",
+    enum: TAX_TREATMENTS,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsIn(TAX_TREATMENTS)
+  taxTreatment?: TaxTreatment | null;
+
+  @ApiPropertyOptional({
+    description:
+      "The share claimable on this line, above 0 and up to 100 with at most 2 decimals; only with DEDUCTIBLE or CREDIT. Absent keeps the stored line's",
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  @Max(100)
+  taxPercentage?: number | null;
 }
 
 export class CreateCategoryDto {
@@ -193,7 +216,7 @@ export class CreateCategoryDto {
 
   @ApiPropertyOptional({
     description:
-      "Tax treatment: TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL on an income category; DEDUCTIBLE, CREDIT or INFORMATIONAL on an expense or transfer category, and TAX_PAID on an expense one. Ticking taxInclude without one sets TAXABLE_INCOME (income) or DEDUCTIBLE",
+      "Tax treatment of a category on no tax form line, and the starting treatment of a line added without its own (each line carries its own, issue #3047): TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL on an income category; DEDUCTIBLE, CREDIT or INFORMATIONAL on an expense or transfer category, and TAX_PAID on an expense one. Ticking taxInclude without one sets TAXABLE_INCOME (income) or DEDUCTIBLE",
     enum: TAX_TREATMENTS,
     nullable: true,
   })

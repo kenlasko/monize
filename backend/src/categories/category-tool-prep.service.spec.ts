@@ -208,6 +208,10 @@ describe("CategoryToolPrepService", () => {
             taxFormLineId: "line-med",
             taxFormCopy: "2",
             requiredTagIds: [],
+            // An added line given no treatment starts with the category's
+            // (issue #3047).
+            taxTreatment: "DEDUCTIBLE",
+            taxPercentage: null,
           },
         ],
         taxLineNames: [
@@ -368,6 +372,48 @@ describe("CategoryToolPrepService", () => {
         ],
       });
       expect(preview).not.toHaveProperty("taxTreatment");
+    });
+
+    it("adds a tax form line with its own treatment (#3047)", async () => {
+      const preview = await service.prepareOne(userId, "update", {
+        category: "Medical",
+        addTaxLines: [
+          {
+            form: "T1 General",
+            line: "Donations",
+            taxTreatment: "INFORMATIONAL",
+          },
+        ],
+      });
+      expect(preview).toMatchObject({
+        taxLines: [
+          { taxFormLineId: "line-med" },
+          { taxFormLineId: "line-don", taxTreatment: "INFORMATIONAL" },
+        ],
+        addedTaxLines: [
+          {
+            form: "T1 General",
+            line: "34900 Donations",
+            copy: null,
+            treatment: "INFORMATIONAL",
+          },
+        ],
+      });
+    });
+
+    it("refuses an added line's treatment the category's type does not take", async () => {
+      await expect(
+        service.prepareOne(userId, "update", {
+          category: "Medical",
+          addTaxLines: [
+            {
+              form: "T1 General",
+              line: "Donations",
+              taxTreatment: "TAXABLE_INCOME",
+            },
+          ],
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it("refuses removing a line the category is not on, and adding one it is on", async () => {

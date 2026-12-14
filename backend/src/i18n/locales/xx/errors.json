@@ -415,7 +415,7 @@
     "deleteNeedsReassign": "[XX-\"{{ name }}\" is used by {{ count }} record(s). Give reassignTo (another category, or \"Uncategorized\") to move them, then delete.-XX]",
     "deleteUsedBeyondReassign": "[XX-\"{{ name }}\" is still used by {{ count }} record(s) a reassign does not move, such as a budget, a rule or a saved report. Remove those first.-XX]",
     "nameHasSeparator": "[XX-A category name cannot contain \":\". To put \"{{ name }}\" under another category, give the new name alone and the parent in parent.-XX]",
-    "taxLineNoChange": "[XX-{{ category }} on {{ line }} already has these values: give a newCopy or requiredTags that differ.-XX]",
+    "taxLineNoChange": "[XX-{{ category }} on {{ line }} already has these values: give a newCopy or requiredTags/taxTreatment/taxPercentage that differ.-XX]",
     "taxLineTagsLimit": "[XX-A tax form line requires at most {{ max }} tags.-XX]",
     "taxFormCopyTooLong": "[XX-A tax form copy is at most {{ max }} characters.-XX]"
   },

@@ -3,10 +3,13 @@
  * section 5, issue #3016): pure shapes and comparisons, no database.
  */
 
+import type { TaxTreatment } from "./category-tax.types";
+
 /**
- * One link: a form, optionally a line of that form (CT-2), a copy, and the
- * tags it requires (issue #3021): none counts every row of the category, some
- * count a row whose transaction or split line carries any of them.
+ * One link: a form, optionally a line of that form (CT-2), a copy, the tags
+ * it requires (issue #3021): none counts every row of the category, some
+ * count a row whose transaction or split line carries any of them, and how
+ * the category is treated on it (issue #3047).
  */
 export interface CategoryTaxLineRef {
   taxFormId: string;
@@ -14,17 +17,24 @@ export interface CategoryTaxLineRef {
   taxFormCopy: string | null;
   /** Distinct and sorted, so two lists of the same tags compare equal. */
   requiredTagIds: string[];
+  /** The treatment on this line; null reports the category's own. */
+  taxTreatment: TaxTreatment | null;
+  /** Only with DEDUCTIBLE or CREDIT (CT-3); null with a null treatment. */
+  taxPercentage: number | null;
 }
 
 /**
- * A link as a request or a snapshot carries it: the line, copy and tags may
- * be absent (a snapshot from before issue #3021 has no tags).
+ * A link as a request or a snapshot carries it: the line, copy, tags and
+ * treatment may be absent (a snapshot from before issue #3021 has no tags,
+ * one from before issue #3047 no treatment).
  */
 export interface CategoryTaxLineInput {
   taxFormId: string;
   taxFormLineId?: string | null;
   taxFormCopy?: string | null;
   requiredTagIds?: readonly string[] | null;
+  taxTreatment?: TaxTreatment | null;
+  taxPercentage?: number | null;
 }
 
 /** The most links one category may carry; the DTO bounds the request by it. */
@@ -42,7 +52,9 @@ export function normalizeTagIds(
 
 /**
  * A link as stored: the copy trimmed and null when empty, the line null when
- * absent, the tags distinct and sorted.
+ * absent, the tags distinct and sorted, an absent treatment or percentage
+ * null. A request's absent treatment is resolved before this
+ * (`keepStoredLinkFields`), so null here is only what was meant.
  */
 export function normalizeTaxLine(
   line: CategoryTaxLineInput,
@@ -53,6 +65,11 @@ export function normalizeTaxLine(
     taxFormLineId: line.taxFormLineId || null,
     taxFormCopy: copy === "" ? null : copy,
     requiredTagIds: normalizeTagIds(line.requiredTagIds),
+    taxTreatment: line.taxTreatment ?? null,
+    taxPercentage:
+      line.taxPercentage === null || line.taxPercentage === undefined
+        ? null
+        : Number(line.taxPercentage),
   };
 }
 
@@ -86,7 +103,10 @@ export function taxLineKey(line: CategoryTaxLineRef): string {
   return `${line.taxFormId}|${line.taxFormLineId ?? ""}|${line.taxFormCopy ?? ""}`;
 }
 
-/** Whether two lists hold the same links, requiring the same tags, in the same order. */
+/**
+ * Whether two lists hold the same links, requiring the same tags and
+ * carrying the same treatment and percentage, in the same order.
+ */
 export function sameTaxLines(
   a: readonly CategoryTaxLineRef[],
   b: readonly CategoryTaxLineRef[],
@@ -96,7 +116,9 @@ export function sameTaxLines(
     a.every(
       (line, index) =>
         taxLineKey(line) === taxLineKey(b[index]) &&
-        line.requiredTagIds.join(",") === b[index].requiredTagIds.join(","),
+        line.requiredTagIds.join(",") === b[index].requiredTagIds.join(",") &&
+        (line.taxTreatment ?? null) === (b[index].taxTreatment ?? null) &&
+        (line.taxPercentage ?? null) === (b[index].taxPercentage ?? null),
     )
   );
 }

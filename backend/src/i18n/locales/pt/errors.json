@@ -415,7 +415,7 @@
     "deleteNeedsReassign": "\"{{ name }}\" é usada por {{ count }} registo(s). Indique reassignTo (outra categoria, ou \"Uncategorized\") para os mover e depois elimine-a.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" ainda é usada por {{ count }} registo(s) que uma reatribuição não move, como um orçamento, uma regra ou um relatório guardado. Remova-os primeiro.",
     "nameHasSeparator": "Um nome de categoria não pode conter \":\". Para colocar \"{{ name }}\" sob outra categoria, indique apenas o novo nome e a categoria principal em parent.",
-    "taxLineNoChange": "{{ category }} em {{ line }} já tem estes valores: indique um newCopy ou requiredTags diferentes.",
+    "taxLineNoChange": "{{ category }} em {{ line }} já tem estes valores: indique um newCopy ou requiredTags/taxTreatment/taxPercentage diferentes.",
     "taxLineTagsLimit": "Uma linha de formulário fiscal exige no máximo {{ max }} etiquetas.",
     "taxFormCopyTooLong": "Uma cópia de formulário fiscal tem no máximo {{ max }} caracteres."
   },

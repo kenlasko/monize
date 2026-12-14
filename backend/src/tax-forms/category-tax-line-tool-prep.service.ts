@@ -23,7 +23,12 @@ import {
   qualifiedCategoryName,
   resolveCategoryNamePaths,
 } from "../categories/category-name.util";
-import type { TaxTreatment } from "../categories/category-tax.types";
+import {
+  type TaxTreatment,
+  treatmentTakesPercentage,
+} from "../categories/category-tax.types";
+import { assertLinkTreatmentValid } from "../categories/category-classification";
+import { categoryTypeOf } from "../categories/category-type.util";
 import { TaxForm } from "./entities/tax-form.entity";
 import { TaxFormLine } from "./entities/tax-form-line.entity";
 import {
@@ -54,6 +59,14 @@ export interface ManageCategoryTaxLineInput {
   newCopy?: string;
   /** add or update: the tag names the link requires; an empty list clears them, absent keeps them. */
   requiredTags?: string[];
+  /**
+   * add or update: how the category is treated on the line (issue #3047). An
+   * empty string follows the category's own treatment; absent keeps the
+   * line's, or starts an added line with the category's.
+   */
+  taxTreatment?: TaxTreatment | "";
+  /** add or update: the share claimable on the line; null clears it, absent keeps it. */
+  taxPercentage?: number | null;
 }
 
 /** What a card shows about the link it changes (names, never ids). */
@@ -64,6 +77,11 @@ export interface CategoryTaxLinesDisplay {
   previousTaxFormCopy?: string | null;
   requiredTagNames: string[];
   previousRequiredTagNames?: string[];
+  /** The treatment the line carries after the write; null follows the category's. */
+  taxTreatment: TaxTreatment | null;
+  taxPercentage: number | null;
+  previousTaxTreatment?: TaxTreatment | null;
+  previousTaxPercentage?: number | null;
 }
 
 /** A prepared `manage_category_tax_lines` write: the list it reads and the list it leaves. */
@@ -85,6 +103,10 @@ export interface LlmCategoryTaxLine {
   copy: string | null;
   /** The tags the line requires; empty counts every transaction. */
   requiredTags: string[];
+  /** How the category is treated on the line; null follows the category's treatment. */
+  treatment: TaxTreatment | null;
+  /** The share claimable on the line, when its treatment takes one. */
+  percentage: number | null;
 }
 
 export interface LlmCategoryTaxLines {
@@ -148,6 +170,8 @@ export class CategoryTaxLineToolPrepService {
             : null,
           copy: link.taxFormCopy,
           requiredTags: this.tagNames(names, link.requiredTagIds),
+          treatment: link.taxTreatment,
+          percentage: link.taxPercentage,
         })),
       };
     });
@@ -180,6 +204,8 @@ export class CategoryTaxLineToolPrepService {
         taxFormLineId: line?.id ?? null,
         taxFormCopy: copy,
         requiredTagIds: [],
+        taxTreatment: null,
+        taxPercentage: null,
       });
       const index = current.findIndex((link) => taxLineKey(link) === key);
       const label = line ? taxLineLabel(line.lineNumber, line.name) : null;
@@ -217,11 +243,16 @@ export class CategoryTaxLineToolPrepService {
             ),
           );
         }
+        const treatment = this.lineTreatment(found.row, input, {
+          taxTreatment: found.row.taxTreatment,
+          taxPercentage: found.row.taxPercentage,
+        });
         const added: CategoryTaxLineRef = {
           taxFormId: form.id,
           taxFormLineId: line?.id ?? null,
           taxFormCopy: copy,
           requiredTagIds: tagIds ?? [],
+          ...treatment,
         };
         return {
           ...base,
@@ -231,6 +262,8 @@ export class CategoryTaxLineToolPrepService {
             taxLineLabel: label,
             taxFormCopy: copy,
             requiredTagNames: this.tagNames(names, added.requiredTagIds),
+            taxTreatment: added.taxTreatment,
+            taxPercentage: added.taxPercentage,
           },
         };
       }
@@ -254,6 +287,8 @@ export class CategoryTaxLineToolPrepService {
             taxLineLabel: label,
             taxFormCopy: copy,
             requiredTagNames: this.tagNames(names, link.requiredTagIds),
+            taxTreatment: link.taxTreatment,
+            taxPercentage: link.taxPercentage,
           },
         };
       }
@@ -261,18 +296,23 @@ export class CategoryTaxLineToolPrepService {
       const nextCopy =
         input.newCopy === undefined ? copy : cleanCopy(input.newCopy);
       const nextTags = tagIds ?? link.requiredTagIds;
+      const treatment = this.lineTreatment(found.row, input, link);
       const edited: CategoryTaxLineRef = {
         ...link,
         taxFormCopy: nextCopy,
         requiredTagIds: nextTags,
+        ...treatment,
       };
       const copyChanged = nextCopy !== copy;
       const tagsChanged = nextTags.join(",") !== link.requiredTagIds.join(",");
-      if (!copyChanged && !tagsChanged) {
+      const treatmentChanged =
+        treatment.taxTreatment !== link.taxTreatment ||
+        treatment.taxPercentage !== link.taxPercentage;
+      if (!copyChanged && !tagsChanged && !treatmentChanged) {
         throw new BadRequestException(
           tr(
             "errors.categories.taxLineNoChange",
-            `${found.name} on ${what} already has these values: give a newCopy or requiredTags that differ.`,
+            `${found.name} on ${what} already has these values: give a newCopy or requiredTags/taxTreatment/taxPercentage that differ.`,
             { category: found.name, line: what },
           ),
         );
@@ -314,9 +354,54 @@ export class CategoryTaxLineToolPrepService {
                 ),
               }
             : {}),
+          taxTreatment: edited.taxTreatment,
+          taxPercentage: edited.taxPercentage,
+          ...(treatmentChanged
+            ? {
+                previousTaxTreatment: link.taxTreatment,
+                previousTaxPercentage: link.taxPercentage,
+              }
+            : {}),
         },
       };
     });
+  }
+
+  /**
+   * The treatment and percentage a line takes from `input` (issue #3047),
+   * from `held` for what the input leaves out: an empty treatment follows
+   * the category's own, a percentage kept from `held` is dropped beside a
+   * treatment that takes none, and a treatment the category's type does not
+   * take, or a percentage sent beside one that takes none, is refused before
+   * any card is shown (CT-1, CT-3).
+   */
+  private lineTreatment(
+    category: Category,
+    input: ManageCategoryTaxLineInput,
+    held: Pick<CategoryTaxLineRef, "taxTreatment" | "taxPercentage">,
+  ): Pick<CategoryTaxLineRef, "taxTreatment" | "taxPercentage"> {
+    const taxTreatment =
+      input.taxTreatment === undefined
+        ? held.taxTreatment
+        : input.taxTreatment === ""
+          ? null
+          : input.taxTreatment;
+    let taxPercentage =
+      input.taxPercentage === undefined
+        ? held.taxPercentage
+        : input.taxPercentage;
+    if (
+      input.taxPercentage === undefined &&
+      !treatmentTakesPercentage(taxTreatment)
+    ) {
+      taxPercentage = null;
+    }
+    assertLinkTreatmentValid(
+      taxTreatment,
+      taxPercentage,
+      categoryTypeOf(category),
+    );
+    return { taxTreatment, taxPercentage };
   }
 
   /**

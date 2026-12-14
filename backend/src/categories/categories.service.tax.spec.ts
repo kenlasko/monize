@@ -83,6 +83,12 @@ describe("CategoriesService: tax fields", () => {
     tax_percentage?: string | null;
   }>;
   let descendants: Array<Record<string, unknown>>;
+  /** The subtree's links holding a treatment, as `clearUnfitLinkTreatments` reads them. */
+  let treatedLinks: Array<{
+    id: string;
+    category_type: CategoryType;
+    tax_treatment: TaxTreatment;
+  }>;
   /** category_tax_lines by category, in order. */
   let links: Map<string, CategoryTaxLineRef[]>;
   let record: jest.Mock;
@@ -95,6 +101,7 @@ describe("CategoriesService: tax fields", () => {
       [OTHER_LINE, OTHER_FORM],
     ]);
     treatedSubtree = [];
+    treatedLinks = [];
     descendants = [];
     links = new Map();
     categories = {
@@ -119,6 +126,8 @@ describe("CategoriesService: tax fields", () => {
               taxFormLineId: stored.taxFormLineId,
               taxFormCopy: stored.taxFormCopy,
               requiredTags: stored.requiredTagIds.map((tagId) => ({ tagId })),
+              taxTreatment: stored.taxTreatment,
+              taxPercentage: stored.taxPercentage,
             })),
           ),
         );
@@ -156,12 +165,24 @@ describe("CategoriesService: tax fields", () => {
         );
       }
       if (sql.startsWith("INSERT INTO category_tax_lines")) {
-        const [, categoryIds, formIds, lineIds, copies] = params as [
+        const [
+          ,
+          categoryIds,
+          formIds,
+          lineIds,
+          copies,
+          ,
+          treatments,
+          percentages,
+        ] = params as [
           string,
           string[],
           string[],
           (string | null)[],
           (string | null)[],
+          number[],
+          (TaxTreatment | null)[],
+          (number | null)[],
         ];
         for (const [index, id] of categoryIds.entries()) {
           links.set(id, [
@@ -171,6 +192,8 @@ describe("CategoriesService: tax fields", () => {
               taxFormLineId: lineIds[index],
               taxFormCopy: copies[index],
               requiredTagIds: [],
+              taxTreatment: treatments[index] ?? null,
+              taxPercentage: percentages[index] ?? null,
             },
           ]);
         }
@@ -182,6 +205,9 @@ describe("CategoriesService: tax fields", () => {
       }
       if (sql.includes("c.tax_treatment IS NOT NULL")) {
         return Promise.resolve(treatedSubtree);
+      }
+      if (sql.includes("l.tax_treatment IS NOT NULL")) {
+        return Promise.resolve(treatedLinks);
       }
       if (sql.includes("c.id <> $2")) return Promise.resolve(descendants);
       if (sql.startsWith("UPDATE categories")) return Promise.resolve([[], 1]);
@@ -214,6 +240,8 @@ describe("CategoriesService: tax fields", () => {
     taxFormLineId,
     taxFormCopy,
     requiredTagIds,
+    taxTreatment: null,
+    taxPercentage: null,
   });
   /** A stored category with its links, as the read attaches them. */
   const stored = (over: Partial<Category> = {}) => {
@@ -697,6 +725,149 @@ describe("CategoriesService: tax fields", () => {
     });
   });
 
+  describe("each line's treatment (#3047)", () => {
+    const linkInserts = () => sqlCalls("INSERT INTO category_tax_lines");
+    const treated = (
+      line: CategoryTaxLineRef,
+      taxTreatment: TaxTreatment | null,
+      taxPercentage: number | null = null,
+    ): CategoryTaxLineRef => ({ ...line, taxTreatment, taxPercentage });
+
+    it("starts a line sent without a treatment with the category's", async () => {
+      stored({ taxInclude: true, taxTreatment: "CREDIT", taxPercentage: 15 });
+      const saved = await service.update(USER, "cat-1", {
+        taxLines: [{ taxFormId: FORM, taxFormLineId: LINE }],
+      });
+      expect(saved.taxLines).toEqual([treated(link(FORM, LINE), "CREDIT", 15)]);
+      expect(links.get("cat-1")).toEqual(saved.taxLines);
+    });
+
+    it("keeps a stored line's treatment when the request does not name it", async () => {
+      stored({
+        taxInclude: true,
+        taxTreatment: "CREDIT",
+        taxLines: [treated(link(FORM, LINE), "DEDUCTIBLE", 30)],
+      });
+      const saved = await service.update(USER, "cat-1", {
+        taxLines: [{ taxFormId: FORM, taxFormLineId: LINE }],
+      });
+      expect(saved.taxLines).toEqual([
+        treated(link(FORM, LINE), "DEDUCTIBLE", 30),
+      ]);
+    });
+
+    it("stores a different treatment on each line", async () => {
+      stored({ taxInclude: true, taxTreatment: "DEDUCTIBLE" });
+      const saved = await service.update(USER, "cat-1", {
+        taxLines: [
+          {
+            taxFormId: FORM,
+            taxFormLineId: LINE,
+            taxTreatment: "DEDUCTIBLE",
+            taxPercentage: 30,
+          },
+          { taxFormId: OTHER_FORM, taxTreatment: "INFORMATIONAL" },
+        ],
+      });
+      expect(saved.taxLines).toEqual([
+        treated(link(FORM, LINE), "DEDUCTIBLE", 30),
+        treated(link(OTHER_FORM), "INFORMATIONAL"),
+      ]);
+    });
+
+    it("leaves the lines alone when only the category's treatment changes", async () => {
+      stored({
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxLines: [treated(link(FORM), "DEDUCTIBLE")],
+      });
+      const saved = await service.update(USER, "cat-1", {
+        taxTreatment: "CREDIT",
+      });
+      expect(saved.taxTreatment).toBe("CREDIT");
+      expect(saved.taxLines).toEqual([treated(link(FORM), "DEDUCTIBLE")]);
+      expect(linkInserts()).toHaveLength(0);
+    });
+
+    it("refuses a line treatment the type does not take, writing nothing", async () => {
+      stored({ taxInclude: true, taxTreatment: "DEDUCTIBLE" });
+      await expect(
+        service.update(USER, "cat-1", {
+          taxLines: [{ taxFormId: FORM, taxTreatment: "TAXABLE_INCOME" }],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(writes()).toBe(0);
+      expect(linkInserts()).toHaveLength(0);
+    });
+
+    it("refuses a percentage sent beside a line treatment that takes none", async () => {
+      stored({ taxInclude: true, taxTreatment: "DEDUCTIBLE" });
+      await expect(
+        service.update(USER, "cat-1", {
+          taxLines: [
+            { taxFormId: FORM, taxTreatment: "TAX_PAID", taxPercentage: 50 },
+          ],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(linkInserts()).toHaveLength(0);
+    });
+
+    it("drops a stored percentage when the line's treatment changes to one that takes none", async () => {
+      stored({
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxLines: [treated(link(FORM), "DEDUCTIBLE", 50)],
+      });
+      const saved = await service.update(USER, "cat-1", {
+        taxLines: [{ taxFormId: FORM, taxTreatment: "INFORMATIONAL" }],
+      });
+      expect(saved.taxLines).toEqual([treated(link(FORM), "INFORMATIONAL")]);
+    });
+
+    it("compares an expected list that names no treatment on the rest", async () => {
+      stored({
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxLines: [treated(link(FORM, LINE), "DEDUCTIBLE", 50)],
+      });
+      await expect(
+        service.update(
+          USER,
+          "cat-1",
+          { taxLines: [] },
+          {
+            expectedTaxLines: [
+              { taxFormId: FORM, taxFormLineId: LINE, requiredTagIds: [] },
+            ],
+          },
+        ),
+      ).resolves.toMatchObject({ taxLines: [] });
+    });
+
+    it("clears a line treatment a type change leaves unfit", async () => {
+      stored({
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxLines: [treated(link(FORM), "TAX_PAID")],
+      });
+      rows.set(
+        "salary",
+        category({ id: "salary", name: "Salary", categoryType: "income" }),
+      );
+      treatedLinks = [
+        { id: "link-1", category_type: "income", tax_treatment: "TAX_PAID" },
+        {
+          id: "link-2",
+          category_type: "income",
+          tax_treatment: "TAXABLE_INCOME",
+        },
+      ];
+      await service.update(USER, "cat-1", { parentId: "salary" });
+      const [clear] = sqlCalls("UPDATE category_tax_lines l");
+      expect(clear[1]).toEqual([USER, ["link-1"], ["TAX_PAID"]]);
+    });
+  });
+
   describe("unticking keeps every field (CT-4)", () => {
     it("changes only taxInclude", async () => {
       stored({
@@ -887,6 +1058,13 @@ describe("CategoriesService: tax fields", () => {
       rows.set("cat-1", category());
     });
 
+    /** A line as the source's resent list leaves it: the category's treatment (issue #3047). */
+    const deductible50 = (line: CategoryTaxLineRef): CategoryTaxLineRef => ({
+      ...line,
+      taxTreatment: "DEDUCTIBLE",
+      taxPercentage: 50,
+    });
+
     it("copies the tax fields and lines to the descendants the treatment fits, and skips the rest", async () => {
       descendants = [
         descendant("expense-child", "expense"),
@@ -897,7 +1075,10 @@ describe("CategoriesService: tax fields", () => {
           tax_percentage: "50.00",
         }),
       ];
-      links.set("same", [link(FORM, LINE, "2"), link(OTHER_FORM)]);
+      links.set("same", [
+        deductible50(link(FORM, LINE, "2")),
+        deductible50(link(OTHER_FORM)),
+      ]);
       links.set("expense-child", [link(OTHER_FORM, OTHER_LINE)]);
 
       const saved = await service.update(USER, "cat-1", {
@@ -924,8 +1105,8 @@ describe("CategoriesService: tax fields", () => {
         50,
       ]);
       expect(links.get("expense-child")).toEqual([
-        link(FORM, LINE, "2"),
-        link(OTHER_FORM),
+        deductible50(link(FORM, LINE, "2")),
+        deductible50(link(OTHER_FORM)),
       ]);
       expect(links.get("income-child")).toBeUndefined();
       // The category itself is saved once, not through the descendant copy.
@@ -994,7 +1175,7 @@ describe("CategoriesService: tax fields", () => {
         taxInclude: true,
         taxTreatment: "DEDUCTIBLE",
         taxPercentage: 50,
-        taxLines: [link(FORM, LINE, "2")],
+        taxLines: [deductible50(link(FORM, LINE, "2"))],
       };
       expect(entry.afterData.descendantTax).toEqual([
         { id: "kid-1", ...applied },

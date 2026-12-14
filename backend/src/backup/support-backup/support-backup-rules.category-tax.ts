@@ -53,6 +53,10 @@ export const CATEGORY_TAX_RULES: Record<string, TableRules> = {
     tax_form_copy: mask,
     position: keep,
     created_at: keep,
+    // How the category is treated on the line (issue #3047): enums and a
+    // percentage, as on categories.
+    tax_treatment: keep,
+    tax_percentage: keep,
   },
   // The tags a link requires (issue #3021): structure only.
   category_tax_line_tags: {

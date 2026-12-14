@@ -9,6 +9,7 @@ import { CategoryTaxLine } from "../categories/entities/category-tax-line.entity
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import { Tag } from "../tags/entities/tag.entity";
 import type { TaxTreatment } from "../categories/category-tax.types";
+import type { CategoryTaxLineRef } from "../categories/category-tax-line.types";
 import {
   createScopedDbMocks,
   ManagerMock,
@@ -76,7 +77,17 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
     taxFormLineId: string | null = null,
     taxFormCopy: string | null = null,
     requiredTagIds: string[] = [],
-  ) => ({ taxFormId, taxFormLineId, taxFormCopy, requiredTagIds });
+    treatment: Pick<CategoryTaxLineRef, "taxTreatment" | "taxPercentage"> = {
+      taxTreatment: null,
+      taxPercentage: null,
+    },
+  ): CategoryTaxLineRef => ({
+    taxFormId,
+    taxFormLineId,
+    taxFormCopy,
+    requiredTagIds,
+    ...treatment,
+  });
 
   const form = (id: string, name: string): TaxForm =>
     ({ id, userId, name }) as TaxForm;
@@ -121,6 +132,8 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
             taxFormLineId: link.taxFormLineId,
             taxFormCopy: link.taxFormCopy,
             requiredTags: link.requiredTagIds.map((tagId) => ({ tagId })),
+            taxTreatment: link.taxTreatment,
+            taxPercentage: link.taxPercentage,
           })),
         );
       }),
@@ -498,6 +511,85 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       expect(forms).toHaveLength(1);
       expect(forms[0]).toMatchObject({ formId: null, total: 1200 });
       expect(forms[0].lines[0].categories).toHaveLength(2);
+    });
+  });
+
+  describe("a category treated differently on each line (#3047)", () => {
+    beforeEach(() => {
+      categoriesRepository.find.mockResolvedValue([
+        category(
+          "office",
+          "Home office",
+          "expense",
+          included("DEDUCTIBLE", {
+            taxPercentage: 50,
+            taxLines: [
+              taxLine("t2125", "l-office", null, [], {
+                taxTreatment: "DEDUCTIBLE",
+                taxPercentage: 30,
+              }),
+              taxLine("t1", "l-info", null, [], {
+                taxTreatment: "INFORMATIONAL",
+                taxPercentage: null,
+              }),
+              // A line from before #3047, holding no treatment of its own,
+              // reports the category's: deductible at 50%.
+              taxLine("state", "l-s1"),
+            ],
+          }),
+        ),
+      ]);
+      formsRepository.find.mockResolvedValue([
+        form("t2125", "T2125"),
+        form("t1", "T1 General"),
+        form("state", "State return"),
+      ]);
+      linesRepository.find.mockResolvedValue([
+        line("l-office", "t2125", "9945", "Business-use-of-home expenses"),
+        line("l-info", "t1", null, "Notes"),
+        line("l-s1", "state", "1", "Home office"),
+      ]);
+      manager.query.mockResolvedValue([row("office", "-1000.00", "tx-office")]);
+    });
+
+    it("lists it in each line's treatment section, with that line's percentage", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      const deductible = sectionOf(result, "DEDUCTIBLE")!;
+      expect(
+        deductible.forms.map((f) => [
+          f.formName,
+          f.lines.map((l) =>
+            l.categories.map((c) => [
+              c.name,
+              c.percentage,
+              c.total,
+              c.claimable,
+            ]),
+          ),
+        ]),
+      ).toEqual([
+        ["State return", [[["Home office", 50, 1000, 500]]]],
+        ["T2125", [[["Home office", 30, 1000, 300]]]],
+      ]);
+      const informational = sectionOf(result, "INFORMATIONAL")!;
+      expect(informational).toMatchObject({ total: 1000, claimable: 1000 });
+      expect(informational.forms.map((f) => f.formName)).toEqual([
+        "T1 General",
+      ]);
+    });
+
+    it("counts its rows once in each section, the claim by its first line there", async () => {
+      const result = await service.getTaxSummary(userId, 2025);
+      // T2125 is the first deductible line in the category's order.
+      expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({
+        total: 1000,
+        claimable: 300,
+      });
+      expect(result.totals.deductible).toEqual({ headline: 1000, known: 1000 });
+      expect(result.totals.deductibleClaimable).toEqual({
+        headline: 300,
+        known: 300,
+      });
     });
   });
 

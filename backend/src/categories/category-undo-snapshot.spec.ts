@@ -64,7 +64,14 @@ const link = (
   taxFormLineId: string | null = null,
   taxFormCopy: string | null = null,
   requiredTagIds: string[] = [],
-) => ({ taxFormId, taxFormLineId, taxFormCopy, requiredTagIds });
+) => ({
+  taxFormId,
+  taxFormLineId,
+  taxFormCopy,
+  requiredTagIds,
+  taxTreatment: null,
+  taxPercentage: null,
+});
 
 describe("categoryAttributeSnapshot", () => {
   it("carries every group, mark, abbreviation and tax field", () => {
@@ -182,6 +189,8 @@ describe("restoreCategoryTaxLines", () => {
       ["l1", null],
       [null, "2"],
       [0, 1],
+      [null, null],
+      [null, null],
     ]);
     // The previous release's columns mirror the first link written.
     const mirror = query.mock.calls.find(([sql]) =>

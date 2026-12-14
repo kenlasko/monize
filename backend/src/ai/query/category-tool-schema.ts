@@ -53,6 +53,10 @@ export const categoryTaxLineInputSchema = z.object({
   form: z.string().trim().min(1).max(TAX_FORM_NAME_MAX),
   line: z.string().max(TAX_FORM_LINE_REF_MAX).optional(),
   copy: z.string().max(CATEGORY_TAX_COPY_MAX).optional(),
+  // addTaxLines only: how the category is treated on the added line (issue
+  // #3047). Absent starts it with the category's own treatment.
+  taxTreatment: z.enum(TAX_TREATMENTS).optional(),
+  taxPercentage: taxPercentageArg(),
 });
 
 /**
@@ -132,6 +136,14 @@ function itemIssue(operation: string, item: Item): string | null {
   }
   if (CHANGE_FIELDS.every((key) => item[key] === undefined)) {
     return "Provide at least one change.";
+  }
+  if (
+    (item.removeTaxLines ?? []).some(
+      (line) =>
+        line.taxTreatment !== undefined || line.taxPercentage !== undefined,
+    )
+  ) {
+    return "removeTaxLines items take no taxTreatment or taxPercentage.";
   }
   return null;
 }

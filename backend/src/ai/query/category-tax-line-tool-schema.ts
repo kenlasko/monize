@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { MAX_CATEGORY_TAX_LINE_TAGS } from "../../categories/category-tax-line.types";
+import { TAX_TREATMENTS } from "../../categories/category-tax.types";
+import { taxPercentageArg } from "./category-tool-schema";
 import {
   TAX_FORM_LINE_REF_MAX,
   TAX_FORM_NAME_MAX,
@@ -31,6 +33,10 @@ export const manageCategoryTaxLinesSchema = z
       .array(z.string().max(TAG_NAME_MAX))
       .max(MAX_CATEGORY_TAX_LINE_TAGS)
       .optional(),
+    // How the category is treated on the line (issue #3047); "" follows the
+    // category's own treatment.
+    taxTreatment: z.enum([...TAX_TREATMENTS, ""]).optional(),
+    taxPercentage: taxPercentageArg(),
   })
   .superRefine((value, ctx) => {
     const issue = (path: string, message: string) =>
@@ -42,6 +48,8 @@ export const manageCategoryTaxLinesSchema = z
         "copy",
         "newCopy",
         "requiredTags",
+        "taxTreatment",
+        "taxPercentage",
       ] as const) {
         if (value[key] !== undefined) {
           issue(key, "list takes only category.");
@@ -58,14 +66,21 @@ export const manageCategoryTaxLinesSchema = z
     if (value.requiredTags !== undefined && value.operation === "remove") {
       issue("requiredTags", "remove takes no requiredTags.");
     }
+    if (value.operation === "remove") {
+      for (const key of ["taxTreatment", "taxPercentage"] as const) {
+        if (value[key] !== undefined) issue(key, `remove takes no ${key}.`);
+      }
+    }
     if (
       value.operation === "update" &&
       value.newCopy === undefined &&
-      value.requiredTags === undefined
+      value.requiredTags === undefined &&
+      value.taxTreatment === undefined &&
+      value.taxPercentage === undefined
     ) {
       issue(
         "newCopy",
-        "Provide at least one change (newCopy or requiredTags).",
+        "Provide at least one change (newCopy, requiredTags, taxTreatment or taxPercentage).",
       );
     }
   });

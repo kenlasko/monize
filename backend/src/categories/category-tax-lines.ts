@@ -49,6 +49,11 @@ export async function loadCategoryTaxLines(
       requiredTagIds: normalizeTagIds(
         (row.requiredTags ?? []).map((tag) => tag.tagId),
       ),
+      taxTreatment: row.taxTreatment ?? null,
+      taxPercentage:
+        row.taxPercentage === null || row.taxPercentage === undefined
+          ? null
+          : Number(row.taxPercentage),
     });
     byCategory.set(row.categoryId, list);
   }
@@ -277,6 +282,8 @@ export async function replaceCategoryTaxLines(
   const lineIds: (string | null)[] = [];
   const copies: (string | null)[] = [];
   const positions: number[] = [];
+  const treatments: (string | null)[] = [];
+  const percentages: (number | null)[] = [];
   for (const categoryId of locked) {
     for (const [position, line] of (
       byCategory.get(categoryId) ?? []
@@ -286,6 +293,8 @@ export async function replaceCategoryTaxLines(
       lineIds.push(line.taxFormLineId);
       copies.push(line.taxFormCopy);
       positions.push(position);
+      treatments.push(line.taxTreatment ?? null);
+      percentages.push(line.taxPercentage ?? null);
     }
   }
   await mirrorFirstLink(m, userId, locked, byCategory);
@@ -298,15 +307,24 @@ export async function replaceCategoryTaxLines(
     await m.query(
       `INSERT INTO category_tax_lines
               (user_id, category_id, tax_form_id, tax_form_line_id,
-               tax_form_copy, position)
+               tax_form_copy, position, tax_treatment, tax_percentage)
        SELECT $1, v.category_id, v.tax_form_id, v.tax_form_line_id,
-              v.tax_form_copy, v.position
+              v.tax_form_copy, v.position, v.tax_treatment, v.tax_percentage
          FROM unnest($2::uuid[], $3::uuid[], $4::uuid[], $5::text[],
-                     $6::smallint[])
+                     $6::smallint[], $7::text[], $8::numeric[])
               AS v(category_id, tax_form_id, tax_form_line_id, tax_form_copy,
-                   position)
+                   position, tax_treatment, tax_percentage)
        RETURNING id, category_id, position`,
-      [userId, categoryIds, formIds, lineIds, copies, positions],
+      [
+        userId,
+        categoryIds,
+        formIds,
+        lineIds,
+        copies,
+        positions,
+        treatments,
+        percentages,
+      ],
     ),
   );
   await insertRequiredTags(m, userId, inserted, byCategory);

@@ -66,6 +66,17 @@ const CATEGORY_TAX_LINE_ITEM = {
       type: "string",
       description: "Which copy of the form, e.g. '2'.",
     },
+    taxTreatment: {
+      type: "string",
+      enum: [...TAX_TREATMENTS],
+      description:
+        "addTaxLines only: how the category is treated on this line (one its type takes); omit to start it with the category's taxTreatment.",
+    },
+    taxPercentage: {
+      type: ["number", "null"],
+      description:
+        "addTaxLines only: the share claimable on this line, at most 2 decimals, only with DEDUCTIBLE or CREDIT.",
+    },
   },
   required: ["form"],
 };
@@ -1728,7 +1739,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
   {
     name: "manage_categories",
     description:
-      "Create, edit or delete the user's categories, with every setting the Categories page has: name, parent, type, description, colour, icon, auto-sign, category group, 'Mark as' (markAs), abbreviation, and tax reporting (Include on Tax Reports, treatment, percentage, the tax form lines it is reported on). This does NOT change anything immediately: it shows the user a confirmation card (or cards) they must approve. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows). `category` names the category by its name, its 'Parent: Child' name (list_categories' qualifiedName) or its abbreviation; on a create it is the new name. A subcategory has its parent's type, so give type only for a top-level category. On an update give only what changes; an empty string clears description, color, icon, group, markAs, abbreviation or taxTreatment, an empty parent makes the category top-level, and newName renames it. group names one of the user's category groups (an empty group takes the parent's). markAs: NEED, WANT or SAVING on an expense or transfer category, REGULAR_INCOME or IRREGULAR_INCOME on an income one. taxTreatment: TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL on income; DEDUCTIBLE, CREDIT or INFORMATIONAL on expense or transfer, and TAX_PAID on expense; taxPercentage (0.01-100, at most 2 decimals) only with DEDUCTIBLE or CREDIT, null clears it. addTaxLines appends tax form lines (by form name and line name or number; see manage_tax_forms list); removeTaxLines removes stored ones (a form without line removes every line of that form). applyTaxToDescendants copies the category's tax settings to its subcategories. delete: { category, reassignTo? } -- a category with subcategories cannot be deleted; one in use needs reassignTo, another category or 'Uncategorized', and its transactions, schedules and investment charges move there. approvalMode: by default 6 or more items show one card for the batch and 1-5 one card each; 'individual' forces one card per item. After calling, briefly tell the user to review and approve the card(s); never claim the change was made.",
+      "Create, edit or delete the user's categories, with every setting the Categories page has: name, parent, type, description, colour, icon, auto-sign, category group, 'Mark as' (markAs), abbreviation, and tax reporting (Include on Tax Reports, treatment, percentage, the tax form lines it is reported on). This does NOT change anything immediately: it shows the user a confirmation card (or cards) they must approve. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows). `category` names the category by its name, its 'Parent: Child' name (list_categories' qualifiedName) or its abbreviation; on a create it is the new name. A subcategory has its parent's type, so give type only for a top-level category. On an update give only what changes; an empty string clears description, color, icon, group, markAs, abbreviation or taxTreatment, an empty parent makes the category top-level, and newName renames it. group names one of the user's category groups (an empty group takes the parent's). markAs: NEED, WANT or SAVING on an expense or transfer category, REGULAR_INCOME or IRREGULAR_INCOME on an income one. taxTreatment: TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL on income; DEDUCTIBLE, CREDIT or INFORMATIONAL on expense or transfer, and TAX_PAID on expense; taxPercentage (0.01-100, at most 2 decimals) only with DEDUCTIBLE or CREDIT, null clears it. Each tax form line carries its own treatment and percentage (a category may be treated differently per form): the category's taxTreatment and taxPercentage are its treatment when it is on no line, and the starting treatment of a line added without one; they do not change the lines it is already on (use manage_category_tax_lines update for those). addTaxLines appends tax form lines (by form name and line name or number; see manage_tax_forms list), each optionally with its own taxTreatment and taxPercentage; removeTaxLines removes stored ones (a form without line removes every line of that form). applyTaxToDescendants copies the category's tax settings to its subcategories. delete: { category, reassignTo? } -- a category with subcategories cannot be deleted; one in use needs reassignTo, another category or 'Uncategorized', and its transactions, schedules and investment charges move there. approvalMode: by default 6 or more items show one card for the batch and 1-5 one card each; 'individual' forces one card per item. After calling, briefly tell the user to review and approve the card(s); never claim the change was made.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1845,7 +1856,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
   {
     name: "manage_category_tax_lines",
     description:
-      "Read or change the tax form lines a category is reported on, and the tags each line requires (a category can count on a line only for transactions, or split lines, tagged with one of that line's tags; a line with no required tag counts every transaction). operation 'list' (category only) returns the category's tax settings and its lines. 'add' puts the category on a line: { category, form, line?, copy?, requiredTags? }. 'update' edits one line the category is on, named by form, line and copy: give newCopy (an empty string clears it) and/or requiredTags (the whole list of tag names; [] removes every tag requirement). 'remove' takes the category off that line. category is the name or 'Parent: Child'; form is a tax form's name; line is its name, number or 'number name' (omit for the form alone); tags are named as the user's existing tags. Writes do NOT change anything immediately: they show the user a confirmation card they must approve. Treatment, percentage and Include on Tax Reports are set with manage_categories. After a write, briefly tell the user to review and approve the card; never claim the change was made.",
+      "Read or change the tax form lines a category is reported on, and the tags each line requires (a category can count on a line only for transactions, or split lines, tagged with one of that line's tags; a line with no required tag counts every transaction). operation 'list' (category only) returns the category's tax settings and its lines. 'add' puts the category on a line: { category, form, line?, copy?, requiredTags?, taxTreatment?, taxPercentage? }. 'update' edits one line the category is on, named by form, line and copy: give newCopy (an empty string clears it), requiredTags (the whole list of tag names; [] removes every tag requirement), taxTreatment and/or taxPercentage. 'remove' takes the category off that line. category is the name or 'Parent: Child'; form is a tax form's name; line is its name, number or 'number name' (omit for the form alone); tags are named as the user's existing tags. Writes do NOT change anything immediately: they show the user a confirmation card they must approve. Each line carries its own tax treatment and percentage, since a category may be treated differently on each form: taxTreatment is one the category's type takes (TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL on income; DEDUCTIBLE, CREDIT or INFORMATIONAL on expense or transfer, and TAX_PAID on expense), an empty string makes the line follow the category's own treatment, and an added line without one starts with the category's; taxPercentage (0.01-100, at most 2 decimals) only with DEDUCTIBLE or CREDIT, null clears it. Include on Tax Reports, and the treatment of a category on no line, are set with manage_categories. After a write, briefly tell the user to review and approve the card; never claim the change was made.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1882,6 +1893,19 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
           items: { type: "string" },
           description:
             "add/update: tag names the line requires (any one of them). update: the whole new list; [] clears it, omit to keep it.",
+        },
+        taxTreatment: {
+          type: "string",
+          enum: [...TAX_TREATMENTS, ""],
+          description:
+            "add/update: how the category is treated on this line; an empty string follows the category's own treatment. Omit to keep it (add: the category's).",
+        },
+        taxPercentage: {
+          type: ["number", "null"],
+          minimum: 0.01,
+          maximum: 100,
+          description:
+            "add/update: the share claimable on this line, only with DEDUCTIBLE or CREDIT; null clears it.",
         },
       },
       required: ["operation", "category"],

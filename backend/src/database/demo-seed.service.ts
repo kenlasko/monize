@@ -401,6 +401,8 @@ export class DemoSeedService {
                     : null,
                   taxFormCopy: null,
                   requiredTagIds: [],
+                  taxTreatment: tax?.treatment ?? null,
+                  taxPercentage: tax?.percentage ?? null,
                 },
               ],
             },
