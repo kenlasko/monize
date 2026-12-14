@@ -362,6 +362,7 @@
     "review": {
       "whole": "Aplica-se à transação inteira, incluindo as linhas ocultas: {fields}.",
       "category": "A categoria muda apenas nas linhas correspondentes.",
+      "tags": "As etiquetas mudam apenas nas linhas correspondentes.",
       "match": "Neste relatório",
       "hidden": "Oculta neste relatório",
       "exclude": "Excluir da seleção"

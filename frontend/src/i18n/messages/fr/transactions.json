@@ -362,6 +362,7 @@
     "review": {
       "whole": "S’applique à toute la transaction, lignes masquées comprises : {fields}.",
       "category": "La catégorie change uniquement pour les lignes correspondantes.",
+      "tags": "Les étiquettes changent uniquement pour les lignes correspondantes.",
       "match": "Dans ce rapport",
       "hidden": "Masquée dans ce rapport",
       "exclude": "Exclure la transaction"

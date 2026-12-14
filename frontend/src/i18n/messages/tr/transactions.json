@@ -362,6 +362,7 @@
     "review": {
       "whole": "Gizli satırlar dahil işlemin tamamına uygulanır: {fields}.",
       "category": "Kategori yalnızca eşleşen satırlarda değişir.",
+      "tags": "Etiketler yalnızca eşleşen satırlarda değişir.",
       "match": "Bu raporda",
       "hidden": "Bu raporda gizli",
       "exclude": "İşlemi seçimden çıkar"

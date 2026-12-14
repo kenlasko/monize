@@ -362,6 +362,7 @@
     "review": {
       "whole": "[XX-Applies to the entire transaction, including hidden lines: {fields}.-XX]",
       "category": "[XX-The category changes only on matching lines.-XX]",
+      "tags": "[XX-The tags change only on matching lines.-XX]",
       "match": "[XX-In this report-XX]",
       "hidden": "[XX-Hidden in this report-XX]",
       "exclude": "[XX-Exclude transaction-XX]"

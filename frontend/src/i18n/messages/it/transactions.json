@@ -362,6 +362,7 @@
     "review": {
       "whole": "Si applica a tutta la transazione, incluse le righe nascoste: {fields}.",
       "category": "La categoria cambia solo per le righe corrispondenti.",
+      "tags": "Le etichette cambiano solo per le righe corrispondenti.",
       "match": "Nel report",
       "hidden": "Nascosta nel report",
       "exclude": "Escludi transazione"

@@ -362,6 +362,7 @@
     "review": {
       "whole": "Áp dụng cho toàn bộ giao dịch, kể cả các dòng bị ẩn: {fields}.",
       "category": "Chỉ các dòng phù hợp mới đổi danh mục.",
+      "tags": "Chỉ các dòng phù hợp mới đổi thẻ.",
       "match": "Trong báo cáo này",
       "hidden": "Bị ẩn trong báo cáo này",
       "exclude": "Loại giao dịch khỏi lựa chọn"

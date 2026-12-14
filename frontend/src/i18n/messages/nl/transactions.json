@@ -362,6 +362,7 @@
     "review": {
       "whole": "Geldt voor de hele transactie, inclusief verborgen regels: {fields}.",
       "category": "De categorie verandert alleen voor overeenkomende regels.",
+      "tags": "De labels veranderen alleen voor overeenkomende regels.",
       "match": "In dit rapport",
       "hidden": "Verborgen in dit rapport",
       "exclude": "Transactie uitsluiten"

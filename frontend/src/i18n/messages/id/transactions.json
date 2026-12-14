@@ -362,6 +362,7 @@
     "review": {
       "whole": "Berlaku untuk seluruh transaksi, termasuk baris tersembunyi: {fields}.",
       "category": "Kategori hanya berubah pada baris yang cocok.",
+      "tags": "Tag hanya berubah pada baris yang cocok.",
       "match": "Dalam laporan ini",
       "hidden": "Tersembunyi dalam laporan ini",
       "exclude": "Keluarkan transaksi dari pilihan"

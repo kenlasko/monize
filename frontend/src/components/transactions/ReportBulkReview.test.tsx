@@ -80,4 +80,19 @@ describe('reviewing whole transactions from a report', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Update 1/ })); });
     expect(onConfirm).toHaveBeenCalledWith({ ...data, previewDigest: 'first' });
   });
+  it('keeps the tags to matching lines, never listing them as a whole-transaction field (issue #3031)', async () => {
+    read.mockResolvedValueOnce({ ...first, count: 1 });
+    const data: BulkUpdateData = { mode: 'filter', reportCategoryScope: { reportSide: 'income' }, tagIds: ['trip'] };
+    render(<ReportBulkReview action="update" initialData={data} onConfirm={vi.fn()} onClose={vi.fn()} />);
+    expect(await screen.findByText('The tags change only on matching lines.')).toBeVisible();
+    expect(screen.queryByText(/Applies to the entire transaction/)).not.toBeInTheDocument();
+  });
+  it('names the other whole-transaction fields beside tags on matching lines', async () => {
+    read.mockResolvedValueOnce({ ...first, count: 1 });
+    const data: BulkUpdateData = { mode: 'filter', reportCategoryScope: { reportSide: 'income' },
+      tagIds: ['trip'], description: 'Refund' };
+    render(<ReportBulkReview action="update" initialData={data} onConfirm={vi.fn()} onClose={vi.fn()} />);
+    expect(await screen.findByText('Applies to the entire transaction, including hidden lines: Description.')).toBeVisible();
+    expect(screen.getByText('The tags change only on matching lines.')).toBeVisible();
+  });
 });
