@@ -1773,7 +1773,6 @@
     "uncountedTransfersHint": "{label} dönemindeki {count, plural, one {# indirilebilir veya kredili transfer} other {# indirilebilir veya kredili transfer}} sayılmadı, çünkü para vergi avantajlı olarak işaretlenmiş hesaplarınızdan hiçbirine gitmedi. Yatırımların sayılması için RRSP, IRA, HSA veya benzeri hesabınızın ayarlarında Vergi avantajlı seçeneğini açın. <link>Hesapları aç</link>",
     "requiredTagsBadge": "Yalnızca etiketliyse: {tags}",
     "emptyUntaggedTitle": "{label} döneminde hiçbir şey bir vergi formu satırında sayılmıyor",
-    "untaggedRowsHint": "{label} dönemindeki {count, plural, other {# işlem veya bölme satırı}} sayılmıyor, çünkü kategorilerinin bulunduğu her vergi formu satırı taşımadıkları bir etiket gerektiriyor. İşlemleri etiketleyin ya da satırların gerektirdiği etiketleri kategorinin vergi ayarlarında veya <link>Vergi formları ve satırları</link> sayfasında değiştirin.",
     "emptyTitle": "{label} döneminde vergiye dahil edilmiş hiçbir kategorinin işlemi yok",
     "emptyIncludeHint": "Bu rapora bir kategori eklemek için onu <categories>Kategoriler</categories> sayfasında açın, <b>Vergi raporlarına dahil et</b> seçeneğini açın ve <b>Vergi işlemi</b> seçin.",
     "emptyFormsHint": "Raporu vergi beyannamenize göre gruplamak için <forms>Vergi formları ve satırları</forms> sayfasında formlar ve satırlar oluşturun. Oradaki <b>Vergi kategorileri öner</b> düğmesi dahil edilecek kategorileri de önerebilir.",

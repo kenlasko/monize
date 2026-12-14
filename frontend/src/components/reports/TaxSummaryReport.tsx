@@ -399,23 +399,6 @@ export function TaxSummaryReport() {
             </p>
           )}
 
-          {response.untaggedRowCount > 0 && (
-            <p
-              className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900 dark:bg-blue-900/20 dark:text-blue-100"
-              data-testid="tax-summary-untagged-rows"
-            >
-              {t.rich('taxSummary.untaggedRowsHint', {
-                count: response.untaggedRowCount,
-                label: response.taxYear.label,
-                link: (chunks) => (
-                  <Link href="/taxes/forms" className={LINK_CLASS}>
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </p>
-          )}
-
           <TaxSummaryBody response={response} />
 
           {response.untrackedCategoryCount > 0 && (

@@ -1773,7 +1773,6 @@
     "uncountedTransfersHint": "{count, plural, other {# transfer yang dapat dikurangkan atau kredit pajak di {label}}} tidak dihitung karena uangnya tidak masuk ke salah satu akun Anda yang ditandai bebas pajak. Aktifkan Bebas pajak di pengaturan akun RRSP, IRA, HSA, atau akun serupa agar setoran ke akun itu dihitung. <link>Buka akun</link>",
     "requiredTagsBadge": "Hanya jika bertag {tags}",
     "emptyUntaggedTitle": "Tidak ada yang dihitung pada baris formulir pajak di {label}",
-    "untaggedRowsHint": "{count, plural, other {# transaksi atau baris pemisahan di {label}}} tidak dihitung karena setiap baris formulir pajak tempat kategorinya berada mewajibkan tag yang tidak dimilikinya. Beri tag pada transaksi tersebut, atau ubah tag yang diwajibkan baris di pengaturan pajak kategori atau di <link>Formulir & baris pajak</link>.",
     "emptyTitle": "Tidak ada kategori yang disertakan dalam pajak yang memiliki transaksi di {label}",
     "emptyIncludeHint": "Untuk menambahkan kategori ke laporan ini, buka kategori di halaman <categories>Kategori</categories>, aktifkan <b>Sertakan di laporan pajak</b> dan pilih <b>Perlakuan pajak</b>-nya.",
     "emptyFormsHint": "Untuk mengelompokkan laporan seperti SPT Anda, buat formulir dan baris di halaman <forms>Formulir & baris pajak</forms>. Tombol <b>Sarankan kategori pajak</b> di sana juga dapat mengusulkan kategori untuk disertakan.",
