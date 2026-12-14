@@ -10804,6 +10804,11 @@ Enforcement         database/migrations/20261213151046_category_tax_lines.sql (i
                     carry user_id, both cascade, and the replace writes them with the links it
                     inserts; assertTaxLinesValid refuses another owner's tag (404) and locks the
                     tags it checks (FOR KEY SHARE), so a concurrent tag delete waits.
+                    The payees a link counts (category_tax_line_payees, migration
+                    20261214201024, issue #3044) are the same: fk_category_tax_line_payees_link_owner
+                    and fk_category_tax_line_payees_payee_owner carry user_id (payees gains
+                    uq_payees_id_user for the second), both cascade, assertTaxLinesValid refuses
+                    another owner's payee (404) and locks the payees it checks (FOR KEY SHARE).
                     The superseded columns categories.tax_form_id, tax_form_line_id and
                     tax_form_copy keep their old constraints until a later release drops them;
                     nothing reads them, and the replace mirrors the first link into them for the
