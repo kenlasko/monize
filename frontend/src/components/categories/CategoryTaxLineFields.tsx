@@ -58,6 +58,7 @@ export function CategoryTaxLineFields({
   const lineId = useWatch({ control, name: `taxLines.${index}.taxFormLineId` });
   const treatment = useWatch({ control, name: `taxLines.${index}.taxTreatment` });
   const percentage = useWatch({ control, name: `taxLines.${index}.taxPercentage` });
+  const categoryTreatment = useWatch({ control, name: 'taxTreatment' });
   const ordinal = index + 1;
   const touch = { shouldDirty: true } as const;
 
@@ -83,8 +84,16 @@ export function CategoryTaxLineFields({
     [forms, formId],
   );
 
+  // An empty treatment saves the line following the category's own (issue
+  // #3047), which the form hides while the category has lines: the option
+  // names it rather than claiming the line has none.
   const treatmentOptions = [
-    { value: "", label: t("taxTreatmentNone") },
+    {
+      value: "",
+      label: categoryTreatment
+        ? t("taxLineTreatmentFollows", { treatment: tt(categoryTreatment) })
+        : t("taxTreatmentNone"),
+    },
     ...TAX_TREATMENTS_BY_TYPE[type].map((value) => ({
       value,
       label: tt(value),

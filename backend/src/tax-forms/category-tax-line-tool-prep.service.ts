@@ -203,9 +203,6 @@ export class CategoryTaxLineToolPrepService {
         taxFormId: form.id,
         taxFormLineId: line?.id ?? null,
         taxFormCopy: copy,
-        requiredTagIds: [],
-        taxTreatment: null,
-        taxPercentage: null,
       });
       const index = current.findIndex((link) => taxLineKey(link) === key);
       const label = line ? taxLineLabel(line.lineNumber, line.name) : null;
@@ -380,9 +377,18 @@ export class CategoryTaxLineToolPrepService {
     input: ManageCategoryTaxLineInput,
     held: Pick<CategoryTaxLineRef, "taxTreatment" | "taxPercentage">,
   ): Pick<CategoryTaxLineRef, "taxTreatment" | "taxPercentage"> {
+    // A percentage alone on a line that follows its category claims under
+    // the category's treatment, which the line now holds as its own.
+    const follows =
+      input.taxTreatment === undefined &&
+      held.taxTreatment === null &&
+      input.taxPercentage !== undefined &&
+      input.taxPercentage !== null;
     const taxTreatment =
       input.taxTreatment === undefined
-        ? held.taxTreatment
+        ? follows
+          ? category.taxTreatment
+          : held.taxTreatment
         : input.taxTreatment === ""
           ? null
           : input.taxTreatment;

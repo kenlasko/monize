@@ -232,7 +232,10 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       row("dental", "-900.00", "tx-dental"),
       row("dental", "100.00", "tx-dental-refund"),
       // The outgoing leg only: the query returns no incoming leg (CT-7).
-      row("rrsp", "-5000.00", "tx-rrsp-out", { transfer_leg: true }),
+      row("rrsp", "-5000.00", "tx-rrsp-out", {
+        transfer_leg: true,
+        to_tax_advantaged: true,
+      }),
       row("federal", "-12000.00", "tx-federal"),
       row("groceries", "-7000.00", "tx-groceries"),
       row("donations", "-300.00", "tx-donations"),
@@ -822,6 +825,7 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
         currency_code: "CAD",
         tx_date: "2025-03-01",
         transfer_leg: true,
+        to_tax_advantaged: true,
       }),
     ]);
 
@@ -902,10 +906,15 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       category("rrsp", "RRSP", "transfer", included("DEDUCTIBLE")),
     ]);
     manager.query.mockResolvedValue([
-      row("rrsp", "-5000.00", "tx-in", { transfer_leg: true }),
-      row("rrsp", "-700.00", "tx-unflagged", {
+      row("rrsp", "-5000.00", "tx-in", {
         transfer_leg: true,
-        transfer_uncounted: true,
+        to_tax_advantaged: true,
+      }),
+      row("rrsp", "-700.00", "tx-unflagged", { transfer_leg: true }),
+      row("rrsp", "-300.00", "tx-withdrawal", {
+        transfer_leg: true,
+        from_tax_advantaged: true,
+        to_tax_advantaged: false,
       }),
     ]);
 
@@ -917,24 +926,113 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
     ).toBe(1);
     expect(result.uncountedTransferCount).toBe(1);
     expect(result.untrackedCategoryCount).toBe(0);
-    // The rule is the query's: a leg out of a tax-advantaged account is never
-    // read, and one into an account that is not the owner's flagged one comes
-    // back marked, for both the whole row and a split's transfer line.
+    // The query returns both accounts' flags, for both the whole row and a
+    // split's transfer line, and each line applies the rule under its own
+    // treatment (#3047): a leg out of a tax-advantaged account counts on no
+    // deductible line and is not reported.
     const sql: string = manager.query.mock.calls[0][0];
     expect(
-      sql.match(/COALESCE\(a\.is_tax_advantaged, false\) = false/g),
+      sql.match(
+        /COALESCE\(a\.is_tax_advantaged, false\) as from_tax_advantaged/g,
+      ),
     ).toHaveLength(2);
     expect(
       sql.match(
-        /COALESCE\(da\.is_tax_advantaged, false\) = false\) as transfer_uncounted/g,
+        /COALESCE\(da\.is_tax_advantaged, false\) as to_tax_advantaged/g,
       ),
     ).toHaveLength(2);
+    expect(sql).not.toContain("tc.tax_treatment");
     expect(sql).toContain(
       "LEFT JOIN accounts da ON da.id = lt.account_id AND da.user_id = $1",
     );
     expect(sql).toMatch(
       /LEFT JOIN accounts da ON da\.id = ts\.transfer_account_id\s+AND da\.user_id = \$1/,
     );
+  });
+
+  describe("CT-7 under each line's own treatment (#3047)", () => {
+    beforeEach(() => {
+      // The category is informational; its T1 line claims the transfer as a
+      // deduction.
+      categoriesRepository.find.mockResolvedValue([
+        category(
+          "rrsp",
+          "RRSP",
+          "transfer",
+          included("INFORMATIONAL", {
+            taxLines: [
+              taxLine("t1", "l-rrsp", null, [], {
+                taxTreatment: "DEDUCTIBLE",
+                taxPercentage: null,
+              }),
+            ],
+          }),
+        ),
+      ]);
+      formsRepository.find.mockResolvedValue([form("t1", "T1 General")]);
+      linesRepository.find.mockResolvedValue([
+        line("l-rrsp", "t1", "20800", "RRSP deduction"),
+      ]);
+    });
+
+    it("leaves a withdrawal out of a deductible line though the category is informational", async () => {
+      manager.query.mockResolvedValue([
+        row("rrsp", "-5000.00", "tx-in", {
+          transfer_leg: true,
+          to_tax_advantaged: true,
+        }),
+        row("rrsp", "-2000.00", "tx-out", {
+          transfer_leg: true,
+          from_tax_advantaged: true,
+        }),
+        row("rrsp", "-700.00", "tx-unflagged", { transfer_leg: true }),
+      ]);
+
+      const result = await service.getTaxSummary(userId, 2025);
+
+      expect(sectionOf(result, "DEDUCTIBLE")).toMatchObject({ total: 5000 });
+      expect(sectionOf(result, "INFORMATIONAL")).toBeUndefined();
+      expect(result.uncountedTransferCount).toBe(1);
+      expect(result.untaggedRowCount).toBe(0);
+    });
+
+    it("counts a withdrawal on an informational line of a deductible category, and names the deductible line's refusal", async () => {
+      categoriesRepository.find.mockResolvedValue([
+        category(
+          "rrsp",
+          "RRSP",
+          "transfer",
+          included("DEDUCTIBLE", {
+            taxLines: [
+              taxLine("t1", "l-rrsp"),
+              taxLine("t1", "l-info", null, [], {
+                taxTreatment: "INFORMATIONAL",
+                taxPercentage: null,
+              }),
+            ],
+          }),
+        ),
+      ]);
+      linesRepository.find.mockResolvedValue([
+        line("l-rrsp", "t1", "20800", "RRSP deduction"),
+        line("l-info", "t1", null, "Notes"),
+      ]);
+      manager.query.mockResolvedValue([
+        row("rrsp", "-2000.00", "tx-out", {
+          transfer_leg: true,
+          from_tax_advantaged: true,
+        }),
+        row("rrsp", "-700.00", "tx-unflagged", { transfer_leg: true }),
+      ]);
+
+      const result = await service.getTaxSummary(userId, 2025);
+
+      expect(sectionOf(result, "DEDUCTIBLE")).toBeUndefined();
+      expect(sectionOf(result, "INFORMATIONAL")).toMatchObject({
+        total: 2700,
+      });
+      expect(result.uncountedTransferCount).toBe(1);
+    });
   });
 
   it("reports no uncounted transfer when every transfer counted", async () => {

@@ -528,6 +528,22 @@ describe('CategoryForm automatic sign', () => {
         ]);
       });
 
+      it("names the category's treatment on a line's empty option, which the line then follows", async () => {
+        const onSubmit = await renderEdit(
+          base({
+            taxInclude: true,
+            taxTreatment: 'DEDUCTIBLE',
+            taxPercentage: 50,
+            taxLines: [taxLine('f1', 'l1', null, [], 'CREDIT')],
+          }),
+        );
+        const [treatment] = screen.getAllByLabelText('Tax treatment') as HTMLSelectElement[];
+        expect(treatment.options[0]).toHaveTextContent('Same as the category (Deductible)');
+        await act(async () => { fireEvent.change(treatment, { target: { value: '' } }); });
+        await act(async () => { fireEvent.click(submitButton()); });
+        expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f1', 'l1', null, [], null)]);
+      });
+
       it("starts a new line with the category's treatment and percentage", async () => {
         const onSubmit = await renderEdit(base({ taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15 }));
         // On no line: the category's own treatment is shown.

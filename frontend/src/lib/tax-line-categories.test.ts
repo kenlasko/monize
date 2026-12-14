@@ -171,6 +171,16 @@ describe('tax-line-categories', () => {
       expect(sharedTaxTreatment([a, onLine], ['a', 'l'], 'l1')).toEqual({ taxTreatment: 'CREDIT', taxPercentage: 15 });
       expect(sharedTaxTreatment([unset], ['u'])).toBeNull();
       expect(sharedTaxTreatment([a], [])).toBeNull();
+      // Two copies of the line at two percentages share none.
+      const copies = cat('k', {
+        taxInclude: true,
+        taxTreatment: 'DEDUCTIBLE',
+        taxLines: [
+          treated(link('f1', 'l1', '1'), 'DEDUCTIBLE', 50),
+          treated(link('f1', 'l1', '2'), 'DEDUCTIBLE', 25),
+        ],
+      });
+      expect(sharedTaxTreatment([copies], ['k'], 'l1')).toBeNull();
     });
   });
 

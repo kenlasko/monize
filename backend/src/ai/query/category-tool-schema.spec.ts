@@ -33,6 +33,25 @@ describe("manageCategoriesSchema", () => {
     ).toBe(true);
   });
 
+  it("refuses an added line's percentage without its treatment (#3047)", () => {
+    for (const operation of ["create", "update"]) {
+      expect(
+        parse(operation, {
+          category: "Medical",
+          addTaxLines: [{ form: "T1", taxPercentage: 50 }],
+        }).success,
+      ).toBe(false);
+      expect(
+        parse(operation, {
+          category: "Medical",
+          addTaxLines: [
+            { form: "T1", taxTreatment: "DEDUCTIBLE", taxPercentage: 50 },
+          ],
+        }).success,
+      ).toBe(true);
+    }
+  });
+
   it("refuses a field a delete does not take", () => {
     expect(
       parse("delete", { category: "Medical", color: "#000000" }).success,

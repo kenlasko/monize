@@ -364,6 +364,8 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
           taxFormLineId: lineA.id,
           taxFormCopy: null,
           requiredTagIds: [family],
+          taxTreatment: null,
+          taxPercentage: null,
         },
       ]);
 
@@ -415,6 +417,72 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       expect((await read()).taxLines?.[0]?.requiredTagIds).toEqual([]);
     });
 
+    it("stores each line's treatment, keeps it on a resend without one, and clears an unfit one on a move (issue #3047)", async () => {
+      const a = await createForm("A");
+      const lineA = await createLine(a.id, "LA");
+      const lineB = await createLine(a.id, "LB");
+      const treatments = async (id: string) =>
+        db.query(
+          `SELECT tax_form_line_id AS "lineId", tax_treatment AS "treatment",
+                  tax_percentage::float AS "pct"
+             FROM category_tax_lines WHERE category_id = $1 ORDER BY position`,
+          [id],
+        );
+      const health = await createCategory({ name: "Health", type: "expense" });
+      const dental = await createCategory({
+        name: "Dental",
+        parentId: health.id,
+        taxInclude: true,
+        taxTreatment: "DEDUCTIBLE",
+        taxPercentage: 50,
+        taxLines: [
+          {
+            taxFormId: a.id,
+            taxFormLineId: lineA.id,
+            taxTreatment: "CREDIT",
+            taxPercentage: 15,
+          },
+          { taxFormId: a.id, taxFormLineId: lineB.id },
+        ],
+      });
+      // A line sent without a treatment starts from the category's.
+      expect(await treatments(dental.id)).toEqual([
+        { lineId: lineA.id, treatment: "CREDIT", pct: 15 },
+        { lineId: lineB.id, treatment: "DEDUCTIBLE", pct: 50 },
+      ]);
+      // A client that does not know about per-line treatments keeps them.
+      await updateCategory(dental.id, {
+        taxLines: [
+          { taxFormId: a.id, taxFormLineId: lineA.id },
+          { taxFormId: a.id, taxFormLineId: lineB.id },
+        ],
+      });
+      expect(await treatments(dental.id)).toEqual([
+        { lineId: lineA.id, treatment: "CREDIT", pct: 15 },
+        { lineId: lineB.id, treatment: "DEDUCTIBLE", pct: 50 },
+      ]);
+      // An income parent re-types the subtree: the lines' treatments no
+      // longer fit and are cleared with the category's (CT-1).
+      const salary = await createCategory({ name: "Salary", type: "income" });
+      await updateCategory(health.id, { parentId: salary.id });
+      expect(await treatments(dental.id)).toEqual([
+        { lineId: lineA.id, treatment: null, pct: null },
+        { lineId: lineB.id, treatment: null, pct: null },
+      ]);
+      expect(await stored(dental.id)).toMatchObject({
+        type: "income",
+        treatment: null,
+      });
+      // The CHECKs hold a percentage to a deductible or credit line (CT-3).
+      await expect(
+        db.query(
+          `UPDATE category_tax_lines SET tax_treatment = 'INFORMATIONAL',
+                  tax_percentage = 10 WHERE category_id = $1`,
+          [dental.id],
+        ),
+      ).rejects.toThrow(/chk_category_tax_lines_tax_percentage_treatment/);
+    });
+
     it("stores several lines on several forms in order, and an update replaces the list", async () => {
       const a = await createForm("A");
       const b = await createForm("B");
@@ -444,6 +512,8 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
           taxFormLineId: lineA.id,
           taxFormCopy: null,
           requiredTagIds: [],
+          taxTreatment: null,
+          taxPercentage: null,
         },
       ]);
       expect((await stored(cat.id)).lines).toEqual([link(a.id, lineA.id)]);

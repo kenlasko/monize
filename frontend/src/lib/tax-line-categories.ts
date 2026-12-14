@@ -80,8 +80,8 @@ export function effectiveLinkTreatment(
  * The treatment the selected categories share on `lineId`, to start the
  * line's row at: each category's on its link to the line, or, for one not on
  * it yet (and for a line not created yet), the category's own, which a new
- * link starts with. `null` when they differ, none is selected, or they share
- * no treatment at all.
+ * link starts with. `null` when they differ (two copies of the line
+ * included), none is selected, or they share no treatment at all.
  */
 export function sharedTaxTreatment(
   categories: readonly Category[],
@@ -91,12 +91,15 @@ export function sharedTaxTreatment(
   const selected = new Set(selectedIds);
   const chosen = categories.filter((c) => selected.has(c.id));
   if (chosen.length === 0) return null;
-  const [first, ...rest] = chosen.map((c) =>
-    effectiveLinkTreatment(
-      c,
-      lineId === undefined ? undefined : (c.taxLines ?? []).find((link) => link.taxFormLineId === lineId),
-    ),
-  );
+  // Every copy of the line counts: a category on it twice, at two
+  // treatments, shares none (a save writes the one chosen to every copy).
+  const [first, ...rest] = chosen.flatMap((c) => {
+    const links =
+      lineId === undefined ? [] : (c.taxLines ?? []).filter((link) => link.taxFormLineId === lineId);
+    return links.length === 0
+      ? [effectiveLinkTreatment(c, undefined)]
+      : links.map((link) => effectiveLinkTreatment(c, link));
+  });
   if (first.taxTreatment === null) return null;
   const same = rest.every(
     (other) => other.taxTreatment === first.taxTreatment && other.taxPercentage === first.taxPercentage,

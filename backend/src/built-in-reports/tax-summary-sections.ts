@@ -59,6 +59,49 @@ export interface TaxSectionRow {
    * one of them (issue #3021); absent is none.
    */
   tagIds?: ReadonlySet<string>;
+  /**
+   * For a CT-7 outgoing transfer leg, whether the account it leaves and the
+   * account it reaches are tax-advantaged (the latter false for an account
+   * that is not the owner's); absent for every other row.
+   */
+  transfer?: TransferAccounts;
+}
+
+/** The tax-advantaged flags of a transfer leg's two accounts (CT-7). */
+export interface TransferAccounts {
+  fromTaxAdvantaged: boolean;
+  toTaxAdvantaged: boolean;
+}
+
+/**
+ * Why a placement reporting under `treatment` does not count a transfer leg
+ * (CT-7), or null when it does. Only a DEDUCTIBLE or CREDIT treatment refuses
+ * one: a leg leaving a tax-advantaged account (a withdrawal, or a move
+ * between two of them) is `withdrawal`, never counted nor reported; one into
+ * an account that is not one of the owner's tax-advantaged accounts is
+ * `uncounted`, counted in `uncountedTransferCount`. The treatment is the
+ * placement's, each tax form line's own (issue #3047).
+ */
+export function transferRefusal(
+  treatment: TaxTreatment,
+  transfer: TransferAccounts | undefined,
+): "withdrawal" | "uncounted" | null {
+  if (!transfer) return null;
+  if (treatment !== "DEDUCTIBLE" && treatment !== "CREDIT") return null;
+  if (transfer.fromTaxAdvantaged) return "withdrawal";
+  return transfer.toTaxAdvantaged ? null : "uncounted";
+}
+
+/** Whether `placement` counts `row`: its tags (issue #3021) and CT-7. */
+function placementCounts(
+  placement: Placement,
+  tagIds: ReadonlySet<string>,
+  transfer: TransferAccounts | undefined,
+): boolean {
+  return (
+    taxLineCountsRow(placement, tagIds) &&
+    transferRefusal(placement.treatment, transfer) === null
+  );
 }
 
 export interface TaxSectionsInput<R extends TaxSectionRow> {
@@ -373,26 +416,57 @@ function placementKey(placement: Placement): string {
 }
 
 /**
- * Whether any placement of `category` counts a row carrying `rowTagIds`
- * (issue #3021). A row none admits is in no figure, so the summary drops it
- * before converting anything: a row that never counts must not withhold its
- * category's currency group for want of a rate (INV-FX-001).
+ * What the placements of `category` make of a row carrying `rowTagIds`.
+ * `counted` when any placement counts it. Otherwise the row is in no figure,
+ * so the summary drops it before converting anything (a row that never
+ * counts must not withhold its category's currency group for want of a rate,
+ * INV-FX-001) and reports why: `uncountedTransfer` when a DEDUCTIBLE or
+ * CREDIT placement refused a transfer into an account that is not
+ * tax-advantaged (CT-7, whatever the tags), `untagged` when a placement the
+ * transfer rule allows requires a tag the row lacks (issue #3021), and
+ * `withdrawal` when every placement refused a leg leaving a tax-advantaged
+ * account, which is reported nowhere. `uncountedTransfer` on a counted row
+ * says a deductible or credit line of its category left it out while
+ * another line counted it.
  */
-export function taxRowAdmitted(
+export function taxRowOutcome(
   reference: TaxPlacementReference,
   category: Category,
   rowTagIds: ReadonlySet<string>,
-): boolean {
-  return placementsOf(reference, category).some((placement) =>
-    taxLineCountsRow(placement, rowTagIds),
+  transfer?: TransferAccounts,
+): {
+  outcome: "counted" | "uncountedTransfer" | "untagged" | "withdrawal";
+  uncountedTransfer: boolean;
+} {
+  const placements = placementsOf(reference, category);
+  const uncountedTransfer = placements.some(
+    (placement) =>
+      transferRefusal(placement.treatment, transfer) === "uncounted",
   );
+  if (
+    placements.some((placement) =>
+      placementCounts(placement, rowTagIds, transfer),
+    )
+  ) {
+    return { outcome: "counted", uncountedTransfer };
+  }
+  if (uncountedTransfer) {
+    return { outcome: "uncountedTransfer", uncountedTransfer };
+  }
+  const allowed = placements.some(
+    (placement) => transferRefusal(placement.treatment, transfer) === null,
+  );
+  return {
+    outcome: allowed ? "untagged" : "withdrawal",
+    uncountedTransfer,
+  };
 }
 
 /**
  * Each tax-included category's accumulators, one per treatment its
  * placements carry, from its rows. A row no placement of its category admits
  * reaches no node; the summary has already dropped and counted such rows
- * (`summarizeTaxRows`, `taxRowAdmitted`).
+ * (`summarizeTaxRows`, `taxRowOutcome`).
  *
  * A row is counted once at a section and once at a form whatever the number
  * of its placements there. Where those placements claim different
@@ -452,7 +526,7 @@ function categoryRows<R extends TaxSectionRow>(
     };
     for (const entry of entries) {
       const reached = entry.placements.filter((placement) =>
-        taxLineCountsRow(placement, tagIds),
+        placementCounts(placement, tagIds, row.transfer),
       );
       if (reached.length === 0) continue;
       count(entry.section, reached[0].percentage);

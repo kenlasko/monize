@@ -314,6 +314,20 @@ describe("CategoryTaxLineToolPrepService", () => {
       });
     });
 
+    it("claims a percentage alone on a line that follows its category under the category's treatment", async () => {
+      stored = [storedLink({ taxTreatment: null })];
+      const preview = await service.prepare(userId, "update", {
+        category: "Health: Dental",
+        form: "T1 General",
+        line: "33099",
+        taxPercentage: 40,
+      });
+      expect(preview.taxLines[0]).toMatchObject({
+        taxTreatment: "CREDIT",
+        taxPercentage: 40,
+      });
+    });
+
     it("makes a line follow the category with an empty treatment", async () => {
       stored = [storedLink({ taxTreatment: "DEDUCTIBLE" })];
       const preview = await service.prepare(userId, "update", {

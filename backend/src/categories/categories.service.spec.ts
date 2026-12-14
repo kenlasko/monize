@@ -1430,12 +1430,16 @@ describe("CategoriesService", () => {
             taxFormLineId: "l1",
             taxFormCopy: "A",
             requiredTagIds: ["tag-family", "tag-gone"],
+            taxTreatment: null,
+            taxPercentage: null,
           },
           {
             taxFormId: "f1",
             taxFormLineId: null,
             taxFormCopy: null,
             requiredTagIds: [],
+            taxTreatment: "INFORMATIONAL",
+            taxPercentage: null,
           },
         ],
       };
@@ -1458,8 +1462,17 @@ describe("CategoriesService", () => {
             line: "34900 Donations",
             copy: "A",
             requiredTags: ["Family"],
+            treatment: "CREDIT",
+            percentage: null,
           },
-          { form: "T1", line: null, copy: null, requiredTags: [] },
+          {
+            form: "T1",
+            line: null,
+            copy: null,
+            requiredTags: [],
+            treatment: "INFORMATIONAL",
+            percentage: null,
+          },
         ],
       });
       expect(JSON.stringify(categories)).not.toContain("f1");

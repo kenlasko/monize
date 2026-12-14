@@ -16,7 +16,8 @@ import {
 import {
   type TaxPlacementReference,
   buildTaxSections,
-  taxRowAdmitted,
+  taxRowOutcome,
+  type TransferAccounts,
   untrackedCategoryCount,
 } from "./tax-summary-sections";
 import type { TaxSummaryResponse } from "./dto/tax-summary.dto";
@@ -37,11 +38,13 @@ export interface RawTaxRow extends RawRateBasis {
   /** A CT-7 outgoing transfer leg: never income or an expense (INV-REPORT-003). */
   transfer_leg?: boolean;
   /**
-   * A CT-7 transfer leg under a DEDUCTIBLE or CREDIT category whose other
-   * account is not one of the owner's tax-advantaged accounts: read only to be
-   * counted in `uncountedTransferCount`, never in a figure.
+   * For a CT-7 transfer leg, whether the account it leaves and the account it
+   * reaches are tax-advantaged (the latter false when that account is not the
+   * owner's). Each tax form line applies the rule under its own treatment
+   * (`transferRefusal`, issue #3047).
    */
-  transfer_uncounted?: boolean;
+  from_tax_advantaged?: boolean;
+  to_tax_advantaged?: boolean;
   /**
    * The tags the row carries: its transaction's and, for a split line, the
    * line's own (issue #3021). Null or absent is none.
@@ -66,33 +69,35 @@ export async function summarizeTaxRows(
   const included = rows.filter(
     (row) => categories.get(row.category_id ?? "")?.taxInclude === true,
   );
-  // A deductible or credit transfer into an account that is not marked
-  // tax-advantaged is left out of every figure and only counted, so the report
-  // can say so rather than lose it silently (CT-7, INV-TAXSUM-001).
-  const taxRows = included.filter((row) => row.transfer_uncounted !== true);
-  const uncountedTransferCount = included.length - taxRows.length;
   const reference = await loadTaxReference(
     dataSource,
     userId,
-    taxRows.length > 0,
+    included.length > 0,
   );
-  // A row no tax form line of its category counts, because every line it is
-  // on requires a tag the row does not carry (issue #3021), is in no figure:
-  // it is dropped before anything is converted, so it cannot withhold its
-  // category's currency group for want of a rate, and only counted (a whole
-  // transaction or one split line each), so the report can say so.
+  // A row no tax form line of its category counts is in no figure: it is
+  // dropped before anything is converted, so it cannot withhold its
+  // category's currency group for want of a rate, and counted where the
+  // report can say why. A deductible or credit transfer into an account that
+  // is not marked tax-advantaged is counted in uncountedTransferCount (CT-7,
+  // INV-TAXSUM-001), also when another line of its category counts it; a row
+  // every line requires a tag of is counted in untaggedRowCount (issue
+  // #3021), a whole transaction or one split line each. The treatment that
+  // decides CT-7 is each line's (issue #3047).
   const admitted: RawTaxRow[] = [];
   let untaggedRowCount = 0;
-  for (const row of taxRows) {
+  let uncountedTransferCount = 0;
+  for (const row of included) {
     const category = categories.get(row.category_id ?? "");
-    if (
-      category &&
-      !taxRowAdmitted(reference, category, new Set(row.tag_ids ?? []))
-    ) {
-      untaggedRowCount += 1;
-    } else {
-      admitted.push(row);
-    }
+    if (!category) continue;
+    const { outcome, uncountedTransfer } = taxRowOutcome(
+      reference,
+      category,
+      new Set(row.tag_ids ?? []),
+      transferOf(row),
+    );
+    if (uncountedTransfer) uncountedTransferCount += 1;
+    if (outcome === "counted") admitted.push(row);
+    else if (outcome === "untagged") untaggedRowCount += 1;
   }
   // A category nets its ordinary rows with its outgoing transfer legs, so its
   // whole (category, currency) group is left out when any of them has no rate
@@ -178,6 +183,16 @@ export async function loadTaxReference(
   });
 }
 
+/** A CT-7 transfer leg's account flags; undefined for every other row. */
+function transferOf(row: RawTaxRow): TransferAccounts | undefined {
+  return row.transfer_leg === true
+    ? {
+        fromTaxAdvantaged: row.from_tax_advantaged === true,
+        toTaxAdvantaged: row.to_tax_advantaged === true,
+      }
+    : undefined;
+}
+
 /** The section 8.3 sections from the admitted tax-included rows. */
 export function buildSections(
   rows: readonly RawTaxRow[],
@@ -196,6 +211,7 @@ export function buildSections(
       transactionId: raw.transaction_id ?? null,
       hasAttachment: raw.has_attachment === true,
       tagIds: new Set(raw.tag_ids ?? []),
+      transfer: transferOf(raw),
     })),
     categories,
     ...reference,

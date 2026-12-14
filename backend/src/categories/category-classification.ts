@@ -63,23 +63,71 @@ export interface ClearedCategoryValue {
 
 /**
  * A cleared value as a move's undo entry keeps it: a tax treatment carries the
- * percentage cleared with it, so the undo can write both back. The response's
- * `clearedValues` omit it (`publicClearedValue`).
+ * percentage cleared with it, so the undo can write both back, and a tax form
+ * line's treatment (`taxLineTreatment`, issue #3047) names its line by form,
+ * line and copy. The response's `clearedValues` omit the percentage and the
+ * line treatments (`publicClearedValues`).
  */
-export interface ClearedCategoryValueRecord extends ClearedCategoryValue {
+export interface ClearedCategoryValueRecord {
+  readonly categoryId: string;
+  readonly name: string;
+  readonly field: ClearedCategoryValue["field"] | "taxLineTreatment";
+  readonly previous: string;
   readonly previousPercentage?: number | null;
+  readonly taxLine?: ClearedTaxLineKey;
 }
 
-/** The response shape of a cleared value: the record without its percentage. */
-export function publicClearedValue(
-  value: ClearedCategoryValueRecord,
-): ClearedCategoryValue {
-  return {
-    categoryId: value.categoryId,
-    name: value.name,
-    field: value.field,
-    previous: value.previous,
-  };
+/** The form, line and copy that name a tax form line whose treatment was cleared. */
+export type ClearedTaxLineKey = Pick<
+  CategoryTaxLineRef,
+  "taxFormId" | "taxFormLineId" | "taxFormCopy"
+>;
+
+/**
+ * The response shape of the cleared values: each category's mark and
+ * treatment, without the percentage. A tax form line's cleared treatment
+ * stays out: its line then reports the category's own, which the clear made
+ * fit, and the response's tax lines show it.
+ */
+export function publicClearedValues(
+  values: readonly ClearedCategoryValueRecord[],
+): ClearedCategoryValue[] {
+  return values.flatMap((value) =>
+    value.field === "taxLineTreatment"
+      ? []
+      : [
+          {
+            categoryId: value.categoryId,
+            name: value.name,
+            field: value.field,
+            previous: value.previous,
+          },
+        ],
+  );
+}
+
+/**
+ * `lines` with the treatments `cleared` names for `categoryId` cleared, as
+ * the write left them (`clearUnfitLinkTreatments`).
+ */
+export function withClearedLinkTreatments(
+  lines: readonly CategoryTaxLineRef[],
+  categoryId: string,
+  cleared: readonly ClearedCategoryValueRecord[],
+): CategoryTaxLineRef[] {
+  const keys = new Set(
+    cleared
+      .filter(
+        (value) =>
+          value.categoryId === categoryId && value.field === "taxLineTreatment",
+      )
+      .flatMap((value) => (value.taxLine ? [taxLineKey(value.taxLine)] : [])),
+  );
+  return lines.map((line) =>
+    keys.has(taxLineKey(line))
+      ? { ...line, taxTreatment: null, taxPercentage: null }
+      : { ...line },
+  );
 }
 
 /**
@@ -399,7 +447,9 @@ export async function resolveCategoryTaxFields(
       keepStoredLinkFields(
         keepStoredRequiredTags(request.taxLines, current.taxLines),
         current.taxLines,
-        next,
+        // A line added beside a move or a type change starts from the
+        // category's treatment as the clear leaves it.
+        withoutUnfitTreatment(next, type),
       ),
     ).map((line, index) =>
       resolveLinkTreatment(
@@ -524,17 +574,35 @@ function resolveLinkTreatment(
 
 /**
  * `fields` as `clearUnfitTaxTreatments` leaves them on a category of `type`:
- * a treatment the type does not take is cleared with its percentage, and
- * everything else stays (CT-1, CT-4). What a preview shows for a move or a
- * type change, by the rule the write's clear applies.
+ * a treatment the type does not take, the category's or a tax form line's
+ * (issue #3047), is cleared with its percentage, and everything else stays
+ * (CT-1, CT-4). What a preview shows for a move or a type change, by the rule
+ * the write's clear applies.
  */
 export function withoutUnfitTreatment(
   fields: CategoryTaxFields,
   type: CategoryType,
 ): CategoryTaxFields {
-  return fields.taxTreatment && !taxTreatmentFits(fields.taxTreatment, type)
-    ? { ...fields, taxTreatment: null, taxPercentage: null }
-    : fields;
+  const unfit = (treatment: TaxTreatment | null) =>
+    treatment !== null && !taxTreatmentFits(treatment, type);
+  if (
+    !unfit(fields.taxTreatment) &&
+    !fields.taxLines.some((line) => unfit(line.taxTreatment))
+  ) {
+    return fields;
+  }
+  return {
+    ...fields,
+    ...(unfit(fields.taxTreatment) && {
+      taxTreatment: null,
+      taxPercentage: null,
+    }),
+    taxLines: fields.taxLines.map((line) =>
+      unfit(line.taxTreatment)
+        ? { ...line, taxTreatment: null, taxPercentage: null }
+        : line,
+    ),
+  };
 }
 
 /**
@@ -611,8 +679,8 @@ export async function clearUnfitTaxTreatments(
       [row.id, userId, row.tax_treatment],
     );
   }
-  await clearUnfitLinkTreatments(m, userId, rootId);
-  return unfit.map((row) => ({
+  const clearedLinks = await clearUnfitLinkTreatments(m, userId, rootId);
+  const clearedCategories = unfit.map((row): ClearedCategoryValueRecord => ({
     categoryId: row.id,
     name: row.name,
     field: "taxTreatment",
@@ -622,24 +690,32 @@ export async function clearUnfitTaxTreatments(
         ? null
         : Number(row.tax_percentage),
   }));
+  return [...clearedCategories, ...clearedLinks];
 }
 
 /**
  * Clear, on the tax form lines of `rootId` and every descendant, a treatment
  * the category's (possibly new) type does not take, with its percentage
- * (CT-1, issue #3047). The line then reports its category's own treatment,
- * which `clearUnfitTaxTreatments` has made fit. The categories are already
- * locked by the caller's read; the clear is keyed on the treatment read.
+ * (CT-1, issue #3047), and return what was cleared, each line named by its
+ * form, line and copy for the undo. The line then reports its category's own
+ * treatment, which `clearUnfitTaxTreatments` has made fit. The links are
+ * locked before they are read; the clear is keyed on the treatment read.
  */
 async function clearUnfitLinkTreatments(
   m: EntityManager,
   userId: string,
   rootId: string,
-): Promise<void> {
+): Promise<ClearedCategoryValueRecord[]> {
   const links = returnedRows<{
     id: string;
+    category_id: string;
+    name: string;
     category_type: CategoryType;
+    tax_form_id: string;
+    tax_form_line_id: string | null;
+    tax_form_copy: string | null;
     tax_treatment: TaxTreatment;
+    tax_percentage: string | number | null;
   }>(
     await m.query(
       `WITH RECURSIVE sub AS (
@@ -649,19 +725,22 @@ async function clearUnfitLinkTreatments(
            JOIN sub ON c.parent_id = sub.id
           WHERE c.user_id = $1 AND sub.depth < 64
        )
-       SELECT l.id, c.category_type, l.tax_treatment
+       SELECT l.id, l.category_id, c.name, c.category_type, l.tax_form_id,
+              l.tax_form_line_id, l.tax_form_copy, l.tax_treatment,
+              l.tax_percentage
          FROM category_tax_lines l
          JOIN categories c ON c.id = l.category_id AND c.user_id = l.user_id
         WHERE l.user_id = $1 AND c.id IN (SELECT id FROM sub)
           AND l.tax_treatment IS NOT NULL
-        ORDER BY l.id`,
+        ORDER BY l.id
+          FOR UPDATE OF l`,
       [userId, rootId],
     ),
   );
   const unfit = links.filter(
     (row) => !taxTreatmentFits(row.tax_treatment, row.category_type),
   );
-  if (unfit.length === 0) return;
+  if (unfit.length === 0) return [];
   await m.query(
     `UPDATE category_tax_lines l
         SET tax_treatment = NULL, tax_percentage = NULL
@@ -669,6 +748,21 @@ async function clearUnfitLinkTreatments(
       WHERE l.id = v.id AND l.user_id = $1 AND l.tax_treatment = v.tax_treatment`,
     [userId, unfit.map((row) => row.id), unfit.map((row) => row.tax_treatment)],
   );
+  return unfit.map((row) => ({
+    categoryId: row.category_id,
+    name: row.name,
+    field: "taxLineTreatment",
+    previous: row.tax_treatment,
+    previousPercentage:
+      row.tax_percentage === null || row.tax_percentage === undefined
+        ? null
+        : Number(row.tax_percentage),
+    taxLine: {
+      taxFormId: row.tax_form_id,
+      taxFormLineId: row.tax_form_line_id,
+      taxFormCopy: row.tax_form_copy,
+    },
+  }));
 }
 
 /** What `applyTaxToDescendants` did. */

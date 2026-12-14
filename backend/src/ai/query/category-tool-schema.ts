@@ -124,6 +124,16 @@ function itemIssue(operation: string, item: Item): string | null {
   if (item.reassignTo !== undefined) {
     return "reassignTo is used only with delete.";
   }
+  // A line given a percentage says which treatment it claims under; one with
+  // none starts from the category's treatment and percentage (issue #3047).
+  if (
+    (item.addTaxLines ?? []).some(
+      (line) =>
+        line.taxPercentage !== undefined && line.taxTreatment === undefined,
+    )
+  ) {
+    return "An addTaxLines item with taxPercentage needs its taxTreatment.";
+  }
   if (operation === "create") {
     if (item.newName !== undefined) return "newName is used only with update.";
     if (item.removeTaxLines !== undefined) {

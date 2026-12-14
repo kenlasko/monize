@@ -99,7 +99,9 @@ export function normalizeTaxLines(
  * The identity the unique link constraint compares (`NULLS NOT DISTINCT` on
  * category, form, line and copy): two links with the same key are one.
  */
-export function taxLineKey(line: CategoryTaxLineRef): string {
+export function taxLineKey(
+  line: Pick<CategoryTaxLineRef, "taxFormId" | "taxFormLineId" | "taxFormCopy">,
+): string {
   return `${line.taxFormId}|${line.taxFormLineId ?? ""}|${line.taxFormCopy ?? ""}`;
 }
 

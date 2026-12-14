@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoryTaxLineCardRows } from './category-tax-line-card-text';
+import { categoryTaxLineCardRows, lineTreatmentText } from './category-tax-line-card-text';
 
 /** Echoes the key and its values, so a row's label and value are both checked. */
 const t = ((key: string, values?: Record<string, unknown>) =>
@@ -69,5 +69,11 @@ describe('categoryTaxLineCardRows (#3021)', () => {
           'confirmAction.categoryTaxLineTreatmentPercent {"treatment":"confirmAction.categoryFields.taxTreatments.DEDUCTIBLE","percent":"30%"}',
       },
     ]);
+  });
+
+  it('shows no percentage beside a treatment that takes none', () => {
+    expect(lineTreatmentText('INFORMATIONAL', 50, text)).toBe(
+      'confirmAction.categoryFields.taxTreatments.INFORMATIONAL',
+    );
   });
 });

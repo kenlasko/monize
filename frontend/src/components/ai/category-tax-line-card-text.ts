@@ -1,6 +1,7 @@
 import type { useTranslations } from 'next-intl';
 import type { PendingActionPreviewRow } from '@/types/ai';
 import type { TaxTreatment } from '@/types/category';
+import { treatmentTakesPercentage } from '@/lib/category-tax';
 
 type AiTranslator = ReturnType<typeof useTranslations<'ai'>>;
 
@@ -21,7 +22,7 @@ export function lineTreatmentText(
 ): string {
   if (!treatment) return t('confirmAction.categoryTaxLineTreatmentFollows');
   const label = t(`confirmAction.categoryFields.taxTreatments.${treatment}`);
-  return percentage != null
+  return percentage != null && treatmentTakesPercentage(treatment)
     ? t('confirmAction.categoryTaxLineTreatmentPercent', { treatment: label, percent: formatPercent(percentage) })
     : label;
 }

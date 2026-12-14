@@ -2,7 +2,10 @@ import { EntityManager } from "typeorm";
 import { returnedRows } from "../common/db/query-result";
 import { findAbbreviationHolder } from "../common/abbreviation-namespace";
 import { Category } from "./entities/category.entity";
-import type { DescendantTaxFields } from "./category-classification";
+import type {
+  ClearedTaxLineKey,
+  DescendantTaxFields,
+} from "./category-classification";
 import {
   budgetMarkFits,
   taxTreatmentFits,
@@ -284,13 +287,16 @@ export async function restoreDescendantTax(
 /**
  * A descendant's budget mark or tax treatment that a move or a type change
  * cleared because the new type did not take it (CT-1), as the edit's undo
- * entry keeps it: a treatment with the percentage cleared beside it.
+ * entry keeps it: a treatment with the percentage cleared beside it, and a
+ * tax form line's (`taxLineTreatment`, issue #3047) with the form, line and
+ * copy that name the line.
  */
 export interface ClearedDescendantValue {
   id: string;
-  field: "budgetMark" | "taxTreatment";
+  field: "budgetMark" | "taxTreatment" | "taxLineTreatment";
   previous: string;
   previousPercentage?: number | null;
+  taxLine?: ClearedTaxLineKey;
 }
 
 /**
@@ -328,9 +334,29 @@ export async function restoreClearedDescendants(
       treatment?: { value: TaxTreatment; percentage: number | null };
     }
   >();
+  const lineWrites: {
+    id: string;
+    line: ClearedTaxLineKey;
+    treatment: TaxTreatment;
+    percentage: number | null;
+  }[] = [];
   for (const entry of entries) {
     const type = types.get(entry.id);
     if (!type) continue;
+    if (entry.field === "taxLineTreatment") {
+      const treatment = entry.previous as TaxTreatment;
+      if (entry.taxLine && taxTreatmentFits(treatment, type)) {
+        lineWrites.push({
+          id: entry.id,
+          line: entry.taxLine,
+          treatment,
+          percentage: treatmentTakesPercentage(treatment)
+            ? (entry.previousPercentage ?? null)
+            : null,
+        });
+      }
+      continue;
+    }
     const write = writes.get(entry.id) ?? {};
     if (entry.field === "budgetMark") {
       const mark = entry.previous as BudgetMark;
@@ -347,6 +373,32 @@ export async function restoreClearedDescendants(
       }
     }
     writes.set(entry.id, write);
+  }
+  // A line's treatment goes back to the link still naming the same form,
+  // line and copy, only where nothing has set one since.
+  if (lineWrites.length > 0) {
+    await manager.query(
+      `UPDATE category_tax_lines l
+          SET tax_treatment = v.tax_treatment, tax_percentage = v.tax_percentage
+         FROM unnest($2::uuid[], $3::uuid[], $4::uuid[], $5::text[],
+                     $6::text[], $7::numeric[])
+              AS v(category_id, tax_form_id, tax_form_line_id, tax_form_copy,
+                   tax_treatment, tax_percentage)
+        WHERE l.user_id = $1 AND l.category_id = v.category_id
+          AND l.tax_form_id = v.tax_form_id
+          AND l.tax_form_line_id IS NOT DISTINCT FROM v.tax_form_line_id
+          AND l.tax_form_copy IS NOT DISTINCT FROM v.tax_form_copy
+          AND l.tax_treatment IS NULL`,
+      [
+        userId,
+        lineWrites.map((write) => write.id),
+        lineWrites.map((write) => write.line.taxFormId),
+        lineWrites.map((write) => write.line.taxFormLineId),
+        lineWrites.map((write) => write.line.taxFormCopy),
+        lineWrites.map((write) => write.treatment),
+        lineWrites.map((write) => write.percentage),
+      ],
+    );
   }
   const rows = [...writes.entries()].filter(
     ([, write]) => write.mark !== undefined || write.treatment !== undefined,

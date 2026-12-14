@@ -5218,6 +5218,59 @@ describe("ActionHistoryService", () => {
         );
       });
 
+      it("undo writes a descendant's cleared line treatment back to the same line, where nothing set one since (#3047)", async () => {
+        mockRepository.findOne.mockResolvedValue({
+          ...action(false),
+          beforeData: {
+            ...action(false).beforeData,
+            clearedDescendants: [
+              {
+                id: "dental",
+                field: "taxLineTreatment",
+                previous: "CREDIT",
+                previousPercentage: 15,
+                taxLine: {
+                  taxFormId: "form-1",
+                  taxFormLineId: null,
+                  taxFormCopy: "2",
+                },
+              },
+              {
+                id: "retyped",
+                field: "taxLineTreatment",
+                previous: "DEDUCTIBLE",
+                previousPercentage: null,
+                taxLine: {
+                  taxFormId: "form-1",
+                  taxFormLineId: null,
+                  taxFormCopy: null,
+                },
+              },
+            ],
+          },
+        });
+
+        await service.undo(userId);
+
+        const lineWrites = mockQueryRunner.query.mock.calls.filter(
+          ([sql]: [string]) =>
+            String(sql).includes("UPDATE category_tax_lines l") &&
+            String(sql).includes("l.tax_treatment IS NULL"),
+        );
+        expect(lineWrites).toHaveLength(1);
+        // Retyped to income, the deductible line does not go back (CT-1).
+        expect(lineWrites[0][1]).toEqual([
+          userId,
+          ["dental"],
+          ["form-1"],
+          [null],
+          ["2"],
+          ["CREDIT"],
+          [15],
+        ]);
+        expect(restoreWrites()).toEqual([]);
+      });
+
       it("undo writes each cleared value back where the restored type takes it, with its percentage", async () => {
         mockRepository.findOne.mockResolvedValue(action(false));
 

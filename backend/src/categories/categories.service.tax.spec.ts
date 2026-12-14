@@ -86,8 +86,14 @@ describe("CategoriesService: tax fields", () => {
   /** The subtree's links holding a treatment, as `clearUnfitLinkTreatments` reads them. */
   let treatedLinks: Array<{
     id: string;
+    category_id?: string;
+    name?: string;
     category_type: CategoryType;
+    tax_form_id?: string;
+    tax_form_line_id?: string | null;
+    tax_form_copy?: string | null;
     tax_treatment: TaxTreatment;
+    tax_percentage?: string | null;
   }>;
   /** category_tax_lines by category, in order. */
   let links: Map<string, CategoryTaxLineRef[]>;
@@ -865,6 +871,79 @@ describe("CategoriesService: tax fields", () => {
       await service.update(USER, "cat-1", { parentId: "salary" });
       const [clear] = sqlCalls("UPDATE category_tax_lines l");
       expect(clear[1]).toEqual([USER, ["link-1"], ["TAX_PAID"]]);
+    });
+
+    it("answers with the lines as the clear left them and keeps the descendants' for the undo", async () => {
+      stored({
+        taxInclude: true,
+        taxTreatment: "INFORMATIONAL",
+        taxLines: [treated(link(FORM, LINE), "DEDUCTIBLE", 30)],
+      });
+      rows.set(
+        "salary",
+        category({ id: "salary", name: "Salary", categoryType: "income" }),
+      );
+      treatedLinks = [
+        {
+          id: "link-1",
+          category_id: "cat-1",
+          name: "Groceries",
+          category_type: "income",
+          tax_form_id: FORM,
+          tax_form_line_id: LINE,
+          tax_form_copy: null,
+          tax_treatment: "DEDUCTIBLE",
+          tax_percentage: "30.00",
+        },
+        {
+          id: "link-2",
+          category_id: "dental",
+          name: "Dental",
+          category_type: "income",
+          tax_form_id: OTHER_FORM,
+          tax_form_line_id: null,
+          tax_form_copy: "2",
+          tax_treatment: "CREDIT",
+          tax_percentage: "15.00",
+        },
+      ];
+
+      const saved = await service.update(USER, "cat-1", {
+        parentId: "salary",
+      });
+
+      expect(saved.taxLines).toEqual([link(FORM, LINE)]);
+      // A line's cleared treatment is not one of the response's values.
+      expect(saved.clearedValues).toEqual([]);
+      const [, entry] = record.mock.calls[0];
+      expect(entry.afterData.taxLines).toEqual([link(FORM, LINE)]);
+      expect(entry.beforeData.clearedDescendants).toEqual([
+        {
+          id: "dental",
+          field: "taxLineTreatment",
+          previous: "CREDIT",
+          previousPercentage: 15,
+          taxLine: {
+            taxFormId: OTHER_FORM,
+            taxFormLineId: null,
+            taxFormCopy: "2",
+          },
+        },
+      ]);
+    });
+
+    it("starts a line added beside a move with the category's treatment as the move leaves it", async () => {
+      stored({ taxInclude: true, taxTreatment: "DEDUCTIBLE" });
+      rows.set(
+        "salary",
+        category({ id: "salary", name: "Salary", categoryType: "income" }),
+      );
+      const saved = await service.update(USER, "cat-1", {
+        parentId: "salary",
+        taxLines: [{ taxFormId: FORM, taxFormLineId: LINE }],
+      });
+      expect(links.get("cat-1")).toEqual([link(FORM, LINE)]);
+      expect(saved.taxLines).toEqual([link(FORM, LINE)]);
     });
   });
 
