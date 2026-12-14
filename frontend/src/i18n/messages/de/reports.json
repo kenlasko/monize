@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "Steuerjahr:",
+    "manageFormsLink": "Steuerformulare und -zeilen verwalten",
     "yearRange": "{start} bis {end}",
     "heading": "Steuerjahr {label}",
     "forReferenceOnly": "Nur zur Orientierung",

@@ -118,6 +118,7 @@
     "title": "Formulários e linhas fiscais",
     "subtitle": "Os formulários que declara e as respetivas linhas. As categorias apontam para um formulário e uma linha.",
     "backToTaxes": "Voltar a Impostos",
+    "taxSummaryLink": "Ver o relatório de resumo fiscal",
     "loading": "A carregar formulários fiscais...",
     "loadFailed": "Falha ao carregar os formulários fiscais",
     "formsHeading": "Formulários",

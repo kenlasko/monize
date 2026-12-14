@@ -118,6 +118,7 @@
     "title": "Moduli e righe fiscali",
     "subtitle": "I moduli su cui dichiari e le loro righe. Le categorie rimandano a un modulo e a una riga.",
     "backToTaxes": "Torna a Imposte",
+    "taxSummaryLink": "Visualizza il report di riepilogo fiscale",
     "loading": "Caricamento dei moduli fiscali...",
     "loadFailed": "Impossibile caricare i moduli fiscali",
     "formsHeading": "Moduli",

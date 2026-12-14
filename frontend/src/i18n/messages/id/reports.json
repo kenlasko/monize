@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "Tahun Pajak:",
+    "manageFormsLink": "Kelola formulir dan baris pajak",
     "yearRange": "{start} sampai {end}",
     "heading": "Tahun pajak {label}",
     "forReferenceOnly": "Hanya untuk Referensi",

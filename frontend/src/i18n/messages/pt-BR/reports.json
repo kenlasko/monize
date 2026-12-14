@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "Ano Fiscal:",
+    "manageFormsLink": "Gerenciar formulários e linhas fiscais",
     "yearRange": "{start} a {end}",
     "heading": "Ano fiscal {label}",
     "forReferenceOnly": "Apenas para Referência",

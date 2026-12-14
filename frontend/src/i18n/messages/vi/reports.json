@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "Năm thuế:",
+    "manageFormsLink": "Quản lý biểu mẫu và dòng thuế",
     "yearRange": "{start} đến {end}",
     "heading": "Năm tính thuế {label}",
     "forReferenceOnly": "Chỉ để tham khảo",

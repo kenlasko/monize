@@ -118,6 +118,7 @@
     "title": "Belastingformulieren en regels",
     "subtitle": "De formulieren waarop je aangifte doet en hun regels. Categorieën verwijzen naar een formulier en een regel.",
     "backToTaxes": "Terug naar Belastingen",
+    "taxSummaryLink": "Belastingoverzicht bekijken",
     "loading": "Belastingformulieren laden...",
     "loadFailed": "Belastingformulieren laden mislukt",
     "formsHeading": "Formulieren",

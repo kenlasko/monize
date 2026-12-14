@@ -118,6 +118,7 @@
     "title": "稅表與欄位",
     "subtitle": "您申報所用的稅表及其欄位。類別會指向某個稅表和某個欄位。",
     "backToTaxes": "返回稅務",
+    "taxSummaryLink": "檢視稅務摘要報告",
     "loading": "正在載入稅表...",
     "loadFailed": "無法載入稅表",
     "formsHeading": "稅表",

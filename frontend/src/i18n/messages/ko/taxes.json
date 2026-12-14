@@ -118,6 +118,7 @@
     "title": "세금 양식 및 항목",
     "subtitle": "신고에 사용하는 양식과 항목입니다. 카테고리는 양식과 항목을 가리킵니다.",
     "backToTaxes": "세금으로 돌아가기",
+    "taxSummaryLink": "세금 요약 보고서 보기",
     "loading": "세금 양식을 불러오는 중...",
     "loadFailed": "세금 양식을 불러오지 못했습니다",
     "formsHeading": "양식",

@@ -118,6 +118,7 @@
     "title": "Formulaires et lignes fiscaux",
     "subtitle": "Les formulaires sur lesquels vous déclarez et leurs lignes. Les catégories pointent vers un formulaire et une ligne.",
     "backToTaxes": "Retour aux Impôts",
+    "taxSummaryLink": "Voir le rapport de synthèse fiscale",
     "loading": "Chargement des formulaires fiscaux...",
     "loadFailed": "Échec du chargement des formulaires fiscaux",
     "formsHeading": "Formulaires",

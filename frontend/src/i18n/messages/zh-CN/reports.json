@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "税务年度：",
+    "manageFormsLink": "管理税表和税表行",
     "yearRange": "{start} 至 {end}",
     "heading": "税务年度 {label}",
     "forReferenceOnly": "仅供参考",

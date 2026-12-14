@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "कर वर्ष:",
+    "manageFormsLink": "कर फ़ॉर्म और पंक्तियाँ प्रबंधित करें",
     "yearRange": "{start} से {end}",
     "heading": "कर वर्ष {label}",
     "forReferenceOnly": "केवल संदर्भ के लिए",

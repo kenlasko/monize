@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "課税年度：",
+    "manageFormsLink": "税務フォームと行を管理",
     "yearRange": "{start}から{end}",
     "heading": "課税年度 {label}",
     "forReferenceOnly": "参考情報のみ",

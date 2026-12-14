@@ -118,6 +118,7 @@
     "title": "Biểu mẫu và dòng thuế",
     "subtitle": "Các biểu mẫu bạn khai báo và các dòng của chúng. Danh mục trỏ tới một biểu mẫu và một dòng.",
     "backToTaxes": "Quay lại Thuế",
+    "taxSummaryLink": "Xem báo cáo tổng hợp thuế",
     "loading": "Đang tải biểu mẫu thuế...",
     "loadFailed": "Không tải được biểu mẫu thuế",
     "formsHeading": "Biểu mẫu",

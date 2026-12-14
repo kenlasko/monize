@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "Belastingjaar:",
+    "manageFormsLink": "Belastingformulieren en -regels beheren",
     "yearRange": "{start} tot {end}",
     "heading": "Belastingjaar {label}",
     "forReferenceOnly": "Alleen ter referentie",

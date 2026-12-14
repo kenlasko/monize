@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "Податковий рік:",
+    "manageFormsLink": "Керувати податковими формами та рядками",
     "yearRange": "{start} - {end}",
     "heading": "Податковий рік {label}",
     "forReferenceOnly": "Тільки для довідки",

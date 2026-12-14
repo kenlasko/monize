@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "세금 연도:",
+    "manageFormsLink": "세금 양식 및 항목 관리",
     "yearRange": "{start} ~ {end}",
     "heading": "세금 연도 {label}",
     "forReferenceOnly": "참고용으로만",

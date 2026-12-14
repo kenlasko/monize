@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "Rok podatkowy:",
+    "manageFormsLink": "Zarządzaj formularzami i wierszami podatkowymi",
     "yearRange": "{start} do {end}",
     "heading": "Rok podatkowy {label}",
     "forReferenceOnly": "Wyłącznie poglądowo",
