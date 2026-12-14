@@ -85,6 +85,7 @@ Highlights of the recent releases. Every version has full notes in [`docs/releas
 
 | Version | Highlights |
 |---------|------------|
+| 1.23 | Tax reporting: category groups, budget marks, tax forms and lines (a category on several lines, optionally only when tagged), tax-advantaged accounts and a rebuilt Tax Summary. KMyMoney files sync on re-upload. Microsoft Money 2000 import, and every Money investment activity as its own action (short sales, options, medium-term gains). Add Shares with a cost basis. Payee abbreviations and an "all payees except" filter. Accounts grouped by institution |
 | 1.22 | Monize for Windows, the first official release. Folio and Pebble UI styles. Quick Add one-line transaction entry. Bucket budgets and transfers counted as budget income. Transfer categories. Duplicate detection on bank sync and import, and KMyMoney import. Deleted Transactions record. A page for each currency, with exchange rates before 1999. Prices refresh during market hours |
 | 1.21 | Crypto wallet accounts and cryptocurrencies with eight decimal places. The user guide in a side panel inside the app, searchable with `?`. A redesigned dashboard you arrange in place, with a net worth hero. Command palette (Ctrl/Cmd+K) and a mobile tab bar. Bills with a Custom frequency, estimated amounts and mortgage fees. Prices from a web page, US Treasury securities, time-weighted returns and market index comparison. Reports convert past amounts at the exchange rate of their own date |
 | 1.20 | Warranties (Tools > Warranties) with reminders and claims. Shared Expenses for trips and households. Payroll Deductions with yearly caps (Tools > Taxes). SimpleFIN bank sync. Convert a transaction into a transfer and back. Return of Capital. Microsoft Money 97-99 import. The user guide moved to [monize.net/docs](https://www.monize.net/docs/). A UI consistency pass and security and financial-math audits |
@@ -103,7 +104,7 @@ Highlights of the recent releases. Every version has full notes in [`docs/releas
 - Eleven account types: Chequing, Savings, Credit Card, Loan, Mortgage, Line of Credit, Investment, Cash, Asset, Crypto and Other
 - Crypto wallets: a Crypto account holds one coin and works like a chequing account (transactions, transfers, bills, imports and rules), with amounts kept to eight decimal places and network fees recorded as a split line
 - A detail page for each account type: balance history, recurring charges (turn one into a scheduled bill with one click) and a 90-day balance forecast for bank accounts; the statement cycle, interest and fees and a payoff calculator for credit cards; value, appreciation and an equity panel against the financing loan for assets
-- Financial institutions: group your accounts by bank or brokerage, with the institution's logo
+- Financial institutions: group your accounts by bank or brokerage, with the institution's logo, and switch the Accounts page between grouping by type and by institution
 - An investment account is shown as one account (the brokerage and its cash), with a reconciliation status on investment transactions
 - Support for multiple currencies per account
 - Track balances, credit limits, and interest rates
@@ -132,16 +133,19 @@ Highlights of the recent releases. Every version has full notes in [`docs/releas
 - Undo and redo your recent changes from the action history panel
 - Payees with auto-categorization rules, aliases with wildcard patterns, and merge capability, plus Auto-Merge for duplicates. Apply a payee's default category to its past transactions
 - Payee brand icons and category icons that subcategories inherit
+- Payee abbreviations: type a short code (`hd` for Home Depot) to pick the payee in the transaction form and Quick Add
+- Category groups across parents, and budget marks (Necessary, Discretionary, Saving; Regular or Irregular income) that new budget lines start from
 - A page for each payee (statistics, recurrence, seasonality, address, phone and email) and for each category (subcategories, top payees, seasonality). Payee details can be looked up through Google Places or your AI provider, and are shown for confirmation before they are saved
 - Multi-currency transactions with automatic exchange rate tracking
 - Import from CSV (including brokerage exports), OFX/QFX, and QIF (Quicken, including Quicken for Mac .qmtf transfer files, and Microsoft Money) with smart column auto-matching and categories nested to any depth. Drag files onto the Import page; OFX re-imports skip rows already imported, and a CSV row with a date or amount that can't be read is listed with its line number instead of being dropped
 - Microsoft Money full-file import (Money 97 and later): read a `.mny` file directly -- accounts, transfers, splits, investments, price history, exchange rates and scheduled bills -- and reconcile every balance against the file afterwards ([guide](docs/import-ms-money.md))
-- KMyMoney full-file import: read a `.kmy` or `.xml` file directly -- accounts, the full category tree, transfers, splits, investments, price history, exchange rates and schedules -- and reconcile every balance and holding against figures computed from the file afterwards ([guide](website/docs/importing-from-kmymoney.md))
+- KMyMoney full-file import: read a `.kmy` or `.xml` file directly -- accounts, the full category tree, transfers, splits, investments, price history, exchange rates and schedules -- and reconcile every balance and holding against figures computed from the file afterwards. Upload the file again and Monize syncs it: new transactions are added, changes you have not touched in Monize are applied, and the rest are listed once ([guide](website/docs/importing-from-kmymoney.md))
 - Quicken full-file import: import all accounts, categories, and tags from a single QIF export
 - Bank sync (Settings -> Bank sync): import booked transactions from your bank through Open Banking (Enable Banking) or SimpleFIN Bridge, with a preview before the first import, your `import` rules applied, and a daily or on-demand sync
 - Email receipts (Settings -> Email receipts): Monize reads order confirmations from a dedicated mailbox (Google, Microsoft 365 or IMAP), matches each one to the transaction that paid for it, and proposes a description, a payee and a split by line item for your approval. Built-in parsers for Amazon, Allegro, PayU and Google Play, a parser editor, and parsers drafted by AI. Brokerage trade confirmations become buys, sells, dividends and reinvestments, and buy-now-pay-later purchases are split into their items when the repayment arrives
 - Warranties (Tools > Warranties): what you bought, when its warranty ends (or that it never does), the receipt, manual and photos, serial and model numbers, and the claims you made. Add one from a transaction in the register, get a reminder 30 and 7 days before it ends and on the day, see what is expiring on a dashboard widget, and import or export the Warracker CSV format
 - Shared Expenses (Tools > Shared Expenses): split the costs of a trip, a shared flat or a club with other people, in any currency, and see the fewest repayments that settle the group. Nobody needs a Monize account, and nothing touches your own balances or reports
+- Taxes (Tools > Taxes): tax forms and lines, with each category on as many lines as it needs (optionally only for transactions with a given tag), tax-advantaged accounts so only contributions count as deductions, and a Tax Summary by treatment, form and line with drill-down, receipt coverage and your own tax year start
 - Payroll Deductions (Tools > Taxes): a yearly maximum on a deduction line of your paycheque (a pension or employment-insurance contribution, for example). Each paycheque is capped to the room left, the cash flow forecast shows the capped amounts ahead of time, and a report covers every year
 - Data reset: wipe financial data and re-import without losing your user account or settings
 - Share into the app: with Monize installed as a PWA (Android and desktop Chromium), share a receipt photo, a PDF or a statement export (CSV, OFX, QFX, QIF) to it from another app and land on a review screen that offers to attach it to a new transaction, open the import wizard or send it to the AI Assistant. Nothing is imported or attached until you choose it, and shared files are kept on the device for an hour
@@ -163,7 +167,7 @@ Highlights of the recent releases. Every version has full notes in [`docs/releas
 - Per-security transaction history with a running share balance
 - Portfolio value and performance charts from intraday and month-to-date up to ten years, all time or a custom date range, with a breakdown by security
 - Calendar view of the investment register
-- Investment transactions: buy, sell, dividend, interest, reinvestment, capital gains, splits, share additions and removals, CD and bond redemptions, return of capital (lowers the cost basis instead of counting as income), and transfers between accounts that keep the cost basis
+- Investment transactions: buy, sell, dividend, interest, reinvestment, short-, medium- and long-term capital gains, splits, share additions (with a cost basis when they carry a price) and removals, short sales and covers, employee stock option grants, vests, exercises and expiries, other investment income and expenses, CD and bond redemptions, return of capital (lowers the cost basis instead of counting as income), and transfers between accounts that keep the cost basis
 - Scheduled investment transactions
 - Asset-class and country allocation, with look-through for ETFs and funds
 - Compare securities with each other and against market indexes
@@ -224,7 +228,7 @@ Highlights of the recent releases. Every version has full notes in [`docs/releas
   - Year over Year Comparison
   - Weekend vs Weekday Spending
   - Spending Anomalies
-  - Tax Summary
+  - Tax Summary (by treatment, form, line and category)
   - Payroll Deductions
   - Recurring Expenses Tracker
   - Account Balances (at any date, with that day's prices and exchange rates)
@@ -261,9 +265,9 @@ Highlights of the recent releases. Every version has full notes in [`docs/releas
 - **Natural language queries** about your finances ("How much did I spend on dining last month?", "What are my top expense categories?")
 - **Multi-provider support**: Anthropic (Claude), OpenAI (GPT), Ollama (local models), Ollama Cloud, and any OpenAI-compatible endpoint, or your own AI subscription through the MCP relay
 - **Real-time streaming** responses via Server-Sent Events
-- **28 tools**: transactions, accounts, categories, payees, tags, portfolio, capital gains, upcoming bills, budget status, period comparison, reports, transaction rules, warranties, bond series, a calculator that converts currencies, and charts
+- **31 tools**: transactions, accounts (joint accounts included), categories, tax forms and lines, payees, tags, portfolio, capital gains, upcoming bills, budget status, period comparison, reports, transaction rules, warranties, bond series, a calculator that converts currencies, and charts
 - **Answers from the user guide**: "how do I..." questions are answered from the guide, citing the sections used
-- **Changes on request**: the assistant can add, change or delete transactions (up to 25 in one request), split them, record investment trades, manage payees, securities and rules, set a fund's allocation and attach a receipt to a transaction. Nothing is written until you approve it
+- **Changes on request**: the assistant can add, change or delete transactions (up to 25 in one request), split them, record investment trades, manage payees (aliases and merges included), categories, tax forms, securities and rules, set a fund's allocation and attach a receipt to a transaction. Nothing is written until you approve it
 - **Attachments and a chat bubble**: attach images, PDFs and CSV files to a question, and open the chat from any page
 - **Spending Insights**: AI analysis of your spending patterns and anomalies
 - **Per-user provider configuration** with encrypted API key storage (AES-256-GCM)
