@@ -93,7 +93,7 @@ The same is possible in the scheduled transaction form and the security form.
 
 ### Tagging Many Transactions at Once
 
-Select several transactions on the Transactions page and use the bulk update to give all of them the same tags in one step. The bulk update replaces the tags the transactions had. Under a category filter, a split transaction's matching lines take the tags rather than the whole split; see [Transactions](transactions.md).
+Select several transactions on the Transactions page and use the bulk update to give all of them the same tags in one step. The bulk update replaces the tags the transactions had. While a filter lists a split transaction by some of its lines (a category, tag or report filter, or a search), those lines take the tags rather than the whole split; see [Transactions](transactions.md).
 
 ---
 
