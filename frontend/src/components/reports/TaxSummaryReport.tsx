@@ -329,21 +329,26 @@ export function TaxSummaryReport() {
     <div className="space-y-6">
       <div className={`${CARD_CLASS} p-4`} {...tourAnchor(TOUR_ANCHORS.taxSummaryToolbar)}>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <label
-              htmlFor="tax-summary-year"
-              className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap"
-            >
-              {t('taxSummary.taxYear')}
-            </label>
-            <div className="w-36">
-              <Select
-                id="tax-summary-year"
-                value={String(selectedYear)}
-                onChange={(e) => setChosenYear(Number(e.target.value))}
-                options={yearOptions}
-              />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="tax-summary-year"
+                className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap"
+              >
+                {t('taxSummary.taxYear')}
+              </label>
+              <div className="w-36">
+                <Select
+                  id="tax-summary-year"
+                  value={String(selectedYear)}
+                  onChange={(e) => setChosenYear(Number(e.target.value))}
+                  options={yearOptions}
+                />
+              </div>
             </div>
+            <Link href="/taxes/forms" className={`${LINK_CLASS} text-sm`}>
+              {t('taxSummary.manageFormsLink')}
+            </Link>
           </div>
           <ReportToolbarActions onExportCsv={handleExportCsv} onExportPdf={handleExportPdf} disabled={exportDisabled} />
         </div>

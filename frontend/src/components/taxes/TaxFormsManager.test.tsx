@@ -79,6 +79,14 @@ describe('TaxFormsManager', () => {
     expect(screen.getByText('3 categories')).toBeInTheDocument();
   });
 
+  it('links to the tax summary report', async () => {
+    await open();
+    expect(screen.getByRole('link', { name: 'View tax summary report' })).toHaveAttribute(
+      'href',
+      '/reports/tax-summary',
+    );
+  });
+
   it('creates and renames a form', async () => {
     api.create.mockResolvedValue(form('f3', 'Form 3', 0));
     await open();

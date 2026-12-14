@@ -586,6 +586,11 @@ describe('TaxSummaryReport', () => {
     expect(screen.queryByText('Taxable income')).not.toBeInTheDocument();
   });
 
+  it('always links back to Tax forms & lines from the toolbar', async () => {
+    await renderReport();
+    expect(screen.getByRole('link', { name: 'Manage tax forms & lines' })).toHaveAttribute('href', '/taxes/forms');
+  });
+
   it('keeps the reference-only note out of the summary-tile styling', async () => {
     // ui-rep-tile draws a tile's second line as a large figure in Folio and Pebble.
     await renderReport();

@@ -1727,6 +1727,7 @@
   },
   "taxSummary": {
     "taxYear": "Tax year",
+    "manageFormsLink": "Manage tax forms & lines",
     "yearRange": "{start} to {end}",
     "heading": "Tax year {label}",
     "forReferenceOnly": "For Reference Only",
