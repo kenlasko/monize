@@ -49,6 +49,7 @@ import { Transaction, PaginationInfo, BulkUpdateData, BulkUpdateFilters, Monthly
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useTransactionSelection } from '@/hooks/useTransactionSelection';
 import { bulkSelectionFilters } from '@/lib/bulk-selection-filters';
+import { payeeSelectionParams } from '@/lib/payee-selection';
 import { useTransactionFilters } from '@/hooks/useTransactionFilters';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import {
@@ -317,13 +318,21 @@ function TransactionsContent() {
    * (design decision 2). Derived from the same filter state the table's own
    * request reads, so the two cannot drift.
    */
+  // The payee picker's selection as the API's two lists: the payees to show,
+  // or the payees to hide (`excludePayeeIds`). One memo, read by the list, the
+  // chart, the calendar and bulk select-all alike.
+  const payeeQuery = useMemo(
+    () => payeeSelectionParams({ ids: filters.filterPayeeIds, exclude: filters.filterPayeeExclude }),
+    [filters.filterPayeeIds, filters.filterPayeeExclude],
+  );
+
   const calendarFilters = useMemo(
     () => ({
       accountIds: accountIdsForQuery,
       reportSide: filters.reportSide,
       budgetFloat: filters.budgetFloat,
       categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
-      payeeIds: filters.filterPayeeIds.length > 0 ? filters.filterPayeeIds : undefined,
+      ...payeeQuery,
       tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
       search: filters.filterSearch || undefined,
       amountFrom: filters.filterAmountFrom ? parseFloat(filters.filterAmountFrom) : undefined,
@@ -346,7 +355,7 @@ function TransactionsContent() {
       filters.reportSide,
       filters.budgetFloat,
       filters.filterCategoryIds,
-      filters.filterPayeeIds,
+      payeeQuery,
       filters.filterTagIds,
       filters.filterSearch,
       filters.filterAmountFrom,
@@ -608,7 +617,7 @@ function TransactionsContent() {
               startDate: filters.filterStartDate || undefined,
               endDate: filters.filterEndDate || undefined,
               categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
-              payeeIds: filters.filterPayeeIds.length > 0 ? filters.filterPayeeIds : undefined,
+              ...payeeQuery,
               tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
               search: filters.filterSearch || undefined,
               amountFrom: parsedAmountFrom,
@@ -828,6 +837,7 @@ function TransactionsContent() {
         accountIds: filters.filterAccountIds,
         categoryIds: filters.filterCategoryIds,
         payeeIds: filters.filterPayeeIds,
+        payeeExclude: filters.filterPayeeExclude,
         tagIds: filters.filterTagIds,
         startDate: filters.filterStartDate,
         endDate: filters.filterEndDate,
@@ -851,7 +861,7 @@ function TransactionsContent() {
     } else {
       loadTransactions(page);
     }
-  }, [filters.currentPage, filters.filterAccountIds, filters.filterCategoryIds, filters.filterPayeeIds, filters.filterTagIds, filters.filterStartDate, filters.filterEndDate, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo, filters.filterStatuses, filters.filterOriginalCurrencyCodes, filters.filterTagKey, filters.filterTagKeyOp, filters.filterTagKeyValue, filters.filterHasAttachments, filters.updateUrl, loadTransactions, filters.filtersInitialized, undoRedoTick, sortRequestTick, phoneCardHoldsSortBack]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filters.currentPage, filters.filterAccountIds, filters.filterCategoryIds, filters.filterPayeeIds, filters.filterPayeeExclude, filters.filterTagIds, filters.filterStartDate, filters.filterEndDate, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo, filters.filterStatuses, filters.filterOriginalCurrencyCodes, filters.filterTagKey, filters.filterTagKeyOp, filters.filterTagKeyValue, filters.filterHasAttachments, filters.updateUrl, loadTransactions, filters.filtersInitialized, undoRedoTick, sortRequestTick, phoneCardHoldsSortBack]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Once the deep-linked transaction is actually on the page, let the flash
   // linger briefly then clear it, so the highlight does not stick around on
@@ -1393,10 +1403,11 @@ function TransactionsContent() {
   // patch those lists). The category pseudo-filters aren't real entities,
   // so they render no widget.
   const singleFilteredPayee = useMemo(() => {
-    if (filters.filterPayeeIds.length !== 1) return undefined;
+    // One payee HIDDEN is every other payee, not one to describe.
+    if (filters.filterPayeeExclude || filters.filterPayeeIds.length !== 1) return undefined;
     const id = filters.filterPayeeIds[0];
     return payees.find((p) => p.id === id);
-  }, [filters.filterPayeeIds, payees]);
+  }, [filters.filterPayeeIds, filters.filterPayeeExclude, payees]);
 
   const singleFilteredCategory = useMemo(() => {
     if (filters.filterCategoryIds.length !== 1) return undefined;
@@ -2100,6 +2111,8 @@ function TransactionsContent() {
           filterAccountIds={filters.filterAccountIds}
           filterCategoryIds={filters.filterCategoryIds}
           filterPayeeIds={filters.filterPayeeIds}
+          filterPayeeExclude={filters.filterPayeeExclude}
+          setFilterPayeeSelection={filters.setFilterPayeeSelection}
           filterStartDate={filters.filterStartDate}
           filterEndDate={filters.filterEndDate}
           filterSearch={filters.filterSearch}
@@ -2127,7 +2140,6 @@ function TransactionsContent() {
           setFilterAccountStatus={filters.setFilterAccountStatus}
           setFilterAccountIds={filters.setFilterAccountIds}
           setFilterCategoryIds={filters.setFilterCategoryIds}
-          setFilterPayeeIds={filters.setFilterPayeeIds}
           setFilterStartDate={filters.setFilterStartDate}
           setFilterEndDate={filters.setFilterEndDate}
           setFilterSearch={filters.setFilterSearch}
@@ -2171,6 +2183,7 @@ function TransactionsContent() {
               tagKey={filters.filterTagKey}
               params={{
                 accountIds: accountIdsForQuery,
+                ...payeeQuery,
                 startDate: filters.filterStartDate || undefined,
                 endDate: filters.filterEndDate || undefined,
                 tagIds:

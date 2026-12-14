@@ -145,6 +145,28 @@ describe("repointing", () => {
       ],
     });
   });
+
+  it("drops a merged payee from an 'all except' condition instead of hiding the target", () => {
+    expect(
+      repointReportFilters(
+        {
+          filterGroups: [
+            {
+              conditions: [
+                { field: "payee", value: [A, OTHER], exclude: true },
+              ],
+            },
+          ],
+        },
+        A,
+        B,
+      ),
+    ).toEqual({
+      filterGroups: [
+        { conditions: [{ field: "payee", value: [OTHER], exclude: true }] },
+      ],
+    });
+  });
 });
 
 describe("merge repoints rules", () => {

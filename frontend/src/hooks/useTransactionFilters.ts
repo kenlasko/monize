@@ -24,6 +24,7 @@ import type { IncomeExpenseSide } from '@/lib/transactions';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { withCategoryIcons } from '@/components/categories/CategoryPickerIcon';
 import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
+import { EMPTY_PAYEE_SELECTION, type PayeeSelection } from '@/lib/payee-selection';
 
 type AccountStatusFilter = 'active' | 'closed' | '';
 
@@ -40,6 +41,8 @@ const STORAGE_KEYS = {
   accountStatus: 'transactions.filter.accountStatus',
   categoryIds: 'transactions.filter.categoryIds',
   payeeIds: 'transactions.filter.payeeIds',
+  /** '1' when `payeeIds` holds the payees HIDDEN ("every payee but these"). */
+  payeeExclude: 'transactions.filter.payeeExclude',
   startDate: 'transactions.filter.startDate',
   endDate: 'transactions.filter.endDate',
   search: 'transactions.filter.search',
@@ -252,7 +255,18 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     () => canonicalizeCategoryFilter(rawFilterCategoryIds, categories),
     [rawFilterCategoryIds, categories],
   );
-  const [filterPayeeIds, setFilterPayeeIds] = useState<string[]>([]);
+  // The payee filter is a list and what it means: the payees to show, or --
+  // `exclude` -- the payees to hide, so "every payee but these" is a short
+  // list rather than every other payee's id in the URL. Every caller that
+  // sets a plain list (a row click, a deep link, a clear) means "show these".
+  const [payeeSelection, setPayeeSelection] = useState<PayeeSelection>(EMPTY_PAYEE_SELECTION);
+  const filterPayeeIds = payeeSelection.ids;
+  const filterPayeeExclude = payeeSelection.exclude;
+  const setFilterPayeeIds = useCallback((ids: string[]) => setPayeeSelection({ ids, exclude: false }), []);
+  const setFilterPayeeSelection = useCallback(
+    (ids: string[], exclude: boolean) => setPayeeSelection({ ids, exclude }),
+    [],
+  );
   const [filterStartDate, setFilterStartDate] = useState<string>('');
   const [filterEndDate, setFilterEndDate] = useState<string>('');
   const [filterSearch, setFilterSearch] = useState<string>('');
@@ -302,6 +316,8 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     accountIds: string[];
     categoryIds: string[];
     payeeIds: string[];
+    /** `payeeIds` are the payees hidden, written as `excludePayeeIds`. */
+    payeeExclude?: boolean;
     tagIds: string[];
     startDate: string;
     endDate: string;
@@ -327,7 +343,10 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     }
     if (filters.accountIds.length) params.set('accountIds', filters.accountIds.join(','));
     if (filters.categoryIds.length) params.set('categoryIds', filters.categoryIds.join(','));
-    if (filters.payeeIds.length) params.set('payeeIds', filters.payeeIds.join(','));
+    // An exclude selection is written even when empty: `excludePayeeIds=`
+    // is "every payee", which a reload must restore as every box ticked.
+    if (filters.payeeExclude) params.set('excludePayeeIds', filters.payeeIds.join(','));
+    else if (filters.payeeIds.length) params.set('payeeIds', filters.payeeIds.join(','));
     if (filters.tagIds.length) params.set('tagIds', filters.tagIds.join(','));
     if (filters.startDate) params.set('startDate', filters.startDate);
     if (filters.endDate) params.set('endDate', filters.endDate);
@@ -366,9 +385,16 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   const categoryFilterLabels = useCategoryFilterLabels();
   const selectedCategories = resolveSelectedCategories(filterCategoryIds, categories, categoryFilterLabels);
 
-  const selectedPayees = filterPayeeIds
-    .map(id => payees.find(p => p.id === id))
-    .filter((p): p is Payee => p !== undefined);
+  // An "all except" list may name hundreds of payees out of thousands: one
+  // lookup table, not a scan per id.
+  const payeesById = useMemo(() => new Map(payees.map(p => [p.id, p])), [payees]);
+  const selectedPayees = useMemo(
+    () =>
+      filterPayeeIds
+        .map(id => payeesById.get(id))
+        .filter((p): p is Payee => p !== undefined),
+    [filterPayeeIds, payeesById],
+  );
 
   const selectedAccounts = filterAccountIds
     .map(id => accounts.find(a => a.id === id))
@@ -416,12 +442,17 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       .map(account => ({ value: account.id, label: account.name, icon: accountIcon(account) }));
   }, [filteredAccounts, accountIcon]);
 
+  // Active payees, plus every payee the filter names, so a payee made
+  // inactive after it was picked or hidden can still be unticked or shown
+  // again. In "all except" mode the list is every payee: Select All means
+  // every payee there is, so an inactive one must be there to be left out.
   const payeeFilterOptions = useMemo(() => {
+    const named = new Set(filterPayeeIds);
     return payees
-      .filter(payee => payee.isActive)
+      .filter(payee => filterPayeeExclude || payee.isActive || named.has(payee.id))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
       .map(payee => ({ value: payee.id, label: payee.name, icon: payeeOptionIcon(payee) }));
-  }, [payees]);
+  }, [payees, filterPayeeExclude, filterPayeeIds]);
 
   const tagFilterOptions = useMemo(() => {
     return [...tags]
@@ -445,7 +476,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     const payeeIds = new Set(payees.map(p => p.id));
     const validSelectedIds = filterPayeeIds.filter(id => payeeIds.has(id));
     if (validSelectedIds.length !== filterPayeeIds.length) {
-      setFilterPayeeIds(validSelectedIds); // eslint-disable-line react-hooks/set-state-in-effect -- sync invalid selections after data change
+      setPayeeSelection((prev) => ({ ...prev, ids: validSelectedIds })); // eslint-disable-line react-hooks/set-state-in-effect -- sync invalid selections after data change
     }
   }, [payees, filtersInitialized]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -514,6 +545,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       searchParams.has('categoryType') ||
       searchParams.has('payeeId') ||
       searchParams.has('payeeIds') ||
+      searchParams.has('excludePayeeIds') ||
       searchParams.has('startDate') ||
       searchParams.has('endDate') ||
       searchParams.has('search') ||
@@ -541,10 +573,17 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       const id = searchParams.get('categoryId');
       return getFilterValues(STORAGE_KEYS.categoryIds, ids || id, hasAnyUrlParams);
     };
-    const getPayeeIds = () => {
+    const getPayeeSelection = (): PayeeSelection => {
+      const excluded = searchParams.get('excludePayeeIds');
+      if (excluded !== null) {
+        return { ids: excluded.split(',').map(s => s.trim()).filter(Boolean), exclude: true };
+      }
       const ids = searchParams.get('payeeIds');
       const id = searchParams.get('payeeId');
-      return getFilterValues(STORAGE_KEYS.payeeIds, ids || id, hasAnyUrlParams);
+      return {
+        ids: getFilterValues(STORAGE_KEYS.payeeIds, ids || id, hasAnyUrlParams),
+        exclude: getFilterValue(STORAGE_KEYS.payeeExclude, null, hasAnyUrlParams) === '1',
+      };
     };
 
     setFilterAccountIds(getAccountIds());
@@ -554,7 +593,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     const accountStatusParam = accountStatusFromLink(searchParams);
     if (accountStatusParam !== null) applyLinkedAccountStatus(accountStatusParam);
     setFilterCategoryIds(getCategoryIds());
-    setFilterPayeeIds(getPayeeIds());
+    setPayeeSelection(getPayeeSelection());
     setFilterTagIds(getFilterValues(STORAGE_KEYS.tagIds, searchParams.get('tagIds'), hasAnyUrlParams));
     const initialStartDate = getFilterValue(STORAGE_KEYS.startDate, searchParams.get('startDate'), hasAnyUrlParams);
     const initialEndDate = getFilterValue(STORAGE_KEYS.endDate, searchParams.get('endDate'), hasAnyUrlParams);
@@ -628,7 +667,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     setReportSide(undefined);
     setBudgetFloat(undefined);
     setFilterCategoryIds([]);
-    setFilterPayeeIds([]);
+    setPayeeSelection({ ids: [], exclude: false });
     setFilterTagIds([]);
     setFilterStartDate('');
     setFilterEndDate('');
@@ -695,7 +734,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     setReportSide(undefined);
     setBudgetFloat(undefined);
     setFilterCategoryIds(entity.kind === 'category' ? [entity.id] : []);
-    setFilterPayeeIds(entity.kind === 'payee' ? [entity.id] : []);
+    setPayeeSelection({ ids: entity.kind === 'payee' ? [entity.id] : [], exclude: false });
     // Deep links to accounts carry `accountStatus` (e.g. `all`) so a closed
     // account is not pruned by the stored Show Accounts toggle; apply it the
     // same way the mount-time init does. Absent the param, the toggle is left
@@ -730,6 +769,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     localStorage.setItem(STORAGE_KEYS.accountIds, JSON.stringify(filterAccountIds));
     localStorage.setItem(STORAGE_KEYS.categoryIds, JSON.stringify(filterCategoryIds));
     localStorage.setItem(STORAGE_KEYS.payeeIds, JSON.stringify(filterPayeeIds));
+    localStorage.setItem(STORAGE_KEYS.payeeExclude, filterPayeeExclude ? '1' : '');
     localStorage.setItem(STORAGE_KEYS.tagIds, JSON.stringify(filterTagIds));
     localStorage.setItem(STORAGE_KEYS.startDate, filterStartDate);
     localStorage.setItem(STORAGE_KEYS.endDate, filterEndDate);
@@ -743,7 +783,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     localStorage.setItem(STORAGE_KEYS.tagKeyOp, filterTagKeyOp);
     localStorage.setItem(STORAGE_KEYS.tagKeyValue, filterTagKeyValue);
     localStorage.setItem(STORAGE_KEYS.hasAttachments, filterHasAttachments);
-  }, [filterAccountIds, filterCategoryIds, filterPayeeIds, filterTagIds, filterStartDate, filterEndDate, filterSearch, filterTimePeriod, filterAmountFrom, filterAmountTo, filterStatuses, filterOriginalCurrencyCodes, filterTagKey, filterTagKeyOp, filterTagKeyValue, filterHasAttachments, filtersInitialized]);
+  }, [filterAccountIds, filterCategoryIds, filterPayeeIds, filterPayeeExclude, filterTagIds, filterStartDate, filterEndDate, filterSearch, filterTimePeriod, filterAmountFrom, filterAmountTo, filterStatuses, filterOriginalCurrencyCodes, filterTagKey, filterTagKeyOp, filterTagKeyValue, filterHasAttachments, filtersInitialized]);
 
   // Helper to update array filter and mark as filter change
   const handleArrayFilterChange = useCallback(<T,>(setter: (value: T) => void, value: T) => {
@@ -795,7 +835,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       setReportSide(undefined);
       setBudgetFloat(undefined);
       setFilterCategoryIds([]);
-      setFilterPayeeIds([]);
+      setPayeeSelection({ ids: [], exclude: false });
       setFilterTagIds([]);
       setFilterStartDate('');
       setFilterEndDate('');
@@ -827,7 +867,12 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
 
       setFilterAccountIds(params.get('accountIds')?.split(',').filter(Boolean) || []);
       setFilterCategoryIds(params.get('categoryIds')?.split(',').filter(Boolean) || []);
-      setFilterPayeeIds(params.get('payeeIds')?.split(',').filter(Boolean) || []);
+      const excludedPayees = params.get('excludePayeeIds');
+      setPayeeSelection(
+        excludedPayees !== null
+          ? { ids: excludedPayees.split(',').filter(Boolean), exclude: true }
+          : { ids: params.get('payeeIds')?.split(',').filter(Boolean) || [], exclude: false },
+      );
       setFilterTagIds(params.get('tagIds')?.split(',').filter(Boolean) || []);
       setFilterStartDate(params.get('startDate') || '');
       setFilterEndDate(params.get('endDate') || '');
@@ -880,7 +925,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
 
   const handlePayeeFilterClick = useCallback((payeeId: string) => {
     isFilterChange.current = true;
-    setFilterPayeeIds([payeeId]);
+    setPayeeSelection({ ids: [payeeId], exclude: false });
   }, []);
 
   const handleTagFilterClick = useCallback((tagId: string) => {
@@ -901,7 +946,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     setReportSide(undefined);
     setBudgetFloat(undefined);
     setFilterCategoryIds([]);
-    setFilterPayeeIds([]);
+    setPayeeSelection({ ids: [], exclude: false });
     setFilterTagIds([]);
     setFilterStartDate('');
     setFilterEndDate('');
@@ -923,6 +968,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     localStorage.removeItem(STORAGE_KEYS.accountIds);
     localStorage.removeItem(STORAGE_KEYS.categoryIds);
     localStorage.removeItem(STORAGE_KEYS.payeeIds);
+    localStorage.removeItem(STORAGE_KEYS.payeeExclude);
     localStorage.removeItem(STORAGE_KEYS.tagIds);
     localStorage.removeItem(STORAGE_KEYS.startDate);
     localStorage.removeItem(STORAGE_KEYS.endDate);
@@ -954,6 +1000,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     filterAccountStatus, setFilterAccountStatus,
     filterCategoryIds, setFilterCategoryIds,
     filterPayeeIds, setFilterPayeeIds,
+    filterPayeeExclude, setFilterPayeeSelection,
     filterStartDate, setFilterStartDate,
     filterEndDate, setFilterEndDate,
     filterSearch, setFilterSearch,

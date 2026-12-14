@@ -43,6 +43,8 @@ function buildFilterParams(params?: {
   categoryIds?: string[];
   payeeId?: string;
   payeeIds?: string[];
+  /** Payees hidden; rows with no payee stay (`lib/payee-selection.ts`). */
+  excludePayeeIds?: string[];
   tagIds?: string[];
   originalCurrencyCodes?: string[];
 }): Record<string, string | undefined> {
@@ -64,6 +66,9 @@ function buildFilterParams(params?: {
     result.payeeIds = params.payeeIds.join(',');
   } else if (params?.payeeId) {
     result.payeeId = params.payeeId;
+  }
+  if (params?.excludePayeeIds && params.excludePayeeIds.length > 0) {
+    result.excludePayeeIds = params.excludePayeeIds.join(',');
   }
 
   if (params?.tagIds && params.tagIds.length > 0) {
@@ -90,6 +95,8 @@ export interface TransactionsGetAllParams {
   categoryIds?: string[];
   payeeId?: string;
   payeeIds?: string[];
+  /** Payees hidden; rows with no payee stay. */
+  excludePayeeIds?: string[];
   page?: number;
   limit?: number;
   search?: string;
@@ -410,6 +417,7 @@ export const transactionsApi = {
     endDate?: string;
     categoryIds?: string[];
     payeeIds?: string[];
+    excludePayeeIds?: string[];
     tagIds?: string[];
     search?: string;
     amountFrom?: number;
@@ -473,6 +481,7 @@ export const transactionsApi = {
     endDate?: string;
     categoryIds?: string[];
     payeeIds?: string[];
+    excludePayeeIds?: string[];
     search?: string;
     amountFrom?: number;
     amountTo?: number;

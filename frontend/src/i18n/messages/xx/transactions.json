@@ -294,6 +294,8 @@
       "yes": "[XX-Yes-XX]",
       "no": "[XX-No-XX]"
     },
+    "allPayeesExcept": "[XX-All payees except {count}-XX]",
+    "onlyNoPayee": "[XX-Only transactions with no payee-XX]",
     "placeholders": {
       "accounts": "[XX-All accounts-XX]",
       "payees": "[XX-All payees-XX]",
@@ -315,6 +317,8 @@
     "chips": {
       "removeAccount": "[XX-Remove {name} filter-XX]",
       "removePayee": "[XX-Remove {name} filter-XX]",
+      "notPayee": "[XX-Not: {name}-XX]",
+      "restorePayee": "[XX-Show {name} again-XX]",
       "removeCategory": "[XX-Remove {name} filter-XX]",
       "removeTag": "[XX-Remove {name} filter-XX]",
       "removeDate": "[XX-Remove date filter-XX]",

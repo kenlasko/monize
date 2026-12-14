@@ -294,6 +294,8 @@
       "yes": "हाँ",
       "no": "नहीं"
     },
+    "allPayeesExcept": "{count} को छोड़कर सभी प्राप्तकर्ता",
+    "onlyNoPayee": "केवल बिना प्राप्तकर्ता वाले लेन-देन",
     "placeholders": {
       "accounts": "सभी खाते",
       "payees": "सभी भुगतानकर्ता",
@@ -315,6 +317,8 @@
     "chips": {
       "removeAccount": "{name} फ़िल्टर हटाएं",
       "removePayee": "{name} फ़िल्टर हटाएं",
+      "notPayee": "नहीं: {name}",
+      "restorePayee": "{name} फिर से दिखाएँ",
       "removeCategory": "{name} फ़िल्टर हटाएं",
       "removeTag": "{name} फ़िल्टर हटाएं",
       "removeDate": "तिथि फ़िल्टर हटाएं",

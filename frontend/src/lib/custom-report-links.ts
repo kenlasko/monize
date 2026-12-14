@@ -2,9 +2,11 @@ import { addDays, endOfMonth, format, parseISO } from 'date-fns';
 import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { buildTransactionsHref } from '@/lib/transactions-href';
 import { isUuid } from '@/lib/uuid';
+import { MAX_FILTER_IDS } from '@/lib/payee-selection';
 import {
   GroupByType,
   type FilterField,
+  type FilterGroup,
   type ReportFilters,
   type ReportResult,
 } from '@/types/custom-report';
@@ -14,12 +16,29 @@ export interface ReportRegisterFilters {
   accountIds: string[];
   categoryIds: string[];
   payeeIds: string[];
+  /** The payees a payee condition in "all except" mode leaves out. */
+  excludePayeeIds: string[];
   tagIds: string[];
   search: string;
 }
 
 const valuesOf = (value: string | string[]): string[] =>
   (Array.isArray(value) ? value : [value]).filter((v) => typeof v === 'string' && v.length > 0);
+
+/**
+ * "Every payee but none" (an "all except" condition naming no payee) matches
+ * every row, so a group holding one, whatever it is ORed with, filters
+ * nothing: the backend's `filterGroupsNarrow` reads it the same way.
+ */
+const matchesEveryRow = (group: FilterGroup): boolean =>
+  group.conditions.some((c) => c.field === 'payee' && c.exclude === true && valuesOf(c.value).length === 0);
+
+/**
+ * A list past what the Transactions URL holds (a report may name any number)
+ * is left off: the register then lists more than the report, never fails to
+ * open.
+ */
+const fitsUrl = (ids: string[]): string[] => (ids.length <= MAX_FILTER_IDS ? ids : []);
 
 /**
  * A custom report's filters as the Transactions register can apply them, read
@@ -35,12 +54,15 @@ const valuesOf = (value: string | string[]): string[] =>
  * more than the report, never less, so a row the report showed is still there.
  */
 export function reportRegisterFilters(filters: ReportFilters | null | undefined): ReportRegisterFilters {
-  const groups = (filters?.filterGroups ?? []).filter((g) => (g.conditions ?? []).length > 0);
+  const groups = (filters?.filterGroups ?? []).filter(
+    (g) => (g.conditions ?? []).length > 0 && !matchesEveryRow(g),
+  );
   if (groups.length === 0) {
     return {
-      accountIds: [...(filters?.accountIds ?? [])],
-      categoryIds: [...(filters?.categoryIds ?? [])],
-      payeeIds: [...(filters?.payeeIds ?? [])],
+      accountIds: fitsUrl([...(filters?.accountIds ?? [])]),
+      categoryIds: fitsUrl([...(filters?.categoryIds ?? [])]),
+      payeeIds: fitsUrl([...(filters?.payeeIds ?? [])]),
+      excludePayeeIds: [],
       tagIds: [],
       search: filters?.searchText ?? '',
     };
@@ -49,22 +71,31 @@ export function reportRegisterFilters(filters: ReportFilters | null | undefined)
   // How many groups constrain each field, and what a single-field group asks.
   const constrained = new Map<FilterField, number>();
   const asked = new Map<FilterField, string[]>();
+  let excludedPayees: string[] = [];
   for (const group of groups) {
     const fields = new Set(group.conditions.map((c) => c.field));
     for (const field of fields) constrained.set(field, (constrained.get(field) ?? 0) + 1);
     if (fields.size !== 1) continue;
     const [field] = fields;
     if (field === 'text' && group.conditions.length !== 1) continue;
+    // An "all except" payee condition carries over only alone in its group:
+    // ORed with another payee condition it says something the register's one
+    // list cannot.
+    if (field === 'payee' && group.conditions.some((c) => c.exclude === true)) {
+      if (group.conditions.length === 1) excludedPayees = valuesOf(group.conditions[0].value);
+      continue;
+    }
     const values = [...new Set(group.conditions.flatMap((c) => valuesOf(c.value)))];
     if (values.length > 0) asked.set(field, values);
   }
   const carried = (field: FilterField): string[] =>
-    constrained.get(field) === 1 ? (asked.get(field) ?? []) : [];
+    constrained.get(field) === 1 ? fitsUrl(asked.get(field) ?? []) : [];
 
   return {
     accountIds: carried('account'),
     categoryIds: carried('category'),
     payeeIds: carried('payee'),
+    excludePayeeIds: constrained.get('payee') === 1 ? fitsUrl(excludedPayees) : [],
     tagIds: carried('tag'),
     search: carried('text')[0] ?? '',
   };
@@ -250,6 +281,8 @@ export function customReportDrillDownHref(
     accountStatus: register.accountIds.length > 0 ? 'all' : undefined,
     categoryIds,
     payeeIds,
+    // A clicked payee row names its payee, which replaces the report's own.
+    excludePayeeIds: groupBy === GroupByType.PAYEE ? undefined : register.excludePayeeIds,
     tagIds,
     search: [register.search, groupTerm].filter(Boolean).join(' ') || undefined,
     startDate: startDate || undefined,

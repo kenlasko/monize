@@ -622,6 +622,8 @@ export interface BulkUpdateFilters {
   endDate?: string;
   categoryIds?: string[];
   payeeIds?: string[];
+  /** Payees hidden; rows with no payee stay (the register's exclude mode). */
+  excludePayeeIds?: string[];
   search?: string;
   amountFrom?: number;
   amountTo?: number;

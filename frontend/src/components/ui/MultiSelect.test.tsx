@@ -864,3 +864,173 @@ describe('MultiSelect', () => {
     expect(label.className).not.toContain('whitespace-nowrap');
   });
 });
+
+describe('MultiSelect "all except" mode', () => {
+  // The trigger is the first button drawn; its text depends on the selection.
+  const open = () => fireEvent.click(screen.getAllByRole('button')[0]);
+
+  it('Select All with no search reports an empty exclude list; Clear reports an empty ticked list', () => {
+    const onSelectionChange = vi.fn();
+    const { rerender } = render(
+      <MultiSelect placeholder="Choose" options={flatOptions} value={['a']} onSelectionChange={onSelectionChange} />,
+    );
+    open();
+    fireEvent.click(screen.getByText('Select All'));
+    expect(onSelectionChange).toHaveBeenLastCalledWith([], true);
+
+    rerender(
+      <MultiSelect placeholder="Choose" options={flatOptions} value={[]} exclude onSelectionChange={onSelectionChange} />,
+    );
+    fireEvent.click(screen.getByText('Clear'));
+    expect(onSelectionChange).toHaveBeenLastCalledWith([], false);
+  });
+
+  it('ticks every option but the ones left out, and the trigger counts them', () => {
+    render(
+      <MultiSelect
+        placeholder="Choose"
+        options={flatOptions}
+        value={['b']}
+        exclude
+        onSelectionChange={vi.fn()}
+        allExceptLabel={(count) => `All payees except ${count}`}
+      />,
+    );
+    open();
+    expect(screen.getByRole('checkbox', { name: 'Alpha' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Beta' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Gamma' })).toBeChecked();
+    expect(screen.getAllByText('All payees except 1').length).toBeGreaterThan(0);
+  });
+
+  it('with a search typed, Clear leaves out only the matches and Select All frees only them', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <MultiSelect placeholder="Choose" options={flatOptions} value={['c']} exclude onSelectionChange={onSelectionChange} />,
+    );
+    open();
+    const search = screen.getByPlaceholderText('Search...');
+    fireEvent.change(search, { target: { value: 'alp' } });
+    fireEvent.click(screen.getByText('Clear'));
+    expect(onSelectionChange).toHaveBeenLastCalledWith(['c', 'a'], true);
+
+    fireEvent.change(search, { target: { value: 'gam' } });
+    fireEvent.click(screen.getByText('Select All'));
+    expect(onSelectionChange).toHaveBeenLastCalledWith([], true);
+  });
+
+  it('refuses a ticked list past maxSelected and points at Select All', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <MultiSelect
+        placeholder="Choose"
+        options={flatOptions}
+        value={['a', 'b']}
+        maxSelected={2}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    open();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Gamma' }));
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Use Select All');
+
+    // Shrinking the list is always allowed.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Alpha' }));
+    expect(onSelectionChange).toHaveBeenLastCalledWith(['b'], false);
+  });
+
+  it('caps the list left out too, in "all except" mode', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <MultiSelect
+        placeholder="Choose"
+        options={flatOptions}
+        value={['a']}
+        exclude
+        maxSelected={1}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    open();
+    // A search then Clear would leave out a second option: refused.
+    fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: 'bet' } });
+    fireEvent.click(screen.getByText('Clear'));
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose 1 or fewer');
+  });
+
+  it('with a search typed, a Select All past the cap says to clear the search first', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <MultiSelect
+        placeholder="Choose"
+        options={flatOptions}
+        value={[]}
+        maxSelected={1}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    open();
+    fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: 'a' } });
+    fireEvent.click(screen.getByText('Select All'));
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Clear the search');
+  });
+
+  it('drops a refusal message once the search changes or the list closes', () => {
+    render(
+      <MultiSelect
+        placeholder="Choose"
+        options={flatOptions}
+        value={[]}
+        maxSelected={1}
+        onSelectionChange={vi.fn()}
+      />,
+    );
+    open();
+    const search = screen.getByPlaceholderText('Search...');
+    fireEvent.change(search, { target: { value: 'a' } });
+    fireEvent.click(screen.getByText('Select All'));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'al' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'a' } });
+    fireEvent.click(screen.getByText('Select All'));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    open(); // close
+    open(); // reopen
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('names the state where every option is left out', () => {
+    const { rerender } = render(
+      <MultiSelect
+        placeholder="Choose"
+        options={flatOptions}
+        value={['a', 'b', 'c']}
+        exclude
+        onSelectionChange={vi.fn()}
+        allExceptLabel={(count) => `All payees except ${count}`}
+        allExcludedLabel="Only transactions with no payee"
+      />,
+    );
+    expect(screen.getAllByText('Only transactions with no payee').length).toBeGreaterThan(0);
+    expect(screen.queryByText('All payees except 3')).not.toBeInTheDocument();
+
+    rerender(
+      <MultiSelect placeholder="Choose" options={flatOptions} value={['a', 'b', 'c']} exclude onSelectionChange={vi.fn()} />,
+    );
+    expect(screen.getAllByText('None').length).toBeGreaterThan(0);
+  });
+
+  it('keeps the plain onChange contract when no onSelectionChange is given', () => {
+    const onChange = vi.fn();
+    render(<MultiSelect placeholder="Choose" options={flatOptions} value={[]} onChange={onChange} />);
+    open();
+    fireEvent.click(screen.getByText('Select All'));
+    expect(onChange).toHaveBeenLastCalledWith(['a', 'b', 'c']);
+  });
+});

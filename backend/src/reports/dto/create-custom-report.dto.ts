@@ -17,7 +17,9 @@ import {
   Matches,
   ValidatorConstraint,
   ValidatorConstraintInterface,
+  ValidationArguments,
   Validate,
+  isUUID,
 } from "class-validator";
 import { Type, Transform } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -52,6 +54,42 @@ class IsStringOrStringArray implements ValidatorConstraintInterface {
   }
 }
 
+/**
+ * An "all except" payee condition binds its ids against the uuid column in
+ * `<> ALL(:ids)`, so anything but a payee id is refused here rather than
+ * failing the run. An include condition keeps the contract it had, so a
+ * report saved before this check still saves; any UUID version is a payee id.
+ */
+@ValidatorConstraint({ name: "payeeValuesAreUuids", async: false })
+class PayeeValuesAreUuids implements ValidatorConstraintInterface {
+  validate(value: unknown, args: ValidationArguments) {
+    const condition = args.object as { field?: unknown; exclude?: unknown };
+    if (condition.field !== "payee" || condition.exclude !== true) return true;
+    const values = Array.isArray(value) ? value : [value];
+    return values.every(
+      (v) => typeof v === "string" && (v === "" || isUUID(v)),
+    );
+  }
+
+  defaultMessage() {
+    return "a payee condition's values must be payee ids";
+  }
+}
+
+/** `exclude` is the payee picker's "all except" mode; no other field has one. */
+@ValidatorConstraint({ name: "excludeOnlyOnPayee", async: false })
+class ExcludeOnlyOnPayee implements ValidatorConstraintInterface {
+  validate(value: unknown, args: ValidationArguments) {
+    if (value === undefined || value === false) return true;
+    const condition = args.object as { field?: unknown };
+    return value === true && condition.field === "payee";
+  }
+
+  defaultMessage() {
+    return "exclude must be a boolean and is only allowed on a payee condition";
+  }
+}
+
 export class FilterConditionDto {
   @ApiProperty({
     description: "Field to filter on",
@@ -66,6 +104,7 @@ export class FilterConditionDto {
     oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
   })
   @Validate(IsStringOrStringArray)
+  @Validate(PayeeValuesAreUuids)
   @Transform(({ value }) => {
     if (typeof value === "string") return value.replace(/[<>]/g, "");
     if (Array.isArray(value))
@@ -75,6 +114,14 @@ export class FilterConditionDto {
     return value;
   })
   value: string | string[];
+
+  @ApiPropertyOptional({
+    description:
+      "Payee conditions only: match every payee EXCEPT the ones in value; transactions with no payee match",
+  })
+  @IsOptional()
+  @Validate(ExcludeOnlyOnPayee)
+  exclude?: boolean;
 }
 
 export class FilterGroupDto {

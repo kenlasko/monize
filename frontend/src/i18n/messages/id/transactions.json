@@ -294,6 +294,8 @@
       "yes": "Ya",
       "no": "Tidak"
     },
+    "allPayeesExcept": "Semua penerima kecuali {count}",
+    "onlyNoPayee": "Hanya transaksi tanpa penerima",
     "placeholders": {
       "accounts": "Semua akun",
       "payees": "Semua penerima",
@@ -315,6 +317,8 @@
     "chips": {
       "removeAccount": "Hapus filter {name}",
       "removePayee": "Hapus filter {name}",
+      "notPayee": "Bukan: {name}",
+      "restorePayee": "Tampilkan {name} lagi",
       "removeCategory": "Hapus filter {name}",
       "removeTag": "Hapus filter {name}",
       "removeDate": "Hapus filter tanggal",

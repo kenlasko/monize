@@ -141,6 +141,7 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
           // Reset value when field changes
           if (update.field && update.field !== cond.field) {
             newCond.value = ENTITY_FIELDS.includes(update.field) ? [] : '';
+            delete newCond.exclude;
           }
           return newCond;
         }),
@@ -230,6 +231,18 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
                         options={getValueOptions(condition.field)}
                         value={Array.isArray(condition.value) ? condition.value : condition.value ? [condition.value] : []}
                         onChange={(values) => updateCondition(gi, ci, { value: values })}
+                        {...(condition.field === 'payee'
+                          ? {
+                              // "Every payee but these": saved as the payees
+                              // left out with `exclude` (FilterCondition).
+                              exclude: condition.exclude === true,
+                              onSelectionChange: (values: string[], exclude: boolean) =>
+                                updateCondition(gi, ci, exclude ? { value: values, exclude: true } : { value: values, exclude: undefined }),
+                              allLabel: t('filterBuilder.allPayees'),
+                              allExceptLabel: (count: number) => t('filterBuilder.allPayeesExcept', { count }),
+                              allExcludedLabel: t('filterBuilder.onlyNoPayee'),
+                            }
+                          : {})}
                         placeholder={t(`filterBuilder.selectPlaceholder.${condition.field}`)}
                       />
                     )}

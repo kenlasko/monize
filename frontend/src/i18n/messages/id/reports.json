@@ -692,7 +692,10 @@
       "category": "Pilih Kategori...",
       "payee": "Pilih Penerima...",
       "tag": "Pilih Tag..."
-    }
+    },
+    "allPayees": "Semua penerima",
+    "allPayeesExcept": "Semua penerima kecuali {count}",
+    "onlyNoPayee": "Hanya transaksi tanpa penerima"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Analisis Grup Fleksibel",

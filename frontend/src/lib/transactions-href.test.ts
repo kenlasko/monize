@@ -2,6 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { buildTransactionsHref } from './transactions-href';
 
 describe('buildTransactionsHref', () => {
+  it('writes the payees hidden as excludePayeeIds, unless payees are named', () => {
+    expect(buildTransactionsHref({ excludePayeeIds: ['p1', 'p2'] })).toBe('/transactions?excludePayeeIds=p1%2Cp2');
+    expect(buildTransactionsHref({ payeeIds: ['p3'], excludePayeeIds: ['p1'] })).toBe('/transactions?payeeIds=p3');
+  });
+
   it('links a category over a range', () => {
     expect(
       buildTransactionsHref({ categoryId: 'cat-1', startDate: '2026-09-01', endDate: '2026-09-30' }),

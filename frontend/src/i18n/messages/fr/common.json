@@ -139,7 +139,13 @@
     "clear": "Effacer",
     "clearSearch": "Effacer la recherche",
     "noOptions": "Aucune option trouvée",
-    "selectedCount": "{count} sélectionnés"
+    "selectedCount": "{count} sélectionnés",
+    "all": "Tous",
+    "allExcept": "Tous sauf {count}",
+    "allExcluded": "Aucun",
+    "tooMany": "Trop d’éléments sélectionnés. Choisissez-en {max} au maximum.",
+    "tooManyUseSelectAll": "Trop d’éléments sélectionnés. Utilisez « Tout sélectionner », puis décochez ceux que vous ne voulez pas.",
+    "tooManyClearSearch": "Trop d’éléments sélectionnés. Effacez la recherche, utilisez « Tout sélectionner », puis décochez ceux que vous ne voulez pas."
   },
   "categoryFilter": {
     "uncategorized": "Non catégorisé",

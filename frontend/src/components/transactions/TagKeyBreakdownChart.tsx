@@ -19,6 +19,9 @@ const logger = createLogger('TagKeyBreakdownChart');
 export interface TagKeyBreakdownParams {
   accountIds?: string[];
   categoryIds?: string[];
+  payeeIds?: string[];
+  /** "Every payee but these": rows with no payee are kept. */
+  excludePayeeIds?: string[];
   startDate?: string;
   endDate?: string;
   tagIds?: string[];

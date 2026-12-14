@@ -100,6 +100,11 @@ export type FilterField = "account" | "category" | "payee" | "tag" | "text";
 export interface FilterCondition {
   field: FilterField;
   value: string | string[];
+  /**
+   * Payee only: every payee except the ones in `value`, transactions with no
+   * payee included. An empty `value` with `exclude` matches every row.
+   */
+  exclude?: boolean;
 }
 
 export interface FilterGroup {

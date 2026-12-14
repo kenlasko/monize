@@ -692,7 +692,10 @@
       "category": "Seleziona categoria...",
       "payee": "Seleziona beneficiario...",
       "tag": "Seleziona etichetta..."
-    }
+    },
+    "allPayees": "Tutti i beneficiari",
+    "allPayeesExcept": "Tutti i beneficiari tranne {count}",
+    "onlyNoPayee": "Solo transazioni senza beneficiario"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Analisi gruppi flessibili",

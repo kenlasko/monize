@@ -294,6 +294,8 @@
       "yes": "Evet",
       "no": "Hayır"
     },
+    "allPayeesExcept": "{count} hariç tüm alacaklılar",
+    "onlyNoPayee": "Yalnızca alacaklısı olmayan işlemler",
     "placeholders": {
       "accounts": "Tüm hesaplar",
       "payees": "Tüm alacaklılar",
@@ -315,6 +317,8 @@
     "chips": {
       "removeAccount": "{name} filtresini kaldır",
       "removePayee": "{name} filtresini kaldır",
+      "notPayee": "Değil: {name}",
+      "restorePayee": "{name} öğesini yeniden göster",
       "removeCategory": "{name} filtresini kaldır",
       "removeTag": "{name} filtresini kaldır",
       "removeDate": "Tarih filtresini kaldır",

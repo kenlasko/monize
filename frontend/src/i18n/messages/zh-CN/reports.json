@@ -692,7 +692,10 @@
       "category": "选择类别...",
       "payee": "选择收款人...",
       "tag": "选择标签..."
-    }
+    },
+    "allPayees": "所有收款人",
+    "allPayeesExcept": "除 {count} 个外的所有收款人",
+    "onlyNoPayee": "仅无收款人的交易"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "弹性分组分析",

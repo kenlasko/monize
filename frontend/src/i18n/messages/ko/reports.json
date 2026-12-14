@@ -692,7 +692,10 @@
       "category": "카테고리 선택...",
       "payee": "수취인 선택...",
       "tag": "태그 선택..."
-    }
+    },
+    "allPayees": "모든 수취인",
+    "allPayeesExcept": "{count}개를 제외한 모든 수취인",
+    "onlyNoPayee": "수취인이 없는 거래만"
   },
   "flexGroupAnalysis": {
     "pdfTitle": "유연 그룹 분석",

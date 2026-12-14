@@ -4335,6 +4335,41 @@ describe("ReportsService", () => {
 
           expect(andWheres(qb)).toContain(brokerageClause);
         });
+
+        it("reads an 'all except' payee condition as hiding those payees and keeping rows with none", async () => {
+          const { qb } = setupExecuteMocks({
+            filters: {
+              filterGroups: [
+                {
+                  conditions: [
+                    { field: "payee", value: ["payee-1"], exclude: true },
+                  ],
+                },
+              ],
+            },
+          });
+
+          await service.execute("user-1", "report-1");
+
+          expect(bracketCalls(qb)).toContainEqual([
+            "(transaction.payeeId IS NULL OR transaction.payeeId <> ALL(:p_g0_c0))",
+            { p_g0_c0: ["payee-1"] },
+          ]);
+        });
+
+        it("reads an 'all except' payee condition hiding nobody as matching every row", async () => {
+          const { qb } = setupExecuteMocks({
+            filters: {
+              filterGroups: [
+                { conditions: [{ field: "payee", value: [], exclude: true }] },
+              ],
+            },
+          });
+
+          await service.execute("user-1", "report-1");
+
+          expect(bracketCalls(qb)).toContainEqual(["TRUE", {}]);
+        });
       });
 
       it("filters out transfers when includeTransfers is false", async () => {

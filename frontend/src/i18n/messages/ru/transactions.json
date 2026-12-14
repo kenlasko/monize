@@ -294,6 +294,8 @@
       "yes": "Да",
       "no": "Нет"
     },
+    "allPayeesExcept": "Все получатели, кроме {count}",
+    "onlyNoPayee": "Только операции без получателя",
     "placeholders": {
       "accounts": "Все счета",
       "payees": "Все получатели",
@@ -315,6 +317,8 @@
     "chips": {
       "removeAccount": "Убрать фильтр {name}",
       "removePayee": "Убрать фильтр {name}",
+      "notPayee": "Не: {name}",
+      "restorePayee": "Снова показать {name}",
       "removeCategory": "Убрать фильтр {name}",
       "removeTag": "Убрать фильтр {name}",
       "removeDate": "Убрать фильтр по дате",

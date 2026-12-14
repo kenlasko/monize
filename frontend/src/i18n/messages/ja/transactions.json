@@ -294,6 +294,8 @@
       "yes": "はい",
       "no": "いいえ"
     },
+    "allPayeesExcept": "{count} 件を除くすべての支払先",
+    "onlyNoPayee": "受取人のない取引のみ",
     "placeholders": {
       "accounts": "すべての口座",
       "payees": "すべての支払先",
@@ -315,6 +317,8 @@
     "chips": {
       "removeAccount": "{name}フィルターを削除",
       "removePayee": "{name}フィルターを削除",
+      "notPayee": "除外: {name}",
+      "restorePayee": "{name} を再表示",
       "removeCategory": "{name}フィルターを削除",
       "removeTag": "{name}フィルターを削除",
       "removeDate": "日付フィルターを削除",

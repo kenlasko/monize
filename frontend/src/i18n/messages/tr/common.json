@@ -139,7 +139,13 @@
     "clear": "Temizle",
     "clearSearch": "Aramayı temizle",
     "noOptions": "Seçenek bulunamadı",
-    "selectedCount": "{count} seçildi"
+    "selectedCount": "{count} seçildi",
+    "all": "Tümü",
+    "allExcept": "{count} hariç tümü",
+    "allExcluded": "Hiçbiri",
+    "tooMany": "Çok fazla seçildi. En fazla {max} seçin.",
+    "tooManyUseSelectAll": "Çok fazla seçildi. Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
+    "tooManyClearSearch": "Çok fazla seçildi. Aramayı temizleyin, Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın."
   },
   "categoryFilter": {
     "uncategorized": "Kategorisiz",

@@ -87,6 +87,9 @@ class ReportCategoryScopeDto extends RegisterNarrowingFiltersDto {
  * could list and no more. That request sends each list comma-joined in its
  * query string, inside Node's default 16 KiB request-header limit, at 37 bytes
  * per UUID with its separator; no id list it can send is longer than this.
+ * The account list it sends is not in the page URL, so it is held to this
+ * and not to the client's stricter page-URL cap (`MAX_FILTER_IDS` in
+ * frontend/src/lib/payee-selection.ts), which every payee list is under.
  */
 export const MAX_FILTER_IDS = Math.floor((16 * 1024) / 37);
 
@@ -128,6 +131,16 @@ export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
   @ArrayMaxSize(MAX_FILTER_IDS)
   @IsUUID("4", { each: true })
   payeeIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "Hide these payees; transactions with no payee are kept (the register's excludePayeeIds)",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_FILTER_IDS)
+  @IsUUID("4", { each: true })
+  excludePayeeIds?: string[];
 
   @ApiPropertyOptional({ description: "Search text" })
   @IsOptional()

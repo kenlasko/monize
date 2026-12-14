@@ -139,7 +139,13 @@
     "clear": "クリア",
     "clearSearch": "検索をクリア",
     "noOptions": "オプションが見つかりません",
-    "selectedCount": "{count} 選択中"
+    "selectedCount": "{count} 選択中",
+    "all": "すべて",
+    "allExcept": "{count} 件を除くすべて",
+    "allExcluded": "なし",
+    "tooMany": "選択が多すぎます。{max} 件以下を選んでください。",
+    "tooManyUseSelectAll": "選択が多すぎます。「すべて選択」を使ってから、不要なもののチェックを外してください。",
+    "tooManyClearSearch": "選択が多すぎます。検索をクリアし、「すべて選択」を使ってから、不要なもののチェックを外してください。"
   },
   "categoryFilter": {
     "uncategorized": "未分類",

@@ -20,6 +20,7 @@ import {
   DataSource,
 } from "typeorm";
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
+import { applyPayeeFilter } from "./payee-filter";
 import { TransactionSplit } from "./entities/transaction-split.entity";
 import { TransactionSplitService } from "./transaction-split.service";
 import {
@@ -2453,11 +2454,7 @@ export class TransactionBulkUpdateService {
       ? "filterSplits"
       : undefined;
 
-    if (filters.payeeIds && filters.payeeIds.length > 0) {
-      queryBuilder.andWhere("transaction.payeeId = ANY(:payeeIds)", {
-        payeeIds: filters.payeeIds,
-      });
-    }
+    applyPayeeFilter(queryBuilder, "transaction.payeeId", filters);
 
     if (filters.floatBudgetId !== undefined) {
       // The float's postings (issue #2922), on the line alias the category,

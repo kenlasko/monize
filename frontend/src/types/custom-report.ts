@@ -91,6 +91,11 @@ export type FilterField = 'account' | 'category' | 'payee' | 'tag' | 'text';
 export interface FilterCondition {
   field: FilterField;
   value: string | string[]; // string[] of UUIDs for entity fields, string for text
+  /**
+   * Payee only: every payee EXCEPT the ones in `value`, transactions with no
+   * payee included; an empty `value` matches every row.
+   */
+  exclude?: boolean;
 }
 
 export interface FilterGroup {

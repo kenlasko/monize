@@ -294,6 +294,8 @@
       "yes": "Oui",
       "no": "Non"
     },
+    "allPayeesExcept": "Tous les bénéficiaires sauf {count}",
+    "onlyNoPayee": "Uniquement les opérations sans bénéficiaire",
     "placeholders": {
       "accounts": "Tous les comptes",
       "payees": "Tous les bénéficiaires",
@@ -315,6 +317,8 @@
     "chips": {
       "removeAccount": "Supprimer le filtre {name}",
       "removePayee": "Supprimer le filtre {name}",
+      "notPayee": "Pas : {name}",
+      "restorePayee": "Afficher de nouveau {name}",
       "removeCategory": "Supprimer le filtre {name}",
       "removeTag": "Supprimer le filtre {name}",
       "removeDate": "Supprimer le filtre de date",

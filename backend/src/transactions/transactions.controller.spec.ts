@@ -485,6 +485,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -524,6 +525,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -557,6 +559,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -602,6 +605,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -648,6 +652,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -696,6 +701,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -712,10 +718,10 @@ describe("TransactionsController", () => {
       const calls = mockService.findAll.mock.calls as unknown[][];
       const lastCall = calls[calls.length - 1];
       // hasAttachments sits before the trailing jointAccountIds,
-      // externalId, reportSide and budgetFloat args.
-      expect(lastCall[lastCall.length - 5]).toBe(true);
-      expect(lastCall[lastCall.length - 4]).toEqual([]);
-      expect(lastCall[lastCall.length - 3]).toBeUndefined();
+      // externalId, reportSide, budgetFloat and excludePayeeIds args.
+      expect(lastCall[lastCall.length - 6]).toBe(true);
+      expect(lastCall[lastCall.length - 5]).toEqual([]);
+      expect(lastCall[lastCall.length - 4]).toBeUndefined();
     });
 
     // externalId follows sortBy and sortDirection.
@@ -733,7 +739,7 @@ describe("TransactionsController", () => {
 
       const calls = mockService.findAll.mock.calls as unknown[][];
       const lastCall = calls[calls.length - 1];
-      expect(lastCall[lastCall.length - 3]).toBe(" bank-row-1 ");
+      expect(lastCall[lastCall.length - 4]).toBe(" bank-row-1 ");
     });
 
     it("keeps a bar click on the report owner's ledger, including its monthly totals", async () => {
@@ -742,7 +748,7 @@ describe("TransactionsController", () => {
       args[26] = side;
       await controller.findAll(...args);
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.findAll.mock.calls[0].slice(-2)).toEqual([
+      expect(mockService.findAll.mock.calls[0].slice(-3, -1)).toEqual([
         side,
         undefined,
       ]);
@@ -761,11 +767,37 @@ describe("TransactionsController", () => {
         side,
       );
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-3)).toEqual([
+      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-4, -1)).toEqual([
         side,
         false,
         undefined,
       ]);
+    });
+
+    describe("excludePayeeIds", () => {
+      const findAllExcluding = (excludePayeeIds: unknown) => {
+        const args = [mockReq, ...Array(28).fill(undefined)];
+        args[29] = excludePayeeIds;
+        return (controller.findAll as (...a: unknown[]) => Promise<unknown>)(
+          ...args,
+        );
+      };
+
+      it("passes the payees hidden to the service as its last argument", async () => {
+        mockService.findAll.mockResolvedValue({ data: [], total: 0 });
+
+        await findAllExcluding(`${uuid1},${uuid2}`);
+
+        const call = mockService.findAll.mock.calls[0] as unknown[];
+        expect(call[call.length - 1]).toEqual([uuid1, uuid2]);
+      });
+
+      it("refuses a repeated key with a 400, not a 500", async () => {
+        await expect(findAllExcluding([uuid1, uuid2])).rejects.toThrow(
+          BadRequestException,
+        );
+        expect(mockService.findAll).not.toHaveBeenCalled();
+      });
     });
 
     describe("the float filter (issue #2922)", () => {
@@ -843,7 +875,7 @@ describe("TransactionsController", () => {
 
           const call = mockService.findAll.mock.calls[0] as unknown[];
           expect(call[1]).toEqual(["acc-1"]);
-          expect(call[call.length - 1]).toEqual({ budgetId });
+          expect(call[call.length - 2]).toEqual({ budgetId });
         });
       });
 
@@ -857,7 +889,7 @@ describe("TransactionsController", () => {
         expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
         expect(
           (mockService.findAll.mock.calls as unknown[][]).map(
-            (call) => call[call.length - 1],
+            (call) => call[call.length - 2],
           ),
         ).toEqual([
           { budgetId, categoryId },
@@ -886,7 +918,7 @@ describe("TransactionsController", () => {
           categoryId,
         );
         expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-1)[0]).toEqual(
+        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-2)[0]).toEqual(
           {
             budgetId,
             categoryId,
@@ -1155,6 +1187,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -1901,6 +1934,7 @@ describe("TransactionsController", () => {
         undefined,
         [],
         false,
+        undefined, // excludePayeeIds
       );
     });
 
@@ -1928,6 +1962,7 @@ describe("TransactionsController", () => {
         undefined,
         [],
         false,
+        undefined, // excludePayeeIds
       );
     });
 
@@ -1963,6 +1998,7 @@ describe("TransactionsController", () => {
         [uuid1, uuid2],
         [],
         false,
+        undefined, // excludePayeeIds
       );
     });
 
@@ -2009,6 +2045,7 @@ describe("TransactionsController", () => {
         undefined,
         [],
         false,
+        undefined, // excludePayeeIds
       );
     });
 
@@ -2254,6 +2291,67 @@ describe("TransactionsController", () => {
       expect(call[1]).toEqual([uuid2]);
       expect(call[10]).toEqual([]);
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
+    });
+  });
+
+  // The register's "all payees except" filter reaches every analytics read
+  // the page draws beside the list, so its totals match the rows shown.
+  describe("excludePayeeIds on the analytics endpoints", () => {
+    const callWith = (
+      fn: (...a: unknown[]) => unknown,
+      index: number,
+      leading: unknown[],
+      value: unknown,
+    ) => {
+      const args: unknown[] = [mockReq, ...leading];
+      while (args.length < index) args.push(undefined);
+      args[index] = value;
+      return fn.apply(controller, args);
+    };
+    const summary = (v: unknown) =>
+      callWith(controller.getSummary as never, 14, [], v);
+    const grouped = (v: unknown) =>
+      callWith(controller.getGroupedTotals as never, 13, ["payee"], v);
+    const tagKey = (v: unknown) =>
+      callWith(controller.getTagKeyBreakdown as never, 12, ["country"], v);
+
+    beforeEach(() => {
+      mockService.getSummary.mockResolvedValue({});
+      mockService.getGroupedTotals.mockResolvedValue([]);
+      mockService.getTagKeyBreakdown.mockResolvedValue([]);
+    });
+
+    it("passes the hidden payees to the summary as its last argument", async () => {
+      await summary(`${uuid1},${uuid2}`);
+      const call = mockService.getSummary.mock.calls[0] as unknown[];
+      expect(call[call.length - 1]).toEqual([uuid1, uuid2]);
+    });
+
+    it("passes the hidden payees to grouped totals", async () => {
+      await grouped(uuid1);
+      expect(mockService.getGroupedTotals).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({ excludePayeeIds: [uuid1] }),
+      );
+    });
+
+    it("passes the hidden payees to the tag-key breakdown", async () => {
+      await tagKey(uuid2);
+      expect(mockService.getTagKeyBreakdown).toHaveBeenCalledWith(
+        "user-1",
+        "country",
+        expect.objectContaining({ excludePayeeIds: [uuid2] }),
+      );
+    });
+
+    it("refuses a repeated key on each endpoint with a 400", async () => {
+      await expect(summary([uuid1, uuid2])).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(grouped([uuid1, uuid2])).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(() => tagKey([uuid1, uuid2])).toThrow(BadRequestException);
     });
   });
 
@@ -2561,6 +2659,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined, // reportSide
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
@@ -2783,6 +2882,7 @@ describe("TransactionsController", () => {
         undefined, // reportSide
         false,
         undefined, // budgetFloat
+        undefined, // excludePayeeIds
       );
     });
 
