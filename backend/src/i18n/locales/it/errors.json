@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "Una riga di modulo fiscale richiede al massimo {{ max }} tag.",
     "taxLinePayeesLimit": "Una riga di modulo fiscale indica al massimo {{ max }} beneficiari.",
     "taxLinePayeeModeNeedsPayees": "Una riga di modulo fiscale conteggia i beneficiari con payeeMode \"only\" o \"except\" e almeno un beneficiario; \"any\" non ne accetta.",
+    "taxLinePayeeIdsNeedMode": "I payeeIds di una riga di modulo fiscale richiedono un payeeMode: \"only\" per conteggiare solo quei beneficiari, \"except\" per conteggiare tutti gli altri.",
     "taxFormCopyTooLong": "Una copia di modulo fiscale ha al massimo {{ max }} caratteri."
   },
   "taxForms": {

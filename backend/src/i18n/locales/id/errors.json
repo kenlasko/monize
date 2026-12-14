@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "Sebuah baris formulir pajak mewajibkan paling banyak {{ max }} tag.",
     "taxLinePayeesLimit": "Satu baris formulir pajak menyebut paling banyak {{ max }} penerima.",
     "taxLinePayeeModeNeedsPayees": "Baris formulir pajak menghitung penerima dengan payeeMode \"only\" atau \"except\" dan setidaknya satu penerima; \"any\" tidak menerima penerima.",
+    "taxLinePayeeIdsNeedMode": "payeeIds pada baris formulir pajak memerlukan payeeMode: \"only\" untuk menghitung hanya penerima itu, \"except\" untuk menghitung semua yang lain.",
     "taxFormCopyTooLong": "Salinan formulir pajak paling banyak {{ max }} karakter."
   },
   "taxForms": {

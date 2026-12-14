@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "세금 양식 항목은 최대 {{ max }}개의 태그를 요구할 수 있습니다.",
     "taxLinePayeesLimit": "세금 양식 줄 하나에는 수취인을 최대 {{ max }}개까지 지정합니다.",
     "taxLinePayeeModeNeedsPayees": "세금 양식 줄은 payeeMode가 \"only\" 또는 \"except\"이고 수취인이 하나 이상일 때 수취인을 집계합니다. \"any\"는 수취인을 받지 않습니다.",
+    "taxLinePayeeIdsNeedMode": "세금 양식 줄의 payeeIds에는 payeeMode가 필요합니다. 해당 수취인만 집계하려면 \"only\", 나머지를 모두 집계하려면 \"except\"를 지정하세요.",
     "taxFormCopyTooLong": "세금 양식 사본은 최대 {{ max }}자입니다."
   },
   "taxForms": {

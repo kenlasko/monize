@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "एक कर फ़ॉर्म पंक्ति के लिए अधिकतम {{ max }} टैग आवश्यक हो सकते हैं।",
     "taxLinePayeesLimit": "एक कर फ़ॉर्म पंक्ति अधिकतम {{ max }} प्राप्तकर्ता बताती है।",
     "taxLinePayeeModeNeedsPayees": "एक कर फ़ॉर्म पंक्ति payeeMode \"only\" या \"except\" और कम से कम एक प्राप्तकर्ता के साथ प्राप्तकर्ता गिनती है; \"any\" कोई नहीं लेता।",
+    "taxLinePayeeIdsNeedMode": "कर फ़ॉर्म पंक्ति के payeeIds के लिए payeeMode चाहिए: केवल उन प्राप्तकर्ताओं को गिनने के लिए \"only\", बाकी सभी को गिनने के लिए \"except\"।",
     "taxFormCopyTooLong": "कर फ़ॉर्म की प्रति अधिकतम {{ max }} वर्णों की हो सकती है।"
   },
   "taxForms": {

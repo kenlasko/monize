@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "Bir vergi formu satırı en fazla {{ max }} etiket gerektirebilir.",
     "taxLinePayeesLimit": "Bir vergi formu satırı en fazla {{ max }} alacaklı belirtir.",
     "taxLinePayeeModeNeedsPayees": "Bir vergi formu satırı, payeeMode \"only\" veya \"except\" ve en az bir alacaklı ile alacaklı sayar; \"any\" hiç alacaklı almaz.",
+    "taxLinePayeeIdsNeedMode": "Bir vergi formu satırının payeeIds değeri bir payeeMode gerektirir: yalnızca bu alacaklıları saymak için \"only\", diğer tümünü saymak için \"except\".",
     "taxFormCopyTooLong": "Bir vergi formu kopyası en fazla {{ max }} karakter olabilir."
   },
   "taxForms": {

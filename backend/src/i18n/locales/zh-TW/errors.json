@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "一個稅表欄位最多可要求 {{ max }} 個標籤。",
     "taxLinePayeesLimit": "一個稅表行最多指定 {{ max }} 個受款人。",
     "taxLinePayeeModeNeedsPayees": "稅表行在 payeeMode 為 \"only\" 或 \"except\" 且至少有一個受款人時計入受款人；\"any\" 不接受受款人。",
+    "taxLinePayeeIdsNeedMode": "稅表行的 payeeIds 需要 payeeMode：\"only\" 僅計入這些受款人，\"except\" 計入其他所有受款人。",
     "taxFormCopyTooLong": "稅表副本最多 {{ max }} 個字元。"
   },
   "taxForms": {

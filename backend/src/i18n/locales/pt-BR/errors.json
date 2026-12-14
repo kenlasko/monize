@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "Uma linha de formulário fiscal exige no máximo {{ max }} tags.",
     "taxLinePayeesLimit": "Uma linha de formulário fiscal indica no máximo {{ max }} favorecidos.",
     "taxLinePayeeModeNeedsPayees": "Uma linha de formulário fiscal conta favorecidos com payeeMode \"only\" ou \"except\" e pelo menos um favorecido; \"any\" não aceita nenhum.",
+    "taxLinePayeeIdsNeedMode": "Os payeeIds de uma linha de formulário fiscal precisam de um payeeMode: \"only\" para contar apenas esses favorecidos, \"except\" para contar todos os outros.",
     "taxFormCopyTooLong": "Uma cópia de formulário fiscal tem no máximo {{ max }} caracteres."
   },
   "taxForms": {

@@ -96,7 +96,7 @@ export class CategoryTaxLineDto {
 
   @ApiPropertyOptional({
     description:
-      "Which payees the line counts the category for (issue #3044): every payee (`any`), only those in payeeIds (`only`), or every payee but those (`except`; a transaction with no payee is counted). Absent keeps what the stored link has; `only` or `except` with no payee is `any`.",
+      "Which payees the line counts the category for (issue #3044): every payee (`any`), only those in payeeIds (`only`), or every payee but those (`except`; a transaction with no payee is counted). Absent, with payeeIds absent too, keeps what the stored link has; payeeIds without payeeMode is refused; `only` or `except` with no payee is `any`.",
     enum: TAX_LINE_PAYEE_MODES,
   })
   @IsOptional()

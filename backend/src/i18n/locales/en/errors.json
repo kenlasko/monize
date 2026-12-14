@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "A tax form line requires at most {{ max }} tags.",
     "taxLinePayeesLimit": "A tax form line names at most {{ max }} payees.",
     "taxLinePayeeModeNeedsPayees": "A tax form line counts payees with payeeMode \"only\" or \"except\" and at least one payee; \"any\" takes none.",
+    "taxLinePayeeIdsNeedMode": "A tax form line's payeeIds need a payeeMode: \"only\" to count just those payees, \"except\" to count every other one.",
     "taxFormCopyTooLong": "A tax form copy is at most {{ max }} characters."
   },
   "taxForms": {

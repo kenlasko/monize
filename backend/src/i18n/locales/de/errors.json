@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "Eine Steuerformularzeile verlangt höchstens {{ max }} Tags.",
     "taxLinePayeesLimit": "Eine Steuerformularzeile nennt höchstens {{ max }} Zahlungsempfänger.",
     "taxLinePayeeModeNeedsPayees": "Eine Steuerformularzeile zählt Zahlungsempfänger mit payeeMode \"only\" oder \"except\" und mindestens einem Zahlungsempfänger; \"any\" nimmt keinen.",
+    "taxLinePayeeIdsNeedMode": "Die payeeIds einer Steuerformularzeile brauchen einen payeeMode: \"only\", um nur diese Zahlungsempfänger zu zählen, \"except\", um alle anderen zu zählen.",
     "taxFormCopyTooLong": "Eine Steuerformularkopie hat höchstens {{ max }} Zeichen."
   },
   "taxForms": {

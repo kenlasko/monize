@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 import {
   CategoryTaxLineRef,
@@ -164,6 +164,16 @@ describe("category tax line payees (#3044)", () => {
       );
       expect(cleared.payeeMode).toBe("any");
       expect(added).toMatchObject({ payeeMode: "any", payeeIds: [] });
+    });
+
+    it("refuses payeeIds sent without payeeMode rather than dropping them", () => {
+      expect(() =>
+        keepStoredPayeeRules([{ taxFormId: "f1", payeeIds: ["p2"] }], stored),
+      ).toThrow(BadRequestException);
+      // A new link is refused the same way, not saved as any.
+      expect(() =>
+        keepStoredPayeeRules([{ taxFormId: "f3", payeeIds: ["p2"] }], stored),
+      ).toThrow(/payeeMode/);
     });
   });
 

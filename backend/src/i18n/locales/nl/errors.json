@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "Een belastingformulierregel vereist hoogstens {{ max }} tags.",
     "taxLinePayeesLimit": "Een belastingformulierregel noemt maximaal {{ max }} begunstigden.",
     "taxLinePayeeModeNeedsPayees": "Een belastingformulierregel telt begunstigden met payeeMode \"only\" of \"except\" en ten minste één begunstigde; \"any\" neemt er geen.",
+    "taxLinePayeeIdsNeedMode": "De payeeIds van een belastingformulierregel hebben een payeeMode nodig: \"only\" om alleen die begunstigden mee te tellen, \"except\" om alle andere mee te tellen.",
     "taxFormCopyTooLong": "Een kopie van een belastingformulier is hoogstens {{ max }} tekens lang."
   },
   "taxForms": {

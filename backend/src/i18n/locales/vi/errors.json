@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "Một dòng biểu mẫu thuế có thể yêu cầu tối đa {{ max }} thẻ.",
     "taxLinePayeesLimit": "Một dòng biểu mẫu thuế nêu tối đa {{ max }} người nhận.",
     "taxLinePayeeModeNeedsPayees": "Một dòng biểu mẫu thuế tính người nhận với payeeMode \"only\" hoặc \"except\" và ít nhất một người nhận; \"any\" không nhận người nhận nào.",
+    "taxLinePayeeIdsNeedMode": "payeeIds của một dòng biểu mẫu thuế cần có payeeMode: \"only\" để chỉ tính những người nhận đó, \"except\" để tính mọi người nhận khác.",
     "taxFormCopyTooLong": "Bản sao biểu mẫu thuế có tối đa {{ max }} ký tự."
   },
   "taxForms": {

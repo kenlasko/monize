@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "一个税表行次最多可要求 {{ max }} 个标签。",
     "taxLinePayeesLimit": "一个税表行最多指定 {{ max }} 个收款人。",
     "taxLinePayeeModeNeedsPayees": "税表行在 payeeMode 为 \"only\" 或 \"except\" 且至少有一个收款人时计入收款人；\"any\" 不接受收款人。",
+    "taxLinePayeeIdsNeedMode": "税表行的 payeeIds 需要 payeeMode：\"only\" 仅计入这些收款人，\"except\" 计入其他所有收款人。",
     "taxFormCopyTooLong": "税表副本最多 {{ max }} 个字符。"
   },
   "taxForms": {

@@ -419,6 +419,7 @@
     "taxLineTagsLimit": "Una línea de formulario fiscal exige como máximo {{ max }} etiquetas.",
     "taxLinePayeesLimit": "Una línea de formulario fiscal nombra como máximo {{ max }} beneficiarios.",
     "taxLinePayeeModeNeedsPayees": "Una línea de formulario fiscal cuenta beneficiarios con payeeMode \"only\" o \"except\" y al menos un beneficiario; \"any\" no admite ninguno.",
+    "taxLinePayeeIdsNeedMode": "Los payeeIds de una línea de formulario fiscal necesitan un payeeMode: \"only\" para contar solo esos beneficiarios, \"except\" para contar todos los demás.",
     "taxFormCopyTooLong": "Una copia de formulario fiscal tiene como máximo {{ max }} caracteres."
   },
   "taxForms": {
