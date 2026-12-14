@@ -415,8 +415,11 @@
     "deleteNeedsReassign": "« {{ name }} » est utilisée par {{ count }} enregistrement(s). Indiquez reassignTo (une autre catégorie, ou « Uncategorized ») pour les déplacer, puis supprimez-la.",
     "deleteUsedBeyondReassign": "« {{ name }} » est encore utilisée par {{ count }} enregistrement(s) qu'une réaffectation ne déplace pas, comme un budget, une règle ou un rapport enregistré. Supprimez-les d'abord.",
     "nameHasSeparator": "Un nom de catégorie ne peut pas contenir « : ». Pour placer « {{ name }} » sous une autre catégorie, indiquez uniquement le nouveau nom et la catégorie parente dans parent.",
-    "taxLineNoChange": "{{ category }} sur {{ line }} a déjà ces valeurs : indiquez un newCopy ou des requiredTags différents.",
+    "taxLineNoChange": "{{ category }} sur {{ line }} a déjà ces valeurs : indiquez un newCopy, des requiredTags, un payeeMode ou des payees différents.",
     "taxLineTagsLimit": "Une ligne de formulaire fiscal exige {{ max }} étiquettes au plus.",
+    "taxLinePayeesLimit": "Une ligne de formulaire fiscal nomme au plus {{ max }} bénéficiaires.",
+    "taxLinePayeeModeNeedsPayees": "Une ligne de formulaire fiscal compte des bénéficiaires avec payeeMode \"only\" ou \"except\" et au moins un bénéficiaire ; \"any\" n'en prend aucun.",
+    "taxLinePayeeIdsNeedMode": "Les payeeIds d'une ligne de formulaire fiscal nécessitent un payeeMode : \"only\" pour ne compter que ces bénéficiaires, \"except\" pour compter tous les autres.",
     "taxFormCopyTooLong": "Un exemplaire de formulaire fiscal comporte {{ max }} caractères au plus."
   },
   "taxForms": {
@@ -699,6 +702,8 @@
     "invalidPhone": "\"{{ phone }}\" n'est pas un numéro de téléphone valide",
     "phoneNeedsCountryCode": "Indiquez l'indicatif du pays pour \"{{ phone }}\", par exemple +1 206 448 8762",
     "notFound": "Bénéficiaire avec l'ID {{ id }} introuvable",
+    "unknownName": "Vous n'avez aucun bénéficiaire nommé « {{ name }} ».{{ suggestion }}",
+    "ambiguousName": "Plusieurs bénéficiaires s'appellent « {{ name }} » aux majuscules près : {{ candidates }}. Indiquez le nom exactement comme l'un d'eux est écrit.",
     "logoNotFound": "Aucun logo disponible pour ce bénéficiaire",
     "categoryIdsNotOwned": "IDs de catégorie introuvables ou n'appartenant pas à l'utilisateur : {{ ids }}",
     "aliasEmpty": "L'alias ne peut pas être vide",

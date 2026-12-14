@@ -8,6 +8,7 @@ import type {
   TaxYearRange,
 } from '@/types/built-in-reports';
 import type { UserPreferences } from '@/types/auth';
+import type { TaxLinePayeeMode } from '@/types/category';
 import { daysInMonth } from '@/lib/helpers/days-in-month';
 
 /**
@@ -83,8 +84,14 @@ export const MISSING_RECEIPTS_SEARCH = '-has:attachment';
 export function taxSummaryRegisterHref(
   categoryIds: readonly string[],
   taxYear: Pick<TaxYearRange, 'startDate' | 'endDate'>,
-  options: { missingReceipts?: boolean; tagIds?: readonly string[] } = {},
+  options: {
+    missingReceipts?: boolean;
+    tagIds?: readonly string[];
+    payeeMode?: TaxLinePayeeMode;
+    payeeIds?: readonly string[];
+  } = {},
 ): string {
+  const payees = options.payeeIds ?? [];
   return buildReportRegisterHref([], {
     categoryIds,
     startDate: taxYear.startDate,
@@ -92,33 +99,68 @@ export function taxSummaryRegisterHref(
     // The register's tag filter matches a row whose transaction or split line
     // carries any of them: the rule a line that requires tags counts by.
     ...(options.tagIds && options.tagIds.length > 0 ? { tagIds: options.tagIds } : {}),
+    // The register's payee filters read a payee as a line does (issue #3044):
+    // only these, or every payee but these, keeping a row with none.
+    ...(options.payeeMode === 'only' && payees.length > 0 ? { payeeIds: payees } : {}),
+    ...(options.payeeMode === 'except' && payees.length > 0 ? { excludePayeeIds: payees } : {}),
     ...(options.missingReceipts ? { search: MISSING_RECEIPTS_SEARCH } : {}),
   });
 }
 
-/** What a drill to the register filters on: categories and, when any, tags. */
+/** What a drill to the register filters on: categories and, when any, tags and payees. */
 export interface TaxSummaryDrill {
   categoryIds: string[];
   tagIds: string[];
+  payeeMode: TaxLinePayeeMode;
+  payeeIds: string[];
+}
+
+/** The rule a category's link to a line counts its rows by, as one key. */
+function ruleKey(category: TaxSummaryCategory): string {
+  const mode = category.payeeMode ?? 'any';
+  return [(category.requiredTagIds ?? []).join(','), mode, mode === 'any' ? '' : (category.payeeIds ?? []).join(',')].join(
+    '|',
+  );
 }
 
 /**
- * The drill behind a line: its categories and the tags their links to it
- * require (issue #3021), or `null` when they require different tags, since
- * one register filter cannot say "this category when tagged X, or that one".
+ * The drill behind a line: its categories and the tags and payees their links
+ * to it count by (issues #3021, #3044), or `null` when the links differ,
+ * since one register filter cannot say "this category when tagged X, or that
+ * one when paid to Y".
  */
 export function lineDrill(line: TaxSummaryLine): TaxSummaryDrill | null {
-  const tagSets = new Set(line.categories.map((category) => (category.requiredTagIds ?? []).join(',')));
-  if (tagSets.size > 1) return null;
+  if (line.categories.some((category) => category.mixedRules === true)) return null;
+  if (new Set(line.categories.map(ruleKey)).size > 1) return null;
+  const first = line.categories[0];
   return {
     categoryIds: lineCategoryIds(line),
-    tagIds: line.categories[0]?.requiredTagIds ?? [],
+    ...(first ? ruleOf(first) : { tagIds: [], payeeMode: 'any' as const, payeeIds: [] }),
   };
 }
 
-/** The drill behind one category under a line. */
-export function categoryDrill(category: TaxSummaryCategory): TaxSummaryDrill {
-  return { categoryIds: [category.categoryId], tagIds: category.requiredTagIds ?? [] };
+/** The tags and payees one category's link to a line counts its rows by. */
+function ruleOf(category: TaxSummaryCategory): Omit<TaxSummaryDrill, 'categoryIds'> {
+  const payeeMode = category.payeeMode ?? 'any';
+  return {
+    tagIds: category.requiredTagIds ?? [],
+    payeeMode,
+    payeeIds: payeeMode === 'any' ? [] : (category.payeeIds ?? []),
+  };
+}
+
+/**
+ * The drill behind one category under a line, or `null` when its links there
+ * count by different payee rules (`mixedRules`), which no one filter shows.
+ */
+export function categoryDrill(category: TaxSummaryCategory): TaxSummaryDrill | null {
+  if (category.mixedRules === true) return null;
+  return { categoryIds: [category.categoryId], ...ruleOf(category) };
+}
+
+/** The register filter options of a drill (`taxSummaryRegisterHref`). */
+export function drillFilters(drill: TaxSummaryDrill) {
+  return { tagIds: drill.tagIds, payeeMode: drill.payeeMode, payeeIds: drill.payeeIds };
 }
 
 /** The category ids behind a line, for its drill. */

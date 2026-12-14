@@ -15,6 +15,8 @@ import { ContactLookupSource } from "../lookup/payee-contact-lookup.types";
 
 @Entity("payees")
 @Unique(["userId", "name"])
+// The target of the (payee_id, user_id) key of category_tax_line_payees.
+@Unique("uq_payees_id_user", ["id", "userId"])
 export class Payee {
   @ApiProperty({ example: "c5f5d5f0-1234-4567-890a-123456789abc" })
   @PrimaryGeneratedColumn("uuid")

@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "{count, plural, one {# konto kredytowe (odbiorca dodatkowych spłat)} few {# konta kredytowe (odbiorca dodatkowych spłat)} many {# kont kredytowych (odbiorca dodatkowych spłat)} other {# konta kredytowego (odbiorca dodatkowych spłat)}}",
       "sharedPeople": "{count, plural, one {# osoba we wspólnych wydatkach} few {# osoby we wspólnych wydatkach} many {# osób we wspólnych wydatkach} other {# osoby we wspólnych wydatkach}}",
       "sharedPostings": "{count, plural, one {# wpis wspólnych wydatków} few {# wpisy wspólnych wydatków} many {# wpisów wspólnych wydatków} other {# wpisu wspólnych wydatków}}",
+      "categoryTaxLines": "{count, plural, one {# wiersz formularza podatkowego kategorii (liczący lub pomijający tego odbiorcę)} few {# wiersze formularzy podatkowych kategorii (liczące lub pomijające tego odbiorcę)} many {# wierszy formularzy podatkowych kategorii (liczących lub pomijających tego odbiorcę)} other {# wiersza formularzy podatkowych kategorii (liczącego lub pomijającego tego odbiorcę)}}",
       "rules": "{count, plural, one {# reguła} few {# reguły} many {# reguł} other {# reguły}}",
       "subcategories": "{count, plural, one {# podkategoria} few {# podkategorie} many {# podkategorii} other {# podkategorii}}",
       "budgetLines": "{count, plural, one {# pozycja budżetu} few {# pozycje budżetu} many {# pozycji budżetu} other {# pozycji budżetu}}",

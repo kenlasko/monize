@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "사본",
     "categoryTaxLineCurrentTags": "현재 필요한 태그",
     "categoryTaxLineTags": "태그가 있을 때만",
+    "categoryTaxLinePayees": "집계할 수취인",
+    "categoryTaxLineCurrentPayees": "현재 집계 중인 수취인",
+    "categoryTaxLineAnyPayee": "모든 수취인",
+    "categoryTaxLinePayeeRule": {
+      "only": "{payees}만",
+      "except": "{payees}을(를) 제외한 모든 수취인"
+    },
     "createRuleTitle": "이 규칙을 만들까요?",
     "updateRuleTitle": "이 규칙 수정을 적용할까요?",
     "deleteRuleTitle": "이 규칙을 삭제할까요?",

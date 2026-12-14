@@ -83,6 +83,7 @@ describe("Tax Summary v2 (integration)", () => {
   beforeEach(async () => {
     await cleanTables(db, [
       "action_history",
+      "category_tax_line_payees",
       "category_tax_line_tags",
       "transaction_split_tags",
       "transaction_tags",
@@ -402,6 +403,84 @@ describe("Tax Summary v2 (integration)", () => {
     expect(credit).toMatchObject({ total: 160 });
     // The split's untagged line, the Other row and the untagged row.
     expect(result.untaggedRowCount).toBe(3);
+  });
+
+  it("counts a row on a line that names payees by its transaction's payee, split lines included (issue #3044)", async () => {
+    const payee = async (name: string) =>
+      (
+        await db.query(
+          `INSERT INTO payees (user_id, name) VALUES ($1, $2) RETURNING id`,
+          [userId, name],
+        )
+      )[0].id as string;
+    const clinic = await payee("Clinic");
+    const pharmacy = await payee("Pharmacy");
+    const gym = await payee("Gym");
+    // Medical's line counts only the clinic and the pharmacy.
+    await db.query(
+      `INSERT INTO category_tax_line_payees
+              (user_id, category_tax_line_id, payee_id, excluded)
+       SELECT $1, id, p, false FROM category_tax_lines, unnest($3::uuid[]) AS p
+        WHERE category_id = $2`,
+      [userId, medical, [clinic, pharmacy]],
+    );
+    await create({
+      transactionDate: "2025-05-01",
+      amount: -100,
+      categoryId: medical,
+      payeeId: clinic,
+    });
+    // Both lines of a split paid to the pharmacy count.
+    await create({
+      transactionDate: "2025-05-02",
+      amount: -90,
+      payeeId: pharmacy,
+      splits: [
+        { amount: -60, categoryId: medical },
+        { amount: -30, categoryId: medical },
+      ],
+    });
+    // Another payee, and none at all.
+    await create({
+      transactionDate: "2025-05-03",
+      amount: -25,
+      categoryId: medical,
+      payeeId: gym,
+    });
+    await create({
+      transactionDate: "2025-05-04",
+      amount: -10,
+      categoryId: medical,
+    });
+
+    let result = await summary();
+    let credit = section(result, "CREDIT")!;
+    expect(credit.forms[0].lines[0]).toMatchObject({
+      lineId: medicalLine,
+      total: 190,
+      transactionCount: 2,
+    });
+    expect(credit.forms[0].lines[0].categories[0]).toMatchObject({
+      payeeMode: "only",
+      payeeIds: [clinic, pharmacy].sort(),
+      payeeNames: ["Clinic", "Pharmacy"],
+    });
+    expect(result.untaggedRowCount).toBe(2);
+
+    // Every payee but the gym: the row with no payee counts again.
+    await db.query(`DELETE FROM category_tax_line_payees WHERE user_id = $1`, [
+      userId,
+    ]);
+    await db.query(
+      `INSERT INTO category_tax_line_payees
+              (user_id, category_tax_line_id, payee_id, excluded)
+       SELECT $1, id, $3, true FROM category_tax_lines WHERE category_id = $2`,
+      [userId, medical, gym],
+    );
+    result = await summary();
+    credit = section(result, "CREDIT")!;
+    expect(credit).toMatchObject({ total: 200 });
+    expect(result.untaggedRowCount).toBe(1);
   });
 
   it("counts a transfer on a line that requires a tag only when its own leg carries it, as the register filter reads it (issue #3021)", async () => {

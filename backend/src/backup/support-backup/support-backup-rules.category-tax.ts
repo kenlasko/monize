@@ -60,4 +60,11 @@ export const CATEGORY_TAX_RULES: Record<string, TableRules> = {
     tag_id: keep,
     user_id: keep,
   },
+  // The payees a link counts or leaves out (issue #3044): structure only.
+  category_tax_line_payees: {
+    category_tax_line_id: keep,
+    payee_id: keep,
+    user_id: keep,
+    excluded: keep,
+  },
 };

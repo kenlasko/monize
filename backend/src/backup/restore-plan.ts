@@ -134,6 +134,12 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "categoryTaxLineTags",
     scopeToUser: true,
   },
+  // After the category tax lines and the payees each row references (CASCADE).
+  {
+    table: "category_tax_line_payees",
+    countKey: "categoryTaxLinePayees",
+    scopeToUser: true,
+  },
   {
     // Only references users(id): the account, payee, category and tag ids a
     // rule names are inside its JSONB, rewritten by the restore's id remap.

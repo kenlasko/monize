@@ -39,11 +39,17 @@ import { RESTORE_PLAN } from "./restore-plan";
 const SCHEMA_PATH = join(__dirname, "..", "..", "..", "database", "schema.sql");
 /** Where the export's per-table SQL lives (issue #1092 moved it out of the service). */
 const QUERIES_PATH = join(__dirname, "export-table-queries.ts");
+/** The category tax line filters' queries, spread into the builder's list. */
+const CATEGORY_TAX_QUERIES_PATH = join(
+  __dirname,
+  "export-table-queries.category-tax.ts",
+);
 /** Where the restore's insert -- and its bytea decode -- lives. */
 const INSERT_PATH = join(__dirname, "backup-restore-database.service.ts");
 
 const schema = readFileSync(SCHEMA_PATH, "utf8");
 const exportSource = readFileSync(QUERIES_PATH, "utf8");
+const categoryTaxExportSource = readFileSync(CATEGORY_TAX_QUERIES_PATH, "utf8");
 const restoreSource = readFileSync(INSERT_PATH, "utf8");
 
 /** Uncommented schema, so a column documented in prose cannot match. */
@@ -104,7 +110,7 @@ function exportQueries(): Map<string, string> {
       `buildExportTableQueries not found in ${QUERIES_PATH}; this parser is stale`,
     );
   }
-  const block = exportSource.slice(start);
+  const block = exportSource.slice(start) + categoryTaxExportSource;
   const queries = new Map<string, string>();
   for (const match of block.matchAll(
     /key:\s*"(\w+)",\s*\n?\s*sql:\s*(`[\s\S]*?`|"[\s\S]*?")/g,

@@ -415,8 +415,11 @@
     "deleteNeedsReassign": "\"{{ name }}\" is used by {{ count }} record(s). Give reassignTo (another category, or \"Uncategorized\") to move them, then delete.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" is still used by {{ count }} record(s) a reassign does not move, such as a budget, a rule or a saved report. Remove those first.",
     "nameHasSeparator": "A category name cannot contain \":\". To put \"{{ name }}\" under another category, give the new name alone and the parent in parent.",
-    "taxLineNoChange": "{{ category }} on {{ line }} already has these values: give a newCopy or requiredTags that differ.",
+    "taxLineNoChange": "{{ category }} on {{ line }} already has these values: give a newCopy, requiredTags, payeeMode or payees that differ.",
     "taxLineTagsLimit": "A tax form line requires at most {{ max }} tags.",
+    "taxLinePayeesLimit": "A tax form line names at most {{ max }} payees.",
+    "taxLinePayeeModeNeedsPayees": "A tax form line counts payees with payeeMode \"only\" or \"except\" and at least one payee; \"any\" takes none.",
+    "taxLinePayeeIdsNeedMode": "A tax form line's payeeIds need a payeeMode: \"only\" to count just those payees, \"except\" to count every other one.",
     "taxFormCopyTooLong": "A tax form copy is at most {{ max }} characters."
   },
   "taxForms": {
@@ -699,6 +702,8 @@
     "invalidPhone": "\"{{ phone }}\" is not a valid phone number",
     "phoneNeedsCountryCode": "Include the country code for \"{{ phone }}\", for example +1 206 448 8762",
     "notFound": "Payee with ID {{ id }} not found",
+    "unknownName": "You have no payee named \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "More than one payee is named \"{{ name }}\" apart from capitals: {{ candidates }}. Give the name exactly as one of them is written.",
     "logoNotFound": "No logo available for this payee",
     "categoryIdsNotOwned": "Category IDs not found or not owned by user: {{ ids }}",
     "aliasEmpty": "Alias cannot be empty",

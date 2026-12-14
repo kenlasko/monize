@@ -1772,6 +1772,11 @@
     "untrackedHint": "{label} döneminde işlemi olan {count, plural, one {# kategori} other {# kategori}} vergi raporlarına dahil değil. <link>Kategorileri gözden geçir</link>",
     "uncountedTransfersHint": "{label} dönemindeki {count, plural, one {# indirilebilir veya kredili transfer} other {# indirilebilir veya kredili transfer}} sayılmadı, çünkü para vergi avantajlı olarak işaretlenmiş hesaplarınızdan hiçbirine gitmedi. Yatırımların sayılması için RRSP, IRA, HSA veya benzeri hesabınızın ayarlarında Vergi avantajlı seçeneğini açın. <link>Hesapları aç</link>",
     "requiredTagsBadge": "Yalnızca etiketliyse: {tags}",
+    "payeesBadge": {
+      "only": "Yalnızca {payees} için",
+      "except": "{payees} hariç tüm alacaklılar"
+    },
+    "mixedRulesBadge": "Birden fazla alacaklı kuralına göre sayıldı",
     "emptyTitle": "{label} döneminde vergiye dahil edilmiş hiçbir kategorinin işlemi yok",
     "emptyIncludeHint": "Bu rapora bir kategori eklemek için onu <categories>Kategoriler</categories> sayfasında açın, <b>Vergi raporlarına dahil et</b> seçeneğini açın ve <b>Vergi işlemi</b> seçin.",
     "emptyFormsHint": "Raporu vergi beyannamenize göre gruplamak için <forms>Vergi formları ve satırları</forms> sayfasında formlar ve satırlar oluşturun. Oradaki <b>Vergi kategorileri öner</b> düğmesi dahil edilecek kategorileri de önerebilir.",
@@ -1783,6 +1788,7 @@
     "csvColLineName": "Satır adı",
     "csvColCategory": "Kategori",
     "csvColRequiredTags": "Yalnızca etiketliyse",
+    "csvColPayees": "Sayılan alacaklılar",
     "csvColTreatment": "İşlem",
     "csvColPercentage": "Yüzde",
     "csvColAmount": "Miktar",

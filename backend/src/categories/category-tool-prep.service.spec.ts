@@ -207,6 +207,8 @@ describe("CategoryToolPrepService", () => {
             taxFormId: "form-t1",
             taxFormLineId: "line-med",
             taxFormCopy: "2",
+            payeeMode: "any",
+            payeeIds: [],
             requiredTagIds: [],
           },
         ],

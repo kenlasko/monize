@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "Cualquier transacción",
     "taxRequiredTagsHint": "Con etiquetas aquí, la categoría cuenta en esta línea solo para las transacciones o líneas de división que lleven una de ellas.",
     "tagsLoadFailed": "No se pudieron cargar las etiquetas",
+    "taxPayeesLabel": "Beneficiarios contados",
+    "taxPayeesPlaceholder": "Cualquier beneficiario",
+    "taxPayeesAll": "Cualquier beneficiario",
+    "taxPayeesAllExcept": "{count, plural, one {Todos los beneficiarios excepto #} other {Todos los beneficiarios excepto #}}",
+    "taxPayeesNone": "Solo transacciones sin beneficiario",
+    "taxPayeesHint": "Marca beneficiarios para contar la categoría en esta línea solo para ellos. Selecciona todos y desmarca algunos para contar todos los beneficiarios excepto esos. Una transacción sin beneficiario cuenta salvo que solo estén marcados algunos beneficiarios.",
+    "payeesLoadFailed": "No se pudieron cargar los beneficiarios",
     "taxLinesLegend": "Líneas de formulario fiscal",
     "taxLinesEmpty": "Todavía no está en ninguna línea de formulario fiscal.",
     "taxLineAdd": "Añadir una línea de formulario fiscal",
@@ -189,7 +196,8 @@
     "taxLineDuplicate": "El mismo formulario, línea y copia aparece dos veces",
     "taxLineNeedsForm": "Elija un formulario fiscal o quite esta línea",
     "taxLinesTooMany": "Una categoría puede estar como máximo en 20 líneas de formulario fiscal",
-    "taxLineTagsTooMany": "Una línea de formulario fiscal puede exigir como máximo 20 etiquetas"
+    "taxLineTagsTooMany": "Una línea de formulario fiscal puede exigir como máximo 20 etiquetas",
+    "taxLinePayeesTooMany": "Una línea de formulario fiscal puede nombrar como máximo 50 beneficiarios"
   },
   "groups": {
     "title": "Administrar grupos de categorías",

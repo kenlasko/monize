@@ -43,3 +43,47 @@ describe('categoryTaxLineCardRows (#3021)', () => {
     expect(rows[2]).toEqual({ label: 'confirmAction.taxFormLine', value: 'T1 General' });
   });
 });
+
+describe('categoryTaxLineCardRows payees (#3044)', () => {
+  const base = {
+    name: 'Gifts',
+    taxFormName: 'T1 General',
+    taxLineLabel: '34900 Donations',
+    taxFormCopy: null,
+    requiredTagNames: [],
+  };
+
+  it('names the payees an added link counts', () => {
+    const rows = categoryTaxLineCardRows(
+      { ...base, categoryTaxLineOp: 'add', payeeMode: 'only', payeeNames: ['Red Cross'] },
+      t,
+    );
+    expect(rows.at(-1)).toEqual({
+      label: 'confirmAction.categoryTaxLinePayees',
+      value: 'confirmAction.categoryTaxLinePayeeRule.only',
+    });
+  });
+
+  it('shows an edit of the payees beside the rule now, any read as any payee', () => {
+    const rows = categoryTaxLineCardRows(
+      {
+        ...base,
+        categoryTaxLineOp: 'update',
+        payeeMode: 'any',
+        payeeNames: [],
+        previousPayeeMode: 'except',
+        previousPayeeNames: ['Cousin'],
+      },
+      t,
+    );
+    expect(rows.slice(-2)).toEqual([
+      { label: 'confirmAction.categoryTaxLineCurrentPayees', value: 'confirmAction.categoryTaxLinePayeeRule.except' },
+      { label: 'confirmAction.categoryTaxLinePayees', value: 'confirmAction.categoryTaxLineAnyPayee' },
+    ]);
+  });
+
+  it('adds no payee row for a card from a server without payee rules', () => {
+    const rows = categoryTaxLineCardRows({ ...base, categoryTaxLineOp: 'add' }, t);
+    expect(rows.map((row) => row.label)).not.toContain('confirmAction.categoryTaxLinePayees');
+  });
+});

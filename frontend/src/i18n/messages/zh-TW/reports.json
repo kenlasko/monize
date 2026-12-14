@@ -1772,6 +1772,11 @@
     "untrackedHint": "{count, plural, other {# 個在 {label} 有交易的類別}}未納入稅務報表。<link>檢視類別</link>",
     "uncountedTransfersHint": "{label} 中的 {count, plural, other {# 筆扣除或抵免類轉帳}}未計入，因為錢沒有轉入您標記為稅務優惠的任何帳戶。在您的 RRSP、IRA、HSA 或類似帳戶的設定中開啟「稅務優惠帳戶」，即可計入轉入該帳戶的提撥。<link>開啟帳戶</link>",
     "requiredTagsBadge": "僅限加上標籤時 {tags}",
+    "payeesBadge": {
+      "only": "僅限 {payees}",
+      "except": "除 {payees} 外的所有受款人"
+    },
+    "mixedRulesBadge": "依多條受款人規則計入",
     "emptyTitle": "在 {label} 沒有已納入稅務的類別有交易",
     "emptyIncludeHint": "若要將類別加入此報表，請在<categories>類別</categories>頁面開啟該類別，開啟<b>納入稅務報表</b>，並選擇它的<b>稅務處理</b>。",
     "emptyFormsHint": "若要依報稅表的結構將報表分組，請在<forms>稅表與欄位</forms>頁面建立稅表與欄位。該頁面的<b>建議稅務類別</b>按鈕也能建議要納入的類別。",
@@ -1783,6 +1788,7 @@
     "csvColLineName": "欄位名稱",
     "csvColCategory": "類別",
     "csvColRequiredTags": "僅限加上標籤時",
+    "csvColPayees": "計入的受款人",
     "csvColTreatment": "處理方式",
     "csvColPercentage": "百分比",
     "csvColAmount": "金額",

@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "{count, plural, one {# Darlehenskonto (Zahlungsempfänger für Sonderzahlungen)} other {# Darlehenskonten (Zahlungsempfänger für Sonderzahlungen)}}",
       "sharedPeople": "{count, plural, one {# Person für geteilte Ausgaben} other {# Personen für geteilte Ausgaben}}",
       "sharedPostings": "{count, plural, one {# Buchung geteilter Ausgaben} other {# Buchungen geteilter Ausgaben}}",
+      "categoryTaxLines": "{count, plural, one {# Steuerformularzeile einer Kategorie (zählt diesen Zahlungsempfänger oder lässt ihn aus)} other {# Steuerformularzeilen von Kategorien (zählen diesen Zahlungsempfänger oder lassen ihn aus)}}",
       "rules": "{count, plural, one {# Regel} other {# Regeln}}",
       "subcategories": "{count, plural, one {# Unterkategorie} other {# Unterkategorien}}",
       "budgetLines": "{count, plural, one {# Budgetzeile} other {# Budgetzeilen}}",

@@ -438,6 +438,40 @@ describe('TaxSummaryReport', () => {
       expect(pill.getAttribute('href')).toContain('tagIds=tag-biz');
     });
 
+    it('names the payees a line counts and drills them as the register payee filter (#3044)', async () => {
+      mockGetTaxSummary.mockResolvedValue(
+        withMealsLine([
+          { ...meals, payeeMode: 'except', payeeIds: ['payee-cafe'], payeeNames: ['Cafe'] },
+        ]),
+      );
+      await renderReport();
+      expect(within(rowNamed('Dining: Client meals')).getByText('All payees except Cafe')).toBeInTheDocument();
+      fireEvent.click(rowNamed('8523 Meals and entertainment'));
+      expect(mockPush).toHaveBeenLastCalledWith(expect.stringContaining('excludePayeeIds=payee-cafe'));
+      fireEvent.click(rowNamed('Dining: Client meals'));
+      expect(mockPush).toHaveBeenLastCalledWith(expect.stringContaining('excludePayeeIds=payee-cafe'));
+    });
+
+    it('names no rule and offers no drill for a category counted by more than one payee rule (#3044)', async () => {
+      mockGetTaxSummary.mockResolvedValue(
+        withMealsLine([{ ...meals, payeeMode: 'any', payeeIds: [], payeeNames: [], mixedRules: true }]),
+      );
+      await renderReport();
+      const categoryRow = rowNamed('Dining: Client meals');
+      expect(within(categoryRow).getByText('Counted by more than one payee rule')).toBeInTheDocument();
+      fireEvent.click(rowNamed('8523 Meals and entertainment'));
+      fireEvent.click(categoryRow);
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(within(categoryRow).queryByRole('link')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /export/i }));
+      fireEvent.click(screen.getByText(/CSV/i));
+      const [, , rows] = mockExportToCsv.mock.calls[0];
+      expect(rows.find((row: unknown[]) => row[4] === 'Dining: Client meals')[6]).toBe(
+        'Counted by more than one payee rule',
+      );
+    });
+
     it('offers no line drill when its categories require different tags', async () => {
       const other = { ...meals, categoryId: 'cat-gifts', name: 'Client gifts', requiredTagIds: [] };
       mockGetTaxSummary.mockResolvedValue(withMealsLine([{ ...meals, requiredTagIds: ['tag-biz'] }, other]));
@@ -497,6 +531,7 @@ describe('TaxSummaryReport', () => {
       'Line name',
       'Category',
       'Only when tagged',
+      'Payees counted',
       'Treatment',
       'Percentage',
       'Amount',
@@ -506,13 +541,14 @@ describe('TaxSummaryReport', () => {
       'No rate for',
     ]);
     expect(rows).toEqual([
-      ['T1', null, '10100', 'Employment income', 'Salary', '', 'Taxable income', null, 80000, 80000, 24, 24, ''],
+      ['T1', null, '10100', 'Employment income', 'Salary', '', '', 'Taxable income', null, 80000, 80000, 24, 24, ''],
       [
         'T2125',
         '2',
         '8523',
         'Meals and entertainment',
         'Dining: Client meals',
+        '',
         '',
         'Deductible expenses',
         50,
@@ -522,7 +558,7 @@ describe('TaxSummaryReport', () => {
         12,
         '',
       ],
-      ['Unassigned', null, null, null, 'Donations', '', 'Deductible expenses', null, 300, 300, 3, 3, ''],
+      ['Unassigned', null, null, null, 'Donations', '', '', 'Deductible expenses', null, 300, 300, 3, 3, ''],
     ]);
   });
 
@@ -553,7 +589,7 @@ describe('TaxSummaryReport', () => {
     fireEvent.click(screen.getByText(/CSV/i));
     const rows = mockExportToCsv.mock.calls[0][2] as unknown[][];
     expect(rows).toEqual([
-      ['T1', null, '10100', 'Employment income', 'Salary', '', 'Taxable income', null, null, null, 24, 24, 'EUR'],
+      ['T1', null, '10100', 'Employment income', 'Salary', '', '', 'Taxable income', null, null, null, 24, 24, 'EUR'],
     ]);
   });
 

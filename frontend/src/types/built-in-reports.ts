@@ -663,6 +663,21 @@ export interface TaxSummaryCategory extends TaxSummaryFigures, TaxSummaryCoverag
   requiredTagIds: string[];
   /** The names of those tags, A-Z; a tag deleted since is left out. */
   requiredTagNames: string[];
+  /**
+   * Which payees the category's link to this line counts (issue #3044):
+   * `any`, `only` the ones in `payeeIds`, or every payee `except` them.
+   * Absent from a server that predates it, which counts every payee.
+   */
+  payeeMode?: 'any' | 'only' | 'except';
+  payeeIds?: string[];
+  /** The names of those payees, A-Z. */
+  payeeNames?: string[];
+  /**
+   * Two links of the category land on this line with different payee rules,
+   * so its figure counts rows either admits and the fields above name no
+   * rule. No register filter shows those rows, so there is no drill.
+   */
+  mixedRules?: boolean;
 }
 
 export interface TaxSummaryLine extends TaxSummaryFigures, TaxSummaryCoverage {
@@ -727,7 +742,8 @@ export interface TaxSummaryResponse {
   uncountedTransferCount: number;
   /**
    * Rows of tax-included categories no line counted, because every line their
-   * category is on requires a tag they do not carry (issue #3021).
+   * category is on requires a tag they do not carry (issue #3021) or leaves
+   * out their payee (issue #3044).
    */
   untaggedRowCount: number;
   /** Reporting currency every figure is expressed in. */

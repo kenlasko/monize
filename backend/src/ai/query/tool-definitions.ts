@@ -49,7 +49,9 @@ import {
 } from "../../categories/category-tax.types";
 import {
   MAX_CATEGORY_TAX_LINES,
+  MAX_CATEGORY_TAX_LINE_PAYEES,
   MAX_CATEGORY_TAX_LINE_TAGS,
+  TAX_LINE_PAYEE_MODES,
 } from "../../categories/category-tax-line.types";
 
 /** One tax form line a category is reported on, by name (manage_categories). */
@@ -1845,7 +1847,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
   {
     name: "manage_category_tax_lines",
     description:
-      "Read or change the tax form lines a category is reported on, and the tags each line requires (a category can count on a line only for transactions, or split lines, tagged with one of that line's tags; a line with no required tag counts every transaction). operation 'list' (category only) returns the category's tax settings and its lines. 'add' puts the category on a line: { category, form, line?, copy?, requiredTags? }. 'update' edits one line the category is on, named by form, line and copy: give newCopy (an empty string clears it) and/or requiredTags (the whole list of tag names; [] removes every tag requirement). 'remove' takes the category off that line. category is the name or 'Parent: Child'; form is a tax form's name; line is its name, number or 'number name' (omit for the form alone); tags are named as the user's existing tags. Writes do NOT change anything immediately: they show the user a confirmation card they must approve. Treatment, percentage and Include on Tax Reports are set with manage_categories. After a write, briefly tell the user to review and approve the card; never claim the change was made.",
+      "Read or change the tax form lines a category is reported on, the tags each line requires and the payees it counts (a category can count on a line only for transactions, or split lines, tagged with one of that line's tags; a line with no required tag counts every transaction; payeeMode 'only' counts only the named payees, 'except' every payee but them, 'any' every payee; a row must pass both). operation 'list' (category only) returns the category's tax settings and its lines. 'add' puts the category on a line: { category, form, line?, copy?, requiredTags?, payeeMode?, payees? }. 'update' edits one line the category is on, named by form, line and copy: give newCopy (an empty string clears it), requiredTags (the whole list of tag names; [] removes every tag requirement), and/or payeeMode and payees (the whole list of payee names; payeeMode 'any' clears the rule). 'remove' takes the category off that line. category is the name or 'Parent: Child'; form is a tax form's name; line is its name, number or 'number name' (omit for the form alone); tags and payees are named as the user's existing ones. Writes do NOT change anything immediately: they show the user a confirmation card they must approve. Treatment, percentage and Include on Tax Reports are set with manage_categories. After a write, briefly tell the user to review and approve the card; never claim the change was made.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1882,6 +1884,19 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
           items: { type: "string" },
           description:
             "add/update: tag names the line requires (any one of them). update: the whole new list; [] clears it, omit to keep it.",
+        },
+        payeeMode: {
+          type: "string",
+          enum: [...TAX_LINE_PAYEE_MODES],
+          description:
+            "add/update: 'only' counts only the named payees, 'except' every payee but them (a transaction with no payee counts), 'any' every payee. Omit to keep it.",
+        },
+        payees: {
+          type: "array",
+          maxItems: MAX_CATEGORY_TAX_LINE_PAYEES,
+          items: { type: "string" },
+          description:
+            "add/update: payee names for payeeMode 'only' or 'except'. update: the whole new list; omit to keep it.",
         },
       },
       required: ["operation", "category"],

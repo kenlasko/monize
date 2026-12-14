@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "Copia",
     "categoryTaxLineCurrentTags": "Etiquetas exigidas ahora",
     "categoryTaxLineTags": "Solo con etiqueta",
+    "categoryTaxLinePayees": "Beneficiarios contados",
+    "categoryTaxLineCurrentPayees": "Beneficiarios contados ahora",
+    "categoryTaxLineAnyPayee": "Cualquier beneficiario",
+    "categoryTaxLinePayeeRule": {
+      "only": "Solo {payees}",
+      "except": "Todos los beneficiarios excepto {payees}"
+    },
     "createRuleTitle": "¿Crear esta regla?",
     "updateRuleTitle": "¿Aplicar esta edición de la regla?",
     "deleteRuleTitle": "¿Eliminar esta regla?",

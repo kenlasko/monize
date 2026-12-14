@@ -1772,6 +1772,11 @@
     "untrackedHint": "{count, plural, one {# Kategorie mit Transaktionen in {label} ist} other {# Kategorien mit Transaktionen in {label} sind}} nicht in Steuerberichten enthalten. <link>Kategorien prüfen</link>",
     "uncountedTransfersHint": "{count, plural, one {# abzugsfähige oder anrechenbare Überweisung in {label} wird} other {# abzugsfähige oder anrechenbare Überweisungen in {label} werden}} nicht gezählt, weil das Geld auf keines Ihrer als steuerbegünstigt markierten Konten ging. Schalten Sie Steuerbegünstigt in den Einstellungen Ihres RRSP-, IRA-, HSA- oder ähnlichen Kontos ein, damit Einzahlungen darauf zählen. <link>Konten öffnen</link>",
     "requiredTagsBadge": "Nur mit Tag {tags}",
+    "payeesBadge": {
+      "only": "Nur für {payees}",
+      "except": "Alle Zahlungsempfänger außer {payees}"
+    },
+    "mixedRulesBadge": "Nach mehr als einer Zahlungsempfängerregel gezählt",
     "emptyTitle": "Keine für Steuern erfasste Kategorie hat Transaktionen in {label}",
     "emptyIncludeHint": "Um eine Kategorie in diesen Bericht aufzunehmen, öffnen Sie sie auf der Seite <categories>Kategorien</categories>, aktivieren Sie <b>In Steuerberichte aufnehmen</b> und wählen Sie ihre <b>Steuerbehandlung</b>.",
     "emptyFormsHint": "Um den Bericht wie Ihre Steuererklärung zu gliedern, legen Sie auf der Seite <forms>Steuerformulare & Zeilen</forms> Formulare und Zeilen an. Dort kann die Schaltfläche <b>Steuerkategorien vorschlagen</b> auch Kategorien zur Aufnahme vorschlagen.",
@@ -1783,6 +1788,7 @@
     "csvColLineName": "Zeilenname",
     "csvColCategory": "Kategorie",
     "csvColRequiredTags": "Nur mit Tag",
+    "csvColPayees": "Gezählte Zahlungsempfänger",
     "csvColTreatment": "Behandlung",
     "csvColPercentage": "Prozentsatz",
     "csvColAmount": "Betrag",

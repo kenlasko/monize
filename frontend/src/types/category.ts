@@ -36,7 +36,18 @@ export interface CategoryTaxLine {
    * Absent on a write keeps the stored tags.
    */
   requiredTagIds?: string[];
+  /**
+   * Which payees the line counts the category for (issue #3044): every payee,
+   * only `payeeIds`, or every payee except them (a transaction with no payee
+   * is counted). Absent on a write keeps the stored rule.
+   */
+  payeeMode?: TaxLinePayeeMode;
+  /** The payees `payeeMode` counts or leaves out; empty for `any`. */
+  payeeIds?: string[];
 }
+
+/** Which payees a category's tax form line counts (issue #3044). */
+export type TaxLinePayeeMode = 'any' | 'only' | 'except';
 
 export interface Category {
   id: string;

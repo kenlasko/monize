@@ -415,8 +415,11 @@
     "deleteNeedsReassign": "\"{{ name }}\" é usada por {{ count }} registo(s). Indique reassignTo (outra categoria, ou \"Uncategorized\") para os mover e depois elimine-a.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" ainda é usada por {{ count }} registo(s) que uma reatribuição não move, como um orçamento, uma regra ou um relatório guardado. Remova-os primeiro.",
     "nameHasSeparator": "Um nome de categoria não pode conter \":\". Para colocar \"{{ name }}\" sob outra categoria, indique apenas o novo nome e a categoria principal em parent.",
-    "taxLineNoChange": "{{ category }} em {{ line }} já tem estes valores: indique um newCopy ou requiredTags diferentes.",
+    "taxLineNoChange": "{{ category }} em {{ line }} já tem estes valores: indique um newCopy, requiredTags, payeeMode ou payees diferentes.",
     "taxLineTagsLimit": "Uma linha de formulário fiscal exige no máximo {{ max }} etiquetas.",
+    "taxLinePayeesLimit": "Uma linha de formulário fiscal indica no máximo {{ max }} beneficiários.",
+    "taxLinePayeeModeNeedsPayees": "Uma linha de formulário fiscal conta beneficiários com payeeMode \"only\" ou \"except\" e pelo menos um beneficiário; \"any\" não aceita nenhum.",
+    "taxLinePayeeIdsNeedMode": "Os payeeIds de uma linha de formulário fiscal precisam de um payeeMode: \"only\" para contar apenas esses beneficiários, \"except\" para contar todos os outros.",
     "taxFormCopyTooLong": "Uma cópia de formulário fiscal tem no máximo {{ max }} caracteres."
   },
   "taxForms": {
@@ -699,6 +702,8 @@
     "invalidPhone": "\"{{ phone }}\" não é um número de telefone válido",
     "phoneNeedsCountryCode": "Inclua o indicativo do país para \"{{ phone }}\", por exemplo +1 206 448 8762",
     "notFound": "Beneficiário com ID {{ id }} não encontrado",
+    "unknownName": "Não tem nenhum beneficiário chamado \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "Mais do que um beneficiário chama-se \"{{ name }}\", à parte as maiúsculas: {{ candidates }}. Indique o nome exatamente como um deles está escrito.",
     "logoNotFound": "Nenhum logótipo disponível para este beneficiário",
     "categoryIdsNotOwned": "IDs de categoria não encontrados ou não pertencentes ao utilizador: {{ ids }}",
     "aliasEmpty": "O alias não pode estar vazio",

@@ -1772,6 +1772,11 @@
     "untrackedHint": "[XX-{count, plural, one {# category with transactions in {label} is} other {# categories with transactions in {label} are}} not included on tax reports. <link>Review categories</link>-XX]",
     "uncountedTransfersHint": "[XX-{count, plural, one {# deductible or credit transfer in {label} is} other {# deductible or credit transfers in {label} are}} not counted because the money did not go into one of your accounts marked tax-advantaged. Turn on Tax-advantaged in the settings of your RRSP, IRA, HSA or similar account to count contributions into it. <link>Open accounts</link>-XX]",
     "requiredTagsBadge": "[XX-Only when tagged {tags}-XX]",
+    "payeesBadge": {
+      "only": "[XX-Only for {payees}-XX]",
+      "except": "[XX-All payees except {payees}-XX]"
+    },
+    "mixedRulesBadge": "[XX-Counted by more than one payee rule-XX]",
     "emptyTitle": "[XX-No tax-included category has transactions in {label}-XX]",
     "emptyIncludeHint": "[XX-To add a category to this report, open it on the <categories>Categories</categories> page, turn on <b>Include on tax reports</b> and choose its <b>tax treatment</b>.-XX]",
     "emptyFormsHint": "[XX-To group the report the way your tax return does, create forms and lines on the <forms>Tax forms & lines</forms> page. Its <b>Suggest tax categories</b> button can also propose categories to include.-XX]",
@@ -1783,6 +1788,7 @@
     "csvColLineName": "[XX-Line name-XX]",
     "csvColCategory": "[XX-Category-XX]",
     "csvColRequiredTags": "[XX-Only when tagged-XX]",
+    "csvColPayees": "[XX-Payees counted-XX]",
     "csvColTreatment": "[XX-Treatment-XX]",
     "csvColPercentage": "[XX-Percentage-XX]",
     "csvColAmount": "[XX-Amount-XX]",

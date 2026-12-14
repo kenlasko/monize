@@ -415,8 +415,11 @@
     "deleteNeedsReassign": "\"{{ name }}\" è usata da {{ count }} record. Indica reassignTo (un'altra categoria, oppure \"Uncategorized\") per spostarli, poi elimina.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" è ancora usata da {{ count }} record che una riassegnazione non sposta, come un budget, una regola o un report salvato. Rimuovili prima.",
     "nameHasSeparator": "Il nome di una categoria non può contenere \":\". Per mettere \"{{ name }}\" sotto un'altra categoria, indica solo il nuovo nome e la categoria madre in parent.",
-    "taxLineNoChange": "{{ category }} su {{ line }} ha già questi valori: indica un newCopy o dei requiredTags diversi.",
+    "taxLineNoChange": "{{ category }} su {{ line }} ha già questi valori: indica newCopy, requiredTags, payeeMode o payees diversi.",
     "taxLineTagsLimit": "Una riga di modulo fiscale richiede al massimo {{ max }} tag.",
+    "taxLinePayeesLimit": "Una riga di modulo fiscale indica al massimo {{ max }} beneficiari.",
+    "taxLinePayeeModeNeedsPayees": "Una riga di modulo fiscale conteggia i beneficiari con payeeMode \"only\" o \"except\" e almeno un beneficiario; \"any\" non ne accetta.",
+    "taxLinePayeeIdsNeedMode": "I payeeIds di una riga di modulo fiscale richiedono un payeeMode: \"only\" per conteggiare solo quei beneficiari, \"except\" per conteggiare tutti gli altri.",
     "taxFormCopyTooLong": "Una copia di modulo fiscale ha al massimo {{ max }} caratteri."
   },
   "taxForms": {
@@ -699,6 +702,8 @@
     "invalidPhone": "\"{{ phone }}\" non è un numero di telefono valido",
     "phoneNeedsCountryCode": "Includi il prefisso internazionale per \"{{ phone }}\", ad esempio +1 206 448 8762",
     "notFound": "Beneficiario con ID {{ id }} non trovato",
+    "unknownName": "Non hai nessun beneficiario chiamato \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "Più di un beneficiario si chiama \"{{ name }}\" a parte le maiuscole: {{ candidates }}. Indica il nome esattamente come è scritto uno di essi.",
     "logoNotFound": "Nessun logo disponibile per questo beneficiario",
     "categoryIdsNotOwned": "ID categoria non trovati o non di proprietà dell'utente: {{ ids }}",
     "aliasEmpty": "L'alias non può essere vuoto",

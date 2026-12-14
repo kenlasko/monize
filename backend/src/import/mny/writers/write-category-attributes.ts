@@ -443,6 +443,8 @@ export async function writeCategoryAttributes(
               taxFormCopy: taxLine.copy,
               // Money has no tag requirement on a tax line (issue #3021).
               requiredTagIds: [],
+              payeeMode: "any",
+              payeeIds: [],
             })),
           ),
         },

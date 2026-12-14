@@ -8,7 +8,11 @@ import { Input } from "@/components/ui/Input";
 import { MultiSelect, type MultiSelectOption } from "@/components/ui/MultiSelect";
 import { RemoveSplitLineButton } from "@/components/transactions/SplitLineButtons";
 import type { TaxForm } from "@/types/tax-form";
-import type { CategoryFormData } from "./categoryFormSchema";
+import {
+  MAX_CATEGORY_TAX_LINE_PAYEES,
+  payeeRuleFromSelection,
+  type CategoryFormData,
+} from "./categoryFormSchema";
 
 interface CategoryTaxLineFieldsProps {
   form: UseFormReturn<CategoryFormData>;
@@ -16,6 +20,8 @@ interface CategoryTaxLineFieldsProps {
   forms: TaxForm[];
   /** The user's tags, for the ones this line requires (issue #3021). */
   tagOptions: MultiSelectOption[];
+  /** The user's payees, for the ones this line counts or leaves out (issue #3044). */
+  payeeOptions: MultiSelectOption[];
   disabled: boolean;
   onRemove: () => void;
   /** Creates a form named `name` and puts it on this row. */
@@ -28,14 +34,17 @@ interface CategoryTaxLineFieldsProps {
  * One tax form line of a category (issue #3016): a form, optionally one of
  * its lines, optionally a copy, and the tags the line requires (issue
  * #3021): with any, the category counts on the line only for a transaction
- * or split line carrying one of them. Changing the form clears the line,
- * which belongs to the form it was picked from (CT-2).
+ * or split line carrying one of them; and the payees it counts (issue
+ * #3044): ticked payees only, or with Select all every payee but the ones
+ * unticked, as the register's payee filter reads them. Changing the form
+ * clears the line, which belongs to the form it was picked from (CT-2).
  */
 export function CategoryTaxLineFields({
   form,
   index,
   forms,
   tagOptions,
+  payeeOptions,
   disabled,
   onRemove,
   onCreateForm,
@@ -46,6 +55,8 @@ export function CategoryTaxLineFields({
   const errors = formState.errors.taxLines?.[index];
   const formId = useWatch({ control, name: `taxLines.${index}.taxFormId` });
   const lineId = useWatch({ control, name: `taxLines.${index}.taxFormLineId` });
+  const payeeMode = useWatch({ control, name: `taxLines.${index}.payeeMode` });
+  const payeeIds = useWatch({ control, name: `taxLines.${index}.payeeIds` });
   const ordinal = index + 1;
   const touch = { shouldDirty: true } as const;
 
@@ -147,6 +158,30 @@ export function CategoryTaxLineFields({
         />
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           {t("taxRequiredTagsHint")}
+        </p>
+      </div>
+
+      <div>
+        <MultiSelect
+          label={t("taxPayeesLabel")}
+          placeholder={t("taxPayeesPlaceholder")}
+          options={payeeOptions}
+          value={payeeMode === "any" ? [] : (payeeIds ?? [])}
+          exclude={payeeMode === "except"}
+          onSelectionChange={(values, exclude) => {
+            const rule = payeeRuleFromSelection(values, exclude);
+            setValue(`taxLines.${index}.payeeMode`, rule.payeeMode, touch);
+            setValue(`taxLines.${index}.payeeIds`, rule.payeeIds, touch);
+          }}
+          allLabel={t("taxPayeesAll")}
+          allExceptLabel={(count) => t("taxPayeesAllExcept", { count })}
+          allExcludedLabel={t("taxPayeesNone")}
+          maxSelected={MAX_CATEGORY_TAX_LINE_PAYEES}
+          disabled={disabled}
+          error={errors?.payeeIds?.message}
+        />
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          {t("taxPayeesHint")}
         </p>
       </div>
     </div>

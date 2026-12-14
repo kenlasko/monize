@@ -180,6 +180,46 @@ describe("McpCategoryTaxLinesTools", () => {
     });
   });
 
+  it("passes a payee rule to the door and shows its change in the confirmation (#3044)", async () => {
+    prep.prepare.mockResolvedValue({
+      ...preview,
+      display: {
+        ...preview.display,
+        previousRequiredTagNames: undefined,
+        payeeMode: "except",
+        payeeNames: ["Gym"],
+        previousPayeeMode: "any",
+        previousPayeeNames: [],
+      },
+    });
+    await call({
+      operation: "update",
+      category: "Health: Dental",
+      form: "T1 General",
+      payeeMode: "except",
+      payees: ["Gym"],
+    });
+    expect(prep.prepare).toHaveBeenCalledWith(
+      "u1",
+      "update",
+      expect.objectContaining({ payeeMode: "except", payees: ["Gym"] }),
+    );
+    expect(String(elicitInput.mock.calls[0][0].message)).toContain(
+      "Payees: every payee -> all except Gym",
+    );
+  });
+
+  it("refuses payees on an add without a payee mode", async () => {
+    const result = await call({
+      operation: "add",
+      category: "Health: Dental",
+      form: "T1 General",
+      payees: ["Gym"],
+    });
+    expect(result.isError).toBe(true);
+    expect(prep.prepare).not.toHaveBeenCalled();
+  });
+
   it("writes nothing when the confirmation is declined", async () => {
     elicitInput.mockResolvedValue({ action: "decline" });
     const result = await call({

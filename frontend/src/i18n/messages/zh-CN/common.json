@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "{count, plural, other {#个贷款账户（额外还款收款方）}}",
       "sharedPeople": "{count, plural, other {#位共享支出成员}}",
       "sharedPostings": "{count, plural, other {#条共享支出记录}}",
+      "categoryTaxLines": "{count, plural, other {# 个类别税表行（计入或排除此收款人）}}",
       "rules": "{count, plural, other {#条规则}}",
       "subcategories": "{count, plural, other {#个子类别}}",
       "budgetLines": "{count, plural, other {#个预算行}}",

@@ -415,8 +415,11 @@
     "deleteNeedsReassign": "\"{{ name }}\" {{ count }} kayıt tarafından kullanılıyor. Bunları taşımak için reassignTo (başka bir kategori veya \"Uncategorized\") verin, ardından silin.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" hâlâ yeniden atamanın taşımadığı {{ count }} kayıt tarafından kullanılıyor; örneğin bir bütçe, bir kural veya kayıtlı bir rapor. Önce bunları kaldırın.",
     "nameHasSeparator": "Bir kategori adı \":\" içeremez. \"{{ name }}\" kategorisini başka bir kategorinin altına koymak için yalnızca yeni adı verin ve üst kategoriyi parent alanında belirtin.",
-    "taxLineNoChange": "{{ line }} üzerindeki {{ category }} zaten bu değerlere sahip: farklı bir newCopy veya requiredTags verin.",
+    "taxLineNoChange": "{{ line }} üzerindeki {{ category }} zaten bu değerlere sahip: farklı bir newCopy, requiredTags, payeeMode veya payees verin.",
     "taxLineTagsLimit": "Bir vergi formu satırı en fazla {{ max }} etiket gerektirebilir.",
+    "taxLinePayeesLimit": "Bir vergi formu satırı en fazla {{ max }} alacaklı belirtir.",
+    "taxLinePayeeModeNeedsPayees": "Bir vergi formu satırı, payeeMode \"only\" veya \"except\" ve en az bir alacaklı ile alacaklı sayar; \"any\" hiç alacaklı almaz.",
+    "taxLinePayeeIdsNeedMode": "Bir vergi formu satırının payeeIds değeri bir payeeMode gerektirir: yalnızca bu alacaklıları saymak için \"only\", diğer tümünü saymak için \"except\".",
     "taxFormCopyTooLong": "Bir vergi formu kopyası en fazla {{ max }} karakter olabilir."
   },
   "taxForms": {
@@ -699,6 +702,8 @@
     "invalidPhone": "\"{{ phone }}\" geçerli bir telefon numarası değil",
     "phoneNeedsCountryCode": "\"{{ phone }}\" için ülke kodunu ekleyin, örneğin +1 206 448 8762",
     "notFound": "{{ id }} kimliğine sahip alacaklı bulunamadı",
+    "unknownName": "\"{{ name }}\" adlı bir alacaklınız yok.{{ suggestion }}",
+    "ambiguousName": "Büyük/küçük harf dışında birden fazla alacaklının adı \"{{ name }}\": {{ candidates }}. Adı, bunlardan birinin yazıldığı şekliyle tam olarak verin.",
     "logoNotFound": "Bu alıcı için logo yok",
     "categoryIdsNotOwned": "Kategori kimlikleri bulunamadı veya kullanıcıya ait değil: {{ ids }}",
     "aliasEmpty": "Takma ad boş olamaz",

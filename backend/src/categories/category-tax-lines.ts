@@ -11,6 +11,7 @@ import {
   CategoryTaxLineRef,
   distinctTaxLines,
   firstDuplicateTaxLine,
+  normalizePayeeRule,
   normalizeTagIds,
 } from "./category-tax-line.types";
 
@@ -36,7 +37,7 @@ export async function loadCategoryTaxLines(
     where: categoryIds
       ? { userId, categoryId: In([...categoryIds]) }
       : { userId },
-    relations: { requiredTags: true },
+    relations: { requiredTags: true, payees: true },
     order: { categoryId: "ASC", position: "ASC", createdAt: "ASC", id: "ASC" },
   });
   const byCategory = new Map<string, CategoryTaxLineRef[]>();
@@ -49,10 +50,56 @@ export async function loadCategoryTaxLines(
       requiredTagIds: normalizeTagIds(
         (row.requiredTags ?? []).map((tag) => tag.tagId),
       ),
+      ...storedPayeeRule(row.payees ?? []),
     });
     byCategory.set(row.categoryId, list);
   }
   return byCategory;
+}
+
+/**
+ * A link's payee rule from its stored rows. The application writes one list
+ * per link; were both ever present, the "only these" list is the narrower
+ * reading and wins.
+ */
+function storedPayeeRule(
+  rows: readonly { payeeId: string; excluded: boolean }[],
+): Pick<CategoryTaxLineRef, "payeeMode" | "payeeIds"> {
+  const only = rows.filter((row) => !row.excluded);
+  if (only.length > 0) {
+    return normalizePayeeRule(
+      "only",
+      only.map((row) => row.payeeId),
+    );
+  }
+  return normalizePayeeRule(
+    "except",
+    rows.map((row) => row.payeeId),
+  );
+}
+
+/**
+ * The names of the payees `links` name (issue #3044), by id: only those, as a
+ * user's payees can run to thousands. A payee merged or deleted since is
+ * absent. One statement, none when no link names a payee.
+ */
+export async function linkedPayeeNames(
+  m: EntityManager,
+  userId: string,
+  links: Iterable<readonly CategoryTaxLineRef[]>,
+): Promise<Map<string, string>> {
+  const ids = [
+    ...new Set([...links].flatMap((list) => list.flatMap((l) => l.payeeIds))),
+  ];
+  if (ids.length === 0) return new Map();
+  return new Map(
+    returnedRows<{ id: string; name: string }>(
+      await m.query(
+        `SELECT id, name FROM payees WHERE user_id = $1 AND id = ANY($2::uuid[])`,
+        [userId, ids],
+      ),
+    ).map((row) => [row.id, row.name]),
+  );
 }
 
 /** Each category with its `taxLines` (an empty list for one with none). */
@@ -76,9 +123,9 @@ export async function withTaxLines<T extends { id: string }>(
  * Refuse, before any write, a list of links the rules forbid: one link named
  * twice (the unique link constraint would refuse it later, as a 500), a form
  * that is not `userId`'s (404), a line that is not theirs (404), a line of
- * another form than the one named beside it (400, CT-2), or a required tag
- * that is not theirs (404, issue #3021). Three statements whatever the list's
- * length.
+ * another form than the one named beside it (400, CT-2), a required tag
+ * that is not theirs (404, issue #3021), or a payee that is not theirs (404,
+ * issue #3044). Five statements at most whatever the list's length.
  */
 export async function assertTaxLinesValid(
   m: EntityManager,
@@ -115,6 +162,21 @@ export async function assertTaxLinesValid(
         tr("errors.tags.notFound", `Tag with ID ${missingTag} not found`, {
           id: missingTag,
         }),
+      );
+    }
+  }
+
+  const payeeIds = [...new Set(lines.flatMap((line) => line.payeeIds))];
+  if (payeeIds.length > 0) {
+    const ownedPayees = await ownedPayeeIds(m, userId, payeeIds);
+    const missingPayee = payeeIds.find((id) => !ownedPayees.has(id));
+    if (missingPayee) {
+      throw new NotFoundException(
+        tr(
+          "errors.payees.notFound",
+          `Payee with ID ${missingPayee} not found`,
+          { id: missingPayee },
+        ),
       );
     }
   }
@@ -171,12 +233,33 @@ async function ownedTagIds(
   );
 }
 
+/** The ids among `payeeIds` that name a payee of `userId`. */
+async function ownedPayeeIds(
+  m: EntityManager,
+  userId: string,
+  payeeIds: readonly string[],
+): Promise<Set<string>> {
+  return new Set(
+    returnedRows<{ id: string }>(
+      await m.query(
+        // Held until the write commits, so a payee deleted or merged
+        // meanwhile waits rather than failing the link's foreign key after
+        // this check.
+        `SELECT id FROM payees WHERE user_id = $1 AND id = ANY($2::uuid[])
+            FOR KEY SHARE`,
+        [userId, [...payeeIds]],
+      ),
+    ).map((row) => row.id),
+  );
+}
+
 /**
  * `lines` without the links whose form or line has been deleted since they
  * were recorded (an undo or a redo replaying an old snapshot), without a
- * repeat of a link, and each without the required tags deleted since: what
- * can still be written. A link whose every tag is gone requires none, as a
- * tag delete leaves it (issue #3021). Never refuses.
+ * repeat of a link, and each without the required tags and payees deleted
+ * since: what can still be written. A link whose every tag is gone requires
+ * none, as a tag delete leaves it (issue #3021); one whose every payee is gone
+ * counts every payee (issue #3044). Never refuses.
  */
 export async function liveTaxLines(
   m: EntityManager,
@@ -216,6 +299,11 @@ export async function liveTaxLines(
     tagIds.length === 0
       ? new Set<string>()
       : await ownedTagIds(m, userId, tagIds);
+  const payeeIds = [...new Set(lines.flatMap((line) => line.payeeIds))];
+  const livePayees =
+    payeeIds.length === 0
+      ? new Set<string>()
+      : await ownedPayeeIds(m, userId, payeeIds);
   return distinctTaxLines(
     lines
       .filter(
@@ -227,6 +315,10 @@ export async function liveTaxLines(
       .map((line) => ({
         ...line,
         requiredTagIds: line.requiredTagIds.filter((id) => liveTags.has(id)),
+        ...normalizePayeeRule(
+          line.payeeMode,
+          line.payeeIds.filter((id) => livePayees.has(id)),
+        ),
       })),
   );
 }
@@ -266,7 +358,7 @@ export async function replaceCategoryTaxLines(
     ),
   ).map((row) => row.id);
   if (locked.length === 0) return;
-  // The links' required tags go with them (ON DELETE CASCADE).
+  // The links' required tags and payees go with them (ON DELETE CASCADE).
   await m.query(
     `DELETE FROM category_tax_lines
       WHERE user_id = $1 AND category_id = ANY($2::uuid[])`,
@@ -310,6 +402,7 @@ export async function replaceCategoryTaxLines(
     ),
   );
   await insertRequiredTags(m, userId, inserted, byCategory);
+  await insertPayees(m, userId, inserted, byCategory);
 }
 
 /**
@@ -338,6 +431,41 @@ async function insertRequiredTags(
      SELECT $1, v.link_id, v.tag_id
        FROM unnest($2::uuid[], $3::uuid[]) AS v(link_id, tag_id)`,
     [userId, linkIds, tagIds],
+  );
+}
+
+/**
+ * The payees of the links just inserted, found as `insertRequiredTags` finds
+ * them, each on the list its link's mode names. One statement, none when no
+ * link names a payee.
+ */
+async function insertPayees(
+  m: EntityManager,
+  userId: string,
+  inserted: readonly { id: string; category_id: string; position: number }[],
+  byCategory: ReadonlyMap<string, readonly CategoryTaxLineRef[]>,
+): Promise<void> {
+  const linkIds: string[] = [];
+  const payeeIds: string[] = [];
+  const excluded: boolean[] = [];
+  for (const row of inserted) {
+    const line = byCategory.get(row.category_id)?.[Number(row.position)];
+    if (!line) continue;
+    const rule = normalizePayeeRule(line.payeeMode, line.payeeIds);
+    for (const payeeId of rule.payeeIds) {
+      linkIds.push(row.id);
+      payeeIds.push(payeeId);
+      excluded.push(rule.payeeMode === "except");
+    }
+  }
+  if (linkIds.length === 0) return;
+  await m.query(
+    `INSERT INTO category_tax_line_payees
+            (user_id, category_tax_line_id, payee_id, excluded)
+     SELECT $1, v.link_id, v.payee_id, v.excluded
+       FROM unnest($2::uuid[], $3::uuid[], $4::boolean[])
+            AS v(link_id, payee_id, excluded)`,
+    [userId, linkIds, payeeIds, excluded],
   );
 }
 

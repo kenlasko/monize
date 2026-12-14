@@ -417,6 +417,13 @@
     "categoryTaxLineCopyLabel": "प्रति",
     "categoryTaxLineCurrentTags": "अभी आवश्यक टैग",
     "categoryTaxLineTags": "केवल टैग होने पर",
+    "categoryTaxLinePayees": "गिने जाने वाले प्राप्तकर्ता",
+    "categoryTaxLineCurrentPayees": "अभी गिने जाने वाले प्राप्तकर्ता",
+    "categoryTaxLineAnyPayee": "कोई भी प्राप्तकर्ता",
+    "categoryTaxLinePayeeRule": {
+      "only": "केवल {payees}",
+      "except": "{payees} को छोड़कर सभी प्राप्तकर्ता"
+    },
     "createRuleTitle": "यह नियम बनाएँ?",
     "updateRuleTitle": "नियम में यह बदलाव लागू करें?",
     "deleteRuleTitle": "यह नियम हटाएँ?",

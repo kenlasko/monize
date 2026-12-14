@@ -71,6 +71,8 @@ describe("AiActionsService category tax line actions", () => {
     taxFormLineId: LINE,
     taxFormCopy: null,
     requiredTagIds,
+    payeeMode: "any" as const,
+    payeeIds: [],
   });
 
   const card = () =>
@@ -86,6 +88,8 @@ describe("AiActionsService category tax line actions", () => {
         taxFormCopy: null,
         requiredTagNames: ["Family"],
         previousRequiredTagNames: [],
+        payeeMode: "any",
+        payeeNames: [],
       },
     });
 
@@ -100,6 +104,8 @@ describe("AiActionsService category tax line actions", () => {
       taxFormCopy: null,
       requiredTagNames: ["Family"],
       previousRequiredTagNames: [],
+      payeeMode: "any",
+      payeeNames: [],
     });
   });
 
@@ -129,6 +135,8 @@ describe("AiActionsService category tax line actions", () => {
         taxLineLabel: null,
         taxFormCopy: null,
         requiredTagNames: [],
+        payeeMode: "any",
+        payeeNames: [],
       },
     });
     await expect(confirm(action.descriptor)).rejects.toThrow();

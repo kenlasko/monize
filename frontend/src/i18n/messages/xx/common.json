@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "[XX-{count, plural, one {# loan account (overpayment payee)} other {# loan accounts (overpayment payee)}}-XX]",
       "sharedPeople": "[XX-{count, plural, one {# shared-expense person} other {# shared-expense people}}-XX]",
       "sharedPostings": "[XX-{count, plural, one {# shared-expense posting} other {# shared-expense postings}}-XX]",
+      "categoryTaxLines": "[XX-{count, plural, one {# category tax form line (counting or leaving out this payee)} other {# category tax form lines (counting or leaving out this payee)}}-XX]",
       "rules": "[XX-{count, plural, one {# rule} other {# rules}}-XX]",
       "subcategories": "[XX-{count, plural, one {# subcategory} other {# subcategories}}-XX]",
       "budgetLines": "[XX-{count, plural, one {# budget line} other {# budget lines}}-XX]",

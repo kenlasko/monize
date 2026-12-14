@@ -3,6 +3,7 @@ import {
   buildCategorySchema,
   emptyTaxLine,
   taxLinesToFormValues,
+  payeeRuleFromSelection,
   toSubmitData,
   type CategoryFormData,
 } from './categoryFormSchema';
@@ -36,6 +37,8 @@ const row = (
   taxFormLineId,
   taxFormCopy,
   requiredTagIds,
+  payeeMode: 'any' as const,
+  payeeIds: [] as string[],
 });
 
 describe('category form tax lines (#3016)', () => {
@@ -97,19 +100,50 @@ describe('category form tax lines (#3016)', () => {
     expect(
       toSubmitData(values({ taxLines: [row('f2', 'l2', ' 2 '), emptyTaxLine(), row('f1')] })).taxLines,
     ).toEqual([
-      { taxFormId: 'f2', taxFormLineId: 'l2', taxFormCopy: '2', requiredTagIds: [] },
-      { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null, requiredTagIds: [] },
+      { taxFormId: 'f2', taxFormLineId: 'l2', taxFormCopy: '2', requiredTagIds: [], payeeMode: 'any', payeeIds: [] },
+      { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null, requiredTagIds: [], payeeMode: 'any', payeeIds: [] },
     ]);
   });
 
   it('loads stored lines as rows and round-trips them unchanged', () => {
     const stored = [
-      { taxFormId: 'f1', taxFormLineId: 'l1', taxFormCopy: null, requiredTagIds: ['t1'] },
-      { taxFormId: 'f2', taxFormLineId: null, taxFormCopy: '2', requiredTagIds: [] },
+      {
+        taxFormId: 'f1',
+        taxFormLineId: 'l1',
+        taxFormCopy: null,
+        requiredTagIds: ['t1'],
+        payeeMode: 'except' as const,
+        payeeIds: ['p1'],
+      },
+      { taxFormId: 'f2', taxFormLineId: null, taxFormCopy: '2', requiredTagIds: [], payeeMode: 'any' as const, payeeIds: [] },
     ];
     const rows = taxLinesToFormValues(stored);
-    expect(rows).toEqual([row('f1', 'l1', '', ['t1']), row('f2', '', '2')]);
+    expect(rows).toEqual([
+      { ...row('f1', 'l1', '', ['t1']), payeeMode: 'except', payeeIds: ['p1'] },
+      row('f2', '', '2'),
+    ]);
     expect(toSubmitData(values({ taxLines: rows })).taxLines).toEqual(stored);
     expect(taxLinesToFormValues(undefined)).toEqual([]);
+  });
+
+  describe('payees (#3044)', () => {
+    it('reads the picker: ticked is only, all-except is except, nothing is any', () => {
+      expect(payeeRuleFromSelection(['p1'], false)).toEqual({ payeeMode: 'only', payeeIds: ['p1'] });
+      expect(payeeRuleFromSelection(['p1'], true)).toEqual({ payeeMode: 'except', payeeIds: ['p1'] });
+      expect(payeeRuleFromSelection([], false)).toEqual({ payeeMode: 'any', payeeIds: [] });
+      // Select all with nothing unticked stays in the picker's mode until saved.
+      expect(payeeRuleFromSelection([], true)).toEqual({ payeeMode: 'except', payeeIds: [] });
+    });
+
+    it('saves a mode naming no payee as any', () => {
+      const [line] = toSubmitData(values({ taxLines: [{ ...row('f1'), payeeMode: 'except', payeeIds: [] }] })).taxLines!;
+      expect(line).toMatchObject({ payeeMode: 'any', payeeIds: [] });
+    });
+
+    it('refuses a 51st payee on one line', () => {
+      const payees = Array.from({ length: 51 }, (_, i) => `p${i}`);
+      const result = schema.safeParse(values({ taxLines: [{ ...row('f1'), payeeMode: 'only', payeeIds: payees }] }));
+      expect(result.success).toBe(false);
+    });
   });
 });

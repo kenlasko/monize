@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "Toute transaction",
     "taxRequiredTagsHint": "Avec des étiquettes ici, la catégorie ne compte sur cette ligne que pour les transactions ou lignes de ventilation portant l'une d'elles.",
     "tagsLoadFailed": "Échec du chargement des étiquettes",
+    "taxPayeesLabel": "Bénéficiaires comptés",
+    "taxPayeesPlaceholder": "Tout bénéficiaire",
+    "taxPayeesAll": "Tout bénéficiaire",
+    "taxPayeesAllExcept": "{count, plural, one {Tous les bénéficiaires sauf #} other {Tous les bénéficiaires sauf #}}",
+    "taxPayeesNone": "Uniquement les opérations sans bénéficiaire",
+    "taxPayeesHint": "Cochez des bénéficiaires pour ne compter la catégorie sur cette ligne que pour eux. Sélectionnez-les tous, puis décochez-en certains, pour compter tous les bénéficiaires sauf ceux-là. Une opération sans bénéficiaire compte, sauf si seuls certains bénéficiaires sont cochés.",
+    "payeesLoadFailed": "Impossible de charger les bénéficiaires",
     "taxLinesLegend": "Lignes de formulaire fiscal",
     "taxLinesEmpty": "Sur aucune ligne de formulaire fiscal pour l'instant.",
     "taxLineAdd": "Ajouter une ligne de formulaire fiscal",
@@ -189,7 +196,8 @@
     "taxLineDuplicate": "Le même formulaire, la même ligne et la même copie figurent deux fois",
     "taxLineNeedsForm": "Choisissez un formulaire fiscal ou retirez cette ligne",
     "taxLinesTooMany": "Une catégorie peut figurer sur 20 lignes de formulaire fiscal au plus",
-    "taxLineTagsTooMany": "Une ligne de formulaire fiscal peut exiger au plus 20 étiquettes"
+    "taxLineTagsTooMany": "Une ligne de formulaire fiscal peut exiger au plus 20 étiquettes",
+    "taxLinePayeesTooMany": "Une ligne de formulaire fiscal peut nommer au plus 50 bénéficiaires"
   },
   "groups": {
     "title": "Gérer les groupes de catégories",

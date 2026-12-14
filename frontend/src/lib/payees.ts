@@ -356,6 +356,8 @@ export function payeeInUseHref(payeeId: string, entry: RecordInUseEntry): string
       return '/reports';
     case 'aiReviewProposals':
       return '/ai-reviews';
+    case 'categoryTaxLines':
+      return '/taxes/forms';
     default:
       return undefined;
   }

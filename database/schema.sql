@@ -502,7 +502,9 @@ CREATE TABLE payees (
     CONSTRAINT ck_payees_abbreviations_count CHECK (cardinality(abbreviations) <= 10),
     CONSTRAINT payees_contact_lookup_source_check
       CHECK (contact_lookup_source IS NULL
-             OR contact_lookup_source IN ('ai-web-search','ai-knowledge','ai-relay','google-places'))
+             OR contact_lookup_source IN ('ai-web-search','ai-knowledge','ai-relay','google-places')),
+    -- The target of the (payee_id, user_id) key of category_tax_line_payees.
+    CONSTRAINT uq_payees_id_user UNIQUE (id, user_id)
 );
 
 CREATE INDEX idx_payees_user ON payees(user_id);
@@ -935,6 +937,28 @@ CREATE TABLE category_tax_line_tags (
 
 CREATE INDEX idx_category_tax_line_tags_user ON category_tax_line_tags(user_id);
 CREATE INDEX idx_category_tax_line_tags_tag ON category_tax_line_tags(tag_id);
+
+-- The payees a category's tax form line counts or leaves out (migration
+-- 20261214201024, issue #3044, docs/specs/category-tax-groups.md section 5):
+-- a link with none counts every payee; rows with excluded = false count only
+-- a row whose transaction has one of them; rows with excluded = true count
+-- every row but those payees' (a row with no payee is counted). One list per
+-- link, written by the application. Same-owner by construction; deleting the
+-- link deletes the row, and a payee delete is refused while a link names it.
+CREATE TABLE category_tax_line_payees (
+    category_tax_line_id UUID NOT NULL,
+    payee_id UUID NOT NULL,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    excluded BOOLEAN NOT NULL DEFAULT false,
+    PRIMARY KEY (category_tax_line_id, payee_id),
+    CONSTRAINT fk_category_tax_line_payees_link_owner
+        FOREIGN KEY (category_tax_line_id, user_id) REFERENCES category_tax_lines(id, user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_category_tax_line_payees_payee_owner
+        FOREIGN KEY (payee_id, user_id) REFERENCES payees(id, user_id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_category_tax_line_payees_user ON category_tax_line_payees(user_id);
+CREATE INDEX idx_category_tax_line_payees_payee ON category_tax_line_payees(payee_id);
 
 -- Transaction Tags (many-to-many)
 CREATE TABLE transaction_tags (
@@ -5524,6 +5548,17 @@ CREATE POLICY category_tax_line_tags_isolation ON category_tax_line_tags
                    AND d.delegate_user_id = (SELECT app_real_user_id())))
   WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
 
+-- category_tax_line_payees: the same delegation read arm (migration 20261214201024).
+DROP POLICY IF EXISTS category_tax_line_payees_isolation ON category_tax_line_payees;
+CREATE POLICY category_tax_line_payees_isolation ON category_tax_line_payees
+  USING (user_id = (SELECT app_current_user_id())
+      OR (SELECT app_bypass_rls())
+      OR EXISTS (SELECT 1 FROM account_delegates d
+                 WHERE d.owner_user_id = category_tax_line_payees.user_id
+                   AND d.status = 'active'
+                   AND d.delegate_user_id = (SELECT app_real_user_id())))
+  WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
 -- ---------------------------------------------------------------------------
 -- Group B: keyed by the AUTHENTICATED user (4 tables)
 --
@@ -5711,6 +5746,11 @@ CREATE POLICY category_tax_lines_owner_delete ON category_tax_lines
 
 DROP POLICY IF EXISTS category_tax_line_tags_owner_delete ON category_tax_line_tags;
 CREATE POLICY category_tax_line_tags_owner_delete ON category_tax_line_tags
+  AS RESTRICTIVE FOR DELETE
+  USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+DROP POLICY IF EXISTS category_tax_line_payees_owner_delete ON category_tax_line_payees;
+CREATE POLICY category_tax_line_payees_owner_delete ON category_tax_line_payees
   AS RESTRICTIVE FOR DELETE
   USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
 

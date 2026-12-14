@@ -120,6 +120,7 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   tax_form_lines: "cascades from tax_forms",
   category_tax_lines: "cascades from categories and tax_forms",
   category_tax_line_tags: "cascades from category_tax_lines and tags",
+  category_tax_line_payees: "cascades from category_tax_lines and payees",
   payroll_deduction_rule_periods: "cascades from payroll_deduction_rules",
   payroll_deduction_rules: "cascades from scheduled_transactions",
   shared_commands: "cascades from shared_groups",

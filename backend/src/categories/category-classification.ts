@@ -396,7 +396,10 @@ export async function resolveCategoryTaxFields(
   // Form lines (CT-2).
   if (request.taxLines !== undefined) {
     const lines = normalizeTaxLines(
-      keepStoredRequiredTags(request.taxLines, current.taxLines),
+      keepStoredPayeeRules(
+        keepStoredRequiredTags(request.taxLines, current.taxLines),
+        current.taxLines,
+      ),
     );
     if (!sameTaxLines(lines, current.taxLines)) {
       await assertTaxLinesValid(m, userId, lines);
@@ -444,6 +447,38 @@ export function keepStoredRequiredTags(
             storedTags.get(taxLineKey(normalizeTaxLine(line))) ?? [],
         },
   );
+}
+
+/**
+ * The request's links, each one that says nothing of its payees (neither
+ * `payeeMode` nor `payeeIds`) given the payee rule of the stored link of the
+ * same form, line and copy: a client that does not know about payee rules
+ * (issue #3044) resending the list does not clear them. An explicit `any`
+ * clears them. `payeeIds` without `payeeMode` is refused (400): whether the
+ * ids are counted or left out is not something to guess, nor to drop.
+ */
+export function keepStoredPayeeRules(
+  requested: readonly CategoryTaxLineInput[],
+  stored: readonly CategoryTaxLineRef[],
+): CategoryTaxLineInput[] {
+  const storedRules = new Map(stored.map((line) => [taxLineKey(line), line]));
+  return requested.map((line) => {
+    if (line.payeeMode !== undefined && line.payeeMode !== null) return line;
+    if (line.payeeIds !== undefined && line.payeeIds !== null) {
+      throw new BadRequestException(
+        tr(
+          "errors.categories.taxLinePayeeIdsNeedMode",
+          'A tax form line\'s payeeIds need a payeeMode: "only" to count just those payees, "except" to count every other one.',
+        ),
+      );
+    }
+    const kept = storedRules.get(taxLineKey(normalizeTaxLine(line)));
+    return {
+      ...line,
+      payeeMode: kept?.payeeMode ?? "any",
+      payeeIds: kept?.payeeIds ?? [],
+    };
+  });
 }
 
 /**
