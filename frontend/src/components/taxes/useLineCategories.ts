@@ -55,8 +55,8 @@ export function useLineCategories() {
    * server validates each and records its undo as a category save does. A
    * category already holding the maximum number of links is not sent and is
    * named. `tax` is the treatment chosen on the line's row, written to every
-   * selected category; `null` keeps each category's own. Returns the message to show, or `null` when every change was
-   * written.
+   * selected category; `null` keeps each category's own. Returns the message
+   * to show, or `null` when every change was written.
    */
   const assign = useCallback(
     async (

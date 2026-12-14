@@ -98,21 +98,28 @@ function NameRow({
   const [categoryIds, setCategoryIds] = useState<string[]>(initialCategoryIds ?? []);
   const [treatmentChoice, setTreatmentChoice] = useState(() => lineTaxTreatmentChoice(initialTax));
   const [percentage, setPercentage] = useState<number | undefined>(initialTax?.taxPercentage ?? undefined);
-  // The row starts at the treatment the line's categories share, which they
-  // already hold: only a choice made here is written, so a category ticked
-  // without touching the treatment keeps its own.
+  // Until a treatment is picked here, the row shows what the selected
+  // categories share (or "Keep" when they differ) and writes nothing: it
+  // always describes what a save does.
   const [treatmentTouched, setTreatmentTouched] = useState(false);
   const treatmentsOf = (ids: readonly string[]) => (categories ? treatmentsForCategories(categories, ids) : []);
   const treatments = treatmentsOf(categoryIds);
 
   const changeCategories = (ids: string[]) => {
     setCategoryIds(ids);
-    // A treatment the selection no longer takes (a category of another type
-    // was ticked) goes back to keeping each category's own, for good.
+    if (!treatmentTouched) {
+      const shared = categories ? sharedTaxTreatment(categories, ids) : null;
+      setTreatmentChoice(lineTaxTreatmentChoice(shared));
+      setPercentage(shared?.taxPercentage ?? undefined);
+      return;
+    }
+    // A picked treatment the selection no longer takes (a category of
+    // another type was ticked) goes back to keeping each category's own.
     const next = treatmentsOf(ids);
     if (treatmentChoice !== NO_TREATMENT && !next.some((value) => value === treatmentChoice)) {
-      setTreatmentChoice(KEEP_TREATMENT);
-      setPercentage(undefined);
+      const shared = categories ? sharedTaxTreatment(categories, ids) : null;
+      setTreatmentChoice(lineTaxTreatmentChoice(shared));
+      setPercentage(shared?.taxPercentage ?? undefined);
       setTreatmentTouched(false);
     }
   };

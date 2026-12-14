@@ -284,7 +284,7 @@ describe('TaxFormsManager', () => {
       expect(categories.update).toHaveBeenCalledWith('c3', changed);
     });
 
-    it('does not give a category ticked in an edit the treatment the row merely started at (#3045)', async () => {
+    it('shows "Keep" once a ticked category does not share the treatment, and writes none (#3045)', async () => {
       categories.getAll.mockResolvedValue([
         cat('c1', 'Medical', { taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15, taxLines: [link('l1')] }),
         cat('c2', 'Dental', { taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50, taxLines: [] }),
@@ -293,9 +293,31 @@ describe('TaxFormsManager', () => {
       await showT1();
       fireEvent.click(screen.getByRole('button', { name: 'Edit line Medical expenses' }));
       const row = screen.getByLabelText('Line name', { selector: 'input[value="Medical expenses"]' }).closest('form')!;
-      expect(within(row).getByLabelText('Tax treatment of the categories on this line')).toHaveValue('CREDIT');
+      const treatment = within(row).getByLabelText('Tax treatment of the categories on this line');
+      expect(treatment).toHaveValue('CREDIT');
       fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
       fireEvent.click(screen.getByLabelText('Dental'));
+      // The row says what a save does: each category keeps its own.
+      expect(treatment).toHaveValue('');
+      expect(within(row).queryByLabelText('Claimable percentage')).not.toBeInTheDocument();
+      fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(categories.update).toHaveBeenCalledTimes(1));
+      expect(categories.update).toHaveBeenCalledWith('c2', { taxLines: [link('l1')] });
+    });
+
+    it('stays on the shared treatment when a ticked category already has it (#3045)', async () => {
+      categories.getAll.mockResolvedValue([
+        cat('c1', 'Medical', { taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15, taxLines: [link('l1')] }),
+        cat('c2', 'Dental', { taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15, taxLines: [] }),
+      ]);
+      categories.update.mockResolvedValue({});
+      await showT1();
+      fireEvent.click(screen.getByRole('button', { name: 'Edit line Medical expenses' }));
+      const row = screen.getByLabelText('Line name', { selector: 'input[value="Medical expenses"]' }).closest('form')!;
+      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByLabelText('Dental'));
+      expect(within(row).getByLabelText('Tax treatment of the categories on this line')).toHaveValue('CREDIT');
+      expect(within(row).getByLabelText('Claimable percentage')).toHaveValue('15.00');
       fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(categories.update).toHaveBeenCalledTimes(1));
       expect(categories.update).toHaveBeenCalledWith('c2', { taxLines: [link('l1')] });
