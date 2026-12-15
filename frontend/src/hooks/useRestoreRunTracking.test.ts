@@ -127,6 +127,8 @@ describe('useRestoreRunTracking', () => {
       tracking = result.current.track(run());
     });
     expect(readRememberedRestoreRun()).toEqual({ kind: 'run', id: RUN_ID });
+    // The first poll comes after one interval; answer it, not the placeholder.
+    await waitFor(() => expect(backupApi.getRestoreRun).toHaveBeenCalled());
 
     await act(async () => {
       answer(run({ status: 'committed', result: { message: 'ok', restored: {} } }));
@@ -138,9 +140,11 @@ describe('useRestoreRunTracking', () => {
   it('keeps a run handed over after the page has gone for the next visit', async () => {
     const onFinished = vi.fn();
     const { result, unmount } = renderHook(() => useRestoreRunTracking(onFinished));
+    // `result.current` is not kept past an unmount; the page's own reference is.
+    const { track } = result.current;
     unmount();
 
-    await result.current.track(run());
+    await track(run());
 
     expect(backupApi.getRestoreRun).not.toHaveBeenCalled();
     expect(onFinished).not.toHaveBeenCalled();
@@ -158,8 +162,9 @@ describe('useRestoreRunTracking', () => {
     expect(onFinished).not.toHaveBeenCalled();
 
     const { result, unmount } = renderHook(() => useRestoreRunTracking(vi.fn()));
+    const { track } = result.current;
     unmount();
-    await result.current.track(run());
+    await track(run());
 
     await act(async () => {
       renderHook(() => useRestoreRunTracking(onFinished));
