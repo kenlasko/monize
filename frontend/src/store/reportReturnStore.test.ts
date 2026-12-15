@@ -4,7 +4,7 @@ import {
   forgetReportValue,
   isReportPath,
   noteRouteChange,
-  recordReportGesture,
+  markReportDrillDown,
   rememberReportValue,
   resetReportReturn,
   restoredReportValue,
@@ -33,9 +33,9 @@ describe('reportReturnStore', () => {
     expect(isReportPath(null)).toBe(false);
   });
 
-  it('keeps the report as the way back when a gesture on it opens Transactions', () => {
+  it('keeps the report as the way back when its drill-down opens Transactions', () => {
     goTo(`${REPORT}?view=table`);
-    recordReportGesture();
+    markReportDrillDown();
     goTo('/transactions?categoryId=c1');
     noteRouteChange(REPORT, '/transactions');
     expect(useReportReturnStore.getState().origin).toMatchObject({
@@ -45,14 +45,14 @@ describe('reportReturnStore', () => {
     });
   });
 
-  it('offers no way back when Transactions is reached without a gesture on the report', () => {
+  it('offers no way back when Transactions is reached without a drill-down mark (the menu, a shortcut)', () => {
     noteRouteChange(REPORT, '/transactions');
     expect(useReportReturnStore.getState().origin).toBeNull();
   });
 
   it('offers no way back when Transactions is reached from a page that is not a report', () => {
     goTo(REPORT);
-    recordReportGesture();
+    markReportDrillDown();
     noteRouteChange(REPORT, '/dashboard');
     noteRouteChange('/dashboard', '/transactions');
     expect(useReportReturnStore.getState().origin).toBeNull();
@@ -60,7 +60,7 @@ describe('reportReturnStore', () => {
 
   it('forgets the way back once the reader goes anywhere else, so a later visit has none', () => {
     goTo(REPORT);
-    recordReportGesture();
+    markReportDrillDown();
     noteRouteChange(REPORT, '/transactions');
     expect(useReportReturnStore.getState().origin).not.toBeNull();
     noteRouteChange('/transactions', '/accounts');
@@ -69,21 +69,21 @@ describe('reportReturnStore', () => {
     expect(useReportReturnStore.getState().origin).toBeNull();
   });
 
-  it('ignores a gesture recorded off a report page', () => {
+  it('ignores a mark made off a report page', () => {
     goTo('/dashboard');
-    recordReportGesture();
+    markReportDrillDown();
     noteRouteChange('/dashboard', '/transactions');
     expect(useReportReturnStore.getState().origin).toBeNull();
   });
 
-  it('reads the settings mounted at the gesture back only while that report is being restored', () => {
+  it('reads the settings mounted at the drill-down back only while that report is being restored', () => {
     const view = Symbol('view');
     rememberReportValue(view, 'view', 'table');
     expect(restoredReportValue('view')).toEqual({ found: false });
 
     goTo(REPORT);
-    recordReportGesture();
-    // A change after the gesture is not what the reader left.
+    markReportDrillDown();
+    // A change after the drill-down is not what the reader left.
     rememberReportValue(view, 'view', 'chart');
     forgetReportValue(view);
     noteRouteChange(REPORT, '/transactions');
@@ -98,12 +98,12 @@ describe('reportReturnStore', () => {
     expect(restoredReportValue('view')).toEqual({ found: false });
   });
 
-  it('snapshots only the settings still mounted at the gesture', () => {
+  it('snapshots only the settings still mounted at the drill-down', () => {
     const gone = Symbol('gone');
     rememberReportValue(gone, 'gone', 1);
     forgetReportValue(gone);
     goTo(REPORT);
-    recordReportGesture();
+    markReportDrillDown();
     noteRouteChange(REPORT, '/transactions');
     beginReportReturn(true);
     expect(restoredReportValue('gone')).toEqual({ found: false });
@@ -112,7 +112,7 @@ describe('reportReturnStore', () => {
   it('hands the scroll position to the button return once, and never to a Back', () => {
     goTo(REPORT);
     window.scrollY = 640;
-    recordReportGesture();
+    markReportDrillDown();
     window.scrollY = 0;
     noteRouteChange(REPORT, '/transactions');
 
@@ -122,7 +122,7 @@ describe('reportReturnStore', () => {
     expect(takeReportScrollRestore(REPORT)).toBeNull();
 
     goTo(REPORT);
-    recordReportGesture();
+    markReportDrillDown();
     noteRouteChange(REPORT, '/transactions');
     beginReportReturn(false);
     noteRouteChange('/transactions', REPORT);

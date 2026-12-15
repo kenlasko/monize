@@ -7,7 +7,7 @@ import { useMemo, useRef } from 'react';
 import { useReportState } from '@/hooks/useReportState';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import {
   PieChart,
   Pie,
@@ -159,7 +159,7 @@ const INCLUDE_TRANSFERS_STORAGE_KEY = 'monize-reports-spending-by-category-inclu
 
 export function SpendingByCategoryReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const chartRef = useRef<HTMLDivElement>(null);
   const { formatCurrencyCompact, formatPercent } = useNumberFormat();
   const asStatement = useReportStatement();

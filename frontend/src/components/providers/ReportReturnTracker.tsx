@@ -3,8 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import {
+  beginReportReturn,
   noteRouteChange,
-  recordReportGesture,
   takeReportScrollRestore,
   useReportReturnStore,
 } from '@/store/reportReturnStore';
@@ -47,8 +47,8 @@ function restoreScroll(y: number): () => void {
 }
 
 /**
- * Keeps `reportReturnStore` in step with the route: records the gesture that
- * leaves a report, turns it into the Transactions page's way back, and
+ * Keeps `reportReturnStore` in step with the route: turns a report's
+ * drill-down mark (`useReportRouter`) into the Transactions page's way back, and
  * forgets it on any other route (issue #3061). Rendered once, in the root
  * layout.
  */
@@ -57,23 +57,14 @@ export function ReportReturnTracker() {
   const previousRef = useRef<string | null>(null);
 
   useEffect(() => {
-    // A row opened from the keyboard may never fire a click, so any key press
-    // counts too; a gesture that leads nowhere is replaced by the next one.
-    const onGesture = () => recordReportGesture();
     // The browser's Back from the drill-down returns to the report too, so it
     // restores the report's settings as the button does.
     const onPopState = () => {
       const { origin } = useReportReturnStore.getState();
-      if (origin && window.location.pathname === origin.path) {
-        useReportReturnStore.setState({ restoring: origin, restoreScroll: false });
-      }
+      if (origin && window.location.pathname === origin.path) beginReportReturn(false);
     };
-    document.addEventListener('click', onGesture, true);
-    document.addEventListener('keydown', onGesture, true);
     window.addEventListener('popstate', onPopState);
     return () => {
-      document.removeEventListener('click', onGesture, true);
-      document.removeEventListener('keydown', onGesture, true);
       window.removeEventListener('popstate', onPopState);
     };
   }, []);

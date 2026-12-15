@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
@@ -36,7 +36,7 @@ const ACCOUNT_STORAGE_KEY = 'monize-reports-loan-overpayment-simulator-account';
  */
 export function LoanOverpaymentSimulatorReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   /**
    * The loan view publishes its PDF export here instead of drawing its own
    * button below the card, the way the account detail header already takes it.

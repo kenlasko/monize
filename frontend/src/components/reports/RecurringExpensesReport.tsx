@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { format } from 'date-fns';
 import { parseLocalDate } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import {
   PieChart,
   Pie,
@@ -245,7 +245,7 @@ function RecurringExpenseTooltip({ active, payload, formatCurrency, frequencyLab
 
 export function RecurringExpensesReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const { formatCurrencyCompact: formatCurrency, defaultCurrency } = useNumberFormat();
   const tCommon = useTranslations('common');
   const { formatDate, formatDateWithoutYear } = useDateFormat();

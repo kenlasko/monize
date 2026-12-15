@@ -5,6 +5,7 @@ import { render } from '@/test/render';
 import { BackToReportButton } from './BackToReportButton';
 import { ReportReturnTracker } from '@/components/providers/ReportReturnTracker';
 import { resetReportReturn, useReportReturnStore } from '@/store/reportReturnStore';
+import { useReportRouter } from '@/hooks/useReportRouter';
 
 const mockPush = vi.fn();
 let mockPathname = '/reports/monthly-category-breakdown';
@@ -16,14 +17,32 @@ vi.mock('next/navigation', () => ({
 
 const REPORT = '/reports/monthly-category-breakdown';
 
+/** A report's drill-down (through `useReportRouter`) and the app menu's Transactions link. */
+function ReportLinks() {
+  const router = useReportRouter();
+  return (
+    <>
+      <button type="button" onClick={() => router.push('/transactions?categoryId=c1')}>
+        drill
+      </button>
+      <button type="button" onClick={() => router.push('/transactions')}>
+        menu
+      </button>
+    </>
+  );
+}
+
 function Harness() {
   return (
     <>
       <ReportReturnTracker />
+      <ReportLinks />
       <BackToReportButton />
     </>
   );
 }
+
+const drill = () => fireEvent.click(screen.getByRole('button', { name: 'drill' }));
 
 /** A click on the report, then the route moving to `next`. */
 function navigate(view: ReturnType<typeof render>, next: string) {
@@ -51,7 +70,7 @@ describe('BackToReportButton with ReportReturnTracker', () => {
 
   it('returns to the report a click drilled down from, then disappears on the next visit', () => {
     const view = render(<Harness />);
-    fireEvent.click(document.body);
+    drill();
     navigate(view, '/transactions');
 
     const button = screen.getByRole('button', { name: 'Back to report' });
@@ -66,7 +85,7 @@ describe('BackToReportButton with ReportReturnTracker', () => {
 
   it('is gone after the reader leaves Transactions for another page and comes back', () => {
     const view = render(<Harness />);
-    fireEvent.click(document.body);
+    drill();
     navigate(view, '/transactions');
     expect(screen.getByRole('button', { name: 'Back to report' })).toBeInTheDocument();
 
@@ -75,16 +94,18 @@ describe('BackToReportButton with ReportReturnTracker', () => {
     expect(screen.queryByRole('button', { name: 'Back to report' })).toBeNull();
   });
 
-  it('records a key press on the report as the drill-down gesture', () => {
+  it('is not drawn when the report is left for Transactions through the menu', () => {
     const view = render(<Harness />);
-    fireEvent.keyDown(document.body, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'menu' }));
+    expect(mockPush).toHaveBeenCalledWith('/transactions');
     navigate(view, '/transactions');
-    expect(screen.getByRole('button', { name: 'Back to report' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back to report' })).toBeNull();
+    expect(useReportReturnStore.getState().origin).toBeNull();
   });
 
   it('treats the browser Back to the report as a return that restores its settings', () => {
     const view = render(<Harness />);
-    fireEvent.click(document.body);
+    drill();
     navigate(view, '/transactions');
 
     window.history.pushState({}, '', REPORT);
@@ -105,7 +126,7 @@ describe('BackToReportButton with ReportReturnTracker', () => {
     try {
       const view = render(<Harness />);
       window.scrollY = 900;
-      fireEvent.click(document.body);
+      drill();
       window.scrollY = 0;
       navigate(view, '/transactions');
       fireEvent.click(screen.getByRole('button', { name: 'Back to report' }));

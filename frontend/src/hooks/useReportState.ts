@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import {
+  consumeRestoredReportValue,
   forgetReportValue,
   rememberReportValue,
   restoredReportValue,
@@ -12,7 +13,9 @@ import {
  * into Transactions: a tag filter, a view, a sort, a period. The value the
  * setting held at the drill-down is read back only on the mount that the
  * Transactions page's "Back to report" (or the browser's Back) causes
- * (`reportReturnStore`). Any other mount starts from `initial`.
+ * (`reportReturnStore`), and only once: a setting mounted again later in the
+ * same stay (a card redrawn after a reload) starts from `initial`, as does
+ * every other mount.
  *
  * `key` names the setting uniquely within its report page; a component drawn
  * more than once on a page adds its own id to it. A setting already kept in
@@ -23,11 +26,16 @@ export function useReportState<T>(
   initial: T | (() => T),
 ): [T, Dispatch<SetStateAction<T>>] {
   const [instance] = useState(() => Symbol(key));
+  const [restored] = useState(() => restoredReportValue(key));
   const [value, setValue] = useState<T>(() => {
-    const restored = restoredReportValue(key);
     if (restored.found) return restored.value as T;
     return typeof initial === 'function' ? (initial as () => T)() : initial;
   });
+  // Taken out of the snapshot once committed, not in the initializer, so a
+  // StrictMode double render still finds it.
+  useEffect(() => {
+    if (restored.found) consumeRestoredReportValue(key);
+  }, [restored, key]);
   useEffect(() => {
     rememberReportValue(instance, key, value);
   }, [instance, key, value]);

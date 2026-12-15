@@ -4,7 +4,7 @@ import { useMemo, useRef, useCallback } from 'react';
 import { useReportState } from '@/hooks/useReportState';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import { useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { accountsApi } from '@/lib/accounts';
@@ -104,7 +104,7 @@ export function AccountBalancesReport() {
   const t = useTranslations('reports');
   const tAccounts = useTranslations('accounts');
   const tCommon = useTranslations('common');
-  const router = useRouter();
+  const router = useReportRouter();
   const { formatCurrency, defaultCurrency: preferredCurrency, formatPercent } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const mainAccountName = useMainAccountName();

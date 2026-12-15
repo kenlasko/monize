@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { useReportState } from "@/hooks/useReportState";
 import { useTranslations } from "next-intl";
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from "next/navigation";
+import { useReportRouter } from "@/hooks/useReportRouter";
 import { endOfMonth, format } from "date-fns";
 import {
   BarChart,
@@ -118,7 +118,7 @@ function YearOverYearTooltip({ active, payload, label, formatCurrency }: YearOve
 
 export function YearOverYearReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis, formatSignedPercent, defaultCurrency } =
     useNumberFormat();
   const tCommon = useTranslations('common');

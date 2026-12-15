@@ -5,7 +5,7 @@ import { buildReportRegisterHref } from '@/lib/transactions-href';
 import { useMemo, useRef } from "react";
 import { useReportState } from "@/hooks/useReportState";
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from "next/navigation";
+import { useReportRouter } from "@/hooks/useReportRouter";
 import {
   BarChart,
   Bar,
@@ -122,7 +122,7 @@ function CashFlowTooltip({
 
 export function CashFlowReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const chartRef = useRef<HTMLDivElement>(null);
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis, formatPercent } =
     useNumberFormat();

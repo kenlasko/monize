@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useReportState } from '@/hooks/useReportState';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { SpendingAnomaly } from '@/types/built-in-reports';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -19,7 +19,7 @@ import { CARD_CLASS } from '@/components/ui/Card';
 
 export function SpendingAnomaliesReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const { formatCurrencyCompact: formatCurrency, defaultCurrency } = useNumberFormat();
   const [threshold, setThreshold] = useReportState('threshold', 2); // Standard deviations
 

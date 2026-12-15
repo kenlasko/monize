@@ -5,7 +5,7 @@ import { amountWithShare, reportBreakdownShare } from '@/lib/report-breakdown-sh
 import { useMemo, useRef } from 'react';
 import { useReportState } from '@/hooks/useReportState';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import {
   PieChart,
   Pie,
@@ -162,7 +162,7 @@ function IncomeSourceTooltip({
 
 export function IncomeBySourceReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const chartRef = useRef<HTMLDivElement>(null);
   const { formatCurrencyCompact: formatCurrency, formatPercent, defaultCurrency } = useNumberFormat();
   const tCommon = useTranslations('common');

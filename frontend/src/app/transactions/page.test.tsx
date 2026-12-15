@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
 import TransactionsPage from './page';
 import { useCommandPaletteStore } from '@/store/commandPaletteStore';
+import { resetReportReturn, useReportReturnStore } from '@/store/reportReturnStore';
 import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
 import { useTourStore } from '@/store/tourStore';
 import { INTRO_TOUR } from '@/lib/tours/registry';
@@ -4714,6 +4715,28 @@ describe('TransactionsPage Quick Add', () => {
     expect(within(desktopOnly).getByRole('button', { name: 'Quick Add' })).toBeInTheDocument();
     expect(within(desktopOnly).getByText('+ New Transaction')).toBeInTheDocument();
     expect(screen.queryByTestId('page-header-actions')).not.toBeInTheDocument();
+  });
+
+  describe('Back to report (issue #3061)', () => {
+    afterEach(() => act(() => resetReportReturn()));
+
+    it('offers the way back left of Quick Add, at every width, when a report drilled in', async () => {
+      useReportReturnStore.setState({
+        origin: { href: '/reports/cash-flow', path: '/reports/cash-flow', scrollY: 0, values: new Map() },
+      });
+      await renderPage();
+      const back = within(screen.getByTestId('page-header-actions')).getByRole('button', {
+        name: 'Back to report',
+      });
+      const quickAdd = screen.getByRole('button', { name: 'Quick Add' });
+      expect(back.compareDocumentPosition(quickAdd) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('draws no button, and no action row, on a visit no report drilled into', async () => {
+      await renderPage();
+      expect(screen.queryByRole('button', { name: 'Back to report' })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('page-header-actions')).not.toBeInTheDocument();
+    });
   });
 
   it('runs Quick Add from the + below xl', async () => {

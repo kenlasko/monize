@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import toast from 'react-hot-toast';
 import { ReportChart } from './ReportChart';
 import { ReportDetailHeader } from '@/components/reports/ReportDetailHeader';
@@ -49,7 +49,7 @@ const NO_GROUP_ROW_ID = 'none';
 export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
   const t = useTranslations('reports');
   const tc = useTranslations('common');
-  const router = useRouter();
+  const router = useReportRouter();
   const { formatCurrency, formatNumber, defaultCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const definition = useReportData(() => customReportsApi.getById(reportId), [reportId], {

@@ -3,7 +3,7 @@
 import { type MouseEvent, type ReactNode } from 'react';
 import { useReportState } from '@/hooks/useReportState';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge';
 import { CARD_CLASS, HOVER_ROW_ON_CARD } from '@/components/ui/Card';
@@ -169,7 +169,7 @@ function FigureCells({ node, showClaimable, currency }: FigureCellsProps) {
 
 /** A row that opens the register at `href`; a plain row when there is none. */
 function DrillRow({ href, children, className }: { href: string | null; children: ReactNode; className?: string }) {
-  const router = useRouter();
+  const router = useReportRouter();
   if (href === null) return <tr className={className}>{children}</tr>;
   const open = () => router.push(href);
   return (

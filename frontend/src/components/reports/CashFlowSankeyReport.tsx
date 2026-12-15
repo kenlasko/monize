@@ -3,7 +3,7 @@
 import { TradingChargesNote } from '@/components/reports/TradingChargesNote';
 import { useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
@@ -86,7 +86,7 @@ const HEADER_CLASS =
 
 export function CashFlowSankeyReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const chartRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
   const { formatCurrency, formatCurrencyCompact } = useNumberFormat();

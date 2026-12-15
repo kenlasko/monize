@@ -3,16 +3,18 @@ import { create } from 'zustand';
 /**
  * The way back from a report's drill-down into Transactions (issue #3061).
  *
- * A report is left for Transactions by a click (or Enter) on one of its
- * figures. `ReportReturnTracker` records where the reader was at that gesture,
- * and when the very next route is `/transactions` the record becomes the
- * `origin` that the register's "Back to report" button returns to. Any other
- * route drops it, so a later visit to Transactions shows no button.
+ * A report drills into Transactions through `useReportRouter`, whose `push` of
+ * a filtered `/transactions` URL calls `markReportDrillDown` and so records
+ * where the reader was. When the very next route (`ReportReturnTracker`) is
+ * `/transactions`, the mark becomes the `origin` that the register's "Back to
+ * report" button returns to. Any other route drops it, so a later visit to
+ * Transactions, or one reached from a report through the menu, a shortcut or
+ * any other link, shows no button.
  *
  * The report's own settings that live only in component state (a tag filter,
  * a view, a sort) are kept by `useReportState`: every mounted one registers
- * its current value, the drill-down gesture copies them into the origin, and
- * they are read back only while `restoring` is set, i.e. on the mount the
+ * its current value, the drill-down mark copies them into the origin, and
+ * each is read back once while `restoring` is set, i.e. by the mount the
  * button (or the browser's Back) caused. Opening the report any other way
  * starts from its defaults, as before. Nothing reads the URL during a render:
  * mid-navigation it still holds the page being left.
@@ -27,15 +29,19 @@ export interface ReportReturnOrigin {
   path: string;
   /** How far down the report the reader had scrolled. */
   scrollY: number;
-  /** Every `useReportState` setting on the report, by key, at the gesture. */
+  /** Every `useReportState` setting on the report, by key, at the drill-down. */
   values: ReadonlyMap<string, unknown>;
 }
 
 interface ReportReturnState {
   /** The report the current Transactions visit was opened from. */
   origin: ReportReturnOrigin | null;
-  /** The report being reopened from Transactions, while it is the current route. */
-  restoring: ReportReturnOrigin | null;
+  /**
+   * The report being reopened from Transactions, while it is the current
+   * route. Its `values` are a copy that each restored setting is taken out of,
+   * so a setting mounted again later in the same stay starts from its default.
+   */
+  restoring: (ReportReturnOrigin & { values: Map<string, unknown> }) | null;
   /** Whether `restoring` came from the button, which also restores the scroll. */
   restoreScroll: boolean;
 }
@@ -53,8 +59,8 @@ export function isReportPath(path: string | null | undefined): path is string {
   return typeof path === 'string' && path.startsWith('/reports/');
 }
 
-/** The reader's last click or key press on a report page, the drill-down's source. */
-let lastReportGesture: ReportReturnOrigin | null = null;
+/** The report's last drill-down into Transactions, until the route moves. */
+let pendingDrillDown: ReportReturnOrigin | null = null;
 
 /** Each mounted `useReportState`, by instance: its key and current value. */
 const liveValues = new Map<symbol, { key: string; value: unknown }>();
@@ -65,18 +71,23 @@ function currentLocation(): { path: string; href: string; scrollY: number } | nu
   return { path: pathname, href: `${pathname}${search}`, scrollY: window.scrollY };
 }
 
-/** Records where the reader is on a report, at the gesture that may leave it. */
-export function recordReportGesture(): void {
+/**
+ * Records where the reader is on a report as it drills into Transactions:
+ * its href, scroll position and every mounted `useReportState` value. Called
+ * by `useReportRouter` just before the navigation, while the URL is still the
+ * report's.
+ */
+export function markReportDrillDown(): void {
   const here = currentLocation();
   if (!here || !isReportPath(here.path)) return;
   const values = new Map<string, unknown>();
   for (const { key, value } of liveValues.values()) values.set(key, value);
-  lastReportGesture = { href: here.href, path: here.path, scrollY: here.scrollY, values };
+  pendingDrillDown = { href: here.href, path: here.path, scrollY: here.scrollY, values };
 }
 
 /**
  * The route changed from `previous` to `next`. Arriving at Transactions
- * straight from the report the last gesture was on keeps that report as the
+ * straight from the report that marked a drill-down keeps that report as the
  * way back; arriving anywhere else forgets it. A report being restored stays
  * so only while it is the route.
  */
@@ -85,12 +96,12 @@ export function noteRouteChange(previous: string | null, next: string): void {
   let origin = state.origin;
   if (next === TRANSACTIONS_PATH) {
     if (isReportPath(previous)) {
-      origin = lastReportGesture?.path === previous ? lastReportGesture : null;
+      origin = pendingDrillDown?.path === previous ? pendingDrillDown : null;
     }
   } else {
     origin = null;
   }
-  if (next !== TRANSACTIONS_PATH || isReportPath(previous)) lastReportGesture = null;
+  pendingDrillDown = null;
   const keepRestoring = state.restoring?.path === next;
   useReportReturnStore.setState({
     origin,
@@ -107,7 +118,10 @@ export function noteRouteChange(previous: string | null, next: string): void {
 export function beginReportReturn(viaButton: boolean): string | null {
   const { origin } = useReportReturnStore.getState();
   if (!origin) return null;
-  useReportReturnStore.setState({ restoring: origin, restoreScroll: viaButton });
+  useReportReturnStore.setState({
+    restoring: { ...origin, values: new Map(origin.values) },
+    restoreScroll: viaButton,
+  });
   return origin.href;
 }
 
@@ -128,6 +142,11 @@ export function restoredReportValue(
   return { found: true, value: values.get(key) };
 }
 
+/** A restored setting has mounted with its value; a later mount starts fresh. */
+export function consumeRestoredReportValue(key: string): void {
+  useReportReturnStore.getState().restoring?.values.delete(key);
+}
+
 /** Registers (or updates) one mounted setting's current value. */
 export function rememberReportValue(instance: symbol, key: string, value: unknown): void {
   liveValues.set(instance, { key, value });
@@ -140,7 +159,7 @@ export function forgetReportValue(instance: symbol): void {
 
 /** Test helper: back to a fresh tab. */
 export function resetReportReturn(): void {
-  lastReportGesture = null;
+  pendingDrillDown = null;
   liveValues.clear();
   useReportReturnStore.setState({ origin: null, restoring: null, restoreScroll: false });
 }

@@ -497,10 +497,12 @@ human reading the app on a phone rather than by a test:
 
 **A report setting held in component state is `useReportState`, not
 `useState`.** A drill-down into Transactions offers a "Back to report" button
-(`BackToReportButton`, issue #3061); `ReportReturnTracker` snapshots every
-mounted `useReportState` value at the gesture that leaves the report, and the
-mount the button or the browser's Back causes reads them back
-(`store/reportReturnStore.ts`). A `useState` setting comes back at its default.
+(`BackToReportButton`, issue #3061) only when the report navigated with
+`useReportRouter`, whose `push` of a filtered `/transactions` URL marks the
+drill-down and snapshots every mounted `useReportState` value; a report that
+drills in with a bare `useRouter` gets no button. The mount the button or the
+browser's Back causes reads each value back once (`store/reportReturnStore.ts`).
+A `useState` setting comes back at its default.
 The key is unique within the page (a component drawn more than once adds its
 own id); a setting already in localStorage needs no second copy. Never read
 `window.location` during a render to tell which report is mounting: mid
