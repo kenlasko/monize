@@ -131,6 +131,8 @@
     "payeesLoadFailed": "无法加载收款人",
     "taxLinesLegend": "税表行次",
     "taxLinesEmpty": "尚未列入任何税表行次。",
+    "taxLinesTreatmentHint": "每个税表行次都有自己的税务处理，因为同一类别在不同税表上可能处理方式不同。",
+    "taxLineTreatmentFollows": "与类别相同（{treatment}）",
     "taxLineAdd": "添加税表行次",
     "taxLineRemove": "移除税表行次 {index}",
     "taxApplyToSubcategories": "{count, plural, other {应用到 # 个子分类}}",
@@ -142,7 +144,8 @@
     "taxSkipped": "{count, plural, other {未更改：类型与税务处理不符：{names}}}",
     "clearedNotice": "{count, plural, other {已清除，因为不再与类型相符：{items}}}",
     "clearedMark": "标记",
-    "clearedTreatment": "税务处理"
+    "clearedTreatment": "税务处理",
+    "clearedLineTreatment": "其税表行次上的税务处理"
   },
   "list": {
     "emptyHeading": "未找到分类",

@@ -139,9 +139,20 @@ export function CategoryTaxFields({
 
   const handleInclude = (checked: boolean) => {
     setValue("taxInclude", checked, touch);
-    if (checked && !treatment)
-      setValue("taxTreatment", defaultTaxTreatment(type), touch);
+    if (!checked) return;
+    // A line with no treatment of its own follows this one (issue #3047).
+    if (!treatment) setValue("taxTreatment", defaultTaxTreatment(type), touch);
   };
+
+  // A new line starts with the category's treatment (issue #3047), as one
+  // added from elsewhere does on the server.
+  const addLine = () =>
+    append(
+      emptyTaxLine({
+        taxTreatment: treatment || (include ? defaultTaxTreatment(type) : ""),
+        taxPercentage: treatment && treatmentTakesPercentage(treatment) ? (percentage ?? "") : "",
+      }),
+    );
 
   const handleTreatment = (next: string) => {
     setValue("taxTreatment", next, touch);
@@ -225,37 +236,45 @@ export function CategoryTaxFields({
         className={`space-y-4 ${disabled ? "opacity-50" : ""}`}
         aria-disabled={disabled}
       >
-        <div className="grid grid-cols-2 gap-4">
-          <Select
-            label={t("taxTreatmentLabel")}
-            options={treatmentOptions}
-            value={treatment ?? ""}
-            disabled={disabled}
-            onChange={(e) => handleTreatment(e.target.value)}
-            error={errors.taxTreatment?.message}
-          />
-          {treatmentTakesPercentage(treatment) && (
-            <NumericInput
-              label={t("taxPercentageLabel")}
-              value={percentage === "" ? undefined : Number(percentage)}
-              onChange={(v) =>
-                setValue("taxPercentage", v === undefined ? "" : String(v), touch)
-              }
-              decimalPlaces={2}
-              max={100}
+        {/* A category on tax form lines is treated per line (issue #3047);
+            its own treatment applies only while it is on none. */}
+        {fields.length === 0 && (
+          <div className="grid grid-cols-2 gap-4">
+            <Select
+              label={t("taxTreatmentLabel")}
+              options={treatmentOptions}
+              value={treatment ?? ""}
               disabled={disabled}
-              error={errors.taxPercentage?.message}
+              onChange={(e) => handleTreatment(e.target.value)}
+              error={errors.taxTreatment?.message}
             />
-          )}
-        </div>
+            {treatmentTakesPercentage(treatment) && (
+              <NumericInput
+                label={t("taxPercentageLabel")}
+                value={percentage === "" ? undefined : Number(percentage)}
+                onChange={(v) =>
+                  setValue("taxPercentage", v === undefined ? "" : String(v), touch)
+                }
+                decimalPlaces={2}
+                max={100}
+                disabled={disabled}
+                error={errors.taxPercentage?.message}
+              />
+            )}
+          </div>
+        )}
 
         <fieldset className="space-y-3">
           <legend className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {t("taxLinesLegend")}
           </legend>
-          {fields.length === 0 && (
+          {fields.length === 0 ? (
             <p className="text-sm text-gray-500 dark:text-gray-400">
               {t("taxLinesEmpty")}
+            </p>
+          ) : (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {t("taxLinesTreatmentHint")}
             </p>
           )}
           {fields.map((field, index) => (
@@ -264,6 +283,7 @@ export function CategoryTaxFields({
               form={form}
               index={index}
               forms={forms}
+              type={type}
               tagOptions={tagOptions}
               payeeOptions={payeeOptions}
               disabled={disabled}
@@ -279,7 +299,7 @@ export function CategoryTaxFields({
           )}
           {fields.length < MAX_CATEGORY_TAX_LINES && (
             <AddLineFooterButton
-              onClick={() => append(emptyTaxLine())}
+              onClick={addLine}
               disabled={disabled}
               label={t("taxLineAdd")}
             />

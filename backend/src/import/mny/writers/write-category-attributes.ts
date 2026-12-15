@@ -443,6 +443,11 @@ export async function writeCategoryAttributes(
               taxFormCopy: taxLine.copy,
               // Money has no tag requirement on a tax line (issue #3021).
               requiredTagIds: [],
+              // The category's treatment, as the import set it; a category
+              // the file left alone keeps its own, which the line follows
+              // (null, issue #3047).
+              taxTreatment: plan.taxTreatment ?? null,
+              taxPercentage: null,
               payeeMode: "any",
               payeeIds: [],
             })),

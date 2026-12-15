@@ -131,6 +131,8 @@
     "payeesLoadFailed": "無法載入受款人",
     "taxLinesLegend": "稅表欄位",
     "taxLinesEmpty": "尚未列入任何稅表欄位。",
+    "taxLinesTreatmentHint": "每個稅表欄位都有自己的稅務處理，因為同一類別在不同稅表上可能有不同的處理方式。",
+    "taxLineTreatmentFollows": "與類別相同（{treatment}）",
     "taxLineAdd": "新增稅表欄位",
     "taxLineRemove": "移除稅表欄位 {index}",
     "taxApplyToSubcategories": "{count, plural, other {套用至 # 個子類別}}",
@@ -142,7 +144,8 @@
     "taxSkipped": "{count, plural, other {未變更：類型與稅務處理不符：{names}}}",
     "clearedNotice": "{count, plural, other {已清除，因為不再符合類型：{items}}}",
     "clearedMark": "標記",
-    "clearedTreatment": "稅務處理"
+    "clearedTreatment": "稅務處理",
+    "clearedLineTreatment": "其稅表欄位上的稅務處理"
   },
   "list": {
     "emptyHeading": "找不到類別",

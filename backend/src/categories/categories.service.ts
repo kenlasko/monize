@@ -84,7 +84,8 @@ import {
   CATEGORY_ABBREVIATION_TAKEN,
   ClearedCategoryValue,
   type ClearedCategoryValueRecord,
-  publicClearedValue,
+  publicClearedValues,
+  withClearedLinkTreatments,
   abbreviationConflict,
   assertAbbreviationFree,
   assertBudgetMarkFits,
@@ -93,6 +94,7 @@ import {
   clearUnfitTaxTreatments,
   applyTaxToDescendants,
   resolveCategoryTaxFields,
+  keepStoredLinkFields,
   EMPTY_TAX_FIELDS,
   type CategoryTaxFields,
   type DescendantTaxFields,
@@ -694,7 +696,7 @@ export class CategoriesService {
             c.categoryGroupId === null && c.effectiveCategoryGroupId !== null,
           budgetMark: c.effectiveBudgetMark,
           abbreviation: c.abbreviation,
-          ...(c.taxInclude || c.taxTreatment
+          ...(c.taxInclude || c.taxTreatment || c.taxLines.length > 0
             ? {
                 tax: {
                   include: c.taxInclude,
@@ -709,6 +711,12 @@ export class CategoriesService {
                     requiredTags: link.requiredTagIds
                       .map((tagId) => taxNames.tags.get(tagId))
                       .filter((name): name is string => name !== undefined),
+                    // The treatment the line reports under: its own, or the
+                    // category's when it holds none (issue #3047).
+                    treatment: link.taxTreatment ?? c.taxTreatment,
+                    percentage: link.taxTreatment
+                      ? link.taxPercentage
+                      : c.taxPercentage,
                     ...(link.payeeMode !== "any"
                       ? {
                           payeeMode: link.payeeMode,
@@ -1018,7 +1026,14 @@ export class CategoriesService {
       options.expectedTaxLines &&
       !sameTaxLines(
         category.taxLines,
-        normalizeTaxLines(options.expectedTaxLines),
+        // An expected link that does not say how it is treated (a client or
+        // a card from before issue #3047) is compared on the rest.
+        normalizeTaxLines(
+          keepStoredLinkFields(options.expectedTaxLines, category.taxLines, {
+            taxTreatment: null,
+            taxPercentage: null,
+          }),
+        ),
       )
     ) {
       throw new ConflictException(
@@ -1201,11 +1216,19 @@ export class CategoriesService {
       for (const cleared of clearedValues) {
         if (cleared.categoryId !== id) continue;
         if (cleared.field === "budgetMark") savedCategory.budgetMark = null;
-        else {
+        else if (cleared.field === "taxTreatment") {
           savedCategory.taxTreatment = null;
           savedCategory.taxPercentage = null;
         }
       }
+      // The category's own lines as the clear left them (issue #3047), so
+      // the response, the undo's after side and an "Apply to subcategories"
+      // copy read what is stored.
+      savedCategory.taxLines = withClearedLinkTreatments(
+        savedCategory.taxLines,
+        id,
+        clearedValues,
+      );
     }
 
     let taxAppliedToDescendants: TaxAppliedToDescendants | undefined;
@@ -1230,9 +1253,10 @@ export class CategoriesService {
         id: cleared.categoryId,
         field: cleared.field,
         previous: cleared.previous,
-        ...(cleared.field === "taxTreatment" && {
+        ...(cleared.field !== "budgetMark" && {
           previousPercentage: cleared.previousPercentage ?? null,
         }),
+        ...(cleared.taxLine && { taxLine: { ...cleared.taxLine } }),
       }));
 
     return {
@@ -1245,7 +1269,7 @@ export class CategoriesService {
         ...(descendantTax.length > 0 && { descendantTax }),
         ...(clearedDescendants.length > 0 && { clearedDescendants }),
       },
-      clearedValues: clearedValues.map(publicClearedValue),
+      clearedValues: publicClearedValues(clearedValues),
       taxAppliedToDescendants,
       descendantTaxIds: descendantTax.map((entry) => entry.id),
     };

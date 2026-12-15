@@ -59,7 +59,13 @@ describe("CategoryTaxLineToolPrepService", () => {
     { id: "c-dental", userId, name: "Dental", parentId: "c-health" },
     { id: "c-dental-2", userId, name: "Dental", parentId: "c-other" },
     { id: "c-other", userId, name: "Other", parentId: null },
-  ].map((c) => ({ taxInclude: true, taxTreatment: "CREDIT", ...c }));
+  ].map((c) => ({
+    taxInclude: true,
+    taxTreatment: "CREDIT",
+    taxPercentage: null,
+    categoryType: "expense",
+    ...c,
+  }));
   const tags = [
     { id: "tag-family", userId, name: "Family" },
     { id: "tag-kids", userId, name: "Kids" },
@@ -128,6 +134,8 @@ describe("CategoryTaxLineToolPrepService", () => {
           line: "33099 Medical expenses",
           copy: null,
           requiredTags: ["Family"],
+          treatment: null,
+          percentage: null,
           payeeMode: "any",
           payees: [],
         },
@@ -275,8 +283,126 @@ describe("CategoryTaxLineToolPrepService", () => {
         payeeMode: "any",
         payeeIds: [],
         requiredTagIds: ["tag-family"],
+        taxTreatment: null,
+        taxPercentage: null,
       },
     ]);
+  });
+
+  describe("a line's own treatment (issue #3047)", () => {
+    it("starts an added line with the category's treatment", async () => {
+      const preview = await service.prepare(userId, "add", {
+        category: "Health: Dental",
+        form: "T1 General",
+        line: "33099",
+      });
+      expect(preview.taxLines[0]).toMatchObject({
+        taxTreatment: "CREDIT",
+        taxPercentage: null,
+      });
+      expect(preview.display).toMatchObject({
+        lineTaxTreatment: "CREDIT",
+        lineTaxPercentage: null,
+      });
+    });
+
+    it("adds a line with the treatment and percentage given", async () => {
+      const preview = await service.prepare(userId, "add", {
+        category: "Health: Dental",
+        form: "T1 General",
+        line: "33099",
+        taxTreatment: "DEDUCTIBLE",
+        taxPercentage: 50,
+      });
+      expect(preview.taxLines[0]).toMatchObject({
+        taxTreatment: "DEDUCTIBLE",
+        taxPercentage: 50,
+      });
+    });
+
+    it("edits only the treatment, naming the old one on the card", async () => {
+      stored = [
+        storedLink({ taxTreatment: "DEDUCTIBLE", taxPercentage: "30.00" }),
+      ];
+      const preview = await service.prepare(userId, "update", {
+        category: "Health: Dental",
+        form: "T1 General",
+        line: "33099",
+        taxTreatment: "INFORMATIONAL",
+      });
+      expect(preview.taxLines[0]).toMatchObject({
+        taxTreatment: "INFORMATIONAL",
+        // A percentage the new treatment takes none of is dropped (CT-3).
+        taxPercentage: null,
+        requiredTagIds: ["tag-family"],
+      });
+      expect(preview.display).toMatchObject({
+        lineTaxTreatment: "INFORMATIONAL",
+        lineTaxPercentage: null,
+        previousLineTaxTreatment: "DEDUCTIBLE",
+        previousLineTaxPercentage: 30,
+      });
+    });
+
+    it("claims a percentage alone on a line that follows its category under the category's treatment", async () => {
+      stored = [storedLink({ taxTreatment: null })];
+      const preview = await service.prepare(userId, "update", {
+        category: "Health: Dental",
+        form: "T1 General",
+        line: "33099",
+        taxPercentage: 40,
+      });
+      expect(preview.taxLines[0]).toMatchObject({
+        taxTreatment: "CREDIT",
+        taxPercentage: 40,
+      });
+    });
+
+    it("makes a line follow the category with an empty treatment", async () => {
+      stored = [storedLink({ taxTreatment: "DEDUCTIBLE" })];
+      const preview = await service.prepare(userId, "update", {
+        category: "Health: Dental",
+        form: "T1 General",
+        line: "33099",
+        taxTreatment: "",
+      });
+      expect(preview.taxLines[0].taxTreatment).toBeNull();
+    });
+
+    it("refuses a treatment the category's type does not take", async () => {
+      await expect(
+        service.prepare(userId, "add", {
+          category: "Health: Dental",
+          form: "T1 General",
+          line: "33099",
+          taxTreatment: "TAXABLE_INCOME",
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("refuses a percentage beside a treatment that takes none", async () => {
+      await expect(
+        service.prepare(userId, "add", {
+          category: "Health: Dental",
+          form: "T1 General",
+          line: "33099",
+          taxTreatment: "TAX_PAID",
+          taxPercentage: 50,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("refuses an edit that changes nothing, treatment included", async () => {
+      stored = [storedLink({ taxTreatment: "CREDIT" })];
+      await expect(
+        service.prepare(userId, "update", {
+          category: "Health: Dental",
+          form: "T1 General",
+          line: "33099",
+          taxTreatment: "CREDIT",
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
   });
 
   describe("payees (#3044)", () => {

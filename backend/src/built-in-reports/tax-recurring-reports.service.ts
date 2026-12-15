@@ -235,7 +235,8 @@ export class TaxRecurringReportsService {
         t.id as transaction_id,
         (att.transaction_id IS NOT NULL) as has_attachment,
         false as transfer_leg,
-        false as transfer_uncounted,
+        false as from_tax_advantaged,
+        false as to_tax_advantaged,
         ${rowTagIdsSql("t", "ts")} as tag_ids,
         t.payee_id::text as payee_id
       FROM transactions t
@@ -264,7 +265,8 @@ export class TaxRecurringReportsService {
         NULL::uuid as transaction_id,
         false as has_attachment,
         false as transfer_leg,
-        false as transfer_uncounted,
+        false as from_tax_advantaged,
+        false as to_tax_advantaged,
         ${postingTagIdsSql("p")} as tag_ids,
         ${postingPayeeIdSql("p")} as payee_id
       FROM ${investmentCategoryPostingsSql()} p
@@ -272,13 +274,16 @@ export class TaxRecurringReportsService {
       UNION ALL
       -- CT-7: a transfer counts once, on its outgoing (negative) leg, and only
       -- when that leg's category is tax-included. Under a DEDUCTIBLE or CREDIT
-      -- category it counts only when it moves money from an account that is
-      -- not tax-advantaged into one of the owner's that is: a leg leaving a
+      -- treatment it counts only when it moves money from an account that is
+      -- not tax-advantaged into one of the owner's that is. The treatment is
+      -- each tax form line's (issue #3047), so the leg comes back with both
+      -- accounts' flags and the rule is applied per line
+      -- (transferRefusal in tax-summary-sections.ts): a leg leaving a
       -- tax-advantaged account (a withdrawal, or a move between two of them)
-      -- is never read, and one into an unflagged account, or into an account
-      -- of somebody else's (a cross-owner transfer, whose other side may not be
-      -- visible), comes back as transfer_uncounted so the report can say how
-      -- many it left out. A whole transfer row reaches its other account
+      -- counts on no deductible or credit line, and one into an unflagged
+      -- account, or into an account of somebody else's (a cross-owner
+      -- transfer, whose other side may not be visible, so
+      -- to_tax_advantaged is false), is counted in uncountedTransferCount. A whole transfer row reaches its other account
       -- through its linked row: a plain transfer's mirror leg, or the split
       -- parent a counterpart row links to ...
       SELECT
@@ -289,8 +294,8 @@ export class TaxRecurringReportsService {
         t.id as transaction_id,
         (att.transaction_id IS NOT NULL) as has_attachment,
         true as transfer_leg,
-        (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
-          AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted,
+        COALESCE(a.is_tax_advantaged, false) as from_tax_advantaged,
+        COALESCE(da.is_tax_advantaged, false) as to_tax_advantaged,
         ${rowTagIdsSql("t")} as tag_ids,
         t.payee_id::text as payee_id
       FROM transactions t
@@ -305,9 +310,6 @@ export class TaxRecurringReportsService {
         AND t.transaction_date <= $3
         AND t.is_transfer = true
         AND t.amount < 0
-        AND (tc.tax_treatment IS NULL
-          OR tc.tax_treatment NOT IN ('DEDUCTIBLE', 'CREDIT')
-          OR COALESCE(a.is_tax_advantaged, false) = false)
         AND (t.status IS NULL OR t.status != 'VOID')
         AND t.parent_transaction_id IS NULL
         AND ${INVESTMENT_EXCLUSION_NO_SPLITS}
@@ -325,8 +327,8 @@ export class TaxRecurringReportsService {
         t.id as transaction_id,
         (att.transaction_id IS NOT NULL) as has_attachment,
         true as transfer_leg,
-        (tc.tax_treatment IN ('DEDUCTIBLE', 'CREDIT')
-          AND COALESCE(da.is_tax_advantaged, false) = false) as transfer_uncounted,
+        COALESCE(a.is_tax_advantaged, false) as from_tax_advantaged,
+        COALESCE(da.is_tax_advantaged, false) as to_tax_advantaged,
         ${rowTagIdsSql("t", "ts")} as tag_ids,
         t.payee_id::text as payee_id
       FROM transactions t
@@ -341,9 +343,6 @@ export class TaxRecurringReportsService {
         AND t.transaction_date <= $3
         AND ts.transfer_account_id IS NOT NULL
         AND ts.amount < 0
-        AND (tc.tax_treatment IS NULL
-          OR tc.tax_treatment NOT IN ('DEDUCTIBLE', 'CREDIT')
-          OR COALESCE(a.is_tax_advantaged, false) = false)
         AND (t.status IS NULL OR t.status != 'VOID')
         AND t.parent_transaction_id IS NULL
         AND ${INVESTMENT_EXCLUSION}

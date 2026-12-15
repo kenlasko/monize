@@ -439,7 +439,7 @@
     "deleteNeedsReassign": "\"{{ name }}\" का उपयोग {{ count }} रिकॉर्ड में हो रहा है। उन्हें ले जाने के लिए reassignTo (कोई अन्य श्रेणी, या \"Uncategorized\") दें, फिर हटाएँ।",
     "deleteUsedBeyondReassign": "\"{{ name }}\" का उपयोग अब भी {{ count }} ऐसे रिकॉर्ड में हो रहा है जिन्हें दूसरी श्रेणी में बदलने से नहीं ले जाया जाता, जैसे बजट, नियम या सहेजी गई रिपोर्ट। पहले उन्हें हटाएँ।",
     "nameHasSeparator": "श्रेणी के नाम में \":\" नहीं हो सकता। \"{{ name }}\" को किसी अन्य श्रेणी के अंतर्गत रखने के लिए, केवल नया नाम दें और मूल श्रेणी parent में दें।",
-    "taxLineNoChange": "{{ line }} पर {{ category }} के पहले से ये मान हैं: अलग newCopy, requiredTags, payeeMode या payees दें।",
+    "taxLineNoChange": "{{ line }} पर {{ category }} के पहले से ये मान हैं: अलग newCopy, requiredTags, payeeMode, payees, taxTreatment या taxPercentage दें।",
     "taxLineTagsLimit": "एक कर फ़ॉर्म पंक्ति के लिए अधिकतम {{ max }} टैग आवश्यक हो सकते हैं।",
     "taxLinePayeesLimit": "एक कर फ़ॉर्म पंक्ति अधिकतम {{ max }} प्राप्तकर्ता बताती है।",
     "taxLinePayeeModeNeedsPayees": "एक कर फ़ॉर्म पंक्ति payeeMode \"only\" या \"except\" और कम से कम एक प्राप्तकर्ता के साथ प्राप्तकर्ता गिनती है; \"any\" कोई नहीं लेता।",

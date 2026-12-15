@@ -66,6 +66,37 @@ export interface TaxSectionRow {
    * out the row by it (issue #3044); absent or null is none.
    */
   payeeId?: string | null;
+  /**
+   * For a CT-7 outgoing transfer leg, whether the account it leaves and the
+   * account it reaches are tax-advantaged (the latter false for an account
+   * that is not the owner's); absent for every other row.
+   */
+  transfer?: TransferAccounts;
+}
+
+/** The tax-advantaged flags of a transfer leg's two accounts (CT-7). */
+export interface TransferAccounts {
+  fromTaxAdvantaged: boolean;
+  toTaxAdvantaged: boolean;
+}
+
+/**
+ * Why a placement reporting under `treatment` does not count a transfer leg
+ * (CT-7), or null when it does. Only a DEDUCTIBLE or CREDIT treatment refuses
+ * one: a leg leaving a tax-advantaged account (a withdrawal, or a move
+ * between two of them) is `withdrawal`, never counted nor reported; one into
+ * an account that is not one of the owner's tax-advantaged accounts is
+ * `uncounted`, counted in `uncountedTransferCount`. The treatment is the
+ * placement's, each tax form line's own (issue #3047).
+ */
+export function transferRefusal(
+  treatment: TaxTreatment,
+  transfer: TransferAccounts | undefined,
+): "withdrawal" | "uncounted" | null {
+  if (!transfer) return null;
+  if (treatment !== "DEDUCTIBLE" && treatment !== "CREDIT") return null;
+  if (transfer.fromTaxAdvantaged) return "withdrawal";
+  return transfer.toTaxAdvantaged ? null : "uncounted";
 }
 
 export interface TaxSectionsInput<R extends TaxSectionRow> {
@@ -230,10 +261,12 @@ function totalFigure(
 
 /**
  * Where a category sits: each of its links whose form still resolves, as a
- * (form, copy, line) placement with the tags it requires, or one placement
- * with no form when none does (the Unassigned bucket, which requires no tag).
- * A line that no longer resolves leaves the form. Two links that land on one
- * placement (a line deleted from under one of them) require what either
+ * (form, copy, line) placement with the tags it requires and the treatment
+ * and percentage it is reported under there (issue #3047), or one placement
+ * with no form when none does (the Unassigned bucket, which requires no tag
+ * and takes the category's own treatment). A line that no longer resolves
+ * leaves the form. Two links that land on one placement with one treatment
+ * and percentage (a line deleted from under one of them) require what either
  * requires: none when either requires none, else any tag of both. Each link
  * keeps its own rule (`rules`), tags and payees together (issue #3044), so
  * the placement admits a row any one of them admits. When the rules cannot
@@ -254,6 +287,9 @@ interface Placement {
   /** Two or more links whose rules no single tag and payee rule states. */
   mixedRules: boolean;
   rules: PlacementRule[];
+  treatment: TaxTreatment;
+  /** The claimable share on this placement; null claims the whole net. */
+  percentage: number | null;
 }
 
 type PlacementRule = Pick<
@@ -314,11 +350,61 @@ function placementAdmits(
   );
 }
 
+/**
+ * Whether `placement` counts the row: its links' tags and payees (issues
+ * #3021, #3044) and, for a transfer leg, CT-7 under its treatment (#3047).
+ */
+function placementCounts(
+  placement: Placement,
+  rowTagIds: ReadonlySet<string>,
+  rowPayeeId: string | null,
+  transfer: TransferAccounts | undefined,
+): boolean {
+  return (
+    placementAdmits(placement, rowTagIds, rowPayeeId) &&
+    transferRefusal(placement.treatment, transfer) === null
+  );
+}
+
 /** What placing a category reads: its links, and the forms and lines they name. */
 export type TaxPlacementReference = Pick<
   TaxSectionsInput<TaxSectionRow>,
   "taxLines" | "forms" | "lines"
 >;
+
+/** A percentage as the claim reads it: only beside a treatment that takes one. */
+function claimPercentage(
+  treatment: TaxTreatment,
+  percentage: number | null | undefined,
+): number | null {
+  return treatmentTakesPercentage(treatment) &&
+    percentage !== null &&
+    percentage !== undefined
+    ? Number(percentage)
+    : null;
+}
+
+/**
+ * The treatment and percentage a link reports its category under: the
+ * link's own, or the category's when the link holds none (a link written
+ * by a release before issue #3047, or one set to follow its category).
+ */
+export function linkTreatment(
+  link: Pick<CategoryTaxLineRef, "taxTreatment" | "taxPercentage">,
+  category: Category,
+): { treatment: TaxTreatment; percentage: number | null } {
+  if (link.taxTreatment) {
+    return {
+      treatment: link.taxTreatment,
+      percentage: claimPercentage(link.taxTreatment, link.taxPercentage),
+    };
+  }
+  const treatment = treatmentOf(category);
+  return {
+    treatment,
+    percentage: claimPercentage(treatment, category.taxPercentage),
+  };
+}
 
 function placementsOf(
   input: TaxPlacementReference,
@@ -332,9 +418,10 @@ function placementsOf(
       ? (input.lines.get(link.taxFormLineId) ?? null)
       : null;
     const copy = link.taxFormCopy ?? null;
+    const { treatment, percentage } = linkTreatment(link, category);
     const formKey = `${form.id}|${copy ?? ""}`;
     const lineKey = line?.id ?? "";
-    const key = `${formKey}|${lineKey}`;
+    const key = `${formKey}|${lineKey}|${treatment}|${percentage ?? ""}`;
     const tags = link.requiredTagIds ?? [];
     const rule: PlacementRule = {
       requiredTagIds: [...tags],
@@ -354,6 +441,8 @@ function placementsOf(
         payeeIds: rule.payeeIds,
         mixedRules: false,
         rules: [rule],
+        treatment,
+        percentage,
       });
       continue;
     }
@@ -364,22 +453,24 @@ function placementsOf(
     existing.payeeIds = merged.payeeIds;
     existing.mixedRules = merged.mixedRules;
   }
-  return byKey.size > 0
-    ? [...byKey.values()]
-    : [
-        {
-          formKey: "|",
-          lineKey: "",
-          form: null,
-          copy: null,
-          line: null,
-          requiredTagIds: [],
-          payeeMode: "any",
-          payeeIds: [],
-          mixedRules: false,
-          rules: [ANY_ROW],
-        },
-      ];
+  if (byKey.size > 0) return [...byKey.values()];
+  const treatment = treatmentOf(category);
+  return [
+    {
+      formKey: "|",
+      lineKey: "",
+      form: null,
+      copy: null,
+      line: null,
+      requiredTagIds: [],
+      payeeMode: "any",
+      payeeIds: [],
+      mixedRules: false,
+      rules: [ANY_ROW],
+      treatment,
+      percentage: claimPercentage(treatment, category.taxPercentage),
+    },
+  ];
 }
 
 /** One category's rows counted at one node: its section, a form, or a line. */
@@ -387,6 +478,7 @@ interface Accumulator {
   /** How many rows were counted here. */
   rows: number;
   net: FxAggregate;
+  /** The claimable part: the net, or its percentage where one applies. */
   claim: FxAggregate;
   transactions: Set<string>;
   attached: Set<string>;
@@ -401,130 +493,183 @@ const newAccumulator = (): Accumulator => ({
 });
 
 /**
- * A tax-included category's rows, each counted once at its section, once at
- * each form one of its placements on that form admits it to, and once at
- * each placement that admits it (`taxLineCountsRow`, issue #3021).
+ * A tax-included category's rows under one treatment (issue #3047: a
+ * category whose lines carry several treatments has one of these per
+ * treatment), each counted once at the section, once at each form one of its
+ * placements on that form admits it to, and once at each placement that
+ * admits it (`taxLineCountsRow`, issues #3021 and #3044).
  */
 interface CategoryRows {
   category: Category;
-  percentage: number | null;
+  treatment: TaxTreatment;
   placements: Placement[];
   section: Accumulator;
   forms: Map<string, Accumulator>;
+  /** Keyed by `placementKey`. */
   lines: Map<string, Accumulator>;
 }
 
 const NO_TAGS: ReadonlySet<string> = new Set();
 
+/** A placement's key among its category's line accumulators. */
+function placementKey(placement: Placement): string {
+  return `${placement.formKey}|${placement.lineKey}|${placement.percentage ?? ""}`;
+}
+
 /**
- * Whether any placement of `category` counts a row carrying `rowTagIds`
- * (issue #3021) and paid to `rowPayeeId` (issue #3044). A row none admits is in no figure, so the summary drops it
- * before converting anything: a row that never counts must not withhold its
- * category's currency group for want of a rate (INV-FX-001).
+ * What the placements of `category` make of a row carrying `rowTagIds`.
+ * `counted` when any placement counts it. Otherwise the row is in no figure,
+ * so the summary drops it before converting anything (a row that never
+ * counts must not withhold its category's currency group for want of a rate,
+ * INV-FX-001) and reports why: `uncountedTransfer` when a DEDUCTIBLE or
+ * CREDIT placement refused a transfer into an account that is not
+ * tax-advantaged (CT-7, whatever the tags), `untagged` when a placement the
+ * transfer rule allows requires a tag the row lacks (issue #3021) or leaves
+ * out its payee (issue #3044), and
+ * `withdrawal` when every placement refused a leg leaving a tax-advantaged
+ * account, which is reported nowhere. `uncountedTransfer` on a counted row
+ * says a deductible or credit line of its category left it out while
+ * another line counted it.
  */
-export function taxRowAdmitted(
+export function taxRowOutcome(
   reference: TaxPlacementReference,
   category: Category,
   rowTagIds: ReadonlySet<string>,
   rowPayeeId: string | null = null,
-): boolean {
-  return placementsOf(reference, category).some((placement) =>
-    placementAdmits(placement, rowTagIds, rowPayeeId),
+  transfer?: TransferAccounts,
+): {
+  outcome: "counted" | "uncountedTransfer" | "untagged" | "withdrawal";
+  uncountedTransfer: boolean;
+} {
+  const placements = placementsOf(reference, category);
+  const uncountedTransfer = placements.some(
+    (placement) =>
+      transferRefusal(placement.treatment, transfer) === "uncounted",
   );
+  if (
+    placements.some((placement) =>
+      placementCounts(placement, rowTagIds, rowPayeeId, transfer),
+    )
+  ) {
+    return { outcome: "counted", uncountedTransfer };
+  }
+  if (uncountedTransfer) {
+    return { outcome: "uncountedTransfer", uncountedTransfer };
+  }
+  const allowed = placements.some(
+    (placement) => transferRefusal(placement.treatment, transfer) === null,
+  );
+  return {
+    outcome: allowed ? "untagged" : "withdrawal",
+    uncountedTransfer,
+  };
 }
 
 /**
- * Each tax-included category's accumulators, from its rows. A row no
- * placement of its category admits reaches no node; the summary has already
- * dropped and counted such rows (`summarizeTaxRows`, `taxRowAdmitted`).
+ * Each tax-included category's accumulators, one per treatment its
+ * placements carry, from its rows. A row no placement of its category admits
+ * reaches no node; the summary has already dropped and counted such rows
+ * (`summarizeTaxRows`, `taxRowOutcome`).
+ *
+ * A row is counted once at a section and once at a form whatever the number
+ * of its placements there. Where those placements claim different
+ * percentages (two lines of one form, 50% and 100%), the section's and the
+ * form's claimable part takes the first admitting placement's, in the
+ * category's link order; each line shows its own.
  */
 function categoryRows<R extends TaxSectionRow>(
   input: TaxSectionsInput<R>,
 ): CategoryRows[] {
   const { rows, categories, reportingCurrency, convert } = input;
-  const byCategory = new Map<string, CategoryRows>();
+  const byCategory = new Map<string, CategoryRows[]>();
+  const result: CategoryRows[] = [];
   for (const row of rows) {
     const category = row.categoryId ? categories.get(row.categoryId) : null;
     // Only a tax-included category reaches the sections (CT-4).
     if (!category?.taxInclude) continue;
-    let entry = byCategory.get(category.id);
-    if (!entry) {
-      const percentage =
-        treatmentTakesPercentage(category.taxTreatment) &&
-        category.taxPercentage !== null &&
-        category.taxPercentage !== undefined
-          ? Number(category.taxPercentage)
-          : null;
-      entry = {
-        category,
-        percentage,
-        placements: placementsOf(input, category),
-        section: newAccumulator(),
-        forms: new Map(),
-        lines: new Map(),
-      };
-      byCategory.set(category.id, entry);
+    let entries = byCategory.get(category.id);
+    if (!entries) {
+      entries = [];
+      for (const placement of placementsOf(input, category)) {
+        let entry = entries.find((e) => e.treatment === placement.treatment);
+        if (!entry) {
+          entry = {
+            category,
+            treatment: placement.treatment,
+            placements: [],
+            section: newAccumulator(),
+            forms: new Map(),
+            lines: new Map(),
+          };
+          entries.push(entry);
+          result.push(entry);
+        }
+        entry.placements.push(placement);
+      }
+      byCategory.set(category.id, entries);
     }
     const tagIds = row.tagIds ?? NO_TAGS;
-    const reached = entry.placements.filter((placement) =>
-      placementAdmits(placement, tagIds, row.payeeId ?? null),
-    );
-    if (reached.length === 0) continue;
     const net = convert(row, row.amount);
-    const claim =
-      entry.percentage === null
-        ? null
-        : convert(row, percentOf(row.amount, entry.percentage));
-    const count = (into: Accumulator) => {
+    const claims = new Map<number | null, FxConversion | null>();
+    const claimAt = (percentage: number | null) => {
+      if (percentage === null) return net;
+      if (!claims.has(percentage)) {
+        claims.set(percentage, convert(row, percentOf(row.amount, percentage)));
+      }
+      return claims.get(percentage) ?? null;
+    };
+    const count = (into: Accumulator, percentage: number | null) => {
       into.rows += 1;
       into.net.add(net, row.currencyCode, reportingCurrency);
-      if (entry.percentage !== null) {
-        into.claim.add(claim, row.currencyCode, reportingCurrency);
-      }
+      into.claim.add(claimAt(percentage), row.currencyCode, reportingCurrency);
       if (row.transactionId) {
         into.transactions.add(row.transactionId);
         if (row.hasAttachment) into.attached.add(row.transactionId);
       }
     };
-    count(entry.section);
-    const formsCounted = new Set<string>();
-    for (const placement of reached) {
-      if (!formsCounted.has(placement.formKey)) {
-        formsCounted.add(placement.formKey);
-        let form = entry.forms.get(placement.formKey);
-        if (!form) {
-          form = newAccumulator();
-          entry.forms.set(placement.formKey, form);
+    for (const entry of entries) {
+      const reached = entry.placements.filter((placement) =>
+        placementCounts(placement, tagIds, row.payeeId ?? null, row.transfer),
+      );
+      if (reached.length === 0) continue;
+      count(entry.section, reached[0].percentage);
+      const formsCounted = new Set<string>();
+      for (const placement of reached) {
+        if (!formsCounted.has(placement.formKey)) {
+          formsCounted.add(placement.formKey);
+          let form = entry.forms.get(placement.formKey);
+          if (!form) {
+            form = newAccumulator();
+            entry.forms.set(placement.formKey, form);
+          }
+          count(form, placement.percentage);
         }
-        count(form);
+        const key = placementKey(placement);
+        let line = entry.lines.get(key);
+        if (!line) {
+          line = newAccumulator();
+          entry.lines.set(key, line);
+        }
+        count(line, placement.percentage);
       }
-      const lineKey = `${placement.formKey}|${placement.lineKey}`;
-      let line = entry.lines.get(lineKey);
-      if (!line) {
-        line = newAccumulator();
-        entry.lines.set(lineKey, line);
-      }
-      count(line);
     }
   }
-  return [...byCategory.values()];
+  return result;
 }
 
 /** An accumulator as a category node, read in its section's direction. */
 function nodeOf(
   entry: CategoryRows,
   rows: Accumulator,
+  percentage: number | null,
   placement?: Placement,
 ): CategoryNode {
-  const spending = readsSpending(entry.category, treatmentOf(entry.category));
+  const spending = readsSpending(entry.category, entry.treatment);
   return {
     category: entry.category,
-    percentage: entry.percentage,
+    percentage,
     total: oriented(rows.net, spending),
-    claim:
-      entry.percentage === null
-        ? oriented(rows.net, spending)
-        : oriented(rows.claim, spending),
+    claim: oriented(rows.claim, spending),
     transactions: rows.transactions,
     attached: rows.attached,
     requiredTagIds: [...(placement?.requiredTagIds ?? [])].sort(),
@@ -535,10 +680,11 @@ function nodeOf(
 }
 
 /**
- * The sections tree. A category counts once at its section (each of its
- * admitted rows once), once at each form (the rows any of its lines on that
- * form admits) and once at each line, where it is listed with the rows that
- * line admits. A category none of whose rows a placement admitted is not
+ * The sections tree. A category counts once at each section its lines'
+ * treatments put it in (each of its rows admitted there once), once at each
+ * form (the rows any of its lines on that form admits) and once at each
+ * line, where it is listed with the rows that line admits and that line's
+ * percentage. A category none of whose rows a placement admitted is not
  * listed there.
  */
 function sectionTree(
@@ -548,20 +694,18 @@ function sectionTree(
   for (const entry of entries) {
     // Every row of the category was left out for want of a tag.
     if (entry.section.rows === 0) continue;
-    const treatment = treatmentOf(entry.category);
+    const treatment = entry.treatment;
 
     let section = sections.get(treatment);
     if (!section) {
       section = { ...newFigures(), forms: new Map() };
       sections.set(treatment, section);
     }
-    fold(section, nodeOf(entry, entry.section));
+    fold(section, nodeOf(entry, entry.section, null));
 
     for (const placement of entry.placements) {
       const formRows = entry.forms.get(placement.formKey);
-      const lineRows = entry.lines.get(
-        `${placement.formKey}|${placement.lineKey}`,
-      );
+      const lineRows = entry.lines.get(placementKey(placement));
       if (!formRows || !lineRows) continue;
       let formNode = section.forms.get(placement.formKey);
       if (!formNode) {
@@ -576,7 +720,7 @@ function sectionTree(
       }
       if (!formNode.folded.has(entry.category.id)) {
         formNode.folded.add(entry.category.id);
-        fold(formNode, nodeOf(entry, formRows));
+        fold(formNode, nodeOf(entry, formRows, null));
       }
       let lineNode = formNode.lines.get(placement.lineKey);
       if (!lineNode) {
@@ -589,7 +733,7 @@ function sectionTree(
         };
         formNode.lines.set(placement.lineKey, lineNode);
       }
-      const node = nodeOf(entry, lineRows, placement);
+      const node = nodeOf(entry, lineRows, placement.percentage, placement);
       lineNode.categories.push(node);
       for (const id of node.transactions) lineNode.transactions.add(id);
       for (const id of node.attached) lineNode.attached.add(id);

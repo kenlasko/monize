@@ -3,6 +3,8 @@
  * section 5, issue #3016): pure shapes and comparisons, no database.
  */
 
+import type { TaxTreatment } from "./category-tax.types";
+
 /**
  * Which payees a link counts (issue #3044): every payee, only the ones it
  * names, or every payee but the ones it names.
@@ -13,8 +15,9 @@ export type TaxLinePayeeMode = (typeof TAX_LINE_PAYEE_MODES)[number];
 /**
  * One link: a form, optionally a line of that form (CT-2), a copy, the tags
  * it requires (issue #3021): none counts every row of the category, some
- * count a row whose transaction or split line carries any of them; and the
- * payees it counts (issue #3044).
+ * count a row whose transaction or split line carries any of them; the
+ * payees it counts (issue #3044); and how the category is treated on it
+ * (issue #3047).
  */
 export interface CategoryTaxLineRef {
   taxFormId: string;
@@ -22,6 +25,10 @@ export interface CategoryTaxLineRef {
   taxFormCopy: string | null;
   /** Distinct and sorted, so two lists of the same tags compare equal. */
   requiredTagIds: string[];
+  /** The treatment on this line; null reports the category's own. */
+  taxTreatment: TaxTreatment | null;
+  /** Only with DEDUCTIBLE or CREDIT (CT-3); null with a null treatment. */
+  taxPercentage: number | null;
   /** `any` exactly when `payeeIds` is empty. */
   payeeMode: TaxLinePayeeMode;
   /** Distinct and sorted; the payees `payeeMode` counts or leaves out. */
@@ -30,14 +37,17 @@ export interface CategoryTaxLineRef {
 
 /**
  * A link as a request or a snapshot carries it: the line, copy, tags and
- * payees may be absent (a snapshot from before issue #3021 has no tags, one
- * from before issue #3044 no payees).
+ * treatment and payees may be absent (a snapshot from before issue #3021 has
+ * no tags, one from before issue #3044 no payees, one from before issue #3047
+ * no treatment).
  */
 export interface CategoryTaxLineInput {
   taxFormId: string;
   taxFormLineId?: string | null;
   taxFormCopy?: string | null;
   requiredTagIds?: readonly string[] | null;
+  taxTreatment?: TaxTreatment | null;
+  taxPercentage?: number | null;
   payeeMode?: TaxLinePayeeMode | null;
   payeeIds?: readonly string[] | null;
 }
@@ -76,7 +86,9 @@ export function normalizePayeeRule(
 
 /**
  * A link as stored: the copy trimmed and null when empty, the line null when
- * absent, the tags distinct and sorted.
+ * absent, the tags distinct and sorted, an absent treatment or percentage
+ * null. A request's absent treatment is resolved before this
+ * (`keepStoredLinkFields`), so null here is only what was meant.
  */
 export function normalizeTaxLine(
   line: CategoryTaxLineInput,
@@ -87,6 +99,11 @@ export function normalizeTaxLine(
     taxFormLineId: line.taxFormLineId || null,
     taxFormCopy: copy === "" ? null : copy,
     requiredTagIds: normalizeTagIds(line.requiredTagIds),
+    taxTreatment: line.taxTreatment ?? null,
+    taxPercentage:
+      line.taxPercentage === null || line.taxPercentage === undefined
+        ? null
+        : Number(line.taxPercentage),
     ...normalizePayeeRule(line.payeeMode, line.payeeIds),
   };
 }
@@ -139,11 +156,16 @@ export function normalizeTaxLines(
  * The identity the unique link constraint compares (`NULLS NOT DISTINCT` on
  * category, form, line and copy): two links with the same key are one.
  */
-export function taxLineKey(line: CategoryTaxLineRef): string {
+export function taxLineKey(
+  line: Pick<CategoryTaxLineRef, "taxFormId" | "taxFormLineId" | "taxFormCopy">,
+): string {
   return `${line.taxFormId}|${line.taxFormLineId ?? ""}|${line.taxFormCopy ?? ""}`;
 }
 
-/** Whether two lists hold the same links, requiring the same tags and payees, in the same order. */
+/**
+ * Whether two lists hold the same links, requiring the same tags and payees
+ * and carrying the same treatment and percentage, in the same order.
+ */
 export function sameTaxLines(
   a: readonly CategoryTaxLineRef[],
   b: readonly CategoryTaxLineRef[],
@@ -155,7 +177,9 @@ export function sameTaxLines(
         taxLineKey(line) === taxLineKey(b[index]) &&
         line.requiredTagIds.join(",") === b[index].requiredTagIds.join(",") &&
         line.payeeMode === b[index].payeeMode &&
-        line.payeeIds.join(",") === b[index].payeeIds.join(","),
+        line.payeeIds.join(",") === b[index].payeeIds.join(",") &&
+        (line.taxTreatment ?? null) === (b[index].taxTreatment ?? null) &&
+        (line.taxPercentage ?? null) === (b[index].taxPercentage ?? null),
     )
   );
 }

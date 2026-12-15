@@ -96,6 +96,29 @@ export class CategoryTaxLineDto {
 
   @ApiPropertyOptional({
     description:
+      "How the category is treated on this line (issue #3047), from the values the category's type takes (see the category's taxTreatment). Absent keeps the stored line's treatment, or starts a new line with the category's own; null reports the line under the category's own treatment",
+    enum: TAX_TREATMENTS,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsIn(TAX_TREATMENTS)
+  taxTreatment?: TaxTreatment | null;
+
+  @ApiPropertyOptional({
+    description:
+      "The share claimable on this line, above 0 and up to 100 with at most 2 decimals; only with DEDUCTIBLE or CREDIT. Absent keeps the stored line's",
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  @Max(100)
+  taxPercentage?: number | null;
+
+  @ApiPropertyOptional({
+    description:
       "Which payees the line counts the category for (issue #3044): every payee (`any`), only those in payeeIds (`only`), or every payee but those (`except`; a transaction with no payee is counted). Absent, with payeeIds absent too, keeps what the stored link has; payeeIds without payeeMode is refused; `only` or `except` with no payee is `any`.",
     enum: TAX_LINE_PAYEE_MODES,
   })
@@ -217,7 +240,7 @@ export class CreateCategoryDto {
 
   @ApiPropertyOptional({
     description:
-      "Tax treatment: TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL on an income category; DEDUCTIBLE, CREDIT or INFORMATIONAL on an expense or transfer category, and TAX_PAID on an expense one. Ticking taxInclude without one sets TAXABLE_INCOME (income) or DEDUCTIBLE",
+      "Tax treatment of a category on no tax form line, and the starting treatment of a line added without its own (each line carries its own, issue #3047): TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL on an income category; DEDUCTIBLE, CREDIT or INFORMATIONAL on an expense or transfer category, and TAX_PAID on an expense one. Ticking taxInclude without one sets TAXABLE_INCOME (income) or DEDUCTIBLE",
     enum: TAX_TREATMENTS,
     nullable: true,
   })

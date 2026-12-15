@@ -439,7 +439,7 @@
     "deleteNeedsReassign": "\"{{ name }}\" {{ count }} kayıt tarafından kullanılıyor. Bunları taşımak için reassignTo (başka bir kategori veya \"Uncategorized\") verin, ardından silin.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" hâlâ yeniden atamanın taşımadığı {{ count }} kayıt tarafından kullanılıyor; örneğin bir bütçe, bir kural veya kayıtlı bir rapor. Önce bunları kaldırın.",
     "nameHasSeparator": "Bir kategori adı \":\" içeremez. \"{{ name }}\" kategorisini başka bir kategorinin altına koymak için yalnızca yeni adı verin ve üst kategoriyi parent alanında belirtin.",
-    "taxLineNoChange": "{{ line }} üzerindeki {{ category }} zaten bu değerlere sahip: farklı bir newCopy, requiredTags, payeeMode veya payees verin.",
+    "taxLineNoChange": "{{ line }} üzerindeki {{ category }} zaten bu değerlere sahip: farklı bir newCopy, requiredTags, payeeMode, payees, taxTreatment veya taxPercentage verin.",
     "taxLineTagsLimit": "Bir vergi formu satırı en fazla {{ max }} etiket gerektirebilir.",
     "taxLinePayeesLimit": "Bir vergi formu satırı en fazla {{ max }} alacaklı belirtir.",
     "taxLinePayeeModeNeedsPayees": "Bir vergi formu satırı, payeeMode \"only\" veya \"except\" ve en az bir alacaklı ile alacaklı sayar; \"any\" hiç alacaklı almaz.",

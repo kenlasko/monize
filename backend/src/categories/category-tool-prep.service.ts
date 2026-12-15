@@ -35,6 +35,7 @@ import {
   applyTaxEdit,
   clean,
   cleanOptional,
+  requestTaxLines,
   resolveTaxLines,
 } from "./category-tool-tax-lines";
 import {
@@ -199,7 +200,9 @@ export class CategoryToolPrepService {
         taxInclude: row.taxInclude,
         taxTreatment: row.taxTreatment === "" ? null : row.taxTreatment,
         taxPercentage: row.taxPercentage,
-        ...(row.addTaxLines !== undefined ? { taxLines: lines } : {}),
+        ...(row.addTaxLines !== undefined
+          ? { taxLines: requestTaxLines(lines, added) }
+          : {}),
       },
       categoryType,
     );

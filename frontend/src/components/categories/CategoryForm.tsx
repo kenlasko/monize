@@ -40,6 +40,13 @@ interface CategoryFormProps {
   submitRef?: MutableRefObject<(() => void) | null>;
 }
 
+/** The label of each kind of value a type change cleared. */
+const CLEARED_FIELD_LABEL = {
+  budgetMark: 'form.clearedMark',
+  taxTreatment: 'form.clearedTreatment',
+  taxLineTreatment: 'form.clearedLineTreatment',
+} as const;
+
 const colourPalette = [
   { value: '#ef4444', labelKey: 'red' },
   { value: '#f97316', labelKey: 'orange' },
@@ -93,6 +100,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
     handleSubmit,
     control,
     setValue,
+    getValues,
     setError,
     formState: { errors, isSubmitting, isDirty },
   } = form;
@@ -131,7 +139,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
     }
     if (saved?.clearedValues?.length) {
       const items = saved.clearedValues.map(
-        (c) => `${c.name} (${t(c.field === 'budgetMark' ? 'form.clearedMark' : 'form.clearedTreatment')})`,
+        (c) => `${c.name} (${t(CLEARED_FIELD_LABEL[c.field])})`,
       );
       toast(t('form.clearedNotice', { count: items.length, items: items.join(', ') }));
     }
@@ -178,7 +186,14 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
       setValue('taxTreatment', '', { shouldDirty: true });
       setValue('taxPercentage', '', { shouldDirty: true });
     }
-  }, [watchedType, watchedMark, watchedTreatment, setValue]);
+    // Each tax form line's own treatment, likewise (issue #3047).
+    getValues('taxLines').forEach((row, index) => {
+      if (row.taxTreatment && !TAX_TREATMENTS_BY_TYPE[watchedType].includes(row.taxTreatment as TaxTreatment)) {
+        setValue(`taxLines.${index}.taxTreatment`, '', { shouldDirty: true });
+        setValue(`taxLines.${index}.taxPercentage`, '', { shouldDirty: true });
+      }
+    });
+  }, [watchedType, watchedMark, watchedTreatment, setValue, getValues]);
 
   // Check if a parent is selected (type should be locked)
   const hasParent = !!watchedParentId;

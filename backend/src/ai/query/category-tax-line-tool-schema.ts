@@ -4,6 +4,8 @@ import {
   MAX_CATEGORY_TAX_LINE_TAGS,
   TAX_LINE_PAYEE_MODES,
 } from "../../categories/category-tax-line.types";
+import { TAX_TREATMENTS } from "../../categories/category-tax.types";
+import { taxPercentageArg } from "./category-tool-schema";
 import {
   TAX_FORM_LINE_REF_MAX,
   TAX_FORM_NAME_MAX,
@@ -42,6 +44,10 @@ export const manageCategoryTaxLinesSchema = z
       .array(z.string().max(PAYEE_NAME_MAX))
       .max(MAX_CATEGORY_TAX_LINE_PAYEES)
       .optional(),
+    // How the category is treated on the line (issue #3047); "" follows the
+    // category's own treatment.
+    taxTreatment: z.enum([...TAX_TREATMENTS, ""]).optional(),
+    taxPercentage: taxPercentageArg(),
   })
   .superRefine((value, ctx) => {
     const issue = (path: string, message: string) =>
@@ -55,6 +61,8 @@ export const manageCategoryTaxLinesSchema = z
         "requiredTags",
         "payeeMode",
         "payees",
+        "taxTreatment",
+        "taxPercentage",
       ] as const) {
         if (value[key] !== undefined) {
           issue(key, "list takes only category.");
@@ -72,7 +80,12 @@ export const manageCategoryTaxLinesSchema = z
       issue("requiredTags", "remove takes no requiredTags.");
     }
     if (value.operation === "remove") {
-      for (const key of ["payeeMode", "payees"] as const) {
+      for (const key of [
+        "payeeMode",
+        "payees",
+        "taxTreatment",
+        "taxPercentage",
+      ] as const) {
         if (value[key] !== undefined) issue(key, `remove takes no ${key}.`);
       }
     }
@@ -91,11 +104,13 @@ export const manageCategoryTaxLinesSchema = z
       value.newCopy === undefined &&
       value.requiredTags === undefined &&
       value.payeeMode === undefined &&
-      value.payees === undefined
+      value.payees === undefined &&
+      value.taxTreatment === undefined &&
+      value.taxPercentage === undefined
     ) {
       issue(
         "newCopy",
-        "Provide at least one change (newCopy, requiredTags, payeeMode or payees).",
+        "Provide at least one change (newCopy, requiredTags, payeeMode, payees, taxTreatment or taxPercentage).",
       );
     }
   });

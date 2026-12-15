@@ -152,7 +152,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   compare_periods: 1900,
   manage_transactions: 7031,
   list_categories: 1200,
-  manage_categories: 3810,
+  manage_categories: 4030,
   list_payees: 2010,
   manage_payees: 3582,
   generate_report: 3172,
@@ -175,7 +175,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   list_tags: 990,
   manage_tags: 2370,
   manage_tax_forms: 2940,
-  manage_category_tax_lines: 2384,
+  manage_category_tax_lines: 2670,
   get_next_prompt: 1360,
   post_response: 1050,
   report_progress: 1140,
@@ -284,7 +284,15 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // tags it requires, or remove it, as one confirmation card). Merged after
 // manage_categories: total 78,474 -> 80,858 = exactly the tool's measured
 // bytes; no existing cap moved.
-const TOTAL_BYTE_BUDGET = 80_858;
+//
+// Raised by the measured bytes (issue #3047, the owner approved each tax form
+// line carrying its own treatment and percentage, settable from both tools):
+// `manage_categories`' addTaxLines items take `taxTreatment` (the treatment
+// enum) and `taxPercentage`, 3,808 -> 4,028 bytes, cap 3,810 -> 4,030; and
+// `manage_category_tax_lines` takes both on add and update, 2,384 -> 2,662
+// bytes, cap 2,384 -> 2,670. Total 80,858 -> 81,354 (81,338 measured).
+// Pending the owner's review on the PR.
+const TOTAL_BYTE_BUDGET = 81_354;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

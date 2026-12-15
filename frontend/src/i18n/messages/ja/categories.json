@@ -131,6 +131,8 @@
     "payeesLoadFailed": "支払先を読み込めませんでした",
     "taxLinesLegend": "税務フォームの行",
     "taxLinesEmpty": "まだどの税務フォームの行にもありません。",
+    "taxLinesTreatmentHint": "カテゴリはフォームごとに扱いが異なる場合があるため、税務フォームの各行に独自の税務上の扱いがあります。",
+    "taxLineTreatmentFollows": "カテゴリと同じ（{treatment}）",
     "taxLineAdd": "税務フォームの行を追加",
     "taxLineRemove": "税務フォームの行{index}を削除",
     "taxApplyToSubcategories": "{count, plural, other {#個のサブカテゴリに適用}}",
@@ -142,7 +144,8 @@
     "taxSkipped": "{count, plural, other {変更なし：種類が税務上の扱いに合いません：{names}}}",
     "clearedNotice": "{count, plural, other {種類に合わなくなったためクリアしました：{items}}}",
     "clearedMark": "区分",
-    "clearedTreatment": "税務上の扱い"
+    "clearedTreatment": "税務上の扱い",
+    "clearedLineTreatment": "税務フォームの行の税務上の扱い"
   },
   "list": {
     "emptyHeading": "カテゴリが見つかりません",

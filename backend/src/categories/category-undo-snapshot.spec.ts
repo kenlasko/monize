@@ -69,6 +69,8 @@ const link = (
   taxFormLineId,
   taxFormCopy,
   requiredTagIds,
+  taxTreatment: null,
+  taxPercentage: null,
   payeeMode: "any" as const,
   payeeIds: [] as string[],
 });
@@ -189,6 +191,8 @@ describe("restoreCategoryTaxLines", () => {
       ["l1", null],
       [null, "2"],
       [0, 1],
+      [null, null],
+      [null, null],
     ]);
     // The previous release's columns mirror the first link written.
     const mirror = query.mock.calls.find(([sql]) =>

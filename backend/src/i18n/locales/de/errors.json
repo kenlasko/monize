@@ -439,7 +439,7 @@
     "deleteNeedsReassign": "„{{ name }}“ wird von Datensätzen verwendet (Anzahl: {{ count }}). Geben Sie reassignTo an (eine andere Kategorie oder „Uncategorized“), um sie zu verschieben, und löschen Sie dann.",
     "deleteUsedBeyondReassign": "„{{ name }}“ wird noch von Datensätzen verwendet, die eine Neuzuweisung nicht verschiebt (Anzahl: {{ count }}), etwa einem Budget, einer Regel oder einem gespeicherten Bericht. Entfernen Sie diese zuerst.",
     "nameHasSeparator": "Ein Kategoriename darf kein „:“ enthalten. Um „{{ name }}“ unter eine andere Kategorie zu stellen, geben Sie nur den neuen Namen und die übergeordnete Kategorie in parent an.",
-    "taxLineNoChange": "{{ category }} auf {{ line }} hat bereits diese Werte: Geben Sie ein newCopy, requiredTags, payeeMode oder payees an, die sich unterscheiden.",
+    "taxLineNoChange": "{{ category }} auf {{ line }} hat bereits diese Werte: Geben Sie ein newCopy, requiredTags, payeeMode, payees, taxTreatment oder taxPercentage an, die sich unterscheiden.",
     "taxLineTagsLimit": "Eine Steuerformularzeile verlangt höchstens {{ max }} Tags.",
     "taxLinePayeesLimit": "Eine Steuerformularzeile nennt höchstens {{ max }} Zahlungsempfänger.",
     "taxLinePayeeModeNeedsPayees": "Eine Steuerformularzeile zählt Zahlungsempfänger mit payeeMode \"only\" oder \"except\" und mindestens einem Zahlungsempfänger; \"any\" nimmt keinen.",

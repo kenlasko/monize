@@ -439,7 +439,7 @@
     "deleteNeedsReassign": "\"{{ name }}\" digunakan oleh {{ count }} catatan. Berikan reassignTo (kategori lain, atau \"Uncategorized\") untuk memindahkannya, lalu hapus.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" masih digunakan oleh {{ count }} catatan yang tidak dipindahkan oleh penetapan ulang, seperti anggaran, aturan, atau laporan tersimpan. Hapus semuanya terlebih dahulu.",
     "nameHasSeparator": "Nama kategori tidak boleh berisi \":\". Untuk menempatkan \"{{ name }}\" di bawah kategori lain, berikan nama baru saja dan kategori induk di parent.",
-    "taxLineNoChange": "{{ category }} pada {{ line }} sudah memiliki nilai ini: berikan newCopy, requiredTags, payeeMode, atau payees yang berbeda.",
+    "taxLineNoChange": "{{ category }} pada {{ line }} sudah memiliki nilai ini: berikan newCopy, requiredTags, payeeMode, payees, taxTreatment, atau taxPercentage yang berbeda.",
     "taxLineTagsLimit": "Sebuah baris formulir pajak mewajibkan paling banyak {{ max }} tag.",
     "taxLinePayeesLimit": "Satu baris formulir pajak menyebut paling banyak {{ max }} penerima.",
     "taxLinePayeeModeNeedsPayees": "Baris formulir pajak menghitung penerima dengan payeeMode \"only\" atau \"except\" dan setidaknya satu penerima; \"any\" tidak menerima penerima.",

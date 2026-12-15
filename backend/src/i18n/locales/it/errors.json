@@ -439,7 +439,7 @@
     "deleteNeedsReassign": "\"{{ name }}\" è usata da {{ count }} record. Indica reassignTo (un'altra categoria, oppure \"Uncategorized\") per spostarli, poi elimina.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" è ancora usata da {{ count }} record che una riassegnazione non sposta, come un budget, una regola o un report salvato. Rimuovili prima.",
     "nameHasSeparator": "Il nome di una categoria non può contenere \":\". Per mettere \"{{ name }}\" sotto un'altra categoria, indica solo il nuovo nome e la categoria madre in parent.",
-    "taxLineNoChange": "{{ category }} su {{ line }} ha già questi valori: indica newCopy, requiredTags, payeeMode o payees diversi.",
+    "taxLineNoChange": "{{ category }} su {{ line }} ha già questi valori: indica newCopy, requiredTags, payeeMode, payees, taxTreatment o taxPercentage diversi.",
     "taxLineTagsLimit": "Una riga di modulo fiscale richiede al massimo {{ max }} tag.",
     "taxLinePayeesLimit": "Una riga di modulo fiscale indica al massimo {{ max }} beneficiari.",
     "taxLinePayeeModeNeedsPayees": "Una riga di modulo fiscale conteggia i beneficiari con payeeMode \"only\" o \"except\" e almeno un beneficiario; \"any\" non ne accetta.",

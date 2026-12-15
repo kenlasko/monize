@@ -1473,6 +1473,12 @@ export interface TaxFormPreviewFields {
   requiredTagNames?: string[];
   /** update_category_tax_lines: the tags it requires now, when the edit changes them. */
   previousRequiredTagNames?: string[];
+  /** update_category_tax_lines: the line's own treatment after the action; null follows the category's (issue #3047). */
+  lineTaxTreatment?: TaxTreatment | null;
+  lineTaxPercentage?: number | null;
+  /** update_category_tax_lines: the treatment it has now, when the edit changes it. */
+  previousLineTaxTreatment?: TaxTreatment | null;
+  previousLineTaxPercentage?: number | null;
   /** update_category_tax_lines: the payee rule after the action (issue #3044). */
   payeeMode?: "any" | "only" | "except";
   /** update_category_tax_lines: the payees `payeeMode` names, A-Z. */
@@ -1488,6 +1494,12 @@ export interface CategoryTaxLinePreview {
   /** "number name", or the name; null for the form alone. */
   line: string | null;
   copy: string | null;
+  /**
+   * The treatment the line carries (issue #3047), when the card sets one;
+   * absent when the line starts with, or follows, the category's own.
+   */
+  treatment?: TaxTreatment;
+  percentage?: number | null;
 }
 
 /**

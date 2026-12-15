@@ -13,6 +13,13 @@ import { TaxForm } from "../../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../../tax-forms/entities/tax-form-line.entity";
 import { Category } from "./category.entity";
 import { CategoryTaxLineTag } from "./category-tax-line-tag.entity";
+import type { TaxTreatment } from "../category-tax.types";
+
+const numericTransformer = {
+  to: (value: number | null): number | null => value,
+  from: (value: string | null): number | null =>
+    value === null ? null : Number(value),
+};
 import { CategoryTaxLinePayee } from "./category-tax-line-payee.entity";
 
 /**
@@ -101,6 +108,29 @@ export class CategoryTaxLine {
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
+
+  /**
+   * How the category is treated on this line (issue #3047); NULL reports it
+   * under the category's own treatment and percentage.
+   */
+  @Column({
+    type: "varchar",
+    length: 20,
+    name: "tax_treatment",
+    nullable: true,
+  })
+  taxTreatment: TaxTreatment | null;
+
+  /** The share claimable, in percent; only on DEDUCTIBLE or CREDIT (CT-3). */
+  @Column({
+    type: "decimal",
+    precision: 5,
+    scale: 2,
+    name: "tax_percentage",
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  taxPercentage: number | null;
 
   /** The tags the link requires (issue #3021); none counts every row. */
   @OneToMany(() => CategoryTaxLineTag, (tag) => tag.link)

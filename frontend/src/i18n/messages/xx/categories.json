@@ -131,6 +131,8 @@
     "payeesLoadFailed": "[XX-Failed to load payees-XX]",
     "taxLinesLegend": "[XX-Tax form lines-XX]",
     "taxLinesEmpty": "[XX-Not on any tax form line yet.-XX]",
+    "taxLinesTreatmentHint": "[XX-Each tax form line has its own tax treatment, since a category may be treated differently on each form.-XX]",
+    "taxLineTreatmentFollows": "[XX-Same as the category ({treatment})-XX]",
     "taxLineAdd": "[XX-Add a tax form line-XX]",
     "taxLineRemove": "[XX-Remove tax form line {index}-XX]",
     "taxApplyToSubcategories": "[XX-{count, plural, one {Apply to # subcategory} other {Apply to # subcategories}}-XX]",
@@ -142,7 +144,8 @@
     "taxSkipped": "[XX-{count, plural, one {Not changed: its type does not fit the tax treatment: {names}} other {Not changed: their types do not fit the tax treatment: {names}}}-XX]",
     "clearedNotice": "[XX-{count, plural, one {Cleared because it no longer fits the type: {items}} other {Cleared because they no longer fit the type: {items}}}-XX]",
     "clearedMark": "[XX-mark-XX]",
-    "clearedTreatment": "[XX-tax treatment-XX]"
+    "clearedTreatment": "[XX-tax treatment-XX]",
+    "clearedLineTreatment": "[XX-tax treatment on its tax form lines-XX]"
   },
   "list": {
     "emptyHeading": "[XX-No categories found-XX]",

@@ -439,7 +439,7 @@
     "deleteNeedsReassign": "\"{{ name }}\" wordt gebruikt door {{ count }} record(s). Geef reassignTo op (een andere categorie, of \"Uncategorized\") om ze te verplaatsen en verwijder daarna.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" wordt nog gebruikt door {{ count }} record(s) die een nieuwe toewijzing niet verplaatst, zoals een budget, een regel of een opgeslagen rapport. Verwijder die eerst.",
     "nameHasSeparator": "Een categorienaam mag geen \":\" bevatten. Om \"{{ name }}\" onder een andere categorie te plaatsen, geef je alleen de nieuwe naam en de bovenliggende categorie in parent.",
-    "taxLineNoChange": "{{ category }} op {{ line }} heeft al deze waarden: geef een newCopy, requiredTags, payeeMode of payees die verschillen.",
+    "taxLineNoChange": "{{ category }} op {{ line }} heeft al deze waarden: geef een newCopy, requiredTags, payeeMode, payees, taxTreatment of taxPercentage die verschillen.",
     "taxLineTagsLimit": "Een belastingformulierregel vereist hoogstens {{ max }} tags.",
     "taxLinePayeesLimit": "Een belastingformulierregel noemt maximaal {{ max }} begunstigden.",
     "taxLinePayeeModeNeedsPayees": "Een belastingformulierregel telt begunstigden met payeeMode \"only\" of \"except\" en ten minste één begunstigde; \"any\" neemt er geen.",

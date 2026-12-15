@@ -439,7 +439,7 @@
     "deleteNeedsReassign": "Категорію «{{ name }}» використовують записи (кількість: {{ count }}). Вкажіть reassignTo (іншу категорію або «Uncategorized»), щоб перенести їх, а потім видаліть категорію.",
     "deleteUsedBeyondReassign": "Категорію «{{ name }}» усе ще використовують записи, які перепризначення не переносить (кількість: {{ count }}), наприклад бюджет, правило або збережений звіт. Спочатку видаліть їх.",
     "nameHasSeparator": "Назва категорії не може містити «:». Щоб розмістити «{{ name }}» в іншій категорії, вкажіть лише нову назву, а батьківську категорію в parent.",
-    "taxLineNoChange": "У {{ category }} в {{ line }} уже такі значення: укажіть інші newCopy, requiredTags, payeeMode або payees.",
+    "taxLineNoChange": "У {{ category }} в {{ line }} уже такі значення: укажіть інші newCopy, requiredTags, payeeMode, payees, taxTreatment або taxPercentage.",
     "taxLineTagsLimit": "Рядок податкової форми може вимагати щонайбільше {{ max }} тегів.",
     "taxLinePayeesLimit": "Рядок податкової форми вказує не більше {{ max }} одержувачів.",
     "taxLinePayeeModeNeedsPayees": "Рядок податкової форми враховує одержувачів за payeeMode \"only\" або \"except\" і принаймні одного одержувача; \"any\" не приймає жодного.",
