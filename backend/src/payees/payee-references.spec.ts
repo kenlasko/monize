@@ -124,6 +124,11 @@ describe("reassignPayeeReferences", () => {
       [userId, "source"],
     );
     expect(result["category_tax_line_payees.payee_id"]).toBe(1);
+    expect(m.query).toHaveBeenCalledWith(
+      "UPDATE retirement_plan_kinds SET payee_id = $1 WHERE user_id = $2 AND payee_id = $3",
+      ["target", userId, "source"],
+    );
+    expect(result["retirement_plan_kinds.payee_id"]).toBe(1);
     expect(result.json).toEqual({ rules: 0, reports: 0 });
     expect(result["transactions.payee_id"]).toBe(2);
     expect(result["shared_people.payee_id"]).toBe(1);

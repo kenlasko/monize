@@ -169,6 +169,22 @@ export const PAYEE_REFERENCE_MOVES = {
       ),
     );
   },
+  // A retirement plan kind's payee matcher (docs/specs/retirement-accounts.md
+  // 6.4): the kind names the surviving payee, so it keeps counting the same
+  // rows a merge now files under the survivor. A kind is one row with one
+  // payee, so a plain UPDATE has no key to collide with. A plain delete
+  // (not a merge) clears it by ON DELETE SET NULL (payee_id), see
+  // PAYEE_REFERENCE_COUNTS.
+  "retirement_plan_kinds.payee_id": async (
+    m,
+    { userId, sourcePayeeId, target },
+  ) =>
+    affectedRowCount(
+      await m.query(
+        "UPDATE retirement_plan_kinds SET payee_id = $1 WHERE user_id = $2 AND payee_id = $3",
+        [target.id, userId, sourcePayeeId],
+      ),
+    ),
 } as const satisfies Record<string, MoveReference>;
 
 export type PayeeReferenceColumn = keyof typeof PAYEE_REFERENCE_MOVES;
@@ -200,7 +216,9 @@ export async function reassignPayeeReferences(
 
 type CountedColumn = Exclude<
   PayeeReferenceColumn,
-  "payee_aliases.payee_id" | "kmy_sync_entities.payee_id"
+  | "payee_aliases.payee_id"
+  | "kmy_sync_entities.payee_id"
+  | "retirement_plan_kinds.payee_id"
 >;
 
 /** What blocks deleting a payee: one entry per kind of row still pointing at it. */
@@ -226,7 +244,9 @@ const countRowsById = (table: string) =>
 /**
  * How a delete counts each column of `PAYEE_REFERENCE_MOVES` (typed to the same
  * keys, so a new reference cannot be moved without being counted). Aliases are
- * part of the payee and cascade, so they are not counted. The loan link reports
+ * part of the payee and cascade, so they are not counted; a retirement plan
+ * kind's payee is cleared by a delete (the kind then counts nothing, spec
+ * 6.4), so it is moved by a merge and not counted either. The loan link reports
  * account ids so the client can link to the account.
  */
 const PAYEE_REFERENCE_COUNTS: Record<

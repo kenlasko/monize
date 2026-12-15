@@ -1,4 +1,5 @@
 import type { RefRule, UniqueTextKey } from "./support-backup-integrity";
+import { UNIQUE_MASKED_TEXT as RETIREMENT_PLAN_UNIQUE_MASKED_TEXT } from "./support-backup-refs.retirement-plans";
 
 /**
  * The scrub rules of the category group and tax form references
@@ -118,6 +119,9 @@ export function withRefs(
  * apart but never misses a collision.
  */
 export const UNIQUE_MASKED_TEXT: Record<string, UniqueTextKey[]> = {
+  // The retirement plan names ride along here, as their rule merge does, so
+  // the integrity file, at the 800-line ceiling, needs no second spread.
+  ...RETIREMENT_PLAN_UNIQUE_MASKED_TEXT,
   category_groups: [{ column: "name", caseInsensitive: true, maxLen: 255 }],
   tax_forms: [{ column: "name", caseInsensitive: true, maxLen: 255 }],
   tax_form_lines: [
