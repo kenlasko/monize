@@ -274,6 +274,8 @@
       "noAccounts": "No account is set for this plan, so nothing is counted. Edit the plan to choose the accounts its contributions arrive in.",
       "editPlan": "Edit plan",
       "enterFigures": "Enter figures for {year}",
+      "showOtherYears": "Show Other Years",
+      "hideOtherYears": "Hide Other Years",
       "otherYear": "Another Plan Year",
       "otherYearHelp": "Enter next year's limit early, or room from before your first contribution."
     },
@@ -354,7 +356,7 @@
     "saveChanges": "Save Changes",
     "accounts": {
       "title": "Accounts",
-      "help": "The accounts contributions arrive in. Only money arriving in them is counted; transfers between two accounts of the plan are not. Keep an account the plan has moved away from, so its earlier contributions still count.",
+      "help": "The accounts contributions arrive in. Transfers between two accounts of the plan are not counted. Keep an account the plan has moved away from, so its earlier contributions still count.",
       "row": "Account {index}",
       "account": "Account",
       "placeholder": "Select an account",
@@ -429,7 +431,7 @@
       "categoryHelp": "Transactions in this category, or in any category under it, count as this kind.",
       "categoryPlaceholder": "Search categories...",
       "transfersIn": "Transfers Into the Plan Only",
-      "transfersInHelp": "Counts only transfers that arrive from outside the plan. With no category and no payee, every such transfer counts.",
+      "transfersInHelp": "On: only transfers that arrive from outside the plan count, and with no category and no payee, all of them do. Off: money leaving the plan with this payee or category lowers the total.",
       "untracked": "Not tracked: this kind has no category, payee or transfer rule, so it counts nothing. You can save the plan as it is, or choose what it should count.",
       "add": "Add Another Kind",
       "moveUp": "Move contribution kind {index} up",

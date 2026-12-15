@@ -75,7 +75,7 @@ describe('RetirementAccountsPage', () => {
     vi.clearAllMocks();
     mockList.mockResolvedValue([planFixture()]);
     mockYears.mockResolvedValue([planYearsFixture()]);
-    useRetirementPlanYearsStore.setState({ choices: {} });
+    useRetirementPlanYearsStore.setState({ choices: {}, othersShown: {} });
     mockAccounts.mockResolvedValue([{ id: 'acc-rrsp' }]);
     mockCategories.mockResolvedValue([{ id: 'cat-rrsp' }, { id: 'cat-2' }]);
     mockPayees.mockResolvedValue([]);
@@ -173,6 +173,9 @@ describe('RetirementAccountsPage', () => {
     const isOpen = (year: number) =>
       screen.getByRole('button', { name: `Plan year ${year}` }).getAttribute('aria-expanded');
     await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Show Other Years' }));
+    });
+    await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Plan year 2025' }));
     });
     await act(async () => {
@@ -190,7 +193,7 @@ describe('RetirementAccountsPage', () => {
     expect([isOpen(2026), isOpen(2025)]).toEqual(['true', 'true']);
   });
 
-  it('expands and collapses every year of every plan', async () => {
+  it('expands every year of every plan, hidden ones included, and collapses them to their bars', async () => {
     mockList.mockResolvedValue([planFixture(), planFixture({ id: 'plan-2', name: 'TFSA' })]);
     mockYears.mockResolvedValue([
       planYearsFixture([summaryFixture(), summaryFixture({ taxYear: 2025 })]),
@@ -199,7 +202,7 @@ describe('RetirementAccountsPage', () => {
     await renderPage();
     const states = () =>
       screen.getAllByRole('button', { name: /^Plan year/ }).map((button) => button.getAttribute('aria-expanded'));
-    expect(states()).toEqual(['true', 'false', 'true']);
+    expect(states()).toEqual(['true', 'true']);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Expand All' }));
     });

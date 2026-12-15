@@ -274,6 +274,8 @@
       "noAccounts": "[XX-No account is set for this plan, so nothing is counted. Edit the plan to choose the accounts its contributions arrive in.-XX]",
       "editPlan": "[XX-Edit plan-XX]",
       "enterFigures": "[XX-Enter figures for {year}-XX]",
+      "showOtherYears": "[XX-Show Other Years-XX]",
+      "hideOtherYears": "[XX-Hide Other Years-XX]",
       "otherYear": "[XX-Another Plan Year-XX]",
       "otherYearHelp": "[XX-Enter next year's limit early, or room from before your first contribution.-XX]"
     },
@@ -354,7 +356,7 @@
     "saveChanges": "[XX-Save Changes-XX]",
     "accounts": {
       "title": "[XX-Accounts-XX]",
-      "help": "[XX-The accounts contributions arrive in. Only money arriving in them is counted; transfers between two accounts of the plan are not. Keep an account the plan has moved away from, so its earlier contributions still count.-XX]",
+      "help": "[XX-The accounts contributions arrive in. Transfers between two accounts of the plan are not counted. Keep an account the plan has moved away from, so its earlier contributions still count.-XX]",
       "row": "[XX-Account {index}-XX]",
       "account": "[XX-Account-XX]",
       "placeholder": "[XX-Select an account-XX]",
@@ -429,7 +431,7 @@
       "categoryHelp": "[XX-Transactions in this category, or in any category under it, count as this kind.-XX]",
       "categoryPlaceholder": "[XX-Search categories...-XX]",
       "transfersIn": "[XX-Transfers Into the Plan Only-XX]",
-      "transfersInHelp": "[XX-Counts only transfers that arrive from outside the plan. With no category and no payee, every such transfer counts.-XX]",
+      "transfersInHelp": "[XX-On: only transfers that arrive from outside the plan count, and with no category and no payee, all of them do. Off: money leaving the plan with this payee or category lowers the total.-XX]",
       "untracked": "[XX-Not tracked: this kind has no category, payee or transfer rule, so it counts nothing. You can save the plan as it is, or choose what it should count.-XX]",
       "add": "[XX-Add Another Kind-XX]",
       "moveUp": "[XX-Move contribution kind {index} up-XX]",

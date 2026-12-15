@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
-import { PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { RetirementPlanYearForm } from '@/components/taxes/RetirementPlanYearForm';
 import { RetirementPlanYearRow } from '@/components/taxes/RetirementPlanYearRow';
 import { Button } from '@/components/ui/Button';
@@ -37,7 +37,11 @@ const ICON_BUTTON =
 const DANGER_ICON_BUTTON =
   'rounded p-1.5 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 focus-visible:ring-2 focus-visible:ring-red-500';
 
-/** One plan: a row for each of its years, newest first, and the figures of a year not listed. */
+/**
+ * One plan. It shows the current plan year alone until the reader asks for the
+ * others: then a row for each year, newest first, and the figures of a year
+ * not listed.
+ */
 export function RetirementPlanCard({
   plan,
   planYears,
@@ -51,6 +55,10 @@ export function RetirementPlanCard({
   const { currentYear, years } = planYears;
   const choices = useRetirementPlanYearsStore((state) => state.choices);
   const setYearOpen = useRetirementPlanYearsStore((state) => state.setYearOpen);
+  const othersShown = useRetirementPlanYearsStore((state) => state.othersShown[plan.id] === true);
+  const setOthersShown = useRetirementPlanYearsStore((state) => state.setOthersShown);
+  const yearsId = useId();
+  const shownYears = othersShown ? years : years.filter((summary) => summary.taxYear === currentYear);
   // The plan year the form is open on.
   const yearForm = useFormModal<number>();
   const formYear = yearForm.editingItem ?? currentYear;
@@ -107,8 +115,8 @@ export function RetirementPlanCard({
         </div>
       )}
 
-      <ul className={`${TABLE_BODY_CLASS} mt-4`}>
-        {years.map((summary) => {
+      <ul id={yearsId} className={`${TABLE_BODY_CLASS} mt-4`}>
+        {shownYears.map((summary) => {
           const open = isPlanYearOpen(choices, plan.id, summary.taxYear, currentYear);
           return (
             <RetirementPlanYearRow
@@ -126,8 +134,25 @@ export function RetirementPlanCard({
         })}
       </ul>
 
-      {otherYear !== null && (
-        <div className="border-t border-gray-200 pt-4 dark:border-gray-700">
+      <div className="border-t border-gray-200 pt-3 dark:border-gray-700">
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full gap-1 sm:w-auto"
+          aria-expanded={othersShown}
+          aria-controls={yearsId}
+          onClick={() => setOthersShown(plan.id, !othersShown)}
+        >
+          <ChevronDownIcon
+            className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${othersShown ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+          {othersShown ? t('card.hideOtherYears') : t('card.showOtherYears')}
+        </Button>
+      </div>
+
+      {othersShown && otherYear !== null && (
+        <div className="pt-4">
           <div className="flex flex-wrap items-end gap-2">
             <div className="w-full sm:w-40">
               <Select
