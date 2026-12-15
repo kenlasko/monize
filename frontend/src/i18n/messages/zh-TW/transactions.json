@@ -406,7 +406,10 @@
     "toasts": {
       "updated": "{count, plural, one {# 筆交易已更新} other {# 筆交易已更新}}",
       "skipped": "{count, plural, one {# 筆交易已跳過} other {# 筆交易已跳過}}",
-      "splitLines": "{count, plural, one {# 個分割項目已重新分類} other {# 個分割項目已重新分類}}"
+      "splitLines": "{count, plural, one {# 個分割項目已重新分類} other {# 個分割項目已重新分類}}",
+      "updateFailed": "無法更新這些交易",
+      "deleteFailed": "無法刪除這些交易",
+      "timedOut": "所需時間比預期長，可能仍會完成。請在一分鐘後重新載入頁面，確認是否已完成，再重試。"
     }
   },
   "form": {

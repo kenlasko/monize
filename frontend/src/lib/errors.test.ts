@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
 import toast from 'react-hot-toast';
-import { showErrorToast, getErrorMessage, getErrorCode, getSplitCashLegIds } from './errors';
+import { showErrorToast, getErrorMessage, getErrorCode, getSplitCashLegIds, isRequestTimeout } from './errors';
 
 describe('showErrorToast', () => {
   beforeEach(() => {
@@ -198,3 +198,22 @@ describe('getSplitCashLegIds', () => {
   });
 });
 
+
+describe('isRequestTimeout', () => {
+  it("is true only for this client's own timeout, with no answer from the server", () => {
+    expect(isRequestTimeout(new AxiosError('timeout of 10000ms exceeded', 'ECONNABORTED'))).toBe(true);
+    expect(isRequestTimeout(new AxiosError('Network Error', 'ERR_NETWORK'))).toBe(false);
+    expect(
+      isRequestTimeout(
+        new AxiosError('Bad Gateway', 'ECONNABORTED', undefined, undefined, {
+          status: 504,
+          data: {},
+          statusText: 'Gateway Timeout',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+        }),
+      ),
+    ).toBe(false);
+    expect(isRequestTimeout(Object.assign(new Error('x'), { code: 'ECONNABORTED' }))).toBe(false);
+  });
+});

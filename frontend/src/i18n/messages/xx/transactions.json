@@ -406,7 +406,10 @@
     "toasts": {
       "updated": "[XX-{count, plural, one {# transaction updated} other {# transactions updated}}-XX]",
       "skipped": "[XX-{count, plural, one {# transaction skipped} other {# transactions skipped}}-XX]",
-      "splitLines": "[XX-{count, plural, one {# split line recategorized} other {# split lines recategorized}}-XX]"
+      "splitLines": "[XX-{count, plural, one {# split line recategorized} other {# split lines recategorized}}-XX]",
+      "updateFailed": "[XX-The transactions could not be updated-XX]",
+      "deleteFailed": "[XX-The transactions could not be deleted-XX]",
+      "timedOut": "[XX-This is taking longer than expected, and it may still finish. Reload the page in a minute to see whether it did before trying again.-XX]"
     }
   },
   "form": {

@@ -2,6 +2,16 @@ import { AxiosError } from 'axios';
 import toast from 'react-hot-toast';
 
 /**
+ * Whether the request was given up by this client's own timeout, before the
+ * server answered. The server may still be working on it, and may yet commit
+ * it, so it is told apart from a failure: `showErrorToast` stays silent on it
+ * (it has no response), and the backend-down banner does not cover it either.
+ */
+export function isRequestTimeout(error: unknown): boolean {
+  return error instanceof AxiosError && !error.response && error.code === 'ECONNABORTED';
+}
+
+/**
  * Shows an error toast unless the error is a 502 / network error (handled by BackendDownBanner).
  */
 export function showErrorToast(error: unknown, fallback: string): void {

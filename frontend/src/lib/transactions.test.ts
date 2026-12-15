@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import apiClient from './api';
-import { transactionsApi } from './transactions';
+import { BULK_WRITE_TIMEOUT_MS, transactionsApi } from './transactions';
 import { invalidateBalanceCaches } from './apiCache';
 
 vi.mock('./api', () => ({
@@ -434,9 +434,11 @@ describe('transactionsApi', () => {
   it('bulkUpdate posts to /transactions/bulk-update', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: { updated: 5 } });
     await transactionsApi.bulkUpdate({ transactionIds: ['tx-1'] } as any);
+    // A select-all can reach hundreds of rows: not the client's default 10
+    // seconds (issue #3067).
     expect(apiClient.post).toHaveBeenCalledWith('/transactions/bulk-update', {
       transactionIds: ['tx-1'],
-    });
+    }, { timeout: BULK_WRITE_TIMEOUT_MS });
     expect(invalidateBalanceCaches).toHaveBeenCalledTimes(1);
   });
 
@@ -445,7 +447,7 @@ describe('transactionsApi', () => {
     await transactionsApi.bulkDelete({ transactionIds: ['tx-1', 'tx-2', 'tx-3'] } as any);
     expect(apiClient.post).toHaveBeenCalledWith('/transactions/bulk-delete', {
       transactionIds: ['tx-1', 'tx-2', 'tx-3'],
-    });
+    }, { timeout: BULK_WRITE_TIMEOUT_MS });
     expect(invalidateBalanceCaches).toHaveBeenCalledTimes(1);
   });
 });

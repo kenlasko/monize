@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AxiosError } from 'axios';
+import toast from 'react-hot-toast';
 import { act, fireEvent, render, screen, waitFor } from '@/test/render';
 import { transactionsApi } from '@/lib/transactions';
 import { TransactionStatus, type BulkUpdateData } from '@/types/transaction';
@@ -65,6 +67,19 @@ describe('reviewing whole transactions from a report', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Delete' })); });
     expect(onConfirm).toHaveBeenCalledTimes(2);
     expect(onConfirm).toHaveBeenLastCalledWith({ ...data, previewDigest: 'fresh' });
+  });
+  it('closes on a client timeout and says the write may still finish, offering no retry (issue #3067)', async () => {
+    read.mockResolvedValueOnce(first);
+    const onConfirm = vi.fn().mockRejectedValueOnce(new AxiosError('timeout of 120000ms exceeded', 'ECONNABORTED'));
+    const onClose = vi.fn();
+    const data: BulkUpdateData = { mode: 'filter', reportCategoryScope: { reportSide: 'income' } };
+    render(<ReportBulkReview action="delete" initialData={data} onConfirm={onConfirm} onClose={onClose} />);
+    await screen.findByText(/Hidden in this report.*purchase/);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Delete' })); });
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('it may still finish'), { duration: 8000 });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(onConfirm).toHaveBeenCalledOnce();
   });
   it('names the whole-transaction fields of a combined edit and keeps the category to matching lines', async () => {
     read.mockResolvedValueOnce({ ...first, count: 1 });

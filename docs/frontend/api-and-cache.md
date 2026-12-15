@@ -6,7 +6,7 @@ Paths beginning with `src/` or `scripts/`, and layer configuration filenames, ar
 
 ## API Layer (`src/lib/`)
 
-**Central client** (`api.ts`): Axios instance with `baseURL: /api/v1`, `withCredentials: true`, 10s timeout. A read whose cost grows with the length of a portfolio's history (the summary, the daily value series, the period result and results, the breakdown) passes `PORTFOLIO_VALUATION_TIMEOUT_MS` (`lib/constants.ts`) instead; a decades-long history outlives the default.
+**Central client** (`api.ts`): Axios instance with `baseURL: /api/v1`, `withCredentials: true`, 10s timeout. A read whose cost grows with the length of a portfolio's history (the summary, the daily value series, the period result and results, the breakdown) passes `PORTFOLIO_VALUATION_TIMEOUT_MS` (`lib/constants.ts`) instead; a decades-long history outlives the default. A bulk update or delete passes `BULK_WRITE_TIMEOUT_MS` (`lib/transactions.ts`), and its caller catches the failure: a client timeout has no response, so `showErrorToast` says nothing about it, and `isRequestTimeout` (`lib/errors.ts`) tells the person the write may still finish rather than leaving the dialog as though nothing were asked (issue #3067).
 
 **Interceptors (non-obvious behavior):**
 - **Request:** Reads `csrf_token` cookie, injects `X-CSRF-Token` header

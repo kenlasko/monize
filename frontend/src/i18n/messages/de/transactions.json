@@ -406,7 +406,10 @@
     "toasts": {
       "updated": "{count, plural, one {# Buchung aktualisiert} other {# Buchungen aktualisiert}}",
       "skipped": "{count, plural, one {# Buchung übersprungen} other {# Buchungen übersprungen}}",
-      "splitLines": "{count, plural, one {# Buchungsteil neu kategorisiert} other {# Buchungsteile neu kategorisiert}}"
+      "splitLines": "{count, plural, one {# Buchungsteil neu kategorisiert} other {# Buchungsteile neu kategorisiert}}",
+      "updateFailed": "Die Buchungen konnten nicht aktualisiert werden",
+      "deleteFailed": "Die Buchungen konnten nicht gelöscht werden",
+      "timedOut": "Das dauert länger als erwartet und kann noch abgeschlossen werden. Laden Sie die Seite in einer Minute neu, um zu sehen, ob es geklappt hat, bevor Sie es erneut versuchen."
     }
   },
   "form": {

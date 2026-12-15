@@ -406,7 +406,10 @@
     "toasts": {
       "updated": "{count, plural, one {Zaktualizowano # transakcję} few {Zaktualizowano # transakcje} many {Zaktualizowano # transakcji} other {Zaktualizowano # transakcji}}",
       "skipped": "{count, plural, one {Pominięto # transakcję} few {Pominięto # transakcje} many {Pominięto # transakcji} other {Pominięto # transakcji}}",
-      "splitLines": "{count, plural, one {Zmieniono kategorię # pozycji podziału} few {Zmieniono kategorię # pozycji podziału} many {Zmieniono kategorię # pozycji podziału} other {Zmieniono kategorię # pozycji podziału}}"
+      "splitLines": "{count, plural, one {Zmieniono kategorię # pozycji podziału} few {Zmieniono kategorię # pozycji podziału} many {Zmieniono kategorię # pozycji podziału} other {Zmieniono kategorię # pozycji podziału}}",
+      "updateFailed": "Nie udało się zaktualizować transakcji",
+      "deleteFailed": "Nie udało się usunąć transakcji",
+      "timedOut": "Trwa to dłużej, niż oczekiwano, i może się jeszcze zakończyć. Przed ponowną próbą odśwież stronę za minutę, aby sprawdzić, czy się udało."
     }
   },
   "form": {

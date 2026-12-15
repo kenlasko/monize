@@ -406,7 +406,10 @@
     "toasts": {
       "updated": "{count, plural, one {# 件の取引を更新しました} other {# 件の取引を更新しました}}",
       "skipped": "{count, plural, one {# 件の取引をスキップしました} other {# 件の取引をスキップしました}}",
-      "splitLines": "{count, plural, one {# 件の分割行のカテゴリを変更しました} other {# 件の分割行のカテゴリを変更しました}}"
+      "splitLines": "{count, plural, one {# 件の分割行のカテゴリを変更しました} other {# 件の分割行のカテゴリを変更しました}}",
+      "updateFailed": "取引を更新できませんでした",
+      "deleteFailed": "取引を削除できませんでした",
+      "timedOut": "予想より時間がかかっていますが、まだ完了する可能性があります。もう一度試す前に、1 分ほど待ってからページを再読み込みして完了したか確認してください。"
     }
   },
   "form": {

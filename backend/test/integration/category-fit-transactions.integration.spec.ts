@@ -619,6 +619,72 @@ describe("Category fit and one category per transfer: transactions (integration)
     );
 
     row(
+      "bulk update: a batch of splits and transfer legs writes every line and other side, each once, and one undo returns them all (issue #3067)",
+      async () => {
+        // The partners are read and written as one batch, not row by row; a
+        // batch must still reach each line, each row a line created and each
+        // plain transfer's other leg, and leave alone what already held it.
+        const splits = [
+          await createSplit(),
+          await createSplit({ categoryId: feesCat }),
+          await createSplit({ categoryId: transferCat }),
+        ];
+        await setCategory(splits[2].linkedRowId, transferCat);
+        const transfers = [
+          await createTransfer(feesCat),
+          await createTransfer(null),
+        ];
+        const result = await asUser(() =>
+          transactions.bulkUpdate(userId, {
+            mode: "ids",
+            transactionIds: [
+              ...splits.map((s) => s.parentId),
+              ...transfers.map((t) => t.fromId),
+            ],
+            categoryId: transferCat,
+            categoryFilterIds: ["transfer"],
+          } as never),
+        );
+        for (const split of splits) {
+          expect((await lineOf(split.transferLineId)).category_id).toBe(
+            transferCat,
+          );
+          expect(await categoryOf(split.linkedRowId)).toBe(transferCat);
+          expect((await lineOf(split.categoryLineId)).category_id).toBe(
+            expenseCat,
+          );
+        }
+        for (const transfer of transfers) {
+          expect(await categoryOf(transfer.fromId)).toBe(transferCat);
+          expect(await categoryOf(transfer.toId)).toBe(transferCat);
+        }
+        expect(result).toMatchObject({
+          updated: 5,
+          skipped: 0,
+          skippedReasons: [],
+          splitLinesUpdated: 2,
+        });
+
+        await settlePendingHistoryWrites();
+        await asUser(() => history.undo(userId));
+        expect((await lineOf(splits[0].transferLineId)).category_id).toBeNull();
+        expect(await categoryOf(splits[0].linkedRowId)).toBeNull();
+        expect((await lineOf(splits[1].transferLineId)).category_id).toBe(
+          feesCat,
+        );
+        expect(await categoryOf(splits[1].linkedRowId)).toBe(feesCat);
+        expect((await lineOf(splits[2].transferLineId)).category_id).toBe(
+          transferCat,
+        );
+        expect(await categoryOf(splits[2].linkedRowId)).toBe(transferCat);
+        expect(await categoryOf(transfers[0].fromId)).toBe(feesCat);
+        expect(await categoryOf(transfers[0].toId)).toBe(feesCat);
+        expect(await categoryOf(transfers[1].fromId)).toBeNull();
+        expect(await categoryOf(transfers[1].toId)).toBeNull();
+      },
+    );
+
+    row(
       "bulk update: a split shown only by a category line keeps its transfer line, with a reason",
       async () => {
         const split = await createSplit({ categoryId: feesCat });
