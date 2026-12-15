@@ -224,7 +224,118 @@
     }
   },
   "retirement": {
-    "title": "Retirement Accounts"
+    "title": "Retirement Accounts",
+    "subtitle": "Contributions against each plan's yearly limit, counted in the plan's own window",
+    "backToTaxes": "Back to Taxes",
+    "newButton": "+ New Plan",
+    "loading": "Loading retirement plans...",
+    "loadFailed": "The retirement plans could not be loaded. Nothing has been changed.",
+    "retry": "Try again",
+    "emptyState": {
+      "title": "No retirement plans yet",
+      "body": "A plan names the accounts a person's contributions arrive in, the limit for each year and what counts as a contribution. Monize then shows what has been contributed in each plan year, up to the plan's own deadline, and what room is left.",
+      "createButton": "Create Your First Plan"
+    },
+    "toasts": {
+      "loadFailed": "Failed to load retirement plans",
+      "created": "Plan created",
+      "updated": "Plan updated",
+      "deleted": "Plan deleted",
+      "createFailed": "Failed to create the plan",
+      "updateFailed": "Failed to update the plan",
+      "deleteFailed": "Failed to delete the plan",
+      "yearSaved": "Figures for plan year {year} saved"
+    },
+    "modal": {
+      "newTitle": "New Retirement Plan",
+      "editTitle": "Edit Retirement Plan",
+      "yearTitle": "{plan}, plan year {year}"
+    },
+    "delete": {
+      "title": "Delete retirement plan",
+      "message": "Delete {plan}? Its limits, contribution kinds and yearly figures are removed. Your accounts and transactions are not changed."
+    },
+    "card": {
+      "holder": "Holder: {holder}",
+      "editAria": "Edit {plan}",
+      "deleteAria": "Delete {plan}",
+      "previousYear": "Previous plan year of {plan}",
+      "nextYear": "Next plan year of {plan}",
+      "planYear": "Plan year {year}",
+      "window": "{start} to {end}",
+      "endsToday": "Last day of the window",
+      "endsIn": "Ends in {days, plural, one {# day} other {# days}}",
+      "loadingYear": "Loading plan year {year}",
+      "yearFailed": "Plan year {year} could not be loaded, so none of its figures are shown.",
+      "refreshFailed": "Plan year {year} could not be refreshed. The figures shown may be out of date.",
+      "retry": "Try again",
+      "noAccounts": "No account is set for this plan, so nothing is counted. Edit the plan to choose the accounts its contributions arrive in.",
+      "editPlan": "Edit plan",
+      "enterFigures": "Enter figures for {year}"
+    },
+    "limit": {
+      "totalCaption": "The figure is all the room the plan year has",
+      "cumulativeCaption": "The room includes earlier years, and used counts the same years",
+      "notEntered": "Not entered",
+      "noFigure": "No figure has been entered for this plan year, so there is no room to show.",
+      "gap": "Room cannot be worked out: no figure was entered for {years}.",
+      "usedOnly": "<used></used> used",
+      "enterFigure": "Enter the {year} figure for {limit}",
+      "usedOf": "<used></used> used of {room}",
+      "left": "{amount} left",
+      "over": "Over the limit by {amount}",
+      "alreadyOver": "Already over the limit",
+      "remainingUnknownLabel": "Left: <remaining></remaining>",
+      "remainingUnknown": "What is left cannot be worked out until every contribution has an exchange rate into the plan's currency.",
+      "ariaLeft": "{used} of {room} used, {left} left",
+      "ariaOver": "{used} of {room} used, over the limit by {over}",
+      "ariaPartial": "At least {used} of {room} used, partial figure"
+    },
+    "kinds": {
+      "heading": "Contributions by kind",
+      "notTracked": "Not tracked",
+      "notTrackedHelp": "This kind has no category, payee or transfer rule, so nothing is matched to it and its zero does not mean no contributions. Edit the plan to give it one.",
+      "editPlan": "Edit plan",
+      "limitLabel": "Limit",
+      "noLimit": "Uses no limit",
+      "taxLineLabel": "Tax line",
+      "noTaxLine": "None",
+      "treatment": {
+        "DEDUCTIBLE": "Deductible",
+        "CREDIT": "Credit",
+        "INFORMATIONAL": "Informational"
+      },
+      "unknownForm": "A form that no longer exists",
+      "lineNumbered": "Line {line}, {name}",
+      "copy": "Copy {copy}",
+      "countLabel": "Counted",
+      "transactions": "{count, plural, one {# transaction} other {# transactions}}",
+      "viewRegister": "View {kind} in the register"
+    },
+    "partial": {
+      "label": "partial",
+      "explanation": "Partial figure: some rows are in a currency with no exchange rate into {currency} ({currencies}), so only the part that could be converted is shown.",
+      "missingRates": "No exchange rate into {currency} for {currencies}, so this figure is partial. Add the rate on the Currencies page and the figure completes.",
+      "currenciesLink": "Open Currencies"
+    },
+    "unmatched": {
+      "heading": "Transfers in not counted",
+      "summary": "{count, plural, one {# transfer in} other {# transfers in}} of <amount></amount> matched no contribution kind, so {count, plural, one {it is} other {they are}} in no total.",
+      "help": "To count them, edit the plan: add a kind that matches their category or payee, or a kind that matches every transfer in.",
+      "viewRegister": "View the transfers in the register"
+    },
+    "yearForm": {
+      "saveFailed": "The plan year could not be saved",
+      "intro": "The deadline and the limit figures of {plan} for plan year {year}.",
+      "deadline": "Deadline",
+      "deadlineHelp": "Leave it empty to use the plan's default, {date}.",
+      "weekendNote": "The default deadline, {date}, falls on a weekend. Monize does not know public holidays, so check the date your tax authority gives.",
+      "useSuggestion": "Use Monday {date}",
+      "window": "Contributions count from {start} to {end}.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "All the room this year has, including anything unused from before. Leave it empty if it is not known.",
+      "cumulativeHelp": "Only this year's new room. Unused room from earlier years is carried forward, so enter every year. Leave it empty if it is not known."
+    }
   },
   "retirementForm": {
     "name": "Plan Name",
