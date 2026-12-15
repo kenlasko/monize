@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   beginReportReturn,
+  forgetReportValue,
   isReportPath,
   noteRouteChange,
   recordReportGesture,
@@ -37,7 +38,7 @@ describe('reportReturnStore', () => {
     recordReportGesture();
     goTo('/transactions?categoryId=c1');
     noteRouteChange(REPORT, '/transactions');
-    expect(useReportReturnStore.getState().origin).toEqual({
+    expect(useReportReturnStore.getState().origin).toMatchObject({
       href: `${REPORT}?view=table`,
       path: REPORT,
       scrollY: 0,
@@ -75,23 +76,37 @@ describe('reportReturnStore', () => {
     expect(useReportReturnStore.getState().origin).toBeNull();
   });
 
-  it('reads remembered settings back only while that report is being restored', () => {
-    rememberReportValue(REPORT, 'view', 'table');
-    expect(restoredReportValue(REPORT, 'view')).toEqual({ found: false });
+  it('reads the settings mounted at the gesture back only while that report is being restored', () => {
+    const view = Symbol('view');
+    rememberReportValue(view, 'view', 'table');
+    expect(restoredReportValue('view')).toEqual({ found: false });
 
     goTo(REPORT);
     recordReportGesture();
+    // A change after the gesture is not what the reader left.
+    rememberReportValue(view, 'view', 'chart');
+    forgetReportValue(view);
     noteRouteChange(REPORT, '/transactions');
     expect(beginReportReturn(true)).toBe(REPORT);
     noteRouteChange('/transactions', REPORT);
 
-    expect(restoredReportValue(REPORT, 'view')).toEqual({ found: true, value: 'table' });
-    expect(restoredReportValue(REPORT, 'missing')).toEqual({ found: false });
-    expect(restoredReportValue('/reports/other', 'view')).toEqual({ found: false });
+    expect(restoredReportValue('view')).toEqual({ found: true, value: 'table' });
+    expect(restoredReportValue('missing')).toEqual({ found: false });
 
     // Leaving the restored report ends the restore.
     noteRouteChange(REPORT, '/reports');
-    expect(restoredReportValue(REPORT, 'view')).toEqual({ found: false });
+    expect(restoredReportValue('view')).toEqual({ found: false });
+  });
+
+  it('snapshots only the settings still mounted at the gesture', () => {
+    const gone = Symbol('gone');
+    rememberReportValue(gone, 'gone', 1);
+    forgetReportValue(gone);
+    goTo(REPORT);
+    recordReportGesture();
+    noteRouteChange(REPORT, '/transactions');
+    beginReportReturn(true);
+    expect(restoredReportValue('gone')).toEqual({ found: false });
   });
 
   it('hands the scroll position to the button return once, and never to a Back', () => {

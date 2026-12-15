@@ -11,8 +11,8 @@ import {
 
 const REPORT = '/reports/cash-flow';
 
+/** The gesture is taken while the report is mounted; the route moves after. */
 function drillDownAndBack(viaButton: boolean) {
-  recordReportGesture();
   noteRouteChange(REPORT, '/transactions');
   beginReportReturn(viaButton);
   noteRouteChange('/transactions', REPORT);
@@ -33,6 +33,7 @@ describe('useReportState', () => {
   it('restores the value the reader left after the way back from Transactions', () => {
     const first = renderHook(() => useReportState('tag', 'none'));
     act(() => first.result.current[1]('cost-centre'));
+    recordReportGesture();
     first.unmount();
 
     drillDownAndBack(true);
@@ -43,6 +44,7 @@ describe('useReportState', () => {
   it('restores on the browser Back too', () => {
     const first = renderHook(() => useReportState('view', 'bar'));
     act(() => first.result.current[1]('table'));
+    recordReportGesture();
     first.unmount();
 
     drillDownAndBack(false);
@@ -52,8 +54,8 @@ describe('useReportState', () => {
   it('starts from the default when the report is reopened from the menu', () => {
     const first = renderHook(() => useReportState('tag', 'none'));
     act(() => first.result.current[1]('cost-centre'));
+    recordReportGesture();
     first.unmount();
-
     noteRouteChange(REPORT, '/reports');
     noteRouteChange('/reports', REPORT);
     expect(renderHook(() => useReportState('tag', 'none')).result.current[0]).toBe('none');
@@ -67,10 +69,24 @@ describe('useReportState', () => {
     // Reopened from the menu: back to the default, untouched this time.
     noteRouteChange(REPORT, '/reports');
     noteRouteChange('/reports', REPORT);
-    renderHook(() => useReportState('tag', 'none')).unmount();
+    const second = renderHook(() => useReportState('tag', 'none'));
+    recordReportGesture();
+    second.unmount();
 
     drillDownAndBack(true);
     expect(renderHook(() => useReportState('tag', 'none')).result.current[0]).toBe('none');
+  });
+
+  it('restores a setting mounted at the return, before the URL has moved', () => {
+    const first = renderHook(() => useReportState('tag', 'none'));
+    act(() => first.result.current[1]('cost-centre'));
+    recordReportGesture();
+    first.unmount();
+    noteRouteChange(REPORT, '/transactions');
+    beginReportReturn(true);
+    // The router renders the report while the address bar still reads Transactions.
+    window.history.pushState({}, '', '/transactions');
+    expect(renderHook(() => useReportState('tag', 'none')).result.current[0]).toBe('cost-centre');
   });
 
   it('accepts a lazy initial value', () => {

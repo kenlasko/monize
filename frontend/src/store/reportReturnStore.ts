@@ -10,10 +10,12 @@ import { create } from 'zustand';
  * route drops it, so a later visit to Transactions shows no button.
  *
  * The report's own settings that live only in component state (a tag filter,
- * a view, a sort) are kept by `useReportState`: every value is remembered per
- * report path in memory, and read back only while `restoring` names that path,
- * i.e. on the mount the button (or the browser's Back) caused. Opening the
- * report any other way starts from its defaults, as before.
+ * a view, a sort) are kept by `useReportState`: every mounted one registers
+ * its current value, the drill-down gesture copies them into the origin, and
+ * they are read back only while `restoring` is set, i.e. on the mount the
+ * button (or the browser's Back) caused. Opening the report any other way
+ * starts from its defaults, as before. Nothing reads the URL during a render:
+ * mid-navigation it still holds the page being left.
  *
  * Nothing here is persisted: the memory is the tab's, not the browser's.
  */
@@ -25,6 +27,8 @@ export interface ReportReturnOrigin {
   path: string;
   /** How far down the report the reader had scrolled. */
   scrollY: number;
+  /** Every `useReportState` setting on the report, by key, at the gesture. */
+  values: ReadonlyMap<string, unknown>;
 }
 
 interface ReportReturnState {
@@ -52,8 +56,8 @@ export function isReportPath(path: string | null | undefined): path is string {
 /** The reader's last click or key press on a report page, the drill-down's source. */
 let lastReportGesture: ReportReturnOrigin | null = null;
 
-/** Report path -> setting key -> the value it last held. */
-const rememberedValues = new Map<string, Map<string, unknown>>();
+/** Each mounted `useReportState`, by instance: its key and current value. */
+const liveValues = new Map<symbol, { key: string; value: unknown }>();
 
 function currentLocation(): { path: string; href: string; scrollY: number } | null {
   if (typeof window === 'undefined') return null;
@@ -65,7 +69,9 @@ function currentLocation(): { path: string; href: string; scrollY: number } | nu
 export function recordReportGesture(): void {
   const here = currentLocation();
   if (!here || !isReportPath(here.path)) return;
-  lastReportGesture = { href: here.href, path: here.path, scrollY: here.scrollY };
+  const values = new Map<string, unknown>();
+  for (const { key, value } of liveValues.values()) values.set(key, value);
+  lastReportGesture = { href: here.href, path: here.path, scrollY: here.scrollY, values };
 }
 
 /**
@@ -113,29 +119,28 @@ export function takeReportScrollRestore(path: string): number | null {
   return restoring.scrollY;
 }
 
-/** The value `key` held when the reader left `path`, while that report is being restored. */
+/** The value `key` held when the reader left the report now being restored. */
 export function restoredReportValue(
-  path: string,
   key: string,
 ): { found: true; value: unknown } | { found: false } {
-  if (useReportReturnStore.getState().restoring?.path !== path) return { found: false };
-  const values = rememberedValues.get(path);
+  const values = useReportReturnStore.getState().restoring?.values;
   if (!values || !values.has(key)) return { found: false };
   return { found: true, value: values.get(key) };
 }
 
-export function rememberReportValue(path: string, key: string, value: unknown): void {
-  let values = rememberedValues.get(path);
-  if (!values) {
-    values = new Map();
-    rememberedValues.set(path, values);
-  }
-  values.set(key, value);
+/** Registers (or updates) one mounted setting's current value. */
+export function rememberReportValue(instance: symbol, key: string, value: unknown): void {
+  liveValues.set(instance, { key, value });
+}
+
+/** The setting's component unmounted. */
+export function forgetReportValue(instance: symbol): void {
+  liveValues.delete(instance);
 }
 
 /** Test helper: back to a fresh tab. */
 export function resetReportReturn(): void {
   lastReportGesture = null;
-  rememberedValues.clear();
+  liveValues.clear();
   useReportReturnStore.setState({ origin: null, restoring: null, restoreScroll: false });
 }
