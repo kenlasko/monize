@@ -1,5 +1,9 @@
 import { createLogger } from '@/lib/logger';
 import { BINARY_IMPORT_RESUME_KEY } from '@/lib/binary-import-resume';
+import {
+  forgetRestoreRun,
+  RESTORE_RUN_MEMORY_KEY,
+} from '@/lib/restore-run-memory';
 import { LAST_TRANSACTION_CURRENCY_KEY } from '@/lib/lastTransactionCurrency';
 import {
   LAST_TRANSACTION_DATE_KEY,
@@ -30,6 +34,7 @@ export const IDENTITY_SCOPED_SESSION_KEYS: readonly string[] = [
   LAST_INVESTMENT_TRANSACTION_DATE_KEY,
   LAST_TRANSACTION_CURRENCY_KEY,
   BINARY_IMPORT_RESUME_KEY,
+  RESTORE_RUN_MEMORY_KEY,
 ];
 
 export function clearAllIntradayCache(): void {
@@ -54,6 +59,9 @@ export function clearAllIntradayCache(): void {
  */
 export function clearIdentityScopedSessionStorage(): void {
   clearAllIntradayCache();
+  // The restore memory also keeps a copy in the module, which outlives a
+  // sign-out that does not reload the page.
+  forgetRestoreRun();
   if (typeof window === 'undefined') return;
   try {
     IDENTITY_SCOPED_SESSION_KEYS.forEach((k) =>

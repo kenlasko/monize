@@ -228,7 +228,11 @@ in the background, and the client polls `GET /backup/restore/runs/:id` for
 `failed`. A reverse proxy whose read timeout is shorter than the restore no
 longer hides its outcome; before this, the person saw an interruption while the
 backend went on and might commit. A client that lost track (a reload, a
-dropped connection) reads `GET /backup/restore/runs/latest`.
+dropped connection) reads `GET /backup/restore/runs/latest`: it follows a run
+still `running`, and reports a finished one only when it is the run the tab
+remembers starting or following (`frontend/src/lib/restore-run-memory.ts`, in
+sessionStorage until the outcome is shown), so a restore that ended while the
+page was closed is reported once and someone else's earlier restore never.
 
 One wait is still inside the request: the queue for a processing slot, before
 acceptance. A caller that hangs up there still abandons the restore

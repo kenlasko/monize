@@ -21,6 +21,7 @@ import {
   RestoreRun,
 } from '@/lib/backupApi';
 import { findRestoreRunAfterInterruption } from '@/lib/restore-run';
+import { forgetRestoreRun, rememberRestoreRun } from '@/lib/restore-run-memory';
 import { RestoreRunOutcome, useRestoreRunTracking } from '@/hooks/useRestoreRunTracking';
 import { getErrorMessage } from '@/lib/errors';
 import { getDateStringInTimezone, resolveTimezone } from '@/lib/utils';
@@ -432,6 +433,13 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
       } catch {
         previousRun = undefined;
       }
+      // Remembered until the server answers, so a restore whose answer never
+      // arrives (the page closed, or the connection dropped) is still reported
+      // on the next visit. Without the run before it, nothing can tell this
+      // restore from an earlier one.
+      if (previousRun !== undefined) {
+        rememberRestoreRun({ kind: 'after', previousId: previousRun?.id ?? null });
+      }
 
       let run: RestoreRun;
       try {
@@ -453,9 +461,14 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
           // this one was refused.
           const latest = await backupApi.getLatestRestoreRun().catch(() => null);
           if (latest?.status === 'running') void trackRestoreRun(latest);
+          else forgetRestoreRun();
           throw error;
         }
-        if (!isRestoreInterrupted(error)) throw error;
+        if (!isRestoreInterrupted(error)) {
+          // Refused: this restore never ran.
+          forgetRestoreRun();
+          throw error;
+        }
         // The answer was lost, perhaps to a proxy's read timeout; the restore
         // may be running on the server all the same.
         const checking = toast.loading(t('restore.toasts.checkingStatus'));
@@ -468,6 +481,7 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
           return;
         }
         if (found === null) {
+          forgetRestoreRun();
           toast.error(t('restore.toasts.notStarted'), { duration: 12000 });
           return;
         }

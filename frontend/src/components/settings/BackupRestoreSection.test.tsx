@@ -66,6 +66,10 @@ vi.mock('@/lib/errors', () => ({
 }));
 
 import { backupApi, RestoreResult, RestoreRun } from '@/lib/backupApi';
+import {
+  readRememberedRestoreRun,
+  rememberRestoreRun,
+} from '@/lib/restore-run-memory';
 import { authApi } from '@/lib/auth';
 import { getLocalDateString } from '@/lib/utils';
 import { usePreferencesStore } from '@/store/preferencesStore';
@@ -1523,6 +1527,133 @@ describe('BackupRestoreSection', () => {
       expect(screen.getByText('Restore from Backup...')).toBeInTheDocument();
       expect(screen.queryByText('Restore Complete')).not.toBeInTheDocument();
       expect(backupApi.getRestoreRun).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('restore: an outcome reached while the page was closed (issue #3077)', () => {
+    const FOLLOWED = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+    const STALLED =
+      'The restore stopped before it finished, most likely because the server restarted. It was rolled back and your data was not replaced. You can start it again.';
+
+    it('shows the summary of the restore this tab followed when it committed meanwhile', async () => {
+      rememberRestoreRun({ kind: 'run', id: FOLLOWED });
+      vi.mocked(backupApi.getLatestRestoreRun).mockResolvedValue(
+        restoreRun({
+          id: FOLLOWED,
+          status: 'committed',
+          completedAt: '2026-12-15T12:01:00.000Z',
+          result: { message: 'ok', restored: { accounts: 3 } },
+        }),
+      );
+
+      await renderSection(localUser);
+
+      expect(await screen.findByText('Restore Complete')).toBeInTheDocument();
+      expect(readRememberedRestoreRun()).toBeNull();
+    });
+
+    it('says how the restore this tab followed failed meanwhile', async () => {
+      rememberRestoreRun({ kind: 'run', id: FOLLOWED });
+      vi.mocked(backupApi.getLatestRestoreRun).mockResolvedValue(
+        restoreRun({
+          id: FOLLOWED,
+          status: 'failed',
+          completedAt: '2026-12-15T12:01:00.000Z',
+          failureReason: 'stalled',
+        }),
+      );
+
+      await renderSection(localUser);
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(STALLED, { duration: 12000 }),
+      );
+      expect(screen.queryByText('Restore Complete')).not.toBeInTheDocument();
+      expect(readRememberedRestoreRun()).toBeNull();
+    });
+
+    it('reports it once: the next visit shows the idle form', async () => {
+      rememberRestoreRun({ kind: 'run', id: FOLLOWED });
+      const finished = restoreRun({
+        id: FOLLOWED,
+        status: 'failed',
+        failureReason: 'stalled',
+      });
+      vi.mocked(backupApi.getLatestRestoreRun).mockResolvedValue(finished);
+      const first = await act(async () => render(<BackupRestoreSection user={localUser} />));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+      first.unmount();
+
+      await renderSection(localUser);
+
+      expect(toast.error).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Restore from Backup...')).toBeInTheDocument();
+    });
+
+    it('does not show a finished restore this tab did not follow, and forgets its own', async () => {
+      rememberRestoreRun({ kind: 'run', id: FOLLOWED });
+      vi.mocked(backupApi.getLatestRestoreRun).mockResolvedValue(
+        restoreRun({
+          id: '0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d',
+          status: 'committed',
+          result: { message: 'ok', restored: { accounts: 1 } },
+        }),
+      );
+
+      await renderSection(localUser);
+
+      await waitFor(() => expect(readRememberedRestoreRun()).toBeNull());
+      expect(screen.queryByText('Restore Complete')).not.toBeInTheDocument();
+      expect(backupApi.getRestoreRun).not.toHaveBeenCalled();
+    });
+
+    it('reports on the next visit the restore whose status could not be checked', async () => {
+      const failure = Object.assign(new Error('request failed'), {
+        isAxiosError: true,
+        response: { status: 502, data: { error: 'Backend unavailable' } },
+      });
+      vi.mocked(backupApi.restoreBackup).mockRejectedValue(failure);
+      vi.mocked(backupApi.getLatestRestoreRun)
+        // On mount, and before the upload: no restore on record.
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null)
+        // While the server is unreachable.
+        .mockRejectedValue(failure);
+      const first = await act(async () => render(<BackupRestoreSection user={localUser} />));
+      fireEvent.click(screen.getByText('Restore from Backup...'));
+      await act(async () => {
+        fireEvent.change(
+          screen.getByLabelText('Select backup file') as HTMLInputElement,
+          { target: { files: [new File(['{}'], 'b.json.gz')] } },
+        );
+      });
+      fireEvent.change(screen.getByPlaceholderText('Enter your password'), {
+        target: { value: 'pw' },
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText('Confirm Restore'));
+      });
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          expect.stringContaining('Reload the page in a few minutes'),
+          { duration: 12000 },
+        ),
+      );
+      expect(readRememberedRestoreRun()).toEqual({ kind: 'after', previousId: null });
+      first.unmount();
+
+      // The reload: the server answers again, and the restore has committed.
+      vi.mocked(backupApi.getLatestRestoreRun).mockReset().mockResolvedValue(
+        restoreRun({
+          id: FOLLOWED,
+          status: 'committed',
+          result: { message: 'ok', restored: { payees: 2 } },
+        }),
+      );
+      await renderSection(localUser);
+
+      expect(await screen.findByText('Restore Complete')).toBeInTheDocument();
+      expect(readRememberedRestoreRun()).toBeNull();
     });
   });
 
