@@ -300,15 +300,15 @@ describe('MonthlyCategoryBreakdownReport yearly view', () => {
     mockResolvedRange.end = '2025-06-30';
   });
 
-  it('opens the yearly width on the monthly window on screen', async () => {
+  it('opens the yearly width on the whole years the monthly window falls in', async () => {
     await renderReport();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Yearly' }));
     });
     const yearly = mockSetters['monize-reports-monthly-category-breakdown-yearly-range'];
     expect(yearly.range).toHaveBeenLastCalledWith('custom');
-    expect(yearly.start).toHaveBeenLastCalledWith('2024-11-01');
-    expect(yearly.end).toHaveBeenLastCalledWith('2025-06-30');
+    expect(yearly.start).toHaveBeenLastCalledWith('2024-01-01');
+    expect(yearly.end).toHaveBeenLastCalledWith('2025-12-31');
   });
 
   it('keeps the monthly window when the yearly one is "all"', async () => {

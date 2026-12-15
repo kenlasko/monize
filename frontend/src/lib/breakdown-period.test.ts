@@ -98,9 +98,11 @@ describe('carriedBreakdownWindow', () => {
   });
 
   it('opens a monthly window as the years it falls in', () => {
+    // July 2024 to November 2025 by month is the whole of 2024 and 2025 by
+    // year, never a 2025 column holding only eleven months.
     expect(carriedBreakdownWindow('2024-07-01', '2025-11-30', 'year', false, now)).toEqual({
-      start: '2024-07-01',
-      end: '2025-11-30',
+      start: '2024-01-01',
+      end: '2025-12-31',
     });
   });
 
@@ -111,8 +113,8 @@ describe('carriedBreakdownWindow', () => {
   it('carries nothing the other width would show as an empty table', () => {
     expect(carriedBreakdownWindow('2026-06-01', '2026-11-30', 'year', false, now)).toBeNull();
     expect(carriedBreakdownWindow('2026-06-01', '2026-11-30', 'year', true, now)).toEqual({
-      start: '2026-06-01',
-      end: '2026-11-30',
+      start: '2026-01-01',
+      end: '2026-12-31',
     });
   });
 });
