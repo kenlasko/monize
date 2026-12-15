@@ -129,6 +129,8 @@ export interface TaxSectionsInput<R extends TaxSectionRow> {
   payeeNames?: ReadonlyMap<string, string>;
   /** The retirement plan contributions of the year, already converted; absent is none. */
   plans?: readonly TaxPlanNode[];
+  /** By category, its transactions a plan reports instead; absent is none. */
+  planTransactionCounts?: ReadonlyMap<string, number>;
   reportingCurrency: string;
   places: number;
   /**
@@ -666,10 +668,10 @@ function sectionTree(entries: readonly CategoryRows[]): SectionTree {
   return sections;
 }
 
-/** The names a summary's category rows show beside a link's rule. */
+/** What a summary's category rows show beside their figures. */
 type NameMaps = Pick<
   TaxSectionsInput<TaxSectionRow>,
-  "tagNames" | "payeeNames"
+  "tagNames" | "payeeNames" | "planTransactionCounts"
 >;
 
 /** The names of `ids` A-Z; an id deleted since is left out. */
@@ -703,6 +705,8 @@ function categoryOut(
     payeeIds: node.payeeIds,
     payeeNames: namesOf(node.payeeIds, names.payeeNames),
     mixedRules: node.mixedRules,
+    planTransactionCount:
+      names.planTransactionCounts?.get(node.category.id) ?? 0,
   };
 }
 

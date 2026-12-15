@@ -395,6 +395,11 @@ export function TaxSummarySectionCard({ section, taxYear, currency, planHref }: 
                                       {category.mixedRules === true && (
                                         <Badge variant="gray">{t('taxSummary.mixedRulesBadge')}</Badge>
                                       )}
+                                      {(category.planTransactionCount ?? 0) > 0 && (
+                                        <Badge variant="gray">
+                                          {t('taxSummary.inPlansBadge', { count: category.planTransactionCount ?? 0 })}
+                                        </Badge>
+                                      )}
                                     </span>
                                   </Td>
                                   <FigureCells node={category} showClaimable={showClaimable} currency={currency} />

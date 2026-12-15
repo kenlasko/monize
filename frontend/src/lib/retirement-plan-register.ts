@@ -10,9 +10,11 @@ export interface RegisterWindow {
 /**
  * The least amount a transfers-in link lists. A transfer arriving in an
  * account is positive there and one leaving it is negative, so this leaves
- * the plan's withdrawals off the list.
+ * the plan's withdrawals off the list. It is below any amount a contribution
+ * is made in, a coin's included, and not smaller: the register reads it through
+ * `parseFloat`, and JavaScript writes 0.0000001 back as `1e-7`.
  */
-const MONEY_IN_FROM = '0.01';
+const MONEY_IN_FROM = '0.000001';
 
 const NO_BROKERAGES: ReadonlySet<string> = new Set();
 

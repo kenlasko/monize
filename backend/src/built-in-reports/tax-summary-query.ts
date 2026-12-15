@@ -75,7 +75,8 @@ export interface RawTaxRow extends RawRateBasis {
  * year and the currency: the sections and totals over the tax-included rows,
  * the groups left out for want of a rate, and the untracked categories.
  * `plans` are the retirement plan nodes of the year, whose rows are already
- * out of `rows` (`applyRetirementPlans`).
+ * out of `rows` (`applyRetirementPlans`), and `planTransactionCounts` how many
+ * transactions each category lost to them.
  */
 export async function summarizeTaxRows(
   dataSource: DataSource,
@@ -86,6 +87,7 @@ export async function summarizeTaxRows(
   places: number,
   buildConverter: (rows: readonly RawTaxRow[]) => Promise<ReportConverter>,
   plans: readonly TaxPlanNode[] = [],
+  planTransactionCounts: ReadonlyMap<string, number> = new Map(),
 ): Promise<Omit<TaxSummaryResponse, "taxYear" | "currency">> {
   const included = rows.filter(
     (row) => categories.get(row.category_id ?? "")?.taxInclude === true,
@@ -143,6 +145,7 @@ export async function summarizeTaxRows(
     places,
     (row, amount) => convert(amount, row),
     plans,
+    planTransactionCounts,
   );
   // A group left out is unknown, never its unconverted figure: it is named by
   // currency and counted once. A category the report does not show (not
@@ -235,6 +238,7 @@ export function buildSections(
   places: number,
   convert: (row: RawTaxRow, amount: number) => FxConversion | null,
   plans: readonly TaxPlanNode[] = [],
+  planTransactionCounts: ReadonlyMap<string, number> = new Map(),
 ) {
   return buildTaxSections({
     rows: rows.map((raw) => ({
@@ -251,6 +255,7 @@ export function buildSections(
     categories,
     ...reference,
     plans,
+    planTransactionCounts,
     reportingCurrency,
     places,
     convert: (row, amount) => convert(row.raw, amount),

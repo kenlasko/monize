@@ -352,6 +352,11 @@ describe("Tax Summary with retirement plans (integration)", () => {
     expect(taxLine).toMatchObject({ total: 900, transactionCount: 2 });
     expect(taxLine.plans.map((p) => p.total)).toEqual([600]);
     expect(taxLine.categories.map((c) => c.total)).toEqual([300]);
+    // The category says how many of its own rows the plan reports instead.
+    expect(taxLine.categories[0]).toMatchObject({
+      transactionCount: 1,
+      planTransactionCount: 1,
+    });
     expect(result.sections[0].total).toBe(900);
     expect(result.sections[0].forms[0].total).toBe(900);
   });

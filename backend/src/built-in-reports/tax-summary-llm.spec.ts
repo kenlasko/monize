@@ -40,6 +40,7 @@ function category(
     payeeIds: [],
     payeeNames: [],
     mixedRules: false,
+    planTransactionCount: 0,
     ...extra,
   };
 }

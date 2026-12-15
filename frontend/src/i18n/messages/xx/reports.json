@@ -1777,6 +1777,7 @@
       "except": "[XX-All payees except {payees}-XX]"
     },
     "mixedRulesBadge": "[XX-Counted by more than one payee rule-XX]",
+    "inPlansBadge": "[XX-{count, plural, one {# more counted in a retirement plan} other {# more counted in retirement plans}}-XX]",
     "planBadge": "[XX-Retirement plan-XX]",
     "planWindowName": "[XX-{name} ({start} to {end})-XX]",
     "planWindowHint": "[XX-Retirement plan figures count contributions in the plan's own contribution window, not the tax year. <link>Open retirement accounts</link>-XX]",

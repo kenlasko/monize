@@ -82,6 +82,12 @@ export class TaxSummaryCategory {
    * above name none. A register drill cannot show those rows.
    */
   mixedRules: boolean;
+  /**
+   * The category's transactions dated in the tax year that a retirement plan
+   * reports instead (INV-RETIRE-005): in none of the figures above, but in
+   * what a register drill by category lists.
+   */
+  planTransactionCount: number;
 }
 
 /**

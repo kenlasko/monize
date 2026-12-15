@@ -64,9 +64,9 @@ describe('retirement plan register links', () => {
   it('leaves money going out of the plan off a transfers-in link, and only off that one', () => {
     const amountFrom = (kind: Parameters<typeof kindRegisterHref>[2]) =>
       paramsOf(kindRegisterHref(plan, WINDOW, kind)).params.get('amountFrom');
-    expect(amountFrom({ categoryId: null, payeeId: null, matchTransfersIn: true })).toBe('0.01');
-    expect(amountFrom({ categoryId: 'cat-1', payeeId: null, matchTransfersIn: true })).toBe('0.01');
-    expect(paramsOf(unmatchedTransfersHref(plan, WINDOW)).params.get('amountFrom')).toBe('0.01');
+    expect(amountFrom({ categoryId: null, payeeId: null, matchTransfersIn: true })).toBe('0.000001');
+    expect(amountFrom({ categoryId: 'cat-1', payeeId: null, matchTransfersIn: true })).toBe('0.000001');
+    expect(paramsOf(unmatchedTransfersHref(plan, WINDOW)).params.get('amountFrom')).toBe('0.000001');
     // A category kind counts a negative row as a reversal, so its link keeps them.
     expect(amountFrom({ categoryId: 'cat-1', payeeId: null, matchTransfersIn: false })).toBeNull();
   });

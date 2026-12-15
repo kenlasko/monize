@@ -171,6 +171,30 @@ describe('TaxSummaryReport: retirement plan rows', () => {
     expect(within(notes[0]).getByRole('link')).toHaveAttribute('href', '/taxes/retirement-accounts');
   });
 
+  it("says how many of a category's transactions a plan reports instead", async () => {
+    const answer = response([planNode()]);
+    const line = answer.sections[0].forms[0].lines[0];
+    const category = (name: string, planTransactionCount?: number) => ({
+      categoryId: name,
+      name,
+      percentage: null,
+      ...figures,
+      transactionCount: 2,
+      withAttachmentCount: 0,
+      missingCurrencies: [],
+      requiredTagIds: [],
+      requiredTagNames: [],
+      planTransactionCount,
+    });
+    line.categories = [category('Shared', 8), category('Alone', 0), category('Older server')];
+    mockGetTaxSummary.mockResolvedValue(answer);
+    await renderReport();
+    const rowOf = (name: string) => screen.getByText(name).closest('tr') as HTMLElement;
+    expect(rowOf('Shared')).toHaveTextContent('8 more counted in retirement plans');
+    expect(rowOf('Alone')).not.toHaveTextContent('more counted');
+    expect(rowOf('Older server')).not.toHaveTextContent('more counted');
+  });
+
   it('opens the register over the plan window once the plans are in', async () => {
     mockGetTaxSummary.mockResolvedValue(response([planNode()]));
     await renderReport();

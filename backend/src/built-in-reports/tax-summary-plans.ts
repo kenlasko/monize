@@ -57,8 +57,9 @@ export interface TaxPlanNode
 }
 
 /**
- * The summary's retirement plan half: the nodes of `taxYear`, and `rows`
- * without those a treated kind counts. With no such plan, `rows` as given.
+ * The summary's retirement plan half: the nodes of `taxYear`, `rows` without
+ * those a treated kind counts, and how many transactions each category lost
+ * that way. With no such plan, `rows` as given.
  */
 export async function applyRetirementPlans(
   dataSource: DataSource,
@@ -69,7 +70,11 @@ export async function applyRetirementPlans(
   buildConverter: (
     rows: readonly RetirementPlanRow[],
   ) => Promise<ReportConverter>,
-): Promise<{ rows: readonly RawTaxRow[]; plans: TaxPlanNode[] }> {
+): Promise<{
+  rows: readonly RawTaxRow[];
+  plans: TaxPlanNode[];
+  planTransactionCounts: ReadonlyMap<string, number>;
+}> {
   const { kinds, countedKeys, attached } = await withScopedDb(
     dataSource,
     async (m) => {
@@ -95,22 +100,38 @@ export async function applyRetirementPlans(
       return { ...read, attached: new Set(found.map((r) => r.transaction_id)) };
     },
   );
+  const isCounted = (row: RawTaxRow) =>
+    !!row.transaction_id &&
+    countedKeys.has(ledgerRowKey(row.transaction_id, row.split_id));
   const kept =
+    countedKeys.size === 0 ? rows : rows.filter((row) => !isCounted(row));
+  const planTransactionCounts =
     countedKeys.size === 0
-      ? rows
-      : rows.filter(
-          (row) =>
-            !row.transaction_id ||
-            !countedKeys.has(ledgerRowKey(row.transaction_id, row.split_id)),
-        );
-  if (kinds.length === 0) return { rows: kept, plans: [] };
+      ? new Map<string, number>()
+      : transactionsByCategory(rows.filter(isCounted));
+  if (kinds.length === 0) {
+    return { rows: kept, plans: [], planTransactionCounts };
+  }
   const convert = await buildConverter(kinds.flatMap((kind) => kind.rows));
   return {
     rows: kept,
     plans: kinds.map((kind) =>
       planNodeOf(kind, convert, reportingCurrency, attached),
     ),
+    planTransactionCounts,
   };
+}
+
+/** Each category's distinct transactions among `rows`. */
+function transactionsByCategory(
+  rows: readonly RawTaxRow[],
+): Map<string, number> {
+  const ids = new Map<string, Set<string>>();
+  for (const { category_id: category, transaction_id: id } of rows) {
+    if (!category || !id) continue;
+    ids.set(category, (ids.get(category) ?? new Set<string>()).add(id));
+  }
+  return new Map([...ids].map(([category, set]) => [category, set.size]));
 }
 
 /** The transactions of a row's two legs; a receipt on either covers it. */

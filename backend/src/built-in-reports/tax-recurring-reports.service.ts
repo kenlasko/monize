@@ -348,7 +348,7 @@ export class TaxRecurringReportsService {
     );
     // A contribution a retirement plan's kind reports is in the plan's year
     // and in no category's figure (INV-RETIRE-005).
-    const { rows, plans } = await applyRetirementPlans(
+    const { rows, plans, planTransactionCounts } = await applyRetirementPlans(
       this.dataSource,
       userId,
       taxYear,
@@ -367,6 +367,7 @@ export class TaxRecurringReportsService {
       (taxRows) =>
         this.currencyService.buildConverter(taxRows, defaultCurrency),
       plans,
+      planTransactionCounts,
     );
     return { taxYear, currency: defaultCurrency, ...summary };
   }

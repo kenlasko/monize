@@ -434,6 +434,10 @@ describe("getTaxSummary with retirement plans", () => {
     expect(result.uncountedTransferCount).toBe(0);
     expect(result.untrackedCategoryCount).toBe(0);
     expect(result.missingCurrencies).toEqual([]);
+    // t1 and t2, whose two lines are one transaction the plan took part of.
+    expect(
+      result.sections[0].forms[0].lines[0].categories[0].planTransactionCount,
+    ).toBe(2);
   });
 
   it("asks the plans for the tax year and the incoming legs' dates, in the report's currency", async () => {

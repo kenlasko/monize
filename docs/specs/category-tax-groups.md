@@ -172,7 +172,8 @@ sections: [{
       categories: [{ categoryId, name, percentage | null, total, claimable,
                      transactionCount, withAttachmentCount,
                      requiredTagIds, requiredTagNames,
-                     payeeMode, payeeIds, payeeNames, mixedRules }],
+                     payeeMode, payeeIds, payeeNames, mixedRules,
+                     planTransactionCount }],
       plans: [{ planId, kindId, name, startDate, endDate, aligned,
                 total, claimable, transactionCount, withAttachmentCount,
                 missingCurrencies }]   (empty when none)

@@ -678,6 +678,8 @@ export interface TaxSummaryCategory extends TaxSummaryFigures, TaxSummaryCoverag
    * rule. No register filter shows those rows, so there is no drill.
    */
   mixedRules?: boolean;
+  /** The category's transactions of the year a retirement plan reports instead: in none of its figures, but in what its link lists. */
+  planTransactionCount?: number;
 }
 
 /**

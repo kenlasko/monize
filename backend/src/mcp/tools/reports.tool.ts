@@ -63,7 +63,7 @@ export class McpReportsTools {
               "tax_summary",
             ])
             .describe(
-              "The five totals reports use startDate/endDate (default last 30 days); net_worth_history uses them too (default 12 months). spending_anomalies uses months to find transactions statistically large for their category; an empty list means no anomalies. month_comparison uses month and covers income, category changes, net worth and investments. tax_summary uses year.",
+              "The five totals reports use startDate/endDate (default last 30 days); net_worth_history does too (default 12 months). spending_anomalies uses months to find transactions statistically large for their category; an empty list means none. month_comparison uses month: income, category changes, net worth, investments. tax_summary uses year; its `plans` cover their own dates.",
             ),
           startDate: z
             .string()
