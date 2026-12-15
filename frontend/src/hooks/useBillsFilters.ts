@@ -1,8 +1,10 @@
 import { useMemo, useCallback } from 'react';
 import {
+  BillsFilterOptionIds,
   BillsFilterState,
   BillsTypeFilter,
   countActiveBillsFilters,
+  pruneSelectedIds,
 } from '@/lib/bills-filters';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
@@ -78,6 +80,19 @@ export function useBillsFilters() {
     setSelectedCategoryIds,
   ]);
 
+  // Called with the ids a fresh load offers, so a persisted selection of a
+  // payee, account or category that no longer exists (deleted, or replaced by
+  // a clean-start import) is dropped instead of counted as a filter nobody
+  // can untick. Functional updates keep it stable and free of stale reads.
+  const pruneAgainst = useCallback(
+    (offered: BillsFilterOptionIds) => {
+      setSelectedPayeeIds((prev) => pruneSelectedIds(prev, offered.payeeIds));
+      setSelectedAccountIds((prev) => pruneSelectedIds(prev, offered.accountIds));
+      setSelectedCategoryIds((prev) => pruneSelectedIds(prev, offered.categoryIds));
+    },
+    [setSelectedPayeeIds, setSelectedAccountIds, setSelectedCategoryIds],
+  );
+
   return {
     filterType,
     setFilterType,
@@ -94,5 +109,6 @@ export function useBillsFilters() {
     filterState,
     activeFilterCount,
     clearFilters,
+    pruneAgainst,
   };
 }

@@ -41,6 +41,7 @@ import { Account } from '@/types/account';
 import { useBillsFilters } from '@/hooks/useBillsFilters';
 import {
   filterScheduledTransactions,
+  billsFilterOptionIds,
   derivePayeesFromScheduledTransactions,
   deriveAccountsFromScheduledTransactions,
 } from '@/lib/bills-filters';
@@ -173,7 +174,7 @@ function BillsContent() {
     if (highlightId) setViewMode('table');
   }, [highlightId, setViewMode]);
   const filters = useBillsFilters();
-  const { filterType } = filters;
+  const { filterType, pruneAgainst: pruneFilters } = filters;
   const [calendarMonth, setCalendarMonth] = useState(() => rangeAnchor({ today: financialToday }));
   const [overrideEditor, setOverrideEditor] = useState<OverrideEditorState>({
     isOpen: false,
@@ -240,6 +241,10 @@ function BillsContent() {
         setCategories(categoriesData);
         setAccounts(accountsData);
         setFutureTransactions(futureData);
+        // Prune against the server's answer, never the snapshot: a filter on
+        // a payee, account or category that is gone would otherwise stay
+        // counted with no checkbox to untick (issue #3063).
+        pruneFilters(billsFilterOptionIds(transactionsData, accountsData, categoriesData));
         writePageSnapshot<BillsSnapshot>(BILLS_SNAPSHOT_KEY, {
           scheduledTransactions: transactionsData,
           categories: categoriesData,
@@ -259,7 +264,7 @@ function BillsContent() {
       }
     };
     return run();
-  }, [t]);
+  }, [t, pruneFilters]);
 
 
   useEffect(() => {

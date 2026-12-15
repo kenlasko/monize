@@ -1880,6 +1880,23 @@ describe('BillsPage', () => {
       expect(localStorage.getItem('monize-bills-filter-type')).toBe('"deposits"');
     });
 
+    it('drops a saved payee or category filter whose record no longer exists (issue #3063)', async () => {
+      // A clean-start import replaces every payee and category, leaving the
+      // saved ids pointing at nothing.
+      localStorage.setItem('monize-bills-payee-ids', '["deleted-payee"]');
+      localStorage.setItem('monize-bills-category-ids', '["deleted-category","transfer"]');
+      localStorage.setItem('monize-bills-filters-expanded', 'false');
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
+
+      await waitFor(() =>
+        expect(localStorage.getItem('monize-bills-payee-ids')).toBe('[]'),
+      );
+      expect(localStorage.getItem('monize-bills-category-ids')).toBe('["transfer"]');
+      // Only the surviving pseudo-category filter is counted.
+      expect(screen.getByRole('button', { name: /Show filters/ })).toHaveTextContent('1');
+    });
+
     it('removes the type filter from its chip', async () => {
       localStorage.setItem('monize-bills-filter-type', '"bills"');
       localStorage.setItem('monize-bills-filters-expanded', 'false');

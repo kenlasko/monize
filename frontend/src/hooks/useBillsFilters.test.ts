@@ -130,4 +130,35 @@ describe('useBillsFilters', () => {
     expect(second.result.current.selectedPayeeIds).toEqual([]);
     expect(second.result.current.activeFilterCount).toBe(0);
   });
+
+  it('prunes persisted selections that a fresh load no longer offers (issue #3063)', () => {
+    const first = renderHook(() => useBillsFilters());
+    act(() => {
+      first.result.current.setSelectedPayeeIds(['old-payee']);
+      first.result.current.setSelectedAccountIds(['old-acct', 'acct']);
+      first.result.current.setSelectedCategoryIds(['c1', 'c2', 'c3', 'transfer']);
+    });
+    first.unmount();
+
+    const { result } = renderHook(() => useBillsFilters());
+    expect(result.current.activeFilterCount).toBe(3);
+    act(() => {
+      result.current.pruneAgainst({
+        payeeIds: new Set(['new-payee']),
+        accountIds: new Set(['acct']),
+        categoryIds: new Set(['new-c1', 'transfer']),
+      });
+    });
+    expect(result.current.selectedPayeeIds).toEqual([]);
+    expect(result.current.selectedAccountIds).toEqual(['acct']);
+    expect(result.current.selectedCategoryIds).toEqual(['transfer']);
+    expect(result.current.activeFilterCount).toBe(2);
+
+    // Ticking the replacement payee counts it once, not on top of the stale id.
+    act(() => {
+      result.current.setSelectedPayeeIds([...result.current.selectedPayeeIds, 'new-payee']);
+    });
+    expect(result.current.selectedPayeeIds).toEqual(['new-payee']);
+    expect(JSON.parse(localStorage.getItem('monize-bills-payee-ids') ?? '[]')).toEqual(['new-payee']);
+  });
 });

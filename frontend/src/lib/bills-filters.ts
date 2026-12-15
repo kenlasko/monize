@@ -2,6 +2,8 @@ import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { type CategoryTypeSource, isIncomeCategory } from '@/lib/category-type';
 import { Payee } from '@/types/payee';
 import { Account } from '@/types/account';
+import { Category } from '@/types/category';
+import { SPECIAL_CATEGORY_FILTER_IDS } from '@/lib/categoryUtils';
 
 /** Which kind of schedule the list shows: every one, bills only, or deposits only. */
 export type BillsTypeFilter = 'all' | 'bills' | 'deposits';
@@ -152,4 +154,50 @@ export function countActiveBillsFilters(filters: BillsFilterState): number {
   if (filters.selectedAccountIds.length > 0) count++;
   if (filters.selectedCategoryIds.length > 0) count++;
   return count;
+}
+
+/** The ids each Bills & Deposits filter dropdown currently offers. */
+export interface BillsFilterOptionIds {
+  payeeIds: ReadonlySet<string>;
+  accountIds: ReadonlySet<string>;
+  categoryIds: ReadonlySet<string>;
+}
+
+/**
+ * The ids the payee, account and category dropdowns offer for a freshly
+ * loaded set of schedules, accounts and categories: payees and accounts the
+ * schedules reference, every category, and the category pseudo-ids
+ * (uncategorized, transfer, income, expense).
+ */
+export function billsFilterOptionIds(
+  transactions: ScheduledTransaction[],
+  accounts: Account[],
+  categories: Category[],
+): BillsFilterOptionIds {
+  return {
+    payeeIds: new Set(derivePayeesFromScheduledTransactions(transactions).map((p) => p.id)),
+    accountIds: new Set(
+      deriveAccountsFromScheduledTransactions(transactions, accounts).map((a) => a.id),
+    ),
+    categoryIds: new Set<string>([
+      ...SPECIAL_CATEGORY_FILTER_IDS,
+      ...categories.map((c) => c.id),
+    ]),
+  };
+}
+
+/**
+ * Drop the selected ids no dropdown offers any more. The selections persist
+ * in localStorage, so a payee, account or category that has since been
+ * deleted (a clean-start import replaces them all, issue #3063) would
+ * otherwise stay counted as an active filter with no checkbox to untick,
+ * and ticking its replacement would count it twice. Returns the same array
+ * when nothing was dropped, so a caller can skip the write.
+ */
+export function pruneSelectedIds(
+  selected: string[],
+  offered: ReadonlySet<string>,
+): string[] {
+  const kept = selected.filter((id) => offered.has(id));
+  return kept.length === selected.length ? selected : kept;
 }

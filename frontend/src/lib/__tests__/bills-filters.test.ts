@@ -6,7 +6,10 @@ import {
   countActiveBillsFilters,
   EMPTY_BILLS_FILTER_STATE,
   BillsFilterState,
+  billsFilterOptionIds,
+  pruneSelectedIds,
 } from '../bills-filters';
+import { Category } from '@/types/category';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { Account } from '@/types/account';
 
@@ -264,5 +267,35 @@ describe('deriveAccountsFromScheduledTransactions', () => {
 
   it('returns an empty array when there are no schedules', () => {
     expect(deriveAccountsFromScheduledTransactions([], accounts)).toEqual([]);
+  });
+});
+
+describe('billsFilterOptionIds', () => {
+  it('offers referenced payees and accounts, every category, and the pseudo-ids', () => {
+    const transactions = [
+      makeTransaction({ id: 't1', payeeId: 'p1', payeeName: 'Hydro', accountId: 'a1' }),
+      makeTransaction({ id: 't2', payeeId: null, accountId: 'a1' }),
+    ];
+    const accounts = [{ id: 'a1', name: 'Chequing' }, { id: 'a2', name: 'Savings' }] as Account[];
+    const categories = [{ id: 'c1' }, { id: 'c2' }] as Category[];
+
+    const offered = billsFilterOptionIds(transactions, accounts, categories);
+
+    expect([...offered.payeeIds]).toEqual(['p1']);
+    expect([...offered.accountIds]).toEqual(['a1']);
+    expect([...offered.categoryIds].sort()).toEqual(
+      ['c1', 'c2', 'expense', 'income', 'transfer', 'uncategorized'].sort(),
+    );
+  });
+});
+
+describe('pruneSelectedIds', () => {
+  it('drops ids no longer offered, as after a clean-start import (issue #3063)', () => {
+    expect(pruneSelectedIds(['old-1', 'new-1', 'old-2'], new Set(['new-1']))).toEqual(['new-1']);
+  });
+
+  it('returns the same array when every id is still offered', () => {
+    const selected = ['a', 'b'];
+    expect(pruneSelectedIds(selected, new Set(['a', 'b', 'c']))).toBe(selected);
   });
 });
