@@ -10,6 +10,7 @@ import {
   taxFormNotFound,
 } from "../tax-forms/tax-form-errors";
 import { RetirementPlan } from "./entities/retirement-plan.entity";
+import { RetirementPlanKind } from "./entities/retirement-plan-kind.entity";
 import { RetirementPlanLimitYear } from "./entities/retirement-plan-limit-year.entity";
 import {
   categoryNotFound,
@@ -72,14 +73,33 @@ export async function assertCurrencyChangeAllowed(
   if (figure) throw currencyChangeWithFigures();
 }
 
-/** The plan currency's `decimal_places`; refused as not found when unknown. */
+/**
+ * The plan currency's `decimal_places`; refused as not found when unknown.
+ *
+ * `lock` reads the row `FOR KEY SHARE`, held to the commit: a create, and a
+ * PATCH that changes `currencyCode`, are about to point the plan row at it,
+ * and `CurrenciesService.removeWithin` (the delete) and the kind and
+ * decimal-places gates lock it `FOR UPDATE`, which conflicts. A delete that
+ * arrives after this read waits for the plan's commit and its reference check
+ * (`currency_code_in_use_globally`, which counts `retirement_plans`) then
+ * sees the plan; one that committed first leaves no row and this answers the
+ * translated 404, never a foreign-key 500 at the write. The lock the account
+ * and security writers take on the same row (`assertAccountCurrencyKindIn`,
+ * INV-CRYPTO-001).
+ *
+ * `putYear` reads it unlocked: the stored plan row already references the
+ * code, so the delete is refused while the plan exists and the plan row is
+ * locked `FOR UPDATE`; only the decimals are read, to round a figure.
+ */
 export async function assertKnownCurrency(
   m: EntityManager,
   code: string,
+  lock: boolean,
 ): Promise<number> {
   const currency = await m.getRepository(Currency).findOne({
     where: { code },
     select: { code: true, decimalPlaces: true },
+    ...(lock ? { lock: { mode: "for_key_share" as const } } : {}),
   });
   if (!currency) throw currencyNotFound(code);
   return currency.decimalPlaces;
@@ -139,6 +159,17 @@ export function assertIdsOfPlan(
  * copy has a treatment, a line has its form and belongs to it, and
  * `limitIndex` names one of `limitCount` limits.
  *
+ * "Matches on something" is asked only of a kind that is new or whose
+ * matchers (category, payee, `matchTransfersIn`) differ from its row in
+ * `storedKinds`. A kind whose category or payee was deleted matches nothing
+ * by design ("Not tracked", spec section 6.4); a form resending it unchanged
+ * beside an edit of another field or kind is not a change to its matchers
+ * (AGENTS.md: a change is a value difference). Every other rule, and the
+ * ownership read below, applies to every kind sent: an unchanged reference
+ * was valid when written and a deleted one is already NULL, so reading it
+ * again costs one indexed row and takes the `FOR KEY SHARE` lock that keeps
+ * it from being deleted under the kind's rewrite.
+ *
  * The rows it finds are read `FOR KEY SHARE` (`KEY_SHARE`), categories, then
  * payees, forms and lines, each in ascending id order, and held to the
  * commit: a category delete, a payee merge or a form or line delete that
@@ -152,9 +183,12 @@ export async function assertKindsValid(
   userId: string,
   kinds: readonly RetirementPlanKindDto[],
   limitCount: number,
+  storedKinds: readonly RetirementPlanKind[] = [],
 ): Promise<void> {
+  const stored = new Map(storedKinds.map((row) => [row.id, row]));
   for (const kind of kinds) {
-    assertKindShape(kind, limitCount);
+    const row = kind.id === undefined ? undefined : stored.get(kind.id);
+    assertKindShape(kind, limitCount, !!row && sameMatchers(kind, row));
   }
   await assertOwned(
     m,
@@ -195,8 +229,29 @@ export async function assertKindsValid(
   }
 }
 
-function assertKindShape(kind: RetirementPlanKindDto, limitCount: number) {
-  if (!kind.categoryId && !kind.payeeId && !kind.matchTransfersIn) {
+/** The kind's category, payee and `matchTransfersIn` are the stored row's. */
+function sameMatchers(
+  kind: RetirementPlanKindDto,
+  row: RetirementPlanKind,
+): boolean {
+  return (
+    (kind.categoryId ?? null) === row.categoryId &&
+    (kind.payeeId ?? null) === row.payeeId &&
+    !!kind.matchTransfersIn === row.matchTransfersIn
+  );
+}
+
+function assertKindShape(
+  kind: RetirementPlanKindDto,
+  limitCount: number,
+  matchersUnchanged: boolean,
+) {
+  if (
+    !matchersUnchanged &&
+    !kind.categoryId &&
+    !kind.payeeId &&
+    !kind.matchTransfersIn
+  ) {
     throw kindNothingToMatch(kind.name);
   }
   if (

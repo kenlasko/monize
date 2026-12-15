@@ -276,8 +276,9 @@ const countRowsById = (table: string) =>
  * part of the payee and cascade, so they are not counted; a retirement plan
  * kind's payee does not block a delete, which clears it and records the kinds
  * for its undo (the kind then counts nothing, spec 6.4), so it is moved by a
- * merge and not counted either. The loan link reports
- * account ids so the client can link to the account.
+ * merge and not counted either; only an undo of the payee's create, which
+ * records nothing, is refused while a kind names it (`undo-references.ts`).
+ * The loan link reports account ids so the client can link to the account.
  */
 const PAYEE_REFERENCE_COUNTS: Record<
   CountedColumn,

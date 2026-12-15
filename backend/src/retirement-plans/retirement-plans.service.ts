@@ -70,10 +70,10 @@ import {
  * is what makes RA-2 hold: the overlap check reads every plan's stored ranges
  * for the named accounts, and a lock on one plan's row cannot stop a write to
  * another plan, or the insert of a new one, naming the same account. What a
- * write names (accounts, then the kinds' categories, payees, forms and lines)
- * is read `FOR KEY SHARE`, so a concurrent delete of one waits for the commit
- * rather than failing the insert's foreign key. Every refusal runs under
- * those locks, before the first write
+ * write names (a new currency, then accounts, then the kinds' categories,
+ * payees, forms and lines) is read `FOR KEY SHARE`, so a concurrent delete of
+ * one waits for the commit rather than failing the write's foreign key. Every
+ * refusal runs under those locks, before the first write
  * (`docs/financial-calculation-contract.md` section 7).
  */
 @Injectable()
@@ -92,7 +92,7 @@ export class RetirementPlansService {
     return withScopedDb(this.dataSource, async (m) => {
       await lockRetirementPlans(m, userId);
       await assertPlanNameFree(m, userId, dto.name, null);
-      await assertKnownCurrency(m, dto.currencyCode);
+      await assertKnownCurrency(m, dto.currencyCode, true);
       const accounts = await resolvePlanAccounts(
         m,
         userId,
@@ -143,7 +143,7 @@ export class RetirementPlansService {
         await assertPlanNameFree(m, userId, dto.name, id);
       }
       if (dto.currencyCode != null && dto.currencyCode !== plan.currencyCode) {
-        await assertKnownCurrency(m, dto.currencyCode);
+        await assertKnownCurrency(m, dto.currencyCode, true);
       }
       const defaults: PlanDeadlineDefaults = {
         deadlineMonth: dto.deadlineMonth ?? plan.deadlineMonth,
@@ -187,7 +187,7 @@ export class RetirementPlansService {
       );
       if (dto.kinds) {
         const limitCount = (dto.limits ?? storedLimits).length;
-        await assertKindsValid(m, userId, dto.kinds, limitCount);
+        await assertKindsValid(m, userId, dto.kinds, limitCount, storedKinds);
       }
 
       const columns = changedPlanColumns(plan, dto, defaults);
@@ -240,7 +240,7 @@ export class RetirementPlansService {
       await lockRetirementPlans(m, userId);
       const plan = await lockOwnPlan(m, userId, id);
       const decimals = moneyDecimalsFor(
-        await assertKnownCurrency(m, plan.currencyCode),
+        await assertKnownCurrency(m, plan.currencyCode, false),
       );
       const storedLimits = await storedRows(m, RetirementPlanLimit, userId, id);
       assertIdsOfPlan(

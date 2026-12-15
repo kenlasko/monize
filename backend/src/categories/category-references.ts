@@ -46,7 +46,9 @@ export const CATEGORY_REFERENCES = {
   // leaves the kind, which then counts nothing. Both are done by
   // CategoriesService.remove itself (`moveRetirementPlanKinds`), not by the
   // foreign key's ON DELETE SET NULL, so the delete's undo entry lists the
-  // kinds and the undo puts them back, as for an investment charge line.
+  // kinds and the undo puts them back, as for an investment charge line. An
+  // undo of the category's create records nothing, so it is refused while a
+  // kind names the category (action-history/undo-references.ts).
   "retirement_plan_kinds.category_id": { policy: "clear" },
   "transactions.category_id": {
     policy: "refuse",

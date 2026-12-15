@@ -21,6 +21,29 @@ type Finder = (
 ) => Promise<RecordInUseEntry[]>;
 
 /**
+ * `find` plus the retirement plan kinds that name the record in `column`.
+ * A delete clears a kind's category or payee and records it for its undo
+ * (spec 6.4), so the redo of a delete is not refused for kinds (`redoFind`
+ * is `find` alone); the undo of a create records nothing, and the foreign
+ * key's ON DELETE SET NULL would clear a kind named since, so it is refused
+ * while one does, as for every other row that uses the record.
+ */
+function withPlanKinds(
+  find: Finder,
+  column: "category_id" | "payee_id",
+): Finder {
+  return async (m, userId, id) => [
+    ...(await find(m, userId, id)),
+    ...(await countReferences(m, userId, id.toLowerCase(), [
+      {
+        kind: "retirementPlanKinds",
+        sql: `SELECT count(*)::int AS count FROM retirement_plan_kinds WHERE user_id = $1 AND ${column} = $2`,
+      },
+    ])),
+  ];
+}
+
+/**
  * Entities whose row removal would clear or destroy rows that point at it.
  * `custom_report` is absent: its children are part of it. A budget has its own
  * check (`assertBudgetRemovable`).
@@ -38,8 +61,16 @@ const REFERENCE_CHECKS: Record<
     skipOnRedo?: boolean;
   }
 > = {
-  category: { table: "categories", find: findCategoryReferences },
-  payee: { table: "payees", find: findPayeeReferences },
+  category: {
+    table: "categories",
+    find: withPlanKinds(findCategoryReferences, "category_id"),
+    redoFind: findCategoryReferences,
+  },
+  payee: {
+    table: "payees",
+    find: withPlanKinds(findPayeeReferences, "payee_id"),
+    redoFind: findPayeeReferences,
+  },
   // A tag delete strips the tag from rows on purpose (PR #2378), so its redo
   // is refused only for what the delete itself refuses (a rule or a saved
   // report naming it); the undo of a create refuses every row carrying it.

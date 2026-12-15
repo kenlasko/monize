@@ -134,6 +134,8 @@ export const ACCOUNT_REFERENCES = {
   // 6.2): the plan's own bookkeeping, it goes with the account (ON DELETE
   // CASCADE). An account holding rows is refused above, so only an account
   // with no ledger history loses its membership, and no posted row changes.
+  // The delete records the rows in its history snapshot and its undo puts
+  // them back in the plans that still exist (account-plan-memberships.ts).
   "retirement_plan_accounts.account_id": { policy: "part" },
   // A KMyMoney sync's mapping of its account id (docs/specs/kmymoney-sync.md 4.3).
   "kmy_sync_entities.account_id": { policy: "part" },

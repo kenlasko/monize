@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "[XX-bank sync links-XX]",
       "sharedIntegrations": "[XX-shared-expense integrations-XX]",
       "linkedAccounts": "[XX-linked accounts-XX]",
-      "securities": "[XX-securities-XX]"
+      "securities": "[XX-securities-XX]",
+      "retirementPlanKinds": "[XX-retirement plan contribution kinds-XX]"
     }
   }
 }

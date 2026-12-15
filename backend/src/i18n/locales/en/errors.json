@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "bank sync links",
       "sharedIntegrations": "shared-expense integrations",
       "linkedAccounts": "linked accounts",
-      "securities": "securities"
+      "securities": "securities",
+      "retirementPlanKinds": "retirement plan contribution kinds"
     }
   }
 }

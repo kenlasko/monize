@@ -1,6 +1,8 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
+import { AccountsModule } from "@/accounts/accounts.module";
+import { AccountsService } from "@/accounts/accounts.service";
 import {
   Account,
   AccountSubType,
@@ -55,6 +57,7 @@ describe("retirement plans (integration)", () => {
   let plans: RetirementPlansService;
   let categories: CategoriesService;
   let payees: PayeesService;
+  let accounts: AccountsService;
   let history: ActionHistoryService;
   let userId: string;
   let cashId: string;
@@ -105,11 +108,13 @@ describe("retirement plans (integration)", () => {
       RetirementPlansModule,
       CategoriesModule,
       PayeesModule,
+      AccountsModule,
     ]);
     db = module.get(DataSource);
     plans = module.get(RetirementPlansService);
     categories = module.get(CategoriesService);
     payees = module.get(PayeesService);
+    accounts = module.get(AccountsService);
     history = module.get(ActionHistoryService, { strict: false });
   });
 
@@ -611,6 +616,119 @@ describe("retirement plans (integration)", () => {
     expect(withYear.limits[0].years).toEqual([
       { taxYear: 2025, amount: 32490 },
     ]);
+  });
+
+  // The memberships go with the account (ON DELETE CASCADE); the delete
+  // records them and its undo puts them back (spec 6.2).
+  describe("undo and redo of an account delete", () => {
+    let spousalId: string;
+    let planId: string;
+
+    const memberships = () =>
+      db.query(
+        `SELECT id, plan_id AS "planId",
+                TO_CHAR(valid_from, 'YYYY-MM-DD') AS "validFrom",
+                TO_CHAR(valid_to, 'YYYY-MM-DD') AS "validTo"
+           FROM retirement_plan_accounts WHERE account_id = $1`,
+        [spousalId],
+      );
+    const undo = async () => {
+      await settlePendingHistoryWrites();
+      return asUser(() => history.undo(userId));
+    };
+
+    beforeEach(async () => {
+      // An account with no ledger row, so its delete is not refused.
+      spousalId = (
+        await createTestAccount(db, userId, {
+          name: "Spousal RRSP",
+          currencyCode: "CAD",
+        })
+      ).id;
+      planId = (
+        await asUser(() =>
+          plans.create(userId, {
+            name: "Spousal",
+            currencyCode: "CAD",
+            accounts: [
+              {
+                accountId: spousalId,
+                validFrom: "2021-01-01",
+                validTo: "2023-12-31",
+              },
+            ],
+          }),
+        )
+      ).id;
+    });
+
+    it("undo puts the membership back with its id and dates, redo removes it again, and a second undo restores it", async () => {
+      const stored = await memberships();
+      expect(stored).toEqual([
+        {
+          id: expect.any(String),
+          planId,
+          validFrom: "2021-01-01",
+          validTo: "2023-12-31",
+        },
+      ]);
+
+      await asUser(() => accounts.delete(userId, spousalId));
+      expect(await memberships()).toEqual([]);
+
+      await undo();
+      expect(await memberships()).toEqual(stored);
+
+      await settlePendingHistoryWrites();
+      await asUser(() => history.redo(userId));
+      expect(await memberships()).toEqual([]);
+
+      await undo();
+      expect(await memberships()).toEqual(stored);
+    });
+
+    it("undo restores the account but no membership in a plan deleted since", async () => {
+      await asUser(() => accounts.delete(userId, spousalId));
+      await asUser(() => plans.remove(userId, planId));
+
+      await undo();
+
+      expect(await count("retirement_plans")).toBe(0);
+      expect(await memberships()).toEqual([]);
+      const [account] = await db.query(
+        "SELECT id FROM accounts WHERE id = $1",
+        [spousalId],
+      );
+      expect(account).toEqual({ id: spousalId });
+    });
+  });
+
+  // assertKnownCurrency reads the currency FOR KEY SHARE: a create that
+  // arrives while a delete of the code is uncommitted waits for it and finds
+  // no row (the translated 404). The unlocked read saw the row; against
+  // database/schema.sql the plan's foreign key then failed after the delete
+  // committed (a 500), and in this synchronize-built schema, which has no
+  // currency foreign key on the plan, the plan committed naming a deleted code.
+  it("refuses a plan in a currency deleted while the write waited, with the translated 404", async () => {
+    await db.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places)
+       VALUES ('NZD', 'New Zealand Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
+    const gate = await holdLock(db, "DELETE FROM currencies WHERE code = $1", [
+      "NZD",
+    ]);
+    let writing: Promise<unknown> | undefined;
+    try {
+      writing = asUser(() =>
+        plans.create(userId, { name: "Kiwi", currencyCode: "NZD" }),
+      );
+      writing.catch(() => undefined);
+      await waitForLockWaiters(db, 1);
+    } finally {
+      await gate.release();
+    }
+    await expect(writing).rejects.toBeInstanceOf(NotFoundException);
+    expect(await count("retirement_plans")).toBe(0);
   });
 
   it("deletes a plan with everything under it and no ledger row", async () => {

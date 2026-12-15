@@ -76,6 +76,10 @@ import {
   undoCategoryPartner,
 } from "../transactions/transfer-category-partner";
 import { Account } from "../accounts/entities/account.entity";
+import {
+  planMembershipsOf,
+  restoreAccountPlanMemberships,
+} from "../accounts/account-plan-memberships";
 import { withResolvedMortgageTypeProperty } from "../accounts/legacy-mortgage-type.util";
 import { withResolvedCategoryTypeProperty } from "../categories/legacy-income-flag.util";
 import { Category } from "../categories/entities/category.entity";
@@ -3188,8 +3192,13 @@ export class ActionHistoryService {
       ]);
     }
     if (action.action === "delete") {
-      // Not a column: the widget settings a delete took the id out of.
-      const { widgetConfigRefs, ...snapshot } = action.beforeData ?? {};
+      // Not columns: the widget settings a delete took the id out of, and the
+      // retirement plan memberships its cascade removed.
+      const {
+        widgetConfigRefs,
+        retirementPlanAccounts: _memberships,
+        ...snapshot
+      } = action.beforeData ?? {};
       await this.undoSimpleEntity(
         { ...action, beforeData: snapshot },
         manager,
@@ -3202,6 +3211,16 @@ export class ActionHistoryService {
           action.userId,
           action.entityId,
           widgetConfigRefs,
+        );
+      }
+      if (action.entityId) {
+        // A redo deletes the account again and the cascade takes these rows
+        // again; the entry still holds them for the next undo.
+        await restoreAccountPlanMemberships(
+          manager,
+          action.userId,
+          action.entityId,
+          planMembershipsOf(action.beforeData),
         );
       }
       return action.entityId ? [movedAccount(action.entityId)] : [];

@@ -111,6 +111,7 @@ import {
 } from "./mortgage-type.util";
 import { assertMortgageMethodTerms } from "./mortgage-installment.util";
 import { assertAccountCurrencyKindIn } from "./account-currency-kind.util";
+import { lockAccountPlanMemberships } from "./account-plan-memberships";
 import { applyMortgageMethodColumns } from "./mortgage-method-columns.util";
 import { countSchedulesReferencingAccounts } from "./account-schedule-references";
 import { findAccountReferences } from "./account-references";
@@ -2890,81 +2891,94 @@ export class AccountsService {
     // its schedule, and a failure to remove it went on to delete the account
     // anyway, which set the schedule's transfer to NULL (an uncategorized
     // payment from then on) and dropped any split line into the loan.
-    const { removedSchedule, unlinkedSchedule, widgetConfigRefs } =
-      await withScopedDb(this.dataSource, async (m) => {
-        // A bank sync or import that wrote into the account after an unlocked
-        // count would be cascaded away with it, leaving its transfer legs in
-        // other accounts one-sided (A26-M19). The account row lock is the one
-        // every writer of its balance takes, and a row insert's foreign-key
-        // lock conflicts with it (an override's transfer line takes it
-        // explicitly, see `lockOverrideTransferAccounts`), so after it no row
-        // can land before the removal: a writer either committed (and the count
-        // sees it) or waits for this delete.
-        await lockAccountsForBalanceWrite(m, [id], userId);
-        await this.assertAccountUnreferenced(m, userId, account);
+    const {
+      removedSchedule,
+      unlinkedSchedule,
+      widgetConfigRefs,
+      planMemberships,
+    } = await withScopedDb(this.dataSource, async (m) => {
+      // A bank sync or import that wrote into the account after an unlocked
+      // count would be cascaded away with it, leaving its transfer legs in
+      // other accounts one-sided (A26-M19). The account row lock is the one
+      // every writer of its balance takes, and a row insert's foreign-key
+      // lock conflicts with it (an override's transfer line takes it
+      // explicitly, see `lockOverrideTransferAccounts`), so after it no row
+      // can land before the removal: a writer either committed (and the count
+      // sees it) or waits for this delete.
+      await lockAccountsForBalanceWrite(m, [id], userId);
+      await this.assertAccountUnreferenced(m, userId, account);
 
-        // The loan's own schedule as it stands under the lock, the one the
-        // count just left out: a concurrent edit may have replaced the schedule
-        // the unlocked read above named.
-        const locked = await m
-          .getRepository(Account)
-          .findOne({ where: { id, userId } });
-        const ownSchedule =
-          locked &&
-          (locked.accountType === AccountType.LOAN ||
-            locked.accountType === AccountType.MORTGAGE)
-            ? locked.scheduledTransactionId
-            : null;
+      // The loan's own schedule as it stands under the lock, the one the
+      // count just left out: a concurrent edit may have replaced the schedule
+      // the unlocked read above named.
+      const locked = await m
+        .getRepository(Account)
+        .findOne({ where: { id, userId } });
+      const ownSchedule =
+        locked &&
+        (locked.accountType === AccountType.LOAN ||
+          locked.accountType === AccountType.MORTGAGE)
+          ? locked.scheduledTransactionId
+          : null;
 
-        let removed: ScheduledTransaction | null = null;
-        if (ownSchedule) {
-          // Cleared first, so removing the schedule does not lean on the
-          // column's ON DELETE SET NULL.
-          await m.update(
-            Account,
-            { id, userId },
-            { scheduledTransactionId: null },
-          );
-          try {
-            removed =
-              await this.scheduledTransactionsService.removeWithoutHistory(
-                userId,
-                ownSchedule,
-              );
-          } catch (error) {
-            // Already gone: nothing of it is left for the delete to take.
-            if (!(error instanceof NotFoundException)) throw error;
-          }
+      let removed: ScheduledTransaction | null = null;
+      if (ownSchedule) {
+        // Cleared first, so removing the schedule does not lean on the
+        // column's ON DELETE SET NULL.
+        await m.update(
+          Account,
+          { id, userId },
+          { scheduledTransactionId: null },
+        );
+        try {
+          removed =
+            await this.scheduledTransactionsService.removeWithoutHistory(
+              userId,
+              ownSchedule,
+            );
+        } catch (error) {
+          // Already gone: nothing of it is left for the delete to take.
+          if (!(error instanceof NotFoundException)) throw error;
         }
+      }
 
-        if (account.linkedAccountId) {
-          // One column, by a targeted update: a `save` of the unlocked read
-          // wrote its snapshot balance back as well (A26-M13).
-          await m.update(
-            Account,
-            { id: account.linkedAccountId, userId },
-            { linkedAccountId: null },
-          );
-        }
+      if (account.linkedAccountId) {
+        // One column, by a targeted update: a `save` of the unlocked read
+        // wrote its snapshot balance back as well (A26-M13).
+        await m.update(
+          Account,
+          { id: account.linkedAccountId, userId },
+          { linkedAccountId: null },
+        );
+      }
 
-        // Widget settings name accounts in JSONB with no foreign key.
-        const refs = await stripAccountIdsFromWidgetConfig(m, userId, [id]);
-        await m.remove(account);
-        return {
-          removedSchedule: removed,
-          unlinkedSchedule: !!ownSchedule,
-          widgetConfigRefs: refs,
-        };
-      });
+      // Widget settings name accounts in JSONB with no foreign key.
+      const refs = await stripAccountIdsFromWidgetConfig(m, userId, [id]);
+      // Its retirement plan memberships go with it (ON DELETE CASCADE):
+      // read now, under the account lock, so undo can put them back.
+      const memberships = await lockAccountPlanMemberships(m, userId, id);
+      await m.remove(account);
+      return {
+        removedSchedule: removed,
+        unlinkedSchedule: !!ownSchedule,
+        widgetConfigRefs: refs,
+        planMemberships: memberships,
+      };
+    });
 
     // The account as it was, less the pointer to the schedule this delete
     // removed: undo restores the account first, and a pointer to a schedule
     // not yet restored would fail its foreign key and the whole undo.
-    // The widget settings that named it, so undo can put the id back.
-    const withRefs =
+    // The widget settings that named it, so undo can put the id back, and
+    // the retirement plan memberships the delete cascaded away.
+    const withWidgetRefs =
       widgetConfigRefs.length > 0
         ? { ...snapshot, widgetConfigRefs }
         : snapshot;
+    const withRefs =
+      planMemberships.length > 0
+        ? { ...withWidgetRefs, retirementPlanAccounts: planMemberships }
+        : withWidgetRefs;
     const beforeData = unlinkedSchedule
       ? { ...withRefs, scheduledTransactionId: null }
       : withRefs;

@@ -1,4 +1,4 @@
-import { ConflictException } from "@nestjs/common";
+import { BadRequestException, ConflictException } from "@nestjs/common";
 import { FindOperator } from "typeorm";
 import {
   CreateRetirementPlanDto,
@@ -122,6 +122,42 @@ describe("RetirementPlansService: PATCH semantics and locks", () => {
     });
   });
 
+  describe("the plan's currency row", () => {
+    const lockOf = (call: unknown[]) =>
+      (call[0] as { lock?: { mode: string } }).lock?.mode;
+    const currencyLocks = () =>
+      h.tables.currencies.findOne.mock.calls.map(lockOf);
+
+    it("is read FOR KEY SHARE by a create, before the accounts, so a currency delete waits rather than failing the insert's foreign key", async () => {
+      await h.service.create(USER, {
+        name: "Ken's RRSP",
+        currencyCode: "CAD",
+        accounts: [{ accountId: ids.brokerage, validFrom: "2020-01-01" }],
+      } as CreateRetirementPlanDto);
+      expect(currencyLocks()).toEqual(["for_key_share"]);
+      expect(
+        h.tables.currencies.findOne.mock.invocationCallOrder[0],
+      ).toBeLessThan(h.tables.ledgerAccounts.find.mock.invocationCallOrder[0]);
+    });
+
+    it("is read FOR KEY SHARE by a PATCH that changes the currency, and not read when it is resent", async () => {
+      const { planId } = seedRrspPlan(h);
+      await patch(planId, { currencyCode: "CAD" });
+      expect(currencyLocks()).toEqual([]);
+      await patch(planId, { currencyCode: "BTC" });
+      expect(currencyLocks()).toEqual(["for_key_share"]);
+    });
+
+    it("is read unlocked by PUT years, whose plan row already pins it", async () => {
+      const { planId } = seedRrspPlan(h);
+      await h.service.putYear(USER, planId, 2026, {
+        deadline: null,
+        limits: [],
+      });
+      expect(currencyLocks()).toEqual([undefined]);
+    });
+  });
+
   describe("an accounts list equal to the stored rows", () => {
     const both = [
       { accountId: ids.cash, validFrom: "2020-01-01", validTo: null },
@@ -206,6 +242,69 @@ describe("RetirementPlansService: PATCH semantics and locks", () => {
         ).rejects.toBeInstanceOf(ConflictException);
         expect(h.writes).toEqual([]);
       });
+    });
+  });
+
+  describe("a kind whose category was deleted (Not tracked, spec 6.4)", () => {
+    const second = "b2000000-0000-4000-8000-000000000002";
+
+    // The category delete cleared the stored kind's category; a second kind
+    // still matches on the payee.
+    const setUp = () => {
+      const { planId, kindId } = seedRrspPlan(h);
+      Object.assign(h.tables.kinds.rows[0], { categoryId: null });
+      h.tables.kinds.seed({
+        ...h.tables.kinds.rows[0],
+        id: second,
+        name: "Employer",
+        position: 1,
+        payeeId: ids.employer,
+      });
+      return { planId, kindId };
+    };
+
+    it("is accepted when a form resends it unchanged beside a rename of another kind", async () => {
+      const { planId, kindId } = setUp();
+
+      const view = await patch(planId, {
+        kinds: [
+          kind({ id: kindId, categoryId: null }),
+          kind({
+            id: second,
+            name: "Employer match",
+            categoryId: null,
+            payeeId: ids.employer,
+          }),
+        ],
+      });
+
+      expect(view.kinds.map((k) => [k.id, k.name, k.categoryId])).toEqual([
+        [kindId, "Personal", null],
+        [second, "Employer match", null],
+      ]);
+    });
+
+    it("still refuses a new kind with nothing to match on", async () => {
+      const { planId, kindId } = setUp();
+      await expect(
+        patch(planId, {
+          kinds: [
+            kind({ id: kindId, categoryId: null }),
+            kind({ name: "Empty", categoryId: null }),
+          ],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(h.writes).toEqual([]);
+    });
+
+    it("still refuses a kept kind whose matchers change to none", async () => {
+      const { planId } = setUp();
+      await expect(
+        patch(planId, {
+          kinds: [kind({ id: second, name: "Employer", categoryId: null })],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(h.writes).toEqual([]);
     });
   });
 

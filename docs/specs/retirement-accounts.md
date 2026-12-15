@@ -215,6 +215,9 @@ valid_to    DATE NULL   CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_f
 ```
 
 One account's rows never overlap in dates, across every plan of the owner.
+An account delete takes the account's rows with it; the delete's undo puts
+them back, with their dates, in the plans that still exist, and its redo
+removes them again.
 
 ### 6.3 `retirement_plan_limits`
 
@@ -253,7 +256,9 @@ category, and a payee merge moves it to the survivor, so the kind keeps
 matching; a plain delete (or `uncategorized`) clears it. The delete's undo
 puts the kind back on the restored category, and its redo moves or clears it
 again; a plain payee delete's undo likewise puts the kind back on the restored
-payee, and its redo clears it again. No ledger row changes.
+payee, and its redo clears it again. Undoing the creation of a category or
+payee that a kind names since is refused, as it is while any other row uses
+it, because nothing would record the kind it cleared. No ledger row changes.
 
 Deleting a kind's tax form or line is never silent. A form or line delete
 counts the kinds that name it (a form's count includes the kinds on its
@@ -301,7 +306,9 @@ UNIQUE (limit_id, tax_year)
   (ownership, an account already in a plan on overlapping dates, a line that
   is not of its form, a kind with nothing to match on, a limit a kind names
   that is not the plan's) runs before the first write in one `withScopedDb`
-  transaction. A `PATCH` that changes `currencyCode` is refused (409) when
+  transaction. "Nothing to match on" refuses only a new kind or one whose
+  category, payee or `matchTransfersIn` the request changes: a "Not tracked"
+  kind resent as stored is accepted, so its plan stays editable. A `PATCH` that changes `currencyCode` is refused (409) when
   any of the plan's limits stores a yearly figure, since the figures are in
   the plan's currency and would change meaning; it is refused under the same
   locks before the first write. A change with no figure stored is allowed,

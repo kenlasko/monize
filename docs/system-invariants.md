@@ -2938,7 +2938,13 @@ Concurrency scope   The account or security row and the currency row. The
                     change waits and checks the new kind, and a kind change
                     arriving after the read waits for the write to commit and
                     then refuses kindInUse. The currencies row is the only lock
-                    the two share, so they cannot deadlock.
+                    the two share, so they cannot deadlock. A retirement plan
+                    write (RetirementPlansService create, and update when the
+                    currency changes) takes the same FOR KEY SHARE on the
+                    plan's currency (assertKnownCurrency) and checks no kind:
+                    currency_code_referenced_by_data counts retirement_plans,
+                    so a kind change arriving after it waits and then refuses
+                    kindInUse.
 Retry semantics     A refusal writes nothing; a retry is refused the same way.
 Crash semantics     Nothing commits before the check.
 Failure response    400 accountCurrencyKindMismatch (accounts),

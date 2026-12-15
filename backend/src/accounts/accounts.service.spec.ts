@@ -2511,6 +2511,58 @@ describe("AccountsService", () => {
         }),
       );
     });
+
+    it("records the retirement plan memberships its cascade removes, read under the account lock and before the remove", async () => {
+      accountsRepository.findOne.mockResolvedValue({ ...mockAccount });
+      const membership = {
+        id: "rpa-1",
+        planId: "plan-1",
+        validFrom: "2020-01-01",
+        validTo: null,
+      };
+      mockQueryRunner.query.mockImplementation(async (sql: string) =>
+        String(sql).includes("FROM retirement_plan_accounts")
+          ? [membership]
+          : [],
+      );
+
+      await service.delete("user-1", "account-1");
+
+      const calls: [string, unknown[]][] = mockQueryRunner.query.mock.calls;
+      const lockCall = calls.findIndex(
+        ([sql]) =>
+          String(sql).includes("FROM accounts") &&
+          String(sql).includes("FOR UPDATE"),
+      );
+      const read = calls.findIndex(([sql]) =>
+        String(sql).includes("FROM retirement_plan_accounts"),
+      );
+      expect(calls[read][0]).toContain("FOR UPDATE");
+      expect(calls[read][1]).toEqual(["user-1", "account-1"]);
+      expect(read).toBeGreaterThan(lockCall);
+      expect(mockQueryRunner.query.mock.invocationCallOrder[read]).toBeLessThan(
+        mockQueryRunner.manager.remove.mock.invocationCallOrder[0],
+      );
+      expect(mockActionHistoryService.record).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({
+          action: "delete",
+          beforeData: expect.objectContaining({
+            retirementPlanAccounts: [membership],
+          }),
+        }),
+      );
+    });
+
+    it("records no membership list for an account in no plan", async () => {
+      accountsRepository.findOne.mockResolvedValue({ ...mockAccount });
+      mockQueryRunner.query.mockResolvedValue([]);
+
+      await service.delete("user-1", "account-1");
+
+      const [, entry] = mockActionHistoryService.record.mock.calls[0];
+      expect(entry.beforeData).not.toHaveProperty("retirementPlanAccounts");
+    });
   });
 
   describe("findAll", () => {

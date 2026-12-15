@@ -225,7 +225,11 @@ export function lockTransactionRuleList(
  * must not overlap another plan's, and a row lock on one plan cannot stop a
  * concurrent write to another plan (or the insert of a new one) naming the
  * same account, so the owner's plans are locked as a whole. Call it as the
- * first statement of the transaction, before the plan's own row lock.
+ * first statement of the transaction, before the plan's own row lock. An
+ * account delete's undo, which puts the account's memberships back
+ * (`restoreAccountPlanMemberships`), takes it after the action-history lock
+ * and before its first plan row: no plan write takes that lock, so the two
+ * orders cannot cross.
  */
 export function lockRetirementPlans(
   manager: EntityManager,
