@@ -15,6 +15,11 @@
         "title": "Contas de aposentadoria",
         "description": "Acompanhe as contribuições para um RRSP, TFSA, 401(k) ou outro plano face ao limite de cada ano, até ao prazo próprio desse plano."
       }
+    },
+    "switcher": {
+      "switchTool": "Mudar para outra ferramenta de impostos",
+      "switchPlaceholder": "Filtrar ferramentas de impostos...",
+      "switchNoMatches": "Nenhuma ferramenta de impostos corresponde"
     }
   },
   "payroll": {

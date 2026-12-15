@@ -15,6 +15,11 @@
         "title": "退休账户",
         "description": "对照每年的额度，追踪 RRSP、TFSA、401(k) 等计划的缴款，并按各计划自己的截止日期计算。"
       }
+    },
+    "switcher": {
+      "switchTool": "切换到其他税务工具",
+      "switchPlaceholder": "筛选税务工具...",
+      "switchNoMatches": "没有匹配的税务工具"
     }
   },
   "payroll": {

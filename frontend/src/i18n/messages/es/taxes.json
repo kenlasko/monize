@@ -15,6 +15,11 @@
         "title": "Cuentas de jubilación",
         "description": "Controle las aportaciones a un RRSP, TFSA, 401(k) u otro plan frente al límite de cada año, hasta el plazo propio de ese plan."
       }
+    },
+    "switcher": {
+      "switchTool": "Cambiar a otra herramienta fiscal",
+      "switchPlaceholder": "Filtrar herramientas fiscales...",
+      "switchNoMatches": "Ninguna herramienta fiscal coincide"
     }
   },
   "payroll": {

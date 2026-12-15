@@ -15,6 +15,11 @@
         "title": "Tài khoản hưu trí",
         "description": "Theo dõi các khoản đóng góp vào RRSP, TFSA, 401(k) hoặc kế hoạch khác so với hạn mức mỗi năm, đến hạn chót riêng của kế hoạch đó."
       }
+    },
+    "switcher": {
+      "switchTool": "Chuyển sang công cụ thuế khác",
+      "switchPlaceholder": "Lọc công cụ thuế...",
+      "switchNoMatches": "Không có công cụ thuế nào khớp"
     }
   },
   "payroll": {

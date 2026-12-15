@@ -15,6 +15,11 @@
         "title": "Conti pensione",
         "description": "Tieni traccia dei contributi a un RRSP, TFSA, 401(k) o altro piano rispetto al limite di ogni anno, fino alla scadenza propria di quel piano."
       }
+    },
+    "switcher": {
+      "switchTool": "Passa a un altro strumento fiscale",
+      "switchPlaceholder": "Filtra strumenti fiscali...",
+      "switchNoMatches": "Nessuno strumento fiscale corrisponde"
     }
   },
   "payroll": {

@@ -15,6 +15,11 @@
         "title": "은퇴 계좌",
         "description": "RRSP, TFSA, 401(k) 같은 플랜의 납입액을 매년 한도와 비교하고, 플랜별 마감일까지 추적하세요."
       }
+    },
+    "switcher": {
+      "switchTool": "다른 세금 도구로 이동",
+      "switchPlaceholder": "세금 도구 검색...",
+      "switchNoMatches": "일치하는 세금 도구가 없습니다"
     }
   },
   "payroll": {

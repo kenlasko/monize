@@ -15,6 +15,11 @@
         "title": "Konta emerytalne",
         "description": "Śledź wpłaty na RRSP, TFSA, 401(k) lub inny plan względem limitu na każdy rok, do terminu właściwego dla danego planu."
       }
+    },
+    "switcher": {
+      "switchTool": "Przejdź do innego narzędzia podatkowego",
+      "switchPlaceholder": "Filtruj narzędzia podatkowe...",
+      "switchNoMatches": "Brak dopasowanych narzędzi podatkowych"
     }
   },
   "payroll": {
