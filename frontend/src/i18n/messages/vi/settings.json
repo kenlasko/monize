@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Xác thực lại và khôi phục",
       "restoringButton": "Đang khôi phục...",
       "confirmRestoreButton": "Xác nhận khôi phục",
+      "running": {
+        "title": "Đang khôi phục",
+        "description": "Máy chủ đang thay dữ liệu của bạn bằng bản sao lưu. Kết quả sẽ hiện ở đây khi hoàn tất. Bạn có thể rời trang này; quá trình khôi phục vẫn tiếp tục và trang này sẽ hiển thị lại khi bạn quay lại."
+      },
       "toasts": {
         "pleaseSelectFile": "Vui lòng chọn tệp sao lưu",
         "pleaseEnterPassword": "Vui lòng nhập mật khẩu để xác nhận",
         "encryptedNeedsPassword": "Sao lưu này được mã hóa. Nhập mật khẩu đã được tạo cùng với nó vào trường \"Mật khẩu sao lưu\", sau đó thử lại.",
         "failed": "Không thể khôi phục sao lưu",
-        "interrupted": "Kết nối bị mất trước khi máy chủ phản hồi, nhưng quá trình khôi phục có thể vẫn đang chạy trên máy chủ. Khôi phục là tất cả hoặc không có gì: khi kết thúc, dữ liệu của bạn sẽ được khôi phục hoàn toàn hoặc không thay đổi. Đừng bắt đầu một lần khôi phục khác. Một bản sao lưu lớn có thể mất vài phút; hãy chờ, sau đó tải lại trang để xem kết quả.",
+        "checkingStatus": "Mất kết nối, đang kiểm tra trạng thái...",
+        "notStarted": "Kết nối bị mất trước khi máy chủ bắt đầu khôi phục. Dữ liệu của bạn không bị thay thế và bạn có thể thử lại.",
+        "statusUnreachable": "Kết nối tới máy chủ bị mất và máy chủ chưa phản hồi kể từ đó. Quá trình khôi phục có thể vẫn đang chạy trên máy chủ, vì vậy đừng bắt đầu lần khác. Hãy tải lại trang sau vài phút để xem trạng thái.",
+        "statusLost": "Máy chủ không còn trạng thái của lần khôi phục này. Hãy tải lại trang để xem dữ liệu hiện có.",
+        "stalled": "Quá trình khôi phục đã dừng trước khi hoàn tất, nhiều khả năng do máy chủ khởi động lại. Nó đã được hoàn tác và dữ liệu của bạn không bị thay thế. Bạn có thể bắt đầu lại.",
         "reauthRedirect": "Bạn sẽ được chuyển đến nhà cung cấp danh tính để xác nhận đúng là bạn. Khi trở lại, hãy chọn lại tệp sao lưu."
       },
       "keepOriginalUuids": "Giữ UUID gốc",

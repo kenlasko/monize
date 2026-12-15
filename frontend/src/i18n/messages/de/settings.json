@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Erneut authentifizieren und wiederherstellen",
       "restoringButton": "Wird wiederhergestellt...",
       "confirmRestoreButton": "Wiederherstellung bestätigen",
+      "running": {
+        "title": "Wiederherstellung läuft",
+        "description": "Der Server ersetzt Ihre Daten durch die Sicherung. Das Ergebnis erscheint hier, sobald sie abgeschlossen ist. Sie können diese Seite verlassen; die Wiederherstellung läuft weiter, und diese Seite zeigt sie wieder an, wenn Sie zurückkehren."
+      },
       "toasts": {
         "pleaseSelectFile": "Bitte wählen Sie eine Backup-Datei aus",
         "pleaseEnterPassword": "Bitte geben Sie Ihr Passwort zur Bestätigung ein",
         "encryptedNeedsPassword": "Dieses Backup ist verschlüsselt. Geben Sie das Passwort, mit dem es erstellt wurde, im Feld \"Backup-Passwort\" ein und versuchen Sie es erneut.",
         "failed": "Backup konnte nicht wiederhergestellt werden",
-        "interrupted": "Die Verbindung wurde getrennt, bevor der Server antwortete, aber die Wiederherstellung läuft dort möglicherweise noch. Eine Wiederherstellung gilt ganz oder gar nicht: Wenn sie endet, sind Ihre Daten entweder vollständig wiederhergestellt oder unverändert. Starten Sie keine weitere Wiederherstellung. Eine große Sicherung kann mehrere Minuten dauern; warten Sie und laden Sie dann die Seite neu, um das Ergebnis zu sehen.",
+        "checkingStatus": "Verbindung verloren, Status wird geprüft...",
+        "notStarted": "Die Verbindung ging verloren, bevor der Server die Wiederherstellung gestartet hat. Ihre Daten wurden nicht ersetzt, und Sie können es erneut versuchen.",
+        "statusUnreachable": "Die Verbindung zum Server ging verloren, und er hat seitdem nicht geantwortet. Die Wiederherstellung läuft dort möglicherweise noch, starten Sie also keine weitere. Laden Sie die Seite in ein paar Minuten neu, um ihren Status zu sehen.",
+        "statusLost": "Der Server hat den Status dieser Wiederherstellung nicht mehr. Laden Sie die Seite neu, um zu sehen, welche Daten vorhanden sind.",
+        "stalled": "Die Wiederherstellung wurde vor dem Abschluss beendet, höchstwahrscheinlich weil der Server neu gestartet wurde. Sie wurde zurückgesetzt, und Ihre Daten wurden nicht ersetzt. Sie können sie erneut starten.",
         "reauthRedirect": "Sie werden zu Ihrem Identitätsanbieter weitergeleitet, um Ihre Identität zu bestätigen. Wählen Sie die Backup-Datei nach Ihrer Rückkehr erneut aus."
       },
       "keepOriginalUuids": "Ursprüngliche UUIDs beibehalten",
