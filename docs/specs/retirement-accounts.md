@@ -153,7 +153,8 @@ period), `docs/financial-semantics.md` section 2.
     conversion; this follows the Tax Summary instead, so the two agree.
 13. **The page is owner-only.** The Tools entry is hidden while acting as a
     delegate and every route is owner-only by the global delegate guard's
-    default, as Payroll Deductions is.
+    default, as Payroll Deductions is. Also like payroll deductions, the
+    routes accept a personal access token (`@AllowPat()`).
 
 ## 4. Definitions
 
@@ -246,8 +247,11 @@ UNIQUE (plan_id, name)
 
 A form, line or copy is set only with a treatment. Deleting a kind's category
 or payee clears that matcher and leaves the kind: when nothing is left to
-match on, the kind counts nothing and the page marks it "Not tracked". No
-ledger row changes.
+match on, the kind counts nothing and the page marks it "Not tracked". A
+category delete that reassigns its rows moves the kind to the target
+category, and a payee merge moves it to the survivor, so the kind keeps
+matching; a plain delete (or `uncategorized`) clears it. No ledger row
+changes.
 
 ### 6.5 `retirement_plan_years`
 
@@ -269,7 +273,7 @@ UNIQUE (limit_id, tax_year)
 
 6.5 and 6.6 are written together by one route.
 
-### 6.7 Routes (`/retirement-plans`, owner-only)
+### 6.7 Routes (`/retirement-plans`, owner-only; a personal access token is accepted)
 
 - `GET /` the plans with their accounts, limits and kinds.
 - `POST /`, `PATCH /:id` one plan with its accounts, limits and kinds in one
@@ -277,7 +281,11 @@ UNIQUE (limit_id, tax_year)
   (ownership, an account already in a plan on overlapping dates, a line that
   is not of its form, a kind with nothing to match on, a limit a kind names
   that is not the plan's) runs before the first write in one `withScopedDb`
-  transaction.
+  transaction. A `PATCH` that changes `currencyCode` is refused (409) when
+  any of the plan's limits stores a yearly figure, since the figures are in
+  the plan's currency and would change meaning; it is refused under the same
+  locks before the first write. A change with no figure stored is allowed,
+  and sending the stored currency is not a change.
 - `DELETE /:id`.
 - `PUT /:id/years/:taxYear` `{ deadline | null, limits: [{ limitId, amount | null }] }`;
   a `null` amount deletes that year's figure. Refused when the deadline
@@ -304,7 +312,8 @@ unmatchedTransfersIn: { count, total | null, knownTotal }
 ### 6.9 The plumbing a new table with these columns needs
 
 - `CATEGORY_REFERENCES` gains `retirement_plan_kinds.category_id` with the
-  policy `clear`; the payee and account reference lists gain theirs.
+  policy `part` (as `kmy_sync_entities.category_id`: a reassign moves it,
+  a plain delete clears it by the foreign key); the payee and account reference lists gain theirs.
 - `retirement_plans.currency_code` joins the four currency-reference
   functions (`currency_code_in_use_globally` and its siblings), which
   `currency-references.spec.ts` checks against `schema.sql`.
