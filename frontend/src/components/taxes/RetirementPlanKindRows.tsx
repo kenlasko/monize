@@ -67,7 +67,7 @@ function KindRow({
           </Badge>
         )}
       </div>
-      <dl className="mt-1 grid gap-x-4 gap-y-0.5 text-sm text-gray-600 dark:text-gray-400 sm:grid-cols-[max-content_1fr]">
+      <dl className="mt-1 grid gap-x-4 gap-y-0.5 text-sm text-gray-600 dark:text-gray-400 grid-cols-[max-content_1fr]">
         <dt>{t('kinds.limitLabel')}</dt>
         <dd>{limit ? limit.name : t('kinds.noLimit')}</dd>
         <dt>{t('kinds.taxLineLabel')}</dt>
