@@ -28,6 +28,7 @@ import {
 import { AllowPat } from "../auth/pat-access/pat-access.decorator";
 import { ParseLowercaseUUIDPipe } from "../common/pipes/parse-lowercase-uuid.pipe";
 import { RetirementPlanSummaryQueryDto } from "./dto/retirement-plan-summary-query.dto";
+import type { RetirementPlanYears } from "./retirement-plan-summaries";
 import { RetirementPlanSummary } from "./retirement-plan-summary";
 import { PutRetirementPlanYearDto } from "./dto/retirement-plan-year.dto";
 import { RetirementPlansService } from "./retirement-plans.service";
@@ -73,6 +74,16 @@ export class RetirementPlansController {
     @Query() query: RetirementPlanSummaryQueryDto,
   ): Promise<RetirementPlanSummary[]> {
     return this.service.getSummaries(req.user.id, query.taxYear);
+  }
+
+  @Get("years")
+  @ApiOperation({
+    summary:
+      "Every plan with a summary of each year from its first counted contribution through the current plan year, newest first",
+  })
+  @ApiResponse({ status: 200, description: "One entry per plan" })
+  getYears(@Request() req): Promise<RetirementPlanYears[]> {
+    return this.service.getYears(req.user.id);
   }
 
   @Post()

@@ -261,27 +261,26 @@
       "title": "Delete retirement plan",
       "message": "Delete {plan}? Its limits, contribution kinds and yearly figures are removed. Your accounts and transactions are not changed."
     },
+    "expandAll": "Expand All",
+    "collapseAll": "Collapse All",
     "card": {
       "holder": "Holder: {holder}",
       "editAria": "Edit {plan}",
       "deleteAria": "Delete {plan}",
-      "previousYear": "Previous plan year of {plan}",
-      "nextYear": "Next plan year of {plan}",
       "planYear": "Plan year {year}",
       "window": "{start} to {end}",
       "endsToday": "Last day of the window",
       "endsIn": "Ends in {days, plural, one {# day} other {# days}}",
-      "loadingYear": "Loading plan year {year}",
-      "yearFailed": "Plan year {year} could not be loaded, so none of its figures are shown.",
-      "refreshFailed": "Plan year {year} could not be refreshed. The figures shown may be out of date.",
-      "retry": "Try again",
       "noAccounts": "No account is set for this plan, so nothing is counted. Edit the plan to choose the accounts its contributions arrive in.",
       "editPlan": "Edit plan",
-      "enterFigures": "Enter figures for {year}"
+      "enterFigures": "Enter figures for {year}",
+      "otherYear": "Another Plan Year",
+      "otherYearHelp": "Enter next year's limit early, or room from before your first contribution."
     },
     "limit": {
       "totalCaption": "The figure is all the room the plan year has",
       "cumulativeCaption": "The room includes earlier years, and used counts the same years",
+      "barLabel": "{limit}, plan year {year}",
       "notEntered": "Not entered",
       "noFigure": "No figure has been entered for this plan year, so there is no room to show.",
       "gap": "Room cannot be worked out: no figure was entered for {years}.",

@@ -261,27 +261,26 @@
       "title": "[XX-Delete retirement plan-XX]",
       "message": "[XX-Delete {plan}? Its limits, contribution kinds and yearly figures are removed. Your accounts and transactions are not changed.-XX]"
     },
+    "expandAll": "[XX-Expand All-XX]",
+    "collapseAll": "[XX-Collapse All-XX]",
     "card": {
       "holder": "[XX-Holder: {holder}-XX]",
       "editAria": "[XX-Edit {plan}-XX]",
       "deleteAria": "[XX-Delete {plan}-XX]",
-      "previousYear": "[XX-Previous plan year of {plan}-XX]",
-      "nextYear": "[XX-Next plan year of {plan}-XX]",
       "planYear": "[XX-Plan year {year}-XX]",
       "window": "[XX-{start} to {end}-XX]",
       "endsToday": "[XX-Last day of the window-XX]",
       "endsIn": "[XX-Ends in {days, plural, one {# day} other {# days}}-XX]",
-      "loadingYear": "[XX-Loading plan year {year}-XX]",
-      "yearFailed": "[XX-Plan year {year} could not be loaded, so none of its figures are shown.-XX]",
-      "refreshFailed": "[XX-Plan year {year} could not be refreshed. The figures shown may be out of date.-XX]",
-      "retry": "[XX-Try again-XX]",
       "noAccounts": "[XX-No account is set for this plan, so nothing is counted. Edit the plan to choose the accounts its contributions arrive in.-XX]",
       "editPlan": "[XX-Edit plan-XX]",
-      "enterFigures": "[XX-Enter figures for {year}-XX]"
+      "enterFigures": "[XX-Enter figures for {year}-XX]",
+      "otherYear": "[XX-Another Plan Year-XX]",
+      "otherYearHelp": "[XX-Enter next year's limit early, or room from before your first contribution.-XX]"
     },
     "limit": {
       "totalCaption": "[XX-The figure is all the room the plan year has-XX]",
       "cumulativeCaption": "[XX-The room includes earlier years, and used counts the same years-XX]",
+      "barLabel": "[XX-{limit}, plan year {year}-XX]",
       "notEntered": "[XX-Not entered-XX]",
       "noFigure": "[XX-No figure has been entered for this plan year, so there is no room to show.-XX]",
       "gap": "[XX-Room cannot be worked out: no figure was entered for {years}.-XX]",

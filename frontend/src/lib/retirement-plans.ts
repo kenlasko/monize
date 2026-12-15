@@ -3,7 +3,7 @@ import type {
   CreateRetirementPlanData,
   PutRetirementPlanYearData,
   RetirementPlan,
-  RetirementPlanSummary,
+  RetirementPlanYears,
   UpdateRetirementPlanData,
 } from '@/types/retirement-plan';
 
@@ -19,14 +19,9 @@ export const retirementPlansApi = {
     return response.data;
   },
 
-  /**
-   * Every plan's summary for `taxYear`; without one, each plan answers for the
-   * plan year today falls in, so the plans can answer for different years.
-   */
-  summaries: async (taxYear?: number): Promise<RetirementPlanSummary[]> => {
-    const response = await apiClient.get<RetirementPlanSummary[]>('/retirement-plans/summary', {
-      params: taxYear === undefined ? undefined : { taxYear },
-    });
+  /** Every plan with each year from its first counted contribution through the current plan year, newest first. */
+  years: async (): Promise<RetirementPlanYears[]> => {
+    const response = await apiClient.get<RetirementPlanYears[]>('/retirement-plans/years');
     return response.data;
   },
 

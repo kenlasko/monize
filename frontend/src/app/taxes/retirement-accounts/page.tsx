@@ -31,13 +31,14 @@ import { payeesApi } from '@/lib/payees';
 import { retirementPlansApi } from '@/lib/retirement-plans';
 import { taxFormsApi } from '@/lib/tax-forms';
 import { useMobileAddAction } from '@/store/mobileAddActionStore';
+import { useRetirementPlanYearsStore } from '@/store/retirementPlanYearsStore';
 import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
 import type { Payee } from '@/types/payee';
 import type {
   CreateRetirementPlanData,
   RetirementPlan,
-  RetirementPlanSummary,
+  RetirementPlanYears,
 } from '@/types/retirement-plan';
 import type { TaxForm } from '@/types/tax-form';
 
@@ -63,13 +64,12 @@ function RetirementAccountsContent() {
   const switcher = useTaxToolSwitcher('retirementAccounts');
   const tc = useTranslations('common');
   const [plans, setPlans] = useState<RetirementPlan[]>([]);
-  const [summaries, setSummaries] = useState<Map<string, RetirementPlanSummary>>(new Map());
+  const [planYears, setPlanYears] = useState<Map<string, RetirementPlanYears>>(new Map());
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [payees, setPayees] = useState<Payee[]>([]);
   const [taxForms, setTaxForms] = useState<TaxForm[]>([]);
   const [status, setStatus] = useState<LoadStatus>('loading');
-  const [refreshVersion, setRefreshVersion] = useState(0);
   const [deletePlan, setDeletePlan] = useState<RetirementPlan | null>(null);
   // The last reload failed: what is on screen is from before it.
   const [refreshFailed, setRefreshFailed] = useState(false);
@@ -93,29 +93,28 @@ function RetirementAccountsContent() {
       const load = ++latestLoad.current;
       loadInFlight.current = true;
       try {
-        const [planRows, summaryRows, accountRows, categoryRows, payeeRows, formRows] = await Promise.all([
+        const [planRows, yearRows, accountRows, categoryRows, payeeRows, formRows] = await Promise.all([
           retirementPlansApi.list(),
-          retirementPlansApi.summaries(),
+          retirementPlansApi.years(),
           accountsApi.getAll(true),
           categoriesApi.getAll(),
           payeesApi.getAll(),
           taxFormsApi.getAll(),
         ]);
         if (load !== latestLoad.current) return;
-        const byPlan = new Map(summaryRows.map((summary) => [summary.planId, summary]));
-        // A plan without its summary is a failed load, never a card of nothing.
+        const byPlan = new Map(yearRows.map((row) => [row.planId, row]));
+        // A plan without its years is a failed load, never a card of nothing.
         if (planRows.some((plan) => !byPlan.has(plan.id))) {
-          throw new Error('A retirement plan came back without its summary');
+          throw new Error('A retirement plan came back without its years');
         }
         setPlans(planRows);
-        setSummaries(byPlan);
+        setPlanYears(byPlan);
         setAccounts(accountRows);
         setCategories(categoryRows);
         setPayees(payeeRows);
         setTaxForms(formRows);
         setStatus('ready');
         setRefreshFailed(false);
-        setRefreshVersion((version) => version + 1);
       } catch (error) {
         if (load !== latestLoad.current) return;
         toast.error(getErrorMessage(error, t('toasts.loadFailed')));
@@ -191,13 +190,19 @@ function RetirementAccountsContent() {
 
   const handleYearSaved = (saved: RetirementPlan) => {
     adoptPlan(saved);
-    replaceLoadInFlight();
+    reload();
   };
 
   const brokerageIds = useMemo(
     () => new Set(accounts.filter(isInvestmentBrokerageAccount).map((account) => account.id)),
     [accounts],
   );
+
+  const setAllOpen = useRetirementPlanYearsStore((state) => state.setAllOpen);
+  const yearLists = plans.flatMap((plan) => {
+    const years = planYears.get(plan.id)?.years;
+    return years ? [{ planId: plan.id, years: years.map((summary) => summary.taxYear) }] : [];
+  });
 
   // Until the accounts and categories have arrived the form would offer none.
   const ready = status === 'ready';
@@ -288,10 +293,20 @@ function RetirementAccountsContent() {
                 </Button>
               </div>
             )}
+            {yearLists.reduce((count, list) => count + list.years.length, 0) > 1 && (
+              <div className="flex flex-wrap gap-2 sm:justify-end">
+                <Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => setAllOpen(yearLists, true)}>
+                  {t('expandAll')}
+                </Button>
+                <Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => setAllOpen(yearLists, false)}>
+                  {t('collapseAll')}
+                </Button>
+              </div>
+            )}
             {plans.map((plan) => {
-              const summary = summaries.get(plan.id);
+              const years = planYears.get(plan.id);
               // A plan just created: the reload brings its figures, or says it failed.
-              if (!summary) {
+              if (!years) {
                 return (
                   <section key={plan.id} className={`${CARD_CLASS} p-4 sm:p-5`}>
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{plan.name}</h2>
@@ -303,13 +318,12 @@ function RetirementAccountsContent() {
                 <RetirementPlanCard
                   key={plan.id}
                   plan={plan}
-                  initialSummary={summary}
+                  planYears={years}
                   taxForms={taxForms}
                   brokerageIds={brokerageIds}
-                  refreshVersion={refreshVersion}
                   onEdit={openEdit}
                   onDelete={setDeletePlan}
-                  onPlanChange={handleYearSaved}
+                  onYearSaved={handleYearSaved}
                 />
               );
             })}

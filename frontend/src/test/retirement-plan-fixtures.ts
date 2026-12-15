@@ -2,6 +2,7 @@ import type {
   RetirementPlan,
   RetirementPlanLimitSummary,
   RetirementPlanSummary,
+  RetirementPlanYears,
 } from '@/types/retirement-plan';
 import type { TaxForm } from '@/types/tax-form';
 
@@ -87,6 +88,14 @@ export function summaryFixture(overrides: Partial<RetirementPlanSummary> = {}): 
     unmatchedTransfersIn: { count: 1, total: 2000, knownTotal: 2000, missingCurrencies: [] },
     ...overrides,
   };
+}
+
+/** `planFixture` with the current plan year 2026 and, when given, earlier or later years. */
+export function planYearsFixture(
+  years: RetirementPlanSummary[] = [summaryFixture()],
+  overrides: Partial<RetirementPlanYears> = {},
+): RetirementPlanYears {
+  return { planId: 'plan-1', currentYear: 2026, years, ...overrides };
 }
 
 export function taxFormsFixture(): TaxForm[] {

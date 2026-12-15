@@ -49,7 +49,11 @@ import {
   assertPlanNameFree,
   assertUniqueNames,
 } from "./retirement-plan-validation";
-import { loadRetirementPlanSummaries } from "./retirement-plan-summaries";
+import {
+  loadRetirementPlanSummaries,
+  loadRetirementPlanYears,
+  type RetirementPlanYears,
+} from "./retirement-plan-summaries";
 import { RetirementPlanSummary } from "./retirement-plan-summary";
 import { loadPlanViews, RetirementPlanView } from "./retirement-plan-view";
 import { PlanDeadlineDefaults } from "./retirement-plan-window";
@@ -106,6 +110,19 @@ export class RetirementPlansService {
       this.currency,
       userId,
       taxYear,
+      today,
+    );
+  }
+
+  /** Every plan with each year it has contributions in, newest first. */
+  getYears(
+    userId: string,
+    today: string = todayYMD(),
+  ): Promise<RetirementPlanYears[]> {
+    return loadRetirementPlanYears(
+      this.dataSource,
+      this.currency,
+      userId,
       today,
     );
   }

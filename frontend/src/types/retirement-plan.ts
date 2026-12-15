@@ -164,7 +164,7 @@ export interface RetirementPlanLimitSummary {
   missingCurrencies: string[];
 }
 
-/** One plan's year as `GET /retirement-plans/summary` answers it. */
+/** One year of one plan. */
 export interface RetirementPlanSummary {
   planId: string;
   name: string;
@@ -188,4 +188,13 @@ export interface RetirementPlanSummary {
     knownTotal: number;
     missingCurrencies: string[];
   };
+}
+
+/** One plan's years as `GET /retirement-plans/years` answers them. */
+export interface RetirementPlanYears {
+  planId: string;
+  /** The plan year today falls in; always one of `years`. */
+  currentYear: number;
+  /** From the first year with a counted contribution, newest first. */
+  years: RetirementPlanSummary[];
 }

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@/test/render';
 import toast from 'react-hot-toast';
-import { planFixture, summaryFixture } from '@/test/retirement-plan-fixtures';
+import { planFixture, planYearsFixture, summaryFixture } from '@/test/retirement-plan-fixtures';
+import { useRetirementPlanYearsStore } from '@/store/retirementPlanYearsStore';
 import RetirementAccountsPage from './page';
 
 vi.mock('@/components/auth/ProtectedRoute', () => ({
@@ -39,7 +40,7 @@ vi.mock('next/dynamic', () => ({
 }));
 
 const mockList = vi.fn();
-const mockSummaries = vi.fn();
+const mockYears = vi.fn();
 const mockCreate = vi.fn();
 const mockUpdate = vi.fn();
 const mockDelete = vi.fn();
@@ -47,7 +48,7 @@ const mockPutYear = vi.fn();
 vi.mock('@/lib/retirement-plans', () => ({
   retirementPlansApi: {
     list: (...args: unknown[]) => mockList(...args),
-    summaries: (...args: unknown[]) => mockSummaries(...args),
+    years: (...args: unknown[]) => mockYears(...args),
     create: (...args: unknown[]) => mockCreate(...args),
     update: (...args: unknown[]) => mockUpdate(...args),
     delete: (...args: unknown[]) => mockDelete(...args),
@@ -73,7 +74,8 @@ describe('RetirementAccountsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockList.mockResolvedValue([planFixture()]);
-    mockSummaries.mockResolvedValue([summaryFixture()]);
+    mockYears.mockResolvedValue([planYearsFixture()]);
+    useRetirementPlanYearsStore.setState({ choices: {} });
     mockAccounts.mockResolvedValue([{ id: 'acc-rrsp' }]);
     mockCategories.mockResolvedValue([{ id: 'cat-rrsp' }, { id: 'cat-2' }]);
     mockPayees.mockResolvedValue([]);
@@ -83,12 +85,12 @@ describe('RetirementAccountsPage', () => {
     mockDelete.mockResolvedValue(undefined);
   });
 
-  it('loads the plans with their default-year summaries and shows a card each', async () => {
+  it('loads the plans with their years and shows a card each', async () => {
     await renderPage();
     expect(screen.getByRole('heading', { name: 'Retirement Accounts' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: "Ken's RRSP" })).toBeInTheDocument();
     expect(screen.getByText('Plan year 2026')).toBeInTheDocument();
-    expect(mockSummaries).toHaveBeenCalledWith();
+    expect(mockYears).toHaveBeenCalledWith();
     expect(screen.getByRole('link', { name: 'Back to Taxes' })).toHaveAttribute('href', '/taxes');
     expect(screen.getByRole('button', { name: 'Switch to another tax tool' })).toBeInTheDocument();
   });
@@ -105,8 +107,8 @@ describe('RetirementAccountsPage', () => {
     expect(screen.getByRole('heading', { name: "Ken's RRSP" })).toBeInTheDocument();
   });
 
-  it('treats a plan whose summary is missing as a failed load', async () => {
-    mockSummaries.mockResolvedValue([]);
+  it('treats a plan whose years are missing as a failed load', async () => {
+    mockYears.mockResolvedValue([]);
     await renderPage();
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: "Ken's RRSP" })).not.toBeInTheDocument();
@@ -114,7 +116,7 @@ describe('RetirementAccountsPage', () => {
 
   it('shows the empty state with its help link and a create button', async () => {
     mockList.mockResolvedValue([]);
-    mockSummaries.mockResolvedValue([]);
+    mockYears.mockResolvedValue([]);
     await renderPage();
     expect(screen.getByText('No retirement plans yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'How this works' })).toHaveAttribute(
@@ -164,20 +166,53 @@ describe('RetirementAccountsPage', () => {
     await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));
   });
 
-  it('keeps the card at the year it showed after a reload', async () => {
-    mockSummaries.mockImplementation(async (taxYear = 2026) => [summaryFixture({ taxYear })]);
+  it('keeps the years as they were opened after a reload, and re-reads them when figures are saved', async () => {
+    mockYears.mockResolvedValue([planYearsFixture([summaryFixture(), summaryFixture({ taxYear: 2025 })])]);
+    mockPutYear.mockResolvedValue(planFixture());
     await renderPage();
+    const isOpen = (year: number) =>
+      screen.getByRole('button', { name: `Plan year ${year}` }).getAttribute('aria-expanded');
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" }));
+      fireEvent.click(screen.getByRole('button', { name: 'Plan year 2025' }));
     });
-    expect(await screen.findByText('Plan year 2025')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: "Edit Ken's RRSP" }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Submit stub' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2025' }));
     });
-    await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(mockSummaries).toHaveBeenLastCalledWith(2025));
-    expect(screen.getByText('Plan year 2025')).toBeInTheDocument();
+    const amount = screen.getByLabelText(/RRSP deduction limit \(CAD\)/);
+    await act(async () => {
+      fireEvent.change(amount, { target: { value: '100' } });
+      fireEvent.blur(amount);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    await waitFor(() => expect(mockYears).toHaveBeenCalledTimes(2));
+    expect([isOpen(2026), isOpen(2025)]).toEqual(['true', 'true']);
+  });
+
+  it('expands and collapses every year of every plan', async () => {
+    mockList.mockResolvedValue([planFixture(), planFixture({ id: 'plan-2', name: 'TFSA' })]);
+    mockYears.mockResolvedValue([
+      planYearsFixture([summaryFixture(), summaryFixture({ taxYear: 2025 })]),
+      planYearsFixture([summaryFixture({ planId: 'plan-2' })], { planId: 'plan-2' }),
+    ]);
+    await renderPage();
+    const states = () =>
+      screen.getAllByRole('button', { name: /^Plan year/ }).map((button) => button.getAttribute('aria-expanded'));
+    expect(states()).toEqual(['true', 'false', 'true']);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Expand All' }));
+    });
+    expect(states()).toEqual(['true', 'true', 'true']);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse All' }));
+    });
+    expect(states()).toEqual(['false', 'false', 'false']);
+  });
+
+  it('offers no expand or collapse for a single year', async () => {
+    await renderPage();
+    expect(screen.queryByRole('button', { name: 'Expand All' })).not.toBeInTheDocument();
   });
 
   it('offers no new plan until the accounts and categories it needs have loaded', async () => {
@@ -212,7 +247,7 @@ describe('RetirementAccountsPage', () => {
   it('lists a new plan even when the reload after creating it fails', async () => {
     mockCreate.mockResolvedValue(planFixture({ id: 'plan-2', name: 'New plan' }));
     await renderPage();
-    mockSummaries.mockRejectedValueOnce(new Error('boom'));
+    mockYears.mockRejectedValueOnce(new Error('boom'));
     fireEvent.click(screen.getByRole('button', { name: '+ New Plan' }));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Submit stub' }));
@@ -231,7 +266,7 @@ describe('RetirementAccountsPage', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Submit stub' }));
     });
     mockList.mockResolvedValue([]);
-    mockSummaries.mockResolvedValue([]);
+    mockYears.mockResolvedValue([]);
     fireEvent.click(screen.getByRole('button', { name: "Delete Ken's RRSP" }));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }));

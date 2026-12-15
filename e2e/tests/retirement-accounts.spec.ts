@@ -73,7 +73,8 @@ test.describe('Retirement accounts', () => {
     await expect(card.getByText(/1,500\.00 used/)).toBeVisible();
     await expect(card.getByRole('progressbar')).toHaveCount(0);
 
-    await card.getByRole('button', { name: /^Enter figures for \d{4}$/ }).click();
+    // The open year's own button comes before the one for a year not listed.
+    await card.getByRole('button', { name: /^Enter figures for \d{4}$/ }).first().click();
     // The dialog focuses its first field a frame after opening; typing before
     // that would land there instead.
     await expect(dialog.getByRole('textbox', { name: 'Deadline' })).toBeFocused();
@@ -81,7 +82,7 @@ test.describe('Retirement accounts', () => {
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog).toBeHidden();
 
-    const bar = card.getByRole('progressbar', { name: 'Contribution limit' });
+    const bar = card.getByRole('progressbar', { name: /^Contribution limit, plan year \d{4}$/ });
     await expect(bar).toHaveAttribute('aria-valuenow', '1500');
     await expect(bar).toHaveAttribute('aria-valuemax', '6000');
     await expect(card.getByText(/4,500\.00 left/)).toBeVisible();
@@ -90,8 +91,10 @@ test.describe('Retirement accounts', () => {
     await expect(card.getByText(/4,500\.00 left/)).toBeVisible();
   });
 
-  test('steps to another plan year and deletes the plan', async ({ authedPage: page, api }) => {
-    const { retirement, category } = await seedContribution(api);
+  test('lists the plan years, keeps one open across pages and deletes the plan', async ({ authedPage: page, api }) => {
+    // A contribution two years back, so the year between is listed with nothing used.
+    const thisYear = new Date().getUTCFullYear();
+    const { retirement, category } = await seedContribution(api, `${thisYear - 2}-06-15`);
     const plan = await createRetirementPlan(api, {
       accountId: retirement.id,
       categoryId: category.id,
@@ -99,11 +102,25 @@ test.describe('Retirement accounts', () => {
 
     await page.goto('/taxes/retirement-accounts');
     const card = page.getByRole('region', { name: plan.name });
+    const yearButton = (year: number) => card.getByRole('button', { name: `Plan year ${year}` });
+    await expect(card.getByRole('button', { name: /^Plan year \d{4}$/ })).toHaveText([
+      `Plan year ${thisYear}`,
+      `Plan year ${thisYear - 1}`,
+      `Plan year ${thisYear - 2}`,
+    ]);
     await expect(card.getByText(/1,500\.00 used/)).toBeVisible();
+    await expect(yearButton(thisYear)).toHaveAttribute('aria-expanded', 'true');
+    await expect(yearButton(thisYear - 2)).toHaveAttribute('aria-expanded', 'false');
 
-    // The contribution is dated today, so the year before holds none of it.
-    await card.getByRole('button', { name: `Previous plan year of ${plan.name}` }).click();
-    await expect(card.getByText(/\b0\.00 used/)).toBeVisible();
+    await yearButton(thisYear - 2).click();
+    await expect(yearButton(thisYear - 2)).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('link', { name: 'Back to Taxes' }).click();
+    await expect(page).toHaveURL(/\/taxes$/);
+    await page.getByRole('link', { name: /retirement accounts/i }).click();
+    await expect(yearButton(thisYear - 2)).toHaveAttribute('aria-expanded', 'true');
+
+    await page.getByRole('button', { name: 'Collapse All' }).click();
+    await expect(card.locator('button[aria-expanded="true"]')).toHaveCount(0);
 
     await card.getByRole('button', { name: `Delete ${plan.name}` }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
