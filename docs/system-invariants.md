@@ -206,7 +206,7 @@ implied.
 | INV-BACKUP-007 | The automatic backup store and the off-machine destination are two places | enforced |
 | INV-BACKUP-008 | The server stores nothing that decrypts to a user's password | partial |
 | INV-BACKUP-009 | A restore writes only the restoring user's rows, and every reference it writes names a row of the same file | enforced |
-| INV-BACKUP-010 | A restore's outcome outlives its request, and one user runs one restore at a time | partial |
+| INV-BACKUP-010 | A restore's outcome outlives its request, and one user runs one restore at a time | enforced |
 | INV-PUSH-001 | A push subscription belongs to the authenticated caller, and no request touches another account's device | enforced |
 | INV-PUSH-002 | The VAPID private key never leaves the server, and is never stored unencrypted | enforced |
 | INV-PUSH-006 | A push channel is offered only while its key pair can actually be used | enforced |
@@ -9371,9 +9371,12 @@ Required tests      Unit: restore-run.service.spec.ts (409 on the index's
                     heartbeat), backup.controller.spec.ts (202 at acceptance, a
                     refusal before it is still the answer),
                     backup.service.spec.ts (onAccepted only after
-                    re-authentication). Missing: an integration test of the
-                    index refusing a second concurrent start on PostgreSQL.
-Status              partial
+                    re-authentication). Integration:
+                    restore-runs.integration.spec.ts (two concurrent starts,
+                    one refused; a stale run failed before the next start and
+                    a late commit still recorded; the sweep's stall and
+                    one-day purge by the database's clock).
+Status              enforced
 ```
 
 ### INV-CRON-001 -- one logical effect per tick
