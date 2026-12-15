@@ -18,12 +18,12 @@ export interface PlanKindMatcher {
 }
 
 /**
- * One candidate row of a plan (decision 8): money arriving in one of the
- * plan's accounts, inside that account's `valid_from`/`valid_to`, never VOID
+ * One candidate row of a plan (decision 8): money arriving in or leaving one of
+ * the plan's accounts, inside that account's `valid_from`/`valid_to`, never VOID
  * and never the cash side of an investment transaction. Only two sorts are
  * returned: a row some kind matched, and an unmatched incoming transfer leg
- * (decision 11). An unmatched ordinary row (interest, a dividend) is dropped
- * by the loader.
+ * (decision 11). An unmatched ordinary row (interest, a dividend) or transfer
+ * out is dropped by the loader.
  *
  * `currency_code`, `tx_date` and `own_rate` are the rate basis the report
  * converter reads (`RawRateBasis`), built by `rateBasisColumnsSql` against the
@@ -35,21 +35,21 @@ export interface RetirementPlanRow extends RawRateBasis {
   transactionId: string;
   /** The split line the row is, for a split's category line or transfer line; else null. */
   splitId: string | null;
-  /** The plan account the money arrived in. */
+  /** The plan account the row is in. */
   accountId: string;
   /** The row's date, `YYYY-MM-DD`: its plan year is `planYearOf` this date. */
   date: string;
-  /** Signed, in `currency_code` (the plan account's currency); a negative row is a reversal. */
+  /** Signed, in `currency_code` (the plan account's currency); a negative row is a reversal or a transfer out. */
   amount: string;
   /** True for the incoming leg of a transfer from outside the plan, a split's transfer line included. */
   transferIn: boolean;
   /** The first kind, in position order, the row matches; null only for an unmatched transfer in. */
   kindId: string | null;
   /**
-   * The ledger row (and, when the money left through a split's transfer line,
-   * that line) a transfer in came from, which the Tax Summary would count on
-   * its outgoing leg (CT-7). Null for an ordinary row and for a transfer
-   * whose other side the owner cannot see.
+   * A transfer's leg outside the plan: the ledger row, and the split line when
+   * that side is a split's transfer line. For a transfer in it is the leg the
+   * Tax Summary would count (CT-7). Null for an ordinary row and for a
+   * transfer whose other side the owner cannot see.
    */
-  outgoing: { transactionId: string; splitId: string | null } | null;
+  otherLeg: { transactionId: string; splitId: string | null } | null;
 }

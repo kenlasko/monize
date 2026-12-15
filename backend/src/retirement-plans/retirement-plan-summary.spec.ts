@@ -38,7 +38,7 @@ function row(
     amount,
     transferIn: true,
     kindId,
-    outgoing: null,
+    otherLeg: null,
     currency_code: "CAD",
     ...extra,
   };

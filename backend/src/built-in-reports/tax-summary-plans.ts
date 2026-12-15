@@ -136,8 +136,8 @@ function transactionsByCategory(
 
 /** The transactions of a row's two legs; a receipt on either covers it. */
 function transactionIdsOf(row: RetirementPlanRow): string[] {
-  return row.outgoing
-    ? [row.transactionId, row.outgoing.transactionId]
+  return row.otherLeg
+    ? [row.transactionId, row.otherLeg.transactionId]
     : [row.transactionId];
 }
 

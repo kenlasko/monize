@@ -43,8 +43,7 @@ import { holdLock, raceTwo, waitForLockWaiters } from "../helpers/race";
 
 /**
  * Retirement plan CRUD against a real database (docs/specs/retirement-accounts.md
- * section 6.7; docs/future-plans/retirement-accounts.md, "What should be
- * observed", phase 1): the investment pair, a year's own deadline and RA-3,
+ * section 6.7): the investment pair, a year's own deadline and RA-3,
  * the account overlap across plans (RA-2) refused with no row written, on
  * one connection and on two racing ones, and a deleted category clearing a
  * kind's matcher with no ledger row changed.

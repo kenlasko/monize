@@ -399,6 +399,18 @@ describe("Tax Summary with retirement plans (integration)", () => {
     expect(await shown(2027)).toEqual(nothing);
   });
 
+  it("lowers the plan's figure by a transfer out with its category, and keeps it whole for a transfers-in kind", async () => {
+    await transfer("2026-06-15", 600);
+    await transfer("2026-07-10", 250, { from: rrspAccount, to: chequing });
+
+    expect(await shown(2026)).toEqual({ plans: [350], categories: [] });
+
+    await setPlan({ kinds: [{ ...onLine(), matchTransfersIn: true }] });
+    // The transfer out is back with its category, which never counts one
+    // leaving a tax-advantaged account (CT-7).
+    expect(await shown(2026)).toEqual({ plans: [600], categories: [] });
+  });
+
   it("drops a contribution whose legs are dated in two years, in both", async () => {
     // Left chequing in tax year 2026, arrived in plan year 2027, past both
     // the 2026 tax year and the plan's 2026 window.

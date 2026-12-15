@@ -7482,8 +7482,8 @@ forecast projects the same reduction.
   whose window holds the row's date. Neither of its legs is in a category's
   figure, count or missing currency, in that tax year or any other (spec
   RA-5).
-- **Mechanism.** Each plan row names the ledger row or split line its money
-  left from (`RetirementPlanRow.outgoing`). `loadRetirementPlanTaxRows`
+- **Mechanism.** Each plan row that is a transfer's leg names the ledger row
+  or split line of its other leg (`RetirementPlanRow.otherLeg`). `loadRetirementPlanTaxRows`
   (`retirement-plan-tax.ts`) reads every plan that has a treated kind over its
   window, the tax year and the incoming-leg date of every transfer the
   category read returned, and answers the keys of both legs of each row a
@@ -7492,7 +7492,7 @@ forecast projects the same reduction.
   the category read before `summarizeTaxRows` sees them. A row an untreated
   kind takes first stays with its category.
   `tax-summary-retirement-plans.integration.spec.ts` covers the three transfer
-  shapes, an ordinary deposit and legs dated in two tax years;
+  shapes, a transfer out, an ordinary deposit and legs dated in two tax years;
   `retirement-plan-tax.spec.ts` and `tax-summary-plans.spec.ts` the keys and
   the counts.
 - **Status.** enforced.
@@ -11071,7 +11071,7 @@ write and delete refusals are proved under enforced row-level security. Plan: CT
 ### INV-TAXSUM-001 -- the Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category; a deductible or credit one only into a tax-advantaged account
 
 ```text
-Statement           A transfer enters the Tax Summary only as its outgoing (negative) leg, whole or as a split's transfer line, and only when that leg's category has tax_include = true. The incoming leg is never counted. Under a DEDUCTIBLE or CREDIT category the leg counts only when its own account is not tax-advantaged and its other account is one of the owner's that is; a leg leaving a tax-advantaged account (a withdrawal, or a move between two of them) never counts, and one into an unflagged account or into another person's account is left out of every figure and counted in uncountedTransferCount. One exception: a transfer a retirement plan's kind with a tax treatment counts leaves both rules and is reported by the plan, on its incoming leg and in the plan's year (INV-RETIRE-005).
+Statement           A transfer enters the Tax Summary only as its outgoing (negative) leg, whole or as a split's transfer line, and only when that leg's category has tax_include = true. The incoming leg is never counted. Under a DEDUCTIBLE or CREDIT category the leg counts only when its own account is not tax-advantaged and its other account is one of the owner's that is; a leg leaving a tax-advantaged account (a withdrawal, or a move between two of them) never counts, and one into an unflagged account or into another person's account is left out of every figure and counted in uncountedTransferCount. One exception: a transfer a retirement plan's kind with a tax treatment counts leaves both rules and is reported by the plan, on the plan account's leg (a transfer out as a negative amount) and in the plan's year (INV-RETIRE-005).
 Source of truth     transactions.is_transfer, transactions.amount, transactions.linked_transaction_id, transaction_splits.transfer_account_id, categories.tax_include, categories.tax_treatment, accounts.is_tax_advantaged.
 Enforcement         getTaxSummary in backend/src/built-in-reports/tax-recurring-reports.service.ts
                     (rows in tax-summary-query.ts). Two UNION arms add the transfer rows: a

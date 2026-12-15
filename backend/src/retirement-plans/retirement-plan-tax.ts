@@ -65,16 +65,16 @@ export function ledgerRowKey(
   return `${transactionId}|${splitId ?? ""}`;
 }
 
-/** The keys of a plan row's own leg and of the leg its money left from. */
+/** The keys of a plan row's own leg and of the transfer's other leg. */
 function ledgerKeysOf(row: RetirementPlanRow): string[] {
-  const { outgoing } = row;
-  if (!outgoing) return [ledgerRowKey(row.transactionId, row.splitId)];
-  // When the money left through a split line, `splitId` is that line, on the
-  // outgoing transaction; the plan's own row is whole.
-  const ownSplitId = outgoing.splitId === null ? row.splitId : null;
+  const { otherLeg } = row;
+  if (!otherLeg) return [ledgerRowKey(row.transactionId, row.splitId)];
+  // When the other side is a split line, `splitId` is that line, on the other
+  // transaction; the plan's own row is whole.
+  const ownSplitId = otherLeg.splitId === null ? row.splitId : null;
   return [
     ledgerRowKey(row.transactionId, ownSplitId),
-    ledgerRowKey(outgoing.transactionId, outgoing.splitId),
+    ledgerRowKey(otherLeg.transactionId, otherLeg.splitId),
   ];
 }
 

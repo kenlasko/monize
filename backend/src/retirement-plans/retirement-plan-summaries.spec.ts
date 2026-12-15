@@ -100,7 +100,7 @@ describe("loadRetirementPlanSummaries", () => {
       currency_code: "CAD",
       tx_date: null,
       own_rate: null,
-      outgoing: null,
+      otherLeg: null,
     }) satisfies RetirementPlanRow;
 
   beforeEach(() => {
