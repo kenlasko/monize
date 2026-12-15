@@ -19,4 +19,9 @@ describe('TaxFormsPage', () => {
     expect(screen.getByRole('link', { name: /Back to Taxes/ })).toHaveAttribute('href', '/taxes');
     expect(screen.getByText('manager')).toBeInTheDocument();
   });
+
+  it('carries a caret beside the title that switches to another tax tool', () => {
+    render(<TaxFormsPage />);
+    expect(screen.getByRole('button', { name: 'Switch to another tax tool' })).toBeInTheDocument();
+  });
 });

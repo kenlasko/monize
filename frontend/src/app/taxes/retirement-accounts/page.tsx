@@ -9,6 +9,8 @@ import { BuildingLibraryIcon, ChevronLeftIcon } from '@heroicons/react/24/outlin
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
+import { useTaxToolSwitcher } from '@/components/taxes/TaxToolSwitcher';
+import { EntitySwitcher } from '@/components/ui/EntitySwitcher';
 import { RetirementPlanCard } from '@/components/taxes/RetirementPlanCard';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
@@ -58,6 +60,7 @@ export default function RetirementAccountsPage() {
 
 function RetirementAccountsContent() {
   const t = useTranslations('taxes.retirement');
+  const switcher = useTaxToolSwitcher('retirementAccounts');
   const tc = useTranslations('common');
   const [plans, setPlans] = useState<RetirementPlan[]>([]);
   const [summaries, setSummaries] = useState<Map<string, RetirementPlanSummary>>(new Map());
@@ -214,6 +217,8 @@ function RetirementAccountsContent() {
           title={t('title')}
           subtitle={t('subtitle')}
           help='retirementAccounts'
+          titleAdornment={<EntitySwitcher {...switcher} />}
+          collapsedSwitcher={switcher}
           actions={<Button onClick={openCreate} disabled={!ready}>{t('newButton')}</Button>}
         />
 

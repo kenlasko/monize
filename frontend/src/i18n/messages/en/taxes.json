@@ -15,6 +15,11 @@
         "title": "Retirement Accounts",
         "description": "Track contributions to an RRSP, TFSA, 401(k) or other plan against each year's limit, up to that plan's own deadline."
       }
+    },
+    "switcher": {
+      "switchTool": "Switch to another tax tool",
+      "switchPlaceholder": "Filter tax tools...",
+      "switchNoMatches": "No tax tools match"
     }
   },
   "payroll": {

@@ -15,6 +15,11 @@
         "title": "[XX-Retirement Accounts-XX]",
         "description": "[XX-Track contributions to an RRSP, TFSA, 401(k) or other plan against each year's limit, up to that plan's own deadline.-XX]"
       }
+    },
+    "switcher": {
+      "switchTool": "[XX-Switch to another tax tool-XX]",
+      "switchPlaceholder": "[XX-Filter tax tools...-XX]",
+      "switchNoMatches": "[XX-No tax tools match-XX]"
     }
   },
   "payroll": {
