@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "Крайній строк за {{ taxYear }} ({{ deadline }}) має бути пізніше за крайній строк за {{ previousYear }} ({{ previousDeadline }})",
     "deadlineNotBeforeNext": "Крайній строк за {{ taxYear }} ({{ deadline }}) має бути раніше за крайній строк за {{ nextYear }} ({{ nextDeadline }})",
     "taxYearOutOfRange": "Податковий рік має бути від {{ min }} до {{ max }}",
-    "limitAmountInvalid": "Значення ліміту має бути числом від 0 до {{ max }}"
+    "limitAmountInvalid": "Значення ліміту має бути числом від 0 до {{ max }}",
+    "delegateDeleteInUse": "Цей елемент використовують пенсійні плани власника, тому видалити його може лише власник"
   },
   "categories": {
     "reassignChargesNeedExpense": "Неможливо перенести до {{ name }}: цю категорію використовує комісія або податок інвестиційної операції, а вона приймає лише категорію витрат.",

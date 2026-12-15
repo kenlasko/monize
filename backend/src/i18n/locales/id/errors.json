@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "Tenggat {{ taxYear }} ({{ deadline }}) harus setelah tenggat {{ previousYear }} ({{ previousDeadline }})",
     "deadlineNotBeforeNext": "Tenggat {{ taxYear }} ({{ deadline }}) harus sebelum tenggat {{ nextYear }} ({{ nextDeadline }})",
     "taxYearOutOfRange": "Tahun pajak harus antara {{ min }} dan {{ max }}",
-    "limitAmountInvalid": "Angka batas harus berupa angka dari 0 sampai {{ max }}"
+    "limitAmountInvalid": "Angka batas harus berupa angka dari 0 sampai {{ max }}",
+    "delegateDeleteInUse": "Rencana pensiun pemilik menggunakan item ini, jadi hanya pemilik yang dapat menghapusnya"
   },
   "categories": {
     "reassignChargesNeedExpense": "Tidak dapat dipindahkan ke {{ name }}: biaya atau pajak transaksi investasi menggunakan kategori ini, dan hanya menerima kategori Pengeluaran.",

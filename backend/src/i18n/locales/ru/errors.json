@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "Крайний срок за {{ taxYear }} ({{ deadline }}) должен быть позже крайнего срока за {{ previousYear }} ({{ previousDeadline }})",
     "deadlineNotBeforeNext": "Крайний срок за {{ taxYear }} ({{ deadline }}) должен быть раньше крайнего срока за {{ nextYear }} ({{ nextDeadline }})",
     "taxYearOutOfRange": "Налоговый год должен быть от {{ min }} до {{ max }}",
-    "limitAmountInvalid": "Значение лимита должно быть числом от 0 до {{ max }}"
+    "limitAmountInvalid": "Значение лимита должно быть числом от 0 до {{ max }}",
+    "delegateDeleteInUse": "Этот элемент используется пенсионными планами владельца, поэтому удалить его может только владелец"
   },
   "categories": {
     "reassignChargesNeedExpense": "Нельзя перенести в {{ name }}: эту категорию использует комиссия или налог инвестиционной операции, а она принимает только категорию расходов.",

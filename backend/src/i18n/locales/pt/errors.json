@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "O prazo de {{ taxYear }} ({{ deadline }}) tem de ser posterior ao prazo de {{ previousYear }} ({{ previousDeadline }})",
     "deadlineNotBeforeNext": "O prazo de {{ taxYear }} ({{ deadline }}) tem de ser anterior ao prazo de {{ nextYear }} ({{ nextDeadline }})",
     "taxYearOutOfRange": "O ano fiscal tem de estar entre {{ min }} e {{ max }}",
-    "limitAmountInvalid": "O valor de um limite tem de ser um número de 0 a {{ max }}"
+    "limitAmountInvalid": "O valor de um limite tem de ser um número de 0 a {{ max }}",
+    "delegateDeleteInUse": "Os planos de reforma do proprietário utilizam este item, pelo que só o proprietário o pode eliminar"
   },
   "categories": {
     "reassignChargesNeedExpense": "Não é possível mover para {{ name }}: uma comissão ou um imposto de uma transação de investimento usa esta categoria, que só aceita uma categoria de despesa.",

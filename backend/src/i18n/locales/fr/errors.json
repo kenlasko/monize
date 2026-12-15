@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "La date limite de {{ taxYear }} ({{ deadline }}) doit être postérieure à celle de {{ previousYear }} ({{ previousDeadline }})",
     "deadlineNotBeforeNext": "La date limite de {{ taxYear }} ({{ deadline }}) doit être antérieure à celle de {{ nextYear }} ({{ nextDeadline }})",
     "taxYearOutOfRange": "L'année fiscale doit être comprise entre {{ min }} et {{ max }}",
-    "limitAmountInvalid": "Le montant d'un plafond doit être un nombre de 0 à {{ max }}"
+    "limitAmountInvalid": "Le montant d'un plafond doit être un nombre de 0 à {{ max }}",
+    "delegateDeleteInUse": "Les plans de retraite du propriétaire utilisent cet élément ; seul le propriétaire peut donc le supprimer"
   },
   "categories": {
     "reassignChargesNeedExpense": "Impossible de déplacer vers {{ name }} : des frais ou une taxe d'une opération de placement utilisent cette catégorie, qui n'accepte qu'une catégorie de dépenses.",

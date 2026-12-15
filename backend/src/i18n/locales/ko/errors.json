@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "{{ taxYear }}의 마감일({{ deadline }})은 {{ previousYear }}의 마감일({{ previousDeadline }})보다 늦어야 합니다",
     "deadlineNotBeforeNext": "{{ taxYear }}의 마감일({{ deadline }})은 {{ nextYear }}의 마감일({{ nextDeadline }})보다 빨라야 합니다",
     "taxYearOutOfRange": "세금 연도는 {{ min }}에서 {{ max }} 사이여야 합니다",
-    "limitAmountInvalid": "한도 금액은 0에서 {{ max }} 사이의 숫자여야 합니다"
+    "limitAmountInvalid": "한도 금액은 0에서 {{ max }} 사이의 숫자여야 합니다",
+    "delegateDeleteInUse": "소유자의 은퇴 플랜이 이 항목을 사용하므로 소유자만 삭제할 수 있습니다"
   },
   "categories": {
     "reassignChargesNeedExpense": "{{ name }}(으)로 옮길 수 없습니다: 투자 거래의 수수료나 세금이 이 카테고리를 사용하며, 지출 카테고리만 지정할 수 있습니다.",

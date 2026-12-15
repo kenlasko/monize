@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "{{ taxYear }} の期限 ({{ deadline }}) は、{{ previousYear }} の期限 ({{ previousDeadline }}) より後にする必要があります",
     "deadlineNotBeforeNext": "{{ taxYear }} の期限 ({{ deadline }}) は、{{ nextYear }} の期限 ({{ nextDeadline }}) より前にする必要があります",
     "taxYearOutOfRange": "課税年度は {{ min }} から {{ max }} の間で指定してください",
-    "limitAmountInvalid": "上限の金額は 0 から {{ max }} までの数値にしてください"
+    "limitAmountInvalid": "上限の金額は 0 から {{ max }} までの数値にしてください",
+    "delegateDeleteInUse": "所有者の退職プランがこれを使用しているため、削除できるのは所有者のみです"
   },
   "categories": {
     "reassignChargesNeedExpense": "{{ name }} に移動できません: 投資取引の手数料または税金がこのカテゴリを使用しており、支出カテゴリのみ指定できます。",

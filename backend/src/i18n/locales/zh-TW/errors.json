@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "{{ taxYear }} 的截止日期（{{ deadline }}）必須晚於 {{ previousYear }} 的截止日期（{{ previousDeadline }}）",
     "deadlineNotBeforeNext": "{{ taxYear }} 的截止日期（{{ deadline }}）必須早於 {{ nextYear }} 的截止日期（{{ nextDeadline }}）",
     "taxYearOutOfRange": "稅務年度必須在 {{ min }} 到 {{ max }} 之間",
-    "limitAmountInvalid": "額度數值必須是 0 到 {{ max }} 之間的數字"
+    "limitAmountInvalid": "額度數值必須是 0 到 {{ max }} 之間的數字",
+    "delegateDeleteInUse": "擁有者的退休計畫正在使用此項目，因此只有擁有者可以刪除它"
   },
   "categories": {
     "reassignChargesNeedExpense": "無法移動到 {{ name }}：某筆投資交易的費用或稅費使用此類別，而它只能使用支出類別。",

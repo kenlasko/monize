@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "{{ taxYear }} की समय-सीमा ({{ deadline }}) {{ previousYear }} की समय-सीमा ({{ previousDeadline }}) के बाद की होनी चाहिए",
     "deadlineNotBeforeNext": "{{ taxYear }} की समय-सीमा ({{ deadline }}) {{ nextYear }} की समय-सीमा ({{ nextDeadline }}) से पहले की होनी चाहिए",
     "taxYearOutOfRange": "कर वर्ष {{ min }} और {{ max }} के बीच होना चाहिए",
-    "limitAmountInvalid": "सीमा की राशि 0 से {{ max }} तक की संख्या होनी चाहिए"
+    "limitAmountInvalid": "सीमा की राशि 0 से {{ max }} तक की संख्या होनी चाहिए",
+    "delegateDeleteInUse": "स्वामी के रिटायरमेंट प्लान इसका उपयोग करते हैं, इसलिए केवल स्वामी ही इसे हटा सकता है"
   },
   "categories": {
     "reassignChargesNeedExpense": "{{ name }} में नहीं ले जा सकते: किसी निवेश लेनदेन का शुल्क या कर इस श्रेणी का उपयोग करता है, और यह केवल व्यय श्रेणी लेता है।",

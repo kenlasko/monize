@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "La scadenza del {{ taxYear }} ({{ deadline }}) deve essere successiva alla scadenza del {{ previousYear }} ({{ previousDeadline }})",
     "deadlineNotBeforeNext": "La scadenza del {{ taxYear }} ({{ deadline }}) deve essere precedente alla scadenza del {{ nextYear }} ({{ nextDeadline }})",
     "taxYearOutOfRange": "L'anno fiscale deve essere compreso tra {{ min }} e {{ max }}",
-    "limitAmountInvalid": "La cifra di un limite deve essere un numero da 0 a {{ max }}"
+    "limitAmountInvalid": "La cifra di un limite deve essere un numero da 0 a {{ max }}",
+    "delegateDeleteInUse": "I piani pensionistici del proprietario usano questo elemento, quindi solo il proprietario può eliminarlo"
   },
   "categories": {
     "reassignChargesNeedExpense": "Impossibile spostare in {{ name }}: una commissione o un'imposta di un'operazione di investimento usa questa categoria, che accetta solo una categoria di spesa.",

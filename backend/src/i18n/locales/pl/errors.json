@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "Termin za {{ taxYear }} ({{ deadline }}) musi być późniejszy niż termin za {{ previousYear }} ({{ previousDeadline }})",
     "deadlineNotBeforeNext": "Termin za {{ taxYear }} ({{ deadline }}) musi być wcześniejszy niż termin za {{ nextYear }} ({{ nextDeadline }})",
     "taxYearOutOfRange": "Rok podatkowy musi mieścić się między {{ min }} a {{ max }}",
-    "limitAmountInvalid": "Wartość limitu musi być liczbą od 0 do {{ max }}"
+    "limitAmountInvalid": "Wartość limitu musi być liczbą od 0 do {{ max }}",
+    "delegateDeleteInUse": "Plany emerytalne właściciela używają tego elementu, więc tylko właściciel może go usunąć"
   },
   "categories": {
     "reassignChargesNeedExpense": "Nie można przenieść do {{ name }}: opłata lub podatek transakcji inwestycyjnej używa tej kategorii, a przyjmuje ona tylko kategorię wydatków.",

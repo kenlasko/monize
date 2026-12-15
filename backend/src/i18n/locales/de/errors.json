@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "Die Frist für {{ taxYear }} ({{ deadline }}) muss nach der Frist für {{ previousYear }} ({{ previousDeadline }}) liegen",
     "deadlineNotBeforeNext": "Die Frist für {{ taxYear }} ({{ deadline }}) muss vor der Frist für {{ nextYear }} ({{ nextDeadline }}) liegen",
     "taxYearOutOfRange": "Das Steuerjahr muss zwischen {{ min }} und {{ max }} liegen",
-    "limitAmountInvalid": "Der Wert eines Limits muss eine Zahl von 0 bis {{ max }} sein"
+    "limitAmountInvalid": "Der Wert eines Limits muss eine Zahl von 0 bis {{ max }} sein",
+    "delegateDeleteInUse": "Die Altersvorsorgepläne des Eigentümers verwenden diesen Eintrag, daher kann nur der Eigentümer ihn löschen"
   },
   "categories": {
     "reassignChargesNeedExpense": "Verschieben nach {{ name }} nicht möglich: Eine Gebühr oder Steuer einer Wertpapiertransaktion verwendet diese Kategorie, und sie nimmt nur eine Ausgabenkategorie an.",

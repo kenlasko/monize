@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "Hạn chót của {{ taxYear }} ({{ deadline }}) phải sau hạn chót của {{ previousYear }} ({{ previousDeadline }})",
     "deadlineNotBeforeNext": "Hạn chót của {{ taxYear }} ({{ deadline }}) phải trước hạn chót của {{ nextYear }} ({{ nextDeadline }})",
     "taxYearOutOfRange": "Năm thuế phải nằm trong khoảng từ {{ min }} đến {{ max }}",
-    "limitAmountInvalid": "Con số của một hạn mức phải là số từ 0 đến {{ max }}"
+    "limitAmountInvalid": "Con số của một hạn mức phải là số từ 0 đến {{ max }}",
+    "delegateDeleteInUse": "Các kế hoạch hưu trí của chủ sở hữu đang dùng mục này, nên chỉ chủ sở hữu mới có thể xóa nó"
   },
   "categories": {
     "reassignChargesNeedExpense": "Không thể chuyển sang {{ name }}: một khoản phí hoặc thuế của giao dịch đầu tư đang dùng danh mục này, và nó chỉ nhận danh mục Chi tiêu.",

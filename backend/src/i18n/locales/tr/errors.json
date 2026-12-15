@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "{{ taxYear }} son tarihi ({{ deadline }}), {{ previousYear }} son tarihinden ({{ previousDeadline }}) sonra olmalı",
     "deadlineNotBeforeNext": "{{ taxYear }} son tarihi ({{ deadline }}), {{ nextYear }} son tarihinden ({{ nextDeadline }}) önce olmalı",
     "taxYearOutOfRange": "Vergi yılı {{ min }} ile {{ max }} arasında olmalı",
-    "limitAmountInvalid": "Bir limitin tutarı 0 ile {{ max }} arasında bir sayı olmalı"
+    "limitAmountInvalid": "Bir limitin tutarı 0 ile {{ max }} arasında bir sayı olmalı",
+    "delegateDeleteInUse": "Sahibin emeklilik planları bunu kullanıyor, bu yüzden yalnızca sahibi silebilir"
   },
   "categories": {
     "reassignChargesNeedExpense": "{{ name }} kategorisine taşınamaz: bir yatırım işleminin ücreti veya vergisi bu kategoriyi kullanıyor ve yalnızca bir Gider kategorisi alır.",
