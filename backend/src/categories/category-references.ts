@@ -41,11 +41,14 @@ export const CATEGORY_REFERENCES = {
   "category_tax_lines.category_id": { policy: "part" },
   "payees.default_category_id": { policy: "clear" },
   // A retirement plan kind's category matcher (docs/specs/retirement-accounts.md
-  // 6.4 and 6.9): a delete clears it by the foreign key's own
-  // ON DELETE SET NULL (category_id) and leaves the kind, which then counts
-  // nothing. No ledger row changes. A reassign moves ledger rows only, so it
-  // clears the matcher the same way.
-  "retirement_plan_kinds.category_id": { policy: "clear" },
+  // 6.4 and 6.9): a delete with a reassign target moves it to the target
+  // (CategoriesService.remove), so the kind keeps matching; a plain delete or
+  // `uncategorized` clears it by the foreign key's own ON DELETE SET NULL and
+  // leaves the kind, which then counts nothing. `part`, as for
+  // `kmy_sync_entities.category_id`: not counted, it moves with a reassign and
+  // goes with the category otherwise. `clear` is for what `remove` itself
+  // nulls (a payee's preference), which this is not.
+  "retirement_plan_kinds.category_id": { policy: "part" },
   "transactions.category_id": {
     policy: "refuse",
     kind: "transactions",

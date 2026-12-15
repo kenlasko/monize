@@ -1572,6 +1572,15 @@ export class CategoriesService {
               WHERE user_id = $2 AND category_id = $3`,
             [target, userId, id],
           );
+          // A retirement plan kind's category matcher follows the same way,
+          // so the kind keeps counting what it counted
+          // (docs/specs/retirement-accounts.md 6.4). On a plain delete or
+          // `uncategorized` the foreign key's ON DELETE SET NULL clears it.
+          await m.query(
+            `UPDATE retirement_plan_kinds SET category_id = $1
+              WHERE user_id = $2 AND category_id = $3`,
+            [target, userId, id],
+          );
         }
       } else {
         if (options.refuseInvestmentHolders) {

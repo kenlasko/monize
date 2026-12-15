@@ -2025,6 +2025,28 @@ describe("CategoriesService", () => {
         );
       });
 
+      it("moves a retirement plan kind's category to the target, and leaves it on uncategorized", async () => {
+        txManager.query.mockImplementation((sql: string) =>
+          Promise.resolve(
+            sql.startsWith("SELECT id FROM accounts") ? [] : [{ count: 0 }],
+          ),
+        );
+
+        await service.remove("user-1", "cat-1", "cat-2");
+        expect(txManager.query).toHaveBeenCalledWith(
+          expect.stringContaining(
+            "UPDATE retirement_plan_kinds SET category_id = $1",
+          ),
+          ["cat-2", "user-1", "cat-1"],
+        );
+
+        txManager.query.mockClear();
+        await service.remove("user-1", "cat-1", "uncategorized");
+        expect(
+          calls().some((sql) => sql.includes("retirement_plan_kinds")),
+        ).toBe(false);
+      });
+
       it("uncategorized clears the categories with null", async () => {
         txManager.query.mockImplementation((sql: string) =>
           Promise.resolve(

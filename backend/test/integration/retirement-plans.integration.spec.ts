@@ -287,6 +287,38 @@ describe("retirement plans (integration)", () => {
     expect(await ledger()).toEqual(before);
   });
 
+  describe("a category delete with a reassign target", () => {
+    const kindCategory = async (planId: string): Promise<string | null> => {
+      const [kind] = await db.query(
+        `SELECT category_id AS "categoryId" FROM retirement_plan_kinds
+          WHERE plan_id = $1`,
+        [planId],
+      );
+      return kind.categoryId;
+    };
+
+    it("moves the kind to the target category", async () => {
+      const plan = await createRrsp();
+      const target = await createTestCategory(db, userId, {
+        name: "RRSP merged",
+      });
+
+      await asUser(() => categories.remove(userId, rrspCategoryId, target.id));
+
+      expect(await kindCategory(plan.id)).toBe(target.id);
+    });
+
+    it("clears the kind's category on uncategorized", async () => {
+      const plan = await createRrsp();
+
+      await asUser(() =>
+        categories.remove(userId, rrspCategoryId, "uncategorized"),
+      );
+
+      expect(await kindCategory(plan.id)).toBeNull();
+    });
+  });
+
   it("deletes a plan with everything under it and no ledger row", async () => {
     const plan = await createRrsp();
     await asUser(() =>
