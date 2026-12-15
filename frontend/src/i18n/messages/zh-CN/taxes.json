@@ -278,8 +278,11 @@
       "enterFigures": "输入 {year} 的数据",
       "showOtherYears": "显示其他年度",
       "hideOtherYears": "隐藏其他年度",
-      "otherYear": "其他计划年度",
-      "otherYearHelp": "可提前输入明年的限额，或输入首次缴款之前的额度。"
+      "otherYearsWarning": "另一个计划年度有警告。显示其他年度可查看是哪一个。",
+      "showOthersAria": "显示 {plan} 的其他年度",
+      "hideOthersAria": "隐藏 {plan} 的其他年度",
+      "earlierYear": "更早的计划年度",
+      "earlierYearHelp": "输入首次缴款之前某一年度的额度。"
     },
     "limit": {
       "totalCaption": "该数据就是该计划年度全部的可缴额度",

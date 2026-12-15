@@ -194,7 +194,7 @@ Open **Tools > Taxes > Retirement Accounts**. With no plans yet, the page explai
 | **Contributions by kind** | For each kind of contribution, its total, how many transactions it counts, the limit it uses, its tax line and a link to the register |
 | **Transfers in not counted** | Transfers that arrived from outside the plan and matched none of its kinds. They are in no total, so either add a kind for them or leave them if they are not contributions |
 
-Click **Show Other Years** to add a row for every other plan year, newest first, back to your first contribution. Each starts folded to its bars, so you can compare the years at a glance; click one to see its details. **Hide Other Years** goes back to the current year alone.
+Click **Show Other Years**, or the arrow at the top right of the card, to add a row for every other plan year, newest first, back to your first contribution. Each starts folded to its bars, so you can compare the years at a glance; click one to see its details. **Hide Other Years** goes back to the current year alone. A warning triangle beside **Show Other Years** means one of the hidden years has a warning.
 
 **Expand All** shows and opens every year of every plan, and **Collapse All** folds them all to their bars. Monize remembers in this browser which plans show their other years and which years you left open.
 
@@ -238,7 +238,7 @@ If you delete the category or payee that a kind uses, the kind is shown as **Not
 
 ### Entering the Figures for a Year
 
-Limits usually change every year, and a personal limit often comes from your tax authority, so Monize does not supply them. Open the year and click **Enter figures**. For a year that is not listed, such as next year or one from before your first contribution, click **Show Other Years** and choose it under **Another Plan Year** at the foot of the card.
+Limits usually change every year, and a personal limit often comes from your tax authority, so Monize does not supply them. Open the year and click **Enter figures**. To enter next year's limit early, open the current year and click the button for next year beside it. If next year already has a row on the card, open that row instead. For a year before your first contribution, click **Show Other Years** and choose it under **Earlier Plan Year** at the foot of the card.
 
 ![The figures dialog for an RRSP plan year: the year's deadline, left empty to use the plan's default, the dates contributions count from and to, and the deduction limit](images/taxes-retirement-year.png)
 

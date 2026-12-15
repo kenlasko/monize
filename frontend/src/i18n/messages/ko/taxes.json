@@ -278,8 +278,11 @@
       "enterFigures": "{year} 금액 입력",
       "showOtherYears": "다른 연도 표시",
       "hideOtherYears": "다른 연도 숨기기",
-      "otherYear": "다른 플랜 연도",
-      "otherYearHelp": "내년 한도를 미리 입력하거나, 첫 납입 이전의 남은 한도를 입력하세요."
+      "otherYearsWarning": "다른 플랜 연도에 경고가 있습니다. 어느 연도인지 보려면 다른 연도를 표시하세요.",
+      "showOthersAria": "{plan}의 다른 연도 표시",
+      "hideOthersAria": "{plan}의 다른 연도 숨기기",
+      "earlierYear": "이전 플랜 연도",
+      "earlierYearHelp": "첫 납입 이전 연도의 한도를 입력하세요."
     },
     "limit": {
       "totalCaption": "이 금액이 해당 플랜 연도의 납입 여유 전체입니다",

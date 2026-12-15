@@ -101,13 +101,17 @@ export function daysUntilWindowEnds(
 /** How many years before its first listed one a plan offers for entering figures. */
 const OTHER_YEARS_BACK = 30;
 
+/** The plan year after `currentYear`, whose limit can be entered early; null past the last one allowed. */
+export function nextPlanYear(currentYear: number): number | null {
+  return currentYear < RETIREMENT_PLAN_MAX_TAX_YEAR ? currentYear + 1 : null;
+}
+
 /**
- * The plan years a card does not list, newest first from the one after the
- * current: where a figure goes that no contribution brings on screen (next
- * year's limit, or the room from before the first contribution).
+ * The plan years before the current one that a card does not list, newest
+ * first: where the room from before the first contribution is entered.
  */
-export function otherPlanYears(listed: readonly number[], currentYear: number): number[] {
+export function earlierPlanYears(listed: readonly number[], currentYear: number): number[] {
   const first = Math.max(Math.min(currentYear, ...listed) - OTHER_YEARS_BACK, RETIREMENT_PLAN_MIN_TAX_YEAR);
-  const last = Math.min(currentYear + 1, RETIREMENT_PLAN_MAX_TAX_YEAR);
-  return Array.from({ length: last - first + 1 }, (_, index) => last - index).filter((year) => !listed.includes(year));
+  const last = currentYear - 1;
+  return Array.from({ length: Math.max(last - first + 1, 0) }, (_, index) => last - index).filter((year) => !listed.includes(year));
 }

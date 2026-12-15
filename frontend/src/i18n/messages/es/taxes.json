@@ -278,8 +278,11 @@
       "enterFigures": "Introducir cifras de {year}",
       "showOtherYears": "Mostrar otros años",
       "hideOtherYears": "Ocultar otros años",
-      "otherYear": "Otro año del plan",
-      "otherYearHelp": "Introduzca por adelantado el límite del próximo año, o el margen anterior a su primera aportación."
+      "otherYearsWarning": "Otro año del plan tiene una advertencia. Muestre los otros años para ver cuál.",
+      "showOthersAria": "Mostrar los otros años de {plan}",
+      "hideOthersAria": "Ocultar los otros años de {plan}",
+      "earlierYear": "Año anterior del plan",
+      "earlierYearHelp": "Introduzca el margen de un año anterior a su primera aportación."
     },
     "limit": {
       "totalCaption": "La cifra es todo el margen del año del plan",

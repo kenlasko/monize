@@ -278,8 +278,11 @@
       "enterFigures": "{year} の金額を入力",
       "showOtherYears": "他の年度を表示",
       "hideOtherYears": "他の年度を非表示",
-      "otherYear": "別のプラン年度",
-      "otherYearHelp": "来年の上限額を先に入力したり、最初の拠出より前の枠を入力したりできます。"
+      "otherYearsWarning": "別のプラン年度に警告があります。どの年度かを確認するには、他の年度を表示してください。",
+      "showOthersAria": "{plan} の他の年度を表示",
+      "hideOthersAria": "{plan} の他の年度を非表示",
+      "earlierYear": "以前のプラン年度",
+      "earlierYearHelp": "最初の拠出より前の年度の枠を入力します。"
     },
     "limit": {
       "totalCaption": "この金額が、そのプラン年度の拠出可能枠のすべてです",

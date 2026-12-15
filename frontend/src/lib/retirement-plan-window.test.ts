@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   daysUntilWindowEnds,
   defaultDeadline,
+  earlierPlanYears,
+  nextPlanYear,
   storedDeadlinesOf,
   weekendSuggestion,
   windowOf,
@@ -53,5 +55,19 @@ describe('retirement plan windows', () => {
     expect(daysUntilWindowEnds(window, '2027-03-01')).toBe(0);
     expect(daysUntilWindowEnds(window, '2027-03-02')).toBeNull();
     expect(daysUntilWindowEnds(window, '2026-03-02')).toBeNull();
+  });
+
+  it('offers next year up to the last tax year allowed', () => {
+    expect(nextPlanYear(2026)).toBe(2027);
+    expect(nextPlanYear(2099)).toBe(2100);
+    expect(nextPlanYear(2100)).toBeNull();
+  });
+
+  it('offers the unlisted years before the current one, newest first, from 1900', () => {
+    const years = earlierPlanYears([2027, 2026, 2024], 2026);
+    expect(years.slice(0, 2)).toEqual([2025, 2023]);
+    expect(years.at(-1)).toBe(1994);
+    expect(earlierPlanYears([1902], 1902)).toEqual([1901, 1900]);
+    expect(earlierPlanYears([1900], 1900)).toEqual([]);
   });
 });

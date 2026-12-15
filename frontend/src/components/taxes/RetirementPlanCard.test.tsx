@@ -359,11 +359,11 @@ describe('RetirementPlanCard', () => {
       const years = [earlier(2027), summaryFixture(), earlier(2025)];
       const view = await renderCard(years);
       expect(listed()).toEqual(['Plan year 2026']);
-      expect(screen.queryByLabelText('Another Plan Year')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Earlier Plan Year')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Show Other Years' })).toHaveAttribute('aria-expanded', 'false');
       await showOthers();
       expect(listed()).toEqual(['Plan year 2027', 'Plan year 2026', 'Plan year 2025']);
-      expect(screen.getByLabelText('Another Plan Year')).toBeInTheDocument();
+      expect(screen.getByLabelText('Earlier Plan Year')).toBeInTheDocument();
       view.unmount();
       await renderCard(years);
       expect(listed()).toHaveLength(3);
@@ -450,13 +450,54 @@ describe('RetirementPlanCard', () => {
       expect(rowOf(2025).getByText(/9,900\.00/)).toBeInTheDocument();
     });
 
-    it('enters the figures of a year that is not listed, next year first', async () => {
+    it('marks Show Other Years while a hidden year has a warning, and not once the years are shown', async () => {
+      const clean = { unmatchedTransfersIn: { count: 0, total: 0, knownTotal: 0, missingCurrencies: [] } };
+      const name = 'Another plan year has a warning. Show the other years to see which one.';
+      const view = await renderCard([summaryFixture(clean), earlier(2025)]);
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+      await showOthers();
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+      view.unmount();
+      // The current year's own warning is on its heading, not here.
+      useRetirementPlanYearsStore.setState({ choices: {}, othersShown: {} });
+      await renderCard([summaryFixture(), earlier(2025, clean)]);
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    });
+
+    it('shows and hides the other years from the chevron beside Delete', async () => {
+      await renderCard([summaryFixture(), earlier(2025)]);
+      const expand = screen.getByRole('button', { name: "Show the other years of Ken's RRSP" });
+      expect(expand).toHaveAttribute('aria-expanded', 'false');
+      await act(async () => fireEvent.click(expand));
+      expect(listed()).toEqual(['Plan year 2026', 'Plan year 2025']);
+      expect(screen.getByRole('button', { name: 'Hide Other Years' })).toBeInTheDocument();
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: "Hide the other years of Ken's RRSP" })));
+      expect(listed()).toEqual(['Plan year 2026']);
+    });
+
+    it("enters next year's figures from the current year, until next year has its own row on screen", async () => {
+      mockPutYear.mockResolvedValue(planFixture());
+      await renderCard([earlier(2027), summaryFixture()]);
+      const nextYear = { name: 'Enter figures for 2027' };
+      await act(async () => fireEvent.click(rowOf(2026).getByRole('button', nextYear)));
+      expect(screen.getByRole('dialog')).toHaveTextContent("Ken's RRSP, plan year 2027");
+      await typeFigure('19000');
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+      expect(mockPutYear).toHaveBeenCalledWith('plan-1', 2027, { limits: [{ limitId: 'lim-1', amount: 19000 }] });
+      await showOthers();
+      expect(screen.queryByRole('button', nextYear)).not.toBeInTheDocument();
+      await toggle(2027);
+      expect(rowOf(2027).getByRole('button', nextYear)).toBeInTheDocument();
+    });
+
+    it('enters the figures of a year before the first one listed', async () => {
       mockPutYear.mockResolvedValue(planFixture());
       await renderCard([summaryFixture(), earlier(2025)]);
       await showOthers();
-      const select = screen.getByLabelText('Another Plan Year');
+      const select = screen.getByLabelText('Earlier Plan Year');
       const options = within(select).getAllByRole('option').map((option) => option.textContent);
-      expect(options.slice(0, 3)).toEqual(['2027', '2024', '2023']);
+      expect(options.slice(0, 2)).toEqual(['2024', '2023']);
+      expect(options).not.toContain('2027');
       expect(options).not.toContain('2026');
       fireEvent.change(select, { target: { value: '2023' } });
       await act(async () => {

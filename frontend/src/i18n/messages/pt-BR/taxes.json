@@ -278,8 +278,11 @@
       "enterFigures": "Inserir valores de {year}",
       "showOtherYears": "Mostrar outros anos",
       "hideOtherYears": "Ocultar outros anos",
-      "otherYear": "Outro ano do plano",
-      "otherYearHelp": "Insira antecipadamente o limite do próximo ano, ou a margem anterior à sua primeira contribuição."
+      "otherYearsWarning": "Outro ano do plano tem um aviso. Mostre os outros anos para ver qual.",
+      "showOthersAria": "Mostrar os outros anos de {plan}",
+      "hideOthersAria": "Ocultar os outros anos de {plan}",
+      "earlierYear": "Ano anterior do plano",
+      "earlierYearHelp": "Insira a margem de um ano anterior à sua primeira contribuição."
     },
     "limit": {
       "totalCaption": "O valor é toda a margem do ano do plano",

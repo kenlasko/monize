@@ -278,8 +278,11 @@
       "enterFigures": "Masukkan angka untuk {year}",
       "showOtherYears": "Tampilkan Tahun Lain",
       "hideOtherYears": "Sembunyikan Tahun Lain",
-      "otherYear": "Tahun Rencana Lain",
-      "otherYearHelp": "Masukkan batas tahun depan lebih awal, atau sisa ruang dari sebelum kontribusi pertama Anda."
+      "otherYearsWarning": "Tahun rencana lain memiliki peringatan. Tampilkan tahun lain untuk melihat yang mana.",
+      "showOthersAria": "Tampilkan tahun lain dari {plan}",
+      "hideOthersAria": "Sembunyikan tahun lain dari {plan}",
+      "earlierYear": "Tahun Rencana Sebelumnya",
+      "earlierYearHelp": "Masukkan sisa ruang dari tahun sebelum kontribusi pertama Anda."
     },
     "limit": {
       "totalCaption": "Angka ini adalah seluruh ruang kontribusi tahun rencana tersebut",

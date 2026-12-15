@@ -75,7 +75,8 @@ test.describe('Retirement accounts', () => {
     const warning = card.getByRole('button', { name: /has a warning/ });
     await expect(warning).toBeVisible();
 
-    await card.getByRole('button', { name: /^Enter figures for \d{4}$/ }).click();
+    // The current year's button comes before next year's.
+    await card.getByRole('button', { name: /^Enter figures for \d{4}$/ }).first().click();
     // The dialog focuses its first field a frame after opening; typing before
     // that would land there instead.
     await expect(dialog.getByRole('textbox', { name: 'Deadline' })).toBeFocused();
