@@ -61,6 +61,8 @@ Reports that can be limited to some of your accounts have an accounts selector. 
 
 You can click most data points -- a bar, a pie segment, a Sankey flow, or a table row -- to open the Transactions page with filters pre-applied, so you can drill down from a summary to the transactions behind it. A payee opens exactly that payee's transactions.
 
+The Transactions page you open this way shows a **Back to report** button, to the left of **Quick Add**. It returns you to the report as you left it: the same period, accounts, tag filter, view, sort and folded sections, scrolled back to where you were. Figures are fetched again, so an edit you made in Transactions shows. Your browser's Back button does the same, apart from the scroll position. The button is there only for that visit: once you go to another page, it is gone the next time you open Transactions.
+
 On the **Income vs Expenses** report, clicking an income or expense bar opens the contributing transactions and split lines for the days of that month included in the report. An uncategorized receipt appears under income and an uncategorized payment under expenses. A salary reversal stays with income, and a purchase refund stays with expenses. For example, if the report covers May 1–14, both bars open May 1–14 in Transactions. Changing the category of selected rows in this view updates only the matching postings, including when you select all matching pages. If a split has an uncategorized +5 receipt and −8 payment, changing its category from the income bar updates the +5 line.
 
 ### Partial Figures

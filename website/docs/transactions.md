@@ -358,7 +358,7 @@ On a phone or tablet, once you scroll the page title away, the header bar reads 
 
 ### Filter Persistence
 
-Your filter selections are saved in your browser's local storage, so they persist between sessions. When navigating from a report, the dashboard, or another page, the link's filters are applied via URL parameters and override your saved filters temporarily.
+Your filter selections are saved in your browser's local storage, so they persist between sessions. When navigating from a report, the dashboard, or another page, the link's filters are applied via URL parameters and override your saved filters temporarily. When you came from a report, a **Back to report** button beside **Quick Add** returns you to it with its settings as you left them; see [Reports](reports.md).
 
 ---
 
