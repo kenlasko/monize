@@ -268,6 +268,8 @@
       "editAria": "[XX-Edit {plan}-XX]",
       "deleteAria": "[XX-Delete {plan}-XX]",
       "planYear": "[XX-Plan year {year}-XX]",
+      "warning": "[XX-The {year} plan year has a warning. Expand it to see the details.-XX]",
+      "warningOpen": "[XX-The {year} plan year has a warning. The details are below.-XX]",
       "window": "[XX-{start} to {end}-XX]",
       "endsToday": "[XX-Last day of the window-XX]",
       "endsIn": "[XX-Ends in {days, plural, one {# day} other {# days}}-XX]",

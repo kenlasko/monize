@@ -10,6 +10,7 @@ import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { clamp } from '@/lib/clamp';
 import { formatNameList } from '@/lib/helpers/format-name-list';
+import { isOverLimit } from '@/lib/retirement-plan-warnings';
 import type { RetirementPlanLimitSummary } from '@/types/retirement-plan';
 
 interface RetirementPlanLimitBarProps {
@@ -101,7 +102,7 @@ export function RetirementPlanLimitBar({
 
   const room = limit.room;
   const counted = limit.used ?? limit.knownUsed;
-  const over = limit.remaining !== null ? limit.remaining < 0 : limit.knownUsed > room;
+  const over = isOverLimit(limit);
   const fill = fillOf(counted, room);
   const ariaValue = clamp(counted, 0, Math.max(room, 0));
   const valueText =
