@@ -1,0 +1,314 @@
+import { ConflictException } from "@nestjs/common";
+import { TestingModule } from "@nestjs/testing";
+import { DataSource } from "typeorm";
+import {
+  Account,
+  AccountSubType,
+  AccountType,
+} from "@/accounts/entities/account.entity";
+import { CategoriesModule } from "@/categories/categories.module";
+import { CategoriesService } from "@/categories/categories.service";
+import { withUserContext } from "@/common/db/with-context";
+import { RetirementPlansModule } from "@/retirement-plans/retirement-plans.module";
+import { RetirementPlansService } from "@/retirement-plans/retirement-plans.service";
+import { Transaction } from "@/transactions/entities/transaction.entity";
+import {
+  cleanTables,
+  createIntegrationModule,
+  createTestUserDirect,
+} from "../helpers/integration-setup";
+import {
+  buildTransaction,
+  clockStamps,
+  createTestAccount,
+  createTestCategory,
+} from "../helpers/test-factories";
+import { raceTwo } from "../helpers/race";
+
+/**
+ * Retirement plan CRUD against a real database (docs/specs/retirement-accounts.md
+ * section 6.7; docs/future-plans/retirement-accounts.md, "What should be
+ * observed", phase 1): the investment pair, a year's own deadline and RA-3,
+ * the account overlap across plans (RA-2) refused with no row written, on
+ * one connection and on two racing ones, and a deleted category clearing a
+ * kind's matcher with no ledger row changed.
+ */
+describe("retirement plans (integration)", () => {
+  jest.setTimeout(60000);
+
+  let module: TestingModule;
+  let db: DataSource;
+  let plans: RetirementPlansService;
+  let categories: CategoriesService;
+  let userId: string;
+  let cashId: string;
+  let brokerageId: string;
+  let rrspCategoryId: string;
+
+  const asUser = <T>(fn: () => Promise<T>) => withUserContext(userId, fn);
+
+  const createRrsp = () =>
+    asUser(() =>
+      plans.create(userId, {
+        name: "Ken's RRSP",
+        holderName: "Ken",
+        currencyCode: "CAD",
+        deadlineMonth: 3,
+        deadlineDay: 1,
+        deadlineYearOffset: 1,
+        // Only the cash half: the brokerage half comes with it.
+        accounts: [{ accountId: cashId, validFrom: "2020-01-01" }],
+        kinds: [
+          {
+            name: "Personal",
+            limitIndex: 0,
+            categoryId: rrspCategoryId,
+            matchTransfersIn: false,
+            taxTreatment: "DEDUCTIBLE",
+          },
+        ],
+      }),
+    );
+
+  const count = async (table: string): Promise<number> => {
+    const [{ n }] = await db.query(`SELECT COUNT(*)::int AS n FROM ${table}`);
+    return n;
+  };
+
+  /** Every ledger row, as stored, so a plan write can be shown to change none. */
+  const ledger = () =>
+    db.query(
+      `SELECT id, account_id, category_id, payee_id, amount::text,
+              TO_CHAR(transaction_date, 'YYYY-MM-DD') AS date, status,
+              updated_at
+         FROM transactions ORDER BY id`,
+    );
+
+  beforeAll(async () => {
+    module = await createIntegrationModule([
+      RetirementPlansModule,
+      CategoriesModule,
+    ]);
+    db = module.get(DataSource);
+    plans = module.get(RetirementPlansService);
+    categories = module.get(CategoriesService);
+  });
+
+  afterAll(async () => {
+    await module.close();
+  });
+
+  beforeEach(async () => {
+    await cleanTables(db, [
+      "action_history",
+      "retirement_plan_limit_years",
+      "retirement_plan_years",
+      "retirement_plan_kinds",
+      "retirement_plan_limits",
+      "retirement_plan_accounts",
+      "retirement_plans",
+      "transactions",
+      "accounts",
+      "categories",
+      "users",
+    ]);
+    await db.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places)
+       VALUES ('CAD', 'Canadian Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
+    userId = (await createTestUserDirect(db)).id;
+    const cash = await createTestAccount(db, userId, {
+      name: "RRSP - Cash",
+      currencyCode: "CAD",
+    });
+    const brokerage = await createTestAccount(db, userId, {
+      name: "RRSP - Brokerage",
+      currencyCode: "CAD",
+    });
+    cashId = cash.id;
+    brokerageId = brokerage.id;
+    await db.manager.update(Account, cashId, {
+      accountType: AccountType.INVESTMENT,
+      accountSubType: AccountSubType.INVESTMENT_CASH,
+      linkedAccountId: brokerageId,
+    });
+    await db.manager.update(Account, brokerageId, {
+      accountType: AccountType.INVESTMENT,
+      accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+      linkedAccountId: cashId,
+    });
+    rrspCategoryId = (
+      await createTestCategory(db, userId, { name: "RRSP contribution" })
+    ).id;
+    // A contribution already in the ledger, which no plan write may touch.
+    await db.manager.save(
+      db.manager.create(Transaction, {
+        ...clockStamps(),
+        ...buildTransaction(userId, cashId, {
+          transactionDate: "2026-02-10",
+          amount: 5000,
+          currencyCode: "CAD",
+        }),
+      } as Partial<Transaction>),
+    );
+  });
+
+  it("stores both halves of the pair, takes the 2025 deadline 2026-03-02, and refuses a 2026 deadline on or before it", async () => {
+    const before = await ledger();
+    const plan = await createRrsp();
+
+    const stored = await db.query(
+      `SELECT account_id AS "accountId",
+              TO_CHAR(valid_from, 'YYYY-MM-DD') AS "validFrom", valid_to AS "validTo"
+         FROM retirement_plan_accounts WHERE plan_id = $1 ORDER BY account_id`,
+      [plan.id],
+    );
+    expect(stored).toEqual(
+      [cashId, brokerageId].sort().map((accountId) => ({
+        accountId,
+        validFrom: "2020-01-01",
+        validTo: null,
+      })),
+    );
+    expect(plan.limits.map((l) => l.name)).toEqual(["Contribution limit"]);
+    expect(plan.kinds[0].limitId).toBe(plan.limits[0].id);
+
+    const limitId = plan.limits[0].id;
+    const withYear = await asUser(() =>
+      plans.putYear(userId, plan.id, 2025, {
+        deadline: "2026-03-02",
+        limits: [{ limitId, amount: 32490 }],
+      }),
+    );
+    expect(withYear.years).toEqual([{ taxYear: 2025, deadline: "2026-03-02" }]);
+    expect(withYear.limits[0].years).toEqual([
+      { taxYear: 2025, amount: 32490 },
+    ]);
+
+    for (const deadline of ["2026-03-02", "2026-02-27"]) {
+      await expect(
+        asUser(() =>
+          plans.putYear(userId, plan.id, 2026, {
+            deadline,
+            limits: [{ limitId, amount: 18400 }],
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+    }
+    expect(await count("retirement_plan_years")).toBe(1);
+    expect(
+      await db.query(
+        `SELECT tax_year AS "taxYear" FROM retirement_plan_limit_years`,
+      ),
+    ).toEqual([{ taxYear: 2025 }]);
+    expect(await ledger()).toEqual(before);
+  });
+
+  it("refuses a second plan naming the other half of the pair over overlapping dates, writing nothing", async () => {
+    await createRrsp();
+    const rows = {
+      plans: await count("retirement_plans"),
+      accounts: await count("retirement_plan_accounts"),
+      limits: await count("retirement_plan_limits"),
+      kinds: await count("retirement_plan_kinds"),
+    };
+
+    await expect(
+      asUser(() =>
+        plans.create(userId, {
+          name: "Spousal RRSP",
+          currencyCode: "CAD",
+          accounts: [{ accountId: brokerageId, validFrom: "2024-01-01" }],
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    expect({
+      plans: await count("retirement_plans"),
+      accounts: await count("retirement_plan_accounts"),
+      limits: await count("retirement_plan_limits"),
+      kinds: await count("retirement_plan_kinds"),
+    }).toEqual(rows);
+  });
+
+  it("lets only one of two concurrent plans naming the same account commit (RA-2 under the owner lock)", async () => {
+    const createAs = (name: string, accountId: string) =>
+      asUser(() =>
+        plans.create(userId, {
+          name,
+          currencyCode: "CAD",
+          accounts: [{ accountId, validFrom: "2024-01-01" }],
+        }),
+      );
+
+    // The gate holds the user row, so the first plan insert (its foreign key
+    // takes KEY SHARE on it) parks one racer after its overlap check. With the
+    // owner lock the other racer parks on that lock, before its check; without
+    // it, both would pass the check on an empty table and both commit.
+    const outcome = await raceTwo(
+      db,
+      () => createAs("Plan A", cashId),
+      () => createAs("Plan B", brokerageId),
+      {
+        gate: {
+          sql: "SELECT 1 FROM users WHERE id = $1 FOR UPDATE",
+          params: [userId],
+          parked: 2,
+        },
+      },
+    );
+
+    expect(outcome.fulfilled).toBe(1);
+    expect(outcome.reasons).toHaveLength(1);
+    expect(outcome.reasons[0]).toBeInstanceOf(ConflictException);
+    expect(await count("retirement_plans")).toBe(1);
+    expect(await count("retirement_plan_accounts")).toBe(2);
+  });
+
+  it("clears a kind's category when the category is deleted, leaving the kind and the ledger as they were", async () => {
+    const plan = await createRrsp();
+    const before = await ledger();
+
+    await asUser(() => categories.remove(userId, rrspCategoryId));
+
+    const [kind] = await db.query(
+      `SELECT id, name, category_id AS "categoryId", limit_id AS "limitId",
+              tax_treatment AS "taxTreatment"
+         FROM retirement_plan_kinds WHERE plan_id = $1`,
+      [plan.id],
+    );
+    expect(kind).toEqual({
+      id: plan.kinds[0].id,
+      name: "Personal",
+      categoryId: null,
+      limitId: plan.limits[0].id,
+      taxTreatment: "DEDUCTIBLE",
+    });
+    expect(await ledger()).toEqual(before);
+  });
+
+  it("deletes a plan with everything under it and no ledger row", async () => {
+    const plan = await createRrsp();
+    await asUser(() =>
+      plans.putYear(userId, plan.id, 2025, {
+        deadline: "2026-03-02",
+        limits: [{ limitId: plan.limits[0].id, amount: 32490 }],
+      }),
+    );
+    const before = await ledger();
+
+    await asUser(() => plans.remove(userId, plan.id));
+
+    for (const table of [
+      "retirement_plans",
+      "retirement_plan_accounts",
+      "retirement_plan_limits",
+      "retirement_plan_kinds",
+      "retirement_plan_years",
+      "retirement_plan_limit_years",
+    ]) {
+      expect(await count(table)).toBe(0);
+    }
+    expect(await ledger()).toEqual(before);
+  });
+});

@@ -371,6 +371,28 @@
     "expectedRequired": "[XX-The bill has no line for this category; enter the amount expected per paycheque-XX]",
     "billCustomFrequency": "[XX-A payroll deduction rule needs a bill on a fixed frequency; this bill repeats on a custom schedule.-XX]"
   },
+  "retirementPlans": {
+    "notFound": "[XX-Retirement plan {{ id }} not found-XX]",
+    "nameConflict": "[XX-A retirement plan named \"{{ name }}\" already exists-XX]",
+    "limitNameDuplicate": "[XX-This plan has two limits named \"{{ name }}\"-XX]",
+    "kindNameDuplicate": "[XX-This plan has two contribution kinds named \"{{ name }}\"-XX]",
+    "limitRequired": "[XX-A retirement plan needs at least one limit-XX]",
+    "limitNotOfPlan": "[XX-Limit {{ id }} is not a limit of this plan-XX]",
+    "kindNotOfPlan": "[XX-Contribution kind {{ id }} is not a contribution kind of this plan-XX]",
+    "idListedTwice": "[XX-{{ id }} is listed twice-XX]",
+    "limitIndexOutOfRange": "[XX-Contribution kind \"{{ name }}\" names limit {{ index }}, but the plan has {{ count }} limits-XX]",
+    "kindNothingToMatch": "[XX-Contribution kind \"{{ name }}\" needs a category, a payee or transfers in to match on-XX]",
+    "kindTaxFieldsNeedTreatment": "[XX-Contribution kind \"{{ name }}\" has a tax form, line or copy but no tax treatment-XX]",
+    "kindTaxLineNeedsForm": "[XX-Contribution kind \"{{ name }}\" has a tax form line but no tax form-XX]",
+    "kindTaxLineMismatch": "[XX-Tax form line {{ id }} does not belong to the tax form of contribution kind \"{{ name }}\"-XX]",
+    "accountRangeInverted": "[XX-An account's start date {{ validFrom }} is after its end date {{ validTo }}-XX]",
+    "accountOverlapInRequest": "[XX-\"{{ account }}\" is listed twice over overlapping dates-XX]",
+    "accountOverlapOtherPlan": "[XX-\"{{ account }}\" is already in the plan \"{{ plan }}\" over overlapping dates-XX]",
+    "deadlineNotAfterPrevious": "[XX-The deadline of {{ taxYear }} ({{ deadline }}) must be after the deadline of {{ previousYear }} ({{ previousDeadline }})-XX]",
+    "deadlineNotBeforeNext": "[XX-The deadline of {{ taxYear }} ({{ deadline }}) must be before the deadline of {{ nextYear }} ({{ nextDeadline }})-XX]",
+    "taxYearOutOfRange": "[XX-The tax year must be between {{ min }} and {{ max }}-XX]",
+    "limitAmountInvalid": "[XX-A limit's figure must be a number from 0 to {{ max }}-XX]"
+  },
   "categories": {
     "reassignChargesNeedExpense": "[XX-Cannot move to {{ name }}: a fee or a tax on an investment transaction uses this category, and it takes only an Expense category.-XX]",
     "reassignIncomeNeedsIncome": "[XX-Cannot move to {{ name }}: an investment distribution reports its income under this category, and it takes only an Income category.-XX]",

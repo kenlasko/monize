@@ -144,6 +144,14 @@ export enum LockScope {
    * row before the trigger runs takes it first (`lockAbbreviationNamespace`).
    */
   AbbreviationNamespace = 13,
+  /**
+   * One person's retirement plans (id = the owner's user id): every plan
+   * write takes it first, so the check that one account's date ranges never
+   * overlap across the owner's plans (RA-2) reads the stored ranges after any
+   * other plan write has committed, and two writes naming one account for two
+   * different plans cannot both pass it.
+   */
+  RetirementPlans = 14,
 }
 
 /**
@@ -209,6 +217,21 @@ export function lockTransactionRuleList(
   userId: string,
 ): Promise<void> {
   return acquireAdvisoryLock(manager, LockScope.TransactionRules, userId);
+}
+
+/**
+ * Serialize every write to one owner's retirement plans
+ * (docs/specs/retirement-accounts.md, RA-2 and RA-3). A plan's account ranges
+ * must not overlap another plan's, and a row lock on one plan cannot stop a
+ * concurrent write to another plan (or the insert of a new one) naming the
+ * same account, so the owner's plans are locked as a whole. Call it as the
+ * first statement of the transaction, before the plan's own row lock.
+ */
+export function lockRetirementPlans(
+  manager: EntityManager,
+  userId: string,
+): Promise<void> {
+  return acquireAdvisoryLock(manager, LockScope.RetirementPlans, userId);
 }
 
 /**

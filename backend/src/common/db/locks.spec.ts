@@ -7,6 +7,7 @@ import {
   lockCategoryOwnerExclusive,
   lockCategoryOwnerShared,
   lockHoldingScope,
+  lockRetirementPlans,
   lockTokenFamily,
   lockTransactionRow,
   lockTransactionRows,
@@ -53,6 +54,20 @@ describe("common/db/locks", () => {
     it("uses the namespace the database triggers hard-code", () => {
       // database/schema.sql: pg_advisory_xact_lock_shared(10, hashtext(owner)).
       expect(LockScope.CategoryOwner).toBe(10);
+    });
+  });
+
+  describe("retirement-plan lock", () => {
+    it("takes one exclusive advisory lock per owner, in its own namespace", async () => {
+      await lockRetirementPlans(asManager(), "user-1");
+
+      expect(manager.query.mock.calls).toEqual([
+        [
+          "SELECT pg_advisory_xact_lock($1::int, hashtext($2))",
+          [LockScope.RetirementPlans, "user-1"],
+        ],
+      ]);
+      expect(LockScope.RetirementPlans).toBe(14);
     });
   });
 

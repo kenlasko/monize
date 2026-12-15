@@ -1,0 +1,239 @@
+import { HttpException } from "@nestjs/common";
+import { EntityManager, In } from "typeorm";
+import { Category } from "../categories/entities/category.entity";
+import { Currency } from "../currencies/entities/currency.entity";
+import { Payee } from "../payees/entities/payee.entity";
+import { TaxForm } from "../tax-forms/entities/tax-form.entity";
+import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
+import {
+  taxFormLineNotFound,
+  taxFormNotFound,
+} from "../tax-forms/tax-form-errors";
+import { RetirementPlan } from "./entities/retirement-plan.entity";
+import {
+  categoryNotFound,
+  currencyNotFound,
+  deadlineNotAfterPrevious,
+  deadlineNotBeforeNext,
+  idListedTwice,
+  kindNothingToMatch,
+  kindTaxFieldsNeedTreatment,
+  kindTaxLineMismatch,
+  kindTaxLineNeedsForm,
+  limitIndexOutOfRange,
+  payeeNotFound,
+  planNameConflict,
+} from "./retirement-plan-errors";
+import { RetirementPlanKindDto } from "./dto/retirement-plan.dto";
+import {
+  deadlineOf,
+  findDeadlineOrderViolation,
+  PlanDeadlineDefaults,
+  StoredDeadlines,
+} from "./retirement-plan-window";
+
+/**
+ * The refusals of a plan write that are not about accounts
+ * (docs/specs/retirement-accounts.md section 6.7). Each reads only, so a
+ * caller runs them all before its first write, inside the write's
+ * transaction and under the owner's retirement-plan lock.
+ */
+
+/** The plan currency's `decimal_places`; refused as not found when unknown. */
+export async function assertKnownCurrency(
+  m: EntityManager,
+  code: string,
+): Promise<number> {
+  const currency = await m.getRepository(Currency).findOne({
+    where: { code },
+    select: { code: true, decimalPlaces: true },
+  });
+  if (!currency) throw currencyNotFound(code);
+  return currency.decimalPlaces;
+}
+
+/**
+ * The plan name is free for this owner (409 otherwise). Under the owner's
+ * retirement-plan lock no other plan write can commit between this read and
+ * the write; `uq_retirement_plans_user_name` stays the backstop.
+ */
+export async function assertPlanNameFree(
+  m: EntityManager,
+  userId: string,
+  name: string,
+  exceptPlanId: string | null,
+): Promise<void> {
+  const existing = await m.getRepository(RetirementPlan).findOne({
+    where: { userId, name },
+    select: { id: true },
+  });
+  if (existing && existing.id !== exceptPlanId) throw planNameConflict(name);
+}
+
+/** No two of `items` share a name (the per-plan unique index's rule). */
+export function assertUniqueNames(
+  items: readonly { name: string }[],
+  duplicate: (name: string) => HttpException,
+): void {
+  const seen = new Set<string>();
+  for (const item of items) {
+    if (seen.has(item.name)) throw duplicate(item.name);
+    seen.add(item.name);
+  }
+}
+
+/**
+ * Every `id` sent is one of `storedIds` (this plan's rows) and appears once;
+ * `notOfPlan` names the refusal. Rows sent without an id are new.
+ */
+export function assertIdsOfPlan(
+  sent: readonly { id?: string }[],
+  storedIds: ReadonlySet<string>,
+  notOfPlan: (id: string) => HttpException,
+): void {
+  const seen = new Set<string>();
+  for (const { id } of sent) {
+    if (id === undefined) continue;
+    if (!storedIds.has(id)) throw notOfPlan(id);
+    if (seen.has(id)) throw idListedTwice(id);
+    seen.add(id);
+  }
+}
+
+/**
+ * Each kind's own rules, then every category, payee, form and line the kinds
+ * name, read as the owner's: a kind matches on something, a form, line or
+ * copy has a treatment, a line has its form and belongs to it, and
+ * `limitIndex` names one of `limitCount` limits.
+ */
+export async function assertKindsValid(
+  m: EntityManager,
+  userId: string,
+  kinds: readonly RetirementPlanKindDto[],
+  limitCount: number,
+): Promise<void> {
+  for (const kind of kinds) {
+    assertKindShape(kind, limitCount);
+  }
+  await assertOwned(
+    m,
+    Category,
+    userId,
+    kinds.map((k) => k.categoryId),
+    categoryNotFound,
+  );
+  await assertOwned(
+    m,
+    Payee,
+    userId,
+    kinds.map((k) => k.payeeId),
+    payeeNotFound,
+  );
+  await assertOwned(
+    m,
+    TaxForm,
+    userId,
+    kinds.map((k) => k.taxFormId),
+    taxFormNotFound,
+  );
+  const lineIds = present(kinds.map((k) => k.taxFormLineId));
+  if (lineIds.length === 0) return;
+  const lines = await m.getRepository(TaxFormLine).find({
+    where: { id: In(lineIds), userId },
+    select: { id: true, taxFormId: true },
+  });
+  const formOfLine = new Map(lines.map((line) => [line.id, line.taxFormId]));
+  for (const kind of kinds) {
+    if (!kind.taxFormLineId) continue;
+    const formId = formOfLine.get(kind.taxFormLineId);
+    if (formId === undefined) throw taxFormLineNotFound(kind.taxFormLineId);
+    if (formId !== kind.taxFormId) {
+      throw kindTaxLineMismatch(kind.taxFormLineId, kind.name);
+    }
+  }
+}
+
+function assertKindShape(kind: RetirementPlanKindDto, limitCount: number) {
+  if (!kind.categoryId && !kind.payeeId && !kind.matchTransfersIn) {
+    throw kindNothingToMatch(kind.name);
+  }
+  if (
+    !kind.taxTreatment &&
+    (kind.taxFormId || kind.taxFormLineId || kind.taxFormCopy)
+  ) {
+    throw kindTaxFieldsNeedTreatment(kind.name);
+  }
+  if (kind.taxFormLineId && !kind.taxFormId) {
+    throw kindTaxLineNeedsForm(kind.name);
+  }
+  if (kind.limitIndex !== null && kind.limitIndex >= limitCount) {
+    throw limitIndexOutOfRange(kind.name, kind.limitIndex, limitCount);
+  }
+}
+
+/** The ids that are set, each once. */
+function present(ids: readonly (string | null | undefined)[]): string[] {
+  return [...new Set(ids.filter((id): id is string => !!id))];
+}
+
+/**
+ * Every id is a row of `entity` owned by `userId`. The owner is in the
+ * `where` as well as in RLS, so the refusal holds at every `RLS_MODE`.
+ */
+async function assertOwned(
+  m: EntityManager,
+  entity: typeof Category | typeof Payee | typeof TaxForm,
+  userId: string,
+  ids: readonly (string | null | undefined)[],
+  notFound: (id: string) => HttpException,
+): Promise<void> {
+  const wanted = present(ids);
+  if (wanted.length === 0) return;
+  const found: { id: string }[] = await m.getRepository(entity).find({
+    where: { id: In(wanted), userId },
+    select: { id: true },
+  });
+  const foundIds = new Set(found.map((row) => row.id));
+  for (const id of wanted) {
+    if (!foundIds.has(id)) throw notFound(id);
+  }
+}
+
+/**
+ * RA-3: every stored deadline is strictly after the previous year's and
+ * before the next year's, so the plan's windows never overlap. `stored` is the
+ * map as it will be after the write: a PUT's year applied (a removed deadline
+ * left out), or a PATCH's new defaults with the stored years. `focusYear`
+ * is the year a PUT writes.
+ */
+export function assertDeadlineOrder(
+  defaults: PlanDeadlineDefaults,
+  stored: StoredDeadlines,
+  focusYear?: number,
+): void {
+  const violation = findDeadlineOrderViolation(defaults, stored);
+  if (!violation) return;
+  let { taxYear, neighbour } = violation;
+  // A clash between the year being written and a neighbour is reported from
+  // the written year's side, which is the date the person just typed.
+  if (focusYear === taxYear + 1 && neighbour === "next") {
+    taxYear = focusYear;
+    neighbour = "previous";
+  } else if (focusYear === taxYear - 1 && neighbour === "previous") {
+    taxYear = focusYear;
+    neighbour = "next";
+  }
+  const own = deadlineOf(defaults, stored, taxYear);
+  if (neighbour === "previous") {
+    throw deadlineNotAfterPrevious(
+      taxYear,
+      own,
+      deadlineOf(defaults, stored, taxYear - 1),
+    );
+  }
+  throw deadlineNotBeforeNext(
+    taxYear,
+    own,
+    deadlineOf(defaults, stored, taxYear + 1),
+  );
+}
