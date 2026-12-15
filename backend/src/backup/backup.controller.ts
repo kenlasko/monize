@@ -278,7 +278,7 @@ export class BackupController {
       res?: Response;
     },
     keepOriginalUuids: boolean,
-  ) {
+  ): Promise<RestoreRunView> {
     const body: unknown = req.body;
     // CodeQL js/type-confusion-through-parameter-tampering doesn't model
     // Buffer.isBuffer as a type guard. Explicit typeof / Array.isArray
@@ -356,8 +356,9 @@ export class BackupController {
       .finally(cleanUp);
 
     // Answer as soon as the restore is past every refusal a person can act on,
-    // or with the refusal itself when it comes first. `onAccepted` always fires
-    // before the restore can succeed, so a settled `work` here is a refusal.
+    // or with the refusal itself when it comes first. `onAccepted` fires before
+    // the restore can succeed, so a settled `work` here is a refusal; were a
+    // path ever to succeed without it, the answer is still the run.
     const first = await Promise.race([
       accepted,
       work.then(
@@ -373,7 +374,7 @@ export class BackupController {
     // resolves, and the request answers with the refusal as it always has.
     await settled;
     try {
-      return await work;
+      await work;
     } catch (error) {
       // A Nest exception cannot set a header, and the difference between the two
       // 503s on this route is exactly that header: this one is worth retrying,
@@ -387,6 +388,9 @@ export class BackupController {
       }
       throw error;
     }
+    // Finished without being accepted first: the route's answer is the run,
+    // read back now that `track` has recorded it committed, never the counters.
+    return this.restoreRuns.find(req.user.id, run.id);
   }
 
   @Get("restore/runs/latest")
