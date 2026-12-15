@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Formulaires et lignes fiscaux",
         "description": "Définissez les formulaires fiscaux sur lesquels vous déclarez et leurs lignes, et voyez combien de catégories utilisent chacun. Suggérez les catégories à inclure dans les rapports fiscaux."
+      },
+      "retirementAccounts": {
+        "title": "Comptes de retraite",
+        "description": "Suivez les cotisations à un REER, CELI, 401(k) ou autre plan par rapport au plafond de chaque année, jusqu’à l’échéance propre à ce plan."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, one {# catégorie incluse} other {# catégories incluses}} dans les rapports fiscaux",
       "applyFailed": "Échec de l'inclusion de {count, plural, one {# catégorie} other {# catégories}}",
       "loading": "Recherche des catégories..."
+    }
+  },
+  "retirement": {
+    "title": "Comptes de retraite",
+    "subtitle": "Cotisations par rapport au plafond annuel de chaque plan, comptées dans la période propre au plan",
+    "backToTaxes": "Retour aux impôts",
+    "newButton": "+ Nouveau plan",
+    "loading": "Chargement des plans de retraite...",
+    "loadFailed": "Les plans de retraite n’ont pas pu être chargés. Rien n’a été modifié.",
+    "refreshFailed": "La page n’a pas pu être actualisée, les plans ci-dessous peuvent donc être obsolètes. Ce que vous avez enregistré est conservé.",
+    "retry": "Réessayer",
+    "emptyState": {
+      "title": "Aucun plan de retraite pour l’instant",
+      "body": "Un plan indique les comptes sur lesquels arrivent les cotisations d’une personne, le plafond de chaque année et ce qui compte comme cotisation. Monize affiche ensuite ce qui a été cotisé pour chaque année du plan, jusqu’à l’échéance propre au plan, et la marge restante.",
+      "createButton": "Créer votre premier plan"
+    },
+    "toasts": {
+      "loadFailed": "Échec du chargement des plans de retraite",
+      "created": "Plan créé",
+      "updated": "Plan mis à jour",
+      "deleted": "Plan supprimé",
+      "createFailed": "Échec de la création du plan",
+      "updateFailed": "Échec de la mise à jour du plan",
+      "deleteFailed": "Échec de la suppression du plan",
+      "yearSaved": "Montants enregistrés pour l’année du plan {year}"
+    },
+    "modal": {
+      "newTitle": "Nouveau plan de retraite",
+      "editTitle": "Modifier le plan de retraite",
+      "yearTitle": "{plan}, année du plan {year}"
+    },
+    "delete": {
+      "title": "Supprimer le plan de retraite",
+      "message": "Supprimer {plan} ? Ses plafonds, types de cotisation et montants annuels sont supprimés. Vos comptes et opérations ne sont pas modifiés."
+    },
+    "card": {
+      "holder": "Titulaire : {holder}",
+      "editAria": "Modifier {plan}",
+      "deleteAria": "Supprimer {plan}",
+      "previousYear": "Année précédente du plan {plan}",
+      "nextYear": "Année suivante du plan {plan}",
+      "planYear": "Année du plan {year}",
+      "window": "{start} au {end}",
+      "endsToday": "Dernier jour de la période",
+      "endsIn": "Se termine dans {days, plural, one {# jour} other {# jours}}",
+      "loadingYear": "Chargement de l’année du plan {year}",
+      "yearFailed": "L’année du plan {year} n’a pas pu être chargée, aucun de ses montants n’est donc affiché.",
+      "refreshFailed": "L’année du plan {year} n’a pas pu être actualisée. Les montants affichés peuvent être obsolètes.",
+      "retry": "Réessayer",
+      "noAccounts": "Aucun compte n’est défini pour ce plan, donc rien n’est compté. Modifiez le plan pour choisir les comptes sur lesquels arrivent ses cotisations.",
+      "editPlan": "Modifier le plan",
+      "enterFigures": "Saisir les montants de {year}"
+    },
+    "limit": {
+      "totalCaption": "Le montant correspond à toute la marge de l’année du plan",
+      "cumulativeCaption": "La marge inclut les années précédentes, et le montant utilisé compte les mêmes années",
+      "notEntered": "Non saisi",
+      "noFigure": "Aucun montant n’a été saisi pour cette année du plan, il n’y a donc pas de marge à afficher.",
+      "gap": "La marge ne peut pas être calculée : aucun montant n’a été saisi pour {years}.",
+      "usedOnly": "<used></used> utilisé",
+      "enterFigure": "Saisir le montant de {year} pour {limit}",
+      "usedOf": "<used></used> utilisé sur {room}",
+      "left": "{amount} restant",
+      "over": "Plafond dépassé de {amount}",
+      "alreadyOver": "La partie convertie dépasse le plafond",
+      "remainingUnknownLabel": "Restant : <remaining></remaining>",
+      "remainingUnknown": "Le montant restant ne peut pas être calculé tant que chaque cotisation n’a pas de taux de change vers la devise du plan.",
+      "ariaLeft": "{used} utilisé sur {room}, {left} restant",
+      "ariaOver": "{used} utilisé sur {room}, plafond dépassé de {over}",
+      "ariaPartial": "{used} utilisé sur {room}, montant partiel"
+    },
+    "kinds": {
+      "heading": "Cotisations par type",
+      "notTracked": "Non suivi",
+      "notTrackedHelp": "Ce type n’a ni catégorie, ni bénéficiaire, ni règle de virement, donc rien ne lui est associé et son zéro ne signifie pas qu’il n’y a aucune cotisation. Modifiez le plan pour lui en donner une.",
+      "editPlan": "Modifier le plan",
+      "limitLabel": "Plafond",
+      "noLimit": "N’utilise aucun plafond",
+      "taxLineLabel": "Ligne fiscale",
+      "noTaxLine": "Aucune",
+      "treatment": {
+        "DEDUCTIBLE": "Déductible",
+        "CREDIT": "Crédit d’impôt",
+        "INFORMATIONAL": "Informatif"
+      },
+      "unknownForm": "Un formulaire qui n’existe plus",
+      "lineNumbered": "Ligne {line}, {name}",
+      "copy": "Copie {copy}",
+      "countLabel": "Compté",
+      "transactions": "{count, plural, one {# opération} other {# opérations}}",
+      "viewRegister": "Voir {kind} dans le registre"
+    },
+    "partial": {
+      "label": "partiel",
+      "explanation": "Montant partiel : certaines lignes sont dans une devise sans taux de change vers {currency} ({currencies}), donc seule la part convertible est affichée.",
+      "missingRates": "Aucun taux de change vers {currency} pour {currencies}, donc ce montant est partiel. Ajoutez le taux sur la page Devises et le montant sera complet.",
+      "currenciesLink": "Ouvrir Devises"
+    },
+    "unmatched": {
+      "heading": "Virements entrants non comptés",
+      "summary": "{count, plural, one {# virement entrant} other {# virements entrants}}, pour <amount></amount>, {count, plural, one {ne correspond} other {ne correspondent}} à aucun type de cotisation, donc {count, plural, one {il ne figure} other {ils ne figurent}} dans aucun total.",
+      "help": "Pour les compter, modifiez le plan : ajoutez un type qui correspond à leur catégorie ou à leur bénéficiaire, ou un type qui correspond à tous les virements entrants.",
+      "viewRegister": "Voir les virements entrants dans le registre"
+    },
+    "yearForm": {
+      "saveFailed": "L’année du plan n’a pas pu être enregistrée",
+      "intro": "L’échéance et les montants des plafonds de {plan} pour l’année du plan {year}.",
+      "deadline": "Échéance",
+      "deadlineHelp": "Laissez vide pour utiliser l’échéance par défaut du plan, {date}.",
+      "weekendNote": "L’échéance par défaut, {date}, tombe un week-end. Monize ne connaît pas les jours fériés, vérifiez donc la date indiquée par votre administration fiscale.",
+      "useSuggestion": "Utiliser le lundi {date}",
+      "window": "Les cotisations comptent du {start} au {end}.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "Toute la marge de cette année, y compris ce qui n’a pas été utilisé auparavant. Laissez vide si elle n’est pas connue.",
+      "cumulativeHelp": "Uniquement la nouvelle marge de cette année. La marge inutilisée des années précédentes est reportée, saisissez donc chaque année. Laissez vide si elle n’est pas connue."
+    }
+  },
+  "retirementForm": {
+    "name": "Nom du plan",
+    "namePlaceholder": "p. ex. Plan d’entreprise",
+    "holder": "Titulaire (facultatif)",
+    "holderHelp": "À qui appartient cette marge de cotisation. La marge appartient à une personne, donc deux personnes ont besoin de deux plans.",
+    "currency": "Devise",
+    "currencyHelp": "La devise des plafonds et de tous les montants du plan. Les cotisations vers un compte dans une autre devise sont converties.",
+    "currencyLocked": "La devise ne peut pas être modifiée car un plafond a déjà des montants annuels dans cette devise.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Enregistrer les modifications",
+    "accounts": {
+      "title": "Comptes",
+      "help": "Les comptes sur lesquels arrivent les cotisations. Seul l’argent qui y arrive est compté ; les virements entre deux comptes du plan ne le sont pas. Conservez un compte que le plan a quitté, pour que ses cotisations passées comptent toujours.",
+      "row": "Compte {index}",
+      "account": "Compte",
+      "placeholder": "Sélectionner un compte",
+      "unknown": "Un compte qui ne figure pas dans votre liste",
+      "notTaxAdvantaged": "Ce compte n’est pas marqué comme à avantage fiscal. Le plan compte tout de même ses cotisations, mais le rapport Résumé fiscal exclut les virements déductibles et à crédit d’impôt vers ce compte. Vous pouvez le marquer dans les paramètres du compte.",
+      "dates": "Dates dans le plan (facultatif)",
+      "datesHelp": "Les cotisations en dehors de ces dates ne sont pas comptées. Laissez une date vide quand il n’y a ni début ni fin.",
+      "validFrom": "Premier jour dans le plan",
+      "validTo": "Dernier jour dans le plan",
+      "datesBetween": "{from} au {to}",
+      "datesFrom": "À partir du {from}",
+      "datesTo": "Jusqu’au {to}",
+      "add": "Ajouter un autre compte",
+      "remove": "Retirer le compte {index}",
+      "max": "Un plan compte au plus {max} comptes."
+    },
+    "deadline": {
+      "title": "Échéance de cotisation",
+      "help": "Le dernier jour où une cotisation compte pour une année fiscale. Le lendemain commence la période de l’année suivante. Quand l’échéance d’une année est différente, saisissez-la avec les montants de cette année.",
+      "calendarYear": "Année civile",
+      "nextYearDay": "{date} de l’année suivante",
+      "month": "Mois",
+      "day": "Jour",
+      "offset": "Tombe dans",
+      "offsetSame": "L’année fiscale elle-même",
+      "offsetNext": "L’année suivant l’année fiscale",
+      "window": "Pour l’année du plan {year}, les cotisations comptent du {start} au {end}.",
+      "ownDeadlines": "Une échéance saisie pour une seule année remplace celle-ci, et ces dates en tiennent compte."
+    },
+    "limits": {
+      "title": "Plafonds",
+      "help": "Le maximum qui peut être cotisé en un an. Saisissez le montant de chaque année sur la page après avoir enregistré le plan. N’ajoutez un second plafond que si le plan a deux maximums distincts.",
+      "defaultName": "Plafond de cotisation",
+      "row": "Plafond {index}",
+      "name": "Nom du plafond",
+      "roomMode": "Comment la marge est comptée",
+      "roomModes": {
+        "TOTAL": "Le montant de chaque année est toute la marge",
+        "CUMULATIVE": "La marge inutilisée est reportée"
+      },
+      "roomModeHelp": {
+        "TOTAL": "Vous saisissez toute la marge de l’année, y compris ce qui reste des années précédentes.",
+        "CUMULATIVE": "Vous saisissez uniquement la nouvelle marge de chaque année, et Monize ajoute ce que les années précédentes ont laissé inutilisé."
+      },
+      "add": "Ajouter un autre plafond",
+      "moveUp": "Monter le plafond {index}",
+      "moveDown": "Descendre le plafond {index}",
+      "remove": "Retirer le plafond {index}",
+      "max": "Un plan compte au plus {max} plafonds.",
+      "confirmRemove": {
+        "title": "Retirer le plafond",
+        "message": "Retirer {name} ? Ses montants annuels sont supprimés à l’enregistrement du plan, et les types de cotisation qui l’utilisent n’utiliseront plus aucun plafond.",
+        "confirm": "Retirer le plafond"
+      }
+    },
+    "kinds": {
+      "title": "Types de cotisation",
+      "help": "Quelles opérations comptent comme cotisations. La plupart des plans n’en ont besoin que d’un. Ajoutez-en un autre pour séparer, par exemple, les cotisations d’un employeur des vôtres.",
+      "orderNote": "Une opération compte dans le premier type qui lui correspond, en partant du haut.",
+      "defaultName": "Cotisation",
+      "row": "Type de cotisation {index}",
+      "name": "Nom du type",
+      "limit": "Compte pour",
+      "noLimit": "Aucun plafond",
+      "unnamedLimit": "Plafond {index}",
+      "category": "Catégorie",
+      "categoryHelp": "Les opérations de cette catégorie, ou de toute catégorie qu’elle contient, comptent dans ce type.",
+      "categoryPlaceholder": "Rechercher des catégories...",
+      "more": "Bénéficiaire, virements et ligne fiscale (facultatif)",
+      "payee": "Bénéficiaire",
+      "payeeHelp": "Ne compter que les opérations avec ce bénéficiaire. Avec une catégorie en plus, une opération doit remplir les deux.",
+      "payeePlaceholder": "Rechercher des bénéficiaires...",
+      "transfersIn": "Uniquement les virements vers le plan",
+      "transfersInHelp": "Ne compte que les virements qui arrivent de l’extérieur du plan. Sans catégorie ni bénéficiaire, tous ces virements comptent.",
+      "foldedPayee": "bénéficiaire",
+      "foldedTransfers": "virements uniquement",
+      "foldedTax": "ligne fiscale",
+      "untracked": "Non suivi : ce type n’a ni catégorie, ni bénéficiaire, ni règle de virement, donc il ne compte rien. Vous pouvez enregistrer le plan tel quel, ou choisir ce qu’il doit compter.",
+      "add": "Ajouter un autre type",
+      "moveUp": "Monter le type de cotisation {index}",
+      "moveDown": "Descendre le type de cotisation {index}",
+      "remove": "Retirer le type de cotisation {index}",
+      "max": "Un plan compte au plus {max} types de cotisation."
+    },
+    "tax": {
+      "treatment": "Traitement fiscal",
+      "treatmentNone": "Non défini",
+      "treatmentHelp": "La ligne fiscale à laquelle appartient ce type, affichée avec son total sur le plan. Le rapport Résumé fiscal ne l’utilise pas : chaque opération y suit sa propre catégorie.",
+      "form": "Formulaire fiscal (facultatif)",
+      "formPlaceholder": "Rechercher des formulaires et des lignes...",
+      "line": "Ligne du formulaire (facultatif)",
+      "linePlaceholder": "Rechercher des lignes...",
+      "copy": "Copie du formulaire (facultatif)",
+      "copyPlaceholder": "p. ex. 2"
+    },
+    "validation": {
+      "nameRequired": "Saisissez un nom",
+      "currencyRequired": "Choisissez une devise",
+      "accountRequired": "Choisissez un compte ou retirez cette ligne",
+      "accountOverlap": "Ce compte est déjà dans le plan à certaines de ces dates",
+      "datesInverted": "Le dernier jour est avant le premier jour",
+      "limitNameDuplicate": "Un autre plafond porte déjà ce nom",
+      "kindNameDuplicate": "Un autre type de cotisation porte déjà ce nom",
+      "nothingToMatch": "Choisissez une catégorie ou un bénéficiaire, ou comptez les virements vers le plan"
     }
   }
 }

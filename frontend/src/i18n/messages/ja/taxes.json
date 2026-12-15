@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "税務フォームと行",
         "description": "申告に使う税務フォームとその行を定義し、各行を使用しているカテゴリ数を確認できます。税金レポートに含めるカテゴリを提案します。"
+      },
+      "retirementAccounts": {
+        "title": "退職口座",
+        "description": "RRSP、TFSA、401(k) などのプランへの拠出を、毎年の上限に対して、そのプラン独自の期限まで追跡します。"
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, other {#件のカテゴリ}}を税金レポートに含めました",
       "applyFailed": "{count, plural, other {#件のカテゴリ}}を含めることに失敗しました",
       "loading": "カテゴリを検索中..."
+    }
+  },
+  "retirement": {
+    "title": "退職口座",
+    "subtitle": "プランごとの年間上限に対する拠出額を、プラン独自の対象期間で集計します",
+    "backToTaxes": "税金に戻る",
+    "newButton": "+ 新しいプラン",
+    "loading": "退職プランを読み込んでいます...",
+    "loadFailed": "退職プランを読み込めませんでした。変更は行われていません。",
+    "refreshFailed": "ページを更新できなかったため、下のプランが古い可能性があります。保存した内容は保持されています。",
+    "retry": "再試行",
+    "emptyState": {
+      "title": "退職プランはまだありません",
+      "body": "プランでは、拠出が入る口座、各年の上限、拠出とみなす取引を設定します。Monize は、プラン年度ごとに、そのプラン独自の期限までの拠出額と、残りの拠出可能枠を表示します。",
+      "createButton": "最初のプランを作成"
+    },
+    "toasts": {
+      "loadFailed": "退職プランの読み込みに失敗しました",
+      "created": "プランを作成しました",
+      "updated": "プランを更新しました",
+      "deleted": "プランを削除しました",
+      "createFailed": "プランの作成に失敗しました",
+      "updateFailed": "プランの更新に失敗しました",
+      "deleteFailed": "プランの削除に失敗しました",
+      "yearSaved": "プラン年度 {year} の金額を保存しました"
+    },
+    "modal": {
+      "newTitle": "新しい退職プラン",
+      "editTitle": "退職プランを編集",
+      "yearTitle": "{plan}、プラン年度 {year}"
+    },
+    "delete": {
+      "title": "退職プランを削除",
+      "message": "{plan} を削除しますか？ 上限、拠出の種類、年ごとの金額が削除されます。口座と取引は変更されません。"
+    },
+    "card": {
+      "holder": "名義人: {holder}",
+      "editAria": "{plan} を編集",
+      "deleteAria": "{plan} を削除",
+      "previousYear": "{plan} の前のプラン年度",
+      "nextYear": "{plan} の次のプラン年度",
+      "planYear": "プラン年度 {year}",
+      "window": "{start} から {end}",
+      "endsToday": "対象期間の最終日",
+      "endsIn": "あと {days, plural, other {# 日}}で終了",
+      "loadingYear": "プラン年度 {year} を読み込んでいます",
+      "yearFailed": "プラン年度 {year} を読み込めなかったため、その金額は表示されません。",
+      "refreshFailed": "プラン年度 {year} を更新できませんでした。表示中の金額は古い可能性があります。",
+      "retry": "再試行",
+      "noAccounts": "このプランには口座が設定されていないため、何も集計されません。プランを編集して、拠出が入る口座を選んでください。",
+      "editPlan": "プランを編集",
+      "enterFigures": "{year} の金額を入力"
+    },
+    "limit": {
+      "totalCaption": "この金額が、そのプラン年度の拠出可能枠のすべてです",
+      "cumulativeCaption": "拠出可能枠には前の年の分が含まれ、使用額も同じ年の分を数えます",
+      "notEntered": "未入力",
+      "noFigure": "このプラン年度の金額が入力されていないため、表示できる拠出可能枠がありません。",
+      "gap": "{years} の金額が入力されていないため、拠出可能枠を計算できません。",
+      "usedOnly": "<used></used> 使用",
+      "enterFigure": "{limit} の {year} の金額を入力",
+      "usedOf": "{room} のうち <used></used> 使用",
+      "left": "残り {amount}",
+      "over": "上限を {amount} 超えています",
+      "alreadyOver": "換算できた分が上限を超えています",
+      "remainingUnknownLabel": "残り: <remaining></remaining>",
+      "remainingUnknown": "すべての拠出にプランの通貨への為替レートが設定されるまで、残りの額は計算できません。",
+      "ariaLeft": "{room} のうち {used} を使用、残り {left}",
+      "ariaOver": "{room} のうち {used} を使用、上限を {over} 超過",
+      "ariaPartial": "{room} のうち{used} を使用、一部の金額"
+    },
+    "kinds": {
+      "heading": "拠出の種類別",
+      "notTracked": "集計対象外",
+      "notTrackedHelp": "この種類にはカテゴリ、取引先、振替のルールがないため、何も一致せず、0 は拠出がないという意味ではありません。プランを編集してルールを設定してください。",
+      "editPlan": "プランを編集",
+      "limitLabel": "上限",
+      "noLimit": "上限なし",
+      "taxLineLabel": "税務の行",
+      "noTaxLine": "なし",
+      "treatment": {
+        "DEDUCTIBLE": "控除対象",
+        "CREDIT": "税額控除",
+        "INFORMATIONAL": "参考情報"
+      },
+      "unknownForm": "すでに存在しないフォーム",
+      "lineNumbered": "{line} 行目、{name}",
+      "copy": "写し {copy}",
+      "countLabel": "集計額",
+      "transactions": "{count, plural, other {# 件の取引}}",
+      "viewRegister": "{kind} を取引一覧で表示"
+    },
+    "partial": {
+      "label": "一部のみ",
+      "explanation": "一部の金額: {currency} への為替レートがない通貨 ({currencies}) の行があるため、換算できた分だけを表示しています。",
+      "missingRates": "{currencies} から {currency} への為替レートがないため、この金額は一部のみです。通貨ページでレートを追加すると、金額が完全になります。",
+      "currenciesLink": "通貨を開く"
+    },
+    "unmatched": {
+      "heading": "集計されていない入金の振替",
+      "summary": "合計 <amount></amount> の{count, plural, other {# 件の入金の振替}}がどの拠出の種類にも一致せず、どの合計にも含まれていません。",
+      "help": "集計するには、プランを編集して、カテゴリや取引先に一致する種類、またはすべての入金の振替に一致する種類を追加してください。",
+      "viewRegister": "入金の振替を取引一覧で表示"
+    },
+    "yearForm": {
+      "saveFailed": "プラン年度を保存できませんでした",
+      "intro": "{plan} のプラン年度 {year} の期限と上限の金額です。",
+      "deadline": "期限",
+      "deadlineHelp": "空欄にすると、プランの既定の {date} を使います。",
+      "weekendNote": "既定の期限 {date} は週末にあたります。Monize は祝日を把握していないため、税務当局が示す日付を確認してください。",
+      "useSuggestion": "月曜日の {date} を使う",
+      "window": "{start} から {end} までの拠出が集計されます。",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "この年の拠出可能枠のすべてです。前の年からの未使用分も含みます。不明な場合は空欄にしてください。",
+      "cumulativeHelp": "この年に新しく増える枠だけです。前の年の未使用枠は繰り越されるため、すべての年を入力してください。不明な場合は空欄にしてください。"
+    }
+  },
+  "retirementForm": {
+    "name": "プラン名",
+    "namePlaceholder": "例: 勤務先のプラン",
+    "holder": "名義人 (任意)",
+    "holderHelp": "この拠出可能枠の持ち主です。枠は個人に属するため、2 人なら 2 つのプランが必要です。",
+    "currency": "通貨",
+    "currencyHelp": "上限とプラン内のすべての金額に使う通貨です。別の通貨の口座への拠出は換算されます。",
+    "currencyLocked": "上限にすでに年ごとの金額が入力されているため、通貨は変更できません。",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "変更を保存",
+    "accounts": {
+      "title": "口座",
+      "help": "拠出が入る口座です。これらに入ってくるお金だけが集計され、プラン内の 2 つの口座間の振替は集計されません。プランが移行した元の口座も、以前の拠出が集計されるように残してください。",
+      "row": "口座 {index}",
+      "account": "口座",
+      "placeholder": "口座を選択",
+      "unknown": "一覧にない口座",
+      "notTaxAdvantaged": "この口座は税制優遇口座として設定されていません。プランはその拠出を集計しますが、税務サマリーレポートでは、この口座への控除対象および税額控除の振替は除外されます。口座自体の設定で指定できます。",
+      "dates": "プランの期間 (任意)",
+      "datesHelp": "この期間外の拠出は集計されません。開始日または終了日がない場合は、その日付を空欄にしてください。",
+      "validFrom": "プランの開始日",
+      "validTo": "プランの最終日",
+      "datesBetween": "{from} から {to}",
+      "datesFrom": "{from} から",
+      "datesTo": "{to} まで",
+      "add": "口座を追加",
+      "remove": "口座 {index} を削除",
+      "max": "1 つのプランに登録できる口座は最大 {max} 件です。"
+    },
+    "deadline": {
+      "title": "拠出の期限",
+      "help": "ある課税年度に拠出が認められる最終日です。翌日から次の年の対象期間が始まります。特定の年だけ期限が異なる場合は、その年の金額と一緒に入力してください。",
+      "calendarYear": "暦年",
+      "nextYearDay": "翌年の {date}",
+      "month": "月",
+      "day": "日",
+      "offset": "属する年",
+      "offsetSame": "課税年度と同じ年",
+      "offsetNext": "課税年度の翌年",
+      "window": "プラン年度 {year} では、{start} から {end} までの拠出が集計されます。",
+      "ownDeadlines": "1 つの年に入力した期限はこの期限の代わりに使われ、ここに表示される日付にも反映されます。"
+    },
+    "limits": {
+      "title": "上限",
+      "help": "1 年間に拠出できる最大額です。各年の金額は、プランを保存したあとにページで入力します。プランに独立した 2 つの最大額がある場合にだけ、2 つ目の上限を追加してください。",
+      "defaultName": "拠出上限",
+      "row": "上限 {index}",
+      "name": "上限名",
+      "roomMode": "拠出可能枠の数え方",
+      "roomModes": {
+        "TOTAL": "各年の金額が枠のすべて",
+        "CUMULATIVE": "未使用の枠を繰り越す"
+      },
+      "roomModeHelp": {
+        "TOTAL": "前の年の残りも含め、その年の枠のすべてを入力します。",
+        "CUMULATIVE": "各年の新しい枠だけを入力します。前の年の未使用分は Monize が加算します。"
+      },
+      "add": "上限を追加",
+      "moveUp": "上限 {index} を上へ移動",
+      "moveDown": "上限 {index} を下へ移動",
+      "remove": "上限 {index} を削除",
+      "max": "1 つのプランに設定できる上限は最大 {max} 件です。",
+      "confirmRemove": {
+        "title": "上限を削除",
+        "message": "{name} を削除しますか？ プランを保存すると年ごとの金額が削除され、この上限を使う拠出の種類は上限なしになります。",
+        "confirm": "上限を削除"
+      }
+    },
+    "kinds": {
+      "title": "拠出の種類",
+      "help": "拠出とみなす取引を設定します。ほとんどのプランでは 1 つで足ります。たとえば雇用主の拠出を自分の拠出と分けて管理したい場合は、もう 1 つ追加してください。",
+      "orderNote": "取引は、上から見て最初に一致した種類で集計されます。",
+      "defaultName": "拠出",
+      "row": "拠出の種類 {index}",
+      "name": "種類名",
+      "limit": "対象の上限",
+      "noLimit": "上限なし",
+      "unnamedLimit": "上限 {index}",
+      "category": "カテゴリ",
+      "categoryHelp": "このカテゴリ、またはその下位のカテゴリの取引は、この種類として集計されます。",
+      "categoryPlaceholder": "カテゴリを検索...",
+      "more": "取引先、振替、税務の行 (任意)",
+      "payee": "取引先",
+      "payeeHelp": "この取引先の取引だけを集計します。カテゴリも指定した場合は、両方に一致する取引が対象です。",
+      "payeePlaceholder": "取引先を検索...",
+      "transfersIn": "プランへの振替のみ",
+      "transfersInHelp": "プラン外から入ってくる振替だけを集計します。カテゴリも取引先も指定しない場合は、そのような振替がすべて集計されます。",
+      "foldedPayee": "取引先",
+      "foldedTransfers": "振替のみ",
+      "foldedTax": "税務の行",
+      "untracked": "集計対象外: この種類にはカテゴリ、取引先、振替のルールがないため、何も集計されません。このままプランを保存することも、集計する対象を選ぶこともできます。",
+      "add": "種類を追加",
+      "moveUp": "拠出の種類 {index} を上へ移動",
+      "moveDown": "拠出の種類 {index} を下へ移動",
+      "remove": "拠出の種類 {index} を削除",
+      "max": "1 つのプランに設定できる拠出の種類は最大 {max} 件です。"
+    },
+    "tax": {
+      "treatment": "税務上の扱い",
+      "treatmentNone": "未設定",
+      "treatmentHelp": "この種類が属する税務の行です。プランでは合計とともに表示されます。税務サマリーレポートでは使用されず、各取引はそれぞれのカテゴリに従います。",
+      "form": "税務フォーム (任意)",
+      "formPlaceholder": "フォームと行を検索...",
+      "line": "フォームの行 (任意)",
+      "linePlaceholder": "行を検索...",
+      "copy": "フォームの写し (任意)",
+      "copyPlaceholder": "例: 2"
+    },
+    "validation": {
+      "nameRequired": "名前を入力してください",
+      "currencyRequired": "通貨を選択してください",
+      "accountRequired": "口座を選択するか、この行を削除してください",
+      "accountOverlap": "この口座は、これらの日付の一部ですでにプランに含まれています",
+      "datesInverted": "最終日が開始日より前になっています",
+      "limitNameDuplicate": "同じ名前の上限がすでにあります",
+      "kindNameDuplicate": "同じ名前の拠出の種類がすでにあります",
+      "nothingToMatch": "カテゴリまたは取引先を選ぶか、プランへの振替を集計対象にしてください"
     }
   }
 }

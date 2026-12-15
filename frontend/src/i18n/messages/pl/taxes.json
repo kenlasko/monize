@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Formularze i pozycje podatkowe",
         "description": "Zdefiniuj formularze podatkowe, w których składasz zeznania, i ich pozycje oraz sprawdź, ile kategorii używa każdej z nich. Zaproponuj, które kategorie uwzględnić w raportach podatkowych."
+      },
+      "retirementAccounts": {
+        "title": "Konta emerytalne",
+        "description": "Śledź wpłaty na RRSP, TFSA, 401(k) lub inny plan względem limitu na każdy rok, do terminu właściwego dla danego planu."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "Uwzględniono w raportach podatkowych: {count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
       "applyFailed": "Nie udało się uwzględnić: {count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
       "loading": "Szukanie kategorii..."
+    }
+  },
+  "retirement": {
+    "title": "Konta emerytalne",
+    "subtitle": "Wpłaty względem rocznego limitu każdego planu, liczone w okresie właściwym dla planu",
+    "backToTaxes": "Wróć do podatków",
+    "newButton": "+ Nowy plan",
+    "loading": "Ładowanie planów emerytalnych...",
+    "loadFailed": "Nie udało się wczytać planów emerytalnych. Nic nie zostało zmienione.",
+    "refreshFailed": "Nie udało się odświeżyć strony, więc plany poniżej mogą być nieaktualne. To, co zapisano, zostało zachowane.",
+    "retry": "Spróbuj ponownie",
+    "emptyState": {
+      "title": "Brak planów emerytalnych",
+      "body": "Plan wskazuje konta, na które trafiają wpłaty danej osoby, limit na każdy rok i to, co liczy się jako wpłata. Monize pokazuje wtedy, ile wpłacono w każdym roku planu, do terminu właściwego dla planu, i ile zapasu zostało.",
+      "createButton": "Utwórz pierwszy plan"
+    },
+    "toasts": {
+      "loadFailed": "Nie udało się wczytać planów emerytalnych",
+      "created": "Plan utworzony",
+      "updated": "Plan zaktualizowany",
+      "deleted": "Plan usunięty",
+      "createFailed": "Nie udało się utworzyć planu",
+      "updateFailed": "Nie udało się zaktualizować planu",
+      "deleteFailed": "Nie udało się usunąć planu",
+      "yearSaved": "Zapisano kwoty dla roku planu {year}"
+    },
+    "modal": {
+      "newTitle": "Nowy plan emerytalny",
+      "editTitle": "Edytuj plan emerytalny",
+      "yearTitle": "{plan}, rok planu {year}"
+    },
+    "delete": {
+      "title": "Usuń plan emerytalny",
+      "message": "Usunąć {plan}? Jego limity, rodzaje wpłat i kwoty roczne zostaną usunięte. Twoje konta i transakcje nie ulegną zmianie."
+    },
+    "card": {
+      "holder": "Posiadacz: {holder}",
+      "editAria": "Edytuj {plan}",
+      "deleteAria": "Usuń {plan}",
+      "previousYear": "Poprzedni rok planu {plan}",
+      "nextYear": "Następny rok planu {plan}",
+      "planYear": "Rok planu {year}",
+      "window": "{start} do {end}",
+      "endsToday": "Ostatni dzień okresu",
+      "endsIn": "Kończy się za {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "loadingYear": "Ładowanie roku planu {year}",
+      "yearFailed": "Nie udało się wczytać roku planu {year}, więc żadna z jego kwot nie jest pokazana.",
+      "refreshFailed": "Nie udało się odświeżyć roku planu {year}. Pokazane kwoty mogą być nieaktualne.",
+      "retry": "Spróbuj ponownie",
+      "noAccounts": "Dla tego planu nie ustawiono żadnego konta, więc nic nie jest liczone. Edytuj plan, aby wybrać konta, na które trafiają jego wpłaty.",
+      "editPlan": "Edytuj plan",
+      "enterFigures": "Wprowadź kwoty na {year}"
+    },
+    "limit": {
+      "totalCaption": "Kwota to cały zapas roku planu",
+      "cumulativeCaption": "Zapas obejmuje wcześniejsze lata, a wykorzystanie liczy te same lata",
+      "notEntered": "Nie wprowadzono",
+      "noFigure": "Dla tego roku planu nie wprowadzono kwoty, więc nie ma zapasu do pokazania.",
+      "gap": "Nie można obliczyć zapasu: nie wprowadzono kwoty dla {years}.",
+      "usedOnly": "Wykorzystano <used></used>",
+      "enterFigure": "Wprowadź kwotę na {year} dla {limit}",
+      "usedOf": "Wykorzystano <used></used> z {room}",
+      "left": "Pozostało {amount}",
+      "over": "Limit przekroczony o {amount}",
+      "alreadyOver": "Przeliczona część przekracza limit",
+      "remainingUnknownLabel": "Pozostało: <remaining></remaining>",
+      "remainingUnknown": "Nie można obliczyć, ile pozostało, dopóki każda wpłata nie ma kursu wymiany na walutę planu.",
+      "ariaLeft": "Wykorzystano {used} z {room}, pozostało {left}",
+      "ariaOver": "Wykorzystano {used} z {room}, limit przekroczony o {over}",
+      "ariaPartial": "Wykorzystano {used} z {room}, kwota częściowa"
+    },
+    "kinds": {
+      "heading": "Wpłaty według rodzaju",
+      "notTracked": "Nieśledzony",
+      "notTrackedHelp": "Ten rodzaj nie ma reguły kategorii, odbiorcy ani przelewu, więc nic się do niego nie dopasowuje, a jego zero nie oznacza braku wpłat. Edytuj plan, aby mu ją nadać.",
+      "editPlan": "Edytuj plan",
+      "limitLabel": "Limit",
+      "noLimit": "Nie używa limitu",
+      "taxLineLabel": "Pozycja podatkowa",
+      "noTaxLine": "Brak",
+      "treatment": {
+        "DEDUCTIBLE": "Odliczenie",
+        "CREDIT": "Ulga podatkowa",
+        "INFORMATIONAL": "Informacyjne"
+      },
+      "unknownForm": "Formularz, który już nie istnieje",
+      "lineNumbered": "Pozycja {line}, {name}",
+      "copy": "Egzemplarz {copy}",
+      "countLabel": "Policzono",
+      "transactions": "{count, plural, one {# transakcja} few {# transakcje} many {# transakcji} other {# transakcji}}",
+      "viewRegister": "Pokaż {kind} w rejestrze"
+    },
+    "partial": {
+      "label": "częściowa",
+      "explanation": "Kwota częściowa: niektóre wiersze są w walucie bez kursu wymiany na {currency} ({currencies}), więc pokazana jest tylko część, którą udało się przeliczyć.",
+      "missingRates": "Brak kursu wymiany na {currency} dla {currencies}, więc ta kwota jest częściowa. Dodaj kurs na stronie Waluty, a kwota zostanie uzupełniona.",
+      "currenciesLink": "Otwórz Waluty"
+    },
+    "unmatched": {
+      "heading": "Nieliczone przelewy przychodzące",
+      "summary": "Nie pasuje do żadnego rodzaju wpłaty i nie wchodzi do żadnej sumy: {count, plural, one {# przelew przychodzący} few {# przelewy przychodzące} many {# przelewów przychodzących} other {# przelewu przychodzącego}} na kwotę <amount></amount>.",
+      "help": "Aby je liczyć, edytuj plan: dodaj rodzaj pasujący do ich kategorii lub odbiorcy albo rodzaj pasujący do każdego przelewu przychodzącego.",
+      "viewRegister": "Pokaż przelewy przychodzące w rejestrze"
+    },
+    "yearForm": {
+      "saveFailed": "Nie udało się zapisać roku planu",
+      "intro": "Termin i kwoty limitów planu {plan} dla roku planu {year}.",
+      "deadline": "Termin",
+      "deadlineHelp": "Zostaw puste, aby użyć domyślnego terminu planu, {date}.",
+      "weekendNote": "Domyślny termin, {date}, wypada w weekend. Monize nie zna dni świątecznych, więc sprawdź datę podaną przez urząd skarbowy.",
+      "useSuggestion": "Użyj poniedziałku {date}",
+      "window": "Wpłaty liczą się od {start} do {end}.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "Cały zapas tego roku, razem z niewykorzystaną częścią z lat wcześniejszych. Zostaw puste, jeśli nie jest znany.",
+      "cumulativeHelp": "Tylko nowy zapas tego roku. Niewykorzystany zapas z lat wcześniejszych jest przenoszony, więc wprowadź każdy rok. Zostaw puste, jeśli nie jest znany."
+    }
+  },
+  "retirementForm": {
+    "name": "Nazwa planu",
+    "namePlaceholder": "np. Plan pracowniczy",
+    "holder": "Posiadacz (opcjonalnie)",
+    "holderHelp": "Czyj to zapas na wpłaty. Zapas należy do osoby, więc dwie osoby potrzebują dwóch planów.",
+    "currency": "Waluta",
+    "currencyHelp": "Waluta limitów i wszystkich kwot w planie. Wpłaty na konto w innej walucie są przeliczane.",
+    "currencyLocked": "Nie można zmienić waluty, ponieważ limit ma już w niej kwoty roczne.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Zapisz zmiany",
+    "accounts": {
+      "title": "Konta",
+      "help": "Konta, na które trafiają wpłaty. Liczą się tylko środki, które na nie wpływają; przelewy między dwoma kontami planu nie. Zachowaj konto, z którego plan już nie korzysta, aby jego wcześniejsze wpłaty nadal się liczyły.",
+      "row": "Konto {index}",
+      "account": "Konto",
+      "placeholder": "Wybierz konto",
+      "unknown": "Konto, którego nie ma na Twojej liście",
+      "notTaxAdvantaged": "To konto nie jest oznaczone jako uprzywilejowane podatkowo. Plan nadal liczy jego wpłaty, ale raport Podsumowanie podatkowe pomija przelewy z odliczeniem i z ulgą na to konto. Możesz je oznaczyć w ustawieniach samego konta.",
+      "dates": "Daty w planie (opcjonalnie)",
+      "datesHelp": "Wpłaty spoza tych dat nie są liczone. Zostaw datę pustą, gdy nie ma początku lub końca.",
+      "validFrom": "Pierwszy dzień w planie",
+      "validTo": "Ostatni dzień w planie",
+      "datesBetween": "{from} do {to}",
+      "datesFrom": "Od {from}",
+      "datesTo": "Do {to}",
+      "add": "Dodaj kolejne konto",
+      "remove": "Usuń konto {index}",
+      "max": "Plan może mieć co najwyżej {max} kont."
+    },
+    "deadline": {
+      "title": "Termin wpłat",
+      "help": "Ostatni dzień, w którym wpłata liczy się za dany rok podatkowy. Następny dzień zaczyna okres kolejnego roku. Gdy termin w jakimś roku jest inny, wprowadź go razem z kwotami tego roku.",
+      "calendarYear": "Rok kalendarzowy",
+      "nextYearDay": "{date} następnego roku",
+      "month": "Miesiąc",
+      "day": "Dzień",
+      "offset": "Przypada w",
+      "offsetSame": "Samym roku podatkowym",
+      "offsetNext": "Roku po roku podatkowym",
+      "window": "Dla roku planu {year} wpłaty liczą się od {start} do {end}.",
+      "ownDeadlines": "Termin wprowadzony dla pojedynczego roku jest używany zamiast tego, a te daty go uwzględniają."
+    },
+    "limits": {
+      "title": "Limity",
+      "help": "Najwięcej, co można wpłacić w ciągu roku. Kwotę każdego roku wprowadź na stronie po zapisaniu planu. Dodaj drugi limit tylko wtedy, gdy plan ma dwa osobne maksima.",
+      "defaultName": "Limit wpłat",
+      "row": "Limit {index}",
+      "name": "Nazwa limitu",
+      "roomMode": "Jak liczony jest zapas",
+      "roomModes": {
+        "TOTAL": "Kwota każdego roku to cały zapas",
+        "CUMULATIVE": "Niewykorzystany zapas jest przenoszony"
+      },
+      "roomModeHelp": {
+        "TOTAL": "Wprowadzasz cały zapas roku, razem z tym, co zostało z lat wcześniejszych.",
+        "CUMULATIVE": "Wprowadzasz tylko nowy zapas każdego roku, a Monize dolicza to, czego nie wykorzystały lata wcześniejsze."
+      },
+      "add": "Dodaj kolejny limit",
+      "moveUp": "Przesuń limit {index} w górę",
+      "moveDown": "Przesuń limit {index} w dół",
+      "remove": "Usuń limit {index}",
+      "max": "Plan może mieć co najwyżej {max} limitów.",
+      "confirmRemove": {
+        "title": "Usuń limit",
+        "message": "Usunąć {name}? Jego kwoty roczne zostaną usunięte po zapisaniu planu, a rodzaje wpłat, które go używają, nie będą używać żadnego limitu.",
+        "confirm": "Usuń limit"
+      }
+    },
+    "kinds": {
+      "title": "Rodzaje wpłat",
+      "help": "Które transakcje liczą się jako wpłaty. Większość planów potrzebuje jednego. Dodaj kolejny, aby na przykład oddzielić wpłaty pracodawcy od własnych.",
+      "orderNote": "Transakcja liczy się w pierwszym pasującym rodzaju, licząc od góry.",
+      "defaultName": "Wpłata",
+      "row": "Rodzaj wpłaty {index}",
+      "name": "Nazwa rodzaju",
+      "limit": "Liczy się do",
+      "noLimit": "Bez limitu",
+      "unnamedLimit": "Limit {index}",
+      "category": "Kategoria",
+      "categoryHelp": "Transakcje w tej kategorii lub w dowolnej kategorii podrzędnej liczą się jako ten rodzaj.",
+      "categoryPlaceholder": "Szukaj kategorii...",
+      "more": "Odbiorca, przelewy i pozycja podatkowa (opcjonalnie)",
+      "payee": "Odbiorca",
+      "payeeHelp": "Liczy tylko transakcje z tym odbiorcą. Gdy jest też kategoria, transakcja musi spełniać oba warunki.",
+      "payeePlaceholder": "Szukaj odbiorców...",
+      "transfersIn": "Tylko przelewy do planu",
+      "transfersInHelp": "Liczy tylko przelewy przychodzące spoza planu. Bez kategorii i bez odbiorcy liczy się każdy taki przelew.",
+      "foldedPayee": "odbiorca",
+      "foldedTransfers": "tylko przelewy",
+      "foldedTax": "pozycja podatkowa",
+      "untracked": "Nieśledzony: ten rodzaj nie ma reguły kategorii, odbiorcy ani przelewu, więc niczego nie liczy. Możesz zapisać plan w takiej postaci albo wybrać, co ma liczyć.",
+      "add": "Dodaj kolejny rodzaj",
+      "moveUp": "Przesuń rodzaj wpłaty {index} w górę",
+      "moveDown": "Przesuń rodzaj wpłaty {index} w dół",
+      "remove": "Usuń rodzaj wpłaty {index}",
+      "max": "Plan może mieć co najwyżej {max} rodzajów wpłat."
+    },
+    "tax": {
+      "treatment": "Traktowanie podatkowe",
+      "treatmentNone": "Nie ustawiono",
+      "treatmentHelp": "Pozycja podatkowa, do której należy ten rodzaj, pokazywana w planie razem z jego sumą. Raport Podsumowanie podatkowe jej nie używa: tam każda transakcja podąża za własną kategorią.",
+      "form": "Formularz podatkowy (opcjonalnie)",
+      "formPlaceholder": "Szukaj formularzy i pozycji...",
+      "line": "Pozycja formularza (opcjonalnie)",
+      "linePlaceholder": "Szukaj pozycji...",
+      "copy": "Egzemplarz formularza (opcjonalnie)",
+      "copyPlaceholder": "np. 2"
+    },
+    "validation": {
+      "nameRequired": "Wprowadź nazwę",
+      "currencyRequired": "Wybierz walutę",
+      "accountRequired": "Wybierz konto lub usuń ten wiersz",
+      "accountOverlap": "To konto jest już w planie w niektórych z tych dat",
+      "datesInverted": "Ostatni dzień jest przed pierwszym dniem",
+      "limitNameDuplicate": "Inny limit ma już tę nazwę",
+      "kindNameDuplicate": "Inny rodzaj wpłaty ma już tę nazwę",
+      "nothingToMatch": "Wybierz kategorię lub odbiorcę albo licz przelewy do planu"
     }
   }
 }

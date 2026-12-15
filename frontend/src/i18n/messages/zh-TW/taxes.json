@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "稅表與欄位",
         "description": "定義您申報所用的稅表及其欄位，並查看每個稅表被多少個類別使用。可建議哪些類別納入稅務報表。"
+      },
+      "retirementAccounts": {
+        "title": "退休帳戶",
+        "description": "對照每年的額度，追蹤 RRSP、TFSA、401(k) 等計畫的提撥，並依各計畫自己的截止日期計算。"
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, other {已將 # 個類別}}納入稅務報表",
       "applyFailed": "無法納入 {count, plural, other {# 個類別}}",
       "loading": "正在尋找類別..."
+    }
+  },
+  "retirement": {
+    "title": "退休帳戶",
+    "subtitle": "依每個計畫的年度額度統計提撥，並依計畫自己的統計期間計算",
+    "backToTaxes": "返回稅務",
+    "newButton": "+ 新增計畫",
+    "loading": "正在載入退休計畫...",
+    "loadFailed": "無法載入退休計畫。沒有任何內容被變更。",
+    "refreshFailed": "無法重新整理頁面，下方的計畫可能已過時。您儲存的內容已保留。",
+    "retry": "重試",
+    "emptyState": {
+      "title": "尚無退休計畫",
+      "body": "計畫會指定提撥進入的帳戶、每年的額度，以及哪些交易算作提撥。之後 Monize 會依計畫年度顯示截至計畫自己截止日期的已提撥金額，以及剩餘的可提撥額度。",
+      "createButton": "建立您的第一個計畫"
+    },
+    "toasts": {
+      "loadFailed": "載入退休計畫失敗",
+      "created": "計畫已建立",
+      "updated": "計畫已更新",
+      "deleted": "計畫已刪除",
+      "createFailed": "建立計畫失敗",
+      "updateFailed": "更新計畫失敗",
+      "deleteFailed": "刪除計畫失敗",
+      "yearSaved": "計畫年度 {year} 的數據已儲存"
+    },
+    "modal": {
+      "newTitle": "新增退休計畫",
+      "editTitle": "編輯退休計畫",
+      "yearTitle": "{plan}，計畫年度 {year}"
+    },
+    "delete": {
+      "title": "刪除退休計畫",
+      "message": "刪除 {plan}？它的額度、提撥類型和年度數據都會被移除。您的帳戶和交易不會改變。"
+    },
+    "card": {
+      "holder": "持有人：{holder}",
+      "editAria": "編輯 {plan}",
+      "deleteAria": "刪除 {plan}",
+      "previousYear": "{plan} 的上一個計畫年度",
+      "nextYear": "{plan} 的下一個計畫年度",
+      "planYear": "計畫年度 {year}",
+      "window": "{start} 至 {end}",
+      "endsToday": "統計期間的最後一天",
+      "endsIn": "{days, plural, other {# 天}}後結束",
+      "loadingYear": "正在載入計畫年度 {year}",
+      "yearFailed": "無法載入計畫年度 {year}，因此不顯示其任何數據。",
+      "refreshFailed": "無法重新整理計畫年度 {year}。顯示的數據可能已過時。",
+      "retry": "重試",
+      "noAccounts": "此計畫尚未設定帳戶，因此不統計任何內容。請編輯計畫，選擇提撥進入的帳戶。",
+      "editPlan": "編輯計畫",
+      "enterFigures": "輸入 {year} 的數據"
+    },
+    "limit": {
+      "totalCaption": "該數據就是該計畫年度全部的可提撥額度",
+      "cumulativeCaption": "可提撥額度包含往年結轉的部分，已用額度也依相同的年份統計",
+      "notEntered": "未輸入",
+      "noFigure": "尚未輸入該計畫年度的數據，因此無法顯示可提撥額度。",
+      "gap": "無法計算可提撥額度：尚未輸入 {years} 的數據。",
+      "usedOnly": "已用 <used></used>",
+      "enterFigure": "輸入 {limit} 的 {year} 數據",
+      "usedOf": "已用 <used></used>，共 {room}",
+      "left": "剩餘 {amount}",
+      "over": "超出額度 {amount}",
+      "alreadyOver": "已換算的部分超出額度",
+      "remainingUnknownLabel": "剩餘：<remaining></remaining>",
+      "remainingUnknown": "只有每筆提撥都有兌換為計畫貨幣的匯率後，才能計算剩餘額度。",
+      "ariaLeft": "已用 {used}，共 {room}，剩餘 {left}",
+      "ariaOver": "已用 {used}，共 {room}，超出額度 {over}",
+      "ariaPartial": "已用 {used}，共 {room}，部分數據"
+    },
+    "kinds": {
+      "heading": "依提撥類型",
+      "notTracked": "未追蹤",
+      "notTrackedHelp": "此類型沒有類別、收款方或轉帳規則，因此沒有任何交易與之相符，顯示為零並不代表沒有提撥。請編輯計畫為它設定規則。",
+      "editPlan": "編輯計畫",
+      "limitLabel": "額度",
+      "noLimit": "不使用額度",
+      "taxLineLabel": "稅表欄位",
+      "noTaxLine": "無",
+      "treatment": {
+        "DEDUCTIBLE": "可扣除",
+        "CREDIT": "稅額抵減",
+        "INFORMATIONAL": "僅供參考"
+      },
+      "unknownForm": "已不存在的稅表",
+      "lineNumbered": "第 {line} 欄，{name}",
+      "copy": "副本 {copy}",
+      "countLabel": "已統計",
+      "transactions": "{count, plural, other {# 筆交易}}",
+      "viewRegister": "在帳簿中檢視{kind}"
+    },
+    "partial": {
+      "label": "部分",
+      "explanation": "部分數據：有些列使用的貨幣沒有兌換為 {currency} 的匯率（{currencies}），因此只顯示能夠換算的部分。",
+      "missingRates": "沒有 {currencies} 兌換為 {currency} 的匯率，因此該數據不完整。在「貨幣」頁面新增匯率後，數據就會補全。",
+      "currenciesLink": "開啟貨幣"
+    },
+    "unmatched": {
+      "heading": "未統計的轉入",
+      "summary": "共 <amount></amount> 的 {count, plural, other {# 筆轉入}}沒有符合任何提撥類型，因此不在任何合計中。",
+      "help": "要統計它們，請編輯計畫：新增一個符合其類別或收款方的類型，或新增一個符合所有轉入的類型。",
+      "viewRegister": "在帳簿中檢視這些轉入"
+    },
+    "yearForm": {
+      "saveFailed": "無法儲存計畫年度",
+      "intro": "{plan} 在計畫年度 {year} 的截止日期和額度數據。",
+      "deadline": "截止日期",
+      "deadlineHelp": "留空則使用計畫的預設值 {date}。",
+      "weekendNote": "預設截止日期 {date} 是週末。Monize 不知道國定假日，請核對稅務機關公布的日期。",
+      "useSuggestion": "使用週一 {date}",
+      "window": "從 {start} 到 {end} 的提撥會被統計。",
+      "amount": "{limit}（{currency}）",
+      "totalHelp": "本年度全部的可提撥額度，包括以前未用完的部分。不清楚時請留空。",
+      "cumulativeHelp": "僅填寫本年度新增的額度。往年未用完的額度會結轉，因此請輸入每一年的數據。不清楚時請留空。"
+    }
+  },
+  "retirementForm": {
+    "name": "計畫名稱",
+    "namePlaceholder": "例如：公司計畫",
+    "holder": "持有人（選填）",
+    "holderHelp": "這份可提撥額度屬於誰。可提撥額度屬於個人，所以兩個人需要兩個計畫。",
+    "currency": "貨幣",
+    "currencyHelp": "額度以及計畫中所有數據使用的貨幣。提撥到其他貨幣帳戶的款項會被換算。",
+    "currencyLocked": "無法變更貨幣，因為某個額度已有以該貨幣輸入的年度數據。",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "儲存變更",
+    "accounts": {
+      "title": "帳戶",
+      "help": "提撥進入的帳戶。只統計轉入這些帳戶的資金，計畫內兩個帳戶之間的轉帳不統計。如果計畫已不再使用某個帳戶，請保留它，這樣它以前的提撥仍會被統計。",
+      "row": "帳戶 {index}",
+      "account": "帳戶",
+      "placeholder": "選擇帳戶",
+      "unknown": "不在您清單中的帳戶",
+      "notTaxAdvantaged": "此帳戶未標記為稅務優惠帳戶。計畫仍會統計其提撥，但稅務摘要報告會排除轉入該帳戶的可扣除和稅額抵減轉帳。您可以在帳戶自己的設定中進行標記。",
+      "dates": "計畫內的日期（選填）",
+      "datesHelp": "這些日期之外的提撥不統計。沒有開始日期或結束日期時，請將該日期留空。",
+      "validFrom": "計畫內的第一天",
+      "validTo": "計畫內的最後一天",
+      "datesBetween": "{from} 至 {to}",
+      "datesFrom": "自 {from} 起",
+      "datesTo": "至 {to} 止",
+      "add": "再新增一個帳戶",
+      "remove": "移除帳戶 {index}",
+      "max": "一個計畫最多包含 {max} 個帳戶。"
+    },
+    "deadline": {
+      "title": "提撥截止日期",
+      "help": "某個稅務年度的提撥最後可以計入的一天。隔天開始下一年的統計期間。如果某一年的截止日期不同，請與該年的數據一起輸入。",
+      "calendarYear": "曆年",
+      "nextYearDay": "次年的 {date}",
+      "month": "月",
+      "day": "日",
+      "offset": "落在",
+      "offsetSame": "稅務年度當年",
+      "offsetNext": "稅務年度的次年",
+      "window": "對於計畫年度 {year}，從 {start} 到 {end} 的提撥會被統計。",
+      "ownDeadlines": "為單獨某一年輸入的截止日期會取代此截止日期，這裡的日期也已包含它。"
+    },
+    "limits": {
+      "title": "額度",
+      "help": "一年內最多可以提撥的金額。儲存計畫後，在頁面上輸入每年的數據。只有當計畫有兩個相互獨立的上限時，才需要新增第二個額度。",
+      "defaultName": "提撥額度",
+      "row": "額度 {index}",
+      "name": "額度名稱",
+      "roomMode": "可提撥額度的計算方式",
+      "roomModes": {
+        "TOTAL": "每年的數據就是全部可提撥額度",
+        "CUMULATIVE": "未用額度結轉到下一年"
+      },
+      "roomModeHelp": {
+        "TOTAL": "您輸入該年度全部的可提撥額度，包括往年剩餘的部分。",
+        "CUMULATIVE": "您只輸入每年新增的額度，Monize 會加上往年未用完的部分。"
+      },
+      "add": "再新增一個額度",
+      "moveUp": "將額度 {index} 上移",
+      "moveDown": "將額度 {index} 下移",
+      "remove": "移除額度 {index}",
+      "max": "一個計畫最多包含 {max} 個額度。",
+      "confirmRemove": {
+        "title": "移除額度",
+        "message": "移除 {name}？儲存計畫時會刪除它的年度數據，使用它的提撥類型將不再使用額度。",
+        "confirm": "移除額度"
+      }
+    },
+    "kinds": {
+      "title": "提撥類型",
+      "help": "哪些交易算作提撥。大多數計畫只需要一個。如果想把雇主的提撥與您自己的分開，可以再新增一個。",
+      "orderNote": "一筆交易會計入它由上往下符合的第一個類型。",
+      "defaultName": "提撥",
+      "row": "提撥類型 {index}",
+      "name": "類型名稱",
+      "limit": "計入額度",
+      "noLimit": "無額度",
+      "unnamedLimit": "額度 {index}",
+      "category": "類別",
+      "categoryHelp": "屬於此類別或其任何子類別的交易，都算作此類型。",
+      "categoryPlaceholder": "搜尋類別...",
+      "more": "收款方、轉帳和稅表欄位（選填）",
+      "payee": "收款方",
+      "payeeHelp": "只統計此收款方的交易。如果同時設定了類別，交易需要兩者都符合。",
+      "payeePlaceholder": "搜尋收款方...",
+      "transfersIn": "僅限轉入計畫的轉帳",
+      "transfersInHelp": "只統計來自計畫之外的轉入。沒有設定類別和收款方時，每一筆這樣的轉入都會被統計。",
+      "foldedPayee": "收款方",
+      "foldedTransfers": "僅轉帳",
+      "foldedTax": "稅表欄位",
+      "untracked": "未追蹤：此類型沒有類別、收款方或轉帳規則，因此不統計任何內容。您可以直接儲存計畫，也可以選擇它應統計的內容。",
+      "add": "再新增一個類型",
+      "moveUp": "將提撥類型 {index} 上移",
+      "moveDown": "將提撥類型 {index} 下移",
+      "remove": "移除提撥類型 {index}",
+      "max": "一個計畫最多包含 {max} 個提撥類型。"
+    },
+    "tax": {
+      "treatment": "稅務處理方式",
+      "treatmentNone": "未設定",
+      "treatmentHelp": "此類型所屬的稅表欄位，在計畫中與其合計一同顯示。稅務摘要報告不使用它：在該報告中，每筆交易沿用自己的類別。",
+      "form": "稅表（選填）",
+      "formPlaceholder": "搜尋稅表和欄位...",
+      "line": "稅表欄位（選填）",
+      "linePlaceholder": "搜尋欄位...",
+      "copy": "稅表副本（選填）",
+      "copyPlaceholder": "例如：2"
+    },
+    "validation": {
+      "nameRequired": "請輸入名稱",
+      "currencyRequired": "請選擇貨幣",
+      "accountRequired": "請選擇帳戶，或移除此列",
+      "accountOverlap": "此帳戶在其中部分日期已在計畫中",
+      "datesInverted": "最後一天早於第一天",
+      "limitNameDuplicate": "已有另一個額度使用此名稱",
+      "kindNameDuplicate": "已有另一個提撥類型使用此名稱",
+      "nothingToMatch": "請選擇類別或收款方，或統計轉入計畫的轉帳"
     }
   }
 }

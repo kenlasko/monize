@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Formularios y líneas fiscales",
         "description": "Define los formularios fiscales en los que declaras y sus líneas, y consulta cuántas categorías usa cada uno. Sugiere qué categorías incluir en los informes de impuestos."
+      },
+      "retirementAccounts": {
+        "title": "Cuentas de jubilación",
+        "description": "Controle las aportaciones a un RRSP, TFSA, 401(k) u otro plan frente al límite de cada año, hasta el plazo propio de ese plan."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, one {# categoría incluida} other {# categorías incluidas}} en los informes de impuestos",
       "applyFailed": "No se pudo incluir {count, plural, one {# categoría} other {# categorías}}",
       "loading": "Buscando categorías..."
+    }
+  },
+  "retirement": {
+    "title": "Cuentas de jubilación",
+    "subtitle": "Aportaciones frente al límite anual de cada plan, contadas en el periodo propio del plan",
+    "backToTaxes": "Volver a Impuestos",
+    "newButton": "+ Nuevo plan",
+    "loading": "Cargando planes de jubilación...",
+    "loadFailed": "No se pudieron cargar los planes de jubilación. No se ha cambiado nada.",
+    "refreshFailed": "No se pudo actualizar la página, así que los planes de abajo pueden estar desactualizados. Lo que guardó se conserva.",
+    "retry": "Intentar de nuevo",
+    "emptyState": {
+      "title": "Aún no hay planes de jubilación",
+      "body": "Un plan indica las cuentas en las que llegan las aportaciones de una persona, el límite de cada año y qué cuenta como aportación. Monize muestra entonces lo aportado en cada año del plan, hasta el plazo propio del plan, y cuánto margen queda.",
+      "createButton": "Crear su primer plan"
+    },
+    "toasts": {
+      "loadFailed": "No se pudieron cargar los planes de jubilación",
+      "created": "Plan creado",
+      "updated": "Plan actualizado",
+      "deleted": "Plan eliminado",
+      "createFailed": "No se pudo crear el plan",
+      "updateFailed": "No se pudo actualizar el plan",
+      "deleteFailed": "No se pudo eliminar el plan",
+      "yearSaved": "Cifras guardadas para el año del plan {year}"
+    },
+    "modal": {
+      "newTitle": "Nuevo plan de jubilación",
+      "editTitle": "Editar plan de jubilación",
+      "yearTitle": "{plan}, año del plan {year}"
+    },
+    "delete": {
+      "title": "Eliminar plan de jubilación",
+      "message": "¿Eliminar {plan}? Se quitan sus límites, tipos de aportación y cifras anuales. Sus cuentas y transacciones no cambian."
+    },
+    "card": {
+      "holder": "Titular: {holder}",
+      "editAria": "Editar {plan}",
+      "deleteAria": "Eliminar {plan}",
+      "previousYear": "Año anterior del plan {plan}",
+      "nextYear": "Año siguiente del plan {plan}",
+      "planYear": "Año del plan {year}",
+      "window": "{start} a {end}",
+      "endsToday": "Último día del periodo",
+      "endsIn": "Termina en {days, plural, one {# día} other {# días}}",
+      "loadingYear": "Cargando el año del plan {year}",
+      "yearFailed": "No se pudo cargar el año del plan {year}, así que no se muestra ninguna de sus cifras.",
+      "refreshFailed": "No se pudo actualizar el año del plan {year}. Las cifras mostradas pueden estar desactualizadas.",
+      "retry": "Intentar de nuevo",
+      "noAccounts": "Este plan no tiene ninguna cuenta, así que no se cuenta nada. Edite el plan para elegir las cuentas en las que llegan sus aportaciones.",
+      "editPlan": "Editar plan",
+      "enterFigures": "Introducir cifras de {year}"
+    },
+    "limit": {
+      "totalCaption": "La cifra es todo el margen del año del plan",
+      "cumulativeCaption": "El margen incluye años anteriores, y lo usado cuenta los mismos años",
+      "notEntered": "Sin introducir",
+      "noFigure": "No se ha introducido ninguna cifra para este año del plan, así que no hay margen que mostrar.",
+      "gap": "No se puede calcular el margen: no se introdujo ninguna cifra para {years}.",
+      "usedOnly": "<used></used> usado",
+      "enterFigure": "Introducir la cifra de {year} para {limit}",
+      "usedOf": "<used></used> usado de {room}",
+      "left": "Quedan {amount}",
+      "over": "Excede el límite en {amount}",
+      "alreadyOver": "La parte convertida supera el límite",
+      "remainingUnknownLabel": "Queda: <remaining></remaining>",
+      "remainingUnknown": "No se puede calcular lo que queda hasta que cada aportación tenga un tipo de cambio a la divisa del plan.",
+      "ariaLeft": "{used} de {room} usado, quedan {left}",
+      "ariaOver": "{used} de {room} usado, excede el límite en {over}",
+      "ariaPartial": "{used} de {room} usado, cifra parcial"
+    },
+    "kinds": {
+      "heading": "Aportaciones por tipo",
+      "notTracked": "Sin seguimiento",
+      "notTrackedHelp": "Este tipo no tiene categoría, beneficiario ni regla de transferencia, así que no se le asigna nada y su cero no significa que no haya aportaciones. Edite el plan para darle una.",
+      "editPlan": "Editar plan",
+      "limitLabel": "Límite",
+      "noLimit": "No usa ningún límite",
+      "taxLineLabel": "Línea fiscal",
+      "noTaxLine": "Ninguna",
+      "treatment": {
+        "DEDUCTIBLE": "Deducible",
+        "CREDIT": "Crédito fiscal",
+        "INFORMATIONAL": "Informativo"
+      },
+      "unknownForm": "Un formulario que ya no existe",
+      "lineNumbered": "Línea {line}, {name}",
+      "copy": "Copia {copy}",
+      "countLabel": "Contado",
+      "transactions": "{count, plural, one {# transacción} other {# transacciones}}",
+      "viewRegister": "Ver {kind} en el registro"
+    },
+    "partial": {
+      "label": "parcial",
+      "explanation": "Cifra parcial: algunas filas están en una divisa sin tipo de cambio a {currency} ({currencies}), así que solo se muestra la parte que se pudo convertir.",
+      "missingRates": "No hay tipo de cambio a {currency} para {currencies}, así que esta cifra es parcial. Añada el tipo en la página Divisas y la cifra se completará.",
+      "currenciesLink": "Abrir Divisas"
+    },
+    "unmatched": {
+      "heading": "Transferencias entrantes no contadas",
+      "summary": "{count, plural, one {# transferencia entrante} other {# transferencias entrantes}} por <amount></amount> no {count, plural, one {coincide} other {coinciden}} con ningún tipo de aportación, así que no {count, plural, one {está} other {están}} en ningún total.",
+      "help": "Para contarlas, edite el plan: añada un tipo que coincida con su categoría o beneficiario, o un tipo que coincida con todas las transferencias entrantes.",
+      "viewRegister": "Ver las transferencias entrantes en el registro"
+    },
+    "yearForm": {
+      "saveFailed": "No se pudo guardar el año del plan",
+      "intro": "El plazo y las cifras de los límites de {plan} para el año del plan {year}.",
+      "deadline": "Plazo",
+      "deadlineHelp": "Déjelo vacío para usar el plazo predeterminado del plan, {date}.",
+      "weekendNote": "El plazo predeterminado, {date}, cae en fin de semana. Monize no conoce los festivos, así que compruebe la fecha que indique su administración tributaria.",
+      "useSuggestion": "Usar el lunes {date}",
+      "window": "Las aportaciones cuentan del {start} al {end}.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "Todo el margen de este año, incluido lo no usado de años anteriores. Déjelo vacío si no se conoce.",
+      "cumulativeHelp": "Solo el margen nuevo de este año. El margen no usado de años anteriores se arrastra, así que introduzca todos los años. Déjelo vacío si no se conoce."
+    }
+  },
+  "retirementForm": {
+    "name": "Nombre del plan",
+    "namePlaceholder": "p. ej., Plan de empresa",
+    "holder": "Titular (opcional)",
+    "holderHelp": "De quién es este margen de aportación. El margen pertenece a una persona, así que dos personas necesitan dos planes.",
+    "currency": "Divisa",
+    "currencyHelp": "La divisa de los límites y de todas las cifras del plan. Las aportaciones a una cuenta en otra divisa se convierten.",
+    "currencyLocked": "No se puede cambiar la divisa porque un límite ya tiene cifras anuales en ella.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Guardar cambios",
+    "accounts": {
+      "title": "Cuentas",
+      "help": "Las cuentas en las que llegan las aportaciones. Solo se cuenta el dinero que llega a ellas; las transferencias entre dos cuentas del plan no. Conserve una cuenta que el plan haya dejado de usar, para que sus aportaciones anteriores sigan contando.",
+      "row": "Cuenta {index}",
+      "account": "Cuenta",
+      "placeholder": "Seleccionar una cuenta",
+      "unknown": "Una cuenta que no está en su lista",
+      "notTaxAdvantaged": "Esta cuenta no está marcada como con ventaja fiscal. El plan cuenta igualmente sus aportaciones, pero el informe Resumen de impuestos omite las transferencias deducibles y con crédito fiscal hacia ella. Puede marcarla en los ajustes de la propia cuenta.",
+      "dates": "Fechas en el plan (opcional)",
+      "datesHelp": "Las aportaciones fuera de estas fechas no se cuentan. Deje una fecha vacía cuando no haya inicio o no haya fin.",
+      "validFrom": "Primer día en el plan",
+      "validTo": "Último día en el plan",
+      "datesBetween": "{from} a {to}",
+      "datesFrom": "Desde {from}",
+      "datesTo": "Hasta {to}",
+      "add": "Añadir otra cuenta",
+      "remove": "Quitar la cuenta {index}",
+      "max": "Un plan admite como máximo {max} cuentas."
+    },
+    "deadline": {
+      "title": "Plazo de aportación",
+      "help": "El último día en que una aportación cuenta para un año fiscal. El día siguiente empieza el periodo del año siguiente. Cuando el plazo de un año sea distinto, introdúzcalo con las cifras de ese año.",
+      "calendarYear": "Año natural",
+      "nextYearDay": "{date} del año siguiente",
+      "month": "Mes",
+      "day": "Día",
+      "offset": "Cae en",
+      "offsetSame": "El propio año fiscal",
+      "offsetNext": "El año posterior al año fiscal",
+      "window": "Para el año del plan {year}, las aportaciones cuentan del {start} al {end}.",
+      "ownDeadlines": "Un plazo introducido para un solo año se usa en lugar de este, y estas fechas lo incluyen."
+    },
+    "limits": {
+      "title": "Límites",
+      "help": "Lo máximo que se puede aportar en un año. Introduzca la cifra de cada año en la página después de guardar el plan. Añada un segundo límite solo cuando el plan tenga dos máximos separados.",
+      "defaultName": "Límite de aportación",
+      "row": "Límite {index}",
+      "name": "Nombre del límite",
+      "roomMode": "Cómo se cuenta el margen",
+      "roomModes": {
+        "TOTAL": "La cifra de cada año es todo el margen",
+        "CUMULATIVE": "El margen no usado se arrastra"
+      },
+      "roomModeHelp": {
+        "TOTAL": "Usted introduce todo el margen del año, incluido lo que quedó de años anteriores.",
+        "CUMULATIVE": "Usted introduce solo el margen nuevo de cada año, y Monize suma lo que dejaron sin usar los años anteriores."
+      },
+      "add": "Añadir otro límite",
+      "moveUp": "Subir el límite {index}",
+      "moveDown": "Bajar el límite {index}",
+      "remove": "Quitar el límite {index}",
+      "max": "Un plan admite como máximo {max} límites.",
+      "confirmRemove": {
+        "title": "Quitar límite",
+        "message": "¿Quitar {name}? Sus cifras anuales se eliminan al guardar el plan, y los tipos de aportación que lo usan pasarán a no usar ningún límite.",
+        "confirm": "Quitar límite"
+      }
+    },
+    "kinds": {
+      "title": "Tipos de aportación",
+      "help": "Qué transacciones cuentan como aportaciones. La mayoría de los planes necesitan uno. Añada otro para mantener separadas, por ejemplo, las aportaciones de un empleador y las suyas.",
+      "orderNote": "Una transacción cuenta en el primer tipo con el que coincide, empezando por arriba.",
+      "defaultName": "Aportación",
+      "row": "Tipo de aportación {index}",
+      "name": "Nombre del tipo",
+      "limit": "Cuenta contra",
+      "noLimit": "Sin límite",
+      "unnamedLimit": "Límite {index}",
+      "category": "Categoría",
+      "categoryHelp": "Las transacciones de esta categoría, o de cualquier categoría inferior, cuentan como este tipo.",
+      "categoryPlaceholder": "Buscar categorías...",
+      "more": "Beneficiario, transferencias y línea fiscal (opcional)",
+      "payee": "Beneficiario",
+      "payeeHelp": "Cuenta solo las transacciones con este beneficiario. Si también hay una categoría, la transacción necesita ambos.",
+      "payeePlaceholder": "Buscar beneficiarios...",
+      "transfersIn": "Solo transferencias hacia el plan",
+      "transfersInHelp": "Cuenta solo las transferencias que llegan desde fuera del plan. Sin categoría ni beneficiario, cuenta toda transferencia de ese tipo.",
+      "foldedPayee": "beneficiario",
+      "foldedTransfers": "solo transferencias",
+      "foldedTax": "línea fiscal",
+      "untracked": "Sin seguimiento: este tipo no tiene categoría, beneficiario ni regla de transferencia, así que no cuenta nada. Puede guardar el plan tal como está, o elegir qué debe contar.",
+      "add": "Añadir otro tipo",
+      "moveUp": "Subir el tipo de aportación {index}",
+      "moveDown": "Bajar el tipo de aportación {index}",
+      "remove": "Quitar el tipo de aportación {index}",
+      "max": "Un plan admite como máximo {max} tipos de aportación."
+    },
+    "tax": {
+      "treatment": "Tratamiento fiscal",
+      "treatmentNone": "Sin definir",
+      "treatmentHelp": "La línea fiscal a la que pertenece este tipo, que se muestra junto a su total en el plan. El informe Resumen de impuestos no la usa: allí, cada transacción sigue su propia categoría.",
+      "form": "Formulario fiscal (opcional)",
+      "formPlaceholder": "Buscar formularios y líneas...",
+      "line": "Línea del formulario (opcional)",
+      "linePlaceholder": "Buscar líneas...",
+      "copy": "Copia del formulario (opcional)",
+      "copyPlaceholder": "p. ej., 2"
+    },
+    "validation": {
+      "nameRequired": "Introduzca un nombre",
+      "currencyRequired": "Elija una divisa",
+      "accountRequired": "Elija una cuenta o quite esta fila",
+      "accountOverlap": "Esta cuenta ya está en el plan en algunas de estas fechas",
+      "datesInverted": "El último día es anterior al primer día",
+      "limitNameDuplicate": "Otro límite ya tiene este nombre",
+      "kindNameDuplicate": "Otro tipo de aportación ya tiene este nombre",
+      "nothingToMatch": "Elija una categoría o un beneficiario, o cuente las transferencias hacia el plan"
     }
   }
 }

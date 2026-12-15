@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Steuerformulare & Zeilen",
         "description": "Legen Sie die Steuerformulare fest, für die Sie Angaben machen, und ihre Zeilen, und sehen Sie, wie viele Kategorien jedes verwenden. Schlagen Sie vor, welche Kategorien in Steuerberichte aufgenommen werden sollen."
+      },
+      "retirementAccounts": {
+        "title": "Altersvorsorgekonten",
+        "description": "Verfolgen Sie Beiträge zu einem RRSP, TFSA, 401(k) oder einem anderen Plan gegen das Limit des jeweiligen Jahres, bis zur eigenen Frist des Plans."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, one {# Kategorie} other {# Kategorien}} in Steuerberichte aufgenommen",
       "applyFailed": "{count, plural, one {# Kategorie} other {# Kategorien}} konnten nicht aufgenommen werden",
       "loading": "Kategorien werden gesucht..."
+    }
+  },
+  "retirement": {
+    "title": "Altersvorsorgekonten",
+    "subtitle": "Beiträge gegen das Jahreslimit jedes Plans, gezählt im eigenen Zeitfenster des Plans",
+    "backToTaxes": "Zurück zu Steuern",
+    "newButton": "+ Neuer Plan",
+    "loading": "Altersvorsorgepläne werden geladen...",
+    "loadFailed": "Die Altersvorsorgepläne konnten nicht geladen werden. Es wurde nichts geändert.",
+    "refreshFailed": "Die Seite konnte nicht aktualisiert werden, daher sind die Pläne unten möglicherweise veraltet. Was Sie gespeichert haben, bleibt erhalten.",
+    "retry": "Erneut versuchen",
+    "emptyState": {
+      "title": "Noch keine Altersvorsorgepläne",
+      "body": "Ein Plan legt fest, auf welchen Konten die Beiträge einer Person eingehen, wie hoch das Limit für jedes Jahr ist und was als Beitrag zählt. Monize zeigt Ihnen dann, was in jedem Planjahr bis zur Frist des Plans eingezahlt wurde und wie viel Spielraum noch bleibt.",
+      "createButton": "Ersten Plan erstellen"
+    },
+    "toasts": {
+      "loadFailed": "Die Altersvorsorgepläne konnten nicht geladen werden",
+      "created": "Plan erstellt",
+      "updated": "Plan aktualisiert",
+      "deleted": "Plan gelöscht",
+      "createFailed": "Der Plan konnte nicht erstellt werden",
+      "updateFailed": "Der Plan konnte nicht aktualisiert werden",
+      "deleteFailed": "Der Plan konnte nicht gelöscht werden",
+      "yearSaved": "Werte für das Planjahr {year} gespeichert"
+    },
+    "modal": {
+      "newTitle": "Neuer Altersvorsorgeplan",
+      "editTitle": "Altersvorsorgeplan bearbeiten",
+      "yearTitle": "{plan}, Planjahr {year}"
+    },
+    "delete": {
+      "title": "Altersvorsorgeplan löschen",
+      "message": "{plan} löschen? Die Limits, Beitragsarten und Jahreswerte werden entfernt. Ihre Konten und Buchungen bleiben unverändert."
+    },
+    "card": {
+      "holder": "Inhaber: {holder}",
+      "editAria": "{plan} bearbeiten",
+      "deleteAria": "{plan} löschen",
+      "previousYear": "Vorheriges Planjahr von {plan}",
+      "nextYear": "Nächstes Planjahr von {plan}",
+      "planYear": "Planjahr {year}",
+      "window": "{start} bis {end}",
+      "endsToday": "Letzter Tag des Zeitfensters",
+      "endsIn": "Endet in {days, plural, one {# Tag} other {# Tagen}}",
+      "loadingYear": "Planjahr {year} wird geladen",
+      "yearFailed": "Planjahr {year} konnte nicht geladen werden, daher wird keiner seiner Werte angezeigt.",
+      "refreshFailed": "Planjahr {year} konnte nicht aktualisiert werden. Die angezeigten Werte sind möglicherweise veraltet.",
+      "retry": "Erneut versuchen",
+      "noAccounts": "Für diesen Plan ist kein Konto festgelegt, daher wird nichts gezählt. Bearbeiten Sie den Plan, um die Konten zu wählen, auf denen die Beiträge eingehen.",
+      "editPlan": "Plan bearbeiten",
+      "enterFigures": "Werte für {year} eingeben"
+    },
+    "limit": {
+      "totalCaption": "Der Wert ist der gesamte Spielraum des Planjahres",
+      "cumulativeCaption": "Der Spielraum enthält frühere Jahre, und der Verbrauch zählt dieselben Jahre",
+      "notEntered": "Nicht eingegeben",
+      "noFigure": "Für dieses Planjahr wurde kein Wert eingegeben, daher gibt es keinen Spielraum anzuzeigen.",
+      "gap": "Der Spielraum kann nicht berechnet werden: Für {years} wurde kein Wert eingegeben.",
+      "usedOnly": "<used></used> verbraucht",
+      "enterFigure": "Wert für {year} für {limit} eingeben",
+      "usedOf": "<used></used> von {room} verbraucht",
+      "left": "{amount} übrig",
+      "over": "Limit um {amount} überschritten",
+      "alreadyOver": "Der umgerechnete Teil liegt über dem Limit",
+      "remainingUnknownLabel": "Übrig: <remaining></remaining>",
+      "remainingUnknown": "Was übrig ist, lässt sich erst berechnen, wenn jeder Beitrag einen Wechselkurs in die Währung des Plans hat.",
+      "ariaLeft": "{used} von {room} verbraucht, {left} übrig",
+      "ariaOver": "{used} von {room} verbraucht, Limit um {over} überschritten",
+      "ariaPartial": "{used} von {room} verbraucht, Teilwert"
+    },
+    "kinds": {
+      "heading": "Beiträge nach Art",
+      "notTracked": "Nicht erfasst",
+      "notTrackedHelp": "Diese Art hat keine Kategorie, keinen Zahlungsempfänger und keine Überweisungsregel, daher wird ihr nichts zugeordnet, und ihre Null bedeutet nicht, dass es keine Beiträge gibt. Bearbeiten Sie den Plan, um ihr eine zu geben.",
+      "editPlan": "Plan bearbeiten",
+      "limitLabel": "Limit",
+      "noLimit": "Verwendet kein Limit",
+      "taxLineLabel": "Steuerzeile",
+      "noTaxLine": "Keine",
+      "treatment": {
+        "DEDUCTIBLE": "Absetzbar",
+        "CREDIT": "Steuergutschrift",
+        "INFORMATIONAL": "Zur Information"
+      },
+      "unknownForm": "Ein Formular, das nicht mehr existiert",
+      "lineNumbered": "Zeile {line}, {name}",
+      "copy": "Kopie {copy}",
+      "countLabel": "Gezählt",
+      "transactions": "{count, plural, one {# Buchung} other {# Buchungen}}",
+      "viewRegister": "{kind} im Register anzeigen"
+    },
+    "partial": {
+      "label": "teilweise",
+      "explanation": "Teilwert: Einige Zeilen sind in einer Währung ohne Wechselkurs in {currency} ({currencies}), daher wird nur der umrechenbare Teil angezeigt.",
+      "missingRates": "Kein Wechselkurs in {currency} für {currencies}, daher ist dieser Wert nur teilweise vorhanden. Ergänzen Sie den Kurs auf der Seite Währungen, dann wird der Wert vollständig.",
+      "currenciesLink": "Währungen öffnen"
+    },
+    "unmatched": {
+      "heading": "Nicht gezählte eingehende Überweisungen",
+      "summary": "{count, plural, one {# eingehende Überweisung} other {# eingehende Überweisungen}} über <amount></amount> {count, plural, one {entspricht} other {entsprechen}} keiner Beitragsart und {count, plural, one {steht} other {stehen}} daher in keiner Summe.",
+      "help": "Um sie zu zählen, bearbeiten Sie den Plan: Fügen Sie eine Art hinzu, die zu ihrer Kategorie oder ihrem Zahlungsempfänger passt, oder eine Art, die jede eingehende Überweisung erfasst.",
+      "viewRegister": "Die eingehenden Überweisungen im Register anzeigen"
+    },
+    "yearForm": {
+      "saveFailed": "Das Planjahr konnte nicht gespeichert werden",
+      "intro": "Die Frist und die Limitwerte von {plan} für das Planjahr {year}.",
+      "deadline": "Frist",
+      "deadlineHelp": "Leer lassen, um die Standardfrist des Plans zu verwenden, {date}.",
+      "weekendNote": "Die Standardfrist, {date}, fällt auf ein Wochenende. Monize kennt keine Feiertage, prüfen Sie daher das Datum, das Ihre Steuerbehörde nennt.",
+      "useSuggestion": "Montag {date} verwenden",
+      "window": "Beiträge zählen vom {start} bis zum {end}.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "Der gesamte Spielraum dieses Jahres, einschließlich nicht genutzter Beträge aus früheren Jahren. Leer lassen, wenn er nicht bekannt ist.",
+      "cumulativeHelp": "Nur der neue Spielraum dieses Jahres. Nicht genutzter Spielraum früherer Jahre wird übertragen, geben Sie also jedes Jahr ein. Leer lassen, wenn er nicht bekannt ist."
+    }
+  },
+  "retirementForm": {
+    "name": "Planname",
+    "namePlaceholder": "z. B. Betrieblicher Plan",
+    "holder": "Inhaber (optional)",
+    "holderHelp": "Wem dieser Spielraum gehört. Der Spielraum gehört einer Person, daher brauchen zwei Personen zwei Pläne.",
+    "currency": "Währung",
+    "currencyHelp": "Die Währung der Limits und aller Werte im Plan. Beiträge auf ein Konto in einer anderen Währung werden umgerechnet.",
+    "currencyLocked": "Die Währung kann nicht geändert werden, weil ein Limit bereits Jahreswerte in ihr hat.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Änderungen speichern",
+    "accounts": {
+      "title": "Konten",
+      "help": "Die Konten, auf denen Beiträge eingehen. Nur Geld, das dort eingeht, wird gezählt; Überweisungen zwischen zwei Konten des Plans nicht. Behalten Sie ein Konto, von dem der Plan weggezogen ist, damit seine früheren Beiträge weiter zählen.",
+      "row": "Konto {index}",
+      "account": "Konto",
+      "placeholder": "Konto auswählen",
+      "unknown": "Ein Konto, das nicht in Ihrer Liste ist",
+      "notTaxAdvantaged": "Dieses Konto ist nicht als steuerbegünstigt markiert. Der Plan zählt seine Beiträge trotzdem, aber der Bericht Steuerübersicht lässt absetzbare Überweisungen und solche mit Steuergutschrift auf dieses Konto aus. Sie können es in den eigenen Einstellungen des Kontos markieren.",
+      "dates": "Zeitraum im Plan (optional)",
+      "datesHelp": "Beiträge außerhalb dieser Daten werden nicht gezählt. Lassen Sie ein Datum leer, wenn es keinen Beginn oder kein Ende gibt.",
+      "validFrom": "Erster Tag im Plan",
+      "validTo": "Letzter Tag im Plan",
+      "datesBetween": "{from} bis {to}",
+      "datesFrom": "Ab {from}",
+      "datesTo": "Bis {to}",
+      "add": "Weiteres Konto hinzufügen",
+      "remove": "Konto {index} entfernen",
+      "max": "Ein Plan enthält höchstens {max} Konten."
+    },
+    "deadline": {
+      "title": "Beitragsfrist",
+      "help": "Der letzte Tag, an dem ein Beitrag für ein Steuerjahr zählt. Der nächste Tag beginnt das Zeitfenster des Folgejahres. Wenn die Frist eines Jahres abweicht, geben Sie sie bei den Werten dieses Jahres ein.",
+      "calendarYear": "Kalenderjahr",
+      "nextYearDay": "{date} des Folgejahres",
+      "month": "Monat",
+      "day": "Tag",
+      "offset": "Fällt in",
+      "offsetSame": "Das Steuerjahr selbst",
+      "offsetNext": "Das Jahr nach dem Steuerjahr",
+      "window": "Für das Planjahr {year} zählen Beiträge vom {start} bis zum {end}.",
+      "ownDeadlines": "Eine für ein einzelnes Jahr eingegebene Frist gilt anstelle dieser, und diese Daten berücksichtigen sie."
+    },
+    "limits": {
+      "title": "Limits",
+      "help": "Das Maximum, das in einem Jahr eingezahlt werden kann. Geben Sie den Wert jedes Jahres auf der Seite ein, nachdem Sie den Plan gespeichert haben. Fügen Sie ein zweites Limit nur hinzu, wenn der Plan zwei getrennte Höchstgrenzen hat.",
+      "defaultName": "Beitragslimit",
+      "row": "Limit {index}",
+      "name": "Limitname",
+      "roomMode": "Wie der Spielraum gezählt wird",
+      "roomModes": {
+        "TOTAL": "Der Wert jedes Jahres ist der gesamte Spielraum",
+        "CUMULATIVE": "Nicht genutzter Spielraum wird übertragen"
+      },
+      "roomModeHelp": {
+        "TOTAL": "Sie geben den gesamten Spielraum des Jahres ein, einschließlich dessen, was aus früheren Jahren übrig ist.",
+        "CUMULATIVE": "Sie geben nur den neuen Spielraum jedes Jahres ein, und Monize addiert, was frühere Jahre ungenutzt gelassen haben."
+      },
+      "add": "Weiteres Limit hinzufügen",
+      "moveUp": "Limit {index} nach oben verschieben",
+      "moveDown": "Limit {index} nach unten verschieben",
+      "remove": "Limit {index} entfernen",
+      "max": "Ein Plan enthält höchstens {max} Limits.",
+      "confirmRemove": {
+        "title": "Limit entfernen",
+        "message": "{name} entfernen? Die Jahreswerte werden beim Speichern des Plans gelöscht, und Beitragsarten, die es verwenden, verwenden dann kein Limit.",
+        "confirm": "Limit entfernen"
+      }
+    },
+    "kinds": {
+      "title": "Beitragsarten",
+      "help": "Welche Buchungen als Beiträge zählen. Die meisten Pläne brauchen nur eine. Fügen Sie eine weitere hinzu, um zum Beispiel die Beiträge eines Arbeitgebers getrennt von Ihren eigenen zu halten.",
+      "orderNote": "Eine Buchung zählt in der ersten Art, die zu ihr passt, von oben gerechnet.",
+      "defaultName": "Beitrag",
+      "row": "Beitragsart {index}",
+      "name": "Name der Art",
+      "limit": "Zählt gegen",
+      "noLimit": "Kein Limit",
+      "unnamedLimit": "Limit {index}",
+      "category": "Kategorie",
+      "categoryHelp": "Buchungen in dieser Kategorie oder in einer ihrer Unterkategorien zählen als diese Art.",
+      "categoryPlaceholder": "Kategorien suchen...",
+      "more": "Zahlungsempfänger, Überweisungen und Steuerzeile (optional)",
+      "payee": "Zahlungsempfänger",
+      "payeeHelp": "Nur Buchungen mit diesem Zahlungsempfänger zählen. Ist auch eine Kategorie gesetzt, braucht eine Buchung beides.",
+      "payeePlaceholder": "Zahlungsempfänger suchen...",
+      "transfersIn": "Nur Überweisungen in den Plan",
+      "transfersInHelp": "Zählt nur Überweisungen, die von außerhalb des Plans eingehen. Ohne Kategorie und ohne Zahlungsempfänger zählt jede solche Überweisung.",
+      "foldedPayee": "Zahlungsempfänger",
+      "foldedTransfers": "nur Überweisungen",
+      "foldedTax": "Steuerzeile",
+      "untracked": "Nicht erfasst: Diese Art hat keine Kategorie, keinen Zahlungsempfänger und keine Überweisungsregel, daher zählt sie nichts. Sie können den Plan so speichern oder wählen, was sie zählen soll.",
+      "add": "Weitere Art hinzufügen",
+      "moveUp": "Beitragsart {index} nach oben verschieben",
+      "moveDown": "Beitragsart {index} nach unten verschieben",
+      "remove": "Beitragsart {index} entfernen",
+      "max": "Ein Plan enthält höchstens {max} Beitragsarten."
+    },
+    "tax": {
+      "treatment": "Steuerliche Behandlung",
+      "treatmentNone": "Nicht festgelegt",
+      "treatmentHelp": "Die Steuerzeile, zu der diese Art gehört; der Plan zeigt sie neben der Summe der Art an. Der Bericht Steuerübersicht verwendet sie nicht: Dort folgt jede Buchung ihrer eigenen Kategorie.",
+      "form": "Steuerformular (optional)",
+      "formPlaceholder": "Formulare und Zeilen suchen...",
+      "line": "Formularzeile (optional)",
+      "linePlaceholder": "Zeilen suchen...",
+      "copy": "Formularkopie (optional)",
+      "copyPlaceholder": "z. B. 2"
+    },
+    "validation": {
+      "nameRequired": "Geben Sie einen Namen ein",
+      "currencyRequired": "Wählen Sie eine Währung",
+      "accountRequired": "Wählen Sie ein Konto oder entfernen Sie diese Zeile",
+      "accountOverlap": "Dieses Konto ist an einigen dieser Daten bereits im Plan",
+      "datesInverted": "Der letzte Tag liegt vor dem ersten Tag",
+      "limitNameDuplicate": "Ein anderes Limit hat bereits diesen Namen",
+      "kindNameDuplicate": "Eine andere Beitragsart hat bereits diesen Namen",
+      "nothingToMatch": "Wählen Sie eine Kategorie oder einen Zahlungsempfänger, oder zählen Sie Überweisungen in den Plan"
     }
   }
 }

@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Moduli e righe fiscali",
         "description": "Definisci i moduli fiscali su cui dichiari e le relative righe, e vedi quante categorie usano ciascuno. Suggerisci quali categorie includere nei report fiscali."
+      },
+      "retirementAccounts": {
+        "title": "Conti pensione",
+        "description": "Tieni traccia dei contributi a un RRSP, TFSA, 401(k) o altro piano rispetto al limite di ogni anno, fino alla scadenza propria di quel piano."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, one {# categoria inclusa} other {# categorie incluse}} nei report fiscali",
       "applyFailed": "Impossibile includere {count, plural, one {# categoria} other {# categorie}}",
       "loading": "Ricerca delle categorie..."
+    }
+  },
+  "retirement": {
+    "title": "Conti pensione",
+    "subtitle": "Contributi rispetto al limite annuo di ogni piano, conteggiati nel periodo proprio del piano",
+    "backToTaxes": "Torna alle tasse",
+    "newButton": "+ Nuovo piano",
+    "loading": "Caricamento dei piani pensionistici...",
+    "loadFailed": "Non è stato possibile caricare i piani pensionistici. Non è stato modificato nulla.",
+    "refreshFailed": "Non è stato possibile aggiornare la pagina, quindi i piani qui sotto potrebbero non essere aggiornati. Ciò che hai salvato è conservato.",
+    "retry": "Riprova",
+    "emptyState": {
+      "title": "Ancora nessun piano pensionistico",
+      "body": "Un piano indica i conti su cui arrivano i contributi di una persona, il limite di ogni anno e ciò che conta come contributo. Monize mostra poi quanto è stato versato in ogni anno del piano, fino alla scadenza propria del piano, e quanto margine resta.",
+      "createButton": "Crea il tuo primo piano"
+    },
+    "toasts": {
+      "loadFailed": "Caricamento dei piani pensionistici non riuscito",
+      "created": "Piano creato",
+      "updated": "Piano aggiornato",
+      "deleted": "Piano eliminato",
+      "createFailed": "Creazione del piano non riuscita",
+      "updateFailed": "Aggiornamento del piano non riuscito",
+      "deleteFailed": "Eliminazione del piano non riuscita",
+      "yearSaved": "Importi salvati per l’anno del piano {year}"
+    },
+    "modal": {
+      "newTitle": "Nuovo piano pensionistico",
+      "editTitle": "Modifica piano pensionistico",
+      "yearTitle": "{plan}, anno del piano {year}"
+    },
+    "delete": {
+      "title": "Elimina piano pensionistico",
+      "message": "Eliminare {plan}? I suoi limiti, tipi di contributo e importi annui vengono rimossi. I tuoi conti e le tue operazioni non cambiano."
+    },
+    "card": {
+      "holder": "Titolare: {holder}",
+      "editAria": "Modifica {plan}",
+      "deleteAria": "Elimina {plan}",
+      "previousYear": "Anno precedente del piano {plan}",
+      "nextYear": "Anno successivo del piano {plan}",
+      "planYear": "Anno del piano {year}",
+      "window": "Dal {start} al {end}",
+      "endsToday": "Ultimo giorno del periodo",
+      "endsIn": "Termina tra {days, plural, one {# giorno} other {# giorni}}",
+      "loadingYear": "Caricamento dell’anno del piano {year}",
+      "yearFailed": "Non è stato possibile caricare l’anno del piano {year}, quindi nessuno dei suoi importi viene mostrato.",
+      "refreshFailed": "Non è stato possibile aggiornare l’anno del piano {year}. Gli importi mostrati potrebbero non essere aggiornati.",
+      "retry": "Riprova",
+      "noAccounts": "Per questo piano non è impostato nessun conto, quindi non viene conteggiato nulla. Modifica il piano per scegliere i conti su cui arrivano i suoi contributi.",
+      "editPlan": "Modifica piano",
+      "enterFigures": "Inserisci gli importi per {year}"
+    },
+    "limit": {
+      "totalCaption": "L’importo è tutto il margine dell’anno del piano",
+      "cumulativeCaption": "Il margine include gli anni precedenti, e l’utilizzato conta gli stessi anni",
+      "notEntered": "Non inserito",
+      "noFigure": "Per questo anno del piano non è stato inserito alcun importo, quindi non c’è margine da mostrare.",
+      "gap": "Il margine non può essere calcolato: non è stato inserito alcun importo per {years}.",
+      "usedOnly": "<used></used> utilizzato",
+      "enterFigure": "Inserisci l’importo del {year} per {limit}",
+      "usedOf": "<used></used> utilizzato su {room}",
+      "left": "{amount} rimanenti",
+      "over": "Limite superato di {amount}",
+      "alreadyOver": "La parte convertita supera il limite",
+      "remainingUnknownLabel": "Rimanente: <remaining></remaining>",
+      "remainingUnknown": "Il rimanente non può essere calcolato finché ogni contributo non ha un tasso di cambio verso la valuta del piano.",
+      "ariaLeft": "{used} utilizzato su {room}, {left} rimanenti",
+      "ariaOver": "{used} utilizzato su {room}, limite superato di {over}",
+      "ariaPartial": "{used} utilizzato su {room}, importo parziale"
+    },
+    "kinds": {
+      "heading": "Contributi per tipo",
+      "notTracked": "Non monitorato",
+      "notTrackedHelp": "Questo tipo non ha una regola per categoria, beneficiario o trasferimento, quindi non gli viene associato nulla e il suo zero non significa che non ci siano contributi. Modifica il piano per assegnargliene una.",
+      "editPlan": "Modifica piano",
+      "limitLabel": "Limite",
+      "noLimit": "Non usa nessun limite",
+      "taxLineLabel": "Riga fiscale",
+      "noTaxLine": "Nessuna",
+      "treatment": {
+        "DEDUCTIBLE": "Deducibile",
+        "CREDIT": "Credito d’imposta",
+        "INFORMATIONAL": "Informativo"
+      },
+      "unknownForm": "Un modulo che non esiste più",
+      "lineNumbered": "Riga {line}, {name}",
+      "copy": "Copia {copy}",
+      "countLabel": "Conteggiato",
+      "transactions": "{count, plural, one {# operazione} other {# operazioni}}",
+      "viewRegister": "Visualizza {kind} nel registro"
+    },
+    "partial": {
+      "label": "parziale",
+      "explanation": "Importo parziale: alcune righe sono in una valuta senza tasso di cambio verso {currency} ({currencies}), quindi viene mostrata solo la parte convertibile.",
+      "missingRates": "Nessun tasso di cambio verso {currency} per {currencies}, quindi questo importo è parziale. Aggiungi il tasso nella pagina Valute e l’importo si completa.",
+      "currenciesLink": "Apri Valute"
+    },
+    "unmatched": {
+      "heading": "Trasferimenti in entrata non conteggiati",
+      "summary": "{count, plural, one {# trasferimento in entrata} other {# trasferimenti in entrata}} per <amount></amount> non {count, plural, one {corrisponde} other {corrispondono}} a nessun tipo di contributo, quindi non {count, plural, one {è incluso} other {sono inclusi}} in nessun totale.",
+      "help": "Per conteggiarli, modifica il piano: aggiungi un tipo che corrisponda alla loro categoria o al loro beneficiario, oppure un tipo che corrisponda a ogni trasferimento in entrata.",
+      "viewRegister": "Visualizza i trasferimenti in entrata nel registro"
+    },
+    "yearForm": {
+      "saveFailed": "Non è stato possibile salvare l’anno del piano",
+      "intro": "La scadenza e gli importi dei limiti di {plan} per l’anno del piano {year}.",
+      "deadline": "Scadenza",
+      "deadlineHelp": "Lascia vuoto per usare la scadenza predefinita del piano, {date}.",
+      "weekendNote": "La scadenza predefinita, {date}, cade in un fine settimana. Monize non conosce i giorni festivi, quindi controlla la data indicata dalla tua autorità fiscale.",
+      "useSuggestion": "Usa lunedì {date}",
+      "window": "I contributi contano dal {start} al {end}.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "Tutto il margine di quest’anno, compreso quello non usato degli anni precedenti. Lascia vuoto se non è noto.",
+      "cumulativeHelp": "Solo il nuovo margine di quest’anno. Il margine non usato degli anni precedenti viene riportato, quindi inserisci ogni anno. Lascia vuoto se non è noto."
+    }
+  },
+  "retirementForm": {
+    "name": "Nome del piano",
+    "namePlaceholder": "ad es. Piano aziendale",
+    "holder": "Titolare (facoltativo)",
+    "holderHelp": "Di chi è questo margine di contribuzione. Il margine appartiene a una persona, quindi due persone hanno bisogno di due piani.",
+    "currency": "Valuta",
+    "currencyHelp": "La valuta dei limiti e di ogni importo del piano. I contributi a un conto in un’altra valuta vengono convertiti.",
+    "currencyLocked": "La valuta non può essere cambiata perché un limite ha già importi annui in essa.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Salva modifiche",
+    "accounts": {
+      "title": "Conti",
+      "help": "I conti su cui arrivano i contributi. Viene conteggiato solo il denaro che vi arriva; i trasferimenti tra due conti del piano no. Conserva un conto che il piano ha abbandonato, così i suoi contributi passati contano ancora.",
+      "row": "Conto {index}",
+      "account": "Conto",
+      "placeholder": "Seleziona un conto",
+      "unknown": "Un conto che non è nel tuo elenco",
+      "notTaxAdvantaged": "Questo conto non è contrassegnato come con vantaggi fiscali. Il piano conteggia comunque i suoi contributi, ma il rapporto Riepilogo imposte esclude i trasferimenti deducibili e con credito d’imposta verso di esso. Puoi contrassegnarlo nelle impostazioni del conto.",
+      "dates": "Date nel piano (facoltativo)",
+      "datesHelp": "I contributi al di fuori di queste date non vengono conteggiati. Lascia vuota una data quando non c’è inizio o non c’è fine.",
+      "validFrom": "Primo giorno nel piano",
+      "validTo": "Ultimo giorno nel piano",
+      "datesBetween": "Dal {from} al {to}",
+      "datesFrom": "Dal {from}",
+      "datesTo": "Fino al {to}",
+      "add": "Aggiungi un altro conto",
+      "remove": "Rimuovi il conto {index}",
+      "max": "Un piano contiene al massimo {max} conti."
+    },
+    "deadline": {
+      "title": "Scadenza dei contributi",
+      "help": "L’ultimo giorno in cui un contributo conta per un anno fiscale. Il giorno dopo inizia il periodo dell’anno successivo. Quando la scadenza di un anno è diversa, inseriscila con gli importi di quell’anno.",
+      "calendarYear": "Anno solare",
+      "nextYearDay": "{date} dell’anno successivo",
+      "month": "Mese",
+      "day": "Giorno",
+      "offset": "Cade in",
+      "offsetSame": "L’anno fiscale stesso",
+      "offsetNext": "L’anno successivo all’anno fiscale",
+      "window": "Per l’anno del piano {year}, i contributi contano dal {start} al {end}.",
+      "ownDeadlines": "Una scadenza inserita per un singolo anno viene usata al posto di questa, e queste date la includono."
+    },
+    "limits": {
+      "title": "Limiti",
+      "help": "Il massimo che si può versare in un anno. Inserisci l’importo di ogni anno nella pagina dopo aver salvato il piano. Aggiungi un secondo limite solo quando il piano ha due massimi separati.",
+      "defaultName": "Limite di contribuzione",
+      "row": "Limite {index}",
+      "name": "Nome del limite",
+      "roomMode": "Come si conteggia il margine",
+      "roomModes": {
+        "TOTAL": "L’importo di ogni anno è tutto il margine",
+        "CUMULATIVE": "Il margine non usato viene riportato"
+      },
+      "roomModeHelp": {
+        "TOTAL": "Inserisci tutto il margine dell’anno, compreso quello rimasto dagli anni precedenti.",
+        "CUMULATIVE": "Inserisci solo il nuovo margine di ogni anno, e Monize aggiunge quello che gli anni precedenti hanno lasciato inutilizzato."
+      },
+      "add": "Aggiungi un altro limite",
+      "moveUp": "Sposta su il limite {index}",
+      "moveDown": "Sposta giù il limite {index}",
+      "remove": "Rimuovi il limite {index}",
+      "max": "Un piano contiene al massimo {max} limiti.",
+      "confirmRemove": {
+        "title": "Rimuovi limite",
+        "message": "Rimuovere {name}? I suoi importi annui vengono eliminati quando salvi il piano, e i tipi di contributo che lo usano non useranno nessun limite.",
+        "confirm": "Rimuovi limite"
+      }
+    },
+    "kinds": {
+      "title": "Tipi di contributo",
+      "help": "Quali operazioni contano come contributi. La maggior parte dei piani ne ha bisogno di uno. Aggiungine un altro per tenere separati, ad esempio, i contributi di un datore di lavoro dai tuoi.",
+      "orderNote": "Un’operazione conta nel primo tipo con cui corrisponde, a partire dall’alto.",
+      "defaultName": "Contributo",
+      "row": "Tipo di contributo {index}",
+      "name": "Nome del tipo",
+      "limit": "Conta per",
+      "noLimit": "Nessun limite",
+      "unnamedLimit": "Limite {index}",
+      "category": "Categoria",
+      "categoryHelp": "Le operazioni in questa categoria, o in qualsiasi categoria al suo interno, contano come questo tipo.",
+      "categoryPlaceholder": "Cerca categorie...",
+      "more": "Beneficiario, trasferimenti e riga fiscale (facoltativo)",
+      "payee": "Beneficiario",
+      "payeeHelp": "Conta solo le operazioni con questo beneficiario. Se c’è anche una categoria, un’operazione le deve soddisfare entrambe.",
+      "payeePlaceholder": "Cerca beneficiari...",
+      "transfersIn": "Solo trasferimenti verso il piano",
+      "transfersInHelp": "Conta solo i trasferimenti che arrivano dall’esterno del piano. Senza categoria né beneficiario, conta ogni trasferimento di questo tipo.",
+      "foldedPayee": "beneficiario",
+      "foldedTransfers": "solo trasferimenti",
+      "foldedTax": "riga fiscale",
+      "untracked": "Non monitorato: questo tipo non ha una regola per categoria, beneficiario o trasferimento, quindi non conta nulla. Puoi salvare il piano così com’è, oppure scegliere cosa deve contare.",
+      "add": "Aggiungi un altro tipo",
+      "moveUp": "Sposta su il tipo di contributo {index}",
+      "moveDown": "Sposta giù il tipo di contributo {index}",
+      "remove": "Rimuovi il tipo di contributo {index}",
+      "max": "Un piano contiene al massimo {max} tipi di contributo."
+    },
+    "tax": {
+      "treatment": "Trattamento fiscale",
+      "treatmentNone": "Non impostato",
+      "treatmentHelp": "La riga fiscale a cui appartiene questo tipo, mostrata con il suo totale nel piano. Il rapporto Riepilogo imposte non la usa: lì ogni operazione segue la propria categoria.",
+      "form": "Modulo fiscale (facoltativo)",
+      "formPlaceholder": "Cerca moduli e righe...",
+      "line": "Riga del modulo (facoltativo)",
+      "linePlaceholder": "Cerca righe...",
+      "copy": "Copia del modulo (facoltativo)",
+      "copyPlaceholder": "ad es. 2"
+    },
+    "validation": {
+      "nameRequired": "Inserisci un nome",
+      "currencyRequired": "Scegli una valuta",
+      "accountRequired": "Scegli un conto, oppure rimuovi questa riga",
+      "accountOverlap": "Questo conto è già nel piano in alcune di queste date",
+      "datesInverted": "L’ultimo giorno è prima del primo giorno",
+      "limitNameDuplicate": "Un altro limite ha già questo nome",
+      "kindNameDuplicate": "Un altro tipo di contributo ha già questo nome",
+      "nothingToMatch": "Scegli una categoria o un beneficiario, oppure conteggia i trasferimenti verso il piano"
     }
   }
 }
