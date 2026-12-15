@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ChevronRightIcon, DocumentTextIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline';
+import { BanknotesIcon, ChevronRightIcon, DocumentTextIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -12,7 +12,8 @@ import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 /**
  * The tax tools, one card each (docs/specs/payroll-deductions.md section 1).
  * Declared as a list so the next tool is one more entry. `anchor` is the
- * card's guided-tour anchor, attached here and nowhere else.
+ * card's guided-tour anchor, attached here and nowhere else; empty for a tool
+ * no tour visits.
  */
 const TAX_TOOLS = [
   {
@@ -26,6 +27,12 @@ const TAX_TOOLS = [
     href: '/taxes/forms',
     Icon: DocumentTextIcon,
     anchor: tourAnchor(TOUR_ANCHORS.taxesTaxForms),
+  },
+  {
+    key: 'retirementAccounts',
+    href: '/taxes/retirement-accounts',
+    Icon: BanknotesIcon,
+    anchor: {},
   },
 ] as const;
 

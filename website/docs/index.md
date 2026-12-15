@@ -89,6 +89,7 @@ Monize is a self-hosted, web-based personal finance management application. It p
 | Label transactions with tags | [Tags](tags.md) |
 | Categorize and tag transactions automatically | [Rules](rules.md) |
 | Stop a payroll deduction once the year's maximum is reached | [Taxes](taxes.md) |
+| See what room is left in an RRSP, 401(k) or TFSA this year | [Retirement Accounts](taxes.md#retirement-accounts) |
 | Run financial reports | [Reports](reports.md) |
 | View debt payoff projections | [Reports](reports.md) |
 | Hold accounts in more than one currency | [Currency Management](currency-management.md) |

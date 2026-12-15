@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Belastingformulieren en regels",
         "description": "Bepaal de belastingformulieren waarop je aangifte doet en hun regels, en zie hoeveel categorieën elk gebruiken. Laat voorstellen welke categorieën je in belastingrapporten opneemt."
+      },
+      "retirementAccounts": {
+        "title": "Pensioenrekeningen",
+        "description": "Volg bijdragen aan een RRSP, TFSA, 401(k) of ander plan ten opzichte van de limiet van elk jaar, tot de eigen deadline van dat plan."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, one {# categorie} other {# categorieën}} opgenomen in belastingrapporten",
       "applyFailed": "{count, plural, one {# categorie} other {# categorieën}} opnemen mislukt",
       "loading": "Categorieën zoeken..."
+    }
+  },
+  "retirement": {
+    "title": "Pensioenrekeningen",
+    "subtitle": "Bijdragen ten opzichte van de jaarlijkse limiet van elk plan, geteld in de eigen periode van het plan",
+    "backToTaxes": "Terug naar Belastingen",
+    "newButton": "+ Nieuw plan",
+    "loading": "Pensioenplannen laden...",
+    "loadFailed": "De pensioenplannen konden niet worden geladen. Er is niets gewijzigd.",
+    "refreshFailed": "De pagina kon niet worden vernieuwd, dus de plannen hieronder zijn mogelijk verouderd. Wat u hebt opgeslagen blijft behouden.",
+    "retry": "Opnieuw proberen",
+    "emptyState": {
+      "title": "Nog geen pensioenplannen",
+      "body": "Een plan geeft aan op welke rekeningen de bijdragen van een persoon binnenkomen, wat de limiet voor elk jaar is en wat als bijdrage telt. Monize toont dan wat er in elk planjaar is bijgedragen, tot de eigen deadline van het plan, en hoeveel ruimte er nog is.",
+      "createButton": "Maak uw eerste plan"
+    },
+    "toasts": {
+      "loadFailed": "Pensioenplannen laden mislukt",
+      "created": "Plan aangemaakt",
+      "updated": "Plan bijgewerkt",
+      "deleted": "Plan verwijderd",
+      "createFailed": "Plan aanmaken mislukt",
+      "updateFailed": "Plan bijwerken mislukt",
+      "deleteFailed": "Plan verwijderen mislukt",
+      "yearSaved": "Bedragen voor planjaar {year} opgeslagen"
+    },
+    "modal": {
+      "newTitle": "Nieuw pensioenplan",
+      "editTitle": "Pensioenplan bewerken",
+      "yearTitle": "{plan}, planjaar {year}"
+    },
+    "delete": {
+      "title": "Pensioenplan verwijderen",
+      "message": "{plan} verwijderen? De limieten, bijdragetypen en jaarbedragen worden verwijderd. Uw rekeningen en transacties blijven ongewijzigd."
+    },
+    "card": {
+      "holder": "Houder: {holder}",
+      "editAria": "{plan} bewerken",
+      "deleteAria": "{plan} verwijderen",
+      "previousYear": "Vorig planjaar van {plan}",
+      "nextYear": "Volgend planjaar van {plan}",
+      "planYear": "Planjaar {year}",
+      "window": "{start} tot {end}",
+      "endsToday": "Laatste dag van de periode",
+      "endsIn": "Eindigt over {days, plural, one {# dag} other {# dagen}}",
+      "loadingYear": "Planjaar {year} laden",
+      "yearFailed": "Planjaar {year} kon niet worden geladen, dus geen van de bedragen wordt getoond.",
+      "refreshFailed": "Planjaar {year} kon niet worden vernieuwd. De getoonde bedragen zijn mogelijk verouderd.",
+      "retry": "Opnieuw proberen",
+      "noAccounts": "Voor dit plan is geen rekening ingesteld, dus er wordt niets geteld. Bewerk het plan om de rekeningen te kiezen waarop de bijdragen binnenkomen.",
+      "editPlan": "Plan bewerken",
+      "enterFigures": "Bedragen voor {year} invoeren"
+    },
+    "limit": {
+      "totalCaption": "Het bedrag is alle ruimte van het planjaar",
+      "cumulativeCaption": "De ruimte omvat eerdere jaren, en het gebruikte telt dezelfde jaren",
+      "notEntered": "Niet ingevoerd",
+      "noFigure": "Voor dit planjaar is geen bedrag ingevoerd, dus er is geen ruimte om te tonen.",
+      "gap": "De ruimte kan niet worden berekend: voor {years} is geen bedrag ingevoerd.",
+      "usedOnly": "<used></used> gebruikt",
+      "enterFigure": "Voer het bedrag van {year} in voor {limit}",
+      "usedOf": "<used></used> gebruikt van {room}",
+      "left": "{amount} over",
+      "over": "Limiet overschreden met {amount}",
+      "alreadyOver": "Het omgerekende deel ligt boven de limiet",
+      "remainingUnknownLabel": "Over: <remaining></remaining>",
+      "remainingUnknown": "Wat er over is kan pas worden berekend als elke bijdrage een wisselkoers naar de valuta van het plan heeft.",
+      "ariaLeft": "{used} van {room} gebruikt, {left} over",
+      "ariaOver": "{used} van {room} gebruikt, limiet overschreden met {over}",
+      "ariaPartial": "{used} van {room} gebruikt, gedeeltelijk bedrag"
+    },
+    "kinds": {
+      "heading": "Bijdragen per type",
+      "notTracked": "Niet bijgehouden",
+      "notTrackedHelp": "Dit type heeft geen categorie, begunstigde of overboekingsregel, dus er wordt niets aan gekoppeld en de nul betekent niet dat er geen bijdragen zijn. Bewerk het plan om er een te geven.",
+      "editPlan": "Plan bewerken",
+      "limitLabel": "Limiet",
+      "noLimit": "Gebruikt geen limiet",
+      "taxLineLabel": "Belastingregel",
+      "noTaxLine": "Geen",
+      "treatment": {
+        "DEDUCTIBLE": "Aftrekbaar",
+        "CREDIT": "Belastingkorting",
+        "INFORMATIONAL": "Ter informatie"
+      },
+      "unknownForm": "Een formulier dat niet meer bestaat",
+      "lineNumbered": "Regel {line}, {name}",
+      "copy": "Exemplaar {copy}",
+      "countLabel": "Geteld",
+      "transactions": "{count, plural, one {# transactie} other {# transacties}}",
+      "viewRegister": "{kind} bekijken in het register"
+    },
+    "partial": {
+      "label": "gedeeltelijk",
+      "explanation": "Gedeeltelijk bedrag: sommige rijen staan in een valuta zonder wisselkoers naar {currency} ({currencies}), dus alleen het deel dat kon worden omgerekend wordt getoond.",
+      "missingRates": "Geen wisselkoers naar {currency} voor {currencies}, dus dit bedrag is gedeeltelijk. Voeg de koers toe op de pagina Valuta’s en het bedrag wordt compleet.",
+      "currenciesLink": "Valuta’s openen"
+    },
+    "unmatched": {
+      "heading": "Inkomende overboekingen die niet meetellen",
+      "summary": "{count, plural, one {# inkomende overboeking} other {# inkomende overboekingen}} van <amount></amount> {count, plural, one {komt} other {komen}} met geen enkel bijdragetype overeen en {count, plural, one {staat} other {staan}} dus in geen enkel totaal.",
+      "help": "Om ze te laten meetellen, bewerkt u het plan: voeg een type toe dat overeenkomt met hun categorie of begunstigde, of een type dat met elke inkomende overboeking overeenkomt.",
+      "viewRegister": "De inkomende overboekingen bekijken in het register"
+    },
+    "yearForm": {
+      "saveFailed": "Het planjaar kon niet worden opgeslagen",
+      "intro": "De deadline en de limietbedragen van {plan} voor planjaar {year}.",
+      "deadline": "Deadline",
+      "deadlineHelp": "Laat leeg om de standaarddeadline van het plan te gebruiken, {date}.",
+      "weekendNote": "De standaarddeadline, {date}, valt in een weekend. Monize kent geen feestdagen, dus controleer de datum die uw belastingdienst opgeeft.",
+      "useSuggestion": "Maandag {date} gebruiken",
+      "window": "Bijdragen tellen van {start} tot {end}.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "Alle ruimte van dit jaar, inclusief wat van eerdere jaren ongebruikt is. Laat leeg als het niet bekend is.",
+      "cumulativeHelp": "Alleen de nieuwe ruimte van dit jaar. Ongebruikte ruimte van eerdere jaren wordt doorgeschoven, dus voer elk jaar in. Laat leeg als het niet bekend is."
+    }
+  },
+  "retirementForm": {
+    "name": "Plannaam",
+    "namePlaceholder": "bijv. Werkgeversplan",
+    "holder": "Houder (optioneel)",
+    "holderHelp": "Van wie deze bijdrageruimte is. De ruimte hoort bij een persoon, dus twee personen hebben twee plannen nodig.",
+    "currency": "Valuta",
+    "currencyHelp": "De valuta van de limieten en van elk bedrag in het plan. Bijdragen aan een rekening in een andere valuta worden omgerekend.",
+    "currencyLocked": "De valuta kan niet worden gewijzigd omdat een limiet al jaarbedragen in deze valuta heeft.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Wijzigingen opslaan",
+    "accounts": {
+      "title": "Rekeningen",
+      "help": "De rekeningen waarop bijdragen binnenkomen. Alleen geld dat daarop binnenkomt wordt geteld; overboekingen tussen twee rekeningen van het plan niet. Bewaar een rekening die het plan niet meer gebruikt, zodat de eerdere bijdragen blijven meetellen.",
+      "row": "Rekening {index}",
+      "account": "Rekening",
+      "placeholder": "Kies een rekening",
+      "unknown": "Een rekening die niet in uw lijst staat",
+      "notTaxAdvantaged": "Deze rekening is niet als fiscaal voordelig gemarkeerd. Het plan telt de bijdragen toch mee, maar het rapport Belastingoverzicht laat aftrekbare overboekingen en overboekingen met belastingkorting naar deze rekening weg. U kunt dit markeren in de instellingen van de rekening zelf.",
+      "dates": "Data in het plan (optioneel)",
+      "datesHelp": "Bijdragen buiten deze data worden niet geteld. Laat een datum leeg als er geen begin of geen einde is.",
+      "validFrom": "Eerste dag in het plan",
+      "validTo": "Laatste dag in het plan",
+      "datesBetween": "{from} tot {to}",
+      "datesFrom": "Vanaf {from}",
+      "datesTo": "Tot {to}",
+      "add": "Nog een rekening toevoegen",
+      "remove": "Rekening {index} verwijderen",
+      "max": "Een plan bevat maximaal {max} rekeningen."
+    },
+    "deadline": {
+      "title": "Bijdragedeadline",
+      "help": "De laatste dag waarop een bijdrage voor een belastingjaar telt. De dag erna begint de periode van het volgende jaar. Als de deadline van een jaar anders is, voert u die in bij de bedragen van dat jaar.",
+      "calendarYear": "Kalenderjaar",
+      "nextYearDay": "{date} van het volgende jaar",
+      "month": "Maand",
+      "day": "Dag",
+      "offset": "Valt in",
+      "offsetSame": "Het belastingjaar zelf",
+      "offsetNext": "Het jaar na het belastingjaar",
+      "window": "Voor planjaar {year} tellen bijdragen van {start} tot {end}.",
+      "ownDeadlines": "Een deadline die voor één jaar is ingevoerd, wordt in plaats van deze gebruikt, en deze data houden daar rekening mee."
+    },
+    "limits": {
+      "title": "Limieten",
+      "help": "Het maximum dat in een jaar kan worden bijgedragen. Voer het bedrag van elk jaar in op de pagina nadat u het plan hebt opgeslagen. Voeg alleen een tweede limiet toe als het plan twee afzonderlijke maxima heeft.",
+      "defaultName": "Bijdragelimiet",
+      "row": "Limiet {index}",
+      "name": "Limietnaam",
+      "roomMode": "Hoe de ruimte wordt geteld",
+      "roomModes": {
+        "TOTAL": "Het bedrag van elk jaar is alle ruimte",
+        "CUMULATIVE": "Ongebruikte ruimte wordt doorgeschoven"
+      },
+      "roomModeHelp": {
+        "TOTAL": "U voert alle ruimte van het jaar in, inclusief wat van eerdere jaren over is.",
+        "CUMULATIVE": "U voert alleen de nieuwe ruimte van elk jaar in, en Monize telt op wat eerdere jaren ongebruikt hebben gelaten."
+      },
+      "add": "Nog een limiet toevoegen",
+      "moveUp": "Limiet {index} omhoog verplaatsen",
+      "moveDown": "Limiet {index} omlaag verplaatsen",
+      "remove": "Limiet {index} verwijderen",
+      "max": "Een plan bevat maximaal {max} limieten.",
+      "confirmRemove": {
+        "title": "Limiet verwijderen",
+        "message": "{name} verwijderen? De jaarbedragen worden verwijderd wanneer u het plan opslaat, en bijdragetypen die deze limiet gebruiken, gebruiken dan geen limiet.",
+        "confirm": "Limiet verwijderen"
+      }
+    },
+    "kinds": {
+      "title": "Bijdragetypen",
+      "help": "Welke transacties als bijdragen tellen. De meeste plannen hebben er één nodig. Voeg er nog een toe om bijvoorbeeld de bijdragen van een werkgever gescheiden te houden van uw eigen.",
+      "orderNote": "Een transactie telt in het eerste type waarmee ze overeenkomt, van boven af.",
+      "defaultName": "Bijdrage",
+      "row": "Bijdragetype {index}",
+      "name": "Typenaam",
+      "limit": "Telt mee voor",
+      "noLimit": "Geen limiet",
+      "unnamedLimit": "Limiet {index}",
+      "category": "Categorie",
+      "categoryHelp": "Transacties in deze categorie, of in een categorie eronder, tellen als dit type.",
+      "categoryPlaceholder": "Categorieën zoeken...",
+      "more": "Begunstigde, overboekingen en belastingregel (optioneel)",
+      "payee": "Begunstigde",
+      "payeeHelp": "Alleen transacties met deze begunstigde tellen. Met ook een categorie moet een transactie aan beide voldoen.",
+      "payeePlaceholder": "Begunstigden zoeken...",
+      "transfersIn": "Alleen overboekingen naar het plan",
+      "transfersInHelp": "Telt alleen overboekingen die van buiten het plan binnenkomen. Zonder categorie en zonder begunstigde telt elke zo’n overboeking.",
+      "foldedPayee": "begunstigde",
+      "foldedTransfers": "alleen overboekingen",
+      "foldedTax": "belastingregel",
+      "untracked": "Niet bijgehouden: dit type heeft geen categorie, begunstigde of overboekingsregel, dus het telt niets. U kunt het plan zo opslaan, of kiezen wat het moet tellen.",
+      "add": "Nog een type toevoegen",
+      "moveUp": "Bijdragetype {index} omhoog verplaatsen",
+      "moveDown": "Bijdragetype {index} omlaag verplaatsen",
+      "remove": "Bijdragetype {index} verwijderen",
+      "max": "Een plan bevat maximaal {max} bijdragetypen."
+    },
+    "tax": {
+      "treatment": "Belastingbehandeling",
+      "treatmentNone": "Niet ingesteld",
+      "treatmentHelp": "De belastingregel waar dit type bij hoort; het plan toont die bij het totaal van het type. Het rapport Belastingoverzicht gebruikt die niet: daar volgt elke transactie haar eigen categorie.",
+      "form": "Belastingformulier (optioneel)",
+      "formPlaceholder": "Formulieren en regels zoeken...",
+      "line": "Formulierregel (optioneel)",
+      "linePlaceholder": "Regels zoeken...",
+      "copy": "Formulierexemplaar (optioneel)",
+      "copyPlaceholder": "bijv. 2"
+    },
+    "validation": {
+      "nameRequired": "Voer een naam in",
+      "currencyRequired": "Kies een valuta",
+      "accountRequired": "Kies een rekening, of verwijder deze rij",
+      "accountOverlap": "Deze rekening zit op sommige van deze data al in het plan",
+      "datesInverted": "De laatste dag ligt vóór de eerste dag",
+      "limitNameDuplicate": "Een andere limiet heeft deze naam al",
+      "kindNameDuplicate": "Een ander bijdragetype heeft deze naam al",
+      "nothingToMatch": "Kies een categorie of een begunstigde, of tel overboekingen naar het plan"
     }
   }
 }

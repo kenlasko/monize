@@ -334,6 +334,33 @@ export function createPayrollDeductionRule(
   });
 }
 
+export interface CreatedRetirementPlan {
+  id: string;
+  name: string;
+}
+
+/**
+ * A retirement plan over one account: the calendar year as its window, one
+ * limit with no yearly figure, and one contribution kind matching `categoryId`.
+ */
+export function createRetirementPlan(
+  api: ApiClient,
+  data: { accountId: string; categoryId: string; name?: string; currencyCode?: string },
+): Promise<CreatedRetirementPlan> {
+  return api.post<CreatedRetirementPlan>('/retirement-plans', {
+    name: data.name ?? `E2E Plan ${uniqueId()}`,
+    currencyCode: data.currencyCode ?? 'USD',
+    deadlineMonth: 12,
+    deadlineDay: 31,
+    deadlineYearOffset: 0,
+    accounts: [{ accountId: data.accountId }],
+    limits: [{ name: 'Contribution limit', roomMode: 'TOTAL' }],
+    kinds: [
+      { name: 'Contribution', limitIndex: 0, categoryId: data.categoryId, matchTransfersIn: false },
+    ],
+  });
+}
+
 export interface CreatedCurrency {
   code: string;
   name: string;

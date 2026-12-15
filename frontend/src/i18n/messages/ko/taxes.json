@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "세금 양식 및 항목",
         "description": "신고에 사용하는 세금 양식과 항목을 정의하고, 각각을 사용하는 카테고리 수를 확인하세요. 세금 보고서에 포함할 카테고리를 추천받을 수 있습니다."
+      },
+      "retirementAccounts": {
+        "title": "은퇴 계좌",
+        "description": "RRSP, TFSA, 401(k) 같은 플랜의 납입액을 매년 한도와 비교하고, 플랜별 마감일까지 추적하세요."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, other {카테고리 #개}}를 세금 보고서에 포함했습니다",
       "applyFailed": "{count, plural, other {카테고리 #개}}를 포함하지 못했습니다",
       "loading": "카테고리를 찾는 중..."
+    }
+  },
+  "retirement": {
+    "title": "은퇴 계좌",
+    "subtitle": "플랜별 연간 한도 대비 납입액을 플랜 고유의 집계 기간으로 계산합니다",
+    "backToTaxes": "세금으로 돌아가기",
+    "newButton": "+ 새 플랜",
+    "loading": "은퇴 플랜을 불러오는 중...",
+    "loadFailed": "은퇴 플랜을 불러오지 못했습니다. 변경된 내용은 없습니다.",
+    "refreshFailed": "페이지를 새로고침하지 못해 아래 플랜이 최신이 아닐 수 있습니다. 저장한 내용은 그대로 유지됩니다.",
+    "retry": "다시 시도",
+    "emptyState": {
+      "title": "아직 은퇴 플랜이 없습니다",
+      "body": "플랜에는 납입금이 들어오는 계좌, 연도별 한도, 납입으로 인정할 거래를 지정합니다. 그러면 Monize가 플랜 연도별로 플랜 고유의 마감일까지 납입된 금액과 남은 납입 여유를 보여 드립니다.",
+      "createButton": "첫 플랜 만들기"
+    },
+    "toasts": {
+      "loadFailed": "은퇴 플랜을 불러오지 못했습니다",
+      "created": "플랜을 만들었습니다",
+      "updated": "플랜을 업데이트했습니다",
+      "deleted": "플랜을 삭제했습니다",
+      "createFailed": "플랜을 만들지 못했습니다",
+      "updateFailed": "플랜을 업데이트하지 못했습니다",
+      "deleteFailed": "플랜을 삭제하지 못했습니다",
+      "yearSaved": "플랜 연도 {year}의 금액을 저장했습니다"
+    },
+    "modal": {
+      "newTitle": "새 은퇴 플랜",
+      "editTitle": "은퇴 플랜 편집",
+      "yearTitle": "{plan}, 플랜 연도 {year}"
+    },
+    "delete": {
+      "title": "은퇴 플랜 삭제",
+      "message": "{plan} 플랜을 삭제할까요? 한도, 납입 유형, 연도별 금액이 삭제됩니다. 계좌와 거래는 변경되지 않습니다."
+    },
+    "card": {
+      "holder": "명의자: {holder}",
+      "editAria": "{plan} 편집",
+      "deleteAria": "{plan} 삭제",
+      "previousYear": "{plan}의 이전 플랜 연도",
+      "nextYear": "{plan}의 다음 플랜 연도",
+      "planYear": "플랜 연도 {year}",
+      "window": "{start} ~ {end}",
+      "endsToday": "집계 기간의 마지막 날",
+      "endsIn": "{days, plural, other {#일}} 후 종료",
+      "loadingYear": "플랜 연도 {year}을(를) 불러오는 중",
+      "yearFailed": "플랜 연도 {year}을(를) 불러오지 못해 해당 금액을 표시하지 않습니다.",
+      "refreshFailed": "플랜 연도 {year}을(를) 새로고침하지 못했습니다. 표시된 금액이 최신이 아닐 수 있습니다.",
+      "retry": "다시 시도",
+      "noAccounts": "이 플랜에 설정된 계좌가 없어 아무것도 집계되지 않습니다. 플랜을 편집해서 납입금이 들어오는 계좌를 선택하세요.",
+      "editPlan": "플랜 편집",
+      "enterFigures": "{year} 금액 입력"
+    },
+    "limit": {
+      "totalCaption": "이 금액이 해당 플랜 연도의 납입 여유 전체입니다",
+      "cumulativeCaption": "납입 여유에는 이전 연도분이 포함되며, 사용액도 같은 연도들을 집계합니다",
+      "notEntered": "입력 안 됨",
+      "noFigure": "이 플랜 연도의 금액이 입력되지 않아 표시할 납입 여유가 없습니다.",
+      "gap": "{years}의 금액이 입력되지 않아 납입 여유를 계산할 수 없습니다.",
+      "usedOnly": "<used></used> 사용",
+      "enterFigure": "{limit}의 {year} 금액 입력",
+      "usedOf": "{room} 중 <used></used> 사용",
+      "left": "{amount} 남음",
+      "over": "한도를 {amount} 초과했습니다",
+      "alreadyOver": "환산된 금액이 한도를 초과했습니다",
+      "remainingUnknownLabel": "남음: <remaining></remaining>",
+      "remainingUnknown": "모든 납입액에 플랜 통화로의 환율이 있어야 남은 금액을 계산할 수 있습니다.",
+      "ariaLeft": "{room} 중 {used} 사용, {left} 남음",
+      "ariaOver": "{room} 중 {used} 사용, 한도를 {over} 초과",
+      "ariaPartial": "{room} 중 {used} 사용, 일부 금액"
+    },
+    "kinds": {
+      "heading": "납입 유형별",
+      "notTracked": "추적 안 함",
+      "notTrackedHelp": "이 유형에는 카테고리, 거래처, 이체 규칙이 없어 일치하는 거래가 없으며, 0이라고 해서 납입이 없다는 뜻은 아닙니다. 플랜을 편집해서 규칙을 지정하세요.",
+      "editPlan": "플랜 편집",
+      "limitLabel": "한도",
+      "noLimit": "한도 없음",
+      "taxLineLabel": "세금 항목",
+      "noTaxLine": "없음",
+      "treatment": {
+        "DEDUCTIBLE": "공제 가능",
+        "CREDIT": "세액 공제",
+        "INFORMATIONAL": "참고용"
+      },
+      "unknownForm": "더 이상 존재하지 않는 양식",
+      "lineNumbered": "{line}번 항목, {name}",
+      "copy": "사본 {copy}",
+      "countLabel": "집계됨",
+      "transactions": "{count, plural, other {거래 #건}}",
+      "viewRegister": "거래 내역에서 {kind} 보기"
+    },
+    "partial": {
+      "label": "일부",
+      "explanation": "일부 금액: {currency}(으)로의 환율이 없는 통화({currencies})의 행이 있어, 환산할 수 있었던 부분만 표시합니다.",
+      "missingRates": "{currencies}에서 {currency}(으)로의 환율이 없어 이 금액은 일부입니다. 통화 페이지에서 환율을 추가하면 금액이 완성됩니다.",
+      "currenciesLink": "통화 열기"
+    },
+    "unmatched": {
+      "heading": "집계되지 않은 입금 이체",
+      "summary": "합계 <amount></amount>의 입금 이체 {count, plural, other {#건}}이 어떤 납입 유형에도 일치하지 않아 어느 합계에도 포함되지 않습니다.",
+      "help": "집계하려면 플랜을 편집해서 해당 카테고리나 거래처에 일치하는 유형, 또는 모든 입금 이체에 일치하는 유형을 추가하세요.",
+      "viewRegister": "거래 내역에서 입금 이체 보기"
+    },
+    "yearForm": {
+      "saveFailed": "플랜 연도를 저장하지 못했습니다",
+      "intro": "{plan}의 플랜 연도 {year} 마감일과 한도 금액입니다.",
+      "deadline": "마감일",
+      "deadlineHelp": "비워 두면 플랜의 기본값인 {date}을(를) 사용합니다.",
+      "weekendNote": "기본 마감일 {date}은(는) 주말입니다. Monize는 공휴일을 알지 못하므로, 세무 당국이 안내하는 날짜를 확인하세요.",
+      "useSuggestion": "월요일 {date} 사용",
+      "window": "{start}부터 {end}까지의 납입이 집계됩니다.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "이 연도의 납입 여유 전체이며, 이전에 쓰지 않고 남은 분을 포함합니다. 모르면 비워 두세요.",
+      "cumulativeHelp": "이 연도에 새로 생긴 납입 여유만 입력합니다. 이전 연도에 쓰지 않은 여유는 이월되므로 모든 연도를 입력하세요. 모르면 비워 두세요."
+    }
+  },
+  "retirementForm": {
+    "name": "플랜 이름",
+    "namePlaceholder": "예: 직장 플랜",
+    "holder": "명의자 (선택)",
+    "holderHelp": "이 납입 여유의 주인입니다. 납입 여유는 사람에게 속하므로 두 사람이면 플랜도 두 개가 필요합니다.",
+    "currency": "통화",
+    "currencyHelp": "한도와 플랜의 모든 금액에 사용하는 통화입니다. 다른 통화의 계좌로 들어오는 납입액은 환산됩니다.",
+    "currencyLocked": "한도에 이미 연도별 금액이 입력되어 있어 통화를 변경할 수 없습니다.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "변경 사항 저장",
+    "accounts": {
+      "title": "계좌",
+      "help": "납입금이 들어오는 계좌입니다. 이 계좌로 들어오는 돈만 집계되며, 플랜의 두 계좌 사이의 이체는 집계되지 않습니다. 플랜이 다른 곳으로 옮긴 계좌도 이전 납입액이 계속 집계되도록 남겨 두세요.",
+      "row": "계좌 {index}",
+      "account": "계좌",
+      "placeholder": "계좌 선택",
+      "unknown": "목록에 없는 계좌",
+      "notTaxAdvantaged": "이 계좌는 세제 혜택 계좌로 표시되어 있지 않습니다. 플랜은 이 계좌의 납입액을 계속 집계하지만, 세금 요약 보고서에서는 이 계좌로 들어오는 공제 가능 이체와 세액 공제 이체가 제외됩니다. 계좌 자체의 설정에서 표시할 수 있습니다.",
+      "dates": "플랜 적용 기간 (선택)",
+      "datesHelp": "이 기간 밖의 납입액은 집계되지 않습니다. 시작일이나 종료일이 없으면 해당 날짜를 비워 두세요.",
+      "validFrom": "플랜 시작일",
+      "validTo": "플랜 마지막 날",
+      "datesBetween": "{from} ~ {to}",
+      "datesFrom": "{from}부터",
+      "datesTo": "{to}까지",
+      "add": "계좌 추가",
+      "remove": "계좌 {index} 삭제",
+      "max": "한 플랜에는 계좌를 최대 {max}개까지 둘 수 있습니다."
+    },
+    "deadline": {
+      "title": "납입 마감일",
+      "help": "해당 세금 연도로 납입이 인정되는 마지막 날입니다. 다음 날부터 이듬해의 집계 기간이 시작됩니다. 특정 연도의 마감일이 다르면 그 연도의 금액과 함께 입력하세요.",
+      "calendarYear": "달력 연도",
+      "nextYearDay": "다음 해 {date}",
+      "month": "월",
+      "day": "일",
+      "offset": "속하는 해",
+      "offsetSame": "세금 연도 당해",
+      "offsetNext": "세금 연도의 다음 해",
+      "window": "플랜 연도 {year}에는 {start}부터 {end}까지의 납입이 집계됩니다.",
+      "ownDeadlines": "한 해에 입력한 마감일은 이 마감일 대신 사용되며, 여기 표시된 날짜에도 반영됩니다."
+    },
+    "limits": {
+      "title": "한도",
+      "help": "1년 동안 납입할 수 있는 최대 금액입니다. 연도별 금액은 플랜을 저장한 뒤 페이지에서 입력하세요. 플랜에 서로 별개인 최대액이 둘 있을 때만 두 번째 한도를 추가하세요.",
+      "defaultName": "납입 한도",
+      "row": "한도 {index}",
+      "name": "한도 이름",
+      "roomMode": "납입 여유 계산 방식",
+      "roomModes": {
+        "TOTAL": "각 연도의 금액이 납입 여유 전체",
+        "CUMULATIVE": "쓰지 않은 여유를 이월"
+      },
+      "roomModeHelp": {
+        "TOTAL": "이전 연도에서 남은 분을 포함해 그 연도의 납입 여유 전체를 입력합니다.",
+        "CUMULATIVE": "각 연도에 새로 생긴 납입 여유만 입력하면 Monize가 이전 연도에 쓰지 않은 분을 더합니다."
+      },
+      "add": "한도 추가",
+      "moveUp": "한도 {index} 위로 이동",
+      "moveDown": "한도 {index} 아래로 이동",
+      "remove": "한도 {index} 삭제",
+      "max": "한 플랜에는 한도를 최대 {max}개까지 둘 수 있습니다.",
+      "confirmRemove": {
+        "title": "한도 삭제",
+        "message": "{name}을(를) 삭제할까요? 플랜을 저장하면 연도별 금액이 삭제되고, 이 한도를 사용하던 납입 유형은 한도 없음이 됩니다.",
+        "confirm": "한도 삭제"
+      }
+    },
+    "kinds": {
+      "title": "납입 유형",
+      "help": "납입으로 인정할 거래를 정합니다. 대부분의 플랜은 하나면 충분합니다. 예를 들어 고용주의 납입을 본인의 납입과 따로 보려면 유형을 하나 더 추가하세요.",
+      "orderNote": "거래는 위에서부터 처음으로 일치하는 유형으로 집계됩니다.",
+      "defaultName": "납입",
+      "row": "납입 유형 {index}",
+      "name": "유형 이름",
+      "limit": "적용 한도",
+      "noLimit": "한도 없음",
+      "unnamedLimit": "한도 {index}",
+      "category": "카테고리",
+      "categoryHelp": "이 카테고리 또는 그 하위 카테고리의 거래는 이 유형으로 집계됩니다.",
+      "categoryPlaceholder": "카테고리 검색...",
+      "more": "거래처, 이체, 세금 항목 (선택)",
+      "payee": "거래처",
+      "payeeHelp": "이 거래처의 거래만 집계합니다. 카테고리도 함께 지정하면 둘 다 일치해야 합니다.",
+      "payeePlaceholder": "거래처 검색...",
+      "transfersIn": "플랜으로 들어오는 이체만",
+      "transfersInHelp": "플랜 밖에서 들어오는 이체만 집계합니다. 카테고리와 거래처를 지정하지 않으면 그런 이체가 모두 집계됩니다.",
+      "foldedPayee": "거래처",
+      "foldedTransfers": "이체만",
+      "foldedTax": "세금 항목",
+      "untracked": "추적 안 함: 이 유형에는 카테고리, 거래처, 이체 규칙이 없어 아무것도 집계되지 않습니다. 플랜을 그대로 저장하거나 집계할 대상을 선택할 수 있습니다.",
+      "add": "유형 추가",
+      "moveUp": "납입 유형 {index} 위로 이동",
+      "moveDown": "납입 유형 {index} 아래로 이동",
+      "remove": "납입 유형 {index} 삭제",
+      "max": "한 플랜에는 납입 유형을 최대 {max}개까지 둘 수 있습니다."
+    },
+    "tax": {
+      "treatment": "세금 처리",
+      "treatmentNone": "설정 안 함",
+      "treatmentHelp": "이 유형이 속하는 세금 항목이며, 플랜에서 합계와 함께 표시됩니다. 세금 요약 보고서에서는 사용하지 않으며, 거기서는 각 거래가 자기 카테고리를 따릅니다.",
+      "form": "세금 양식 (선택)",
+      "formPlaceholder": "양식과 항목 검색...",
+      "line": "양식 항목 (선택)",
+      "linePlaceholder": "항목 검색...",
+      "copy": "양식 사본 (선택)",
+      "copyPlaceholder": "예: 2"
+    },
+    "validation": {
+      "nameRequired": "이름을 입력하세요",
+      "currencyRequired": "통화를 선택하세요",
+      "accountRequired": "계좌를 선택하거나 이 행을 삭제하세요",
+      "accountOverlap": "이 계좌는 이 날짜 중 일부에 이미 플랜에 포함되어 있습니다",
+      "datesInverted": "마지막 날이 시작일보다 앞에 있습니다",
+      "limitNameDuplicate": "같은 이름의 한도가 이미 있습니다",
+      "kindNameDuplicate": "같은 이름의 납입 유형이 이미 있습니다",
+      "nothingToMatch": "카테고리나 거래처를 선택하거나, 플랜으로 들어오는 이체를 집계 대상으로 설정하세요"
     }
   }
 }

@@ -72,22 +72,22 @@ its box.
 
 ## Phase 3 -- the page
 
-- [ ] `frontend/src/types/retirement-plan.ts`, `frontend/src/lib/retirement-plans.ts`.
-- [ ] `/taxes/retirement-accounts` page: plan cards, limit bars, kind rows
+- [x] `frontend/src/types/retirement-plan.ts`, `frontend/src/lib/retirement-plans.ts`.
+- [x] `/taxes/retirement-accounts` page: plan cards, limit bars, kind rows
       with the register drill, year stepper, the "Not entered", "Not
       tracked", over-limit, unknown-rate and no-account states, the
       transfers-not-counted link.
-- [ ] Plan form (accounts with dates, deadline, limits, kinds with category,
+- [x] Plan form (accounts with dates, deadline, limits, kinds with category,
       payee, transfers-in, limit, treatment and tax line) and year form
       (deadline with the weekend suggestion, one amount per limit).
-- [ ] Taxes landing card; nav handling; `nav-links` test.
-- [ ] Component tests for each state above and both forms.
-- [ ] `frontend/src/i18n/messages/en/taxes.json`, `i18n:pseudo`, every other locale as the last commit.
-- [ ] `website/docs/taxes.md` section, screenshots, `docs:build`.
-- [ ] Demo seed: an RRSP plan over the demo RRSP pair with this year's limit.
-- [ ] `e2e/tests/retirement-accounts.spec.ts`: create a plan, enter a year,
+- [x] Taxes landing card; nav handling; `nav-links` test.
+- [x] Component tests for each state above and both forms.
+- [x] `frontend/src/i18n/messages/en/taxes.json`, `i18n:pseudo`, every other locale as the last commit.
+- [x] `website/docs/taxes.md` section, screenshots, `docs:build`.
+- [x] Demo seed: an RRSP plan over the demo RRSP pair with this year's limit.
+- [x] `e2e/tests/retirement-accounts.spec.ts`: create a plan, enter a year,
       read the bar.
-- [ ] Gates: `lint`, `type-check`, `i18n:check`, `test:changed`, `build`.
+- [x] Gates: `lint`, `type-check`, `i18n:check`, `test:changed`, `build`.
 
 ## Phase 4 -- the Tax Summary
 

@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Tax forms & lines",
         "description": "Define the tax forms you report on and their lines, and see how many categories use each. Suggest which categories to include on tax reports."
+      },
+      "retirementAccounts": {
+        "title": "Retirement Accounts",
+        "description": "Track contributions to an RRSP, TFSA, 401(k) or other plan against each year's limit, up to that plan's own deadline."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, one {# category included} other {# categories included}} on tax reports",
       "applyFailed": "Failed to include {count, plural, one {# category} other {# categories}}",
       "loading": "Finding categories..."
+    }
+  },
+  "retirement": {
+    "title": "Retirement Accounts",
+    "subtitle": "Contributions against each plan's yearly limit, counted in the plan's own window",
+    "backToTaxes": "Back to Taxes",
+    "newButton": "+ New Plan",
+    "loading": "Loading retirement plans...",
+    "loadFailed": "The retirement plans could not be loaded. Nothing has been changed.",
+    "refreshFailed": "The page could not be refreshed, so the plans below may be out of date. What you saved is kept.",
+    "retry": "Try again",
+    "emptyState": {
+      "title": "No retirement plans yet",
+      "body": "A plan names the accounts a person's contributions arrive in, the limit for each year and what counts as a contribution. Monize then shows what has been contributed in each plan year, up to the plan's own deadline, and what room is left.",
+      "createButton": "Create Your First Plan"
+    },
+    "toasts": {
+      "loadFailed": "Failed to load retirement plans",
+      "created": "Plan created",
+      "updated": "Plan updated",
+      "deleted": "Plan deleted",
+      "createFailed": "Failed to create the plan",
+      "updateFailed": "Failed to update the plan",
+      "deleteFailed": "Failed to delete the plan",
+      "yearSaved": "Figures for plan year {year} saved"
+    },
+    "modal": {
+      "newTitle": "New Retirement Plan",
+      "editTitle": "Edit Retirement Plan",
+      "yearTitle": "{plan}, plan year {year}"
+    },
+    "delete": {
+      "title": "Delete retirement plan",
+      "message": "Delete {plan}? Its limits, contribution kinds and yearly figures are removed. Your accounts and transactions are not changed."
+    },
+    "card": {
+      "holder": "Holder: {holder}",
+      "editAria": "Edit {plan}",
+      "deleteAria": "Delete {plan}",
+      "previousYear": "Previous plan year of {plan}",
+      "nextYear": "Next plan year of {plan}",
+      "planYear": "Plan year {year}",
+      "window": "{start} to {end}",
+      "endsToday": "Last day of the window",
+      "endsIn": "Ends in {days, plural, one {# day} other {# days}}",
+      "loadingYear": "Loading plan year {year}",
+      "yearFailed": "Plan year {year} could not be loaded, so none of its figures are shown.",
+      "refreshFailed": "Plan year {year} could not be refreshed. The figures shown may be out of date.",
+      "retry": "Try again",
+      "noAccounts": "No account is set for this plan, so nothing is counted. Edit the plan to choose the accounts its contributions arrive in.",
+      "editPlan": "Edit plan",
+      "enterFigures": "Enter figures for {year}"
+    },
+    "limit": {
+      "totalCaption": "The figure is all the room the plan year has",
+      "cumulativeCaption": "The room includes earlier years, and used counts the same years",
+      "notEntered": "Not entered",
+      "noFigure": "No figure has been entered for this plan year, so there is no room to show.",
+      "gap": "Room cannot be worked out: no figure was entered for {years}.",
+      "usedOnly": "<used></used> used",
+      "enterFigure": "Enter the {year} figure for {limit}",
+      "usedOf": "<used></used> used of {room}",
+      "left": "{amount} left",
+      "over": "Over the limit by {amount}",
+      "alreadyOver": "The converted part is over the limit",
+      "remainingUnknownLabel": "Left: <remaining></remaining>",
+      "remainingUnknown": "What is left cannot be worked out until every contribution has an exchange rate into the plan's currency.",
+      "ariaLeft": "{used} of {room} used, {left} left",
+      "ariaOver": "{used} of {room} used, over the limit by {over}",
+      "ariaPartial": "{used} of {room} used, partial figure"
+    },
+    "kinds": {
+      "heading": "Contributions by kind",
+      "notTracked": "Not tracked",
+      "notTrackedHelp": "This kind has no category, payee or transfer rule, so nothing is matched to it and its zero does not mean no contributions. Edit the plan to give it one.",
+      "editPlan": "Edit plan",
+      "limitLabel": "Limit",
+      "noLimit": "Uses no limit",
+      "taxLineLabel": "Tax line",
+      "noTaxLine": "None",
+      "treatment": {
+        "DEDUCTIBLE": "Deductible",
+        "CREDIT": "Credit",
+        "INFORMATIONAL": "Informational"
+      },
+      "unknownForm": "A form that no longer exists",
+      "lineNumbered": "Line {line}, {name}",
+      "copy": "Copy {copy}",
+      "countLabel": "Counted",
+      "transactions": "{count, plural, one {# transaction} other {# transactions}}",
+      "viewRegister": "View {kind} in the register"
+    },
+    "partial": {
+      "label": "partial",
+      "explanation": "Partial figure: some rows are in a currency with no exchange rate into {currency} ({currencies}), so only the part that could be converted is shown.",
+      "missingRates": "No exchange rate into {currency} for {currencies}, so this figure is partial. Add the rate on the Currencies page and the figure completes.",
+      "currenciesLink": "Open Currencies"
+    },
+    "unmatched": {
+      "heading": "Transfers in not counted",
+      "summary": "{count, plural, one {# transfer in} other {# transfers in}} of <amount></amount> matched no contribution kind, so {count, plural, one {it is} other {they are}} in no total.",
+      "help": "To count them, edit the plan: add a kind that matches their category or payee, or a kind that matches every transfer in.",
+      "viewRegister": "View the transfers in the register"
+    },
+    "yearForm": {
+      "saveFailed": "The plan year could not be saved",
+      "intro": "The deadline and the limit figures of {plan} for plan year {year}.",
+      "deadline": "Deadline",
+      "deadlineHelp": "Leave it empty to use the plan's default, {date}.",
+      "weekendNote": "The default deadline, {date}, falls on a weekend. Monize does not know public holidays, so check the date your tax authority gives.",
+      "useSuggestion": "Use Monday {date}",
+      "window": "Contributions count from {start} to {end}.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "All the room this year has, including anything unused from before. Leave it empty if it is not known.",
+      "cumulativeHelp": "Only this year's new room. Unused room from earlier years is carried forward, so enter every year. Leave it empty if it is not known."
+    }
+  },
+  "retirementForm": {
+    "name": "Plan Name",
+    "namePlaceholder": "e.g. Workplace plan",
+    "holder": "Holder (optional)",
+    "holderHelp": "Whose contribution room this is. Room belongs to a person, so two people need two plans.",
+    "currency": "Currency",
+    "currencyHelp": "The currency of the limits and of every figure in the plan. Contributions to an account in another currency are converted.",
+    "currencyLocked": "The currency cannot be changed because a limit already has yearly figures in it.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Save Changes",
+    "accounts": {
+      "title": "Accounts",
+      "help": "The accounts contributions arrive in. Only money arriving in them is counted; transfers between two accounts of the plan are not. Keep an account the plan has moved away from, so its earlier contributions still count.",
+      "row": "Account {index}",
+      "account": "Account",
+      "placeholder": "Select an account",
+      "unknown": "An account that is not in your list",
+      "notTaxAdvantaged": "This account is not marked as tax-advantaged. The plan still counts its contributions, but the Tax Summary report leaves out deductible and credit transfers into it. You can mark it in the account's own settings.",
+      "dates": "Dates in the Plan (optional)",
+      "datesHelp": "Contributions outside these dates are not counted. Leave a date empty when there is no start or no end.",
+      "validFrom": "First Day in the Plan",
+      "validTo": "Last Day in the Plan",
+      "datesBetween": "{from} to {to}",
+      "datesFrom": "From {from}",
+      "datesTo": "Until {to}",
+      "add": "Add Another Account",
+      "remove": "Remove account {index}",
+      "max": "A plan holds at most {max} accounts."
+    },
+    "deadline": {
+      "title": "Contribution Deadline",
+      "help": "The last day a contribution counts for a tax year. The next day starts the following year's window. When one year's deadline is different, enter it with that year's figures.",
+      "calendarYear": "Calendar Year",
+      "nextYearDay": "{date} of the Next Year",
+      "month": "Month",
+      "day": "Day",
+      "offset": "Falls In",
+      "offsetSame": "The tax year itself",
+      "offsetNext": "The year after the tax year",
+      "window": "For plan year {year}, contributions count from {start} to {end}.",
+      "ownDeadlines": "A deadline entered for a single year is used in place of this one, and these dates include it."
+    },
+    "limits": {
+      "title": "Limits",
+      "help": "The most that can be contributed in a year. Enter each year's figure on the page after saving the plan. Add a second limit only when the plan has two separate maximums.",
+      "defaultName": "Contribution limit",
+      "row": "Limit {index}",
+      "name": "Limit Name",
+      "roomMode": "How Room Is Counted",
+      "roomModes": {
+        "TOTAL": "Each year's figure is all the room",
+        "CUMULATIVE": "Unused room carries forward"
+      },
+      "roomModeHelp": {
+        "TOTAL": "You enter all the room the year has, including anything left from earlier years.",
+        "CUMULATIVE": "You enter only each year's new room, and Monize adds what earlier years left unused."
+      },
+      "add": "Add Another Limit",
+      "moveUp": "Move limit {index} up",
+      "moveDown": "Move limit {index} down",
+      "remove": "Remove limit {index}",
+      "max": "A plan holds at most {max} limits.",
+      "confirmRemove": {
+        "title": "Remove Limit",
+        "message": "Remove {name}? Its yearly figures are deleted when you save the plan, and contribution kinds that use it will use no limit.",
+        "confirm": "Remove Limit"
+      }
+    },
+    "kinds": {
+      "title": "Contribution Kinds",
+      "help": "Which transactions count as contributions. Most plans need one. Add another to keep, for example, an employer's contributions apart from your own.",
+      "orderNote": "A transaction counts in the first kind it matches, from the top.",
+      "defaultName": "Contribution",
+      "row": "Contribution kind {index}",
+      "name": "Kind Name",
+      "limit": "Counts Against",
+      "noLimit": "No limit",
+      "unnamedLimit": "Limit {index}",
+      "category": "Category",
+      "categoryHelp": "Transactions in this category, or in any category under it, count as this kind.",
+      "categoryPlaceholder": "Search categories...",
+      "more": "Payee, Transfers and Tax Line (optional)",
+      "payee": "Payee",
+      "payeeHelp": "Count only transactions with this payee. With a category as well, a transaction needs both.",
+      "payeePlaceholder": "Search payees...",
+      "transfersIn": "Transfers Into the Plan Only",
+      "transfersInHelp": "Counts only transfers that arrive from outside the plan. With no category and no payee, every such transfer counts.",
+      "foldedPayee": "payee",
+      "foldedTransfers": "transfers only",
+      "foldedTax": "tax line",
+      "untracked": "Not tracked: this kind has no category, payee or transfer rule, so it counts nothing. You can save the plan as it is, or choose what it should count.",
+      "add": "Add Another Kind",
+      "moveUp": "Move contribution kind {index} up",
+      "moveDown": "Move contribution kind {index} down",
+      "remove": "Remove contribution kind {index}",
+      "max": "A plan holds at most {max} contribution kinds."
+    },
+    "tax": {
+      "treatment": "Tax Treatment",
+      "treatmentNone": "Not set",
+      "treatmentHelp": "The tax line this kind belongs to, shown with its total on the plan. The Tax Summary report does not use it: there, each transaction follows its own category.",
+      "form": "Tax Form (optional)",
+      "formPlaceholder": "Search forms and lines...",
+      "line": "Form Line (optional)",
+      "linePlaceholder": "Search lines...",
+      "copy": "Form Copy (optional)",
+      "copyPlaceholder": "e.g. 2"
+    },
+    "validation": {
+      "nameRequired": "Enter a name",
+      "currencyRequired": "Choose a currency",
+      "accountRequired": "Choose an account, or remove this row",
+      "accountOverlap": "This account is already in the plan on some of these dates",
+      "datesInverted": "The last day is before the first day",
+      "limitNameDuplicate": "Another limit already has this name",
+      "kindNameDuplicate": "Another contribution kind already has this name",
+      "nothingToMatch": "Choose a category or a payee, or count transfers into the plan"
     }
   }
 }

@@ -274,6 +274,12 @@ describe("RetirementPlansController", () => {
       }
     });
 
+    it("accepts a body with no deadline, which leaves the stored one alone", () => {
+      const dto = plainToInstance(PutRetirementPlanYearDto, { limits: [] });
+      expect(validateSync(dto)).toEqual([]);
+      expect(dto.deadline).toBeUndefined();
+    });
+
     it("refuses a negative, non-numeric or too-precise figure, and a bad deadline", () => {
       for (const body of [
         { deadline: null, limits: [{ limitId: LIMIT, amount: -1 }] },
@@ -283,7 +289,6 @@ describe("RetirementPlansController", () => {
         { deadline: null, limits: [{ limitId: LIMIT, amount: 1e13 }] },
         { deadline: null, limits: [{ limitId: "nope", amount: 1 }] },
         { deadline: "2026-02-30", limits: [] },
-        { limits: [] },
         { deadline: null },
       ]) {
         expect(errorsOf(PutRetirementPlanYearDto, body).length).toBeGreaterThan(

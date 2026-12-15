@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Biểu mẫu và dòng thuế",
         "description": "Xác định các biểu mẫu thuế bạn khai báo cùng các dòng của chúng, và xem mỗi biểu mẫu được bao nhiêu danh mục sử dụng. Gợi ý các danh mục nên đưa vào báo cáo thuế."
+      },
+      "retirementAccounts": {
+        "title": "Tài khoản hưu trí",
+        "description": "Theo dõi các khoản đóng góp vào RRSP, TFSA, 401(k) hoặc kế hoạch khác so với hạn mức mỗi năm, đến hạn chót riêng của kế hoạch đó."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, other {Đã đưa # danh mục}} vào báo cáo thuế",
       "applyFailed": "Không đưa được {count, plural, other {# danh mục}} vào",
       "loading": "Đang tìm danh mục..."
+    }
+  },
+  "retirement": {
+    "title": "Tài khoản hưu trí",
+    "subtitle": "Các khoản đóng góp so với hạn mức hàng năm của từng kế hoạch, tính theo giai đoạn riêng của kế hoạch",
+    "backToTaxes": "Quay lại Thuế",
+    "newButton": "+ Kế hoạch mới",
+    "loading": "Đang tải các kế hoạch hưu trí...",
+    "loadFailed": "Không thể tải các kế hoạch hưu trí. Chưa có gì bị thay đổi.",
+    "refreshFailed": "Không thể làm mới trang nên các kế hoạch bên dưới có thể đã cũ. Nội dung bạn đã lưu vẫn được giữ.",
+    "retry": "Thử lại",
+    "emptyState": {
+      "title": "Chưa có kế hoạch hưu trí",
+      "body": "Một kế hoạch cho biết các tài khoản nhận khoản đóng góp, hạn mức của từng năm và giao dịch nào được tính là đóng góp. Monize sẽ hiển thị số đã đóng góp trong mỗi năm kế hoạch, đến hạn chót riêng của kế hoạch, và phần còn được đóng góp.",
+      "createButton": "Tạo kế hoạch đầu tiên"
+    },
+    "toasts": {
+      "loadFailed": "Không thể tải các kế hoạch hưu trí",
+      "created": "Đã tạo kế hoạch",
+      "updated": "Đã cập nhật kế hoạch",
+      "deleted": "Đã xóa kế hoạch",
+      "createFailed": "Không thể tạo kế hoạch",
+      "updateFailed": "Không thể cập nhật kế hoạch",
+      "deleteFailed": "Không thể xóa kế hoạch",
+      "yearSaved": "Đã lưu số liệu của năm kế hoạch {year}"
+    },
+    "modal": {
+      "newTitle": "Kế hoạch hưu trí mới",
+      "editTitle": "Chỉnh sửa kế hoạch hưu trí",
+      "yearTitle": "{plan}, năm kế hoạch {year}"
+    },
+    "delete": {
+      "title": "Xóa kế hoạch hưu trí",
+      "message": "Xóa {plan}? Các hạn mức, loại đóng góp và số liệu hàng năm của kế hoạch sẽ bị xóa. Tài khoản và giao dịch của bạn không thay đổi."
+    },
+    "card": {
+      "holder": "Chủ sở hữu: {holder}",
+      "editAria": "Chỉnh sửa {plan}",
+      "deleteAria": "Xóa {plan}",
+      "previousYear": "Năm kế hoạch trước của {plan}",
+      "nextYear": "Năm kế hoạch sau của {plan}",
+      "planYear": "Năm kế hoạch {year}",
+      "window": "{start} đến {end}",
+      "endsToday": "Ngày cuối của giai đoạn",
+      "endsIn": "Kết thúc sau {days, plural, other {# ngày}}",
+      "loadingYear": "Đang tải năm kế hoạch {year}",
+      "yearFailed": "Không thể tải năm kế hoạch {year} nên không hiển thị số liệu nào của năm đó.",
+      "refreshFailed": "Không thể làm mới năm kế hoạch {year}. Số liệu đang hiển thị có thể đã cũ.",
+      "retry": "Thử lại",
+      "noAccounts": "Kế hoạch này chưa có tài khoản nào nên không có gì được tính. Hãy chỉnh sửa kế hoạch để chọn các tài khoản nhận khoản đóng góp.",
+      "editPlan": "Chỉnh sửa kế hoạch",
+      "enterFigures": "Nhập số liệu cho {year}"
+    },
+    "limit": {
+      "totalCaption": "Con số này là toàn bộ phần được đóng góp của năm kế hoạch",
+      "cumulativeCaption": "Phần được đóng góp bao gồm các năm trước, và số đã dùng cũng tính cùng các năm đó",
+      "notEntered": "Chưa nhập",
+      "noFigure": "Chưa nhập số liệu nào cho năm kế hoạch này nên không có phần được đóng góp để hiển thị.",
+      "gap": "Không thể tính phần được đóng góp: chưa nhập số liệu cho {years}.",
+      "usedOnly": "Đã dùng <used></used>",
+      "enterFigure": "Nhập số liệu {year} cho {limit}",
+      "usedOf": "Đã dùng <used></used> trên {room}",
+      "left": "Còn {amount}",
+      "over": "Vượt hạn mức {amount}",
+      "alreadyOver": "Phần đã quy đổi vượt hạn mức",
+      "remainingUnknownLabel": "Còn lại: <remaining></remaining>",
+      "remainingUnknown": "Chưa thể tính phần còn lại cho đến khi mọi khoản đóng góp có tỷ giá sang tiền tệ của kế hoạch.",
+      "ariaLeft": "Đã dùng {used} trên {room}, còn {left}",
+      "ariaOver": "Đã dùng {used} trên {room}, vượt hạn mức {over}",
+      "ariaPartial": "Đã dùng {used} trên {room}, số liệu một phần"
+    },
+    "kinds": {
+      "heading": "Đóng góp theo loại",
+      "notTracked": "Không theo dõi",
+      "notTrackedHelp": "Loại này không có quy tắc danh mục, người nhận hay chuyển khoản nên không có giao dịch nào khớp, và số 0 không có nghĩa là không có đóng góp. Hãy chỉnh sửa kế hoạch để thêm quy tắc cho loại này.",
+      "editPlan": "Chỉnh sửa kế hoạch",
+      "limitLabel": "Hạn mức",
+      "noLimit": "Không dùng hạn mức",
+      "taxLineLabel": "Dòng thuế",
+      "noTaxLine": "Không có",
+      "treatment": {
+        "DEDUCTIBLE": "Được khấu trừ",
+        "CREDIT": "Tín dụng thuế",
+        "INFORMATIONAL": "Chỉ để tham khảo"
+      },
+      "unknownForm": "Một biểu mẫu không còn tồn tại",
+      "lineNumbered": "Dòng {line}, {name}",
+      "copy": "Bản sao {copy}",
+      "countLabel": "Đã tính",
+      "transactions": "{count, plural, other {# giao dịch}}",
+      "viewRegister": "Xem {kind} trong sổ giao dịch"
+    },
+    "partial": {
+      "label": "một phần",
+      "explanation": "Số liệu một phần: một số dòng dùng tiền tệ không có tỷ giá sang {currency} ({currencies}), nên chỉ hiển thị phần có thể quy đổi.",
+      "missingRates": "Chưa có tỷ giá sang {currency} cho {currencies}, nên số liệu này chỉ là một phần. Hãy thêm tỷ giá trong trang Tiền tệ để số liệu được đầy đủ.",
+      "currenciesLink": "Mở Tiền tệ"
+    },
+    "unmatched": {
+      "heading": "Khoản chuyển vào chưa được tính",
+      "summary": "{count, plural, other {# khoản chuyển vào}} trị giá <amount></amount> không khớp loại đóng góp nào nên không nằm trong tổng nào.",
+      "help": "Để tính chúng, hãy chỉnh sửa kế hoạch: thêm một loại khớp với danh mục hoặc người nhận của chúng, hoặc một loại khớp mọi khoản chuyển vào.",
+      "viewRegister": "Xem các khoản chuyển vào trong sổ giao dịch"
+    },
+    "yearForm": {
+      "saveFailed": "Không thể lưu năm kế hoạch",
+      "intro": "Hạn chót và các hạn mức của {plan} cho năm kế hoạch {year}.",
+      "deadline": "Hạn chót",
+      "deadlineHelp": "Để trống để dùng mặc định của kế hoạch, {date}.",
+      "weekendNote": "Hạn chót mặc định, {date}, rơi vào cuối tuần. Monize không biết các ngày lễ, nên hãy kiểm tra ngày do cơ quan thuế của bạn công bố.",
+      "useSuggestion": "Dùng thứ Hai {date}",
+      "window": "Các khoản đóng góp được tính từ {start} đến {end}.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "Toàn bộ phần được đóng góp của năm nay, gồm cả phần chưa dùng từ trước. Để trống nếu chưa biết.",
+      "cumulativeHelp": "Chỉ phần được đóng góp mới của năm nay. Phần chưa dùng của các năm trước được chuyển sang, nên hãy nhập mọi năm. Để trống nếu chưa biết."
+    }
+  },
+  "retirementForm": {
+    "name": "Tên kế hoạch",
+    "namePlaceholder": "VD: Kế hoạch của công ty",
+    "holder": "Chủ sở hữu (tùy chọn)",
+    "holderHelp": "Phần được đóng góp này của ai. Phần được đóng góp thuộc về từng người, nên hai người cần hai kế hoạch.",
+    "currency": "Tiền tệ",
+    "currencyHelp": "Tiền tệ của các hạn mức và mọi số liệu trong kế hoạch. Các khoản đóng góp vào tài khoản dùng tiền tệ khác sẽ được quy đổi.",
+    "currencyLocked": "Không thể đổi tiền tệ vì một hạn mức đã có số liệu hàng năm bằng tiền tệ đó.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Lưu thay đổi",
+    "accounts": {
+      "title": "Tài khoản",
+      "help": "Các tài khoản nhận khoản đóng góp. Chỉ tiền chuyển vào các tài khoản này được tính; chuyển khoản giữa hai tài khoản của kế hoạch thì không. Hãy giữ lại tài khoản mà kế hoạch không còn dùng để các khoản đóng góp trước đó vẫn được tính.",
+      "row": "Tài khoản {index}",
+      "account": "Tài khoản",
+      "placeholder": "Chọn một tài khoản",
+      "unknown": "Một tài khoản không có trong danh sách của bạn",
+      "notTaxAdvantaged": "Tài khoản này chưa được đánh dấu là có ưu đãi thuế. Kế hoạch vẫn tính các khoản đóng góp của nó, nhưng báo cáo Tóm tắt thuế bỏ qua các khoản chuyển vào được khấu trừ và có tín dụng thuế. Bạn có thể đánh dấu trong phần cài đặt riêng của tài khoản.",
+      "dates": "Ngày trong kế hoạch (tùy chọn)",
+      "datesHelp": "Các khoản đóng góp ngoài những ngày này không được tính. Để trống một ngày khi không có ngày bắt đầu hoặc kết thúc.",
+      "validFrom": "Ngày đầu trong kế hoạch",
+      "validTo": "Ngày cuối trong kế hoạch",
+      "datesBetween": "{from} đến {to}",
+      "datesFrom": "Từ {from}",
+      "datesTo": "Đến {to}",
+      "add": "Thêm tài khoản khác",
+      "remove": "Xóa tài khoản {index}",
+      "max": "Một kế hoạch có tối đa {max} tài khoản."
+    },
+    "deadline": {
+      "title": "Hạn chót đóng góp",
+      "help": "Ngày cuối cùng một khoản đóng góp còn được tính cho một năm thuế. Ngày hôm sau bắt đầu giai đoạn của năm tiếp theo. Khi hạn chót của một năm khác đi, hãy nhập nó cùng số liệu của năm đó.",
+      "calendarYear": "Năm dương lịch",
+      "nextYearDay": "{date} của năm sau",
+      "month": "Tháng",
+      "day": "Ngày",
+      "offset": "Rơi vào",
+      "offsetSame": "Chính năm thuế đó",
+      "offsetNext": "Năm sau năm thuế",
+      "window": "Với năm kế hoạch {year}, các khoản đóng góp được tính từ {start} đến {end}.",
+      "ownDeadlines": "Hạn chót nhập riêng cho một năm sẽ được dùng thay cho hạn chót này, và các ngày ở đây đã bao gồm nó."
+    },
+    "limits": {
+      "title": "Hạn mức",
+      "help": "Số tiền tối đa có thể đóng góp trong một năm. Hãy nhập số liệu từng năm trên trang sau khi lưu kế hoạch. Chỉ thêm hạn mức thứ hai khi kế hoạch có hai mức tối đa riêng biệt.",
+      "defaultName": "Hạn mức đóng góp",
+      "row": "Hạn mức {index}",
+      "name": "Tên hạn mức",
+      "roomMode": "Cách tính phần được đóng góp",
+      "roomModes": {
+        "TOTAL": "Số liệu mỗi năm là toàn bộ phần được đóng góp",
+        "CUMULATIVE": "Phần chưa dùng được chuyển sang năm sau"
+      },
+      "roomModeHelp": {
+        "TOTAL": "Bạn nhập toàn bộ phần được đóng góp của năm đó, gồm cả phần còn lại từ các năm trước.",
+        "CUMULATIVE": "Bạn chỉ nhập phần được đóng góp mới của mỗi năm, và Monize cộng thêm phần các năm trước chưa dùng."
+      },
+      "add": "Thêm hạn mức khác",
+      "moveUp": "Di chuyển hạn mức {index} lên",
+      "moveDown": "Di chuyển hạn mức {index} xuống",
+      "remove": "Xóa hạn mức {index}",
+      "max": "Một kế hoạch có tối đa {max} hạn mức.",
+      "confirmRemove": {
+        "title": "Xóa hạn mức",
+        "message": "Xóa {name}? Số liệu hàng năm của nó sẽ bị xóa khi bạn lưu kế hoạch, và các loại đóng góp đang dùng nó sẽ không dùng hạn mức nào.",
+        "confirm": "Xóa hạn mức"
+      }
+    },
+    "kinds": {
+      "title": "Loại đóng góp",
+      "help": "Những giao dịch nào được tính là đóng góp. Hầu hết kế hoạch chỉ cần một loại. Hãy thêm loại khác để tách, chẳng hạn, khoản đóng góp của người sử dụng lao động khỏi khoản của chính bạn.",
+      "orderNote": "Một giao dịch được tính vào loại đầu tiên mà nó khớp, tính từ trên xuống.",
+      "defaultName": "Đóng góp",
+      "row": "Loại đóng góp {index}",
+      "name": "Tên loại",
+      "limit": "Tính vào hạn mức",
+      "noLimit": "Không có hạn mức",
+      "unnamedLimit": "Hạn mức {index}",
+      "category": "Danh mục",
+      "categoryHelp": "Các giao dịch thuộc danh mục này, hoặc bất kỳ danh mục con nào của nó, được tính là loại này.",
+      "categoryPlaceholder": "Tìm danh mục...",
+      "more": "Người nhận, chuyển khoản và dòng thuế (tùy chọn)",
+      "payee": "Người nhận",
+      "payeeHelp": "Chỉ tính các giao dịch có người nhận này. Nếu có cả danh mục, giao dịch phải khớp cả hai.",
+      "payeePlaceholder": "Tìm người nhận...",
+      "transfersIn": "Chỉ khoản chuyển vào kế hoạch",
+      "transfersInHelp": "Chỉ tính các khoản chuyển đến từ bên ngoài kế hoạch. Khi không có danh mục và người nhận, mọi khoản chuyển như vậy đều được tính.",
+      "foldedPayee": "người nhận",
+      "foldedTransfers": "chỉ chuyển khoản",
+      "foldedTax": "dòng thuế",
+      "untracked": "Không theo dõi: loại này không có quy tắc danh mục, người nhận hay chuyển khoản nên không tính gì cả. Bạn có thể lưu kế hoạch như hiện tại, hoặc chọn những gì loại này sẽ tính.",
+      "add": "Thêm loại khác",
+      "moveUp": "Di chuyển loại đóng góp {index} lên",
+      "moveDown": "Di chuyển loại đóng góp {index} xuống",
+      "remove": "Xóa loại đóng góp {index}",
+      "max": "Một kế hoạch có tối đa {max} loại đóng góp."
+    },
+    "tax": {
+      "treatment": "Cách xử lý thuế",
+      "treatmentNone": "Chưa đặt",
+      "treatmentHelp": "Dòng thuế mà loại này thuộc về, hiển thị cùng tổng của loại trên kế hoạch. Báo cáo Tóm tắt thuế không dùng dòng này: ở đó, mỗi giao dịch theo danh mục riêng của nó.",
+      "form": "Biểu mẫu thuế (tùy chọn)",
+      "formPlaceholder": "Tìm biểu mẫu và dòng...",
+      "line": "Dòng của biểu mẫu (tùy chọn)",
+      "linePlaceholder": "Tìm dòng...",
+      "copy": "Bản sao của biểu mẫu (tùy chọn)",
+      "copyPlaceholder": "VD: 2"
+    },
+    "validation": {
+      "nameRequired": "Hãy nhập tên",
+      "currencyRequired": "Hãy chọn tiền tệ",
+      "accountRequired": "Hãy chọn một tài khoản, hoặc xóa dòng này",
+      "accountOverlap": "Tài khoản này đã có trong kế hoạch vào một số ngày trong khoảng này",
+      "datesInverted": "Ngày cuối nằm trước ngày đầu",
+      "limitNameDuplicate": "Đã có hạn mức khác dùng tên này",
+      "kindNameDuplicate": "Đã có loại đóng góp khác dùng tên này",
+      "nothingToMatch": "Hãy chọn một danh mục hoặc người nhận, hoặc tính các khoản chuyển vào kế hoạch"
     }
   }
 }

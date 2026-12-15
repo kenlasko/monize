@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { scrollUnderHeader, waitForReady } from "../readme/session";
 import { STATE_FILE, todayYmd } from "../readme/settings";
+import { chooseIconSelectOption } from "../helpers/select";
 import { docShot, openDocsSession } from "./capture";
 
 // website/docs/taxes.md. Taxes is owner-only; the demo user owns its data.
@@ -307,10 +308,10 @@ test("taxes-page", async () => {
     "/taxes",
     page.getByRole("heading", { name: "Payroll Deductions" }),
   );
-  // Both tools are cards: Payroll Deductions and Tax forms & lines.
-  await expect(
-    page.getByRole("heading", { name: "Tax forms & lines" }),
-  ).toBeVisible();
+  // The other tools' cards.
+  for (const name of ["Retirement Accounts", "Tax forms & lines"]) {
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
   await docShot(page, "taxes-page");
 });
 
@@ -435,4 +436,52 @@ test("taxes-payroll-previous-periods", async () => {
     page.getByRole("button", { name: "Hide previous periods" }),
   );
   await docShot(page, "taxes-payroll-previous-periods", table);
+});
+
+// ---- retirement accounts: the demo's RRSP plan --------------------------------
+
+async function openRetirementPlans(): Promise<Locator> {
+  const card = page.getByRole("region", { name: "RRSP", exact: true });
+  await go(page, "/taxes/retirement-accounts", card);
+  await expect(card.getByRole("progressbar")).toBeVisible();
+  return card;
+}
+
+test("taxes-retirement-plans", async () => {
+  await openRetirementPlans();
+  await docShot(page, "taxes-retirement-plans");
+});
+
+test("taxes-retirement-form", async () => {
+  // Filled in for an RRSP and cancelled; nothing is saved. The dialog is
+  // longer than the desktop viewport, so this picture uses a taller one.
+  await page.setViewportSize({ width: 1600, height: 1400 });
+  await openRetirementPlans();
+  await page.getByRole("button", { name: "+ New Plan" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Plan Name").fill("RRSP");
+  await chooseIconSelectOption(dialog.getByLabel("Account", { exact: true }), {
+    label: /RRSP - Retirement/,
+  });
+  await dialog.getByRole("button", { name: /of the Next Year$/ }).click();
+  await dialog.getByPlaceholder("Search categories...").click();
+  await dialog.getByPlaceholder("Search categories...").fill("RRSP");
+  await page
+    .getByText("Transfers: RRSP Contributions", { exact: true })
+    .last()
+    .click();
+  await waitForReady(page);
+  await docShot(page, "taxes-retirement-form", dialog);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.setViewportSize({ width: 1600, height: 1000 });
+});
+
+test("taxes-retirement-year", async () => {
+  const card = await openRetirementPlans();
+  await card.getByRole("button", { name: /^Enter figures for/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel(/^RRSP deduction limit/)).toBeVisible();
+  await waitForReady(page);
+  await docShot(page, "taxes-retirement-year", dialog);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
 });

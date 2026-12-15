@@ -285,20 +285,21 @@ export class RetirementPlansService {
         amount:
           row.amount === null ? null : checkedAmount(row.amount, decimals),
       }));
-      const deadlines = new Map(await storedDeadlines(m, userId, id));
-      if (dto.deadline === null) deadlines.delete(taxYear);
-      else deadlines.set(taxYear, dto.deadline);
-      assertDeadlineOrder(
-        {
-          deadlineMonth: plan.deadlineMonth,
-          deadlineDay: plan.deadlineDay,
-          deadlineYearOffset: planOffset(plan),
-        },
-        deadlines,
-        taxYear,
-      );
-
-      await writeYearDeadline(m, userId, id, taxYear, dto.deadline);
+      if (dto.deadline !== undefined) {
+        const deadlines = new Map(await storedDeadlines(m, userId, id));
+        if (dto.deadline === null) deadlines.delete(taxYear);
+        else deadlines.set(taxYear, dto.deadline);
+        assertDeadlineOrder(
+          {
+            deadlineMonth: plan.deadlineMonth,
+            deadlineDay: plan.deadlineDay,
+            deadlineYearOffset: planOffset(plan),
+          },
+          deadlines,
+          taxYear,
+        );
+        await writeYearDeadline(m, userId, id, taxYear, dto.deadline);
+      }
       await writeLimitFigures(m, userId, taxYear, figures);
       return this.view(m, userId, id);
     });

@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Formulir & baris pajak",
         "description": "Tentukan formulir pajak yang Anda laporkan beserta barisnya, dan lihat berapa banyak kategori yang memakai masing-masing. Sarankan kategori mana yang disertakan dalam laporan pajak."
+      },
+      "retirementAccounts": {
+        "title": "Rekening Pensiun",
+        "description": "Lacak kontribusi ke RRSP, TFSA, 401(k), atau rencana lain terhadap batas tiap tahun, hingga tenggat milik rencana itu sendiri."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, other {# kategori disertakan}} di laporan pajak",
       "applyFailed": "Gagal menyertakan {count, plural, other {# kategori}}",
       "loading": "Mencari kategori..."
+    }
+  },
+  "retirement": {
+    "title": "Rekening Pensiun",
+    "subtitle": "Kontribusi terhadap batas tahunan tiap rencana, dihitung dalam periode milik rencana itu sendiri",
+    "backToTaxes": "Kembali ke Pajak",
+    "newButton": "+ Rencana Baru",
+    "loading": "Memuat rencana pensiun...",
+    "loadFailed": "Rencana pensiun tidak dapat dimuat. Tidak ada yang diubah.",
+    "refreshFailed": "Halaman tidak dapat diperbarui, sehingga rencana di bawah mungkin sudah usang. Data yang Anda simpan tetap ada.",
+    "retry": "Coba lagi",
+    "emptyState": {
+      "title": "Belum ada rencana pensiun",
+      "body": "Rencana menentukan rekening tempat kontribusi masuk, batas untuk tiap tahun, dan transaksi yang dihitung sebagai kontribusi. Monize lalu menampilkan jumlah yang sudah dikontribusikan di tiap tahun rencana, hingga tenggat milik rencana itu sendiri, serta ruang kontribusi yang tersisa.",
+      "createButton": "Buat Rencana Pertama Anda"
+    },
+    "toasts": {
+      "loadFailed": "Gagal memuat rencana pensiun",
+      "created": "Rencana dibuat",
+      "updated": "Rencana diperbarui",
+      "deleted": "Rencana dihapus",
+      "createFailed": "Gagal membuat rencana",
+      "updateFailed": "Gagal memperbarui rencana",
+      "deleteFailed": "Gagal menghapus rencana",
+      "yearSaved": "Angka untuk tahun rencana {year} disimpan"
+    },
+    "modal": {
+      "newTitle": "Rencana Pensiun Baru",
+      "editTitle": "Edit Rencana Pensiun",
+      "yearTitle": "{plan}, tahun rencana {year}"
+    },
+    "delete": {
+      "title": "Hapus rencana pensiun",
+      "message": "Hapus {plan}? Batas, jenis kontribusi, dan angka tahunannya akan dihapus. Rekening dan transaksi Anda tidak berubah."
+    },
+    "card": {
+      "holder": "Pemegang: {holder}",
+      "editAria": "Edit {plan}",
+      "deleteAria": "Hapus {plan}",
+      "previousYear": "Tahun rencana sebelumnya dari {plan}",
+      "nextYear": "Tahun rencana berikutnya dari {plan}",
+      "planYear": "Tahun rencana {year}",
+      "window": "{start} sampai {end}",
+      "endsToday": "Hari terakhir periode",
+      "endsIn": "Berakhir dalam {days, plural, other {# hari}}",
+      "loadingYear": "Memuat tahun rencana {year}",
+      "yearFailed": "Tahun rencana {year} tidak dapat dimuat, sehingga angkanya tidak ditampilkan.",
+      "refreshFailed": "Tahun rencana {year} tidak dapat diperbarui. Angka yang ditampilkan mungkin sudah usang.",
+      "retry": "Coba lagi",
+      "noAccounts": "Belum ada rekening yang ditetapkan untuk rencana ini, jadi tidak ada yang dihitung. Edit rencana untuk memilih rekening tempat kontribusinya masuk.",
+      "editPlan": "Edit rencana",
+      "enterFigures": "Masukkan angka untuk {year}"
+    },
+    "limit": {
+      "totalCaption": "Angka ini adalah seluruh ruang kontribusi tahun rencana tersebut",
+      "cumulativeCaption": "Ruang kontribusi mencakup tahun-tahun sebelumnya, dan jumlah terpakai menghitung tahun yang sama",
+      "notEntered": "Belum dimasukkan",
+      "noFigure": "Belum ada angka yang dimasukkan untuk tahun rencana ini, jadi tidak ada ruang kontribusi untuk ditampilkan.",
+      "gap": "Ruang kontribusi tidak dapat dihitung: belum ada angka yang dimasukkan untuk {years}.",
+      "usedOnly": "<used></used> terpakai",
+      "enterFigure": "Masukkan angka {year} untuk {limit}",
+      "usedOf": "<used></used> terpakai dari {room}",
+      "left": "Sisa {amount}",
+      "over": "Melebihi batas sebesar {amount}",
+      "alreadyOver": "Bagian yang dikonversi melebihi batas",
+      "remainingUnknownLabel": "Sisa: <remaining></remaining>",
+      "remainingUnknown": "Sisa belum dapat dihitung sampai setiap kontribusi memiliki kurs ke mata uang rencana.",
+      "ariaLeft": "{used} dari {room} terpakai, sisa {left}",
+      "ariaOver": "{used} dari {room} terpakai, melebihi batas sebesar {over}",
+      "ariaPartial": "{used} dari {room} terpakai, angka sebagian"
+    },
+    "kinds": {
+      "heading": "Kontribusi menurut jenis",
+      "notTracked": "Tidak dilacak",
+      "notTrackedHelp": "Jenis ini tidak memiliki aturan kategori, penerima, atau transfer, jadi tidak ada transaksi yang cocok dan angka nolnya tidak berarti tidak ada kontribusi. Edit rencana untuk memberinya aturan.",
+      "editPlan": "Edit rencana",
+      "limitLabel": "Batas",
+      "noLimit": "Tidak memakai batas",
+      "taxLineLabel": "Baris pajak",
+      "noTaxLine": "Tidak ada",
+      "treatment": {
+        "DEDUCTIBLE": "Dapat dikurangkan",
+        "CREDIT": "Kredit pajak",
+        "INFORMATIONAL": "Informasional"
+      },
+      "unknownForm": "Formulir yang sudah tidak ada",
+      "lineNumbered": "Baris {line}, {name}",
+      "copy": "Salinan {copy}",
+      "countLabel": "Dihitung",
+      "transactions": "{count, plural, other {# transaksi}}",
+      "viewRegister": "Lihat {kind} di register"
+    },
+    "partial": {
+      "label": "sebagian",
+      "explanation": "Angka sebagian: beberapa baris memakai mata uang yang tidak memiliki kurs ke {currency} ({currencies}), jadi hanya bagian yang dapat dikonversi yang ditampilkan.",
+      "missingRates": "Tidak ada kurs ke {currency} untuk {currencies}, jadi angka ini hanya sebagian. Tambahkan kurs di halaman Mata Uang dan angkanya akan lengkap.",
+      "currenciesLink": "Buka Mata Uang"
+    },
+    "unmatched": {
+      "heading": "Transfer masuk yang tidak dihitung",
+      "summary": "{count, plural, other {# transfer masuk}} senilai <amount></amount> tidak cocok dengan jenis kontribusi mana pun, jadi tidak termasuk dalam total apa pun.",
+      "help": "Agar dihitung, edit rencana: tambahkan jenis yang cocok dengan kategori atau penerimanya, atau jenis yang cocok dengan semua transfer masuk.",
+      "viewRegister": "Lihat transfer masuk di register"
+    },
+    "yearForm": {
+      "saveFailed": "Tahun rencana tidak dapat disimpan",
+      "intro": "Tenggat dan angka batas {plan} untuk tahun rencana {year}.",
+      "deadline": "Tenggat",
+      "deadlineHelp": "Kosongkan untuk memakai bawaan rencana, yaitu {date}.",
+      "weekendNote": "Tenggat bawaan, {date}, jatuh pada akhir pekan. Monize tidak mengetahui hari libur nasional, jadi periksa tanggal yang ditetapkan otoritas pajak Anda.",
+      "useSuggestion": "Pakai hari Senin {date}",
+      "window": "Kontribusi dihitung dari {start} sampai {end}.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "Seluruh ruang kontribusi tahun ini, termasuk sisa yang belum terpakai dari tahun sebelumnya. Kosongkan jika belum diketahui.",
+      "cumulativeHelp": "Hanya ruang baru tahun ini. Ruang yang tidak terpakai dari tahun-tahun sebelumnya dibawa ke depan, jadi masukkan setiap tahun. Kosongkan jika belum diketahui."
+    }
+  },
+  "retirementForm": {
+    "name": "Nama Rencana",
+    "namePlaceholder": "mis. Rencana kantor",
+    "holder": "Pemegang (opsional)",
+    "holderHelp": "Siapa pemilik ruang kontribusi ini. Ruang kontribusi dimiliki perorangan, jadi dua orang memerlukan dua rencana.",
+    "currency": "Mata Uang",
+    "currencyHelp": "Mata uang untuk batas dan setiap angka dalam rencana. Kontribusi ke rekening dengan mata uang lain akan dikonversi.",
+    "currencyLocked": "Mata uang tidak dapat diubah karena sebuah batas sudah memiliki angka tahunan dalam mata uang itu.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Simpan Perubahan",
+    "accounts": {
+      "title": "Rekening",
+      "help": "Rekening tempat kontribusi masuk. Hanya uang yang masuk ke rekening ini yang dihitung; transfer antara dua rekening dalam rencana tidak dihitung. Pertahankan rekening yang sudah ditinggalkan rencana agar kontribusi sebelumnya tetap dihitung.",
+      "row": "Rekening {index}",
+      "account": "Rekening",
+      "placeholder": "Pilih rekening",
+      "unknown": "Rekening yang tidak ada di daftar Anda",
+      "notTaxAdvantaged": "Rekening ini tidak ditandai sebagai rekening berkeringanan pajak. Rencana tetap menghitung kontribusinya, tetapi laporan Ringkasan Pajak tidak memasukkan transfer yang dapat dikurangkan dan yang berkredit pajak ke rekening ini. Anda dapat menandainya di pengaturan rekening itu sendiri.",
+      "dates": "Tanggal dalam Rencana (opsional)",
+      "datesHelp": "Kontribusi di luar tanggal ini tidak dihitung. Kosongkan tanggal jika tidak ada awal atau akhir.",
+      "validFrom": "Hari Pertama dalam Rencana",
+      "validTo": "Hari Terakhir dalam Rencana",
+      "datesBetween": "{from} sampai {to}",
+      "datesFrom": "Mulai {from}",
+      "datesTo": "Sampai {to}",
+      "add": "Tambah Rekening Lain",
+      "remove": "Hapus rekening {index}",
+      "max": "Satu rencana memuat paling banyak {max} rekening."
+    },
+    "deadline": {
+      "title": "Tenggat Kontribusi",
+      "help": "Hari terakhir sebuah kontribusi dihitung untuk satu tahun pajak. Hari berikutnya memulai periode tahun selanjutnya. Jika tenggat satu tahun berbeda, masukkan bersama angka tahun itu.",
+      "calendarYear": "Tahun Kalender",
+      "nextYearDay": "{date} Tahun Berikutnya",
+      "month": "Bulan",
+      "day": "Hari",
+      "offset": "Jatuh Pada",
+      "offsetSame": "Tahun pajak itu sendiri",
+      "offsetNext": "Tahun setelah tahun pajak",
+      "window": "Untuk tahun rencana {year}, kontribusi dihitung dari {start} sampai {end}.",
+      "ownDeadlines": "Tenggat yang dimasukkan untuk satu tahun dipakai menggantikan tenggat ini, dan tanggal-tanggal di sini sudah memperhitungkannya."
+    },
+    "limits": {
+      "title": "Batas",
+      "help": "Jumlah terbanyak yang dapat dikontribusikan dalam setahun. Masukkan angka tiap tahun di halaman setelah rencana disimpan. Tambahkan batas kedua hanya jika rencana memiliki dua maksimum yang terpisah.",
+      "defaultName": "Batas kontribusi",
+      "row": "Batas {index}",
+      "name": "Nama Batas",
+      "roomMode": "Cara Ruang Dihitung",
+      "roomModes": {
+        "TOTAL": "Angka tiap tahun adalah seluruh ruang",
+        "CUMULATIVE": "Ruang yang tidak terpakai dibawa ke depan"
+      },
+      "roomModeHelp": {
+        "TOTAL": "Anda memasukkan seluruh ruang yang dimiliki tahun itu, termasuk sisa dari tahun-tahun sebelumnya.",
+        "CUMULATIVE": "Anda hanya memasukkan ruang baru tiap tahun, dan Monize menambahkan sisa yang tidak terpakai dari tahun-tahun sebelumnya."
+      },
+      "add": "Tambah Batas Lain",
+      "moveUp": "Naikkan batas {index}",
+      "moveDown": "Turunkan batas {index}",
+      "remove": "Hapus batas {index}",
+      "max": "Satu rencana memuat paling banyak {max} batas.",
+      "confirmRemove": {
+        "title": "Hapus Batas",
+        "message": "Hapus {name}? Angka tahunannya dihapus saat Anda menyimpan rencana, dan jenis kontribusi yang memakainya tidak akan memakai batas.",
+        "confirm": "Hapus Batas"
+      }
+    },
+    "kinds": {
+      "title": "Jenis Kontribusi",
+      "help": "Transaksi mana yang dihitung sebagai kontribusi. Kebanyakan rencana cukup satu. Tambahkan yang lain untuk memisahkan, misalnya, kontribusi pemberi kerja dari kontribusi Anda sendiri.",
+      "orderNote": "Transaksi dihitung dalam jenis pertama yang cocok, dari atas.",
+      "defaultName": "Kontribusi",
+      "row": "Jenis kontribusi {index}",
+      "name": "Nama Jenis",
+      "limit": "Dihitung Terhadap",
+      "noLimit": "Tanpa batas",
+      "unnamedLimit": "Batas {index}",
+      "category": "Kategori",
+      "categoryHelp": "Transaksi dalam kategori ini, atau kategori mana pun di bawahnya, dihitung sebagai jenis ini.",
+      "categoryPlaceholder": "Cari kategori...",
+      "more": "Penerima, Transfer, dan Baris Pajak (opsional)",
+      "payee": "Penerima",
+      "payeeHelp": "Hanya hitung transaksi dengan penerima ini. Jika kategori juga diisi, transaksi harus cocok dengan keduanya.",
+      "payeePlaceholder": "Cari penerima...",
+      "transfersIn": "Hanya Transfer Masuk ke Rencana",
+      "transfersInHelp": "Hanya menghitung transfer yang datang dari luar rencana. Tanpa kategori dan penerima, setiap transfer semacam itu dihitung.",
+      "foldedPayee": "penerima",
+      "foldedTransfers": "hanya transfer",
+      "foldedTax": "baris pajak",
+      "untracked": "Tidak dilacak: jenis ini tidak memiliki aturan kategori, penerima, atau transfer, jadi tidak menghitung apa pun. Anda dapat menyimpan rencana apa adanya, atau memilih apa yang harus dihitungnya.",
+      "add": "Tambah Jenis Lain",
+      "moveUp": "Naikkan jenis kontribusi {index}",
+      "moveDown": "Turunkan jenis kontribusi {index}",
+      "remove": "Hapus jenis kontribusi {index}",
+      "max": "Satu rencana memuat paling banyak {max} jenis kontribusi."
+    },
+    "tax": {
+      "treatment": "Perlakuan Pajak",
+      "treatmentNone": "Belum diatur",
+      "treatmentHelp": "Baris pajak tempat jenis ini termasuk, ditampilkan bersama totalnya pada rencana. Laporan Ringkasan Pajak tidak menggunakannya: di sana, setiap transaksi mengikuti kategorinya sendiri.",
+      "form": "Formulir Pajak (opsional)",
+      "formPlaceholder": "Cari formulir dan baris...",
+      "line": "Baris Formulir (opsional)",
+      "linePlaceholder": "Cari baris...",
+      "copy": "Salinan Formulir (opsional)",
+      "copyPlaceholder": "mis. 2"
+    },
+    "validation": {
+      "nameRequired": "Masukkan nama",
+      "currencyRequired": "Pilih mata uang",
+      "accountRequired": "Pilih rekening, atau hapus baris ini",
+      "accountOverlap": "Rekening ini sudah ada dalam rencana pada sebagian tanggal ini",
+      "datesInverted": "Hari terakhir berada sebelum hari pertama",
+      "limitNameDuplicate": "Batas lain sudah memakai nama ini",
+      "kindNameDuplicate": "Jenis kontribusi lain sudah memakai nama ini",
+      "nothingToMatch": "Pilih kategori atau penerima, atau hitung transfer masuk ke rencana"
     }
   }
 }

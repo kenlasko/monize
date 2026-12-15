@@ -1,6 +1,6 @@
 # Taxes
 
-**Tools > Taxes** collects the tools for the deductions and taxes that shape your pay. **Tax forms & lines** keeps the forms and lines your categories report on. **Payroll Deductions** puts a yearly maximum on the deductions your paycheque takes, such as pension contributions and employment insurance premiums, so that your scheduled paycheque stops collecting a deduction once the year's maximum is reached and starts again when the year resets, and your cash flow forecast shows the larger paycheques that follow.
+**Tools > Taxes** collects the tools for the deductions, taxes and retirement contributions you keep track of through the year. **Tax forms & lines** keeps the forms and lines your categories report on. **Payroll Deductions** puts a yearly maximum on the deductions your paycheque takes, such as pension contributions and employment insurance premiums, so that your scheduled paycheque stops collecting a deduction once the year's maximum is reached and starts again when the year resets, and your cash flow forecast shows the larger paycheques that follow. **Retirement Accounts** shows what you have contributed to each retirement plan against the year's limit, counted up to the plan's own deadline.
 
 ---
 
@@ -8,11 +8,12 @@
 
 Open **Tools > Taxes**. Each tool is a card; click one to open it. Taxes is available to the account owner only: it is not in the Tools menu while you are acting for someone else through [Shared Access](shared-access.md).
 
-![The Taxes page with its two tool cards, Payroll Deductions and Tax forms & lines](images/taxes-page.png)
+![The Taxes page with its three tool cards: Payroll Deductions, Retirement Accounts and Tax forms & lines](images/taxes-page.png)
 
 | Tool | What it does |
 |------|--------------|
 | **Payroll Deductions** | Yearly maximums on the deduction lines of your payroll bill, what each deduction has collected this year and in earlier years, and a paycheque that stops collecting a deduction once its maximum is reached |
+| **Retirement Accounts** | What each retirement plan has received in its contribution year, against the limit for that year, and what room is left |
 | **Tax forms & lines** | The tax forms you report on and their lines, how many categories use each, and a suggestion of categories to include on tax reports |
 
 ---
@@ -169,3 +170,77 @@ The rules list shows the next period's maximum under the current one when they d
 
 > [!TIP]
 > Set the rules up early in the year, before any maximum is reached. Rules created later still work: the paid figure always comes from the transactions already in the category, so the next paycheque is capped correctly from the day you save.
+
+---
+
+## Retirement Accounts
+
+Many countries cap what you can put into a retirement plan each year, and the contribution year often does not match the calendar year: a contribution to a Canadian RRSP counts for a tax year until about 1 March of the next one. A retirement plan in Monize holds those rules for one plan, such as an RRSP, a 401(k) or a TFSA, and answers the two questions that matter before the deadline: how much has gone in, and how much room is left.
+
+Nothing is entered twice. A plan reads the transactions you already record, so it needs the accounts your contributions arrive in and something that marks a contribution, usually a category.
+
+Open **Tools > Taxes > Retirement Accounts**. With no plans yet, the page explains what a plan is and offers **Create Your First Plan**. Once you have plans, each one is a card:
+
+![The Retirement Accounts page: an RRSP card for plan year 2026 with its contribution window, a bar showing what has been used of the deduction limit and what is left, and the plan's contribution kind with its total and its tax line](images/taxes-retirement-plans.png)
+
+| On the card | What it shows |
+|-------------|---------------|
+| **Plan year** | The tax year the figures are for. The card opens on the year today's contributions count for; the arrows step to other years |
+| **The dates** | The first and last day a contribution counts for that year. In the last two months, how many days are left |
+| **A bar for each limit** | What has been used of the year's limit, and what is left or how far over it you are |
+| **Contributions by kind** | For each kind of contribution, its total, how many transactions it counts, the limit it uses, its tax line and a link to the register |
+| **Transfers in not counted** | Transfers that arrived from outside the plan and matched none of its kinds. They are in no total, so either add a kind for them or leave them if they are not contributions |
+
+The register link opens the plan's accounts for the same dates and the same category or payee. The register can list more than the card counts: it shows both sides of a transfer, and transactions that an earlier kind already took.
+
+### Creating a Retirement Plan
+
+Click **+ New Plan**. For a simple plan you fill in a name, an account, a category and the deadline.
+
+![The New Retirement Plan dialog for an RRSP: the plan's name, its account, the contribution deadline of 1 March in the following year with the dates it gives, one limit, and one contribution kind using the RRSP Contributions category](images/taxes-retirement-form.png)
+
+| Field | Description |
+|-------|-------------|
+| **Plan Name** | What you call the plan |
+| **Holder** | Optional: whose plan it is. Contribution room belongs to a person, so give each person their own plan |
+| **Currency** | The currency of the limits and of every figure on the card. Contributions in another currency are converted at the rate of their own date. It cannot be changed while a limit has yearly figures |
+| **Accounts** | The accounts contributions arrive in. An investment account and its cash account count as one. If you moved the plan to another institution, keep the old account and give each one its **Dates in the Plan**, so earlier contributions still count |
+| **Contribution Deadline** | The last day a contribution counts for a tax year. **Calendar Year** and **Mar 1 of the Next Year** fill it in with one click; the line under it shows the dates it gives |
+| **Limits** | The yearly maximum. Most plans have one. Choose whether each year's figure is all the room you have, or only that year's new room, with unused room carried forward |
+| **Contribution Kinds** | What counts as a contribution |
+
+Transfers between two accounts of the same plan are never contributions, and neither are the plan's trades and dividends.
+
+### Contribution Kinds
+
+A kind says which transactions count, and which limit they use. One kind is enough for most plans. Add another to keep amounts apart, for example your employer's contributions from your own, or a kind that counts against no limit.
+
+| Field | Description |
+|-------|-------------|
+| **Category** | Transactions in this category, or in any category under it, count as this kind |
+| **Payee** | Only transactions with this payee count. With a category as well, a transaction needs both |
+| **Transfers Into the Plan Only** | Only transfers that arrive from outside the plan count. With no category and no payee, every such transfer counts |
+| **Counts Against** | The limit the kind uses, or **No limit** |
+| **Tax Treatment**, **Tax Form**, **Form Line** and **Form Copy** | Optional: the tax line the kind belongs to |
+
+A transaction counts once, in the first kind it matches from the top, so put the most specific kind first. Taking money out of the plan with a transfer does not lower the total. To correct a contribution that was returned, record a withdrawal (not a transfer) in the plan's account under the same category or payee. A kind with **Transfers Into the Plan Only** on counts transfers and nothing else, so it ignores that withdrawal: edit or delete the original transfer instead, or turn the switch off when the kind has a category or payee to match on.
+
+If you delete the category or payee that a kind uses, the kind is shown as **Not tracked**: it counts nothing until you edit the plan and choose another.
+
+### Entering the Figures for a Year
+
+Limits usually change every year, and a personal limit often comes from your tax authority, so Monize does not supply them. Click **Enter figures** on the card to enter the figures of the plan year it shows.
+
+![The figures dialog for an RRSP plan year: the year's deadline, left empty to use the plan's default, the dates contributions count from and to, and the deduction limit](images/taxes-retirement-year.png)
+
+- **Deadline** is only for a year whose deadline is different from the plan's. Leave it empty to use the default. When the default falls on a weekend, the dialog offers the Monday after it; check the date your tax authority gives, since Monize does not know public holidays. Changing one year's deadline also moves the first day of the next year.
+- **The limit** is one amount for each limit of the plan. Zero means there is no room; empty means you do not know it yet.
+
+Until a year has a figure, its limit shows **Not entered** with what has been used so far, and no bar. A limit that carries unused room forward needs a figure for every year from the first one you entered: when one is missing, the card names the year and offers to enter it.
+
+> [!NOTE]
+> When a contribution is in a currency that has no exchange rate into the plan's currency, its figures are marked **partial** and the card names the currency. Add the rate on the [Currencies](currency-management.md) page and the figures complete.
+
+### Plans and the Tax Summary
+
+A plan does not change the [Tax Summary report](reports.md#tax-summary), which still follows the settings of each category. Deleting a plan removes its limits, kinds and yearly figures; your accounts and transactions stay as they are.

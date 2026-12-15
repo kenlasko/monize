@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Vergi formları ve satırları",
         "description": "Beyan verdiğiniz vergi formlarını ve satırlarını tanımlayın, her birini kaç kategorinin kullandığını görün. Vergi raporlarına hangi kategorilerin dahil edileceğini önerin."
+      },
+      "retirementAccounts": {
+        "title": "Emeklilik Hesapları",
+        "description": "RRSP, TFSA, 401(k) veya başka bir plana yapılan katkıları her yılın limitine karşı, o planın kendi son tarihine kadar takip edin."
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, one {# kategori} other {# kategori}} vergi raporlarına dahil edildi",
       "applyFailed": "{count, plural, one {# kategori} other {# kategori}} dahil edilemedi",
       "loading": "Kategoriler bulunuyor..."
+    }
+  },
+  "retirement": {
+    "title": "Emeklilik Hesapları",
+    "subtitle": "Katkılar, her planın yıllık limitine karşı ve planın kendi dönemi içinde sayılır",
+    "backToTaxes": "Vergiler'e Dön",
+    "newButton": "+ Yeni Plan",
+    "loading": "Emeklilik planları yükleniyor...",
+    "loadFailed": "Emeklilik planları yüklenemedi. Hiçbir şey değiştirilmedi.",
+    "refreshFailed": "Sayfa yenilenemedi, bu yüzden aşağıdaki planlar güncel olmayabilir. Kaydettikleriniz korunuyor.",
+    "retry": "Tekrar dene",
+    "emptyState": {
+      "title": "Henüz emeklilik planı yok",
+      "body": "Bir plan, katkıların girdiği hesapları, her yılın limitini ve nelerin katkı sayılacağını belirler. Monize de her plan yılında, planın kendi son tarihine kadar ne kadar katkı yapıldığını ve geriye ne kadar katkı hakkı kaldığını gösterir.",
+      "createButton": "İlk Planınızı Oluşturun"
+    },
+    "toasts": {
+      "loadFailed": "Emeklilik planları yüklenemedi",
+      "created": "Plan oluşturuldu",
+      "updated": "Plan güncellendi",
+      "deleted": "Plan silindi",
+      "createFailed": "Plan oluşturulamadı",
+      "updateFailed": "Plan güncellenemedi",
+      "deleteFailed": "Plan silinemedi",
+      "yearSaved": "{year} plan yılının rakamları kaydedildi"
+    },
+    "modal": {
+      "newTitle": "Yeni Emeklilik Planı",
+      "editTitle": "Emeklilik Planını Düzenle",
+      "yearTitle": "{plan}, {year} plan yılı"
+    },
+    "delete": {
+      "title": "Emeklilik planını sil",
+      "message": "{plan} silinsin mi? Limitleri, katkı türleri ve yıllık rakamları kaldırılır. Hesaplarınız ve işlemleriniz değişmez."
+    },
+    "card": {
+      "holder": "Hesap sahibi: {holder}",
+      "editAria": "{plan} planını düzenle",
+      "deleteAria": "{plan} planını sil",
+      "previousYear": "{plan} planının önceki plan yılı",
+      "nextYear": "{plan} planının sonraki plan yılı",
+      "planYear": "{year} plan yılı",
+      "window": "{start} - {end}",
+      "endsToday": "Dönemin son günü",
+      "endsIn": "{days, plural, one {# gün} other {# gün}} sonra sona erer",
+      "loadingYear": "{year} plan yılı yükleniyor",
+      "yearFailed": "{year} plan yılı yüklenemedi, bu yüzden rakamlarının hiçbiri gösterilmiyor.",
+      "refreshFailed": "{year} plan yılı yenilenemedi. Gösterilen rakamlar güncel olmayabilir.",
+      "retry": "Tekrar dene",
+      "noAccounts": "Bu plan için hiçbir hesap ayarlanmadığından hiçbir şey sayılmıyor. Katkıların girdiği hesapları seçmek için planı düzenleyin.",
+      "editPlan": "Planı düzenle",
+      "enterFigures": "{year} için rakamları girin"
+    },
+    "limit": {
+      "totalCaption": "Bu rakam, plan yılının tüm katkı hakkıdır",
+      "cumulativeCaption": "Katkı hakkı önceki yılları içerir ve kullanılan tutar da aynı yılları sayar",
+      "notEntered": "Girilmedi",
+      "noFigure": "Bu plan yılı için rakam girilmediğinden gösterilecek katkı hakkı yok.",
+      "gap": "Katkı hakkı hesaplanamıyor: {years} için rakam girilmedi.",
+      "usedOnly": "<used></used> kullanıldı",
+      "enterFigure": "{limit} için {year} rakamını girin",
+      "usedOf": "{room} içinden <used></used> kullanıldı",
+      "left": "{amount} kaldı",
+      "over": "Limit {amount} aşıldı",
+      "alreadyOver": "Dönüştürülen kısım limiti aşıyor",
+      "remainingUnknownLabel": "Kalan: <remaining></remaining>",
+      "remainingUnknown": "Her katkının planın para birimine dönüştürülecek bir kuru olmadan kalan tutar hesaplanamaz.",
+      "ariaLeft": "{room} içinden {used} kullanıldı, {left} kaldı",
+      "ariaOver": "{room} içinden {used} kullanıldı, limit {over} aşıldı",
+      "ariaPartial": "{room} içinden {used} kullanıldı, kısmi rakam"
+    },
+    "kinds": {
+      "heading": "Türe göre katkılar",
+      "notTracked": "Takip edilmiyor",
+      "notTrackedHelp": "Bu türün kategori, alıcı veya transfer kuralı olmadığından hiçbir işlem ona eşleşmez ve sıfır, katkı olmadığı anlamına gelmez. Bir kural vermek için planı düzenleyin.",
+      "editPlan": "Planı düzenle",
+      "limitLabel": "Limit",
+      "noLimit": "Limit kullanmıyor",
+      "taxLineLabel": "Vergi satırı",
+      "noTaxLine": "Yok",
+      "treatment": {
+        "DEDUCTIBLE": "İndirilebilir",
+        "CREDIT": "Vergi indirimi",
+        "INFORMATIONAL": "Bilgi amaçlı"
+      },
+      "unknownForm": "Artık var olmayan bir form",
+      "lineNumbered": "Satır {line}, {name}",
+      "copy": "Kopya {copy}",
+      "countLabel": "Sayılan",
+      "transactions": "{count, plural, one {# işlem} other {# işlem}}",
+      "viewRegister": "{kind} katkısını kayıt defterinde görüntüle"
+    },
+    "partial": {
+      "label": "kısmi",
+      "explanation": "Kısmi rakam: bazı satırlar {currency} para birimine kuru olmayan bir para birimindedir ({currencies}), bu yüzden yalnızca dönüştürülebilen kısım gösteriliyor.",
+      "missingRates": "{currencies} için {currency} para birimine kur yok, bu yüzden bu rakam kısmi. Para Birimleri sayfasından kuru ekleyin, rakam tamamlanır.",
+      "currenciesLink": "Para Birimlerini Aç"
+    },
+    "unmatched": {
+      "heading": "Sayılmayan gelen transferler",
+      "summary": "Toplam <amount></amount> tutarındaki {count, plural, one {# gelen transfer} other {# gelen transfer}} hiçbir katkı türüne eşleşmedi, bu yüzden {count, plural, one {hiçbir toplamda yer almıyor} other {hiçbir toplamda yer almıyorlar}}.",
+      "help": "Saymak için planı düzenleyin: kategorilerine veya alıcılarına eşleşen bir tür ekleyin ya da tüm gelen transferlere eşleşen bir tür ekleyin.",
+      "viewRegister": "Gelen transferleri kayıt defterinde görüntüle"
+    },
+    "yearForm": {
+      "saveFailed": "Plan yılı kaydedilemedi",
+      "intro": "{plan} planının {year} plan yılı için son tarihi ve limit rakamları.",
+      "deadline": "Son tarih",
+      "deadlineHelp": "Planın varsayılanını ({date}) kullanmak için boş bırakın.",
+      "weekendNote": "Varsayılan son tarih ({date}) hafta sonuna denk geliyor. Monize resmi tatilleri bilmez, bu yüzden vergi idarenizin verdiği tarihi kontrol edin.",
+      "useSuggestion": "Pazartesi {date} tarihini kullan",
+      "window": "Katkılar {start} ile {end} arasında sayılır.",
+      "amount": "{limit} ({currency})",
+      "totalHelp": "Bu yılın tüm katkı hakkı, öncesinden kullanılmayan kısım dahil. Bilinmiyorsa boş bırakın.",
+      "cumulativeHelp": "Yalnızca bu yılın yeni katkı hakkı. Önceki yıllardan kullanılmayan hak devredilir, bu yüzden her yılı girin. Bilinmiyorsa boş bırakın."
+    }
+  },
+  "retirementForm": {
+    "name": "Plan Adı",
+    "namePlaceholder": "ör. İş yeri planı",
+    "holder": "Hesap Sahibi (isteğe bağlı)",
+    "holderHelp": "Bu katkı hakkı kime ait. Katkı hakkı bir kişiye aittir, bu yüzden iki kişi için iki plan gerekir.",
+    "currency": "Para Birimi",
+    "currencyHelp": "Limitlerin ve plandaki tüm rakamların para birimi. Başka bir para birimindeki hesaba yapılan katkılar dönüştürülür.",
+    "currencyLocked": "Bir limitin bu para biriminde yıllık rakamları olduğu için para birimi değiştirilemez.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Değişiklikleri Kaydet",
+    "accounts": {
+      "title": "Hesaplar",
+      "help": "Katkıların girdiği hesaplar. Yalnızca bunlara giren para sayılır; planın iki hesabı arasındaki transferler sayılmaz. Planın artık kullanmadığı bir hesabı da tutun, böylece önceki katkıları sayılmaya devam eder.",
+      "row": "Hesap {index}",
+      "account": "Hesap",
+      "placeholder": "Bir hesap seçin",
+      "unknown": "Listenizde olmayan bir hesap",
+      "notTaxAdvantaged": "Bu hesap vergi avantajlı olarak işaretlenmemiş. Plan yine de katkılarını sayar, ancak Vergi Özeti raporu bu hesaba gelen indirilebilir ve vergi indirimli transferleri dışarıda bırakır. Hesabın kendi ayarlarından işaretleyebilirsiniz.",
+      "dates": "Plandaki Tarihler (isteğe bağlı)",
+      "datesHelp": "Bu tarihlerin dışındaki katkılar sayılmaz. Başlangıç veya bitiş yoksa o tarihi boş bırakın.",
+      "validFrom": "Plandaki İlk Gün",
+      "validTo": "Plandaki Son Gün",
+      "datesBetween": "{from} - {to}",
+      "datesFrom": "{from} tarihinden itibaren",
+      "datesTo": "{to} tarihine kadar",
+      "add": "Başka Hesap Ekle",
+      "remove": "{index}. hesabı kaldır",
+      "max": "Bir planda en fazla {max} hesap olabilir."
+    },
+    "deadline": {
+      "title": "Katkı Son Tarihi",
+      "help": "Bir katkının bir vergi yılı için sayıldığı son gün. Ertesi gün sonraki yılın dönemi başlar. Bir yılın son tarihi farklıysa onu o yılın rakamlarıyla birlikte girin.",
+      "calendarYear": "Takvim Yılı",
+      "nextYearDay": "Sonraki Yılın {date} Günü",
+      "month": "Ay",
+      "day": "Gün",
+      "offset": "Düştüğü Yıl",
+      "offsetSame": "Vergi yılının kendisi",
+      "offsetNext": "Vergi yılından sonraki yıl",
+      "window": "{year} plan yılı için katkılar {start} ile {end} arasında sayılır.",
+      "ownDeadlines": "Tek bir yıl için girilen son tarih bunun yerine kullanılır ve buradaki tarihler onu da içerir."
+    },
+    "limits": {
+      "title": "Limitler",
+      "help": "Bir yılda yapılabilecek en yüksek katkı. Planı kaydettikten sonra her yılın rakamını sayfada girin. İkinci bir limiti yalnızca planın iki ayrı üst sınırı varsa ekleyin.",
+      "defaultName": "Katkı limiti",
+      "row": "Limit {index}",
+      "name": "Limit Adı",
+      "roomMode": "Katkı Hakkı Nasıl Sayılır",
+      "roomModes": {
+        "TOTAL": "Her yılın rakamı tüm katkı hakkıdır",
+        "CUMULATIVE": "Kullanılmayan hak devredilir"
+      },
+      "roomModeHelp": {
+        "TOTAL": "Önceki yıllardan kalanlar dahil, o yılın tüm katkı hakkını girersiniz.",
+        "CUMULATIVE": "Yalnızca her yılın yeni hakkını girersiniz, önceki yıllarda kullanılmayanı Monize ekler."
+      },
+      "add": "Başka Limit Ekle",
+      "moveUp": "{index}. limiti yukarı taşı",
+      "moveDown": "{index}. limiti aşağı taşı",
+      "remove": "{index}. limiti kaldır",
+      "max": "Bir planda en fazla {max} limit olabilir.",
+      "confirmRemove": {
+        "title": "Limiti Kaldır",
+        "message": "{name} kaldırılsın mı? Planı kaydettiğinizde yıllık rakamları silinir ve bu limiti kullanan katkı türleri limit kullanmaz hale gelir.",
+        "confirm": "Limiti Kaldır"
+      }
+    },
+    "kinds": {
+      "title": "Katkı Türleri",
+      "help": "Hangi işlemlerin katkı sayılacağı. Çoğu plan için bir tane yeter. Örneğin işverenin katkılarını kendi katkılarınızdan ayrı tutmak için bir tane daha ekleyin.",
+      "orderNote": "Bir işlem, yukarıdan başlayarak eşleştiği ilk türde sayılır.",
+      "defaultName": "Katkı",
+      "row": "Katkı türü {index}",
+      "name": "Tür Adı",
+      "limit": "Sayıldığı Limit",
+      "noLimit": "Limit yok",
+      "unnamedLimit": "Limit {index}",
+      "category": "Kategori",
+      "categoryHelp": "Bu kategorideki veya altındaki herhangi bir kategorideki işlemler bu tür olarak sayılır.",
+      "categoryPlaceholder": "Kategori ara...",
+      "more": "Alıcı, Transferler ve Vergi Satırı (isteğe bağlı)",
+      "payee": "Alıcı",
+      "payeeHelp": "Yalnızca bu alıcıya ait işlemleri say. Kategori de varsa bir işlemin ikisine de uyması gerekir.",
+      "payeePlaceholder": "Alıcı ara...",
+      "transfersIn": "Yalnızca Plana Gelen Transferler",
+      "transfersInHelp": "Yalnızca planın dışından gelen transferleri sayar. Kategori ve alıcı yoksa böyle her transfer sayılır.",
+      "foldedPayee": "alıcı",
+      "foldedTransfers": "yalnızca transferler",
+      "foldedTax": "vergi satırı",
+      "untracked": "Takip edilmiyor: bu türün kategori, alıcı veya transfer kuralı olmadığından hiçbir şey saymaz. Planı olduğu gibi kaydedebilir ya da neyi sayacağını seçebilirsiniz.",
+      "add": "Başka Tür Ekle",
+      "moveUp": "{index}. katkı türünü yukarı taşı",
+      "moveDown": "{index}. katkı türünü aşağı taşı",
+      "remove": "{index}. katkı türünü kaldır",
+      "max": "Bir planda en fazla {max} katkı türü olabilir."
+    },
+    "tax": {
+      "treatment": "Vergi Uygulaması",
+      "treatmentNone": "Ayarlanmadı",
+      "treatmentHelp": "Bu türün ait olduğu vergi satırı; planda türün toplamıyla birlikte gösterilir. Vergi Özeti raporu bunu kullanmaz: orada her işlem kendi kategorisini izler.",
+      "form": "Vergi Formu (isteğe bağlı)",
+      "formPlaceholder": "Form ve satır ara...",
+      "line": "Form Satırı (isteğe bağlı)",
+      "linePlaceholder": "Satır ara...",
+      "copy": "Form Kopyası (isteğe bağlı)",
+      "copyPlaceholder": "ör. 2"
+    },
+    "validation": {
+      "nameRequired": "Bir ad girin",
+      "currencyRequired": "Bir para birimi seçin",
+      "accountRequired": "Bir hesap seçin veya bu satırı kaldırın",
+      "accountOverlap": "Bu hesap, bu tarihlerin bir kısmında zaten planda",
+      "datesInverted": "Son gün ilk günden önce",
+      "limitNameDuplicate": "Başka bir limit zaten bu ada sahip",
+      "kindNameDuplicate": "Başka bir katkı türü zaten bu ada sahip",
+      "nothingToMatch": "Bir kategori veya alıcı seçin ya da plana gelen transferleri sayın"
     }
   }
 }

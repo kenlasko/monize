@@ -22,4 +22,12 @@ describe('TaxesPage', () => {
     render(<TaxesPage />);
     expect(screen.getByRole('link', { name: /Tax forms & lines/ })).toHaveAttribute('href', '/taxes/forms');
   });
+
+  it('links the retirement accounts tool', () => {
+    render(<TaxesPage />);
+    expect(screen.getByRole('link', { name: /Retirement Accounts/ })).toHaveAttribute(
+      'href',
+      '/taxes/retirement-accounts',
+    );
+  });
 });

@@ -396,6 +396,7 @@ A backup includes all of your own data:
 | **Transactions** | Transactions, splits, tags, and attachments **including the files themselves**, and the record of deleted transactions |
 | **Scheduled Transactions** | Recurring bills/deposits, splits, overrides, postings and payroll deduction rules |
 | **Categories & Payees** | Category hierarchy, payees, and payee aliases |
+| **Taxes** | Tax forms and their lines, and retirement plans with their accounts, limits and yearly figures |
 | **Tags** | All tags and tag assignments |
 | **Rules** | Transaction rules |
 | **Calendar** | Day notes |

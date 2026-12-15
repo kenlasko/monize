@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "税表和行次",
         "description": "定义您申报所用的税表及其行次，并查看每个税表被多少个分类使用。可建议哪些分类计入税务报表。"
+      },
+      "retirementAccounts": {
+        "title": "退休账户",
+        "description": "对照每年的额度，追踪 RRSP、TFSA、401(k) 等计划的缴款，并按各计划自己的截止日期计算。"
       }
     }
   },
@@ -217,6 +221,240 @@
       "applied": "{count, plural, other {已将 # 个分类}}计入税务报表",
       "applyFailed": "无法计入 {count, plural, other {# 个分类}}",
       "loading": "正在查找分类..."
+    }
+  },
+  "retirement": {
+    "title": "退休账户",
+    "subtitle": "按每个计划的年度额度统计缴款，并按计划自己的统计期间计算",
+    "backToTaxes": "返回税务",
+    "newButton": "+ 新建计划",
+    "loading": "正在加载退休计划...",
+    "loadFailed": "无法加载退休计划。没有任何内容被更改。",
+    "refreshFailed": "无法刷新页面，下方的计划可能已过时。您保存的内容已保留。",
+    "retry": "重试",
+    "emptyState": {
+      "title": "尚无退休计划",
+      "body": "计划会指定缴款进入的账户、每年的额度，以及哪些交易算作缴款。之后 Monize 会按计划年度显示截至计划自己截止日期的已缴金额，以及剩余的可缴额度。",
+      "createButton": "创建您的第一个计划"
+    },
+    "toasts": {
+      "loadFailed": "加载退休计划失败",
+      "created": "计划已创建",
+      "updated": "计划已更新",
+      "deleted": "计划已删除",
+      "createFailed": "创建计划失败",
+      "updateFailed": "更新计划失败",
+      "deleteFailed": "删除计划失败",
+      "yearSaved": "计划年度 {year} 的数据已保存"
+    },
+    "modal": {
+      "newTitle": "新建退休计划",
+      "editTitle": "编辑退休计划",
+      "yearTitle": "{plan}，计划年度 {year}"
+    },
+    "delete": {
+      "title": "删除退休计划",
+      "message": "删除 {plan}？它的额度、缴款类型和年度数据都会被移除。您的账户和交易不会改变。"
+    },
+    "card": {
+      "holder": "持有人：{holder}",
+      "editAria": "编辑 {plan}",
+      "deleteAria": "删除 {plan}",
+      "previousYear": "{plan} 的上一个计划年度",
+      "nextYear": "{plan} 的下一个计划年度",
+      "planYear": "计划年度 {year}",
+      "window": "{start} 至 {end}",
+      "endsToday": "统计期间的最后一天",
+      "endsIn": "{days, plural, other {# 天}}后结束",
+      "loadingYear": "正在加载计划年度 {year}",
+      "yearFailed": "无法加载计划年度 {year}，因此不显示其任何数据。",
+      "refreshFailed": "无法刷新计划年度 {year}。显示的数据可能已过时。",
+      "retry": "重试",
+      "noAccounts": "此计划尚未设置账户，因此不统计任何内容。请编辑计划，选择缴款进入的账户。",
+      "editPlan": "编辑计划",
+      "enterFigures": "输入 {year} 的数据"
+    },
+    "limit": {
+      "totalCaption": "该数据就是该计划年度全部的可缴额度",
+      "cumulativeCaption": "可缴额度包含往年结转的部分，已用额度也按相同的年份统计",
+      "notEntered": "未输入",
+      "noFigure": "尚未输入该计划年度的数据，因此无法显示可缴额度。",
+      "gap": "无法计算可缴额度：尚未输入 {years} 的数据。",
+      "usedOnly": "已用 <used></used>",
+      "enterFigure": "输入 {limit} 的 {year} 数据",
+      "usedOf": "已用 <used></used>，共 {room}",
+      "left": "剩余 {amount}",
+      "over": "超出额度 {amount}",
+      "alreadyOver": "已换算的部分超出额度",
+      "remainingUnknownLabel": "剩余：<remaining></remaining>",
+      "remainingUnknown": "只有每笔缴款都有兑换为计划货币的汇率后，才能计算剩余额度。",
+      "ariaLeft": "已用 {used}，共 {room}，剩余 {left}",
+      "ariaOver": "已用 {used}，共 {room}，超出额度 {over}",
+      "ariaPartial": "已用 {used}，共 {room}，部分数据"
+    },
+    "kinds": {
+      "heading": "按缴款类型",
+      "notTracked": "未追踪",
+      "notTrackedHelp": "此类型没有类别、收款方或转账规则，因此没有任何交易与之匹配，显示为零并不代表没有缴款。请编辑计划为它设置规则。",
+      "editPlan": "编辑计划",
+      "limitLabel": "额度",
+      "noLimit": "不使用额度",
+      "taxLineLabel": "税表行次",
+      "noTaxLine": "无",
+      "treatment": {
+        "DEDUCTIBLE": "可抵扣",
+        "CREDIT": "税收抵免",
+        "INFORMATIONAL": "仅供参考"
+      },
+      "unknownForm": "已不存在的税表",
+      "lineNumbered": "第 {line} 行，{name}",
+      "copy": "副本 {copy}",
+      "countLabel": "已统计",
+      "transactions": "{count, plural, other {# 笔交易}}",
+      "viewRegister": "在账簿中查看{kind}"
+    },
+    "partial": {
+      "label": "部分",
+      "explanation": "部分数据：有些行使用的货币没有兑换为 {currency} 的汇率（{currencies}），因此只显示能够换算的部分。",
+      "missingRates": "没有 {currencies} 兑换为 {currency} 的汇率，因此该数据不完整。在“货币”页面添加汇率后，数据就会补全。",
+      "currenciesLink": "打开货币"
+    },
+    "unmatched": {
+      "heading": "未统计的转入",
+      "summary": "共 <amount></amount> 的 {count, plural, other {# 笔转入}}没有匹配任何缴款类型，因此不在任何合计中。",
+      "help": "要统计它们，请编辑计划：添加一个匹配其类别或收款方的类型，或添加一个匹配所有转入的类型。",
+      "viewRegister": "在账簿中查看这些转入"
+    },
+    "yearForm": {
+      "saveFailed": "无法保存计划年度",
+      "intro": "{plan} 在计划年度 {year} 的截止日期和额度数据。",
+      "deadline": "截止日期",
+      "deadlineHelp": "留空则使用计划的默认值 {date}。",
+      "weekendNote": "默认截止日期 {date} 是周末。Monize 不知道公共假日，请核对税务机关给出的日期。",
+      "useSuggestion": "使用周一 {date}",
+      "window": "从 {start} 到 {end} 的缴款会被统计。",
+      "amount": "{limit}（{currency}）",
+      "totalHelp": "本年度全部的可缴额度，包括以前未用完的部分。不清楚时请留空。",
+      "cumulativeHelp": "仅填写本年度新增的额度。往年未用完的额度会结转，因此请输入每一年的数据。不清楚时请留空。"
+    }
+  },
+  "retirementForm": {
+    "name": "计划名称",
+    "namePlaceholder": "例如：单位计划",
+    "holder": "持有人（可选）",
+    "holderHelp": "这份可缴额度属于谁。可缴额度属于个人，所以两个人需要两个计划。",
+    "currency": "货币",
+    "currencyHelp": "额度以及计划中所有数据使用的货币。缴入其他货币账户的款项会被换算。",
+    "currencyLocked": "无法更改货币，因为某个额度已有以该货币录入的年度数据。",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "保存更改",
+    "accounts": {
+      "title": "账户",
+      "help": "缴款进入的账户。只统计转入这些账户的资金，计划内两个账户之间的转账不统计。如果计划已不再使用某个账户，请保留它，这样它以前的缴款仍会被统计。",
+      "row": "账户 {index}",
+      "account": "账户",
+      "placeholder": "选择账户",
+      "unknown": "不在您列表中的账户",
+      "notTaxAdvantaged": "此账户未标记为税收优惠账户。计划仍会统计其缴款，但税务摘要报告会排除转入该账户的可抵扣和税收抵免转账。您可以在账户自己的设置中进行标记。",
+      "dates": "计划内的日期（可选）",
+      "datesHelp": "这些日期之外的缴款不统计。没有开始日期或结束日期时，请将该日期留空。",
+      "validFrom": "计划内的第一天",
+      "validTo": "计划内的最后一天",
+      "datesBetween": "{from} 至 {to}",
+      "datesFrom": "自 {from} 起",
+      "datesTo": "至 {to} 止",
+      "add": "再添加一个账户",
+      "remove": "移除账户 {index}",
+      "max": "一个计划最多包含 {max} 个账户。"
+    },
+    "deadline": {
+      "title": "缴款截止日期",
+      "help": "某个税务年度的缴款最后可以计入的一天。次日开始下一年的统计期间。如果某一年的截止日期不同，请与该年的数据一起输入。",
+      "calendarYear": "日历年",
+      "nextYearDay": "次年的 {date}",
+      "month": "月",
+      "day": "日",
+      "offset": "落在",
+      "offsetSame": "税务年度当年",
+      "offsetNext": "税务年度的次年",
+      "window": "对于计划年度 {year}，从 {start} 到 {end} 的缴款会被统计。",
+      "ownDeadlines": "为单独某一年输入的截止日期会取代此截止日期，这里的日期也已包含它。"
+    },
+    "limits": {
+      "title": "额度",
+      "help": "一年内最多可以缴纳的金额。保存计划后，在页面上输入每年的数据。只有当计划有两个相互独立的上限时，才需要添加第二个额度。",
+      "defaultName": "缴款额度",
+      "row": "额度 {index}",
+      "name": "额度名称",
+      "roomMode": "可缴额度的计算方式",
+      "roomModes": {
+        "TOTAL": "每年的数据就是全部可缴额度",
+        "CUMULATIVE": "未用额度结转到下一年"
+      },
+      "roomModeHelp": {
+        "TOTAL": "您输入该年度全部的可缴额度，包括往年剩余的部分。",
+        "CUMULATIVE": "您只输入每年新增的额度，Monize 会加上往年未用完的部分。"
+      },
+      "add": "再添加一个额度",
+      "moveUp": "将额度 {index} 上移",
+      "moveDown": "将额度 {index} 下移",
+      "remove": "移除额度 {index}",
+      "max": "一个计划最多包含 {max} 个额度。",
+      "confirmRemove": {
+        "title": "移除额度",
+        "message": "移除 {name}？保存计划时会删除它的年度数据，使用它的缴款类型将不再使用额度。",
+        "confirm": "移除额度"
+      }
+    },
+    "kinds": {
+      "title": "缴款类型",
+      "help": "哪些交易算作缴款。大多数计划只需要一个。如果想把雇主的缴款与您自己的分开，可以再添加一个。",
+      "orderNote": "一笔交易会计入它从上往下匹配到的第一个类型。",
+      "defaultName": "缴款",
+      "row": "缴款类型 {index}",
+      "name": "类型名称",
+      "limit": "计入额度",
+      "noLimit": "无额度",
+      "unnamedLimit": "额度 {index}",
+      "category": "类别",
+      "categoryHelp": "属于此类别或其任何子类别的交易，都算作此类型。",
+      "categoryPlaceholder": "搜索类别...",
+      "more": "收款方、转账和税表行次（可选）",
+      "payee": "收款方",
+      "payeeHelp": "只统计此收款方的交易。如果同时设置了类别，交易需要两者都符合。",
+      "payeePlaceholder": "搜索收款方...",
+      "transfersIn": "仅限转入计划的转账",
+      "transfersInHelp": "只统计来自计划之外的转入。没有设置类别和收款方时，每一笔这样的转入都会被统计。",
+      "foldedPayee": "收款方",
+      "foldedTransfers": "仅转账",
+      "foldedTax": "税表行次",
+      "untracked": "未追踪：此类型没有类别、收款方或转账规则，因此不统计任何内容。您可以直接保存计划，也可以选择它应统计的内容。",
+      "add": "再添加一个类型",
+      "moveUp": "将缴款类型 {index} 上移",
+      "moveDown": "将缴款类型 {index} 下移",
+      "remove": "移除缴款类型 {index}",
+      "max": "一个计划最多包含 {max} 个缴款类型。"
+    },
+    "tax": {
+      "treatment": "税务处理方式",
+      "treatmentNone": "未设置",
+      "treatmentHelp": "此类型所属的税表行次，在计划中与其合计一同显示。税务摘要报告不使用它：在该报告中，每笔交易沿用自己的类别。",
+      "form": "税表（可选）",
+      "formPlaceholder": "搜索税表和行次...",
+      "line": "税表行次（可选）",
+      "linePlaceholder": "搜索行次...",
+      "copy": "税表副本（可选）",
+      "copyPlaceholder": "例如：2"
+    },
+    "validation": {
+      "nameRequired": "请输入名称",
+      "currencyRequired": "请选择货币",
+      "accountRequired": "请选择账户，或移除此行",
+      "accountOverlap": "此账户在其中部分日期已在计划中",
+      "datesInverted": "最后一天早于第一天",
+      "limitNameDuplicate": "已有另一个额度使用此名称",
+      "kindNameDuplicate": "已有另一个缴款类型使用此名称",
+      "nothingToMatch": "请选择类别或收款方，或统计转入计划的转账"
     }
   }
 }

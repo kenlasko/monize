@@ -66,6 +66,7 @@ import {
 } from "./demo-seed-data/warranties";
 import { demoSharedGroups } from "./demo-seed-data/shared-expenses";
 import { demoPayrollDeductions } from "./demo-seed-data/payroll";
+import { seedDemoRetirementPlan } from "./demo-seed-retirement";
 import { clearDemoUserData } from "./demo-clear";
 import {
   seedDemoTransactionRules,
@@ -235,6 +236,10 @@ export class DemoSeedService {
       payeeMap,
     );
     await this.seedPayrollDeductionRules(userId, categoryMap, scheduledMap);
+    await this.seedRetirementPlan(userId, referenceDate, {
+      accountMap,
+      categoryMap,
+    });
     await this.seedWarranties(userId, payeeMap, purchaseMap);
     await this.seedSharedExpenses(userId);
     await this.seedSecurities(userId, accountMap, categoryMap);
@@ -1237,6 +1242,23 @@ export class DemoSeedService {
       count++;
     }
     this.logger.log(`Seeded ${count} payroll deduction rules`);
+  }
+
+  /** The demo RRSP plan, so the Retirement Accounts page opens on a real one. */
+  private async seedRetirementPlan(
+    userId: string,
+    referenceDate: Date,
+    maps: { accountMap: Map<string, string>; categoryMap: Map<string, string> },
+  ): Promise<void> {
+    this.logger.log("Seeding the retirement plan");
+    const seeded = await withScopedDb(this.dataSource, (manager) =>
+      seedDemoRetirementPlan(manager, userId, referenceDate, maps),
+    );
+    if (!seeded) {
+      this.logger.warn(
+        "The RRSP account or its contribution category is missing; no retirement plan is seeded",
+      );
+    }
   }
 
   /**
