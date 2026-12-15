@@ -36,8 +36,8 @@ export const MAX_ROWS_PER_INSERT = 1_000;
 /**
  * Approximate parameter size per `INSERT`, in string length. The values are
  * already in memory as the parsed document; this bounds the extra copy the
- * driver serialises, and how much of a failing statement TypeORM's error
- * logging repeats.
+ * driver serialises. A failing batch is logged without its parameters
+ * (`PARAMETERS_NOT_LOGGED`, `common/db/query-error-logger.ts`).
  */
 export const MAX_BYTES_PER_INSERT = 1024 * 1024;
 

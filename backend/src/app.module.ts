@@ -78,6 +78,7 @@ import { HelpModule } from "./help/help.module";
 import { MonteCarloModule } from "./monte-carlo/monte-carlo.module";
 import { StrategiesModule } from "./strategies/strategies.module";
 import { DelegationModule } from "./delegation/delegation.module";
+import { QueryErrorLogger } from "./common/db/query-error-logger";
 import { EmergencyAccessModule } from "./emergency-access/emergency-access.module";
 import { BondsModule } from "./bonds/bonds.module";
 import { I18nModule } from "./i18n/i18n.module";
@@ -128,6 +129,10 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
           entities: [__dirname + "/**/*.entity{.ts,.js}"],
           synchronize: false, // Use migrations in production
           logging: ["error"],
+          // TypeORM's default console logger, except that a statement marked
+          // PARAMETERS_NOT_LOGGED (a restore's multi-row INSERT) fails without
+          // its rows in the log.
+          logger: new QueryErrorLogger(["error"]),
           ssl:
             configService.get("DATABASE_SSL") === "true"
               ? {

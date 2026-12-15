@@ -9,6 +9,7 @@ import { quoteSymbolRefusal } from "../currencies/currency-kind.util";
 import { sanitizeHtmlString } from "../common/decorators/sanitize-html.decorator";
 import { MONEY_SCALE } from "../common/round.util";
 import { tr } from "../i18n/translate";
+import { PARAMETERS_NOT_LOGGED } from "../common/db/query-error-logger";
 import { boundRestoredNotification } from "./notification-restore-bounds";
 import { withPairedCustomRecurrence } from "./restore-custom-recurrence";
 import { withResolvedMortgageTypeColumn } from "../accounts/legacy-mortgage-type.util";
@@ -555,8 +556,10 @@ export class BackupRestoreDatabaseService {
         batch.rows.length,
         byteaColumns,
       );
+      // Marked so a failing batch is logged without its rows: the parameters
+      // are up to a thousand rows of the person's data (query-error-logger.ts).
       await manager.query(
-        `INSERT INTO "${table}" (${columnList}) VALUES ${placeholders}${conflictClause}`,
+        `INSERT INTO "${table}" (${columnList}) VALUES ${placeholders}${conflictClause} ${PARAMETERS_NOT_LOGGED}`,
         batch.rows.flat(),
       );
       count += batch.rows.length;

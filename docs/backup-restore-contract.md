@@ -150,8 +150,12 @@ and 2.6 s batched. Grouping changes the number of statements and nothing else:
 - each statement holds at most 65,535 bind parameters (`batchRestoreRows`
   divides by the column count), 1,000 rows, and about 1 MiB of values measured
   as string length; a single row over that budget is sent alone, so a statement
-  is never larger than the budget or its largest row, whichever is greater. The
-  budget also bounds how much of a failing statement TypeORM's error log repeats;
+  is never larger than the budget or its largest row, whichever is greater;
+- a batch `INSERT` ends in `PARAMETERS_NOT_LOGGED`, so when one fails the
+  application's TypeORM logger (`QueryErrorLogger`,
+  `backend/src/common/db/query-error-logger.ts`) writes the SQL and the error
+  but not the rows: up to a thousand of the person's rows would otherwise be
+  printed where one row used to be;
 - rows are shaped lazily (`batchRestoreRows` takes an iterable), so the restore
   holds one statement's worth of prepared rows beside the parsed document, not a
   second copy of the table;

@@ -1,6 +1,7 @@
 import type { EntityManager } from "typeorm";
 import type { BackupData } from "./backup-format";
 import { BackupRestoreDatabaseService } from "./backup-restore-database.service";
+import { PARAMETERS_NOT_LOGGED } from "../common/db/query-error-logger";
 import {
   batchRestoreRows,
   MAX_BIND_PARAMETERS,
@@ -213,7 +214,8 @@ describe("BackupRestoreDatabaseService batching", () => {
     const [sql, params] = query.mock.calls[1] as [string, unknown[]];
     expect(sql).toBe(
       'INSERT INTO "tags" ("id", "user_id", "name") VALUES ' +
-        "($1, $2, $3), ($4, $5, $6), ($7, $8, $9) ON CONFLICT DO NOTHING",
+        "($1, $2, $3), ($4, $5, $6), ($7, $8, $9) ON CONFLICT DO NOTHING " +
+        PARAMETERS_NOT_LOGGED,
     );
     expect(params).toEqual([
       "t1",
