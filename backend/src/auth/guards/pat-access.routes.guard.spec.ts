@@ -51,6 +51,7 @@ const PAT_CONTROLLERS = [
   "payees/payees.controller.ts",
   "payroll-deductions/payroll-deductions.controller.ts",
   "reports/reports.controller.ts",
+  "retirement-plans/retirement-plans.controller.ts",
   "scheduled-transactions/scheduled-transactions.controller.ts",
   "securities/holdings.controller.ts",
   "securities/investment-transactions.controller.ts",

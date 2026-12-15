@@ -25,6 +25,7 @@ import {
   CreateRetirementPlanDto,
   UpdateRetirementPlanDto,
 } from "./dto/retirement-plan.dto";
+import { AllowPat } from "../auth/pat-access/pat-access.decorator";
 import { PutRetirementPlanYearDto } from "./dto/retirement-plan-year.dto";
 import { RetirementPlansService } from "./retirement-plans.service";
 import { RetirementPlanView } from "./retirement-plan-view";
@@ -35,13 +36,13 @@ import { RetirementPlanView } from "./retirement-plan-view";
  * as payroll deductions are: no route carries `@AllowDelegate()`. `userId`
  * comes from the JWT and never from the request.
  *
- * Not opened to personal access tokens: that is a reviewed list
- * (`src/auth/guards/pat-access.routes.guard.spec.ts`), and `PatAccessGuard`
- * is fail-closed without `@AllowPat()`.
+ * Open to personal access tokens, as payroll deductions are
+ * (`@AllowPat()`, listed in `src/auth/guards/pat-access.routes.guard.spec.ts`).
  */
 @ApiTags("Retirement plans")
 @ApiBearerAuth()
 @UseGuards(AuthGuard("jwt"))
+@AllowPat()
 @Controller("retirement-plans")
 export class RetirementPlansController {
   constructor(private readonly service: RetirementPlansService) {}
