@@ -2101,8 +2101,8 @@
       "YEAR": "Jahr",
       "MONTH": "Monat",
       "WEEK": "Woche",
-      "DAY": "Tag",
-      "TAG": "Tag",
+      "DAY": "Kalendertag",
+      "TAG": "Schlagwort (Tag)",
       "CATEGORY_GROUP": "Kategoriegruppe"
     },
     "metric": {
