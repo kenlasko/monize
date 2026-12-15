@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import { useTranslations } from 'next-intl';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
@@ -504,7 +504,7 @@ function emptyBreakdown(period: BreakdownPeriod): MonthlyCategoryBreakdownRespon
 }
 
 export function MonthlyCategoryBreakdownReport() {
-  const router = useRouter();
+  const router = useReportRouter();
   const t = useTranslations('reports');
   const { formatCurrency, formatPercent } = useNumberFormat();
   const { formatMonth } = useDateFormat();

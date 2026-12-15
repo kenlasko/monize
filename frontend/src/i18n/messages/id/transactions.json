@@ -89,6 +89,7 @@
     "title": "Transaksi",
     "subtitle": "Kelola pendapatan dan pengeluaran Anda",
     "newButton": "+ Transaksi Baru",
+    "backToReport": "Kembali ke laporan",
     "editModal": {
       "editTitle": "Edit Transaksi",
       "duplicateTitle": "Duplikat Transaksi",

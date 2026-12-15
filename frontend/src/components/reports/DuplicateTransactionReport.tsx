@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import toast from 'react-hot-toast';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import { format } from 'date-fns';
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { categoriesApi } from '@/lib/categories';
@@ -45,10 +46,10 @@ const EMPTY_SELECTION: ReadonlySet<string> = new Set();
 export function DuplicateTransactionReport() {
   const t = useTranslations('reports');
   const tc = useTranslations('common');
-  const router = useRouter();
+  const router = useReportRouter();
   const { formatCurrency, defaultCurrency } = useNumberFormat();
   const { dateRange, setDateRange, resolvedRange, periodNav } = useReportPeriod({ defaultRange: '3m' });
-  const [sensitivity, setSensitivity] = useState<'high' | 'medium' | 'low'>('medium');
+  const [sensitivity, setSensitivity] = useReportState<'high' | 'medium' | 'low'>('sensitivity', 'medium');
   const [selected, setSelected] = useState<ReadonlySet<string>>(EMPTY_SELECTION);
   const [confirmOpen, setConfirmOpen] = useState(false);
   // Set synchronously, so a double click on Delete cannot send twice.

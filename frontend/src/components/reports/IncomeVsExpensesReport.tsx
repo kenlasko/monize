@@ -2,9 +2,10 @@
 
 import { TradingChargesNote } from "@/components/reports/TradingChargesNote";
 import { buildReportRegisterHref } from '@/lib/transactions-href';
-import { useState, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
+import { useReportState } from "@/hooks/useReportState";
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from "next/navigation";
+import { useReportRouter } from "@/hooks/useReportRouter";
 import {
   BarChart,
   Bar,
@@ -136,19 +137,19 @@ function IncomeVsExpensesTooltip({
 export function IncomeVsExpensesReport() {
   const t = useTranslations('reports');
   const formatChartDate = useChartDateFormat();
-  const router = useRouter();
+  const router = useReportRouter();
   const chartRef = useRef<HTMLDivElement>(null);
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis, formatPercent, formatPercentTrimmed } =
     useNumberFormat();
   const { defaultCurrency } = useExchangeRates();
-  const [viewType, setViewType] = useState<'bar' | 'table'>('bar');
+  const [viewType, setViewType] = useReportState<'bar' | 'table'>('view', 'bar');
   const tagKeys = useTagKeys();
   const groupFilter = useReportCategoryGroups();
   const { groupIds, groupIdsKey, byGroup } = groupFilter;
-  const [tagKey, setTagKey] = useState('');
+  const [tagKey, setTagKey] = useReportState('tag-key', '');
   // Which tag-key bucket is selected. Owned here so the main chart can follow
   // the tab; TagKeyBreakdownBuckets is controlled by it.
-  const [activeBucketValue, setActiveBucketValue] = useState('');
+  const [activeBucketValue, setActiveBucketValue] = useReportState('tag-value', '');
   const {
     dateRange,
     setDateRange,

@@ -89,6 +89,7 @@
     "title": "Transacties",
     "subtitle": "Beheer jouw inkomsten en uitgaven",
     "newButton": "+ Nieuwe transactie",
+    "backToReport": "Terug naar rapport",
     "editModal": {
       "editTitle": "Transactie bewerken",
       "duplicateTitle": "Transactie dupliceren",

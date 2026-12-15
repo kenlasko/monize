@@ -1,12 +1,13 @@
 'use client';
 
 import { Badge } from '@/components/ui/Badge';
-import { useCallback, useState, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { useTranslations } from 'next-intl';
 import { format } from 'date-fns';
 import { parseLocalDate } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import {
   PieChart,
   Pie,
@@ -244,12 +245,12 @@ function RecurringExpenseTooltip({ active, payload, formatCurrency, frequencyLab
 
 export function RecurringExpensesReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const { formatCurrencyCompact: formatCurrency, defaultCurrency } = useNumberFormat();
   const tCommon = useTranslations('common');
   const { formatDate, formatDateWithoutYear } = useDateFormat();
   const chartRef = useRef<HTMLDivElement>(null);
-  const [minOccurrences, setMinOccurrences] = useState(3);
+  const [minOccurrences, setMinOccurrences] = useReportState('min-occurrences', 3);
   const { sortField, sortDirection, handleSort } = useSortableTable<RecurringSortField>(
     'reports.recurring-expenses.sort',
     { field: 'total', direction: 'desc' },

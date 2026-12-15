@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { useLocale } from 'next-intl';
 import { useDateRange } from '@/hooks/useDateRange';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
@@ -51,7 +52,7 @@ export function useReportPeriod({ defaultRange, storageKey, alignment = 'day' }:
   const today = useFinancialToday();
   const locale = useLocale();
   const weekStartsOn = (usePreferencesStore((s) => s.preferences?.weekStartsOn) ?? 1) as WeekStart;
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useReportState(`report-period-offset:${storageKey ?? 'default'}`, 0);
   const { firstYear, request: requestFirstYear } = useFirstDataYear();
 
   const setDateRange = useCallback(
@@ -59,10 +60,10 @@ export function useReportPeriod({ defaultRange, storageKey, alignment = 'day' }:
       setBaseRange(range);
       setOffset(0);
     },
-    [setBaseRange],
+    [setBaseRange, setOffset],
   );
 
-  const onOffsetChange = useCallback((next: number) => setOffset(Math.min(0, Math.trunc(next))), []);
+  const onOffsetChange = useCallback((next: number) => setOffset(Math.min(0, Math.trunc(next))), [setOffset]);
 
   const resolvedRange = useMemo(
     () => resolveReportPeriod(dateRange, offset, { today, weekStartsOn, startDate, endDate, alignment }),

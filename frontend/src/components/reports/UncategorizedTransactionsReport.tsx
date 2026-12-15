@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { useTranslations } from 'next-intl';
 import { format } from 'date-fns';
 import { gainLossColor } from '@/lib/format';
 import { parseLocalDate } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { UncategorizedTransactionItem } from '@/types/built-in-reports';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -125,7 +126,7 @@ type ExportSurface = 'csv' | 'pdf';
 
 export function UncategorizedTransactionsReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const { formatCurrency, defaultCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const { dateRange, setDateRange, resolvedRange, isValid, periodNav } = useReportPeriod({ defaultRange: '3m' });
@@ -133,7 +134,7 @@ export function UncategorizedTransactionsReport() {
     'reports.uncategorized-transactions.sort',
     { field: 'date', direction: 'desc' },
   );
-  const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
+  const [filterType, setFilterType] = useReportState<'all' | 'income' | 'expense'>('filter-type', 'all');
 
   const { start: rangeStart, end: rangeEnd } = resolvedRange;
 

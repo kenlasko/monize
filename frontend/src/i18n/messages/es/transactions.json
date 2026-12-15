@@ -89,6 +89,7 @@
     "title": "Transacciones",
     "subtitle": "Gestiona tus ingresos y gastos",
     "newButton": "+ Nueva transacción",
+    "backToReport": "Volver al informe",
     "editModal": {
       "editTitle": "Editar transacción",
       "duplicateTitle": "Duplicar transacción",

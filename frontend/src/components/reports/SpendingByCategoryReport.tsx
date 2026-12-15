@@ -3,10 +3,11 @@
 import { TradingChargesNote } from '@/components/reports/TradingChargesNote';
 import { buildReportRegisterHref } from '@/lib/transactions-href';
 import { ReportStatement, useReportStatement } from '@/components/reports/variants/ReportStatement';
-import { useState, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import {
   PieChart,
   Pie,
@@ -158,12 +159,12 @@ const INCLUDE_TRANSFERS_STORAGE_KEY = 'monize-reports-spending-by-category-inclu
 
 export function SpendingByCategoryReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const chartRef = useRef<HTMLDivElement>(null);
   const { formatCurrencyCompact, formatPercent } = useNumberFormat();
   const asStatement = useReportStatement();
   const { defaultCurrency } = useExchangeRates();
-  const [viewType, setViewType] = useState<'pie' | 'bar' | 'table'>('pie');
+  const [viewType, setViewType] = useReportState<'pie' | 'bar' | 'table'>('view', 'pie');
   const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
     useReportPeriod({ defaultRange: '3m' });
   const { sortField: savedSortField, sortDirection, setSort } = useSortableTable<SpendingCategorySortField>(

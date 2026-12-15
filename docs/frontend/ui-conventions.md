@@ -495,6 +495,19 @@ human reading the app on a phone rather than by a test:
   app. Below the cap the control is still as wide as its longest option; above
   it the trigger shrinks and the selected label truncates.
 
+**A report setting held in component state is `useReportState`, not
+`useState`.** A drill-down into Transactions offers a "Back to report" button
+(`BackToReportButton`, issue #3061) only when the report navigated with
+`useReportRouter`, whose `push` of a filtered `/transactions` URL marks the
+drill-down and snapshots every mounted `useReportState` value; a report that
+drills in with a bare `useRouter` gets no button. The mount the button or the
+browser's Back causes reads each value back once (`store/reportReturnStore.ts`).
+A `useState` setting comes back at its default.
+The key is unique within the page (a component drawn more than once adds its
+own id); a setting already in localStorage needs no second copy. Never read
+`window.location` during a render to tell which report is mounting: mid
+navigation it still holds the page being left.
+
 **The refresh and export buttons are `ReportToolbarActions`, never laid out by
 the report.** Render it as the LAST child of the toolbar's wrapping row and give
 it the handlers; it is a full-width row below every selector on a phone (two

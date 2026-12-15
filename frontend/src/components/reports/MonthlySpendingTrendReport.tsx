@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
+import { useReportState } from "@/hooks/useReportState";
 import { useTranslations } from "next-intl";
 import { gainLossColor } from '@/lib/format';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
-import { useRouter } from "next/navigation";
+import { useReportRouter } from "@/hooks/useReportRouter";
 import {
   LineChart,
   Line,
@@ -79,12 +80,12 @@ function SpendingTrendTooltip({ active, payload, formatCurrency }: SpendingTrend
 
 export function MonthlySpendingTrendReport() {
   const t = useTranslations('reports');
-  const router = useRouter();
+  const router = useReportRouter();
   const chartRef = useRef<HTMLDivElement>(null);
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis, defaultCurrency } =
     useNumberFormat();
   const formatChartDate = useChartDateFormat();
-  const [viewType, setViewType] = useState<'line' | 'table'>('line');
+  const [viewType, setViewType] = useReportState<'line' | 'table'>('view', 'line');
   const {
     dateRange,
     setDateRange,

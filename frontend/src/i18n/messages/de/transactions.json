@@ -89,6 +89,7 @@
     "title": "Buchungen",
     "subtitle": "Verwalten Sie Ihre Einnahmen und Ausgaben",
     "newButton": "+ Neue Buchung",
+    "backToReport": "Zurück zum Bericht",
     "editModal": {
       "editTitle": "Buchung bearbeiten",
       "duplicateTitle": "Buchung duplizieren",

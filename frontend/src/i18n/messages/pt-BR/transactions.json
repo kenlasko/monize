@@ -89,6 +89,7 @@
     "title": "Transações",
     "subtitle": "Gerencie suas receitas e despesas",
     "newButton": "+ Nova Transação",
+    "backToReport": "Voltar ao relatório",
     "editModal": {
       "editTitle": "Editar Transação",
       "duplicateTitle": "Duplicar Transação",

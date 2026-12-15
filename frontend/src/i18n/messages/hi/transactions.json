@@ -89,6 +89,7 @@
     "title": "लेन-देन",
     "subtitle": "अपनी आय और व्यय प्रबंधित करें",
     "newButton": "+ नया लेन-देन",
+    "backToReport": "रिपोर्ट पर वापस जाएँ",
     "editModal": {
       "editTitle": "लेन-देन संपादित करें",
       "duplicateTitle": "लेन-देन डुप्लिकेट करें",

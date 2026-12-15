@@ -89,6 +89,7 @@
     "title": "Transactions",
     "subtitle": "Gérez vos revenus et dépenses",
     "newButton": "+ Nouvelle transaction",
+    "backToReport": "Retour au rapport",
     "editModal": {
       "editTitle": "Modifier la transaction",
       "duplicateTitle": "Dupliquer la transaction",

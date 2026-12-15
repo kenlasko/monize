@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { type MouseEvent, type ReactNode } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useReportRouter } from '@/hooks/useReportRouter';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge';
 import { CARD_CLASS, HOVER_ROW_ON_CARD } from '@/components/ui/Card';
@@ -168,7 +169,7 @@ function FigureCells({ node, showClaimable, currency }: FigureCellsProps) {
 
 /** A row that opens the register at `href`; a plain row when there is none. */
 function DrillRow({ href, children, className }: { href: string | null; children: ReactNode; className?: string }) {
-  const router = useRouter();
+  const router = useReportRouter();
   if (href === null) return <tr className={className}>{children}</tr>;
   const open = () => router.push(href);
   return (
@@ -250,8 +251,8 @@ interface TaxSummarySectionCardProps {
 export function TaxSummarySectionCard({ section, taxYear, currency, planHref }: TaxSummarySectionCardProps) {
   const t = useTranslations('reports');
   const { formatCurrency, formatPercentTrimmed } = useNumberFormat();
-  const [open, setOpen] = useState(true);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [open, setOpen] = useReportState(`tax-section:${section.treatment}:open`, true);
+  const [collapsed, setCollapsed] = useReportState<ReadonlySet<string>>(`tax-section:${section.treatment}:collapsed`, () => new Set());
   const showClaimable = sectionShowsClaimable(section);
   const title = t(`taxSummary.treatments.${section.treatment}`);
   const missing = missingCurrenciesUnder(section);

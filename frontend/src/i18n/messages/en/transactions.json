@@ -89,6 +89,7 @@
     "title": "Transactions",
     "subtitle": "Manage your income and expenses",
     "newButton": "+ New Transaction",
+    "backToReport": "Back to report",
     "editModal": {
       "editTitle": "Edit Transaction",
       "duplicateTitle": "Duplicate Transaction",

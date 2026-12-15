@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useReportState } from '@/hooks/useReportState';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { accountsApi } from '@/lib/accounts';
@@ -63,12 +64,12 @@ export function ForeignCurrencyFeesReport() {
 
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [accountsLoaded, setAccountsLoaded] = useState(false);
-  const [selectedCurrencies, setSelectedCurrencies] = useState<string[]>([]);
+  const [selectedCurrencies, setSelectedCurrencies] = useReportState<string[]>('currencies', []);
   const [feeResults, setFeeResults] = useState<FeeResult[]>([]);
   const [feeLoadedKey, setFeeLoadedKey] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [pagination, setPagination] = useState<PaginationInfo | null>(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useReportState('page', 1);
   const [refreshTick, setRefreshTick] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -277,12 +278,12 @@ export function ForeignCurrencyFeesReport() {
     setSelectedAccountIds(values);
     setSelectedCurrencies([]);
     setPage(1);
-  }, [setSelectedAccountIds]);
+  }, [setSelectedAccountIds, setSelectedCurrencies, setPage]);
 
   const handleCurrencyFilterChange = useCallback((values: string[]) => {
     setSelectedCurrencies(values);
     setPage(1);
-  }, []);
+  }, [setSelectedCurrencies, setPage]);
 
   const handleEdit = useCallback(
     async (transaction: Transaction) => {

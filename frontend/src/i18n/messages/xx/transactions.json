@@ -89,6 +89,7 @@
     "title": "[XX-Transactions-XX]",
     "subtitle": "[XX-Manage your income and expenses-XX]",
     "newButton": "[XX-+ New Transaction-XX]",
+    "backToReport": "[XX-Back to report-XX]",
     "editModal": {
       "editTitle": "[XX-Edit Transaction-XX]",
       "duplicateTitle": "[XX-Duplicate Transaction-XX]",
