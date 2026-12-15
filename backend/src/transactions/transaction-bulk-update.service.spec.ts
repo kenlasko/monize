@@ -5243,4 +5243,187 @@ describe("TransactionBulkUpdateService", () => {
       });
     });
   });
+
+  describe("a Transfer category on a split parent's transfer lines (issue #3053)", () => {
+    type Internals = {
+      resolveTransferLineFilter: (
+        m: unknown,
+        userId: string,
+        dto: BulkUpdateDto,
+        parentIds: string[],
+        reportPostings: unknown[] | undefined,
+      ) => Promise<unknown>;
+      planCategoryWrite: (
+        m: unknown,
+        userId: string,
+        category: unknown,
+        eligibleIds: string[],
+        splitParentIds: Set<string>,
+        transferLineFilterOf: (ids: string[]) => Promise<unknown>,
+      ) => Promise<{
+        refusedIds: string[];
+        partners: unknown[];
+        skipsCategoryLines: boolean;
+        transferLineParentIds: Set<string>;
+      }>;
+      expandRealCategoryIds: (...args: unknown[]) => Promise<unknown>;
+      linesMatchingSearch: (...args: unknown[]) => Promise<string[]>;
+    };
+    const internals = () => service as unknown as Internals;
+    const resolve = (dto: Partial<BulkUpdateDto>, postings?: unknown[]) =>
+      internals().resolveTransferLineFilter(
+        {},
+        userId,
+        { mode: "ids", transactionIds: ["p-1"], ...dto } as BulkUpdateDto,
+        ["p-1"],
+        postings,
+      );
+
+    it("names an income/expense view's postings", async () => {
+      await expect(
+        resolve({}, [
+          { transactionId: "p-1", splitId: "line-1" },
+          { transactionId: "p-1", splitId: null },
+        ]),
+      ).resolves.toEqual({ splitIds: ["line-1"] });
+    });
+
+    it("shows no transfer line under a float view", async () => {
+      await expect(
+        resolve({ floatFilter: { floatBudgetId: "b-1" } } as never),
+      ).resolves.toBeNull();
+    });
+
+    it("leaves the lines unrestricted with no filter, and under the Transfers filter", async () => {
+      const all = {
+        categoryIds: undefined,
+        amountFrom: undefined,
+        amountTo: undefined,
+        splitIds: undefined,
+        tagIds: undefined,
+      };
+      await expect(resolve({})).resolves.toEqual(all);
+      await expect(
+        resolve({ categoryFilterIds: ["transfer", "cat-1"] }),
+      ).resolves.toEqual(all);
+    });
+
+    it("narrows a real category filter to its lines, with the range it draws by", async () => {
+      jest
+        .spyOn(internals(), "expandRealCategoryIds")
+        .mockResolvedValue(["cat-1", "cat-1a"]);
+      await expect(
+        resolve({
+          categoryFilterIds: ["cat-1"],
+          amountFilterFrom: -100,
+          amountFilterTo: -10,
+        }),
+      ).resolves.toEqual({
+        categoryIds: ["cat-1", "cat-1a"],
+        amountFrom: -100,
+        amountTo: -10,
+        splitIds: undefined,
+        tagIds: undefined,
+      });
+    });
+
+    it("shows none under the uncategorized filter alone, unless a search lists transfers", async () => {
+      jest
+        .spyOn(internals(), "expandRealCategoryIds")
+        .mockResolvedValue(undefined);
+      jest
+        .spyOn(internals(), "linesMatchingSearch")
+        .mockResolvedValue(["line-1"]);
+      await expect(
+        resolve({ categoryFilterIds: ["uncategorized"] }),
+      ).resolves.toBeNull();
+      await expect(
+        resolve({
+          categoryFilterIds: ["uncategorized"],
+          searchFilter: "is:transfer",
+        }),
+      ).resolves.toMatchObject({
+        categoryIds: undefined,
+        splitIds: ["line-1"],
+      });
+    });
+
+    it("narrows to the lines a search matched and a tag filter shows", async () => {
+      jest
+        .spyOn(internals(), "linesMatchingSearch")
+        .mockResolvedValue(["line-2"]);
+      await expect(
+        resolve({ searchFilter: "rrsp", tagFilterIds: ["tag-1"] }),
+      ).resolves.toEqual({
+        categoryIds: undefined,
+        amountFrom: undefined,
+        amountTo: undefined,
+        splitIds: ["line-2"],
+        tagIds: ["tag-1"],
+      });
+    });
+
+    const planWith = async (category: unknown, filter: unknown) => {
+      const query = jest.fn(async (sql: string) => {
+        if (sql.includes("is_transfer AS")) {
+          return [{ id: "p-1", isTransfer: false, linkedTransactionId: null }];
+        }
+        if (sql.includes("transfer_account_id IS NOT NULL")) {
+          return [
+            { id: "line-1", parentId: "p-1", linkedTransactionId: "leg-1" },
+          ];
+        }
+        return [];
+      });
+      const filterOf = jest.fn().mockResolvedValue(filter);
+      const plan = await internals().planCategoryWrite(
+        { query },
+        userId,
+        category,
+        ["p-1"],
+        new Set(["p-1"]),
+        filterOf,
+      );
+      return { plan, filterOf };
+    };
+
+    it("writes a Transfer category to a selected parent's shown transfer line and the row it created", async () => {
+      const { plan, filterOf } = await planWith(
+        { id: "cat-t", name: "RRSP Contribution", categoryType: "transfer" },
+        {},
+      );
+      expect(filterOf).toHaveBeenCalledWith(["p-1"]);
+      expect(plan.partners).toEqual([
+        { kind: "line", id: "line-1", parentId: "p-1" },
+        { kind: "leg", id: "leg-1" },
+      ]);
+      expect([...plan.transferLineParentIds]).toEqual(["p-1"]);
+      expect(plan.skipsCategoryLines).toBe(true);
+      // The row in the other account is locked after the parents.
+      expect(lockTransactionRows).toHaveBeenLastCalledWith(
+        expect.anything(),
+        ["leg-1"],
+        userId,
+      );
+    });
+
+    it("reaches no transfer line when the view showed none", async () => {
+      const { plan } = await planWith(
+        { id: "cat-t", name: "RRSP Contribution", categoryType: "transfer" },
+        null,
+      );
+      expect(plan.partners).toEqual([]);
+      expect(plan.transferLineParentIds.size).toBe(0);
+    });
+
+    it("leaves the transfer lines alone for an Income or Expense category", async () => {
+      const { plan, filterOf } = await planWith(
+        { id: "cat-e", name: "Groceries", categoryType: "expense" },
+        {},
+      );
+      expect(filterOf).not.toHaveBeenCalled();
+      expect(plan.partners).toEqual([]);
+      expect(plan.skipsCategoryLines).toBe(false);
+    });
+  });
 });

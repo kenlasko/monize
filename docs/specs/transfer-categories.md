@@ -126,7 +126,7 @@ keeps refusing transfer rows on the joint register.
 | Add a line: `POST /transactions/:id/splits` | `addSplit` | a transfer line: the line and the row it creates (today: the insert fails on `chk_split_kind_exclusive`); a category line: refused | same as Transfer for a transfer line; a category line: written | none |
 | Remove a line, leaving two or more | `removeSplit` | no category is written; a removed transfer line's linked row is deleted, as today | | |
 | Remove a line, leaving one | same | the remaining transfer line: the parent becomes a transfer holding the line's category, and its linked row already holds it (today a transfer line holds none, so the parent gets none) | the remaining transfer line: as Transfer; the remaining category line: the parent takes its category, as today | none |
-| Bulk recategorize a split parent | `bulkRecategorizeCategorySplits` | its category lines are skipped with a reason; its transfer lines are not touched, as today | its category lines, as today | its category lines cleared |
+| Bulk recategorize a split parent | `bulkRecategorizeCategorySplits`; the transfer lines through `readShownTransferLines` (`backend/src/transactions/bulk-split-transfer-lines.ts`) | its transfer lines the register showed take it, with the rows they created (issue #3053); its category lines are skipped, with a reason when no transfer line took it | its category lines, as today | its category lines cleared |
 
 ### 4.3 Scheduled transactions
 
