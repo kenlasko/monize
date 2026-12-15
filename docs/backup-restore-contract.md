@@ -134,9 +134,9 @@ statements and `restoreDeferredFkColumns` repairs each deferred column with one
 `UPDATE ... FROM unnest($1::uuid[], $2::uuid[])` per chunk
 (`backend/src/backup/restore-insert-batches.ts`). One statement per row made a
 restore's time almost entirely round trips: a large history took 38 minutes on a
-desktop install while the database did a few minutes of work, long past the
-client's five-minute wait (issue #3057). Grouping changes the number of
-statements and nothing else:
+desktop install, long past the client's five-minute wait (issue #3057); against
+PostgreSQL 18 the same 20,000 transfer rows took 17.5 s one statement at a time
+and 2.6 s batched. Grouping changes the number of statements and nothing else:
 
 - the rows, their order and the transaction are the same;
 - row-level `BEFORE` triggers still fire per row and see the rows inserted ahead
@@ -147,12 +147,24 @@ statements and nothing else:
   (keeping original UUIDs) still aborts on one;
 - only consecutive rows with the same column list share a statement, so a column
   a row omits still takes its default rather than a NULL;
-- each statement stays under PostgreSQL's 65,535 bind parameters, 1,000 rows and
-  an approximate 4 MiB of values, so wide rows or large base64 values cannot build
-  one enormous message;
+- each statement holds at most 65,535 bind parameters (`batchRestoreRows`
+  divides by the column count), 1,000 rows, and about 1 MiB of values measured
+  as string length; a single row over that budget is sent alone, so a statement
+  is never larger than the budget or its largest row, whichever is greater. The
+  budget also bounds how much of a failing statement TypeORM's error log repeats;
+- rows are shaped lazily (`batchRestoreRows` takes an iterable), so the restore
+  holds one statement's worth of prepared rows beside the parsed document, not a
+  second copy of the table;
 - a Phase-3 pair keeps the same predicates (the restoring user's row, the
-  referenced row the user's own); an id the file names twice keeps its last
-  reference, which is what the per-row loop left.
+  referenced row the user's own); the pairs travel in file order and
+  `DISTINCT ON` keeps, per row id, the last pair that passes the referenced-row
+  check, which is what the per-row loop left when a file named an id twice;
+- foreign keys are checked at the end of each statement rather than after each
+  row, so a self-reference missing from `DEFERRED_FK_COLUMNS` would pass for a
+  small table and fail only across a batch boundary. `restore-plan.spec.ts`
+  finds such a column from the schema rather than from a restore, and also holds
+  every repaired column and repaired table's `id` to `UUID`, the type Phase 3
+  sends its arrays as.
 
 The counter in the result is unchanged: one per row sent (section 8,
 "`ON CONFLICT DO NOTHING` counts optimistically").

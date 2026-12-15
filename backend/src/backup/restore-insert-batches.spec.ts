@@ -17,6 +17,11 @@ import {
  * it: fewer statements, the same rows, the same order, every bound held.
  */
 
+/** Every batch the lazy batcher yields, drained into an array. */
+function batchAll(...args: Parameters<typeof batchRestoreRows>) {
+  return [...batchRestoreRows(...args)];
+}
+
 function row(values: Record<string, unknown>): PreparedRestoreRow {
   return { columns: Object.keys(values), values: Object.values(values) };
 }
@@ -31,7 +36,7 @@ function schemaRows(columns: Record<string, string>) {
 
 describe("batchRestoreRows", () => {
   it("puts consecutive rows with one column list in one statement, in order", () => {
-    const batches = batchRestoreRows([
+    const batches = batchAll([
       row({ id: "a", name: "A" }),
       row({ id: "b", name: "B" }),
       row({ id: "c", name: "C" }),
@@ -49,7 +54,7 @@ describe("batchRestoreRows", () => {
   });
 
   it("starts a new statement where the column list changes, so an omitted column keeps its default", () => {
-    const batches = batchRestoreRows([
+    const batches = batchAll([
       row({ id: "a", name: "A" }),
       row({ id: "b" }),
       row({ id: "c", name: "C" }),
@@ -67,14 +72,34 @@ describe("batchRestoreRows", () => {
   });
 
   it("never sends a row with no columns", () => {
-    expect(batchRestoreRows([{ columns: [], values: [] }])).toEqual([]);
+    expect(batchAll([{ columns: [], values: [] }])).toEqual([]);
+  });
+
+  it("yields a full batch before reading the rows after it", () => {
+    // The restore shapes rows lazily so it never holds a whole table twice;
+    // that only holds while the batcher does not drain its source first.
+    let pulled = 0;
+    function* source() {
+      for (let i = 0; i < 10; i++) {
+        pulled++;
+        yield row({ id: String(i) });
+      }
+    }
+    const batches = batchRestoreRows(source(), {
+      maxParameters: 1000,
+      maxRows: 2,
+      maxBytes: 1000,
+    });
+    const first = batches.next();
+    expect(first.value?.rows).toEqual([["0"], ["1"]]);
+    expect(pulled).toBe(3);
   });
 
   it("caps the rows per statement", () => {
     const rows = Array.from({ length: MAX_ROWS_PER_INSERT + 1 }, (_, i) =>
       row({ id: String(i) }),
     );
-    const sizes = batchRestoreRows(rows).map((b) => b.rows.length);
+    const sizes = batchAll(rows).map((b) => b.rows.length);
     expect(sizes).toEqual([MAX_ROWS_PER_INSERT, 1]);
   });
 
@@ -83,7 +108,7 @@ describe("batchRestoreRows", () => {
       Array.from({ length: 100 }, (_, i) => [`c${i}`, i]),
     );
     const rows = Array.from({ length: MAX_ROWS_PER_INSERT }, () => row(wide));
-    const batches = batchRestoreRows(rows);
+    const batches = batchAll(rows);
     for (const batch of batches) {
       expect(batch.rows.length * batch.columns.length).toBeLessThanOrEqual(
         MAX_BIND_PARAMETERS,
@@ -96,7 +121,7 @@ describe("batchRestoreRows", () => {
 
   it("splits on the byte budget and still sends a row larger than the budget alone", () => {
     const limits = { maxParameters: 1000, maxRows: 1000, maxBytes: 10 };
-    const batches = batchRestoreRows(
+    const batches = batchAll(
       [
         row({ v: "aaaa" }),
         row({ v: "bbbb" }),
@@ -138,7 +163,7 @@ describe("repairChunks", () => {
     ).toEqual([{ ids: ["a"], refs: ["p"] }]);
   });
 
-  it("keeps the last reference for an id the file names twice", () => {
+  it("keeps every pair in file order, an id named twice included, for the UPDATE to resolve", () => {
     expect(
       repairChunks(
         [
@@ -148,7 +173,7 @@ describe("repairChunks", () => {
         ],
         "parent_id",
       ),
-    ).toEqual([{ ids: ["b", "a"], refs: ["q", "p2"] }]);
+    ).toEqual([{ ids: ["a", "b", "a"], refs: ["p1", "q", "p2"] }]);
   });
 
   it("chunks a long list", () => {
@@ -224,7 +249,12 @@ describe("BackupRestoreDatabaseService batching", () => {
     );
     expect(updates).toHaveLength(1);
     const [sql, params] = updates[0] as [string, unknown[]];
-    expect(sql).toContain("FROM unnest($1::uuid[], $2::uuid[]) AS v(ref, id)");
+    expect(sql).toContain(
+      "FROM unnest($1::uuid[], $2::uuid[]) WITH ORDINALITY AS u(ref, id, ord)",
+    );
+    // Per row id, the last pair in file order wins.
+    expect(sql).toContain("SELECT DISTINCT ON (u.id) u.id, u.ref");
+    expect(sql).toContain("ORDER BY u.id, u.ord DESC");
     expect(sql).toContain('"transactions".id = v.id');
     expect(sql).toContain("user_id = $3");
     expect(params).toEqual([["t2", "t1"], ["t1", "t2"], "restoring-user"]);

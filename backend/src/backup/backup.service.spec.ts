@@ -5093,7 +5093,7 @@ describe("BackupService", () => {
         'EXISTS (SELECT 1 FROM "institutions"',
       );
       expect(institutionUpdate![0]).toContain(
-        "WHERE id = v.ref AND user_id = $3",
+        "WHERE id = u.ref AND user_id = $3",
       );
       expect(institutionUpdate![1]).toEqual([
         [instRow.id],

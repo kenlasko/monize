@@ -4,10 +4,10 @@
  * A restore used to send one `INSERT` per row and one Phase-3 `UPDATE` per
  * deferred reference. Each statement is a full round trip -- parse, plan, RLS
  * policy, triggers, then the reply -- and a large history is hundreds of
- * thousands of rows, so a restore that does a few seconds of real work spent
- * half an hour waiting on the wire (issue #3057). Grouping them changes nothing
- * about what is written: the rows are the same, in the same order, in the same
- * transaction, through the same triggers; only the number of statements falls.
+ * thousands of rows, so a restore spent most of half an hour waiting on round
+ * trips (issue #3057). Grouping them changes the number of statements and
+ * nothing about what is written: the rows are the same, in the same order, in
+ * the same transaction, through the same triggers.
  *
  * - A multi-row `VALUES` keeps every per-row semantic the single-row form had.
  *   Row-level BEFORE triggers still fire once per row and see the rows inserted
@@ -18,24 +18,30 @@
  * - Only consecutive rows with the same column list share a statement, so the
  *   order is the file's and a column a row omits still takes its default rather
  *   than a NULL.
- * - Each statement is bounded three ways: PostgreSQL's bind-parameter limit, a
- *   row cap, and an approximate byte budget, so a table of large values (a
- *   base64 logo, a long note) cannot build one enormous message.
+ * - Each statement is bounded by PostgreSQL's bind-parameter limit, a row cap
+ *   and an approximate size budget (string length, not encoded bytes). A single
+ *   row over the budget is sent alone, so a statement is never larger than the
+ *   budget or its largest row, whichever is greater.
+ * - Rows are batched as they are prepared (`batchRestoreRows` takes an
+ *   iterable), so a restore holds at most one statement's worth of prepared
+ *   rows beside the parsed document, as the per-row loop held one row.
  */
 
 /** The protocol's parameter count is a 16-bit field. */
 export const MAX_BIND_PARAMETERS = 65_535;
 
-/** Rows per `INSERT`, before the parameter or byte bound bites. */
+/** Rows per `INSERT`, before the parameter or size bound bites. */
 export const MAX_ROWS_PER_INSERT = 1_000;
 
 /**
- * Approximate parameter bytes per `INSERT`. The values are already in memory
- * as the parsed document; this bounds the extra copy the driver serialises.
+ * Approximate parameter size per `INSERT`, in string length. The values are
+ * already in memory as the parsed document; this bounds the extra copy the
+ * driver serialises, and how much of a failing statement TypeORM's error
+ * logging repeats.
  */
-export const MAX_BYTES_PER_INSERT = 4 * 1024 * 1024;
+export const MAX_BYTES_PER_INSERT = 1024 * 1024;
 
-/** Ids per Phase-3 `UPDATE ... FROM unnest(...)`; two array parameters. */
+/** Pairs per Phase-3 `UPDATE ... FROM unnest(...)`; two array parameters. */
 export const MAX_ROWS_PER_REPAIR = 5_000;
 
 /** One row ready to insert: its columns and the values in the same order. */
@@ -73,25 +79,19 @@ function approximateBytes(value: unknown): number {
 }
 
 /**
- * Consecutive rows with the same column list, split wherever the next row would
- * take the statement past a limit. A row that alone exceeds the byte budget is
- * a statement of its own; nothing is dropped.
+ * Consecutive rows with the same column list, yielded wherever the next row
+ * would take the statement past a limit. A row that alone exceeds the size
+ * budget is a statement of its own; nothing is dropped. Lazy on both sides: a
+ * batch is yielded as soon as it is full, before the next row is read.
  */
-export function batchRestoreRows(
-  rows: readonly PreparedRestoreRow[],
+export function* batchRestoreRows(
+  rows: Iterable<PreparedRestoreRow>,
   limits: RestoreBatchLimits = DEFAULT_RESTORE_BATCH_LIMITS,
-): RestoreInsertBatch[] {
-  const batches: RestoreInsertBatch[] = [];
+): Generator<RestoreInsertBatch> {
   let columns: readonly string[] = [];
   let key = "";
   let pending: Array<readonly unknown[]> = [];
   let pendingBytes = 0;
-
-  const flush = () => {
-    if (pending.length > 0) batches.push({ columns, rows: pending });
-    pending = [];
-    pendingBytes = 0;
-  };
 
   for (const row of rows) {
     if (row.columns.length === 0) continue;
@@ -109,15 +109,16 @@ export function batchRestoreRows(
       pending.length >= Math.min(limits.maxRows, rowsByParameters) ||
       (pending.length > 0 && pendingBytes + rowBytes > limits.maxBytes)
     ) {
-      flush();
+      if (pending.length > 0) yield { columns, rows: pending };
+      pending = [];
+      pendingBytes = 0;
       columns = row.columns;
       key = rowKey;
     }
     pending.push(row.values);
     pendingBytes += rowBytes;
   }
-  flush();
-  return batches;
+  if (pending.length > 0) yield { columns, rows: pending };
 }
 
 /**
@@ -144,30 +145,27 @@ export function multiRowPlaceholders(
 }
 
 /**
- * The Phase-3 pairs of one deferred column as two parallel arrays, in chunks of
- * at most `maxRows`. A row id named twice keeps its last reference, which is
- * what the one-`UPDATE`-per-row loop left behind.
+ * The Phase-3 pairs of one deferred column as two parallel arrays, in file
+ * order, in chunks of at most `maxRows`. Nothing is merged here: an id the file
+ * names twice keeps both pairs, and the `UPDATE` resolves them the way the
+ * one-statement-per-row loop did (the last pair that passes its checks wins).
  */
 export function repairChunks(
   rows: ReadonlyArray<Record<string, unknown>>,
   column: string,
   maxRows: number = MAX_ROWS_PER_REPAIR,
 ): Array<{ ids: unknown[]; refs: unknown[] }> {
-  const byId = new Map<unknown, unknown>();
-  for (const row of rows) {
-    if (row[column] != null && row.id != null) {
-      byId.delete(row.id);
-      byId.set(row.id, row[column]);
-    }
-  }
-  const pairs = Array.from(byId);
   const chunks: Array<{ ids: unknown[]; refs: unknown[] }> = [];
-  for (let start = 0; start < pairs.length; start += maxRows) {
-    const slice = pairs.slice(start, start + maxRows);
-    chunks.push({
-      ids: slice.map(([id]) => id),
-      refs: slice.map(([, ref]) => ref),
-    });
+  let current: { ids: unknown[]; refs: unknown[] } = { ids: [], refs: [] };
+  for (const row of rows) {
+    if (row[column] == null || row.id == null) continue;
+    if (current.ids.length >= maxRows) {
+      chunks.push(current);
+      current = { ids: [], refs: [] };
+    }
+    current.ids.push(row.id);
+    current.refs.push(row[column]);
   }
+  if (current.ids.length > 0) chunks.push(current);
   return chunks;
 }

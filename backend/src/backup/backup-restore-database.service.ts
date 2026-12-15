@@ -92,15 +92,22 @@ export class BackupRestoreDatabaseService {
              WHERE o.id = "${table}"."${ownedThrough.column}" AND o.user_id = $3)`
         : "user_id = $3";
       const referenced = requireReferencedTable
-        ? ` AND EXISTS (SELECT 1 FROM "${requireReferencedTable}"
-             WHERE id = v.ref AND user_id = $3)`
+        ? `WHERE EXISTS (SELECT 1 FROM "${requireReferencedTable}"
+             WHERE id = u.ref AND user_id = $3)`
         : "";
-      // One statement per chunk of rows rather than one per row: every
-      // deferred column is a UUID, so the pairs travel as two arrays and the
-      // predicates above apply to each pair exactly as they did to one.
+      // One statement per chunk of pairs rather than one per row: every
+      // deferred column and repaired id is a UUID (restore-plan.spec.ts), so
+      // the pairs travel as two arrays in file order. DISTINCT ON keeps, per
+      // row id, the last pair that passes the referenced-row check -- what the
+      // per-row loop left behind when a file named an id twice.
       const sql = `UPDATE "${table}" SET "${column}" = v.ref
-           FROM unnest($1::uuid[], $2::uuid[]) AS v(ref, id)
-           WHERE "${table}".id = v.id AND ${owner}${referenced}`;
+           FROM (
+             SELECT DISTINCT ON (u.id) u.id, u.ref
+               FROM unnest($1::uuid[], $2::uuid[]) WITH ORDINALITY AS u(ref, id, ord)
+               ${referenced}
+              ORDER BY u.id, u.ord DESC
+           ) AS v
+           WHERE "${table}".id = v.id AND ${owner}`;
       for (const { ids, refs } of repairChunks(rows, column)) {
         await manager.query(sql, [refs, ids, userId]);
       }
@@ -465,78 +472,81 @@ export class BackupRestoreDatabaseService {
 
     // Each row is shaped exactly as it always was; only the statements that
     // carry them are grouped (restore-insert-batches.ts says why that changes
-    // nothing about what is written).
-    const prepared: PreparedRestoreRow[] = [];
-    for (const row of rows) {
-      // An `accounts` row from a backup taken before the mortgage type was
-      // required carries the legacy flags and a null or missing type; nothing
-      // reads the flags now, so it is given the type the default migration
-      // would have given it, and the flags are left out. A `categories` row
-      // from before 1.22.0 carries only `is_income`; its type is the flag's.
-      const filteredRow =
-        table === "notifications"
-          ? boundRestoredNotification(row, this.logger)
-          : table === "accounts"
-            ? withResolvedMortgageTypeColumn(row)
-            : table === "categories"
-              ? withResolvedCategoryTypeColumn(row)
-              : table === "scheduled_transactions"
-                ? withPairedCustomRecurrence(row)
-                : { ...row };
+    // nothing about what is written). Shaped lazily, one batch ahead of the
+    // database, so no table is held twice in memory.
+    const logger = this.logger;
+    function* prepared(): Generator<PreparedRestoreRow> {
+      for (const row of rows ?? []) {
+        // An `accounts` row from a backup taken before the mortgage type was
+        // required carries the legacy flags and a null or missing type; nothing
+        // reads the flags now, so it is given the type the default migration
+        // would have given it, and the flags are left out. A `categories` row
+        // from before 1.22.0 carries only `is_income`; its type is the flag's.
+        const filteredRow =
+          table === "notifications"
+            ? boundRestoredNotification(row, logger)
+            : table === "accounts"
+              ? withResolvedMortgageTypeColumn(row)
+              : table === "categories"
+                ? withResolvedCategoryTypeColumn(row)
+                : table === "scheduled_transactions"
+                  ? withPairedCustomRecurrence(row)
+                  : { ...row };
 
-      // Override user_id to ensure data stays scoped to the restoring user
-      if (userId !== null && (requireInsert || "user_id" in filteredRow)) {
-        filteredRow.user_id = userId;
-      }
-
-      // Preserve created_at and updated_at from the backup so that
-      // restored records retain their original timestamps.
-
-      // Strip deferred FK columns to avoid circular reference violations
-      for (const col of columnsToDefer) {
-        delete filteredRow[col];
-      }
-
-      // Strip sequence-backed columns (e.g. BIGSERIAL `id`) so the DB assigns
-      // a fresh value. Reusing the backup's value would collide with other
-      // users' rows on the shared sequence and be silently dropped by
-      // ON CONFLICT DO NOTHING.
-      for (const col of sequenceBackedColumns) {
-        delete filteredRow[col];
-      }
-
-      // Strip any column names not present in the actual table schema to
-      // prevent SQL injection via crafted backup data with malicious keys.
-      for (const key of Object.keys(filteredRow)) {
-        if (!validColumns.has(key)) {
-          delete filteredRow[key];
+        // Override user_id to ensure data stays scoped to the restoring user
+        if (userId !== null && (requireInsert || "user_id" in filteredRow)) {
+          filteredRow.user_id = userId;
         }
-      }
 
-      const columns = Object.keys(filteredRow);
-      // Stringify object/array values for JSONB columns -- PostgreSQL requires
-      // JSON text, not native JS objects, in parameterised queries. Native
-      // PostgreSQL array columns (TEXT[], etc.) are left as JS arrays so the
-      // pg driver serialises them in the correct {val1,val2} format.
-      const values = Object.values(filteredRow).map((v, idx) =>
-        v !== null && typeof v === "object" && !(v instanceof Date)
-          ? Array.isArray(v) && pgArrayColumns.has(columns[idx])
-            ? v
-            : JSON.stringify(v)
-          : v,
-      );
+        // Preserve created_at and updated_at from the backup so that
+        // restored records retain their original timestamps.
 
-      if (columns.length === 0) {
-        continue;
+        // Strip deferred FK columns to avoid circular reference violations
+        for (const col of columnsToDefer) {
+          delete filteredRow[col];
+        }
+
+        // Strip sequence-backed columns (e.g. BIGSERIAL `id`) so the DB assigns
+        // a fresh value. Reusing the backup's value would collide with other
+        // users' rows on the shared sequence and be silently dropped by
+        // ON CONFLICT DO NOTHING.
+        for (const col of sequenceBackedColumns) {
+          delete filteredRow[col];
+        }
+
+        // Strip any column names not present in the actual table schema to
+        // prevent SQL injection via crafted backup data with malicious keys.
+        for (const key of Object.keys(filteredRow)) {
+          if (!validColumns.has(key)) {
+            delete filteredRow[key];
+          }
+        }
+
+        const columns = Object.keys(filteredRow);
+        // Stringify object/array values for JSONB columns -- PostgreSQL requires
+        // JSON text, not native JS objects, in parameterised queries. Native
+        // PostgreSQL array columns (TEXT[], etc.) are left as JS arrays so the
+        // pg driver serialises them in the correct {val1,val2} format.
+        const values = Object.values(filteredRow).map((v, idx) =>
+          v !== null && typeof v === "object" && !(v instanceof Date)
+            ? Array.isArray(v) && pgArrayColumns.has(columns[idx])
+              ? v
+              : JSON.stringify(v)
+            : v,
+        );
+
+        if (columns.length === 0) {
+          continue;
+        }
+        yield { columns, values };
       }
-      prepared.push({ columns, values });
     }
 
     const conflictClause = requireInsert
       ? ""
       : ` ON CONFLICT ${conflictTarget}DO NOTHING`;
     let count = 0;
-    for (const batch of batchRestoreRows(prepared)) {
+    for (const batch of batchRestoreRows(prepared())) {
       const columnList = batch.columns.map((c) => `"${c}"`).join(", ");
       // BYTEA placeholders become decode($n, 'base64'), the inverse of the
       // export's encode.
