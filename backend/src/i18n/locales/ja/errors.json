@@ -376,6 +376,7 @@
     "nameConflict": "「{{ name }}」という名前の退職プランは既にあります",
     "limitNameDuplicate": "このプランには「{{ name }}」という名前の上限が2つあります",
     "kindNameDuplicate": "このプランには「{{ name }}」という名前の拠出の種類が2つあります",
+    "currencyChangeWithFigures": "退職プランの上限のいずれかに年ごとの金額がある間は、プランの通貨を変更できません。金額はプランの通貨で入力されているためです",
     "limitRequired": "退職プランには上限が1つ以上必要です",
     "limitNotOfPlan": "上限 {{ id }} はこのプランの上限ではありません",
     "kindNotOfPlan": "拠出の種類 {{ id }} はこのプランの拠出の種類ではありません",

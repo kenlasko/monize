@@ -376,6 +376,7 @@
     "nameConflict": "Ya existe un plan de jubilación llamado «{{ name }}»",
     "limitNameDuplicate": "Este plan tiene dos límites llamados «{{ name }}»",
     "kindNameDuplicate": "Este plan tiene dos tipos de aportación llamados «{{ name }}»",
+    "currencyChangeWithFigures": "La divisa de un plan de jubilación no se puede cambiar mientras alguno de sus límites tenga una cifra anual, porque las cifras están en la divisa del plan",
     "limitRequired": "Un plan de jubilación necesita al menos un límite",
     "limitNotOfPlan": "El límite {{ id }} no es un límite de este plan",
     "kindNotOfPlan": "El tipo de aportación {{ id }} no es un tipo de aportación de este plan",

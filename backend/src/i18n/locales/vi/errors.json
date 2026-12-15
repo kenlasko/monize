@@ -376,6 +376,7 @@
     "nameConflict": "Đã có kế hoạch hưu trí tên \"{{ name }}\"",
     "limitNameDuplicate": "Kế hoạch này có hai hạn mức cùng tên \"{{ name }}\"",
     "kindNameDuplicate": "Kế hoạch này có hai loại đóng góp cùng tên \"{{ name }}\"",
+    "currencyChangeWithFigures": "Không thể đổi tiền tệ của kế hoạch hưu trí khi bất kỳ hạn mức nào của kế hoạch có số liệu theo năm, vì các số liệu được tính bằng tiền tệ của kế hoạch",
     "limitRequired": "Kế hoạch hưu trí cần ít nhất một hạn mức",
     "limitNotOfPlan": "Hạn mức {{ id }} không phải là hạn mức của kế hoạch này",
     "kindNotOfPlan": "Loại đóng góp {{ id }} không phải là loại đóng góp của kế hoạch này",

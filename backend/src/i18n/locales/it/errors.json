@@ -376,6 +376,7 @@
     "nameConflict": "Esiste già un piano pensionistico chiamato \"{{ name }}\"",
     "limitNameDuplicate": "Questo piano ha due limiti chiamati \"{{ name }}\"",
     "kindNameDuplicate": "Questo piano ha due tipi di contributo chiamati \"{{ name }}\"",
+    "currencyChangeWithFigures": "La valuta di un piano pensionistico non può cambiare finché uno dei suoi limiti ha una cifra annuale, perché le cifre sono nella valuta del piano",
     "limitRequired": "Un piano pensionistico richiede almeno un limite",
     "limitNotOfPlan": "Il limite {{ id }} non è un limite di questo piano",
     "kindNotOfPlan": "Il tipo di contributo {{ id }} non è un tipo di contributo di questo piano",

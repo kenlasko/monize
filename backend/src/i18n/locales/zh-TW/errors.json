@@ -376,6 +376,7 @@
     "nameConflict": "名為「{{ name }}」的退休計畫已存在",
     "limitNameDuplicate": "此計畫有兩個名為「{{ name }}」的額度",
     "kindNameDuplicate": "此計畫有兩個名為「{{ name }}」的提撥類型",
+    "currencyChangeWithFigures": "只要退休計畫的任一額度存有年度數額，就不能變更計畫的貨幣，因為這些數額以計畫的貨幣計",
     "limitRequired": "退休計畫至少需要一個額度",
     "limitNotOfPlan": "額度 {{ id }} 不屬於此計畫",
     "kindNotOfPlan": "提撥類型 {{ id }} 不屬於此計畫",

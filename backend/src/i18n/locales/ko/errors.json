@@ -376,6 +376,7 @@
     "nameConflict": "\"{{ name }}\"이라는 이름의 은퇴 플랜이 이미 있습니다",
     "limitNameDuplicate": "이 플랜에 \"{{ name }}\"이라는 이름의 한도가 두 개 있습니다",
     "kindNameDuplicate": "이 플랜에 \"{{ name }}\"이라는 이름의 납입 유형이 두 개 있습니다",
+    "currencyChangeWithFigures": "은퇴 플랜의 한도 중 하나라도 연도별 금액이 있으면 플랜의 통화를 변경할 수 없습니다. 금액은 플랜의 통화 기준이기 때문입니다",
     "limitRequired": "은퇴 플랜에는 한도가 하나 이상 필요합니다",
     "limitNotOfPlan": "한도 {{ id }}은(는) 이 플랜의 한도가 아닙니다",
     "kindNotOfPlan": "납입 유형 {{ id }}은(는) 이 플랜의 납입 유형이 아닙니다",

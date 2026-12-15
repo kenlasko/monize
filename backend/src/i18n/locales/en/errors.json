@@ -376,6 +376,7 @@
     "nameConflict": "A retirement plan named \"{{ name }}\" already exists",
     "limitNameDuplicate": "This plan has two limits named \"{{ name }}\"",
     "kindNameDuplicate": "This plan has two contribution kinds named \"{{ name }}\"",
+    "currencyChangeWithFigures": "The currency of a retirement plan cannot change while any of its limits has a yearly figure, because the figures are in the plan's currency",
     "limitRequired": "A retirement plan needs at least one limit",
     "limitNotOfPlan": "Limit {{ id }} is not a limit of this plan",
     "kindNotOfPlan": "Contribution kind {{ id }} is not a contribution kind of this plan",

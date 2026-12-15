@@ -38,6 +38,7 @@ import {
   RETIREMENT_PLAN_MIN_TAX_YEAR,
 } from "./retirement-plan-limits";
 import {
+  assertCurrencyChangeAllowed,
   assertDeadlineOrder,
   assertIdsOfPlan,
   assertKindsValid,
@@ -160,6 +161,16 @@ export class RetirementPlansService {
         await assertNoOverlapWithOtherPlans(m, userId, id, accounts);
       }
       const storedLimits = await storedRows(m, RetirementPlanLimit, userId, id);
+      if (
+        dto.currencyCode !== undefined &&
+        dto.currencyCode !== plan.currencyCode
+      ) {
+        await assertCurrencyChangeAllowed(
+          m,
+          userId,
+          storedLimits.map((row) => row.id),
+        );
+      }
       const storedKinds = dto.kinds
         ? await storedRows(m, RetirementPlanKind, userId, id)
         : [];

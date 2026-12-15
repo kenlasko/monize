@@ -587,6 +587,41 @@ describe("RetirementPlansService: plan writes", () => {
       await expect(patch(planId, { name: "Ken's RRSP" })).resolves.toBeTruthy();
     });
 
+    describe("a currency change", () => {
+      const figure = (limitId: string) =>
+        h.tables.limitYears.seed({
+          id: "b4000000-0000-4000-8000-000000000001",
+          userId: USER,
+          limitId,
+          taxYear: 2025,
+          amount: 32490,
+        });
+
+      it("is refused (409) while a limit stores a figure, writing nothing", async () => {
+        const { planId, limitId } = seedRrspPlan(h);
+        figure(limitId);
+        await refuses(
+          patch(planId, { currencyCode: "BTC", name: "Renamed" }),
+          ConflictException,
+          /currency of a retirement plan cannot change/,
+        );
+        expect(h.tables.plans.rows[0].currencyCode).toBe("CAD");
+      });
+
+      it("is allowed while no limit stores a figure", async () => {
+        const { planId } = seedRrspPlan(h);
+        const view = await patch(planId, { currencyCode: "BTC" });
+        expect(view.currencyCode).toBe("BTC");
+      });
+
+      it("is not a change when the same currency is sent with figures stored", async () => {
+        const { planId, limitId } = seedRrspPlan(h);
+        figure(limitId);
+        const view = await patch(planId, { currencyCode: "CAD" });
+        expect(view.currencyCode).toBe("CAD");
+      });
+    });
+
     it("replaces the accounts, checking overlap only against other plans", async () => {
       const { planId } = seedRrspPlan(h);
       const view = await patch(planId, {

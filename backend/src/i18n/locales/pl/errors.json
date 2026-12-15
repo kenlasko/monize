@@ -376,6 +376,7 @@
     "nameConflict": "Plan emerytalny o nazwie „{{ name }}” już istnieje",
     "limitNameDuplicate": "Ten plan ma dwa limity o nazwie „{{ name }}”",
     "kindNameDuplicate": "Ten plan ma dwa rodzaje wpłat o nazwie „{{ name }}”",
+    "currencyChangeWithFigures": "Waluty planu emerytalnego nie można zmienić, dopóki którykolwiek z jego limitów ma kwotę roczną, ponieważ kwoty są w walucie planu",
     "limitRequired": "Plan emerytalny wymaga co najmniej jednego limitu",
     "limitNotOfPlan": "Limit {{ id }} nie jest limitem tego planu",
     "kindNotOfPlan": "Rodzaj wpłaty {{ id }} nie jest rodzajem wpłaty tego planu",

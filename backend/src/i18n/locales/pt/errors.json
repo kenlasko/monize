@@ -376,6 +376,7 @@
     "nameConflict": "Já existe um plano de reforma com o nome \"{{ name }}\"",
     "limitNameDuplicate": "Este plano tem dois limites com o nome \"{{ name }}\"",
     "kindNameDuplicate": "Este plano tem dois tipos de contribuição com o nome \"{{ name }}\"",
+    "currencyChangeWithFigures": "A moeda de um plano de reforma não pode ser alterada enquanto algum dos seus limites tiver um valor anual, porque os valores estão na moeda do plano",
     "limitRequired": "Um plano de reforma precisa de, pelo menos, um limite",
     "limitNotOfPlan": "O limite {{ id }} não é um limite deste plano",
     "kindNotOfPlan": "O tipo de contribuição {{ id }} não é um tipo de contribuição deste plano",

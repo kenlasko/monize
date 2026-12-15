@@ -49,6 +49,15 @@ export function kindNameDuplicate(name: string): ConflictException {
   );
 }
 
+export function currencyChangeWithFigures(): ConflictException {
+  return new ConflictException(
+    tr(
+      "errors.retirementPlans.currencyChangeWithFigures",
+      "The currency of a retirement plan cannot change while any of its limits has a yearly figure, because the figures are in the plan's currency",
+    ),
+  );
+}
+
 export function limitRequired(): BadRequestException {
   return new BadRequestException(
     tr(

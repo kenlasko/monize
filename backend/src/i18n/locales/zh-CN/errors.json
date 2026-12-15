@@ -376,6 +376,7 @@
     "nameConflict": "名为“{{ name }}”的退休计划已存在",
     "limitNameDuplicate": "该计划有两个名为“{{ name }}”的额度",
     "kindNameDuplicate": "该计划有两个名为“{{ name }}”的缴款类型",
+    "currencyChangeWithFigures": "只要退休计划的任一额度存有年度数额，就不能更改计划的货币，因为这些数额以计划的货币计",
     "limitRequired": "退休计划至少需要一个额度",
     "limitNotOfPlan": "额度 {{ id }} 不属于该计划",
     "kindNotOfPlan": "缴款类型 {{ id }} 不属于该计划",

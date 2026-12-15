@@ -376,6 +376,7 @@
     "nameConflict": "Ein Altersvorsorgeplan mit dem Namen „{{ name }}“ existiert bereits",
     "limitNameDuplicate": "Dieser Plan hat zwei Limits mit dem Namen „{{ name }}“",
     "kindNameDuplicate": "Dieser Plan hat zwei Beitragsarten mit dem Namen „{{ name }}“",
+    "currencyChangeWithFigures": "Die Währung eines Altersvorsorgeplans kann nicht geändert werden, solange eines seiner Limits einen Jahreswert hat, da die Werte in der Währung des Plans angegeben sind",
     "limitRequired": "Ein Altersvorsorgeplan benötigt mindestens ein Limit",
     "limitNotOfPlan": "Limit {{ id }} gehört nicht zu diesem Plan",
     "kindNotOfPlan": "Beitragsart {{ id }} gehört nicht zu diesem Plan",

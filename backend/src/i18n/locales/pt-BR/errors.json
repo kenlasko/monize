@@ -376,6 +376,7 @@
     "nameConflict": "Já existe um plano de aposentadoria chamado \"{{ name }}\"",
     "limitNameDuplicate": "Este plano tem dois limites chamados \"{{ name }}\"",
     "kindNameDuplicate": "Este plano tem dois tipos de contribuição chamados \"{{ name }}\"",
+    "currencyChangeWithFigures": "A moeda de um plano de aposentadoria não pode ser alterada enquanto algum de seus limites tiver um valor anual, porque os valores estão na moeda do plano",
     "limitRequired": "Um plano de aposentadoria precisa de pelo menos um limite",
     "limitNotOfPlan": "O limite {{ id }} não é um limite deste plano",
     "kindNotOfPlan": "O tipo de contribuição {{ id }} não é um tipo de contribuição deste plano",

@@ -376,6 +376,7 @@
     "nameConflict": "Rencana pensiun bernama \"{{ name }}\" sudah ada",
     "limitNameDuplicate": "Rencana ini memiliki dua batas bernama \"{{ name }}\"",
     "kindNameDuplicate": "Rencana ini memiliki dua jenis kontribusi bernama \"{{ name }}\"",
+    "currencyChangeWithFigures": "Mata uang rencana pensiun tidak dapat diubah selama salah satu batasnya memiliki angka tahunan, karena angka tersebut dalam mata uang rencana",
     "limitRequired": "Rencana pensiun memerlukan setidaknya satu batas",
     "limitNotOfPlan": "Batas {{ id }} bukan batas dari rencana ini",
     "kindNotOfPlan": "Jenis kontribusi {{ id }} bukan jenis kontribusi dari rencana ini",

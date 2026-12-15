@@ -376,6 +376,7 @@
     "nameConflict": "Er bestaat al een pensioenplan met de naam \"{{ name }}\"",
     "limitNameDuplicate": "Dit plan heeft twee limieten met de naam \"{{ name }}\"",
     "kindNameDuplicate": "Dit plan heeft twee bijdragetypen met de naam \"{{ name }}\"",
+    "currencyChangeWithFigures": "De valuta van een pensioenplan kan niet worden gewijzigd zolang een van de limieten een jaarbedrag heeft, omdat de bedragen in de valuta van het plan staan",
     "limitRequired": "Een pensioenplan heeft minstens één limiet nodig",
     "limitNotOfPlan": "Limiet {{ id }} is geen limiet van dit plan",
     "kindNotOfPlan": "Bijdragetype {{ id }} is geen bijdragetype van dit plan",

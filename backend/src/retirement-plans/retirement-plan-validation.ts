@@ -10,8 +10,10 @@ import {
   taxFormNotFound,
 } from "../tax-forms/tax-form-errors";
 import { RetirementPlan } from "./entities/retirement-plan.entity";
+import { RetirementPlanLimitYear } from "./entities/retirement-plan-limit-year.entity";
 import {
   categoryNotFound,
+  currencyChangeWithFigures,
   currencyNotFound,
   deadlineNotAfterPrevious,
   deadlineNotBeforeNext,
@@ -38,6 +40,24 @@ import {
  * caller runs them all before its first write, inside the write's
  * transaction and under the owner's retirement-plan lock.
  */
+
+/**
+ * A plan's currency cannot change once any of its limits stores a yearly
+ * figure: the figures are in the plan's currency, so a new code would change
+ * what they mean without changing a number (spec section 6.7).
+ */
+export async function assertCurrencyChangeAllowed(
+  m: EntityManager,
+  userId: string,
+  limitIds: readonly string[],
+): Promise<void> {
+  if (limitIds.length === 0) return;
+  const figure = await m.getRepository(RetirementPlanLimitYear).findOne({
+    where: { userId, limitId: In([...limitIds]) },
+    select: { id: true },
+  });
+  if (figure) throw currencyChangeWithFigures();
+}
 
 /** The plan currency's `decimal_places`; refused as not found when unknown. */
 export async function assertKnownCurrency(

@@ -376,6 +376,7 @@
     "nameConflict": "\"{{ name }}\" adlı bir emeklilik planı zaten var",
     "limitNameDuplicate": "Bu planda \"{{ name }}\" adlı iki limit var",
     "kindNameDuplicate": "Bu planda \"{{ name }}\" adlı iki katkı türü var",
+    "currencyChangeWithFigures": "Bir emeklilik planının herhangi bir limitinde yıllık tutar varken planın para birimi değiştirilemez, çünkü tutarlar planın para birimindedir",
     "limitRequired": "Bir emeklilik planı için en az bir limit gerekir",
     "limitNotOfPlan": "{{ id }} numaralı limit bu planın limiti değil",
     "kindNotOfPlan": "{{ id }} numaralı katkı türü bu planın katkı türü değil",

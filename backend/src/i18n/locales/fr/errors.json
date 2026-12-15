@@ -376,6 +376,7 @@
     "nameConflict": "Un plan de retraite nommé « {{ name }} » existe déjà",
     "limitNameDuplicate": "Ce plan a deux plafonds nommés « {{ name }} »",
     "kindNameDuplicate": "Ce plan a deux types de cotisation nommés « {{ name }} »",
+    "currencyChangeWithFigures": "La devise d'un plan de retraite ne peut pas changer tant qu'un de ses plafonds a un montant annuel, car les montants sont dans la devise du plan",
     "limitRequired": "Un plan de retraite nécessite au moins un plafond",
     "limitNotOfPlan": "Le plafond {{ id }} n'est pas un plafond de ce plan",
     "kindNotOfPlan": "Le type de cotisation {{ id }} n'est pas un type de cotisation de ce plan",
