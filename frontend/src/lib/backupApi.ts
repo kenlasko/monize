@@ -124,10 +124,12 @@ export type RestoreRunStatus = 'running' | 'committed' | 'failed';
 
 /**
  * Why a restore failed: `refused` carries the server's own message in
- * `errorMessage`; `stalled` is a server that stopped mid-restore (a restart
- * rolls the restore back); `error` is a failure the server does not describe.
+ * `errorMessage`; `abandoned` is a request that hung up while the restore
+ * waited for its turn, so it never started; `stalled` is a server that stopped
+ * mid-restore (a restart rolls the restore back); `error` is a failure the
+ * server does not describe.
  */
-export type RestoreRunFailureReason = 'refused' | 'stalled' | 'error';
+export type RestoreRunFailureReason = 'refused' | 'abandoned' | 'stalled' | 'error';
 
 /**
  * One restore and how it ended. The restore route answers with this as soon as

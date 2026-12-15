@@ -3361,7 +3361,7 @@ CREATE TABLE restore_runs (
     CONSTRAINT restore_runs_status_check
         CHECK (status IN ('running', 'committed', 'failed')),
     CONSTRAINT restore_runs_failure_reason_check
-        CHECK (failure_reason IS NULL OR failure_reason IN ('refused', 'stalled', 'error'))
+        CHECK (failure_reason IS NULL OR failure_reason IN ('refused', 'abandoned', 'stalled', 'error'))
 );
 
 CREATE INDEX idx_restore_runs_user_started

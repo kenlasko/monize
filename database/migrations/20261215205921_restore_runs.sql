@@ -7,8 +7,10 @@
 --   committed  the restore transaction committed; result holds its counters
 --   failed     the restore rolled back or never started; failure_reason says
 --              which way: 'refused' (error_message is the refusal the request
---              would have answered with), 'stalled' (its replica stopped
---              beating) or 'error' (an unexpected failure, not described)
+--              would have answered with), 'abandoned' (the caller hung up
+--              while it waited for a processing slot, so it never started),
+--              'stalled' (its replica stopped beating) or 'error' (an
+--              unexpected failure, not described)
 --
 -- One running restore per user, enforced by the partial unique index rather
 -- than by a read before the insert, so two concurrent uploads cannot both
@@ -38,7 +40,7 @@ CREATE TABLE IF NOT EXISTS restore_runs (
     CONSTRAINT restore_runs_status_check
         CHECK (status IN ('running', 'committed', 'failed')),
     CONSTRAINT restore_runs_failure_reason_check
-        CHECK (failure_reason IS NULL OR failure_reason IN ('refused', 'stalled', 'error'))
+        CHECK (failure_reason IS NULL OR failure_reason IN ('refused', 'abandoned', 'stalled', 'error'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_restore_runs_user_started

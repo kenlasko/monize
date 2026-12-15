@@ -1359,6 +1359,22 @@ describe('BackupRestoreSection', () => {
       );
     });
 
+    it('says the restore never started when its wait for a turn was abandoned', async () => {
+      // The proxy closed the request while the restore was queued behind
+      // another one; the server dropped it before writing anything.
+      vi.mocked(backupApi.restoreBackup).mockRejectedValue(axiosFailure());
+      vi.mocked(backupApi.getLatestRestoreRun)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue(restoreRun({ status: 'failed', failureReason: 'abandoned' }));
+
+      await submitRestore();
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(NOT_STARTED, { duration: 12000 }),
+      );
+    });
+
     it('says only that it failed when the server does not describe the error', async () => {
       vi.mocked(backupApi.restoreBackup).mockResolvedValue(restoreRun());
       vi.mocked(backupApi.getRestoreRun).mockResolvedValue(

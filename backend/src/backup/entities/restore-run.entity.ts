@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -16,11 +17,13 @@ export type RestoreRunStatus = "running" | "committed" | "failed";
 
 /**
  * Why a run failed: `refused` carries the refusal the request would have
- * answered with in `errorMessage`; `stalled` is a replica that stopped
- * beating (a restart rolls the restore back); `error` is an unexpected
- * failure the server does not describe to a client.
+ * answered with in `errorMessage`; `abandoned` is a caller that hung up while
+ * the restore waited for a processing slot, so it never started; `stalled` is
+ * a replica that stopped beating (a restart rolls the restore back); `error`
+ * is an unexpected failure the server does not describe to a client.
  */
-export type RestoreRunFailureReason = "refused" | "stalled" | "error";
+export type RestoreRunFailureReason =
+  "refused" | "abandoned" | "stalled" | "error";
 
 /**
  * The partial unique index enforcing one running restore per user.
@@ -42,14 +45,25 @@ export const ONE_RUNNING_RESTORE_INDEX =
  * transaction rolled back, and the next read or start for that user (or the
  * hourly sweep) fails it. Finished rows are purged a day after they finish.
  *
- * Declared with its index here as well as in the migration because test and dev
- * databases are synchronized from the entities.
+ * Declared with its indexes and checks here as well as in the migration because
+ * test and dev databases are synchronized from the entities.
  */
 @Index(ONE_RUNNING_RESTORE_INDEX, ["userId"], {
   unique: true,
   where: "status = 'running'",
 })
 @Index("idx_restore_runs_user_started", ["userId", "startedAt"])
+@Index("idx_restore_runs_completed_at", ["completedAt"], {
+  where: "completed_at IS NOT NULL",
+})
+@Check(
+  "restore_runs_status_check",
+  `status IN ('running', 'committed', 'failed')`,
+)
+@Check(
+  "restore_runs_failure_reason_check",
+  `failure_reason IS NULL OR failure_reason IN ('refused', 'abandoned', 'stalled', 'error')`,
+)
 @Entity("restore_runs")
 export class RestoreRun {
   @PrimaryGeneratedColumn("uuid")

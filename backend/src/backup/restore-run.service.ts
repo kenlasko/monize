@@ -12,6 +12,7 @@ import { withSystemContext, withUserContext } from "../common/db/with-context";
 import { affectedRowCount, returnedRows } from "../common/db/query-result";
 import { tr } from "../i18n/translate";
 import type { RestoreResult } from "./backup-format";
+import { CLIENT_CLOSED_REQUEST } from "./restore-processing-gate";
 import {
   ONE_RUNNING_RESTORE_INDEX,
   RestoreRun,
@@ -91,6 +92,9 @@ export function isRunningRestoreConflict(error: unknown): boolean {
  *
  * Only an `HttpException` qualifies: its message was written for the person (and
  * translated by `tr`), while any other error may carry SQL, a path or a stack.
+ * The one exception that is not is the queue's abandoned wait (499), whose
+ * English text is for the operator's log: it is `abandoned`, with no message,
+ * and the client says in its own words that the restore never started.
  */
 export function describeRestoreFailure(error: unknown): {
   reason: RestoreRunFailureReason;
@@ -98,6 +102,9 @@ export function describeRestoreFailure(error: unknown): {
 } {
   if (!(error instanceof HttpException)) {
     return { reason: "error", message: null };
+  }
+  if (error.getStatus() === CLIENT_CLOSED_REQUEST) {
+    return { reason: "abandoned", message: null };
   }
   const response = error.getResponse();
   let message: string | null = null;
@@ -217,12 +224,14 @@ export class RestoreRunService {
       if (outcome.ok) {
         await this.markCommitted(userId, runId, outcome.result);
       } else {
+        this.logUnexpected(userId, runId, outcome.error);
         await this.markFailed(userId, runId, outcome.error);
       }
     } catch (error) {
       // The status write itself failed. The restore's own outcome is already
-      // in the log; the row stays `running` until its heartbeat goes stale and
-      // it is failed as a stall, which is the honest answer the client gets.
+      // in the log (`logUnexpected`, or the restore's own failure line); the
+      // row stays `running` until its heartbeat goes stale and it is failed as
+      // a stall, which is the honest answer the client gets.
       this.logger.error(
         `Could not record the outcome of restore ${runId} for user ${userId}: ${
           error instanceof Error ? error.message : String(error)
@@ -231,6 +240,21 @@ export class RestoreRunService {
     } finally {
       clearInterval(heartbeat);
     }
+  }
+
+  /**
+   * After the 202 no exception filter sees the restore's failure, so one the
+   * person is not told about (anything but an `HttpException`) is logged here
+   * with its stack: the status row deliberately keeps none of its text.
+   */
+  private logUnexpected(userId: string, runId: string, error: unknown): void {
+    if (error instanceof HttpException) return;
+    this.logger.error(
+      `Restore ${runId} for user ${userId} failed: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      error instanceof Error ? error.stack : undefined,
+    );
   }
 
   /** This user's run, or a 404. A stale running row is failed before it is read. */

@@ -18,6 +18,7 @@ import {
   ONE_RUNNING_RESTORE_INDEX,
   RestoreRun,
 } from "./entities/restore-run.entity";
+import { RestoreWaitAbandonedException } from "./restore-processing-gate";
 import {
   createScopedDbMocks,
   DataSourceMock,
@@ -193,7 +194,9 @@ describe("RestoreRunService", () => {
       ]);
     });
 
-    it("never stores an unexpected error's text", async () => {
+    it("never stores an unexpected error's text, but logs it with its stack", async () => {
+      const logger = (service as unknown as { logger: { error: jest.Mock } })
+        .logger;
       await service.track(
         userId,
         runId,
@@ -204,6 +207,10 @@ describe("RestoreRunService", () => {
         String(c[0]).includes("status = 'failed'"),
       );
       expect(call?.[1]).toEqual([runId, userId, "error", null]);
+      expect(logger.error).toHaveBeenCalledWith(
+        expect.stringContaining('relation "x" does not exist'),
+        expect.stringContaining("Error"),
+      );
     });
 
     it("does not reject when the status write fails", async () => {
@@ -379,6 +386,15 @@ describe("describeRestoreFailure", () => {
       new BadRequestException("x".repeat(5000)),
     );
     expect(message).toHaveLength(2000);
+  });
+
+  it("names an abandoned queue wait without its operator-only text", () => {
+    expect(describeRestoreFailure(new RestoreWaitAbandonedException())).toEqual(
+      {
+        reason: "abandoned",
+        message: null,
+      },
+    );
   });
 
   it("describes nothing for an error that was not written for a person", () => {

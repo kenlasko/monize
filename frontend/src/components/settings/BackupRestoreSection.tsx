@@ -184,6 +184,8 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
         toast.error(run.errorMessage, { duration: 12000 });
       } else if (run.failureReason === 'stalled') {
         toast.error(t('restore.toasts.stalled'), { duration: 12000 });
+      } else if (run.failureReason === 'abandoned') {
+        toast.error(t('restore.toasts.notStarted'), { duration: 12000 });
       } else {
         toast.error(t('restore.toasts.failed'));
       }
