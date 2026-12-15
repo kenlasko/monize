@@ -411,13 +411,16 @@ one, so `remaining` is always `room - used` (table D's fourth row reads room
 - A card per plan: name and holder, then the current plan year, open, with
   "ends in 12 days" inside the last two months of its window.
 - Show Other Years adds the rest of `GET /years` to the card, a row per plan
-  year, newest first, each starting folded, and a picker at the foot for a
-  year not listed (next year, or one from before the first contribution) to
-  enter its figures. A folded year is one bar per limit: used, maximum,
-  remaining or over.
+  year, newest first, each starting folded, and a picker at the foot to enter
+  the figures of a year before the first contribution. The chevron beside
+  Delete shows and hides the other years too. A folded year is one bar per
+  limit: used, maximum, remaining or over.
+- Next year's figures are entered from a button in the open current year,
+  beside its own, until next year has a row on screen.
 - A year with a warning carries an amber triangle beside its heading. Its
   tooltip says to expand the year for the details or, once it is open, that
-  they are below. A warning is a limit exceeded or with no figure, a figure
+  they are below. Show Other Years carries one while a year it hides has a
+  warning. A warning is a limit exceeded or with no figure, a figure
   partial for want of a rate, a kind that is not tracked, or transfers in not
   counted (`planYearHasWarning`, `frontend/src/lib/retirement-plan-warnings.ts`).
 - Whether a plan shows its other years, and each year the reader opens or

@@ -27,6 +27,8 @@ interface RetirementPlanYearRowProps {
   /** Opens the year form on a plan year: this one, or the year a cumulative limit's gap names. */
   onEnterFigures: (taxYear: number) => void;
   onEditPlan: () => void;
+  /** On the current year: next year, when its figures can be entered from here. */
+  nextYear?: number | null;
 }
 
 /**
@@ -44,6 +46,7 @@ export function RetirementPlanYearRow({
   brokerageIds,
   onEnterFigures,
   onEditPlan,
+  nextYear = null,
 }: RetirementPlanYearRowProps) {
   const t = useTranslations('taxes.retirement');
   const { formatDate } = useDateFormat();
@@ -143,13 +146,20 @@ export function RetirementPlanYearRow({
               brokerageIds={brokerageIds}
               onEditPlan={onEditPlan}
             />
-            <Button
-              variant="outline"
-              className="w-full sm:w-auto"
-              onClick={() => onEnterFigures(summary.taxYear)}
-            >
-              {t('card.enterFigures', { year })}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={() => onEnterFigures(summary.taxYear)}
+              >
+                {t('card.enterFigures', { year })}
+              </Button>
+              {nextYear !== null && (
+                <Button variant="outline" className="w-full sm:w-auto" onClick={() => onEnterFigures(nextYear)}>
+                  {t('card.enterFigures', { year: String(nextYear) })}
+                </Button>
+              )}
+            </div>
           </>
         )}
       </div>

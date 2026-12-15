@@ -3,17 +3,19 @@
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
-import { ChevronDownIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, ExclamationTriangleIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { RetirementPlanYearForm } from '@/components/taxes/RetirementPlanYearForm';
 import { RetirementPlanYearRow } from '@/components/taxes/RetirementPlanYearRow';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { useFormModal } from '@/hooks/useFormModal';
-import { otherPlanYears } from '@/lib/retirement-plan-window';
+import { earlierPlanYears, nextPlanYear } from '@/lib/retirement-plan-window';
+import { planYearHasWarning } from '@/lib/retirement-plan-warnings';
 import { retirementPlansApi } from '@/lib/retirement-plans';
 import { isPlanYearOpen, useRetirementPlanYearsStore } from '@/store/retirementPlanYearsStore';
 import type { PutRetirementPlanYearData, RetirementPlan, RetirementPlanYears } from '@/types/retirement-plan';
@@ -40,7 +42,7 @@ const DANGER_ICON_BUTTON =
 /**
  * One plan. It shows the current plan year alone until the reader asks for the
  * others: then a row for each year, newest first, and the figures of a year
- * not listed.
+ * before the first one. Next year's figures are entered from the current year.
  */
 export function RetirementPlanCard({
   plan,
@@ -59,17 +61,22 @@ export function RetirementPlanCard({
   const setOthersShown = useRetirementPlanYearsStore((state) => state.setOthersShown);
   const yearsId = useId();
   const shownYears = othersShown ? years : years.filter((summary) => summary.taxYear === currentYear);
+  const hiddenWarning = !othersShown && years.some((year) => year.taxYear !== currentYear && planYearHasWarning(year));
+  const toggleOthers = () => setOthersShown(plan.id, !othersShown);
+  const nextYear = nextPlanYear(currentYear);
+  // Once next year has a row of its own on screen, its figures are entered there.
+  const nextYearToEnter = shownYears.some((year) => year.taxYear === nextYear) ? null : nextYear;
   // The plan year the form is open on.
   const yearForm = useFormModal<number>();
   const formYear = yearForm.editingItem ?? currentYear;
 
-  const otherYears = otherPlanYears(
+  const earlierYears = earlierPlanYears(
     years.map((summary) => summary.taxYear),
     currentYear,
   );
   const [chosenYear, setChosenYear] = useState<number | null>(null);
   // A year saved or contributed to since it was chosen may now be listed above.
-  const otherYear = chosenYear !== null && otherYears.includes(chosenYear) ? chosenYear : (otherYears[0] ?? null);
+  const earlierYear = chosenYear !== null && earlierYears.includes(chosenYear) ? chosenYear : (earlierYears[0] ?? null);
 
   const handleYearSubmit = async (data: PutRetirementPlanYearData) => {
     const saved = await retirementPlansApi.putYear(plan.id, formYear, data);
@@ -103,6 +110,19 @@ export function RetirementPlanCard({
           >
             <TrashIcon className="h-5 w-5" aria-hidden="true" />
           </button>
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            onClick={toggleOthers}
+            aria-expanded={othersShown}
+            aria-controls={yearsId}
+            aria-label={t(othersShown ? 'card.hideOthersAria' : 'card.showOthersAria', { plan: plan.name })}
+          >
+            <ChevronDownIcon
+              className={`h-5 w-5 transition-transform motion-reduce:transition-none ${othersShown ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
         </div>
       </div>
 
@@ -128,20 +148,21 @@ export function RetirementPlanCard({
               taxForms={taxForms}
               brokerageIds={brokerageIds}
               onEnterFigures={yearForm.openEdit}
+              nextYear={summary.taxYear === currentYear ? nextYearToEnter : null}
               onEditPlan={() => onEdit(plan)}
             />
           );
         })}
       </ul>
 
-      <div className="border-t border-gray-200 pt-3 dark:border-gray-700">
+      <div className="flex items-center gap-2 border-t border-gray-200 pt-3 dark:border-gray-700">
         <Button
           variant="outline"
           size="sm"
           className="w-full gap-1 sm:w-auto"
           aria-expanded={othersShown}
           aria-controls={yearsId}
-          onClick={() => setOthersShown(plan.id, !othersShown)}
+          onClick={toggleOthers}
         >
           <ChevronDownIcon
             className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${othersShown ? 'rotate-180' : ''}`}
@@ -149,25 +170,32 @@ export function RetirementPlanCard({
           />
           {othersShown ? t('card.hideOtherYears') : t('card.showOtherYears')}
         </Button>
+        {hiddenWarning && (
+          <InfoTooltip
+            usePortal
+            text={t('card.otherYearsWarning')}
+            trigger={<ExclamationTriangleIcon className="h-5 w-5 text-amber-500 dark:text-amber-400" aria-hidden="true" />}
+          />
+        )}
       </div>
 
-      {othersShown && otherYear !== null && (
+      {othersShown && earlierYear !== null && (
         <div className="pt-4">
           <div className="flex flex-wrap items-end gap-2">
             <div className="w-full sm:w-40">
               <Select
-                id={`retirement-plan-other-year-${plan.id}`}
-                label={t('card.otherYear')}
-                options={otherYears.map((year) => ({ value: String(year), label: String(year) }))}
-                value={String(otherYear)}
+                id={`retirement-plan-earlier-year-${plan.id}`}
+                label={t('card.earlierYear')}
+                options={earlierYears.map((year) => ({ value: String(year), label: String(year) }))}
+                value={String(earlierYear)}
                 onChange={(event) => setChosenYear(Number(event.target.value))}
               />
             </div>
-            <Button variant="outline" className="w-full sm:w-auto" onClick={() => yearForm.openEdit(otherYear)}>
-              {t('card.enterFigures', { year: String(otherYear) })}
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => yearForm.openEdit(earlierYear)}>
+              {t('card.enterFigures', { year: String(earlierYear) })}
             </Button>
           </div>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('card.otherYearHelp')}</p>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('card.earlierYearHelp')}</p>
         </div>
       )}
 

@@ -278,8 +278,11 @@
       "enterFigures": "Enter figures for {year}",
       "showOtherYears": "Show Other Years",
       "hideOtherYears": "Hide Other Years",
-      "otherYear": "Another Plan Year",
-      "otherYearHelp": "Enter next year's limit early, or room from before your first contribution."
+      "otherYearsWarning": "Another plan year has a warning. Show the other years to see which one.",
+      "showOthersAria": "Show the other years of {plan}",
+      "hideOthersAria": "Hide the other years of {plan}",
+      "earlierYear": "Earlier Plan Year",
+      "earlierYearHelp": "Enter the room from a year before your first contribution."
     },
     "limit": {
       "totalCaption": "The figure is all the room the plan year has",
