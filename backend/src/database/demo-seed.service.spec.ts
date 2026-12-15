@@ -626,6 +626,24 @@ describe("DemoSeedService", () => {
       expect(reportCalls.length).toBe(demoReports.length);
     });
 
+    it("seeds the RRSP plan after the accounts, categories and tax forms it names", async () => {
+      await service.seedDemoData("user-1");
+      const statements = dataSource.query.mock.calls.map((c: unknown[]) =>
+        String(c[0]),
+      );
+      const firstOf = (text: string) =>
+        statements.findIndex((sql: string) => sql.includes(text));
+      const lastOf = (text: string) =>
+        statements.map((sql: string) => sql.includes(text)).lastIndexOf(true);
+      const plan = firstOf("INSERT INTO retirement_plans");
+      expect(plan).toBeGreaterThan(lastOf("INSERT INTO accounts"));
+      expect(plan).toBeGreaterThan(lastOf("INSERT INTO categories"));
+      expect(plan).toBeGreaterThan(lastOf("INSERT INTO tax_form_lines"));
+      expect(firstOf("INSERT INTO retirement_plan_kinds")).toBeGreaterThan(
+        plan,
+      );
+    });
+
     it("seeds user preferences", async () => {
       await service.seedDemoData("user-123");
 
