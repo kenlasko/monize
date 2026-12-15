@@ -3,7 +3,11 @@ import { ReportCurrencyService } from "../built-in-reports/report-currency.servi
 import { withScopedDb } from "../common/db/scoped-db";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { PlanKindMatcher, RetirementPlanRow } from "./retirement-plan-row";
-import { loadRetirementPlanRows } from "./retirement-plan-rows";
+import {
+  type CategoryParents,
+  loadCategoryParents,
+  loadRetirementPlanRows,
+} from "./retirement-plan-rows";
 import {
   assembleRetirementPlanSummary,
   RetirementPlanSummary,
@@ -73,6 +77,12 @@ export async function loadRetirementPlanSummaries(
     const plans = await loadPlanViews(m, userId);
     const preference = await m.findOne(UserPreference, { where: { userId } });
     const reads: PlanRead[] = [];
+    // The owner's category tree, read once for every plan rather than per plan.
+    const parents: CategoryParents = await loadCategoryParents(
+      m,
+      userId,
+      plans.flatMap((plan) => plan.kinds),
+    );
     for (const plan of plans) {
       const defaults = defaultsOf(plan);
       const stored: StoredDeadlines = new Map(
@@ -100,6 +110,7 @@ export async function loadRetirementPlanSummaries(
                 endDate: windowOf(defaults, stored, year).endDate,
               },
               plan.currencyCode,
+              parents,
             );
       reads.push({ plan, defaults, stored, taxYear: year, rows });
     }

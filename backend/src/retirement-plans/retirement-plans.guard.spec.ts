@@ -56,8 +56,13 @@ const LEDGER_WRITE =
  * reads `Account` to check a membership, so its import is allowed and the
  * write itself is what is banned (`m.update(Account, id, { currentBalance })`).
  */
-const ENTITY_WRITE =
-  /\.(save|insert|update|upsert|delete|remove|softDelete|increment|decrement)\(\s*(Account|Transaction|TransactionSplit|Holding|ScheduledTransaction)\b/;
+const LEDGER_ENTITIES =
+  "(Account|Transaction|TransactionSplit|Holding|ScheduledTransaction)";
+const WRITE_METHODS =
+  "(save|insert|update|upsert|delete|remove|softDelete|softRemove|increment|decrement)";
+const ENTITY_WRITE = new RegExp(
+  `\\.${WRITE_METHODS}\\(\\s*${LEDGER_ENTITIES}\\b|getRepository\\(\\s*${LEDGER_ENTITIES}\\s*\\)\\s*\\.\\s*${WRITE_METHODS}\\(`,
+);
 
 function stripComments(source: string): string {
   return source
@@ -153,6 +158,14 @@ describe("RA-1: the retirement plans module never writes the ledger", () => {
     expect(
       ledgerOffences("await m.update(Account, id, { currentBalance: 0 });"),
     ).toEqual(["writes a ledger entity through the entity API"]);
+    expect(
+      ledgerOffences(
+        "await m.getRepository(Account).update(id, { currentBalance: 0 });",
+      ),
+    ).toEqual(["writes a ledger entity through the entity API"]);
+    expect(ledgerOffences("await m.getRepository(Account).find({})")).toEqual(
+      [],
+    );
     expect(
       ledgerOffences("// UPDATE transactions in a comment is fine"),
     ).toEqual([]);

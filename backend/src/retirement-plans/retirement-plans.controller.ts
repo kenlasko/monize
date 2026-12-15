@@ -60,7 +60,7 @@ export class RetirementPlansController {
     return this.service.findAll(req.user.id);
   }
 
-  // Declared before every `:id` route, which would otherwise read "summary".
+  // Declared first, so a `GET :id` added later cannot read "summary" as an id.
   @Get("summary")
   @ApiOperation({
     summary:

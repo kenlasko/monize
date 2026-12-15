@@ -246,6 +246,26 @@ describe("retirement plan rows (integration)", () => {
     expect(Number(result[0].amount)).toBe(600);
   });
 
+  it("counts a transfer in from chequing straight into the brokerage half, +1,000 with the category", async () => {
+    // The plan's accounts scope the read, so the brokerage sleeve is not left
+    // out the way a cash report leaves it out; the Tax Summary counts this
+    // transfer on its outgoing leg today.
+    const { toTransaction } = await transfer(chequing, rrspBrokerage, 1000, {
+      categoryId: rrsp,
+    });
+
+    const result = await rows();
+
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      transactionId: toTransaction.id,
+      accountId: rrspBrokerage,
+      transferIn: true,
+      kindId: personal(),
+    });
+    expect(Number(result[0].amount)).toBe(1000);
+  });
+
   it("never returns the same transfer's outgoing leg, -600 in chequing", async () => {
     const { fromTransaction } = await transfer(chequing, rrspCash, 600, {
       categoryId: rrsp,

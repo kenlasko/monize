@@ -131,9 +131,13 @@ const LIVE_ROW = `(t.status IS NULL OR t.status != 'VOID')
  *   transfer line bringing money in from an account outside the plan.
  *
  * A transfer out of a plan account (a negative leg or line) and a transfer
- * between two accounts of the plan are never candidates. The investment and
- * asset-revaluation exclusions are the Tax Summary's own, so a row the plan
- * counts is one the Tax Summary's category read would otherwise see.
+ * between two accounts of the plan are never candidates. The investment
+ * exclusion is by linkage only (an investment transaction's cash side and its
+ * embedded split lines): the plan's own accounts already scope the read, so
+ * the brokerage-sleeve clause is left out and money transferred straight into
+ * a plan's brokerage half counts, as the Tax Summary counts that transfer on
+ * its outgoing leg today. The asset-revaluation exclusion is the Tax
+ * Summary's own.
  */
 function candidateSql(userId: string): string {
   return `
@@ -157,7 +161,6 @@ function candidateSql(userId: string): string {
         ${rateBasisColumnsSql("$5", "t", ownTransferLegs(userId, "$1"))}
       FROM transactions t
       JOIN plan_accounts pa ON ${HELD_BY_PLAN}
-      JOIN accounts a ON a.id = t.account_id AND a.user_id = $1
       LEFT JOIN transactions lt
         ON t.is_transfer
        AND lt.id = t.linked_transaction_id
@@ -172,7 +175,7 @@ function candidateSql(userId: string): string {
         AND t.transaction_date <= $4
         AND t.is_split IS NOT TRUE
         AND ${LIVE_ROW}
-        AND ${investmentExclusionSql({ accountAlias: "a", transactionAlias: "t" })}
+        AND ${investmentExclusionSql({ transactionAlias: "t" })}
         AND ${assetValueChangeExclusionSql("t")}
         AND (t.is_transfer = false
              OR (t.amount > 0
@@ -191,14 +194,13 @@ function candidateSql(userId: string): string {
         ${rateBasisColumnsSql("$5", "t", ownTransferLegs(userId, "$1", "ts"))}
       FROM transactions t
       JOIN plan_accounts pa ON ${HELD_BY_PLAN}
-      JOIN accounts a ON a.id = t.account_id AND a.user_id = $1
       JOIN transaction_splits ts ON ts.transaction_id = t.id
       WHERE t.user_id = $1
         AND t.transaction_date >= $3
         AND t.transaction_date <= $4
         AND t.is_split = true
         AND ${LIVE_ROW}
-        AND ${investmentExclusionSql({ accountAlias: "a", transactionAlias: "t", splitAlias: "ts" })}
+        AND ${investmentExclusionSql({ transactionAlias: "t", splitAlias: "ts" })}
         AND ${assetValueChangeExclusionSql("t", "ts")}
         AND (ts.transfer_account_id IS NULL
              OR (ts.amount > 0
@@ -221,8 +223,11 @@ export async function loadRetirementPlanRows(
   kinds: readonly PlanKindMatcher[],
   range: { startDate: string; endDate: string },
   convertTo: string,
+  /** The owner's category tree, when the caller already read it for another plan. */
+  preloadedParents?: CategoryParents,
 ): Promise<RetirementPlanRow[]> {
-  const parents = await loadCategoryParents(m, userId, kinds);
+  const parents =
+    preloadedParents ?? (await loadCategoryParents(m, userId, kinds));
   const raw: RawCandidate[] = await m.query(candidateSql(userId), [
     userId,
     planId,
@@ -256,7 +261,7 @@ export async function loadRetirementPlanRows(
 }
 
 /** The owner's category tree, read only when some kind names a category. */
-async function loadCategoryParents(
+export async function loadCategoryParents(
   m: EntityManager,
   userId: string,
   kinds: readonly PlanKindMatcher[],
