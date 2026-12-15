@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { getErrorMessage } from '@/lib/errors';
+import { getErrorMessage, isRequestTimeout } from '@/lib/errors';
 import { transactionsApi } from '@/lib/transactions';
 import { TransactionStatus, type BulkUpdateData, type ReportBulkPreview } from '@/types/transaction';
 
@@ -54,6 +55,15 @@ export function ReportBulkReview({ action, initialData, onClose, onConfirm }: Pr
     try {
       await onConfirm({ ...data, previewDigest: preview.digest });
     } catch (cause) {
+      if (isRequestTimeout(cause)) {
+        // The write may still commit after this client stopped waiting. A
+        // retry from this review could apply it twice, so the review closes
+        // and says to reload first, as the register's own dialogs do (issue
+        // #3067).
+        toast.error(t('bulk.toasts.timedOut'), { duration: 8000 });
+        onClose();
+        return;
+      }
       setPreview(null);
       setError(getErrorMessage(cause, fallback));
     } finally {
