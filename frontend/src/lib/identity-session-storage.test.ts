@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   clearIdentityScopedLocalStorage,
   clearIdentityScopedSessionStorage,
@@ -8,6 +8,11 @@ import {
 } from './identity-session-storage';
 import { LAST_TRANSACTION_CURRENCY_KEY } from './lastTransactionCurrency';
 import { BINARY_IMPORT_RESUME_KEY } from './binary-import-resume';
+import {
+  readRememberedRestoreRun,
+  rememberRestoreRun,
+  RESTORE_RUN_MEMORY_KEY,
+} from './restore-run-memory';
 import {
   LAST_TRANSACTION_DATE_KEY,
   LAST_INVESTMENT_TRANSACTION_DATE_KEY,
@@ -25,6 +30,7 @@ describe('clearIdentityScopedSessionStorage', () => {
         LAST_TRANSACTION_DATE_KEY,
         LAST_INVESTMENT_TRANSACTION_DATE_KEY,
         BINARY_IMPORT_RESUME_KEY,
+        RESTORE_RUN_MEMORY_KEY,
       ].sort(),
     );
   });
@@ -39,6 +45,18 @@ describe('clearIdentityScopedSessionStorage', () => {
     clearIdentityScopedSessionStorage();
 
     expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it("forgets the restore memory's copy in the module too", () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    rememberRestoreRun({ kind: 'run', id: '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b' });
+
+    clearIdentityScopedSessionStorage();
+
+    expect(readRememberedRestoreRun()).toBeNull();
+    vi.restoreAllMocks();
   });
 
   it('leaves identity-neutral entries alone', () => {

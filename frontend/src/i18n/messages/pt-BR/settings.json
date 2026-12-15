@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Reautenticar e Restaurar",
       "restoringButton": "Restaurando...",
       "confirmRestoreButton": "Confirmar Restauração",
+      "running": {
+        "title": "Restauração em andamento",
+        "description": "O servidor está substituindo seus dados pelos do backup. O resultado aparece aqui quando terminar. Você pode sair desta página; a restauração continua, e esta página a mostrará novamente quando você voltar."
+      },
       "toasts": {
         "pleaseSelectFile": "Por favor selecione um arquivo de backup",
         "pleaseEnterPassword": "Por favor digite sua senha para confirmar",
         "encryptedNeedsPassword": "Este backup está criptografado. Digite a senha com que foi criado no campo \"Senha do backup\" e tente novamente.",
         "failed": "Falha ao restaurar o backup",
-        "interrupted": "A conexão caiu antes de o servidor responder, mas a restauração ainda pode estar em andamento no servidor. Uma restauração é tudo ou nada: quando terminar, seus dados estarão totalmente restaurados ou inalterados. Não inicie outra restauração. Um backup grande pode levar vários minutos; aguarde e depois recarregue a página para ver o resultado.",
+        "checkingStatus": "Conexão perdida, verificando o status...",
+        "notStarted": "A conexão foi perdida antes de o servidor iniciar a restauração. Seus dados não foram substituídos, e você pode tentar novamente.",
+        "statusUnreachable": "A conexão com o servidor foi perdida e ele não respondeu desde então. A restauração pode ainda estar em andamento no servidor, então não inicie outra. Recarregue a página em alguns minutos para ver o status.",
+        "statusLost": "O servidor não tem mais o status desta restauração. Recarregue a página para ver quais dados estão presentes.",
+        "stalled": "A restauração parou antes de terminar, provavelmente porque o servidor foi reiniciado. Ela foi revertida e seus dados não foram substituídos. Você pode iniciá-la novamente.",
         "reauthRedirect": "Vamos levar você ao seu provedor de identidade para confirmar que é você. Ao voltar, escolha o arquivo de backup novamente."
       },
       "keepOriginalUuids": "Manter os UUIDs originais",

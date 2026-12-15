@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Volver a autenticar y restaurar",
       "restoringButton": "Restaurando...",
       "confirmRestoreButton": "Confirmar restauración",
+      "running": {
+        "title": "Restauración en curso",
+        "description": "El servidor está reemplazando tus datos por los de la copia de seguridad. El resultado aparecerá aquí cuando termine. Puedes salir de esta página; la restauración sigue en curso y esta página la mostrará de nuevo cuando vuelvas."
+      },
       "toasts": {
         "pleaseSelectFile": "Por favor selecciona un archivo de copia de seguridad",
         "pleaseEnterPassword": "Ingresa tu contraseña para confirmar",
         "encryptedNeedsPassword": "Esta copia de seguridad está cifrada. Ingresa la contraseña con la que fue creada en el campo \"Contraseña de copia de seguridad\" y vuelve a intentarlo.",
         "failed": "Error al restaurar la copia de seguridad",
-        "interrupted": "Se perdió la conexión antes de que respondiera el servidor, pero es posible que la restauración siga en curso allí. Una restauración es todo o nada: cuando termine, sus datos estarán completamente restaurados o sin cambios. No inicie otra restauración. Una copia de seguridad grande puede tardar varios minutos; espere y luego recargue la página para ver el resultado.",
+        "checkingStatus": "Se perdió la conexión, comprobando el estado...",
+        "notStarted": "Se perdió la conexión antes de que el servidor iniciara la restauración. Tus datos no se reemplazaron y puedes intentarlo de nuevo.",
+        "statusUnreachable": "Se perdió la conexión con el servidor y no ha respondido desde entonces. Es posible que la restauración siga en curso allí, así que no inicies otra. Vuelve a cargar la página en unos minutos para ver su estado.",
+        "statusLost": "El servidor ya no tiene el estado de esta restauración. Vuelve a cargar la página para ver qué datos hay.",
+        "stalled": "La restauración se detuvo antes de terminar, probablemente porque el servidor se reinició. Se revirtió y tus datos no se reemplazaron. Puedes iniciarla de nuevo.",
         "reauthRedirect": "Te llevamos a tu proveedor de identidad para confirmar que eres tú. Vuelve a elegir el archivo de copia de seguridad cuando regreses."
       },
       "keepOriginalUuids": "Conservar los UUID originales",

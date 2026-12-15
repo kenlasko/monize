@@ -10,6 +10,7 @@ import {
   Res,
   HttpCode,
   HttpStatus,
+  ParseUUIDPipe,
   BadRequestException,
   ServiceUnavailableException,
 } from "@nestjs/common";
@@ -36,6 +37,7 @@ import {
 import { DemoRestricted } from "../common/decorators/demo-restricted.decorator";
 import { tr } from "../i18n/translate";
 import { releaseRestoreReservation } from "./restore-upload-admission";
+import { RestoreRunService, RestoreRunView } from "./restore-run.service";
 import {
   CLIENT_CLOSED_REQUEST,
   RestoreQueueBusyException,
@@ -110,6 +112,7 @@ export class BackupController {
     private readonly backupEncryption: BackupEncryptionService,
     private readonly supportBackupService: SupportBackupService,
     private readonly autoBackupService: AutoBackupService,
+    private readonly restoreRuns: RestoreRunService,
   ) {}
 
   /** Download headers shared by the plain and support export endpoints, so
@@ -211,13 +214,23 @@ export class BackupController {
 
   @Post("restore")
   @DemoRestricted()
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.ACCEPTED)
   @ApiOperation({
     summary:
       "Restore user data from a backup file (gzipped JSON or encrypted Monize backup)",
+    description:
+      "Answers 202 with the restore's status once the file is decrypted, parsed and validated and the caller has re-authenticated; the restore then runs to a commit or a rollback in the background, and GET backup/restore/runs/:id reports how it ended. A proxy in front of Monize can close a long request without losing the outcome (issue #3077). Every refusal below is answered before the 202.",
   })
-  @ApiResponse({ status: 200, description: "Data restored successfully" })
+  @ApiResponse({
+    status: 202,
+    description:
+      "Restore accepted and running; poll GET backup/restore/runs/:id with the returned id",
+  })
   @ApiResponse({ status: 401, description: "Invalid credentials" })
+  @ApiResponse({
+    status: 409,
+    description: "A restore is already running for this user",
+  })
   @ApiResponse({
     status: 400,
     description:
@@ -249,7 +262,7 @@ export class BackupController {
 
   @Post("restore/keep-original-uuids")
   @DemoRestricted()
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.ACCEPTED)
   @ApiOperation({
     summary: "Restore user data while keeping the backup's UUIDs",
   })
@@ -265,7 +278,7 @@ export class BackupController {
       res?: Response;
     },
     keepOriginalUuids: boolean,
-  ) {
+  ): Promise<RestoreRunView> {
     const body: unknown = req.body;
     // CodeQL js/type-confusion-through-parameter-tampering doesn't model
     // Buffer.isBuffer as a type guard. Explicit typeof / Array.isArray
@@ -306,16 +319,62 @@ export class BackupController {
       if (response && !response.writableEnded) abandoned.abort();
     };
     response?.once("close", onClose);
+    const cleanUp = () => {
+      response?.removeListener("close", onClose);
+      // The upload's memory reservation is held from before the body was parsed
+      // (see `createRestoreUploadAdmission`) and only the restore knows when the
+      // expensive work is over -- now well after this handler answers 202, so
+      // it is released when the restore settles, never when the response ends.
+      releaseRestoreReservation(req);
+    };
 
+    let run: RestoreRunView;
     try {
-      return await this.backupService.restoreData(req.user.id, {
-        compressedData: body,
-        password,
-        oidcIdToken,
-        backupPassword,
-        queueAbortSignal: abandoned.signal,
-        ...(keepOriginalUuids ? { keepOriginalUuids: true } : {}),
-      });
+      // The row first: it is what refuses a second restore for this user (409)
+      // and what the client reads if this request's answer is lost.
+      run = await this.restoreRuns.start(req.user.id);
+    } catch (error) {
+      cleanUp();
+      throw error;
+    }
+
+    let accept: () => void = () => undefined;
+    const accepted = new Promise<"accepted">((resolve) => {
+      accept = () => resolve("accepted");
+    });
+    const work = this.backupService.restoreData(req.user.id, {
+      compressedData: body,
+      password,
+      oidcIdToken,
+      backupPassword,
+      queueAbortSignal: abandoned.signal,
+      onAccepted: () => accept(),
+      ...(keepOriginalUuids ? { keepOriginalUuids: true } : {}),
+    });
+    const settled = this.restoreRuns
+      .track(req.user.id, run.id, work)
+      .finally(cleanUp);
+
+    // Answer as soon as the restore is past every refusal a person can act on,
+    // or with the refusal itself when it comes first. `onAccepted` fires before
+    // the restore can succeed, so a settled `work` here is a refusal; were a
+    // path ever to succeed without it, the answer is still the run.
+    const first = await Promise.race([
+      accepted,
+      work.then(
+        () => "settled" as const,
+        () => "settled" as const,
+      ),
+    ]);
+    if (first === "accepted") {
+      return run;
+    }
+
+    // Refused before acceptance: the row already says so once `settled`
+    // resolves, and the request answers with the refusal as it always has.
+    await settled;
+    try {
+      await work;
     } catch (error) {
       // A Nest exception cannot set a header, and the difference between the two
       // 503s on this route is exactly that header: this one is worth retrying,
@@ -328,15 +387,37 @@ export class BackupController {
         response.setHeader("Retry-After", String(error.retryAfterSeconds));
       }
       throw error;
-    } finally {
-      response?.removeListener("close", onClose);
-      // The upload's memory reservation is held from before the body was parsed
-      // (see `createRestoreUploadAdmission`) and only the handler knows when the
-      // expensive work is over. Releasing on the response socket closing instead
-      // freed it while decryption, staging and SQL were still running, so a
-      // second large upload could be admitted beside this one.
-      releaseRestoreReservation(req);
     }
+    // Finished without being accepted first: the route's answer is the run,
+    // read back now that `track` has recorded it committed, never the counters.
+    return this.restoreRuns.find(req.user.id, run.id);
+  }
+
+  @Get("restore/runs/latest")
+  @ApiOperation({
+    summary: "The caller's most recent restore and how it ended",
+    description:
+      "What a client that lost track of its restore -- a reload, a connection a proxy closed -- reads to find it again. `run` is null when the caller has no restore in the last day.",
+  })
+  @ApiResponse({ status: 200, description: "{ run: RestoreRunView | null }" })
+  async latestRestoreRun(
+    @Request() req,
+  ): Promise<{ run: RestoreRunView | null }> {
+    return { run: await this.restoreRuns.latest(req.user.id) };
+  }
+
+  @Get("restore/runs/:id")
+  @ApiOperation({
+    summary:
+      "Poll one restore: running, committed (with its counters) or failed",
+  })
+  @ApiResponse({ status: 200, description: "The restore's status" })
+  @ApiResponse({ status: 404, description: "No such restore for this user" })
+  async getRestoreRun(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<RestoreRunView> {
+    return this.restoreRuns.find(req.user.id, id);
   }
 
   /**

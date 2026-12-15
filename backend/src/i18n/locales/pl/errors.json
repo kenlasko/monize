@@ -328,6 +328,8 @@
     "restoreQueueFull": "Zbyt wiele przywracań już czeka na moc przywracania tego wdrożenia. Spróbuj ponownie za chwilę.",
     "restoreQueueWaitTimeout": "Upłynął limit czasu oczekiwania na moc przywracania: inne przywracanie nadal trwa. Spróbuj ponownie za chwilę.",
     "restoreTicketUnavailable": "To wdrożenie nie może autoryzować przesyłania kopii do przywrócenia.",
+    "restoreAlreadyRunning": "Przywracanie już trwa. Poczekaj, aż się zakończy, zanim rozpoczniesz kolejne.",
+    "restoreRunNotFound": "Nie znaleziono przywracania",
     "invalidNotificationFields": "Nieprawidłowe powiadomienie w kopii zapasowej: tytuł musi być tekstem, a cel i klucz deduplikacji tekstem lub wartością null",
     "storedBackupNotFound": "Nie znaleziono pliku kopii zapasowej",
     "offsiteDeploymentBucketUnset": "Ten serwer nie ma własnego bucketu na kopie zapasowe poza tą maszyną. Poproś administratora o ustawienie BACKUP_S3_BUCKET albo użyj własnego bucketu.",

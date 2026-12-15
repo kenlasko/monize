@@ -5,6 +5,7 @@ import { AutoBackupController } from "./auto-backup.controller";
 import { BackupService } from "./backup.service";
 import { BackupExportService } from "./backup-export.service";
 import { BackupRestoreService } from "./backup-restore.service";
+import { RestoreRunService } from "./restore-run.service";
 import { BackupAttachmentTransferService } from "./backup-attachment-transfer.service";
 import { BackupRestoreDatabaseService } from "./backup-restore-database.service";
 import { BackupBondSeriesRecoveryService } from "./backup-bond-series-recovery.service";
@@ -85,6 +86,8 @@ import { NetWorthModule } from "../net-worth/net-worth.module";
     // itself is now the facade over the first two.
     BackupExportService,
     BackupRestoreService,
+    // The pollable status of a restore and its hourly sweep (issue #3077).
+    RestoreRunService,
     BackupAttachmentTransferService,
     BackupRestoreDatabaseService,
     // Fetches the bond series a restored file references and the catalog lacks.

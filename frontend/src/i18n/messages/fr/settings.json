@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Ré-authentifier et restaurer",
       "restoringButton": "Restauration...",
       "confirmRestoreButton": "Confirmer la restauration",
+      "running": {
+        "title": "Restauration en cours",
+        "description": "Le serveur remplace vos données par celles de la sauvegarde. Le résultat s'affichera ici une fois la restauration terminée. Vous pouvez quitter cette page : la restauration continue, et cette page l'affichera de nouveau à votre retour."
+      },
       "toasts": {
         "pleaseSelectFile": "Veuillez sélectionner un fichier de sauvegarde",
         "pleaseEnterPassword": "Veuillez saisir votre mot de passe pour confirmer",
         "encryptedNeedsPassword": "Cette sauvegarde est chiffrée. Saisissez le mot de passe utilisé lors de sa création dans le champ \"Mot de passe de sauvegarde\", puis réessayez.",
         "failed": "Échec de la restauration de la sauvegarde",
-        "interrupted": "La connexion a été perdue avant la réponse du serveur, mais la restauration est peut-être toujours en cours sur celui-ci. Une restauration se fait en tout ou rien : à la fin, vos données sont soit entièrement restaurées, soit inchangées. Ne lancez pas une autre restauration. Une sauvegarde volumineuse peut prendre plusieurs minutes ; patientez, puis rechargez la page pour voir le résultat.",
+        "checkingStatus": "Connexion perdue, vérification de l'état...",
+        "notStarted": "La connexion a été perdue avant que le serveur ne lance la restauration. Vos données n'ont pas été remplacées et vous pouvez réessayer.",
+        "statusUnreachable": "La connexion au serveur a été perdue et il n'a pas répondu depuis. La restauration est peut-être toujours en cours sur le serveur : n'en lancez pas une autre. Rechargez la page dans quelques minutes pour voir son état.",
+        "statusLost": "Le serveur n'a plus l'état de cette restauration. Rechargez la page pour voir quelles données sont en place.",
+        "stalled": "La restauration s'est arrêtée avant la fin, très probablement parce que le serveur a redémarré. Elle a été annulée et vos données n'ont pas été remplacées. Vous pouvez la relancer.",
         "reauthRedirect": "Vous allez être redirigé vers votre fournisseur d'identité pour confirmer votre identité. Sélectionnez à nouveau le fichier de sauvegarde à votre retour."
       },
       "keepOriginalUuids": "Conserver les UUID d’origine",

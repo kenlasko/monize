@@ -4462,6 +4462,37 @@ describe("BackupService", () => {
       });
     });
 
+    /**
+     * The restore route answers 202 at `onAccepted` (issue #3077), so it must
+     * fire only once every refusal a person can act on has been made: a wrong
+     * password answered after it would reach nobody but the status row.
+     */
+    it("accepts once, after re-authentication, and not on a refused password", async () => {
+      mockUserRepo.findOne.mockResolvedValue(mockUser);
+      const onAccepted = jest.fn();
+      (bcrypt.compare as jest.Mock).mockImplementation(() => {
+        expect(onAccepted).not.toHaveBeenCalled();
+        return Promise.resolve(false);
+      });
+
+      await expect(
+        service.restoreData(
+          userId,
+          makeInput({ password: "wrong-password", onAccepted }),
+        ),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(onAccepted).not.toHaveBeenCalled();
+
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+      await expect(
+        service.restoreData(
+          userId,
+          makeInput({ password: "test", onAccepted }),
+        ),
+      ).resolves.toHaveProperty("message", "Backup restored successfully");
+      expect(onAccepted).toHaveBeenCalledTimes(1);
+    });
+
     it("should throw UnauthorizedException if password is missing for local user", async () => {
       mockUserRepo.findOne.mockResolvedValue(mockUser);
 

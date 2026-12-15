@@ -26,6 +26,8 @@ const SESSION_STORAGE_WRITERS: Record<string, string> = {
     'identity-scoped: remembers an entry currency; cleared by clearIdentityScopedSessionStorage on logout and context switch.',
   'src/lib/binary-import-resume.ts':
     'identity-scoped: the Money or KMyMoney import job this tab is showing; cleared by clearIdentityScopedSessionStorage on logout and context switch, and the server refuses another identity the job anyway.',
+  'src/lib/restore-run-memory.ts':
+    'identity-scoped: the backup restore this tab started or followed; cleared by clearIdentityScopedSessionStorage on logout and context switch, and the server refuses another identity the run anyway.',
   'src/lib/logout-state.ts':
     'identity-neutral: a sign-out-in-progress marker, no account data.',
   'src/lib/pre-login-locale.ts':

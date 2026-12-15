@@ -328,6 +328,8 @@
     "restoreQueueFull": "Terlalu banyak pemulihan yang sudah menunggu kapasitas pemulihan pada instalasi ini. Coba lagi sebentar.",
     "restoreQueueWaitTimeout": "Waktu tunggu kapasitas pemulihan habis: pemulihan lain masih berjalan. Coba lagi sebentar.",
     "restoreTicketUnavailable": "Instalasi ini tidak dapat mengizinkan unggahan pemulihan.",
+    "restoreAlreadyRunning": "Pemulihan sedang berjalan. Tunggu hingga selesai sebelum memulai yang lain.",
+    "restoreRunNotFound": "Pemulihan tidak ditemukan",
     "invalidNotificationFields": "Notifikasi cadangan tidak valid: judul harus berupa teks; tujuan dan kunci deduplikasi harus berupa teks atau null",
     "storedBackupNotFound": "Berkas cadangan tidak ditemukan",
     "offsiteDeploymentBucketUnset": "Server ini tidak memiliki bucket sendiri untuk cadangan luar lokasi. Minta administrator menyetel BACKUP_S3_BUCKET, atau gunakan bucket Anda sendiri.",

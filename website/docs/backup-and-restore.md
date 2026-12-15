@@ -72,7 +72,9 @@ A restore is all-or-nothing:
 2. **Replace.** In one database transaction, all of your existing data is removed and the backup's data is inserted in dependency order, with links between records (parent categories, linked accounts, transfers and so on) reconnected at the end.
 3. **Commit.** If any step fails, the entire transaction is rolled back and no data is changed.
 
-A large backup can take several minutes to restore. Monize waits for the server however long it takes, so keep the page open. If the connection drops before the server answers, Monize tells you so, and the restore may still be running on the server: do not start another one. Wait a few minutes, then reload the page to see whether it applied. A restore that was interrupted by a server restart can be retried after about 15 minutes, and the message says how long to wait.
+A large backup can take several minutes to restore. Once the file is checked and your password confirmed, the restore runs on the server and the page shows **Restore in progress** until it finishes, then the **Restore Complete** dialog or the reason it failed. You can leave the page: the restore keeps running, and the page shows it again when you come back. Only one restore runs at a time; starting a second one while the first is running is refused.
+
+If the connection drops while the backup is uploading or being checked (for example because a proxy in front of Monize closes long requests), Monize shows **Lost connection, checking status...** and asks the server whether the restore started. If it did, the page follows it to the end; if it did not, your data was not replaced and you can try again. A restore cut short by a server restart is rolled back, and Monize says so a few minutes later. A new restore can start once the server has released the interrupted one, about 15 minutes after the restart; until then the message says how long to wait.
 
 The largest backup a server accepts for restore depends on how much memory the server has; an administrator can adjust the limits. A file over the limit is refused before anything changes.
 

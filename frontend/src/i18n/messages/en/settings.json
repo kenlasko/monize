@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Re-authenticate and Restore",
       "restoringButton": "Restoring...",
       "confirmRestoreButton": "Confirm Restore",
+      "running": {
+        "title": "Restore in progress",
+        "description": "The server is replacing your data with the backup. The result appears here when it finishes. You can leave this page; the restore keeps running, and this page shows it again when you come back."
+      },
       "toasts": {
         "pleaseSelectFile": "Please select a backup file",
         "pleaseEnterPassword": "Please enter your password to confirm",
         "encryptedNeedsPassword": "This backup is encrypted. Enter the password it was created with in the \"Backup password\" field, then try again.",
         "failed": "Failed to restore backup",
-        "interrupted": "The connection was lost before the server answered, but the restore may still be running there. A restore is all-or-nothing: when it ends, your data is either fully restored or unchanged. Do not start another restore. A large backup can take several minutes; wait, then reload the page to see the result.",
+        "checkingStatus": "Lost connection, checking status...",
+        "notStarted": "The connection was lost before the server started the restore. Your data was not replaced, and you can try again.",
+        "statusUnreachable": "The connection to the server was lost and it has not answered since. The restore may still be running there, so do not start another. Reload the page in a few minutes to see its status.",
+        "statusLost": "The server no longer has this restore's status. Reload the page to see which data is in place.",
+        "stalled": "The restore stopped before it finished, most likely because the server restarted. It was rolled back and your data was not replaced. You can start it again.",
         "reauthRedirect": "Taking you to your identity provider to confirm it is you. Choose the backup file again when you return."
       },
       "keepOriginalUuids": "Keep original UUIDs",

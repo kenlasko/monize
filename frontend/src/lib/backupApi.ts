@@ -23,7 +23,10 @@ function encodePasswordHeader(value: string): string {
   return btoa(binary);
 }
 
-/** Axios reads 0 as "no timeout": a restore upload waits for the server's answer. */
+/**
+ * Axios reads 0 as "no timeout": a restore upload waits for the server to
+ * accept it, however long the queue and the file's validation take.
+ */
 export const RESTORE_REQUEST_TIMEOUT_MS = 0;
 
 /**
@@ -114,6 +117,37 @@ export interface RestoreResult {
    * per `table.column`. Outside `restored`. Absent when none.
    */
   severedReferences?: { table: string; column: string; count: number }[];
+}
+
+/** Where a restore is (issue #3077). */
+export type RestoreRunStatus = 'running' | 'committed' | 'failed';
+
+/**
+ * Why a restore failed: `refused` carries the server's own message in
+ * `errorMessage`; `abandoned` is a request that hung up while the restore
+ * waited for its turn, so it never started; `stalled` is a server that stopped
+ * mid-restore (a restart rolls the restore back); `error` is a failure the
+ * server does not describe.
+ */
+export type RestoreRunFailureReason = 'refused' | 'abandoned' | 'stalled' | 'error';
+
+/**
+ * One restore and how it ended. The restore route answers with this as soon as
+ * the file is validated and the person re-authenticated; the client polls it
+ * until `status` is no longer `running`, so a proxy that closes a long request
+ * in front of Monize cannot hide the outcome.
+ */
+export interface RestoreRun {
+  id: string;
+  status: RestoreRunStatus;
+  startedAt: string;
+  completedAt: string | null;
+  /** Set only when `status` is `committed`. */
+  result: RestoreResult | null;
+  /** Set only when `status` is `failed`. */
+  failureReason: RestoreRunFailureReason | null;
+  /** The server's message for a `refused` failure, already translated. */
+  errorMessage: string | null;
 }
 
 export type SupportBackupSection =
@@ -487,7 +521,7 @@ export const backupApi = {
     oidcIdToken?: string;
     backupPassword?: string;
     keepOriginalUuids?: boolean;
-  }): Promise<RestoreResult> => {
+  }): Promise<RestoreRun> => {
     // Three accepted file shapes:
     //   *.mzbe       -> Monize encrypted envelope, sent as-is
     //   *.gz/*.json.gz -> already gzipped, sent as-is
@@ -521,25 +555,42 @@ export const backupApi = {
       headers['X-Backup-Password'] = encodePasswordHeader(params.backupPassword);
     }
 
-    // An older backend must reject this request before replacing data.
-    //
-    // No timeout: the server answers when the restore has committed or rolled
-    // back, and a large history can take longer than any fixed wait (issue
-    // #3057). Giving up early cancels nothing on the server; it only tells the
-    // person the restore was interrupted while it is still running. A dropped
-    // connection still fails the request.
+    // No timeout: the server answers once the restore is past every refusal
+    // (a wrong password, a damaged file) and, before that, may wait for a
+    // processing slot. The restore itself then runs on the server and its
+    // outcome is polled (`getRestoreRun`), so a dropped connection here hides
+    // nothing for good (issue #3077).
     const options = { headers, timeout: RESTORE_REQUEST_TIMEOUT_MS };
     // A restore replaces the whole dataset; nothing cached from before it is
-    // still true. In `finally`, because a restore that times out on the way
-    // back may still have committed.
+    // still true. In `finally`, because a request whose answer was lost may
+    // still have started one; the caller clears again when the run ends.
     try {
       const response = params.keepOriginalUuids
-        ? await apiClient.post<RestoreResult>('/backup/restore/keep-original-uuids', body, options)
-        : await apiClient.post<RestoreResult>('/backup/restore', body, options);
+        ? await apiClient.post<RestoreRun>('/backup/restore/keep-original-uuids', body, options)
+        : await apiClient.post<RestoreRun>('/backup/restore', body, options);
       return response.data;
     } finally {
       clearAllCache();
     }
+  },
+
+  /** One restore's status; 404 once it is gone (a day after it finished). */
+  getRestoreRun: async (id: string): Promise<RestoreRun> => {
+    const response = await apiClient.get<RestoreRun>(
+      `/backup/restore/runs/${encodeURIComponent(id)}`,
+    );
+    return response.data;
+  },
+
+  /**
+   * This user's most recent restore, or null: how a client that lost track of
+   * its restore (a reload, a dropped connection) finds it again.
+   */
+  getLatestRestoreRun: async (): Promise<RestoreRun | null> => {
+    const response = await apiClient.get<{ run: RestoreRun | null }>(
+      '/backup/restore/runs/latest',
+    );
+    return response.data.run;
   },
 
   /**

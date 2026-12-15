@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Autenticati di nuovo e ripristina",
       "restoringButton": "Ripristino in corso...",
       "confirmRestoreButton": "Conferma ripristino",
+      "running": {
+        "title": "Ripristino in corso",
+        "description": "Il server sta sostituendo i tuoi dati con quelli del backup. Il risultato apparirà qui al termine. Puoi lasciare questa pagina: il ripristino continua e questa pagina lo mostrerà di nuovo quando tornerai."
+      },
       "toasts": {
         "pleaseSelectFile": "Seleziona un file di backup",
         "pleaseEnterPassword": "Inserisci la tua password per confermare",
         "encryptedNeedsPassword": "Questo backup è cifrato. Inserisci la password con cui è stato creato nel campo \"Password backup\" e riprova.",
         "failed": "Impossibile ripristinare il backup",
-        "interrupted": "La connessione si è interrotta prima che il server rispondesse, ma il ripristino potrebbe essere ancora in corso sul server. Un ripristino è tutto o niente: al termine, i tuoi dati saranno completamente ripristinati oppure invariati. Non avviare un altro ripristino. Un backup di grandi dimensioni può richiedere diversi minuti; attendi, quindi ricarica la pagina per vedere il risultato.",
+        "checkingStatus": "Connessione persa, verifica dello stato in corso...",
+        "notStarted": "La connessione si è interrotta prima che il server avviasse il ripristino. I tuoi dati non sono stati sostituiti e puoi riprovare.",
+        "statusUnreachable": "La connessione al server si è interrotta e da allora non ha più risposto. Il ripristino potrebbe essere ancora in corso sul server, quindi non avviarne un altro. Ricarica la pagina tra qualche minuto per vederne lo stato.",
+        "statusLost": "Il server non ha più lo stato di questo ripristino. Ricarica la pagina per vedere quali dati sono presenti.",
+        "stalled": "Il ripristino si è interrotto prima di terminare, molto probabilmente perché il server è stato riavviato. È stato annullato e i tuoi dati non sono stati sostituiti. Puoi avviarlo di nuovo.",
         "reauthRedirect": "Ti portiamo al tuo provider di identità per confermare la tua identità. Al ritorno, seleziona di nuovo il file di backup."
       },
       "keepOriginalUuids": "Mantieni gli UUID originali",

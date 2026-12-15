@@ -71,6 +71,11 @@ const WITH_CONTEXT_ALLOWLIST = [
   // The off-site retry sweep: a cross-user cron fan-out (withSystemContext)
   // over failed copies, each re-attempted under its owner (withUserContext).
   "src/backup/offsite/backup-offsite-retry.service.ts",
+  // A restore's pollable status (issue #3077): the writes after the route has
+  // answered 202 seed the owner's own withUserContext (no bypass), and the
+  // hourly sweep that fails stalled runs and purges finished ones is a
+  // cross-user cron with no request behind it (withSystemContext).
+  "src/backup/restore-run.service.ts",
   // `withPreserveTimestamps` (identity inherited, never granted) around the
   // restore's single transaction, so the GUC-aware `updated_at` trigger keeps
   // the backup's own timestamps. It moved here from `backup.service.ts` when

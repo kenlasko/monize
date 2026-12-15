@@ -214,6 +214,57 @@ Any SQL or foreign-key error rolls the whole transaction back. The one effect
 that is not transactional is the object store; that is what makes staging-first
 necessary rather than merely tidy.
 
+### The route answers at acceptance; the outcome is polled (issue #3077)
+
+The restore request does not wait for the commit. `POST /backup/restore` (and
+`/keep-original-uuids`) opens a `restore_runs` row, starts the restore, and
+answers **202** with the run (`RestoreRunView`) when `restoreData` calls
+`onAccepted`: right after re-authentication, so every refusal in the list above
+that a person can act on (a wrong password, a backup password that is needed, a
+damaged or oversized file, a full queue) is still the request's own answer with
+its own status code. Everything after acceptance runs to a commit or a rollback
+in the background, and the client polls `GET /backup/restore/runs/:id` for
+`running`, `committed` (with the counters the route used to answer with) or
+`failed`. A reverse proxy whose read timeout is shorter than the restore no
+longer hides its outcome; before this, the person saw an interruption while the
+backend went on and might commit. A client that lost track (a reload, a
+dropped connection) reads `GET /backup/restore/runs/latest`: it follows a run
+still `running`, and reports a finished one only when it is the run the tab
+remembers starting or following (`frontend/src/lib/restore-run-memory.ts`, in
+sessionStorage until the outcome is shown), so a restore that ended while the
+page was closed is reported once and someone else's earlier restore never.
+
+One wait is still inside the request: the queue for a processing slot, before
+acceptance. A caller that hangs up there still abandons the restore
+(DR-F3RB-002), so a proxy whose read timeout is shorter than that wait (up to
+`BACKUP_RESTORE_QUEUE_WAIT_MS`, two minutes by default) ends a restore that was
+queued behind another; the run reads `failed` with `failure_reason =
+'abandoned'`, nothing was written, and the client says the restore never
+started.
+
+- **One running restore per user** is the partial unique index
+  `idx_restore_runs_one_running_per_user`: a second upload's insert is refused
+  and answered 409 before its file is decrypted or parsed (the body has
+  already been received by then). The maintenance lease still guards
+  the wipe against the other data-replacing operations.
+- **A dead replica's run does not stay `running`.** The restore moves
+  `heartbeat_at` every `RESTORE_HEARTBEAT_INTERVAL_MS`; a row older than
+  `RESTORE_STALE_AFTER_MS` is failed as `stalled` by the next status read or
+  restore start for that user, and by the hourly sweep (`docs/cron-jobs.md`).
+  A restart rolls the restore transaction back, so `stalled` is the truth; a
+  replica that was only blocked past the window and then commits overwrites the
+  row with `committed`, since a commit is never reported as a failure.
+- **A failure says only what was written for a person.** `failure_reason` is
+  `refused` with the `HttpException`'s already-translated message,
+  `abandoned`, `stalled`, or `error` with no text: an unexpected error's
+  message may carry SQL or a path, so it goes to the log with its stack
+  instead.
+- **Finished rows live a day** (`RESTORE_RUN_RETENTION_MS`), then the sweep
+  deletes them. The table is excluded from the backup: a run describes one
+  restore on this deployment.
+- The upload's memory reservation is released when the restore settles, not
+  when the 202 is sent, so a second large upload is not admitted beside it.
+
 ### A restored reference names a row of the same file (INV-BACKUP-009)
 
 The uploaded document is untrusted, and `RLS_MODE` defaults to `off`, so the
@@ -968,7 +1019,7 @@ part-way through deleting and re-inserting the user's data, so no socket event
 cancels it — the gate unsubscribes from the signal the instant it grants the slot.
 This is the same receiving/processing split the upload reservation already draws,
 and both halves are tested (`restore-processing-gate.spec.ts` for the gate,
-`backup.controller.spec.ts` for where the signal comes from).
+`backup.controller.restore.spec.ts` for where the signal comes from).
 
 Why queue at all rather than refuse the second restore outright: the caller has
 already uploaded up to `BACKUP_RESTORE_LIMIT` of artifact through a gate that

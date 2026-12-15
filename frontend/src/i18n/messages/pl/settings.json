@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Uwierzytelnij ponownie i przywróć",
       "restoringButton": "Przywracanie...",
       "confirmRestoreButton": "Potwierdź przywracanie",
+      "running": {
+        "title": "Przywracanie w toku",
+        "description": "Serwer zastępuje Twoje dane danymi z kopii zapasowej. Wynik pojawi się tutaj po zakończeniu. Możesz opuścić tę stronę; przywracanie będzie trwać dalej, a ta strona pokaże je ponownie po Twoim powrocie."
+      },
       "toasts": {
         "pleaseSelectFile": "Wybierz plik kopii zapasowej",
         "pleaseEnterPassword": "Wpisz hasło, aby potwierdzić",
         "encryptedNeedsPassword": "Ta kopia zapasowa jest zaszyfrowana. Wpisz hasło, którym ją utworzono, w polu \"Hasło kopii zapasowej\" i spróbuj ponownie.",
         "failed": "Nie udało się przywrócić kopii zapasowej",
-        "interrupted": "Połączenie zostało zerwane, zanim serwer odpowiedział, ale przywracanie może nadal trwać na serwerze. Przywracanie działa na zasadzie wszystko albo nic: po jego zakończeniu Twoje dane będą w pełni przywrócone albo niezmienione. Nie rozpoczynaj kolejnego przywracania. Duża kopia zapasowa może potrwać kilka minut; poczekaj, a następnie odśwież stronę, aby zobaczyć wynik.",
+        "checkingStatus": "Utracono połączenie, sprawdzanie stanu...",
+        "notStarted": "Połączenie zostało utracone, zanim serwer rozpoczął przywracanie. Twoje dane nie zostały zastąpione i możesz spróbować ponownie.",
+        "statusUnreachable": "Utracono połączenie z serwerem i od tego czasu nie odpowiada. Przywracanie może nadal trwać na serwerze, więc nie rozpoczynaj kolejnego. Odśwież stronę za kilka minut, aby zobaczyć jego stan.",
+        "statusLost": "Serwer nie ma już stanu tego przywracania. Odśwież stronę, aby zobaczyć, jakie dane są dostępne.",
+        "stalled": "Przywracanie zatrzymało się przed zakończeniem, najprawdopodobniej z powodu ponownego uruchomienia serwera. Zostało wycofane, a Twoje dane nie zostały zastąpione. Możesz rozpocząć je ponownie.",
         "reauthRedirect": "Przenosimy Cię do dostawcy tożsamości, aby potwierdzić Twoją tożsamość. Po powrocie wybierz plik kopii zapasowej ponownie."
       },
       "keepOriginalUuids": "Zachowaj oryginalne identyfikatory UUID",

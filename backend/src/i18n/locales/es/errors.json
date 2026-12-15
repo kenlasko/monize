@@ -328,6 +328,8 @@
     "restoreQueueFull": "Demasiadas restauraciones están esperando la capacidad de restauración de esta instalación. Vuelve a intentarlo en un momento.",
     "restoreQueueWaitTimeout": "Se agotó el tiempo de espera de la capacidad de restauración: otra restauración sigue en curso. Vuelve a intentarlo en un momento.",
     "restoreTicketUnavailable": "Esta instalación no puede autorizar cargas de restauración.",
+    "restoreAlreadyRunning": "Ya hay una restauración en curso. Espere a que termine antes de iniciar otra.",
+    "restoreRunNotFound": "Restauración no encontrada",
     "invalidNotificationFields": "Notificación no válida en la copia de seguridad: el título debe ser texto; el destino y la clave de deduplicación deben ser texto o null",
     "storedBackupNotFound": "Archivo de copia de seguridad no encontrado",
     "offsiteDeploymentBucketUnset": "Este servidor no tiene un bucket propio para copias de seguridad externas. Pida a un administrador que configure BACKUP_S3_BUCKET o use su propio bucket.",

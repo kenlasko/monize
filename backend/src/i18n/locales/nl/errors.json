@@ -328,6 +328,8 @@
     "restoreQueueFull": "Er wachten al te veel herstelbewerkingen op de herstelcapaciteit van deze installatie. Probeer het over een moment opnieuw.",
     "restoreQueueWaitTimeout": "Time-out bij het wachten op herstelcapaciteit: een andere herstelbewerking is nog bezig. Probeer het over een moment opnieuw.",
     "restoreTicketUnavailable": "Deze installatie kan herstel-uploads niet autoriseren.",
+    "restoreAlreadyRunning": "Er loopt al een herstel. Wacht tot het klaar is voordat je een ander start.",
+    "restoreRunNotFound": "Herstel niet gevonden",
     "invalidNotificationFields": "Ongeldige melding in de back-up: de titel moet tekst zijn; het doel en de deduplicatiesleutel moeten tekst of null zijn",
     "storedBackupNotFound": "Back-upbestand niet gevonden",
     "offsiteDeploymentBucketUnset": "Deze server heeft geen eigen bucket voor back-ups buiten deze machine. Vraag een beheerder om BACKUP_S3_BUCKET in te stellen, of gebruik je eigen bucket.",

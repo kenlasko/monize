@@ -328,6 +328,8 @@
     "restoreQueueFull": "Demasiados restauros estão já à espera da capacidade de restauro desta instalação. Tente novamente dentro de um momento.",
     "restoreQueueWaitTimeout": "Tempo esgotado à espera da capacidade de restauro: outro restauro ainda está em curso. Tente novamente dentro de um momento.",
     "restoreTicketUnavailable": "Esta instalação não pode autorizar carregamentos de restauro.",
+    "restoreAlreadyRunning": "Já está em curso um restauro. Aguarde que termine antes de iniciar outro.",
+    "restoreRunNotFound": "Restauro não encontrado",
     "invalidNotificationFields": "Notificação inválida na cópia de segurança: o título deve ser texto; o destino e a chave de deduplicação devem ser texto ou null",
     "storedBackupNotFound": "Ficheiro de cópia de segurança não encontrado",
     "offsiteDeploymentBucketUnset": "Este servidor não tem um bucket próprio para cópias de segurança externas. Peça a um administrador que defina BACKUP_S3_BUCKET ou utilize o seu próprio bucket.",

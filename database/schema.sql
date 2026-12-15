@@ -3341,6 +3341,42 @@ CREATE UNIQUE INDEX idx_import_jobs_committed_content
 
 CREATE TRIGGER update_import_jobs_updated_at BEFORE UPDATE ON import_jobs FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+-- One row per backup restore, so the client can poll how it ended after a proxy
+-- closed the request (issue #3077; migration 20261215205921). `running` moves
+-- its heartbeat_at while it works; a stale heartbeat is a replica that died
+-- mid-restore, and the service fails the row. Finished rows are purged after a
+-- day.
+CREATE TABLE restore_runs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR(20) NOT NULL DEFAULT 'running',
+    result JSONB,
+    failure_reason VARCHAR(20),
+    error_message TEXT,
+    heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT restore_runs_status_check
+        CHECK (status IN ('running', 'committed', 'failed')),
+    CONSTRAINT restore_runs_failure_reason_check
+        CHECK (failure_reason IS NULL OR failure_reason IN ('refused', 'abandoned', 'stalled', 'error'))
+);
+
+CREATE INDEX idx_restore_runs_user_started
+    ON restore_runs(user_id, started_at DESC);
+CREATE INDEX idx_restore_runs_completed_at
+    ON restore_runs(completed_at) WHERE completed_at IS NOT NULL;
+-- One running restore per user, where it cannot be raced: the 409 a second
+-- upload receives is this index refusing its insert.
+CREATE UNIQUE INDEX idx_restore_runs_one_running_per_user
+    ON restore_runs(user_id) WHERE status = 'running';
+
+CREATE TRIGGER update_restore_runs_updated_at
+  BEFORE UPDATE ON restore_runs
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 -- Bank sync (Open Banking / PSD2 through a regulated aggregator; the first
 -- provider is Enable Banking): docs/specs/bank-sync.md section 4. The defaults
 -- on provider, psu_type, status, auto_sync and the counters exist for the RLS
@@ -5632,6 +5668,7 @@ DECLARE
         'payroll_deduction_rule_periods',
         'payroll_deduction_rules',
         'push_subscriptions',
+        'restore_runs',
         'retirement_plan_accounts',
         'retirement_plan_kinds',
         'retirement_plan_limit_years',

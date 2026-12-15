@@ -142,6 +142,10 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   // backup's size by the size of whatever was last uploaded.
   "import_staged_files",
   "import_jobs",
+  // A restore's own status row (issue #3077): it describes one restore on this
+  // deployment and is purged a day after it finishes. Carried in a backup it
+  // would report a restore the machine it lands on never ran.
+  "restore_runs",
   "personal_access_tokens", // auth credentials -- never exported
   "refresh_tokens", // auth session tokens -- never exported
   "trusted_devices", // 2FA device registrations -- never exported

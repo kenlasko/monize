@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Opnieuw verifiëren en herstellen",
       "restoringButton": "Herstellen...",
       "confirmRestoreButton": "Herstel bevestigen",
+      "running": {
+        "title": "Herstel bezig",
+        "description": "De server vervangt je gegevens door de back-up. Het resultaat verschijnt hier zodra het klaar is. Je kunt deze pagina verlaten; het herstel gaat door en deze pagina toont het weer wanneer je terugkomt."
+      },
       "toasts": {
         "pleaseSelectFile": "Selecteer een back-upbestand",
         "pleaseEnterPassword": "Voer jouw wachtwoord in om te bevestigen",
         "encryptedNeedsPassword": "Deze back-up is versleuteld. Voer het wachtwoord waarmee deze is aangemaakt in het veld \"Back-upwachtwoord\" in en probeer het opnieuw.",
         "failed": "Terugzetten van back-up mislukt",
-        "interrupted": "De verbinding werd verbroken voordat de server antwoordde, maar het herstel loopt daar mogelijk nog. Een herstel is alles of niets: als het klaar is, zijn je gegevens volledig hersteld of ongewijzigd. Start geen tweede herstel. Een grote back-up kan enkele minuten duren; wacht en laad de pagina daarna opnieuw om het resultaat te zien.",
+        "checkingStatus": "Verbinding verbroken, status wordt gecontroleerd...",
+        "notStarted": "De verbinding werd verbroken voordat de server het herstel startte. Je gegevens zijn niet vervangen en je kunt het opnieuw proberen.",
+        "statusUnreachable": "De verbinding met de server is verbroken en de server heeft sindsdien niet geantwoord. Het herstel loopt daar mogelijk nog, dus start geen ander. Laad de pagina over een paar minuten opnieuw om de status te zien.",
+        "statusLost": "De server heeft de status van dit herstel niet meer. Laad de pagina opnieuw om te zien welke gegevens aanwezig zijn.",
+        "stalled": "Het herstel stopte voordat het klaar was, waarschijnlijk omdat de server opnieuw werd gestart. Het is teruggedraaid en je gegevens zijn niet vervangen. Je kunt het opnieuw starten.",
         "reauthRedirect": "Je gaat naar je identiteitsprovider om te bevestigen dat jij het bent. Kies het back-upbestand opnieuw wanneer je terugkomt."
       },
       "keepOriginalUuids": "Oorspronkelijke UUID’s behouden",

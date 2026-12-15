@@ -328,6 +328,8 @@
     "restoreQueueFull": "Too many restores are already waiting for this deployment's restore capacity. Retry in a moment.",
     "restoreQueueWaitTimeout": "Timed out waiting for restore capacity: another restore is still running. Retry in a moment.",
     "restoreTicketUnavailable": "This deployment cannot authorize restore uploads.",
+    "restoreAlreadyRunning": "A restore is already running. Wait for it to finish before starting another.",
+    "restoreRunNotFound": "Restore not found",
     "invalidNotificationFields": "Invalid backup notification: title must be text; target and dedupe key must be text or null",
     "storedBackupNotFound": "Backup file not found",
     "offsiteDeploymentBucketUnset": "This server has no off-site backup bucket of its own. Ask an administrator to set BACKUP_S3_BUCKET, or use your own bucket.",

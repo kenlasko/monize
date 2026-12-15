@@ -18,7 +18,11 @@ import {
   BACKUP_PASSWORD_REQUIRED_CODE,
   isEncryptedBackupFile,
   RestoreResult,
+  RestoreRun,
 } from '@/lib/backupApi';
+import { findRestoreRunAfterInterruption } from '@/lib/restore-run';
+import { forgetRestoreRun, rememberRestoreRun } from '@/lib/restore-run-memory';
+import { RestoreRunOutcome, useRestoreRunTracking } from '@/hooks/useRestoreRunTracking';
 import { getErrorMessage } from '@/lib/errors';
 import { getDateStringInTimezone, resolveTimezone } from '@/lib/utils';
 import { usePreferencesStore } from '@/store/preferencesStore';
@@ -42,11 +46,11 @@ function isBackupPasswordRequired(error: unknown): boolean {
 
 /**
  * True when the restore request ended without the backend answering it: the
- * connection dropped, the client timed out, or a proxy found the backend gone
- * (a restart mid-restore). Unlike a refusal, nothing here says whether the
- * restore committed, so the message has to say how to find out. A gateway
- * status that carries the backend's own `message` is an answer -- the restore
- * queue refuses with a 503 -- and keeps its message.
+ * connection dropped, the client timed out, or a proxy in front of Monize
+ * closed it or found the backend gone. Unlike a refusal, nothing here says
+ * whether the server started the restore, so the page looks for it (issue
+ * #3077). A gateway status that carries the backend's own `message` is an
+ * answer -- the restore queue refuses with a 503 -- and keeps its message.
  */
 function isRestoreInterrupted(error: unknown): boolean {
   if (!isAxiosError(error)) return false;
@@ -168,6 +172,26 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
   const [restoreBackupPassword, setRestoreBackupPassword] = useState('');
   const [keepOriginalUuids, setKeepOriginalUuids] = useState(false);
   const [restoreResult, setRestoreResult] = useState<RestoreResult | null>(null);
+  const { trackingRun, track: trackRestoreRun } = useRestoreRunTracking(
+    (outcome: RestoreRunOutcome) => {
+      if (outcome.kind === 'lost') {
+        toast.error(t('restore.toasts.statusLost'), { duration: 12000 });
+        return;
+      }
+      const { run } = outcome;
+      if (run.status === 'committed' && run.result) {
+        setRestoreResult(run.result);
+      } else if (run.failureReason === 'refused' && run.errorMessage) {
+        toast.error(run.errorMessage, { duration: 12000 });
+      } else if (run.failureReason === 'stalled') {
+        toast.error(t('restore.toasts.stalled'), { duration: 12000 });
+      } else if (run.failureReason === 'abandoned') {
+        toast.error(t('restore.toasts.notStarted'), { duration: 12000 });
+      } else {
+        toast.error(t('restore.toasts.failed'));
+      }
+    },
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const restoreSectionRef = useRef<HTMLDivElement>(null);
 
@@ -400,25 +424,75 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
         authData = { password: restorePassword };
       }
 
-      const result = await backupApi.restoreBackup({
-        file: restoreFile,
-        ...authData,
-        ...(keepOriginalUuids ? { keepOriginalUuids: true } : {}),
-        // Only relevant for encrypted backups; the account password above is a
-        // separate identity check and is not the decryption key.
-        backupPassword:
-          restoreFileEncrypted && restoreBackupPassword
-            ? restoreBackupPassword
-            : undefined,
-      });
+      // The newest restore before this one, so a restore found after a lost
+      // answer can be told apart from an earlier one. `undefined` when the
+      // server did not say.
+      let previousRun: RestoreRun | null | undefined;
+      try {
+        previousRun = await backupApi.getLatestRestoreRun();
+      } catch {
+        previousRun = undefined;
+      }
+      // Remembered until the server answers, so a restore whose answer never
+      // arrives (the page closed, or the connection dropped) is still reported
+      // on the next visit. Without the run before it, nothing can tell this
+      // restore from an earlier one.
+      if (previousRun !== undefined) {
+        rememberRestoreRun({ kind: 'after', previousId: previousRun?.id ?? null });
+      }
 
-      setRestoreResult(result);
+      let run: RestoreRun;
+      try {
+        run = await backupApi.restoreBackup({
+          file: restoreFile,
+          ...authData,
+          ...(keepOriginalUuids ? { keepOriginalUuids: true } : {}),
+          // Only relevant for encrypted backups; the account password above is a
+          // separate identity check and is not the decryption key.
+          backupPassword:
+            restoreFileEncrypted && restoreBackupPassword
+              ? restoreBackupPassword
+              : undefined,
+        });
+      } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 409) {
+          // Refused because a restore is already running (another tab, or a
+          // request whose answer was lost): follow that one, and still say why
+          // this one was refused.
+          const latest = await backupApi.getLatestRestoreRun().catch(() => null);
+          if (latest?.status === 'running') void trackRestoreRun(latest);
+          else forgetRestoreRun();
+          throw error;
+        }
+        if (!isRestoreInterrupted(error)) {
+          // Refused: this restore never ran.
+          forgetRestoreRun();
+          throw error;
+        }
+        // The answer was lost, perhaps to a proxy's read timeout; the restore
+        // may be running on the server all the same.
+        const checking = toast.loading(t('restore.toasts.checkingStatus'));
+        const found = await findRestoreRunAfterInterruption(
+          previousRun === undefined ? undefined : (previousRun?.id ?? null),
+        );
+        toast.dismiss(checking);
+        if (found === 'unreachable') {
+          toast.error(t('restore.toasts.statusUnreachable'), { duration: 12000 });
+          return;
+        }
+        if (found === null) {
+          forgetRestoreRun();
+          toast.error(t('restore.toasts.notStarted'), { duration: 12000 });
+          return;
+        }
+        run = found;
+      }
+
       closeRestoreForm();
+      void trackRestoreRun(run);
     } catch (error) {
       if (isBackupPasswordRequired(error)) {
         toast.error(t('restore.toasts.encryptedNeedsPassword'));
-      } else if (isRestoreInterrupted(error)) {
-        toast.error(t('restore.toasts.interrupted'), { duration: 12000 });
       } else {
         toast.error(getErrorMessage(error, t('restore.toasts.failed')));
       }
@@ -564,7 +638,22 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
           </HelpLink>
         </p>
 
-        {!showRestore ? (
+        {trackingRun ? (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-lg bg-blue-50 p-4 dark:bg-blue-950/30"
+          >
+            <LoadingSpinner size="sm" fullContainer={false} />
+            <div className="text-sm">
+              <p className="font-medium text-gray-900 dark:text-gray-100">
+                {t('restore.running.title')}
+              </p>
+              <p className="mt-1 text-gray-600 dark:text-gray-400">
+                {t('restore.running.description')}
+              </p>
+            </div>
+          </div>
+        ) : !showRestore ? (
           <Button
             variant="outline"
             onClick={openRestoreForm}

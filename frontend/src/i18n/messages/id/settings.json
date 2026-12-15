@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Autentikasi Ulang dan Pulihkan",
       "restoringButton": "Memulihkan...",
       "confirmRestoreButton": "Konfirmasi Pemulihan",
+      "running": {
+        "title": "Pemulihan sedang berlangsung",
+        "description": "Server sedang mengganti data Anda dengan cadangan. Hasilnya akan muncul di sini setelah selesai. Anda dapat meninggalkan halaman ini; pemulihan tetap berjalan, dan halaman ini akan menampilkannya lagi saat Anda kembali."
+      },
       "toasts": {
         "pleaseSelectFile": "Silakan pilih berkas cadangan",
         "pleaseEnterPassword": "Silakan masukkan kata sandi Anda untuk mengonfirmasi",
         "encryptedNeedsPassword": "Cadangan ini dienkripsi. Masukkan kata sandi yang digunakan saat membuatnya di kolom \"Kata sandi cadangan\", lalu coba lagi.",
         "failed": "Gagal memulihkan cadangan",
-        "interrupted": "Koneksi terputus sebelum server merespons, tetapi pemulihan mungkin masih berjalan di sana. Pemulihan bersifat semua atau tidak sama sekali: saat selesai, data Anda akan pulih sepenuhnya atau tidak berubah. Jangan memulai pemulihan lain. Cadangan yang besar dapat memakan waktu beberapa menit; tunggu, lalu muat ulang halaman untuk melihat hasilnya.",
+        "checkingStatus": "Koneksi terputus, memeriksa status...",
+        "notStarted": "Koneksi terputus sebelum server memulai pemulihan. Data Anda tidak diganti, dan Anda dapat mencoba lagi.",
+        "statusUnreachable": "Koneksi ke server terputus dan server belum menjawab sejak itu. Pemulihan mungkin masih berjalan di sana, jadi jangan memulai yang lain. Muat ulang halaman dalam beberapa menit untuk melihat statusnya.",
+        "statusLost": "Server tidak lagi memiliki status pemulihan ini. Muat ulang halaman untuk melihat data mana yang ada.",
+        "stalled": "Pemulihan berhenti sebelum selesai, kemungkinan besar karena server dimulai ulang. Pemulihan dibatalkan dan data Anda tidak diganti. Anda dapat memulainya lagi.",
         "reauthRedirect": "Anda akan diarahkan ke penyedia identitas untuk memastikan ini benar Anda. Pilih kembali berkas cadangan setelah Anda kembali."
       },
       "keepOriginalUuids": "Pertahankan UUID asli",

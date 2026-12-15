@@ -890,12 +890,20 @@
       "oidcRestoreButton": "Yeniden Kimlik Doğrula ve Geri Yükle",
       "restoringButton": "Geri Yükleniyor...",
       "confirmRestoreButton": "Geri Yüklemeyi Onayla",
+      "running": {
+        "title": "Geri yükleme sürüyor",
+        "description": "Sunucu verilerinizi yedektekilerle değiştiriyor. Bittiğinde sonuç burada görünür. Bu sayfadan ayrılabilirsiniz; geri yükleme çalışmaya devam eder ve geri döndüğünüzde bu sayfa onu yeniden gösterir."
+      },
       "toasts": {
         "pleaseSelectFile": "Lütfen bir yedekleme dosyası seçin",
         "pleaseEnterPassword": "Onaylamak için lütfen şifrenizi girin",
         "encryptedNeedsPassword": "Bu yedekleme şifrelenmiş. Oluşturulduğu şifreyi \"Yedekleme şifresi\" alanına girin ve tekrar deneyin.",
         "failed": "Yedekleme geri yüklenemedi",
-        "interrupted": "Sunucu yanıt vermeden önce bağlantı kesildi, ancak geri yükleme sunucuda hâlâ sürüyor olabilir. Geri yükleme ya tamamen yapılır ya da hiç yapılmaz: bittiğinde verileriniz ya tamamen geri yüklenmiş ya da değişmemiş olur. Başka bir geri yükleme başlatmayın. Büyük bir yedek birkaç dakika sürebilir; bekleyin, ardından sonucu görmek için sayfayı yeniden yükleyin.",
+        "checkingStatus": "Bağlantı kesildi, durum kontrol ediliyor...",
+        "notStarted": "Sunucu geri yüklemeyi başlatmadan önce bağlantı kesildi. Verileriniz değiştirilmedi; yeniden deneyebilirsiniz.",
+        "statusUnreachable": "Sunucuyla bağlantı kesildi ve o zamandan beri yanıt vermedi. Geri yükleme sunucuda hâlâ çalışıyor olabilir, bu yüzden başka birini başlatmayın. Durumunu görmek için birkaç dakika sonra sayfayı yeniden yükleyin.",
+        "statusLost": "Sunucuda artık bu geri yüklemenin durumu yok. Hangi verilerin mevcut olduğunu görmek için sayfayı yeniden yükleyin.",
+        "stalled": "Geri yükleme bitmeden durdu, büyük olasılıkla sunucu yeniden başlatıldığı için. Geri alındı ve verileriniz değiştirilmedi. Yeniden başlatabilirsiniz.",
         "reauthRedirect": "Kimliğinizi doğrulamak için sizi kimlik sağlayıcınıza yönlendiriyoruz. Döndüğünüzde yedek dosyasını yeniden seçin."
       },
       "keepOriginalUuids": "Özgün UUID’leri koru",
