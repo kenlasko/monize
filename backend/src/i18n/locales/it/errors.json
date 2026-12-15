@@ -328,6 +328,8 @@
     "restoreQueueFull": "Troppi ripristini sono già in attesa della capacità di ripristino di questa installazione. Riprova tra un momento.",
     "restoreQueueWaitTimeout": "Tempo scaduto in attesa della capacità di ripristino: un altro ripristino è ancora in corso. Riprova tra un momento.",
     "restoreTicketUnavailable": "Questa installazione non può autorizzare i caricamenti di ripristino.",
+    "restoreAlreadyRunning": "Un ripristino è già in corso. Attendi che finisca prima di avviarne un altro.",
+    "restoreRunNotFound": "Ripristino non trovato",
     "invalidNotificationFields": "Notifica del backup non valida: il titolo deve essere testo; la destinazione e la chiave di deduplicazione devono essere testo o null",
     "storedBackupNotFound": "File di backup non trovato",
     "offsiteDeploymentBucketUnset": "Questo server non ha un bucket proprio per i backup esterni. Chiedi a un amministratore di impostare BACKUP_S3_BUCKET oppure usa un bucket tuo.",

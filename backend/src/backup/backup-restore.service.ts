@@ -279,6 +279,12 @@ export class BackupRestoreService {
 
         await this.verifyAuthentication(user, input);
 
+        // Every refusal the person can act on has been made by here: the file
+        // opened and validated, and they proved who they are. What follows
+        // runs to a commit or a rollback, so the route stops waiting for it
+        // and the client polls the run's status instead (issue #3077).
+        input.onAccepted?.();
+
         // A support (de-identified) backup restores like any other, but the data
         // is synthetic -- masked names, amounts scaled by a hidden factor. Log it
         // so scaled balances aren't mistaken for corruption later.

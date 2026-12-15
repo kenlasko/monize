@@ -39,6 +39,7 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["monte_carlo_scenarios", "user_id"],
   ["bank_sync_connections", "user_id"],
   ["import_jobs", "user_id"],
+  ["restore_runs", "user_id"],
   // Its entities, keys and key rows cascade from it.
   ["kmy_sync_files", "user_id"],
   ["import_staged_files", "user_id"],

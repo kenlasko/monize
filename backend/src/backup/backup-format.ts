@@ -33,6 +33,15 @@ export interface RestoreBackupInput {
    * listening the moment the slot is granted.
    */
   queueAbortSignal?: AbortSignal;
+  /**
+   * Called once, when the file has been decrypted, parsed and validated and
+   * the caller has re-authenticated: the last point at which the restore
+   * answers with the refusal a person can act on (a wrong password, a damaged
+   * file). Everything after it runs to a commit or a rollback, so the restore
+   * route answers 202 here and the caller polls the run's status (issue #3077).
+   * Not called when the restore is refused before that point.
+   */
+  onAccepted?: () => void;
 }
 
 export interface RestoreResult {

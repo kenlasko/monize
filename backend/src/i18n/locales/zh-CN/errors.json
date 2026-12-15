@@ -328,6 +328,8 @@
     "restoreQueueFull": "已有太多恢复操作在等待此部署的恢复处理能力。请稍后重试。",
     "restoreQueueWaitTimeout": "等待恢复处理能力超时：另一个恢复操作仍在进行。请稍后重试。",
     "restoreTicketUnavailable": "此部署无法授权恢复上传。",
+    "restoreAlreadyRunning": "已有恢复正在进行。请等待其完成后再开始新的恢复。",
+    "restoreRunNotFound": "未找到恢复",
     "invalidNotificationFields": "备份中的通知无效：标题必须是文本；目标和去重键必须是文本或 null",
     "storedBackupNotFound": "未找到备份文件",
     "offsiteDeploymentBucketUnset": "此服务器没有自己的异地备份存储桶。请让管理员设置 BACKUP_S3_BUCKET，或使用您自己的存储桶。",

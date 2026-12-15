@@ -328,6 +328,8 @@
     "restoreQueueFull": "Quá nhiều lượt khôi phục đang chờ dung lượng khôi phục của bản triển khai này. Hãy thử lại sau một lát.",
     "restoreQueueWaitTimeout": "Hết thời gian chờ dung lượng khôi phục: một lượt khôi phục khác vẫn đang chạy. Hãy thử lại sau một lát.",
     "restoreTicketUnavailable": "Bản triển khai này không thể cấp quyền cho việc tải lên khôi phục.",
+    "restoreAlreadyRunning": "Đang có một lần khôi phục chạy. Hãy chờ nó hoàn tất trước khi bắt đầu lần khác.",
+    "restoreRunNotFound": "Không tìm thấy lần khôi phục",
     "invalidNotificationFields": "Thông báo trong bản sao lưu không hợp lệ: tiêu đề phải là văn bản; đích và khóa khử trùng lặp phải là văn bản hoặc null",
     "storedBackupNotFound": "Không tìm thấy tệp sao lưu",
     "offsiteDeploymentBucketUnset": "Máy chủ này không có bucket riêng cho bản sao lưu ngoài máy. Hãy đề nghị quản trị viên đặt BACKUP_S3_BUCKET, hoặc dùng bucket của riêng bạn.",

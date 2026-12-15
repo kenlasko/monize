@@ -1,6 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import {
   BadRequestException,
+  ConflictException,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { BackupController } from "./backup.controller";
@@ -15,6 +16,7 @@ import { BackupService } from "./backup.service";
 import { BackupEncryptionService } from "./backup-encryption.service";
 import { SupportBackupService } from "./support-backup/support-backup.service";
 import { AutoBackupService } from "./auto-backup.service";
+import { RestoreRunService, RestoreRunView } from "./restore-run.service";
 import { Readable } from "stream";
 import { pipeline } from "stream/promises";
 
@@ -30,6 +32,24 @@ describe("BackupController", () => {
   let mockBackupEncryption: Record<string, jest.Mock>;
   let mockSupportBackup: Record<string, jest.Mock>;
   let mockAutoBackup: Record<string, jest.Mock>;
+  let mockRestoreRuns: {
+    start: jest.Mock;
+    track: jest.Mock;
+    find: jest.Mock;
+    latest: jest.Mock;
+  };
+  /** Every outcome `track` was handed, settled, in call order. */
+  let trackedOutcomes: Array<{ ok: boolean; value: unknown }>;
+
+  const runView: RestoreRunView = {
+    id: "11111111-1111-4111-8111-111111111111",
+    status: "running",
+    startedAt: "2026-12-15T12:00:00.000Z",
+    completedAt: null,
+    result: null,
+    failureReason: null,
+    errorMessage: null,
+  };
 
   const userId = "test-user-id";
   const mockReq = {
@@ -61,6 +81,25 @@ describe("BackupController", () => {
       openStoredBackup: jest.fn(),
     };
 
+    trackedOutcomes = [];
+    mockRestoreRuns = {
+      start: jest.fn().mockResolvedValue(runView),
+      // The real `track` never rejects; it records how the work ended.
+      track: jest.fn(
+        (_userId: string, _runId: string, work: Promise<unknown>) =>
+          work.then(
+            (value) => {
+              trackedOutcomes.push({ ok: true, value });
+            },
+            (value: unknown) => {
+              trackedOutcomes.push({ ok: false, value });
+            },
+          ),
+      ),
+      find: jest.fn(),
+      latest: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [BackupController],
       providers: [
@@ -79,6 +118,10 @@ describe("BackupController", () => {
         {
           provide: AutoBackupService,
           useValue: mockAutoBackup,
+        },
+        {
+          provide: RestoreRunService,
+          useValue: mockRestoreRuns,
         },
       ],
     }).compile();
@@ -353,7 +396,12 @@ describe("BackupController", () => {
         message: "Backup restored successfully",
         restored: { categories: 5 },
       };
-      mockBackupService.restoreData.mockResolvedValue(mockResult);
+      mockBackupService.restoreData.mockImplementation(
+        (_userId: string, input: { onAccepted?: () => void }) => {
+          input.onAccepted?.();
+          return Promise.resolve(mockResult);
+        },
+      );
 
       const req = {
         user: { id: userId },
@@ -373,8 +421,87 @@ describe("BackupController", () => {
         // Bounds the wait for a processing slot only (DR-F3RB-002); the tests
         // below pin what it does and does not cancel.
         queueAbortSignal: expect.any(AbortSignal),
+        onAccepted: expect.any(Function),
       });
-      expect(result).toEqual(mockResult);
+      // Accepted: the route answers with the run to poll, not the counters,
+      // which reach the run's row instead (issue #3077).
+      expect(result).toEqual(runView);
+      expect(mockRestoreRuns.start).toHaveBeenCalledWith(userId);
+      expect(mockRestoreRuns.track).toHaveBeenCalledWith(
+        userId,
+        runView.id,
+        expect.any(Promise),
+      );
+      await Promise.resolve();
+      expect(trackedOutcomes).toEqual([{ ok: true, value: mockResult }]);
+    });
+
+    /**
+     * The point of issue #3077: once the restore is past every refusal a person
+     * can act on, the request does not wait for the commit, so a proxy's read
+     * timeout cannot cut it. A restore that never settles must not hold the
+     * answer back.
+     */
+    it("answers with the run as soon as the restore is accepted", async () => {
+      let release: (value: unknown) => void = () => undefined;
+      mockBackupService.restoreData.mockImplementation(
+        (_userId: string, input: { onAccepted?: () => void }) => {
+          input.onAccepted?.();
+          return new Promise((resolve) => {
+            release = resolve;
+          });
+        },
+      );
+
+      await expect(
+        controller.restoreBackup({
+          user: { id: userId },
+          body: Buffer.from("data"),
+          headers: {},
+        }),
+      ).resolves.toEqual(runView);
+      expect(trackedOutcomes).toEqual([]);
+
+      release({ message: "ok", restored: {} });
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(trackedOutcomes).toEqual([
+        { ok: true, value: { message: "ok", restored: {} } },
+      ]);
+    });
+
+    /**
+     * A refusal before acceptance (a wrong password, a damaged file, a full
+     * queue) is still the request's answer, as it was before the run existed;
+     * the run records it too, for a client whose connection dropped.
+     */
+    it("answers a refusal before acceptance with the refusal, and records it", async () => {
+      const refusal = new BadRequestException("Invalid backup file");
+      mockBackupService.restoreData.mockRejectedValue(refusal);
+
+      await expect(
+        controller.restoreBackup({
+          user: { id: userId },
+          body: Buffer.from("data"),
+          headers: {},
+        }),
+      ).rejects.toBe(refusal);
+      expect(trackedOutcomes).toEqual([{ ok: false, value: refusal }]);
+    });
+
+    it("refuses a second restore before touching the file", async () => {
+      mockRestoreRuns.start.mockRejectedValue(
+        new ConflictException("A restore is already running."),
+      );
+
+      await expect(
+        controller.restoreBackup({
+          user: { id: userId },
+          body: Buffer.from("data"),
+          headers: {},
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockBackupService.restoreData).not.toHaveBeenCalled();
+      expect(mockRestoreRuns.track).not.toHaveBeenCalled();
     });
 
     it("uses the UUID-preserving mode only on the dedicated route", async () => {
@@ -421,6 +548,7 @@ describe("BackupController", () => {
         oidcIdToken: "oidc-token-value",
         backupPassword: undefined,
         queueAbortSignal: expect.any(AbortSignal),
+        onAccepted: expect.any(Function),
       });
     });
 
@@ -596,6 +724,24 @@ describe("BackupController", () => {
         userId,
         expect.objectContaining({ password: " leading space" }),
       );
+    });
+  });
+
+  describe("restore status", () => {
+    it("reads one run for the caller", async () => {
+      mockRestoreRuns.find.mockResolvedValue(runView);
+      await expect(
+        controller.getRestoreRun({ user: { id: userId } }, runView.id),
+      ).resolves.toEqual(runView);
+      expect(mockRestoreRuns.find).toHaveBeenCalledWith(userId, runView.id);
+    });
+
+    it("reads the caller's latest run, null when there is none", async () => {
+      mockRestoreRuns.latest.mockResolvedValue(null);
+      await expect(
+        controller.latestRestoreRun({ user: { id: userId } }),
+      ).resolves.toEqual({ run: null });
+      expect(mockRestoreRuns.latest).toHaveBeenCalledWith(userId);
     });
   });
 

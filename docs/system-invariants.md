@@ -206,6 +206,7 @@ implied.
 | INV-BACKUP-007 | The automatic backup store and the off-machine destination are two places | enforced |
 | INV-BACKUP-008 | The server stores nothing that decrypts to a user's password | partial |
 | INV-BACKUP-009 | A restore writes only the restoring user's rows, and every reference it writes names a row of the same file | enforced |
+| INV-BACKUP-010 | A restore's outcome outlives its request, and one user runs one restore at a time | partial |
 | INV-PUSH-001 | A push subscription belongs to the authenticated caller, and no request touches another account's device | enforced |
 | INV-PUSH-002 | The VAPID private key never leaves the server, and is never stored unencrypted | enforced |
 | INV-PUSH-006 | A push channel is offered only while its key pair can actually be used | enforced |
@@ -9334,6 +9335,45 @@ Required tests      Unit: restore-references.spec.ts (schema coverage in both
                     survive a replace restore of the owner). Unit:
                     restore-delegations.spec.ts.
 Status              enforced
+```
+
+### INV-BACKUP-010 -- a restore's outcome outlives its request
+
+```text
+Statement           Whether a restore is running, committed or failed is
+                    readable after the request that started it was lost (a
+                    reverse proxy's read timeout, a reload), for a day after it
+                    finished; and a user has at most one restore running.
+Source of truth     restore_runs.status, written by RestoreRunService
+                    (backup/restore-run.service.ts).
+Enforcement         The restore route answers 202 with the run once restoreData
+                    calls onAccepted, after re-authentication; RestoreRunService
+                    .track records committed (with the counters) or failed.
+                    One running restore per user: the partial unique index
+                    idx_restore_runs_one_running_per_user, whose 23505 is
+                    answered 409 (migration 20261215205921). A replica that dies
+                    stops the heartbeat; a running row past
+                    RESTORE_STALE_AFTER_MS is failed as stalled by the user's
+                    next read or start, and by the hourly sweep.
+Concurrency scope   per user (the unique index); the status writes are their own
+                    short transactions under the owner's withUserContext.
+Retry semantics     A 409 is retried after the running restore finishes; a
+                    stalled run frees the slot when it is failed.
+Crash semantics     The restore transaction rolls back; the row stays running
+                    until its heartbeat is stale, then reads failed (stalled).
+                    A replica only blocked past the window that then commits
+                    overwrites the row with committed.
+Failure response    409 while a restore is running; failed with a reason
+                    (refused + message, stalled, error) otherwise.
+Required tests      Unit: restore-run.service.spec.ts (409 on the index's
+                    constraint only, reap before start and read, commit never
+                    overwritten by a failure, no unexpected error text stored,
+                    heartbeat), backup.controller.spec.ts (202 at acceptance, a
+                    refusal before it is still the answer),
+                    backup.service.spec.ts (onAccepted only after
+                    re-authentication). Missing: an integration test of the
+                    index refusing a second concurrent start on PostgreSQL.
+Status              partial
 ```
 
 ### INV-CRON-001 -- one logical effect per tick

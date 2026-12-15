@@ -328,6 +328,8 @@
     "restoreQueueFull": "Zu viele Wiederherstellungen warten bereits auf die Wiederherstellungskapazität dieser Instanz. Versuchen Sie es in einem Moment erneut.",
     "restoreQueueWaitTimeout": "Zeitüberschreitung beim Warten auf Wiederherstellungskapazität: Eine andere Wiederherstellung läuft noch. Versuchen Sie es in einem Moment erneut.",
     "restoreTicketUnavailable": "Diese Instanz kann Wiederherstellungs-Uploads nicht autorisieren.",
+    "restoreAlreadyRunning": "Es läuft bereits eine Wiederherstellung. Warten Sie, bis sie abgeschlossen ist, bevor Sie eine weitere starten.",
+    "restoreRunNotFound": "Wiederherstellung nicht gefunden",
     "invalidNotificationFields": "Ungültige Benachrichtigung in der Sicherung: Der Titel muss Text sein; Ziel und Deduplizierungsschlüssel müssen Text oder null sein",
     "storedBackupNotFound": "Sicherungsdatei nicht gefunden",
     "offsiteDeploymentBucketUnset": "Dieser Server hat keinen eigenen Bucket für externe Backups. Bitten Sie einen Administrator, BACKUP_S3_BUCKET zu setzen, oder verwenden Sie Ihren eigenen Bucket.",

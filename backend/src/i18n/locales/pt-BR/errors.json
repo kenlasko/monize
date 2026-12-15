@@ -328,6 +328,8 @@
     "restoreQueueFull": "Restaurações demais já estão aguardando a capacidade de restauração desta instalação. Tente novamente em um momento.",
     "restoreQueueWaitTimeout": "Tempo esgotado aguardando a capacidade de restauração: outra restauração ainda está em andamento. Tente novamente em um momento.",
     "restoreTicketUnavailable": "Esta instalação não pode autorizar envios de restauração.",
+    "restoreAlreadyRunning": "Já existe uma restauração em andamento. Aguarde a conclusão antes de iniciar outra.",
+    "restoreRunNotFound": "Restauração não encontrada",
     "invalidNotificationFields": "Notificação inválida no backup: o título deve ser texto; o destino e a chave de deduplicação devem ser texto ou null",
     "storedBackupNotFound": "Arquivo de backup não encontrado",
     "offsiteDeploymentBucketUnset": "Este servidor não tem um bucket próprio para backups externos. Peça a um administrador que defina BACKUP_S3_BUCKET ou use o seu próprio bucket.",

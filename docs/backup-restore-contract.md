@@ -214,6 +214,42 @@ Any SQL or foreign-key error rolls the whole transaction back. The one effect
 that is not transactional is the object store; that is what makes staging-first
 necessary rather than merely tidy.
 
+### The route answers at acceptance; the outcome is polled (issue #3077)
+
+The restore request does not wait for the commit. `POST /backup/restore` (and
+`/keep-original-uuids`) opens a `restore_runs` row, starts the restore, and
+answers **202** with the run (`RestoreRunView`) when `restoreData` calls
+`onAccepted`: right after re-authentication, so every refusal in the list above
+that a person can act on (a wrong password, a backup password that is needed, a
+damaged or oversized file, a full queue) is still the request's own answer with
+its own status code. Everything after acceptance runs to a commit or a rollback
+in the background, and the client polls `GET /backup/restore/runs/:id` for
+`running`, `committed` (with the counters the route used to answer with) or
+`failed`. A reverse proxy whose read timeout is shorter than the restore can
+therefore close nothing that matters; before this, the person saw an
+interruption while the backend went on and might commit. A client that lost
+track (a reload, a dropped connection) reads `GET /backup/restore/runs/latest`.
+
+- **One running restore per user** is the partial unique index
+  `idx_restore_runs_one_running_per_user`: a second upload's insert is refused
+  and answered 409 before its file is read. The maintenance lease still guards
+  the wipe against the other data-replacing operations.
+- **A dead replica's run does not stay `running`.** The restore moves
+  `heartbeat_at` every `RESTORE_HEARTBEAT_INTERVAL_MS`; a row older than
+  `RESTORE_STALE_AFTER_MS` is failed as `stalled` by the next status read or
+  restore start for that user, and by the hourly sweep (`docs/cron-jobs.md`).
+  A restart rolls the restore transaction back, so `stalled` is the truth; a
+  replica that was only blocked past the window and then commits overwrites the
+  row with `committed`, since a commit is never reported as a failure.
+- **A failure says only what was written for a person.** `failure_reason` is
+  `refused` with the `HttpException`'s already-translated message, `stalled`, or
+  `error` with no text: an unexpected error's message may carry SQL or a path.
+- **Finished rows live a day** (`RESTORE_RUN_RETENTION_MS`), then the sweep
+  deletes them. The table is excluded from the backup: a run describes one
+  restore on this deployment.
+- The upload's memory reservation is released when the restore settles, not
+  when the 202 is sent, so a second large upload is not admitted beside it.
+
 ### A restored reference names a row of the same file (INV-BACKUP-009)
 
 The uploaded document is untrusted, and `RLS_MODE` defaults to `off`, so the

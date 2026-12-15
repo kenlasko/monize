@@ -328,6 +328,8 @@
     "restoreQueueFull": "Bu kurulumun geri yükleme kapasitesi için zaten çok fazla geri yükleme bekliyor. Birazdan yeniden deneyin.",
     "restoreQueueWaitTimeout": "Geri yükleme kapasitesi beklenirken zaman aşımı: başka bir geri yükleme hâlâ sürüyor. Birazdan yeniden deneyin.",
     "restoreTicketUnavailable": "Bu kurulum geri yükleme yüklemelerini yetkilendiremiyor.",
+    "restoreAlreadyRunning": "Zaten bir geri yükleme çalışıyor. Başka birini başlatmadan önce bitmesini bekleyin.",
+    "restoreRunNotFound": "Geri yükleme bulunamadı",
     "invalidNotificationFields": "Yedekte geçersiz bildirim: başlık metin olmalıdır; hedef ve tekilleştirme anahtarı metin veya null olmalıdır",
     "storedBackupNotFound": "Yedek dosyası bulunamadı",
     "offsiteDeploymentBucketUnset": "Bu sunucunun kendine ait bir dış yedek bucket'ı yok. Bir yöneticiden BACKUP_S3_BUCKET değerini ayarlamasını isteyin veya kendi bucket'ınızı kullanın.",
