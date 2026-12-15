@@ -124,6 +124,8 @@
     "tagsLoadFailed": "Tags laden mislukt",
     "taxLinesLegend": "Belastingformulierregels",
     "taxLinesEmpty": "Nog op geen enkele belastingformulierregel.",
+    "taxLinesTreatmentHint": "Elke belastingformulierregel heeft een eigen fiscale behandeling, omdat een categorie op elk formulier anders behandeld kan worden.",
+    "taxLineTreatmentFollows": "Zelfde als de categorie ({treatment})",
     "taxLineAdd": "Belastingformulierregel toevoegen",
     "taxLineRemove": "Belastingformulierregel {index} verwijderen",
     "taxApplyToSubcategories": "{count, plural, one {Toepassen op # subcategorie} other {Toepassen op # subcategorieën}}",
@@ -135,7 +137,8 @@
     "taxSkipped": "{count, plural, one {Niet gewijzigd: het type past niet bij de fiscale behandeling: {names}} other {Niet gewijzigd: de typen passen niet bij de fiscale behandeling: {names}}}",
     "clearedNotice": "{count, plural, one {Gewist omdat het niet meer bij het type past: {items}} other {Gewist omdat ze niet meer bij het type passen: {items}}}",
     "clearedMark": "markering",
-    "clearedTreatment": "fiscale behandeling"
+    "clearedTreatment": "fiscale behandeling",
+    "clearedLineTreatment": "fiscale behandeling op de belastingformulierregels"
   },
   "list": {
     "emptyHeading": "Geen categorieën gevonden",

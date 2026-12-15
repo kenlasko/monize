@@ -124,6 +124,8 @@
     "tagsLoadFailed": "Impossibile caricare i tag",
     "taxLinesLegend": "Righe del modulo fiscale",
     "taxLinesEmpty": "Non ancora su nessuna riga di modulo fiscale.",
+    "taxLinesTreatmentHint": "Ogni riga del modulo fiscale ha il proprio trattamento fiscale, perché una categoria può essere trattata diversamente su ciascun modulo.",
+    "taxLineTreatmentFollows": "Uguale alla categoria ({treatment})",
     "taxLineAdd": "Aggiungi una riga di modulo fiscale",
     "taxLineRemove": "Rimuovi la riga di modulo fiscale {index}",
     "taxApplyToSubcategories": "{count, plural, one {Applica a # sottocategoria} other {Applica a # sottocategorie}}",
@@ -135,7 +137,8 @@
     "taxSkipped": "{count, plural, one {Non modificata: il suo tipo non è compatibile con il trattamento fiscale: {names}} other {Non modificate: i loro tipi non sono compatibili con il trattamento fiscale: {names}}}",
     "clearedNotice": "{count, plural, one {Rimosso perché non è più compatibile con il tipo: {items}} other {Rimossi perché non sono più compatibili con il tipo: {items}}}",
     "clearedMark": "contrassegno",
-    "clearedTreatment": "trattamento fiscale"
+    "clearedTreatment": "trattamento fiscale",
+    "clearedLineTreatment": "trattamento fiscale sulle sue righe del modulo fiscale"
   },
   "list": {
     "emptyHeading": "Nessuna categoria trovata",

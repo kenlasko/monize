@@ -124,6 +124,8 @@
     "tagsLoadFailed": "Không tải được thẻ",
     "taxLinesLegend": "Các dòng biểu mẫu thuế",
     "taxLinesEmpty": "Chưa nằm trên dòng biểu mẫu thuế nào.",
+    "taxLinesTreatmentHint": "Mỗi dòng biểu mẫu thuế có cách xử lý thuế riêng, vì một danh mục có thể được xử lý khác nhau trên từng biểu mẫu.",
+    "taxLineTreatmentFollows": "Giống như danh mục ({treatment})",
     "taxLineAdd": "Thêm dòng biểu mẫu thuế",
     "taxLineRemove": "Xóa dòng biểu mẫu thuế {index}",
     "taxApplyToSubcategories": "{count, plural, other {Áp dụng cho # danh mục con}}",
@@ -135,7 +137,8 @@
     "taxSkipped": "{count, plural, other {Không thay đổi: loại của danh mục không phù hợp với cách xử lý thuế: {names}}}",
     "clearedNotice": "{count, plural, other {Đã xóa vì không còn phù hợp với loại: {items}}}",
     "clearedMark": "dấu đánh dấu",
-    "clearedTreatment": "cách xử lý thuế"
+    "clearedTreatment": "cách xử lý thuế",
+    "clearedLineTreatment": "cách xử lý thuế trên các dòng biểu mẫu thuế của nó"
   },
   "list": {
     "emptyHeading": "Không tìm thấy danh mục",

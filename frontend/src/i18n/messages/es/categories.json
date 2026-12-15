@@ -124,6 +124,8 @@
     "tagsLoadFailed": "No se pudieron cargar las etiquetas",
     "taxLinesLegend": "Líneas de formulario fiscal",
     "taxLinesEmpty": "Todavía no está en ninguna línea de formulario fiscal.",
+    "taxLinesTreatmentHint": "Cada línea de formulario fiscal tiene su propio tratamiento fiscal, ya que una categoría puede tratarse de forma distinta en cada formulario.",
+    "taxLineTreatmentFollows": "Igual que la categoría ({treatment})",
     "taxLineAdd": "Añadir una línea de formulario fiscal",
     "taxLineRemove": "Quitar la línea de formulario fiscal {index}",
     "taxApplyToSubcategories": "{count, plural, one {Aplicar a # subcategoría} other {Aplicar a # subcategorías}}",
@@ -135,7 +137,8 @@
     "taxSkipped": "{count, plural, one {Sin cambios: su tipo no encaja con el tratamiento fiscal: {names}} other {Sin cambios: sus tipos no encajan con el tratamiento fiscal: {names}}}",
     "clearedNotice": "{count, plural, one {Borrado porque ya no encaja con el tipo: {items}} other {Borrados porque ya no encajan con el tipo: {items}}}",
     "clearedMark": "marca",
-    "clearedTreatment": "tratamiento fiscal"
+    "clearedTreatment": "tratamiento fiscal",
+    "clearedLineTreatment": "tratamiento fiscal en sus líneas de formulario fiscal"
   },
   "list": {
     "emptyHeading": "No se encontraron categorías",

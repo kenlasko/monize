@@ -124,6 +124,8 @@
     "tagsLoadFailed": "Tags konnten nicht geladen werden",
     "taxLinesLegend": "Steuerformularzeilen",
     "taxLinesEmpty": "Noch auf keiner Steuerformularzeile.",
+    "taxLinesTreatmentHint": "Jede Steuerformularzeile hat ihre eigene Steuerbehandlung, da eine Kategorie auf jedem Formular anders behandelt werden kann.",
+    "taxLineTreatmentFollows": "Wie die Kategorie ({treatment})",
     "taxLineAdd": "Steuerformularzeile hinzufügen",
     "taxLineRemove": "Steuerformularzeile {index} entfernen",
     "taxApplyToSubcategories": "{count, plural, one {Auf # Unterkategorie anwenden} other {Auf # Unterkategorien anwenden}}",
@@ -135,7 +137,8 @@
     "taxSkipped": "{count, plural, one {Nicht geändert: Ihr Typ passt nicht zur Steuerbehandlung: {names}} other {Nicht geändert: Ihre Typen passen nicht zur Steuerbehandlung: {names}}}",
     "clearedNotice": "{count, plural, one {Zurückgesetzt, weil es nicht mehr zum Typ passt: {items}} other {Zurückgesetzt, weil sie nicht mehr zum Typ passen: {items}}}",
     "clearedMark": "Markierung",
-    "clearedTreatment": "Steuerbehandlung"
+    "clearedTreatment": "Steuerbehandlung",
+    "clearedLineTreatment": "Steuerbehandlung auf ihren Steuerformularzeilen"
   },
   "list": {
     "emptyHeading": "Keine Kategorien gefunden",

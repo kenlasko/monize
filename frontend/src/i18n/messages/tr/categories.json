@@ -124,6 +124,8 @@
     "tagsLoadFailed": "Etiketler yüklenemedi",
     "taxLinesLegend": "Vergi formu satırları",
     "taxLinesEmpty": "Henüz hiçbir vergi formu satırında değil.",
+    "taxLinesTreatmentHint": "Bir kategori her formda farklı işlem görebileceğinden, her vergi formu satırının kendi vergi işlemi vardır.",
+    "taxLineTreatmentFollows": "Kategoriyle aynı ({treatment})",
     "taxLineAdd": "Vergi formu satırı ekle",
     "taxLineRemove": "{index}. vergi formu satırını kaldır",
     "taxApplyToSubcategories": "{count, plural, one {# alt kategoriye uygula} other {# alt kategoriye uygula}}",
@@ -135,7 +137,8 @@
     "taxSkipped": "{count, plural, one {Değiştirilmedi: türü vergi işlemine uymuyor: {names}} other {Değiştirilmedi: türleri vergi işlemine uymuyor: {names}}}",
     "clearedNotice": "{count, plural, one {Temizlendi çünkü artık türe uymuyor: {items}} other {Temizlendi çünkü artık türe uymuyorlar: {items}}}",
     "clearedMark": "işaret",
-    "clearedTreatment": "vergi işlemi"
+    "clearedTreatment": "vergi işlemi",
+    "clearedLineTreatment": "vergi formu satırlarındaki vergi işlemi"
   },
   "list": {
     "emptyHeading": "Kategori bulunamadı",

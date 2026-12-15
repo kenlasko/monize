@@ -124,6 +124,8 @@
     "tagsLoadFailed": "태그를 불러오지 못했습니다",
     "taxLinesLegend": "세금 양식 항목",
     "taxLinesEmpty": "아직 어떤 세금 양식 항목에도 없습니다.",
+    "taxLinesTreatmentHint": "카테고리는 양식마다 다르게 처리될 수 있으므로 각 세금 양식 항목에는 자체 세무 처리가 있습니다.",
+    "taxLineTreatmentFollows": "카테고리와 동일 ({treatment})",
     "taxLineAdd": "세금 양식 항목 추가",
     "taxLineRemove": "세금 양식 항목 {index} 삭제",
     "taxApplyToSubcategories": "{count, plural, other {하위 카테고리 #개에 적용}}",
@@ -135,7 +137,8 @@
     "taxSkipped": "{count, plural, other {변경되지 않음: 유형이 세무 처리와 맞지 않습니다: {names}}}",
     "clearedNotice": "{count, plural, other {유형과 더 이상 맞지 않아 해제되었습니다: {items}}}",
     "clearedMark": "구분",
-    "clearedTreatment": "세무 처리"
+    "clearedTreatment": "세무 처리",
+    "clearedLineTreatment": "세금 양식 항목의 세무 처리"
   },
   "list": {
     "emptyHeading": "카테고리를 찾을 수 없음",
