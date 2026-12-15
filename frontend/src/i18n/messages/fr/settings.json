@@ -895,7 +895,7 @@
         "pleaseEnterPassword": "Veuillez saisir votre mot de passe pour confirmer",
         "encryptedNeedsPassword": "Cette sauvegarde est chiffrée. Saisissez le mot de passe utilisé lors de sa création dans le champ \"Mot de passe de sauvegarde\", puis réessayez.",
         "failed": "Échec de la restauration de la sauvegarde",
-        "interrupted": "La restauration a été interrompue avant la réponse du serveur. Une restauration s'applique entièrement ou pas du tout : vos données sont donc soit entièrement restaurées, soit inchangées. Rechargez la page pour le vérifier avant de réessayer.",
+        "interrupted": "La connexion a été perdue avant la réponse du serveur, mais la restauration est peut-être toujours en cours sur celui-ci. Une restauration se fait en tout ou rien : à la fin, vos données sont soit entièrement restaurées, soit inchangées. Ne lancez pas une autre restauration. Une sauvegarde volumineuse peut prendre plusieurs minutes ; patientez, puis rechargez la page pour voir le résultat.",
         "reauthRedirect": "Vous allez être redirigé vers votre fournisseur d'identité pour confirmer votre identité. Sélectionnez à nouveau le fichier de sauvegarde à votre retour."
       },
       "keepOriginalUuids": "Conserver les UUID d’origine",

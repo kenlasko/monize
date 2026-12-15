@@ -895,7 +895,7 @@
         "pleaseEnterPassword": "Silakan masukkan kata sandi Anda untuk mengonfirmasi",
         "encryptedNeedsPassword": "Cadangan ini dienkripsi. Masukkan kata sandi yang digunakan saat membuatnya di kolom \"Kata sandi cadangan\", lalu coba lagi.",
         "failed": "Gagal memulihkan cadangan",
-        "interrupted": "Pemulihan terputus sebelum server merespons. Pemulihan berlaku seluruhnya atau tidak sama sekali, jadi data Anda sudah dipulihkan sepenuhnya atau tidak berubah. Muat ulang halaman untuk memeriksanya sebelum mencoba lagi.",
+        "interrupted": "Koneksi terputus sebelum server merespons, tetapi pemulihan mungkin masih berjalan di sana. Pemulihan bersifat semua atau tidak sama sekali: saat selesai, data Anda akan pulih sepenuhnya atau tidak berubah. Jangan memulai pemulihan lain. Cadangan yang besar dapat memakan waktu beberapa menit; tunggu, lalu muat ulang halaman untuk melihat hasilnya.",
         "reauthRedirect": "Anda akan diarahkan ke penyedia identitas untuk memastikan ini benar Anda. Pilih kembali berkas cadangan setelah Anda kembali."
       },
       "keepOriginalUuids": "Pertahankan UUID asli",

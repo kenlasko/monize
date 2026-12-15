@@ -895,7 +895,7 @@
         "pleaseEnterPassword": "Inserisci la tua password per confermare",
         "encryptedNeedsPassword": "Questo backup è cifrato. Inserisci la password con cui è stato creato nel campo \"Password backup\" e riprova.",
         "failed": "Impossibile ripristinare il backup",
-        "interrupted": "Il ripristino è stato interrotto prima che il server rispondesse. Un ripristino avviene per intero o per niente, quindi i tuoi dati sono completamente ripristinati oppure invariati. Ricarica la pagina per verificarlo prima di riprovare.",
+        "interrupted": "La connessione si è interrotta prima che il server rispondesse, ma il ripristino potrebbe essere ancora in corso sul server. Un ripristino è tutto o niente: al termine, i tuoi dati saranno completamente ripristinati oppure invariati. Non avviare un altro ripristino. Un backup di grandi dimensioni può richiedere diversi minuti; attendi, quindi ricarica la pagina per vedere il risultato.",
         "reauthRedirect": "Ti portiamo al tuo provider di identità per confermare la tua identità. Al ritorno, seleziona di nuovo il file di backup."
       },
       "keepOriginalUuids": "Mantieni gli UUID originali",

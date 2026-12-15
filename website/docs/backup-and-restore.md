@@ -72,7 +72,7 @@ A restore is all-or-nothing:
 2. **Replace.** In one database transaction, all of your existing data is removed and the backup's data is inserted in dependency order, with links between records (parent categories, linked accounts, transfers and so on) reconnected at the end.
 3. **Commit.** If any step fails, the entire transaction is rolled back and no data is changed.
 
-If the connection drops before the server answers, Monize tells you so: reload the page to see whether the restore applied before trying again. A restore that was interrupted by a server restart can be retried after about 15 minutes, and the message says how long to wait.
+A large backup can take several minutes to restore. Monize waits for the server however long it takes, so keep the page open. If the connection drops before the server answers, Monize tells you so, and the restore may still be running on the server: do not start another one. Wait a few minutes, then reload the page to see whether it applied. A restore that was interrupted by a server restart can be retried after about 15 minutes, and the message says how long to wait.
 
 The largest backup a server accepts for restore depends on how much memory the server has; an administrator can adjust the limits. A file over the limit is refused before anything changes.
 

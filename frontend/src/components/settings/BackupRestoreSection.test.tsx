@@ -1211,7 +1211,7 @@ describe('BackupRestoreSection', () => {
 
   describe('restore: interrupted before the server replied', () => {
     const INTERRUPTED =
-      'The restore was interrupted before the server replied. A restore is all-or-nothing, so your data is either fully restored or unchanged. Reload the page to see which before trying again.';
+      'The connection was lost before the server answered, but the restore may still be running there. A restore is all-or-nothing: when it ends, your data is either fully restored or unchanged. Do not start another restore. A large backup can take several minutes; wait, then reload the page to see the result.';
 
     function axiosFailure(response?: { status: number; data: unknown }) {
       const err = new Error('request failed') as Error & {

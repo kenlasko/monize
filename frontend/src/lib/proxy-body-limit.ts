@@ -59,6 +59,12 @@ export interface LargeUploadRoute {
   readonly pattern: RegExp;
   /** The most this route may stream to the backend. */
   readonly limitBytes: () => number;
+  /**
+   * The backend answers only once the work is done, however long that takes,
+   * so the forward waits for it with no headers or body timeout
+   * (`forwardLargeUpload`). Without it undici gives up after five minutes.
+   */
+  readonly waitsForCompletion?: true;
 }
 
 /**
@@ -86,10 +92,13 @@ export const LARGE_UPLOAD_ROUTES: readonly LargeUploadRoute[] = [
   },
   // The restore upload. The backend's admission gate and BACKUP_RESTORE_LIMIT
   // decide; this is the ceiling the proxy has always applied to it, and the
-  // body is streamed, so it costs the frontend no memory.
+  // body is streamed, so it costs the frontend no memory. The backend replies
+  // when the restore has committed or rolled back, which for a large history
+  // can be well past undici's five-minute headers timeout (issue #3057).
   {
     pattern: /^\/api\/v1\/backup\/restore(?:\/keep-original-uuids)?\/?$/,
     limitBytes: () => mnyImportLimitBytes(),
+    waitsForCompletion: true,
   },
   // The assistant's attachments travel base64 in JSON (`express.json` at 30mb).
   {
