@@ -230,6 +230,7 @@
     "newButton": "[XX-+ New Plan-XX]",
     "loading": "[XX-Loading retirement plans...-XX]",
     "loadFailed": "[XX-The retirement plans could not be loaded. Nothing has been changed.-XX]",
+    "refreshFailed": "[XX-The page could not be refreshed, so the plans below may be out of date. What you saved is kept.-XX]",
     "retry": "[XX-Try again-XX]",
     "emptyState": {
       "title": "[XX-No retirement plans yet-XX]",

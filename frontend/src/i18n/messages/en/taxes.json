@@ -230,6 +230,7 @@
     "newButton": "+ New Plan",
     "loading": "Loading retirement plans...",
     "loadFailed": "The retirement plans could not be loaded. Nothing has been changed.",
+    "refreshFailed": "The page could not be refreshed, so the plans below may be out of date. What you saved is kept.",
     "retry": "Try again",
     "emptyState": {
       "title": "No retirement plans yet",

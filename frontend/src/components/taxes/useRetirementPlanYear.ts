@@ -43,8 +43,9 @@ export interface RetirementPlanYearState {
  * One plan card's year: the summary the page loaded for the plan year today
  * falls in, then whatever year the stepper has moved to. Each answer is kept
  * with the (plan, year) it was fetched for and shown only while both still
- * match, and a late answer for a year the card has stepped away from is
- * dropped, so two quick steps end on the second.
+ * match, and only the newest request's answer or failure counts: two quick
+ * steps end on the second, and a read from before a save never replaces the
+ * one after it.
  *
  * `refreshVersion` is the page's counter: a change re-reads the year showing,
  * since the plan or its figures changed under the card.
@@ -58,20 +59,22 @@ export function useRetirementPlanYear(
   const [answer, setAnswer] = useState<YearAnswer>({ planId, year: initial.taxYear, summary: initial });
   const [failure, setFailure] = useState<YearFailure | null>(null);
   const requestedYear = useRef(initial.taxYear);
+  const latestRequest = useRef(0);
   const seenVersion = useRef(refreshVersion);
 
   const request = useCallback(
     async (target: number) => {
+      const ticket = ++latestRequest.current;
       try {
         const summaries = await retirementPlansApi.summaries(target);
         const mine = summaries.find((s) => s.planId === planId);
         if (!mine || mine.taxYear !== target) throw new Error('The summary of the plan year did not come back');
-        if (requestedYear.current !== target) return;
+        if (ticket !== latestRequest.current) return;
         setAnswer({ planId, year: target, summary: mine });
         setFailure(null);
       } catch (error) {
         logger.error(error);
-        if (requestedYear.current !== target) return;
+        if (ticket !== latestRequest.current) return;
         setFailure({ planId, year: target });
       }
     },

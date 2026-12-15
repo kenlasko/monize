@@ -402,6 +402,31 @@ describe('RetirementPlanCard', () => {
       expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
 
+    it('keeps the answer after a save over an older one for the same year', async () => {
+      const before = deferred<RetirementPlanSummary[]>();
+      const answer = (name: string) => [
+        summaryFixture({ taxYear: 2025, kinds: [{ ...summaryFixture().kinds[0], name }] }),
+      ];
+      mockSummaries.mockReturnValueOnce(before.promise).mockResolvedValue(answer('After the save'));
+      mockPutYear.mockResolvedValue(planFixture());
+      await renderCard();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" }));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2025' }));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      });
+      expect(await screen.findByText('After the save')).toBeInTheDocument();
+      await act(async () => {
+        before.resolve(answer('Before the save'));
+      });
+      expect(screen.getByText('After the save')).toBeInTheDocument();
+      expect(screen.queryByText('Before the save')).not.toBeInTheDocument();
+    });
+
     it('ends on the second of two quick steps when the first answer arrives late', async () => {
       const first = deferred<RetirementPlanSummary[]>();
       const second = deferred<RetirementPlanSummary[]>();

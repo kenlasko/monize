@@ -43,6 +43,7 @@ const mockSummaries = vi.fn();
 const mockCreate = vi.fn();
 const mockUpdate = vi.fn();
 const mockDelete = vi.fn();
+const mockPutYear = vi.fn();
 vi.mock('@/lib/retirement-plans', () => ({
   retirementPlansApi: {
     list: (...args: unknown[]) => mockList(...args),
@@ -50,7 +51,7 @@ vi.mock('@/lib/retirement-plans', () => ({
     create: (...args: unknown[]) => mockCreate(...args),
     update: (...args: unknown[]) => mockUpdate(...args),
     delete: (...args: unknown[]) => mockDelete(...args),
-    putYear: vi.fn(),
+    putYear: (...args: unknown[]) => mockPutYear(...args),
   },
 }));
 const mockAccounts = vi.fn();
@@ -176,6 +177,98 @@ describe('RetirementAccountsPage', () => {
     await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(mockSummaries).toHaveBeenLastCalledWith(2025));
     expect(screen.getByText('Plan year 2025')).toBeInTheDocument();
+  });
+
+  it('offers no new plan until the accounts and categories it needs have loaded', async () => {
+    mockAccounts.mockRejectedValueOnce(new Error('boom'));
+    await renderPage();
+    expect(screen.getByRole('button', { name: '+ New Plan' })).toBeDisabled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(screen.getByRole('button', { name: '+ New Plan' })).toBeEnabled();
+  });
+
+  it('shows the plan as saved, and says the page is stale, when the reload after a save fails', async () => {
+    mockUpdate.mockResolvedValue(planFixture({ name: 'Renamed plan' }));
+    await renderPage();
+    mockList.mockRejectedValueOnce(new Error('boom'));
+    fireEvent.click(screen.getByRole('button', { name: "Edit Ken's RRSP" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Submit stub' }));
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('The page could not be refreshed');
+    // The next edit opens on what was saved, not on the plan from before it.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Renamed plan' }));
+    expect(screen.getByTestId('editing')).toHaveTextContent('Renamed plan');
+    mockList.mockResolvedValue([planFixture({ name: 'Renamed plan' })]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('lists a new plan even when the reload after creating it fails', async () => {
+    mockCreate.mockResolvedValue(planFixture({ id: 'plan-2', name: 'New plan' }));
+    await renderPage();
+    mockSummaries.mockRejectedValueOnce(new Error('boom'));
+    fireEvent.click(screen.getByRole('button', { name: '+ New Plan' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Submit stub' }));
+    });
+    expect(screen.getByRole('heading', { name: 'New plan' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('The page could not be refreshed');
+  });
+
+  it('drops a list read before a delete, so the deleted plan does not come back', async () => {
+    await renderPage();
+    // A reload that has read the plan and is slow to answer.
+    let answer: (plans: unknown[]) => void = () => {};
+    mockList.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    fireEvent.click(screen.getByRole('button', { name: "Edit Ken's RRSP" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Submit stub' }));
+    });
+    mockList.mockResolvedValue([]);
+    mockSummaries.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: "Delete Ken's RRSP" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    });
+    await act(async () => {
+      answer([planFixture()]);
+    });
+    expect(screen.queryByRole('heading', { name: "Ken's RRSP" })).not.toBeInTheDocument();
+    expect(screen.getByText('No retirement plans yet')).toBeInTheDocument();
+  });
+
+  it('keeps a saved year over a list read before it', async () => {
+    const withFigure = (amount: number) =>
+      planFixture({
+        limits: [{ ...planFixture().limits[0], years: [{ taxYear: 2026, amount }] }],
+      });
+    mockPutYear.mockResolvedValue(withFigure(21000));
+    await renderPage();
+    let answer: (plans: unknown[]) => void = () => {};
+    mockList.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    fireEvent.click(screen.getByRole('button', { name: "Edit Ken's RRSP" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Submit stub' }));
+    });
+    mockList.mockResolvedValue([withFigure(21000)]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2026' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    await act(async () => {
+      answer([planFixture()]);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2026' }));
+    });
+    expect(screen.getByLabelText(/RRSP deduction limit \(CAD\)/)).toHaveValue('21,000.00');
   });
 
   it('asks before deleting and removes the plan', async () => {

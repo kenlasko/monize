@@ -67,7 +67,10 @@ function RetirementAccountsContent() {
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [deletePlan, setDeletePlan] = useState<RetirementPlan | null>(null);
+  // The last reload failed: what is on screen is from before it.
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const latestLoad = useRef(0);
+  const loadInFlight = useRef(false);
   const {
     showForm,
     editingItem,
@@ -84,6 +87,7 @@ function RetirementAccountsContent() {
   const fetchAll = useCallback(() => {
     const run = async () => {
       const load = ++latestLoad.current;
+      loadInFlight.current = true;
       try {
         const [planRows, summaryRows, accountRows, categoryRows, payeeRows, formRows] = await Promise.all([
           retirementPlansApi.list(),
@@ -106,6 +110,7 @@ function RetirementAccountsContent() {
         setPayees(payeeRows);
         setTaxForms(formRows);
         setStatus('ready');
+        setRefreshFailed(false);
         setRefreshVersion((version) => version + 1);
       } catch (error) {
         if (load !== latestLoad.current) return;
@@ -113,6 +118,9 @@ function RetirementAccountsContent() {
         logger.error(error);
         // A reload that fails keeps what the page already shows; a first load that fails is a failure.
         setStatus((current) => (current === 'ready' ? 'ready' : 'failed'));
+        setRefreshFailed(true);
+      } finally {
+        if (load === latestLoad.current) loadInFlight.current = false;
       }
     };
     return run();
@@ -132,13 +140,26 @@ function RetirementAccountsContent() {
     fetchAll();
   };
 
+  const adoptPlan = (saved: RetirementPlan) =>
+    setPlans((prev) =>
+      prev.some((plan) => plan.id === saved.id)
+        ? prev.map((plan) => (plan.id === saved.id ? saved : plan))
+        : [...prev, saved],
+    );
+
+  // A list read before a write must not replace what the write left, so a load
+  // under way is dropped for a new one.
+  const replaceLoadInFlight = () => {
+    if (loadInFlight.current) reload();
+  };
+
   const handleFormSubmit = async (data: CreateRetirementPlanData) => {
     try {
       if (editingItem) {
-        await retirementPlansApi.update(editingItem.id, data);
+        adoptPlan(await retirementPlansApi.update(editingItem.id, data));
         toast.success(t('toasts.updated'));
       } else {
-        await retirementPlansApi.create(data);
+        adoptPlan(await retirementPlansApi.create(data));
         toast.success(t('toasts.created'));
       }
       close();
@@ -155,6 +176,7 @@ function RetirementAccountsContent() {
       await retirementPlansApi.delete(deletePlan.id);
       toast.success(t('toasts.deleted'));
       setPlans((prev) => prev.filter((plan) => plan.id !== deletePlan.id));
+      replaceLoadInFlight();
     } catch (error) {
       toast.error(getErrorMessage(error, t('toasts.deleteFailed')));
       logger.error(error);
@@ -163,10 +185,14 @@ function RetirementAccountsContent() {
     }
   };
 
-  const handlePlanChange = (saved: RetirementPlan) =>
-    setPlans((prev) => prev.map((plan) => (plan.id === saved.id ? saved : plan)));
+  const handleYearSaved = (saved: RetirementPlan) => {
+    adoptPlan(saved);
+    replaceLoadInFlight();
+  };
 
-  useMobileAddAction(t('newButton'), openCreate);
+  // Until the accounts and categories have arrived the form would offer none.
+  const ready = status === 'ready';
+  useMobileAddAction(ready ? t('newButton') : null, openCreate);
 
   return (
     <PageLayout>
@@ -182,7 +208,7 @@ function RetirementAccountsContent() {
           title={t('title')}
           subtitle={t('subtitle')}
           help='retirementAccounts'
-          actions={<Button onClick={openCreate}>{t('newButton')}</Button>}
+          actions={<Button onClick={openCreate} disabled={!ready}>{t('newButton')}</Button>}
         />
 
         <Modal
@@ -240,9 +266,28 @@ function RetirementAccountsContent() {
           </div>
         ) : (
           <div className="space-y-4">
+            {refreshFailed && (
+              <div
+                role="alert"
+                className="rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300"
+              >
+                <p>{t('refreshFailed')}</p>
+                <Button variant="outline" size="sm" className="mt-2 w-full sm:w-auto" onClick={reload}>
+                  {t('retry')}
+                </Button>
+              </div>
+            )}
             {plans.map((plan) => {
               const summary = summaries.get(plan.id);
-              if (!summary) return null;
+              // A plan just created: the reload brings its figures, or says it failed.
+              if (!summary) {
+                return (
+                  <section key={plan.id} className={`${CARD_CLASS} p-4 sm:p-5`}>
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{plan.name}</h2>
+                    {!refreshFailed && <LoadingSpinner text={t('loading')} />}
+                  </section>
+                );
+              }
               return (
                 <RetirementPlanCard
                   key={plan.id}
@@ -252,7 +297,7 @@ function RetirementAccountsContent() {
                   refreshVersion={refreshVersion}
                   onEdit={openEdit}
                   onDelete={setDeletePlan}
-                  onPlanChange={handlePlanChange}
+                  onPlanChange={handleYearSaved}
                 />
               );
             })}
