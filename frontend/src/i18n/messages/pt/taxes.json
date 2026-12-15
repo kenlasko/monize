@@ -15,6 +15,11 @@
         "title": "Contas de reforma",
         "description": "Acompanhe as contribuições para um RRSP, TFSA, 401(k) ou outro plano face ao limite de cada ano, até ao prazo próprio desse plano."
       }
+    },
+    "switcher": {
+      "switchTool": "Mudar para outra ferramenta fiscal",
+      "switchPlaceholder": "Filtrar ferramentas fiscais...",
+      "switchNoMatches": "Nenhuma ferramenta fiscal corresponde"
     }
   },
   "payroll": {

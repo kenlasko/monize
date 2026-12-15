@@ -15,6 +15,11 @@
         "title": "Emeklilik Hesapları",
         "description": "RRSP, TFSA, 401(k) veya başka bir plana yapılan katkıları her yılın limitine karşı, o planın kendi son tarihine kadar takip edin."
       }
+    },
+    "switcher": {
+      "switchTool": "Başka bir vergi aracına geç",
+      "switchPlaceholder": "Vergi araçlarını filtrele...",
+      "switchNoMatches": "Eşleşen vergi aracı yok"
     }
   },
   "payroll": {

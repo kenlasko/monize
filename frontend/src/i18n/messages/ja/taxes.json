@@ -15,6 +15,11 @@
         "title": "退職口座",
         "description": "RRSP、TFSA、401(k) などのプランへの拠出を、毎年の上限に対して、そのプラン独自の期限まで追跡します。"
       }
+    },
+    "switcher": {
+      "switchTool": "別の税金ツールに切り替える",
+      "switchPlaceholder": "税金ツールを絞り込む...",
+      "switchNoMatches": "一致する税金ツールはありません"
     }
   },
   "payroll": {

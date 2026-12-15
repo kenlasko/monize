@@ -90,6 +90,7 @@ describe('RetirementAccountsPage', () => {
     expect(screen.getByText('Plan year 2026')).toBeInTheDocument();
     expect(mockSummaries).toHaveBeenCalledWith();
     expect(screen.getByRole('link', { name: 'Back to Taxes' })).toHaveAttribute('href', '/taxes');
+    expect(screen.getByRole('button', { name: 'Switch to another tax tool' })).toBeInTheDocument();
   });
 
   it('shows a failed load as a failure with a retry, never as an empty list', async () => {

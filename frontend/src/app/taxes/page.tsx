@@ -2,39 +2,23 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { BanknotesIcon, ChevronRightIcon, DocumentTextIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline';
+import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
+import { TAX_TOOLS, type TaxToolKey } from '@/components/taxes/tax-tools';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 /**
- * The tax tools, one card each (docs/specs/payroll-deductions.md section 1).
- * Declared as a list so the next tool is one more entry. `anchor` is the
- * card's guided-tour anchor, attached here and nowhere else; empty for a tool
- * no tour visits.
+ * Each tool card's guided-tour anchor, attached here and nowhere else; empty
+ * for a tool no tour visits. The tools themselves are `TAX_TOOLS`.
  */
-const TAX_TOOLS = [
-  {
-    key: 'payrollDeductions',
-    href: '/taxes/payroll-deductions',
-    Icon: ReceiptPercentIcon,
-    anchor: tourAnchor(TOUR_ANCHORS.taxesPayrollDeductions),
-  },
-  {
-    key: 'taxForms',
-    href: '/taxes/forms',
-    Icon: DocumentTextIcon,
-    anchor: tourAnchor(TOUR_ANCHORS.taxesTaxForms),
-  },
-  {
-    key: 'retirementAccounts',
-    href: '/taxes/retirement-accounts',
-    Icon: BanknotesIcon,
-    anchor: {},
-  },
-] as const;
+const TOOL_ANCHORS: Record<TaxToolKey, Partial<ReturnType<typeof tourAnchor>>> = {
+  payrollDeductions: tourAnchor(TOUR_ANCHORS.taxesPayrollDeductions),
+  taxForms: tourAnchor(TOUR_ANCHORS.taxesTaxForms),
+  retirementAccounts: {},
+};
 
 export default function TaxesPage() {
   return (
@@ -51,11 +35,11 @@ function TaxesContent() {
       <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
         <PageHeader title={t('title')} subtitle={t('subtitle')} help='taxes' />
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {TAX_TOOLS.map(({ key, href, Icon, anchor }) => (
+          {TAX_TOOLS.map(({ key, href, Icon }) => (
             <li key={key}>
               <Link
                 href={href}
-                {...anchor}
+                {...TOOL_ANCHORS[key]}
                 className={`${CARD_CLASS} block p-6 hover:shadow-md transition-shadow motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-blue-500`}
               >
                 <div className="flex items-start gap-4">

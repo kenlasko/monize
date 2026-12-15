@@ -15,6 +15,11 @@
         "title": "Altersvorsorgekonten",
         "description": "Verfolgen Sie Beiträge zu einem RRSP, TFSA, 401(k) oder einem anderen Plan gegen das Limit des jeweiligen Jahres, bis zur eigenen Frist des Plans."
       }
+    },
+    "switcher": {
+      "switchTool": "Zu einem anderen Steuerwerkzeug wechseln",
+      "switchPlaceholder": "Steuerwerkzeuge filtern...",
+      "switchNoMatches": "Keine Steuerwerkzeuge gefunden"
     }
   },
   "payroll": {

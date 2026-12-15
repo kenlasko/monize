@@ -15,6 +15,11 @@
         "title": "Rekening Pensiun",
         "description": "Lacak kontribusi ke RRSP, TFSA, 401(k), atau rencana lain terhadap batas tiap tahun, hingga tenggat milik rencana itu sendiri."
       }
+    },
+    "switcher": {
+      "switchTool": "Pindah ke alat pajak lain",
+      "switchPlaceholder": "Saring alat pajak...",
+      "switchNoMatches": "Tidak ada alat pajak yang cocok"
     }
   },
   "payroll": {

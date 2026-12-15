@@ -6,6 +6,8 @@ import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
+import { useTaxToolSwitcher } from '@/components/taxes/TaxToolSwitcher';
+import { EntitySwitcher } from '@/components/ui/EntitySwitcher';
 import { TaxFormsManager } from '@/components/taxes/TaxFormsManager';
 
 export default function TaxFormsPage() {
@@ -18,6 +20,7 @@ export default function TaxFormsPage() {
 
 function TaxFormsContent() {
   const t = useTranslations('taxes.forms');
+  const switcher = useTaxToolSwitcher('taxForms');
   return (
     <PageLayout>
       <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
@@ -28,7 +31,13 @@ function TaxFormsContent() {
           <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
           {t('backToTaxes')}
         </Link>
-        <PageHeader title={t('title')} subtitle={t('subtitle')} help='taxForms' />
+        <PageHeader
+          title={t('title')}
+          subtitle={t('subtitle')}
+          help='taxForms'
+          titleAdornment={<EntitySwitcher {...switcher} />}
+          collapsedSwitcher={switcher}
+        />
         <TaxFormsManager />
       </main>
     </PageLayout>

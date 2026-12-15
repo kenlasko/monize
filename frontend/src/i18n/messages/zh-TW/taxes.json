@@ -15,6 +15,11 @@
         "title": "退休帳戶",
         "description": "對照每年的額度，追蹤 RRSP、TFSA、401(k) 等計畫的提撥，並依各計畫自己的截止日期計算。"
       }
+    },
+    "switcher": {
+      "switchTool": "切換到其他稅務工具",
+      "switchPlaceholder": "篩選稅務工具...",
+      "switchNoMatches": "沒有符合的稅務工具"
     }
   },
   "payroll": {

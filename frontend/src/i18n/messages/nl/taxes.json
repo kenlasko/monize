@@ -15,6 +15,11 @@
         "title": "Pensioenrekeningen",
         "description": "Volg bijdragen aan een RRSP, TFSA, 401(k) of ander plan ten opzichte van de limiet van elk jaar, tot de eigen deadline van dat plan."
       }
+    },
+    "switcher": {
+      "switchTool": "Naar een ander belastinghulpmiddel gaan",
+      "switchPlaceholder": "Belastinghulpmiddelen filteren...",
+      "switchNoMatches": "Geen belastinghulpmiddelen gevonden"
     }
   },
   "payroll": {

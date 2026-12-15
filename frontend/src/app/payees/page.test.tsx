@@ -690,7 +690,11 @@ describe('PayeesPage', () => {
 
       await waitFor(() => expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument());
       expect(screen.getByTestId('payee-p-29')).toBeInTheDocument();
-      expect(mockRouterReplace).toHaveBeenLastCalledWith('/payees?page=2', { scroll: false });
+      // The URL is rewritten by an effect that runs after the render showing
+      // the clamped page, so wait for it rather than asserting at once.
+      await waitFor(() =>
+        expect(mockRouterReplace).toHaveBeenLastCalledWith('/payees?page=2', { scroll: false }),
+      );
     });
 
     it('a new search starts again from the first page and drops the page from the URL', async () => {

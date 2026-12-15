@@ -15,6 +15,11 @@
         "title": "Comptes de retraite",
         "description": "Suivez les cotisations à un REER, CELI, 401(k) ou autre plan par rapport au plafond de chaque année, jusqu’à l’échéance propre à ce plan."
       }
+    },
+    "switcher": {
+      "switchTool": "Passer à un autre outil fiscal",
+      "switchPlaceholder": "Filtrer les outils fiscaux...",
+      "switchNoMatches": "Aucun outil fiscal ne correspond"
     }
   },
   "payroll": {

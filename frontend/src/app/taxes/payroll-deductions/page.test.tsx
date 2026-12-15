@@ -132,6 +132,7 @@ describe('PayrollDeductionsPage', () => {
     expect(screen.getByText('$64.00')).toBeInTheDocument();
     expect(screen.getByText("From the bill's line")).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Taxes' })).toHaveAttribute('href', '/taxes');
+    expect(screen.getByRole('button', { name: 'Switch to another tax tool' })).toBeInTheDocument();
   });
 
   it('keeps the year-to-date table collapsed until asked, then shows paid, maximum and remaining', async () => {
