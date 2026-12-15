@@ -51,7 +51,8 @@ period), `docs/financial-semantics.md` section 2.
 - The page shows, per plan and year: the window, each kind's total, each
   limit's maximum, what was contributed against it, and the room left (or how
   far over). It lists every year from the first contribution to the current
-  one.
+  one, and any other year the user entered a limit figure for. A year over its
+  limit shows no warning mark: the bar's color and note say so.
 - Money that arrived in a plan account by transfer and matched no kind is
   listed with its count and amount, so the user can give it a category or a
   payee. It is never counted.

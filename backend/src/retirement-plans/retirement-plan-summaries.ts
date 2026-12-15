@@ -107,9 +107,9 @@ function oneYear(dates: PlanDates, taxYear: number): YearChoice {
 
 /**
  * Every year from the first with a counted contribution through the current
- * one, gaps included, and a later year that has a contribution or an entered
- * figure. A year before the first contribution is not listed even when it has
- * a figure; a CUMULATIVE limit still counts that figure in its room.
+ * one, gaps included, and any other year that has a contribution or an entered
+ * figure, so a figure the user entered is shown even in a year with no
+ * contributions.
  */
 function everyYear(dates: PlanDates): YearChoice {
   const { plan, defaults, stored, currentYear } = dates;
@@ -124,7 +124,7 @@ function everyYear(dates: PlanDates): YearChoice {
         .map((row) => planYearOf(defaults, stored, row.date));
       const entered = plan.limits.flatMap((l) => l.years.map((y) => y.taxYear));
       const years = new Set(
-        [...counted, ...entered].filter((year) => year > currentYear),
+        [...counted, ...entered],
       );
       const first = counted.reduce((a, b) => Math.min(a, b), currentYear);
       for (let year = first; year <= currentYear; year += 1) years.add(year);
