@@ -9,6 +9,7 @@ import {
   Unique,
   UpdateDateColumn,
 } from "typeorm";
+import { Currency } from "../../currencies/entities/currency.entity";
 import { User } from "../../users/entities/user.entity";
 import { RetirementPlanAccount } from "./retirement-plan-account.entity";
 import { RetirementPlanKind } from "./retirement-plan-kind.entity";
@@ -25,9 +26,10 @@ import { RetirementPlanYear } from "./retirement-plan-year.entity";
  * year N + `deadlineYearOffset`, the day clamped to the month's length; a
  * `RetirementPlanYear` row may override it for one year.
  *
- * `currency_code` references `currencies(code)` in SQL only, as warranties'
- * does. Declared unique here as well as in SQL because the integration suites
- * build tables from the decorators; `(id, user_id)` is the target of every
+ * `currency_code` references `currencies(code)` (no ON DELETE action, as in
+ * SQL); the relation is declared so the integration schema, built from the
+ * decorators, carries the foreign key. The unique constraints are declared here
+ * as well as in SQL for the same reason; `(id, user_id)` is the target of every
  * child table's composite key.
  */
 @Entity("retirement_plans")
@@ -59,6 +61,12 @@ export class RetirementPlan {
   /** What the plan's figures are converted to and shown in. */
   @Column({ type: "varchar", length: 3, name: "currency_code" })
   currencyCode: string;
+
+  // Declared so the integration schema, built from the entities, carries the
+  // same `REFERENCES currencies(code)` as schema.sql. Never loaded.
+  @ManyToOne(() => Currency)
+  @JoinColumn({ name: "currency_code", referencedColumnName: "code" })
+  currency?: Currency;
 
   /** 1 to 12. */
   @Column({ type: "smallint", name: "deadline_month", default: 12 })

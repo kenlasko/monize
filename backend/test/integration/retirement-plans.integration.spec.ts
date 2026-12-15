@@ -707,8 +707,8 @@ describe("retirement plans (integration)", () => {
   // arrives while a delete of the code is uncommitted waits for it and finds
   // no row (the translated 404). The unlocked read saw the row; against
   // database/schema.sql the plan's foreign key then failed after the delete
-  // committed (a 500), and in this synchronize-built schema, which has no
-  // currency foreign key on the plan, the plan committed naming a deleted code.
+  // committed (a 500). The plan entity declares the currency relation, so this
+  // synchronize-built schema carries the same foreign key as schema.sql.
   it("refuses a plan in a currency deleted while the write waited, with the translated 404", async () => {
     await db.query(
       `INSERT INTO currencies (code, name, symbol, decimal_places)

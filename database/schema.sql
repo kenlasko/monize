@@ -7360,6 +7360,11 @@ AS $$
       JOIN scheduled_transactions st ON st.id = so.scheduled_transaction_id
       JOIN accounts a ON a.id = st.account_id
       WHERE a.currency_code = p_code
+    UNION ALL SELECT rly.amount
+      FROM retirement_plan_limit_years rly
+      JOIN retirement_plan_limits rl ON rl.id = rly.limit_id
+      JOIN retirement_plans rp ON rp.id = rl.plan_id
+      WHERE rp.currency_code = p_code
   ) AS amounts
 $$;
 
@@ -7367,7 +7372,8 @@ COMMENT ON FUNCTION currency_min_decimal_places_in_use(VARCHAR) IS
   'The smallest number of decimal places (0..8) that every stored amount in '
   'currency p_code fits without losing a digit, across every user: '
   'transactions, their splits, account balances and thresholds, scheduled '
-  'transactions, their splits and overrides. 0 when nothing is stored. '
+  'transactions, their splits and overrides, and retirement plan limit '
+  'figures. 0 when nothing is stored. '
   'SECURITY DEFINER so the answer is global rather than the calling tenant''s '
   'view of it; the decimal-places lowering gate (INV-MONEY-001) runs it in '
   'its transaction after locking the currency row. Held to the referencing '
