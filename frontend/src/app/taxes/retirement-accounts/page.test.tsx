@@ -164,7 +164,7 @@ describe('RetirementAccountsPage', () => {
   });
 
   it('keeps the card at the year it showed after a reload', async () => {
-    mockSummaries.mockResolvedValueOnce([summaryFixture()]).mockResolvedValue([summaryFixture({ taxYear: 2025 })]);
+    mockSummaries.mockImplementation(async (taxYear = 2026) => [summaryFixture({ taxYear })]);
     await renderPage();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" }));

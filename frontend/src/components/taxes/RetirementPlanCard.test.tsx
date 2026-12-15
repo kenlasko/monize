@@ -168,7 +168,7 @@ describe('RetirementPlanCard', () => {
     it('notes the limit is already exceeded when the known part alone is over a partial figure', async () => {
       const partial = limitSummaryFixture({ used: null, knownUsed: 19000, remaining: null, missingCurrencies: ['USD'] });
       await renderCard(summaryFixture({ limits: [partial] }));
-      expect(screen.getByText('Already over the limit')).toBeInTheDocument();
+      expect(screen.getByText('The converted part is over the limit')).toBeInTheDocument();
     });
   });
 
@@ -357,13 +357,14 @@ describe('RetirementPlanCard', () => {
       });
     });
 
-    it('re-reads the year showing when the page bumps its counter', async () => {
+    it('shows what the page loaded again without asking a second time', async () => {
       const view = await renderCard(summaryFixture(), planFixture(), 1);
+      const reloaded = summaryFixture({ kinds: [{ ...summaryFixture().kinds[0], name: 'Added kind' }] });
       await act(async () => {
         view.rerender(
           <RetirementPlanCard
             plan={planFixture()}
-            initialSummary={summaryFixture()}
+            initialSummary={reloaded}
             taxForms={taxFormsFixture()}
             brokerageIds={noBrokerages}
             refreshVersion={2}
@@ -373,8 +374,35 @@ describe('RetirementPlanCard', () => {
           />,
         );
       });
-      await waitFor(() => expect(mockSummaries).toHaveBeenCalledWith(2026));
-      expect(mockSummaries).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Added kind')).toBeInTheDocument();
+      expect(mockSummaries).not.toHaveBeenCalled();
+    });
+
+    it('never shows the figures from before a save again after stepping away and back', async () => {
+      mockPutYear.mockResolvedValue(planFixture());
+      const saved = summaryFixture({ kinds: [{ ...summaryFixture().kinds[0], name: 'After the save' }] });
+      mockSummaries.mockResolvedValueOnce([saved]).mockResolvedValueOnce([summaryFixture({ taxYear: 2025 })]);
+      await renderCard(summaryFixture({ kinds: [{ ...summaryFixture().kinds[0], name: 'Before the save' }] }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2026' }));
+      });
+      await typeFigure('19000');
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      });
+      expect(await screen.findByText('After the save')).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" }));
+      });
+      const back = deferred<RetirementPlanSummary[]>();
+      mockSummaries.mockReturnValueOnce(back.promise);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: "Next plan year of Ken's RRSP" }));
+      });
+      expect(screen.getByRole('status', { name: 'Loading plan year 2026' })).toBeInTheDocument();
+      expect(screen.queryByText('Before the save')).not.toBeInTheDocument();
+      await act(async () => back.resolve([saved]));
+      expect(screen.getByText('After the save')).toBeInTheDocument();
     });
   });
 
@@ -396,7 +424,7 @@ describe('RetirementPlanCard', () => {
       const view = await renderCard();
       await act(async () => view.rerender(withInitial(2025, 2)));
       expect(screen.getByText('Plan year 2025')).toBeInTheDocument();
-      expect(mockSummaries).toHaveBeenCalledWith(2025);
+      expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
 
     it('stays at the year the stepper chose', async () => {

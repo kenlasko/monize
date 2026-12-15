@@ -285,12 +285,12 @@
       "usedOf": "[XX-<used></used> used of {room}-XX]",
       "left": "[XX-{amount} left-XX]",
       "over": "[XX-Over the limit by {amount}-XX]",
-      "alreadyOver": "[XX-Already over the limit-XX]",
+      "alreadyOver": "[XX-The converted part is over the limit-XX]",
       "remainingUnknownLabel": "[XX-Left: <remaining></remaining>-XX]",
       "remainingUnknown": "[XX-What is left cannot be worked out until every contribution has an exchange rate into the plan's currency.-XX]",
       "ariaLeft": "[XX-{used} of {room} used, {left} left-XX]",
       "ariaOver": "[XX-{used} of {room} used, over the limit by {over}-XX]",
-      "ariaPartial": "[XX-At least {used} of {room} used, partial figure-XX]"
+      "ariaPartial": "[XX-{used} of {room} used, partial figure-XX]"
     },
     "kinds": {
       "heading": "[XX-Contributions by kind-XX]",

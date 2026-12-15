@@ -223,7 +223,7 @@ A kind says which transactions count, and which limit they use. One kind is enou
 | **Counts Against** | The limit the kind uses, or **No limit** |
 | **Tax Treatment**, **Tax Form**, **Form Line** and **Form Copy** | Optional: the tax line the kind belongs to |
 
-A transaction counts once, in the first kind it matches from the top, so put the most specific kind first. Taking money out of the plan with a transfer does not lower the total. To correct a contribution that was returned, record a withdrawal (not a transfer) in the plan's account under the same category or payee.
+A transaction counts once, in the first kind it matches from the top, so put the most specific kind first. Taking money out of the plan with a transfer does not lower the total. To correct a contribution that was returned, record a withdrawal (not a transfer) in the plan's account under the same category or payee. A kind with **Transfers Into the Plan Only** on counts transfers and nothing else, so it ignores that withdrawal: edit or delete the original transfer instead, or turn the switch off when the kind has a category or payee to match on.
 
 If you delete the category or payee that a kind uses, the kind is shown as **Not tracked**: it counts nothing until you edit the plan and choose another.
 

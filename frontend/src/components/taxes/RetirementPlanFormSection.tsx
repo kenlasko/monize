@@ -31,7 +31,7 @@ export function RetirementPlanFormSection({ title, help, add, children }: Retire
       {children}
       {add && (
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={add.onClick} disabled={add.disabled}>
+          <Button type="button" variant="outline" size="sm" className="w-full gap-1.5 sm:w-auto" onClick={add.onClick} disabled={add.disabled}>
             <PlusIcon className="h-4 w-4" aria-hidden="true" />
             {add.label}
           </Button>

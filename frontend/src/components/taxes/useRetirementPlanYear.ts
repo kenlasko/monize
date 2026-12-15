@@ -35,7 +35,7 @@ export interface RetirementPlanYearState {
   canStepForward: boolean;
   step: (delta: -1 | 1) => void;
   retry: () => void;
-  /** Re-reads the year now showing; the old figures stay until the answer arrives. */
+  /** After a save: re-reads the year now showing; its old figures stay until the answer arrives. */
   refresh: () => Promise<void>;
 }
 
@@ -48,8 +48,10 @@ export interface RetirementPlanYearState {
  * steps end on the second, and a read from before a save never replaces the
  * one after it.
  *
- * `refreshVersion` is the page's counter: a change re-reads the year showing,
- * since the plan or its figures changed under the card.
+ * `refreshVersion` is the page's counter: each change is a new load, whose
+ * `initial` is taken as it is when it answers the year showing, and any other
+ * year is re-read. A saved year makes the `initial` held then out of date for
+ * every year, so it is not shown again.
  */
 export function useRetirementPlanYear(
   planId: string,
@@ -63,22 +65,35 @@ export function useRetirementPlanYear(
   const requestedYear = useRef(initial.taxYear);
   const latestRequest = useRef(0);
   const seenVersion = useRef(refreshVersion);
+  const [adoptedVersion, setAdoptedVersion] = useState(refreshVersion);
+  const [outdated, setOutdated] = useState<RetirementPlanSummary | null>(null);
+
+  if (adoptedVersion !== refreshVersion) {
+    setAdoptedVersion(refreshVersion);
+    if (initial.taxYear === year) {
+      setAnswer({ planId, year, summary: initial });
+      setFailure(null);
+    }
+  }
 
   const request = useCallback(
-    async (target: number) => {
-      const ticket = ++latestRequest.current;
-      try {
-        const summaries = await retirementPlansApi.summaries(target);
-        const mine = summaries.find((s) => s.planId === planId);
-        if (!mine || mine.taxYear !== target) throw new Error('The summary of the plan year did not come back');
-        if (ticket !== latestRequest.current) return;
-        setAnswer({ planId, year: target, summary: mine });
-        setFailure(null);
-      } catch (error) {
-        logger.error(error);
-        if (ticket !== latestRequest.current) return;
-        setFailure({ planId, year: target });
-      }
+    (target: number) => {
+      const run = async () => {
+        const ticket = ++latestRequest.current;
+        try {
+          const summaries = await retirementPlansApi.summaries(target);
+          const mine = summaries.find((s) => s.planId === planId);
+          if (!mine || mine.taxYear !== target) throw new Error('The summary of the plan year did not come back');
+          if (ticket !== latestRequest.current) return;
+          setAnswer({ planId, year: target, summary: mine });
+          setFailure(null);
+        } catch (error) {
+          logger.error(error);
+          if (ticket !== latestRequest.current) return;
+          setFailure({ planId, year: target });
+        }
+      };
+      return run();
     },
     [planId],
   );
@@ -87,8 +102,13 @@ export function useRetirementPlanYear(
     if (seenVersion.current === refreshVersion) return;
     seenVersion.current = refreshVersion;
     requestedYear.current = year;
+    if (initial.taxYear === year) {
+      // The page's load answered this year: a read from before it is dropped.
+      latestRequest.current += 1;
+      return;
+    }
     void request(year);
-  }, [refreshVersion, request, year]);
+  }, [refreshVersion, request, year, initial.taxYear]);
 
   const step = (delta: -1 | 1) => {
     const next = clamp(year + delta, RETIREMENT_PLAN_MIN_TAX_YEAR, RETIREMENT_PLAN_MAX_TAX_YEAR);
@@ -104,7 +124,7 @@ export function useRetirementPlanYear(
     void request(year);
   };
 
-  const loaded = initial.taxYear === year ? initial : null;
+  const loaded = initial.taxYear === year && initial !== outdated ? initial : null;
   const summary = answer.planId === planId && answer.year === year ? answer.summary : loaded;
   const failedHere = failure?.planId === planId && failure.year === year;
 
@@ -117,6 +137,9 @@ export function useRetirementPlanYear(
     canStepForward: year < RETIREMENT_PLAN_MAX_TAX_YEAR,
     step,
     retry,
-    refresh: () => request(requestedYear.current),
+    refresh: () => {
+      setOutdated(initial);
+      return request(requestedYear.current);
+    },
   };
 }
