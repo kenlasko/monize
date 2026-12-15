@@ -360,7 +360,7 @@
       "account": "Account",
       "placeholder": "Select an account",
       "unknown": "An account that is not in your list",
-      "notTaxAdvantaged": "This account is not marked as tax-advantaged. The plan still counts its contributions, but the Tax Summary report leaves out deductible and credit transfers into it. You can mark it in the account's own settings.",
+      "notTaxAdvantaged": "This account is not marked as tax-advantaged. The plan still counts its contributions, but the Tax Summary leaves out deductible and credit transfers into it, unless a contribution kind with a tax treatment counts them. You can mark it in the account's own settings.",
       "dates": "Dates in the Plan (optional)",
       "datesHelp": "Contributions outside these dates are not counted. Leave a date empty when there is no start or no end.",
       "validFrom": "First Day in the Plan",
@@ -421,18 +421,16 @@
       "limit": "Counts Against",
       "noLimit": "No limit",
       "unnamedLimit": "Limit {index}",
+      "match": "What Counts",
+      "matchNote": "Use a payee, a category, transfers into the plan, or any combination of them. At least one is required. A transaction counts only when it matches everything you set.",
+      "payee": "Payee",
+      "payeeHelp": "Transactions with this payee count as this kind.",
+      "payeePlaceholder": "Search payees...",
       "category": "Category",
       "categoryHelp": "Transactions in this category, or in any category under it, count as this kind.",
       "categoryPlaceholder": "Search categories...",
-      "more": "Payee, Transfers and Tax Line (optional)",
-      "payee": "Payee",
-      "payeeHelp": "Count only transactions with this payee. With a category as well, a transaction needs both.",
-      "payeePlaceholder": "Search payees...",
       "transfersIn": "Transfers Into the Plan Only",
       "transfersInHelp": "Counts only transfers that arrive from outside the plan. With no category and no payee, every such transfer counts.",
-      "foldedPayee": "payee",
-      "foldedTransfers": "transfers only",
-      "foldedTax": "tax line",
       "untracked": "Not tracked: this kind has no category, payee or transfer rule, so it counts nothing. You can save the plan as it is, or choose what it should count.",
       "add": "Add Another Kind",
       "moveUp": "Move contribution kind {index} up",
@@ -443,7 +441,7 @@
     "tax": {
       "treatment": "Tax Treatment",
       "treatmentNone": "Not set",
-      "treatmentHelp": "The tax line this kind belongs to, shown with its total on the plan. The Tax Summary report does not use it: there, each transaction follows its own category.",
+      "treatmentHelp": "How the Tax Summary reports this kind's contributions: on the tax line chosen here, in the plan's year, instead of under each transaction's own category. When it is not set, each transaction follows its own category.",
       "form": "Tax Form (optional)",
       "formPlaceholder": "Search forms and lines...",
       "line": "Form Line (optional)",
@@ -459,7 +457,7 @@
       "datesInverted": "The last day is before the first day",
       "limitNameDuplicate": "Another limit already has this name",
       "kindNameDuplicate": "Another contribution kind already has this name",
-      "nothingToMatch": "Choose a category or a payee, or count transfers into the plan"
+      "nothingToMatch": "Set at least one: a payee, a category or transfers into the plan"
     }
   }
 }

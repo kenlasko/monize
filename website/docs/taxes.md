@@ -193,7 +193,7 @@ Open **Tools > Taxes > Retirement Accounts**. With no plans yet, the page explai
 | **Contributions by kind** | For each kind of contribution, its total, how many transactions it counts, the limit it uses, its tax line and a link to the register |
 | **Transfers in not counted** | Transfers that arrived from outside the plan and matched none of its kinds. They are in no total, so either add a kind for them or leave them if they are not contributions |
 
-The register link opens the plan's accounts for the same dates and the same category or payee. The register can list more than the card counts: it shows both sides of a transfer, and transactions that an earlier kind already took.
+The register link opens the plan's accounts for the same dates and the same category or payee. For a kind that counts only transfers into the plan, it lists money coming in and leaves out withdrawals. The register can still list more than the card counts: transfers between the plan's own accounts, transactions that an earlier kind already took, and, for a kind that counts a category or a payee, withdrawals with that category or payee.
 
 ### Creating a Retirement Plan
 
@@ -219,11 +219,13 @@ A kind says which transactions count, and which limit they use. One kind is enou
 
 | Field | Description |
 |-------|-------------|
-| **Category** | Transactions in this category, or in any category under it, count as this kind |
-| **Payee** | Only transactions with this payee count. With a category as well, a transaction needs both |
-| **Transfers Into the Plan Only** | Only transfers that arrive from outside the plan count. With no category and no payee, every such transfer counts |
 | **Counts Against** | The limit the kind uses, or **No limit** |
-| **Tax Treatment**, **Tax Form**, **Form Line** and **Form Copy** | Optional: the tax line the kind belongs to |
+| **Payee** | Transactions with this payee count |
+| **Category** | Transactions in this category, or in any category under it, count |
+| **Transfers Into the Plan Only** | Only transfers that arrive from outside the plan count. With no category and no payee, every such transfer counts |
+| **Tax Treatment**, **Tax Form**, **Form Line** and **Form Copy** | Optional: the tax line the kind belongs to. The [Tax Summary](reports.md#tax-summary) reports the kind's contributions on that line |
+
+**What Counts** holds the payee, the category and the transfers switch. Use any combination of the three, but at least one: a transaction counts only when it matches everything you set.
 
 A transaction counts once, in the first kind it matches from the top, so put the most specific kind first. Taking money out of the plan with a transfer does not lower the total. To correct a contribution that was returned, record a withdrawal (not a transfer) in the plan's account under the same category or payee. A kind with **Transfers Into the Plan Only** on counts transfers and nothing else, so it ignores that withdrawal: edit or delete the original transfer instead, or turn the switch off when the kind has a category or payee to match on.
 
@@ -245,4 +247,6 @@ Until a year has a figure, its limit shows **Not entered** with what has been us
 
 ### Plans and the Tax Summary
 
-A plan does not change the [Tax Summary report](reports.md#tax-summary), which still follows the settings of each category. Deleting a plan removes its limits, kinds and yearly figures; your accounts and transactions stay as they are.
+A contribution kind with a **Tax Treatment** is reported on the [Tax Summary](reports.md#tax-summary) as a **Retirement plan** row on its tax line (the form, line and copy you chose, or Unassigned), counting the contributions in the plan's own window for each tax year. A contribution made in February 2027 for an RRSP year ending 1 March 2027 therefore shows on the 2026 Tax Summary, not the 2027 one, and the row names the dates it counts. These contributions are reported there instead of under each transaction's own category. A kind whose treatment is **Not set** changes nothing: its transactions keep following their own categories. Click the row to open the plan's transactions for those dates.
+
+Deleting a plan removes its limits, kinds and yearly figures; your accounts and transactions stay as they are.
