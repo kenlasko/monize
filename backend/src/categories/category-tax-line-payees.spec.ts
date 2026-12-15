@@ -33,6 +33,8 @@ const link = (
   taxFormLineId: null,
   taxFormCopy: null,
   requiredTagIds,
+  taxTreatment: null,
+  taxPercentage: null,
   payeeMode,
   payeeIds,
 });

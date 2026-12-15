@@ -415,7 +415,7 @@
     "deleteNeedsReassign": "Категорию «{{ name }}» используют записи (количество: {{ count }}). Укажите reassignTo (другую категорию или «Uncategorized»), чтобы перенести их, а затем удалите категорию.",
     "deleteUsedBeyondReassign": "Категорию «{{ name }}» всё ещё используют записи, которые переназначение не переносит (количество: {{ count }}), например бюджет, правило или сохранённый отчёт. Сначала удалите их.",
     "nameHasSeparator": "Название категории не может содержать «:». Чтобы поместить «{{ name }}» в другую категорию, укажите только новое название, а родительскую категорию в parent.",
-    "taxLineNoChange": "У {{ category }} в {{ line }} уже такие значения: укажите отличающиеся newCopy, requiredTags, payeeMode или payees.",
+    "taxLineNoChange": "У {{ category }} в {{ line }} уже такие значения: укажите отличающиеся newCopy, requiredTags, payeeMode, payees, taxTreatment или taxPercentage.",
     "taxLineTagsLimit": "Строка налоговой формы может требовать не более {{ max }} тегов.",
     "taxLinePayeesLimit": "Строка налоговой формы указывает не более {{ max }} получателей.",
     "taxLinePayeeModeNeedsPayees": "Строка налоговой формы учитывает получателей при payeeMode \"only\" или \"except\" и хотя бы одном получателе; \"any\" не принимает ни одного.",

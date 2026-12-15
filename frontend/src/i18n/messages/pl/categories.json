@@ -131,6 +131,8 @@
     "payeesLoadFailed": "Nie udało się wczytać odbiorców",
     "taxLinesLegend": "Pozycje formularzy podatkowych",
     "taxLinesEmpty": "Jeszcze nie ma jej na żadnej pozycji formularza podatkowego.",
+    "taxLinesTreatmentHint": "Każda pozycja formularza podatkowego ma własne traktowanie podatkowe, ponieważ kategoria może być traktowana inaczej na każdym formularzu.",
+    "taxLineTreatmentFollows": "Takie jak kategoria ({treatment})",
     "taxLineAdd": "Dodaj pozycję formularza podatkowego",
     "taxLineRemove": "Usuń pozycję formularza podatkowego {index}",
     "taxApplyToSubcategories": "{count, plural, one {Zastosuj do # podkategorii} few {Zastosuj do # podkategorii} many {Zastosuj do # podkategorii} other {Zastosuj do # podkategorii}}",
@@ -142,7 +144,8 @@
     "taxSkipped": "{count, plural, one {Bez zmian: jej typ nie pasuje do traktowania podatkowego: {names}} few {Bez zmian: ich typy nie pasują do traktowania podatkowego: {names}} many {Bez zmian: ich typy nie pasują do traktowania podatkowego: {names}} other {Bez zmian: ich typy nie pasują do traktowania podatkowego: {names}}}",
     "clearedNotice": "{count, plural, one {Wyczyszczono, bo już nie pasuje do typu: {items}} few {Wyczyszczono, bo już nie pasują do typu: {items}} many {Wyczyszczono, bo już nie pasują do typu: {items}} other {Wyczyszczono, bo już nie pasują do typu: {items}}}",
     "clearedMark": "oznaczenie",
-    "clearedTreatment": "traktowanie podatkowe"
+    "clearedTreatment": "traktowanie podatkowe",
+    "clearedLineTreatment": "traktowanie podatkowe w jej pozycjach formularzy podatkowych"
   },
   "list": {
     "emptyHeading": "Nie znaleziono kategorii",

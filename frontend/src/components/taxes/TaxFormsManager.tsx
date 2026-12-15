@@ -66,6 +66,8 @@ interface NameRowProps {
   categories?: readonly Category[] | null;
   /** The treatment the line's categories share, to start at; `null` keeps each one's own. */
   initialTax?: LineTaxTreatment | null;
+  /** The line being edited, whose links' treatments the row shows (issue #3047); absent for a new line. */
+  lineId?: string;
   onSubmit: (
     name: string,
     number: string,
@@ -90,6 +92,7 @@ function NameRow({
   initialCategoryIds,
   categories,
   initialTax,
+  lineId,
   onSubmit,
   onCancel,
 }: NameRowProps) {
@@ -110,7 +113,7 @@ function NameRow({
   const changeCategories = (ids: string[]) => {
     setCategoryIds(ids);
     if (!treatmentTouched) {
-      const shared = categories ? sharedTaxTreatment(categories, ids) : null;
+      const shared = categories ? sharedTaxTreatment(categories, ids, lineId) : null;
       setTreatmentChoice(lineTaxTreatmentChoice(shared));
       setPercentage(shared?.taxPercentage ?? undefined);
       return;
@@ -119,7 +122,7 @@ function NameRow({
     // another type was ticked) goes back to keeping each category's own.
     const next = treatmentsOf(ids);
     if (treatmentChoice !== NO_TREATMENT && !next.some((value) => value === treatmentChoice)) {
-      const shared = categories ? sharedTaxTreatment(categories, ids) : null;
+      const shared = categories ? sharedTaxTreatment(categories, ids, lineId) : null;
       setTreatmentChoice(lineTaxTreatmentChoice(shared));
       setPercentage(shared?.taxPercentage ?? undefined);
       setTreatmentTouched(false);
@@ -581,7 +584,8 @@ export function TaxFormsManager() {
                           categoryOptions={lineCategories.options}
                           initialCategoryIds={lineCategories.idsOnLine(line.id)}
                           categories={categories}
-                          initialTax={sharedTaxTreatment(categories, lineCategories.idsOnLine(line.id))}
+                          lineId={line.id}
+                          initialTax={sharedTaxTreatment(categories, lineCategories.idsOnLine(line.id), line.id)}
                           onSubmit={(name, number, categoryIds, tax) =>
                             updateLine(selected, line, name, number, categoryIds, tax)
                           }

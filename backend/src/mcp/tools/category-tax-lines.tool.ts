@@ -12,6 +12,8 @@ import {
   MAX_CATEGORY_TAX_LINE_TAGS,
   TAX_LINE_PAYEE_MODES,
 } from "../../categories/category-tax-line.types";
+import { TAX_TREATMENTS } from "../../categories/category-tax.types";
+import { taxPercentageArg } from "../../ai/query/category-tool-schema";
 import {
   TAX_FORM_LINE_REF_MAX,
   TAX_FORM_NAME_MAX,
@@ -101,8 +103,9 @@ export class McpCategoryTaxLinesTools {
         description:
           "Read or change a category's tax form lines. A line counts rows " +
           "tagged with one of requiredTags (if any) and, by payeeMode, paid " +
-          "to one of payees (only) or none (except). Writes act on the link " +
-          "named by form, line, copy.",
+          "to one of payees (only) or none (except); taxTreatment ('' " +
+          "follows the category) and taxPercentage set how it reports. " +
+          "Writes act on the link named by form, line, copy.",
         inputSchema: z.object({
           operation: z.enum(["list", "add", "update", "remove"]),
           category: z
@@ -126,6 +129,8 @@ export class McpCategoryTaxLinesTools {
             .array(z.string().max(255))
             .max(MAX_CATEGORY_TAX_LINE_PAYEES)
             .optional(),
+          taxTreatment: z.enum([...TAX_TREATMENTS, ""]).optional(),
+          taxPercentage: taxPercentageArg(),
           dryRun: dryRun(),
         }),
         outputSchema: manageCategoryTaxLinesOutput,
@@ -151,6 +156,8 @@ export class McpCategoryTaxLinesTools {
             requiredTags: args.requiredTags,
             payeeMode: args.payeeMode,
             payees: args.payees,
+            taxTreatment: args.taxTreatment,
+            taxPercentage: args.taxPercentage,
           });
           if (!shared.success) {
             return toolError(

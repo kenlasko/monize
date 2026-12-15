@@ -10749,7 +10749,9 @@ close that.
 
 ```text
 Statement           A category's budget mark and tax treatment are values its type takes (plan section 6). Income takes REGULAR_INCOME or IRREGULAR_INCOME and TAXABLE_INCOME, NON_TAXABLE_INCOME or INFORMATIONAL; expense takes NEED, WANT or SAVING and DEDUCTIBLE, CREDIT, TAX_PAID or INFORMATIONAL; transfer takes NEED, WANT or SAVING and DEDUCTIBLE, CREDIT or INFORMATIONAL.
-Source of truth     categories.category_type, categories.budget_mark, categories.tax_treatment.
+Source of truth     categories.category_type, categories.budget_mark, categories.tax_treatment,
+                    category_tax_lines.tax_treatment (a line's own treatment, issue #3047;
+                    assertLinkTreatmentValid on write, clearUnfitLinkTreatments on a re-type).
 Enforcement         Service validation, no database constraint (the CHECKs
                     chk_categories_budget_mark and chk_categories_tax_treatment only bound the
                     value set, not the pairing with the type). assertBudgetMarkFits and
@@ -10832,7 +10834,9 @@ links to it and to its lines; a category keeps its other links. Plan: CT-2.
 
 ```text
 Statement           A category's tax_percentage is set only when its tax_treatment is DEDUCTIBLE or CREDIT, and lies in (0, 100].
-Source of truth     categories.tax_percentage, categories.tax_treatment.
+Source of truth     categories.tax_percentage, categories.tax_treatment; the same pair on
+                    category_tax_lines (issue #3047), held by chk_category_tax_lines_tax_percentage
+                    and chk_category_tax_lines_tax_percentage_treatment.
 Enforcement         CHECK chk_categories_tax_percentage_treatment
                     (tax_percentage IS NULL OR tax_treatment IN ('DEDUCTIBLE','CREDIT')) and
                     chk_categories_tax_percentage (0 < tax_percentage <= 100). The service

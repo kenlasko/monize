@@ -2,6 +2,7 @@ import '@/lib/zodConfig';
 import { z } from 'zod';
 import type { BudgetMark, CategoryTaxLine, TaxLinePayeeMode, TaxTreatment } from '@/types/category';
 import { CATEGORY_TYPES } from '@/lib/category-type';
+import { treatmentTakesPercentage } from '@/lib/category-tax';
 
 /** The most tax form lines one category may carry; the server refuses more. */
 export const MAX_CATEGORY_TAX_LINES = 20;
@@ -19,6 +20,10 @@ export interface TaxLineFormValue {
   taxFormCopy: string;
   /** Tags the line requires (issue #3021); empty counts every transaction. */
   requiredTagIds: string[];
+  /** The treatment on this line (issue #3047); '' follows the category's own. */
+  taxTreatment: string;
+  /** The claimable percentage on this line; '' is none. */
+  taxPercentage: string;
   /**
    * Which payees the line counts (issue #3044). The picker's "all except"
    * mode is `except`; `except` or `only` with no payee saves as `any`.
@@ -27,14 +32,29 @@ export interface TaxLineFormValue {
   payeeIds: string[];
 }
 
-export const emptyTaxLine = (): TaxLineFormValue => ({
+/**
+ * A new row, starting with the treatment and percentage the category has
+ * (issue #3047): what a line added without one is given on the server too.
+ */
+export const emptyTaxLine = (
+  start: { taxTreatment?: string; taxPercentage?: string } = {},
+): TaxLineFormValue => ({
   taxFormId: '',
   taxFormLineId: '',
   taxFormCopy: '',
   requiredTagIds: [],
+  taxTreatment: start.taxTreatment ?? '',
+  taxPercentage: start.taxPercentage ?? '',
   payeeMode: 'any',
   payeeIds: [],
 });
+
+/** A percentage as the form holds it: '' for none. */
+const percentText = (value: number | null | undefined) => (value != null ? String(value) : '');
+
+/** The percentage a row submits: only beside a treatment that takes one (CT-3). */
+const rowPercentage = (row: TaxLineFormValue): number | null =>
+  treatmentTakesPercentage(row.taxTreatment) && row.taxPercentage !== '' ? Number(row.taxPercentage) : null;
 
 /** A payee picker's selection as the line's rule: ticked is only, "all except" is except. */
 export function payeeRuleFromSelection(
@@ -59,7 +79,12 @@ const chosen = (rows: readonly TaxLineFormValue[]) => rows.filter((row) => row.t
 const taxLineKey = (row: TaxLineFormValue) =>
   `${row.taxFormId}|${row.taxFormLineId}|${row.taxFormCopy.trim()}`;
 
-/** The rows a category's stored tax form lines load into. */
+/**
+ * The rows a category's stored tax form lines load into. A line holding no
+ * treatment of its own follows the category's (issue #3047) and loads empty,
+ * the row's "Same as the category" option, so an unedited save sends it back
+ * following rather than fixing the category's treatment on it.
+ */
 export function taxLinesToFormValues(
   lines: readonly CategoryTaxLine[] | undefined,
 ): TaxLineFormValue[] {
@@ -68,6 +93,8 @@ export function taxLinesToFormValues(
     taxFormLineId: line.taxFormLineId ?? '',
     taxFormCopy: line.taxFormCopy ?? '',
     requiredTagIds: line.requiredTagIds ?? [],
+    taxTreatment: line.taxTreatment ?? '',
+    taxPercentage: line.taxTreatment ? percentText(line.taxPercentage) : '',
     payeeMode: line.payeeMode ?? 'any',
     payeeIds: line.payeeIds ?? [],
   }));
@@ -101,6 +128,11 @@ export const buildCategorySchema = (t: (key: string) => string) => z.object({
         requiredTagIds: z
           .array(z.string())
           .max(MAX_CATEGORY_TAX_LINE_TAGS, t('validation.taxLineTagsTooMany')),
+        taxTreatment: z.string(),
+        taxPercentage: z.string().refine(
+          (v) => v === '' || (Number(v) >= 0.01 && Number(v) <= 100),
+          t('validation.percentageRange'),
+        ),
         payeeMode: z.enum(['any', 'only', 'except']),
         payeeIds: z
           .array(z.string())
@@ -168,6 +200,8 @@ export function toSubmitData(v: CategoryFormData): CategorySubmitData {
       taxFormLineId: row.taxFormLineId || null,
       taxFormCopy: row.taxFormCopy.trim() || null,
       requiredTagIds: row.requiredTagIds,
+      taxTreatment: (row.taxTreatment || null) as TaxTreatment | null,
+      taxPercentage: rowPercentage(row),
       ...savedPayeeRule(row),
     })),
     ...(applyTaxToDescendants && { applyTaxToDescendants: true as const }),

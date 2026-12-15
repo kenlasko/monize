@@ -565,6 +565,10 @@ export class AiActionsService {
         taxFormLineId: line.taxFormLineId,
         taxFormCopy: line.taxFormCopy,
         requiredTagIds: line.requiredTagIds,
+        // Absent on a card prepared before issue #3047: the line keeps its
+        // stored treatment.
+        taxTreatment: line.taxTreatment,
+        taxPercentage: line.taxPercentage,
         payeeMode: line.payeeMode,
         payeeIds: line.payeeIds,
       })),

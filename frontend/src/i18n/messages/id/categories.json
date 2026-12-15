@@ -131,6 +131,8 @@
     "payeesLoadFailed": "Gagal memuat penerima",
     "taxLinesLegend": "Baris formulir pajak",
     "taxLinesEmpty": "Belum ada di baris formulir pajak mana pun.",
+    "taxLinesTreatmentHint": "Setiap baris formulir pajak memiliki perlakuan pajaknya sendiri, karena satu kategori dapat diperlakukan berbeda pada setiap formulir.",
+    "taxLineTreatmentFollows": "Sama seperti kategori ({treatment})",
     "taxLineAdd": "Tambahkan baris formulir pajak",
     "taxLineRemove": "Hapus baris formulir pajak {index}",
     "taxApplyToSubcategories": "{count, plural, other {Terapkan ke # subkategori}}",
@@ -142,7 +144,8 @@
     "taxSkipped": "{count, plural, other {Tidak diubah: jenisnya tidak sesuai dengan perlakuan pajak: {names}}}",
     "clearedNotice": "{count, plural, other {Dihapus karena tidak lagi sesuai dengan jenisnya: {items}}}",
     "clearedMark": "tanda",
-    "clearedTreatment": "perlakuan pajak"
+    "clearedTreatment": "perlakuan pajak",
+    "clearedLineTreatment": "perlakuan pajak pada baris formulir pajaknya"
   },
   "list": {
     "emptyHeading": "Tidak ada kategori ditemukan",

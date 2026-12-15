@@ -415,7 +415,7 @@
     "deleteNeedsReassign": "\"{{ name }}\"을(를) 사용하는 레코드가 {{ count }}개 있습니다. 이를 옮기려면 reassignTo(다른 카테고리 또는 \"Uncategorized\")를 지정한 다음 삭제하세요.",
     "deleteUsedBeyondReassign": "다시 지정해도 옮겨지지 않는 레코드 {{ count }}개(예: 예산, 규칙, 저장된 보고서)가 아직 \"{{ name }}\"을(를) 사용합니다. 먼저 이를 제거하세요.",
     "nameHasSeparator": "카테고리 이름에는 \":\"을(를) 포함할 수 없습니다. \"{{ name }}\"을(를) 다른 카테고리 아래에 두려면 새 이름만 지정하고 상위 카테고리는 parent에 지정하세요.",
-    "taxLineNoChange": "{{ line }}의 {{ category }}에는 이미 이 값이 있습니다. 다른 newCopy, requiredTags, payeeMode 또는 payees를 지정하세요.",
+    "taxLineNoChange": "{{ line }}의 {{ category }}에는 이미 이 값이 있습니다. 다른 newCopy, requiredTags, payeeMode, payees, taxTreatment 또는 taxPercentage를 지정하세요.",
     "taxLineTagsLimit": "세금 양식 항목은 최대 {{ max }}개의 태그를 요구할 수 있습니다.",
     "taxLinePayeesLimit": "세금 양식 줄 하나에는 수취인을 최대 {{ max }}개까지 지정합니다.",
     "taxLinePayeeModeNeedsPayees": "세금 양식 줄은 payeeMode가 \"only\" 또는 \"except\"이고 수취인이 하나 이상일 때 수취인을 집계합니다. \"any\"는 수취인을 받지 않습니다.",

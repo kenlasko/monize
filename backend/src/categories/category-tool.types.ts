@@ -29,6 +29,10 @@ export interface ManageCategoryTaxLineInput {
   line?: string;
   /** Which copy of the form, such as "2". */
   copy?: string;
+  /** addTaxLines: the treatment on the line (issue #3047); absent takes the category's. */
+  taxTreatment?: TaxTreatment;
+  /** addTaxLines: the share claimable on the line, with DEDUCTIBLE or CREDIT. */
+  taxPercentage?: number | null;
 }
 
 /** One `manage_categories` item: the category by name, and what to set. */

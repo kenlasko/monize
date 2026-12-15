@@ -37,6 +37,14 @@ export interface CategoryTaxLine {
    */
   requiredTagIds?: string[];
   /**
+   * How the category is treated on this line (issue #3047); null reports it
+   * under the category's own treatment. Absent on a write keeps the stored
+   * line's, or starts a new line with the category's.
+   */
+  taxTreatment?: TaxTreatment | null;
+  /** The share claimable on this line, only with DEDUCTIBLE or CREDIT. */
+  taxPercentage?: number | null;
+  /**
    * Which payees the line counts the category for (issue #3044): every payee,
    * only `payeeIds`, or every payee except them (a transaction with no payee
    * is counted). Absent on a write keeps the stored rule.

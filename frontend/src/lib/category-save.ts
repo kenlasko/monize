@@ -15,6 +15,6 @@ export function isAbbreviationConflict(error: unknown): boolean {
 
 /** What a category update reports beyond the saved row. */
 export interface CategorySaveResult {
-  clearedValues?: { categoryId: string; name: string; field: 'budgetMark' | 'taxTreatment'; previous: string }[];
+  clearedValues?: { categoryId: string; name: string; field: 'budgetMark' | 'taxTreatment' | 'taxLineTreatment'; previous: string }[];
   taxAppliedToDescendants?: { changed: number; skippedCategoryIds: string[] };
 }

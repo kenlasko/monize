@@ -90,6 +90,8 @@ describe("CategoryToolPrepService", () => {
     taxFormId: string;
     taxFormLineId: string | null;
     taxFormCopy: string | null;
+    taxTreatment?: string | null;
+    taxPercentage?: number | null;
   }[];
   let categoriesService: {
     getUsage: jest.Mock;
@@ -210,6 +212,10 @@ describe("CategoryToolPrepService", () => {
             payeeMode: "any",
             payeeIds: [],
             requiredTagIds: [],
+            // An added line given no treatment starts with the category's
+            // (issue #3047).
+            taxTreatment: "DEDUCTIBLE",
+            taxPercentage: null,
           },
         ],
         taxLineNames: [
@@ -372,6 +378,48 @@ describe("CategoryToolPrepService", () => {
       expect(preview).not.toHaveProperty("taxTreatment");
     });
 
+    it("adds a tax form line with its own treatment (#3047)", async () => {
+      const preview = await service.prepareOne(userId, "update", {
+        category: "Medical",
+        addTaxLines: [
+          {
+            form: "T1 General",
+            line: "Donations",
+            taxTreatment: "INFORMATIONAL",
+          },
+        ],
+      });
+      expect(preview).toMatchObject({
+        taxLines: [
+          { taxFormLineId: "line-med" },
+          { taxFormLineId: "line-don", taxTreatment: "INFORMATIONAL" },
+        ],
+        addedTaxLines: [
+          {
+            form: "T1 General",
+            line: "34900 Donations",
+            copy: null,
+            treatment: "INFORMATIONAL",
+          },
+        ],
+      });
+    });
+
+    it("refuses an added line's treatment the category's type does not take", async () => {
+      await expect(
+        service.prepareOne(userId, "update", {
+          category: "Medical",
+          addTaxLines: [
+            {
+              form: "T1 General",
+              line: "Donations",
+              taxTreatment: "TAXABLE_INCOME",
+            },
+          ],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
     it("refuses removing a line the category is not on, and adding one it is on", async () => {
       await expect(
         service.prepareOne(userId, "update", {
@@ -411,6 +459,59 @@ describe("CategoryToolPrepService", () => {
         categoryType: "expense",
         budgetMark: null,
       });
+    });
+
+    it("shows a line treatment the new type does not take cleared, as the write clears it (#3047)", async () => {
+      storedLines = [
+        {
+          categoryId: "cat-med",
+          taxFormId: "form-t1",
+          taxFormLineId: "line-med",
+          taxFormCopy: null,
+          taxTreatment: "CREDIT",
+          taxPercentage: 15,
+        },
+      ];
+      const preview = await service.prepareOne(userId, "update", {
+        category: "Medical",
+        parent: "Salary",
+      });
+      expect(preview).toMatchObject({
+        taxLines: [
+          {
+            taxFormLineId: "line-med",
+            taxTreatment: null,
+            taxPercentage: null,
+          },
+        ],
+        expectedTaxLines: [
+          {
+            taxFormLineId: "line-med",
+            taxTreatment: "CREDIT",
+            taxPercentage: 15,
+          },
+        ],
+      });
+    });
+
+    it("starts a line added beside a move with no treatment the new type does not take (#3047)", async () => {
+      const preview = await service.prepareOne(userId, "update", {
+        category: "Medical",
+        parent: "Salary",
+        addTaxLines: [{ form: "T1 General", line: "Donations" }],
+      });
+      const lines = (preview as { taxLines: unknown[] }).taxLines;
+      expect(lines).toEqual([
+        expect.objectContaining({
+          taxFormLineId: "line-med",
+          taxTreatment: null,
+        }),
+        expect.objectContaining({
+          taxFormLineId: "line-don",
+          taxTreatment: null,
+          taxPercentage: null,
+        }),
+      ]);
     });
 
     it("shows a treatment the new type does not take cleared, with its percentage", async () => {

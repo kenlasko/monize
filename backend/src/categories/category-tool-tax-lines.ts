@@ -20,6 +20,7 @@ import {
   withoutUnfitTreatment,
 } from "./category-classification";
 import {
+  CategoryTaxLineInput,
   CategoryTaxLineRef,
   MAX_CATEGORY_TAX_LINES,
   copyTaxLines,
@@ -61,6 +62,32 @@ export function cleanOptional(
 export interface ResolvedTaxLine {
   ref: CategoryTaxLineRef;
   view: CategoryTaxLinePreview;
+  /**
+   * The model gave the line no treatment: the write starts it with the
+   * category's own (issue #3047), so `ref`'s null treatment is a placeholder.
+   */
+  inheritsTreatment: boolean;
+}
+
+/**
+ * `lines` as a write request carries them: an added line the model gave no
+ * treatment is sent without one, so `resolveCategoryTaxFields` starts it
+ * with the category's treatment as the write leaves it (issue #3047).
+ */
+export function requestTaxLines(
+  lines: readonly CategoryTaxLineRef[],
+  added: readonly ResolvedTaxLine[],
+): CategoryTaxLineInput[] {
+  const inheriting = new Set(
+    added
+      .filter((line) => line.inheritsTreatment)
+      .map((line) => taxLineKey(line.ref)),
+  );
+  return lines.map((line) =>
+    inheriting.has(taxLineKey(line))
+      ? { ...line, taxTreatment: undefined, taxPercentage: undefined }
+      : line,
+  );
 }
 
 /**
@@ -120,7 +147,7 @@ export async function applyTaxEdit(
       taxInclude: row.taxInclude,
       taxTreatment: row.taxTreatment === "" ? null : row.taxTreatment,
       taxPercentage: row.taxPercentage,
-      ...(editsLines ? { taxLines: lines } : {}),
+      ...(editsLines ? { taxLines: requestTaxLines(lines, added) } : {}),
     },
     finalType,
     { retypedOrMoved: context.retypedOrMoved },
@@ -169,13 +196,25 @@ export async function resolveTaxLines(
         // A line manage_categories adds requires no tag; required tags are
         // manage_category_tax_lines' (issue #3021).
         requiredTagIds: [],
+        taxTreatment: input.taxTreatment ?? null,
+        taxPercentage:
+          input.taxTreatment === undefined
+            ? null
+            : (input.taxPercentage ?? null),
         payeeMode: "any",
         payeeIds: [],
       },
+      inheritsTreatment: input.taxTreatment === undefined,
       view: {
         form: form.name,
         line: line ? taxLineLabel(line.lineNumber, line.name) : null,
         copy,
+        ...(input.taxTreatment === undefined
+          ? {}
+          : {
+              treatment: input.taxTreatment,
+              percentage: input.taxPercentage ?? null,
+            }),
       },
     });
   }
@@ -263,6 +302,9 @@ export function viewOf(
       ? (names.lines.get(line.taxFormLineId) ?? null)
       : null,
     copy: line.taxFormCopy,
+    ...(line.taxTreatment
+      ? { treatment: line.taxTreatment, percentage: line.taxPercentage }
+      : {}),
   };
 }
 

@@ -415,7 +415,7 @@
     "deleteNeedsReassign": "\"{{ name }}\" đang được {{ count }} bản ghi sử dụng. Hãy cung cấp reassignTo (một danh mục khác, hoặc \"Uncategorized\") để chuyển chúng, rồi xóa.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" vẫn đang được dùng bởi {{ count }} bản ghi mà việc gán lại không chuyển được, chẳng hạn ngân sách, quy tắc hoặc báo cáo đã lưu. Hãy gỡ chúng trước.",
     "nameHasSeparator": "Tên danh mục không được chứa \":\". Để đặt \"{{ name }}\" dưới một danh mục khác, hãy chỉ cung cấp tên mới và danh mục cha trong parent.",
-    "taxLineNoChange": "{{ category }} trên {{ line }} đã có các giá trị này: hãy đưa newCopy, requiredTags, payeeMode hoặc payees khác.",
+    "taxLineNoChange": "{{ category }} trên {{ line }} đã có các giá trị này: hãy đưa newCopy, requiredTags, payeeMode, payees, taxTreatment hoặc taxPercentage khác.",
     "taxLineTagsLimit": "Một dòng biểu mẫu thuế có thể yêu cầu tối đa {{ max }} thẻ.",
     "taxLinePayeesLimit": "Một dòng biểu mẫu thuế nêu tối đa {{ max }} người nhận.",
     "taxLinePayeeModeNeedsPayees": "Một dòng biểu mẫu thuế tính người nhận với payeeMode \"only\" hoặc \"except\" và ít nhất một người nhận; \"any\" không nhận người nhận nào.",

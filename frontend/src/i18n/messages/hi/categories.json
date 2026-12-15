@@ -131,6 +131,8 @@
     "payeesLoadFailed": "प्राप्तकर्ता लोड नहीं हो सके",
     "taxLinesLegend": "कर फ़ॉर्म पंक्तियाँ",
     "taxLinesEmpty": "अभी किसी कर फ़ॉर्म पंक्ति पर नहीं है।",
+    "taxLinesTreatmentHint": "हर कर फ़ॉर्म पंक्ति का अपना कर उपचार होता है, क्योंकि किसी श्रेणी को हर फ़ॉर्म पर अलग तरह से माना जा सकता है।",
+    "taxLineTreatmentFollows": "श्रेणी के समान ({treatment})",
     "taxLineAdd": "कर फ़ॉर्म पंक्ति जोड़ें",
     "taxLineRemove": "कर फ़ॉर्म पंक्ति {index} हटाएँ",
     "taxApplyToSubcategories": "{count, plural, one {# उप-श्रेणी पर लागू करें} other {# उप-श्रेणियों पर लागू करें}}",
@@ -142,7 +144,8 @@
     "taxSkipped": "{count, plural, one {बदला नहीं गया: इसका प्रकार कर उपचार से मेल नहीं खाता: {names}} other {बदले नहीं गए: इनके प्रकार कर उपचार से मेल नहीं खाते: {names}}}",
     "clearedNotice": "{count, plural, one {हटाया गया क्योंकि यह अब प्रकार से मेल नहीं खाता: {items}} other {हटाए गए क्योंकि ये अब प्रकार से मेल नहीं खाते: {items}}}",
     "clearedMark": "चिह्न",
-    "clearedTreatment": "कर उपचार"
+    "clearedTreatment": "कर उपचार",
+    "clearedLineTreatment": "उसकी कर फ़ॉर्म पंक्तियों पर कर उपचार"
   },
   "list": {
     "emptyHeading": "कोई श्रेणी नहीं मिली",
