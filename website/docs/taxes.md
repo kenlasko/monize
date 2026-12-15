@@ -188,6 +188,7 @@ Open **Tools > Taxes > Retirement Accounts**. With no plans yet, the page explai
 | On the card | What it shows |
 |-------------|---------------|
 | **Plan year** | The tax year the figures are for. Click it to open or fold the year |
+| **A warning triangle beside the year** | Something in that year needs a look: a limit that is exceeded or has no figure, a missing exchange rate, a kind that is not tracked, or transfers in that were not counted. Expand the year to see which |
 | **A bar for each limit** | What has been used of the year's limit, and what is left or how far over it you are. A folded year shows only this |
 | **The dates** | The first and last day a contribution counts for that year. In the last two months, how many days are left |
 | **Contributions by kind** | For each kind of contribution, its total, how many transactions it counts, the limit it uses, its tax line and a link to the register |

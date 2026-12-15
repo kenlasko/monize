@@ -268,6 +268,8 @@
       "editAria": "{plan} を編集",
       "deleteAria": "{plan} を削除",
       "planYear": "プラン年度 {year}",
+      "warning": "プラン年度 {year} には警告があります。展開すると詳細を確認できます。",
+      "warningOpen": "プラン年度 {year} には警告があります。詳細は下に表示されています。",
       "window": "{start} から {end}",
       "endsToday": "対象期間の最終日",
       "endsIn": "あと {days, plural, other {# 日}}で終了",

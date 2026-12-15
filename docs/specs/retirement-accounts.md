@@ -415,6 +415,11 @@ one, so `remaining` is always `room - used` (table D's fourth row reads room
   year not listed (next year, or one from before the first contribution) to
   enter its figures. A folded year is one bar per limit: used, maximum,
   remaining or over.
+- A year with a warning carries an amber triangle beside its heading. Its
+  tooltip says to expand the year for the details or, once it is open, that
+  they are below. A warning is a limit exceeded or with no figure, a figure
+  partial for want of a rate, a kind that is not tracked, or transfers in not
+  counted (`planYearHasWarning`, `frontend/src/lib/retirement-plan-warnings.ts`).
 - Whether a plan shows its other years, and each year the reader opens or
   folds, stays that way in this browser
   (`frontend/src/store/retirementPlanYearsStore.ts`). Expand All shows and

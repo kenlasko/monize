@@ -419,6 +419,23 @@ describe('RetirementPlanCard', () => {
       expect(rowOf(2025).getByRole('button', { name: 'Enter the 2025 figure for RRSP deduction limit' })).toBeInTheDocument();
     });
 
+    it('marks only the years with a warning, and says to expand a folded one', async () => {
+      const clean = { unmatchedTransfersIn: { count: 0, total: 0, knownTotal: 0, missingCurrencies: [] } };
+      await renderCard([summaryFixture(clean), earlier(2025), earlier(2024, clean)]);
+      await showOthers();
+      const folded = 'The 2025 plan year has a warning. Expand it to see the details.';
+      const mark = rowOf(2025).getByRole('button', { name: folded });
+      expect(screen.getAllByRole('button', { name: /has a warning/ })).toEqual([mark]);
+      // It opens the tooltip, not the year.
+      await act(async () => fireEvent.click(mark));
+      expect(screen.getByRole('tooltip')).toHaveTextContent(folded);
+      expect(screen.getByRole('button', { name: 'Plan year 2025' })).toHaveAttribute('aria-expanded', 'false');
+      await toggle(2025);
+      expect(
+        rowOf(2025).getByRole('button', { name: 'The 2025 plan year has a warning. The details are below.' }),
+      ).toBeInTheDocument();
+    });
+
     it('marks a partial figure on a folded year', async () => {
       const partial = limitSummaryFixture({ used: null, knownUsed: 3000, remaining: null, missingCurrencies: ['USD'] });
       await renderCard([summaryFixture(), earlier(2025, { limits: [partial] })]);

@@ -72,6 +72,8 @@ test.describe('Retirement accounts', () => {
     await expect(card.getByText('Not entered')).toBeVisible();
     await expect(card.getByText(/1,500\.00 used/)).toBeVisible();
     await expect(card.getByRole('progressbar')).toHaveCount(0);
+    const warning = card.getByRole('button', { name: /has a warning/ });
+    await expect(warning).toBeVisible();
 
     await card.getByRole('button', { name: /^Enter figures for \d{4}$/ }).click();
     // The dialog focuses its first field a frame after opening; typing before
@@ -85,6 +87,7 @@ test.describe('Retirement accounts', () => {
     await expect(bar).toHaveAttribute('aria-valuenow', '1500');
     await expect(bar).toHaveAttribute('aria-valuemax', '6000');
     await expect(card.getByText(/4,500\.00 left/)).toBeVisible();
+    await expect(warning).toHaveCount(0);
 
     await page.reload();
     await expect(card.getByText(/4,500\.00 left/)).toBeVisible();

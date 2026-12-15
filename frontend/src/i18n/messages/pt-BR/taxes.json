@@ -268,6 +268,8 @@
       "editAria": "Editar {plan}",
       "deleteAria": "Excluir {plan}",
       "planYear": "Ano do plano {year}",
+      "warning": "O ano do plano {year} tem um aviso. Expanda-o para ver os detalhes.",
+      "warningOpen": "O ano do plano {year} tem um aviso. Os detalhes estão abaixo.",
       "window": "{start} a {end}",
       "endsToday": "Último dia do período",
       "endsIn": "Termina em {days, plural, one {# dia} other {# dias}}",

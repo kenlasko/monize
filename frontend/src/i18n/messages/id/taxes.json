@@ -268,6 +268,8 @@
       "editAria": "Edit {plan}",
       "deleteAria": "Hapus {plan}",
       "planYear": "Tahun rencana {year}",
+      "warning": "Tahun rencana {year} memiliki peringatan. Perluas untuk melihat detailnya.",
+      "warningOpen": "Tahun rencana {year} memiliki peringatan. Detailnya ada di bawah.",
       "window": "{start} sampai {end}",
       "endsToday": "Hari terakhir periode",
       "endsIn": "Berakhir dalam {days, plural, other {# hari}}",
