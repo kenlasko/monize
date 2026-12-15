@@ -19,15 +19,17 @@ import {
  *
  * A restore inserts into tables with immediate foreign keys, so a column
  * pointing at a row that does not exist yet aborts the transaction and rolls
- * the whole restore back. Rows travel in multi-row statements
- * (restore-insert-batches.ts), whose foreign keys are checked at the end of
- * each statement: a self-reference missing from the deferred list passes
- * while both rows share a statement and fails only for a table large enough to
- * cross a batch boundary, so no small restore fixture can be trusted to find
- * it. This file finds it from the schema, whatever the table's size. Whether that can happen is a property of three
+ * the whole restore back. Whether that can happen is a property of three
  * declarations in `restore-plan.ts` and the foreign keys in
  * `database/schema.sql` -- so it is checked here rather than trusted to whoever
  * next adds a column.
+ *
+ * It is checked from the schema, not from a restore, because a restore
+ * fixture cannot be trusted to find it. Rows travel in multi-row statements
+ * (restore-insert-batches.ts), whose foreign keys are checked at the end of
+ * each statement: a self-reference missing from the deferred list passes while
+ * both rows share a statement and fails only for a table large enough to cross
+ * a batch boundary.
  *
  * `accounts.linked_loan_account_id` is why: a self-referential FK added by
  * migration 093 that nobody added to the deferred list. Any user who linked a
