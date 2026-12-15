@@ -130,12 +130,27 @@ function compressBackupData(data: Record<string, unknown>): Buffer {
 // map, pairing the column list in the SQL with the parameter array. Used to
 // read back the (remapped) values the restore actually inserted.
 function insertColumnMap(call: unknown[]): Record<string, unknown> {
+  return insertRowMaps(call)[0] ?? {};
+}
+
+/**
+ * Every row one restore INSERT carries. The restore groups a table's rows into
+ * multi-row statements (restore-insert-batches.ts), so the parameters are the
+ * rows' values laid end to end, `columns.length` at a time.
+ */
+function insertRowMaps(call: unknown[]): Record<string, unknown>[] {
   const sql = call[0] as string;
   const colMatch = sql.match(/\(([^)]*)\)\s*VALUES/i);
-  if (!colMatch) return {};
+  if (!colMatch) return [];
   const columns = colMatch[1].split(",").map((c) => c.trim().replace(/"/g, ""));
   const values = (call[1] as unknown[]) ?? [];
-  return Object.fromEntries(columns.map((col, i) => [col, values[i]]));
+  const rows: Record<string, unknown>[] = [];
+  for (let start = 0; start < values.length; start += columns.length) {
+    rows.push(
+      Object.fromEntries(columns.map((col, i) => [col, values[start + i]])),
+    );
+  }
+  return rows;
 }
 
 /**
@@ -4885,7 +4900,9 @@ describe("BackupService", () => {
           c[0].includes('"investment_security_id"'),
       );
       expect(update).toBeDefined();
-      expect(update![1]).toEqual([newSecurityId, newSplitId, userId]);
+      // One statement per chunk: the references and the row ids travel as two
+      // parallel arrays.
+      expect(update![1]).toEqual([[newSecurityId], [newSplitId], userId]);
       // The split has no user_id of its own; the repair is confined through its
       // schedule's owner (INV-BACKUP-009).
       expect(update![0]).toContain('FROM "scheduled_transactions" o');
@@ -4985,12 +5002,13 @@ describe("BackupService", () => {
       expect(parentIdUpdate).toBeDefined();
       // Ids are remapped to fresh UUIDs, so the deferred parent_id UPDATE must
       // key off the remapped ids the inserts used -- never the backup ids.
-      const catRows = categoryInserts.map(insertColumnMap);
+      const catRows = categoryInserts.flatMap(insertRowMaps);
       const parent = catRows.find((r) => r.name === "Parent");
       const child = catRows.find((r) => r.name === "Child");
       expect(parent!.id).not.toBe(catParentId);
       expect(child!.id).not.toBe(catChildId);
-      expect(parentIdUpdate![1]).toEqual([parent!.id, child!.id, userId]);
+      // Only the child names a parent, so only its pair is sent.
+      expect(parentIdUpdate![1]).toEqual([[parent!.id], [child!.id], userId]);
       // Confined to the restoring user's rows, whatever id the file carried.
       expect(parentIdUpdate![0]).toContain("user_id = $3");
 
@@ -5074,8 +5092,14 @@ describe("BackupService", () => {
       expect(institutionUpdate![0]).toContain(
         'EXISTS (SELECT 1 FROM "institutions"',
       );
-      expect(institutionUpdate![0]).toContain("WHERE id = $1 AND user_id = $3");
-      expect(institutionUpdate![1]).toEqual([instRow.id, acctRow.id, userId]);
+      expect(institutionUpdate![0]).toContain(
+        "WHERE id = u.ref AND user_id = $3",
+      );
+      expect(institutionUpdate![1]).toEqual([
+        [instRow.id],
+        [acctRow.id],
+        userId,
+      ]);
     });
 
     it("restores a legacy backup whose accounts reference institutions not in the backup", async () => {
@@ -5387,14 +5411,18 @@ describe("BackupService", () => {
           typeof c[0] === "string" &&
           c[0].includes('INSERT INTO "security_prices"'),
       );
-      expect(priceInserts.length).toBe(2);
+      // Both rows share one multi-row statement.
+      expect(priceInserts.length).toBe(1);
+      const priceRows = priceInserts.flatMap(insertRowMaps);
+      expect(priceRows).toHaveLength(2);
       for (const call of priceInserts) {
         // id column is stripped entirely so PG assigns from the sequence.
         // Without this, the original bug remapped the bigint id to a UUID
         // and sent it into the bigint column.
         expect(call[0]).not.toContain('"id"');
+      }
+      for (const row of priceRows) {
         // The UUID FK to securities is still remapped to the new security id.
-        const row = insertColumnMap(call);
         expect(row.security_id).not.toBe(securityId);
       }
     });

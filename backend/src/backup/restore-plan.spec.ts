@@ -17,12 +17,19 @@ import {
 /**
  * Proves the restore's insertion order against the real schema.
  *
- * A restore inserts row by row into tables with immediate foreign keys, so a
- * column pointing at a row that does not exist yet aborts the transaction and
- * rolls the whole restore back. Whether that can happen is a property of three
+ * A restore inserts into tables with immediate foreign keys, so a column
+ * pointing at a row that does not exist yet aborts the transaction and rolls
+ * the whole restore back. Whether that can happen is a property of three
  * declarations in `restore-plan.ts` and the foreign keys in
  * `database/schema.sql` -- so it is checked here rather than trusted to whoever
  * next adds a column.
+ *
+ * It is checked from the schema, not from a restore, because a restore
+ * fixture cannot be trusted to find it. Rows travel in multi-row statements
+ * (restore-insert-batches.ts), whose foreign keys are checked at the end of
+ * each statement: a self-reference missing from the deferred list passes while
+ * both rows share a statement and fails only for a table large enough to cross
+ * a batch boundary.
  *
  * `accounts.linked_loan_account_id` is why: a self-referential FK added by
  * migration 093 that nobody added to the deferred list. Any user who linked a
@@ -167,6 +174,38 @@ describe("restore plan", () => {
           scoped.get(repair.requireReferencedTable) !== true,
       ).map((repair) => `${repair.table}.${repair.column}`);
       expect(unscopedReference).toEqual([]);
+    });
+
+    it("repairs only UUID columns of tables keyed by a UUID id", () => {
+      // The Phase-3 UPDATE sends its pairs as `$1::uuid[]` and `$2::uuid[]`.
+      // A repaired column of another type, or a table keyed by a BIGSERIAL id,
+      // would fail every restore of a file holding such a row.
+      const schema = readFileSync(SCHEMA_PATH, "utf8")
+        .split("\n")
+        .map((line) => line.replace(/--.*$/, ""))
+        .join("\n");
+      const columnType = (table: string, column: string): string | null => {
+        const created = schema.match(
+          new RegExp(
+            `CREATE TABLE(?: IF NOT EXISTS)?\\s+${table}\\s*\\(([\\s\\S]*?)\\n\\);`,
+          ),
+        );
+        const inline = created?.[1].match(
+          new RegExp(`^\\s*${column}\\s+(\\w+)`, "m"),
+        );
+        if (inline) return inline[1].toUpperCase();
+        const added = schema.match(
+          new RegExp(
+            `ALTER TABLE(?: IF EXISTS)?\\s+${table}\\s+ADD COLUMN(?: IF NOT EXISTS)?\\s+${column}\\s+(\\w+)`,
+          ),
+        );
+        return added ? added[1].toUpperCase() : null;
+      };
+      const notUuid = DEFERRED_FK_REPAIRS.flatMap((repair) => [
+        `${repair.table}.${repair.column}=${columnType(repair.table, repair.column)}`,
+        `${repair.table}.id=${columnType(repair.table, "id")}`,
+      ]).filter((entry) => !entry.endsWith("=UUID"));
+      expect(notUuid).toEqual([]);
     });
 
     it("defers accounts.linked_loan_account_id", () => {

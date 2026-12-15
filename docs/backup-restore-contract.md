@@ -38,6 +38,7 @@ concerns this document describes:
 | `backend/src/backup/backup-format.ts` | The file format itself -- version, `BackupData`, the two result types -- shared by all four. |
 | `backend/src/backup/export-table-queries.ts` | §2's other half: what is read, in what order, and what is deliberately not read. |
 | `backend/src/backup/restore-plan.ts` | §2: insertion order and deferred foreign keys, as data. |
+| `backend/src/backup/restore-insert-batches.ts` | §2: how those inserts and repairs are grouped into multi-row statements, and the bounds on each. |
 
 The split is why §4's ordering rule is reviewable at all: the object store is
 touched from exactly one of these files, and the transaction is opened in exactly
@@ -125,6 +126,57 @@ test green.** `accounts.linked_loan_account_id` is why the test exists: a
 self-referential FK from migration 093 that nobody added to the deferred list, so
 every user who linked a property to its mortgage held a valid backup that could
 not be restored — and nothing said so until the restore ran.
+
+### Rows travel in batches, not one statement each
+
+`insertRows` sends a table's rows as multi-row `INSERT ... VALUES (...), (...)`
+statements and `restoreDeferredFkColumns` repairs each deferred column with one
+`UPDATE ... FROM unnest($1::uuid[], $2::uuid[])` per chunk
+(`backend/src/backup/restore-insert-batches.ts`). One statement per row made a
+restore's time almost entirely round trips: a large history took 38 minutes on a
+desktop install, long past the client's five-minute wait (issue #3057); against
+PostgreSQL 18 the same 20,000 transfer rows took 17.5 s one statement at a time
+and 2.6 s batched. Grouping changes the number of statements and nothing else:
+
+- the rows, their order and the transaction are the same;
+- row-level `BEFORE` triggers still fire per row and see the rows inserted ahead
+  of them in the same statement, so the abbreviation namespace and the category
+  checks refuse exactly what they refused before;
+- `ON CONFLICT DO NOTHING` still skips a conflicting row, including one that
+  conflicts with an earlier row of the same statement, and a strict insert
+  (keeping original UUIDs) still aborts on one;
+- only consecutive rows with the same column list share a statement, so a column
+  a row omits still takes its default rather than a NULL;
+- each statement holds at most 65,535 bind parameters (`batchRestoreRows`
+  divides by the column count), 1,000 rows, and about 1 MiB of values measured
+  as string length; a single row over that budget is sent alone, so a statement
+  is never larger than the budget or its largest row, whichever is greater;
+- a batch `INSERT` ends in `PARAMETERS_NOT_LOGGED`, so when one fails the
+  application's TypeORM logger (`QueryErrorLogger`,
+  `backend/src/common/db/query-error-logger.ts`) writes the SQL and the error
+  but not the rows: up to a thousand of the person's rows would otherwise be
+  printed where one row used to be;
+- rows are shaped lazily (`batchRestoreRows` takes an iterable), so the restore
+  holds one statement's worth of prepared rows beside the parsed document, not a
+  second copy of the table;
+- a Phase-3 pair keeps the same predicates (the restoring user's row, the
+  referenced row the user's own); the pairs travel in file order and
+  `DISTINCT ON` keeps, per row id, the last pair that passes the referenced-row
+  check, which is what the per-row loop left when a file named an id twice;
+- foreign keys are checked at the end of each statement rather than after each
+  row, so a self-reference missing from `DEFERRED_FK_COLUMNS` would pass for a
+  small table and fail only across a batch boundary. `restore-plan.spec.ts`
+  finds such a column from the schema rather than from a restore, and also holds
+  every repaired column and repaired table's `id` to `UUID`, the type Phase 3
+  sends its arrays as.
+
+`backend/test/integration/restore-batching.integration.spec.ts` holds three of
+these against PostgreSQL: the last passing pair wins, transfer legs split across
+two statements still link both ways, and the abbreviation trigger still refuses
+a duplicate between two rows of one statement.
+
+The counter in the result is unchanged: one per row sent (section 8,
+"`ON CONFLICT DO NOTHING` counts optimistically").
 
 ### Notification field bounds on restore
 

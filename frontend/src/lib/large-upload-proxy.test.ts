@@ -2,8 +2,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { NextRequest } from 'next/server';
-import { forwardLargeUpload } from './large-upload-proxy';
+import { forwardLargeUpload, WAIT_FOR_COMPLETION_DISPATCHER } from './large-upload-proxy';
 import { LARGE_UPLOAD_ROUTES } from './proxy-body-limit';
+
+// undici's own fetch carries a waitsForCompletion route. The double hands the
+// call to the global fetch every test below stubs, so one mock sees every
+// forward and its init (dispatcher included); `Agent` keeps its options.
+vi.mock('undici', () => ({
+  Agent: class {
+    constructor(readonly options: Record<string, unknown>) {}
+  },
+  fetch: (...args: Parameters<typeof fetch>) => globalThis.fetch(...args),
+}));
 
 const BASE = 'https://monize.example';
 const MIB = 1024 * 1024;
@@ -113,6 +123,26 @@ describe('forwardLargeUpload', () => {
     expect(headers.get('x-forwarded-for')).toBe('198.51.100.9');
     expect(headers.has('connection')).toBe(false);
     expect(headers.has('host')).toBe(false);
+  });
+
+  it('waits for a restore with no headers or body timeout (issue #3057)', async () => {
+    for (const path of ['/api/v1/backup/restore', '/api/v1/backup/restore/keep-original-uuids']) {
+      fetchMock.mockClear();
+      const response = await forwardLargeUpload(upload(path, 'gz'));
+      expect(response.status).toBe(201);
+      const [, init] = fetchMock.mock.calls[0] as [string, { dispatcher?: unknown }];
+      expect(init.dispatcher).toBe(WAIT_FOR_COMPLETION_DISPATCHER);
+    }
+    // undici's defaults are five minutes each: the limit the restore outlived.
+    expect(
+      (WAIT_FOR_COMPLETION_DISPATCHER as unknown as { options: Record<string, unknown> }).options,
+    ).toEqual({ headersTimeout: 0, bodyTimeout: 0 });
+  });
+
+  it('keeps the default timeouts on every other upload route', async () => {
+    await forwardLargeUpload(upload('/api/v1/import/mny/parse', 'mny'));
+    const [, init] = fetchMock.mock.calls[0] as [string, { dispatcher?: unknown }];
+    expect(init.dispatcher).toBeUndefined();
   });
 
   it('answers 502 when the backend cannot be reached', async () => {

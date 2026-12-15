@@ -895,7 +895,7 @@
         "pleaseEnterPassword": "Por favor introduza a sua palavra-passe para confirmar",
         "encryptedNeedsPassword": "Esta cópia de segurança está encriptada. Introduza a palavra-passe com que foi criada no campo \"Palavra-passe da cópia de segurança\" e tente novamente.",
         "failed": "Falha ao restaurar a cópia de segurança",
-        "interrupted": "O restauro foi interrompido antes de o servidor responder. Um restauro é aplicado na totalidade ou não é aplicado, por isso os seus dados estão totalmente restaurados ou inalterados. Recarregue a página para verificar antes de tentar novamente.",
+        "interrupted": "A ligação perdeu-se antes de o servidor responder, mas o restauro pode ainda estar a decorrer no servidor. Um restauro é tudo ou nada: quando terminar, os seus dados estarão totalmente restaurados ou inalterados. Não inicie outro restauro. Uma cópia de segurança grande pode demorar vários minutos; aguarde e depois recarregue a página para ver o resultado.",
         "reauthRedirect": "Vamos levá-lo ao seu provedor de identidade para confirmar que é você. Ao regressar, escolha novamente o ficheiro da cópia de segurança."
       },
       "keepOriginalUuids": "Manter os UUID originais",

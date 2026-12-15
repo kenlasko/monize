@@ -895,7 +895,7 @@
         "pleaseEnterPassword": "Ingresa tu contraseña para confirmar",
         "encryptedNeedsPassword": "Esta copia de seguridad está cifrada. Ingresa la contraseña con la que fue creada en el campo \"Contraseña de copia de seguridad\" y vuelve a intentarlo.",
         "failed": "Error al restaurar la copia de seguridad",
-        "interrupted": "La restauración se interrumpió antes de que respondiera el servidor. Una restauración se aplica por completo o no se aplica, así que tus datos están totalmente restaurados o sin cambios. Recarga la página para comprobarlo antes de volver a intentarlo.",
+        "interrupted": "Se perdió la conexión antes de que respondiera el servidor, pero es posible que la restauración siga en curso allí. Una restauración es todo o nada: cuando termine, sus datos estarán completamente restaurados o sin cambios. No inicie otra restauración. Una copia de seguridad grande puede tardar varios minutos; espere y luego recargue la página para ver el resultado.",
         "reauthRedirect": "Te llevamos a tu proveedor de identidad para confirmar que eres tú. Vuelve a elegir el archivo de copia de seguridad cuando regreses."
       },
       "keepOriginalUuids": "Conservar los UUID originales",

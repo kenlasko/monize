@@ -895,7 +895,7 @@
         "pleaseEnterPassword": "[XX-Please enter your password to confirm-XX]",
         "encryptedNeedsPassword": "[XX-This backup is encrypted. Enter the password it was created with in the \"Backup password\" field, then try again.-XX]",
         "failed": "[XX-Failed to restore backup-XX]",
-        "interrupted": "[XX-The restore was interrupted before the server replied. A restore is all-or-nothing, so your data is either fully restored or unchanged. Reload the page to see which before trying again.-XX]",
+        "interrupted": "[XX-The connection was lost before the server answered, but the restore may still be running there. A restore is all-or-nothing: when it ends, your data is either fully restored or unchanged. Do not start another restore. A large backup can take several minutes; wait, then reload the page to see the result.-XX]",
         "reauthRedirect": "[XX-Taking you to your identity provider to confirm it is you. Choose the backup file again when you return.-XX]"
       },
       "keepOriginalUuids": "[XX-Keep original UUIDs-XX]",

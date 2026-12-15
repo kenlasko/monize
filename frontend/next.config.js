@@ -40,7 +40,11 @@ const nextConfig = {
   output: 'standalone', // Optimized for Docker deployment
   serverExternalPackages: ['jspdf', 'jspdf-autotable', 'fflate'],
   poweredByHeader: false, // Remove X-Powered-By: Next.js header
-  serverExternalPackages: ['jspdf'],
+  // `undici` is required at run time, not bundled: the restore forward uses its
+  // own `fetch` and `Agent` (`src/lib/large-upload-proxy.ts`), and the standalone
+  // output traces it into node_modules like any other dependency. This key is
+  // the one in effect; the earlier `serverExternalPackages` above is overridden.
+  serverExternalPackages: ['jspdf', 'undici'],
   env: {
     PUBLIC_APP_URL: process.env.PUBLIC_APP_URL || 'http://localhost:3000',
     NEXT_PUBLIC_APP_VERSION: packageJson.version,

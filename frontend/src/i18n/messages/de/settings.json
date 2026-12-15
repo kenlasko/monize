@@ -895,7 +895,7 @@
         "pleaseEnterPassword": "Bitte geben Sie Ihr Passwort zur Bestätigung ein",
         "encryptedNeedsPassword": "Dieses Backup ist verschlüsselt. Geben Sie das Passwort, mit dem es erstellt wurde, im Feld \"Backup-Passwort\" ein und versuchen Sie es erneut.",
         "failed": "Backup konnte nicht wiederhergestellt werden",
-        "interrupted": "Die Wiederherstellung wurde unterbrochen, bevor der Server geantwortet hat. Eine Wiederherstellung erfolgt ganz oder gar nicht, Ihre Daten sind also entweder vollständig wiederhergestellt oder unverändert. Laden Sie die Seite neu, um zu prüfen, welcher Fall vorliegt, bevor Sie es erneut versuchen.",
+        "interrupted": "Die Verbindung wurde getrennt, bevor der Server antwortete, aber die Wiederherstellung läuft dort möglicherweise noch. Eine Wiederherstellung gilt ganz oder gar nicht: Wenn sie endet, sind Ihre Daten entweder vollständig wiederhergestellt oder unverändert. Starten Sie keine weitere Wiederherstellung. Eine große Sicherung kann mehrere Minuten dauern; warten Sie und laden Sie dann die Seite neu, um das Ergebnis zu sehen.",
         "reauthRedirect": "Sie werden zu Ihrem Identitätsanbieter weitergeleitet, um Ihre Identität zu bestätigen. Wählen Sie die Backup-Datei nach Ihrer Rückkehr erneut aus."
       },
       "keepOriginalUuids": "Ursprüngliche UUIDs beibehalten",

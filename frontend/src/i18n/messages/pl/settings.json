@@ -895,7 +895,7 @@
         "pleaseEnterPassword": "Wpisz hasło, aby potwierdzić",
         "encryptedNeedsPassword": "Ta kopia zapasowa jest zaszyfrowana. Wpisz hasło, którym ją utworzono, w polu \"Hasło kopii zapasowej\" i spróbuj ponownie.",
         "failed": "Nie udało się przywrócić kopii zapasowej",
-        "interrupted": "Przywracanie zostało przerwane, zanim serwer odpowiedział. Przywracanie wykonuje się w całości albo wcale, więc Twoje dane są w pełni przywrócone lub niezmienione. Przed ponowną próbą odśwież stronę, aby to sprawdzić.",
+        "interrupted": "Połączenie zostało zerwane, zanim serwer odpowiedział, ale przywracanie może nadal trwać na serwerze. Przywracanie działa na zasadzie wszystko albo nic: po jego zakończeniu Twoje dane będą w pełni przywrócone albo niezmienione. Nie rozpoczynaj kolejnego przywracania. Duża kopia zapasowa może potrwać kilka minut; poczekaj, a następnie odśwież stronę, aby zobaczyć wynik.",
         "reauthRedirect": "Przenosimy Cię do dostawcy tożsamości, aby potwierdzić Twoją tożsamość. Po powrocie wybierz plik kopii zapasowej ponownie."
       },
       "keepOriginalUuids": "Zachowaj oryginalne identyfikatory UUID",

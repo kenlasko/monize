@@ -895,7 +895,7 @@
         "pleaseEnterPassword": "Vui lòng nhập mật khẩu để xác nhận",
         "encryptedNeedsPassword": "Sao lưu này được mã hóa. Nhập mật khẩu đã được tạo cùng với nó vào trường \"Mật khẩu sao lưu\", sau đó thử lại.",
         "failed": "Không thể khôi phục sao lưu",
-        "interrupted": "Quá trình khôi phục bị gián đoạn trước khi máy chủ phản hồi. Khôi phục được áp dụng toàn bộ hoặc không áp dụng gì, nên dữ liệu của bạn hoặc đã được khôi phục hoàn toàn hoặc không thay đổi. Hãy tải lại trang để kiểm tra trước khi thử lại.",
+        "interrupted": "Kết nối bị mất trước khi máy chủ phản hồi, nhưng quá trình khôi phục có thể vẫn đang chạy trên máy chủ. Khôi phục là tất cả hoặc không có gì: khi kết thúc, dữ liệu của bạn sẽ được khôi phục hoàn toàn hoặc không thay đổi. Đừng bắt đầu một lần khôi phục khác. Một bản sao lưu lớn có thể mất vài phút; hãy chờ, sau đó tải lại trang để xem kết quả.",
         "reauthRedirect": "Bạn sẽ được chuyển đến nhà cung cấp danh tính để xác nhận đúng là bạn. Khi trở lại, hãy chọn lại tệp sao lưu."
       },
       "keepOriginalUuids": "Giữ UUID gốc",

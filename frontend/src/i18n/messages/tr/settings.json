@@ -895,7 +895,7 @@
         "pleaseEnterPassword": "Onaylamak için lütfen şifrenizi girin",
         "encryptedNeedsPassword": "Bu yedekleme şifrelenmiş. Oluşturulduğu şifreyi \"Yedekleme şifresi\" alanına girin ve tekrar deneyin.",
         "failed": "Yedekleme geri yüklenemedi",
-        "interrupted": "Geri yükleme, sunucu yanıt vermeden önce kesildi. Geri yükleme ya tamamen uygulanır ya da hiç uygulanmaz; bu nedenle verileriniz ya tamamen geri yüklendi ya da değişmedi. Tekrar denemeden önce hangisi olduğunu görmek için sayfayı yeniden yükleyin.",
+        "interrupted": "Sunucu yanıt vermeden önce bağlantı kesildi, ancak geri yükleme sunucuda hâlâ sürüyor olabilir. Geri yükleme ya tamamen yapılır ya da hiç yapılmaz: bittiğinde verileriniz ya tamamen geri yüklenmiş ya da değişmemiş olur. Başka bir geri yükleme başlatmayın. Büyük bir yedek birkaç dakika sürebilir; bekleyin, ardından sonucu görmek için sayfayı yeniden yükleyin.",
         "reauthRedirect": "Kimliğinizi doğrulamak için sizi kimlik sağlayıcınıza yönlendiriyoruz. Döndüğünüzde yedek dosyasını yeniden seçin."
       },
       "keepOriginalUuids": "Özgün UUID’leri koru",

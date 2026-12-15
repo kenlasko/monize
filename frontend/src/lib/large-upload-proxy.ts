@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { Agent, fetch as undiciFetch } from 'undici';
 import { createLogger } from '@/lib/logger';
 import {
   backendBaseUrl,
@@ -15,6 +16,22 @@ import {
 } from '@/lib/proxy-body-limit';
 
 const logger = createLogger('LargeUploadProxy');
+
+/**
+ * The connection a `waitsForCompletion` route is forwarded on: no headers
+ * timeout and no body timeout. undici's defaults are five minutes each, and a
+ * restore that takes longer was reported to the person as interrupted while
+ * the backend went on and committed it (issue #3057). The backend itself
+ * decides when the request ends; a socket error still fails the forward.
+ *
+ * undici's own `fetch` with its own `Agent`: Node's built-in `fetch` runs an
+ * older bundled undici whose handlers the package's `Agent` refuses ("invalid
+ * onRequestStart method"), so the two cannot be mixed.
+ */
+export const WAIT_FOR_COMPLETION_DISPATCHER = new Agent({
+  headersTimeout: 0,
+  bodyTimeout: 0,
+});
 
 /**
  * Forward one of the `LARGE_UPLOAD_ROUTES` to the backend, streaming the body.
@@ -48,14 +65,22 @@ export async function forwardLargeUpload(request: NextRequest): Promise<NextResp
   logger.debug(`${request.method} ${pathname} -> ${url.origin} (streamed)`);
 
   try {
-    const response = await fetch(url.toString(), {
+    const init = {
       method: request.method,
       headers: backendRequestHeaders(request, { stripHopByHop: true }),
       body,
       redirect: 'manual',
       // Required by undici for a streamed request body.
       duplex: 'half',
-    } as RequestInit & { duplex: 'half' });
+    } as RequestInit & { duplex: 'half' };
+    const response = route.waitsForCompletion
+      ? // undici's Response is the same shape as the global one (status,
+        // headers, a web ReadableStream body), which is all that is read.
+        ((await undiciFetch(url.toString(), {
+          ...init,
+          dispatcher: WAIT_FOR_COMPLETION_DISPATCHER,
+        } as Parameters<typeof undiciFetch>[1])) as unknown as Response)
+      : await fetch(url.toString(), init);
     return responseFromBackend(response);
   } catch (error) {
     if (isBodyTooLarge(error)) {
