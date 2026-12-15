@@ -194,7 +194,7 @@ describe('backupApi', () => {
   });
 
   it('restoreBackup uploads gzipped uncompressed file', async () => {
-    mockRestore({ message: 'ok', restored: { transactions: 5 } });
+    mockRestore({ id: 'run-1', status: 'running' });
 
     const file = new File(['{"data":"test"}'], 'backup.json', { type: 'application/json' });
     const result = await backupApi.restoreBackup({ file });
@@ -208,13 +208,32 @@ describe('backupApi', () => {
           // Without this the upload is refused 401 before a byte is buffered.
           'x-restore-upload-ticket': 'ticket-value',
         }),
-        // No client timeout: the server answers when the restore has committed
-        // or rolled back. A five-minute limit here told people a restore that
-        // was still running had been interrupted (issue #3057).
+        // No client timeout: the server answers once the restore is accepted,
+        // after any wait for a processing slot. A five-minute limit here told
+        // people a restore that was still running had been interrupted
+        // (issue #3057).
         timeout: 0,
       }),
     );
-    expect(result.message).toBe('ok');
+    // The run to poll, not the counters (issue #3077).
+    expect(result).toEqual({ id: 'run-1', status: 'running' });
+  });
+
+  it('reads one restore run by id', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { id: 'run-1', status: 'committed' } });
+
+    await expect(backupApi.getRestoreRun('run-1')).resolves.toEqual({
+      id: 'run-1',
+      status: 'committed',
+    });
+    expect(apiClient.get).toHaveBeenCalledWith('/backup/restore/runs/run-1');
+  });
+
+  it('reads the latest restore run, null when there is none', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { run: null } });
+
+    await expect(backupApi.getLatestRestoreRun()).resolves.toBeNull();
+    expect(apiClient.get).toHaveBeenCalledWith('/backup/restore/runs/latest');
   });
 
   it('waits for the restore however long it takes', () => {

@@ -890,12 +890,20 @@
       "oidcRestoreButton": "[XX-Re-authenticate and Restore-XX]",
       "restoringButton": "[XX-Restoring...-XX]",
       "confirmRestoreButton": "[XX-Confirm Restore-XX]",
+      "running": {
+        "title": "[XX-Restore in progress-XX]",
+        "description": "[XX-The server is replacing your data with the backup. The result appears here when it finishes. You can leave this page; the restore keeps running, and this page shows it again when you come back.-XX]"
+      },
       "toasts": {
         "pleaseSelectFile": "[XX-Please select a backup file-XX]",
         "pleaseEnterPassword": "[XX-Please enter your password to confirm-XX]",
         "encryptedNeedsPassword": "[XX-This backup is encrypted. Enter the password it was created with in the \"Backup password\" field, then try again.-XX]",
         "failed": "[XX-Failed to restore backup-XX]",
-        "interrupted": "[XX-The connection was lost before the server answered, but the restore may still be running there. A restore is all-or-nothing: when it ends, your data is either fully restored or unchanged. Do not start another restore. A large backup can take several minutes; wait, then reload the page to see the result.-XX]",
+        "checkingStatus": "[XX-Lost connection, checking status...-XX]",
+        "notStarted": "[XX-The connection was lost before the server started the restore. Your data was not replaced, and you can try again.-XX]",
+        "statusUnreachable": "[XX-The connection to the server was lost and it has not answered since. The restore may still be running there, so do not start another. Reload the page in a few minutes to see its status.-XX]",
+        "statusLost": "[XX-The server no longer has this restore's status. Reload the page to see which data is in place.-XX]",
+        "stalled": "[XX-The restore stopped before it finished, most likely because the server restarted. It was rolled back and your data was not replaced. You can start it again.-XX]",
         "reauthRedirect": "[XX-Taking you to your identity provider to confirm it is you. Choose the backup file again when you return.-XX]"
       },
       "keepOriginalUuids": "[XX-Keep original UUIDs-XX]",
