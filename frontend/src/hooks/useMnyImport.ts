@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { getErrorCode, getErrorMessage } from '@/lib/errors';
 import { forgetRunningImport } from '@/lib/binary-import-resume';
+import { clearDataLocalStorage } from '@/lib/clear-data-local-storage';
 import {
   MnyImportJob,
   MnyImportOptionsInput,
@@ -392,6 +393,7 @@ export function useMnyImport(
         );
         if (requestOptions.wipeExistingData) {
           wipePerformed.current = true;
+          clearDataLocalStorage();
         }
         setJob(started);
         beginPolling(started.id);

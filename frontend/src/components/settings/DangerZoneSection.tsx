@@ -13,6 +13,7 @@ import { releasePushForSignOut } from '@/lib/push';
 import { beginSignOut, endSignOut } from '@/lib/logout-state';
 import { User } from '@/types/auth';
 import { takeOidcReauthArtifact } from '@/lib/stepUpToken';
+import { clearDataLocalStorage } from '@/lib/clear-data-local-storage';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 interface DowngradeNoticeProps {
@@ -149,6 +150,7 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
         0,
       );
       toast.success(t('deleteData.toasts.success', { count: totalDeleted }));
+      clearDataLocalStorage();
 
       // Reset form
       setShowDataDelete(false);

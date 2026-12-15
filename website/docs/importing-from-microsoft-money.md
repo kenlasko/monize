@@ -57,7 +57,7 @@ These Money versions have had files imported and checked against what Money itse
 
 **Import into an empty profile.** Version 1 does not merge. It creates what the file describes, and if an account of the same name already exists it adds transactions to it rather than working out which ones you already have. On a profile that already has data you will get duplicates.
 
-If you have been trying Monize out and want to start over from Money, the review step offers **Start fresh**, which runs the same Delete My Data operation as **Settings > Danger Zone** before the import begins. It asks you to type a confirmation word and re-enter your password, and it cannot be undone.
+If you have been trying Monize out and want to start over from Money, the review step offers **Start fresh**, which runs the same Delete My Data operation as **Settings > Danger Zone** before the import begins. It asks you to type a confirmation word and re-enter your password, and it cannot be undone. It also resets the filters and selections this browser remembered for your pages, keeping your display settings.
 
 **Work from a copy.** Monize never writes to the file, but a spare copy of three decades of finances costs nothing.
 
