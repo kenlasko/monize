@@ -288,6 +288,11 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-PAYROLL-002 a post caps a ruled line and re-sums | **required** | -- | required | required | -- | -- | -- | -- |
 | INV-PAYROLL-003 posting and projection cap alike | **required** | -- | required (not yet met) | -- | -- | -- | -- | optional |
 | INV-PAYROLL-004 one reset reminder per rule and date | required | -- | required (not yet met) | **required (not yet met)** | -- | -- | -- | -- |
+| INV-RETIRE-001 a retirement plan never writes the ledger | -- | **required** | -- | -- | -- | -- | -- | -- |
+| INV-RETIRE-002 a row counts in one plan, kind and year | required | -- | **required** | **required** | -- | -- | -- | -- |
+| INV-RETIRE-003 a plan's windows partition the calendar | **required** | -- | required | -- | -- | -- | -- | -- |
+| INV-RETIRE-004 one function for a kind's rows | -- | -- | **required** | -- | -- | -- | -- | -- |
+| INV-RETIRE-006 unknown is never zero or room | **required** | -- | required | -- | -- | -- | -- | -- |
 | SE-001 allocation conservation | **required** | -- | **required** | supporting | -- | -- | -- | required |
 | SE-002 participant history and one invitation claimant | required | -- | required | **required** | -- | -- | -- | optional |
 | SE-003 membership is not private access | required | required | **required** | optional | -- | -- | -- | optional |
