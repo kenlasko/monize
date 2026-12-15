@@ -1,7 +1,7 @@
 # Delivery tracking: agent task list
 
 > Companion to [`delivery-tracking.md`](./delivery-tracking.md) (the plan) and
-> [`../specs/delivery-tracking.md`](../specs/delivery-tracking.md) (the spec).
+> `docs/specs/delivery-tracking.md` (the spec).
 > Do the tasks in dependency order and mark each one done.
 
 ## Task graph
