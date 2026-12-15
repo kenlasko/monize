@@ -88,3 +88,31 @@ export function breakdownRequestEnd(
   const end = rangeEnd < lastFinished ? rangeEnd : lastFinished;
   return start && end < start ? null : end;
 }
+
+/**
+ * The custom window the other width opens on when the reader switches width:
+ * the one on screen, so a yearly 2025 becomes January to December 2025 and the
+ * two views compare without re-entering dates (issue #3060). `shownStart` is
+ * the snapped first day and `shownEnd` the last day shown. A yearly target
+ * gets the whole years the window falls in: its end runs to 31 December, so
+ * the last column is never a part-year labelled as the whole one, and
+ * `breakdownRequestEnd` still stops it before the year in progress unless that
+ * year is included. `null`, so the other
+ * width keeps its own window, for "all" (an empty start: the monthly width has
+ * no such preset and would draw every month since the first transaction) and
+ * when the other width would show nothing for the window (a monthly window
+ * inside the year in progress, with the current year left out).
+ */
+export function carriedBreakdownWindow(
+  shownStart: string,
+  shownEnd: string,
+  target: BreakdownPeriod,
+  includeCurrentTarget: boolean,
+  now: Date,
+): { start: string; end: string } | null {
+  if (!shownStart) return null;
+  const targetStart = alignPeriodStart(shownStart, target);
+  const end = target === 'year' ? periodBounds(shownEnd.slice(0, 4), 'year').end : shownEnd;
+  const targetEnd = breakdownRequestEnd(end, targetStart, target, includeCurrentTarget, now);
+  return targetEnd === null ? null : { start: targetStart, end };
+}

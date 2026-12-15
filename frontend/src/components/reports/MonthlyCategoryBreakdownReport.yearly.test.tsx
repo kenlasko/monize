@@ -36,14 +36,21 @@ vi.mock('@/hooks/useDateFormat', () => ({
 const mockResolvedRange = { start: '2024-11-15', end: '2025-06-30' };
 let mockDateRange = 'custom';
 let mockOffset = 0;
+// Each width's setters, keyed by its storage key, so a test reads which
+// width's window a switch wrote.
+const mockSetters: Record<string, { range: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>; end: ReturnType<typeof vi.fn> }> = {};
+function mockSettersFor(key: string) {
+  mockSetters[key] ??= { range: vi.fn(), start: vi.fn(), end: vi.fn() };
+  return mockSetters[key];
+}
 vi.mock('@/hooks/useReportPeriod', () => ({
-  useReportPeriod: () => ({
+  useReportPeriod: ({ storageKey }: { storageKey: string }) => ({
     dateRange: mockDateRange,
-    setDateRange: vi.fn(),
+    setDateRange: mockSettersFor(storageKey).range,
     startDate: '',
-    setStartDate: vi.fn(),
+    setStartDate: mockSettersFor(storageKey).start,
     endDate: '',
-    setEndDate: vi.fn(),
+    setEndDate: mockSettersFor(storageKey).end,
     resolvedRange: mockResolvedRange,
     isValid: true,
     get offset() {
@@ -272,6 +279,48 @@ describe('MonthlyCategoryBreakdownReport yearly view', () => {
       expect(screen.getAllByText('- $900.00').length).toBeGreaterThan(0);
     });
     mockResolvedRange.end = savedEnd;
+  });
+
+  // Issue #3060: a yearly 2025 switched to months read as the monthly
+  // width's own last six months instead of January to December 2025.
+  it('opens the monthly width on the yearly window on screen', async () => {
+    mockResolvedRange.start = '2025-01-01';
+    mockResolvedRange.end = '2025-12-31';
+    window.localStorage.setItem(PERIOD_KEY, '"year"');
+    await renderReport();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Monthly' }));
+    });
+    const monthly = mockSetters['monize-reports-monthly-category-breakdown-range'];
+    expect(monthly.range).toHaveBeenLastCalledWith('custom');
+    expect(monthly.start).toHaveBeenLastCalledWith('2025-01-01');
+    expect(monthly.end).toHaveBeenLastCalledWith('2025-12-31');
+    expect(mockSetters['monize-reports-monthly-category-breakdown-yearly-range'].range).not.toHaveBeenCalled();
+    mockResolvedRange.start = '2024-11-15';
+    mockResolvedRange.end = '2025-06-30';
+  });
+
+  it('opens the yearly width on the whole years the monthly window falls in', async () => {
+    await renderReport();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Yearly' }));
+    });
+    const yearly = mockSetters['monize-reports-monthly-category-breakdown-yearly-range'];
+    expect(yearly.range).toHaveBeenLastCalledWith('custom');
+    expect(yearly.start).toHaveBeenLastCalledWith('2024-01-01');
+    expect(yearly.end).toHaveBeenLastCalledWith('2025-12-31');
+  });
+
+  it('keeps the monthly window when the yearly one is "all"', async () => {
+    mockDateRange = 'all';
+    mockResolvedRange.start = '';
+    window.localStorage.setItem(PERIOD_KEY, '"year"');
+    await renderReport();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Monthly' }));
+    });
+    expect(mockSetters['monize-reports-monthly-category-breakdown-range'].range).not.toHaveBeenCalled();
+    mockResolvedRange.start = '2024-11-15';
   });
 
   it('drops a sort on a month column when switching to years', async () => {
