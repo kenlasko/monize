@@ -157,7 +157,8 @@ implied.
 | INV-RETIRE-001 | A retirement plan never writes a ledger row; creating, changing or deleting one changes no posted transaction | enforced |
 | INV-RETIRE-002 | A ledger row counts at most once in the retirement plans: in one plan, one contribution kind and one plan year | enforced |
 | INV-RETIRE-003 | A retirement plan's contribution windows are contiguous and never overlap | enforced |
-| INV-RETIRE-004 | The retirement plans page and the Tax Summary read a kind's rows for a year through one function | partial |
+| INV-RETIRE-004 | The retirement plans page and the Tax Summary read a kind's rows for a year through one function | enforced |
+| INV-RETIRE-005 | A ledger row counted by a retirement plan's kind that has a tax treatment is in no category's Tax Summary figure, in any tax year | enforced |
 | INV-RETIRE-006 | A retirement plan figure that cannot be known reads as unknown with its reason, never as zero or as room | enforced |
 | INV-CLAIM-001 | An emergency-access claim token is consumed exactly once | enforced |
 | INV-AUTH-001 | A refresh token rotates once, or the family is revoked | enforced |
@@ -7465,9 +7466,36 @@ forecast projects the same reduction.
   rows for a year through one function and differ only in the currency they
   convert to (spec RA-4).
 - **Mechanism.** `loadRetirementPlanRows` (`retirement-plan-rows.ts`) takes
-  the currency its rate basis targets; the summary route reads through it.
-- **Status.** partial: the Tax Summary does not read plans yet (phase 4 of
-  `docs/future-plans/retirement-accounts.md`), so only one surface exists.
+  the currency its rate basis targets. The page's summary
+  (`retirement-plan-summaries.ts`) and the Tax Summary
+  (`loadRetirementPlanTaxRows`, `retirement-plan-tax.ts`) both read through
+  it, with the same kinds in the same order (`planKindMatchers`) and the same
+  windows (`planDeadlines`, `windowOf`);
+  `tax-summary-retirement-plans.integration.spec.ts` compares the two figures
+  for one year.
+- **Status.** enforced.
+
+### INV-RETIRE-005 -- a row a treated kind counts is in no category's tax figure
+
+- **Statement.** A ledger row counted by a contribution kind that has a tax
+  treatment is reported in the Tax Summary only by that kind, in the plan year
+  whose window holds the row's date. Neither of its legs is in a category's
+  figure, count or missing currency, in that tax year or any other (spec
+  RA-5).
+- **Mechanism.** Each plan row names the ledger row or split line its money
+  left from (`RetirementPlanRow.outgoing`). `loadRetirementPlanTaxRows`
+  (`retirement-plan-tax.ts`) reads every plan that has a treated kind over its
+  window, the tax year and the incoming-leg date of every transfer the
+  category read returned, and answers the keys of both legs of each row a
+  treated kind counted, whatever its plan year. `applyRetirementPlans`
+  (`backend/src/built-in-reports/tax-summary-plans.ts`) drops those rows from
+  the category read before `summarizeTaxRows` sees them. A row an untreated
+  kind takes first stays with its category.
+  `tax-summary-retirement-plans.integration.spec.ts` covers the three transfer
+  shapes, an ordinary deposit and legs dated in two tax years;
+  `retirement-plan-tax.spec.ts` and `tax-summary-plans.spec.ts` the keys and
+  the counts.
+- **Status.** enforced.
 
 ### INV-RETIRE-006 -- unknown is never zero or room
 
@@ -11043,7 +11071,7 @@ write and delete refusals are proved under enforced row-level security. Plan: CT
 ### INV-TAXSUM-001 -- the Tax Summary counts a transfer once, on its outgoing leg, and only under a tax-included category; a deductible or credit one only into a tax-advantaged account
 
 ```text
-Statement           A transfer enters the Tax Summary only as its outgoing (negative) leg, whole or as a split's transfer line, and only when that leg's category has tax_include = true. The incoming leg is never counted. Under a DEDUCTIBLE or CREDIT category the leg counts only when its own account is not tax-advantaged and its other account is one of the owner's that is; a leg leaving a tax-advantaged account (a withdrawal, or a move between two of them) never counts, and one into an unflagged account or into another person's account is left out of every figure and counted in uncountedTransferCount.
+Statement           A transfer enters the Tax Summary only as its outgoing (negative) leg, whole or as a split's transfer line, and only when that leg's category has tax_include = true. The incoming leg is never counted. Under a DEDUCTIBLE or CREDIT category the leg counts only when its own account is not tax-advantaged and its other account is one of the owner's that is; a leg leaving a tax-advantaged account (a withdrawal, or a move between two of them) never counts, and one into an unflagged account or into another person's account is left out of every figure and counted in uncountedTransferCount. One exception: a transfer a retirement plan's kind with a tax treatment counts leaves both rules and is reported by the plan, on its incoming leg and in the plan's year (INV-RETIRE-005).
 Source of truth     transactions.is_transfer, transactions.amount, transactions.linked_transaction_id, transaction_splits.transfer_account_id, categories.tax_include, categories.tax_treatment, accounts.is_tax_advantaged.
 Enforcement         getTaxSummary in backend/src/built-in-reports/tax-recurring-reports.service.ts
                     (rows in tax-summary-query.ts). Two UNION arms add the transfer rows: a
@@ -11052,12 +11080,15 @@ Enforcement         getTaxSummary in backend/src/built-in-reports/tax-recurring-
                     (ts.transfer_account_id IS NOT NULL AND ts.amount < 0, same join), each
                     flagged transfer_leg so it never reads as income or an expense
                     (INV-REPORT-003). The ordinary arm keeps t.is_transfer = false. Each
-                    transfer arm drops a DEDUCTIBLE or CREDIT leg whose own account
-                    (a.is_tax_advantaged) is flagged, and marks transfer_uncounted one whose
-                    other account -- the linked row's account for a whole row, the line's
-                    transfer_account_id for a split line, joined only on the same ledger
-                    (da.user_id = $1) -- is not flagged; summarizeTaxRows leaves those out
-                    and counts them.
+                    transfer arm returns the tax-advantaged flag of the leg's own account
+                    (from_tax_advantaged) and of its other account (to_tax_advantaged: the
+                    linked row's account for a whole row, the line's transfer_account_id for
+                    a split line, joined only on the same ledger, da.user_id = $1).
+                    transferRefusal (tax-summary-sections.ts) applies the rule under each tax
+                    form line's own treatment, and summarizeTaxRows leaves a row no line
+                    counts out of every figure and counts the refused transfers. Before that,
+                    applyRetirementPlans (tax-summary-plans.ts) drops the rows a retirement
+                    plan's treated kind counts.
 Concurrency scope   per request
 Retry semantics     A read; safe.
 Crash semantics     --
@@ -11065,7 +11096,8 @@ Failure response    --
 Required tests      Integration: backend/test/integration/tax-summary-v2.integration.spec.ts
                     ("counts a transfer once, on its outgoing leg, whole or as a split line
                     (CT-7)", "counts a deductible transfer only into a tax-advantaged
-                    account, whole or as a split line (CT-7, issue #3002)").
+                    account, whole or as a split line (CT-7, issue #3002)"); for the
+                    exception, tax-summary-retirement-plans.integration.spec.ts beside it.
 Status              enforced
 ```
 

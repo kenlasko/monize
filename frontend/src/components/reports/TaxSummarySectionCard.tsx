@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { CARD_CLASS, HOVER_ROW_ON_CARD } from '@/components/ui/Card';
 import { TABLE_BODY_CLASS, TABLE_CLASS, Td, Th } from '@/components/ui/Table';
 import { INTERACTIVE_ROW_FOCUS_CLASS, activateOnKey } from '@/components/ui/interactive-row';
+import { useDateFormat } from '@/hooks/useDateFormat';
 import { TaxSummaryFigure } from '@/components/reports/TaxSummaryFigure';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import {
@@ -23,6 +24,7 @@ import type {
   TaxSummaryCoverage,
   TaxSummaryForm,
   TaxSummaryLine,
+  TaxSummaryPlan,
   TaxSummarySection,
   TaxYearRange,
 } from '@/types/built-in-reports';
@@ -138,7 +140,7 @@ function CoveragePill({
 }
 
 interface FigureCellsProps {
-  node: TaxSummarySection | TaxSummaryForm | TaxSummaryLine | TaxSummaryCategory;
+  node: TaxSummarySection | TaxSummaryForm | TaxSummaryLine | TaxSummaryCategory | TaxSummaryPlan;
   showClaimable: boolean;
   currency: string;
 }
@@ -186,19 +188,66 @@ function DrillRow({ href, children, className }: { href: string | null; children
   );
 }
 
+/**
+ * One retirement plan node under a line: the plan and kind, its window when it
+ * is not the tax year, and figures as for a category. Its pill is never a link:
+ * a receipt on either side of a transfer counts, which no register filter shows.
+ */
+function PlanRow({
+  plan,
+  href,
+  showClaimable,
+  currency,
+  taxYear,
+  t,
+}: {
+  plan: TaxSummaryPlan;
+  href: string | null;
+  showClaimable: boolean;
+  currency: string;
+  taxYear: TaxYearRange;
+  t: Translate;
+}) {
+  const { formatDate } = useDateFormat();
+  return (
+    <DrillRow href={href}>
+      <Td className="pl-16">
+        <span className="flex flex-wrap items-center gap-2">
+          <span>
+            {plan.aligned
+              ? plan.name
+              : t('taxSummary.planWindowName', {
+                  name: plan.name,
+                  start: formatDate(plan.startDate),
+                  end: formatDate(plan.endDate),
+                })}
+          </span>
+          <Badge variant="gray">{t('taxSummary.planBadge')}</Badge>
+        </span>
+      </Td>
+      <FigureCells node={plan} showClaimable={showClaimable} currency={currency} />
+      <Td align="right">
+        <CoveragePill coverage={plan} drill={null} taxYear={taxYear} t={t} />
+      </Td>
+    </DrillRow>
+  );
+}
+
 interface TaxSummarySectionCardProps {
   section: TaxSummarySection;
   taxYear: TaxYearRange;
   currency: string;
+  /** The register a plan node opens, `null` while unknown. */
+  planHref?: (plan: TaxSummaryPlan) => string | null;
 }
 
 /**
  * One treatment of the Tax Summary: a collapsible card whose table lists each
  * form (collapsible), its lines (collapsible to their categories) and their
  * categories, with Total, Claimable where a percentage can apply, and receipt
- * coverage. A line or category row drills to the register.
+ * coverage. A line, category or plan row drills to the register.
  */
-export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummarySectionCardProps) {
+export function TaxSummarySectionCard({ section, taxYear, currency, planHref }: TaxSummarySectionCardProps) {
   const t = useTranslations('reports');
   const { formatCurrency, formatPercentTrimmed } = useNumberFormat();
   const [open, setOpen] = useState(true);
@@ -346,6 +395,11 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                                       {category.mixedRules === true && (
                                         <Badge variant="gray">{t('taxSummary.mixedRulesBadge')}</Badge>
                                       )}
+                                      {(category.planTransactionCount ?? 0) > 0 && (
+                                        <Badge variant="gray">
+                                          {t('taxSummary.inPlansBadge', { count: category.planTransactionCount ?? 0 })}
+                                        </Badge>
+                                      )}
                                     </span>
                                   </Td>
                                   <FigureCells node={category} showClaimable={showClaimable} currency={currency} />
@@ -360,6 +414,19 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                                 </DrillRow>
                               );
                             })
+                          : []),
+                        ...(lineOpen
+                          ? line.plans.map((plan) => (
+                              <PlanRow
+                                key={`${lineKey}:plan:${plan.planId}:${plan.kindId}`}
+                                plan={plan}
+                                href={planHref?.(plan) ?? null}
+                                showClaimable={showClaimable}
+                                currency={currency}
+                                taxYear={taxYear}
+                                t={t}
+                              />
+                            ))
                           : []),
                       ];
                     })}

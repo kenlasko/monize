@@ -214,12 +214,47 @@ describe('RetirementPlanForm', () => {
     });
   });
 
-  it('folds the optional detail of a new plan and opens what a stored one holds', async () => {
+  it('folds only the account dates, and shows every field of a kind', async () => {
     await open();
     const details = Array.from(document.querySelectorAll('details'));
-    expect(details.map((element) => element.open)).toEqual([false, false]);
+    expect(details.map((element) => element.open)).toEqual([false]);
     await click(screen.getByText('Dates in the Plan (optional)'));
     expect(details[0].open).toBe(true);
+    expect(row('Contribution kind 1').getByLabelText('Tax Treatment')).toBeInTheDocument();
+  });
+
+  it('groups what a kind matches on, payee first, and says any combination works', async () => {
+    await open();
+    const match = row('What Counts');
+    expect(match.getByText(/any combination of them. At least one is required/)).toBeInTheDocument();
+    const order = [
+      match.getByLabelText('Payee'),
+      match.getByLabelText('Category'),
+      match.getByRole('switch', { name: 'Transfers Into the Plan Only' }),
+    ];
+    order.slice(1).forEach((field, index) => {
+      expect(order[index].compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+  });
+
+  it.each([
+    ['a payee alone', ['Payee'], false],
+    ['a category alone', ['Category'], false],
+    ['transfers alone', [], true],
+    ['a payee and transfers', ['Payee'], true],
+    ['all three', ['Payee', 'Category'], true],
+  ] as const)('saves a kind that matches on %s', async (_name, fields, transfers) => {
+    await open();
+    await set(screen.getByLabelText('Plan Name'), 'RRSP');
+    await set(row('Account 1').getByLabelText('Account'), 'brk');
+    for (const field of fields) await set(row('What Counts').getByLabelText(field), field === 'Payee' ? 'emp' : 'cat');
+    if (transfers) await click(row('What Counts').getByRole('switch'));
+    await save();
+    expect(sent().kinds?.[0]).toMatchObject({
+      payeeId: (fields as readonly string[]).includes('Payee') ? 'emp' : null,
+      categoryId: (fields as readonly string[]).includes('Category') ? 'cat' : null,
+      matchTransfersIn: transfers,
+    });
   });
 
   it('offers each account that holds money once, a pair as one and a closed one marked', async () => {
@@ -240,10 +275,10 @@ describe('RetirementPlanForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getAllByText('Enter a name')).toHaveLength(2);
     expect(screen.getByText('Choose an account, or remove this row')).toBeInTheDocument();
-    expect(screen.getByText('Choose a category or a payee, or count transfers into the plan')).toBeInTheDocument();
+    expect(screen.getByText('Set at least one: a payee, a category or transfers into the plan')).toBeInTheDocument();
     // Counting every transfer in is something to match on.
     await click(screen.getByRole('switch', { name: 'Transfers Into the Plan Only' }));
-    expect(screen.queryByText('Choose a category or a payee, or count transfers into the plan')).not.toBeInTheDocument();
+    expect(screen.queryByText('Set at least one: a payee, a category or transfers into the plan')).not.toBeInTheDocument();
   });
 
   it('brings the first refused field into view and focuses it', async () => {
@@ -298,7 +333,7 @@ describe('RetirementPlanForm', () => {
     await set(row('Contribution kind 1').getByLabelText('Category'), '');
     await save();
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(row('Contribution kind 1').getByText(/^Choose a category or a payee/)).toBeInTheDocument();
+    expect(row('Contribution kind 1').getByText(/^Set at least one/)).toBeInTheDocument();
   });
 
   it('refuses one account twice on overlapping dates and accepts it once they are apart', async () => {

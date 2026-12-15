@@ -1,6 +1,7 @@
 import { treatmentTakesPercentage } from "../categories/category-tax.types";
 import type {
   TaxSummaryCategory,
+  TaxSummaryPlan,
   TaxSummaryResponse,
   TaxSummaryTotals,
   TaxYearRange,
@@ -17,10 +18,21 @@ import type {
  * as `knownTotal` / `knownClaimable`, only then. `claimable` is given only in
  * the sections whose categories can carry a percentage (DEDUCTIBLE, CREDIT);
  * elsewhere it equals the total.
+ *
+ * A retirement plan's contributions ride on their line as `plans`, each with
+ * the plan's own contribution window; they are few (a plan's kinds are
+ * bounded) and outside the category cap.
  */
 
 /** Category rows a model is sent; the largest by amount are kept. */
 export const TAX_SUMMARY_LLM_MAX_CATEGORIES = 60;
+
+/**
+ * What a retirement plan's contributions are called when the reader is a
+ * delegate: plans are the owner's alone (docs/specs/retirement-accounts.md
+ * decision 13), so the figure stays and the plan's name does not.
+ */
+export const HIDDEN_PLAN_NAME = "Retirement plan contribution";
 
 interface Figures {
   total: number | null;
@@ -62,12 +74,27 @@ export interface LlmTaxCategory extends LlmTaxFigures {
   mixedRules?: true;
 }
 
+/** A retirement plan's contributions reported on a line. */
+export interface LlmTaxPlan extends LlmTaxFigures {
+  name: string;
+  /** The plan's contribution window these figures cover, both ends inclusive. */
+  startDate: string;
+  endDate: string;
+  /** False when that window is not the tax year. */
+  aligned: boolean;
+  transactionCount: number;
+  withAttachmentCount: number;
+  missingCurrencies?: string[];
+}
+
 export interface LlmTaxLine extends LlmTaxFigures {
   lineNumber: string | null;
   lineName: string | null;
   transactionCount: number;
   withAttachmentCount: number;
   categories: LlmTaxCategory[];
+  /** Absent when no retirement plan reports here. */
+  plans?: LlmTaxPlan[];
   omittedCategories?: number;
 }
 
@@ -126,6 +153,25 @@ function figures(node: Figures, withClaimable: boolean): LlmTaxFigures {
   };
 }
 
+function planOut(
+  plan: TaxSummaryPlan,
+  withClaimable: boolean,
+  hideName: boolean,
+): LlmTaxPlan {
+  return {
+    name: hideName ? HIDDEN_PLAN_NAME : plan.name,
+    startDate: plan.startDate,
+    endDate: plan.endDate,
+    aligned: plan.aligned,
+    ...figures(plan, withClaimable),
+    transactionCount: plan.transactionCount,
+    withAttachmentCount: plan.withAttachmentCount,
+    ...(plan.missingCurrencies.length > 0
+      ? { missingCurrencies: plan.missingCurrencies }
+      : {}),
+  };
+}
+
 function omitted(count: number): { omittedCategories?: number } {
   return count > 0 ? { omittedCategories: count } : {};
 }
@@ -178,6 +224,7 @@ function keptCategories(
 export function toLlmTaxSummary(
   response: TaxSummaryResponse,
   max: number = TAX_SUMMARY_LLM_MAX_CATEGORIES,
+  { hidePlanNames = false }: { hidePlanNames?: boolean } = {},
 ): LlmTaxSummary {
   const all = distinctCategories(response);
   const kept = keptCategories(all, max);
@@ -212,7 +259,10 @@ export function toLlmTaxSummary(
           }));
         const lineOmitted = line.categories.length - categories.length;
         formOmitted += lineOmitted;
-        if (categories.length === 0) return [];
+        const plans = line.plans.map((plan) =>
+          planOut(plan, claim, hidePlanNames),
+        );
+        if (categories.length === 0 && plans.length === 0) return [];
         return [
           {
             lineNumber: line.lineNumber,
@@ -221,6 +271,7 @@ export function toLlmTaxSummary(
             transactionCount: line.transactionCount,
             withAttachmentCount: line.withAttachmentCount,
             categories,
+            ...(plans.length > 0 ? { plans } : {}),
             ...omitted(lineOmitted),
           },
         ];

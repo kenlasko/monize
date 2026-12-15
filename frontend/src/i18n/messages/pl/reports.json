@@ -1777,6 +1777,10 @@
       "except": "Wszyscy odbiorcy oprócz {payees}"
     },
     "mixedRulesBadge": "Liczona według więcej niż jednej reguły odbiorców",
+    "inPlansBadge": "{count, plural, one {jeszcze # policzona w planie emerytalnym} few {jeszcze # policzone w planach emerytalnych} many {jeszcze # policzonych w planach emerytalnych} other {jeszcze # policzonej w planach emerytalnych}}",
+    "planBadge": "Plan emerytalny",
+    "planWindowName": "{name} ({start} do {end})",
+    "planWindowHint": "Kwoty planów emerytalnych obejmują wpłaty z własnego okresu wpłat planu, a nie z roku podatkowego. <link>Otwórz konta emerytalne</link>",
     "emptyTitle": "Żadna kategoria uwzględniona w podatkach nie ma transakcji w okresie {label}",
     "emptyIncludeHint": "Aby dodać kategorię do tego raportu, otwórz ją na stronie <categories>Kategorie</categories>, włącz <b>Uwzględnij w raportach podatkowych</b> i wybierz <b>Traktowanie podatkowe</b>.",
     "emptyFormsHint": "Aby pogrupować raport tak jak zeznanie podatkowe, utwórz formularze i pozycje na stronie <forms>Formularze i pozycje podatkowe</forms>. Jej przycisk <b>Zaproponuj kategorie podatkowe</b> może też zaproponować kategorie do uwzględnienia.",
@@ -1796,6 +1800,8 @@
     "csvColTransactions": "Transakcje",
     "csvColWithReceipts": "Z paragonami",
     "csvColMissingRates": "Brak kursu dla",
+    "csvColWindowStart": "Początek okresu planu",
+    "csvColWindowEnd": "Koniec okresu planu",
     "pdfTitle": "Podsumowanie podatkowe {label}",
     "pdfPartialSuffix": "{amount} (częściowe)"
   },

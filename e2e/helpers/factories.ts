@@ -340,25 +340,61 @@ export interface CreatedRetirementPlan {
 }
 
 /**
- * A retirement plan over one account: the calendar year as its window, one
- * limit with no yearly figure, and one contribution kind matching `categoryId`.
+ * A retirement plan over one account: the calendar year as its window (or, with
+ * `deadline`, a contribution deadline in the following year), one limit with no
+ * yearly figure, and one contribution kind matching `categoryId`. With `tax`,
+ * the kind carries that tax treatment on the form line.
  */
 export function createRetirementPlan(
   api: ApiClient,
-  data: { accountId: string; categoryId: string; name?: string; currencyCode?: string },
+  data: {
+    accountId: string;
+    categoryId: string;
+    name?: string;
+    currencyCode?: string;
+    deadline?: { month: number; day: number };
+    tax?: { treatment: 'DEDUCTIBLE' | 'CREDIT'; formId: string; lineId: string };
+  },
 ): Promise<CreatedRetirementPlan> {
   return api.post<CreatedRetirementPlan>('/retirement-plans', {
     name: data.name ?? `E2E Plan ${uniqueId()}`,
     currencyCode: data.currencyCode ?? 'USD',
-    deadlineMonth: 12,
-    deadlineDay: 31,
-    deadlineYearOffset: 0,
+    deadlineMonth: data.deadline?.month ?? 12,
+    deadlineDay: data.deadline?.day ?? 31,
+    deadlineYearOffset: data.deadline ? 1 : 0,
     accounts: [{ accountId: data.accountId }],
     limits: [{ name: 'Contribution limit', roomMode: 'TOTAL' }],
     kinds: [
-      { name: 'Contribution', limitIndex: 0, categoryId: data.categoryId, matchTransfersIn: false },
+      {
+        name: 'Contribution',
+        limitIndex: 0,
+        categoryId: data.categoryId,
+        matchTransfersIn: false,
+        ...(data.tax
+          ? {
+              taxTreatment: data.tax.treatment,
+              taxFormId: data.tax.formId,
+              taxFormLineId: data.tax.lineId,
+            }
+          : {}),
+      },
     ],
   });
+}
+
+/** A tax form with one numbered line. */
+export async function createTaxFormWithLine(
+  api: ApiClient,
+  data: { name?: string; lineName?: string; lineNumber?: string } = {},
+): Promise<{ formId: string; formName: string; lineId: string; lineName: string }> {
+  const formName = data.name ?? `E2E Form ${uniqueId()}`;
+  const lineName = data.lineName ?? `E2E Line ${uniqueId()}`;
+  const form = await api.post<{ id: string }>('/tax-forms', { name: formName });
+  const line = await api.post<{ id: string }>(`/tax-forms/${form.id}/lines`, {
+    name: lineName,
+    lineNumber: data.lineNumber ?? '20800',
+  });
+  return { formId: form.id, formName, lineId: line.id, lineName };
 }
 
 export interface CreatedCurrency {

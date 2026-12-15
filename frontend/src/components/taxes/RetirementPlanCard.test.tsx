@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act, within, waitFor } from '@/test/render';
+import { render, screen, fireEvent, act, within } from '@/test/render';
 import {
   limitSummaryFixture,
   planFixture,
+  planYearsFixture,
   summaryFixture,
   taxFormsFixture,
 } from '@/test/retirement-plan-fixtures';
+import { useRetirementPlanYearsStore } from '@/store/retirementPlanYearsStore';
 import type { RetirementPlanSummary } from '@/types/retirement-plan';
 import { RetirementPlanCard } from './RetirementPlanCard';
 
@@ -16,18 +18,16 @@ vi.mock('@/lib/logger', () => ({
 let mockToday = '2026-06-01';
 vi.mock('@/hooks/useFinancialToday', () => ({ useFinancialToday: () => mockToday }));
 
-const mockSummaries = vi.fn();
 const mockPutYear = vi.fn();
 vi.mock('@/lib/retirement-plans', () => ({
   retirementPlansApi: {
-    summaries: (...args: unknown[]) => mockSummaries(...args),
     putYear: (...args: unknown[]) => mockPutYear(...args),
   },
 }));
 
 const onEdit = vi.fn();
 const onDelete = vi.fn();
-const onPlanChange = vi.fn();
+const onYearSaved = vi.fn();
 const noBrokerages: ReadonlySet<string> = new Set();
 
 /** Types a figure into the open year form: a save sends only what was changed. */
@@ -39,43 +39,32 @@ async function typeFigure(value: string) {
   });
 }
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
 async function renderCard(
-  summary: RetirementPlanSummary = summaryFixture(),
+  summary: RetirementPlanSummary | RetirementPlanSummary[] = summaryFixture(),
   plan = planFixture(),
-  refreshVersion = 1,
+  currentYear = 2026,
 ) {
-  const view = await act(async () =>
+  const years = Array.isArray(summary) ? summary : [summary];
+  return act(async () =>
     render(
       <RetirementPlanCard
         plan={plan}
-        initialSummary={summary}
+        planYears={planYearsFixture(years, { currentYear })}
         taxForms={taxFormsFixture()}
         brokerageIds={noBrokerages}
-        refreshVersion={refreshVersion}
         onEdit={onEdit}
         onDelete={onDelete}
-        onPlanChange={onPlanChange}
+        onYearSaved={onYearSaved}
       />,
     ),
   );
-  return view;
 }
 
 describe('RetirementPlanCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockToday = '2026-06-01';
-    mockSummaries.mockResolvedValue([summaryFixture({ taxYear: 2025 })]);
+    useRetirementPlanYearsStore.setState({ choices: {} });
   });
 
   describe('the figures of the plan year', () => {
@@ -85,7 +74,7 @@ describe('RetirementPlanCard', () => {
       expect(screen.getByText('Holder: Ken')).toBeInTheDocument();
       expect(screen.getByText('Plan year 2026')).toBeInTheDocument();
       expect(screen.getByText(/2026 to .*2027/)).toBeInTheDocument();
-      const bar = screen.getByRole('progressbar', { name: 'RRSP deduction limit' });
+      const bar = screen.getByRole('progressbar', { name: 'RRSP deduction limit, plan year 2026' });
       expect(bar).toHaveAttribute('aria-valuenow', '9900');
       expect(bar).toHaveAttribute('aria-valuemax', '18400');
       expect(bar).toHaveAttribute('aria-valuemin', '0');
@@ -135,7 +124,6 @@ describe('RetirementPlanCard', () => {
       expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
       // The button opens the year that is missing, not the one the card shows.
       mockPutYear.mockResolvedValue(planFixture());
-      mockSummaries.mockResolvedValue([summaryFixture()]);
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Enter the 2024 figure for RRSP deduction limit' }));
       });
@@ -145,7 +133,6 @@ describe('RetirementPlanCard', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
       });
       expect(mockPutYear).toHaveBeenCalledWith('plan-1', 2024, expect.anything());
-      expect(mockSummaries).toHaveBeenCalledWith(2026);
     });
 
     it('labels an unknown used figure as partial, names the currencies and leaves the remainder unknown', async () => {
@@ -298,11 +285,8 @@ describe('RetirementPlanCard', () => {
       expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 'plan-1' }));
     });
 
-    it('saves the year at the year showing, then refreshes the card from the server', async () => {
+    it('saves the figures of the year and hands the page the saved plan', async () => {
       mockPutYear.mockResolvedValue(planFixture({ name: 'Saved plan' }));
-      mockSummaries.mockResolvedValue([
-        summaryFixture({ limits: [limitSummaryFixture({ used: 10000, knownUsed: 10000, remaining: 8400 })] }),
-      ]);
       await renderCard();
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: "Enter figures for 2026" }));
@@ -314,9 +298,7 @@ describe('RetirementPlanCard', () => {
       expect(mockPutYear).toHaveBeenCalledWith('plan-1', 2026, {
         limits: [{ limitId: 'lim-1', amount: 19000 }],
       });
-      expect(onPlanChange).toHaveBeenCalledWith(expect.objectContaining({ name: 'Saved plan' }));
-      await waitFor(() => expect(mockSummaries).toHaveBeenCalledWith(2026));
-      expect(await screen.findByText(/8,400\.00 left/)).toBeInTheDocument();
+      expect(onYearSaved).toHaveBeenCalledWith(expect.objectContaining({ name: 'Saved plan' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
@@ -332,12 +314,11 @@ describe('RetirementPlanCard', () => {
       });
       expect(await screen.findByText('The deadline must be after the previous one')).toBeInTheDocument();
       expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(onPlanChange).not.toHaveBeenCalled();
+      expect(onYearSaved).not.toHaveBeenCalled();
     });
 
     it('asks before closing a year form with a typed figure, and its Save saves', async () => {
       mockPutYear.mockResolvedValue(planFixture());
-      mockSummaries.mockResolvedValue([summaryFixture()]);
       await renderCard();
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2026' }));
@@ -357,249 +338,91 @@ describe('RetirementPlanCard', () => {
       });
     });
 
-    it('shows what the page loaded again without asking a second time', async () => {
-      const view = await renderCard(summaryFixture(), planFixture(), 1);
-      const reloaded = summaryFixture({ kinds: [{ ...summaryFixture().kinds[0], name: 'Added kind' }] });
-      await act(async () => {
-        view.rerender(
-          <RetirementPlanCard
-            plan={planFixture()}
-            initialSummary={reloaded}
-            taxForms={taxFormsFixture()}
-            brokerageIds={noBrokerages}
-            refreshVersion={2}
-            onEdit={onEdit}
-            onDelete={onDelete}
-            onPlanChange={onPlanChange}
-          />,
-        );
+  });
+
+  describe('the years', () => {
+    const earlier = (taxYear: number, over: Partial<RetirementPlanSummary> = {}) =>
+      summaryFixture({
+        taxYear,
+        window: { startDate: `${taxYear}-03-02`, endDate: `${taxYear + 1}-03-01`, deadline: `${taxYear + 1}-03-01`, deadlineIsDefault: true, aligned: false },
+        ...over,
       });
-      expect(screen.getByText('Added kind')).toBeInTheDocument();
-      expect(mockSummaries).not.toHaveBeenCalled();
+    const rowOf = (year: number) =>
+      within(screen.getByRole('button', { name: `Plan year ${year}` }).closest('li') as HTMLElement);
+    const toggle = (year: number) => act(async () => fireEvent.click(screen.getByRole('button', { name: `Plan year ${year}` })));
+
+    it('lists every year in the order given, with a bar, used and left on each, and opens the current one only', async () => {
+      const used = limitSummaryFixture({ room: 17000, used: 4000, knownUsed: 4000, remaining: 13000 });
+      await renderCard([summaryFixture(), earlier(2025, { limits: [used] }), earlier(2024)]);
+      expect(screen.getAllByRole('button', { name: /^Plan year/ }).map((b) => [b.textContent, b.getAttribute('aria-expanded')])).toEqual([
+        ['Plan year 2026', 'true'],
+        ['Plan year 2025', 'false'],
+        ['Plan year 2024', 'false'],
+      ]);
+      expect(screen.getAllByRole('progressbar')).toHaveLength(3);
+      const folded = rowOf(2025);
+      expect(folded.getByRole('progressbar', { name: 'RRSP deduction limit, plan year 2025' })).toHaveAttribute('aria-valuenow', '4000');
+      expect(folded.getByText(/4,000\.00 used of .*17,000\.00/)).toBeInTheDocument();
+      expect(folded.getByText(/13,000\.00 left/)).toBeInTheDocument();
+      // The details are the open year's alone.
+      expect(screen.getAllByTestId('kind-row')).toHaveLength(1);
+      expect(folded.queryByTestId('kind-row')).not.toBeInTheDocument();
+      expect(folded.queryByText(/2025 to .*2026/)).not.toBeInTheDocument();
     });
 
-    it('never shows the figures from before a save again after stepping away and back', async () => {
+    it('opens and folds a year, and shows it the same way after leaving the page and coming back', async () => {
+      const years = [summaryFixture(), earlier(2025)];
+      const view = await renderCard(years);
+      await toggle(2025);
+      await toggle(2026);
+      expect(rowOf(2025).getByTestId('kind-row')).toBeInTheDocument();
+      expect(rowOf(2025).getByText(/2025 to .*2026/)).toBeInTheDocument();
+      view.unmount();
+      await renderCard(years);
+      expect(screen.getByRole('button', { name: 'Plan year 2025' })).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('button', { name: 'Plan year 2026' })).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('says a folded year has no figure, with what was used, and leaves entering one to the open year', async () => {
+      const none = limitSummaryFixture({ amount: null, room: null, remaining: null });
+      await renderCard([summaryFixture(), earlier(2025, { limits: [none] })]);
+      const folded = rowOf(2025);
+      expect(folded.getByText('Not entered')).toBeInTheDocument();
+      expect(folded.getByText(/9,900\.00.* used/)).toBeInTheDocument();
+      expect(folded.queryByRole('button', { name: /^Enter/ })).not.toBeInTheDocument();
+      await toggle(2025);
+      expect(rowOf(2025).getByRole('button', { name: 'Enter the 2025 figure for RRSP deduction limit' })).toBeInTheDocument();
+    });
+
+    it('marks a partial figure on a folded year', async () => {
+      const partial = limitSummaryFixture({ used: null, knownUsed: 3000, remaining: null, missingCurrencies: ['USD'] });
+      await renderCard([summaryFixture(), earlier(2025, { limits: [partial] })]);
+      expect(rowOf(2025).getByText('partial')).toBeInTheDocument();
+    });
+
+    it("shows a folded year's kind totals for a plan with no limits", async () => {
+      await renderCard([summaryFixture(), earlier(2025, { limits: [] })]);
+      expect(rowOf(2025).getByText('RRSP contribution')).toBeInTheDocument();
+      expect(rowOf(2025).getByText(/9,900\.00/)).toBeInTheDocument();
+    });
+
+    it('enters the figures of a year that is not listed, next year first', async () => {
       mockPutYear.mockResolvedValue(planFixture());
-      const saved = summaryFixture({ kinds: [{ ...summaryFixture().kinds[0], name: 'After the save' }] });
-      mockSummaries.mockResolvedValueOnce([saved]).mockResolvedValueOnce([summaryFixture({ taxYear: 2025 })]);
-      await renderCard(summaryFixture({ kinds: [{ ...summaryFixture().kinds[0], name: 'Before the save' }] }));
+      await renderCard([summaryFixture(), earlier(2025)]);
+      const select = screen.getByLabelText('Another Plan Year');
+      const options = within(select).getAllByRole('option').map((option) => option.textContent);
+      expect(options.slice(0, 3)).toEqual(['2027', '2024', '2023']);
+      expect(options).not.toContain('2026');
+      fireEvent.change(select, { target: { value: '2023' } });
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2026' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2023' }));
       });
-      await typeFigure('19000');
+      expect(screen.getByRole('dialog')).toHaveTextContent("Ken's RRSP, plan year 2023");
+      await typeFigure('6000');
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
       });
-      expect(await screen.findByText('After the save')).toBeInTheDocument();
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" }));
-      });
-      const back = deferred<RetirementPlanSummary[]>();
-      mockSummaries.mockReturnValueOnce(back.promise);
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: "Next plan year of Ken's RRSP" }));
-      });
-      expect(screen.getByRole('status', { name: 'Loading plan year 2026' })).toBeInTheDocument();
-      expect(screen.queryByText('Before the save')).not.toBeInTheDocument();
-      await act(async () => back.resolve([saved]));
-      expect(screen.getByText('After the save')).toBeInTheDocument();
-    });
-  });
-
-  describe('the plan year the page loads', () => {
-    const withInitial = (taxYear: number, refreshVersion: number) => (
-      <RetirementPlanCard
-        plan={planFixture()}
-        initialSummary={summaryFixture({ taxYear })}
-        taxForms={taxFormsFixture()}
-        brokerageIds={noBrokerages}
-        refreshVersion={refreshVersion}
-        onEdit={onEdit}
-        onDelete={onDelete}
-        onPlanChange={onPlanChange}
-      />
-    );
-
-    it('follows a new current plan year, which an edited deadline can bring', async () => {
-      const view = await renderCard();
-      await act(async () => view.rerender(withInitial(2025, 2)));
-      expect(screen.getByText('Plan year 2025')).toBeInTheDocument();
-      expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    });
-
-    it('stays at the year the stepper chose', async () => {
-      const view = await renderCard();
-      mockSummaries.mockResolvedValue([summaryFixture({ taxYear: 2027 })]);
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: "Next plan year of Ken's RRSP" }));
-      });
-      await act(async () => view.rerender(withInitial(2025, 2)));
-      expect(screen.getByText('Plan year 2027')).toBeInTheDocument();
-      expect(mockSummaries).toHaveBeenLastCalledWith(2027);
-    });
-  });
-
-  describe('the year stepper', () => {
-    it('steps to the previous year, asking for that year and showing its window', async () => {
-      mockSummaries.mockResolvedValue([
-        summaryFixture({
-          taxYear: 2025,
-          window: { startDate: '2025-03-02', endDate: '2026-03-02', deadline: '2026-03-02', deadlineIsDefault: false, aligned: false },
-        }),
-      ]);
-      await renderCard();
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" }));
-      });
-      expect(mockSummaries).toHaveBeenCalledWith(2025);
-      expect(await screen.findByText('Plan year 2025')).toBeInTheDocument();
-      expect(screen.getByText(/2025 to .*2026/)).toBeInTheDocument();
-    });
-
-    it('shows a loading state, not the previous year figures, while a step is in flight', async () => {
-      const pending = deferred<RetirementPlanSummary[]>();
-      mockSummaries.mockReturnValue(pending.promise);
-      await renderCard();
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: "Next plan year of Ken's RRSP" }));
-      });
-      expect(screen.getByText('Plan year 2027')).toBeInTheDocument();
-      expect(screen.getByRole('status', { name: 'Loading plan year 2027' })).toBeInTheDocument();
-      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      await act(async () => {
-        pending.resolve([summaryFixture({ taxYear: 2027 })]);
-      });
-      expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    });
-
-    it('keeps the answer after a save over an older one for the same year', async () => {
-      const before = deferred<RetirementPlanSummary[]>();
-      const answer = (name: string) => [
-        summaryFixture({ taxYear: 2025, kinds: [{ ...summaryFixture().kinds[0], name }] }),
-      ];
-      mockSummaries.mockReturnValueOnce(before.promise).mockResolvedValue(answer('After the save'));
-      mockPutYear.mockResolvedValue(planFixture());
-      await renderCard();
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" }));
-      });
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2025' }));
-      });
-      await typeFigure('19000');
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-      });
-      expect(await screen.findByText('After the save')).toBeInTheDocument();
-      await act(async () => {
-        before.resolve(answer('Before the save'));
-      });
-      expect(screen.getByText('After the save')).toBeInTheDocument();
-      expect(screen.queryByText('Before the save')).not.toBeInTheDocument();
-    });
-
-    it('ends on the second of two quick steps when the first answer arrives late', async () => {
-      const first = deferred<RetirementPlanSummary[]>();
-      const second = deferred<RetirementPlanSummary[]>();
-      mockSummaries.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-      await renderCard();
-      const previous = screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" });
-      await act(async () => {
-        fireEvent.click(previous);
-      });
-      await act(async () => {
-        fireEvent.click(previous);
-      });
-      expect(screen.getByText('Plan year 2024')).toBeInTheDocument();
-      await act(async () => {
-        second.resolve([
-          summaryFixture({ taxYear: 2024, kinds: [{ ...summaryFixture().kinds[0], name: 'Second answer' }] }),
-        ]);
-      });
-      await act(async () => {
-        first.resolve([
-          summaryFixture({ taxYear: 2025, kinds: [{ ...summaryFixture().kinds[0], name: 'First answer' }] }),
-        ]);
-      });
-      expect(screen.getByText('Plan year 2024')).toBeInTheDocument();
-      expect(screen.getByText('Second answer')).toBeInTheDocument();
-      expect(screen.queryByText('First answer')).not.toBeInTheDocument();
-    });
-
-    it('does not show an answer for a year the card has stepped away from, even if the newer one failed', async () => {
-      const first = deferred<RetirementPlanSummary[]>();
-      mockSummaries.mockReturnValueOnce(first.promise).mockRejectedValueOnce(new Error('boom'));
-      await renderCard();
-      const previous = screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" });
-      await act(async () => {
-        fireEvent.click(previous);
-      });
-      await act(async () => {
-        fireEvent.click(previous);
-      });
-      await act(async () => {
-        first.resolve([summaryFixture({ taxYear: 2025 })]);
-      });
-      expect(await screen.findByRole('alert')).toHaveTextContent('Plan year 2024 could not be loaded');
-      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    });
-
-    it('says a failed step failed, keeps the year, and retries', async () => {
-      mockSummaries.mockRejectedValueOnce(new Error('boom'));
-      await renderCard();
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" }));
-      });
-      expect(await screen.findByRole('alert')).toHaveTextContent('Plan year 2025 could not be loaded');
-      expect(screen.getByText('Plan year 2025')).toBeInTheDocument();
-      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-      });
-      expect(mockSummaries).toHaveBeenCalledTimes(2);
-      expect(await screen.findByRole('progressbar')).toBeInTheDocument();
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    });
-
-    it('treats an answer for the wrong plan or year as a failure', async () => {
-      mockSummaries.mockResolvedValue([summaryFixture({ planId: 'other-plan', taxYear: 2025 })]);
-      await renderCard();
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" }));
-      });
-      expect(await screen.findByRole('alert')).toBeInTheDocument();
-    });
-
-    it('stops at the tax year bounds', async () => {
-      const { unmount } = await renderCard(summaryFixture({ taxYear: 1900 }));
-      expect(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" })).toBeDisabled();
-      expect(screen.getByRole('button', { name: "Next plan year of Ken's RRSP" })).toBeEnabled();
-      unmount();
-      await renderCard(summaryFixture({ taxYear: 2100 }));
-      expect(screen.getByRole('button', { name: "Next plan year of Ken's RRSP" })).toBeDisabled();
-      expect(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" })).toBeEnabled();
-    });
-
-    it('steps one card without touching another', async () => {
-      const other = planFixture({ id: 'plan-2', name: 'TFSA' });
-      await act(async () => {
-        render(
-          <>
-            <RetirementPlanCard plan={planFixture()} initialSummary={summaryFixture()} taxForms={[]} brokerageIds={noBrokerages} refreshVersion={1} onEdit={onEdit} onDelete={onDelete} onPlanChange={onPlanChange} />
-            <RetirementPlanCard plan={other} initialSummary={summaryFixture({ planId: 'plan-2', name: 'TFSA', taxYear: 2027 })} taxForms={[]} brokerageIds={noBrokerages} refreshVersion={1} onEdit={onEdit} onDelete={onDelete} onPlanChange={onPlanChange} />
-          </>,
-        );
-      });
-      mockSummaries.mockResolvedValue([
-        summaryFixture({ taxYear: 2025 }),
-        summaryFixture({ planId: 'plan-2', name: 'TFSA', taxYear: 2025 }),
-      ]);
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: "Previous plan year of Ken's RRSP" }));
-      });
-      expect(screen.getByText('Plan year 2025')).toBeInTheDocument();
-      expect(screen.getByText('Plan year 2027')).toBeInTheDocument();
-      expect(mockSummaries).toHaveBeenCalledTimes(1);
+      expect(mockPutYear).toHaveBeenCalledWith('plan-1', 2023, { limits: [{ limitId: 'lim-1', amount: 6000 }] });
     });
   });
 });

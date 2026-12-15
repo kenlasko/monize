@@ -1777,6 +1777,10 @@
       "except": "除 {payees} 外的所有受款人"
     },
     "mixedRulesBadge": "依多條受款人規則計入",
+    "inPlansBadge": "{count, plural, other {另有 # 筆計入退休計畫}}",
+    "planBadge": "退休計畫",
+    "planWindowName": "{name}（{start} 至 {end}）",
+    "planWindowHint": "退休計畫的數字統計的是計畫自身提撥期內的提撥，而不是稅務年度內的提撥。<link>開啟退休帳戶</link>",
     "emptyTitle": "在 {label} 沒有已納入稅務的類別有交易",
     "emptyIncludeHint": "若要將類別加入此報表，請在<categories>類別</categories>頁面開啟該類別，開啟<b>納入稅務報表</b>，並選擇它的<b>稅務處理</b>。",
     "emptyFormsHint": "若要依報稅表的結構將報表分組，請在<forms>稅表與欄位</forms>頁面建立稅表與欄位。該頁面的<b>建議稅務類別</b>按鈕也能建議要納入的類別。",
@@ -1796,6 +1800,8 @@
     "csvColTransactions": "交易",
     "csvColWithReceipts": "有收據",
     "csvColMissingRates": "無匯率的幣別",
+    "csvColWindowStart": "計畫期開始日期",
+    "csvColWindowEnd": "計畫期結束日期",
     "pdfTitle": "稅務摘要 {label}",
     "pdfPartialSuffix": "{amount}（部分）"
   },

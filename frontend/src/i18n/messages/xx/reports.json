@@ -1777,6 +1777,10 @@
       "except": "[XX-All payees except {payees}-XX]"
     },
     "mixedRulesBadge": "[XX-Counted by more than one payee rule-XX]",
+    "inPlansBadge": "[XX-{count, plural, one {# more counted in a retirement plan} other {# more counted in retirement plans}}-XX]",
+    "planBadge": "[XX-Retirement plan-XX]",
+    "planWindowName": "[XX-{name} ({start} to {end})-XX]",
+    "planWindowHint": "[XX-Retirement plan figures count contributions in the plan's own contribution window, not the tax year. <link>Open retirement accounts</link>-XX]",
     "emptyTitle": "[XX-No tax-included category has transactions in {label}-XX]",
     "emptyIncludeHint": "[XX-To add a category to this report, open it on the <categories>Categories</categories> page, turn on <b>Include on tax reports</b> and choose its <b>tax treatment</b>.-XX]",
     "emptyFormsHint": "[XX-To group the report the way your tax return does, create forms and lines on the <forms>Tax forms & lines</forms> page. Its <b>Suggest tax categories</b> button can also propose categories to include.-XX]",
@@ -1796,6 +1800,8 @@
     "csvColTransactions": "[XX-Transactions-XX]",
     "csvColWithReceipts": "[XX-With receipts-XX]",
     "csvColMissingRates": "[XX-No rate for-XX]",
+    "csvColWindowStart": "[XX-Plan window start-XX]",
+    "csvColWindowEnd": "[XX-Plan window end-XX]",
     "pdfTitle": "[XX-Tax Summary {label}-XX]",
     "pdfPartialSuffix": "[XX-{amount} (partial)-XX]"
   },

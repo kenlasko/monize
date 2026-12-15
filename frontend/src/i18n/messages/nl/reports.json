@@ -1777,6 +1777,10 @@
       "except": "Alle begunstigden behalve {payees}"
     },
     "mixedRulesBadge": "Meegeteld volgens meer dan één begunstigdenregel",
+    "inPlansBadge": "{count, plural, one {nog # geteld in een pensioenplan} other {nog # geteld in pensioenplannen}}",
+    "planBadge": "Pensioenplan",
+    "planWindowName": "{name} ({start} tot {end})",
+    "planWindowHint": "Bedragen van pensioenplannen tellen de bijdragen in de eigen bijdrageperiode van het plan, niet in het belastingjaar. <link>Pensioenrekeningen openen</link>",
     "emptyTitle": "Geen enkele categorie die in belastingrapporten is opgenomen heeft transacties in {label}",
     "emptyIncludeHint": "Om een categorie aan dit rapport toe te voegen, opent u die op de pagina <categories>Categorieën</categories>, zet u <b>Opnemen in belastingrapporten</b> aan en kiest u de <b>Fiscale behandeling</b>.",
     "emptyFormsHint": "Om het rapport in te delen zoals uw belastingaangifte, maakt u formulieren en regels aan op de pagina <forms>Belastingformulieren en regels</forms>. De knop <b>Belastingcategorieën voorstellen</b> daar kan ook categorieën voorstellen om op te nemen.",
@@ -1796,6 +1800,8 @@
     "csvColTransactions": "Transacties",
     "csvColWithReceipts": "Met bonnen",
     "csvColMissingRates": "Geen koers voor",
+    "csvColWindowStart": "Begin van planperiode",
+    "csvColWindowEnd": "Einde van planperiode",
     "pdfTitle": "Belastingoverzicht {label}",
     "pdfPartialSuffix": "{amount} (gedeeltelijk)"
   },

@@ -64,6 +64,7 @@ describe("RetirementPlansController", () => {
       remove: jest.fn().mockResolvedValue(undefined),
       putYear: jest.fn().mockResolvedValue({ id: PLAN }),
       getSummaries: jest.fn().mockResolvedValue([]),
+      getYears: jest.fn().mockResolvedValue([]),
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [RetirementPlansController],
@@ -295,6 +296,20 @@ describe("RetirementPlansController", () => {
           0,
         );
       }
+    });
+  });
+
+  describe("GET /years", () => {
+    it("takes the user id from the JWT", async () => {
+      await controller.getYears(req);
+
+      expect(service.getYears).toHaveBeenCalledWith(USER);
+      expect(
+        Reflect.getMetadata(
+          PATH_METADATA,
+          RetirementPlansController.prototype.getYears,
+        ),
+      ).toBe("years");
     });
   });
 

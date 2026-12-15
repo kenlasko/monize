@@ -678,6 +678,26 @@ export interface TaxSummaryCategory extends TaxSummaryFigures, TaxSummaryCoverag
    * rule. No register filter shows those rows, so there is no drill.
    */
   mixedRules?: boolean;
+  /** The category's transactions of the year a retirement plan reports instead: in none of its figures, but in what its link lists. */
+  planTransactionCount?: number;
+}
+
+/**
+ * A retirement plan kind reported on a line (spec section 8): its contributions
+ * over the plan's own window of the tax year, which may not be the tax year.
+ */
+export interface TaxSummaryPlan extends TaxSummaryFigures, TaxSummaryCoverage {
+  planId: string;
+  kindId: string;
+  /** "Plan name: Kind name". */
+  name: string;
+  /** The plan window of this tax year, `YYYY-MM-DD`, inclusive. */
+  startDate: string;
+  endDate: string;
+  /** The window equals the tax year. */
+  aligned: boolean;
+  /** Source currencies of this node with no rate into the report's. */
+  missingCurrencies: string[];
 }
 
 export interface TaxSummaryLine extends TaxSummaryFigures, TaxSummaryCoverage {
@@ -686,6 +706,8 @@ export interface TaxSummaryLine extends TaxSummaryFigures, TaxSummaryCoverage {
   lineNumber: string | null;
   lineName: string | null;
   categories: TaxSummaryCategory[];
+  /** Always present, empty when no plan kind is reported here. */
+  plans: TaxSummaryPlan[];
 }
 
 export interface TaxSummaryForm extends TaxSummaryFigures {

@@ -1,4 +1,5 @@
 import { daysInMonth } from '@/lib/helpers/days-in-month';
+import { RETIREMENT_PLAN_MAX_TAX_YEAR, RETIREMENT_PLAN_MIN_TAX_YEAR } from '@/types/retirement-plan';
 
 /**
  * A retirement plan's contribution windows, mirrored from
@@ -95,4 +96,18 @@ export function daysUntilWindowEnds(
   const soonFrom = ymd(soonYear, soonMonth, Math.min(day, daysInMonth(soonYear, soonMonth)));
   if (today < soonFrom) return null;
   return Math.round((utcOf(window.endDate) - utcOf(today)) / DAY_MS);
+}
+
+/** How many years before its first listed one a plan offers for entering figures. */
+const OTHER_YEARS_BACK = 30;
+
+/**
+ * The plan years a card does not list, newest first from the one after the
+ * current: where a figure goes that no contribution brings on screen (next
+ * year's limit, or the room from before the first contribution).
+ */
+export function otherPlanYears(listed: readonly number[], currentYear: number): number[] {
+  const first = Math.max(Math.min(currentYear, ...listed) - OTHER_YEARS_BACK, RETIREMENT_PLAN_MIN_TAX_YEAR);
+  const last = Math.min(currentYear + 1, RETIREMENT_PLAN_MAX_TAX_YEAR);
+  return Array.from({ length: last - first + 1 }, (_, index) => last - index).filter((year) => !listed.includes(year));
 }

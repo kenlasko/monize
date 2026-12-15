@@ -261,6 +261,23 @@ describe("retirement plan summary (integration)", () => {
     });
   });
 
+  it("answers each year with contributions as one year's summary does, newest first", async () => {
+    await postSection10();
+
+    const [answer] = await asUser(() => plans.getYears(userId, "2027-02-20"));
+
+    expect(answer.planId).toBe(planId);
+    expect(answer.currentYear).toBe(2026);
+    expect(answer.years.map((s) => [s.taxYear, s.kinds[0].total])).toEqual([
+      [2027, 700],
+      [2026, 9900],
+      [2025, 6000],
+    ]);
+    for (const year of answer.years) {
+      expect(year).toEqual(await summary(year.taxYear));
+    }
+  });
+
   describe("an account in another currency", () => {
     beforeEach(async () => {
       await asUser(() =>

@@ -1777,6 +1777,10 @@
       "except": "Tất cả người nhận trừ {payees}"
     },
     "mixedRulesBadge": "Được tính theo nhiều quy tắc người nhận",
+    "inPlansBadge": "{count, plural, other {# giao dịch khác được tính trong kế hoạch hưu trí}}",
+    "planBadge": "Kế hoạch hưu trí",
+    "planWindowName": "{name} ({start} đến {end})",
+    "planWindowHint": "Số liệu kế hoạch hưu trí tính các khoản đóng góp trong kỳ đóng góp riêng của kế hoạch, không phải năm thuế. <link>Mở tài khoản hưu trí</link>",
     "emptyTitle": "Không có danh mục nào được đưa vào thuế có giao dịch trong {label}",
     "emptyIncludeHint": "Để thêm một danh mục vào báo cáo này, hãy mở danh mục trên trang <categories>Danh mục</categories>, bật <b>Đưa vào báo cáo thuế</b> và chọn <b>Cách xử lý thuế</b>.",
     "emptyFormsHint": "Để nhóm báo cáo theo tờ khai thuế của bạn, hãy tạo biểu mẫu và dòng trên trang <forms>Biểu mẫu và dòng thuế</forms>. Nút <b>Gợi ý danh mục thuế</b> ở đó cũng có thể đề xuất các danh mục nên đưa vào.",
@@ -1796,6 +1800,8 @@
     "csvColTransactions": "Giao dịch",
     "csvColWithReceipts": "Có biên lai",
     "csvColMissingRates": "Không có tỷ giá cho",
+    "csvColWindowStart": "Ngày bắt đầu kỳ kế hoạch",
+    "csvColWindowEnd": "Ngày kết thúc kỳ kế hoạch",
     "pdfTitle": "Tóm tắt thuế {label}",
     "pdfPartialSuffix": "{amount} (một phần)"
   },

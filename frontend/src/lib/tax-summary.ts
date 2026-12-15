@@ -3,6 +3,7 @@ import type {
   TaxSummaryCategory,
   TaxSummaryForm,
   TaxSummaryLine,
+  TaxSummaryPlan,
   TaxSummaryResponse,
   TaxSummarySection,
   TaxYearRange,
@@ -130,6 +131,8 @@ function ruleKey(category: TaxSummaryCategory): string {
  * one when paid to Y".
  */
 export function lineDrill(line: TaxSummaryLine): TaxSummaryDrill | null {
+  // Categories run over the tax year and a plan over its window: no one filter shows both.
+  if (line.plans.length > 0) return null;
   if (line.categories.some((category) => category.mixedRules === true)) return null;
   if (new Set(line.categories.map(ruleKey)).size > 1) return null;
   const first = line.categories[0];
@@ -168,38 +171,51 @@ export function lineCategoryIds(line: TaxSummaryLine): string[] {
   return line.categories.map((category) => category.categoryId);
 }
 
-/** Source currencies with no rate under any category of a node, sorted. */
+/** Source currencies with no rate under any category or plan node of a node, sorted. */
 export function missingCurrenciesUnder(
-  node: TaxSummarySection | TaxSummaryForm | TaxSummaryLine | TaxSummaryCategory,
+  node: TaxSummarySection | TaxSummaryForm | TaxSummaryLine | TaxSummaryCategory | TaxSummaryPlan,
 ): string[] {
   const codes = new Set<string>();
-  const visit = (category: TaxSummaryCategory) => {
-    for (const code of category.missingCurrencies) codes.add(code);
+  const visit = (leaf: { missingCurrencies: string[] }) => {
+    for (const code of leaf.missingCurrencies) codes.add(code);
   };
-  if ('categoryId' in node) visit(node);
-  else if ('categories' in node) node.categories.forEach(visit);
-  else if ('lines' in node) node.lines.forEach((line) => line.categories.forEach(visit));
-  else node.forms.forEach((form) => form.lines.forEach((line) => line.categories.forEach(visit)));
+  const visitLine = (line: TaxSummaryLine) => {
+    line.categories.forEach(visit);
+    line.plans.forEach(visit);
+  };
+  if ('categoryId' in node || 'planId' in node) visit(node);
+  else if ('categories' in node) visitLine(node);
+  else if ('lines' in node) node.lines.forEach(visitLine);
+  else node.forms.forEach((form) => form.lines.forEach(visitLine));
   return [...codes].sort();
 }
 
-/** One category of the summary with the section, form and line it sits under. */
-export interface TaxSummaryCategoryRow {
-  section: TaxSummarySection;
-  form: TaxSummaryForm;
-  line: TaxSummaryLine;
-  category: TaxSummaryCategory;
-}
+/** A category or a plan node of the summary, with the section, form and line it sits under. */
+export type TaxSummaryLeafRow = { section: TaxSummarySection; form: TaxSummaryForm; line: TaxSummaryLine } & (
+  | { category: TaxSummaryCategory; plan?: undefined }
+  | { plan: TaxSummaryPlan; category?: undefined }
+);
 
-/** Every category of the summary, in the order the report shows them. */
-export function taxSummaryCategoryRows(response: Pick<TaxSummaryResponse, 'sections'>): TaxSummaryCategoryRow[] {
-  const rows: TaxSummaryCategoryRow[] = [];
+/** Every category, then every plan node, of each line, in the order the report shows them. */
+export function taxSummaryLeafRows(response: Pick<TaxSummaryResponse, 'sections'>): TaxSummaryLeafRow[] {
+  const rows: TaxSummaryLeafRow[] = [];
   for (const section of response.sections) {
     for (const form of section.forms) {
       for (const line of form.lines) {
         for (const category of line.categories) rows.push({ section, form, line, category });
+        for (const plan of line.plans) rows.push({ section, form, line, plan });
       }
     }
   }
   return rows;
+}
+
+/** Whether any plan node of the summary covers a window other than the tax year. */
+export function hasUnalignedPlan(response: Pick<TaxSummaryResponse, 'sections'>): boolean {
+  return taxSummaryLeafRows(response).some((row) => row.plan !== undefined && !row.plan.aligned);
+}
+
+/** Whether the summary has any plan node. */
+export function hasPlanNode(response: Pick<TaxSummaryResponse, 'sections'>): boolean {
+  return taxSummaryLeafRows(response).some((row) => row.plan !== undefined);
 }

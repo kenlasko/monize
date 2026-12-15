@@ -8,6 +8,7 @@ import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { CategoryTaxLine } from "../categories/entities/category-tax-line.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import { Tag } from "../tags/entities/tag.entity";
+import { RetirementPlan } from "../retirement-plans/entities/retirement-plan.entity";
 import type { TaxTreatment } from "../categories/category-tax.types";
 import type { CategoryTaxLineRef } from "../categories/category-tax-line.types";
 import {
@@ -162,6 +163,8 @@ describe("TaxRecurringReportsService.getTaxSummary sections", () => {
       [TaxFormLine, linesRepository as never],
       [CategoryTaxLine, taxLinesRepository as never],
       [Tag, { find: jest.fn().mockResolvedValue([]) } as never],
+      // No plan: the summary is what its categories make it.
+      [RetirementPlan, { find: jest.fn().mockResolvedValue([]) } as never],
     ]);
     manager = mocks.manager;
     manager.findOne.mockResolvedValue(null);

@@ -15,10 +15,12 @@ import type { RetirementPlanLimitSummary } from '@/types/retirement-plan';
 interface RetirementPlanLimitBarProps {
   limit: RetirementPlanLimitSummary;
   currencyCode: string;
-  /** The plan year the card shows. */
+  /** The plan year the bar is for. */
   taxYear: number;
   /** Opens the year form on the plan year whose figure is missing. */
   onEnterFigures: (taxYear: number) => void;
+  /** The folded year: the bar with what is used and left, without the captions and repairs. */
+  compact?: boolean;
 }
 
 /** The fraction of the bar to fill, 0 to 1: a display ratio only, never a figure. */
@@ -32,7 +34,13 @@ function fillOf(used: number, room: number): number {
  * over. A year with no figure (or a gap in a cumulative span) shows "Not
  * entered" and what has been used, never a bar against an unknown room.
  */
-export function RetirementPlanLimitBar({ limit, currencyCode, taxYear, onEnterFigures }: RetirementPlanLimitBarProps) {
+export function RetirementPlanLimitBar({
+  limit,
+  currencyCode,
+  taxYear,
+  onEnterFigures,
+  compact = false,
+}: RetirementPlanLimitBarProps) {
   const t = useTranslations('taxes.retirement');
   const locale = useLocale();
   const { formatCurrency } = useNumberFormat();
@@ -47,10 +55,26 @@ export function RetirementPlanLimitBar({ limit, currencyCode, taxYear, onEnterFi
   const modeCaption = limit.roomMode === 'CUMULATIVE' ? t('limit.cumulativeCaption') : t('limit.totalCaption');
   const heading = (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-      <h4 className="font-medium text-gray-900 dark:text-gray-100">{limit.name}</h4>
-      <span className="text-xs text-gray-500 dark:text-gray-400">{modeCaption}</span>
+      <h4 className={compact ? 'text-sm text-gray-700 dark:text-gray-300' : 'font-medium text-gray-900 dark:text-gray-100'}>
+        {limit.name}
+      </h4>
+      {!compact && <span className="text-xs text-gray-500 dark:text-gray-400">{modeCaption}</span>}
     </div>
   );
+
+  if (limit.room === null && compact) {
+    return (
+      <div className="space-y-1" data-testid="limit-not-entered">
+        {heading}
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-gray-700 dark:text-gray-300">
+          <span>{t.rich('limit.usedOnly', { used: () => used })}</span>
+          <Badge variant="amber" size="sm">
+            {t('limit.notEntered')}
+          </Badge>
+        </p>
+      </div>
+    );
+  }
 
   if (limit.room === null) {
     const gap = limit.missingYears.length > 0;
@@ -100,7 +124,7 @@ export function RetirementPlanLimitBar({ limit, currencyCode, taxYear, onEnterFi
       {heading}
       <div
         role="progressbar"
-        aria-label={limit.name}
+        aria-label={t('limit.barLabel', { limit: limit.name, year: String(taxYear) })}
         aria-valuemin={0}
         aria-valuemax={Math.max(room, 0)}
         aria-valuenow={ariaValue}
@@ -142,7 +166,7 @@ export function RetirementPlanLimitBar({ limit, currencyCode, taxYear, onEnterFi
           </span>
         )}
       </div>
-      <RetirementPlanMissingRates currencies={limit.missingCurrencies} currencyCode={currencyCode} />
+      {!compact && <RetirementPlanMissingRates currencies={limit.missingCurrencies} currencyCode={currencyCode} />}
     </div>
   );
 }

@@ -1777,6 +1777,10 @@
       "except": "Semua penerima kecuali {payees}"
     },
     "mixedRulesBadge": "Dihitung menurut lebih dari satu aturan penerima",
+    "inPlansBadge": "{count, plural, other {# lagi dihitung dalam rencana pensiun}}",
+    "planBadge": "Rencana pensiun",
+    "planWindowName": "{name} ({start} sampai {end})",
+    "planWindowHint": "Angka rencana pensiun menghitung kontribusi dalam periode kontribusi rencana itu sendiri, bukan tahun pajak. <link>Buka rekening pensiun</link>",
     "emptyTitle": "Tidak ada kategori yang disertakan dalam pajak yang memiliki transaksi di {label}",
     "emptyIncludeHint": "Untuk menambahkan kategori ke laporan ini, buka kategori di halaman <categories>Kategori</categories>, aktifkan <b>Sertakan di laporan pajak</b> dan pilih <b>Perlakuan pajak</b>-nya.",
     "emptyFormsHint": "Untuk mengelompokkan laporan seperti SPT Anda, buat formulir dan baris di halaman <forms>Formulir & baris pajak</forms>. Tombol <b>Sarankan kategori pajak</b> di sana juga dapat mengusulkan kategori untuk disertakan.",
@@ -1796,6 +1800,8 @@
     "csvColTransactions": "Transaksi",
     "csvColWithReceipts": "Dengan kuitansi",
     "csvColMissingRates": "Tanpa kurs untuk",
+    "csvColWindowStart": "Awal periode rencana",
+    "csvColWindowEnd": "Akhir periode rencana",
     "pdfTitle": "Ringkasan Pajak {label}",
     "pdfPartialSuffix": "{amount} (sebagian)"
   },

@@ -16,11 +16,8 @@ import { FxConversion } from "../common/fx-conversion";
 import { currentTaxYear, taxYearRange } from "./tax-year";
 import { RawTaxRow, summarizeTaxRows } from "./tax-summary-query";
 import { ownTransferLegs } from "./transfer-rate-sql";
-import {
-  reachedTransactionIdSql,
-  reachingWarrantyJoinSql,
-} from "../attachments/attachment-parent";
-import { primaryAttachmentSql } from "../attachments/primary-attachment.util";
+import { attachedTransactionsSql } from "./attached-transactions-sql";
+import { applyRetirementPlans } from "./tax-summary-plans";
 import { FxAggregate } from "../common/fx-aggregate";
 import {
   TaxSummaryResponse,
@@ -209,30 +206,16 @@ export class TaxRecurringReportsService {
     );
     const { startDate, endDate } = taxYear;
 
-    // Receipt coverage: one aggregate over the attachments a transaction
-    // reaches (its own, or a linked warranty's; the scan original hidden), the
-    // `has:attachment` rule of attachment-parent.ts, joined to every branch.
-    // The set is scanned uncorrelated, so it carries its own owner predicate
-    // on the attachment and on the warranty it reaches through: row-level
-    // security is defence in depth, and RLS_MODE=off is the default
-    // (docs/row-level-security-contract.md).
-    const attached = `(
-        SELECT DISTINCT ${reachedTransactionIdSql("ta", "w")} AS transaction_id
-          FROM transaction_attachments ta
-          LEFT JOIN warranties w
-            ON ${reachingWarrantyJoinSql("ta", "w")} AND w.user_id = $1
-         WHERE ta.user_id = $1
-           AND ${primaryAttachmentSql("ta")}
-      )`;
-
     const query = `
-      WITH attached AS ${attached}
+      WITH attached AS ${attachedTransactionsSql("$1")}
       SELECT
         COALESCE(ts.category_id, t.category_id) as category_id,
         t.currency_code,
         ${rateBasisColumnsSql("$4")},
         COALESCE(ts.amount, t.amount) as amount,
         t.id as transaction_id,
+        ts.id as split_id,
+        NULL::text as counterpart_date,
         (att.transaction_id IS NOT NULL) as has_attachment,
         false as transfer_leg,
         false as from_tax_advantaged,
@@ -263,6 +246,8 @@ export class TaxRecurringReportsService {
         ${rateBasisColumnsSql("$4", "p")},
         p.amount,
         NULL::uuid as transaction_id,
+        NULL::uuid as split_id,
+        NULL::text as counterpart_date,
         false as has_attachment,
         false as transfer_leg,
         false as from_tax_advantaged,
@@ -292,6 +277,8 @@ export class TaxRecurringReportsService {
         ${rateBasisColumnsSql("$4", "t", ownTransferLegs(userId, "$1"))},
         t.amount,
         t.id as transaction_id,
+        NULL::uuid as split_id,
+        TO_CHAR(lt.transaction_date, 'YYYY-MM-DD') as counterpart_date,
         (att.transaction_id IS NOT NULL) as has_attachment,
         true as transfer_leg,
         COALESCE(a.is_tax_advantaged, false) as from_tax_advantaged,
@@ -325,6 +312,8 @@ export class TaxRecurringReportsService {
         ${rateBasisColumnsSql("$4", "t", ownTransferLegs(userId, "$1", "ts"))},
         ts.amount,
         t.id as transaction_id,
+        ts.id as split_id,
+        TO_CHAR(lt.transaction_date, 'YYYY-MM-DD') as counterpart_date,
         (att.transaction_id IS NOT NULL) as has_attachment,
         true as transfer_leg,
         COALESCE(a.is_tax_advantaged, false) as from_tax_advantaged,
@@ -337,6 +326,8 @@ export class TaxRecurringReportsService {
       LEFT JOIN accounts a ON a.id = t.account_id
       LEFT JOIN accounts da ON da.id = ts.transfer_account_id
         AND da.user_id = $1
+      LEFT JOIN transactions lt ON lt.id = ts.linked_transaction_id
+        AND lt.user_id = $1
       LEFT JOIN attached att ON att.transaction_id = t.id
       WHERE t.user_id = $1
         AND t.transaction_date >= $2
@@ -355,14 +346,28 @@ export class TaxRecurringReportsService {
     const categories = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Category).find({ where: { userId } }),
     );
+    // A contribution a retirement plan's kind reports is in the plan's year
+    // and in no category's figure (INV-RETIRE-005).
+    const { rows, plans, planTransactionCounts } = await applyRetirementPlans(
+      this.dataSource,
+      userId,
+      taxYear,
+      allRows,
+      defaultCurrency,
+      (planRows) =>
+        this.currencyService.buildConverter(planRows, defaultCurrency),
+    );
     const summary = await summarizeTaxRows(
       this.dataSource,
       userId,
-      allRows,
+      rows,
       new Map(categories.map((c) => [c.id, c])),
       defaultCurrency,
       places,
-      (rows) => this.currencyService.buildConverter(rows, defaultCurrency),
+      (taxRows) =>
+        this.currencyService.buildConverter(taxRows, defaultCurrency),
+      plans,
+      planTransactionCounts,
     );
     return { taxYear, currency: defaultCurrency, ...summary };
   }

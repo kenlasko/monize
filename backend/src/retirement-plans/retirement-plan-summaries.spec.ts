@@ -1,7 +1,11 @@
 import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
 import { FxConversion } from "../common/fx-conversion";
 import { RetirementPlansService } from "./retirement-plans.service";
-import { loadRetirementPlanSummaries } from "./retirement-plan-summaries";
+import {
+  loadRetirementPlanSummaries,
+  loadRetirementPlanYears,
+} from "./retirement-plan-summaries";
+import type { RetirementPlanRow } from "./retirement-plan-row";
 import { loadRetirementPlanRows } from "./retirement-plan-rows";
 import { loadPlanViews, RetirementPlanView } from "./retirement-plan-view";
 
@@ -84,6 +88,21 @@ describe("loadRetirementPlanSummaries", () => {
       today,
     );
 
+  const row = (date: string, amount = "100", kindId: string | null = "kind") =>
+    ({
+      transactionId: `t-${date}-${amount}`,
+      splitId: null,
+      accountId: "acc",
+      date,
+      amount,
+      transferIn: true,
+      kindId,
+      currency_code: "CAD",
+      tx_date: null,
+      own_rate: null,
+      outgoing: null,
+    }) satisfies RetirementPlanRow;
+
   beforeEach(() => {
     jest.clearAllMocks();
     manager.findOne.mockResolvedValue(null);
@@ -158,6 +177,10 @@ describe("loadRetirementPlanSummaries", () => {
       }),
     ]);
 
+    const earlier = row("2024-06-01");
+    const asked = row("2026-06-01");
+    loadRows.mockResolvedValue([earlier, asked]);
+
     await run(2026);
 
     // 2030 is after the year and never extends the range.
@@ -165,13 +188,12 @@ describe("loadRetirementPlanSummaries", () => {
       startDate: "2024-03-02",
       endDate: "2027-03-01",
     });
-    // A read reaching back years never backfills that history from a
-    // provider while a person waits.
-    expect(currency.buildConverter).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.any(String),
-      { fetchMissing: false },
-    );
+    // The year asked for fetches a missing rate; the history before it is
+    // never backfilled from a provider while a person waits.
+    expect(currency.buildConverter.mock.calls).toEqual([
+      [[asked], "CAD"],
+      [[earlier], "CAD", { fetchMissing: false }],
+    ]);
   });
 
   it("does not extend the range for a TOTAL limit's earlier figure", async () => {
@@ -214,7 +236,7 @@ describe("loadRetirementPlanSummaries", () => {
 
     expect(loadRows.mock.calls[0][5]).toBe("USD");
     // A one-year read fetches a missing rate, as the Tax Summary does.
-    expect(currency.buildConverter).toHaveBeenCalledWith([], "USD", undefined);
+    expect(currency.buildConverter).toHaveBeenCalledWith([], "USD");
     expect(currency.getReportPlaces).toHaveBeenCalledWith("USD");
   });
 
@@ -245,6 +267,126 @@ describe("loadRetirementPlanSummaries", () => {
     const [summary] = await run(2026);
 
     expect(summary.kinds[0].tracked).toBe(false);
+  });
+
+  describe("loadRetirementPlanYears", () => {
+    const years = (today = "2026-06-15") =>
+      loadRetirementPlanYears(
+        dataSource as never,
+        currency as unknown as ReportCurrencyService,
+        USER,
+        today,
+      );
+
+    it("lists every year from the first contribution to the current one, newest first, from one read", async () => {
+      loadViews.mockResolvedValue([plan({ name: "RRSP" })]);
+      // 2023-02-01 is plan year 2022; 2024 and 2025 have nothing.
+      loadRows.mockResolvedValue([
+        row("2023-02-01", "50"),
+        row("2023-06-01", "70"),
+        row("2026-06-01", "90"),
+      ]);
+
+      const [answer] = await years();
+
+      expect(answer).toMatchObject({ planId: "plan-RRSP", currentYear: 2026 });
+      expect(answer.years.map((s) => [s.taxYear, s.kinds[0].total])).toEqual([
+        [2026, 90],
+        [2025, 0],
+        [2024, 0],
+        [2023, 70],
+        [2022, 50],
+      ]);
+      expect(loadRows).toHaveBeenCalledTimes(1);
+      expect(loadRows.mock.calls[0][4]).toEqual({
+        startDate: "1900-03-02",
+        endDate: "2101-03-01",
+      });
+    });
+
+    it("does not go back for a transfer no kind counted, or for a year with only a figure", async () => {
+      loadViews.mockResolvedValue([
+        plan({
+          name: "RRSP",
+          limits: [
+            {
+              id: "lim",
+              name: "Limit",
+              position: 0,
+              roomMode: "CUMULATIVE",
+              years: [
+                { taxYear: 2020, amount: 1000 },
+                { taxYear: 2026, amount: 1000 },
+              ],
+            },
+          ],
+        }),
+      ]);
+      loadRows.mockResolvedValue([row("2021-06-01", "80", null)]);
+
+      const [answer] = await years();
+
+      expect(answer.years.map((s) => s.taxYear)).toEqual([2026]);
+      // The room still says which years of the span have no figure.
+      expect(answer.years[0].limits[0].missingYears).toEqual([
+        2021, 2022, 2023, 2024, 2025,
+      ]);
+    });
+
+    it("adds a later year that has a contribution or a figure, and only that year", async () => {
+      loadViews.mockResolvedValue([
+        plan({
+          name: "RRSP",
+          limits: [
+            {
+              id: "lim",
+              name: "Limit",
+              position: 0,
+              roomMode: "TOTAL",
+              years: [{ taxYear: 2029, amount: 1000 }],
+            },
+          ],
+        }),
+      ]);
+      loadRows.mockResolvedValue([row("2027-06-01")]);
+
+      const [answer] = await years();
+
+      expect(answer.years.map((s) => s.taxYear)).toEqual([2029, 2027, 2026]);
+    });
+
+    it("fetches a missing rate for the current year only", async () => {
+      loadViews.mockResolvedValue([plan({ name: "RRSP" })]);
+      const earlier = row("2023-06-01");
+      const current = row("2026-06-01");
+      loadRows.mockResolvedValue([earlier, current]);
+      currency.buildConverter.mockImplementation(
+        async (rows) => (amount) =>
+          rows.includes(earlier) ? null : FxConversion.identity(amount),
+      );
+
+      const [answer] = await years();
+
+      expect(currency.buildConverter.mock.calls).toEqual([
+        [[current], "CAD"],
+        [[earlier], "CAD", { fetchMissing: false }],
+      ]);
+      const totals = new Map(
+        answer.years.map((s) => [s.taxYear, s.kinds[0].total]),
+      );
+      expect(totals.get(2026)).toBe(100);
+      expect(totals.get(2023)).toBeNull();
+    });
+
+    it("answers the current year alone for a plan with no accounts", async () => {
+      loadViews.mockResolvedValue([plan({ name: "Empty", accounts: [] })]);
+
+      const [answer] = await years("2027-02-10");
+
+      expect(loadRows).not.toHaveBeenCalled();
+      expect(answer.currentYear).toBe(2026);
+      expect(answer.years.map((s) => s.taxYear)).toEqual([2026]);
+    });
   });
 
   it("is what RetirementPlansService.getSummaries returns, for the given today", async () => {

@@ -443,7 +443,7 @@ test("taxes-payroll-previous-periods", async () => {
 async function openRetirementPlans(): Promise<Locator> {
   const card = page.getByRole("region", { name: "RRSP", exact: true });
   await go(page, "/taxes/retirement-accounts", card);
-  await expect(card.getByRole("progressbar")).toBeVisible();
+  await expect(card.getByRole("progressbar").first()).toBeVisible();
   return card;
 }
 
@@ -455,7 +455,7 @@ test("taxes-retirement-plans", async () => {
 test("taxes-retirement-form", async () => {
   // Filled in for an RRSP and cancelled; nothing is saved. The dialog is
   // longer than the desktop viewport, so this picture uses a taller one.
-  await page.setViewportSize({ width: 1600, height: 1400 });
+  await page.setViewportSize({ width: 1600, height: 1600 });
   await openRetirementPlans();
   await page.getByRole("button", { name: "+ New Plan" }).click();
   const dialog = page.getByRole("dialog");
@@ -478,7 +478,10 @@ test("taxes-retirement-form", async () => {
 
 test("taxes-retirement-year", async () => {
   const card = await openRetirementPlans();
-  await card.getByRole("button", { name: /^Enter figures for/ }).click();
+  await card
+    .getByRole("button", { name: /^Enter figures for/ })
+    .first()
+    .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel(/^RRSP deduction limit/)).toBeVisible();
   await waitForReady(page);

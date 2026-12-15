@@ -61,6 +61,22 @@ describe('retirement plan register links', () => {
     expect(paramsOf(unmatchedTransfersHref(plan, WINDOW)).params.get('categoryId')).toBe('transfer');
   });
 
+  it('leaves money going out of the plan off a transfers-in link, and only off that one', () => {
+    const amountFrom = (kind: Parameters<typeof kindRegisterHref>[2]) =>
+      paramsOf(kindRegisterHref(plan, WINDOW, kind)).params.get('amountFrom');
+    expect(amountFrom({ categoryId: null, payeeId: null, matchTransfersIn: true })).toBe('0.000001');
+    expect(amountFrom({ categoryId: 'cat-1', payeeId: null, matchTransfersIn: true })).toBe('0.000001');
+    expect(paramsOf(unmatchedTransfersHref(plan, WINDOW)).params.get('amountFrom')).toBe('0.000001');
+    // A category kind counts a negative row as a reversal, so its link keeps them.
+    expect(amountFrom({ categoryId: 'cat-1', payeeId: null, matchTransfersIn: false })).toBeNull();
+  });
+
+  it('lists only transfers for a transfers-in kind with a payee', () => {
+    const { params } = paramsOf(kindRegisterHref(plan, WINDOW, { categoryId: null, payeeId: 'pay-1', matchTransfersIn: true }));
+    expect(params.get('categoryId')).toBe('transfer');
+    expect(params.get('payeeIds')).toBe('pay-1');
+  });
+
   it('gives no link when no account is in the window or the kind matches nothing', () => {
     const empty = { accounts: [] };
     expect(kindRegisterHref(empty, WINDOW, { categoryId: 'c', payeeId: null, matchTransfersIn: false })).toBeNull();

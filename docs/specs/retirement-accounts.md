@@ -45,7 +45,8 @@ period), `docs/financial-semantics.md` section 2.
   and which tax treatment and tax form line they are reported on.
 - The page shows, per plan and year: the window, each kind's total, each
   limit's maximum, what was contributed against it, and the room left (or how
-  far over). A year stepper moves between years.
+  far over). It lists every year from the first contribution to the current
+  one.
 - Money that arrived in a plan account by transfer and matched no kind is
   listed with its count and amount, so the user can give it a category or a
   payee. It is never counted.
@@ -343,10 +344,16 @@ UNIQUE (limit_id, tax_year)
   a `null` amount deletes that year's figure, and a deadline not sent or a
   limit not named is left as stored, so the year form sends only what was
   changed. Refused when the deadline breaks RA-3.
-- `GET /summary?taxYear=` every plan's summary for the year (the page);
-  `taxYear` defaults to the plan year today falls in, per plan.
+- `GET /summary?taxYear=` every plan's summary for the year; `taxYear`
+  defaults to the plan year today falls in, per plan.
+- `GET /years` (the page) every plan with `currentYear`, the plan year today
+  falls in, and `years`, a summary each, newest first: every year from the
+  first with a counted contribution through the current one, and a later year
+  that has a contribution or an entered figure. One read of the plan's rows
+  answers them all. Only the current year's rows fetch a missing rate from the
+  provider; an older row with no stored rate makes its figure partial.
 
-### 6.8 Summary (`RetirementPlanSummary`, one per plan)
+### 6.8 Summary (`RetirementPlanSummary`, one per plan and year)
 
 ```
 planId, name, holderName, currencyCode
@@ -389,10 +396,17 @@ one, so `remaining` is always `room - used` (table D's fourth row reads room
 
 ## 7. The page
 
-- A card per plan: name and holder, the year with its stepper, the window
-  ("3 Mar 2026 to 1 Mar 2027", with "ends in 12 days" inside the last two
-  months), then one bar per limit: used, maximum, remaining or over.
-- Under it, a row per kind with its total, the limit it uses and its tax
+- A card per plan: name and holder, then a row per plan year of `GET /years`,
+  newest first, with "ends in 12 days" inside the last two months of its
+  window. A folded year is one bar per limit: used, maximum, remaining or
+  over.
+- The current plan year starts open and the others folded. A year the reader
+  opens or folds stays that way in this browser
+  (`frontend/src/store/retirementPlanYearsStore.ts`), and Expand All and
+  Collapse All act on every plan.
+- A year not listed (next year, or one from before the first contribution) is
+  chosen at the foot of the card to enter its figures.
+- An open year adds the window ("3 Mar 2026 to 1 Mar 2027") and a row per kind with its total, the limit it uses and its tax
   line, and a drill to the register (the plan's accounts, the window's dates,
   the kind's category or payee).
 - "Not entered" in place of a bar when the year has no figure, with the
@@ -416,25 +430,40 @@ one, so `remaining` is always `room - used` (table D's fourth row reads room
    when it is not aligned, and the kind's counted figure for plan year N
    converted to the report's currency. A kind with no form sits in the
    Unassigned bucket. The claimable figure is the total: a kind has no
-   percentage.
+   percentage. A node appears only when the kind counted a row in the window,
+   as a category with no rows is not listed. A contribution raises the
+   section's figure, INFORMATIONAL included, and a reversal lowers it.
 2. **No double count (RA-5).** A row a treated kind counts leaves the category
    read whole, in whatever tax year its date falls: the incoming leg the kind
    counted and the outgoing leg CT-7 would have counted. So a February 2027
    RRSP contribution is in tax year 2026 through the plan and is not in tax
-   year 2027 through its category.
+   year 2027 through its category. A category that keeps other
+   rows says how many of its transactions the plans report
+   (`planTransactionCount`), since its link to the register still lists them.
+   A dropped row is in none of the report's
+   counts either (`uncountedTransferCount`, `untaggedRowCount`,
+   `untrackedCategoryCount`), and the rule holds when a transfer's two legs
+   are dated in different tax years.
 3. **Rows no plan counts are unchanged.** A kind with no treatment, an account
    in no plan, and a withdrawal all follow their category and CT-7 as today.
 4. **Contract.** `TaxSummaryLine` gains `plans: TaxSummaryPlan[]`:
    `{ planId, kindId, name, startDate, endDate, aligned, total, knownTotal,
    claimable, knownClaimable, transactionCount, withAttachmentCount,
-   missingCurrencies }`. Each line, form and section folds a plan node into
-   its figures once. The CSV export gains the window's dates as columns.
+   missingCurrencies }`. `plans` is empty on a line no kind reports on. Each
+   line, form and section folds a plan node into its figures once. The CSV
+   export gains the window's dates as columns. `withAttachmentCount` counts a
+   contribution with a receipt on either leg of its transfer. A row with no
+   rate withholds the node's `total` and the rest stays in `knownTotal`, as on
+   the plan's page, where a category's whole currency group is left out; the
+   report's `missingCurrencies` and `excludedCount` include it.
 5. **Saying so.** A node that is not aligned reads, for example, "Ken's RRSP:
    Contribution (3 Mar 2026 to 1 Mar 2027)", and the report carries one note
    that these figures follow the plan's contribution window and not the tax
    year.
 6. **The assistant and MCP.** `generate_report`'s tax summary returns the
-   plan nodes as it returns categories. Tools that manage plans are a
+   plan nodes as it returns categories. Plans are the owner's (decision 13),
+   so a delegate asking the assistant gets every figure with the plan's name
+   replaced by "Retirement plan contribution". Tools that manage plans are a
    follow-up (section 14).
 
 ## 9. Truth tables
@@ -552,7 +581,7 @@ would land in 2027.
   leaves the report as it was; the category read drops both legs of a counted
   row.
 - Guard: RA-1.
-- Frontend: the landing entry, the plan and year forms, the year stepper,
+- Frontend: the landing entry, the plan and year forms, the list of years,
   "Not entered", "Not tracked", over the limit, the unknown-rate state, the
   transfers-not-counted link; the Tax Summary's plan node, its note and the
   CSV.

@@ -14,6 +14,7 @@ import type {
   RetirementPlanRow,
 } from "@/retirement-plans/retirement-plan-row";
 import { loadRetirementPlanRows } from "@/retirement-plans/retirement-plan-rows";
+import { planKindMatchers } from "@/retirement-plans/retirement-plan-view";
 import { RetirementPlansModule } from "@/retirement-plans/retirement-plans.module";
 import { RetirementPlansService } from "@/retirement-plans/retirement-plans.service";
 import { TransactionsModule } from "@/transactions/transactions.module";
@@ -226,9 +227,12 @@ describe("retirement plan rows (integration)", () => {
     );
 
   it("counts a transfer in from chequing at its incoming leg, +600 with the category", async () => {
-    const { toTransaction } = await transfer(chequing, rrspCash, 600, {
-      categoryId: rrsp,
-    });
+    const { fromTransaction, toTransaction } = await transfer(
+      chequing,
+      rrspCash,
+      600,
+      { categoryId: rrsp },
+    );
 
     const result = await rows();
 
@@ -240,6 +244,7 @@ describe("retirement plan rows (integration)", () => {
       date: "2026-06-15",
       transferIn: true,
       kindId: personal(),
+      outgoing: { transactionId: fromTransaction.id, splitId: null },
       currency_code: "CAD",
       tx_date: null,
     });
@@ -433,7 +438,7 @@ describe("retirement plan rows (integration)", () => {
   });
 
   it("counts a split in chequing with a transfer line into RRSP cash as the row it creates", async () => {
-    await create({
+    const parent = await create({
       accountId: chequing,
       amount: -300,
       splits: [
@@ -457,6 +462,10 @@ describe("retirement plan rows (integration)", () => {
       date: "2026-06-15",
       transferIn: true,
       kindId: personal(),
+      outgoing: {
+        transactionId: (parent as { id: string }).id,
+        splitId: line.id,
+      },
     });
     expect(Number(result[0].amount)).toBe(200);
   });
@@ -493,7 +502,8 @@ describe("retirement plan rows (integration)", () => {
       ],
     });
     const [line] = await db.query(
-      `SELECT id FROM transaction_splits WHERE transfer_account_id = $1`,
+      `SELECT id, linked_transaction_id FROM transaction_splits
+        WHERE transfer_account_id = $1`,
       [chequing],
     );
 
@@ -506,7 +516,68 @@ describe("retirement plan rows (integration)", () => {
       accountId: rrspCash,
       transferIn: true,
       kindId: personal(),
+      outgoing: { transactionId: line.linked_transaction_id, splitId: null },
     });
     expect(Number(result[0].amount)).toBe(60);
+  });
+
+  it("counts only money coming in once a category kind is edited to transfers in with the category cleared", async () => {
+    expect(kinds[0].categoryId).toBe(rrsp);
+    const after = await asUser(() =>
+      plans.update(userId, planId, {
+        kinds: [
+          {
+            id: personal(),
+            name: "Personal",
+            limitIndex: 0,
+            categoryId: null,
+            matchTransfersIn: true,
+          },
+        ],
+      } as never),
+    );
+    expect(after.kinds).toHaveLength(1);
+    expect(after.kinds[0]).toMatchObject({
+      id: personal(),
+      categoryId: null,
+      payeeId: null,
+      matchTransfersIn: true,
+    });
+    kinds = planKindMatchers(after);
+
+    await transfer(chequing, rrspCash, 600);
+    // Out of the plan: with the old category, without one, from the brokerage
+    // half, and as a split's transfer line.
+    await transfer(rrspCash, chequing, 400, { categoryId: rrsp });
+    await transfer(rrspCash, chequing, 70);
+    await transfer(rrspBrokerage, chequing, 80);
+    await create({
+      accountId: rrspCash,
+      amount: -100,
+      splits: [
+        { amount: -70, transferAccountId: chequing, categoryId: rrsp },
+        { amount: -30, categoryId: groceries },
+      ],
+    });
+    // Between the plan's own accounts.
+    await transfer(rrspSavings, rrspCash, 90);
+    await create({
+      accountId: rrspSavings,
+      amount: -60,
+      splits: [
+        { amount: -50, transferAccountId: rrspCash },
+        { amount: -10, categoryId: groceries },
+      ],
+    });
+
+    expect(facts(await rows())).toEqual([
+      {
+        accountId: rrspCash,
+        date: "2026-06-15",
+        amount: 600,
+        transferIn: true,
+        kindId: personal(),
+      },
+    ]);
   });
 });

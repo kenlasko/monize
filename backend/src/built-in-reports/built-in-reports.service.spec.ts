@@ -6,6 +6,8 @@ import { Transaction } from "../transactions/entities/transaction.entity";
 import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
+import { RetirementPlan } from "../retirement-plans/entities/retirement-plan.entity";
+import { requestContextStorage } from "../common/request-context";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { ReportCurrencyService } from "./report-currency.service";
 import { SpendingReportsService } from "./spending-reports.service";
@@ -153,6 +155,7 @@ describe("BuiltInReportsService", () => {
     ({ manager: scopedManager, dataSource: scopedDataSource } =
       createScopedDbMocks([
         [Transaction, transactionsRepository as never],
+        [RetirementPlan, { find: jest.fn().mockResolvedValue([]) }],
         [Category, categoriesRepository as never],
         [Payee, payeesRepository as never],
         [UserPreference, userPreferenceRepository as never],
@@ -1420,6 +1423,81 @@ describe("BuiltInReportsService", () => {
         "2026-01-01",
         "2026-12-31",
       ]);
+    });
+
+    it("names a retirement plan to its owner and not to a delegate acting for them", async () => {
+      const figures = {
+        total: 600,
+        knownTotal: 600,
+        claimable: 600,
+        knownClaimable: 600,
+      };
+      scopedManager.query.mockResolvedValue([]);
+      categoriesRepository.find.mockResolvedValue([]);
+      const response = await service.getTaxSummary(mockUserId, 2026);
+      const spy = jest
+        .spyOn(TaxRecurringReportsService.prototype, "getTaxSummary")
+        .mockResolvedValue({
+          ...response,
+          sections: [
+            {
+              treatment: "DEDUCTIBLE",
+              ...figures,
+              forms: [
+                {
+                  formId: null,
+                  formName: null,
+                  copy: null,
+                  ...figures,
+                  lines: [
+                    {
+                      lineId: null,
+                      lineNumber: null,
+                      lineName: null,
+                      ...figures,
+                      transactionCount: 1,
+                      withAttachmentCount: 0,
+                      categories: [],
+                      plans: [
+                        {
+                          planId: "plan-1",
+                          kindId: "kind-1",
+                          name: "Ken's RRSP: Contribution",
+                          startDate: "2026-03-03",
+                          endDate: "2027-03-01",
+                          aligned: false,
+                          ...figures,
+                          transactionCount: 1,
+                          withAttachmentCount: 0,
+                          missingCurrencies: [],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        });
+      const planAs = (realUserId: string) =>
+        requestContextStorage.run({ userId: mockUserId, realUserId }, () =>
+          service
+            .getLlmTaxSummary(mockUserId, 2026, "2026-06-01")
+            .then((s) => s.sections[0].forms[0].lines[0].plans?.[0]),
+        );
+
+      expect(await planAs(mockUserId)).toMatchObject({
+        name: "Ken's RRSP: Contribution",
+        total: 600,
+      });
+      const delegated = await planAs("delegate-1");
+      expect(delegated).toMatchObject({
+        name: "Retirement plan contribution",
+        total: 600,
+        startDate: "2026-03-03",
+      });
+      expect(JSON.stringify(delegated)).not.toContain("RRSP");
+      spy.mockRestore();
     });
 
     it("passes correct year date range to the query", async () => {

@@ -7,6 +7,15 @@ export interface RegisterWindow {
   endDate: string;
 }
 
+/**
+ * The least amount a transfers-in link lists. A transfer arriving in an
+ * account is positive there and one leaving it is negative, so this leaves
+ * the plan's withdrawals off the list. It is below any amount a contribution
+ * is made in, a coin's included, and not smaller: the register reads it through
+ * `parseFloat`, and JavaScript writes 0.0000001 back as `1e-7`.
+ */
+const MONEY_IN_FROM = '0.000001';
+
 const NO_BROKERAGES: ReadonlySet<string> = new Set();
 
 /**
@@ -35,13 +44,14 @@ export function planAccountIdsInWindow(
  * The register for one kind in one plan year: the plan's accounts, the
  * window's dates, and the kind's category, its payee, or both. The register's
  * category filter includes descendants, as the kind does, so the category id
- * goes through `categoryId` alone. A transfers-in kind with neither uses the
- * `transfer` pseudo-category. Null when no account of the plan is in the
+ * goes through `categoryId` alone. A transfers-in kind lists money in only,
+ * and with no category uses the `transfer` pseudo-category. Null when no account of the plan is in the
  * window: a link to every account would show rows that are not the plan's.
  *
- * The register shows more than the kind counts: both legs of a transfer, rows
- * a kind earlier in the order already took, and transfers between the plan's
- * own accounts.
+ * The register can show more than the kind counts: for a kind not limited to
+ * transfers in, transfers out of the plan; and for every kind, rows a kind
+ * earlier in the order already took and transfers between the plan's own
+ * accounts.
  */
 export function kindRegisterHref(
   plan: Pick<RetirementPlan, 'accounts'>,
@@ -57,12 +67,13 @@ export function kindRegisterHref(
   return buildReportRegisterHref(accountIds, {
     startDate: window.startDate,
     endDate: window.endDate,
-    categoryId: hasCategory ? kind.categoryId : hasPayee ? undefined : 'transfer',
+    categoryId: hasCategory ? kind.categoryId : kind.matchTransfersIn ? 'transfer' : undefined,
     payeeIds: hasPayee ? [kind.payeeId as string] : undefined,
+    amountFrom: kind.matchTransfersIn ? MONEY_IN_FROM : undefined,
   });
 }
 
-/** The transfers the plan's kinds did not match: the transfer rows of its accounts in the window. */
+/** The transfers in the plan's kinds did not match: the incoming transfer rows of its accounts in the window. */
 export function unmatchedTransfersHref(
   plan: Pick<RetirementPlan, 'accounts'>,
   window: RegisterWindow,
@@ -74,5 +85,6 @@ export function unmatchedTransfersHref(
     startDate: window.startDate,
     endDate: window.endDate,
     categoryId: 'transfer',
+    amountFrom: MONEY_IN_FROM,
   });
 }

@@ -2725,6 +2725,29 @@ describe("ToolExecutorService", () => {
       );
     });
 
+    it("generate_report tax_summary says when a plan's window is not the tax year", async () => {
+      const base = await builtInReports.getLlmTaxSummary();
+      const withPlan = (aligned: boolean) => ({
+        ...base,
+        sections: [{ forms: [{ lines: [{ plans: [{ aligned }] }, {}] }] }],
+      });
+      const note = "counted over the plan's own contribution window";
+      const summaryOf = async (aligned: boolean) => {
+        builtInReports.getLlmTaxSummary.mockResolvedValueOnce(
+          withPlan(aligned),
+        );
+        return (
+          await service.execute(userId, "generate_report", {
+            type: "tax_summary",
+            year: 2025,
+          })
+        ).summary;
+      };
+
+      expect(await summaryOf(false)).toContain(note);
+      expect(await summaryOf(true)).not.toContain(note);
+    });
+
     it("generate_report tax_summary refuses a year out of range before reading", async () => {
       const result = await service.execute(userId, "generate_report", {
         type: "tax_summary",
