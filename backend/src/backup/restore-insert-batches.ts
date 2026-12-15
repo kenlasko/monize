@@ -82,7 +82,8 @@ function approximateBytes(value: unknown): number {
  * Consecutive rows with the same column list, yielded wherever the next row
  * would take the statement past a limit. A row that alone exceeds the size
  * budget is a statement of its own; nothing is dropped. Lazy on both sides: a
- * batch is yielded as soon as it is full, before the next row is read.
+ * full batch is yielded as soon as the row after it is read (that row is what
+ * shows the batch is full), so the source runs at most one row ahead.
  */
 export function* batchRestoreRows(
   rows: Iterable<PreparedRestoreRow>,

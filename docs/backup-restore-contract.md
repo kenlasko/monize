@@ -166,6 +166,11 @@ and 2.6 s batched. Grouping changes the number of statements and nothing else:
   every repaired column and repaired table's `id` to `UUID`, the type Phase 3
   sends its arrays as.
 
+`backend/test/integration/restore-batching.integration.spec.ts` holds three of
+these against PostgreSQL: the last passing pair wins, transfer legs split across
+two statements still link both ways, and the abbreviation trigger still refuses
+a duplicate between two rows of one statement.
+
 The counter in the result is unchanged: one per row sent (section 8,
 "`ON CONFLICT DO NOTHING` counts optimistically").
 

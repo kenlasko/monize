@@ -75,7 +75,7 @@ describe("batchRestoreRows", () => {
     expect(batchAll([{ columns: [], values: [] }])).toEqual([]);
   });
 
-  it("yields a full batch before reading the rows after it", () => {
+  it("yields a full batch while reading at most one row past it", () => {
     // The restore shapes rows lazily so it never holds a whole table twice;
     // that only holds while the batcher does not drain its source first.
     let pulled = 0;
