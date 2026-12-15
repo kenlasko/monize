@@ -27,9 +27,9 @@ export interface NamedRowWrite<E> {
 /**
  * Replace a plan's limits or kinds with `sent`, returning each row's id in
  * request order. Stored rows not sent are deleted first; a kept row whose name
- * changes passes through a name no user can type (its id) so two kept rows
- * may swap names without tripping the per-plan unique name index between the
- * two updates; then each sent row is updated or inserted.
+ * changes passes through a name no request can store (`transitName`) so two
+ * kept rows may swap names without tripping the per-plan unique name index
+ * between the two updates; then each sent row is updated or inserted.
  */
 export async function replaceNamedRows<
   E extends RetirementPlanLimit | RetirementPlanKind,
@@ -54,7 +54,10 @@ export async function replaceNamedRows<
   const storedName = new Map(stored.map((row) => [row.id, row.name]));
   for (const row of sent) {
     if (row.id && storedName.get(row.id) !== row.name) {
-      await repo.update({ id: row.id, planId, userId }, { name: row.id });
+      await repo.update(
+        { id: row.id, planId, userId },
+        { name: transitName(row.id) },
+      );
     }
   }
   const ids: string[] = [];
@@ -73,6 +76,19 @@ export async function replaceNamedRows<
     ids.push(saved.id);
   }
   return ids;
+}
+
+/**
+ * The name a kept row holds between its two updates. The id alone is a name
+ * a person can type (a UUID is text), and a kind already named with another
+ * kind's id would then collide on the unique index, a 500. The DTO's string
+ * sanitizer (`sanitizeHtmlString`, through `sanitizedTrimmed`) strips every
+ * `<` and `>`, so a name wrapped in them is one no request can store, and the
+ * id inside keeps it unique within the plan. 38 characters, inside the
+ * column's 255.
+ */
+export function transitName(id: string): string {
+  return `<${id}>`;
 }
 
 /** Replace a plan's account rows with `rows`, wholesale. */

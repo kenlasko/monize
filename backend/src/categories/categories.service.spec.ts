@@ -2025,7 +2025,7 @@ describe("CategoriesService", () => {
         );
       });
 
-      it("moves a retirement plan kind's category to the target, and leaves it on uncategorized", async () => {
+      it("moves a retirement plan kind's category to the target, and clears it on uncategorized", async () => {
         txManager.query.mockImplementation((sql: string) =>
           Promise.resolve(
             sql.startsWith("SELECT id FROM accounts") ? [] : [{ count: 0 }],
@@ -2042,9 +2042,12 @@ describe("CategoriesService", () => {
 
         txManager.query.mockClear();
         await service.remove("user-1", "cat-1", "uncategorized");
-        expect(
-          calls().some((sql) => sql.includes("retirement_plan_kinds")),
-        ).toBe(false);
+        expect(txManager.query).toHaveBeenCalledWith(
+          expect.stringContaining(
+            "UPDATE retirement_plan_kinds SET category_id = $1",
+          ),
+          [null, "user-1", "cat-1"],
+        );
       });
 
       it("uncategorized clears the categories with null", async () => {
@@ -2139,6 +2142,44 @@ describe("CategoriesService", () => {
             ],
             investmentCharges: [],
             investmentIncome: [],
+            retirementPlanKinds: [],
+          });
+        });
+
+        // The kinds' ids are what the undo moves back (and the redo moves
+        // again): without them an undone delete left every kind on the
+        // target, or on no category at all.
+        it("records the retirement plan kinds a reassign moves and a plain delete clears", async () => {
+          const kindsAnswer = (sql: string) => {
+            if (sql.startsWith("SELECT id FROM accounts"))
+              return Promise.resolve([]);
+            if (sql.includes("count(*)"))
+              return Promise.resolve([{ count: 0 }]);
+            if (sql.includes("UPDATE retirement_plan_kinds"))
+              return Promise.resolve([[{ id: "kind-1" }], 1]);
+            return Promise.resolve([[], 0]);
+          };
+          txManager.query.mockImplementation(kindsAnswer);
+
+          await service.remove("user-1", "cat-1", "cat-2");
+          expect(recorded().beforeData.movedRows).toMatchObject({
+            to: "cat-2",
+            transactions: [],
+            retirementPlanKinds: ["kind-1"],
+          });
+
+          (service as any).actionHistoryService.record.mockClear();
+          await service.remove("user-1", "cat-1");
+          expect(txManager.query).toHaveBeenCalledWith(
+            expect.stringContaining(
+              "UPDATE retirement_plan_kinds SET category_id = $1",
+            ),
+            [null, "user-1", "cat-1"],
+          );
+          expect(recorded().beforeData.movedRows).toMatchObject({
+            to: null,
+            investmentCharges: [],
+            retirementPlanKinds: ["kind-1"],
           });
         });
 

@@ -67,7 +67,24 @@ export class FakeTable {
   constructor(
     private readonly name: string,
     private readonly writes: string[],
+    /** Columns a unique index spans: a write that duplicates them throws. */
+    private readonly unique: readonly string[] = [],
   ) {}
+
+  /** The unique index's check, as PostgreSQL makes it after each statement. */
+  private assertUnique(): void {
+    if (this.unique.length === 0) return;
+    const seen = new Set<string>();
+    for (const row of this.rows) {
+      const key = JSON.stringify(this.unique.map((column) => row[column]));
+      if (seen.has(key)) {
+        throw new Error(
+          `fake ${this.name}: duplicate key value violates unique constraint (${this.unique.join(", ")})`,
+        );
+      }
+      seen.add(key);
+    }
+  }
 
   seed(...rows: Row[]): void {
     this.rows.push(...rows.map((row) => ({ ...row })));
@@ -92,6 +109,7 @@ export class FakeTable {
     this.writes.push(`save ${this.name}`);
     const row = { id: nextId(), ...value };
     this.rows.push(row);
+    this.assertUnique();
     return { ...row };
   });
 
@@ -100,6 +118,7 @@ export class FakeTable {
     for (const row of Array.isArray(value) ? value : [value]) {
       this.rows.push({ id: nextId(), ...row });
     }
+    this.assertUnique();
     return { identifiers: [] };
   });
 
@@ -112,6 +131,7 @@ export class FakeTable {
         affected += 1;
       }
     }
+    this.assertUnique();
     return { affected };
   });
 
@@ -158,12 +178,14 @@ export interface PlanHarness {
 export function createPlanHarness(): PlanHarness {
   const writes: string[] = [];
   const queries: string[] = [];
-  const table = (name: string) => new FakeTable(name, writes);
+  const table = (name: string, unique: readonly string[] = []) =>
+    new FakeTable(name, writes, unique);
   const tables = {
     plans: table("plan"),
     accounts: table("planAccount"),
-    limits: table("limit"),
-    kinds: table("kind"),
+    // uq_retirement_plan_limits_plan_name and uq_retirement_plan_kinds_plan_name.
+    limits: table("limit", ["planId", "name"]),
+    kinds: table("kind", ["planId", "name"]),
     years: table("year"),
     limitYears: table("limitYear"),
     ledgerAccounts: table("account"),

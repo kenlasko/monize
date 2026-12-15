@@ -93,13 +93,17 @@ export interface ResolvedPlanAccounts {
  * The rows a plan write stores for `requested`: each account the caller's
  * (refused as not found otherwise, so another user's id reads as missing),
  * each range in order, each pair half joined by its partner, and no account
- * twice over overlapping dates. Reads only.
+ * twice over overlapping dates. Writes nothing.
  *
  * The pair is the brokerage and cash accounts joined by `linked_account_id`,
  * as `resolveInvestmentScopeAccountIds` (`securities/investment-scope.util.ts`)
  * widens a scope. That helper answers a flat id set; a plan needs each named
  * row's own partner, to store it with the same dates, so the link is read off
  * the named rows here, limited to the two pair sub-types.
+ *
+ * Every account it stores is read `FOR KEY SHARE` (`readOwnAccounts`), so a
+ * concurrent account delete waits for this write's commit instead of landing
+ * between the check and the insert, where the foreign key would answer a 500.
  */
 export async function resolvePlanAccounts(
   m: EntityManager,
@@ -115,22 +119,34 @@ export async function resolvePlanAccounts(
       throw accountRangeInverted(row.validFrom, row.validTo);
     }
   }
-  const named = await loadOwnAccounts(m, userId, [
-    ...new Set(requested.map((row) => row.accountId)),
-  ]);
-  const partnerOf = new Map<string, string>();
-  for (const account of named.values()) {
-    if (PAIR_SUB_TYPES.has(account.accountSubType) && account.linkedAccountId) {
-      partnerOf.set(account.id, account.linkedAccountId);
-    }
-  }
-  const partners = await loadOwnAccounts(
+  const namedIds = [...new Set(requested.map((row) => row.accountId))];
+  // The links first, unlocked, so the named accounts and their partners are
+  // locked in one ascending pass, the order every balance writer takes
+  // (`lockAccountsForBalanceWrite`).
+  const links = await readOwnAccounts(m, userId, namedIds, false);
+  const locked = await readOwnAccounts(
     m,
     userId,
-    [...new Set(partnerOf.values())].filter((id) => !named.has(id)),
+    [...new Set([...namedIds, ...partnersOf(links.values()).values()])],
+    true,
   );
+  for (const id of namedIds) {
+    if (!locked.has(id)) throw accountNotFound(id);
+  }
+  // The pairs are read off the locked rows. A partner linked between the two
+  // reads is locked now, after the others: the one acquisition out of
+  // ascending order, and only on that race. A key-share lock does not hold
+  // a link (a non-key column), so a link changed after this read is not
+  // seen, as before the lock.
+  const named = namedIds.map((id) => locked.get(id) as OwnAccount);
+  const partnerOf = partnersOf(named);
+  const late = [...new Set(partnerOf.values())].filter((id) => !locked.has(id));
+  const lateRows = await readOwnAccounts(m, userId, late, true);
+  for (const id of late) {
+    if (!lateRows.has(id)) throw accountNotFound(id);
+  }
   const names = new Map<string, string>();
-  for (const account of [...named.values(), ...partners.values()]) {
+  for (const account of [...locked.values(), ...lateRows.values()]) {
     names.set(account.id, account.name);
   }
   const rows = expandPairs(requested, partnerOf);
@@ -139,6 +155,53 @@ export async function resolvePlanAccounts(
     throw accountOverlapInRequest(names.get(overlap.accountId) ?? "");
   }
   return { rows, names };
+}
+
+/**
+ * True when `a` and `b` hold the same account ranges, compared as sets of
+ * (account, from, to): the order of a list and an exact repeat in it (which
+ * `expandPairs` drops) change nothing that is stored.
+ */
+export function sameAccountRanges(
+  a: readonly PlanAccountRange[],
+  b: readonly PlanAccountRange[],
+): boolean {
+  const key = (row: PlanAccountRange) =>
+    `${row.accountId.toLowerCase()}|${row.validFrom ?? ""}|${row.validTo ?? ""}`;
+  const left = new Set(a.map(key));
+  const right = new Set(b.map(key));
+  return left.size === right.size && [...left].every((k) => right.has(k));
+}
+
+/**
+ * What a PATCH's `accounts` stores, or null when it changes nothing (or was
+ * not sent). AGENTS.md: a change is a value difference, not a field being
+ * present, and a form resends the list GET returned.
+ *
+ * Compared with the stored rows twice. First as sent, before any read of the
+ * accounts: GET returns both halves of a pair, so a resent list equals the
+ * stored rows as it stands, and it is not re-resolved at all. That is the
+ * comparison that matters: pair expansion reads today's links, so a list
+ * stored before its account was paired would expand to a partner another
+ * plan may hold, and an unchanged resend would be refused for it. Then as
+ * resolved, pairs expanded: a list naming one half of each pair, as a create
+ * does, equals the stored rows once expanded, and stores nothing either.
+ * Either way the rows written would be the rows stored, so skipping the
+ * overlap check cannot let a new overlap in (RA-2).
+ */
+export async function resolveChangedPlanAccounts(
+  m: EntityManager,
+  userId: string,
+  planId: string,
+  requested: readonly PlanAccountRange[] | null,
+): Promise<ResolvedPlanAccounts | null> {
+  if (requested === null) return null;
+  const stored: PlanAccountRange[] = await m
+    .getRepository(RetirementPlanAccount)
+    .find({ where: { planId, userId } });
+  if (sameAccountRanges(requested, stored)) return null;
+  const resolved = await resolvePlanAccounts(m, userId, requested);
+  return sameAccountRanges(resolved.rows, stored) ? null : resolved;
 }
 
 /**
@@ -184,10 +247,28 @@ type OwnAccount = Pick<
   "id" | "name" | "accountSubType" | "linkedAccountId"
 >;
 
-async function loadOwnAccounts(
+/** Each pair half's partner, read off the given rows. */
+function partnersOf(accounts: Iterable<OwnAccount>): Map<string, string> {
+  const partnerOf = new Map<string, string>();
+  for (const account of accounts) {
+    if (PAIR_SUB_TYPES.has(account.accountSubType) && account.linkedAccountId) {
+      partnerOf.set(account.id, account.linkedAccountId);
+    }
+  }
+  return partnerOf;
+}
+
+/**
+ * The owner's accounts among `ids`, by id; a missing one is simply absent.
+ * `lock` reads them `FOR KEY SHARE` in ascending id order: the lock the
+ * plan row's foreign key would take, held from the check, so a delete waits
+ * while an atomic balance delta (`FOR NO KEY UPDATE`) does not.
+ */
+async function readOwnAccounts(
   m: EntityManager,
   userId: string,
   ids: string[],
+  lock: boolean,
 ): Promise<Map<string, OwnAccount>> {
   if (ids.length === 0) return new Map();
   const found: OwnAccount[] = await m.getRepository(Account).find({
@@ -198,10 +279,12 @@ async function loadOwnAccounts(
       accountSubType: true,
       linkedAccountId: true,
     },
+    ...(lock
+      ? {
+          order: { id: "ASC" as const },
+          lock: { mode: "for_key_share" as const },
+        }
+      : {}),
   });
-  const byId = new Map(found.map((account) => [account.id, account]));
-  for (const id of ids) {
-    if (!byId.has(id)) throw accountNotFound(id);
-  }
-  return byId;
+  return new Map(found.map((account) => [account.id, account]));
 }

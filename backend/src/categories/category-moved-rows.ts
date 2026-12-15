@@ -1,6 +1,7 @@
 import { EntityManager } from "typeorm";
 import { tr } from "../i18n/translate";
 import { NotFoundException } from "@nestjs/common";
+import { returnedRows } from "../common/db/query-result";
 import { moveInvestmentCategories } from "../securities/investment-charge-lines";
 
 /**
@@ -26,6 +27,13 @@ export interface MovedCategoryRows {
    */
   investmentCharges?: string[];
   investmentIncome?: string[];
+  /**
+   * Retirement plan kinds whose category matcher moved to the target, or was
+   * cleared by a plain delete or `uncategorized`
+   * (`docs/specs/retirement-accounts.md` 6.4). Absent from an entry recorded
+   * before a delete moved them.
+   */
+  retirementPlanKinds?: string[];
 }
 
 export function hasMovedRows(moved: MovedCategoryRows): boolean {
@@ -37,7 +45,8 @@ export function hasMovedRows(moved: MovedCategoryRows): boolean {
       moved.overrides.length +
       moved.overrideSplits.length +
       (moved.investmentCharges?.length ?? 0) +
-      (moved.investmentIncome?.length ?? 0) >
+      (moved.investmentIncome?.length ?? 0) +
+      (moved.retirementPlanKinds?.length ?? 0) >
     0
   );
 }
@@ -102,6 +111,13 @@ export async function moveListedRows(
     charges: moved.investmentCharges ?? [],
     income: moved.investmentIncome ?? [],
   });
+  await moveRetirementPlanKinds(
+    m,
+    userId,
+    from,
+    to,
+    moved.retirementPlanKinds ?? [],
+  );
   if (moved.overrideSplits.length > 0) {
     const rows = moved.overrideSplits.map((r) =>
       reverse
@@ -118,6 +134,32 @@ export async function moveListedRows(
       [JSON.stringify(rows), userId],
     );
   }
+}
+
+/**
+ * Move retirement plan kinds' category matcher from `from` to `to` (null
+ * clears it), returning the ids moved. With `ids`, only those kinds and only
+ * where they still read `from` (the compare-and-set an undo or redo needs);
+ * without, every kind of the owner on `from` (the delete itself).
+ */
+export async function moveRetirementPlanKinds(
+  m: EntityManager,
+  userId: string,
+  from: string | null,
+  to: string | null,
+  ids?: readonly string[],
+): Promise<string[]> {
+  if (ids !== undefined && ids.length === 0) return [];
+  const params: unknown[] = [to, userId, from];
+  if (ids !== undefined) params.push([...ids]);
+  const result = await m.query(
+    `UPDATE retirement_plan_kinds SET category_id = $1
+      WHERE user_id = $2 AND category_id IS NOT DISTINCT FROM $3::uuid
+        ${ids !== undefined ? "AND id = ANY($4::uuid[])" : ""}
+      RETURNING id`,
+    params,
+  );
+  return returnedRows<{ id: string }>(result).map((row) => row.id);
 }
 
 /**

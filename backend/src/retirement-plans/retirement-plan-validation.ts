@@ -42,6 +42,19 @@ import {
  */
 
 /**
+ * The lock a kind's foreign key takes on what it names, taken at the check:
+ * it stops a delete (or a key change) of the row and nothing else, so a
+ * concurrent non-key update (a payee's default category cleared by a
+ * category delete, a category's type change) neither waits for this write
+ * nor deadlocks with it, as `FOR SHARE` would. Ascending id order, so two
+ * lockers of one set queue rather than cross.
+ */
+const KEY_SHARE = {
+  order: { id: "ASC" },
+  lock: { mode: "for_key_share" },
+} as const;
+
+/**
  * A plan's currency cannot change once any of its limits stores a yearly
  * figure: the figures are in the plan's currency, so a new code would change
  * what they mean without changing a number (spec section 6.7).
@@ -125,6 +138,14 @@ export function assertIdsOfPlan(
  * name, read as the owner's: a kind matches on something, a form, line or
  * copy has a treatment, a line has its form and belongs to it, and
  * `limitIndex` names one of `limitCount` limits.
+ *
+ * The rows it finds are read `FOR KEY SHARE` (`KEY_SHARE`), categories, then
+ * payees, forms and lines, each in ascending id order, and held to the
+ * commit: a category delete, a payee merge or a form or line delete that
+ * would remove one waits for this write instead of landing between the check
+ * and the kind's insert, where the foreign key would answer a 500 for the
+ * translated 404 (`docs/concurrency-and-idempotency.md`, the retirement
+ * plans row).
  */
 export async function assertKindsValid(
   m: EntityManager,
@@ -161,6 +182,7 @@ export async function assertKindsValid(
   const lines = await m.getRepository(TaxFormLine).find({
     where: { id: In(lineIds), userId },
     select: { id: true, taxFormId: true },
+    ...KEY_SHARE,
   });
   const formOfLine = new Map(lines.map((line) => [line.id, line.taxFormId]));
   for (const kind of kinds) {
@@ -212,6 +234,7 @@ async function assertOwned(
   const found: { id: string }[] = await m.getRepository(entity).find({
     where: { id: In(wanted), userId },
     select: { id: true },
+    ...KEY_SHARE,
   });
   const foundIds = new Set(found.map((row) => row.id));
   for (const id of wanted) {

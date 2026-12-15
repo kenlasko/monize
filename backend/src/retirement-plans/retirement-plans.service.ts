@@ -18,6 +18,7 @@ import { RetirementPlanYear } from "./entities/retirement-plan-year.entity";
 import {
   assertNoOverlapWithOtherPlans,
   PlanAccountRange,
+  resolveChangedPlanAccounts,
   resolvePlanAccounts,
   ResolvedPlanAccounts,
 } from "./retirement-plan-accounts";
@@ -68,8 +69,11 @@ import {
  * edits (`FOR UPDATE`), and only then reads what it checks. The advisory lock
  * is what makes RA-2 hold: the overlap check reads every plan's stored ranges
  * for the named accounts, and a lock on one plan's row cannot stop a write to
- * another plan, or the insert of a new one, naming the same account. Every
- * refusal runs under those locks, before the first write
+ * another plan, or the insert of a new one, naming the same account. What a
+ * write names (accounts, then the kinds' categories, payees, forms and lines)
+ * is read `FOR KEY SHARE`, so a concurrent delete of one waits for the commit
+ * rather than failing the insert's foreign key. Every refusal runs under
+ * those locks, before the first write
  * (`docs/financial-calculation-contract.md` section 7).
  */
 @Injectable()
@@ -133,13 +137,12 @@ export class RetirementPlansService {
     return withScopedDb(this.dataSource, async (m) => {
       await lockRetirementPlans(m, userId);
       const plan = await lockOwnPlan(m, userId, id);
-      if (dto.name !== undefined && dto.name !== plan.name) {
+      // `== null` throughout: the DTO refuses a null NOT NULL field, and the
+      // service, the boundary for any other caller, reads one as not sent.
+      if (dto.name != null && dto.name !== plan.name) {
         await assertPlanNameFree(m, userId, dto.name, id);
       }
-      if (
-        dto.currencyCode !== undefined &&
-        dto.currencyCode !== plan.currencyCode
-      ) {
+      if (dto.currencyCode != null && dto.currencyCode !== plan.currencyCode) {
         await assertKnownCurrency(m, dto.currencyCode);
       }
       const defaults: PlanDeadlineDefaults = {
@@ -154,17 +157,19 @@ export class RetirementPlansService {
       ) {
         assertDeadlineOrder(defaults, await storedDeadlines(m, userId, id));
       }
-      const accounts = dto.accounts
-        ? await resolvePlanAccounts(m, userId, toRanges(dto.accounts))
-        : null;
+      // Null when not sent or equal to the stored rows: nothing to resolve,
+      // check or write (`resolveChangedPlanAccounts`).
+      const accounts = await resolveChangedPlanAccounts(
+        m,
+        userId,
+        id,
+        dto.accounts == null ? null : toRanges(dto.accounts),
+      );
       if (accounts) {
         await assertNoOverlapWithOtherPlans(m, userId, id, accounts);
       }
       const storedLimits = await storedRows(m, RetirementPlanLimit, userId, id);
-      if (
-        dto.currencyCode !== undefined &&
-        dto.currencyCode !== plan.currencyCode
-      ) {
+      if (dto.currencyCode != null && dto.currencyCode !== plan.currencyCode) {
         await assertCurrencyChangeAllowed(
           m,
           userId,
@@ -384,7 +389,7 @@ function assertLists(
 ): void {
   // The DTO refuses an empty `limits` and a POST without one gets the
   // default; held here as well so no path stores a plan with no limit.
-  if (limits !== undefined && limits.length === 0) throw limitRequired();
+  if (limits != null && limits.length === 0) throw limitRequired();
   assertIdsOfPlan(limits ?? [], storedLimitIds, limitNotOfPlan);
   assertUniqueNames(limits ?? [], limitNameDuplicate);
   assertIdsOfPlan(kinds, storedKindIds, kindNotOfPlan);

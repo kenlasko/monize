@@ -1,4 +1,4 @@
-import { ConflictException } from "@nestjs/common";
+import { ConflictException, NotFoundException } from "@nestjs/common";
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import {
@@ -6,6 +6,10 @@ import {
   AccountSubType,
   AccountType,
 } from "@/accounts/entities/account.entity";
+import {
+  ActionHistoryService,
+  settlePendingHistoryWrites,
+} from "@/action-history/action-history.service";
 import { CategoriesModule } from "@/categories/categories.module";
 import { CategoriesService } from "@/categories/categories.service";
 import { withUserContext } from "@/common/db/with-context";
@@ -23,7 +27,7 @@ import {
   createTestAccount,
   createTestCategory,
 } from "../helpers/test-factories";
-import { raceTwo } from "../helpers/race";
+import { holdLock, raceTwo, waitForLockWaiters } from "../helpers/race";
 
 /**
  * Retirement plan CRUD against a real database (docs/specs/retirement-accounts.md
@@ -40,6 +44,7 @@ describe("retirement plans (integration)", () => {
   let db: DataSource;
   let plans: RetirementPlansService;
   let categories: CategoriesService;
+  let history: ActionHistoryService;
   let userId: string;
   let cashId: string;
   let brokerageId: string;
@@ -92,9 +97,11 @@ describe("retirement plans (integration)", () => {
     db = module.get(DataSource);
     plans = module.get(RetirementPlansService);
     categories = module.get(CategoriesService);
+    history = module.get(ActionHistoryService, { strict: false });
   });
 
   afterAll(async () => {
+    await settlePendingHistoryWrites();
     await module.close();
   });
 
@@ -317,6 +324,121 @@ describe("retirement plans (integration)", () => {
 
       expect(await kindCategory(plan.id)).toBeNull();
     });
+  });
+
+  // The delete's undo entry lists the kinds it moved or cleared, so the undo
+  // names the restored category again and the redo repeats the delete.
+  describe("undo and redo of a category delete", () => {
+    const kindCategory = async (planId: string): Promise<string | null> => {
+      const [kind] = await db.query(
+        `SELECT category_id AS "categoryId" FROM retirement_plan_kinds
+          WHERE plan_id = $1`,
+        [planId],
+      );
+      return kind.categoryId;
+    };
+    const undo = async () => {
+      await settlePendingHistoryWrites();
+      return asUser(() => history.undo(userId));
+    };
+    const redo = async () => {
+      await settlePendingHistoryWrites();
+      return asUser(() => history.redo(userId));
+    };
+
+    it("with a reassign target: undo puts the kind back on the restored category, redo moves it to the target again", async () => {
+      const plan = await createRrsp();
+      const target = await createTestCategory(db, userId, {
+        name: "RRSP merged",
+      });
+
+      await asUser(() => categories.remove(userId, rrspCategoryId, target.id));
+      expect(await kindCategory(plan.id)).toBe(target.id);
+
+      await undo();
+      expect(await kindCategory(plan.id)).toBe(rrspCategoryId);
+
+      await redo();
+      expect(await kindCategory(plan.id)).toBe(target.id);
+    });
+
+    it("plain: undo puts the cleared kind back on the restored category, redo clears it again", async () => {
+      const plan = await createRrsp();
+      const before = await ledger();
+
+      await asUser(() => categories.remove(userId, rrspCategoryId));
+      expect(await kindCategory(plan.id)).toBeNull();
+
+      await undo();
+      expect(await kindCategory(plan.id)).toBe(rrspCategoryId);
+
+      await redo();
+      expect(await kindCategory(plan.id)).toBeNull();
+      expect(await ledger()).toEqual(before);
+    });
+  });
+
+  // assertKindsValid reads the category FOR KEY SHARE: a delete that arrives
+  // after the check waits for the plan's commit instead of committing between
+  // the check and the kind's insert, whose foreign key would then fail (500).
+  it("makes a category delete wait for a plan write that checked the category, rather than failing its insert", async () => {
+    // The gate holds the user row: the plan's insert (its foreign key takes
+    // KEY SHARE on it) parks after every check.
+    const gate = await holdLock(
+      db,
+      "SELECT 1 FROM users WHERE id = $1 FOR UPDATE",
+      [userId],
+    );
+    let writing: Promise<unknown> | undefined;
+    let deleting: Promise<unknown> | undefined;
+    try {
+      writing = createRrsp();
+      writing.catch(() => undefined);
+      await waitForLockWaiters(db, 1);
+      let deleted = false;
+      deleting = asUser(() => categories.remove(userId, rrspCategoryId));
+      deleting
+        .finally(() => {
+          deleted = true;
+        })
+        .catch(() => undefined);
+      // The delete parks on the category's key-share lock (or, without it,
+      // commits and its history write parks on the gate).
+      await waitForLockWaiters(db, 2, { stop: () => deleted });
+    } finally {
+      await gate.release();
+    }
+    const [wrote, deletedOutcome] = await Promise.allSettled([
+      writing,
+      deleting,
+    ]);
+
+    expect(wrote.status).toBe("fulfilled");
+    expect(deletedOutcome.status).toBe("fulfilled");
+    const [kind] = await db.query(
+      `SELECT category_id AS "categoryId" FROM retirement_plan_kinds`,
+    );
+    // The plan committed first; the delete then cleared the kind.
+    expect(kind).toEqual({ categoryId: null });
+  });
+
+  it("refuses a kind naming a category deleted while the write waited, with the translated 404", async () => {
+    // The gate is the delete itself, uncommitted: the plan's key-share read
+    // waits for it and then finds no row. Without that read the unlocked
+    // check saw the row and the kind's foreign key failed after the commit.
+    const gate = await holdLock(db, "DELETE FROM categories WHERE id = $1", [
+      rrspCategoryId,
+    ]);
+    let writing: Promise<unknown> | undefined;
+    try {
+      writing = createRrsp();
+      writing.catch(() => undefined);
+      await waitForLockWaiters(db, 1);
+    } finally {
+      await gate.release();
+    }
+    await expect(writing).rejects.toBeInstanceOf(NotFoundException);
+    expect(await count("retirement_plans")).toBe(0);
   });
 
   it("deletes a plan with everything under it and no ledger row", async () => {

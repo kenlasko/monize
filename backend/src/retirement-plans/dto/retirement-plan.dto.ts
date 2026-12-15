@@ -46,6 +46,14 @@ const hasValue = (_o: unknown, value: unknown) =>
   value !== null && value !== "" && value !== undefined;
 
 /**
+ * Sent at all, for `@ValidateIf` in place of `@IsOptional()` on a field whose
+ * column or list is NOT NULL: absent means "the default" or "unchanged", and
+ * `null` meets the field's validators and is refused with a 400, rather than
+ * reaching a lookup or a write (`@IsOptional()` would let it through).
+ */
+const isSent = (_o: unknown, value: unknown) => value !== undefined;
+
+/**
  * One account a plan holds (spec section 6.2). Naming either half of an
  * investment pair names the pair: the service stores both halves with these
  * dates.
@@ -92,7 +100,7 @@ export class RetirementPlanLimitDto {
     format: "uuid",
     description: "A limit of this plan, to update in place",
   })
-  @IsOptional()
+  @ValidateIf(isSent)
   @IsUUID()
   id?: string;
 
@@ -118,7 +126,7 @@ export class RetirementPlanKindDto {
     format: "uuid",
     description: "A kind of this plan, to update in place",
   })
-  @IsOptional()
+  @ValidateIf(isSent)
   @IsUUID()
   id?: string;
 
@@ -234,7 +242,7 @@ export class CreateRetirementPlanDto {
   currencyCode: string;
 
   @ApiPropertyOptional({ example: 3, minimum: 1, maximum: 12, default: 12 })
-  @IsOptional()
+  @ValidateIf(isSent)
   @IsInt()
   @Min(1)
   @Max(12)
@@ -247,7 +255,7 @@ export class CreateRetirementPlanDto {
     default: 31,
     description: "Clamped to the month's length when a deadline is derived",
   })
-  @IsOptional()
+  @ValidateIf(isSent)
   @IsInt()
   @Min(1)
   @Max(31)
@@ -259,7 +267,7 @@ export class CreateRetirementPlanDto {
     description:
       "0: year N's deadline falls in calendar year N; 1: in year N + 1",
   })
-  @IsOptional()
+  @ValidateIf(isSent)
   @IsIn([0, 1])
   deadlineYearOffset?: 0 | 1;
 
@@ -268,7 +276,7 @@ export class CreateRetirementPlanDto {
     maxItems: MAX_RETIREMENT_PLAN_ACCOUNTS,
     description: "Replaces the stored list when sent",
   })
-  @IsOptional()
+  @ValidateIf(isSent)
   @IsArray()
   @ArrayMaxSize(MAX_RETIREMENT_PLAN_ACCOUNTS)
   @ValidateNested({ each: true })
@@ -281,7 +289,7 @@ export class CreateRetirementPlanDto {
     description:
       'Replaces the stored list when sent; at least one. A new plan sent without it gets one limit, "Contribution limit"',
   })
-  @IsOptional()
+  @ValidateIf(isSent)
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(MAX_RETIREMENT_PLAN_LIMITS)
@@ -294,7 +302,7 @@ export class CreateRetirementPlanDto {
     maxItems: MAX_RETIREMENT_PLAN_KINDS,
     description: "Replaces the stored list when sent, in the order tried",
   })
-  @IsOptional()
+  @ValidateIf(isSent)
   @IsArray()
   @ArrayMaxSize(MAX_RETIREMENT_PLAN_KINDS)
   @ValidateNested({ each: true })
@@ -306,7 +314,14 @@ export class CreateRetirementPlanDto {
  * `PATCH /retirement-plans/:id`: any subset of the create fields. A list that
  * is sent replaces the stored one (limits and kinds with an `id` are updated
  * in place); a list not sent is untouched.
+ *
+ * `skipNullProperties: false`, as `UpdateWarrantyDto`: an inherited field is
+ * optional for an absent value only, so `null` still meets its validators.
+ * `holderName` carries its own `@IsOptional()` and takes `null` as "clear
+ * it"; `name`, `currencyCode`, the deadline fields and the three lists are
+ * NOT NULL and refuse it with a 400.
  */
 export class UpdateRetirementPlanDto extends PartialType(
   CreateRetirementPlanDto,
+  { skipNullProperties: false },
 ) {}

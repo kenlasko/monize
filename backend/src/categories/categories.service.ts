@@ -39,7 +39,11 @@ import { ImportDefaultsDto } from "./dto/import-defaults.dto";
 import { withScopedDb } from "../common/db/scoped-db";
 import { returnedRows } from "../common/db/query-result";
 import { assertReconciledRowsMatchingMutable } from "../transactions/reconciled-lock.util";
-import { hasMovedRows, MovedCategoryRows } from "./category-moved-rows";
+import {
+  hasMovedRows,
+  MovedCategoryRows,
+  moveRetirementPlanKinds,
+} from "./category-moved-rows";
 import {
   investmentCategoryHolders,
   moveInvestmentCategories,
@@ -1561,7 +1565,20 @@ export class CategoriesService {
         // delete is refused with nothing moved, as the reassign route is.
         await this.assertReassignTargetFits(m, userId, id, target);
         const result = await this.reassignCategoryRows(m, userId, id, target);
-        if (hasMovedRows(result.moved)) movedRows = result.moved;
+        // A retirement plan kind's category matcher follows the rows, so the
+        // kind keeps counting what it counted; `uncategorized` clears it
+        // (docs/specs/retirement-accounts.md 6.4). The ids are recorded so
+        // the undo puts each kind back on the restored category.
+        const moved: MovedCategoryRows = {
+          ...result.moved,
+          retirementPlanKinds: await moveRetirementPlanKinds(
+            m,
+            userId,
+            id,
+            target,
+          ),
+        };
+        if (hasMovedRows(moved)) movedRows = moved;
         // A KMyMoney sync's mapping follows the category it was merged into,
         // as a payee merge's does, so the next sync does not re-create the
         // deleted one by name (docs/specs/kmymoney-sync.md 6.4). Left on a
@@ -1569,15 +1586,6 @@ export class CategoriesService {
         if (target !== null) {
           await m.query(
             `UPDATE kmy_sync_entities SET category_id = $1
-              WHERE user_id = $2 AND category_id = $3`,
-            [target, userId, id],
-          );
-          // A retirement plan kind's category matcher follows the same way,
-          // so the kind keeps counting what it counted
-          // (docs/specs/retirement-accounts.md 6.4). On a plain delete or
-          // `uncategorized` the foreign key's ON DELETE SET NULL clears it.
-          await m.query(
-            `UPDATE retirement_plan_kinds SET category_id = $1
               WHERE user_id = $2 AND category_id = $3`,
             [target, userId, id],
           );
@@ -1601,7 +1609,10 @@ export class CategoriesService {
         // by the foreign key's ON DELETE SET NULL, so the ids are recorded and
         // the undo puts them back with the category.
         const cleared = await moveInvestmentCategories(m, userId, id, null);
-        const investmentOnly: MovedCategoryRows = {
+        // A retirement plan kind's matcher is cleared here too, rather than
+        // by ON DELETE SET NULL, for the same reason: the undo restores it.
+        const kinds = await moveRetirementPlanKinds(m, userId, id, null);
+        const clearedRows: MovedCategoryRows = {
           to: null,
           transactions: [],
           transactionSplits: [],
@@ -1611,8 +1622,9 @@ export class CategoriesService {
           overrideSplits: [],
           investmentCharges: cleared.charges,
           investmentIncome: cleared.income,
+          retirementPlanKinds: kinds,
         };
-        if (hasMovedRows(investmentOnly)) movedRows = investmentOnly;
+        if (hasMovedRows(clearedRows)) movedRows = clearedRows;
       }
       const references = await findCategoryReferences(m, userId, id);
       if (references.length > 0) {

@@ -1432,6 +1432,96 @@ describe("ActionHistoryService", () => {
     });
   });
 
+  // A delete moves a retirement plan kind's category to the reassign target,
+  // or clears it on a plain delete; the entry lists the kinds, so the undo
+  // puts each back on the restored category and the redo repeats the delete.
+  describe("a category delete that moved or cleared retirement plan kinds", () => {
+    const movedKinds = (to: string | null) => ({
+      to,
+      transactions: [],
+      transactionSplits: [],
+      scheduled: [],
+      scheduledSplits: [],
+      overrides: [],
+      overrideSplits: [],
+      investmentCharges: [],
+      investmentIncome: [],
+      retirementPlanKinds: ["kind-1"],
+    });
+    const deleteAction = (isUndone: boolean, to: string | null) => ({
+      ...mockAction,
+      action: "delete",
+      entityType: "category",
+      entityId: "cat-1",
+      isUndone,
+      beforeData: { id: "cat-1", name: "Food", movedRows: movedKinds(to) },
+      afterData: null,
+    });
+    const kindMoves = () =>
+      mockQueryRunner.query.mock.calls.filter(([sql]: [string]) =>
+        String(sql).startsWith("UPDATE retirement_plan_kinds"),
+      );
+
+    it.each([
+      ["a reassigning delete", "cat-2"],
+      ["a plain delete", null],
+    ])(
+      "undo of %s puts each listed kind back on the restored category, where it still reads what the delete wrote",
+      async (_label, to) => {
+        mockRepository.findOne.mockResolvedValue(deleteAction(false, to));
+        mockQueryRunner.query.mockResolvedValue([]);
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+        await service.undo(userId);
+
+        const [move] = kindMoves();
+        expect(move[0]).toContain("category_id IS NOT DISTINCT FROM $3::uuid");
+        expect(move[0]).toContain("id = ANY($4::uuid[])");
+        expect(move[1]).toEqual(["cat-1", userId, to, ["kind-1"]]);
+        const sqls = mockQueryRunner.query.mock.calls.map(([sql]: [string]) =>
+          String(sql),
+        );
+        // After the category row exists again, or its foreign key refuses.
+        expect(
+          sqls.findIndex((q) => q.includes(`INSERT INTO "categories"`)),
+        ).toBeLessThan(
+          sqls.findIndex((q) => q.startsWith("UPDATE retirement_plan_kinds")),
+        );
+      },
+    );
+
+    it.each([
+      ["a reassigning delete", "cat-2"],
+      ["a plain delete", null],
+    ])(
+      "redo of %s moves the listed kinds off the category again before deleting it",
+      async (_label, to) => {
+        mockRepository.findOne.mockResolvedValue(deleteAction(true, to));
+        mockQueryRunner.query.mockImplementation(async (sql: string) =>
+          String(sql).startsWith("SELECT id FROM categories")
+            ? [{ id: "x" }]
+            : String(sql).includes("FOR UPDATE")
+              ? [{ name: "Food" }]
+              : [],
+        );
+        mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+        await service.redo(userId);
+
+        const [move] = kindMoves();
+        expect(move[1]).toEqual([to, userId, "cat-1", ["kind-1"]]);
+        expect(
+          mockQueryRunner.query.mock.invocationCallOrder[
+            mockQueryRunner.query.mock.calls.indexOf(move)
+          ],
+        ).toBeLessThan(
+          mockQueryRunner.manager.delete.mock.invocationCallOrder[0],
+        );
+      },
+    );
+  });
+
   describe("undo transaction create", () => {
     it("should delete the transaction and recalculate balance", async () => {
       const txAction = {

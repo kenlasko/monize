@@ -250,8 +250,9 @@ or payee clears that matcher and leaves the kind: when nothing is left to
 match on, the kind counts nothing and the page marks it "Not tracked". A
 category delete that reassigns its rows moves the kind to the target
 category, and a payee merge moves it to the survivor, so the kind keeps
-matching; a plain delete (or `uncategorized`) clears it. No ledger row
-changes.
+matching; a plain delete (or `uncategorized`) clears it. The delete's undo
+puts the kind back on the restored category, and its redo moves or clears it
+again. No ledger row changes.
 
 ### 6.5 `retirement_plan_years`
 
@@ -312,8 +313,10 @@ unmatchedTransfersIn: { count, total | null, knownTotal }
 ### 6.9 The plumbing a new table with these columns needs
 
 - `CATEGORY_REFERENCES` gains `retirement_plan_kinds.category_id` with the
-  policy `part` (as `kmy_sync_entities.category_id`: a reassign moves it,
-  a plain delete clears it by the foreign key); the payee and account reference lists gain theirs.
+  policy `clear` (as an investment charge line's category:
+  `CategoriesService.remove` moves it on a reassign and clears it on a plain
+  delete itself, listing the kinds in the delete's undo entry); the payee and
+  account reference lists gain theirs.
 - `retirement_plans.currency_code` joins the four currency-reference
   functions (`currency_code_in_use_globally` and its siblings), which
   `currency-references.spec.ts` checks against `schema.sql`.
