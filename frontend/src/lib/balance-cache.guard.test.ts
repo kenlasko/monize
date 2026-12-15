@@ -82,6 +82,10 @@ export const MOVES_NO_MONEY: readonly Classified[] = [
   { route: /^\/transaction-rules(?!\/:x\/run$)/, why: 'rule definitions, previews and explanations (a run invalidates)' },
   { route: /^\/scheduled-transactions(?!\/:x\/post$)/, why: 'a schedule is not a ledger row; scheduledTransactionsApi drops its own family (a post invalidates)' },
   { route: /^\/payroll-deductions/, why: 'deduction rules; payrollDeductionsApi drops its own family' },
+  {
+    route: /^\/retirement-plans(\/:x(\/years\/:x)?)?$/,
+    why: 'a plan and its yearly limits, never a ledger row (INV-RETIRE-001); retirementPlansApi caches nothing',
+  },
   { route: /^\/budgets/, why: "a budget's configuration; budgetsApi drops its own budgets: family" },
   {
     route: /^\/accounts\/(reorder-favourites|:x\/favourite|:x\/net-worth-exclusion)$/,
