@@ -366,6 +366,7 @@ vi.mock('@/lib/constants', () => ({
 vi.mock('@/lib/errors', () => ({
   getErrorMessage: (_error: any, fallback: string) => fallback,
   showErrorToast: vi.fn(),
+  isRequestTimeout: (error: any) => error?.code === 'ECONNABORTED',
 }));
 
 const mockExportToCsv = vi.fn();
@@ -3195,6 +3196,35 @@ describe('TransactionsPage', () => {
       });
     });
 
+    // Issue #3067: a bulk update that failed came back to its dialog with
+    // nothing said, as though it had never been asked.
+    it('says a bulk update failed, keeping the dialog open and the selection', async () => {
+      const failure = new Error('refused');
+      mockBulkUpdate.mockRejectedValue(failure);
+      const { showErrorToast } = await import('@/lib/errors');
+
+      render(<TransactionsPage />);
+      await selectAndSubmitBulkUpdate();
+
+      expect(showErrorToast).toHaveBeenCalledWith(failure, 'The transactions could not be updated');
+      expect(screen.getByTestId('bulk-modal-submit')).toBeInTheDocument();
+    });
+
+    it('says a bulk update the client stopped waiting for may still finish', async () => {
+      mockBulkUpdate.mockRejectedValue(Object.assign(new Error('timeout of 120000ms exceeded'), { code: 'ECONNABORTED' }));
+      const toast = await import('react-hot-toast');
+      const { showErrorToast } = await import('@/lib/errors');
+
+      render(<TransactionsPage />);
+      await selectAndSubmitBulkUpdate();
+
+      expect(toast.default.error).toHaveBeenCalledWith(
+        expect.stringContaining('it may still finish'),
+        expect.objectContaining({ duration: 8000 }),
+      );
+      expect(showErrorToast).not.toHaveBeenCalled();
+    });
+
     it('shows skipped counts from the catalog and renders server-localized skip reasons verbatim', async () => {
       // A non-English reason proves the string is passed through untranslated.
       mockBulkUpdate.mockResolvedValue({
@@ -3355,6 +3385,24 @@ describe('TransactionsPage', () => {
       expect(mockBulkDelete).toHaveBeenCalledWith(
         expect.objectContaining({ mode: 'filter' }),
       );
+    });
+
+    it('says a bulk delete failed instead of leaving the failure unhandled (issue #3067)', async () => {
+      const failure = new Error('refused');
+      mockCountBulkSelection.mockResolvedValue(1);
+      mockBulkDelete.mockRejectedValue(failure);
+      const { showErrorToast } = await import('@/lib/errors');
+
+      render(<TransactionsPage />);
+      fireEvent.click(await screen.findByTestId('select-tx-1'));
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('bulk-delete-btn'));
+      });
+      await act(async () => {
+        fireEvent.click(await screen.findByTestId('confirm-delete'));
+      });
+
+      expect(showErrorToast).toHaveBeenCalledWith(failure, 'The transactions could not be deleted');
     });
 
     it('opens no confirmation when the count cannot be read', async () => {

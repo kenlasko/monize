@@ -151,6 +151,13 @@ function buildRegisterFilterParams(params?: TransactionsRegisterFilterParams) {
   };
 }
 
+/**
+ * How long a bulk update or delete may take before this client gives up on
+ * it. A select-all can reach hundreds of rows, and the client's default 10
+ * seconds gave up on one the server was still writing (issue #3067).
+ */
+export const BULK_WRITE_TIMEOUT_MS = 120_000;
+
 export const transactionsApi = {
   // Create a new transaction
   create: async (data: CreateTransactionData): Promise<Transaction> => {
@@ -760,6 +767,7 @@ export const transactionsApi = {
     const response = await apiClient.post<BulkUpdateResult>(
       '/transactions/bulk-update',
       data,
+      { timeout: BULK_WRITE_TIMEOUT_MS },
     );
     invalidateBalanceCaches();
     return response.data;
@@ -770,6 +778,7 @@ export const transactionsApi = {
     const response = await apiClient.post<BulkDeleteResult>(
       '/transactions/bulk-delete',
       data,
+      { timeout: BULK_WRITE_TIMEOUT_MS },
     );
     invalidateBalanceCaches();
     return response.data;

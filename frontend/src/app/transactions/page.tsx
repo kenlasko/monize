@@ -126,7 +126,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { createLogger } from '@/lib/logger';
-import { showErrorToast } from '@/lib/errors';
+import { isRequestTimeout, showErrorToast } from '@/lib/errors';
 import { exportToCsv } from '@/lib/csv-export';
 import { afterModalHistoryPop } from '@/lib/after-modal-history-pop';
 import { PAGE_SIZE } from '@/lib/constants';
@@ -1524,6 +1524,14 @@ function TransactionsContent() {
   // Drop the old confirmation as soon as its register selection changes.
   if (reportReview && reportReview.selectionKey !== selectionKey) setReportReview(null);
 
+  // A bulk write that fails says so. One the client gave up waiting for is
+  // not a failure the server reported: it may still finish, so the person is
+  // told to look before trying again (issue #3067).
+  const showBulkWriteError = (error: unknown, fallback: string) => {
+    if (isRequestTimeout(error)) toast.error(t('bulk.toasts.timedOut'), { duration: 8000 });
+    else showErrorToast(error, fallback);
+  };
+
   const executeBulkUpdate = async (data: BulkUpdateData) => {
     const result = await transactionsApi.bulkUpdate(data);
     const parts = [t('bulk.toasts.updated', { count: result.updated })];
@@ -1587,7 +1595,13 @@ function TransactionsContent() {
       setReportReview({ action: 'update', data, selectionKey });
       return;
     }
-    return executeBulkUpdate(data);
+    try {
+      return await executeBulkUpdate(data);
+    } catch (error) {
+      // The dialog stays open with the person's choices; it must not come
+      // back as though nothing had been asked (issue #3067).
+      showBulkWriteError(error, t('bulk.toasts.updateFailed'));
+    }
   };
 
   // The count a bulk confirmation asks the person to confirm: the rows the
@@ -2241,7 +2255,11 @@ function TransactionsContent() {
         <ConfirmDialog
           isOpen={showBulkDeleteConfirm}
           onCancel={() => setShowBulkDeleteConfirm(false)}
-          onConfirm={() => executeBulkDelete(selection.buildSelectionPayload())}
+          onConfirm={() =>
+            executeBulkDelete(selection.buildSelectionPayload()).catch(error =>
+              showBulkWriteError(error, t('bulk.toasts.deleteFailed')),
+            )
+          }
           title={t('page.bulkDelete.title')}
           message={t('page.bulkDelete.message', { count: bulkConfirmCount })}
           confirmLabel={tc('delete')}
