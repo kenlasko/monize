@@ -38,6 +38,7 @@ concerns this document describes:
 | `backend/src/backup/backup-format.ts` | The file format itself -- version, `BackupData`, the two result types -- shared by all four. |
 | `backend/src/backup/export-table-queries.ts` | §2's other half: what is read, in what order, and what is deliberately not read. |
 | `backend/src/backup/restore-plan.ts` | §2: insertion order and deferred foreign keys, as data. |
+| `backend/src/backup/restore-insert-batches.ts` | §2: how those inserts and repairs are grouped into multi-row statements, and the bounds on each. |
 
 The split is why §4's ordering rule is reviewable at all: the object store is
 touched from exactly one of these files, and the transaction is opened in exactly
@@ -125,6 +126,36 @@ test green.** `accounts.linked_loan_account_id` is why the test exists: a
 self-referential FK from migration 093 that nobody added to the deferred list, so
 every user who linked a property to its mortgage held a valid backup that could
 not be restored — and nothing said so until the restore ran.
+
+### Rows travel in batches, not one statement each
+
+`insertRows` sends a table's rows as multi-row `INSERT ... VALUES (...), (...)`
+statements and `restoreDeferredFkColumns` repairs each deferred column with one
+`UPDATE ... FROM unnest($1::uuid[], $2::uuid[])` per chunk
+(`backend/src/backup/restore-insert-batches.ts`). One statement per row made a
+restore's time almost entirely round trips: a large history took 38 minutes on a
+desktop install while the database did a few minutes of work, long past the
+client's five-minute wait (issue #3057). Grouping changes the number of
+statements and nothing else:
+
+- the rows, their order and the transaction are the same;
+- row-level `BEFORE` triggers still fire per row and see the rows inserted ahead
+  of them in the same statement, so the abbreviation namespace and the category
+  checks refuse exactly what they refused before;
+- `ON CONFLICT DO NOTHING` still skips a conflicting row, including one that
+  conflicts with an earlier row of the same statement, and a strict insert
+  (keeping original UUIDs) still aborts on one;
+- only consecutive rows with the same column list share a statement, so a column
+  a row omits still takes its default rather than a NULL;
+- each statement stays under PostgreSQL's 65,535 bind parameters, 1,000 rows and
+  an approximate 4 MiB of values, so wide rows or large base64 values cannot build
+  one enormous message;
+- a Phase-3 pair keeps the same predicates (the restoring user's row, the
+  referenced row the user's own); an id the file names twice keeps its last
+  reference, which is what the per-row loop left.
+
+The counter in the result is unchanged: one per row sent (section 8,
+"`ON CONFLICT DO NOTHING` counts optimistically").
 
 ### Notification field bounds on restore
 

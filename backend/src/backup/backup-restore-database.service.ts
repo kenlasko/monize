@@ -31,6 +31,12 @@ import {
   DEFERRED_FK_REPAIRS,
   RESTORABLE_TABLES,
 } from "./restore-plan";
+import {
+  batchRestoreRows,
+  multiRowPlaceholders,
+  PreparedRestoreRow,
+  repairChunks,
+} from "./restore-insert-batches";
 
 /**
  * The SQL half of a restore: the FK-ordered teardown of the user's current data,
@@ -87,14 +93,16 @@ export class BackupRestoreDatabaseService {
         : "user_id = $3";
       const referenced = requireReferencedTable
         ? ` AND EXISTS (SELECT 1 FROM "${requireReferencedTable}"
-             WHERE id = $1 AND user_id = $3)`
+             WHERE id = v.ref AND user_id = $3)`
         : "";
-      const sql = `UPDATE "${table}" SET "${column}" = $1
-           WHERE id = $2 AND ${owner}${referenced}`;
-      for (const row of rows) {
-        if (row[column] != null && row.id != null) {
-          await manager.query(sql, [row[column], row.id, userId]);
-        }
+      // One statement per chunk of rows rather than one per row: every
+      // deferred column is a UUID, so the pairs travel as two arrays and the
+      // predicates above apply to each pair exactly as they did to one.
+      const sql = `UPDATE "${table}" SET "${column}" = v.ref
+           FROM unnest($1::uuid[], $2::uuid[]) AS v(ref, id)
+           WHERE "${table}".id = v.id AND ${owner}${referenced}`;
+      for (const { ids, refs } of repairChunks(rows, column)) {
+        await manager.query(sql, [refs, ids, userId]);
       }
     }
   }
@@ -455,7 +463,10 @@ export class BackupRestoreDatabaseService {
       ? `(${arbiter.map((c) => `"${c}"`).join(", ")}) `
       : "";
 
-    let count = 0;
+    // Each row is shaped exactly as it always was; only the statements that
+    // carry them are grouped (restore-insert-batches.ts says why that changes
+    // nothing about what is written).
+    const prepared: PreparedRestoreRow[] = [];
     for (const row of rows) {
       // An `accounts` row from a backup taken before the mortgage type was
       // required carries the legacy flags and a null or missing type; nothing
@@ -518,22 +529,27 @@ export class BackupRestoreDatabaseService {
       if (columns.length === 0) {
         continue;
       }
+      prepared.push({ columns, values });
+    }
 
-      const columnList = columns.map((c) => `"${c}"`).join(", ");
-      const placeholders = columns
-        .map((c, i) =>
-          byteaColumns.has(c) ? `decode($${i + 1}, 'base64')` : `$${i + 1}`,
-        )
-        .join(", ");
-
-      const conflictClause = requireInsert
-        ? ""
-        : ` ON CONFLICT ${conflictTarget}DO NOTHING`;
-      await manager.query(
-        `INSERT INTO "${table}" (${columnList}) VALUES (${placeholders})${conflictClause}`,
-        values,
+    const conflictClause = requireInsert
+      ? ""
+      : ` ON CONFLICT ${conflictTarget}DO NOTHING`;
+    let count = 0;
+    for (const batch of batchRestoreRows(prepared)) {
+      const columnList = batch.columns.map((c) => `"${c}"`).join(", ");
+      // BYTEA placeholders become decode($n, 'base64'), the inverse of the
+      // export's encode.
+      const placeholders = multiRowPlaceholders(
+        batch.columns,
+        batch.rows.length,
+        byteaColumns,
       );
-      count++;
+      await manager.query(
+        `INSERT INTO "${table}" (${columnList}) VALUES ${placeholders}${conflictClause}`,
+        batch.rows.flat(),
+      );
+      count += batch.rows.length;
     }
 
     return count;
