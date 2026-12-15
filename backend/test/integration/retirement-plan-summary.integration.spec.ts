@@ -218,6 +218,7 @@ describe("retirement plan summary (integration)", () => {
       count: 1,
       total: 2000,
       knownTotal: 2000,
+      missingCurrencies: [],
     });
   });
 

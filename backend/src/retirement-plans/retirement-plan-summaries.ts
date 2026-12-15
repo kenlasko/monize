@@ -37,6 +37,8 @@ interface PlanRead {
   stored: StoredDeadlines;
   taxYear: number;
   rows: RetirementPlanRow[];
+  /** True when the rows start before this year's window. */
+  reachesBack: boolean;
 }
 
 function defaultsOf(plan: RetirementPlanView): PlanDeadlineDefaults {
@@ -97,6 +99,8 @@ export async function loadRetirementPlanSummaries(
         payeeId: k.payeeId,
         matchTransfersIn: k.matchTransfersIn,
       }));
+      const start = rowsStart(plan, defaults, stored, year);
+      const reachesBack = start < windowOf(defaults, stored, year).startDate;
       const rows =
         plan.accounts.length === 0
           ? []
@@ -106,13 +110,13 @@ export async function loadRetirementPlanSummaries(
               plan.id,
               kinds,
               {
-                startDate: rowsStart(plan, defaults, stored, year),
+                startDate: start,
                 endDate: windowOf(defaults, stored, year).endDate,
               },
               plan.currencyCode,
               parents,
             );
-      reads.push({ plan, defaults, stored, taxYear: year, rows });
+      reads.push({ plan, defaults, stored, taxYear: year, rows, reachesBack });
     }
     return {
       reads,
@@ -128,13 +132,15 @@ export async function loadRetirementPlanSummaries(
     const { plan, defaults, stored } = read;
     // Awaited in turn: either may read through a scoped transaction, and
     // concurrent queries on one would share its single connection.
-    // `fetchMissing: false`: a CUMULATIVE span can reach back years, and a
-    // page a person is waiting on is no licence to backfill that history from
-    // the provider; a row with no stored rate withholds its figure instead.
+    // A read reaching back past this year's window (a CUMULATIVE span) does
+    // not backfill that history from the provider while a person waits
+    // (`fetchMissing: false`); a row with no stored rate withholds its figure
+    // and names its currency. A one-year read fetches a missing rate as the
+    // Tax Summary does, so the two surfaces agree on the same rows.
     const convert = await currency.buildConverter(
       read.rows,
       plan.currencyCode,
-      { fetchMissing: false },
+      read.reachesBack ? { fetchMissing: false } : undefined,
     );
     const places = await currency.getReportPlaces(plan.currencyCode);
     summaries.push(

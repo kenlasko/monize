@@ -227,6 +227,7 @@ describe("assembleRetirementPlanSummary", () => {
         count: 1,
         total: 2000,
         knownTotal: 2000,
+        missingCurrencies: [],
       });
     });
 
@@ -297,6 +298,7 @@ describe("assembleRetirementPlanSummary", () => {
         count: 0,
         total: 0,
         knownTotal: 0,
+        missingCurrencies: [],
       });
     });
 
@@ -308,6 +310,7 @@ describe("assembleRetirementPlanSummary", () => {
         count: 1,
         total: null,
         knownTotal: 0,
+        missingCurrencies: ["GBP"],
       });
     });
   });
@@ -332,6 +335,27 @@ describe("assembleRetirementPlanSummary", () => {
       const s = summarize({ rows: yearRows(2026, "500", "-150") });
       expect(s.kinds[0]).toMatchObject({ total: 350, transactionCount: 2 });
       expect(s.limits[0].used).toBe(350);
+    });
+
+    it("names the currency of a prior span year's row with no rate on the limit", () => {
+      const s = summarize({
+        limits: [
+          limit({ 2024: "7000", 2025: "7000", 2026: "7000" }, "CUMULATIVE"),
+        ],
+        rows: [
+          row("2024-07-01", "100", "k1", { currency_code: "GBP" }),
+          row("2026-07-01", "7000", "k1"),
+        ],
+      });
+      // This year's kind total is known; the span's used is not, and says why.
+      expect(s.kinds[0]).toMatchObject({ total: 7000, missingCurrencies: [] });
+      expect(s.limits[0]).toMatchObject({
+        used: null,
+        knownUsed: 7000,
+        remaining: null,
+        missingYears: [],
+        missingCurrencies: ["GBP"],
+      });
     });
 
     it("counts two split lines of one transaction as one transaction", () => {

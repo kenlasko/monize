@@ -357,8 +357,9 @@ limits: [{ limitId, name, roomMode,
            room | null,                -- decision 6; null when unknown
            used | null, knownUsed,
            remaining | null,
-           missingYears: number[] }]   -- CUMULATIVE gaps
-unmatchedTransfersIn: { count, total | null, knownTotal }
+           missingYears: number[],     -- CUMULATIVE gaps
+           missingCurrencies }]        -- no rate, over the years used covers
+unmatchedTransfersIn: { count, total | null, knownTotal, missingCurrencies }
 ```
 
 `used` is over the years `room` covers: this year for a `TOTAL` limit, and

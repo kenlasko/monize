@@ -165,6 +165,13 @@ describe("loadRetirementPlanSummaries", () => {
       startDate: "2024-03-02",
       endDate: "2027-03-01",
     });
+    // A read reaching back years never backfills that history from a
+    // provider while a person waits.
+    expect(currency.buildConverter).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.any(String),
+      { fetchMissing: false },
+    );
   });
 
   it("does not extend the range for a TOTAL limit's earlier figure", async () => {
@@ -206,10 +213,8 @@ describe("loadRetirementPlanSummaries", () => {
     await run(2026);
 
     expect(loadRows.mock.calls[0][5]).toBe("USD");
-    // A page a person waits on never backfills rate history from a provider.
-    expect(currency.buildConverter).toHaveBeenCalledWith([], "USD", {
-      fetchMissing: false,
-    });
+    // A one-year read fetches a missing rate, as the Tax Summary does.
+    expect(currency.buildConverter).toHaveBeenCalledWith([], "USD", undefined);
     expect(currency.getReportPlaces).toHaveBeenCalledWith("USD");
   });
 

@@ -39,6 +39,8 @@ export interface RetirementPlanLimitSummary {
   knownUsed: number;
   remaining: number | null;
   missingYears: number[];
+  /** The currencies with no rate among the rows `used` covers, the span's included. */
+  missingCurrencies: string[];
 }
 
 export interface RetirementPlanSummary {
@@ -54,6 +56,7 @@ export interface RetirementPlanSummary {
     count: number;
     total: number | null;
     knownTotal: number;
+    missingCurrencies: string[];
   };
 }
 
@@ -194,6 +197,7 @@ function limitSummary(
       ? FxAggregate.difference(roomAggregate, used).totalAt(places)
       : null,
     missingYears: span.missingYears,
+    missingCurrencies: missingCurrenciesOf(used),
   };
 }
 
@@ -277,6 +281,7 @@ export function assembleRetirementPlanSummary(
       count: unmatched.transactions.size,
       total: unmatched.aggregate.totalAt(places),
       knownTotal: unmatched.aggregate.knownSubtotalAt(places),
+      missingCurrencies: missingCurrenciesOf(unmatched.aggregate),
     },
   };
 }

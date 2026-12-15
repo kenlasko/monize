@@ -4,6 +4,7 @@ import { ownTransferLegs } from "../built-in-reports/transfer-rate-sql";
 import { Category } from "../categories/entities/category.entity";
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import { investmentExclusionSql } from "../common/investment-filter.util";
+import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
 import { PlanKindMatcher, RetirementPlanRow } from "./retirement-plan-row";
 
 /**
@@ -110,9 +111,8 @@ const HELD_BY_PLAN = `pa.account_id = t.account_id
          AND (pa.valid_from IS NULL OR pa.valid_from <= t.transaction_date)
          AND (pa.valid_to IS NULL OR pa.valid_to >= t.transaction_date)`;
 
-/** Neither VOID nor a split child row, as the Tax Summary's read writes it. */
-const LIVE_ROW = `(t.status IS NULL OR t.status != 'VOID')
-        AND t.parent_transaction_id IS NULL`;
+/** Neither VOID nor a split child row: the shared ledger movement predicate. */
+const LIVE_ROW = LEDGER_MOVEMENT_PREDICATE;
 
 /**
  * The read. `$1` the owner, `$2` the plan, `$3`/`$4` the dates, `$5` the
