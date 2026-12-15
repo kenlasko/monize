@@ -7,13 +7,15 @@ import {
 } from "../retirement-plan-limits";
 
 /**
- * An empty `taxYear` is no year, not the 0 `Number("")` would make. A repeated
- * key (an array) is left as it is, so `IsInt` refuses it.
+ * An empty `taxYear` is no year, not the 0 `Number("")` would make. Only four
+ * plain digits read as a year: `Number` alone would accept `2e3`, `0x7EA` or
+ * ` 2026 `. Anything else, a repeated key (an array) included, is left as it
+ * is, so `IsInt` refuses it.
  */
 function emptyAsAbsent(value: unknown): unknown {
   if (value === "" || value === null || value === undefined) return undefined;
-  if (Array.isArray(value)) return value;
-  return Number(value);
+  if (typeof value === "string" && /^\d{4}$/.test(value)) return Number(value);
+  return value;
 }
 
 /** `GET /retirement-plans/summary` (docs/specs/retirement-accounts.md section 6.7). */

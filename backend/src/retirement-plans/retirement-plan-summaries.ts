@@ -117,7 +117,14 @@ export async function loadRetirementPlanSummaries(
     const { plan, defaults, stored } = read;
     // Awaited in turn: either may read through a scoped transaction, and
     // concurrent queries on one would share its single connection.
-    const convert = await currency.buildConverter(read.rows, plan.currencyCode);
+    // `fetchMissing: false`: a CUMULATIVE span can reach back years, and a
+    // page a person is waiting on is no licence to backfill that history from
+    // the provider; a row with no stored rate withholds its figure instead.
+    const convert = await currency.buildConverter(
+      read.rows,
+      plan.currencyCode,
+      { fetchMissing: false },
+    );
     const places = await currency.getReportPlaces(plan.currencyCode);
     summaries.push(
       assembleRetirementPlanSummary({

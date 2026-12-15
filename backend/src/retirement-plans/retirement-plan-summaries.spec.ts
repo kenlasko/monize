@@ -1,3 +1,4 @@
+import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
 import { FxConversion } from "../common/fx-conversion";
 import { RetirementPlansService } from "./retirement-plans.service";
 import { loadRetirementPlanSummaries } from "./retirement-plan-summaries";
@@ -67,14 +68,17 @@ describe("loadRetirementPlanSummaries", () => {
   const dataSource = {
     transaction: jest.fn(async (fn: (m: unknown) => unknown) => fn(manager)),
   };
-  const currency = {
+  const currency: Pick<
+    jest.Mocked<ReportCurrencyService>,
+    "buildConverter" | "getReportPlaces"
+  > = {
     buildConverter: jest.fn(),
     getReportPlaces: jest.fn(),
   };
   const run = (taxYear: number | undefined, today = "2026-06-15") =>
     loadRetirementPlanSummaries(
       dataSource as never,
-      currency as never,
+      currency as unknown as ReportCurrencyService,
       USER,
       taxYear,
       today,
@@ -202,7 +206,10 @@ describe("loadRetirementPlanSummaries", () => {
     await run(2026);
 
     expect(loadRows.mock.calls[0][5]).toBe("USD");
-    expect(currency.buildConverter).toHaveBeenCalledWith([], "USD");
+    // A page a person waits on never backfills rate history from a provider.
+    expect(currency.buildConverter).toHaveBeenCalledWith([], "USD", {
+      fetchMissing: false,
+    });
     expect(currency.getReportPlaces).toHaveBeenCalledWith("USD");
   });
 
@@ -239,7 +246,7 @@ describe("loadRetirementPlanSummaries", () => {
     loadViews.mockResolvedValue([plan({ name: "RRSP" })]);
     const service = new RetirementPlansService(
       dataSource as never,
-      currency as never,
+      currency as unknown as ReportCurrencyService,
     );
 
     const given = await service.getSummaries(USER, undefined, "2027-02-10");

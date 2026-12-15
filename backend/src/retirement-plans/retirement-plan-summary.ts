@@ -97,10 +97,18 @@ export interface RetirementPlanSummaryInput {
   places: number;
 }
 
-/** One kind's rows of one plan year, folded. */
+/**
+ * One kind's rows of one plan year, folded. `transactions` holds the distinct
+ * transaction ids: two split lines of one split are one transaction, as the
+ * Tax Summary counts them.
+ */
 interface Fold {
   aggregate: FxAggregate;
-  count: number;
+  transactions: Set<string>;
+}
+
+function newFold(): Fold {
+  return { aggregate: new FxAggregate(), transactions: new Set() };
 }
 
 /** The currencies of an aggregate's unresolvable pairs, sorted and unique. */
@@ -194,7 +202,7 @@ export function assembleRetirementPlanSummary(
 ): RetirementPlanSummary {
   const { plan, taxYear, places } = input;
   const folds = new Map<string, Fold>();
-  const unmatched: Fold = { aggregate: new FxAggregate(), count: 0 };
+  const unmatched = newFold();
   const key = (kindId: string, year: number) => `${kindId}:${year}`;
   const knownKinds = new Set(input.kinds.map((kind) => kind.id));
 
@@ -209,7 +217,7 @@ export function assembleRetirementPlanSummary(
       const id = key(row.kindId, year);
       fold = folds.get(id);
       if (!fold) {
-        fold = { aggregate: new FxAggregate(), count: 0 };
+        fold = newFold();
         folds.set(id, fold);
       }
     }
@@ -218,11 +226,11 @@ export function assembleRetirementPlanSummary(
       row.currency_code,
       plan.currencyCode,
     );
-    fold.count += 1;
+    fold.transactions.add(row.transactionId);
   }
 
   const foldOf = (kindId: string, year: number) => folds.get(key(kindId, year));
-  const empty: Fold = { aggregate: new FxAggregate(), count: 0 };
+  const empty = newFold();
 
   const kinds = input.kinds.map((kind): RetirementPlanKindSummary => {
     // An untracked kind matches nothing: a known zero, flagged so the zero is
@@ -235,7 +243,7 @@ export function assembleRetirementPlanSummary(
       tracked: kind.tracked,
       total: fold.aggregate.totalAt(places),
       knownTotal: fold.aggregate.knownSubtotalAt(places),
-      transactionCount: fold.count,
+      transactionCount: fold.transactions.size,
       missingCurrencies: missingCurrenciesOf(fold.aggregate),
     };
   });
@@ -266,7 +274,7 @@ export function assembleRetirementPlanSummary(
     kinds,
     limits,
     unmatchedTransfersIn: {
-      count: unmatched.count,
+      count: unmatched.transactions.size,
       total: unmatched.aggregate.totalAt(places),
       knownTotal: unmatched.aggregate.knownSubtotalAt(places),
     },

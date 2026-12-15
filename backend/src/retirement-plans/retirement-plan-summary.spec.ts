@@ -334,6 +334,31 @@ describe("assembleRetirementPlanSummary", () => {
       expect(s.limits[0].used).toBe(350);
     });
 
+    it("counts two split lines of one transaction as one transaction", () => {
+      const s = summarize({
+        rows: [
+          row("2026-07-01", "300", "k1", {
+            transactionId: "split",
+            splitId: "l1",
+          }),
+          row("2026-07-01", "200", "k1", {
+            transactionId: "split",
+            splitId: "l2",
+          }),
+          row("2026-08-01", "2000", null, {
+            transactionId: "in",
+            splitId: "l3",
+          }),
+          row("2026-08-01", "100", null, {
+            transactionId: "in",
+            splitId: "l4",
+          }),
+        ],
+      });
+      expect(s.kinds[0]).toMatchObject({ total: 500, transactionCount: 1 });
+      expect(s.unmatchedTransfersIn).toMatchObject({ count: 1, total: 2100 });
+    });
+
     it("two limits are used by their own kinds only", () => {
       const k2: SummaryKindInput = {
         id: "k2",

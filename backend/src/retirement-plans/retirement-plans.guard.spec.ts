@@ -44,9 +44,20 @@ const BANNED_NAMES = [
   "ScheduledTransactionsService",
 ] as const;
 
-/** A SQL write against a ledger or balance table, in a string of any kind. */
+/**
+ * A SQL write against a ledger or balance table, in a string of any kind, its
+ * name quoted or not.
+ */
 const LEDGER_WRITE =
-  /\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(transactions|transaction_splits|accounts|holdings|scheduled_transactions|scheduled_transaction_splits)\b/i;
+  /\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"?(transactions|transaction_splits|accounts|holdings|scheduled_transactions|scheduled_transaction_splits)\b/i;
+
+/**
+ * A write through the entity API naming a ledger or balance entity. The module
+ * reads `Account` to check a membership, so its import is allowed and the
+ * write itself is what is banned (`m.update(Account, id, { currentBalance })`).
+ */
+const ENTITY_WRITE =
+  /\.(save|insert|update|upsert|delete|remove|softDelete|increment|decrement)\(\s*(Account|Transaction|TransactionSplit|Holding|ScheduledTransaction)\b/;
 
 function stripComments(source: string): string {
   return source
@@ -94,6 +105,8 @@ export function ledgerOffences(source: string): string[] {
   }
   if (LEDGER_WRITE.test(stripped))
     offences.push("writes a ledger table in SQL");
+  if (ENTITY_WRITE.test(stripped))
+    offences.push("writes a ledger entity through the entity API");
   return offences;
 }
 
@@ -134,6 +147,12 @@ describe("RA-1: the retirement plans module never writes the ledger", () => {
     ).toEqual([
       'imports "../transactions/entities/transaction.entity" (a ledger entity, whose repository writes the ledger)',
     ]);
+    expect(
+      ledgerOffences('m.query(`UPDATE "accounts" SET current_balance = 0`)'),
+    ).toEqual(["writes a ledger table in SQL"]);
+    expect(
+      ledgerOffences("await m.update(Account, id, { currentBalance: 0 });"),
+    ).toEqual(["writes a ledger entity through the entity API"]);
     expect(
       ledgerOffences("// UPDATE transactions in a comment is fine"),
     ).toEqual([]);

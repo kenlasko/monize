@@ -332,6 +332,9 @@ describe("RetirementPlansController", () => {
         ["2025", "2026"],
         "2026.5",
         "abc",
+        "2e3",
+        "0x7EA",
+        " 2026 ",
         "1899",
         "2101",
       ]) {

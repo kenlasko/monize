@@ -298,7 +298,9 @@ export function createPlanHarness(): PlanHarness {
   const service = new RetirementPlansService(
     dataSource as unknown as DataSource,
     // The summary read converts through it; the CRUD specs never reach it.
-    {} as unknown as ReportCurrencyService,
+    {} as Partial<
+      jest.Mocked<ReportCurrencyService>
+    > as unknown as ReportCurrencyService,
   );
   const lockedFirst = () => {
     const lock = manager.query.mock.invocationCallOrder[0];

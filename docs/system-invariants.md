@@ -7425,9 +7425,11 @@ forecast projects the same reduction.
   (`docs/specs/retirement-accounts.md` section 6, spec RA-1). Creating,
   editing or deleting a plan, or entering a year's figures, leaves every
   posted row, balance and holding as it was.
-- **Mechanism.** The module imports no ledger writer and no ledger entity,
-  and issues no `INSERT`, `UPDATE` or `DELETE` against a ledger table;
-  `retirement-plans.guard.spec.ts` scans its sources for all three.
+- **Mechanism.** The module imports no ledger writer and no transaction,
+  split or holding entity, writes no ledger or balance entity through the
+  entity API (it reads `Account` only to check a membership), and issues no
+  `INSERT`, `UPDATE` or `DELETE` against a ledger table, its name quoted or
+  not; `retirement-plans.guard.spec.ts` scans its sources for all four.
 - **Status.** enforced.
 
 ### INV-RETIRE-002 -- a row counts once
