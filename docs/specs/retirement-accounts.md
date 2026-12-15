@@ -357,9 +357,15 @@ limits: [{ limitId, name, roomMode,
            room | null,                -- decision 6; null when unknown
            used | null, knownUsed,
            remaining | null,
-           missingYears: number[] }]   -- CUMULATIVE gaps
-unmatchedTransfersIn: { count, total | null, knownTotal }
+           missingYears: number[],     -- CUMULATIVE gaps
+           missingCurrencies }]        -- no rate, over the years used covers
+unmatchedTransfersIn: { count, total | null, knownTotal, missingCurrencies }
 ```
+
+`used` is over the years `room` covers: this year for a `TOTAL` limit, and
+for a `CUMULATIVE` one every year from the first entered figure through this
+one, so `remaining` is always `room - used` (table D's fourth row reads room
+21,000, used 13,000, remaining 8,000). A kind's `total` is this year's alone.
 
 ### 6.9 The plumbing a new table with these columns needs
 

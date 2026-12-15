@@ -1,4 +1,5 @@
 import { DataSource, EntityTarget, FindOperator } from "typeorm";
+import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
 import { Account } from "../accounts/entities/account.entity";
 import { Category } from "../categories/entities/category.entity";
 import { Currency } from "../currencies/entities/currency.entity";
@@ -296,6 +297,10 @@ export function createPlanHarness(): PlanHarness {
   };
   const service = new RetirementPlansService(
     dataSource as unknown as DataSource,
+    // The summary read converts through it; the CRUD specs never reach it.
+    {} as Partial<
+      jest.Mocked<ReportCurrencyService>
+    > as unknown as ReportCurrencyService,
   );
   const lockedFirst = () => {
     const lock = manager.query.mock.invocationCallOrder[0];

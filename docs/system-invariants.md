@@ -154,6 +154,11 @@ implied.
 | INV-PAYROLL-002 | The cap on a deduction line is decided under the posting lock from the ledger as it stands | enforced |
 | INV-PAYROLL-003 | The posting and the projection reduce a line by one definition over the server's own figures | enforced |
 | INV-PAYROLL-004 | A rule's reset reminder is raised once per reset date, however many replicas or days are in the window | enforced |
+| INV-RETIRE-001 | A retirement plan never writes a ledger row; creating, changing or deleting one changes no posted transaction | enforced |
+| INV-RETIRE-002 | A ledger row counts at most once in the retirement plans: in one plan, one contribution kind and one plan year | enforced |
+| INV-RETIRE-003 | A retirement plan's contribution windows are contiguous and never overlap | enforced |
+| INV-RETIRE-004 | The retirement plans page and the Tax Summary read a kind's rows for a year through one function | partial |
+| INV-RETIRE-006 | A retirement plan figure that cannot be known reads as unknown with its reason, never as zero or as room | enforced |
 | INV-CLAIM-001 | An emergency-access claim token is consumed exactly once | enforced |
 | INV-AUTH-001 | A refresh token rotates once, or the family is revoked | enforced |
 | INV-AUTH-002 | A failed-login counter records every failure | enforced |
@@ -7411,6 +7416,71 @@ forecast projects the same reduction.
   own figures is not reminded. `payroll-deduction-reset-reminder.service.spec.ts`
   covers the window, the lost insert, the next period already entered and the
   purge prefix.
+- **Status.** enforced.
+
+### INV-RETIRE-001 -- a retirement plan never writes the ledger
+
+- **Statement.** `backend/src/retirement-plans/` reads `transactions` and
+  `transaction_splits` and writes only its own six tables
+  (`docs/specs/retirement-accounts.md` section 6, spec RA-1). Creating,
+  editing or deleting a plan, or entering a year's figures, leaves every
+  posted row, balance and holding as it was.
+- **Mechanism.** The module imports no ledger writer and no transaction,
+  split or holding entity, writes no ledger or balance entity through the
+  entity API (it reads `Account` only to check a membership), and issues no
+  `INSERT`, `UPDATE` or `DELETE` against a ledger table, its name quoted or
+  not; `retirement-plans.guard.spec.ts` scans its sources for all four.
+- **Status.** enforced.
+
+### INV-RETIRE-002 -- a row counts once
+
+- **Statement.** A ledger row counts in at most one plan, one contribution
+  kind and one plan year (spec RA-2).
+- **Mechanism.** An account is in one plan on any date: the plan write checks
+  every membership's dates against the owner's other plans under the
+  per-owner advisory lock (`lockRetirementPlans`) before its first write,
+  and `retirement-plans.integration.spec.ts` commits only one of two
+  concurrent plans naming one account. Kinds are tried in position order and
+  the first match wins (`retirement-plan-rows.ts`, its unit spec). A row's
+  plan year is `planYearOf` its date over windows that partition the calendar
+  (INV-RETIRE-003).
+- **Status.** enforced.
+
+### INV-RETIRE-003 -- windows partition the calendar
+
+- **Statement.** The window of plan year N runs from the day after the
+  deadline of N-1 through the deadline of N, so a plan's windows never
+  overlap and never leave a gap (spec RA-3).
+- **Mechanism.** A window is derived from two consecutive deadlines
+  (`windowOf`, `retirement-plan-window.ts`), never stored. A year write or a
+  change of the plan's default deadline is refused unless every deadline is
+  strictly later than the one before it (`findDeadlineOrderViolation`),
+  checked under the plan row lock before the first write;
+  `retirement-plan-window.spec.ts` and `retirement-plans.integration.spec.ts`.
+- **Status.** enforced.
+
+### INV-RETIRE-004 -- one function for a kind's rows
+
+- **Statement.** The retirement plans page and the Tax Summary read a kind's
+  rows for a year through one function and differ only in the currency they
+  convert to (spec RA-4).
+- **Mechanism.** `loadRetirementPlanRows` (`retirement-plan-rows.ts`) takes
+  the currency its rate basis targets; the summary route reads through it.
+- **Status.** partial: the Tax Summary does not read plans yet (phase 4 of
+  `docs/future-plans/retirement-accounts.md`), so only one surface exists.
+
+### INV-RETIRE-006 -- unknown is never zero or room
+
+- **Statement.** No figure entered for the year, a gap in a `CUMULATIVE`
+  limit's span, or a row with no rate into the plan's currency makes the
+  figures it reaches `null` with the reason (`missingYears`,
+  `missingCurrencies`) and the known part beside them; an empty window with
+  everything known is a known zero, and a kind with nothing to match on reads
+  `tracked: false` (spec RA-6, section 11).
+- **Mechanism.** `retirement-plan-summary.ts` folds every figure through
+  `FxAggregate` and reads room only from entered figures;
+  `retirement-plan-summary.spec.ts` covers each case of spec section 11 and
+  table D.
 - **Status.** enforced.
 
 ## Authentication and authorization

@@ -47,24 +47,28 @@ its box.
 
 ## Phase 2 -- the summary
 
-- [ ] `retirement-plan-rows.ts`: candidate rows and their matched kind
+- [x] `retirement-plan-rows.ts`: candidate rows and their matched kind
       (decision 8, first match wins), VOID and investment cash sides left
       out, `valid_from`/`valid_to` honoured.
-- [ ] `retirement-plan-summary.ts`: kinds, limits in `TOTAL` and
+- [x] `retirement-plan-summary.ts`: kinds, limits in `TOTAL` and
       `CUMULATIVE`, `missingYears`, unmatched transfers in, conversion with
       `null` totals and known subtotals; unit spec over spec table D and
       section 11.
-- [ ] `GET /retirement-plans/summary?taxYear=`, defaulting per plan to the
+- [x] `GET /retirement-plans/summary?taxYear=`, defaulting per plan to the
       plan year today falls in.
-- [ ] RA-1 source guard.
-- [ ] Integration spec: spec table C row for row (whole transfer and split
+- [x] RA-1 source guard.
+- [x] Integration spec: spec table C row for row (whole transfer and split
       transfer line), the section 10 example, a foreign-currency row with and
       without a rate.
-- [ ] `docs/system-invariants.md` entries for RA-1, RA-2, RA-3, RA-4 and RA-6
+- [x] `docs/system-invariants.md` entries for RA-1, RA-2, RA-3, RA-4 and RA-6
       and their `docs/verification-contract.md` rows;
       `test:unit -- invariant-catalog-parity`.
-- [ ] Gates: lint, both typechecks, `test:changed`, `build`,
+- [x] Gates: lint, both typechecks, `test:changed`, `build`,
       `test:integration`.
+      Locally: the five retirement integration specs (retirement-plans,
+      rows, summary, delegate-deletes, links-undo); the full
+      `test:integration` suite is CI's. The integration spec IDs are
+      INV-RETIRE-001 to -004 and -006 (spec RA-1 to RA-4 and RA-6).
 
 ## Phase 3 -- the page
 
