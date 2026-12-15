@@ -201,6 +201,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BACKUP-007 store and egress are two places | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-BACKUP-008 no recoverable password stored | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-BACKUP-009 restore stays inside the user's rows | **required** | **required** | **required** | -- | -- | -- | -- | -- |
+| INV-BACKUP-010 restore outcome outlives its request | **required** | -- | **required** | required | -- | -- | -- | -- |
 | INV-PUSH-001 subscription ownership | required | -- | **required** | required (not yet met) | -- | -- | -- | optional |
 | INV-PUSH-002 private key stays server-side | supporting | **required** | -- | -- | -- | -- | -- | -- |
 | INV-PUSH-006 channel offered only while usable | **required** | -- | optional | -- | -- | -- | -- | -- |
@@ -424,6 +425,13 @@ foreign key and UUID column in `database/schema.sql`, and only a real database
 shows that a UUID spelling the remap missed is the same row to PostgreSQL --
 `backup-restore.integration.spec.ts`, "a crafted file naming another user's
 rows".
+`INV-BACKUP-010` is held by the unit specs (`restore-run.service.spec.ts` for
+how an outcome is recorded and that `track` never rejects,
+`backup.controller.restore.spec.ts` for the 202 at acceptance and the refusal before
+it) and by `restore-runs.integration.spec.ts`, which only a real database can
+answer: the partial unique index lets one of two concurrent starts run, the
+owner alone reads the row under RLS, a late commit is not overwritten as
+failed, and the sweep purges only runs that finished over a day ago.
 
 ## 4. CI ownership
 
