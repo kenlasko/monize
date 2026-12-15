@@ -13,6 +13,7 @@ import {
   UpdateRetirementPlanDto,
 } from "./dto/retirement-plan.dto";
 import { ParseLowercaseUUIDPipe } from "../common/pipes/parse-lowercase-uuid.pipe";
+import { RetirementPlanSummaryQueryDto } from "./dto/retirement-plan-summary-query.dto";
 import { PutRetirementPlanYearDto } from "./dto/retirement-plan-year.dto";
 import { RetirementPlansController } from "./retirement-plans.controller";
 import { RetirementPlansService } from "./retirement-plans.service";
@@ -62,6 +63,7 @@ describe("RetirementPlansController", () => {
       update: jest.fn().mockResolvedValue({ id: PLAN }),
       remove: jest.fn().mockResolvedValue(undefined),
       putYear: jest.fn().mockResolvedValue({ id: PLAN }),
+      getSummaries: jest.fn().mockResolvedValue([]),
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [RetirementPlansController],
@@ -288,6 +290,57 @@ describe("RetirementPlansController", () => {
           0,
         );
       }
+    });
+  });
+
+  describe("GET /summary", () => {
+    it("takes the user id from the JWT and the year from the query", async () => {
+      await controller.getSummaries(req, { taxYear: 2026 });
+      await controller.getSummaries(req, {});
+
+      expect(service.getSummaries).toHaveBeenNthCalledWith(1, USER, 2026);
+      expect(service.getSummaries).toHaveBeenNthCalledWith(2, USER, undefined);
+    });
+
+    it("is declared before every :id route so it is not read as an id", () => {
+      const proto = RetirementPlansController.prototype;
+      const names = Object.getOwnPropertyNames(proto).filter(
+        (n) => n !== "constructor",
+      );
+      const idRoutes = names.filter((n) =>
+        String(Reflect.getMetadata(PATH_METADATA, proto[n])).includes(":id"),
+      );
+      expect(Reflect.getMetadata(PATH_METADATA, proto.getSummaries)).toBe(
+        "summary",
+      );
+      for (const n of idRoutes) {
+        expect(names.indexOf("getSummaries")).toBeLessThan(names.indexOf(n));
+      }
+    });
+
+    const query = (value: Record<string, unknown>) =>
+      errorsOf(RetirementPlanSummaryQueryDto, value);
+
+    it("accepts an absent, empty or whole-number taxYear from 1900 to 2100", () => {
+      for (const taxYear of [undefined, "", "1900", "2026", "2100"]) {
+        expect(query(taxYear === undefined ? {} : { taxYear })).toEqual([]);
+      }
+    });
+
+    it("rejects a repeated key, a fraction, text and an out-of-range year", () => {
+      for (const taxYear of [
+        ["2025", "2026"],
+        "2026.5",
+        "abc",
+        "1899",
+        "2101",
+      ]) {
+        expect(query({ taxYear })).not.toEqual([]);
+      }
+    });
+
+    it("rejects an unknown query key", () => {
+      expect(query({ year: "2026" })).not.toEqual([]);
     });
   });
 });

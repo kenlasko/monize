@@ -1,6 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
+import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
 import { lockRetirementPlans } from "../common/db/locks";
+import { todayYMD } from "../common/date-utils";
 import { withScopedDb } from "../common/db/scoped-db";
 import { moneyDecimalsFor, roundMoney } from "../common/round.util";
 import {
@@ -47,6 +49,8 @@ import {
   assertPlanNameFree,
   assertUniqueNames,
 } from "./retirement-plan-validation";
+import { loadRetirementPlanSummaries } from "./retirement-plan-summaries";
+import { RetirementPlanSummary } from "./retirement-plan-summary";
 import { loadPlanViews, RetirementPlanView } from "./retirement-plan-view";
 import { PlanDeadlineDefaults } from "./retirement-plan-window";
 import {
@@ -78,11 +82,32 @@ import {
  */
 @Injectable()
 export class RetirementPlansService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly currency: ReportCurrencyService,
+  ) {}
 
   /** The owner's plans, by name, with their lists and stored years. */
   async findAll(userId: string): Promise<RetirementPlanView[]> {
     return withScopedDb(this.dataSource, (m) => loadPlanViews(m, userId));
+  }
+
+  /**
+   * Every plan's summary for `taxYear`, or for the plan year `today` falls in
+   * when it is absent, per plan. `today` is the Tax Summary's (`todayYMD`).
+   */
+  getSummaries(
+    userId: string,
+    taxYear?: number,
+    today: string = todayYMD(),
+  ): Promise<RetirementPlanSummary[]> {
+    return loadRetirementPlanSummaries(
+      this.dataSource,
+      this.currency,
+      userId,
+      taxYear,
+      today,
+    );
   }
 
   async create(

@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Request,
   UseGuards,
 } from "@nestjs/common";
@@ -26,6 +27,8 @@ import {
 } from "./dto/retirement-plan.dto";
 import { AllowPat } from "../auth/pat-access/pat-access.decorator";
 import { ParseLowercaseUUIDPipe } from "../common/pipes/parse-lowercase-uuid.pipe";
+import { RetirementPlanSummaryQueryDto } from "./dto/retirement-plan-summary-query.dto";
+import { RetirementPlanSummary } from "./retirement-plan-summary";
 import { PutRetirementPlanYearDto } from "./dto/retirement-plan-year.dto";
 import { RetirementPlansService } from "./retirement-plans.service";
 import { RetirementPlanView } from "./retirement-plan-view";
@@ -55,6 +58,21 @@ export class RetirementPlansController {
   @ApiResponse({ status: 200, description: "The plans" })
   findAll(@Request() req): Promise<RetirementPlanView[]> {
     return this.service.findAll(req.user.id);
+  }
+
+  // Declared before every `:id` route, which would otherwise read "summary".
+  @Get("summary")
+  @ApiOperation({
+    summary:
+      "Every plan's summary for a tax year; defaults to the plan year today falls in, per plan",
+  })
+  @ApiResponse({ status: 200, description: "One summary per plan" })
+  @ApiResponse({ status: 400, description: "taxYear is not 1900 to 2100" })
+  getSummaries(
+    @Request() req,
+    @Query() query: RetirementPlanSummaryQueryDto,
+  ): Promise<RetirementPlanSummary[]> {
+    return this.service.getSummaries(req.user.id, query.taxYear);
   }
 
   @Post()

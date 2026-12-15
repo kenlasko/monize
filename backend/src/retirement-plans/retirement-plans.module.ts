@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
+import { CurrenciesModule } from "../currencies/currencies.module";
 import { RetirementPlan } from "./entities/retirement-plan.entity";
 import { RetirementPlanAccount } from "./entities/retirement-plan-account.entity";
 import { RetirementPlanKind } from "./entities/retirement-plan-kind.entity";
@@ -25,8 +27,10 @@ import { RetirementPlansService } from "./retirement-plans.service";
       RetirementPlanYear,
       RetirementPlanLimitYear,
     ]),
+    // `ExchangeRateService`, which `ReportCurrencyService` reads rates through.
+    CurrenciesModule,
   ],
-  providers: [RetirementPlansService],
+  providers: [RetirementPlansService, ReportCurrencyService],
   controllers: [RetirementPlansController],
   exports: [RetirementPlansService],
 })
