@@ -278,8 +278,11 @@
       "enterFigures": "Bedragen voor {year} invoeren",
       "showOtherYears": "Andere jaren tonen",
       "hideOtherYears": "Andere jaren verbergen",
-      "otherYear": "Ander planjaar",
-      "otherYearHelp": "Voer de limiet van volgend jaar alvast in, of ruimte van vóór uw eerste bijdrage."
+      "otherYearsWarning": "Een ander planjaar heeft een waarschuwing. Toon de andere jaren om te zien welk jaar.",
+      "showOthersAria": "Andere jaren van {plan} tonen",
+      "hideOthersAria": "Andere jaren van {plan} verbergen",
+      "earlierYear": "Eerder planjaar",
+      "earlierYearHelp": "Voer de ruimte in van een jaar vóór uw eerste bijdrage."
     },
     "limit": {
       "totalCaption": "Het bedrag is alle ruimte van het planjaar",

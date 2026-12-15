@@ -278,8 +278,11 @@
       "enterFigures": "Wprowadź kwoty na {year}",
       "showOtherYears": "Pokaż inne lata",
       "hideOtherYears": "Ukryj inne lata",
-      "otherYear": "Inny rok planu",
-      "otherYearHelp": "Wprowadź wcześniej limit na przyszły rok albo limit sprzed pierwszej wpłaty."
+      "otherYearsWarning": "Inny rok planu ma ostrzeżenie. Pokaż inne lata, aby zobaczyć który.",
+      "showOthersAria": "Pokaż inne lata planu {plan}",
+      "hideOthersAria": "Ukryj inne lata planu {plan}",
+      "earlierYear": "Wcześniejszy rok planu",
+      "earlierYearHelp": "Wprowadź limit z roku sprzed pierwszej wpłaty."
     },
     "limit": {
       "totalCaption": "Kwota to cały zapas roku planu",

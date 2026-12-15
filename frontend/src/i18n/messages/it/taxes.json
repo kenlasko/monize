@@ -278,8 +278,11 @@
       "enterFigures": "Inserisci gli importi per {year}",
       "showOtherYears": "Mostra altri anni",
       "hideOtherYears": "Nascondi altri anni",
-      "otherYear": "Altro anno del piano",
-      "otherYearHelp": "Inserisci in anticipo il limite del prossimo anno, o il margine precedente al tuo primo contributo."
+      "otherYearsWarning": "Un altro anno del piano ha un avviso. Mostra gli altri anni per vedere quale.",
+      "showOthersAria": "Mostra gli altri anni di {plan}",
+      "hideOthersAria": "Nascondi gli altri anni di {plan}",
+      "earlierYear": "Anno precedente del piano",
+      "earlierYearHelp": "Inserisci il margine di un anno precedente al tuo primo contributo."
     },
     "limit": {
       "totalCaption": "L’importo è tutto il margine dell’anno del piano",

@@ -278,8 +278,11 @@
       "enterFigures": "Nhập số liệu cho {year}",
       "showOtherYears": "Hiện các năm khác",
       "hideOtherYears": "Ẩn các năm khác",
-      "otherYear": "Năm kế hoạch khác",
-      "otherYearHelp": "Nhập trước hạn mức của năm sau, hoặc hạn mức còn lại từ trước khoản đóng góp đầu tiên của bạn."
+      "otherYearsWarning": "Một năm kế hoạch khác có cảnh báo. Hiện các năm khác để xem đó là năm nào.",
+      "showOthersAria": "Hiện các năm khác của {plan}",
+      "hideOthersAria": "Ẩn các năm khác của {plan}",
+      "earlierYear": "Năm kế hoạch trước đó",
+      "earlierYearHelp": "Nhập hạn mức còn lại của một năm trước khoản đóng góp đầu tiên của bạn."
     },
     "limit": {
       "totalCaption": "Con số này là toàn bộ phần được đóng góp của năm kế hoạch",

@@ -278,8 +278,11 @@
       "enterFigures": "Werte für {year} eingeben",
       "showOtherYears": "Weitere Planjahre anzeigen",
       "hideOtherYears": "Weitere Planjahre ausblenden",
-      "otherYear": "Weiteres Planjahr",
-      "otherYearHelp": "Geben Sie das Limit des nächsten Jahres vorab ein oder Spielraum aus der Zeit vor Ihrem ersten Beitrag."
+      "otherYearsWarning": "Ein anderes Planjahr hat eine Warnung. Zeigen Sie die weiteren Jahre an, um zu sehen, welches.",
+      "showOthersAria": "Weitere Jahre von {plan} anzeigen",
+      "hideOthersAria": "Weitere Jahre von {plan} ausblenden",
+      "earlierYear": "Früheres Planjahr",
+      "earlierYearHelp": "Geben Sie den Spielraum eines Jahres vor Ihrem ersten Beitrag ein."
     },
     "limit": {
       "totalCaption": "Der Wert ist der gesamte Spielraum des Planjahres",

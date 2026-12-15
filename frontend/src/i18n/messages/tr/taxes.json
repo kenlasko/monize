@@ -278,8 +278,11 @@
       "enterFigures": "{year} için rakamları girin",
       "showOtherYears": "Diğer Yılları Göster",
       "hideOtherYears": "Diğer Yılları Gizle",
-      "otherYear": "Başka Bir Plan Yılı",
-      "otherYearHelp": "Gelecek yılın sınırını önceden veya ilk katkınızdan önceki kalan payı girin."
+      "otherYearsWarning": "Başka bir plan yılında uyarı var. Hangisi olduğunu görmek için diğer yılları gösterin.",
+      "showOthersAria": "{plan} planının diğer yıllarını göster",
+      "hideOthersAria": "{plan} planının diğer yıllarını gizle",
+      "earlierYear": "Önceki Plan Yılı",
+      "earlierYearHelp": "İlk katkınızdan önceki bir yılın kalan payını girin."
     },
     "limit": {
       "totalCaption": "Bu rakam, plan yılının tüm katkı hakkıdır",

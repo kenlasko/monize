@@ -278,8 +278,11 @@
       "enterFigures": "Saisir les montants de {year}",
       "showOtherYears": "Afficher les autres années",
       "hideOtherYears": "Masquer les autres années",
-      "otherYear": "Autre année du plan",
-      "otherYearHelp": "Saisissez à l’avance le plafond de l’an prochain, ou une marge antérieure à votre première cotisation."
+      "otherYearsWarning": "Une autre année du plan comporte un avertissement. Affichez les autres années pour voir laquelle.",
+      "showOthersAria": "Afficher les autres années de {plan}",
+      "hideOthersAria": "Masquer les autres années de {plan}",
+      "earlierYear": "Année antérieure du plan",
+      "earlierYearHelp": "Saisissez la marge d’une année antérieure à votre première cotisation."
     },
     "limit": {
       "totalCaption": "Le montant correspond à toute la marge de l’année du plan",
