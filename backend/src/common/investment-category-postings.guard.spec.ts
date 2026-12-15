@@ -77,6 +77,8 @@ const NOT_A_CATEGORY_FIGURE: Record<string, string> = {
     "the ledger half's FROM and WHERE; each caller unions spendingPostingsSql beside it",
   "categories/category-detail.service.ts#subtreeTransactionQuery":
     "the ledger half of the category page; getStats, getAccountBreakdown and getLargestTransaction read the postings beside it",
+  "retirement-plans/retirement-plan-rows.ts#candidateSql":
+    "a plan's candidate rows: money arriving in a plan account, never an investment transaction's cash side or its postings (docs/specs/retirement-accounts.md decision 8)",
 };
 
 /**
