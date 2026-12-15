@@ -50,6 +50,10 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["transaction_rules", "user_id"],
   ["budgets", "user_id"],
   ["tags", "user_id"],
+  // A plan references accounts, categories, payees and tax forms only through
+  // its accounts and kinds, which cascade from it or clear; it has no parent
+  // here, so it is listed and its five child tables are excluded below.
+  ["retirement_plans", "user_id"],
   ["calendar_day_notes", "user_id"],
   ["custom_reports", "user_id"],
   ["investment_reports", "user_id"],
@@ -123,6 +127,11 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   category_tax_line_payees: "cascades from category_tax_lines and payees",
   payroll_deduction_rule_periods: "cascades from payroll_deduction_rules",
   payroll_deduction_rules: "cascades from scheduled_transactions",
+  retirement_plan_accounts: "cascades from retirement_plans and accounts",
+  retirement_plan_kinds: "cascades from retirement_plans",
+  retirement_plan_limit_years: "cascades from retirement_plan_limits",
+  retirement_plan_limits: "cascades from retirement_plans",
+  retirement_plan_years: "cascades from retirement_plans",
   shared_commands: "cascades from shared_groups",
   shared_delivery_receipts: "cascades from shared_activity",
   shared_memberships: "cascades from shared_groups",

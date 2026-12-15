@@ -21,7 +21,7 @@ import type { Category } from '@/types/category';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { taxFormsApi } from '@/lib/tax-forms';
-import type { TaxForm, TaxFormLine } from '@/types/tax-form';
+import type { TaxForm, TaxFormDeleteCounts, TaxFormLine } from '@/types/tax-form';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { useLineCategories } from './useLineCategories';
@@ -52,6 +52,38 @@ const ROW_CLASS = 'flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center 
 const ROW_ACTIONS_CLASS = 'flex flex-wrap items-center gap-2 sm:gap-3';
 
 type Pending = { kind: 'form'; form: TaxForm } | { kind: 'line'; form: TaxForm; line: TaxFormLine };
+
+/**
+ * What deleting the pending form or line clears, as the confirmation shows it
+ * and the delete then expects: the categories naming the form or any of its
+ * lines, and the retirement plan contribution kinds on it. The form's counts
+ * already include those on its lines (a line's reference carries its form,
+ * and a category is counted once), so nothing is added from the lines. The
+ * kind count is absent (unknown) for an acting delegate, whose list does not
+ * carry it.
+ */
+function pendingDeleteCounts(pending: Pending | null): TaxFormDeleteCounts {
+  if (!pending) return { categories: 0, retirementKinds: 0 };
+  if (pending.kind === 'line') {
+    return { categories: pending.line.categoryCount, retirementKinds: pending.line.retirementKindCount };
+  }
+  return { categories: pending.form.categoryCount, retirementKinds: pending.form.retirementKindCount };
+}
+
+/**
+ * The confirmation's message key for what the delete clears. A kind count the
+ * list did not carry (an acting delegate's) is unknown, so only the categories
+ * are named; the server refuses the delete if a kind uses it, and the error
+ * says so.
+ */
+function pendingMessageKey(
+  counts: TaxFormDeleteCounts,
+): 'message' | 'inUseMessage' | 'inUseWithRetirementKindsMessage' | 'retirementKindsOnlyMessage' {
+  if (counts.retirementKinds !== undefined && counts.retirementKinds > 0) {
+    return counts.categories > 0 ? 'inUseWithRetirementKindsMessage' : 'retirementKindsOnlyMessage';
+  }
+  return counts.categories > 0 ? 'inUseMessage' : 'message';
+}
 
 interface NameRowProps {
   label: string;
@@ -412,16 +444,16 @@ export function TaxFormsManager() {
     const target = pending;
     if (!target) return;
     setPending(null);
+    const shown = pendingDeleteCounts(target);
     if (target.kind === 'form') {
-      const inUse = target.form.categoryCount > 0 || target.form.lines.some((l) => l.categoryCount > 0);
       await write(async () => {
-        await taxFormsApi.delete(target.form.id, inUse);
+        await taxFormsApi.delete(target.form.id, shown);
         if (selectedId === target.form.id) setSelectedId(null);
         toast.success(t('toasts.formDeleted'));
       }, t('toasts.formDeleteFailed'));
     } else {
       await write(async () => {
-        await taxFormsApi.deleteLine(target.form.id, target.line.id, target.line.categoryCount > 0);
+        await taxFormsApi.deleteLine(target.form.id, target.line.id, shown);
         toast.success(t('toasts.lineDeleted'));
       }, t('toasts.lineDeleteFailed'));
     }
@@ -429,13 +461,7 @@ export function TaxFormsManager() {
 
   const formOnlyCount = selected ? linksOf(selected.id, null).length : 0;
 
-  // The categories that lose a reference with a form: those naming it and those naming any of its lines.
-  const pendingUsage =
-    pending?.kind === 'form'
-      ? pending.form.categoryCount + pending.form.lines.reduce((sum, l) => sum + l.categoryCount, 0)
-      : pending?.kind === 'line'
-        ? pending.line.categoryCount
-        : 0;
+  const pendingCounts = pendingDeleteCounts(pending);
   const pendingKey = pending?.kind === 'line' ? 'deleteLine' : 'deleteForm';
   const pendingName = pending?.kind === 'line' ? pending.line.name : (pending?.form.name ?? '');
 
@@ -646,11 +672,11 @@ export function TaxFormsManager() {
       <ConfirmDialog
         isOpen={pending !== null}
         title={t(`${pendingKey}.title`, { name: pendingName })}
-        message={
-          pendingUsage > 0
-            ? t(`${pendingKey}.inUseMessage`, { count: pendingUsage })
-            : t(`${pendingKey}.message`)
-        }
+        message={t(`${pendingKey}.${pendingMessageKey(pendingCounts)}`, {
+          count: pendingCounts.categories,
+          // Read only by the messages that name kinds, chosen only when known.
+          ...(pendingCounts.retirementKinds !== undefined && { kinds: pendingCounts.retirementKinds }),
+        })}
         confirmLabel={t(`${pendingKey}.confirm`)}
         variant="danger"
         onConfirm={confirmDelete}

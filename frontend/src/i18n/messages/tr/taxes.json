@@ -193,12 +193,16 @@
       "title": "\"{name}\" formu silinsin mi?",
       "message": "Satırları da silinir.",
       "inUseMessage": "{count, plural, one {# kategori} other {# kategori}} bu formu veya satırlarını kullanıyor. Silmek formu ve satırlarını {count, plural, other {bu kategorilerden}} kaldırır; diğer formları, satırları ve geri kalan her şey korunur.",
+      "inUseWithRetirementKindsMessage": "Bu formu veya satırlarını {count, plural, other {# kategori}} ve {kinds, plural, other {# emeklilik planı katkı türü}} kullanıyor. Silmek formu ve satırlarını bunların hepsinden kaldırır. Kategorilerin diğer formları, satırları ve geri kalan her şey korunur; katkı türleri vergi işlemlerini korur ve Vergi Özeti'nde “Atanmamış” altında görünür.",
+      "retirementKindsOnlyMessage": "Bu formu veya satırlarını {kinds, plural, other {# emeklilik planı katkı türü}} kullanıyor. Silmek formu ve satırlarını bu katkı türlerinden kaldırır; vergi işlemlerini korurlar ve Vergi Özeti'nde “Atanmamış” altında görünürler.",
       "confirm": "Formu sil"
     },
     "deleteLine": {
       "title": "\"{name}\" satırı silinsin mi?",
       "message": "Satır formdan kaldırılır.",
       "inUseMessage": "{count, plural, one {# kategori} other {# kategori}} bu satırı kullanıyor. Silmek bu satırı {count, plural, other {bu kategorilerden}} kaldırır; bu formda yalnızca bu satırla yer alan bir kategori artık formda olmaz. Diğer formları, satırları ve geri kalan her şey korunur.",
+      "inUseWithRetirementKindsMessage": "Bu satırı {count, plural, other {# kategori}} ve {kinds, plural, other {# emeklilik planı katkı türü}} kullanıyor. Silmek bu satırı bunların hepsinden kaldırır; bu formda yalnızca bu satırla yer alan bir kategori artık formda olmaz, diğer formları, satırları ve geri kalan her şey korunur. Katkı türleri vergi işlemleriyle birlikte bu formda kalır.",
+      "retirementKindsOnlyMessage": "Bu satırı {kinds, plural, other {# emeklilik planı katkı türü}} kullanıyor. Silmek bu satırı bu katkı türlerinden kaldırır; vergi işlemleriyle birlikte bu formda kalırlar.",
       "confirm": "Satırı sil"
     },
     "suggest": {

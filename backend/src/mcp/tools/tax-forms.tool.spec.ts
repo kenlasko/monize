@@ -4,6 +4,11 @@ import { McpWriteLimiter } from "../mcp-write-limiter";
 import { AuthAttemptCounterService } from "../../auth/auth-attempt-counter.service";
 import { createAuthAttemptCounterMock } from "../../test-helpers/auth-attempt-counter-testing";
 import { mcpTestCtx, McpTestContext } from "../testing/mcp-test-context";
+import {
+  TaxFormPreview,
+  taxFormCommitRow,
+  taxFormPreviewRow,
+} from "../../tax-forms/tax-form-tool.types";
 
 const FORM = "f0000000-0000-4000-8000-000000000001";
 
@@ -237,6 +242,7 @@ describe("McpTaxFormsTools", () => {
         name: "T1",
         lineCount: 2,
         categoryCount: 1,
+        retirementKindCount: 0,
       });
       aiActions.commitApproved.mockResolvedValue({
         type: "delete_tax_form",
@@ -246,12 +252,64 @@ describe("McpTaxFormsTools", () => {
         operation: "delete",
         items: [{ form: "T1" }],
       });
-      expect(ctx.mcpReq.elicitInput).toHaveBeenCalled();
+      expect(ctx.mcpReq.elicitInput).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.not.stringContaining("retirement plan"),
+        }),
+        expect.anything(),
+      );
       expect(result.structuredContent).toEqual({
         id: FORM,
         count: 1,
         deleted: true,
       });
+    });
+
+    it("names the retirement plan kinds a deletion clears in the confirmation", async () => {
+      server.server.getClientCapabilities.mockReturnValue({
+        elicitation: { form: {} },
+      });
+      prep.prepareOne.mockResolvedValue({
+        type: "delete_tax_form",
+        taxFormId: FORM,
+        name: "T1",
+        lineCount: 1,
+        categoryCount: 0,
+        retirementKindCount: 2,
+      });
+      // The real card: its preview row and its signed commit row.
+      actionBuilder.buildTaxFormAction.mockImplementationOnce(
+        (_userId: string, preview: TaxFormPreview) => ({
+          type: preview.type,
+          preview: taxFormPreviewRow(preview),
+          descriptor: {
+            userId: "u1",
+            actionId: "action-kinds",
+            ...taxFormCommitRow(preview),
+            type: preview.type,
+          },
+        }),
+      );
+      aiActions.commitApproved.mockResolvedValue({
+        type: "delete_tax_form",
+        id: FORM,
+      });
+      await call({ operation: "delete", items: [{ form: "T1" }] });
+      expect(ctx.mcpReq.elicitInput).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringContaining(
+            "0 categories use it\n2 retirement plan contribution kinds use it; they lose the form",
+          ),
+        }),
+        expect.anything(),
+      );
+      expect(aiActions.commitApproved).toHaveBeenCalledWith(
+        "u1",
+        expect.objectContaining({
+          expectedCategoryCount: 0,
+          expectedRetirementKindCount: 2,
+        }),
+      );
     });
 
     it("writes nothing when the confirmation is declined", async () => {

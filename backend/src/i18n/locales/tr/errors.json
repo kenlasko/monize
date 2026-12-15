@@ -371,6 +371,30 @@
     "expectedRequired": "Faturada bu kategori için satır yok; maaş başına beklenen tutarı girin",
     "billCustomFrequency": "Bordro kesinti kuralı için sabit sıklıkta bir fatura gerekir; bu fatura özel bir takvime göre tekrarlanıyor."
   },
+  "retirementPlans": {
+    "notFound": "Emeklilik planı {{ id }} bulunamadı",
+    "nameConflict": "\"{{ name }}\" adlı bir emeklilik planı zaten var",
+    "limitNameDuplicate": "Bu planda \"{{ name }}\" adlı iki limit var",
+    "kindNameDuplicate": "Bu planda \"{{ name }}\" adlı iki katkı türü var",
+    "currencyChangeWithFigures": "Bir emeklilik planının herhangi bir limitinde yıllık tutar varken planın para birimi değiştirilemez, çünkü tutarlar planın para birimindedir",
+    "limitRequired": "Bir emeklilik planı için en az bir limit gerekir",
+    "limitNotOfPlan": "{{ id }} numaralı limit bu planın limiti değil",
+    "kindNotOfPlan": "{{ id }} numaralı katkı türü bu planın katkı türü değil",
+    "idListedTwice": "{{ id }} iki kez listelenmiş",
+    "limitIndexOutOfRange": "\"{{ name }}\" katkı türü {{ index }} numaralı limiti belirtiyor, ancak planda {{ count }} limit var",
+    "kindNothingToMatch": "\"{{ name }}\" katkı türü için eşleştirmede kullanılacak bir kategori, bir alıcı veya gelen transferler gerekir",
+    "kindTaxFieldsNeedTreatment": "\"{{ name }}\" katkı türünde bir vergi formu, satır veya kopya var ancak vergi uygulaması yok",
+    "kindTaxLineNeedsForm": "\"{{ name }}\" katkı türünde bir vergi formu satırı var ancak vergi formu yok",
+    "kindTaxLineMismatch": "{{ id }} numaralı vergi formu satırı, \"{{ name }}\" katkı türünün vergi formuna ait değil",
+    "accountRangeInverted": "Bir hesabın başlangıç tarihi {{ validFrom }}, bitiş tarihi {{ validTo }} tarihinden sonra",
+    "accountOverlapInRequest": "\"{{ account }}\" çakışan tarihlerle iki kez listelenmiş",
+    "accountOverlapOtherPlan": "\"{{ account }}\" zaten \"{{ plan }}\" planında, çakışan tarihlerle yer alıyor",
+    "deadlineNotAfterPrevious": "{{ taxYear }} son tarihi ({{ deadline }}), {{ previousYear }} son tarihinden ({{ previousDeadline }}) sonra olmalı",
+    "deadlineNotBeforeNext": "{{ taxYear }} son tarihi ({{ deadline }}), {{ nextYear }} son tarihinden ({{ nextDeadline }}) önce olmalı",
+    "taxYearOutOfRange": "Vergi yılı {{ min }} ile {{ max }} arasında olmalı",
+    "limitAmountInvalid": "Bir limitin tutarı 0 ile {{ max }} arasında bir sayı olmalı",
+    "delegateDeleteInUse": "Sahibin emeklilik planları bunu kullanıyor, bu yüzden yalnızca sahibi silebilir"
+  },
   "categories": {
     "reassignChargesNeedExpense": "{{ name }} kategorisine taşınamaz: bir yatırım işleminin ücreti veya vergisi bu kategoriyi kullanıyor ve yalnızca bir Gider kategorisi alır.",
     "reassignIncomeNeedsIncome": "{{ name }} kategorisine taşınamaz: bir yatırım dağıtımı gelirini bu kategoride raporluyor ve yalnızca bir Gelir kategorisi alır.",
@@ -428,7 +452,9 @@
     "nameConflict": "\"{{ name }}\" adlı bir vergi formu zaten var",
     "lineConflict": "Bu formda \"{{ lineNumber }}\" satır numaralı \"{{ name }}\" satırı zaten var",
     "inUse": "{{ count }} kategori bu vergi formunu kullanıyor; temizlemek için clearReferences=true ile silin",
+    "inUseWithRetirementKinds": "{{ count }} kategori ve {{ kinds }} emeklilik planı katkı türü bu vergi formunu kullanıyor; temizlemek için clearReferences=true ile silin",
     "lineInUse": "{{ count }} kategori bu vergi formu satırını kullanıyor; temizlemek için clearReferences=true ile silin",
+    "lineInUseWithRetirementKinds": "{{ count }} kategori ve {{ kinds }} emeklilik planı katkı türü bu vergi formu satırını kullanıyor; temizlemek için clearReferences=true ile silin",
     "unknownName": "Bilinmeyen vergi formu: {{ name }}.{{ suggestion }}",
     "unknownLine": "{{ form }} formunda \"{{ line }}\" satırı yok.{{ suggestion }}",
     "lineAmbiguous": "\"{{ line }}\", {{ form }} formunun birden fazla satırıyla eşleşiyor: {{ candidates }}. Satırı \"numara ad\" olarak belirtin.",
@@ -437,7 +463,8 @@
     "repeatedInBatch": "Bu istekteki başka bir öğe zaten bu vergi formunu veya satırı belirtiyor.",
     "nameRequired": "Bir vergi formunun veya satırın adı olmalıdır.",
     "nameTooLong": "Bir vergi formunun veya satırın adı en fazla {{ max }} karakterdir.",
-    "referencesChanged": "Bunu artık onayda gösterilen {{ expected }} değil, {{ count }} kategori kullanıyor; hiçbir şey silinmedi. Güncel sayıyı görmek için yeniden isteyin."
+    "referencesChanged": "Bunu artık onayda gösterilen {{ expected }} değil, {{ count }} kategori kullanıyor; hiçbir şey silinmedi. Güncel sayıyı görmek için yeniden isteyin.",
+    "retirementKindsChanged": "Bunu artık onayda gösterilen {{ expected }} değil, {{ count }} emeklilik planı katkı türü kullanıyor; hiçbir şey silinmedi. Güncel sayıyı görmek için yeniden isteyin."
   },
   "categoryGroups": {
     "notFound": "{{ id }} numaralı kategori grubu bulunamadı",
@@ -1270,7 +1297,8 @@
       "bankSyncLinks": "banka eşitleme bağlantısı",
       "sharedIntegrations": "ortak gider entegrasyonu",
       "linkedAccounts": "bağlı hesap",
-      "securities": "menkul kıymet"
+      "securities": "menkul kıymet",
+      "retirementPlanKinds": "emeklilik planı katkı türleri"
     }
   }
 }

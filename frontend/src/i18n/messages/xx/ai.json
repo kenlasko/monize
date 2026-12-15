@@ -313,6 +313,8 @@
     "taxFormLineCount": "[XX-{count, plural, =0 {No lines} one {# line} other {# lines}}-XX]",
     "taxFormCategoriesLose": "[XX-Categories that lose it-XX]",
     "taxFormCategoryCount": "[XX-{count, plural, =0 {None} one {# category} other {# categories}}-XX]",
+    "taxFormRetirementKindsLose": "[XX-Retirement plan contribution kinds that lose it-XX]",
+    "taxFormRetirementKindCount": "[XX-{count, plural, one {# kind} other {# kinds}}-XX]",
     "createCategoryTitle": "[XX-Create this category?-XX]",
     "updateCategoryTitle": "[XX-Edit this category?-XX]",
     "deleteCategoryTitle": "[XX-Delete this category?-XX]",

@@ -554,6 +554,52 @@ describe("Money precision per currency (integration)", () => {
     });
   });
 
+  describe("lowering decimal places under a retirement plan limit figure", () => {
+    // A limit year's amount is stored in its plan's currency, so the
+    // lowering gate counts it like a ledger amount.
+    const insertLimitFigure = async (amount: string) => {
+      const [plan] = await db.query(
+        `INSERT INTO retirement_plans (user_id, name, currency_code)
+         VALUES ($1, 'Coin plan', 'BTC') RETURNING id`,
+        [userId],
+      );
+      const [limit] = await db.query(
+        `INSERT INTO retirement_plan_limits (user_id, plan_id, name)
+         VALUES ($1, $2, 'Annual') RETURNING id`,
+        [userId, plan.id],
+      );
+      await db.query(
+        `INSERT INTO retirement_plan_limit_years (user_id, limit_id, tax_year, amount)
+         VALUES ($1, $2, 2025, $3)`,
+        [userId, limit.id, amount],
+      );
+    };
+
+    beforeEach(async () => {
+      await db.query(
+        `UPDATE currencies SET created_by_user_id = $1 WHERE code = 'BTC'`,
+        [userId],
+      );
+    });
+
+    it("refuses lowering BTC below the places a plan limit figure carries", async () => {
+      await insertLimitFigure("1.23456789");
+      const currencies = new CurrenciesService(db, {} as FxProviderChain);
+
+      await expect(
+        asUser(() => currencies.update(userId, "BTC", { decimalPlaces: 4 })),
+      ).rejects.toBeInstanceOf(ConflictException);
+      const [{ places }] = await db.query(
+        `SELECT decimal_places AS places FROM currencies WHERE code = 'BTC'`,
+      );
+      expect(Number(places)).toBe(8);
+      const [{ fitting }] = await db.query(
+        `SELECT currency_min_decimal_places_in_use('BTC') AS fitting`,
+      );
+      expect(Number(fitting)).toBe(8);
+    });
+  });
+
   describe("moving a row to an account in another currency", () => {
     let usdId: string;
 

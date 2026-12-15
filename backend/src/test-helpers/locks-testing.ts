@@ -58,6 +58,7 @@ export function locksMockModule() {
     lockHoldingScope: jest.fn().mockResolvedValue(undefined),
     lockTokenFamily: jest.fn().mockResolvedValue(undefined),
     lockTransactionRuleList: jest.fn().mockResolvedValue(undefined),
+    lockRetirementPlans: jest.fn().mockResolvedValue(undefined),
     lockCategoryOwnerShared: jest.fn().mockResolvedValue(undefined),
     lockCategoryOwnerExclusive: jest.fn().mockResolvedValue(undefined),
     lockAbbreviationNamespace: jest.fn().mockResolvedValue(undefined),

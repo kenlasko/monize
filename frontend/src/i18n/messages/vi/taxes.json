@@ -193,12 +193,16 @@
       "title": "Xóa biểu mẫu \"{name}\"?",
       "message": "Thao tác này cũng xóa các dòng của nó.",
       "inUseMessage": "{count, plural, other {# danh mục dùng}} biểu mẫu hoặc các dòng của biểu mẫu này. Xóa biểu mẫu sẽ gỡ biểu mẫu và các dòng của nó khỏi {count, plural, other {các danh mục đó}}; các biểu mẫu, dòng khác và mọi thiết lập còn lại vẫn giữ nguyên.",
+      "inUseWithRetirementKindsMessage": "{count, plural, other {# danh mục}} và {kinds, plural, other {# loại đóng góp kế hoạch hưu trí}} đang dùng biểu mẫu hoặc các dòng của biểu mẫu này. Xóa biểu mẫu sẽ gỡ biểu mẫu và các dòng của nó khỏi tất cả. Các biểu mẫu, dòng khác và mọi thiết lập còn lại của danh mục vẫn giữ nguyên; các loại đóng góp giữ cách xử lý thuế và hiển thị trong mục “Chưa gán” của Tóm tắt thuế.",
+      "retirementKindsOnlyMessage": "{kinds, plural, other {# loại đóng góp kế hoạch hưu trí}} đang dùng biểu mẫu hoặc các dòng của biểu mẫu này. Xóa biểu mẫu sẽ gỡ biểu mẫu và các dòng của nó khỏi các loại đóng góp đó; chúng giữ cách xử lý thuế và hiển thị trong mục “Chưa gán” của Tóm tắt thuế.",
       "confirm": "Xóa biểu mẫu"
     },
     "deleteLine": {
       "title": "Xóa dòng \"{name}\"?",
       "message": "Dòng sẽ bị xóa khỏi biểu mẫu.",
       "inUseMessage": "{count, plural, other {# danh mục dùng}} dòng này. Xóa dòng sẽ gỡ dòng này khỏi {count, plural, other {các danh mục đó}}; danh mục chỉ có mặt trên biểu mẫu này qua dòng này sẽ không còn trên biểu mẫu. Các biểu mẫu, dòng khác và mọi thiết lập còn lại vẫn giữ nguyên.",
+      "inUseWithRetirementKindsMessage": "{count, plural, other {# danh mục}} và {kinds, plural, other {# loại đóng góp kế hoạch hưu trí}} đang dùng dòng này. Xóa dòng sẽ gỡ dòng này khỏi tất cả; danh mục chỉ có mặt trên biểu mẫu này qua dòng này sẽ không còn trên biểu mẫu, và các biểu mẫu, dòng khác và mọi thiết lập còn lại vẫn giữ nguyên. Các loại đóng góp vẫn ở trên biểu mẫu này với cách xử lý thuế của chúng.",
+      "retirementKindsOnlyMessage": "{kinds, plural, other {# loại đóng góp kế hoạch hưu trí}} đang dùng dòng này. Xóa dòng sẽ gỡ dòng này khỏi các loại đóng góp đó; chúng vẫn ở trên biểu mẫu này với cách xử lý thuế của chúng.",
       "confirm": "Xóa dòng"
     },
     "suggest": {

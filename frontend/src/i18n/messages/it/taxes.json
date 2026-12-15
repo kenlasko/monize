@@ -193,12 +193,16 @@
       "title": "Eliminare il modulo \"{name}\"?",
       "message": "Verranno eliminate anche le sue righe.",
       "inUseMessage": "{count, plural, one {# categoria usa} other {# categorie usano}} questo modulo o le sue righe. Eliminandolo, il modulo e le sue righe vengono tolti {count, plural, one {da quella categoria} other {da quelle categorie}}; restano gli altri moduli e righe e tutto il resto.",
+      "inUseWithRetirementKindsMessage": "Usato da {count, plural, one {# categoria} other {# categorie}} e {kinds, plural, one {# tipo di contributo di piano pensionistico} other {# tipi di contributo di piani pensionistici}}, su questo modulo o sulle sue righe. Eliminandolo, il modulo e le sue righe vengono tolti da tutti questi. Le categorie mantengono gli altri moduli e righe e tutto il resto; i tipi di contributo mantengono il loro trattamento fiscale e compaiono in «Non assegnato» nel Riepilogo imposte.",
+      "retirementKindsOnlyMessage": "Usato da {kinds, plural, one {# tipo di contributo di piano pensionistico} other {# tipi di contributo di piani pensionistici}}, su questo modulo o sulle sue righe. Eliminandolo, il modulo e le sue righe vengono tolti {kinds, plural, one {da quel tipo} other {da quei tipi}}; {kinds, plural, one {mantiene il suo trattamento fiscale e compare} other {mantengono il loro trattamento fiscale e compaiono}} in «Non assegnato» nel Riepilogo imposte.",
       "confirm": "Elimina modulo"
     },
     "deleteLine": {
       "title": "Eliminare la riga \"{name}\"?",
       "message": "La riga verrà rimossa dal modulo.",
       "inUseMessage": "{count, plural, one {# categoria usa} other {# categorie usano}} questa riga. Eliminandola, la riga viene tolta {count, plural, one {da quella categoria} other {da quelle categorie}}; una categoria che era su questo modulo solo tramite questa riga non vi compare più. Restano gli altri moduli e righe e tutto il resto.",
+      "inUseWithRetirementKindsMessage": "Usata da {count, plural, one {# categoria} other {# categorie}} e {kinds, plural, one {# tipo di contributo di piano pensionistico} other {# tipi di contributo di piani pensionistici}}. Eliminandola, la riga viene tolta da tutti questi. Una categoria che era su questo modulo solo tramite questa riga non vi compare più e mantiene gli altri moduli e righe e tutto il resto; i tipi di contributo restano su questo modulo con il loro trattamento fiscale.",
+      "retirementKindsOnlyMessage": "Usata da {kinds, plural, one {# tipo di contributo di piano pensionistico} other {# tipi di contributo di piani pensionistici}}. Eliminandola, la riga viene tolta {kinds, plural, one {da quel tipo} other {da quei tipi}}; {kinds, plural, one {resta su questo modulo con il suo} other {restano su questo modulo con il loro}} trattamento fiscale.",
       "confirm": "Elimina riga"
     },
     "suggest": {

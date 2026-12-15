@@ -449,6 +449,8 @@ describe("currency global liveness", () => {
       scheduled_transactions: ["amount", "original_amount"],
       scheduled_transaction_splits: ["amount"],
       scheduled_transaction_overrides: ["amount"],
+      // Stored in its plan's currency, reached through the plan's limit.
+      retirement_plan_limit_years: ["amount"],
     };
 
     /** A table's CREATE TABLE body in schema.sql. */
@@ -474,11 +476,18 @@ describe("currency global liveness", () => {
     });
 
     it("reads every referencing table that carries amounts, and only currency columns the list names", () => {
-      const roots = ["accounts", "transactions", "scheduled_transactions"];
+      const roots = [
+        "accounts",
+        "transactions",
+        "scheduled_transactions",
+        "retirement_plans",
+      ];
       for (const table of roots) {
         // A referencing table the function omits would leave its rows unseen.
         expect(Object.keys(CURRENCY_REFERENCE_COLUMNS)).toContain(table);
-        expect(minPlacesBody).toMatch(new RegExp(`FROM\\s+${table}\\b`, "i"));
+        expect(minPlacesBody).toMatch(
+          new RegExp(`(?:FROM|JOIN)\\s+${table}\\b`, "i"),
+        );
       }
       // Every `<alias>.<currency column> = p_code` comparison names a column that
       // CURRENCY_REFERENCE_COLUMNS lists for one of the referencing tables.

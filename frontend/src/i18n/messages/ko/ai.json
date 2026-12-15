@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {항목 없음} other {# 개 항목}}",
     "taxFormCategoriesLose": "이를 잃는 카테고리",
     "taxFormCategoryCount": "{count, plural, =0 {없음} other {# 개 카테고리}}",
+    "taxFormRetirementKindsLose": "이를 잃는 은퇴 플랜 납입 유형",
+    "taxFormRetirementKindCount": "{count, plural, other {# 개 유형}}",
     "createCategoryTitle": "이 카테고리를 만드시겠습니까?",
     "updateCategoryTitle": "이 카테고리를 편집하시겠습니까?",
     "deleteCategoryTitle": "이 카테고리를 삭제하시겠습니까?",

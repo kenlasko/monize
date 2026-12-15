@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {Satır yok} other {# satır}}",
     "taxFormCategoriesLose": "Bunu kaybeden kategoriler",
     "taxFormCategoryCount": "{count, plural, =0 {Yok} other {# kategori}}",
+    "taxFormRetirementKindsLose": "Bunu kaybeden emeklilik planı katkı türleri",
+    "taxFormRetirementKindCount": "{count, plural, other {# tür}}",
     "createCategoryTitle": "Bu kategori oluşturulsun mu?",
     "updateCategoryTitle": "Bu kategori düzenlensin mi?",
     "deleteCategoryTitle": "Bu kategori silinsin mi?",

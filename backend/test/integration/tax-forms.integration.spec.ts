@@ -64,6 +64,38 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
     );
     return { ...row, lines };
   };
+  /** A retirement plan of the user, written directly: only its kinds matter here. */
+  const addPlan = async (name: string): Promise<string> => {
+    const [row] = await db.query(
+      `INSERT INTO retirement_plans (user_id, name, currency_code)
+       VALUES ($1, $2, 'CAD') RETURNING id`,
+      [userId, name],
+    );
+    return row.id;
+  };
+  const addKind = async (
+    planId: string,
+    name: string,
+    formId: string,
+    lineId: string | null,
+  ): Promise<string> => {
+    const [row] = await db.query(
+      `INSERT INTO retirement_plan_kinds
+         (user_id, plan_id, name, tax_treatment, tax_form_id, tax_form_line_id)
+       VALUES ($1, $2, $3, 'DEDUCTIBLE', $4, $5) RETURNING id`,
+      [userId, planId, name, formId, lineId],
+    );
+    return row.id;
+  };
+  const kind = async (id: string) => {
+    const [row] = await db.query(
+      `SELECT tax_form_id AS "formId", tax_form_line_id AS "lineId",
+              tax_treatment AS "treatment"
+         FROM retirement_plan_kinds WHERE id = $1`,
+      [id],
+    );
+    return row;
+  };
   const link = (
     formId: string,
     lineId: string | null = null,
@@ -89,12 +121,18 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       "category_tax_line_payees",
       "category_tax_line_tags",
       "category_tax_lines",
+      "retirement_plan_kinds",
+      "retirement_plans",
       "tags",
       "categories",
       "tax_form_lines",
       "tax_forms",
       "users",
     ]);
+    await db.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places)
+       VALUES ('CAD', 'Canadian Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
     userId = (await createTestUserDirect(db)).id;
     otherUserId = (await createTestUserDirect(db)).id;
   });
@@ -229,7 +267,7 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
 
       await expect(
         asUser(() => forms.remove(userId, form.id, true)),
-      ).resolves.toEqual({ categoriesCleared: 2 });
+      ).resolves.toEqual({ categoriesCleared: 2, retirementKindsCleared: 0 });
       // Each keeps its links to other forms.
       expect((await stored(a.id)).lines).toEqual([link(other.id)]);
       expect((await stored(b.id)).lines).toEqual([]);
@@ -255,19 +293,23 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       });
 
       const refused = await asUser(() =>
-        forms.remove(userId, form.id, true, 1),
+        forms.remove(userId, form.id, true, { expectedCategories: 1 }),
       ).catch((e) => e);
       expect(refused).toBeInstanceOf(ConflictException);
       expect(await db.query(`SELECT 1 FROM tax_forms`)).toHaveLength(1);
 
       const lineRefused = await asUser(() =>
-        lines.remove(userId, form.id, line.id, false, 0),
+        lines.remove(userId, form.id, line.id, false, {
+          expectedCategories: 0,
+        }),
       ).catch((e) => e);
       expect(lineRefused).toBeInstanceOf(ConflictException);
 
       await expect(
-        asUser(() => forms.remove(userId, form.id, true, 2)),
-      ).resolves.toEqual({ categoriesCleared: 2 });
+        asUser(() =>
+          forms.remove(userId, form.id, true, { expectedCategories: 2 }),
+        ),
+      ).resolves.toEqual({ categoriesCleared: 2, retirementKindsCleared: 0 });
     });
 
     it("deletes an unused form and its lines without a flag", async () => {
@@ -275,7 +317,7 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       await createLine(form.id, "L");
       await expect(
         asUser(() => forms.remove(userId, form.id)),
-      ).resolves.toEqual({ categoriesCleared: 0 });
+      ).resolves.toEqual({ categoriesCleared: 0, retirementKindsCleared: 0 });
       expect(await db.query(`SELECT 1 FROM tax_form_lines`)).toEqual([]);
     });
 
@@ -297,11 +339,101 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
       ).rejects.toBeInstanceOf(ConflictException);
       await expect(
         asUser(() => lines.remove(userId, form.id, line.id, true)),
-      ).resolves.toEqual({ categoriesCleared: 1 });
+      ).resolves.toEqual({ categoriesCleared: 1, retirementKindsCleared: 0 });
       expect((await stored(cat.id)).lines).toEqual([
         link(form.id, kept.id),
         link(form.id),
       ]);
+    });
+
+    it("counts the retirement plan kinds on a form and its lines, refuses without confirmation, then clears their form and line and keeps their treatment", async () => {
+      const form = await createForm("T1");
+      const line = await createLine(form.id, "RRSP deduction", "20800");
+      const other = await createLine(form.id, "PRPP", "20810");
+      const plan = await addPlan("RRSP");
+      const onLine = await addKind(plan, "Contribution", form.id, line.id);
+      const onForm = await addKind(plan, "Spousal", form.id, null);
+      const onOther = await addKind(plan, "PRPP", form.id, other.id);
+
+      const [t1] = await asUser(() => forms.findAll(userId));
+      // Only kinds use the form: no category is on it.
+      expect(t1.categoryCount).toBe(0);
+      expect(t1.retirementKindCount).toBe(3);
+      expect(
+        t1.lines.map((l) => [l.name, l.categoryCount, l.retirementKindCount]),
+      ).toEqual([
+        ["RRSP deduction", 0, 1],
+        ["PRPP", 0, 1],
+      ]);
+      const lineCounts = await asUser(() => lines.findAll(userId, form.id));
+      expect(lineCounts.map((l) => l.retirementKindCount)).toEqual([1, 1]);
+
+      // A line delete: refused unconfirmed, and refused when the card showed
+      // fewer kinds than use it now; nothing is cleared either time.
+      const lineRefused = await asUser(() =>
+        lines.remove(userId, form.id, line.id),
+      ).catch((e) => e);
+      expect(lineRefused).toBeInstanceOf(ConflictException);
+      expect(lineRefused.message).toContain("1 retirement plan");
+      await expect(
+        asUser(() =>
+          lines.remove(userId, form.id, line.id, true, {
+            expectedCategories: 0,
+            expectedRetirementKinds: 0,
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(await kind(onLine)).toEqual({
+        formId: form.id,
+        lineId: line.id,
+        treatment: "DEDUCTIBLE",
+      });
+      await expect(
+        asUser(() =>
+          lines.remove(userId, form.id, line.id, true, {
+            expectedCategories: 0,
+            expectedRetirementKinds: 1,
+          }),
+        ),
+      ).resolves.toEqual({ categoriesCleared: 0, retirementKindsCleared: 1 });
+      // The kind loses the line and keeps the form and its treatment.
+      expect(await kind(onLine)).toEqual({
+        formId: form.id,
+        lineId: null,
+        treatment: "DEDUCTIBLE",
+      });
+
+      // A form delete counts every kind on the form, its lines included.
+      const formRefused = await asUser(() =>
+        forms.remove(userId, form.id),
+      ).catch((e) => e);
+      expect(formRefused).toBeInstanceOf(ConflictException);
+      expect(formRefused.message).toContain("3 retirement plan");
+      await expect(
+        asUser(() =>
+          forms.remove(userId, form.id, true, {
+            expectedCategories: 0,
+            expectedRetirementKinds: 2,
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(await db.query(`SELECT 1 FROM tax_forms`)).toHaveLength(1);
+      await expect(
+        asUser(() =>
+          forms.remove(userId, form.id, true, {
+            expectedCategories: 0,
+            expectedRetirementKinds: 3,
+          }),
+        ),
+      ).resolves.toEqual({ categoriesCleared: 0, retirementKindsCleared: 3 });
+      // Every kind keeps its treatment and reports in Unassigned.
+      for (const id of [onLine, onForm, onOther]) {
+        expect(await kind(id)).toEqual({
+          formId: null,
+          lineId: null,
+          treatment: "DEDUCTIBLE",
+        });
+      }
     });
 
     it("404s another owner's form", async () => {

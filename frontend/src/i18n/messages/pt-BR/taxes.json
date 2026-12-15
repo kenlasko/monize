@@ -193,12 +193,16 @@
       "title": "Excluir o formulário \"{name}\"?",
       "message": "Isto também exclui as respectivas linhas.",
       "inUseMessage": "{count, plural, one {# categoria usa} other {# categorias usam}} este formulário ou suas linhas. Excluí-lo remove o formulário e suas linhas {count, plural, one {dessa categoria} other {dessas categorias}}; elas mantêm os outros formulários e linhas e todo o resto.",
+      "inUseWithRetirementKindsMessage": "Usado por {count, plural, one {# categoria} other {# categorias}} e {kinds, plural, one {# tipo de contribuição de plano de aposentadoria} other {# tipos de contribuição de planos de aposentadoria}}, neste formulário ou em suas linhas. Excluí-lo remove o formulário e suas linhas de todos eles. As categorias mantêm os outros formulários e linhas e todo o resto; os tipos de contribuição mantêm seu tratamento fiscal e aparecem em “Sem atribuição” no Resumo Fiscal.",
+      "retirementKindsOnlyMessage": "Usado por {kinds, plural, one {# tipo de contribuição de plano de aposentadoria} other {# tipos de contribuição de planos de aposentadoria}}, neste formulário ou em suas linhas. Excluí-lo remove o formulário e suas linhas {kinds, plural, one {desse tipo} other {desses tipos}}; {kinds, plural, one {ele mantém seu tratamento fiscal e aparece} other {eles mantêm seu tratamento fiscal e aparecem}} em “Sem atribuição” no Resumo Fiscal.",
       "confirm": "Excluir formulário"
     },
     "deleteLine": {
       "title": "Excluir a linha \"{name}\"?",
       "message": "A linha será removida do formulário.",
       "inUseMessage": "{count, plural, one {# categoria usa} other {# categorias usam}} esta linha. Excluí-la remove a linha {count, plural, one {dessa categoria} other {dessas categorias}}; uma categoria que só estava neste formulário por esta linha deixa de estar nele. Elas mantêm os outros formulários e linhas e todo o resto.",
+      "inUseWithRetirementKindsMessage": "Usada por {count, plural, one {# categoria} other {# categorias}} e {kinds, plural, one {# tipo de contribuição de plano de aposentadoria} other {# tipos de contribuição de planos de aposentadoria}}. Excluí-la remove a linha de todos eles. Uma categoria que só estava neste formulário por esta linha deixa de estar nele e mantém os outros formulários e linhas e todo o resto; os tipos de contribuição continuam neste formulário com seu tratamento fiscal.",
+      "retirementKindsOnlyMessage": "Usada por {kinds, plural, one {# tipo de contribuição de plano de aposentadoria} other {# tipos de contribuição de planos de aposentadoria}}. Excluí-la remove a linha {kinds, plural, one {desse tipo} other {desses tipos}}; {kinds, plural, one {ele continua} other {eles continuam}} neste formulário com seu tratamento fiscal.",
       "confirm": "Excluir linha"
     },
     "suggest": {

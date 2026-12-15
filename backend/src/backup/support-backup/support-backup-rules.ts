@@ -12,6 +12,7 @@ import { BUDGET_RULES } from "./support-backup-rules.budgets";
 import { CATEGORY_TAX_RULES } from "./support-backup-rules.category-tax";
 import { KMY_SYNC_RULES } from "./support-backup-rules.kmy-sync";
 import { LOAN_RULES } from "./support-backup-rules.loans";
+import { RETIREMENT_PLAN_RULES } from "./support-backup-rules.retirement-plans";
 import { PLANNING_RULES } from "./support-backup-rules.planning";
 import { WARRANTY_RULES } from "./support-backup-rules.warranties";
 
@@ -766,6 +767,8 @@ export const RULES: Record<string, TableRules> = {
   ...WARRANTY_RULES,
   // Category groups and tax forms, likewise.
   ...CATEGORY_TAX_RULES,
+  // The retirement plan tables, likewise.
+  ...RETIREMENT_PLAN_RULES,
 };
 
 /**

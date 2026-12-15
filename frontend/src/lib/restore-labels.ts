@@ -91,4 +91,10 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   sharedIntegrations: { translationKey: 'restoreResult.counts.sharedIntegrations' },
   sharedPostings: { translationKey: 'restoreResult.counts.sharedPostings' },
   sharedLedgerLinks: { translationKey: 'restoreResult.counts.sharedLedgerLinks' },
+  retirementPlans: { translationKey: 'restoreResult.counts.retirementPlans' },
+  retirementPlanAccounts: { translationKey: 'restoreResult.counts.retirementPlanAccounts' },
+  retirementPlanLimits: { translationKey: 'restoreResult.counts.retirementPlanLimits' },
+  retirementPlanKinds: { translationKey: 'restoreResult.counts.retirementPlanKinds' },
+  retirementPlanYears: { translationKey: 'restoreResult.counts.retirementPlanYears' },
+  retirementPlanLimitYears: { translationKey: 'restoreResult.counts.retirementPlanLimitYears' },
 };

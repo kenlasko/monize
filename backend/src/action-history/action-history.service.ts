@@ -29,8 +29,9 @@ import {
 import {
   moveListedRows,
   movedRowsOf,
-  redoMovedRows,
+  restorePlanKindCategories,
 } from "../categories/category-moved-rows";
+import { redoPlanLinks } from "./plan-link-redo";
 import {
   clearUnfitBudgetMarks,
   clearUnfitTaxTreatments,
@@ -76,11 +77,19 @@ import {
   undoCategoryPartner,
 } from "../transactions/transfer-category-partner";
 import { Account } from "../accounts/entities/account.entity";
+import {
+  planMembershipsOf,
+  restoreAccountPlanMemberships,
+} from "../accounts/account-plan-memberships";
 import { withResolvedMortgageTypeProperty } from "../accounts/legacy-mortgage-type.util";
 import { withResolvedCategoryTypeProperty } from "../categories/legacy-income-flag.util";
 import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
 import { withLivePayeeAbbreviations } from "../payees/payee-abbreviations.util";
+import {
+  clearedPlanKindsOf,
+  movePlanKindPayees,
+} from "../payees/payee-plan-kinds";
 import { Tag } from "../tags/entities/tag.entity";
 import {
   restoreTaxLinesRequiringTag,
@@ -1169,8 +1178,15 @@ export class ActionHistoryService {
             tr("errors.actionHistory.nothingToRedo", "Nothing to redo"),
           );
         }
-        const effects = await this.executeRedo(found, manager);
-        await manager.update(ActionHistory, found.id, { isUndone: false });
+        const { effects, beforeData } = await this.executeRedo(found, manager);
+        // A delete's redo may refresh the entry's snapshot of retirement plan
+        // links (`redoPlanLinks`): written with the flag, in this transaction,
+        // so the next undo restores what was there at redo time.
+        await manager.update(
+          ActionHistory,
+          found.id,
+          beforeData ? { isUndone: false, beforeData } : { isUndone: false },
+        );
         return { action: found, afterCommit: effects };
       },
     );
@@ -1212,20 +1228,7 @@ export class ActionHistoryService {
         await this.undoCategory(action, manager);
         return this.movedNothing();
       case "payee":
-        await this.undoSimpleEntity(
-          {
-            ...action,
-            beforeData: await withLivePayeeAbbreviations(
-              manager,
-              action.userId,
-              action.entityId,
-              action.beforeData,
-            ),
-          },
-          manager,
-          Payee,
-          "payees",
-        );
+        await this.undoPayee(action, manager);
         return this.movedNothing();
       case "tag":
         await this.undoSimpleEntity(action, manager, Tag, "tags");
@@ -1336,10 +1339,18 @@ export class ActionHistoryService {
     return { ...NOTHING_AFTER_COMMIT, movedAccountIds: NO_ACCOUNT_MOVED };
   }
 
+  /**
+   * Replays an undone entry. `beforeData` is the entry's snapshot as this redo
+   * refreshed it (`redoPlanLinks`), for the caller to write; null when the
+   * redo left it as recorded.
+   */
   private async executeRedo(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<UndoAfterCommit> {
+  ): Promise<{
+    effects: UndoAfterCommit;
+    beforeData: Record<string, any> | null;
+  }> {
     // A run that restructured rows cannot be replayed from its snapshot.
     if (action.entityType === RULE_RUN_ENTITY_TYPE) {
       assertRuleRunRedoable(action);
@@ -1365,25 +1376,26 @@ export class ActionHistoryService {
         errorCode: "REDO_TRANSFER_CREATE_NOT_SUPPORTED",
       });
     }
-    // A delete that moved rows into another category: the undo moved them back,
-    // so the redo moves them again before the delete's reference check.
-    const moved =
-      action.entityType === "category" && action.action === "delete"
-        ? movedRowsOf(action.beforeData)
-        : null;
-    if (moved && action.entityId) {
-      await redoMovedRows(manager, action.userId, action.entityId, moved);
-    }
+    // A category delete that moved rows into another category: the undo moved
+    // them back, so the redo moves them again before the delete's reference
+    // check. A payee, category or account delete's retirement plan links are
+    // read again under the delete's own row locks and cleared or moved as the
+    // delete does, and the entry's snapshot of them is refreshed, so a link
+    // made since the undo is recorded rather than lost to the foreign key.
+    const beforeData = await redoPlanLinks(action, manager);
     // Redo is the inverse of undo: swap before/after and flip the action. It
     // runs `executeUndo`'s exhaustive switch, so every entity type record()
     // accepts has a redo too.
     const invertedAction: ActionHistory = {
       ...action,
       beforeData: action.afterData,
-      afterData: action.beforeData,
+      afterData: beforeData ?? action.beforeData,
       action: this.invertAction(action.action),
     };
-    return this.executeUndo(invertedAction, manager, true);
+    return {
+      effects: await this.executeUndo(invertedAction, manager, true),
+      beforeData,
+    };
   }
 
   private invertAction(action: string): string {
@@ -3181,8 +3193,13 @@ export class ActionHistoryService {
       ]);
     }
     if (action.action === "delete") {
-      // Not a column: the widget settings a delete took the id out of.
-      const { widgetConfigRefs, ...snapshot } = action.beforeData ?? {};
+      // Not columns: the widget settings a delete took the id out of, and the
+      // retirement plan memberships its cascade removed.
+      const {
+        widgetConfigRefs,
+        retirementPlanAccounts: _memberships,
+        ...snapshot
+      } = action.beforeData ?? {};
       await this.undoSimpleEntity(
         { ...action, beforeData: snapshot },
         manager,
@@ -3195,6 +3212,17 @@ export class ActionHistoryService {
           action.userId,
           action.entityId,
           widgetConfigRefs,
+        );
+      }
+      if (action.entityId) {
+        // A redo records the account's rows as they are then, dates
+        // included (`redoPlanLinks`), before its cascade takes them again,
+        // so the next undo restores those.
+        await restoreAccountPlanMemberships(
+          manager,
+          action.userId,
+          action.entityId,
+          planMembershipsOf(action.beforeData),
         );
       }
       return action.entityId ? [movedAccount(action.entityId)] : [];
@@ -3350,6 +3378,53 @@ export class ActionHistoryService {
         moved.to,
         action.entityId,
         true,
+      );
+      await restorePlanKindCategories(
+        manager,
+        action.userId,
+        moved,
+        action.entityId,
+      );
+    }
+  }
+
+  /**
+   * A payee's undo. Its abbreviations come back only where no other payee or
+   * category took them since. Undoing a delete re-inserts the payee, then puts
+   * the retirement plan kinds the delete cleared back on it, only where they
+   * still name no payee (a compare-and-set: a kind given a payee since, or
+   * deleted, is left alone). After a redo the list is the kinds that redo
+   * cleared (`redoPlanLinks`), not the original delete's.
+   */
+  private async undoPayee(
+    action: ActionHistory,
+    manager: EntityManager,
+  ): Promise<void> {
+    const kinds =
+      action.action === "delete" ? clearedPlanKindsOf(action.beforeData) : [];
+    const { retirementPlanKinds: _kinds, ...snapshot } =
+      action.beforeData ?? {};
+    await this.undoSimpleEntity(
+      {
+        ...action,
+        beforeData: await withLivePayeeAbbreviations(
+          manager,
+          action.userId,
+          action.entityId,
+          action.beforeData ? snapshot : action.beforeData,
+        ),
+      },
+      manager,
+      Payee,
+      "payees",
+    );
+    if (action.entityId) {
+      await movePlanKindPayees(
+        manager,
+        action.userId,
+        null,
+        action.entityId,
+        kinds,
       );
     }
   }

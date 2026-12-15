@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {Tidak ada baris} other {# baris}}",
     "taxFormCategoriesLose": "Kategori yang kehilangannya",
     "taxFormCategoryCount": "{count, plural, =0 {Tidak ada} other {# kategori}}",
+    "taxFormRetirementKindsLose": "Jenis kontribusi rencana pensiun yang kehilangannya",
+    "taxFormRetirementKindCount": "{count, plural, other {# jenis}}",
     "createCategoryTitle": "Buat kategori ini?",
     "updateCategoryTitle": "Edit kategori ini?",
     "deleteCategoryTitle": "Hapus kategori ini?",

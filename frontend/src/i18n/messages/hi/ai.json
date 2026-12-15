@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {कोई पंक्ति नहीं} one {# पंक्ति} other {# पंक्तियाँ}}",
     "taxFormCategoriesLose": "इसे खोने वाली श्रेणियाँ",
     "taxFormCategoryCount": "{count, plural, =0 {कोई नहीं} one {# श्रेणी} other {# श्रेणियाँ}}",
+    "taxFormRetirementKindsLose": "इसे खोने वाले रिटायरमेंट प्लान योगदान प्रकार",
+    "taxFormRetirementKindCount": "{count, plural, other {# प्रकार}}",
     "createCategoryTitle": "यह श्रेणी बनाएँ?",
     "updateCategoryTitle": "यह श्रेणी संपादित करें?",
     "deleteCategoryTitle": "यह श्रेणी हटाएँ?",

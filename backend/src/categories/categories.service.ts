@@ -39,7 +39,14 @@ import { ImportDefaultsDto } from "./dto/import-defaults.dto";
 import { withScopedDb } from "../common/db/scoped-db";
 import { returnedRows } from "../common/db/query-result";
 import { assertReconciledRowsMatchingMutable } from "../transactions/reconciled-lock.util";
-import { hasMovedRows, MovedCategoryRows } from "./category-moved-rows";
+import {
+  hasMovedRows,
+  MovedCategoryRows,
+  moveDeletedCategoryPlanKinds,
+  noMovedRows,
+  targetTakesPlanKinds,
+} from "./category-moved-rows";
+import { refuseDelegateDeleteOfPlanReference } from "../retirement-plans/retirement-plan-delegate-deletes";
 import {
   investmentCategoryHolders,
   moveInvestmentCategories,
@@ -1468,12 +1475,16 @@ export class CategoriesService {
    * `options.refuseInvestmentHolders` (an AI card's plain delete, which showed
    * the category unused): a charge line or distribution holding it refuses
    * the delete, under its row lock, instead of being cleared unseen.
+   * `options.byDelegate` (an acting delegate's request): a category any
+   * retirement plan kind names is refused (403) under the same row lock,
+   * before anything moves, since plans are owner-only
+   * (docs/specs/retirement-accounts.md decision 13).
    */
   async remove(
     userId: string,
     id: string,
     reassignTo?: string,
-    options: { refuseInvestmentHolders?: boolean } = {},
+    options: { refuseInvestmentHolders?: boolean; byDelegate?: boolean } = {},
   ): Promise<void> {
     const category = await this.findOneRow(userId, id);
 
@@ -1548,6 +1559,13 @@ export class CategoriesService {
           }),
         );
       }
+      await refuseDelegateDeleteOfPlanReference(
+        m,
+        userId,
+        "category_id",
+        id,
+        options.byDelegate === true,
+      );
       // For the undo entry, read under the row lock that the delete holds: a
       // link written before it is in the list, and the cascade deletes no
       // link the entry does not name.
@@ -1584,8 +1602,31 @@ export class CategoriesService {
         // A Transfer target takes no category row (INV-CATEGORY-001): the
         // delete is refused with nothing moved, as the reassign route is.
         await this.assertReassignTargetFits(m, userId, id, target);
+        // A retirement plan kind's category matcher counts the category and
+        // its descendants, so it follows the rows only to a target with no
+        // subcategory but this one and no row of its own, read here before
+        // the rows move: there it keeps counting exactly what it counted (the
+        // rows that moved, and the deleted category had no subcategory).
+        // Onto any other target it would count the target's rows too, so it
+        // is cleared ("Not tracked"), as `uncategorized` and a plain delete
+        // clear it (docs/specs/retirement-accounts.md 6.4).
+        const targetTakesKinds =
+          target !== null &&
+          (await targetTakesPlanKinds(m, userId, target, id));
         const result = await this.reassignCategoryRows(m, userId, id, target);
-        if (hasMovedRows(result.moved)) movedRows = result.moved;
+        // The ids are recorded, moved and cleared apart, so the undo puts
+        // each kind back on the restored category.
+        const moved: MovedCategoryRows = {
+          ...result.moved,
+          ...(await moveDeletedCategoryPlanKinds(
+            m,
+            userId,
+            id,
+            target,
+            targetTakesKinds,
+          )),
+        };
+        if (hasMovedRows(moved)) movedRows = moved;
         // A KMyMoney sync's mapping follows the category it was merged into,
         // as a payee merge's does, so the next sync does not re-create the
         // deleted one by name (docs/specs/kmymoney-sync.md 6.4). Left on a
@@ -1616,18 +1657,15 @@ export class CategoriesService {
         // by the foreign key's ON DELETE SET NULL, so the ids are recorded and
         // the undo puts them back with the category.
         const cleared = await moveInvestmentCategories(m, userId, id, null);
-        const investmentOnly: MovedCategoryRows = {
-          to: null,
-          transactions: [],
-          transactionSplits: [],
-          scheduled: [],
-          scheduledSplits: [],
-          overrides: [],
-          overrideSplits: [],
+        // A retirement plan kind's matcher is cleared here too, rather than
+        // by ON DELETE SET NULL, for the same reason: the undo restores it.
+        const clearedRows: MovedCategoryRows = {
+          ...noMovedRows(null),
           investmentCharges: cleared.charges,
           investmentIncome: cleared.income,
+          ...(await moveDeletedCategoryPlanKinds(m, userId, id, null, false)),
         };
-        if (hasMovedRows(investmentOnly)) movedRows = investmentOnly;
+        if (hasMovedRows(clearedRows)) movedRows = clearedRows;
       }
       const references = await findCategoryReferences(m, userId, id);
       if (references.length > 0) {

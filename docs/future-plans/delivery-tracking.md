@@ -1,7 +1,7 @@
 # Delivery tracking: plan
 
 Companion files: [`delivery-tracking-tasks.md`](./delivery-tracking-tasks.md)
-(the task list) and [`../specs/delivery-tracking.md`](../specs/delivery-tracking.md)
+(the task list) and `docs/specs/delivery-tracking.md`
 (the specification every task is held to).
 
 Status: **approved** by the maintainer on 2026-12-15, written against `main` at

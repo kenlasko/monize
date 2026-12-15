@@ -371,6 +371,30 @@
     "expectedRequired": "La facture n'a pas de ligne pour cette catégorie ; saisissez le montant attendu par paie",
     "billCustomFrequency": "Une règle de retenue salariale nécessite une facture à fréquence fixe ; cette facture se répète selon un calendrier personnalisé."
   },
+  "retirementPlans": {
+    "notFound": "Plan de retraite {{ id }} introuvable",
+    "nameConflict": "Un plan de retraite nommé « {{ name }} » existe déjà",
+    "limitNameDuplicate": "Ce plan a deux plafonds nommés « {{ name }} »",
+    "kindNameDuplicate": "Ce plan a deux types de cotisation nommés « {{ name }} »",
+    "currencyChangeWithFigures": "La devise d'un plan de retraite ne peut pas changer tant qu'un de ses plafonds a un montant annuel, car les montants sont dans la devise du plan",
+    "limitRequired": "Un plan de retraite nécessite au moins un plafond",
+    "limitNotOfPlan": "Le plafond {{ id }} n'est pas un plafond de ce plan",
+    "kindNotOfPlan": "Le type de cotisation {{ id }} n'est pas un type de cotisation de ce plan",
+    "idListedTwice": "{{ id }} figure deux fois",
+    "limitIndexOutOfRange": "Le type de cotisation « {{ name }} » désigne le plafond {{ index }}, mais le plan compte {{ count }} plafonds",
+    "kindNothingToMatch": "Le type de cotisation « {{ name }} » nécessite une catégorie, un bénéficiaire ou des virements entrants pour identifier les opérations",
+    "kindTaxFieldsNeedTreatment": "Le type de cotisation « {{ name }} » a un formulaire fiscal, une ligne ou une copie, mais aucun traitement fiscal",
+    "kindTaxLineNeedsForm": "Le type de cotisation « {{ name }} » a une ligne de formulaire fiscal mais aucun formulaire fiscal",
+    "kindTaxLineMismatch": "La ligne de formulaire fiscal {{ id }} n'appartient pas au formulaire fiscal du type de cotisation « {{ name }} »",
+    "accountRangeInverted": "La date de début {{ validFrom }} d'un compte est postérieure à sa date de fin {{ validTo }}",
+    "accountOverlapInRequest": "« {{ account }} » figure deux fois avec des dates qui se chevauchent",
+    "accountOverlapOtherPlan": "« {{ account }} » figure déjà dans le plan « {{ plan }} » avec des dates qui se chevauchent",
+    "deadlineNotAfterPrevious": "La date limite de {{ taxYear }} ({{ deadline }}) doit être postérieure à celle de {{ previousYear }} ({{ previousDeadline }})",
+    "deadlineNotBeforeNext": "La date limite de {{ taxYear }} ({{ deadline }}) doit être antérieure à celle de {{ nextYear }} ({{ nextDeadline }})",
+    "taxYearOutOfRange": "L'année fiscale doit être comprise entre {{ min }} et {{ max }}",
+    "limitAmountInvalid": "Le montant d'un plafond doit être un nombre de 0 à {{ max }}",
+    "delegateDeleteInUse": "Les plans de retraite du propriétaire utilisent cet élément ; seul le propriétaire peut donc le supprimer"
+  },
   "categories": {
     "reassignChargesNeedExpense": "Impossible de déplacer vers {{ name }} : des frais ou une taxe d'une opération de placement utilisent cette catégorie, qui n'accepte qu'une catégorie de dépenses.",
     "reassignIncomeNeedsIncome": "Impossible de déplacer vers {{ name }} : une distribution de placement déclare son revenu dans cette catégorie, qui n'accepte qu'une catégorie de revenus.",
@@ -428,7 +452,9 @@
     "nameConflict": "Un formulaire fiscal nommé « {{ name }} » existe déjà",
     "lineConflict": "Ce formulaire a déjà une ligne « {{ name }} » avec le numéro de ligne « {{ lineNumber }} »",
     "inUse": "{{ count }} catégories utilisent ce formulaire fiscal ; supprimez avec clearReferences=true pour les retirer",
+    "inUseWithRetirementKinds": "{{ count }} catégories et {{ kinds }} types de cotisation de plans de retraite utilisent ce formulaire fiscal ; supprimez avec clearReferences=true pour les retirer",
     "lineInUse": "{{ count }} catégories utilisent cette ligne de formulaire fiscal ; supprimez avec clearReferences=true pour les retirer",
+    "lineInUseWithRetirementKinds": "{{ count }} catégories et {{ kinds }} types de cotisation de plans de retraite utilisent cette ligne de formulaire fiscal ; supprimez avec clearReferences=true pour les retirer",
     "unknownName": "Formulaire fiscal inconnu : {{ name }}.{{ suggestion }}",
     "unknownLine": "{{ form }} n’a pas de ligne « {{ line }} ».{{ suggestion }}",
     "lineAmbiguous": "« {{ line }} » correspond à plusieurs lignes de {{ form }} : {{ candidates }}. Désignez la ligne par « numéro nom ».",
@@ -437,7 +463,8 @@
     "repeatedInBatch": "Un autre élément de cette requête désigne déjà ce formulaire fiscal ou cette ligne.",
     "nameRequired": "Un formulaire fiscal ou une ligne doit avoir un nom.",
     "nameTooLong": "Le nom d’un formulaire fiscal ou d’une ligne comporte au plus {{ max }} caractères.",
-    "referencesChanged": "{{ count }} catégories l’utilisent désormais, et non les {{ expected }} indiquées par la confirmation ; rien n’a été supprimé. Redemandez pour voir le nombre actuel."
+    "referencesChanged": "{{ count }} catégories l’utilisent désormais, et non les {{ expected }} indiquées par la confirmation ; rien n’a été supprimé. Redemandez pour voir le nombre actuel.",
+    "retirementKindsChanged": "{{ count }} types de cotisation de plans de retraite l’utilisent désormais, et non les {{ expected }} indiqués par la confirmation ; rien n’a été supprimé. Redemandez pour voir le nombre actuel."
   },
   "categoryGroups": {
     "notFound": "Groupe de catégories {{ id }} introuvable",
@@ -1270,7 +1297,8 @@
       "bankSyncLinks": "liens de synchronisation bancaire",
       "sharedIntegrations": "intégrations de dépenses partagées",
       "linkedAccounts": "comptes liés",
-      "securities": "titres"
+      "securities": "titres",
+      "retirementPlanKinds": "types de cotisation de plans de retraite"
     }
   }
 }

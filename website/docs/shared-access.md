@@ -148,6 +148,8 @@ Read access to all three is always allowed -- delegates need to see payees, cate
 
 The **Payees > Create** and **Categories > Create** permissions also govern whether a grantee may create a new payee or category while entering a transaction on a joint account.
 
+Retirement plans are yours alone: a delegate never sees them. So even with **Delete**, a delegate cannot delete a payee, a category, a tax form or a tax form line that one of your retirement plans uses to count its contributions. The delete is refused, without saying which plan uses it.
+
 ---
 
 ## Joint Accounts

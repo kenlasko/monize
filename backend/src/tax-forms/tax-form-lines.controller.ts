@@ -21,6 +21,8 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { AllowPat } from "../auth/pat-access/pat-access.decorator";
 import { TaxFormLinesService } from "./tax-form-lines.service";
+import { TaxFormLineWithCount } from "./tax-forms.service";
+import { DelegateTaxFormLine, lineForDelegate } from "./tax-form-delegate-view";
 import { CreateTaxFormLineDto } from "./dto/create-tax-form-line.dto";
 import { UpdateTaxFormLineDto } from "./dto/update-tax-form-line.dto";
 import { DeleteTaxFormQueryDto } from "./dto/tax-form-query.dto";
@@ -48,8 +50,14 @@ export class TaxFormLinesController {
   @ApiResponse({ status: 200, description: "Lines retrieved" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 404, description: "Tax form not found" })
-  findAll(@Request() req, @Param("formId", ParseUUIDPipe) formId: string) {
-    return this.linesService.findAll(req.user.id, formId);
+  async findAll(
+    @Request() req,
+    @Param("formId", ParseUUIDPipe) formId: string,
+  ): Promise<TaxFormLineWithCount[] | DelegateTaxFormLine[]> {
+    const lines = await this.linesService.findAll(req.user.id, formId);
+    // An acting delegate's list carries no retirement plan kind counts.
+    const byDelegate = (req.user.realUserId ?? req.user.id) !== req.user.id;
+    return byDelegate ? lines.map(lineForDelegate) : lines;
   }
 
   @Post()
@@ -111,28 +119,44 @@ export class TaxFormLinesController {
   @DelegateRequiresCapability("categories", "delete")
   @ApiOperation({
     summary:
-      "Delete a tax form line; 409 with the category count when categories use it, unless clearReferences=true",
+      "Delete a tax form line; 409 with the counts when categories or retirement plan contribution kinds use it, unless clearReferences=true; an acting delegate is refused (403) while any kind uses it",
   })
   @ApiParam({ name: "formId", description: "Tax form UUID" })
   @ApiParam({ name: "lineId", description: "Line UUID" })
   @ApiResponse({
     status: 200,
-    description: "Line deleted: { categoriesCleared }",
+    description:
+      "Line deleted: { categoriesCleared, retirementKindsCleared }; a delegate's answer has no retirementKindsCleared",
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      "An acting delegate's delete of a line the owner's retirement plans use",
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 404, description: "Line not found" })
-  @ApiResponse({ status: 409, description: "Categories use this line" })
+  @ApiResponse({
+    status: 409,
+    description: "Categories or retirement plan kinds use this line",
+  })
   remove(
     @Request() req,
     @Param("formId", ParseUUIDPipe) formId: string,
     @Param("lineId", ParseUUIDPipe) lineId: string,
     @Query() query: DeleteTaxFormQueryDto,
   ) {
+    // An acting delegate may not clear the owner's retirement plan kinds.
+    const byDelegate = (req.user.realUserId ?? req.user.id) !== req.user.id;
     return this.linesService.remove(
       req.user.id,
       formId,
       lineId,
       query.clearReferences === true,
+      {
+        expectedCategories: query.expectedCategories,
+        expectedRetirementKinds: query.expectedRetirementKinds,
+      },
+      byDelegate,
     );
   }
 }

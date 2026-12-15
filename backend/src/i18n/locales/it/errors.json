@@ -371,6 +371,30 @@
     "expectedRequired": "La fattura non ha una riga per questa categoria; inserisci l'importo previsto per busta paga",
     "billCustomFrequency": "Una regola di trattenuta sullo stipendio richiede una fattura con frequenza fissa; questa fattura si ripete secondo una pianificazione personalizzata."
   },
+  "retirementPlans": {
+    "notFound": "Piano pensionistico {{ id }} non trovato",
+    "nameConflict": "Esiste già un piano pensionistico chiamato \"{{ name }}\"",
+    "limitNameDuplicate": "Questo piano ha due limiti chiamati \"{{ name }}\"",
+    "kindNameDuplicate": "Questo piano ha due tipi di contributo chiamati \"{{ name }}\"",
+    "currencyChangeWithFigures": "La valuta di un piano pensionistico non può cambiare finché uno dei suoi limiti ha una cifra annuale, perché le cifre sono nella valuta del piano",
+    "limitRequired": "Un piano pensionistico richiede almeno un limite",
+    "limitNotOfPlan": "Il limite {{ id }} non è un limite di questo piano",
+    "kindNotOfPlan": "Il tipo di contributo {{ id }} non è un tipo di contributo di questo piano",
+    "idListedTwice": "{{ id }} compare due volte",
+    "limitIndexOutOfRange": "Il tipo di contributo \"{{ name }}\" indica il limite {{ index }}, ma il piano ha {{ count }} limiti",
+    "kindNothingToMatch": "Il tipo di contributo \"{{ name }}\" richiede una categoria, un beneficiario o i trasferimenti in entrata per individuare le operazioni",
+    "kindTaxFieldsNeedTreatment": "Il tipo di contributo \"{{ name }}\" ha un modulo fiscale, una riga o una copia ma nessun trattamento fiscale",
+    "kindTaxLineNeedsForm": "Il tipo di contributo \"{{ name }}\" ha una riga di modulo fiscale ma nessun modulo fiscale",
+    "kindTaxLineMismatch": "La riga di modulo fiscale {{ id }} non appartiene al modulo fiscale del tipo di contributo \"{{ name }}\"",
+    "accountRangeInverted": "La data di inizio {{ validFrom }} di un conto è successiva alla data di fine {{ validTo }}",
+    "accountOverlapInRequest": "\"{{ account }}\" compare due volte con date sovrapposte",
+    "accountOverlapOtherPlan": "\"{{ account }}\" è già nel piano \"{{ plan }}\" con date sovrapposte",
+    "deadlineNotAfterPrevious": "La scadenza del {{ taxYear }} ({{ deadline }}) deve essere successiva alla scadenza del {{ previousYear }} ({{ previousDeadline }})",
+    "deadlineNotBeforeNext": "La scadenza del {{ taxYear }} ({{ deadline }}) deve essere precedente alla scadenza del {{ nextYear }} ({{ nextDeadline }})",
+    "taxYearOutOfRange": "L'anno fiscale deve essere compreso tra {{ min }} e {{ max }}",
+    "limitAmountInvalid": "La cifra di un limite deve essere un numero da 0 a {{ max }}",
+    "delegateDeleteInUse": "I piani pensionistici del proprietario usano questo elemento, quindi solo il proprietario può eliminarlo"
+  },
   "categories": {
     "reassignChargesNeedExpense": "Impossibile spostare in {{ name }}: una commissione o un'imposta di un'operazione di investimento usa questa categoria, che accetta solo una categoria di spesa.",
     "reassignIncomeNeedsIncome": "Impossibile spostare in {{ name }}: una distribuzione di investimento registra il suo reddito in questa categoria, che accetta solo una categoria di entrate.",
@@ -428,7 +452,9 @@
     "nameConflict": "Esiste già un modulo fiscale chiamato \"{{ name }}\"",
     "lineConflict": "Questo modulo ha già una riga \"{{ name }}\" con numero di riga \"{{ lineNumber }}\"",
     "inUse": "{{ count }} categorie usano questo modulo fiscale; elimina con clearReferences=true per rimuovere i riferimenti",
+    "inUseWithRetirementKinds": "{{ count }} categorie e {{ kinds }} tipi di contributo di piani pensionistici usano questo modulo fiscale; elimina con clearReferences=true per rimuovere i riferimenti",
     "lineInUse": "{{ count }} categorie usano questa riga di modulo fiscale; elimina con clearReferences=true per rimuovere i riferimenti",
+    "lineInUseWithRetirementKinds": "{{ count }} categorie e {{ kinds }} tipi di contributo di piani pensionistici usano questa riga di modulo fiscale; elimina con clearReferences=true per rimuovere i riferimenti",
     "unknownName": "Modulo fiscale sconosciuto: {{ name }}.{{ suggestion }}",
     "unknownLine": "{{ form }} non ha la riga \"{{ line }}\".{{ suggestion }}",
     "lineAmbiguous": "\"{{ line }}\" corrisponde a più righe di {{ form }}: {{ candidates }}. Indica la riga come \"numero nome\".",
@@ -437,7 +463,8 @@
     "repeatedInBatch": "Un altro elemento di questa richiesta nomina già questo modulo fiscale o questa riga.",
     "nameRequired": "Un modulo fiscale o una riga deve avere un nome.",
     "nameTooLong": "Il nome di un modulo fiscale o di una riga ha al massimo {{ max }} caratteri.",
-    "referencesChanged": "Ora lo usano {{ count }} categorie, non le {{ expected }} mostrate dalla conferma; non è stato eliminato nulla. Chiedi di nuovo per vedere il numero attuale."
+    "referencesChanged": "Ora lo usano {{ count }} categorie, non le {{ expected }} mostrate dalla conferma; non è stato eliminato nulla. Chiedi di nuovo per vedere il numero attuale.",
+    "retirementKindsChanged": "Ora lo usano {{ count }} tipi di contributo di piani pensionistici, non i {{ expected }} mostrati dalla conferma; non è stato eliminato nulla. Chiedi di nuovo per vedere il numero attuale."
   },
   "categoryGroups": {
     "notFound": "Gruppo di categorie {{ id }} non trovato",
@@ -1270,7 +1297,8 @@
       "bankSyncLinks": "collegamenti di sincronizzazione bancaria",
       "sharedIntegrations": "integrazioni per spese condivise",
       "linkedAccounts": "conti collegati",
-      "securities": "titoli"
+      "securities": "titoli",
+      "retirementPlanKinds": "tipi di contributo di piani pensionistici"
     }
   }
 }

@@ -23,7 +23,13 @@ vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
 }));
 
-const line = (id: string, name: string, categoryCount: number, lineNumber: string | null = null) => ({
+const line = (
+  id: string,
+  name: string,
+  categoryCount: number,
+  lineNumber: string | null = null,
+  retirementKindCount = 0,
+) => ({
   id,
   taxFormId: 'f1',
   lineNumber,
@@ -31,8 +37,15 @@ const line = (id: string, name: string, categoryCount: number, lineNumber: strin
   externalRef: null,
   createdAt: '2026-01-01T00:00:00Z',
   categoryCount,
+  retirementKindCount,
 });
-const form = (id: string, name: string, categoryCount: number, lines = [] as ReturnType<typeof line>[]) => ({
+const form = (
+  id: string,
+  name: string,
+  categoryCount: number,
+  lines = [] as ReturnType<typeof line>[],
+  retirementKindCount = 0,
+) => ({
   id,
   name,
   description: null,
@@ -40,8 +53,10 @@ const form = (id: string, name: string, categoryCount: number, lines = [] as Ret
   externalRef: null,
   createdAt: '2026-01-01T00:00:00Z',
   categoryCount,
+  retirementKindCount,
   lines,
 });
+const counts = (categories: number, retirementKinds = 0) => ({ categories, retirementKinds });
 
 const cat = (id: string, name: string, extra = {}) => ({
   id,
@@ -109,7 +124,7 @@ describe('TaxFormsManager', () => {
     // Schedule A is in use (4 categories), so the delete clears references.
     fireEvent.click(screen.getByRole('button', { name: 'Delete Schedule A' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f2', true));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f2', counts(4)));
   });
 
   it('deletes a form nothing uses without clearReferences', async () => {
@@ -119,15 +134,113 @@ describe('TaxFormsManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete Empty' }));
     expect(screen.getByText('This also deletes its lines.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f9', false));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f9', counts(0)));
   });
 
   it('names the count and sends clearReferences when a form in use is deleted', async () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'Delete Schedule A' }));
     expect(screen.getByText(/4 categories use this form or its lines/)).toBeInTheDocument();
+    expect(screen.queryByText(/retirement plan/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f2', true));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f2', counts(4)));
+  });
+
+  it("counts a category on one of the form's lines once, as the server's form count already does", async () => {
+    // The server's form count holds every category naming the form, a line's included.
+    api.getAll.mockResolvedValue([form('f9', 'T1', 1, [line('l9', 'Medical expenses', 1, '33099')])]);
+    render(<TaxFormsManager />);
+    await screen.findByText('T1');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete T1' }));
+    expect(screen.getByText(/^1 category uses this form or its lines/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f9', counts(1)));
+  });
+
+  it('confirms and clears a form only a retirement plan contribution kind uses', async () => {
+    api.getAll.mockResolvedValue([form('f9', 'T1', 0, [line('l9', 'RRSP deduction', 0, '20800', 1)], 1)]);
+    render(<TaxFormsManager />);
+    await screen.findByText('T1');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete T1' }));
+    expect(
+      screen.getByText(
+        'Used by 1 retirement plan contribution kind, on this form or its lines. Deleting it removes the form and its lines from that kind; it keeps its tax treatment and appears under Unassigned in the Tax Summary.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('This also deletes its lines.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f9', counts(0, 1)));
+  });
+
+  it('names both counts when categories and retirement plan kinds use a form', async () => {
+    api.getAll.mockResolvedValue([form('f9', 'T1', 2, [], 3)]);
+    render(<TaxFormsManager />);
+    await screen.findByText('T1');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete T1' }));
+    expect(
+      screen.getByText(/^Used by 2 categories and 3 retirement plan contribution kinds, on this form or its lines\./),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f9', counts(2, 3)));
+  });
+
+  describe('for an acting delegate, whose list carries no retirement plan kind count', () => {
+    /** As `GET /tax-forms` answers a delegate: no `retirementKindCount` anywhere. */
+    const delegateForm = (id: string, name: string, categoryCount: number) => {
+      const { retirementKindCount: _f, lines: _l, ...rest } = form(id, name, categoryCount);
+      const { retirementKindCount: _k, ...lineRest } = line('l9', 'RRSP deduction', categoryCount, '20800');
+      return { ...rest, lines: [lineRest] };
+    };
+
+    it('names only the categories and sends no kind count', async () => {
+      api.getAll.mockResolvedValue([delegateForm('f9', 'T1', 2)]);
+      render(<TaxFormsManager />);
+      await screen.findByText('T1');
+      fireEvent.click(screen.getByRole('button', { name: 'Delete T1' }));
+      expect(screen.getByText(/^2 categories use this form or its lines/)).toBeInTheDocument();
+      expect(screen.queryByText(/retirement plan/)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
+      await waitFor(() =>
+        expect(api.delete).toHaveBeenCalledWith('f9', { categories: 2, retirementKinds: undefined }),
+      );
+    });
+
+    it("shows the server's refusal when the owner's retirement plans use the line", async () => {
+      api.getAll.mockResolvedValue([delegateForm('f9', 'T1', 0)]);
+      api.deleteLine.mockRejectedValue({
+        response: {
+          status: 403,
+          data: { message: "The owner's retirement plans use this, so only the owner can delete it" },
+        },
+      });
+      render(<TaxFormsManager />);
+      await screen.findByText('T1');
+      fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));
+      await screen.findByText('RRSP deduction');
+      fireEvent.click(screen.getByRole('button', { name: 'Delete RRSP deduction' }));
+      expect(screen.queryByText(/retirement plan/)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Delete line' }));
+      expect(
+        await screen.findByText("The owner's retirement plans use this, so only the owner can delete it"),
+      ).toBeInTheDocument();
+      expect(api.deleteLine).toHaveBeenCalledWith('f9', 'l9', { categories: 0, retirementKinds: undefined });
+    });
+  });
+
+  it('names both counts on a line, and sends them as what the delete may clear', async () => {
+    api.getAll.mockResolvedValue([form('f1', 'T1', 1, [line('l1', 'RRSP deduction', 1, '20800', 1)], 1)]);
+    render(<TaxFormsManager />);
+    await screen.findByText('T1');
+    fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));
+    await screen.findByText('RRSP deduction');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete RRSP deduction' }));
+    expect(
+      screen.getByText(
+        /^Used by 1 category and 1 retirement plan contribution kind\. Deleting it removes the line from them\./,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete line' }));
+    await waitFor(() => expect(api.deleteLine).toHaveBeenCalledWith('f1', 'l1', counts(1, 1)));
   });
 
   it('creates and edits a line, and deletes one in use with clearReferences', async () => {
@@ -153,7 +266,7 @@ describe('TaxFormsManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete Medical expenses' }));
     expect(screen.getByText(/3 categories use this line/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Delete line' }));
-    await waitFor(() => expect(api.deleteLine).toHaveBeenCalledWith('f1', 'l1', true));
+    await waitFor(() => expect(api.deleteLine).toHaveBeenCalledWith('f1', 'l1', counts(3)));
   });
 
   it('deletes an unused line without clearReferences', async () => {
@@ -162,7 +275,7 @@ describe('TaxFormsManager', () => {
     await screen.findByText('Rent');
     fireEvent.click(screen.getByRole('button', { name: 'Delete Rent' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete line' }));
-    await waitFor(() => expect(api.deleteLine).toHaveBeenCalledWith('f1', 'l2', false));
+    await waitFor(() => expect(api.deleteLine).toHaveBeenCalledWith('f1', 'l2', counts(0)));
   });
 
   it('suggests tax categories and includes only the ticked ones', async () => {

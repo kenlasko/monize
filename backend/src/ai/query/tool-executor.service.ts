@@ -3651,10 +3651,20 @@ export class ToolExecutorService {
         const renamed = p.previousName
           ? ` "${p.previousName}" (renaming it to "${p.name}")`
           : ` "${p.name}"`;
-        const lost =
-          p.taxFormCategoryCount !== undefined
-            ? `; ${p.taxFormCategoryCount} categor${p.taxFormCategoryCount === 1 ? "y loses" : "ies lose"} it`
-            : "";
+        const kinds = p.taxFormRetirementKindCount ?? 0;
+        const losers = [
+          ...(p.taxFormCategoryCount !== undefined
+            ? [
+                `${p.taxFormCategoryCount} categor${p.taxFormCategoryCount === 1 ? "y loses" : "ies lose"} it`,
+              ]
+            : []),
+          ...(kinds > 0
+            ? [
+                `${kinds} retirement plan contribution kind${kinds === 1 ? " loses" : "s lose"} it`,
+              ]
+            : []),
+        ];
+        const lost = losers.length > 0 ? `; ${losers.join(" and ")}` : "";
         return {
           data: PENDING_ACTION_TOOL_RESULT,
           summary: `Prepared to ${verb} the ${what}${renamed}${lost}. Awaiting user confirmation.`,

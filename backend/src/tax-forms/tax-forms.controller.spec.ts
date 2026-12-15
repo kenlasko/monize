@@ -1,4 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
+import { plainToInstance } from "class-transformer";
+import { validateSync } from "class-validator";
+import { DeleteTaxFormQueryDto } from "./dto/tax-form-query.dto";
 import { TaxFormsController } from "./tax-forms.controller";
 import { TaxFormLinesController } from "./tax-form-lines.controller";
 import { TaxFormsService } from "./tax-forms.service";
@@ -10,6 +13,30 @@ import {
 } from "../delegation/decorators/delegate-access.decorator";
 
 const req = { user: { id: "user-1" } };
+/** An acting delegate: authenticated as `delegate-1`, reading `user-1`'s data. */
+const delegateReq = { user: { id: "user-1", realUserId: "delegate-1" } };
+
+const line = {
+  id: "l-1",
+  taxFormId: "f-1",
+  lineNumber: "20800",
+  name: "RRSP",
+  externalRef: null,
+  createdAt: new Date("2026-01-01"),
+  categoryCount: 1,
+  retirementKindCount: 2,
+};
+const form = {
+  id: "f-1",
+  name: "T1",
+  description: null,
+  jurisdiction: "CA",
+  externalRef: null,
+  createdAt: new Date("2026-01-01"),
+  categoryCount: 3,
+  retirementKindCount: 2,
+  lines: [line],
+};
 
 function capability(target: object, handler: string) {
   return Reflect.getMetadata(
@@ -63,11 +90,66 @@ describe("TaxFormsController", () => {
 
   it("deletes without clearing references unless asked", async () => {
     await controller.remove(req, "f-1", {});
-    expect(forms.remove).toHaveBeenLastCalledWith("user-1", "f-1", false);
+    expect(forms.remove).toHaveBeenLastCalledWith(
+      "user-1",
+      "f-1",
+      false,
+      { expectedCategories: undefined, expectedRetirementKinds: undefined },
+      false,
+    );
     await expect(
       controller.remove(req, "f-1", { clearReferences: true }),
     ).resolves.toEqual({ categoriesCleared: 2 });
-    expect(forms.remove).toHaveBeenLastCalledWith("user-1", "f-1", true);
+    expect(forms.remove).toHaveBeenLastCalledWith(
+      "user-1",
+      "f-1",
+      true,
+      { expectedCategories: undefined, expectedRetirementKinds: undefined },
+      false,
+    );
+  });
+
+  it("passes the counts the confirmation showed down to the delete", async () => {
+    await controller.remove(req, "f-1", {
+      clearReferences: true,
+      expectedCategories: 2,
+      expectedRetirementKinds: 1,
+    });
+    expect(forms.remove).toHaveBeenLastCalledWith(
+      "user-1",
+      "f-1",
+      true,
+      { expectedCategories: 2, expectedRetirementKinds: 1 },
+      false,
+    );
+  });
+
+  it("gives the owner the retirement plan kind counts", async () => {
+    forms.findAll!.mockResolvedValue([form]);
+    const [owned] = (await controller.findAll(req, {})) as (typeof form)[];
+    expect(owned.retirementKindCount).toBe(2);
+    expect(owned.lines[0].retirementKindCount).toBe(2);
+  });
+
+  it("hides the retirement plan kind counts from an acting delegate", async () => {
+    forms.findAll!.mockResolvedValue([form]);
+    const [seen] = await controller.findAll(delegateReq, {});
+    expect(seen).not.toHaveProperty("retirementKindCount");
+    expect(seen.lines[0]).not.toHaveProperty("retirementKindCount");
+    expect(seen).toMatchObject({ id: "f-1", categoryCount: 3 });
+    expect(seen.lines[0]).toMatchObject({ id: "l-1", categoryCount: 1 });
+    expect(forms.findAll).toHaveBeenCalledWith("user-1", undefined);
+  });
+
+  it("tells the delete an acting delegate asked for it", async () => {
+    await controller.remove(delegateReq, "f-1", { clearReferences: true });
+    expect(forms.remove).toHaveBeenLastCalledWith(
+      "user-1",
+      "f-1",
+      true,
+      { expectedCategories: undefined, expectedRetirementKinds: undefined },
+      true,
+    );
   });
 
   it("gates a delegate's writes on the categories capability, as categories are", () => {
@@ -137,9 +219,47 @@ describe("TaxFormLinesController", () => {
       "f-1",
       "l-1",
       false,
+      { expectedCategories: undefined, expectedRetirementKinds: undefined },
+      false,
     );
-    await controller.remove(req, "f-1", "l-1", { clearReferences: true });
-    expect(lines.remove).toHaveBeenLastCalledWith("user-1", "f-1", "l-1", true);
+    await controller.remove(req, "f-1", "l-1", {
+      clearReferences: true,
+      expectedCategories: 0,
+      expectedRetirementKinds: 1,
+    });
+    expect(lines.remove).toHaveBeenLastCalledWith(
+      "user-1",
+      "f-1",
+      "l-1",
+      true,
+      { expectedCategories: 0, expectedRetirementKinds: 1 },
+      false,
+    );
+  });
+
+  it("gives the owner each line's retirement plan kind count", async () => {
+    lines.findAll!.mockResolvedValue([line]);
+    const [owned] = (await controller.findAll(req, "f-1")) as (typeof line)[];
+    expect(owned.retirementKindCount).toBe(2);
+  });
+
+  it("hides each line's retirement plan kind count from an acting delegate", async () => {
+    lines.findAll!.mockResolvedValue([line]);
+    const [seen] = await controller.findAll(delegateReq, "f-1");
+    expect(seen).not.toHaveProperty("retirementKindCount");
+    expect(seen).toMatchObject({ id: "l-1", categoryCount: 1 });
+  });
+
+  it("tells the line delete an acting delegate asked for it", async () => {
+    await controller.remove(delegateReq, "f-1", "l-1", {});
+    expect(lines.remove).toHaveBeenLastCalledWith(
+      "user-1",
+      "f-1",
+      "l-1",
+      false,
+      { expectedCategories: undefined, expectedRetirementKinds: undefined },
+      true,
+    );
   });
 
   it("gates a delegate's writes on the categories capability", () => {
@@ -157,5 +277,36 @@ describe("TaxFormLinesController", () => {
       resource: "categories",
       operation: "delete",
     });
+  });
+});
+
+describe("DeleteTaxFormQueryDto", () => {
+  const errors = (query: Record<string, unknown>) =>
+    validateSync(plainToInstance(DeleteTaxFormQueryDto, query), {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+
+  it("reads the expected counts a confirmation showed from the query string", () => {
+    const dto = plainToInstance(DeleteTaxFormQueryDto, {
+      clearReferences: "true",
+      expectedCategories: "2",
+      expectedRetirementKinds: "0",
+    });
+    expect(dto).toMatchObject({
+      clearReferences: true,
+      expectedCategories: 2,
+      expectedRetirementKinds: 0,
+    });
+    expect(
+      errors({ expectedCategories: "2", expectedRetirementKinds: "1" }),
+    ).toHaveLength(0);
+  });
+
+  it("refuses a negative, fractional or non-numeric count, and a repeated key", () => {
+    expect(errors({ expectedRetirementKinds: "-1" })).toHaveLength(1);
+    expect(errors({ expectedRetirementKinds: "1.5" })).toHaveLength(1);
+    expect(errors({ expectedCategories: "many" })).toHaveLength(1);
+    expect(errors({ expectedCategories: ["1", "2"] })).toHaveLength(1);
   });
 });

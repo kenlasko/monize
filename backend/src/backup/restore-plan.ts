@@ -140,6 +140,40 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "categoryTaxLinePayees",
     scopeToUser: true,
   },
+  // After the plan tables' parents: the accounts, categories, payees, tax
+  // form lines and tags each row references (CASCADE or SET NULL). A plan
+  // first, then what hangs from it, then the kinds (limit, category, payee,
+  // form and line) and the limit years that reference those.
+  {
+    table: "retirement_plans",
+    countKey: "retirementPlans",
+    scopeToUser: true,
+  },
+  {
+    table: "retirement_plan_accounts",
+    countKey: "retirementPlanAccounts",
+    scopeToUser: true,
+  },
+  {
+    table: "retirement_plan_limits",
+    countKey: "retirementPlanLimits",
+    scopeToUser: true,
+  },
+  {
+    table: "retirement_plan_kinds",
+    countKey: "retirementPlanKinds",
+    scopeToUser: true,
+  },
+  {
+    table: "retirement_plan_years",
+    countKey: "retirementPlanYears",
+    scopeToUser: true,
+  },
+  {
+    table: "retirement_plan_limit_years",
+    countKey: "retirementPlanLimitYears",
+    scopeToUser: true,
+  },
   {
     // Only references users(id): the account, payee, category and tag ids a
     // rule names are inside its JSONB, rewritten by the restore's id remap.

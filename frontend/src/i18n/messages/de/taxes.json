@@ -193,12 +193,16 @@
       "title": "Formular „{name}“ löschen?",
       "message": "Dadurch werden auch seine Zeilen gelöscht.",
       "inUseMessage": "{count, plural, one {# Kategorie verwendet} other {# Kategorien verwenden}} dieses Formular oder seine Zeilen. Beim Löschen werden das Formular und seine Zeilen bei {count, plural, one {dieser Kategorie} other {diesen Kategorien}} entfernt; ihre anderen Formulare und Zeilen und alles andere bleiben erhalten.",
+      "inUseWithRetirementKindsMessage": "Verwendet von {count, plural, one {# Kategorie} other {# Kategorien}} und {kinds, plural, one {# Beitragsart eines Altersvorsorgeplans} other {# Beitragsarten von Altersvorsorgeplänen}} auf diesem Formular oder seinen Zeilen. Beim Löschen werden das Formular und seine Zeilen bei ihnen entfernt. Die Kategorien behalten ihre anderen Formulare und Zeilen und alles andere; die Beitragsarten behalten ihre Steuerbehandlung und erscheinen in der Steuerübersicht unter „Nicht zugeordnet“.",
+      "retirementKindsOnlyMessage": "Verwendet von {kinds, plural, one {# Beitragsart eines Altersvorsorgeplans} other {# Beitragsarten von Altersvorsorgeplänen}} auf diesem Formular oder seinen Zeilen. Beim Löschen werden das Formular und seine Zeilen bei {kinds, plural, one {dieser Beitragsart} other {diesen Beitragsarten}} entfernt; {kinds, plural, one {sie behält ihre Steuerbehandlung und erscheint} other {sie behalten ihre Steuerbehandlung und erscheinen}} in der Steuerübersicht unter „Nicht zugeordnet“.",
       "confirm": "Formular löschen"
     },
     "deleteLine": {
       "title": "Zeile „{name}“ löschen?",
       "message": "Die Zeile wird aus dem Formular entfernt.",
       "inUseMessage": "{count, plural, one {# Kategorie verwendet} other {# Kategorien verwenden}} diese Zeile. Beim Löschen wird die Zeile bei {count, plural, one {dieser Kategorie} other {diesen Kategorien}} entfernt; eine Kategorie, die nur über diese Zeile auf dem Formular stand, steht danach nicht mehr darauf. Ihre anderen Formulare und Zeilen und alles andere bleiben erhalten.",
+      "inUseWithRetirementKindsMessage": "Verwendet von {count, plural, one {# Kategorie} other {# Kategorien}} und {kinds, plural, one {# Beitragsart eines Altersvorsorgeplans} other {# Beitragsarten von Altersvorsorgeplänen}}. Beim Löschen wird die Zeile bei ihnen entfernt. Eine Kategorie, die nur über diese Zeile auf dem Formular stand, steht danach nicht mehr darauf und behält ihre anderen Formulare und Zeilen und alles andere; die Beitragsarten bleiben mit ihrer Steuerbehandlung auf diesem Formular.",
+      "retirementKindsOnlyMessage": "Verwendet von {kinds, plural, one {# Beitragsart eines Altersvorsorgeplans} other {# Beitragsarten von Altersvorsorgeplänen}}. Beim Löschen wird die Zeile bei {kinds, plural, one {dieser Beitragsart} other {diesen Beitragsarten}} entfernt; {kinds, plural, one {sie bleibt} other {sie bleiben}} mit ihrer Steuerbehandlung auf diesem Formular.",
       "confirm": "Zeile löschen"
     },
     "suggest": {

@@ -465,13 +465,16 @@ export interface UpdateTaxFormDescriptor extends BaseDescriptor {
 
 /**
  * Delete a tax form and its lines. `expectedCategoryCount` is how many
- * categories the card showed losing the form: confirm clears at most that many
- * and refuses (409), deleting nothing, when more name it by then.
+ * categories the card showed losing the form, `expectedRetirementKindCount`
+ * how many retirement plan contribution kinds: confirm clears at most that
+ * many of each and refuses (409), deleting nothing, when more name it by then.
  */
 export interface DeleteTaxFormDescriptor extends BaseDescriptor {
   type: "delete_tax_form";
   taxFormId: string;
   expectedCategoryCount: number;
+  /** Absent on a card signed before kinds were counted: read as 0. */
+  expectedRetirementKindCount?: number;
 }
 
 /** Add a line to a tax form; confirm refuses a number and name the form has. */
@@ -491,12 +494,17 @@ export interface UpdateTaxFormLineDescriptor extends BaseDescriptor {
   lineNumber?: string | null;
 }
 
-/** Delete a line, clearing it from at most the categories the card counted. */
+/**
+ * Delete a line, clearing it from at most the categories and retirement plan
+ * contribution kinds the card counted.
+ */
 export interface DeleteTaxFormLineDescriptor extends BaseDescriptor {
   type: "delete_tax_form_line";
   taxFormId: string;
   lineId: string;
   expectedCategoryCount: number;
+  /** Absent on a card signed before kinds were counted: read as 0. */
+  expectedRetirementKindCount?: number;
 }
 
 export interface CreateSecurityDescriptor extends BaseDescriptor {
@@ -1451,6 +1459,8 @@ export interface TaxFormPreviewFields {
   taxFormLineCount?: number;
   /** A deletion: the categories that lose the form or line (and keep everything else). */
   taxFormCategoryCount?: number;
+  /** A deletion: the retirement plan contribution kinds that lose the form or line. */
+  taxFormRetirementKindCount?: number;
   /** update_category_tax_lines: what the card does to the category's link. */
   categoryTaxLineOp?: "add" | "update" | "remove";
   /** update_category_tax_lines: the link's line as "number name"; null for the form alone. */

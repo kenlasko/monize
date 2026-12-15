@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {無欄位} other {# 個欄位}}",
     "taxFormCategoriesLose": "將失去它的類別",
     "taxFormCategoryCount": "{count, plural, =0 {無} other {# 個類別}}",
+    "taxFormRetirementKindsLose": "將失去它的退休計畫提撥類型",
+    "taxFormRetirementKindCount": "{count, plural, other {# 個類型}}",
     "createCategoryTitle": "建立此類別？",
     "updateCategoryTitle": "編輯此類別？",
     "deleteCategoryTitle": "刪除此類別？",

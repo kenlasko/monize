@@ -371,6 +371,30 @@
     "expectedRequired": "Die Buchung hat keine Zeile für diese Kategorie; geben Sie den erwarteten Betrag pro Gehaltsabrechnung ein",
     "billCustomFrequency": "Eine Lohnabzugsregel erfordert eine Rechnung mit fester Häufigkeit; diese Rechnung wiederholt sich nach einem benutzerdefinierten Zeitplan."
   },
+  "retirementPlans": {
+    "notFound": "Altersvorsorgeplan {{ id }} nicht gefunden",
+    "nameConflict": "Ein Altersvorsorgeplan mit dem Namen „{{ name }}“ existiert bereits",
+    "limitNameDuplicate": "Dieser Plan hat zwei Limits mit dem Namen „{{ name }}“",
+    "kindNameDuplicate": "Dieser Plan hat zwei Beitragsarten mit dem Namen „{{ name }}“",
+    "currencyChangeWithFigures": "Die Währung eines Altersvorsorgeplans kann nicht geändert werden, solange eines seiner Limits einen Jahreswert hat, da die Werte in der Währung des Plans angegeben sind",
+    "limitRequired": "Ein Altersvorsorgeplan benötigt mindestens ein Limit",
+    "limitNotOfPlan": "Limit {{ id }} gehört nicht zu diesem Plan",
+    "kindNotOfPlan": "Beitragsart {{ id }} gehört nicht zu diesem Plan",
+    "idListedTwice": "{{ id }} ist doppelt aufgeführt",
+    "limitIndexOutOfRange": "Die Beitragsart „{{ name }}“ nennt Limit {{ index }}, aber der Plan hat {{ count }} Limits",
+    "kindNothingToMatch": "Die Beitragsart „{{ name }}“ benötigt eine Kategorie, einen Zahlungsempfänger oder eingehende Überweisungen als Zuordnungskriterium",
+    "kindTaxFieldsNeedTreatment": "Die Beitragsart „{{ name }}“ hat ein Steuerformular, eine Zeile oder eine Kopie, aber keine steuerliche Behandlung",
+    "kindTaxLineNeedsForm": "Die Beitragsart „{{ name }}“ hat eine Steuerformularzeile, aber kein Steuerformular",
+    "kindTaxLineMismatch": "Steuerformularzeile {{ id }} gehört nicht zum Steuerformular der Beitragsart „{{ name }}“",
+    "accountRangeInverted": "Das Startdatum {{ validFrom }} eines Kontos liegt nach seinem Enddatum {{ validTo }}",
+    "accountOverlapInRequest": "„{{ account }}“ ist doppelt mit sich überschneidenden Zeiträumen aufgeführt",
+    "accountOverlapOtherPlan": "„{{ account }}“ gehört bereits zum Plan „{{ plan }}“ mit sich überschneidenden Zeiträumen",
+    "deadlineNotAfterPrevious": "Die Frist für {{ taxYear }} ({{ deadline }}) muss nach der Frist für {{ previousYear }} ({{ previousDeadline }}) liegen",
+    "deadlineNotBeforeNext": "Die Frist für {{ taxYear }} ({{ deadline }}) muss vor der Frist für {{ nextYear }} ({{ nextDeadline }}) liegen",
+    "taxYearOutOfRange": "Das Steuerjahr muss zwischen {{ min }} und {{ max }} liegen",
+    "limitAmountInvalid": "Der Wert eines Limits muss eine Zahl von 0 bis {{ max }} sein",
+    "delegateDeleteInUse": "Die Altersvorsorgepläne des Eigentümers verwenden diesen Eintrag, daher kann nur der Eigentümer ihn löschen"
+  },
   "categories": {
     "reassignChargesNeedExpense": "Verschieben nach {{ name }} nicht möglich: Eine Gebühr oder Steuer einer Wertpapiertransaktion verwendet diese Kategorie, und sie nimmt nur eine Ausgabenkategorie an.",
     "reassignIncomeNeedsIncome": "Verschieben nach {{ name }} nicht möglich: Eine Ausschüttung meldet ihre Erträge unter dieser Kategorie, und sie nimmt nur eine Einnahmenkategorie an.",
@@ -428,7 +452,9 @@
     "nameConflict": "Ein Steuerformular namens „{{ name }}“ existiert bereits",
     "lineConflict": "Dieses Formular hat bereits eine Zeile „{{ name }}“ mit der Zeilennummer „{{ lineNumber }}“",
     "inUse": "{{ count }} Kategorien verwenden dieses Steuerformular; mit clearReferences=true löschen, um sie zu entfernen",
+    "inUseWithRetirementKinds": "{{ count }} Kategorien und {{ kinds }} Beitragsarten von Altersvorsorgeplänen verwenden dieses Steuerformular; mit clearReferences=true löschen, um sie zu entfernen",
     "lineInUse": "{{ count }} Kategorien verwenden diese Steuerformularzeile; mit clearReferences=true löschen, um sie zu entfernen",
+    "lineInUseWithRetirementKinds": "{{ count }} Kategorien und {{ kinds }} Beitragsarten von Altersvorsorgeplänen verwenden diese Steuerformularzeile; mit clearReferences=true löschen, um sie zu entfernen",
     "unknownName": "Unbekanntes Steuerformular: {{ name }}.{{ suggestion }}",
     "unknownLine": "{{ form }} hat keine Zeile „{{ line }}“.{{ suggestion }}",
     "lineAmbiguous": "„{{ line }}“ passt auf mehr als eine Zeile von {{ form }}: {{ candidates }}. Nennen Sie die Zeile als „Nummer Name“.",
@@ -437,7 +463,8 @@
     "repeatedInBatch": "Ein anderes Element dieser Anfrage nennt bereits dieses Steuerformular oder diese Zeile.",
     "nameRequired": "Ein Steuerformular oder eine Zeile braucht einen Namen.",
     "nameTooLong": "Der Name eines Steuerformulars oder einer Zeile hat höchstens {{ max }} Zeichen.",
-    "referencesChanged": "Jetzt verwenden {{ count }} Kategorien dies, nicht die {{ expected }}, die die Bestätigung zeigte; es wurde nichts gelöscht. Fragen Sie erneut, um die aktuelle Anzahl zu sehen."
+    "referencesChanged": "Jetzt verwenden {{ count }} Kategorien dies, nicht die {{ expected }}, die die Bestätigung zeigte; es wurde nichts gelöscht. Fragen Sie erneut, um die aktuelle Anzahl zu sehen.",
+    "retirementKindsChanged": "Jetzt verwenden {{ count }} Beitragsarten von Altersvorsorgeplänen dies, nicht die {{ expected }}, die die Bestätigung zeigte; es wurde nichts gelöscht. Fragen Sie erneut, um die aktuelle Anzahl zu sehen."
   },
   "categoryGroups": {
     "notFound": "Kategoriegruppe {{ id }} nicht gefunden",
@@ -1270,7 +1297,8 @@
       "bankSyncLinks": "Bankanbindungen",
       "sharedIntegrations": "Integrationen für geteilte Ausgaben",
       "linkedAccounts": "verknüpfte Konten",
-      "securities": "Wertpapiere"
+      "securities": "Wertpapiere",
+      "retirementPlanKinds": "Beitragsarten von Altersvorsorgeplänen"
     }
   }
 }

@@ -313,6 +313,29 @@ export async function deleteAllUserData(
     "UPDATE accounts SET scheduled_transaction_id = NULL WHERE user_id = $1",
     [userId],
   );
+  // Retirement plans (children first). Their foreign keys into accounts,
+  // categories, payees and tax forms cascade or clear, but an archive that
+  // carries none must not leave the destination's plans behind.
+  await manager.query(
+    "DELETE FROM retirement_plan_limit_years WHERE user_id = $1",
+    [userId],
+  );
+  await manager.query("DELETE FROM retirement_plan_kinds WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query("DELETE FROM retirement_plan_years WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query("DELETE FROM retirement_plan_limits WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query(
+    "DELETE FROM retirement_plan_accounts WHERE user_id = $1",
+    [userId],
+  );
+  await manager.query("DELETE FROM retirement_plans WHERE user_id = $1", [
+    userId,
+  ]);
   // Payroll deduction rules cascade from their bill, but an archive that
   // carries none must not leave the destination's rules behind.
   await manager.query(

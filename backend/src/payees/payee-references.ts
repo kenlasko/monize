@@ -169,9 +169,54 @@ export const PAYEE_REFERENCE_MOVES = {
       ),
     );
   },
+  // A retirement plan kind's payee matcher (docs/specs/retirement-accounts.md
+  // 6.4): the kind names the surviving payee, so it keeps counting the same
+  // rows a merge now files under the survivor. A kind is one row with one
+  // payee, so a plain UPDATE has no key to collide with. The merge locks the
+  // source first (`lockMergedPayees`), so a plan write still adding a kind on
+  // it has committed before this runs. A plain delete (not a merge) clears
+  // it in `PayeesService.remove` (`movePlanKindPayees`), recording the kinds
+  // for its undo; see PAYEE_REFERENCE_COUNTS.
+  "retirement_plan_kinds.payee_id": async (
+    m,
+    { userId, sourcePayeeId, target },
+  ) =>
+    affectedRowCount(
+      await m.query(
+        "UPDATE retirement_plan_kinds SET payee_id = $1 WHERE user_id = $2 AND payee_id = $3",
+        [target.id, userId, sourcePayeeId],
+      ),
+    ),
 } as const satisfies Record<string, MoveReference>;
 
 export type PayeeReferenceColumn = keyof typeof PAYEE_REFERENCE_MOVES;
+
+/**
+ * Row-lock the payees a merge deletes (and any other payee it will lock),
+ * `FOR UPDATE` in one ascending pass, before `reassignPayeeReferences`. A
+ * merge's UPDATEs do not see a row another transaction is still inserting, so
+ * without this a retirement plan write that read the source `FOR KEY SHARE`
+ * and is adding a kind on it commits that kind after the UPDATE passed it by,
+ * and the source's delete then clears it by `ON DELETE SET NULL`. With the
+ * lock taken first, such a write makes the merge wait before its first
+ * UPDATE, and one arriving later waits for the merge and then finds the
+ * source gone (its translated 404). Ascending, as the plan write takes its
+ * key-share locks, so the two never wait on each other in a cycle
+ * (`docs/concurrency-and-idempotency.md`, the payee merge row).
+ */
+export async function lockMergedPayees(
+  m: EntityManager,
+  userId: string,
+  payeeIds: readonly string[],
+): Promise<void> {
+  if (payeeIds.length === 0) return;
+  await m.query(
+    `SELECT id FROM payees
+      WHERE user_id = $1 AND id = ANY($2::uuid[])
+      ORDER BY id FOR UPDATE`,
+    [userId, [...new Set(payeeIds)]],
+  );
+}
 
 /**
  * Point every row that references `sourcePayeeId` at the target, inside the
@@ -200,7 +245,9 @@ export async function reassignPayeeReferences(
 
 type CountedColumn = Exclude<
   PayeeReferenceColumn,
-  "payee_aliases.payee_id" | "kmy_sync_entities.payee_id"
+  | "payee_aliases.payee_id"
+  | "kmy_sync_entities.payee_id"
+  | "retirement_plan_kinds.payee_id"
 >;
 
 /** What blocks deleting a payee: one entry per kind of row still pointing at it. */
@@ -226,8 +273,12 @@ const countRowsById = (table: string) =>
 /**
  * How a delete counts each column of `PAYEE_REFERENCE_MOVES` (typed to the same
  * keys, so a new reference cannot be moved without being counted). Aliases are
- * part of the payee and cascade, so they are not counted. The loan link reports
- * account ids so the client can link to the account.
+ * part of the payee and cascade, so they are not counted; a retirement plan
+ * kind's payee does not block a delete, which clears it and records the kinds
+ * for its undo (the kind then counts nothing, spec 6.4), so it is moved by a
+ * merge and not counted either; only an undo of the payee's create, which
+ * records nothing, is refused while a kind names it (`undo-references.ts`).
+ * The loan link reports account ids so the client can link to the account.
  */
 const PAYEE_REFERENCE_COUNTS: Record<
   CountedColumn,

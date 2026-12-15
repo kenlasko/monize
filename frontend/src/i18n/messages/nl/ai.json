@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {Geen regels} one {# regel} other {# regels}}",
     "taxFormCategoriesLose": "Categorieën die het verliezen",
     "taxFormCategoryCount": "{count, plural, =0 {Geen} one {# categorie} other {# categorieën}}",
+    "taxFormRetirementKindsLose": "Bijdragetypen van pensioenplannen die het verliezen",
+    "taxFormRetirementKindCount": "{count, plural, one {# type} other {# typen}}",
     "createCategoryTitle": "Deze categorie aanmaken?",
     "updateCategoryTitle": "Deze categorie bewerken?",
     "deleteCategoryTitle": "Deze categorie verwijderen?",

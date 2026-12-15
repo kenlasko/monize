@@ -1,5 +1,6 @@
 import { SHARED_EXPORT_GROUPS, exportedAttachment } from "./shared-backup";
 import { CATEGORY_TAX_LINE_FILTER_EXPORTS } from "./export-table-queries.category-tax";
+import { RETIREMENT_PLAN_EXPORTS } from "./export-table-queries.retirement-plans";
 /**
  * What a backup reads, in the order it is read, plus the tables it deliberately
  * does not read.
@@ -445,6 +446,7 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM tags WHERE user_id = $1 ORDER BY name",
     },
     ...CATEGORY_TAX_LINE_FILTER_EXPORTS,
+    ...RETIREMENT_PLAN_EXPORTS,
     {
       // The user's rules. Their account, payee, category and tag ids live in
       // the condition/actions JSONB rather than in foreign keys, and the

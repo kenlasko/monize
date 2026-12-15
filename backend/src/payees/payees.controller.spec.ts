@@ -392,6 +392,19 @@ describe("PayeesController", () => {
       expect(mockPayeesService.remove).toHaveBeenCalledWith(
         "user-1",
         "payee-1",
+        { byDelegate: false },
+      );
+    });
+
+    it("tells the delete an acting delegate asked for it", async () => {
+      const delegateReq = { user: { id: "user-1", realUserId: "delegate-1" } };
+
+      await controller.remove(delegateReq, "payee-1");
+
+      expect(mockPayeesService.remove).toHaveBeenLastCalledWith(
+        "user-1",
+        "payee-1",
+        { byDelegate: true },
       );
     });
   });

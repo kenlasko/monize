@@ -193,12 +193,16 @@
       "title": "¿Eliminar el formulario \"{name}\"?",
       "message": "Esto también elimina sus líneas.",
       "inUseMessage": "{count, plural, one {# categoría usa} other {# categorías usan}} este formulario o sus líneas. Al eliminarlo se quitan el formulario y sus líneas de {count, plural, one {esa categoría} other {esas categorías}}; conservan sus otros formularios y líneas y todo lo demás.",
+      "inUseWithRetirementKindsMessage": "Lo usan {count, plural, one {# categoría} other {# categorías}} y {kinds, plural, one {# tipo de aportación de plan de jubilación} other {# tipos de aportación de planes de jubilación}}, en este formulario o sus líneas. Al eliminarlo se quitan el formulario y sus líneas de todos ellos. Las categorías conservan sus otros formularios y líneas y todo lo demás; los tipos de aportación conservan su tratamiento fiscal y aparecen en «Sin asignar» en el Resumen de impuestos.",
+      "retirementKindsOnlyMessage": "Lo {kinds, plural, one {usa # tipo de aportación de plan de jubilación} other {usan # tipos de aportación de planes de jubilación}}, en este formulario o sus líneas. Al eliminarlo se quitan el formulario y sus líneas de {kinds, plural, one {ese tipo} other {esos tipos}}; {kinds, plural, one {conserva su tratamiento fiscal y aparece} other {conservan su tratamiento fiscal y aparecen}} en «Sin asignar» en el Resumen de impuestos.",
       "confirm": "Eliminar formulario"
     },
     "deleteLine": {
       "title": "¿Eliminar la línea \"{name}\"?",
       "message": "La línea se quitará del formulario.",
       "inUseMessage": "{count, plural, one {# categoría usa} other {# categorías usan}} esta línea. Al eliminarla se quita la línea de {count, plural, one {esa categoría} other {esas categorías}}; una categoría que solo estaba en este formulario por esta línea deja de estar en él. Conservan sus otros formularios y líneas y todo lo demás.",
+      "inUseWithRetirementKindsMessage": "La usan {count, plural, one {# categoría} other {# categorías}} y {kinds, plural, one {# tipo de aportación de plan de jubilación} other {# tipos de aportación de planes de jubilación}}. Al eliminarla se quita la línea de todos ellos. Una categoría que solo estaba en este formulario por esta línea deja de estar en él y conserva sus otros formularios y líneas y todo lo demás; los tipos de aportación siguen en este formulario con su tratamiento fiscal.",
+      "retirementKindsOnlyMessage": "La {kinds, plural, one {usa # tipo de aportación de plan de jubilación} other {usan # tipos de aportación de planes de jubilación}}. Al eliminarla se quita la línea de {kinds, plural, one {ese tipo} other {esos tipos}}; {kinds, plural, one {sigue} other {siguen}} en este formulario con su tratamiento fiscal.",
       "confirm": "Eliminar línea"
     },
     "suggest": {

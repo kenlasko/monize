@@ -16,6 +16,7 @@ type TaxFormFields = Pick<
   | 'taxFormLines'
   | 'taxFormLineCount'
   | 'taxFormCategoryCount'
+  | 'taxFormRetirementKindCount'
 >;
 
 /** The six `manage_tax_forms` action types, one card each. */
@@ -158,6 +159,12 @@ export function taxFormCardRows(
     rows.push({
       label: t('confirmAction.taxFormCategoriesLose'),
       value: t('confirmAction.taxFormCategoryCount', { count: p.taxFormCategoryCount }),
+    });
+  // Shown only when some use it: most people have no retirement plan.
+  if (p.taxFormRetirementKindCount !== undefined && p.taxFormRetirementKindCount > 0)
+    rows.push({
+      label: t('confirmAction.taxFormRetirementKindsLose'),
+      value: t('confirmAction.taxFormRetirementKindCount', { count: p.taxFormRetirementKindCount }),
     });
   return rows;
 }

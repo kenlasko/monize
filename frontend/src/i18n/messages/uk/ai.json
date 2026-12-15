@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {Немає рядків} one {# рядок} other {Рядків: #}}",
     "taxFormCategoriesLose": "Категорії, які її втратять",
     "taxFormCategoryCount": "{count, plural, =0 {Немає} one {# категорія} other {Категорій: #}}",
+    "taxFormRetirementKindsLose": "Види внесків пенсійних планів, які її втратять",
+    "taxFormRetirementKindCount": "{count, plural, one {# вид} few {# види} many {# видів} other {# виду}}",
     "createCategoryTitle": "Створити цю категорію?",
     "updateCategoryTitle": "Змінити цю категорію?",
     "deleteCategoryTitle": "Видалити цю категорію?",

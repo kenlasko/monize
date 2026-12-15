@@ -40,6 +40,18 @@ export const CATEGORY_REFERENCES = {
   // category's own settings, which go with it (ON DELETE CASCADE).
   "category_tax_lines.category_id": { policy: "part" },
   "payees.default_category_id": { policy: "clear" },
+  // A retirement plan kind's category matcher (docs/specs/retirement-accounts.md
+  // 6.4 and 6.9): a delete with a reassign target moves it to the target only
+  // when the target has no subcategory and no row of its own
+  // (`targetTakesPlanKinds`), so the kind counts exactly the rows that moved;
+  // onto any other target, and on a plain delete or `uncategorized`, it is
+  // cleared and the kind, which then counts nothing, is left. Both are done
+  // by CategoriesService.remove itself (`moveDeletedCategoryPlanKinds`), not
+  // by the foreign key's ON DELETE SET NULL, so the delete's undo entry lists
+  // the kinds and the undo puts them back, as for an investment charge line.
+  // An undo of the category's create records nothing, so it is refused while
+  // a kind names the category (action-history/undo-references.ts).
+  "retirement_plan_kinds.category_id": { policy: "clear" },
   "transactions.category_id": {
     policy: "refuse",
     kind: "transactions",

@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {Нет строк} one {# строка} other {Строк: #}}",
     "taxFormCategoriesLose": "Категории, которые её потеряют",
     "taxFormCategoryCount": "{count, plural, =0 {Нет} one {# категория} other {Категорий: #}}",
+    "taxFormRetirementKindsLose": "Виды взносов пенсионных планов, которые её потеряют",
+    "taxFormRetirementKindCount": "{count, plural, one {# вид} few {# вида} many {# видов} other {# вида}}",
     "createCategoryTitle": "Создать эту категорию?",
     "updateCategoryTitle": "Изменить эту категорию?",
     "deleteCategoryTitle": "Удалить эту категорию?",

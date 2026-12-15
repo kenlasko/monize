@@ -371,6 +371,30 @@
     "expectedRequired": "账单中没有此类别的行；请输入每次发薪的预期金额",
     "billCustomFrequency": "工资扣款规则需要固定频率的账单；此账单按自定义计划重复。"
   },
+  "retirementPlans": {
+    "notFound": "未找到退休计划 {{ id }}",
+    "nameConflict": "名为“{{ name }}”的退休计划已存在",
+    "limitNameDuplicate": "该计划有两个名为“{{ name }}”的额度",
+    "kindNameDuplicate": "该计划有两个名为“{{ name }}”的缴款类型",
+    "currencyChangeWithFigures": "只要退休计划的任一额度存有年度数额，就不能更改计划的货币，因为这些数额以计划的货币计",
+    "limitRequired": "退休计划至少需要一个额度",
+    "limitNotOfPlan": "额度 {{ id }} 不属于该计划",
+    "kindNotOfPlan": "缴款类型 {{ id }} 不属于该计划",
+    "idListedTwice": "{{ id }} 被列出了两次",
+    "limitIndexOutOfRange": "缴款类型“{{ name }}”指定了额度 {{ index }}，但该计划只有 {{ count }} 个额度",
+    "kindNothingToMatch": "缴款类型“{{ name }}”需要分类、收款方或转入作为匹配依据",
+    "kindTaxFieldsNeedTreatment": "缴款类型“{{ name }}”设置了税表、行次或副本，但没有税务处理方式",
+    "kindTaxLineNeedsForm": "缴款类型“{{ name }}”设置了税表行次，但没有税表",
+    "kindTaxLineMismatch": "税表行次 {{ id }} 不属于缴款类型“{{ name }}”的税表",
+    "accountRangeInverted": "账户的开始日期 {{ validFrom }} 晚于结束日期 {{ validTo }}",
+    "accountOverlapInRequest": "“{{ account }}”以重叠的日期被列出了两次",
+    "accountOverlapOtherPlan": "“{{ account }}”已在计划“{{ plan }}”中，且日期重叠",
+    "deadlineNotAfterPrevious": "{{ taxYear }} 的截止日期（{{ deadline }}）必须晚于 {{ previousYear }} 的截止日期（{{ previousDeadline }}）",
+    "deadlineNotBeforeNext": "{{ taxYear }} 的截止日期（{{ deadline }}）必须早于 {{ nextYear }} 的截止日期（{{ nextDeadline }}）",
+    "taxYearOutOfRange": "税务年度必须在 {{ min }} 到 {{ max }} 之间",
+    "limitAmountInvalid": "额度数值必须是 0 到 {{ max }} 之间的数字",
+    "delegateDeleteInUse": "所有者的退休计划正在使用此项，因此只有所有者可以删除它"
+  },
   "categories": {
     "reassignChargesNeedExpense": "无法移动到 {{ name }}：某笔投资交易的费用或税费使用此类别，而它只能使用支出类别。",
     "reassignIncomeNeedsIncome": "无法移动到 {{ name }}：某笔投资分配将其收入计入此类别，而它只能使用收入类别。",
@@ -428,7 +452,9 @@
     "nameConflict": "名为“{{ name }}”的税表已存在",
     "lineConflict": "此税表已有行次“{{ name }}”，行号为“{{ lineNumber }}”",
     "inUse": "有 {{ count }} 个分类使用此税表；请使用 clearReferences=true 删除以清除这些引用",
+    "inUseWithRetirementKinds": "有 {{ count }} 个分类和 {{ kinds }} 个退休计划缴款类型使用此税表；请使用 clearReferences=true 删除以清除这些引用",
     "lineInUse": "有 {{ count }} 个分类使用此税表行次；请使用 clearReferences=true 删除以清除这些引用",
+    "lineInUseWithRetirementKinds": "有 {{ count }} 个分类和 {{ kinds }} 个退休计划缴款类型使用此税表行次；请使用 clearReferences=true 删除以清除这些引用",
     "unknownName": "未知税表：{{ name }}。{{ suggestion }}",
     "unknownLine": "{{ form }} 没有行次“{{ line }}”。{{ suggestion }}",
     "lineAmbiguous": "“{{ line }}”匹配 {{ form }} 的多个行次：{{ candidates }}。请以“行号 名称”指明行次。",
@@ -437,7 +463,8 @@
     "repeatedInBatch": "此请求中的另一项已指明此税表或行次。",
     "nameRequired": "税表或行次需要名称。",
     "nameTooLong": "税表或行次名称最多 {{ max }} 个字符。",
-    "referencesChanged": "现在有 {{ count }} 个类别使用它，而不是确认时显示的 {{ expected }} 个；未删除任何内容。请重新请求以查看当前数量。"
+    "referencesChanged": "现在有 {{ count }} 个类别使用它，而不是确认时显示的 {{ expected }} 个；未删除任何内容。请重新请求以查看当前数量。",
+    "retirementKindsChanged": "现在有 {{ count }} 个退休计划缴款类型使用它，而不是确认时显示的 {{ expected }} 个；未删除任何内容。请重新请求以查看当前数量。"
   },
   "categoryGroups": {
     "notFound": "未找到分类分组 {{ id }}",
@@ -1270,7 +1297,8 @@
       "bankSyncLinks": "银行同步链接",
       "sharedIntegrations": "共享支出集成",
       "linkedAccounts": "关联账户",
-      "securities": "证券"
+      "securities": "证券",
+      "retirementPlanKinds": "退休计划缴款类型"
     }
   }
 }

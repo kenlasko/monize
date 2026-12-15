@@ -371,6 +371,30 @@
     "expectedRequired": "この請求にはこのカテゴリの行がありません。給与ごとの予定額を入力してください",
     "billCustomFrequency": "給与控除ルールには固定の頻度の請求が必要です。この請求はカスタムのスケジュールで繰り返されます。"
   },
+  "retirementPlans": {
+    "notFound": "退職プラン {{ id }} が見つかりません",
+    "nameConflict": "「{{ name }}」という名前の退職プランは既にあります",
+    "limitNameDuplicate": "このプランには「{{ name }}」という名前の上限が2つあります",
+    "kindNameDuplicate": "このプランには「{{ name }}」という名前の拠出の種類が2つあります",
+    "currencyChangeWithFigures": "退職プランの上限のいずれかに年ごとの金額がある間は、プランの通貨を変更できません。金額はプランの通貨で入力されているためです",
+    "limitRequired": "退職プランには上限が1つ以上必要です",
+    "limitNotOfPlan": "上限 {{ id }} はこのプランの上限ではありません",
+    "kindNotOfPlan": "拠出の種類 {{ id }} はこのプランの拠出の種類ではありません",
+    "idListedTwice": "{{ id }} が2回指定されています",
+    "limitIndexOutOfRange": "拠出の種類「{{ name }}」は上限 {{ index }} を指定していますが、このプランの上限は {{ count }} 件です",
+    "kindNothingToMatch": "拠出の種類「{{ name }}」には、照合に使うカテゴリ、取引先、または入金の振替が必要です",
+    "kindTaxFieldsNeedTreatment": "拠出の種類「{{ name }}」には税務フォーム、行、または写しがありますが、税務上の扱いがありません",
+    "kindTaxLineNeedsForm": "拠出の種類「{{ name }}」には税務フォームの行がありますが、税務フォームがありません",
+    "kindTaxLineMismatch": "税務フォームの行 {{ id }} は、拠出の種類「{{ name }}」の税務フォームに属していません",
+    "accountRangeInverted": "口座の開始日 {{ validFrom }} が終了日 {{ validTo }} より後になっています",
+    "accountOverlapInRequest": "「{{ account }}」が重複する期間で2回指定されています",
+    "accountOverlapOtherPlan": "「{{ account }}」は、重複する期間でプラン「{{ plan }}」に既に含まれています",
+    "deadlineNotAfterPrevious": "{{ taxYear }} の期限 ({{ deadline }}) は、{{ previousYear }} の期限 ({{ previousDeadline }}) より後にする必要があります",
+    "deadlineNotBeforeNext": "{{ taxYear }} の期限 ({{ deadline }}) は、{{ nextYear }} の期限 ({{ nextDeadline }}) より前にする必要があります",
+    "taxYearOutOfRange": "課税年度は {{ min }} から {{ max }} の間で指定してください",
+    "limitAmountInvalid": "上限の金額は 0 から {{ max }} までの数値にしてください",
+    "delegateDeleteInUse": "所有者の退職プランがこれを使用しているため、削除できるのは所有者のみです"
+  },
   "categories": {
     "reassignChargesNeedExpense": "{{ name }} に移動できません: 投資取引の手数料または税金がこのカテゴリを使用しており、支出カテゴリのみ指定できます。",
     "reassignIncomeNeedsIncome": "{{ name }} に移動できません: 投資の分配金がこのカテゴリに収益を計上しており、収入カテゴリのみ指定できます。",
@@ -428,7 +452,9 @@
     "nameConflict": "「{{ name }}」という税務フォームは既に存在します",
     "lineConflict": "このフォームには、行番号「{{ lineNumber }}」の行「{{ name }}」が既にあります",
     "inUse": "{{ count }}件のカテゴリがこの税務フォームを使用しています。クリアするには clearReferences=true を指定して削除してください",
+    "inUseWithRetirementKinds": "{{ count }}件のカテゴリと{{ kinds }}件の退職プランの拠出の種類がこの税務フォームを使用しています。クリアするには clearReferences=true を指定して削除してください",
     "lineInUse": "{{ count }}件のカテゴリがこの税務フォームの行を使用しています。クリアするには clearReferences=true を指定して削除してください",
+    "lineInUseWithRetirementKinds": "{{ count }}件のカテゴリと{{ kinds }}件の退職プランの拠出の種類がこの税務フォームの行を使用しています。クリアするには clearReferences=true を指定して削除してください",
     "unknownName": "不明な税務フォーム: {{ name }}。{{ suggestion }}",
     "unknownLine": "{{ form }} に行「{{ line }}」はありません。{{ suggestion }}",
     "lineAmbiguous": "「{{ line }}」は {{ form }} の複数の行に一致します: {{ candidates }}。行を「番号 名前」で指定してください。",
@@ -437,7 +463,8 @@
     "repeatedInBatch": "このリクエストの別の項目がすでにこの税務フォームまたは行を指定しています。",
     "nameRequired": "税務フォームまたは行には名前が必要です。",
     "nameTooLong": "税務フォームまたは行の名前は最大 {{ max }} 文字です。",
-    "referencesChanged": "現在 {{ count }} 件のカテゴリがこれを使用しており、確認で表示された {{ expected }} 件ではありません。何も削除されていません。現在の件数を確認するには、もう一度依頼してください。"
+    "referencesChanged": "現在 {{ count }} 件のカテゴリがこれを使用しており、確認で表示された {{ expected }} 件ではありません。何も削除されていません。現在の件数を確認するには、もう一度依頼してください。",
+    "retirementKindsChanged": "現在 {{ count }} 件の退職プランの拠出の種類がこれを使用しており、確認で表示された {{ expected }} 件ではありません。何も削除されていません。現在の件数を確認するには、もう一度依頼してください。"
   },
   "categoryGroups": {
     "notFound": "カテゴリグループ{{ id }}が見つかりません",
@@ -1270,7 +1297,8 @@
       "bankSyncLinks": "銀行連携リンク",
       "sharedIntegrations": "共有費用の連携",
       "linkedAccounts": "連携口座",
-      "securities": "有価証券"
+      "securities": "有価証券",
+      "retirementPlanKinds": "退職プランの拠出の種類"
     }
   }
 }

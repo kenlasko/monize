@@ -153,7 +153,12 @@ period), `docs/financial-semantics.md` section 2.
     conversion; this follows the Tax Summary instead, so the two agree.
 13. **The page is owner-only.** The Tools entry is hidden while acting as a
     delegate and every route is owner-only by the global delegate guard's
-    default, as Payroll Deductions is.
+    default, as Payroll Deductions is. Also like payroll deductions, the
+    routes accept a personal access token (`@AllowPat()`). A delegate cannot
+    change a plan by deleting what it uses either: a delegate's delete of a
+    category, payee, tax form or line that any kind names is refused (403,
+    "used by the owner's retirement plans", no count), and the tax form lists
+    give a delegate no `retirementKindCount` (section 6.4).
 
 ## 4. Definitions
 
@@ -214,6 +219,10 @@ valid_to    DATE NULL   CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_f
 ```
 
 One account's rows never overlap in dates, across every plan of the owner.
+An account delete takes the account's rows with it; the delete's undo puts
+them back, with their dates, in the plans that still exist, and its redo
+records the rows as they are then, dates included, and removes them again,
+so the next undo restores those.
 
 ### 6.3 `retirement_plan_limits`
 
@@ -246,8 +255,53 @@ UNIQUE (plan_id, name)
 
 A form, line or copy is set only with a treatment. Deleting a kind's category
 or payee clears that matcher and leaves the kind: when nothing is left to
-match on, the kind counts nothing and the page marks it "Not tracked". No
+match on, the kind counts nothing and the page marks it "Not tracked". A
+category delete that reassigns its rows moves the kind to the target only
+when the target had no other subcategory and no transaction or split line
+of its own (VOID included) before the move, so the kind counts exactly the rows
+that moved; onto any other target it clears it, as a plain delete (or
+`uncategorized`) does. A payee merge moves it to the survivor, so the kind
+keeps matching. The delete's undo puts the kind back on the restored
+category, whether it was moved or cleared; a plain payee delete's undo
+likewise puts the kind back on the restored payee. A redo moves or clears
+the kinds that name the category or payee at redo time, a kind linked to it
+after the undo included, by the same rule, and records those, so the next
+undo restores what was there at redo time. Undoing the creation of a
+category or payee that a kind names since is refused, as it is while any
+other row uses it, because nothing would record the kind it cleared. No
 ledger row changes.
+
+Deleting a kind's tax form or line is never silent. A form or line delete
+counts the kinds that name it (a form's count includes the kinds on its
+lines) beside the categories, under the same form or line row lock
+(CONC-011), and every entry point carries both counts: the Tax forms & lines
+screen, `DELETE /tax-forms/:id` and `DELETE /tax-forms/:formId/lines/:lineId`,
+and `manage_tax_forms` on the assistant and the MCP server. The lists carry
+`retirementKindCount` beside `categoryCount`. A delete that any kind or
+category names is refused (409, with both counts) without `clearReferences`,
+and its confirmation names both counts; the counts it showed come back as
+`expectedCategories` and `expectedRetirementKinds` (a card signs
+`expectedRetirementKindCount`), and a delete that would clear more of either
+is refused before anything is deleted. Confirmed, the foreign keys' `SET NULL`
+clear the reference and report `retirementKindsCleared` beside
+`categoriesCleared`: a form delete leaves each of its kinds with no form and
+no line, keeping its treatment and copy, so the Tax Summary reports it in the
+Unassigned bucket (section 8); a line delete leaves the kind on the form
+without a line.
+
+All of the above is the owner's. Plans are owner-only (decision 13), so a
+delete by an acting delegate (`DELETE /categories/:id`, `/payees/:id`,
+`/tax-forms/:id`, `/tax-forms/:formId/lines/:lineId`, each passing
+`byDelegate` from the controller) is refused (403,
+`errors.retirementPlans.delegateDeleteInUse`, naming no plan and no count)
+while any kind names the row, decided inside the delete's own transaction
+under the row lock it already takes and before its first write; one no kind
+names goes through as before. The tax form lists and a delete's answer carry
+no `retirementKindCount` or `retirementKindsCleared` for a delegate, and the
+client reads the absent count as unknown, never as 0, and sends no
+`expectedRetirementKinds` for it. No other entry point acts as a delegate: the
+payee merge and Auto-Merge (which move a kind rather than clear it), the
+assistant's confirm and the MCP tools are owner-only.
 
 ### 6.5 `retirement_plan_years`
 
@@ -269,7 +323,7 @@ UNIQUE (limit_id, tax_year)
 
 6.5 and 6.6 are written together by one route.
 
-### 6.7 Routes (`/retirement-plans`, owner-only)
+### 6.7 Routes (`/retirement-plans`, owner-only; a personal access token is accepted)
 
 - `GET /` the plans with their accounts, limits and kinds.
 - `POST /`, `PATCH /:id` one plan with its accounts, limits and kinds in one
@@ -277,7 +331,13 @@ UNIQUE (limit_id, tax_year)
   (ownership, an account already in a plan on overlapping dates, a line that
   is not of its form, a kind with nothing to match on, a limit a kind names
   that is not the plan's) runs before the first write in one `withScopedDb`
-  transaction.
+  transaction. "Nothing to match on" refuses only a new kind or one whose
+  category, payee or `matchTransfersIn` the request changes: a "Not tracked"
+  kind resent as stored is accepted, so its plan stays editable. A `PATCH` that changes `currencyCode` is refused (409) when
+  any of the plan's limits stores a yearly figure, since the figures are in
+  the plan's currency and would change meaning; it is refused under the same
+  locks before the first write. A change with no figure stored is allowed,
+  and sending the stored currency is not a change.
 - `DELETE /:id`.
 - `PUT /:id/years/:taxYear` `{ deadline | null, limits: [{ limitId, amount | null }] }`;
   a `null` amount deletes that year's figure. Refused when the deadline
@@ -304,7 +364,10 @@ unmatchedTransfersIn: { count, total | null, knownTotal }
 ### 6.9 The plumbing a new table with these columns needs
 
 - `CATEGORY_REFERENCES` gains `retirement_plan_kinds.category_id` with the
-  policy `clear`; the payee and account reference lists gain theirs.
+  policy `clear` (as an investment charge line's category:
+  `CategoriesService.remove` moves it on a reassign to a target with no
+  other subcategory and no row and clears it otherwise, itself, listing the kinds in the delete's undo
+  entry); the payee and account reference lists gain theirs.
 - `retirement_plans.currency_code` joins the four currency-reference
   functions (`currency_code_in_use_globally` and its siblings), which
   `currency-references.spec.ts` checks against `schema.sql`.
@@ -472,7 +535,9 @@ would land in 2027.
 - Service: refusals before any write (section 6.7); an account's dates may
   not overlap across plans; naming either half of a pair names the pair;
   deleting a category or payee clears the matcher and the kind reads "Not
-  tracked".
+  tracked"; a tax form or line delete counts the kinds on it, is refused
+  without confirmation or over a stale count, and confirmed leaves each kind
+  its treatment.
 - Query (integration): table C row for row, a whole transfer and a split's
   transfer line; a row in another currency with and without a rate.
 - Tax Summary: table E row for row; a plan node folds into its line, form and

@@ -399,6 +399,17 @@ export interface BackupData {
    * payees (issue #3044); its links then count every payee.
    */
   category_tax_line_payees?: Record<string, unknown>[];
+  /**
+   * The retirement plan tables are absent from a backup taken before the
+   * Taxes tool tracked registered plans (docs/specs/retirement-accounts.md
+   * section 6); such a backup restores with no plan.
+   */
+  retirement_plans?: Record<string, unknown>[];
+  retirement_plan_accounts?: Record<string, unknown>[];
+  retirement_plan_limits?: Record<string, unknown>[];
+  retirement_plan_kinds?: Record<string, unknown>[];
+  retirement_plan_years?: Record<string, unknown>[];
+  retirement_plan_limit_years?: Record<string, unknown>[];
   payees: Record<string, unknown>[];
   payee_aliases: Record<string, unknown>[];
   institutions: Record<string, unknown>[];

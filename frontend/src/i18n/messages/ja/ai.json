@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {行なし} other {# 行}}",
     "taxFormCategoriesLose": "これを失うカテゴリ",
     "taxFormCategoryCount": "{count, plural, =0 {なし} other {# 件のカテゴリ}}",
+    "taxFormRetirementKindsLose": "これを失う退職プランの拠出の種類",
+    "taxFormRetirementKindCount": "{count, plural, other {# 件}}",
     "createCategoryTitle": "このカテゴリを作成しますか？",
     "updateCategoryTitle": "このカテゴリを編集しますか？",
     "deleteCategoryTitle": "このカテゴリを削除しますか？",

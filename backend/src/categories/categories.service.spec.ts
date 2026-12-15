@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
 } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { CategoriesService } from "./categories.service";
@@ -2038,6 +2039,73 @@ describe("CategoriesService", () => {
         );
       });
 
+      // A kind's matcher counts its category and every descendant, so it
+      // moves only to a target with no subcategory and no row of its own
+      // (docs/specs/retirement-accounts.md 6.4); anywhere else it would count
+      // the target's rows too, and is cleared instead.
+      describe("a retirement plan kind on the deleted category", () => {
+        const answerTakes = (takes: boolean) =>
+          txManager.query.mockImplementation((sql: string) =>
+            Promise.resolve(
+              sql.startsWith("SELECT id FROM accounts")
+                ? []
+                : sql.includes('AS "takes"')
+                  ? [{ takes }]
+                  : [{ count: 0 }],
+            ),
+          );
+        const kindMoves = () =>
+          txManager.query.mock.calls.filter(([sql]: [string]) =>
+            sql.includes("UPDATE retirement_plan_kinds SET category_id = $1"),
+          );
+
+        it("moves to a target with no subcategory and no row, read before the rows move", async () => {
+          answerTakes(true);
+
+          await service.remove("user-1", "cat-1", "cat-2");
+
+          expect(kindMoves().map(([, p]) => p)).toEqual([
+            ["cat-2", "user-1", "cat-1"],
+          ]);
+          const sqls = calls();
+          const check = sqls.findIndex((q) => q.includes('AS "takes"'));
+          const [checkSql, checkParams] = txManager.query.mock.calls[check];
+          // Subcategories other than the one being deleted, the target's
+          // transactions and split lines, whatever their status.
+          expect(checkSql).toContain("c.parent_id = $2 AND c.id <> $3");
+          expect(checkSql).toContain("FROM transactions t");
+          expect(checkSql).toContain("FROM transaction_splits s");
+          expect(checkSql).not.toContain("VOID");
+          expect(checkParams).toEqual(["user-1", "cat-2", "cat-1"]);
+          expect(check).toBeLessThan(
+            sqls.findIndex((q) =>
+              q.includes("UPDATE transactions SET category_id = $1"),
+            ),
+          );
+        });
+
+        it("clears it when the target has a subcategory or a row of its own", async () => {
+          answerTakes(false);
+
+          await service.remove("user-1", "cat-1", "cat-2");
+
+          expect(kindMoves().map(([, p]) => p)).toEqual([
+            [null, "user-1", "cat-1"],
+          ]);
+        });
+
+        it("clears it on uncategorized, with no target to check", async () => {
+          answerTakes(true);
+
+          await service.remove("user-1", "cat-1", "uncategorized");
+
+          expect(kindMoves().map(([, p]) => p)).toEqual([
+            [null, "user-1", "cat-1"],
+          ]);
+          expect(calls().some((q) => q.includes('AS "takes"'))).toBe(false);
+        });
+      });
+
       it("uncategorized clears the categories with null", async () => {
         txManager.query.mockImplementation((sql: string) =>
           Promise.resolve(
@@ -2130,6 +2198,59 @@ describe("CategoriesService", () => {
             ],
             investmentCharges: [],
             investmentIncome: [],
+            retirementPlanKinds: [],
+            retirementPlanKindsCleared: [],
+          });
+        });
+
+        // The kinds' ids are what the undo moves back (and the redo moves
+        // again): without them an undone delete left every kind on the
+        // target, or on no category at all.
+        it("records the retirement plan kinds a reassign moves or clears and a plain delete clears", async () => {
+          let takes = true;
+          const kindsAnswer = (sql: string) => {
+            if (sql.startsWith("SELECT id FROM accounts"))
+              return Promise.resolve([]);
+            if (sql.includes('AS "takes"')) return Promise.resolve([{ takes }]);
+            if (sql.includes("count(*)"))
+              return Promise.resolve([{ count: 0 }]);
+            if (sql.includes("UPDATE retirement_plan_kinds"))
+              return Promise.resolve([[{ id: "kind-1" }], 1]);
+            return Promise.resolve([[], 0]);
+          };
+          txManager.query.mockImplementation(kindsAnswer);
+
+          await service.remove("user-1", "cat-1", "cat-2");
+          expect(recorded().beforeData.movedRows).toMatchObject({
+            to: "cat-2",
+            transactions: [],
+            retirementPlanKinds: ["kind-1"],
+            retirementPlanKindsCleared: [],
+          });
+
+          // Cleared rather than moved: listed apart, so the undo restores it
+          // from null and not from the target.
+          takes = false;
+          (service as any).actionHistoryService.record.mockClear();
+          await service.remove("user-1", "cat-1", "cat-2");
+          expect(recorded().beforeData.movedRows).toMatchObject({
+            to: "cat-2",
+            retirementPlanKinds: [],
+            retirementPlanKindsCleared: ["kind-1"],
+          });
+
+          (service as any).actionHistoryService.record.mockClear();
+          await service.remove("user-1", "cat-1");
+          expect(txManager.query).toHaveBeenCalledWith(
+            expect.stringContaining(
+              "UPDATE retirement_plan_kinds SET category_id = $1",
+            ),
+            [null, "user-1", "cat-1"],
+          );
+          expect(recorded().beforeData.movedRows).toMatchObject({
+            to: null,
+            investmentCharges: [],
+            retirementPlanKinds: ["kind-1"],
           });
         });
 
@@ -2181,6 +2302,83 @@ describe("CategoriesService", () => {
           expect(
             (service as any).actionHistoryService.record,
           ).not.toHaveBeenCalled();
+        });
+
+        describe("by an acting delegate (retirement plans are owner-only)", () => {
+          const kindsNaming = (count: number) =>
+            txManager.query.mockImplementation((sql: string) => {
+              if (sql.includes("FROM retirement_plan_kinds"))
+                return Promise.resolve([{ count }]);
+              if (sql.startsWith("SELECT id FROM accounts"))
+                return Promise.resolve([]);
+              if (sql.includes("count(*)"))
+                return Promise.resolve([{ count: 0 }]);
+              return Promise.resolve([[], 0]);
+            });
+          const writes = () =>
+            txManager.query.mock.calls.filter(([sql]: [string]) =>
+              /^\s*(UPDATE|DELETE|INSERT)/.test(sql),
+            );
+
+          it("refuses (403), writing nothing, a category a retirement plan kind names", async () => {
+            kindsNaming(1);
+
+            const error = await service
+              .remove("user-1", "cat-1", undefined, { byDelegate: true })
+              .catch((e: unknown) => e);
+
+            expect(error).toBeInstanceOf(ForbiddenException);
+            expect((error as ForbiddenException).message).toBe(
+              "The owner's retirement plans use this, so only the owner can delete it",
+            );
+            expect(txManager.query).toHaveBeenCalledWith(
+              expect.stringContaining("FROM retirement_plan_kinds"),
+              ["user-1", "cat-1"],
+            );
+            // Counted under the delete's own row lock.
+            expect(categoriesRepository.findOne).toHaveBeenCalledWith(
+              expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+            );
+            expect(writes()).toHaveLength(0);
+            expect(txManager.update).not.toHaveBeenCalled();
+            expect(txManager.remove).not.toHaveBeenCalled();
+            expect(
+              (service as any).actionHistoryService.record,
+            ).not.toHaveBeenCalled();
+          });
+
+          it("deletes a category no kind names", async () => {
+            kindsNaming(0);
+
+            await service.remove("user-1", "cat-1", undefined, {
+              byDelegate: true,
+            });
+
+            expect(txManager.remove).toHaveBeenCalledWith(
+              Category,
+              expect.objectContaining({ id: "cat-1" }),
+            );
+          });
+
+          it("leaves the owner's delete uncounted: it clears the kind and records it", async () => {
+            kindsNaming(1);
+
+            await service.remove("user-1", "cat-1");
+
+            expect(txManager.query).not.toHaveBeenCalledWith(
+              expect.stringContaining(
+                "SELECT COUNT(*)::int AS count FROM retirement_plan_kinds",
+              ),
+              expect.anything(),
+            );
+            expect(txManager.query).toHaveBeenCalledWith(
+              expect.stringContaining(
+                "UPDATE retirement_plan_kinds SET category_id = $1",
+              ),
+              [null, "user-1", "cat-1"],
+            );
+            expect(txManager.remove).toHaveBeenCalled();
+          });
         });
 
         it("records null as the target for uncategorized", async () => {

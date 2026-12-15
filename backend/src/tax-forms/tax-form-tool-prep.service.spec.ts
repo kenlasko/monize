@@ -7,6 +7,7 @@ import {
   LLM_TAX_FORMS_MAX,
   TaxFormToolPrepService,
 } from "./tax-form-tool-prep.service";
+import { taxFormCommitRow, taxFormPreviewRow } from "./tax-form-tool.types";
 import { TaxForm } from "./entities/tax-form.entity";
 import { TaxFormLine } from "./entities/tax-form-line.entity";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
@@ -76,7 +77,7 @@ describe("TaxFormToolPrepService", () => {
       [TaxFormLine, lineRepo],
     ]);
     query = mocks.manager.query;
-    query.mockResolvedValue([{ n: 2 }]);
+    query.mockResolvedValue([{ categories: 2, kinds: 1 }]);
     taxFormsService = { findAll: jest.fn() };
     service = new TaxFormToolPrepService(
       mocks.dataSource as never,
@@ -182,7 +183,7 @@ describe("TaxFormToolPrepService", () => {
       ).rejects.toThrow(/T1 General/);
     });
 
-    it("counts the lines and categories a form deletion takes with it", async () => {
+    it("counts the lines, categories and retirement plan kinds a form deletion takes with it", async () => {
       await expect(
         service.prepareOne(userId, "delete", { form: "T1 General" }),
       ).resolves.toEqual({
@@ -191,11 +192,36 @@ describe("TaxFormToolPrepService", () => {
         name: "T1 General",
         lineCount: 4,
         categoryCount: 2,
+        retirementKindCount: 1,
       });
       expect(query).toHaveBeenCalledWith(
         expect.stringContaining("tax_form_id = $2"),
         [userId, "form-t1"],
       );
+      expect(query).toHaveBeenCalledWith(
+        expect.stringContaining("FROM retirement_plan_kinds"),
+        [userId, "form-t1"],
+      );
+    });
+
+    it("counts a form only retirement plan kinds use, and signs both counts on the card", async () => {
+      query.mockResolvedValue([{ categories: 0, kinds: 3 }]);
+      const preview = await service.prepareOne(userId, "delete", {
+        form: "T1 General",
+      });
+      expect(preview).toMatchObject({
+        categoryCount: 0,
+        retirementKindCount: 3,
+      });
+      expect(taxFormCommitRow(preview)).toEqual({
+        taxFormId: "form-t1",
+        expectedCategoryCount: 0,
+        expectedRetirementKindCount: 3,
+      });
+      expect(taxFormPreviewRow(preview)).toMatchObject({
+        taxFormCategoryCount: 0,
+        taxFormRetirementKindCount: 3,
+      });
     });
   });
 
@@ -301,6 +327,7 @@ describe("TaxFormToolPrepService", () => {
         name: "Other",
         lineNumber: "13000",
         categoryCount: 2,
+        retirementKindCount: 1,
       });
       expect(query).toHaveBeenCalledWith(
         expect.stringContaining("tax_form_line_id = $2"),
@@ -348,8 +375,18 @@ describe("TaxFormToolPrepService", () => {
       ]);
       expect(result.okIndex).toEqual([0, 3]);
       expect(result.okRows).toEqual([
-        { taxFormId: "form-t1", lineId: "line-don", expectedCategoryCount: 2 },
-        { taxFormId: "form-t1", lineId: "line-med", expectedCategoryCount: 2 },
+        {
+          taxFormId: "form-t1",
+          lineId: "line-don",
+          expectedCategoryCount: 2,
+          expectedRetirementKindCount: 1,
+        },
+        {
+          taxFormId: "form-t1",
+          lineId: "line-med",
+          expectedCategoryCount: 2,
+          expectedRetirementKindCount: 1,
+        },
       ]);
       expect(result.skipped.map((s) => s.index)).toEqual([1, 2]);
       expect(result.previewRows.map((r) => r.status)).toEqual([
@@ -425,6 +462,7 @@ describe("TaxFormToolPrepService", () => {
           externalRef: null,
           createdAt: new Date(),
           categoryCount: 3,
+          retirementKindCount: 1,
           lines: [
             {
               id: "line-med",
@@ -434,6 +472,7 @@ describe("TaxFormToolPrepService", () => {
               externalRef: null,
               createdAt: new Date(),
               categoryCount: 1,
+              retirementKindCount: 0,
             },
           ],
         },
@@ -445,11 +484,13 @@ describe("TaxFormToolPrepService", () => {
             description: null,
             jurisdiction: "CA",
             categoryCount: 3,
+            retirementKindCount: 1,
             lines: [
               {
                 lineNumber: "33099",
                 name: "Medical expenses",
                 categoryCount: 1,
+                retirementKindCount: 0,
               },
             ],
           },
@@ -468,6 +509,7 @@ describe("TaxFormToolPrepService", () => {
           description: null,
           jurisdiction: null,
           categoryCount: 0,
+          retirementKindCount: 0,
           lines: [],
         })),
       );

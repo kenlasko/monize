@@ -84,8 +84,28 @@ describe('tax form confirmation cards', () => {
     );
     expect(screen.getByText('3 lines')).toBeInTheDocument();
     expect(screen.getByText('1 category')).toBeInTheDocument();
+    // No retirement plan kind uses it: the card does not mention them.
+    expect(screen.queryByText(/Retirement plan/)).toBeNull();
     expect(screen.getByText('Tax form deleted')).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('names the retirement plan contribution kinds a deletion clears', () => {
+    single(
+      makeAction({
+        type: 'delete_tax_form',
+        descriptor: { type: 'delete_tax_form' },
+        preview: {
+          name: 'T1',
+          taxFormLineCount: 1,
+          taxFormCategoryCount: 0,
+          taxFormRetirementKindCount: 2,
+        },
+      }),
+    );
+    expect(screen.getByText('None')).toBeInTheDocument();
+    expect(screen.getByText('Retirement plan contribution kinds that lose it')).toBeInTheDocument();
+    expect(screen.getByText('2 kinds')).toBeInTheDocument();
   });
 
   it('names the form of a line and shows a cleared number as none', () => {

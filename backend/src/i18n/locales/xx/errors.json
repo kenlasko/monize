@@ -371,6 +371,30 @@
     "expectedRequired": "[XX-The bill has no line for this category; enter the amount expected per paycheque-XX]",
     "billCustomFrequency": "[XX-A payroll deduction rule needs a bill on a fixed frequency; this bill repeats on a custom schedule.-XX]"
   },
+  "retirementPlans": {
+    "notFound": "[XX-Retirement plan {{ id }} not found-XX]",
+    "nameConflict": "[XX-A retirement plan named \"{{ name }}\" already exists-XX]",
+    "limitNameDuplicate": "[XX-This plan has two limits named \"{{ name }}\"-XX]",
+    "kindNameDuplicate": "[XX-This plan has two contribution kinds named \"{{ name }}\"-XX]",
+    "currencyChangeWithFigures": "[XX-The currency of a retirement plan cannot change while any of its limits has a yearly figure, because the figures are in the plan's currency-XX]",
+    "limitRequired": "[XX-A retirement plan needs at least one limit-XX]",
+    "limitNotOfPlan": "[XX-Limit {{ id }} is not a limit of this plan-XX]",
+    "kindNotOfPlan": "[XX-Contribution kind {{ id }} is not a contribution kind of this plan-XX]",
+    "idListedTwice": "[XX-{{ id }} is listed twice-XX]",
+    "limitIndexOutOfRange": "[XX-Contribution kind \"{{ name }}\" names limit {{ index }}, but the plan has {{ count }} limits-XX]",
+    "kindNothingToMatch": "[XX-Contribution kind \"{{ name }}\" needs a category, a payee or transfers in to match on-XX]",
+    "kindTaxFieldsNeedTreatment": "[XX-Contribution kind \"{{ name }}\" has a tax form, line or copy but no tax treatment-XX]",
+    "kindTaxLineNeedsForm": "[XX-Contribution kind \"{{ name }}\" has a tax form line but no tax form-XX]",
+    "kindTaxLineMismatch": "[XX-Tax form line {{ id }} does not belong to the tax form of contribution kind \"{{ name }}\"-XX]",
+    "accountRangeInverted": "[XX-An account's start date {{ validFrom }} is after its end date {{ validTo }}-XX]",
+    "accountOverlapInRequest": "[XX-\"{{ account }}\" is listed twice over overlapping dates-XX]",
+    "accountOverlapOtherPlan": "[XX-\"{{ account }}\" is already in the plan \"{{ plan }}\" over overlapping dates-XX]",
+    "deadlineNotAfterPrevious": "[XX-The deadline of {{ taxYear }} ({{ deadline }}) must be after the deadline of {{ previousYear }} ({{ previousDeadline }})-XX]",
+    "deadlineNotBeforeNext": "[XX-The deadline of {{ taxYear }} ({{ deadline }}) must be before the deadline of {{ nextYear }} ({{ nextDeadline }})-XX]",
+    "taxYearOutOfRange": "[XX-The tax year must be between {{ min }} and {{ max }}-XX]",
+    "limitAmountInvalid": "[XX-A limit's figure must be a number from 0 to {{ max }}-XX]",
+    "delegateDeleteInUse": "[XX-The owner's retirement plans use this, so only the owner can delete it-XX]"
+  },
   "categories": {
     "reassignChargesNeedExpense": "[XX-Cannot move to {{ name }}: a fee or a tax on an investment transaction uses this category, and it takes only an Expense category.-XX]",
     "reassignIncomeNeedsIncome": "[XX-Cannot move to {{ name }}: an investment distribution reports its income under this category, and it takes only an Income category.-XX]",
@@ -428,7 +452,9 @@
     "nameConflict": "[XX-A tax form named \"{{ name }}\" already exists-XX]",
     "lineConflict": "[XX-This form already has a line \"{{ name }}\" with line number \"{{ lineNumber }}\"-XX]",
     "inUse": "[XX-{{ count }} categories use this tax form; delete with clearReferences=true to clear them-XX]",
+    "inUseWithRetirementKinds": "[XX-{{ count }} categories and {{ kinds }} retirement plan contribution kinds use this tax form; delete with clearReferences=true to clear them-XX]",
     "lineInUse": "[XX-{{ count }} categories use this tax form line; delete with clearReferences=true to clear them-XX]",
+    "lineInUseWithRetirementKinds": "[XX-{{ count }} categories and {{ kinds }} retirement plan contribution kinds use this tax form line; delete with clearReferences=true to clear them-XX]",
     "unknownName": "[XX-Unknown tax form: {{ name }}.{{ suggestion }}-XX]",
     "unknownLine": "[XX-{{ form }} has no line \"{{ line }}\".{{ suggestion }}-XX]",
     "lineAmbiguous": "[XX-\"{{ line }}\" matches more than one line of {{ form }}: {{ candidates }}. Name the line as \"number name\".-XX]",
@@ -437,7 +463,8 @@
     "repeatedInBatch": "[XX-Another item in this request already names this tax form or line.-XX]",
     "nameRequired": "[XX-A tax form or line needs a name.-XX]",
     "nameTooLong": "[XX-A tax form or line name is at most {{ max }} characters.-XX]",
-    "referencesChanged": "[XX-{{ count }} categories use this now, not the {{ expected }} the confirmation showed; nothing was deleted. Ask again to see the current count.-XX]"
+    "referencesChanged": "[XX-{{ count }} categories use this now, not the {{ expected }} the confirmation showed; nothing was deleted. Ask again to see the current count.-XX]",
+    "retirementKindsChanged": "[XX-{{ count }} retirement plan contribution kinds use this now, not the {{ expected }} the confirmation showed; nothing was deleted. Ask again to see the current count.-XX]"
   },
   "categoryGroups": {
     "notFound": "[XX-Category group {{ id }} not found-XX]",
@@ -1270,7 +1297,8 @@
       "bankSyncLinks": "[XX-bank sync links-XX]",
       "sharedIntegrations": "[XX-shared-expense integrations-XX]",
       "linkedAccounts": "[XX-linked accounts-XX]",
-      "securities": "[XX-securities-XX]"
+      "securities": "[XX-securities-XX]",
+      "retirementPlanKinds": "[XX-retirement plan contribution kinds-XX]"
     }
   }
 }

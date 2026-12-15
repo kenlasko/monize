@@ -11,6 +11,7 @@ import { TaxForm } from "./entities/tax-form.entity";
 import { TaxFormLine } from "./entities/tax-form-line.entity";
 import { TaxFormsService } from "./tax-forms.service";
 import { taxFormLineConflict, taxFormNameConflict } from "./tax-form-errors";
+import { countTaxFormReferences } from "./tax-form-references";
 import {
   cleanTaxFormText,
   findTaxFormByName,
@@ -42,9 +43,16 @@ export interface LlmTaxForm {
   name: string;
   description: string | null;
   jurisdiction: string | null;
-  /** Categories naming the form. */
+  /** Categories naming the form or one of its lines. */
   categoryCount: number;
-  lines: { lineNumber: string | null; name: string; categoryCount: number }[];
+  /** Retirement plan contribution kinds reporting on the form or one of its lines. */
+  retirementKindCount: number;
+  lines: {
+    lineNumber: string | null;
+    name: string;
+    categoryCount: number;
+    retirementKindCount: number;
+  }[];
 }
 
 export interface LlmTaxFormsResult {
@@ -94,7 +102,10 @@ export class TaxFormToolPrepService {
     private readonly taxFormsService: TaxFormsService,
   ) {}
 
-  /** The user's forms with their lines and category counts, as the tools read them. */
+  /**
+   * The user's forms with their lines and the counts of categories and
+   * retirement plan contribution kinds using each, as the tools read them.
+   */
   async list(userId: string, search?: string): Promise<LlmTaxFormsResult> {
     const all = await this.taxFormsService.findAll(userId, search);
     return {
@@ -103,10 +114,12 @@ export class TaxFormToolPrepService {
         description: f.description,
         jurisdiction: f.jurisdiction,
         categoryCount: f.categoryCount,
+        retirementKindCount: f.retirementKindCount,
         lines: f.lines.map((l) => ({
           lineNumber: l.lineNumber,
           name: l.name,
           categoryCount: l.categoryCount,
+          retirementKindCount: l.retirementKindCount,
         })),
       })),
       total: all.length,
@@ -279,17 +292,19 @@ export class TaxFormToolPrepService {
     const lineCount = await m
       .getRepository(TaxFormLine)
       .count({ where: { userId, taxFormId: form.id } });
+    const counts = await countTaxFormReferences(
+      m,
+      userId,
+      "tax_form_id",
+      form.id,
+    );
     return {
       type: "delete_tax_form",
       taxFormId: form.id,
       name: form.name,
       lineCount,
-      categoryCount: await this.countCategories(
-        m,
-        userId,
-        "tax_form_id",
-        form.id,
-      ),
+      categoryCount: counts.categories,
+      retirementKindCount: counts.retirementKinds,
     };
   }
 
@@ -378,6 +393,12 @@ export class TaxFormToolPrepService {
       await taxFormLinesOf(m, form),
       row.line ?? "",
     );
+    const counts = await countTaxFormReferences(
+      m,
+      userId,
+      "tax_form_line_id",
+      line.id,
+    );
     return {
       type: "delete_tax_form_line",
       taxFormId: form.id,
@@ -385,12 +406,8 @@ export class TaxFormToolPrepService {
       lineId: line.id,
       name: line.name,
       lineNumber: line.lineNumber,
-      categoryCount: await this.countCategories(
-        m,
-        userId,
-        "tax_form_line_id",
-        line.id,
-      ),
+      categoryCount: counts.categories,
+      retirementKindCount: counts.retirementKinds,
     };
   }
 
@@ -452,23 +469,6 @@ export class TaxFormToolPrepService {
       case "delete_tax_form_line":
         return [`lineId:${preview.lineId}`];
     }
-  }
-
-  private async countCategories(
-    m: EntityManager,
-    userId: string,
-    column: "tax_form_id" | "tax_form_line_id",
-    id: string,
-  ): Promise<number> {
-    const [row] =
-      ((await m.query(
-        // Categories, not links: one category on two lines of a form is one
-        // (category_tax_lines, issue #3016).
-        `SELECT COUNT(DISTINCT category_id)::int AS n FROM category_tax_lines
-          WHERE user_id = $1 AND ${column} = $2`,
-        [userId, id],
-      )) as { n: number }[] | undefined) ?? [];
-    return Number(row?.n ?? 0);
   }
 
   private cleanName(raw: string): string {
