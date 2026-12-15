@@ -1,3 +1,5 @@
+import type { TagMatchRule } from '@/lib/tag-name-match';
+
 export enum ReportViewType {
   TABLE = 'TABLE',
   LINE_CHART = 'LINE_CHART',
@@ -86,7 +88,7 @@ export enum SortDirection {
   DESC = 'DESC',
 }
 
-export type FilterField = 'account' | 'category' | 'payee' | 'tag' | 'text';
+export type FilterField = 'account' | 'category' | 'payee' | 'tag' | 'tagPattern' | 'text';
 
 export interface FilterCondition {
   field: FilterField;
@@ -96,6 +98,12 @@ export interface FilterCondition {
    * payee included; an empty `value` matches every row.
    */
   exclude?: boolean;
+  /**
+   * `tagPattern` only (and always there): the rules a tag's name must all
+   * satisfy. The server picks the matching tags each time the report runs, so
+   * a tag created later that fits is included; `value` is unused and empty.
+   */
+  tagRules?: TagMatchRule[];
 }
 
 export interface FilterGroup {

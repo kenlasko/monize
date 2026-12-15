@@ -684,6 +684,7 @@
     "fieldCategory": "Категорія",
     "fieldPayee": "Одержувач",
     "fieldTag": "Тег",
+    "fieldTagPattern": "Шаблон тегу",
     "fieldText": "Текст",
     "categoryUncategorized": "Некатегоризовані",
     "categoryTransfers": "Перекази",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Усі одержувачі",
     "allPayeesExcept": "Усі одержувачі, крім {count}",
-    "onlyNoPayee": "Лише операції без одержувача"
+    "onlyNoPayee": "Лише операції без одержувача",
+    "tagPattern": {
+      "partLabel": "Частина назви тегу",
+      "opLabel": "Спосіб порівняння",
+      "termLabel": "Текст для порівняння",
+      "partName": "Назва тегу",
+      "partKey": "Ключ тегу",
+      "partValue": "Значення тегу",
+      "opEquals": "дорівнює",
+      "opStartsWith": "починається з",
+      "opEndsWith": "закінчується на",
+      "opContains": "містить",
+      "opWildcard": "відповідає шаблону",
+      "termPlaceholder": "Текст для порівняння...",
+      "wildcardPlaceholder": "напр. */??",
+      "wildcardHint": "У шаблоні * позначає будь-які символи, а ? рівно один символ.",
+      "addRule": "Додати правило",
+      "removeRule": "Видалити правило",
+      "matchSummary": "{count, plural, =0 {Поки що жоден тег не підходить.} one {Зараз підходить # тег.} few {Зараз підходять # теги.} many {Зараз підходять # тегів.} other {Зараз підходять # тегу.}} Відповідні теги, додані пізніше, включаються автоматично.",
+      "moreTags": "ще {count}"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Аналіз гнучких груп",

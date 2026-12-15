@@ -684,6 +684,7 @@
     "fieldCategory": "Kategori",
     "fieldPayee": "Penerima",
     "fieldTag": "Tag",
+    "fieldTagPattern": "Pola tag",
     "fieldText": "Teks",
     "categoryUncategorized": "Belum Dikategorikan",
     "categoryTransfers": "Transfer",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Semua penerima",
     "allPayeesExcept": "Semua penerima kecuali {count}",
-    "onlyNoPayee": "Hanya transaksi tanpa penerima"
+    "onlyNoPayee": "Hanya transaksi tanpa penerima",
+    "tagPattern": {
+      "partLabel": "Bagian nama tag",
+      "opLabel": "Cara mencocokkan",
+      "termLabel": "Teks yang dicocokkan",
+      "partName": "Nama tag",
+      "partKey": "Kunci tag",
+      "partValue": "Nilai tag",
+      "opEquals": "sama dengan",
+      "opStartsWith": "diawali",
+      "opEndsWith": "diakhiri",
+      "opContains": "berisi",
+      "opWildcard": "cocok dengan pola",
+      "termPlaceholder": "Teks yang dicocokkan...",
+      "wildcardPlaceholder": "mis. */??",
+      "wildcardHint": "Dalam pola, * berarti karakter apa saja dan ? tepat satu karakter.",
+      "addRule": "Tambah aturan",
+      "removeRule": "Hapus aturan",
+      "matchSummary": "{count, plural, =0 {Belum ada tag yang cocok.} other {Cocok dengan # tag hari ini.}} Tag yang ditambahkan nanti dan cocok akan disertakan secara otomatis.",
+      "moreTags": "+{count} lainnya"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Analisis Grup Fleksibel",

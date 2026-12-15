@@ -684,6 +684,7 @@
     "fieldCategory": "Categoría",
     "fieldPayee": "Beneficiario",
     "fieldTag": "Etiqueta",
+    "fieldTagPattern": "Patrón de etiqueta",
     "fieldText": "Texto",
     "categoryUncategorized": "Sin categorizar",
     "categoryTransfers": "Transferencias",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Todos los beneficiarios",
     "allPayeesExcept": "Todos los beneficiarios excepto {count}",
-    "onlyNoPayee": "Solo transacciones sin beneficiario"
+    "onlyNoPayee": "Solo transacciones sin beneficiario",
+    "tagPattern": {
+      "partLabel": "Parte del nombre de la etiqueta",
+      "opLabel": "Cómo comparar",
+      "termLabel": "Texto a comparar",
+      "partName": "Nombre de la etiqueta",
+      "partKey": "Clave de la etiqueta",
+      "partValue": "Valor de la etiqueta",
+      "opEquals": "es",
+      "opStartsWith": "empieza por",
+      "opEndsWith": "termina en",
+      "opContains": "contiene",
+      "opWildcard": "coincide con el patrón",
+      "termPlaceholder": "Texto a comparar...",
+      "wildcardPlaceholder": "p. ej. */??",
+      "wildcardHint": "En un patrón, * representa cualquier secuencia de caracteres y ? exactamente un carácter.",
+      "addRule": "Añadir regla",
+      "removeRule": "Quitar regla",
+      "matchSummary": "{count, plural, =0 {Aún no coincide ninguna etiqueta.} one {Coincide con # etiqueta hoy.} other {Coincide con # etiquetas hoy.}} Las etiquetas que se añadan después y coincidan se incluyen automáticamente.",
+      "moreTags": "+{count} más"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Análisis de grupos flexibles",

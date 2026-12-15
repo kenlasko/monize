@@ -684,6 +684,7 @@
     "fieldCategory": "Categoria",
     "fieldPayee": "Beneficiario",
     "fieldTag": "Etichetta",
+    "fieldTagPattern": "Modello di tag",
     "fieldText": "Testo",
     "categoryUncategorized": "Senza categoria",
     "categoryTransfers": "Trasferimenti",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Tutti i beneficiari",
     "allPayeesExcept": "Tutti i beneficiari tranne {count}",
-    "onlyNoPayee": "Solo transazioni senza beneficiario"
+    "onlyNoPayee": "Solo transazioni senza beneficiario",
+    "tagPattern": {
+      "partLabel": "Parte del nome del tag",
+      "opLabel": "Modalità di confronto",
+      "termLabel": "Testo da confrontare",
+      "partName": "Nome del tag",
+      "partKey": "Chiave del tag",
+      "partValue": "Valore del tag",
+      "opEquals": "è",
+      "opStartsWith": "inizia con",
+      "opEndsWith": "termina con",
+      "opContains": "contiene",
+      "opWildcard": "corrisponde al modello",
+      "termPlaceholder": "Testo da confrontare...",
+      "wildcardPlaceholder": "es. */??",
+      "wildcardHint": "In un modello, * indica qualsiasi sequenza di caratteri e ? esattamente un carattere.",
+      "addRule": "Aggiungi regola",
+      "removeRule": "Rimuovi regola",
+      "matchSummary": "{count, plural, =0 {Nessun tag corrisponde ancora.} one {Corrisponde a # tag oggi.} other {Corrisponde a # tag oggi.}} I tag aggiunti in seguito che corrispondono vengono inclusi automaticamente.",
+      "moreTags": "+{count} altri"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Analisi gruppi flessibili",

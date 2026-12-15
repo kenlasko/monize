@@ -684,6 +684,7 @@
     "fieldCategory": "Kategori",
     "fieldPayee": "Alacaklı",
     "fieldTag": "Etiket",
+    "fieldTagPattern": "Etiket deseni",
     "fieldText": "Metin",
     "categoryUncategorized": "Kategorisiz",
     "categoryTransfers": "Transferler",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Tüm alacaklılar",
     "allPayeesExcept": "{count} hariç tüm alacaklılar",
-    "onlyNoPayee": "Yalnızca alacaklısı olmayan işlemler"
+    "onlyNoPayee": "Yalnızca alacaklısı olmayan işlemler",
+    "tagPattern": {
+      "partLabel": "Etiket adının bölümü",
+      "opLabel": "Eşleştirme şekli",
+      "termLabel": "Eşleştirilecek metin",
+      "partName": "Etiket adı",
+      "partKey": "Etiket anahtarı",
+      "partValue": "Etiket değeri",
+      "opEquals": "eşittir",
+      "opStartsWith": "ile başlar",
+      "opEndsWith": "ile biter",
+      "opContains": "içerir",
+      "opWildcard": "desenle eşleşir",
+      "termPlaceholder": "Eşleştirilecek metin...",
+      "wildcardPlaceholder": "örn. */??",
+      "wildcardHint": "Bir desende * herhangi bir karakter dizisini, ? ise tam olarak bir karakteri temsil eder.",
+      "addRule": "Kural ekle",
+      "removeRule": "Kuralı kaldır",
+      "matchSummary": "{count, plural, =0 {Henüz eşleşen etiket yok.} one {Bugün # etiketle eşleşiyor.} other {Bugün # etiketle eşleşiyor.}} Daha sonra eklenen ve eşleşen etiketler otomatik olarak dahil edilir.",
+      "moreTags": "+{count} daha"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Esnek Grup Analizi",

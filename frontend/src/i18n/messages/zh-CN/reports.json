@@ -684,6 +684,7 @@
     "fieldCategory": "分类",
     "fieldPayee": "收款人",
     "fieldTag": "标签",
+    "fieldTagPattern": "标签模式",
     "fieldText": "文字",
     "categoryUncategorized": "未分类",
     "categoryTransfers": "转账",
@@ -695,7 +696,27 @@
     },
     "allPayees": "所有收款人",
     "allPayeesExcept": "除 {count} 个外的所有收款人",
-    "onlyNoPayee": "仅无收款人的交易"
+    "onlyNoPayee": "仅无收款人的交易",
+    "tagPattern": {
+      "partLabel": "标签名称的部分",
+      "opLabel": "匹配方式",
+      "termLabel": "要匹配的文本",
+      "partName": "标签名称",
+      "partKey": "标签键",
+      "partValue": "标签值",
+      "opEquals": "等于",
+      "opStartsWith": "开头为",
+      "opEndsWith": "结尾为",
+      "opContains": "包含",
+      "opWildcard": "匹配模式",
+      "termPlaceholder": "要匹配的文本...",
+      "wildcardPlaceholder": "例如 */??",
+      "wildcardHint": "在模式中，* 代表任意字符，? 代表恰好一个字符。",
+      "addRule": "添加规则",
+      "removeRule": "删除规则",
+      "matchSummary": "{count, plural, =0 {目前没有匹配的标签。} other {目前匹配 # 个标签。}} 之后添加的匹配标签会自动包含在内。",
+      "moreTags": "另外 {count} 个"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "弹性分组分析",

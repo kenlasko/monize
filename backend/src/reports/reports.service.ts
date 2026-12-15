@@ -53,7 +53,13 @@ import {
   SortDirection,
   TransferMeasure,
   FilterGroup,
+  FilterCondition,
 } from "./entities/custom-report.entity";
+import {
+  isFinishedTagPattern,
+  isUnfinishedTagPattern,
+  resolveTagPatternIds,
+} from "./tag-pattern-filter";
 import { aggregationConfig, resolveReportConfig } from "./report-config";
 import {
   CategoryGroupFilter,
@@ -944,6 +950,13 @@ export class ReportsService {
         // Resolved once per text condition, in the user's number and date
         // formats, so the Brackets below stay synchronous.
         const textSearches = new Map<string, ParsedSearch | undefined>();
+        // Each tag pattern names the tags it matches as they are NOW, so a
+        // tag created after the report was saved is read (issue #3059).
+        const tagPatternIds = await resolveTagPatternIds(
+          m,
+          userId,
+          filters.filterGroups,
+        );
         for (const [gi, group] of filters.filterGroups.entries()) {
           for (const [ci, condition] of (group.conditions ?? []).entries()) {
             if (condition.field !== "text") continue;
@@ -960,6 +973,7 @@ export class ReportsService {
           queryBuilder,
           filters.filterGroups,
           textSearches,
+          tagPatternIds,
         );
       } else {
         // Legacy simple filters (backward compat)
@@ -1143,6 +1157,11 @@ export class ReportsService {
             ors.push("true");
             continue;
           }
+          if (condition.field === "tagPattern") {
+            // A posting has no tags; an unfinished pattern is no condition.
+            if (isFinishedTagPattern(condition)) ors.push("false");
+            continue;
+          }
           if (values.length === 0) continue;
           if (condition.field === "account") {
             ors.push(`p.account_id = ANY(${bind(values)}::uuid[])`);
@@ -1275,24 +1294,29 @@ export class ReportsService {
 
   private applyFilterGroups(
     queryBuilder: ReturnType<Repository<Transaction>["createQueryBuilder"]>,
-    filterGroups: Array<{
-      conditions: Array<{
-        field: string;
-        value: string | string[];
-        exclude?: boolean;
-      }>;
-    }>,
+    filterGroups: ReadonlyArray<FilterGroup>,
     textSearches: Map<string, ParsedSearch | undefined>,
+    tagPatternIds: ReadonlyMap<string, string[]> = new Map(),
   ): void {
+    // The ids a tag condition asks for: its own, or a pattern's resolved ones.
+    const tagIdsOf = (
+      condition: FilterCondition,
+      gi: number,
+      ci: number,
+    ): string[] =>
+      condition.field === "tagPattern"
+        ? (tagPatternIds.get(`${gi}:${ci}`) ?? [])
+        : [condition.value].flat().filter(Boolean);
     // A posting may satisfy different AND groups with different tags. Keep
     // the joined tags for the result rows, and test membership on the same
     // posting independently of which matching tag is currently hydrated.
     const tagGroups = filterGroups
-      .map((group) =>
-        (group.conditions ?? [])
-          .filter((condition) => condition.field === "tag")
-          .flatMap((condition) => condition.value)
-          .filter(Boolean),
+      .map((group, gi) =>
+        (group.conditions ?? []).flatMap((condition, ci) =>
+          condition.field === "tag" || condition.field === "tagPattern"
+            ? tagIdsOf(condition, gi, ci)
+            : [],
+        ),
       )
       .filter((ids) => ids.length > 0);
     const joinedTagIds = [...new Set(tagGroups.flat())];
@@ -1382,13 +1406,26 @@ export class ReportsService {
                 }
                 break;
               }
-              case "tag": {
-                const values = Array.isArray(condition.value)
-                  ? condition.value
-                  : [condition.value];
+              case "tag":
+              case "tagPattern": {
+                if (
+                  condition.field === "tagPattern" &&
+                  !tagPatternIds.has(`${gi}:${ci}`)
+                ) {
+                  // No finished rule: no condition, as an empty tag list.
+                  break;
+                }
+                const values = tagIdsOf(condition, gi, ci);
+                if (condition.field === "tagPattern" && values.length === 0) {
+                  // A pattern no tag fits matches no row, never every row.
+                  qb[method]("FALSE");
+                  break;
+                }
                 if (!values.length) break;
+                // One array parameter per list, never one per id: a pattern's
+                // list grows with the user's tags.
                 const matchesJoined = (ids: string) =>
-                  `(tags.id IN (:...${ids}) OR splitTags.id IN (:...${ids}))`;
+                  `(tags.id = ANY(:${ids}) OR splitTags.id = ANY(:${ids}))`;
                 if (tagGroups.length < 2) {
                   qb[method](matchesJoined(param), { [param]: values });
                   break;
@@ -1397,10 +1434,10 @@ export class ReportsService {
                   `(${matchesJoined("reportJoinedTagIds")} AND (
                     EXISTS (SELECT 1 FROM transaction_tags ttag
                             WHERE ttag.transaction_id = transaction.id
-                              AND ttag.tag_id IN (:...${param}))
+                              AND ttag.tag_id = ANY(:${param}))
                     OR EXISTS (SELECT 1 FROM transaction_split_tags stag
                                WHERE stag.transaction_split_id = splits.id
-                                 AND stag.tag_id IN (:...${param}))
+                                 AND stag.tag_id = ANY(:${param}))
                   ))`,
                   { [param]: values, reportJoinedTagIds: joinedTagIds },
                 );
@@ -2374,16 +2411,19 @@ export class ReportsService {
 
 /**
  * Whether advanced filter groups leave out any row. A group matches every row
- * when it has no conditions or when one of its ORed conditions is "every payee
- * but none" (an exclude condition with no payees), the FilterBuilder's
- * "All payees".
+ * when it has no conditions but unfinished tag patterns (no rule with a term),
+ * or when one of its ORed conditions is "every payee but none" (an exclude
+ * condition with no payees), the FilterBuilder's "All payees".
  */
 export function filterGroupsNarrow(
   groups: ReadonlyArray<FilterGroup> | undefined,
 ): boolean {
   return (groups ?? []).some(
     (group) =>
-      (group.conditions?.length ?? 0) > 0 &&
+      // An unfinished tag pattern adds no condition.
+      (group.conditions ?? []).some(
+        (condition) => !isUnfinishedTagPattern(condition),
+      ) &&
       !group.conditions.some(
         (condition) =>
           condition.field === "payee" &&

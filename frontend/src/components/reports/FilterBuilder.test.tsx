@@ -196,12 +196,13 @@ describe('FilterBuilder', () => {
       // First select is the field dropdown
       const fieldSelect = selects[0];
       const options = within(fieldSelect).getAllByRole('option');
-      expect(options).toHaveLength(5);
+      expect(options).toHaveLength(6);
       expect(options[0]).toHaveTextContent('Account');
       expect(options[1]).toHaveTextContent('Category');
       expect(options[2]).toHaveTextContent('Payee');
       expect(options[3]).toHaveTextContent('Tag');
-      expect(options[4]).toHaveTextContent('Text');
+      expect(options[4]).toHaveTextContent('Tag pattern');
+      expect(options[5]).toHaveTextContent('Text');
     });
 
     it('has the correct field selected initially', () => {
@@ -647,6 +648,55 @@ describe('FilterBuilder', () => {
       ]);
       fireEvent.click(screen.getByText('Add OR condition'));
       expect(onChange).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('tag pattern condition', () => {
+    it('starts a tag pattern with one unfinished rule', () => {
+      const { onChange } = renderFilterBuilder([
+        { conditions: [{ field: 'tag', value: ['tag-1'] }] },
+      ]);
+      fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'tagPattern' } });
+      expect(onChange).toHaveBeenCalledWith([
+        {
+          conditions: [
+            { field: 'tagPattern', value: '', tagRules: [{ part: 'name', op: 'startsWith', term: '' }] },
+          ],
+        },
+      ]);
+    });
+
+    it('drops the rules when the field changes away from a tag pattern', () => {
+      const { onChange } = renderFilterBuilder([
+        {
+          conditions: [
+            { field: 'tagPattern', value: '', tagRules: [{ part: 'name', op: 'contains', term: 'x' }] },
+          ],
+        },
+      ]);
+      fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'tag' } });
+      expect(onChange).toHaveBeenCalledWith([{ conditions: [{ field: 'tag', value: [] }] }]);
+    });
+
+    it('edits a rule and previews the tags it matches', () => {
+      const { onChange } = renderFilterBuilder([
+        {
+          conditions: [
+            { field: 'tagPattern', value: '', tagRules: [{ part: 'name', op: 'contains', term: 'vac' }] },
+          ],
+        },
+      ]);
+      expect(screen.getByText(/Matches 1 tag today/)).toBeInTheDocument();
+      // The preview names the tag; the field options name no tag.
+      expect(screen.getAllByText('Vacation')).toHaveLength(1);
+      fireEvent.change(screen.getByLabelText('Text to match'), { target: { value: 'tax' } });
+      expect(onChange).toHaveBeenCalledWith([
+        {
+          conditions: [
+            { field: 'tagPattern', value: '', tagRules: [{ part: 'name', op: 'contains', term: 'tax' }] },
+          ],
+        },
+      ]);
     });
   });
 });

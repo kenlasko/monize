@@ -939,6 +939,50 @@ describe('CustomReportForm', () => {
     expect(submitData.filters.filterGroups[0].conditions[0].value).toBe('acc-1');
   });
 
+  // A tag pattern has no value of its own: it saves on a rule with a term.
+  it('saves a tag pattern with a finished rule and drops an unfinished one', async () => {
+    mockGetAllAccounts.mockResolvedValue([]);
+    mockGetAllCategories.mockResolvedValue([]);
+    mockGetAllPayees.mockResolvedValue([]);
+    mockOnSubmit.mockResolvedValue(undefined);
+
+    const finished = {
+      field: 'tagPattern',
+      value: '',
+      tagRules: [
+        { part: 'key', op: 'equals', term: 'Projects' },
+        { part: 'value', op: 'wildcard', term: '*/??' },
+      ],
+    };
+    const report = {
+      id: 'rpt-tp',
+      name: 'Projects',
+      description: '',
+      icon: '',
+      backgroundColor: null,
+      viewType: 'BAR_CHART',
+      timeframeType: 'LAST_3_MONTHS',
+      groupBy: 'TAG',
+      isFavourite: false,
+      config: { metric: 'TOTAL_AMOUNT', direction: 'EXPENSES_ONLY', includeTransfers: false },
+      filters: {
+        filterGroups: [
+          { conditions: [finished] },
+          { conditions: [{ field: 'tagPattern', value: '', tagRules: [{ part: 'name', op: 'contains', term: ' ' }] }] },
+        ],
+      },
+    } as any;
+    render(<CustomReportForm report={report} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+    await waitFor(() => expect(screen.getByText('Update Report')).toBeInTheDocument());
+
+    await act(async () => {
+      fireEvent.submit(document.querySelector('form')!);
+    });
+
+    await waitFor(() => expect(mockOnSubmit).toHaveBeenCalled());
+    expect(mockOnSubmit.mock.calls[0][0].filters.filterGroups).toEqual([{ conditions: [finished] }]);
+  });
+
   // customReportSchema superRefine: CUSTOM timeframe with missing dates causes validation errors
   it('shows validation errors for custom timeframe without dates', async () => {
     mockGetAllAccounts.mockResolvedValue([]);

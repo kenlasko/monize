@@ -684,6 +684,7 @@
     "fieldCategory": "Danh mục",
     "fieldPayee": "Người nhận",
     "fieldTag": "Thẻ",
+    "fieldTagPattern": "Mẫu thẻ",
     "fieldText": "Văn bản",
     "categoryUncategorized": "Chưa phân loại",
     "categoryTransfers": "Chuyển tiền",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Tất cả người nhận",
     "allPayeesExcept": "Tất cả người nhận trừ {count}",
-    "onlyNoPayee": "Chỉ các giao dịch không có người nhận"
+    "onlyNoPayee": "Chỉ các giao dịch không có người nhận",
+    "tagPattern": {
+      "partLabel": "Phần của tên thẻ",
+      "opLabel": "Cách so khớp",
+      "termLabel": "Văn bản để so khớp",
+      "partName": "Tên thẻ",
+      "partKey": "Khóa thẻ",
+      "partValue": "Giá trị thẻ",
+      "opEquals": "là",
+      "opStartsWith": "bắt đầu bằng",
+      "opEndsWith": "kết thúc bằng",
+      "opContains": "chứa",
+      "opWildcard": "khớp mẫu",
+      "termPlaceholder": "Văn bản để so khớp...",
+      "wildcardPlaceholder": "vd. */??",
+      "wildcardHint": "Trong mẫu, * thay cho bất kỳ ký tự nào và ? thay cho đúng một ký tự.",
+      "addRule": "Thêm quy tắc",
+      "removeRule": "Xóa quy tắc",
+      "matchSummary": "{count, plural, =0 {Chưa có thẻ nào khớp.} other {Hôm nay khớp # thẻ.}} Các thẻ được thêm sau này nếu khớp sẽ tự động được đưa vào.",
+      "moreTags": "+{count} thẻ khác"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Phân tích nhóm linh hoạt",

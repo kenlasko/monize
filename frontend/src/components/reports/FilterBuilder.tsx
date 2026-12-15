@@ -13,6 +13,7 @@ import { PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
+import { NEW_TAG_MATCH_RULE, TagPatternEditor } from '@/components/reports/TagPatternEditor';
 
 interface FilterBuilderProps {
   value: FilterGroup[];
@@ -33,6 +34,7 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
     { value: 'category', label: t('filterBuilder.fieldCategory') },
     { value: 'payee', label: t('filterBuilder.fieldPayee') },
     { value: 'tag', label: t('filterBuilder.fieldTag') },
+    { value: 'tagPattern', label: t('filterBuilder.fieldTagPattern') },
     { value: 'text', label: t('filterBuilder.fieldText') },
   ];
 
@@ -142,6 +144,8 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
           if (update.field && update.field !== cond.field) {
             newCond.value = ENTITY_FIELDS.includes(update.field) ? [] : '';
             delete newCond.exclude;
+            if (update.field === 'tagPattern') newCond.tagRules = [{ ...NEW_TAG_MATCH_RULE }];
+            else delete newCond.tagRules;
           }
           return newCond;
         }),
@@ -218,7 +222,13 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
                       ))}
                     </select>
 
-                    {condition.field === 'text' ? (
+                    {condition.field === 'tagPattern' ? (
+                      <TagPatternEditor
+                        rules={condition.tagRules ?? []}
+                        onChange={(tagRules) => updateCondition(gi, ci, { tagRules })}
+                        tags={tags}
+                      />
+                    ) : condition.field === 'text' ? (
                       <input
                         type="text"
                         value={condition.value as string}

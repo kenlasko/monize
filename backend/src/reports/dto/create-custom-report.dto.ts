@@ -20,6 +20,7 @@ import {
   ValidationArguments,
   Validate,
   isUUID,
+  ValidateIf,
 } from "class-validator";
 import { Type, Transform } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -35,6 +36,14 @@ import {
   TableColumn,
   SortDirection,
 } from "../entities/custom-report.entity";
+import {
+  MAX_TAG_MATCH_RULES,
+  MAX_TAG_MATCH_TERM_LENGTH,
+  TAG_MATCH_OPS,
+  TAG_MATCH_PARTS,
+  TagMatchOp,
+  TagMatchPart,
+} from "../../tags/tag-name-match.util";
 import {
   CATEGORY_GROUP_FILTER_ID,
   MAX_CATEGORY_GROUP_FILTER_IDS,
@@ -90,13 +99,85 @@ class ExcludeOnlyOnPayee implements ValidatorConstraintInterface {
   }
 }
 
+/**
+ * `tagRules` is what a `tagPattern` condition matches on, so that field needs
+ * the list (empty while unfinished) and no other field may carry one.
+ */
+@ValidatorConstraint({ name: "tagRulesOnlyOnTagPattern", async: false })
+class TagRulesOnlyOnTagPattern implements ValidatorConstraintInterface {
+  validate(value: unknown, args: ValidationArguments) {
+    const condition = args.object as { field?: unknown };
+    if (condition.field === "tagPattern") return Array.isArray(value);
+    return value === undefined;
+  }
+
+  defaultMessage() {
+    return "tagRules is required on a tagPattern condition and only allowed there";
+  }
+}
+
+/**
+ * A `tagPattern` condition matches on its rules and keeps no value: an id
+ * left there would read, to the tag-reference scans, as the report using a
+ * tag it never filters on.
+ */
+@ValidatorConstraint({ name: "noValueOnTagPattern", async: false })
+class NoValueOnTagPattern implements ValidatorConstraintInterface {
+  validate(value: unknown, args: ValidationArguments) {
+    const condition = args.object as { field?: unknown };
+    if (condition.field !== "tagPattern") return true;
+    return value === "" || (Array.isArray(value) && value.length === 0);
+  }
+
+  defaultMessage() {
+    return "a tagPattern condition's value must be empty";
+  }
+}
+
+const FILTER_FIELDS = [
+  "account",
+  "category",
+  "payee",
+  "tag",
+  "tagPattern",
+  "text",
+] as const;
+
+export class TagMatchRuleDto {
+  @ApiProperty({
+    description:
+      "Part of the tag name to compare: the whole name, or the key or value of a key:value tag",
+    enum: TAG_MATCH_PARTS,
+  })
+  @IsIn(TAG_MATCH_PARTS)
+  part: TagMatchPart;
+
+  @ApiProperty({
+    description:
+      "How to compare, case-insensitively; wildcard reads * as any characters and ? as one",
+    enum: TAG_MATCH_OPS,
+  })
+  @IsIn(TAG_MATCH_OPS)
+  op: TagMatchOp;
+
+  @ApiProperty({
+    description:
+      "Text to compare with; a blank term leaves the rule unfinished",
+    maxLength: MAX_TAG_MATCH_TERM_LENGTH,
+  })
+  @IsString()
+  @MaxLength(MAX_TAG_MATCH_TERM_LENGTH)
+  @SanitizeHtml()
+  term: string;
+}
+
 export class FilterConditionDto {
   @ApiProperty({
     description: "Field to filter on",
-    enum: ["account", "category", "payee", "tag", "text"],
+    enum: FILTER_FIELDS,
   })
-  @IsIn(["account", "category", "payee", "tag", "text"])
-  field: "account" | "category" | "payee" | "tag" | "text";
+  @IsIn(FILTER_FIELDS)
+  field: (typeof FILTER_FIELDS)[number];
 
   @ApiProperty({
     description:
@@ -105,6 +186,7 @@ export class FilterConditionDto {
   })
   @Validate(IsStringOrStringArray)
   @Validate(PayeeValuesAreUuids)
+  @Validate(NoValueOnTagPattern)
   @Transform(({ value }) => {
     if (typeof value === "string") return value.replace(/[<>]/g, "");
     if (Array.isArray(value))
@@ -122,6 +204,24 @@ export class FilterConditionDto {
   @IsOptional()
   @Validate(ExcludeOnlyOnPayee)
   exclude?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "tagPattern conditions only: rules a tag's name must all satisfy; the tags are chosen when the report runs, so a tag created later that fits is included",
+    type: [TagMatchRuleDto],
+  })
+  // Checked whenever either side is there: @IsOptional would skip a
+  // tagPattern condition that left the list out.
+  @ValidateIf(
+    (o: FilterConditionDto) =>
+      o.field === "tagPattern" || o.tagRules !== undefined,
+  )
+  @Validate(TagRulesOnlyOnTagPattern)
+  @IsArray()
+  @ArrayMaxSize(MAX_TAG_MATCH_RULES)
+  @ValidateNested({ each: true })
+  @Type(() => TagMatchRuleDto)
+  tagRules?: TagMatchRuleDto[];
 }
 
 export class FilterGroupDto {

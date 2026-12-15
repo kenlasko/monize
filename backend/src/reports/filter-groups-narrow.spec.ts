@@ -43,4 +43,19 @@ describe("filterGroupsNarrow", () => {
       filterGroupsNarrow([{ conditions: [{ field: "payee", value: [P1] }] }]),
     ).toBe(true);
   });
+
+  it("ignores a tag pattern with no finished rule, but not a finished one", () => {
+    const pattern = (term: string) => ({
+      field: "tagPattern" as const,
+      value: "",
+      tagRules: [{ part: "name" as const, op: "contains" as const, term }],
+    });
+    expect(filterGroupsNarrow([{ conditions: [pattern(" ")] }])).toBe(false);
+    expect(filterGroupsNarrow([{ conditions: [pattern("trip")] }])).toBe(true);
+    expect(
+      filterGroupsNarrow([
+        { conditions: [pattern(""), { field: "account", value: [P1] }] },
+      ]),
+    ).toBe(true);
+  });
 });

@@ -684,6 +684,7 @@
     "fieldCategory": "Catégorie",
     "fieldPayee": "Bénéficiaire",
     "fieldTag": "Étiquette",
+    "fieldTagPattern": "Motif d’étiquette",
     "fieldText": "Texte",
     "categoryUncategorized": "Non catégorisé",
     "categoryTransfers": "Virements",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Tous les bénéficiaires",
     "allPayeesExcept": "Tous les bénéficiaires sauf {count}",
-    "onlyNoPayee": "Uniquement les opérations sans bénéficiaire"
+    "onlyNoPayee": "Uniquement les opérations sans bénéficiaire",
+    "tagPattern": {
+      "partLabel": "Partie du nom de l’étiquette",
+      "opLabel": "Mode de comparaison",
+      "termLabel": "Texte à comparer",
+      "partName": "Nom de l’étiquette",
+      "partKey": "Clé de l’étiquette",
+      "partValue": "Valeur de l’étiquette",
+      "opEquals": "est",
+      "opStartsWith": "commence par",
+      "opEndsWith": "se termine par",
+      "opContains": "contient",
+      "opWildcard": "correspond au motif",
+      "termPlaceholder": "Texte à comparer...",
+      "wildcardPlaceholder": "p. ex. */??",
+      "wildcardHint": "Dans un motif, * remplace n’importe quels caractères et ? exactement un caractère.",
+      "addRule": "Ajouter une règle",
+      "removeRule": "Supprimer la règle",
+      "matchSummary": "{count, plural, =0 {Aucune étiquette ne correspond pour l’instant.} one {Correspond à # étiquette aujourd’hui.} other {Correspond à # étiquettes aujourd’hui.}} Les étiquettes ajoutées plus tard qui correspondent sont incluses automatiquement.",
+      "moreTags": "+{count} de plus"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Analyse des groupes flexibles",
