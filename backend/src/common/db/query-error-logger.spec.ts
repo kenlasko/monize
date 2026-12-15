@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "util";
 import { PARAMETERS_NOT_LOGGED, QueryErrorLogger } from "./query-error-logger";
 
 /**
@@ -13,8 +14,11 @@ describe("QueryErrorLogger", () => {
 
   beforeEach(() => {
     output = [];
+    // TypeORM highlights SQL with ANSI colours wherever the terminal supports
+    // them (CI does, a local run usually does not), which splits the text
+    // the assertions look for. Compared as plain text.
     const capture = (...args: unknown[]) => {
-      output.push(args.map(String).join(" "));
+      output.push(stripVTControlCharacters(args.map(String).join(" ")));
     };
     spies = (["log", "info", "warn", "error"] as const).map((method) =>
       jest.spyOn(console, method).mockImplementation(capture),
