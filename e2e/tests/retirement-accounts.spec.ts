@@ -73,8 +73,7 @@ test.describe('Retirement accounts', () => {
     await expect(card.getByText(/1,500\.00 used/)).toBeVisible();
     await expect(card.getByRole('progressbar')).toHaveCount(0);
 
-    // The open year's own button comes before the one for a year not listed.
-    await card.getByRole('button', { name: /^Enter figures for \d{4}$/ }).first().click();
+    await card.getByRole('button', { name: /^Enter figures for \d{4}$/ }).click();
     // The dialog focuses its first field a frame after opening; typing before
     // that would land there instead.
     await expect(dialog.getByRole('textbox', { name: 'Deadline' })).toBeFocused();
@@ -103,7 +102,10 @@ test.describe('Retirement accounts', () => {
     await page.goto('/taxes/retirement-accounts');
     const card = page.getByRole('region', { name: plan.name });
     const yearButton = (year: number) => card.getByRole('button', { name: `Plan year ${year}` });
-    await expect(card.getByRole('button', { name: /^Plan year \d{4}$/ })).toHaveText([
+    const listed = card.getByRole('button', { name: /^Plan year \d{4}$/ });
+    await expect(listed).toHaveText([`Plan year ${thisYear}`]);
+    await card.getByRole('button', { name: 'Show Other Years' }).click();
+    await expect(listed).toHaveText([
       `Plan year ${thisYear}`,
       `Plan year ${thisYear - 1}`,
       `Plan year ${thisYear - 2}`,
@@ -120,7 +122,11 @@ test.describe('Retirement accounts', () => {
     await expect(yearButton(thisYear - 2)).toHaveAttribute('aria-expanded', 'true');
 
     await page.getByRole('button', { name: 'Collapse All' }).click();
-    await expect(card.locator('button[aria-expanded="true"]')).toHaveCount(0);
+    for (const year of [thisYear, thisYear - 1, thisYear - 2]) {
+      await expect(yearButton(year)).toHaveAttribute('aria-expanded', 'false');
+    }
+    await card.getByRole('button', { name: 'Hide Other Years' }).click();
+    await expect(listed).toHaveText([`Plan year ${thisYear}`]);
 
     await card.getByRole('button', { name: `Delete ${plan.name}` }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();

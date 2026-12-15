@@ -64,7 +64,7 @@ describe('RetirementPlanCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockToday = '2026-06-01';
-    useRetirementPlanYearsStore.setState({ choices: {} });
+    useRetirementPlanYearsStore.setState({ choices: {}, othersShown: {} });
   });
 
   describe('the figures of the plan year', () => {
@@ -351,9 +351,32 @@ describe('RetirementPlanCard', () => {
       within(screen.getByRole('button', { name: `Plan year ${year}` }).closest('li') as HTMLElement);
     const toggle = (year: number) => act(async () => fireEvent.click(screen.getByRole('button', { name: `Plan year ${year}` })));
 
+    const showOthers = () =>
+      act(async () => fireEvent.click(screen.getByRole('button', { name: 'Show Other Years' })));
+    const listed = () => screen.getAllByRole('button', { name: /^Plan year/ }).map((button) => button.textContent);
+
+    it('shows the current plan year alone until the others are asked for, and remembers that', async () => {
+      const years = [earlier(2027), summaryFixture(), earlier(2025)];
+      const view = await renderCard(years);
+      expect(listed()).toEqual(['Plan year 2026']);
+      expect(screen.queryByLabelText('Another Plan Year')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Show Other Years' })).toHaveAttribute('aria-expanded', 'false');
+      await showOthers();
+      expect(listed()).toEqual(['Plan year 2027', 'Plan year 2026', 'Plan year 2025']);
+      expect(screen.getByLabelText('Another Plan Year')).toBeInTheDocument();
+      view.unmount();
+      await renderCard(years);
+      expect(listed()).toHaveLength(3);
+      const hide = screen.getByRole('button', { name: 'Hide Other Years' });
+      expect(hide).toHaveAttribute('aria-expanded', 'true');
+      await act(async () => fireEvent.click(hide));
+      expect(listed()).toEqual(['Plan year 2026']);
+    });
+
     it('lists every year in the order given, with a bar, used and left on each, and opens the current one only', async () => {
       const used = limitSummaryFixture({ room: 17000, used: 4000, knownUsed: 4000, remaining: 13000 });
       await renderCard([summaryFixture(), earlier(2025, { limits: [used] }), earlier(2024)]);
+      await showOthers();
       expect(screen.getAllByRole('button', { name: /^Plan year/ }).map((b) => [b.textContent, b.getAttribute('aria-expanded')])).toEqual([
         ['Plan year 2026', 'true'],
         ['Plan year 2025', 'false'],
@@ -373,6 +396,7 @@ describe('RetirementPlanCard', () => {
     it('opens and folds a year, and shows it the same way after leaving the page and coming back', async () => {
       const years = [summaryFixture(), earlier(2025)];
       const view = await renderCard(years);
+      await showOthers();
       await toggle(2025);
       await toggle(2026);
       expect(rowOf(2025).getByTestId('kind-row')).toBeInTheDocument();
@@ -386,6 +410,7 @@ describe('RetirementPlanCard', () => {
     it('says a folded year has no figure, with what was used, and leaves entering one to the open year', async () => {
       const none = limitSummaryFixture({ amount: null, room: null, remaining: null });
       await renderCard([summaryFixture(), earlier(2025, { limits: [none] })]);
+      await showOthers();
       const folded = rowOf(2025);
       expect(folded.getByText('Not entered')).toBeInTheDocument();
       expect(folded.getByText(/9,900\.00.* used/)).toBeInTheDocument();
@@ -397,11 +422,13 @@ describe('RetirementPlanCard', () => {
     it('marks a partial figure on a folded year', async () => {
       const partial = limitSummaryFixture({ used: null, knownUsed: 3000, remaining: null, missingCurrencies: ['USD'] });
       await renderCard([summaryFixture(), earlier(2025, { limits: [partial] })]);
+      await showOthers();
       expect(rowOf(2025).getByText('partial')).toBeInTheDocument();
     });
 
     it("shows a folded year's kind totals for a plan with no limits", async () => {
       await renderCard([summaryFixture(), earlier(2025, { limits: [] })]);
+      await showOthers();
       expect(rowOf(2025).getByText('RRSP contribution')).toBeInTheDocument();
       expect(rowOf(2025).getByText(/9,900\.00/)).toBeInTheDocument();
     });
@@ -409,6 +436,7 @@ describe('RetirementPlanCard', () => {
     it('enters the figures of a year that is not listed, next year first', async () => {
       mockPutYear.mockResolvedValue(planFixture());
       await renderCard([summaryFixture(), earlier(2025)]);
+      await showOthers();
       const select = screen.getByLabelText('Another Plan Year');
       const options = within(select).getAllByRole('option').map((option) => option.textContent);
       expect(options.slice(0, 3)).toEqual(['2027', '2024', '2023']);

@@ -274,6 +274,8 @@
       "noAccounts": "Für diesen Plan ist kein Konto festgelegt, daher wird nichts gezählt. Bearbeiten Sie den Plan, um die Konten zu wählen, auf denen die Beiträge eingehen.",
       "editPlan": "Plan bearbeiten",
       "enterFigures": "Werte für {year} eingeben",
+      "showOtherYears": "Weitere Planjahre anzeigen",
+      "hideOtherYears": "Weitere Planjahre ausblenden",
       "otherYear": "Weiteres Planjahr",
       "otherYearHelp": "Geben Sie das Limit des nächsten Jahres vorab ein oder Spielraum aus der Zeit vor Ihrem ersten Beitrag."
     },
@@ -354,7 +356,7 @@
     "saveChanges": "Änderungen speichern",
     "accounts": {
       "title": "Konten",
-      "help": "Die Konten, auf denen Beiträge eingehen. Nur Geld, das dort eingeht, wird gezählt; Überweisungen zwischen zwei Konten des Plans nicht. Behalten Sie ein Konto, von dem der Plan weggezogen ist, damit seine früheren Beiträge weiter zählen.",
+      "help": "Die Konten, auf denen Beiträge eingehen. Überweisungen zwischen zwei Konten des Plans werden nicht gezählt. Behalten Sie ein Konto, von dem der Plan weggezogen ist, damit seine früheren Beiträge weiter zählen.",
       "row": "Konto {index}",
       "account": "Konto",
       "placeholder": "Konto auswählen",
@@ -429,7 +431,7 @@
       "categoryHelp": "Buchungen in dieser Kategorie oder in einer ihrer Unterkategorien zählen als diese Art.",
       "categoryPlaceholder": "Kategorien suchen...",
       "transfersIn": "Nur Überweisungen in den Plan",
-      "transfersInHelp": "Zählt nur Überweisungen, die von außerhalb des Plans eingehen. Ohne Kategorie und ohne Zahlungsempfänger zählt jede solche Überweisung.",
+      "transfersInHelp": "Ein: Nur Überweisungen, die von außerhalb des Plans eingehen, zählen; ohne Kategorie und ohne Zahlungsempfänger zählen sie alle. Aus: Geld, das den Plan mit diesem Zahlungsempfänger oder dieser Kategorie verlässt, verringert die Summe.",
       "untracked": "Nicht erfasst: Diese Art hat keine Kategorie, keinen Zahlungsempfänger und keine Überweisungsregel, daher zählt sie nichts. Sie können den Plan so speichern oder wählen, was sie zählen soll.",
       "add": "Weitere Art hinzufügen",
       "moveUp": "Beitragsart {index} nach oben verschieben",

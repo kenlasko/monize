@@ -1,16 +1,21 @@
 # Retirement accounts (Tools, Taxes)
 
-Status: approved 2026-12-14 with every section 15 choice confirmed as
-written; nothing built. Written from the maintainer's
-request of 2026-12-14: a retirement account section under Taxes that holds a
+Specification of retirement accounts: a section under Taxes that holds a
 plan's contribution settings (the yearly maximum, the window contributions
 count in), ties the contributions to a tax line, makes the Tax Summary report
 them in the plan's own year when it is not the tax year, says what counts as a
 contribution and which account it lands in, and shows contributions against
-the maximum with the room left. The reference case is a Canadian RRSP, whose
-contributions count for tax year N from the day after the previous deadline to
-60 days after the end of N, moved to the next business day when that falls on
-a weekend.
+the maximum with the room left. Approved directly by the maintainer on
+2026-12-14, with every section 15 choice confirmed as written, it shipped on
+2026-12-15 (section 13): `backend/src/retirement-plans/`,
+the Retirement Accounts page (route /taxes/retirement-accounts), the plan rows
+of the Tax Summary, and the invariants `INV-RETIRE-001` to `INV-RETIRE-006` in
+`docs/system-invariants.md`, which are RA-1 to RA-6 here. The plan is retired
+and this document is kept as the specification the code is held to.
+
+The reference case is a Canadian RRSP, whose contributions count for tax year
+N from the day after the previous deadline to 60 days after the end of N,
+moved to the next business day when that falls on a weekend.
 
 Several rules come from the superannuation feature of the fork
 `zBeagles/monize-Aus-PC` (its `docs/specs/superannuation.md`, read at commit
@@ -18,7 +23,7 @@ Several rules come from the superannuation feature of the fork
 marker on existing accounts, unmatched transfers reported and never counted,
 and a total that is unknown rather than short when a currency cannot be
 converted. Section 15 lists the choices this document makes beyond the
-request; they are the maintainer's to confirm or change.
+request, all confirmed.
 
 Read first: `docs/specs/category-tax-groups.md` (tax treatment, tax form
 lines, the tax year, CT-7 and `accounts.is_tax_advantaged`),
@@ -117,21 +122,28 @@ period), `docs/financial-semantics.md` section 2.
    account from outside the plan, for the user who never categorises them. At
    least one of the three is set. Kinds are ordered, and a row counts in the
    first kind it matches.
-8. **Only money arriving in a plan account counts.** A candidate row is a
-   non-VOID row in a plan account, dated within that account's
-   `valid_from`/`valid_to`, that is not the cash side of an investment
-   transaction, and is one of:
-   - the incoming leg of a transfer whose other account is not in the same
-     plan on that date (a split's transfer line reads as the row it creates);
+8. **Only rows in a plan account count, and money leaving lowers the total.**
+   A candidate row is a non-VOID row in a plan account, dated within that
+   account's `valid_from`/`valid_to`, that is not the cash side of an
+   investment transaction, and is one of:
+   - the plan account's leg of a transfer whose other account is not in the
+     same plan on that date, money in or out (a split's transfer line reads as
+     the row it creates);
    - an ordinary row, or a split's category line, that is not a transfer (an
      employer's deposit entered directly; a negative one is a reversal and
      nets within its kind).
 
    A transfer between two accounts of one plan is internal and never a
-   candidate. A transfer out of a plan account is a withdrawal and never
-   counts, whatever its category (the case issue #3002 fixed for the Tax
-   Summary). A transfer in from another plan's account is a candidate like
-   any other: moving RRSP money into a TFSA uses TFSA room.
+   candidate. A transfer out that carries the kind's category or payee counts
+   as a negative amount, so the kind's total is the total its register link
+   shows; a kind with `match_transfers_in` takes money in only. A withdrawal
+   that should not touch the year's contributions is kept out by its own
+   category, or by that switch. (Until 2026-12-15 a transfer out never
+   counted; the maintainer changed the rule after using it.) A transfer in
+   from another plan's account is a candidate like any other: moving RRSP
+   money into a TFSA uses TFSA room. So is one from an account of the same
+   plan dated outside that account's dates in the plan (both confirmed by the
+   maintainer, 2026-12-15).
 9. **A kind says which limit it uses, or none.** Employer and personal
    contributions can use one limit; fees a fund deducts can be tracked as a
    kind that uses none. Its total is still shown.
@@ -396,16 +408,18 @@ one, so `remaining` is always `room - used` (table D's fourth row reads room
 
 ## 7. The page
 
-- A card per plan: name and holder, then a row per plan year of `GET /years`,
-  newest first, with "ends in 12 days" inside the last two months of its
-  window. A folded year is one bar per limit: used, maximum, remaining or
-  over.
-- The current plan year starts open and the others folded. A year the reader
-  opens or folds stays that way in this browser
-  (`frontend/src/store/retirementPlanYearsStore.ts`), and Expand All and
-  Collapse All act on every plan.
-- A year not listed (next year, or one from before the first contribution) is
-  chosen at the foot of the card to enter its figures.
+- A card per plan: name and holder, then the current plan year, open, with
+  "ends in 12 days" inside the last two months of its window.
+- Show Other Years adds the rest of `GET /years` to the card, a row per plan
+  year, newest first, each starting folded, and a picker at the foot for a
+  year not listed (next year, or one from before the first contribution) to
+  enter its figures. A folded year is one bar per limit: used, maximum,
+  remaining or over.
+- Whether a plan shows its other years, and each year the reader opens or
+  folds, stays that way in this browser
+  (`frontend/src/store/retirementPlanYearsStore.ts`). Expand All shows and
+  opens every year of every plan; Collapse All folds the years and leaves
+  which ones are shown.
 - An open year adds the window ("3 Mar 2026 to 1 Mar 2027") and a row per kind with its total, the limit it uses and its tax
   line, and a drill to the register (the plan's accounts, the window's dates,
   the kind's category or payee).
@@ -432,10 +446,11 @@ one, so `remaining` is always `room - used` (table D's fourth row reads room
    Unassigned bucket. The claimable figure is the total: a kind has no
    percentage. A node appears only when the kind counted a row in the window,
    as a category with no rows is not listed. A contribution raises the
-   section's figure, INFORMATIONAL included, and a reversal lowers it.
+   section's figure, INFORMATIONAL included, and a reversal or a counted
+   transfer out lowers it.
 2. **No double count (RA-5).** A row a treated kind counts leaves the category
-   read whole, in whatever tax year its date falls: the incoming leg the kind
-   counted and the outgoing leg CT-7 would have counted. So a February 2027
+   read whole, in whatever tax year its date falls: the leg the kind counted
+   and the transfer's other leg, which CT-7 would have counted for money in. So a February 2027
    RRSP contribution is in tax year 2026 through the plan and is not in tax
    year 2027 through its category. A category that keeps other
    rows says how many of its transactions the plans report
@@ -445,7 +460,8 @@ one, so `remaining` is always `room - used` (table D's fourth row reads room
    `untrackedCategoryCount`), and the rule holds when a transfer's two legs
    are dated in different tax years.
 3. **Rows no plan counts are unchanged.** A kind with no treatment, an account
-   in no plan, and a withdrawal all follow their category and CT-7 as today.
+   in no plan, and a transfer out no kind matches all follow their category and
+   CT-7 as today.
 4. **Contract.** `TaxSummaryLine` gains `plans: TaxSummaryPlan[]`:
    `{ planId, kindId, name, startDate, endDate, aligned, total, knownTotal,
    claimable, knownClaimable, transactionCount, withAttachmentCount,
@@ -497,7 +513,8 @@ The 2024 window starts the day after 2023's deadline, 2024-02-29.
 | The same transfer's outgoing leg, -600 | no (not in a plan account) |
 | Transfer chequing to RRSP cash, +2,000, no category | no; listed under transfers in not counted |
 | Transfer RRSP cash to RRSP brokerage, or to a second account of the plan | no (internal) |
-| Transfer RRSP cash to chequing, category RRSP contribution | no (a withdrawal) |
+| Transfer RRSP cash to chequing, -400, category RRSP contribution | yes, -400; no when the kind is on transfers in only |
+| Transfer RRSP cash to chequing, no category | no; not listed |
 | Deposit +150 in RRSP cash, not a transfer, category RRSP contribution | yes, 150 |
 | Row -150 in RRSP cash, not a transfer, category RRSP contribution | yes, -150 (a reversal) |
 | Dividend's cash row in RRSP cash | no (the cash side of an investment transaction) |
@@ -523,6 +540,7 @@ The 2024 window starts the day after 2023's deadline, 2024-02-29.
 | Counted contribution dated 2026-02-20 | not shown (plan year 2025) | not shown |
 | Counted contribution dated 2026-06-15 | plan node | not shown |
 | Counted contribution dated 2027-02-15 | plan node | not shown, in the category or the plan |
+| Transfer out of the RRSP dated 2026-07-10, the same category | lowers the plan node | not shown |
 | Uncategorised transfer into the RRSP | not shown | not shown |
 | The same category on a transfer into a flagged account in no plan, dated 2026-06-15 | under the category (CT-7) | not shown |
 
@@ -591,10 +609,26 @@ would land in 2027.
 
 ## 13. Delivery
 
-This spans the database, backend, frontend and docs and more than one pull
-request, so it needs a plan and task list in `docs/future-plans/` once this
-is approved. A workable order: schema and plan CRUD; the summary and the
-page; the Tax Summary change; backup, undo and docs.
+| Pull request | What it carried |
+|---|---|
+| #3050 | Schema, plan CRUD, accounts, references, undo, backup (phase 1) |
+| #3051 | The shared row read and the plan year summary (phase 2) |
+| #3052 | The Retirement Accounts page, its guide and the demo plan (phase 3) |
+| #3066 | Plan rows on the Tax Summary; every plan year listed at once; a kind's payee, category and transfers switch shown together (phase 4) |
+
+A fifth pull request retired the plan, made a transfer out lower a kind's
+total (decision 8) and made the card show the current plan year alone until
+the others are asked for (section 7).
+
+As built, where the text above left a choice open:
+
+- A plan row is on the Tax Summary only when its kind counted a row in the
+  window, and a receipt on either leg of a transfer counts as its receipt.
+- A delegate asking the assistant for the Tax Summary sees a plan row under
+  "Retirement plan contribution", never the plan's or the kind's name. The
+  form copy's label is still shown.
+- A withheld plan row counts one per (kind, currency) in the report's
+  `excludedCount`, as a category does.
 
 ## 14. Not in this cut
 
@@ -616,7 +650,7 @@ page; the Tax Summary change; backup, undo and docs.
 - Import of Money's retirement account settings: `ACCT.fRetirement` is false
   on every row of every fixture.
 
-## 15. Choices made beyond the request, for the maintainer
+## 15. Choices made beyond the request (confirmed 2026-12-14)
 
 1. **Limits and kinds as lists.** The request describes one maximum. The
    lists come from the fork's two caps and seven roles. A plan starts with
@@ -629,8 +663,8 @@ page; the Tax Summary change; backup, undo and docs.
    leaves its category's tax figures (decision 10, RA-5). Alternative: the
    plan only shifts the dates of a category's existing tax line, which fails
    when one category feeds two plans (two holders).
-4. **Contributions are counted on the incoming leg, in the plan account**
-   (decision 8), where CT-7 counts the outgoing leg. Plan membership is what
+4. **Contributions are counted on the plan account's leg** (decision 8), where
+   CT-7 counts the outgoing leg. Plan membership is what
    identifies the row, and the amount is already in the account's currency.
 5. **A category matches its descendants** (decision 7).
 6. **Deadline, not start date** (decision 3). One stored date per year, and

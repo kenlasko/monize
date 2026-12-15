@@ -98,7 +98,7 @@ describe("getTaxSummary with retirement plans", () => {
     amount,
     transferIn: true,
     kindId: "k",
-    outgoing: { transactionId: `${transactionId}-out`, splitId: null },
+    otherLeg: { transactionId: `${transactionId}-out`, splitId: null },
     currency_code: "CAD",
     ...extra,
   });
@@ -330,7 +330,7 @@ describe("getTaxSummary with retirement plans", () => {
           treatment,
           rows: [
             planRow("p1", "600"),
-            planRow("p2", "-150", { transferIn: false, outgoing: null }),
+            planRow("p2", "-150", { transferIn: false, otherLeg: null }),
           ],
         }),
       ]);

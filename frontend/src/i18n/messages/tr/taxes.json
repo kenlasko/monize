@@ -274,6 +274,8 @@
       "noAccounts": "Bu plan için hiçbir hesap ayarlanmadığından hiçbir şey sayılmıyor. Katkıların girdiği hesapları seçmek için planı düzenleyin.",
       "editPlan": "Planı düzenle",
       "enterFigures": "{year} için rakamları girin",
+      "showOtherYears": "Diğer Yılları Göster",
+      "hideOtherYears": "Diğer Yılları Gizle",
       "otherYear": "Başka Bir Plan Yılı",
       "otherYearHelp": "Gelecek yılın sınırını önceden veya ilk katkınızdan önceki kalan payı girin."
     },
@@ -354,7 +356,7 @@
     "saveChanges": "Değişiklikleri Kaydet",
     "accounts": {
       "title": "Hesaplar",
-      "help": "Katkıların girdiği hesaplar. Yalnızca bunlara giren para sayılır; planın iki hesabı arasındaki transferler sayılmaz. Planın artık kullanmadığı bir hesabı da tutun, böylece önceki katkıları sayılmaya devam eder.",
+      "help": "Katkıların girdiği hesaplar. Planın iki hesabı arasındaki transferler sayılmaz. Planın artık kullanmadığı bir hesabı da tutun, böylece önceki katkıları sayılmaya devam eder.",
       "row": "Hesap {index}",
       "account": "Hesap",
       "placeholder": "Bir hesap seçin",
@@ -429,7 +431,7 @@
       "categoryHelp": "Bu kategorideki veya altındaki herhangi bir kategorideki işlemler bu tür olarak sayılır.",
       "categoryPlaceholder": "Kategori ara...",
       "transfersIn": "Yalnızca Plana Gelen Transferler",
-      "transfersInHelp": "Yalnızca planın dışından gelen transferleri sayar. Kategori ve alıcı yoksa böyle her transfer sayılır.",
+      "transfersInHelp": "Açık: yalnızca planın dışından gelen transferler sayılır; kategori ve alıcı yoksa bunların tümü sayılır. Kapalı: bu alıcı veya kategoriyle plandan çıkan para toplamı azaltır.",
       "untracked": "Takip edilmiyor: bu türün kategori, alıcı veya transfer kuralı olmadığından hiçbir şey saymaz. Planı olduğu gibi kaydedebilir ya da neyi sayacağını seçebilirsiniz.",
       "add": "Başka Tür Ekle",
       "moveUp": "{index}. katkı türünü yukarı taşı",

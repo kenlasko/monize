@@ -33,7 +33,7 @@ const PERSISTED_STORE_KEYS: Record<string, string> = {
   'monize-settings-sections':
     'authenticated only: imported by the Settings page, which no unauthenticated route renders. One boolean per named Settings section, saying whether the reader has folded it away -- a fact about the screen, not the account, so it survives logout deliberately. It names sections, never their contents.',
   'monize-retirement-plan-years':
-    'authenticated only: imported by the Retirement Accounts page, which no unauthenticated route renders. Which plan years the reader has opened or folded, as plan ids, years and booleans -- a fact about the screen, not the account, so it survives logout deliberately. It holds no plan name, account or figure.',
+    'authenticated only: imported by the Retirement Accounts page, which no unauthenticated route renders. Which plans show every plan year and which years the reader has opened or folded, as plan ids, years and booleans -- a fact about the screen, not the account, so it survives logout deliberately. It holds no plan name, account or figure.',
   'monize-view-mode':
     'authenticated only: the store is imported by the Transactions, Investments and Bills & Deposits pages, none of which an unauthenticated route renders. Which of the two views a screen is on and which calendar layers are switched on -- a fact about the screen, not the account, so it survives logout deliberately. It names layers, never an account, a figure or a filter.',
   'monize-scan-settings':

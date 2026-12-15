@@ -48,10 +48,10 @@ export function planAccountIdsInWindow(
  * and with no category uses the `transfer` pseudo-category. Null when no account of the plan is in the
  * window: a link to every account would show rows that are not the plan's.
  *
- * The register can show more than the kind counts: for a kind not limited to
- * transfers in, transfers out of the plan; and for every kind, rows a kind
- * earlier in the order already took and transfers between the plan's own
- * accounts.
+ * The register can show more than the kind counts: rows a kind earlier in the
+ * order already took, and both legs of a transfer between the plan's own
+ * accounts, which cancel. A kind not limited to transfers in counts transfers
+ * out as the register lists them.
  */
 export function kindRegisterHref(
   plan: Pick<RetirementPlan, 'accounts'>,

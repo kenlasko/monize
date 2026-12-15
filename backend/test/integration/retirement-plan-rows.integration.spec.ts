@@ -244,7 +244,7 @@ describe("retirement plan rows (integration)", () => {
       date: "2026-06-15",
       transferIn: true,
       kindId: personal(),
-      outgoing: { transactionId: fromTransaction.id, splitId: null },
+      otherLeg: { transactionId: fromTransaction.id, splitId: null },
       currency_code: "CAD",
       tx_date: null,
     });
@@ -308,10 +308,66 @@ describe("retirement plan rows (integration)", () => {
     expect(await rows()).toEqual([]);
   });
 
-  it("returns no withdrawal: a transfer from RRSP cash to chequing with the category", async () => {
-    await transfer(rrspCash, chequing, 400, { categoryId: rrsp });
+  it("counts a transfer from RRSP cash to chequing with the category, -400, and none without it", async () => {
+    const { fromTransaction, toTransaction } = await transfer(
+      rrspCash,
+      chequing,
+      400,
+      { categoryId: rrsp },
+    );
+    await transfer(rrspCash, chequing, 70);
 
-    expect(await rows()).toEqual([]);
+    const result = await rows();
+
+    expect(facts(result)).toEqual([
+      {
+        accountId: rrspCash,
+        date: "2026-06-15",
+        amount: -400,
+        transferIn: false,
+        kindId: personal(),
+      },
+    ]);
+    expect(result[0]).toMatchObject({
+      transactionId: fromTransaction.id,
+      splitId: null,
+      otherLeg: { transactionId: toTransaction.id, splitId: null },
+    });
+  });
+
+  it("counts a transfer out on a split line, in the plan account or in the account it goes to", async () => {
+    // A split in the plan account: only its transfer line carries the category.
+    await create({
+      accountId: rrspCash,
+      amount: -100,
+      splits: [
+        { amount: -70, transferAccountId: chequing, categoryId: rrsp },
+        { amount: -30, categoryId: groceries },
+      ],
+    });
+    // A split in chequing that takes money out of the plan: the row it
+    // creates in the plan account counts, on the line's category.
+    await create({
+      accountId: chequing,
+      amount: 45,
+      splits: [
+        { amount: 60, transferAccountId: rrspCash, categoryId: rrsp },
+        { amount: -15, categoryId: groceries },
+      ],
+    });
+
+    const result = await rows();
+
+    expect(result.map((r) => Number(r.amount)).sort((a, b) => a - b)).toEqual([
+      -70, -60,
+    ]);
+    for (const row of result) {
+      expect(row).toMatchObject({
+        accountId: rrspCash,
+        transferIn: false,
+        kindId: personal(),
+      });
+    }
   });
 
   it("counts a deposit +150 that is not a transfer, and a reversal -150, each in the kind", async () => {
@@ -462,7 +518,7 @@ describe("retirement plan rows (integration)", () => {
       date: "2026-06-15",
       transferIn: true,
       kindId: personal(),
-      outgoing: {
+      otherLeg: {
         transactionId: (parent as { id: string }).id,
         splitId: line.id,
       },
@@ -516,7 +572,7 @@ describe("retirement plan rows (integration)", () => {
       accountId: rrspCash,
       transferIn: true,
       kindId: personal(),
-      outgoing: { transactionId: line.linked_transaction_id, splitId: null },
+      otherLeg: { transactionId: line.linked_transaction_id, splitId: null },
     });
     expect(Number(result[0].amount)).toBe(60);
   });

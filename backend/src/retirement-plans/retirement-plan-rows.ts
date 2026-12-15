@@ -20,7 +20,7 @@ export interface KindMatchFacts {
   categoryId: string | null;
   /** The row's payee: a split line's is its parent transaction's. */
   payeeId: string | null;
-  /** The incoming leg of a transfer from outside the plan. */
+  /** The incoming leg of a transfer from outside the plan; false for a transfer out. */
   transferIn: boolean;
 }
 
@@ -51,7 +51,8 @@ export function isCategoryWithin(
  * Whether one kind matches a row: every matcher the kind sets must match, and
  * a kind that sets none matches nothing (it is "Not tracked", spec section 11).
  * `matchTransfersIn` matches only a transfer in, so a kind with it and a
- * category matches only transfers in carrying that category.
+ * category matches only transfers in carrying that category. A kind without it
+ * takes a transfer out of the plan too, which lowers its total.
  */
 export function kindMatches(
   kind: PlanKindMatcher,
@@ -94,8 +95,8 @@ interface RawCandidate {
   currency_code: string;
   tx_date: string | null;
   own_rate: string | number | null;
-  outgoing_transaction_id: string | null;
-  outgoing_split_id: string | null;
+  other_transaction_id: string | null;
+  other_split_id: string | null;
 }
 
 /** `account` is in the plan on `date`: one of its account rows holds the date. */
@@ -121,21 +122,21 @@ const LIVE_ROW = LEDGER_MOVEMENT_PREDICATE;
  * currency the rate basis targets. Two arms, each over a plan account on the
  * row's own date:
  *
- * - whole rows (no split): an ordinary row, or the incoming leg of a transfer
- *   whose other account is not in the plan that day. That leg is a plain
- *   transfer's mirror or the row a split's transfer line created in the plan
- *   account (`docs/financial-semantics.md` section 2): its link points at the
- *   split parent, whose account is the other account, and the parent's line
- *   linking back to it (`src`) lends its category when the row carries none.
- *   A link to a row the owner cannot see (a cross-owner transfer) leaves the
- *   other account unknown, so the leg is from outside the plan.
+ * - whole rows (no split): an ordinary row, or the plan account's leg of a
+ *   transfer whose other account is not in the plan that day, money in or out.
+ *   That leg is a plain transfer's, or the row a split's transfer line created
+ *   in the plan account (`docs/financial-semantics.md` section 2): its link
+ *   points at the split parent, whose account is the other account, and the
+ *   parent's line linking back to it (`src`) lends its category when the row
+ *   carries none. A link to a row the owner cannot see (a cross-owner
+ *   transfer) leaves the other account unknown, so it is outside the plan.
  * - split lines of a split parent in a plan account: a category line, or a
- *   transfer line bringing money in from an account outside the plan.
+ *   transfer line to or from an account outside the plan.
  *
- * A transfer out of a plan account (a negative leg or line) and a transfer
- * between two accounts of the plan are never candidates. The investment
- * exclusion is by linkage only (an investment transaction's cash side and its
- * embedded split lines): the plan's own accounts already scope the read, so
+ * A transfer between two accounts of the plan is never a candidate: its legs
+ * would cancel. The investment exclusion is by linkage only (an investment
+ * transaction's cash side and its embedded split lines): the plan's own
+ * accounts already scope the read, so
  * the brokerage-sleeve clause is left out and money transferred straight into
  * a plan's brokerage half counts, as the Tax Summary counts that transfer on
  * its outgoing leg today. The asset-revaluation exclusion is the Tax
@@ -155,14 +156,14 @@ function candidateSql(userId: string): string {
         t.account_id,
         TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS date,
         t.amount::text AS amount,
-        t.is_transfer AS transfer_in,
+        (t.is_transfer AND t.amount > 0) AS transfer_in,
         COALESCE(t.category_id, src.category_id) AS category_id,
         CASE WHEN src.id IS NOT NULL THEN COALESCE(t.payee_id, lt.payee_id)
              ELSE t.payee_id END AS payee_id,
         t.currency_code,
         ${rateBasisColumnsSql("$5", "t", ownTransferLegs(userId, "$1"))},
-        lt.id AS outgoing_transaction_id,
-        src.id AS outgoing_split_id
+        lt.id AS other_transaction_id,
+        src.id AS other_split_id
       FROM transactions t
       JOIN plan_accounts pa ON ${HELD_BY_PLAN}
       LEFT JOIN transactions lt
@@ -182,7 +183,7 @@ function candidateSql(userId: string): string {
         AND ${investmentExclusionSql({ transactionAlias: "t" })}
         AND ${assetValueChangeExclusionSql("t")}
         AND (t.is_transfer = false
-             OR (t.amount > 0
+             OR (t.amount <> 0
                  AND NOT ${inPlanOn("lt.account_id", "t.transaction_date")}))
       UNION ALL
       SELECT
@@ -191,14 +192,14 @@ function candidateSql(userId: string): string {
         t.account_id,
         TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS date,
         ts.amount::text AS amount,
-        (ts.transfer_account_id IS NOT NULL) AS transfer_in,
+        (ts.transfer_account_id IS NOT NULL AND ts.amount > 0) AS transfer_in,
         COALESCE(ts.category_id, t.category_id) AS category_id,
         t.payee_id,
         t.currency_code,
         ${rateBasisColumnsSql("$5", "t", ownTransferLegs(userId, "$1", "ts"))},
         CASE WHEN ts.transfer_account_id IS NOT NULL
-             THEN ts.linked_transaction_id END AS outgoing_transaction_id,
-        NULL::uuid AS outgoing_split_id
+             THEN ts.linked_transaction_id END AS other_transaction_id,
+        NULL::uuid AS other_split_id
       FROM transactions t
       JOIN plan_accounts pa ON ${HELD_BY_PLAN}
       JOIN transaction_splits ts ON ts.transaction_id = t.id
@@ -210,7 +211,7 @@ function candidateSql(userId: string): string {
         AND ${investmentExclusionSql({ transactionAlias: "t", splitAlias: "ts" })}
         AND ${assetValueChangeExclusionSql("t", "ts")}
         AND (ts.transfer_account_id IS NULL
-             OR (ts.amount > 0
+             OR (ts.amount <> 0
                  AND NOT ${inPlanOn("ts.transfer_account_id", "t.transaction_date")}))
     ) candidates
     ORDER BY date, transaction_id, split_id`;
@@ -220,7 +221,7 @@ function candidateSql(userId: string): string {
  * A plan's rows dated within `range`: every row some kind matched, with the
  * first kind it matched (kinds in `position` order), and every unmatched
  * transfer in with `kindId: null` (decision 11). An unmatched ordinary row
- * (interest, a dividend's category line) is dropped. Runs on the caller's
+ * (interest, a dividend's category line) or transfer out is dropped. Runs on the caller's
  * transaction (`withScopedDb`); the two reads are awaited in turn.
  */
 export async function loadRetirementPlanRows(
@@ -262,12 +263,12 @@ export async function loadRetirementPlanRows(
       currency_code: candidate.currency_code,
       tx_date: candidate.tx_date,
       own_rate: candidate.own_rate,
-      outgoing:
-        candidate.outgoing_transaction_id === null
+      otherLeg:
+        candidate.other_transaction_id === null
           ? null
           : {
-              transactionId: candidate.outgoing_transaction_id,
-              splitId: candidate.outgoing_split_id,
+              transactionId: candidate.other_transaction_id,
+              splitId: candidate.other_split_id,
             },
     });
   }

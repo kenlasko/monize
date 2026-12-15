@@ -181,21 +181,23 @@ Many countries cap what you can put into a retirement plan each year, and the co
 
 Nothing is entered twice. A plan reads the transactions you already record, so it needs the accounts your contributions arrive in and something that marks a contribution, usually a category.
 
-Open **Tools > Taxes > Retirement Accounts**. With no plans yet, the page explains what a plan is and offers **Create Your First Plan**. Once you have plans, each one is a card with a row for every plan year, newest first, from your first contribution to this year:
+Open **Tools > Taxes > Retirement Accounts**. With no plans yet, the page explains what a plan is and offers **Create Your First Plan**. Once you have plans, each one is a card showing the current plan year:
 
-![The Retirement Accounts page: an RRSP card with plan year 2026 open, showing its contribution window, a bar for what has been used of the deduction limit and what is left, and the contribution kind with its total and tax line, above plan year 2025 folded to its bar](images/taxes-retirement-plans.png)
+![The Retirement Accounts page: an RRSP card with plan year 2026 open, showing its contribution window, a bar for what has been used of the deduction limit and what is left, the contribution kind with its total and tax line, and the Show Other Years button](images/taxes-retirement-plans.png)
 
 | On the card | What it shows |
 |-------------|---------------|
-| **Plan year** | The tax year the figures are for. Click it to open or fold the year. This year starts open and the others folded |
+| **Plan year** | The tax year the figures are for. Click it to open or fold the year |
 | **A bar for each limit** | What has been used of the year's limit, and what is left or how far over it you are. A folded year shows only this |
 | **The dates** | The first and last day a contribution counts for that year. In the last two months, how many days are left |
 | **Contributions by kind** | For each kind of contribution, its total, how many transactions it counts, the limit it uses, its tax line and a link to the register |
 | **Transfers in not counted** | Transfers that arrived from outside the plan and matched none of its kinds. They are in no total, so either add a kind for them or leave them if they are not contributions |
 
-**Expand All** and **Collapse All** open or fold every year of every plan. Monize remembers which years you left open in this browser.
+Click **Show Other Years** to add a row for every other plan year, newest first, back to your first contribution. Each starts folded to its bars, so you can compare the years at a glance; click one to see its details. **Hide Other Years** goes back to the current year alone.
 
-The register link opens the plan's accounts for the same dates and the same category or payee. For a kind that counts only transfers into the plan, it lists money coming in and leaves out withdrawals. The register can still list more than the card counts: transfers between the plan's own accounts, transactions that an earlier kind already took, and, for a kind that counts a category or a payee, withdrawals with that category or payee.
+**Expand All** shows and opens every year of every plan, and **Collapse All** folds them all to their bars. Monize remembers in this browser which plans show their other years and which years you left open.
+
+The register link opens the plan's accounts for the same dates and the same category or payee. For a kind that counts only transfers into the plan, it lists only money coming in. The register can still list more than the card counts: both sides of a transfer between the plan's own accounts, which cancel out, and transactions that an earlier kind already took.
 
 ### Creating a Retirement Plan
 
@@ -224,18 +226,18 @@ A kind says which transactions count, and which limit they use. One kind is enou
 | **Counts Against** | The limit the kind uses, or **No limit** |
 | **Payee** | Transactions with this payee count |
 | **Category** | Transactions in this category, or in any category under it, count |
-| **Transfers Into the Plan Only** | Only transfers that arrive from outside the plan count. With no category and no payee, every such transfer counts |
+| **Transfers Into the Plan Only** | On: only transfers that arrive from outside the plan count, and money leaving it is ignored. With no category and no payee, every such transfer counts. Off: money leaving the plan with the kind's payee or category lowers the total |
 | **Tax Treatment**, **Tax Form**, **Form Line** and **Form Copy** | Optional: the tax line the kind belongs to. The [Tax Summary](reports.md#tax-summary) reports the kind's contributions on that line |
 
 **What Counts** holds the payee, the category and the transfers switch. Use any combination of the three, but at least one: a transaction counts only when it matches everything you set.
 
-A transaction counts once, in the first kind it matches from the top, so put the most specific kind first. Taking money out of the plan with a transfer does not lower the total. To correct a contribution that was returned, record a withdrawal (not a transfer) in the plan's account under the same category or payee. A kind with **Transfers Into the Plan Only** on counts transfers and nothing else, so it ignores that withdrawal: edit or delete the original transfer instead, or turn the switch off when the kind has a category or payee to match on.
+A transaction counts once, in the first kind it matches from the top, so put the most specific kind first. Money leaving the plan under the kind's category or payee lowers its total, whether it is a transfer or a withdrawal, so a contribution that was returned corrects itself. Give a withdrawal that is not a returned contribution its own category, or turn on **Transfers Into the Plan Only**, which counts money coming in and nothing else.
 
 If you delete the category or payee that a kind uses, the kind is shown as **Not tracked**: it counts nothing until you edit the plan and choose another.
 
 ### Entering the Figures for a Year
 
-Limits usually change every year, and a personal limit often comes from your tax authority, so Monize does not supply them. Open the year and click **Enter figures**. For a year that is not listed, such as next year or one from before your first contribution, choose it under **Another Plan Year** at the foot of the card.
+Limits usually change every year, and a personal limit often comes from your tax authority, so Monize does not supply them. Open the year and click **Enter figures**. For a year that is not listed, such as next year or one from before your first contribution, click **Show Other Years** and choose it under **Another Plan Year** at the foot of the card.
 
 ![The figures dialog for an RRSP plan year: the year's deadline, left empty to use the plan's default, the dates contributions count from and to, and the deduction limit](images/taxes-retirement-year.png)
 

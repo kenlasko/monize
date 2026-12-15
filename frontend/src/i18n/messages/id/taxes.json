@@ -274,6 +274,8 @@
       "noAccounts": "Belum ada rekening yang ditetapkan untuk rencana ini, jadi tidak ada yang dihitung. Edit rencana untuk memilih rekening tempat kontribusinya masuk.",
       "editPlan": "Edit rencana",
       "enterFigures": "Masukkan angka untuk {year}",
+      "showOtherYears": "Tampilkan Tahun Lain",
+      "hideOtherYears": "Sembunyikan Tahun Lain",
       "otherYear": "Tahun Rencana Lain",
       "otherYearHelp": "Masukkan batas tahun depan lebih awal, atau sisa ruang dari sebelum kontribusi pertama Anda."
     },
@@ -354,7 +356,7 @@
     "saveChanges": "Simpan Perubahan",
     "accounts": {
       "title": "Rekening",
-      "help": "Rekening tempat kontribusi masuk. Hanya uang yang masuk ke rekening ini yang dihitung; transfer antara dua rekening dalam rencana tidak dihitung. Pertahankan rekening yang sudah ditinggalkan rencana agar kontribusi sebelumnya tetap dihitung.",
+      "help": "Rekening tempat kontribusi masuk. Transfer antara dua rekening dalam rencana tidak dihitung. Pertahankan rekening yang sudah ditinggalkan rencana agar kontribusi sebelumnya tetap dihitung.",
       "row": "Rekening {index}",
       "account": "Rekening",
       "placeholder": "Pilih rekening",
@@ -429,7 +431,7 @@
       "categoryHelp": "Transaksi dalam kategori ini, atau kategori mana pun di bawahnya, dihitung sebagai jenis ini.",
       "categoryPlaceholder": "Cari kategori...",
       "transfersIn": "Hanya Transfer Masuk ke Rencana",
-      "transfersInHelp": "Hanya menghitung transfer yang datang dari luar rencana. Tanpa kategori dan penerima, setiap transfer semacam itu dihitung.",
+      "transfersInHelp": "Aktif: hanya transfer yang datang dari luar rencana yang dihitung, dan tanpa kategori serta penerima, semuanya dihitung. Nonaktif: uang yang keluar dari rencana dengan penerima atau kategori ini mengurangi total.",
       "untracked": "Tidak dilacak: jenis ini tidak memiliki aturan kategori, penerima, atau transfer, jadi tidak menghitung apa pun. Anda dapat menyimpan rencana apa adanya, atau memilih apa yang harus dihitungnya.",
       "add": "Tambah Jenis Lain",
       "moveUp": "Naikkan jenis kontribusi {index}",

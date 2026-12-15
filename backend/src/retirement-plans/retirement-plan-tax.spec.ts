@@ -69,7 +69,7 @@ function row(
     amount: "100",
     transferIn: true,
     kindId,
-    outgoing: { transactionId: `out-${date}`, splitId: null },
+    otherLeg: { transactionId: `out-${date}`, splitId: null },
     currency_code: "CAD",
     ...over,
   };
@@ -209,20 +209,20 @@ describe("loadRetirementPlanTaxRows", () => {
       row("2026-06-01", "k", {
         transactionId: "created",
         splitId: "line",
-        outgoing: { transactionId: "parent", splitId: "line" },
+        otherLeg: { transactionId: "parent", splitId: "line" },
       }),
       // A split in the plan whose line takes money in from chequing.
       row("2026-06-02", "k", {
         transactionId: "plan-split",
         splitId: "in-line",
-        outgoing: { transactionId: "chequing", splitId: null },
+        otherLeg: { transactionId: "chequing", splitId: null },
       }),
       // A category line of a split in the plan: no other leg.
       row("2026-06-03", "k", {
         transactionId: "deposit",
         splitId: "cat-line",
         transferIn: false,
-        outgoing: null,
+        otherLeg: null,
       }),
     ]);
 
