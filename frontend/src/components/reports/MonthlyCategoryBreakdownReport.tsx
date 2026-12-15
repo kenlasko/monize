@@ -49,6 +49,7 @@ import {
   alignPeriodStart,
   asBreakdownPeriod,
   breakdownRequestEnd,
+  carriedBreakdownWindow,
   periodBounds,
   yearlyWindowStart,
   type BreakdownPeriod,
@@ -660,22 +661,6 @@ export function MonthlyCategoryBreakdownReport() {
       setSortDir(column === CATEGORY_COLUMN ? 'asc' : 'desc');
     }
   };
-  // Switching the column width drops a sort on a column the other width does
-  // not have (a month key in a yearly table), rather than leaving every row
-  // tied at zero under a header that is not there.
-  const handlePeriodChange = (next: BreakdownPeriod) => {
-    if (next === period) return;
-    setStoredPeriod(next);
-    if (
-      sortColumn !== CATEGORY_COLUMN &&
-      sortColumn !== TOTAL_COLUMN &&
-      sortColumn !== AVG_COLUMN
-    ) {
-      setSortColumn(CATEGORY_COLUMN);
-      setSortDir('asc');
-    }
-  };
-
   // Each width keeps its own window, since their presets differ.
   const monthlyRange = useReportPeriod({
     defaultRange: '6m',
@@ -1615,6 +1600,40 @@ export function MonthlyCategoryBreakdownReport() {
       </td>
     </tr>
   );
+
+  // Switching the column width drops a sort on a column the other width does
+  // not have (a month key in a yearly table), rather than leaving every row
+  // tied at zero under a header that is not there. The other width opens on
+  // the window on screen, so a yearly 2025 reads as January to December 2025
+  // (issue #3060), unless it would show nothing for it.
+  const handlePeriodChange = (next: BreakdownPeriod) => {
+    if (next === period) return;
+    const carried = isValid
+      ? carriedBreakdownWindow(
+          reportStart,
+          requestEnd ?? rangeEnd,
+          next,
+          next === 'year' ? includeCurrentYear : includeCurrentMonth,
+          rangeAnchor({ today: financialToday }),
+        )
+      : null;
+    if (carried) {
+      const { setDateRange: setRange, setStartDate: setStart, setEndDate: setEnd } =
+        next === 'year' ? yearlyRange : monthlyRange;
+      setRange('custom');
+      setStart(carried.start);
+      setEnd(carried.end);
+    }
+    setStoredPeriod(next);
+    if (
+      sortColumn !== CATEGORY_COLUMN &&
+      sortColumn !== TOTAL_COLUMN &&
+      sortColumn !== AVG_COLUMN
+    ) {
+      setSortColumn(CATEGORY_COLUMN);
+      setSortDir('asc');
+    }
+  };
 
   return (
     <div className="space-y-6">

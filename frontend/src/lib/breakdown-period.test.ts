@@ -3,6 +3,7 @@ import {
   alignPeriodStart,
   asBreakdownPeriod,
   breakdownRequestEnd,
+  carriedBreakdownWindow,
   currentPeriodKey,
   periodBounds,
   periodKeyOf,
@@ -82,5 +83,36 @@ describe('yearlyWindowStart', () => {
     const now = new Date(2026, 10, 19);
     expect(yearlyWindowStart('custom', '2023-07-14', now)).toBe('2023-01-01');
     expect(yearlyWindowStart('all', '', now)).toBe('');
+  });
+});
+
+// Switching width keeps the window on screen (issue #3060).
+describe('carriedBreakdownWindow', () => {
+  const now = new Date(2026, 11, 15); // 15 December 2026
+
+  it('opens a yearly 2025 as January to December 2025 by month', () => {
+    expect(carriedBreakdownWindow('2025-01-01', '2025-12-31', 'month', false, now)).toEqual({
+      start: '2025-01-01',
+      end: '2025-12-31',
+    });
+  });
+
+  it('opens a monthly window as the years it falls in', () => {
+    expect(carriedBreakdownWindow('2024-07-01', '2025-11-30', 'year', false, now)).toEqual({
+      start: '2024-07-01',
+      end: '2025-11-30',
+    });
+  });
+
+  it('carries no "all" window, which the monthly width has no preset for', () => {
+    expect(carriedBreakdownWindow('', '2025-12-31', 'month', false, now)).toBeNull();
+  });
+
+  it('carries nothing the other width would show as an empty table', () => {
+    expect(carriedBreakdownWindow('2026-06-01', '2026-11-30', 'year', false, now)).toBeNull();
+    expect(carriedBreakdownWindow('2026-06-01', '2026-11-30', 'year', true, now)).toEqual({
+      start: '2026-06-01',
+      end: '2026-11-30',
+    });
   });
 });
