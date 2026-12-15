@@ -371,6 +371,28 @@
     "expectedRequired": "この請求にはこのカテゴリの行がありません。給与ごとの予定額を入力してください",
     "billCustomFrequency": "給与控除ルールには固定の頻度の請求が必要です。この請求はカスタムのスケジュールで繰り返されます。"
   },
+  "retirementPlans": {
+    "notFound": "退職プラン {{ id }} が見つかりません",
+    "nameConflict": "「{{ name }}」という名前の退職プランは既にあります",
+    "limitNameDuplicate": "このプランには「{{ name }}」という名前の上限が2つあります",
+    "kindNameDuplicate": "このプランには「{{ name }}」という名前の拠出の種類が2つあります",
+    "limitRequired": "退職プランには上限が1つ以上必要です",
+    "limitNotOfPlan": "上限 {{ id }} はこのプランの上限ではありません",
+    "kindNotOfPlan": "拠出の種類 {{ id }} はこのプランの拠出の種類ではありません",
+    "idListedTwice": "{{ id }} が2回指定されています",
+    "limitIndexOutOfRange": "拠出の種類「{{ name }}」は上限 {{ index }} を指定していますが、このプランの上限は {{ count }} 件です",
+    "kindNothingToMatch": "拠出の種類「{{ name }}」には、照合に使うカテゴリ、取引先、または入金の振替が必要です",
+    "kindTaxFieldsNeedTreatment": "拠出の種類「{{ name }}」には税務フォーム、行、または写しがありますが、税務上の扱いがありません",
+    "kindTaxLineNeedsForm": "拠出の種類「{{ name }}」には税務フォームの行がありますが、税務フォームがありません",
+    "kindTaxLineMismatch": "税務フォームの行 {{ id }} は、拠出の種類「{{ name }}」の税務フォームに属していません",
+    "accountRangeInverted": "口座の開始日 {{ validFrom }} が終了日 {{ validTo }} より後になっています",
+    "accountOverlapInRequest": "「{{ account }}」が重複する期間で2回指定されています",
+    "accountOverlapOtherPlan": "「{{ account }}」は、重複する期間でプラン「{{ plan }}」に既に含まれています",
+    "deadlineNotAfterPrevious": "{{ taxYear }} の期限 ({{ deadline }}) は、{{ previousYear }} の期限 ({{ previousDeadline }}) より後にする必要があります",
+    "deadlineNotBeforeNext": "{{ taxYear }} の期限 ({{ deadline }}) は、{{ nextYear }} の期限 ({{ nextDeadline }}) より前にする必要があります",
+    "taxYearOutOfRange": "課税年度は {{ min }} から {{ max }} の間で指定してください",
+    "limitAmountInvalid": "上限の金額は 0 から {{ max }} までの数値にしてください"
+  },
   "categories": {
     "reassignChargesNeedExpense": "{{ name }} に移動できません: 投資取引の手数料または税金がこのカテゴリを使用しており、支出カテゴリのみ指定できます。",
     "reassignIncomeNeedsIncome": "{{ name }} に移動できません: 投資の分配金がこのカテゴリに収益を計上しており、収入カテゴリのみ指定できます。",

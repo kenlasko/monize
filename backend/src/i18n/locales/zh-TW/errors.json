@@ -371,6 +371,28 @@
     "expectedRequired": "帳單中沒有此類別的項目；請輸入每次發薪的預期金額",
     "billCustomFrequency": "薪資扣款規則需要固定頻率的帳單；此帳單依自訂排程重複。"
   },
+  "retirementPlans": {
+    "notFound": "找不到退休計畫 {{ id }}",
+    "nameConflict": "名為「{{ name }}」的退休計畫已存在",
+    "limitNameDuplicate": "此計畫有兩個名為「{{ name }}」的額度",
+    "kindNameDuplicate": "此計畫有兩個名為「{{ name }}」的提撥類型",
+    "limitRequired": "退休計畫至少需要一個額度",
+    "limitNotOfPlan": "額度 {{ id }} 不屬於此計畫",
+    "kindNotOfPlan": "提撥類型 {{ id }} 不屬於此計畫",
+    "idListedTwice": "{{ id }} 被列出了兩次",
+    "limitIndexOutOfRange": "提撥類型「{{ name }}」指定了額度 {{ index }}，但此計畫只有 {{ count }} 個額度",
+    "kindNothingToMatch": "提撥類型「{{ name }}」需要類別、收款方或轉入作為比對依據",
+    "kindTaxFieldsNeedTreatment": "提撥類型「{{ name }}」設定了稅表、欄位或副本，但沒有稅務處理方式",
+    "kindTaxLineNeedsForm": "提撥類型「{{ name }}」設定了稅表欄位，但沒有稅表",
+    "kindTaxLineMismatch": "稅表欄位 {{ id }} 不屬於提撥類型「{{ name }}」的稅表",
+    "accountRangeInverted": "帳戶的開始日期 {{ validFrom }} 晚於結束日期 {{ validTo }}",
+    "accountOverlapInRequest": "「{{ account }}」以重疊的日期被列出了兩次",
+    "accountOverlapOtherPlan": "「{{ account }}」已在計畫「{{ plan }}」中，且日期重疊",
+    "deadlineNotAfterPrevious": "{{ taxYear }} 的截止日期（{{ deadline }}）必須晚於 {{ previousYear }} 的截止日期（{{ previousDeadline }}）",
+    "deadlineNotBeforeNext": "{{ taxYear }} 的截止日期（{{ deadline }}）必須早於 {{ nextYear }} 的截止日期（{{ nextDeadline }}）",
+    "taxYearOutOfRange": "稅務年度必須在 {{ min }} 到 {{ max }} 之間",
+    "limitAmountInvalid": "額度數值必須是 0 到 {{ max }} 之間的數字"
+  },
   "categories": {
     "reassignChargesNeedExpense": "無法移動到 {{ name }}：某筆投資交易的費用或稅費使用此類別，而它只能使用支出類別。",
     "reassignIncomeNeedsIncome": "無法移動到 {{ name }}：某筆投資分配將其收入計入此類別，而它只能使用收入類別。",

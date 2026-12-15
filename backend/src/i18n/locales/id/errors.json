@@ -371,6 +371,28 @@
     "expectedRequired": "Tagihan tidak memiliki baris untuk kategori ini; masukkan jumlah yang diharapkan per gaji",
     "billCustomFrequency": "Aturan potongan gaji memerlukan tagihan dengan frekuensi tetap; tagihan ini berulang menurut jadwal kustom."
   },
+  "retirementPlans": {
+    "notFound": "Rencana pensiun {{ id }} tidak ditemukan",
+    "nameConflict": "Rencana pensiun bernama \"{{ name }}\" sudah ada",
+    "limitNameDuplicate": "Rencana ini memiliki dua batas bernama \"{{ name }}\"",
+    "kindNameDuplicate": "Rencana ini memiliki dua jenis kontribusi bernama \"{{ name }}\"",
+    "limitRequired": "Rencana pensiun memerlukan setidaknya satu batas",
+    "limitNotOfPlan": "Batas {{ id }} bukan batas dari rencana ini",
+    "kindNotOfPlan": "Jenis kontribusi {{ id }} bukan jenis kontribusi dari rencana ini",
+    "idListedTwice": "{{ id }} tercantum dua kali",
+    "limitIndexOutOfRange": "Jenis kontribusi \"{{ name }}\" menyebut batas {{ index }}, tetapi rencana ini memiliki {{ count }} batas",
+    "kindNothingToMatch": "Jenis kontribusi \"{{ name }}\" memerlukan kategori, penerima, atau transfer masuk sebagai acuan pencocokan",
+    "kindTaxFieldsNeedTreatment": "Jenis kontribusi \"{{ name }}\" memiliki formulir pajak, baris, atau salinan tetapi tidak memiliki perlakuan pajak",
+    "kindTaxLineNeedsForm": "Jenis kontribusi \"{{ name }}\" memiliki baris formulir pajak tetapi tidak memiliki formulir pajak",
+    "kindTaxLineMismatch": "Baris formulir pajak {{ id }} bukan milik formulir pajak jenis kontribusi \"{{ name }}\"",
+    "accountRangeInverted": "Tanggal mulai {{ validFrom }} sebuah akun jatuh setelah tanggal akhirnya {{ validTo }}",
+    "accountOverlapInRequest": "\"{{ account }}\" tercantum dua kali dengan tanggal yang tumpang tindih",
+    "accountOverlapOtherPlan": "\"{{ account }}\" sudah ada di rencana \"{{ plan }}\" dengan tanggal yang tumpang tindih",
+    "deadlineNotAfterPrevious": "Tenggat {{ taxYear }} ({{ deadline }}) harus setelah tenggat {{ previousYear }} ({{ previousDeadline }})",
+    "deadlineNotBeforeNext": "Tenggat {{ taxYear }} ({{ deadline }}) harus sebelum tenggat {{ nextYear }} ({{ nextDeadline }})",
+    "taxYearOutOfRange": "Tahun pajak harus antara {{ min }} dan {{ max }}",
+    "limitAmountInvalid": "Angka batas harus berupa angka dari 0 sampai {{ max }}"
+  },
   "categories": {
     "reassignChargesNeedExpense": "Tidak dapat dipindahkan ke {{ name }}: biaya atau pajak transaksi investasi menggunakan kategori ini, dan hanya menerima kategori Pengeluaran.",
     "reassignIncomeNeedsIncome": "Tidak dapat dipindahkan ke {{ name }}: distribusi investasi mencatat pendapatannya di kategori ini, dan hanya menerima kategori Pendapatan.",

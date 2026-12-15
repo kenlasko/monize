@@ -371,6 +371,28 @@
     "expectedRequired": "La factura no tiene una línea para esta categoría; introduzca el importe previsto por nómina",
     "billCustomFrequency": "Una regla de deducción de nómina necesita una factura con frecuencia fija; esta factura se repite según un calendario personalizado."
   },
+  "retirementPlans": {
+    "notFound": "Plan de jubilación {{ id }} no encontrado",
+    "nameConflict": "Ya existe un plan de jubilación llamado «{{ name }}»",
+    "limitNameDuplicate": "Este plan tiene dos límites llamados «{{ name }}»",
+    "kindNameDuplicate": "Este plan tiene dos tipos de aportación llamados «{{ name }}»",
+    "limitRequired": "Un plan de jubilación necesita al menos un límite",
+    "limitNotOfPlan": "El límite {{ id }} no es un límite de este plan",
+    "kindNotOfPlan": "El tipo de aportación {{ id }} no es un tipo de aportación de este plan",
+    "idListedTwice": "{{ id }} aparece dos veces",
+    "limitIndexOutOfRange": "El tipo de aportación «{{ name }}» nombra el límite {{ index }}, pero el plan tiene {{ count }} límites",
+    "kindNothingToMatch": "El tipo de aportación «{{ name }}» necesita una categoría, un beneficiario o transferencias entrantes para identificar los movimientos",
+    "kindTaxFieldsNeedTreatment": "El tipo de aportación «{{ name }}» tiene un formulario fiscal, una línea o una copia, pero no un tratamiento fiscal",
+    "kindTaxLineNeedsForm": "El tipo de aportación «{{ name }}» tiene una línea de formulario fiscal pero no un formulario fiscal",
+    "kindTaxLineMismatch": "La línea de formulario fiscal {{ id }} no pertenece al formulario fiscal del tipo de aportación «{{ name }}»",
+    "accountRangeInverted": "La fecha de inicio {{ validFrom }} de una cuenta es posterior a su fecha de fin {{ validTo }}",
+    "accountOverlapInRequest": "«{{ account }}» aparece dos veces con fechas que se solapan",
+    "accountOverlapOtherPlan": "«{{ account }}» ya está en el plan «{{ plan }}» con fechas que se solapan",
+    "deadlineNotAfterPrevious": "El plazo de {{ taxYear }} ({{ deadline }}) debe ser posterior al plazo de {{ previousYear }} ({{ previousDeadline }})",
+    "deadlineNotBeforeNext": "El plazo de {{ taxYear }} ({{ deadline }}) debe ser anterior al plazo de {{ nextYear }} ({{ nextDeadline }})",
+    "taxYearOutOfRange": "El año fiscal debe estar entre {{ min }} y {{ max }}",
+    "limitAmountInvalid": "La cifra de un límite debe ser un número de 0 a {{ max }}"
+  },
   "categories": {
     "reassignChargesNeedExpense": "No se puede mover a {{ name }}: una comisión o un impuesto de una transacción de inversión usa esta categoría, y solo admite una categoría de gastos.",
     "reassignIncomeNeedsIncome": "No se puede mover a {{ name }}: una distribución de inversión registra sus ingresos en esta categoría, y solo admite una categoría de ingresos.",

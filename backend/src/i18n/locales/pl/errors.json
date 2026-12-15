@@ -371,6 +371,28 @@
     "expectedRequired": "Rachunek nie ma pozycji dla tej kategorii; wpisz oczekiwaną kwotę na wypłatę",
     "billCustomFrequency": "Reguła potrącenia z wynagrodzenia wymaga rachunku o stałej częstotliwości; ten rachunek powtarza się według niestandardowego harmonogramu."
   },
+  "retirementPlans": {
+    "notFound": "Nie znaleziono planu emerytalnego {{ id }}",
+    "nameConflict": "Plan emerytalny o nazwie „{{ name }}” już istnieje",
+    "limitNameDuplicate": "Ten plan ma dwa limity o nazwie „{{ name }}”",
+    "kindNameDuplicate": "Ten plan ma dwa rodzaje wpłat o nazwie „{{ name }}”",
+    "limitRequired": "Plan emerytalny wymaga co najmniej jednego limitu",
+    "limitNotOfPlan": "Limit {{ id }} nie jest limitem tego planu",
+    "kindNotOfPlan": "Rodzaj wpłaty {{ id }} nie jest rodzajem wpłaty tego planu",
+    "idListedTwice": "{{ id }} występuje dwa razy",
+    "limitIndexOutOfRange": "Rodzaj wpłaty „{{ name }}” wskazuje limit {{ index }}, ale plan ma {{ count }} limitów",
+    "kindNothingToMatch": "Rodzaj wpłaty „{{ name }}” wymaga kategorii, odbiorcy lub przelewów przychodzących, według których dopasowuje transakcje",
+    "kindTaxFieldsNeedTreatment": "Rodzaj wpłaty „{{ name }}” ma formularz podatkowy, pozycję lub egzemplarz, ale nie ma traktowania podatkowego",
+    "kindTaxLineNeedsForm": "Rodzaj wpłaty „{{ name }}” ma pozycję formularza podatkowego, ale nie ma formularza podatkowego",
+    "kindTaxLineMismatch": "Pozycja formularza podatkowego {{ id }} nie należy do formularza podatkowego rodzaju wpłaty „{{ name }}”",
+    "accountRangeInverted": "Data początkowa {{ validFrom }} konta jest późniejsza niż jego data końcowa {{ validTo }}",
+    "accountOverlapInRequest": "„{{ account }}” występuje dwa razy w nakładających się terminach",
+    "accountOverlapOtherPlan": "„{{ account }}” jest już w planie „{{ plan }}” w nakładających się terminach",
+    "deadlineNotAfterPrevious": "Termin za {{ taxYear }} ({{ deadline }}) musi być późniejszy niż termin za {{ previousYear }} ({{ previousDeadline }})",
+    "deadlineNotBeforeNext": "Termin za {{ taxYear }} ({{ deadline }}) musi być wcześniejszy niż termin za {{ nextYear }} ({{ nextDeadline }})",
+    "taxYearOutOfRange": "Rok podatkowy musi mieścić się między {{ min }} a {{ max }}",
+    "limitAmountInvalid": "Wartość limitu musi być liczbą od 0 do {{ max }}"
+  },
   "categories": {
     "reassignChargesNeedExpense": "Nie można przenieść do {{ name }}: opłata lub podatek transakcji inwestycyjnej używa tej kategorii, a przyjmuje ona tylko kategorię wydatków.",
     "reassignIncomeNeedsIncome": "Nie można przenieść do {{ name }}: wypłata z inwestycji wykazuje dochód w tej kategorii, a przyjmuje ona tylko kategorię przychodów.",

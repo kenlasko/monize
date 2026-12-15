@@ -371,6 +371,28 @@
     "expectedRequired": "बिल में इस श्रेणी की कोई पंक्ति नहीं है; प्रति वेतन अपेक्षित राशि दर्ज करें",
     "billCustomFrequency": "वेतन कटौती नियम के लिए निश्चित आवृत्ति वाला बिल आवश्यक है; यह बिल कस्टम शेड्यूल पर दोहराया जाता है।"
   },
+  "retirementPlans": {
+    "notFound": "रिटायरमेंट प्लान {{ id }} नहीं मिला",
+    "nameConflict": "\"{{ name }}\" नाम का रिटायरमेंट प्लान पहले से मौजूद है",
+    "limitNameDuplicate": "इस प्लान में \"{{ name }}\" नाम की दो सीमाएँ हैं",
+    "kindNameDuplicate": "इस प्लान में \"{{ name }}\" नाम के दो योगदान प्रकार हैं",
+    "limitRequired": "रिटायरमेंट प्लान में कम से कम एक सीमा ज़रूरी है",
+    "limitNotOfPlan": "सीमा {{ id }} इस प्लान की सीमा नहीं है",
+    "kindNotOfPlan": "योगदान प्रकार {{ id }} इस प्लान का योगदान प्रकार नहीं है",
+    "idListedTwice": "{{ id }} दो बार सूचीबद्ध है",
+    "limitIndexOutOfRange": "योगदान प्रकार \"{{ name }}\" सीमा {{ index }} का नाम देता है, लेकिन प्लान में {{ count }} सीमाएँ हैं",
+    "kindNothingToMatch": "योगदान प्रकार \"{{ name }}\" को मिलान के लिए एक श्रेणी, एक प्राप्तकर्ता या आने वाले ट्रांसफ़र चाहिए",
+    "kindTaxFieldsNeedTreatment": "योगदान प्रकार \"{{ name }}\" में कर फ़ॉर्म, पंक्ति या प्रति है, लेकिन कर व्यवहार नहीं है",
+    "kindTaxLineNeedsForm": "योगदान प्रकार \"{{ name }}\" में कर फ़ॉर्म की पंक्ति है, लेकिन कर फ़ॉर्म नहीं है",
+    "kindTaxLineMismatch": "कर फ़ॉर्म पंक्ति {{ id }} योगदान प्रकार \"{{ name }}\" के कर फ़ॉर्म की नहीं है",
+    "accountRangeInverted": "किसी खाते की शुरुआती तारीख़ {{ validFrom }} उसकी अंतिम तारीख़ {{ validTo }} के बाद है",
+    "accountOverlapInRequest": "\"{{ account }}\" दो बार ऐसी तारीख़ों के साथ सूचीबद्ध है जो आपस में मिलती हैं",
+    "accountOverlapOtherPlan": "\"{{ account }}\" पहले से प्लान \"{{ plan }}\" में ऐसी तारीख़ों के साथ है जो आपस में मिलती हैं",
+    "deadlineNotAfterPrevious": "{{ taxYear }} की समय-सीमा ({{ deadline }}) {{ previousYear }} की समय-सीमा ({{ previousDeadline }}) के बाद की होनी चाहिए",
+    "deadlineNotBeforeNext": "{{ taxYear }} की समय-सीमा ({{ deadline }}) {{ nextYear }} की समय-सीमा ({{ nextDeadline }}) से पहले की होनी चाहिए",
+    "taxYearOutOfRange": "कर वर्ष {{ min }} और {{ max }} के बीच होना चाहिए",
+    "limitAmountInvalid": "सीमा की राशि 0 से {{ max }} तक की संख्या होनी चाहिए"
+  },
   "categories": {
     "reassignChargesNeedExpense": "{{ name }} में नहीं ले जा सकते: किसी निवेश लेनदेन का शुल्क या कर इस श्रेणी का उपयोग करता है, और यह केवल व्यय श्रेणी लेता है।",
     "reassignIncomeNeedsIncome": "{{ name }} में नहीं ले जा सकते: कोई निवेश वितरण अपनी आय इस श्रेणी में दर्ज करता है, और यह केवल आय श्रेणी लेता है।",

@@ -371,6 +371,28 @@
     "expectedRequired": "De rekening heeft geen regel voor deze categorie; voer het verwachte bedrag per loonstrook in",
     "billCustomFrequency": "Een looninhoudingsregel vereist een betaling met een vaste frequentie; deze betaling herhaalt zich volgens een aangepast schema."
   },
+  "retirementPlans": {
+    "notFound": "Pensioenplan {{ id }} niet gevonden",
+    "nameConflict": "Er bestaat al een pensioenplan met de naam \"{{ name }}\"",
+    "limitNameDuplicate": "Dit plan heeft twee limieten met de naam \"{{ name }}\"",
+    "kindNameDuplicate": "Dit plan heeft twee bijdragetypen met de naam \"{{ name }}\"",
+    "limitRequired": "Een pensioenplan heeft minstens één limiet nodig",
+    "limitNotOfPlan": "Limiet {{ id }} is geen limiet van dit plan",
+    "kindNotOfPlan": "Bijdragetype {{ id }} is geen bijdragetype van dit plan",
+    "idListedTwice": "{{ id }} staat er twee keer in",
+    "limitIndexOutOfRange": "Bijdragetype \"{{ name }}\" noemt limiet {{ index }}, maar het plan heeft {{ count }} limieten",
+    "kindNothingToMatch": "Bijdragetype \"{{ name }}\" heeft een categorie, een begunstigde of inkomende overboekingen nodig om op te matchen",
+    "kindTaxFieldsNeedTreatment": "Bijdragetype \"{{ name }}\" heeft een belastingformulier, regel of exemplaar maar geen belastingbehandeling",
+    "kindTaxLineNeedsForm": "Bijdragetype \"{{ name }}\" heeft een belastingformulierregel maar geen belastingformulier",
+    "kindTaxLineMismatch": "Belastingformulierregel {{ id }} hoort niet bij het belastingformulier van bijdragetype \"{{ name }}\"",
+    "accountRangeInverted": "De begindatum {{ validFrom }} van een rekening ligt na de einddatum {{ validTo }}",
+    "accountOverlapInRequest": "\"{{ account }}\" staat er twee keer in met overlappende datums",
+    "accountOverlapOtherPlan": "\"{{ account }}\" zit al in het plan \"{{ plan }}\" met overlappende datums",
+    "deadlineNotAfterPrevious": "De deadline van {{ taxYear }} ({{ deadline }}) moet na de deadline van {{ previousYear }} ({{ previousDeadline }}) liggen",
+    "deadlineNotBeforeNext": "De deadline van {{ taxYear }} ({{ deadline }}) moet vóór de deadline van {{ nextYear }} ({{ nextDeadline }}) liggen",
+    "taxYearOutOfRange": "Het belastingjaar moet tussen {{ min }} en {{ max }} liggen",
+    "limitAmountInvalid": "Het bedrag van een limiet moet een getal van 0 tot {{ max }} zijn"
+  },
   "categories": {
     "reassignChargesNeedExpense": "Kan niet verplaatsen naar {{ name }}: kosten of een belasting van een beleggingstransactie gebruiken deze categorie, en die accepteert alleen een uitgavencategorie.",
     "reassignIncomeNeedsIncome": "Kan niet verplaatsen naar {{ name }}: een beleggingsuitkering boekt haar inkomen onder deze categorie, en die accepteert alleen een inkomstencategorie.",

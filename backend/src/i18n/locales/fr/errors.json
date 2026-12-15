@@ -371,6 +371,28 @@
     "expectedRequired": "La facture n'a pas de ligne pour cette catégorie ; saisissez le montant attendu par paie",
     "billCustomFrequency": "Une règle de retenue salariale nécessite une facture à fréquence fixe ; cette facture se répète selon un calendrier personnalisé."
   },
+  "retirementPlans": {
+    "notFound": "Plan de retraite {{ id }} introuvable",
+    "nameConflict": "Un plan de retraite nommé « {{ name }} » existe déjà",
+    "limitNameDuplicate": "Ce plan a deux plafonds nommés « {{ name }} »",
+    "kindNameDuplicate": "Ce plan a deux types de cotisation nommés « {{ name }} »",
+    "limitRequired": "Un plan de retraite nécessite au moins un plafond",
+    "limitNotOfPlan": "Le plafond {{ id }} n'est pas un plafond de ce plan",
+    "kindNotOfPlan": "Le type de cotisation {{ id }} n'est pas un type de cotisation de ce plan",
+    "idListedTwice": "{{ id }} figure deux fois",
+    "limitIndexOutOfRange": "Le type de cotisation « {{ name }} » désigne le plafond {{ index }}, mais le plan compte {{ count }} plafonds",
+    "kindNothingToMatch": "Le type de cotisation « {{ name }} » nécessite une catégorie, un bénéficiaire ou des virements entrants pour identifier les opérations",
+    "kindTaxFieldsNeedTreatment": "Le type de cotisation « {{ name }} » a un formulaire fiscal, une ligne ou une copie, mais aucun traitement fiscal",
+    "kindTaxLineNeedsForm": "Le type de cotisation « {{ name }} » a une ligne de formulaire fiscal mais aucun formulaire fiscal",
+    "kindTaxLineMismatch": "La ligne de formulaire fiscal {{ id }} n'appartient pas au formulaire fiscal du type de cotisation « {{ name }} »",
+    "accountRangeInverted": "La date de début {{ validFrom }} d'un compte est postérieure à sa date de fin {{ validTo }}",
+    "accountOverlapInRequest": "« {{ account }} » figure deux fois avec des dates qui se chevauchent",
+    "accountOverlapOtherPlan": "« {{ account }} » figure déjà dans le plan « {{ plan }} » avec des dates qui se chevauchent",
+    "deadlineNotAfterPrevious": "La date limite de {{ taxYear }} ({{ deadline }}) doit être postérieure à celle de {{ previousYear }} ({{ previousDeadline }})",
+    "deadlineNotBeforeNext": "La date limite de {{ taxYear }} ({{ deadline }}) doit être antérieure à celle de {{ nextYear }} ({{ nextDeadline }})",
+    "taxYearOutOfRange": "L'année fiscale doit être comprise entre {{ min }} et {{ max }}",
+    "limitAmountInvalid": "Le montant d'un plafond doit être un nombre de 0 à {{ max }}"
+  },
   "categories": {
     "reassignChargesNeedExpense": "Impossible de déplacer vers {{ name }} : des frais ou une taxe d'une opération de placement utilisent cette catégorie, qui n'accepte qu'une catégorie de dépenses.",
     "reassignIncomeNeedsIncome": "Impossible de déplacer vers {{ name }} : une distribution de placement déclare son revenu dans cette catégorie, qui n'accepte qu'une catégorie de revenus.",

@@ -371,6 +371,28 @@
     "expectedRequired": "청구에 이 카테고리의 항목이 없습니다. 급여당 예상 금액을 입력하세요",
     "billCustomFrequency": "급여 공제 규칙에는 고정 빈도의 청구서가 필요합니다. 이 청구서는 사용자 지정 일정에 따라 반복됩니다."
   },
+  "retirementPlans": {
+    "notFound": "은퇴 플랜 {{ id }}을(를) 찾을 수 없습니다",
+    "nameConflict": "\"{{ name }}\"이라는 이름의 은퇴 플랜이 이미 있습니다",
+    "limitNameDuplicate": "이 플랜에 \"{{ name }}\"이라는 이름의 한도가 두 개 있습니다",
+    "kindNameDuplicate": "이 플랜에 \"{{ name }}\"이라는 이름의 납입 유형이 두 개 있습니다",
+    "limitRequired": "은퇴 플랜에는 한도가 하나 이상 필요합니다",
+    "limitNotOfPlan": "한도 {{ id }}은(는) 이 플랜의 한도가 아닙니다",
+    "kindNotOfPlan": "납입 유형 {{ id }}은(는) 이 플랜의 납입 유형이 아닙니다",
+    "idListedTwice": "{{ id }}이(가) 두 번 지정되어 있습니다",
+    "limitIndexOutOfRange": "납입 유형 \"{{ name }}\"이(가) 한도 {{ index }}을(를) 지정했지만 플랜의 한도는 {{ count }}개입니다",
+    "kindNothingToMatch": "납입 유형 \"{{ name }}\"에는 대조할 카테고리, 거래처 또는 입금 이체가 필요합니다",
+    "kindTaxFieldsNeedTreatment": "납입 유형 \"{{ name }}\"에 세금 양식, 항목 또는 사본이 있지만 세금 처리가 없습니다",
+    "kindTaxLineNeedsForm": "납입 유형 \"{{ name }}\"에 세금 양식 항목이 있지만 세금 양식이 없습니다",
+    "kindTaxLineMismatch": "세금 양식 항목 {{ id }}은(는) 납입 유형 \"{{ name }}\"의 세금 양식에 속하지 않습니다",
+    "accountRangeInverted": "계좌의 시작일 {{ validFrom }}이(가) 종료일 {{ validTo }}보다 늦습니다",
+    "accountOverlapInRequest": "\"{{ account }}\"이(가) 겹치는 기간으로 두 번 지정되어 있습니다",
+    "accountOverlapOtherPlan": "\"{{ account }}\"은(는) 겹치는 기간으로 이미 \"{{ plan }}\" 플랜에 있습니다",
+    "deadlineNotAfterPrevious": "{{ taxYear }}의 마감일({{ deadline }})은 {{ previousYear }}의 마감일({{ previousDeadline }})보다 늦어야 합니다",
+    "deadlineNotBeforeNext": "{{ taxYear }}의 마감일({{ deadline }})은 {{ nextYear }}의 마감일({{ nextDeadline }})보다 빨라야 합니다",
+    "taxYearOutOfRange": "세금 연도는 {{ min }}에서 {{ max }} 사이여야 합니다",
+    "limitAmountInvalid": "한도 금액은 0에서 {{ max }} 사이의 숫자여야 합니다"
+  },
   "categories": {
     "reassignChargesNeedExpense": "{{ name }}(으)로 옮길 수 없습니다: 투자 거래의 수수료나 세금이 이 카테고리를 사용하며, 지출 카테고리만 지정할 수 있습니다.",
     "reassignIncomeNeedsIncome": "{{ name }}(으)로 옮길 수 없습니다: 투자 분배금이 이 카테고리로 수입을 보고하며, 수입 카테고리만 지정할 수 있습니다.",

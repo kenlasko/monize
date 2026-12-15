@@ -371,6 +371,28 @@
     "expectedRequired": "Hóa đơn không có dòng cho danh mục này; hãy nhập số tiền dự kiến mỗi kỳ lương",
     "billCustomFrequency": "Quy tắc khấu trừ lương cần một hóa đơn có tần suất cố định; hóa đơn này lặp lại theo lịch tùy chỉnh."
   },
+  "retirementPlans": {
+    "notFound": "Không tìm thấy kế hoạch hưu trí {{ id }}",
+    "nameConflict": "Đã có kế hoạch hưu trí tên \"{{ name }}\"",
+    "limitNameDuplicate": "Kế hoạch này có hai hạn mức cùng tên \"{{ name }}\"",
+    "kindNameDuplicate": "Kế hoạch này có hai loại đóng góp cùng tên \"{{ name }}\"",
+    "limitRequired": "Kế hoạch hưu trí cần ít nhất một hạn mức",
+    "limitNotOfPlan": "Hạn mức {{ id }} không phải là hạn mức của kế hoạch này",
+    "kindNotOfPlan": "Loại đóng góp {{ id }} không phải là loại đóng góp của kế hoạch này",
+    "idListedTwice": "{{ id }} được liệt kê hai lần",
+    "limitIndexOutOfRange": "Loại đóng góp \"{{ name }}\" nêu hạn mức {{ index }}, nhưng kế hoạch chỉ có {{ count }} hạn mức",
+    "kindNothingToMatch": "Loại đóng góp \"{{ name }}\" cần một danh mục, một người nhận hoặc các khoản chuyển vào để đối chiếu",
+    "kindTaxFieldsNeedTreatment": "Loại đóng góp \"{{ name }}\" có biểu mẫu thuế, dòng hoặc bản sao nhưng không có cách xử lý thuế",
+    "kindTaxLineNeedsForm": "Loại đóng góp \"{{ name }}\" có dòng biểu mẫu thuế nhưng không có biểu mẫu thuế",
+    "kindTaxLineMismatch": "Dòng biểu mẫu thuế {{ id }} không thuộc biểu mẫu thuế của loại đóng góp \"{{ name }}\"",
+    "accountRangeInverted": "Ngày bắt đầu {{ validFrom }} của một tài khoản sau ngày kết thúc {{ validTo }}",
+    "accountOverlapInRequest": "\"{{ account }}\" được liệt kê hai lần với các ngày chồng lấn",
+    "accountOverlapOtherPlan": "\"{{ account }}\" đã có trong kế hoạch \"{{ plan }}\" với các ngày chồng lấn",
+    "deadlineNotAfterPrevious": "Hạn chót của {{ taxYear }} ({{ deadline }}) phải sau hạn chót của {{ previousYear }} ({{ previousDeadline }})",
+    "deadlineNotBeforeNext": "Hạn chót của {{ taxYear }} ({{ deadline }}) phải trước hạn chót của {{ nextYear }} ({{ nextDeadline }})",
+    "taxYearOutOfRange": "Năm thuế phải nằm trong khoảng từ {{ min }} đến {{ max }}",
+    "limitAmountInvalid": "Con số của một hạn mức phải là số từ 0 đến {{ max }}"
+  },
   "categories": {
     "reassignChargesNeedExpense": "Không thể chuyển sang {{ name }}: một khoản phí hoặc thuế của giao dịch đầu tư đang dùng danh mục này, và nó chỉ nhận danh mục Chi tiêu.",
     "reassignIncomeNeedsIncome": "Không thể chuyển sang {{ name }}: một khoản phân phối đầu tư ghi nhận thu nhập vào danh mục này, và nó chỉ nhận danh mục Thu nhập.",
