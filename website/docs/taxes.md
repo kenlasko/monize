@@ -16,6 +16,8 @@ Open **Tools > Taxes**. Each tool is a card; click one to open it. Taxes is avai
 | **Retirement Accounts** | What each retirement plan has received in its contribution year, against the limit for that year, and what room is left |
 | **Tax forms & lines** | The tax forms you report on and their lines, how many categories use each, and a suggestion of categories to include on tax reports |
 
+Every tool page has a **Back to Taxes** link and, beside its title, an arrow (**Switch to another tax tool**) that lists the tax tools, the one you are on highlighted, so you can move from one to another without going back to the Taxes page. On a phone or tablet, once you scroll the title away, the header bar shows the tool's name with the same arrow beside it.
+
 ---
 
 ## Tax Forms and Lines
