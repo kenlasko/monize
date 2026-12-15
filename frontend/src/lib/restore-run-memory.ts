@@ -41,6 +41,7 @@ let inMemory: StoredEntry | null = null;
  * The tab's sessionStorage, or null where there is none or the browser refuses
  * it (all site data blocked raises SecurityError on the first touch).
  */
+// allow-duplicate: each sessionStorage writer keeps its own alias so session-storage.guard.test.ts still classifies it; a shared helper would hide the writer
 function tabStorage(): Storage | null {
   if (typeof window === 'undefined') return null;
   try {
