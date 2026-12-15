@@ -148,13 +148,13 @@ describe("RetirementPlansService: PATCH semantics and locks", () => {
       expect(currencyLocks()).toEqual(["for_key_share"]);
     });
 
-    it("is read unlocked by PUT years, whose plan row already pins it", async () => {
+    it("is read FOR KEY SHARE by PUT years, which the decimal-places gate scans for figures", async () => {
       const { planId } = seedRrspPlan(h);
       await h.service.putYear(USER, planId, 2026, {
         deadline: null,
         limits: [],
       });
-      expect(currencyLocks()).toEqual([undefined]);
+      expect(currencyLocks()).toEqual(["for_key_share"]);
     });
   });
 

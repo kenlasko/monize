@@ -76,7 +76,7 @@ export async function assertCurrencyChangeAllowed(
 /**
  * The plan currency's `decimal_places`; refused as not found when unknown.
  *
- * `lock` reads the row `FOR KEY SHARE`, held to the commit: a create, and a
+ * Reads the row `FOR KEY SHARE`, held to the commit: a create, and a
  * PATCH that changes `currencyCode`, are about to point the plan row at it,
  * and `CurrenciesService.removeWithin` (the delete) and the kind and
  * decimal-places gates lock it `FOR UPDATE`, which conflicts. A delete that
@@ -87,19 +87,20 @@ export async function assertCurrencyChangeAllowed(
  * and security writers take on the same row (`assertAccountCurrencyKindIn`,
  * INV-CRYPTO-001).
  *
- * `putYear` reads it unlocked: the stored plan row already references the
- * code, so the delete is refused while the plan exists and the plan row is
- * locked `FOR UPDATE`; only the decimals are read, to round a figure.
+ * `putYear` takes it too: its figures are money at the plan currency's
+ * places (INV-MONEY-001) and `currency_min_decimal_places_in_use` scans
+ * `retirement_plan_limit_years.amount`, whose gate takes the row `FOR UPDATE`,
+ * so a lowering either waits for the figure's commit and then sees it, or
+ * commits first and the figure is refused at the new places.
  */
 export async function assertKnownCurrency(
   m: EntityManager,
   code: string,
-  lock: boolean,
 ): Promise<number> {
   const currency = await m.getRepository(Currency).findOne({
     where: { code },
     select: { code: true, decimalPlaces: true },
-    ...(lock ? { lock: { mode: "for_key_share" as const } } : {}),
+    lock: { mode: "for_key_share" },
   });
   if (!currency) throw currencyNotFound(code);
   return currency.decimalPlaces;
@@ -263,8 +264,17 @@ function assertKindShape(
   if (kind.taxFormLineId && !kind.taxFormId) {
     throw kindTaxLineNeedsForm(kind.name);
   }
-  if (kind.limitIndex !== null && kind.limitIndex >= limitCount) {
-    throw limitIndexOutOfRange(kind.name, kind.limitIndex, limitCount);
+  // `undefined` is a caller past the DTO (the controller requires null or an
+  // index): it would write no limit at all, so it is refused like a bad index.
+  if (
+    kind.limitIndex !== null &&
+    (kind.limitIndex === undefined || kind.limitIndex >= limitCount)
+  ) {
+    throw limitIndexOutOfRange(
+      kind.name,
+      kind.limitIndex as number,
+      limitCount,
+    );
   }
 }
 

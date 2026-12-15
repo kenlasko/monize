@@ -282,6 +282,15 @@ describe("RetirementPlansService: plan writes", () => {
       );
     });
 
+    it("refuses a kind with no limitIndex (a caller past the DTO), writing nothing", async () => {
+      const { limitIndex: _omitted, ...noIndex } = kind();
+      await refuses(
+        h.service.create(USER, plan({ kinds: [noIndex as never] })),
+        BadRequestException,
+        /names limit undefined, but the plan has 1 limits/,
+      );
+    });
+
     it("refuses a limit or kind id on a new plan: it can be no row of this plan", async () => {
       await refuses(
         h.service.create(
@@ -612,6 +621,31 @@ describe("RetirementPlansService: plan writes", () => {
         const { planId } = seedRrspPlan(h);
         const view = await patch(planId, { currencyCode: "BTC" });
         expect(view.currencyCode).toBe("BTC");
+      });
+
+      it("is allowed when the same request replaces the only figured limit", async () => {
+        const { planId, limitId } = seedRrspPlan(h);
+        figure(limitId);
+        const view = await patch(planId, {
+          currencyCode: "BTC",
+          limits: [{ name: "New limit", roomMode: "TOTAL" }],
+          kinds: [kind({ name: "Replacement" })],
+        });
+        expect(view.currencyCode).toBe("BTC");
+        expect(view.limits.map((l) => l.name)).toEqual(["New limit"]);
+      });
+
+      it("is still refused when the request keeps the figured limit", async () => {
+        const { planId, limitId } = seedRrspPlan(h);
+        figure(limitId);
+        await refuses(
+          patch(planId, {
+            currencyCode: "BTC",
+            limits: [{ id: limitId, name: "Kept", roomMode: "TOTAL" }],
+          }),
+          ConflictException,
+          /currency of a retirement plan cannot change/,
+        );
       });
 
       it("is not a change when the same currency is sent with figures stored", async () => {

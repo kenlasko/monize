@@ -289,7 +289,8 @@ const PRODUCTION_SHAPED_VALUES: Record<string, Record<string, unknown>> = {
   // ck_kmy_sync_entities_one_target: the kind names the one target set.
   kmy_sync_entities: { kind: "account" },
   // chk_retirement_plan_years_tax_year / chk_retirement_plan_limit_years_tax_year
-  // bound the year, which the generator's counting integers pass.
+  // bound the year to 1900-2100, which the generator's counting integers fail,
+  // so a production-shaped year is supplied.
   retirement_plan_years: { tax_year: 2026 },
   retirement_plan_limit_years: { tax_year: 2026 },
 };

@@ -92,7 +92,7 @@ export class RetirementPlansService {
     return withScopedDb(this.dataSource, async (m) => {
       await lockRetirementPlans(m, userId);
       await assertPlanNameFree(m, userId, dto.name, null);
-      await assertKnownCurrency(m, dto.currencyCode, true);
+      await assertKnownCurrency(m, dto.currencyCode);
       const accounts = await resolvePlanAccounts(
         m,
         userId,
@@ -143,7 +143,7 @@ export class RetirementPlansService {
         await assertPlanNameFree(m, userId, dto.name, id);
       }
       if (dto.currencyCode != null && dto.currencyCode !== plan.currencyCode) {
-        await assertKnownCurrency(m, dto.currencyCode, true);
+        await assertKnownCurrency(m, dto.currencyCode);
       }
       const defaults: PlanDeadlineDefaults = {
         deadlineMonth: dto.deadlineMonth ?? plan.deadlineMonth,
@@ -170,10 +170,17 @@ export class RetirementPlansService {
       }
       const storedLimits = await storedRows(m, RetirementPlanLimit, userId, id);
       if (dto.currencyCode != null && dto.currencyCode !== plan.currencyCode) {
+        // The limits the request deletes take their figures with them
+        // (cascade), so only the stored limits that survive can block it.
+        const kept = dto.limits
+          ? new Set(dto.limits.map((limit) => limit.id))
+          : null;
         await assertCurrencyChangeAllowed(
           m,
           userId,
-          storedLimits.map((row) => row.id),
+          storedLimits
+            .map((row) => row.id)
+            .filter((limitId) => kept === null || kept.has(limitId)),
         );
       }
       const storedKinds = dto.kinds
@@ -240,7 +247,7 @@ export class RetirementPlansService {
       await lockRetirementPlans(m, userId);
       const plan = await lockOwnPlan(m, userId, id);
       const decimals = moneyDecimalsFor(
-        await assertKnownCurrency(m, plan.currencyCode, false),
+        await assertKnownCurrency(m, plan.currencyCode),
       );
       const storedLimits = await storedRows(m, RetirementPlanLimit, userId, id);
       assertIdsOfPlan(

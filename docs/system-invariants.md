@@ -3074,7 +3074,10 @@ Enforcement         Service-level, in the write's own transaction before the
                     (backend/src/common/amount-precision.util.ts) on every
                     writer of an account-currency amount, reading the places
                     through loadCurrencyPlaces / moneyDecimalsForCode
-                    (common/currency-places.util.ts). roundMoney(x, decimals)
+                    (common/currency-places.util.ts); a retirement plan's yearly
+                    limit figures read the plan currency FOR KEY SHARE
+                    (assertKnownCurrency, retirement-plans putYear) for the
+                    same reason. roundMoney(x, decimals)
                     and sumMoney(values, decimals) at every derivation site, with
                     sumMoney exact in BigInt (common/round.util.ts), and
                     applyFxConversion(amount, rate, fxFeePercent, { toDecimals })
