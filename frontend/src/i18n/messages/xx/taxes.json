@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "[XX-Tax forms & lines-XX]",
         "description": "[XX-Define the tax forms you report on and their lines, and see how many categories use each. Suggest which categories to include on tax reports.-XX]"
+      },
+      "retirementAccounts": {
+        "title": "[XX-Retirement Accounts-XX]",
+        "description": "[XX-Track contributions to an RRSP, TFSA, 401(k) or other plan against each year's limit, up to that plan's own deadline.-XX]"
       }
     }
   },
@@ -217,6 +221,128 @@
       "applied": "[XX-{count, plural, one {# category included} other {# categories included}} on tax reports-XX]",
       "applyFailed": "[XX-Failed to include {count, plural, one {# category} other {# categories}}-XX]",
       "loading": "[XX-Finding categories...-XX]"
+    }
+  },
+  "retirement": {
+    "title": "[XX-Retirement Accounts-XX]"
+  },
+  "retirementForm": {
+    "name": "[XX-Plan Name-XX]",
+    "namePlaceholder": "[XX-e.g. Workplace plan-XX]",
+    "holder": "[XX-Holder (optional)-XX]",
+    "holderHelp": "[XX-Whose contribution room this is. Room belongs to a person, so two people need two plans.-XX]",
+    "currency": "[XX-Currency-XX]",
+    "currencyHelp": "[XX-The currency of the limits and of every figure in the plan. Contributions to an account in another currency are converted.-XX]",
+    "currencyLocked": "[XX-The currency cannot be changed because a limit already has yearly figures in it.-XX]",
+    "currencyOption": "[XX-{code} - {name}-XX]",
+    "saveChanges": "[XX-Save Changes-XX]",
+    "accounts": {
+      "title": "[XX-Accounts-XX]",
+      "help": "[XX-The accounts contributions arrive in. Only money arriving in them is counted; transfers between two accounts of the plan are not. Keep an account the plan has moved away from, so its earlier contributions still count.-XX]",
+      "row": "[XX-Account {index}-XX]",
+      "account": "[XX-Account-XX]",
+      "placeholder": "[XX-Select an account-XX]",
+      "unknown": "[XX-An account that is not in your list-XX]",
+      "notTaxAdvantaged": "[XX-This account is not marked as tax-advantaged. The plan still counts its contributions, but the Tax Summary leaves out other deductible or credit transfers into it. You can mark it in the account's own settings.-XX]",
+      "dates": "[XX-Dates in the Plan (optional)-XX]",
+      "datesHelp": "[XX-Contributions outside these dates are not counted. Leave a date empty when there is no start or no end.-XX]",
+      "validFrom": "[XX-First Day in the Plan-XX]",
+      "validTo": "[XX-Last Day in the Plan-XX]",
+      "datesBetween": "[XX-{from} to {to}-XX]",
+      "datesFrom": "[XX-From {from}-XX]",
+      "datesTo": "[XX-Until {to}-XX]",
+      "add": "[XX-Add Another Account-XX]",
+      "remove": "[XX-Remove account {index}-XX]",
+      "max": "[XX-A plan holds at most {max} accounts.-XX]"
+    },
+    "deadline": {
+      "title": "[XX-Contribution Deadline-XX]",
+      "help": "[XX-The last day a contribution counts for a tax year. The next day starts the following year's window. When one year's deadline is different, enter it with that year's figures.-XX]",
+      "calendarYear": "[XX-Calendar Year-XX]",
+      "nextYearDay": "[XX-{date} of the Next Year-XX]",
+      "month": "[XX-Month-XX]",
+      "day": "[XX-Day-XX]",
+      "offset": "[XX-Falls In-XX]",
+      "offsetSame": "[XX-The tax year itself-XX]",
+      "offsetNext": "[XX-The year after the tax year-XX]",
+      "window": "[XX-For plan year {year}, contributions count from {start} to {end}.-XX]",
+      "ownDeadlines": "[XX-A deadline entered for a single year is used in place of this one, and these dates include it.-XX]"
+    },
+    "limits": {
+      "title": "[XX-Limits-XX]",
+      "help": "[XX-The most that can be contributed in a year. Enter each year's figure on the page after saving the plan. Add a second limit only when the plan has two separate maximums.-XX]",
+      "defaultName": "[XX-Contribution limit-XX]",
+      "row": "[XX-Limit {index}-XX]",
+      "name": "[XX-Limit Name-XX]",
+      "roomMode": "[XX-How Room Is Counted-XX]",
+      "roomModes": {
+        "TOTAL": "[XX-Each year's figure is all the room-XX]",
+        "CUMULATIVE": "[XX-Unused room carries forward-XX]"
+      },
+      "roomModeHelp": {
+        "TOTAL": "[XX-You enter all the room the year has, including anything left from earlier years.-XX]",
+        "CUMULATIVE": "[XX-You enter only each year's new room, and Monize adds what earlier years left unused.-XX]"
+      },
+      "add": "[XX-Add Another Limit-XX]",
+      "moveUp": "[XX-Move limit {index} up-XX]",
+      "moveDown": "[XX-Move limit {index} down-XX]",
+      "remove": "[XX-Remove limit {index}-XX]",
+      "max": "[XX-A plan holds at most {max} limits.-XX]",
+      "confirmRemove": {
+        "title": "[XX-Remove Limit-XX]",
+        "message": "[XX-Remove {name}? Its yearly figures are deleted when you save the plan, and contribution kinds that use it will use no limit.-XX]",
+        "confirm": "[XX-Remove Limit-XX]"
+      }
+    },
+    "kinds": {
+      "title": "[XX-Contribution Kinds-XX]",
+      "help": "[XX-Which transactions count as contributions. Most plans need one. Add another to keep, for example, an employer's contributions apart from your own.-XX]",
+      "orderNote": "[XX-A transaction counts in the first kind it matches, from the top.-XX]",
+      "defaultName": "[XX-Contribution-XX]",
+      "row": "[XX-Contribution kind {index}-XX]",
+      "name": "[XX-Kind Name-XX]",
+      "limit": "[XX-Counts Against-XX]",
+      "noLimit": "[XX-No limit-XX]",
+      "unnamedLimit": "[XX-Limit {index}-XX]",
+      "category": "[XX-Category-XX]",
+      "categoryHelp": "[XX-Transactions in this category, or in any category under it, count as this kind.-XX]",
+      "categoryPlaceholder": "[XX-Search categories...-XX]",
+      "more": "[XX-Payee, Transfers and Tax Line (optional)-XX]",
+      "payee": "[XX-Payee-XX]",
+      "payeeHelp": "[XX-Count only transactions with this payee. With a category as well, a transaction needs both.-XX]",
+      "payeePlaceholder": "[XX-Search payees...-XX]",
+      "transfersIn": "[XX-Transfers Into the Plan Only-XX]",
+      "transfersInHelp": "[XX-Counts only transfers that arrive from outside the plan. With no category and no payee, every such transfer counts.-XX]",
+      "foldedPayee": "[XX-payee-XX]",
+      "foldedTransfers": "[XX-transfers only-XX]",
+      "foldedTax": "[XX-tax line-XX]",
+      "untracked": "[XX-Not tracked: this kind has no category, payee or transfer rule, so it counts nothing. You can save the plan as it is, or choose what it should count.-XX]",
+      "add": "[XX-Add Another Kind-XX]",
+      "moveUp": "[XX-Move contribution kind {index} up-XX]",
+      "moveDown": "[XX-Move contribution kind {index} down-XX]",
+      "remove": "[XX-Remove contribution kind {index}-XX]",
+      "max": "[XX-A plan holds at most {max} contribution kinds.-XX]"
+    },
+    "tax": {
+      "treatment": "[XX-Tax Treatment-XX]",
+      "treatmentNone": "[XX-Not set-XX]",
+      "treatmentHelp": "[XX-How the Tax Summary reports this kind, by plan year. When it is not set, each transaction follows its own category.-XX]",
+      "form": "[XX-Tax Form (optional)-XX]",
+      "formPlaceholder": "[XX-Search forms and lines...-XX]",
+      "line": "[XX-Form Line (optional)-XX]",
+      "linePlaceholder": "[XX-Search lines...-XX]",
+      "copy": "[XX-Form Copy (optional)-XX]",
+      "copyPlaceholder": "[XX-e.g. 2-XX]"
+    },
+    "validation": {
+      "nameRequired": "[XX-Enter a name-XX]",
+      "currencyRequired": "[XX-Choose a currency-XX]",
+      "accountRequired": "[XX-Choose an account, or remove this row-XX]",
+      "accountOverlap": "[XX-This account is already in the plan on some of these dates-XX]",
+      "datesInverted": "[XX-The last day is before the first day-XX]",
+      "limitNameDuplicate": "[XX-Another limit already has this name-XX]",
+      "kindNameDuplicate": "[XX-Another contribution kind already has this name-XX]",
+      "nothingToMatch": "[XX-Choose a category or a payee, or count transfers into the plan-XX]"
     }
   }
 }

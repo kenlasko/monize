@@ -227,6 +227,122 @@
     "title": "Retirement Accounts"
   },
   "retirementForm": {
-    "name": "Plan name"
+    "name": "Plan Name",
+    "namePlaceholder": "e.g. Workplace plan",
+    "holder": "Holder (optional)",
+    "holderHelp": "Whose contribution room this is. Room belongs to a person, so two people need two plans.",
+    "currency": "Currency",
+    "currencyHelp": "The currency of the limits and of every figure in the plan. Contributions to an account in another currency are converted.",
+    "currencyLocked": "The currency cannot be changed because a limit already has yearly figures in it.",
+    "currencyOption": "{code} - {name}",
+    "saveChanges": "Save Changes",
+    "accounts": {
+      "title": "Accounts",
+      "help": "The accounts contributions arrive in. Only money arriving in them is counted; transfers between two accounts of the plan are not. Keep an account the plan has moved away from, so its earlier contributions still count.",
+      "row": "Account {index}",
+      "account": "Account",
+      "placeholder": "Select an account",
+      "unknown": "An account that is not in your list",
+      "notTaxAdvantaged": "This account is not marked as tax-advantaged. The plan still counts its contributions, but the Tax Summary leaves out other deductible or credit transfers into it. You can mark it in the account's own settings.",
+      "dates": "Dates in the Plan (optional)",
+      "datesHelp": "Contributions outside these dates are not counted. Leave a date empty when there is no start or no end.",
+      "validFrom": "First Day in the Plan",
+      "validTo": "Last Day in the Plan",
+      "datesBetween": "{from} to {to}",
+      "datesFrom": "From {from}",
+      "datesTo": "Until {to}",
+      "add": "Add Another Account",
+      "remove": "Remove account {index}",
+      "max": "A plan holds at most {max} accounts."
+    },
+    "deadline": {
+      "title": "Contribution Deadline",
+      "help": "The last day a contribution counts for a tax year. The next day starts the following year's window. When one year's deadline is different, enter it with that year's figures.",
+      "calendarYear": "Calendar Year",
+      "nextYearDay": "{date} of the Next Year",
+      "month": "Month",
+      "day": "Day",
+      "offset": "Falls In",
+      "offsetSame": "The tax year itself",
+      "offsetNext": "The year after the tax year",
+      "window": "For plan year {year}, contributions count from {start} to {end}.",
+      "ownDeadlines": "A deadline entered for a single year is used in place of this one, and these dates include it."
+    },
+    "limits": {
+      "title": "Limits",
+      "help": "The most that can be contributed in a year. Enter each year's figure on the page after saving the plan. Add a second limit only when the plan has two separate maximums.",
+      "defaultName": "Contribution limit",
+      "row": "Limit {index}",
+      "name": "Limit Name",
+      "roomMode": "How Room Is Counted",
+      "roomModes": {
+        "TOTAL": "Each year's figure is all the room",
+        "CUMULATIVE": "Unused room carries forward"
+      },
+      "roomModeHelp": {
+        "TOTAL": "You enter all the room the year has, including anything left from earlier years.",
+        "CUMULATIVE": "You enter only each year's new room, and Monize adds what earlier years left unused."
+      },
+      "add": "Add Another Limit",
+      "moveUp": "Move limit {index} up",
+      "moveDown": "Move limit {index} down",
+      "remove": "Remove limit {index}",
+      "max": "A plan holds at most {max} limits.",
+      "confirmRemove": {
+        "title": "Remove Limit",
+        "message": "Remove {name}? Its yearly figures are deleted when you save the plan, and contribution kinds that use it will use no limit.",
+        "confirm": "Remove Limit"
+      }
+    },
+    "kinds": {
+      "title": "Contribution Kinds",
+      "help": "Which transactions count as contributions. Most plans need one. Add another to keep, for example, an employer's contributions apart from your own.",
+      "orderNote": "A transaction counts in the first kind it matches, from the top.",
+      "defaultName": "Contribution",
+      "row": "Contribution kind {index}",
+      "name": "Kind Name",
+      "limit": "Counts Against",
+      "noLimit": "No limit",
+      "unnamedLimit": "Limit {index}",
+      "category": "Category",
+      "categoryHelp": "Transactions in this category, or in any category under it, count as this kind.",
+      "categoryPlaceholder": "Search categories...",
+      "more": "Payee, Transfers and Tax Line (optional)",
+      "payee": "Payee",
+      "payeeHelp": "Count only transactions with this payee. With a category as well, a transaction needs both.",
+      "payeePlaceholder": "Search payees...",
+      "transfersIn": "Transfers Into the Plan Only",
+      "transfersInHelp": "Counts only transfers that arrive from outside the plan. With no category and no payee, every such transfer counts.",
+      "foldedPayee": "payee",
+      "foldedTransfers": "transfers only",
+      "foldedTax": "tax line",
+      "untracked": "Not tracked: this kind has no category, payee or transfer rule, so it counts nothing. You can save the plan as it is, or choose what it should count.",
+      "add": "Add Another Kind",
+      "moveUp": "Move contribution kind {index} up",
+      "moveDown": "Move contribution kind {index} down",
+      "remove": "Remove contribution kind {index}",
+      "max": "A plan holds at most {max} contribution kinds."
+    },
+    "tax": {
+      "treatment": "Tax Treatment",
+      "treatmentNone": "Not set",
+      "treatmentHelp": "How the Tax Summary reports this kind, by plan year. When it is not set, each transaction follows its own category.",
+      "form": "Tax Form (optional)",
+      "formPlaceholder": "Search forms and lines...",
+      "line": "Form Line (optional)",
+      "linePlaceholder": "Search lines...",
+      "copy": "Form Copy (optional)",
+      "copyPlaceholder": "e.g. 2"
+    },
+    "validation": {
+      "nameRequired": "Enter a name",
+      "currencyRequired": "Choose a currency",
+      "accountRequired": "Choose an account, or remove this row",
+      "accountOverlap": "This account is already in the plan on some of these dates",
+      "datesInverted": "The last day is before the first day",
+      "limitNameDuplicate": "Another limit already has this name",
+      "kindNameDuplicate": "Another contribution kind already has this name",
+      "nothingToMatch": "Choose a category or a payee, or count transfers into the plan"
+    }
   }
 }
