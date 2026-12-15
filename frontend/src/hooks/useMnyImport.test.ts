@@ -764,6 +764,46 @@ describe('useMnyImport', () => {
       );
     });
 
+    it('clears saved filters once the server accepts a wipe, keeping display settings (#3063)', async () => {
+      window.localStorage.setItem('monize-bills-payee-ids', '["old-payee"]');
+      window.localStorage.setItem('monize-theme', '"dark"');
+      const { result } = renderHook(() => useMnyImport());
+      await act(async () => {
+        await result.current.upload(file);
+      });
+      act(() => result.current.setOption('wipeExistingData', true));
+
+      await act(async () => {
+        await result.current.start('hunter2');
+      });
+
+      expect(window.localStorage.getItem('monize-bills-payee-ids')).toBeNull();
+      expect(window.localStorage.getItem('monize-theme')).toBe('"dark"');
+    });
+
+    it('leaves saved filters alone when the wipe was refused or not asked for', async () => {
+      window.localStorage.setItem('monize-bills-payee-ids', '["kept"]');
+      mockedApi.start.mockRejectedValueOnce(
+        apiError('mnyImportAlreadyRunning', 'Already running'),
+      );
+      const { result } = renderHook(() => useMnyImport());
+      await act(async () => {
+        await result.current.upload(file);
+      });
+      act(() => result.current.setOption('wipeExistingData', true));
+      await act(async () => {
+        await result.current.start('hunter2');
+      });
+      expect(window.localStorage.getItem('monize-bills-payee-ids')).toBe('["kept"]');
+
+      act(() => result.current.setOption('wipeExistingData', false));
+      await act(async () => {
+        await result.current.start();
+      });
+      expect(window.localStorage.getItem('monize-bills-payee-ids')).toBe('["kept"]');
+      window.localStorage.removeItem('monize-bills-payee-ids');
+    });
+
     it('still wipes on a retry when the first start never reached the server', async () => {
       // A start the backend refused wiped nothing, so the option has to survive.
       mockedApi.start.mockRejectedValueOnce(

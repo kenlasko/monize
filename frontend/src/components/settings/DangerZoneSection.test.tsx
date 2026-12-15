@@ -324,6 +324,37 @@ describe('DangerZoneSection', () => {
       });
     });
 
+    it('clears saved filters after the data is deleted, keeping display settings (#3063)', async () => {
+      window.localStorage.setItem('monize-bills-payee-ids', '["old-payee"]');
+      window.localStorage.setItem('monize-theme', '"dark"');
+      (userSettingsApi.deleteData as ReturnType<typeof vi.fn>).mockResolvedValue({ deleted: { payees: 1 } });
+
+      render(<DangerZoneSection user={localUser} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Data...' }));
+      fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'mypassword' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete Data' }));
+
+      await waitFor(() => {
+        expect(window.localStorage.getItem('monize-bills-payee-ids')).toBeNull();
+      });
+      expect(window.localStorage.getItem('monize-theme')).toBe('"dark"');
+      window.localStorage.removeItem('monize-theme');
+    });
+
+    it('keeps saved filters when deleting data fails', async () => {
+      window.localStorage.setItem('monize-bills-payee-ids', '["kept"]');
+      (userSettingsApi.deleteData as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('nope'));
+
+      render(<DangerZoneSection user={localUser} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Data...' }));
+      fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'mypassword' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete Data' }));
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(window.localStorage.getItem('monize-bills-payee-ids')).toBe('["kept"]');
+      window.localStorage.removeItem('monize-bills-payee-ids');
+    });
+
     it('hides data delete form when Cancel is clicked', () => {
       render(<DangerZoneSection user={localUser} />);
 

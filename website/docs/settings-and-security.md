@@ -1080,6 +1080,8 @@ You can optionally choose to also delete:
 
 The operation runs inside a database transaction -- if an error occurs, no data is deleted.
 
+Once the data is deleted, this browser also forgets the filters, selected accounts and other choices it remembered for your pages (for example the payee and category filters on **Bills & Deposits**), so every page starts fresh. Your theme, row density, hidden columns, sort order and other display settings are kept. **Start fresh** on an import does the same.
+
 ### Delete Account
 
 **Delete Account** permanently deletes your entire user account and all associated data. After deletion, you are logged out and redirected to the login page. The automatic backups the server holds for your account in its current backup location are deleted too. Copies already sent to an off-machine destination, and backups left in a location the administrator has since moved away from, are not deleted; the administrator removes those.
