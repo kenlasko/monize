@@ -23,10 +23,12 @@ type Finder = (
 /**
  * `find` plus the retirement plan kinds that name the record in `column`.
  * A delete clears a kind's category or payee and records it for its undo
- * (spec 6.4), so the redo of a delete is not refused for kinds (`redoFind`
- * is `find` alone); the undo of a create records nothing, and the foreign
- * key's ON DELETE SET NULL would clear a kind named since, so it is refused
- * while one does, as for every other row that uses the record.
+ * (spec 6.4), and its redo clears or moves every kind naming the record then
+ * and records those (`redoPlanLinks`), so the redo of a delete is not refused
+ * for kinds (`redoFind` is `find` alone); the undo of a create records
+ * nothing, and the foreign key's ON DELETE SET NULL would clear a kind named
+ * since, so it is refused while one does, as for every other row that uses
+ * the record.
  */
 function withPlanKinds(
   find: Finder,

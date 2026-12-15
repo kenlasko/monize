@@ -1491,36 +1491,194 @@ describe("ActionHistoryService", () => {
       },
     );
 
-    it.each([
-      ["a reassigning delete", "cat-2"],
-      ["a plain delete", null],
-    ])(
-      "redo of %s moves the listed kinds off the category again before deleting it",
-      async (_label, to) => {
-        mockRepository.findOne.mockResolvedValue(deleteAction(true, to));
-        mockQueryRunner.query.mockImplementation(async (sql: string) =>
-          String(sql).startsWith("SELECT id FROM categories")
-            ? [{ id: "x" }]
-            : String(sql).includes("FOR UPDATE")
-              ? [{ name: "Food" }]
-              : [],
+    it("undo of a reassigning delete that cleared a kind puts it back from null, not from the target", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...deleteAction(false, "cat-2"),
+        beforeData: {
+          id: "cat-1",
+          name: "Food",
+          movedRows: {
+            ...movedKinds("cat-2"),
+            retirementPlanKinds: [],
+            retirementPlanKindsCleared: ["kind-1"],
+          },
+        },
+      });
+      mockQueryRunner.query.mockResolvedValue([]);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+      await service.undo(userId);
+
+      expect(kindMoves().map(([, p]: [string, unknown[]]) => p)).toEqual([
+        ["cat-1", userId, null, ["kind-1"]],
+      ]);
+    });
+
+    // Redo reads the kinds on the category now (a kind linked to the restored
+    // category after the undo included), moves or clears them by the delete's
+    // rule decided again, and writes what it did into the entry, so the next
+    // undo restores those and not the original delete's list.
+    describe("redo", () => {
+      const answer = (takes: boolean, kinds: string[]) =>
+        mockQueryRunner.query.mockImplementation(async (sql: string) => {
+          const q = String(sql);
+          if (q.startsWith("SELECT id FROM categories")) return [{ id: "x" }];
+          if (q.includes('AS "takes"')) return [{ takes }];
+          if (q.startsWith("UPDATE retirement_plan_kinds")) {
+            return [kinds.map((id) => ({ id })), kinds.length];
+          }
+          if (q.includes("FOR UPDATE")) return [{ name: "Food" }];
+          return [];
+        });
+      const written = () =>
+        mockQueryRunner.manager.update.mock.calls.find(
+          ([entity]: [unknown]) => entity === ActionHistory,
         );
+
+      beforeEach(() => {
         mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
         mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      });
+
+      it.each([
+        [
+          "a target with no subcategory and no row",
+          true,
+          "cat-2",
+          [],
+          ["kind-2"],
+        ],
+        ["a target with rows or subcategories", false, null, ["kind-2"], []],
+      ])(
+        "of a reassigning delete onto %s moves or clears every kind on the category now, and records it",
+        async (_label, takes, kindTo, cleared, moved) => {
+          mockRepository.findOne.mockResolvedValue(deleteAction(true, "cat-2"));
+          answer(takes, ["kind-2"]);
+
+          await service.redo(userId);
+
+          const [move] = kindMoves();
+          // Every kind on the category now, not the recorded ids.
+          expect(move[0]).not.toContain("ANY($4");
+          expect(move[1]).toEqual([kindTo, userId, "cat-1"]);
+          expect(
+            mockQueryRunner.query.mock.invocationCallOrder[
+              mockQueryRunner.query.mock.calls.indexOf(move)
+            ],
+          ).toBeLessThan(
+            mockQueryRunner.manager.delete.mock.invocationCallOrder[0],
+          );
+          expect(written()).toEqual([
+            ActionHistory,
+            "action-1",
+            {
+              isUndone: false,
+              beforeData: {
+                id: "cat-1",
+                name: "Food",
+                movedRows: {
+                  ...movedKinds("cat-2"),
+                  retirementPlanKinds: moved,
+                  retirementPlanKindsCleared: cleared,
+                },
+              },
+            },
+          ]);
+        },
+      );
+
+      it("decides whether the target takes the kinds before the redo moves its rows onto it", async () => {
+        mockRepository.findOne.mockResolvedValue({
+          ...deleteAction(true, "cat-2"),
+          beforeData: {
+            id: "cat-1",
+            name: "Food",
+            movedRows: { ...movedKinds("cat-2"), transactions: ["t1"] },
+          },
+        });
+        answer(true, ["kind-1"]);
 
         await service.redo(userId);
 
-        const [move] = kindMoves();
-        expect(move[1]).toEqual([to, userId, "cat-1", ["kind-1"]]);
-        expect(
-          mockQueryRunner.query.mock.invocationCallOrder[
-            mockQueryRunner.query.mock.calls.indexOf(move)
-          ],
-        ).toBeLessThan(
-          mockQueryRunner.manager.delete.mock.invocationCallOrder[0],
+        const sqls = mockQueryRunner.query.mock.calls.map(([sql]: [string]) =>
+          String(sql),
         );
-      },
-    );
+        const check = sqls.findIndex((q) => q.includes('AS "takes"'));
+        expect(mockQueryRunner.query.mock.calls[check][1]).toEqual([
+          userId,
+          "cat-2",
+          "cat-1",
+        ]);
+        expect(check).toBeLessThan(
+          sqls.findIndex((q) => q.startsWith("UPDATE transactions x")),
+        );
+      });
+
+      it("of a plain delete clears every kind on the category now and records it", async () => {
+        mockRepository.findOne.mockResolvedValue(deleteAction(true, null));
+        answer(true, ["kind-2"]);
+
+        await service.redo(userId);
+
+        expect(kindMoves().map(([, p]: [string, unknown[]]) => p)).toEqual([
+          [null, userId, "cat-1"],
+        ]);
+        expect(
+          mockQueryRunner.query.mock.calls.some(([sql]: [string]) =>
+            String(sql).includes('AS "takes"'),
+          ),
+        ).toBe(false);
+        expect(written()?.[2].beforeData.movedRows).toEqual({
+          ...movedKinds(null),
+          retirementPlanKinds: ["kind-2"],
+          retirementPlanKindsCleared: [],
+        });
+      });
+
+      it("of a delete that moved nothing clears a kind linked since, and records it as a plain delete's", async () => {
+        mockRepository.findOne.mockResolvedValue({
+          ...deleteAction(true, null),
+          beforeData: { id: "cat-1", name: "Food" },
+        });
+        answer(true, ["kind-2"]);
+
+        await service.redo(userId);
+
+        expect(kindMoves().map(([, p]: [string, unknown[]]) => p)).toEqual([
+          [null, userId, "cat-1"],
+        ]);
+        expect(written()?.[2]).toEqual({
+          isUndone: false,
+          beforeData: {
+            id: "cat-1",
+            name: "Food",
+            movedRows: {
+              to: null,
+              transactions: [],
+              transactionSplits: [],
+              scheduled: [],
+              scheduledSplits: [],
+              overrides: [],
+              overrideSplits: [],
+              retirementPlanKinds: ["kind-2"],
+              retirementPlanKindsCleared: [],
+            },
+          },
+        });
+      });
+
+      it("of a delete that moved nothing, with no kind on the category, leaves the entry as recorded", async () => {
+        mockRepository.findOne.mockResolvedValue({
+          ...deleteAction(true, null),
+          beforeData: { id: "cat-1", name: "Food" },
+        });
+        answer(true, []);
+
+        await service.redo(userId);
+
+        expect(written()?.[2]).toEqual({ isUndone: false });
+      });
+    });
   });
 
   // A plain payee delete clears a retirement plan kind's payee itself and
@@ -1570,21 +1728,71 @@ describe("ActionHistoryService", () => {
       expect(sqls()[insert]).not.toContain("retirement");
     });
 
-    it("redo clears the listed kinds again before deleting the payee", async () => {
+    it("redo locks the payee, clears every kind naming it now, and records those in the entry", async () => {
       mockRepository.findOne.mockResolvedValue(deleteAction(true));
-      mockQueryRunner.query.mockResolvedValue([]);
+      mockQueryRunner.query.mockImplementation(async (sql: string) => {
+        const q = String(sql);
+        if (q.startsWith("SELECT id FROM payees")) return [{ id: "payee-1" }];
+        // kind-2 was given the restored payee after the undo; kind-1 was
+        // given another since and is not cleared or recorded.
+        if (q.startsWith("UPDATE retirement_plan_kinds")) {
+          return [[{ id: "kind-2" }], 1];
+        }
+        return [];
+      });
       mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
 
       await service.redo(userId);
 
+      const lock = sqls().findIndex((q) =>
+        q.startsWith("SELECT id FROM payees"),
+      );
+      expect(sqls()[lock]).toContain("FOR UPDATE");
       const [move] = kindMoves();
-      expect(move[1]).toEqual([null, userId, "payee-1", ["kind-1"]]);
+      expect(move[0]).not.toContain("ANY($4");
+      expect(move[1]).toEqual([null, userId, "payee-1"]);
+      expect(lock).toBeLessThan(mockQueryRunner.query.mock.calls.indexOf(move));
       expect(
         mockQueryRunner.query.mock.invocationCallOrder[
           mockQueryRunner.query.mock.calls.indexOf(move)
         ],
       ).toBeLessThan(
         mockQueryRunner.manager.delete.mock.invocationCallOrder[0],
+      );
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        ActionHistory,
+        "action-1",
+        {
+          isUndone: false,
+          beforeData: {
+            ...deleteAction(true).beforeData,
+            retirementPlanKinds: ["kind-2"],
+          },
+        },
+      );
+    });
+
+    it("redo drops the entry's list when no kind names the payee now", async () => {
+      mockRepository.findOne.mockResolvedValue(deleteAction(true));
+      mockQueryRunner.query.mockImplementation(async (sql: string) =>
+        String(sql).startsWith("SELECT id FROM payees")
+          ? [{ id: "payee-1" }]
+          : String(sql).startsWith("UPDATE retirement_plan_kinds")
+            ? [[], 0]
+            : [],
+      );
+      mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+      await service.redo(userId);
+
+      const { retirementPlanKinds: _kinds, ...before } =
+        deleteAction(true).beforeData;
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        ActionHistory,
+        "action-1",
+        { isUndone: false, beforeData: before },
       );
     });
 
@@ -1780,6 +1988,65 @@ describe("ActionHistoryService", () => {
         id: "acc-1",
       });
       expect(restore()).toBeUndefined();
+    });
+
+    // The memberships as they are at redo time, dates included, go into the
+    // entry before the cascade takes them, so the next undo restores those.
+    it("redo records the account's memberships as they are now, read under the account lock, before deleting it", async () => {
+      mockRepository.findOne.mockResolvedValue(
+        deleteAction(true, [membership]),
+      );
+      const now = {
+        id: "rpa-1",
+        planId: "plan-1",
+        validFrom: "2022-06-01",
+        validTo: "2024-12-31",
+      };
+      mockQueryRunner.query.mockImplementation(async (sql: string) => {
+        const q = String(sql);
+        if (q.includes("FROM retirement_plan_accounts")) return [now];
+        if (q.startsWith("SELECT id FROM accounts WHERE id = $1")) {
+          return [{ id: "acc-1" }];
+        }
+        if (q.includes("FOR UPDATE")) return [{ name: "RRSP" }];
+        return [];
+      });
+      mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+      await service.redo(userId);
+
+      const lock = sqls().findIndex(
+        (q) =>
+          q.startsWith("SELECT id FROM accounts") && q.includes("FOR UPDATE"),
+      );
+      const read = sqls().findIndex((q) =>
+        q.includes("FROM retirement_plan_accounts"),
+      );
+      expect(lock).toBeGreaterThanOrEqual(0);
+      expect(lock).toBeLessThan(read);
+      expect(sqls()[read]).toContain("FOR UPDATE");
+      expect(mockQueryRunner.query.mock.invocationCallOrder[read]).toBeLessThan(
+        mockQueryRunner.manager.delete.mock.invocationCallOrder[0],
+      );
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        ActionHistory,
+        "action-1",
+        {
+          isUndone: false,
+          beforeData: {
+            ...deleteAction(true).beforeData,
+            retirementPlanAccounts: [now],
+          },
+        },
+      );
+      // The redo writes no plan row itself, and takes no plan lock.
+      expect(restore()).toBeUndefined();
+      expect(
+        mockQueryRunner.query.mock.calls.some(
+          ([, p]: [string, unknown[]]) => p?.[0] === LockScope.RetirementPlans,
+        ),
+      ).toBe(false);
     });
   });
 

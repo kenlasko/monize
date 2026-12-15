@@ -42,7 +42,9 @@ import { assertReconciledRowsMatchingMutable } from "../transactions/reconciled-
 import {
   hasMovedRows,
   MovedCategoryRows,
-  moveRetirementPlanKinds,
+  moveDeletedCategoryPlanKinds,
+  noMovedRows,
+  targetTakesPlanKinds,
 } from "./category-moved-rows";
 import { refuseDelegateDeleteOfPlanReference } from "../retirement-plans/retirement-plan-delegate-deletes";
 import {
@@ -1576,19 +1578,29 @@ export class CategoriesService {
         // A Transfer target takes no category row (INV-CATEGORY-001): the
         // delete is refused with nothing moved, as the reassign route is.
         await this.assertReassignTargetFits(m, userId, id, target);
+        // A retirement plan kind's category matcher counts the category and
+        // its descendants, so it follows the rows only to a target with no
+        // subcategory but this one and no row of its own, read here before
+        // the rows move: there it keeps counting exactly what it counted (the
+        // rows that moved, and the deleted category had no subcategory).
+        // Onto any other target it would count the target's rows too, so it
+        // is cleared ("Not tracked"), as `uncategorized` and a plain delete
+        // clear it (docs/specs/retirement-accounts.md 6.4).
+        const targetTakesKinds =
+          target !== null &&
+          (await targetTakesPlanKinds(m, userId, target, id));
         const result = await this.reassignCategoryRows(m, userId, id, target);
-        // A retirement plan kind's category matcher follows the rows, so the
-        // kind keeps counting what it counted; `uncategorized` clears it
-        // (docs/specs/retirement-accounts.md 6.4). The ids are recorded so
-        // the undo puts each kind back on the restored category.
+        // The ids are recorded, moved and cleared apart, so the undo puts
+        // each kind back on the restored category.
         const moved: MovedCategoryRows = {
           ...result.moved,
-          retirementPlanKinds: await moveRetirementPlanKinds(
+          ...(await moveDeletedCategoryPlanKinds(
             m,
             userId,
             id,
             target,
-          ),
+            targetTakesKinds,
+          )),
         };
         if (hasMovedRows(moved)) movedRows = moved;
         // A KMyMoney sync's mapping follows the category it was merged into,
@@ -1623,18 +1635,11 @@ export class CategoriesService {
         const cleared = await moveInvestmentCategories(m, userId, id, null);
         // A retirement plan kind's matcher is cleared here too, rather than
         // by ON DELETE SET NULL, for the same reason: the undo restores it.
-        const kinds = await moveRetirementPlanKinds(m, userId, id, null);
         const clearedRows: MovedCategoryRows = {
-          to: null,
-          transactions: [],
-          transactionSplits: [],
-          scheduled: [],
-          scheduledSplits: [],
-          overrides: [],
-          overrideSplits: [],
+          ...noMovedRows(null),
           investmentCharges: cleared.charges,
           investmentIncome: cleared.income,
-          retirementPlanKinds: kinds,
+          ...(await moveDeletedCategoryPlanKinds(m, userId, id, null, false)),
         };
         if (hasMovedRows(clearedRows)) movedRows = clearedRows;
       }

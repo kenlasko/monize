@@ -221,7 +221,8 @@ valid_to    DATE NULL   CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_f
 One account's rows never overlap in dates, across every plan of the owner.
 An account delete takes the account's rows with it; the delete's undo puts
 them back, with their dates, in the plans that still exist, and its redo
-removes them again.
+records the rows as they are then, dates included, and removes them again,
+so the next undo restores those.
 
 ### 6.3 `retirement_plan_limits`
 
@@ -255,14 +256,20 @@ UNIQUE (plan_id, name)
 A form, line or copy is set only with a treatment. Deleting a kind's category
 or payee clears that matcher and leaves the kind: when nothing is left to
 match on, the kind counts nothing and the page marks it "Not tracked". A
-category delete that reassigns its rows moves the kind to the target
-category, and a payee merge moves it to the survivor, so the kind keeps
-matching; a plain delete (or `uncategorized`) clears it. The delete's undo
-puts the kind back on the restored category, and its redo moves or clears it
-again; a plain payee delete's undo likewise puts the kind back on the restored
-payee, and its redo clears it again. Undoing the creation of a category or
-payee that a kind names since is refused, as it is while any other row uses
-it, because nothing would record the kind it cleared. No ledger row changes.
+category delete that reassigns its rows moves the kind to the target only
+when the target had no other subcategory and no transaction or split line
+of its own (VOID included) before the move, so the kind counts exactly the rows
+that moved; onto any other target it clears it, as a plain delete (or
+`uncategorized`) does. A payee merge moves it to the survivor, so the kind
+keeps matching. The delete's undo puts the kind back on the restored
+category, whether it was moved or cleared; a plain payee delete's undo
+likewise puts the kind back on the restored payee. A redo moves or clears
+the kinds that name the category or payee at redo time, a kind linked to it
+after the undo included, by the same rule, and records those, so the next
+undo restores what was there at redo time. Undoing the creation of a
+category or payee that a kind names since is refused, as it is while any
+other row uses it, because nothing would record the kind it cleared. No
+ledger row changes.
 
 Deleting a kind's tax form or line is never silent. A form or line delete
 counts the kinds that name it (a form's count includes the kinds on its
@@ -358,9 +365,9 @@ unmatchedTransfersIn: { count, total | null, knownTotal }
 
 - `CATEGORY_REFERENCES` gains `retirement_plan_kinds.category_id` with the
   policy `clear` (as an investment charge line's category:
-  `CategoriesService.remove` moves it on a reassign and clears it on a plain
-  delete itself, listing the kinds in the delete's undo entry); the payee and
-  account reference lists gain theirs.
+  `CategoriesService.remove` moves it on a reassign to a target with no
+  other subcategory and no row and clears it otherwise, itself, listing the kinds in the delete's undo
+  entry); the payee and account reference lists gain theirs.
 - `retirement_plans.currency_code` joins the four currency-reference
   functions (`currency_code_in_use_globally` and its siblings), which
   `currency-references.spec.ts` checks against `schema.sql`.
