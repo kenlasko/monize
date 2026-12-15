@@ -146,6 +146,17 @@ describe('TaxFormsManager', () => {
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f2', counts(4)));
   });
 
+  it("counts a category on one of the form's lines once, as the server's form count already does", async () => {
+    // The server's form count holds every category naming the form, a line's included.
+    api.getAll.mockResolvedValue([form('f9', 'T1', 1, [line('l9', 'Medical expenses', 1, '33099')])]);
+    render(<TaxFormsManager />);
+    await screen.findByText('T1');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete T1' }));
+    expect(screen.getByText(/^1 category uses this form or its lines/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f9', counts(1)));
+  });
+
   it('confirms and clears a form only a retirement plan contribution kind uses', async () => {
     api.getAll.mockResolvedValue([form('f9', 'T1', 0, [line('l9', 'RRSP deduction', 0, '20800', 1)], 1)]);
     render(<TaxFormsManager />);

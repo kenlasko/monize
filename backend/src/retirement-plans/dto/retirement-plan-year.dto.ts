@@ -15,6 +15,7 @@ import {
   MAX_RETIREMENT_PLAN_YEAR_LIMITS,
   RETIREMENT_PLAN_AMOUNT_MAX,
 } from "../retirement-plan-limits";
+import { lowercaseId } from "./retirement-plan.dto";
 
 /**
  * A figure typed into a box: `""` is no figure (`null`), as the payroll
@@ -31,6 +32,7 @@ const amountValue = ({ value }: { value: unknown }) => {
 /** One limit's figure for the year; `null` deletes the year's figure. */
 export class RetirementPlanYearLimitDto {
   @ApiProperty({ format: "uuid", description: "A limit of this plan" })
+  @Transform(lowercaseId)
   @IsUUID()
   limitId: string;
 

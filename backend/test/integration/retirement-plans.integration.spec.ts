@@ -13,6 +13,15 @@ import {
 import { CategoriesModule } from "@/categories/categories.module";
 import { CategoriesService } from "@/categories/categories.service";
 import { withUserContext } from "@/common/db/with-context";
+import { createGlobalValidationPipe } from "@/common/pipes/global-validation.pipe";
+import { ParseLowercaseUUIDPipe } from "@/common/pipes/parse-lowercase-uuid.pipe";
+import { PayeesModule } from "@/payees/payees.module";
+import { PayeesService } from "@/payees/payees.service";
+import {
+  CreateRetirementPlanDto,
+  UpdateRetirementPlanDto,
+} from "@/retirement-plans/dto/retirement-plan.dto";
+import { PutRetirementPlanYearDto } from "@/retirement-plans/dto/retirement-plan-year.dto";
 import { RetirementPlansModule } from "@/retirement-plans/retirement-plans.module";
 import { RetirementPlansService } from "@/retirement-plans/retirement-plans.service";
 import { Transaction } from "@/transactions/entities/transaction.entity";
@@ -26,6 +35,7 @@ import {
   clockStamps,
   createTestAccount,
   createTestCategory,
+  createTestPayee,
 } from "../helpers/test-factories";
 import { holdLock, raceTwo, waitForLockWaiters } from "../helpers/race";
 
@@ -44,6 +54,7 @@ describe("retirement plans (integration)", () => {
   let db: DataSource;
   let plans: RetirementPlansService;
   let categories: CategoriesService;
+  let payees: PayeesService;
   let history: ActionHistoryService;
   let userId: string;
   let cashId: string;
@@ -93,10 +104,12 @@ describe("retirement plans (integration)", () => {
     module = await createIntegrationModule([
       RetirementPlansModule,
       CategoriesModule,
+      PayeesModule,
     ]);
     db = module.get(DataSource);
     plans = module.get(RetirementPlansService);
     categories = module.get(CategoriesService);
+    payees = module.get(PayeesService);
     history = module.get(ActionHistoryService, { strict: false });
   });
 
@@ -116,6 +129,8 @@ describe("retirement plans (integration)", () => {
       "retirement_plans",
       "transactions",
       "accounts",
+      "payee_aliases",
+      "payees",
       "categories",
       "users",
     ]);
@@ -439,6 +454,163 @@ describe("retirement plans (integration)", () => {
     }
     await expect(writing).rejects.toBeInstanceOf(NotFoundException);
     expect(await count("retirement_plans")).toBe(0);
+  });
+
+  describe("a kind on a payee", () => {
+    let employerId: string;
+    let survivorId: string;
+
+    beforeEach(async () => {
+      employerId = (await createTestPayee(db, userId, { name: "Employer" })).id;
+      survivorId = (await createTestPayee(db, userId, { name: "Employer Inc" }))
+        .id;
+    });
+
+    const createWithPayeeKind = () =>
+      asUser(() =>
+        plans.create(userId, {
+          name: "Group RRSP",
+          currencyCode: "CAD",
+          accounts: [{ accountId: cashId, validFrom: "2020-01-01" }],
+          kinds: [
+            {
+              name: "Employer match",
+              limitIndex: 0,
+              payeeId: employerId,
+              matchTransfersIn: false,
+            },
+          ],
+        }),
+      );
+    const kindPayee = async (): Promise<string | null> => {
+      const [kind] = await db.query(
+        `SELECT payee_id AS "payeeId" FROM retirement_plan_kinds`,
+      );
+      return kind.payeeId;
+    };
+
+    // lockMergedPayees: the merge row-locks its source before its first
+    // UPDATE. Without it the UPDATE passes over the kind the plan write has
+    // not committed yet, and the source's delete then clears the kind by
+    // ON DELETE SET NULL.
+    it("moves a kind a concurrent plan write adds on the merge's source to the survivor", async () => {
+      // The gate holds the user row: the plan's insert (its foreign key
+      // takes KEY SHARE on it) parks after every check, holding the source
+      // payee FOR KEY SHARE.
+      const gate = await holdLock(
+        db,
+        "SELECT 1 FROM users WHERE id = $1 FOR UPDATE",
+        [userId],
+      );
+      let writing: Promise<unknown> | undefined;
+      let merging: Promise<unknown> | undefined;
+      try {
+        writing = createWithPayeeKind();
+        writing.catch(() => undefined);
+        await waitForLockWaiters(db, 1);
+        let merged = false;
+        merging = asUser(() =>
+          payees.mergePayees(userId, {
+            targetPayeeId: survivorId,
+            sourcePayeeId: employerId,
+            addAsAlias: false,
+          }),
+        );
+        merging
+          .finally(() => {
+            merged = true;
+          })
+          .catch(() => undefined);
+        // The merge parks on the source's key-share lock.
+        await waitForLockWaiters(db, 2, { stop: () => merged });
+      } finally {
+        await gate.release();
+      }
+      const [wrote, mergedOutcome] = await Promise.allSettled([
+        writing,
+        merging,
+      ]);
+
+      expect(wrote.status).toBe("fulfilled");
+      expect(mergedOutcome.status).toBe("fulfilled");
+      expect(await kindPayee()).toBe(survivorId);
+      expect(await count("payees")).toBe(1);
+    });
+
+    // A plain delete clears the kind's payee itself and records it, so the
+    // undo puts the kind back on the restored payee and the redo clears it
+    // again.
+    it("undo of a payee delete puts the kind back on the restored payee, redo clears it again", async () => {
+      await createWithPayeeKind();
+      const before = await ledger();
+
+      await asUser(() => payees.remove(userId, employerId));
+      expect(await kindPayee()).toBeNull();
+
+      await settlePendingHistoryWrites();
+      await asUser(() => history.undo(userId));
+      expect(await kindPayee()).toBe(employerId);
+
+      await settlePendingHistoryWrites();
+      await asUser(() => history.redo(userId));
+      expect(await kindPayee()).toBeNull();
+      expect(await ledger()).toEqual(before);
+    });
+  });
+
+  // The DTOs accept an uppercase UUID and PostgreSQL matches it, but the
+  // service compares the ids it was sent with the lowercase ids it reads
+  // back: the request pipes hand it every id in lower case.
+  it("accepts uppercase account, category, limit and plan ids through the request pipes", async () => {
+    const pipe = createGlobalValidationPipe();
+    const body = <T>(metatype: new () => T, value: object) =>
+      pipe.transform(value, { type: "body", metatype }) as Promise<T>;
+    const param = (id: string) =>
+      new ParseLowercaseUUIDPipe().transform(id.toUpperCase(), {
+        type: "param",
+        data: "id",
+      });
+
+    const created = await body(CreateRetirementPlanDto, {
+      name: "Ken's RRSP",
+      currencyCode: "CAD",
+      accounts: [{ accountId: cashId.toUpperCase(), validFrom: "2020-01-01" }],
+      kinds: [
+        {
+          name: "Personal",
+          limitIndex: 0,
+          categoryId: rrspCategoryId.toUpperCase(),
+          matchTransfersIn: false,
+        },
+      ],
+    });
+    const plan = await asUser(() => plans.create(userId, created));
+    expect(plan.kinds[0].categoryId).toBe(rrspCategoryId);
+    const limitId = plan.limits[0].id;
+
+    const patch = await body(UpdateRetirementPlanDto, {
+      accounts: [
+        { accountId: brokerageId.toUpperCase(), validFrom: "2021-01-01" },
+      ],
+      limits: [{ id: limitId.toUpperCase(), name: "Room", roomMode: "TOTAL" }],
+    });
+    const updated = await asUser(async () =>
+      plans.update(userId, await param(plan.id), patch),
+    );
+    expect(updated.limits.map((l) => [l.id, l.name])).toEqual([
+      [limitId, "Room"],
+    ]);
+
+    const year = await body(PutRetirementPlanYearDto, {
+      deadline: "2026-03-02",
+      limits: [{ limitId: limitId.toUpperCase(), amount: 32490 }],
+    });
+    const withYear = await asUser(async () =>
+      plans.putYear(userId, await param(plan.id), 2025, year),
+    );
+    expect(withYear.limits[0].years).toEqual([
+      { taxYear: 2025, amount: 32490 },
+    ]);
   });
 
   it("deletes a plan with everything under it and no ledger row", async () => {

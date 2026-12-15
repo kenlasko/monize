@@ -1522,6 +1522,86 @@ describe("ActionHistoryService", () => {
     );
   });
 
+  // A plain payee delete clears a retirement plan kind's payee itself and
+  // lists the kinds, so the undo puts each back on the restored payee and the
+  // redo clears them again (docs/specs/retirement-accounts.md 6.4).
+  describe("a payee delete that cleared retirement plan kinds", () => {
+    const deleteAction = (isUndone: boolean) => ({
+      ...mockAction,
+      action: "delete",
+      entityType: "payee",
+      entityId: "payee-1",
+      isUndone,
+      beforeData: {
+        id: "payee-1",
+        name: "Employer",
+        abbreviations: [],
+        retirementPlanKinds: ["kind-1"],
+      },
+      afterData: null,
+    });
+    const sqls = () =>
+      mockQueryRunner.query.mock.calls.map(([sql]: [string]) => String(sql));
+    const kindMoves = () =>
+      mockQueryRunner.query.mock.calls.filter(([sql]: [string]) =>
+        String(sql).startsWith("UPDATE retirement_plan_kinds"),
+      );
+
+    it("undo re-inserts the payee, then puts each listed kind back where it still names no payee", async () => {
+      mockRepository.findOne.mockResolvedValue(deleteAction(false));
+      mockQueryRunner.query.mockResolvedValue([]);
+
+      await service.undo(userId);
+
+      const [move] = kindMoves();
+      expect(move[0]).toContain("payee_id IS NOT DISTINCT FROM $3::uuid");
+      expect(move[0]).toContain("id = ANY($4::uuid[])");
+      expect(move[1]).toEqual(["payee-1", userId, null, ["kind-1"]]);
+      const insert = sqls().findIndex((q) =>
+        q.includes(`INSERT INTO "payees"`),
+      );
+      expect(insert).toBeGreaterThanOrEqual(0);
+      // After the payee row exists again, or its foreign key refuses.
+      expect(insert).toBeLessThan(
+        sqls().findIndex((q) => q.startsWith("UPDATE retirement_plan_kinds")),
+      );
+      // The list is not a payee column.
+      expect(sqls()[insert]).not.toContain("retirement");
+    });
+
+    it("redo clears the listed kinds again before deleting the payee", async () => {
+      mockRepository.findOne.mockResolvedValue(deleteAction(true));
+      mockQueryRunner.query.mockResolvedValue([]);
+      mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
+
+      await service.redo(userId);
+
+      const [move] = kindMoves();
+      expect(move[1]).toEqual([null, userId, "payee-1", ["kind-1"]]);
+      expect(
+        mockQueryRunner.query.mock.invocationCallOrder[
+          mockQueryRunner.query.mock.calls.indexOf(move)
+        ],
+      ).toBeLessThan(
+        mockQueryRunner.manager.delete.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("undo of a delete that cleared none moves no kind", async () => {
+      const { retirementPlanKinds: _kinds, ...before } =
+        deleteAction(false).beforeData;
+      mockRepository.findOne.mockResolvedValue({
+        ...deleteAction(false),
+        beforeData: before,
+      });
+      mockQueryRunner.query.mockResolvedValue([]);
+
+      await service.undo(userId);
+
+      expect(kindMoves()).toEqual([]);
+    });
+  });
+
   describe("undo transaction create", () => {
     it("should delete the transaction and recalculate balance", async () => {
       const txAction = {

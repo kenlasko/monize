@@ -81,6 +81,10 @@ import { withResolvedCategoryTypeProperty } from "../categories/legacy-income-fl
 import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
 import { withLivePayeeAbbreviations } from "../payees/payee-abbreviations.util";
+import {
+  clearedPlanKindsOf,
+  movePlanKindPayees,
+} from "../payees/payee-plan-kinds";
 import { Tag } from "../tags/entities/tag.entity";
 import {
   restoreTaxLinesRequiringTag,
@@ -1212,20 +1216,7 @@ export class ActionHistoryService {
         await this.undoCategory(action, manager);
         return this.movedNothing();
       case "payee":
-        await this.undoSimpleEntity(
-          {
-            ...action,
-            beforeData: await withLivePayeeAbbreviations(
-              manager,
-              action.userId,
-              action.entityId,
-              action.beforeData,
-            ),
-          },
-          manager,
-          Payee,
-          "payees",
-        );
+        await this.undoPayee(action, manager);
         return this.movedNothing();
       case "tag":
         await this.undoSimpleEntity(action, manager, Tag, "tags");
@@ -1373,6 +1364,22 @@ export class ActionHistoryService {
         : null;
     if (moved && action.entityId) {
       await redoMovedRows(manager, action.userId, action.entityId, moved);
+    }
+    // A payee delete that cleared retirement plan kinds: the undo put them
+    // back, so the redo clears the same kinds again, where they still name
+    // the payee, before the delete.
+    if (
+      action.entityType === "payee" &&
+      action.action === "delete" &&
+      action.entityId
+    ) {
+      await movePlanKindPayees(
+        manager,
+        action.userId,
+        action.entityId,
+        null,
+        clearedPlanKindsOf(action.beforeData),
+      );
     }
     // Redo is the inverse of undo: swap before/after and flip the action. It
     // runs `executeUndo`'s exhaustive switch, so every entity type record()
@@ -3350,6 +3357,46 @@ export class ActionHistoryService {
         moved.to,
         action.entityId,
         true,
+      );
+    }
+  }
+
+  /**
+   * A payee's undo. Its abbreviations come back only where no other payee or
+   * category took them since. Undoing a delete re-inserts the payee, then puts
+   * the retirement plan kinds the delete cleared back on it, only where they
+   * still name no payee (a compare-and-set: a kind given a payee since, or
+   * deleted, is left alone).
+   */
+  private async undoPayee(
+    action: ActionHistory,
+    manager: EntityManager,
+  ): Promise<void> {
+    const kinds =
+      action.action === "delete" ? clearedPlanKindsOf(action.beforeData) : [];
+    const { retirementPlanKinds: _kinds, ...snapshot } =
+      action.beforeData ?? {};
+    await this.undoSimpleEntity(
+      {
+        ...action,
+        beforeData: await withLivePayeeAbbreviations(
+          manager,
+          action.userId,
+          action.entityId,
+          action.beforeData ? snapshot : action.beforeData,
+        ),
+      },
+      manager,
+      Payee,
+      "payees",
+    );
+    if (action.entityId) {
+      await movePlanKindPayees(
+        manager,
+        action.userId,
+        null,
+        action.entityId,
+        kinds,
       );
     }
   }

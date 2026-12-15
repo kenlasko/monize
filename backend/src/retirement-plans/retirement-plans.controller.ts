@@ -6,7 +6,6 @@ import {
   HttpCode,
   Param,
   ParseIntPipe,
-  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -26,6 +25,7 @@ import {
   UpdateRetirementPlanDto,
 } from "./dto/retirement-plan.dto";
 import { AllowPat } from "../auth/pat-access/pat-access.decorator";
+import { ParseLowercaseUUIDPipe } from "../common/pipes/parse-lowercase-uuid.pipe";
 import { PutRetirementPlanYearDto } from "./dto/retirement-plan-year.dto";
 import { RetirementPlansService } from "./retirement-plans.service";
 import { RetirementPlanView } from "./retirement-plan-view";
@@ -89,7 +89,7 @@ export class RetirementPlansController {
   })
   update(
     @Request() req,
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseLowercaseUUIDPipe) id: string,
     @Body() dto: UpdateRetirementPlanDto,
   ): Promise<RetirementPlanView> {
     return this.service.update(req.user.id, id, dto);
@@ -103,7 +103,7 @@ export class RetirementPlansController {
   @ApiResponse({ status: 404, description: "Plan not found" })
   async remove(
     @Request() req,
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseLowercaseUUIDPipe) id: string,
   ): Promise<void> {
     await this.service.remove(req.user.id, id);
   }
@@ -122,7 +122,7 @@ export class RetirementPlansController {
   })
   putYear(
     @Request() req,
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseLowercaseUUIDPipe) id: string,
     @Param("taxYear", ParseIntPipe) taxYear: number,
     @Body() dto: PutRetirementPlanYearDto,
   ): Promise<RetirementPlanView> {

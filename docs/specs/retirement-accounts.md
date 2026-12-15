@@ -252,7 +252,8 @@ category delete that reassigns its rows moves the kind to the target
 category, and a payee merge moves it to the survivor, so the kind keeps
 matching; a plain delete (or `uncategorized`) clears it. The delete's undo
 puts the kind back on the restored category, and its redo moves or clears it
-again. No ledger row changes.
+again; a plain payee delete's undo likewise puts the kind back on the restored
+payee, and its redo clears it again. No ledger row changes.
 
 Deleting a kind's tax form or line is never silent. A form or line delete
 counts the kinds that name it (a form's count includes the kinds on its

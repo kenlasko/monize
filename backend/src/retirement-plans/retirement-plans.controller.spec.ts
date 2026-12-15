@@ -1,4 +1,4 @@
-import { ParseIntPipe, ParseUUIDPipe } from "@nestjs/common";
+import { ParseIntPipe } from "@nestjs/common";
 import {
   GUARDS_METADATA,
   HTTP_CODE_METADATA,
@@ -12,6 +12,7 @@ import {
   CreateRetirementPlanDto,
   UpdateRetirementPlanDto,
 } from "./dto/retirement-plan.dto";
+import { ParseLowercaseUUIDPipe } from "../common/pipes/parse-lowercase-uuid.pipe";
 import { PutRetirementPlanYearDto } from "./dto/retirement-plan-year.dto";
 import { RetirementPlansController } from "./retirement-plans.controller";
 import { RetirementPlansService } from "./retirement-plans.service";
@@ -104,7 +105,9 @@ describe("RetirementPlansController", () => {
     );
   });
 
-  it("parses :id as a UUID and :taxYear as an integer", () => {
+  // The lowercase pipe: an uppercase :id is the same plan, since the service
+  // compares it with the lowercase ids it reads back.
+  it("parses :id as a UUID in lower case and :taxYear as an integer", () => {
     const pipesOf = (method: keyof RetirementPlansController) =>
       Object.values(
         Reflect.getMetadata(
@@ -116,11 +119,11 @@ describe("RetirementPlansController", () => {
         .filter((arg) => arg.data)
         .map((arg) => [arg.data, arg.pipes]);
     for (const method of ["update", "remove"] as const) {
-      expect(pipesOf(method)).toEqual([["id", [ParseUUIDPipe]]]);
+      expect(pipesOf(method)).toEqual([["id", [ParseLowercaseUUIDPipe]]]);
     }
     expect(pipesOf("putYear")).toEqual(
       expect.arrayContaining([
-        ["id", [ParseUUIDPipe]],
+        ["id", [ParseLowercaseUUIDPipe]],
         ["taxYear", [ParseIntPipe]],
       ]),
     );

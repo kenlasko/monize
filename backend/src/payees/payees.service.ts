@@ -56,9 +56,11 @@ import {
 import {
   countPayeeUsage,
   findPayeeReferences,
+  lockMergedPayees,
   reassignPayeeReferences,
 } from "./payee-references";
 import { countPayeeJsonReferences } from "./payee-json-references";
+import { movePlanKindPayees } from "./payee-plan-kinds";
 import {
   applyPayeeCategoryToAll,
   backfillPayeeCategory,
@@ -1617,7 +1619,7 @@ export class PayeesService {
     };
     // Lock, count and delete in one transaction: a reference committed while
     // this waits for the lock is counted, and a refusal has written nothing.
-    await withScopedDb(this.dataSource, async (m) => {
+    const clearedKinds = await withScopedDb(this.dataSource, async (m) => {
       const locked = await m.getRepository(Payee).findOne({
         where: { id, userId },
         lock: { mode: "pessimistic_write" },
@@ -1631,13 +1633,21 @@ export class PayeesService {
         locked.name,
         await findPayeeReferences(m, userId, id),
       );
+      // A retirement plan kind's payee matcher is cleared here rather than by
+      // ON DELETE SET NULL, so the ids are recorded and the undo puts them
+      // back on the restored payee (docs/specs/retirement-accounts.md 6.4).
+      const kinds = await movePlanKindPayees(m, userId, id, null);
       await m.getRepository(Payee).remove(locked);
+      return kinds;
     });
     this.actionHistoryService.record(userId, {
       entityType: "payee",
       entityId: id,
       action: "delete",
-      beforeData,
+      beforeData:
+        clearedKinds.length > 0
+          ? { ...beforeData, retirementPlanKinds: clearedKinds }
+          : beforeData,
       description: `Deleted payee "${beforeData.name}"`,
       descriptionKey: "deletedPayee",
       descriptionParams: { name: beforeData.name },
@@ -2319,6 +2329,15 @@ export class PayeesService {
       await assertReconciledRowsMatchingMutable(m, userId, "payee_id = $2", [
         sourcePayeeId,
       ]);
+      // The source, and the target when step 4 will lock it too, before the
+      // first UPDATE and in ascending order (`lockMergedPayees`).
+      await lockMergedPayees(
+        m,
+        userId,
+        sourcePayee.abbreviations.length > 0
+          ? [sourcePayeeId, targetPayeeId]
+          : [sourcePayeeId],
+      );
       // 1. Point everything that references the source (transactions,
       // scheduled transactions, aliases, warranties, ...) at the target, so the
       // delete below has nothing left to clear.

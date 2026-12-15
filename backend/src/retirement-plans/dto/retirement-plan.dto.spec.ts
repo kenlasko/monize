@@ -5,6 +5,7 @@ import {
   CreateRetirementPlanDto,
   UpdateRetirementPlanDto,
 } from "./retirement-plan.dto";
+import { PutRetirementPlanYearDto } from "./retirement-plan-year.dto";
 
 const OPTIONS = { whitelist: true, forbidNonWhitelisted: true };
 
@@ -116,5 +117,69 @@ describe("CreateRetirementPlanDto: null", () => {
       refusedOn(CreateRetirementPlanDto, { ...base, [field]: null }),
     ).toEqual([field]);
     expect(refusedOn(CreateRetirementPlanDto, base)).toEqual([]);
+  });
+});
+
+/**
+ * `@IsUUID()` accepts upper case and PostgreSQL matches it, but the service
+ * compares the ids it was sent with the lowercase ids it reads back: an
+ * uppercase account, category or limit id was refused as not found. Every id
+ * leaves the pipe in lower case.
+ */
+describe("retirement plan DTOs: ids in lower case", () => {
+  const pipe = createGlobalValidationPipe();
+  const UPPER = "B2000000-ABCD-4000-8000-00000000000F";
+  const LOWER = UPPER.toLowerCase();
+  const through = <T>(metatype: new () => T, body: object) =>
+    pipe.transform(body, { type: "body", metatype }) as Promise<T>;
+
+  it.each([
+    ["create", CreateRetirementPlanDto],
+    ["update", UpdateRetirementPlanDto],
+  ] as const)("lowercases every id of a %s", async (_label, metatype) => {
+    const dto = await through<UpdateRetirementPlanDto>(metatype, {
+      name: "Ken's RRSP",
+      currencyCode: "CAD",
+      accounts: [{ accountId: UPPER }],
+      limits: [{ ...limit, id: UPPER }],
+      kinds: [
+        {
+          ...kind,
+          id: UPPER,
+          categoryId: UPPER,
+          payeeId: UPPER,
+          taxFormId: UPPER,
+          taxFormLineId: UPPER,
+        },
+      ],
+    });
+    expect(dto.accounts?.[0].accountId).toBe(LOWER);
+    expect(dto.limits?.[0].id).toBe(LOWER);
+    expect(dto.kinds?.[0]).toMatchObject({
+      id: LOWER,
+      categoryId: LOWER,
+      payeeId: LOWER,
+      taxFormId: LOWER,
+      taxFormLineId: LOWER,
+    });
+  });
+
+  it("still reads an empty nullable id as null", async () => {
+    const dto = await through(UpdateRetirementPlanDto, {
+      kinds: [{ ...kind, categoryId: "", payeeId: "", taxFormId: "" }],
+    });
+    expect(dto.kinds?.[0]).toMatchObject({
+      categoryId: null,
+      payeeId: null,
+      taxFormId: null,
+    });
+  });
+
+  it("lowercases a year's limit ids", async () => {
+    const dto = await through(PutRetirementPlanYearDto, {
+      deadline: null,
+      limits: [{ limitId: UPPER, amount: 100 }],
+    });
+    expect(dto.limits[0].limitId).toBe(LOWER);
   });
 });

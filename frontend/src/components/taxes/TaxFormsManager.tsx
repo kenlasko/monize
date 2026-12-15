@@ -56,18 +56,16 @@ type Pending = { kind: 'form'; form: TaxForm } | { kind: 'line'; form: TaxForm; 
 /**
  * What deleting the pending form or line clears, as the confirmation shows it
  * and the delete then expects: the categories naming the form or any of its
- * lines, and the retirement plan contribution kinds on it (the form's count
- * already includes those on its lines).
+ * lines, and the retirement plan contribution kinds on it. The form's counts
+ * already include those on its lines (a line's reference carries its form,
+ * and a category is counted once), so nothing is added from the lines.
  */
 function pendingDeleteCounts(pending: Pending | null): TaxFormDeleteCounts {
   if (!pending) return { categories: 0, retirementKinds: 0 };
   if (pending.kind === 'line') {
     return { categories: pending.line.categoryCount, retirementKinds: pending.line.retirementKindCount };
   }
-  return {
-    categories: pending.form.categoryCount + pending.form.lines.reduce((sum, l) => sum + l.categoryCount, 0),
-    retirementKinds: pending.form.retirementKindCount,
-  };
+  return { categories: pending.form.categoryCount, retirementKinds: pending.form.retirementKindCount };
 }
 
 /** The confirmation's message key for what the delete clears. */

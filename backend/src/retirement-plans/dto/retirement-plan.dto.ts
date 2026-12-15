@@ -41,6 +41,19 @@ import {
 const emptyAsNull = ({ value }: { value: unknown }) =>
   value === "" ? null : value;
 
+/**
+ * An id in its one spelling (lower case) before anything compares it.
+ * `@IsUUID()` accepts upper case and PostgreSQL matches it, but the service
+ * compares the ids it was sent with the lowercase ids it reads back, so an
+ * uppercase id would be refused as not found.
+ */
+export const lowercaseId = ({ value }: { value: unknown }) =>
+  typeof value === "string" ? value.toLowerCase() : value;
+
+/** A nullable id: an empty string clears it, as `null` does; else lower case. */
+const emptyAsNullLowercaseId = ({ value }: { value: unknown }) =>
+  lowercaseId({ value: emptyAsNull({ value }) });
+
 /** A present value, for `@ValidateIf` beside `@IsOptional()`. */
 const hasValue = (_o: unknown, value: unknown) =>
   value !== null && value !== "" && value !== undefined;
@@ -60,6 +73,7 @@ const isSent = (_o: unknown, value: unknown) => value !== undefined;
  */
 export class RetirementPlanAccountDto {
   @ApiProperty({ format: "uuid" })
+  @Transform(lowercaseId)
   @IsUUID()
   accountId: string;
 
@@ -100,6 +114,7 @@ export class RetirementPlanLimitDto {
     format: "uuid",
     description: "A limit of this plan, to update in place",
   })
+  @Transform(lowercaseId)
   @ValidateIf(isSent)
   @IsUUID()
   id?: string;
@@ -126,6 +141,7 @@ export class RetirementPlanKindDto {
     format: "uuid",
     description: "A kind of this plan, to update in place",
   })
+  @Transform(lowercaseId)
   @ValidateIf(isSent)
   @IsUUID()
   id?: string;
@@ -153,14 +169,14 @@ export class RetirementPlanKindDto {
     nullable: true,
     description: "Rows of this category or any descendant",
   })
-  @Transform(emptyAsNull)
+  @Transform(emptyAsNullLowercaseId)
   @IsOptional()
   @ValidateIf(hasValue)
   @IsUUID()
   categoryId?: string | null;
 
   @ApiPropertyOptional({ format: "uuid", nullable: true })
-  @Transform(emptyAsNull)
+  @Transform(emptyAsNullLowercaseId)
   @IsOptional()
   @ValidateIf(hasValue)
   @IsUUID()
@@ -184,7 +200,7 @@ export class RetirementPlanKindDto {
   taxTreatment?: RetirementPlanTaxTreatment | null;
 
   @ApiPropertyOptional({ format: "uuid", nullable: true })
-  @Transform(emptyAsNull)
+  @Transform(emptyAsNullLowercaseId)
   @IsOptional()
   @ValidateIf(hasValue)
   @IsUUID()
@@ -195,7 +211,7 @@ export class RetirementPlanKindDto {
     nullable: true,
     description: "A line of taxFormId",
   })
-  @Transform(emptyAsNull)
+  @Transform(emptyAsNullLowercaseId)
   @IsOptional()
   @ValidateIf(hasValue)
   @IsUUID()

@@ -16,7 +16,7 @@ import { PayeesService } from "./payees.service";
 import { matchesAliasPattern } from "./alias-match.util";
 import { aliasesConflict } from "./alias-overlap.util";
 import { insertPayeeAliasIgnoringDuplicate } from "./insert-payee-alias.util";
-import { reassignPayeeReferences } from "./payee-references";
+import { lockMergedPayees, reassignPayeeReferences } from "./payee-references";
 import { COMMON_WORD_SEED } from "./payee-common-words";
 import {
   normalizePayeeName,
@@ -784,6 +784,14 @@ export class PayeeAutoMergeService {
         userId,
         "payee_id = ANY($2::uuid[])",
         [sources.map((source) => source.id)],
+      );
+      // Every source before the group's first write, ascending
+      // (`lockMergedPayees`). The canonical takes only non-key updates, which
+      // a key-share lock on it does not block.
+      await lockMergedPayees(
+        m,
+        userId,
+        sources.map((source) => source.id),
       );
 
       // Optional rename of the canonical payee.

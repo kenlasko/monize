@@ -183,6 +183,25 @@ describe("ToolExecutorService manage_tax_forms", () => {
     );
   });
 
+  it("reads on its own when only the retirement plan kinds are counted", async () => {
+    // A preview with no category count (absent, not zero) names the kinds
+    // as the only clause, with its own separator.
+    prep.prepareOne.mockResolvedValue({
+      type: "delete_tax_form",
+      taxFormId: FORM,
+      name: "T1",
+      lineCount: 0,
+      retirementKindCount: 2,
+    });
+    const result = await service.execute(USER, "manage_tax_forms", {
+      operation: "delete",
+      items: [{ form: "T1" }],
+    });
+    expect(result.summary).toBe(
+      'Prepared to delete the tax form "T1"; 2 retirement plan contribution kinds lose it. Awaiting user confirmation.',
+    );
+  });
+
   it("relays a refusal from the preview to the model", async () => {
     const { NotFoundException } = await import("@nestjs/common");
     prep.prepareOne.mockRejectedValue(
