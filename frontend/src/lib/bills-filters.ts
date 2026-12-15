@@ -192,7 +192,8 @@ export function billsFilterOptionIds(
  * deleted (a clean-start import replaces them all, issue #3063) would
  * otherwise stay counted as an active filter with no checkbox to untick,
  * and ticking its replacement would count it twice. Returns the same array
- * when nothing was dropped, so a caller can skip the write.
+ * when nothing was dropped, so React can skip a re-render (the localStorage
+ * write still happens, since useLocalStorage writes on every set).
  */
 export function pruneSelectedIds(
   selected: string[],
