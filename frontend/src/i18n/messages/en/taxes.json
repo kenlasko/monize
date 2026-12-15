@@ -193,12 +193,16 @@
       "title": "Delete form \"{name}\"?",
       "message": "This also deletes its lines.",
       "inUseMessage": "{count, plural, one {# category uses} other {# categories use}} this form or its lines. Deleting it removes the form and its lines from {count, plural, one {that category} other {those categories}}; they keep their other forms and lines and everything else.",
+      "inUseWithRetirementKindsMessage": "Used by {count, plural, one {# category} other {# categories}} and {kinds, plural, one {# retirement plan contribution kind} other {# retirement plan contribution kinds}}, on this form or its lines. Deleting it removes the form and its lines from them. The categories keep their other forms and lines and everything else; the contribution kinds keep their tax treatment and appear under Unassigned in the Tax Summary.",
+      "retirementKindsOnlyMessage": "Used by {kinds, plural, one {# retirement plan contribution kind} other {# retirement plan contribution kinds}}, on this form or its lines. Deleting it removes the form and its lines from {kinds, plural, one {that kind} other {those kinds}}; {kinds, plural, one {it keeps its} other {they keep their}} tax treatment and {kinds, plural, one {appears} other {appear}} under Unassigned in the Tax Summary.",
       "confirm": "Delete form"
     },
     "deleteLine": {
       "title": "Delete line \"{name}\"?",
       "message": "The line will be removed from the form.",
       "inUseMessage": "{count, plural, one {# category uses} other {# categories use}} this line. Deleting it removes the line from {count, plural, one {that category} other {those categories}}; a category whose only place on this form was this line is no longer on the form. They keep their other forms and lines and everything else.",
+      "inUseWithRetirementKindsMessage": "Used by {count, plural, one {# category} other {# categories}} and {kinds, plural, one {# retirement plan contribution kind} other {# retirement plan contribution kinds}}. Deleting it removes the line from them. A category whose only place on this form was this line is no longer on the form, and keeps its other forms and lines and everything else; the contribution kinds stay on this form with their tax treatment.",
+      "retirementKindsOnlyMessage": "Used by {kinds, plural, one {# retirement plan contribution kind} other {# retirement plan contribution kinds}}. Deleting it removes the line from {kinds, plural, one {that kind} other {those kinds}}; {kinds, plural, one {it stays} other {they stay}} on this form with {kinds, plural, one {its} other {their}} tax treatment.",
       "confirm": "Delete line"
     },
     "suggest": {

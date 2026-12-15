@@ -451,7 +451,9 @@
     "nameConflict": "[XX-A tax form named \"{{ name }}\" already exists-XX]",
     "lineConflict": "[XX-This form already has a line \"{{ name }}\" with line number \"{{ lineNumber }}\"-XX]",
     "inUse": "[XX-{{ count }} categories use this tax form; delete with clearReferences=true to clear them-XX]",
+    "inUseWithRetirementKinds": "[XX-{{ count }} categories and {{ kinds }} retirement plan contribution kinds use this tax form; delete with clearReferences=true to clear them-XX]",
     "lineInUse": "[XX-{{ count }} categories use this tax form line; delete with clearReferences=true to clear them-XX]",
+    "lineInUseWithRetirementKinds": "[XX-{{ count }} categories and {{ kinds }} retirement plan contribution kinds use this tax form line; delete with clearReferences=true to clear them-XX]",
     "unknownName": "[XX-Unknown tax form: {{ name }}.{{ suggestion }}-XX]",
     "unknownLine": "[XX-{{ form }} has no line \"{{ line }}\".{{ suggestion }}-XX]",
     "lineAmbiguous": "[XX-\"{{ line }}\" matches more than one line of {{ form }}: {{ candidates }}. Name the line as \"number name\".-XX]",
@@ -460,7 +462,8 @@
     "repeatedInBatch": "[XX-Another item in this request already names this tax form or line.-XX]",
     "nameRequired": "[XX-A tax form or line needs a name.-XX]",
     "nameTooLong": "[XX-A tax form or line name is at most {{ max }} characters.-XX]",
-    "referencesChanged": "[XX-{{ count }} categories use this now, not the {{ expected }} the confirmation showed; nothing was deleted. Ask again to see the current count.-XX]"
+    "referencesChanged": "[XX-{{ count }} categories use this now, not the {{ expected }} the confirmation showed; nothing was deleted. Ask again to see the current count.-XX]",
+    "retirementKindsChanged": "[XX-{{ count }} retirement plan contribution kinds use this now, not the {{ expected }} the confirmation showed; nothing was deleted. Ask again to see the current count.-XX]"
   },
   "categoryGroups": {
     "notFound": "[XX-Category group {{ id }} not found-XX]",

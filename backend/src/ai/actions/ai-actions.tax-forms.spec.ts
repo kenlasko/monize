@@ -3,7 +3,7 @@ import { AiActionsService } from "./ai-actions.service";
 import { AiActionSigningService } from "./ai-action-signing.service";
 import { AiActionBuilderService } from "./ai-action-builder.service";
 import { AiWriteLimiter } from "./ai-write-limiter";
-import { AiActionDescriptor } from "./ai-action.types";
+import { AiActionDescriptor, DeleteTaxFormDescriptor } from "./ai-action.types";
 import { ConfirmAiActionDto } from "./dto/confirm-ai-action.dto";
 import { createSingleUseTokenMock } from "../../test-helpers/single-use-token-testing";
 import { createAuthAttemptCounterMock } from "../../test-helpers/auth-attempt-counter-testing";
@@ -215,14 +215,19 @@ describe("AiActionsService tax form actions", () => {
       name: "T1",
       lineCount: 3,
       categoryCount: 0,
+      retirementKindCount: 0,
     });
     expect(card.preview).toEqual({
       name: "T1",
       taxFormLineCount: 3,
       taxFormCategoryCount: 0,
+      taxFormRetirementKindCount: 0,
     });
     await confirm(card.descriptor);
-    expect(forms.remove).toHaveBeenCalledWith(USER, FORM, false, 0);
+    expect(forms.remove).toHaveBeenCalledWith(USER, FORM, false, {
+      expectedCategories: 0,
+      expectedRetirementKinds: 0,
+    });
   });
 
   it("clears at most the references the card showed on a form in use", async () => {
@@ -232,9 +237,59 @@ describe("AiActionsService tax form actions", () => {
       name: "T1",
       lineCount: 0,
       categoryCount: 2,
+      retirementKindCount: 0,
     });
     await confirm(card.descriptor);
-    expect(forms.remove).toHaveBeenCalledWith(USER, FORM, true, 2);
+    expect(forms.remove).toHaveBeenCalledWith(USER, FORM, true, {
+      expectedCategories: 2,
+      expectedRetirementKinds: 0,
+    });
+  });
+
+  it("clears a form only retirement plan kinds use, signing the kinds the card showed", async () => {
+    const card = builder.buildTaxFormAction(USER, {
+      type: "delete_tax_form",
+      taxFormId: FORM,
+      name: "T1",
+      lineCount: 1,
+      categoryCount: 0,
+      retirementKindCount: 2,
+    });
+    expect(card.preview).toEqual(
+      expect.objectContaining({
+        taxFormCategoryCount: 0,
+        taxFormRetirementKindCount: 2,
+      }),
+    );
+    expect(card.descriptor).toEqual(
+      expect.objectContaining({
+        expectedCategoryCount: 0,
+        expectedRetirementKindCount: 2,
+      }),
+    );
+    await confirm(card.descriptor);
+    expect(forms.remove).toHaveBeenCalledWith(USER, FORM, true, {
+      expectedCategories: 0,
+      expectedRetirementKinds: 2,
+    });
+  });
+
+  it("expects no retirement plan kinds from a card signed before they were counted", async () => {
+    const card = builder.buildTaxFormAction(USER, {
+      type: "delete_tax_form",
+      taxFormId: FORM,
+      name: "T1",
+      lineCount: 0,
+      categoryCount: 1,
+      retirementKindCount: 0,
+    });
+    const { expectedRetirementKindCount: _absent, ...legacy } =
+      card.descriptor as DeleteTaxFormDescriptor;
+    await confirm(legacy as AiActionDescriptor);
+    expect(forms.remove).toHaveBeenCalledWith(USER, FORM, true, {
+      expectedCategories: 1,
+      expectedRetirementKinds: 0,
+    });
   });
 
   it("adds, edits and deletes a line of the form the card names", async () => {
@@ -284,9 +339,13 @@ describe("AiActionsService tax form actions", () => {
       name: "Medical",
       lineNumber: null,
       categoryCount: 1,
+      retirementKindCount: 1,
     });
     const result = await confirm(remove.descriptor);
-    expect(lines.remove).toHaveBeenCalledWith(USER, FORM, LINE, true, 1);
+    expect(lines.remove).toHaveBeenCalledWith(USER, FORM, LINE, true, {
+      expectedCategories: 1,
+      expectedRetirementKinds: 1,
+    });
     expect(result).toEqual({ type: "delete_tax_form_line", id: LINE });
   });
 
@@ -348,8 +407,12 @@ describe("AiActionsService tax form actions", () => {
       name: "Medical",
       lineNumber: "1",
       categoryCount: 0,
+      retirementKindCount: 0,
     });
     await service.commitApproved(USER, card.descriptor);
-    expect(lines.remove).toHaveBeenCalledWith(USER, FORM, LINE, false, 0);
+    expect(lines.remove).toHaveBeenCalledWith(USER, FORM, LINE, false, {
+      expectedCategories: 0,
+      expectedRetirementKinds: 0,
+    });
   });
 });

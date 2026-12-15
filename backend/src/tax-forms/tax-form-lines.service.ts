@@ -12,8 +12,15 @@ import {
   taxFormLineInUse,
   taxFormLineNotFound,
   taxFormNotFound,
-  taxFormReferencesChanged,
 } from "./tax-form-errors";
+import {
+  NO_TAX_FORM_REFERENCES,
+  TaxFormDeleteExpectation,
+  TaxFormDeleteResult,
+  countTaxFormReferences,
+  countTaxFormReferencesBy,
+  refuseTaxFormDelete,
+} from "./tax-form-references";
 import { TaxFormLineWithCount } from "./tax-forms.service";
 import { compareTaxFormLines } from "./tax-line-order";
 
@@ -35,25 +42,25 @@ export class TaxFormLinesService {
       const lines = await m.getRepository(TaxFormLine).find({
         where: { userId, taxFormId: formId },
       });
-      const counts: { id: string; n: number }[] =
-        (await m.query(
-          `SELECT tax_form_line_id AS id, COUNT(DISTINCT category_id)::int AS n
-             FROM category_tax_lines
-            WHERE user_id = $1 AND tax_form_id = $2
-              AND tax_form_line_id IS NOT NULL
-            GROUP BY tax_form_line_id`,
-          [userId, formId],
-        )) ?? [];
-      const countById = new Map(counts.map((c) => [c.id, Number(c.n)]));
-      return lines.sort(compareTaxFormLines).map((l) => ({
-        id: l.id,
-        taxFormId: l.taxFormId,
-        lineNumber: l.lineNumber,
-        name: l.name,
-        externalRef: l.externalRef,
-        createdAt: l.createdAt,
-        categoryCount: countById.get(l.id) ?? 0,
-      }));
+      const countById = await countTaxFormReferencesBy(
+        m,
+        userId,
+        "tax_form_line_id",
+        formId,
+      );
+      return lines.sort(compareTaxFormLines).map((l) => {
+        const counts = countById.get(l.id) ?? NO_TAX_FORM_REFERENCES;
+        return {
+          id: l.id,
+          taxFormId: l.taxFormId,
+          lineNumber: l.lineNumber,
+          name: l.name,
+          externalRef: l.externalRef,
+          createdAt: l.createdAt,
+          categoryCount: counts.categories,
+          retirementKindCount: counts.retirementKinds,
+        };
+      });
     });
   }
 
@@ -120,22 +127,22 @@ export class TaxFormLinesService {
   }
 
   /**
-   * Delete a line. One categories name answers 409 with the count unless
-   * `clearReferences`; the foreign key's `ON DELETE CASCADE` then deletes the
-   * categories' links to that line, and each keeps its other links. The line
-   * row is locked first, as a form's is (CONC-011).
+   * Delete a line. One that categories or retirement plan contribution kinds
+   * name answers 409 with both counts unless `clearReferences`; the foreign
+   * keys then delete the categories' links to that line (`ON DELETE CASCADE`,
+   * each keeping its other links) and clear the kinds' line (`ON DELETE SET
+   * NULL`, each keeping its form and treatment). The line row is locked
+   * first, as a form's is (CONC-011). `expected` carries the counts a
+   * confirmation showed: a delete that would clear more of either is refused
+   * before anything is deleted.
    */
   async remove(
     userId: string,
     formId: string,
     lineId: string,
     clearReferences = false,
-    /**
-     * The categories a confirmation card showed losing the reference: a
-     * deletion that would clear more is refused before anything is deleted.
-     */
-    expectedCategories?: number,
-  ): Promise<{ categoriesCleared: number }> {
+    expected: TaxFormDeleteExpectation = {},
+  ): Promise<TaxFormDeleteResult> {
     return withScopedDb(this.dataSource, async (m) => {
       const repo = m.getRepository(TaxFormLine);
       const line = await repo.findOne({
@@ -143,25 +150,18 @@ export class TaxFormLinesService {
         lock: { mode: "pessimistic_write" },
       });
       if (!line) throw taxFormLineNotFound(lineId);
-      const [row] =
-        ((await m.query(
-          `SELECT COUNT(DISTINCT category_id)::int AS n
-             FROM category_tax_lines
-            WHERE user_id = $1 AND tax_form_line_id = $2`,
-          [userId, lineId],
-        )) as { n: number }[] | undefined) ?? [];
-      const categoriesCleared = Number(row?.n ?? 0);
-      if (categoriesCleared > 0 && !clearReferences) {
-        throw taxFormLineInUse(categoriesCleared);
-      }
-      if (
-        expectedCategories !== undefined &&
-        categoriesCleared > expectedCategories
-      ) {
-        throw taxFormReferencesChanged(categoriesCleared, expectedCategories);
-      }
+      const counts = await countTaxFormReferences(
+        m,
+        userId,
+        "tax_form_line_id",
+        lineId,
+      );
+      refuseTaxFormDelete(counts, clearReferences, expected, taxFormLineInUse);
       await repo.delete({ id: lineId, userId });
-      return { categoriesCleared };
+      return {
+        categoriesCleared: counts.categories,
+        retirementKindsCleared: counts.retirementKinds,
+      };
     });
   }
 

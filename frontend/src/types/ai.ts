@@ -484,6 +484,8 @@ export interface PendingActionPreview
   taxFormLineCount?: number;
   /** A deletion: the categories that lose the form or line. */
   taxFormCategoryCount?: number;
+  /** A deletion: the retirement plan contribution kinds that lose the form or line. */
+  taxFormRetirementKindCount?: number;
   // Category display fields (`manage_categories`); `name` is the category's
   // name after the action, `previousName` its qualified name now on a rename.
   // On an edit a field the action leaves alone is absent; null is a clear.
@@ -731,6 +733,8 @@ export interface PendingActionPreviewRow
   taxFormLineCount?: number;
   /** A deletion: the categories that lose the form or line. */
   taxFormCategoryCount?: number;
+  /** A deletion: the retirement plan contribution kinds that lose the form or line. */
+  taxFormRetirementKindCount?: number;
   // Category display fields (`manage_categories`); `name` is the category's
   // name after the action, `previousName` its qualified name now on a rename.
   // On an edit a field the action leaves alone is absent; null is a clear.

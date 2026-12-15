@@ -107,16 +107,20 @@ export class TaxFormsController {
   @DelegateRequiresCapability("categories", "delete")
   @ApiOperation({
     summary:
-      "Delete a tax form and its lines; 409 with the category count when categories use it, unless clearReferences=true",
+      "Delete a tax form and its lines; 409 with the counts when categories or retirement plan contribution kinds use it, unless clearReferences=true",
   })
   @ApiParam({ name: "id", description: "Tax form UUID" })
   @ApiResponse({
     status: 200,
-    description: "Tax form deleted: { categoriesCleared }",
+    description:
+      "Tax form deleted: { categoriesCleared, retirementKindsCleared }",
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 404, description: "Tax form not found" })
-  @ApiResponse({ status: 409, description: "Categories use this form" })
+  @ApiResponse({
+    status: 409,
+    description: "Categories or retirement plan kinds use this form",
+  })
   remove(
     @Request() req,
     @Param("id", ParseUUIDPipe) id: string,
@@ -126,6 +130,10 @@ export class TaxFormsController {
       req.user.id,
       id,
       query.clearReferences === true,
+      {
+        expectedCategories: query.expectedCategories,
+        expectedRetirementKinds: query.expectedRetirementKinds,
+      },
     );
   }
 }

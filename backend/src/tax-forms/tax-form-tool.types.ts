@@ -60,6 +60,11 @@ export interface DeleteTaxFormPreview {
   lineCount: number;
   /** Categories naming the form, which lose it and its line. */
   categoryCount: number;
+  /**
+   * Retirement plan contribution kinds reporting on the form, which lose it
+   * and its line and keep their treatment (reported in Unassigned).
+   */
+  retirementKindCount: number;
 }
 
 export interface CreateTaxFormLinePreview {
@@ -91,6 +96,8 @@ export interface DeleteTaxFormLinePreview {
   lineNumber: string | null;
   /** Categories naming the line, which lose the line and keep the form. */
   categoryCount: number;
+  /** Retirement plan contribution kinds on the line, which lose it and keep the form. */
+  retirementKindCount: number;
 }
 
 export type TaxFormPreview =
@@ -109,8 +116,9 @@ export function taxLineLabel(lineNumber: string | null, name: string): string {
 /**
  * What a card commits for a preview, without the envelope: the single card's
  * descriptor is this plus `type`, and a `batch_actions` row is this as it is.
- * A deletion signs the categories the preview counted, so one that more
- * categories name by confirm is refused rather than clearing them unseen.
+ * A deletion signs the categories and retirement plan contribution kinds the
+ * preview counted, so one that more of either name by confirm is refused
+ * rather than clearing them unseen.
  */
 export function taxFormCommitRow(preview: TaxFormPreview): BatchTaxFormRow {
   switch (preview.type) {
@@ -136,6 +144,7 @@ export function taxFormCommitRow(preview: TaxFormPreview): BatchTaxFormRow {
       return {
         taxFormId: preview.taxFormId,
         expectedCategoryCount: preview.categoryCount,
+        expectedRetirementKindCount: preview.retirementKindCount,
       };
     case "create_tax_form_line":
       return {
@@ -157,6 +166,7 @@ export function taxFormCommitRow(preview: TaxFormPreview): BatchTaxFormRow {
         taxFormId: preview.taxFormId,
         lineId: preview.lineId,
         expectedCategoryCount: preview.categoryCount,
+        expectedRetirementKindCount: preview.retirementKindCount,
       };
   }
 }
@@ -194,6 +204,7 @@ export function taxFormPreviewRow(preview: TaxFormPreview): AiActionPreviewRow {
         name: preview.name,
         taxFormLineCount: preview.lineCount,
         taxFormCategoryCount: preview.categoryCount,
+        taxFormRetirementKindCount: preview.retirementKindCount,
       };
     case "create_tax_form_line":
       return {
@@ -224,6 +235,7 @@ export function taxFormPreviewRow(preview: TaxFormPreview): AiActionPreviewRow {
         taxFormName: preview.formName,
         taxLineNumber: preview.lineNumber,
         taxFormCategoryCount: preview.categoryCount,
+        taxFormRetirementKindCount: preview.retirementKindCount,
       };
   }
 }

@@ -44,12 +44,29 @@ export function taxFormLineConflict(
   );
 }
 
-export function taxFormInUse(count: number): ConflictException {
+/**
+ * A form delete without `clearReferences` while categories or retirement plan
+ * contribution kinds name the form or one of its lines. The kinds are named
+ * only when there are some, so the categories-only message is unchanged.
+ */
+export function taxFormInUse(
+  count: number,
+  retirementKinds = 0,
+): ConflictException {
+  if (retirementKinds === 0) {
+    return new ConflictException(
+      tr(
+        "errors.taxForms.inUse",
+        `${count} categories use this tax form; delete with clearReferences=true to clear them`,
+        { count },
+      ),
+    );
+  }
   return new ConflictException(
     tr(
-      "errors.taxForms.inUse",
-      `${count} categories use this tax form; delete with clearReferences=true to clear them`,
-      { count },
+      "errors.taxForms.inUseWithRetirementKinds",
+      `${count} categories and ${retirementKinds} retirement plan contribution kinds use this tax form; delete with clearReferences=true to clear them`,
+      { count, kinds: retirementKinds },
     ),
   );
 }
@@ -72,12 +89,43 @@ export function taxFormReferencesChanged(
   );
 }
 
-export function taxFormLineInUse(count: number): ConflictException {
+/** A line delete without `clearReferences` while something names the line. */
+export function taxFormLineInUse(
+  count: number,
+  retirementKinds = 0,
+): ConflictException {
+  if (retirementKinds === 0) {
+    return new ConflictException(
+      tr(
+        "errors.taxForms.lineInUse",
+        `${count} categories use this tax form line; delete with clearReferences=true to clear them`,
+        { count },
+      ),
+    );
+  }
   return new ConflictException(
     tr(
-      "errors.taxForms.lineInUse",
-      `${count} categories use this tax form line; delete with clearReferences=true to clear them`,
-      { count },
+      "errors.taxForms.lineInUseWithRetirementKinds",
+      `${count} categories and ${retirementKinds} retirement plan contribution kinds use this tax form line; delete with clearReferences=true to clear them`,
+      { count, kinds: retirementKinds },
+    ),
+  );
+}
+
+/**
+ * A deletion confirmed with a count of retirement plan contribution kinds
+ * (`expectedRetirementKinds`) lower than the kinds naming the form or line
+ * now: the person approved clearing `expected`, not `count`.
+ */
+export function taxFormRetirementKindsChanged(
+  count: number,
+  expected: number,
+): ConflictException {
+  return new ConflictException(
+    tr(
+      "errors.taxForms.retirementKindsChanged",
+      `${count} retirement plan contribution kinds use this now, not the ${expected} the confirmation showed; nothing was deleted. Ask again to see the current count.`,
+      { count, expected },
     ),
   );
 }

@@ -1,16 +1,39 @@
 import apiClient from './api';
 import { invalidateCache } from './apiCache';
-import type { TaxForm, TaxFormInput, TaxFormLine, TaxFormLineInput } from '@/types/tax-form';
+import type {
+  TaxForm,
+  TaxFormDeleteCounts,
+  TaxFormDeleteResult,
+  TaxFormInput,
+  TaxFormLine,
+  TaxFormLineInput,
+} from '@/types/tax-form';
+
+/**
+ * The delete query for what the confirmation showed losing the form or line.
+ * Anything in use is cleared (`clearReferences`), at most the counts shown:
+ * the server refuses (409) a delete that would clear more categories or more
+ * retirement plan contribution kinds than these.
+ */
+function deleteParams(shown?: TaxFormDeleteCounts) {
+  if (!shown || (shown.categories === 0 && shown.retirementKinds === 0)) return undefined;
+  return {
+    clearReferences: true,
+    expectedCategories: shown.categories,
+    expectedRetirementKinds: shown.retirementKinds,
+  };
+}
 
 /**
  * Tax forms and their lines (docs/specs/category-tax-groups.md section
- * 8.2). Never cached: the counts move whenever a category is saved. Deleting a
- * form or line with `clearReferences` clears it from categories, so that
- * delete drops the cached categories. Without `clearReferences` a 409 means
- * categories still use it.
+ * 8.2). Never cached: the counts move whenever a category or a retirement
+ * plan kind is saved. A delete given what its confirmation showed in use
+ * clears it from those categories and retirement plan contribution kinds, so
+ * it drops the cached categories. Given nothing in use, a 409 means something
+ * uses it now.
  */
 export const taxFormsApi = {
-  /** Every form with its lines and category counts; `search` matches form name, line name and line number. */
+  /** Every form with its lines and their category and retirement plan kind counts; `search` matches form name, line name and line number. */
   getAll: async (search?: string): Promise<TaxForm[]> => {
     const trimmed = search?.trim();
     const response = await apiClient.get<TaxForm[]>('/tax-forms', {
@@ -30,11 +53,11 @@ export const taxFormsApi = {
     return response.data;
   },
 
-  delete: async (id: string, clearReferences = false): Promise<{ categoriesCleared: number }> => {
-    const response = await apiClient.delete<{ categoriesCleared: number }>(`/tax-forms/${id}`, {
-      params: clearReferences ? { clearReferences: true } : undefined,
-    });
-    if (clearReferences) invalidateCache('categories:');
+  /** `shown`: what the confirmation showed losing the form, its lines included. */
+  delete: async (id: string, shown?: TaxFormDeleteCounts): Promise<TaxFormDeleteResult> => {
+    const params = deleteParams(shown);
+    const response = await apiClient.delete<TaxFormDeleteResult>(`/tax-forms/${id}`, { params });
+    if (params) invalidateCache('categories:');
     return response.data;
   },
 
@@ -58,16 +81,13 @@ export const taxFormsApi = {
     return response.data;
   },
 
-  deleteLine: async (
-    formId: string,
-    lineId: string,
-    clearReferences = false,
-  ): Promise<{ categoriesCleared: number }> => {
-    const response = await apiClient.delete<{ categoriesCleared: number }>(
-      `/tax-forms/${formId}/lines/${lineId}`,
-      { params: clearReferences ? { clearReferences: true } : undefined },
-    );
-    if (clearReferences) invalidateCache('categories:');
+  /** `shown`: what the confirmation showed losing the line. */
+  deleteLine: async (formId: string, lineId: string, shown?: TaxFormDeleteCounts): Promise<TaxFormDeleteResult> => {
+    const params = deleteParams(shown);
+    const response = await apiClient.delete<TaxFormDeleteResult>(`/tax-forms/${formId}/lines/${lineId}`, {
+      params,
+    });
+    if (params) invalidateCache('categories:');
     return response.data;
   },
 };

@@ -451,7 +451,9 @@
     "nameConflict": "A tax form named \"{{ name }}\" already exists",
     "lineConflict": "This form already has a line \"{{ name }}\" with line number \"{{ lineNumber }}\"",
     "inUse": "{{ count }} categories use this tax form; delete with clearReferences=true to clear them",
+    "inUseWithRetirementKinds": "{{ count }} categories and {{ kinds }} retirement plan contribution kinds use this tax form; delete with clearReferences=true to clear them",
     "lineInUse": "{{ count }} categories use this tax form line; delete with clearReferences=true to clear them",
+    "lineInUseWithRetirementKinds": "{{ count }} categories and {{ kinds }} retirement plan contribution kinds use this tax form line; delete with clearReferences=true to clear them",
     "unknownName": "Unknown tax form: {{ name }}.{{ suggestion }}",
     "unknownLine": "{{ form }} has no line \"{{ line }}\".{{ suggestion }}",
     "lineAmbiguous": "\"{{ line }}\" matches more than one line of {{ form }}: {{ candidates }}. Name the line as \"number name\".",
@@ -460,7 +462,8 @@
     "repeatedInBatch": "Another item in this request already names this tax form or line.",
     "nameRequired": "A tax form or line needs a name.",
     "nameTooLong": "A tax form or line name is at most {{ max }} characters.",
-    "referencesChanged": "{{ count }} categories use this now, not the {{ expected }} the confirmation showed; nothing was deleted. Ask again to see the current count."
+    "referencesChanged": "{{ count }} categories use this now, not the {{ expected }} the confirmation showed; nothing was deleted. Ask again to see the current count.",
+    "retirementKindsChanged": "{{ count }} retirement plan contribution kinds use this now, not the {{ expected }} the confirmation showed; nothing was deleted. Ask again to see the current count."
   },
   "categoryGroups": {
     "notFound": "Category group {{ id }} not found",

@@ -70,7 +70,12 @@ function confirmLineFor(card: PendingAiAction): string {
     (p.taxFormJurisdiction !== undefined
       ? `\nJurisdiction: ${p.taxFormJurisdiction ?? "(cleared)"}`
       : "");
-  const used = `${p.taxFormCategoryCount ?? 0} categor${p.taxFormCategoryCount === 1 ? "y uses" : "ies use"} it`;
+  const kinds = p.taxFormRetirementKindCount ?? 0;
+  const used =
+    `${p.taxFormCategoryCount ?? 0} categor${p.taxFormCategoryCount === 1 ? "y uses" : "ies use"} it` +
+    (kinds > 0
+      ? `\n${kinds} retirement plan contribution kind${kinds === 1 ? " uses" : "s use"} it`
+      : "");
   switch (card.type) {
     case "create_tax_form":
       return `Create this tax form?\nName: ${p.name}${look}${p.taxFormLines?.length ? `\nLines: ${p.taxFormLines.join("; ")}` : ""}`;
@@ -113,12 +118,13 @@ export class McpTaxFormsTools {
         annotations: WRITE,
         description:
           "List, create, edit or delete tax forms and their lines. list (no " +
-          "items) returns each form, its lines and category counts. An item " +
+          "items) returns each form, its lines and use counts. An item " +
           "acts on a line of `form` when `line` is given, else on the form; " +
-          "one call acts on forms or on lines. `form` is the name (a create's " +
+          "one call acts on forms or lines. `form` is the name (a create's " +
           "new name); `line` is a line's name, number or 'number name' (a " +
           "create's new name). Empty strings clear. Deleting a form deletes " +
-          "its lines; categories using a deleted form or line lose only it.",
+          "its lines; categories and plan kinds lose only the deleted form " +
+          "or line.",
         inputSchema: z.object({
           operation: manageOperation("list"),
           search: z

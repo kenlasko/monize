@@ -15,8 +15,15 @@ import {
   taxFormLineConflict,
   taxFormNameConflict,
   taxFormNotFound,
-  taxFormReferencesChanged,
 } from "./tax-form-errors";
+import {
+  NO_TAX_FORM_REFERENCES,
+  TaxFormDeleteExpectation,
+  TaxFormDeleteResult,
+  countTaxFormReferences,
+  countTaxFormReferencesBy,
+  refuseTaxFormDelete,
+} from "./tax-form-references";
 import { compareTaxFormLines } from "./tax-line-order";
 
 /** A line as the form list answers it. */
@@ -29,6 +36,8 @@ export interface TaxFormLineWithCount {
   createdAt: Date;
   /** Categories naming this line. */
   categoryCount: number;
+  /** Retirement plan contribution kinds reporting on this line. */
+  retirementKindCount: number;
 }
 
 /** A form as the list answers it, with its lines. */
@@ -39,8 +48,10 @@ export interface TaxFormWithLines {
   jurisdiction: string | null;
   externalRef: string | null;
   createdAt: Date;
-  /** Categories naming this form. */
+  /** Categories naming this form or one of its lines. */
   categoryCount: number;
+  /** Retirement plan contribution kinds reporting on this form or one of its lines. */
+  retirementKindCount: number;
   lines: TaxFormLineWithCount[];
 }
 
@@ -55,8 +66,9 @@ export class TaxFormsService {
   constructor(private readonly dataSource: DataSource) {}
 
   /**
-   * The user's forms, each with its lines and the count of categories naming
-   * the form and each line, in three queries whatever the number of forms.
+   * The user's forms, each with its lines and the counts of categories and of
+   * retirement plan contribution kinds naming the form and each line, in a
+   * fixed number of queries whatever the number of forms.
    * With `search`, only forms whose name, or whose line's name or number,
    * contains the text (ignoring case); a form matched through its lines
    * carries only those lines, one matched by its own name carries them all.
@@ -93,8 +105,16 @@ export class TaxFormsService {
       // put "10" and "104" first.
       lines.sort(compareTaxFormLines);
 
-      const formCounts = await this.countBy(m, userId, "tax_form_id");
-      const lineCounts = await this.countBy(m, userId, "tax_form_line_id");
+      const formCounts = await countTaxFormReferencesBy(
+        m,
+        userId,
+        "tax_form_id",
+      );
+      const lineCounts = await countTaxFormReferencesBy(
+        m,
+        userId,
+        "tax_form_line_id",
+      );
 
       const nameMatches = (f: TaxForm) =>
         !text || f.name.toLowerCase().includes(text.toLowerCase());
@@ -105,6 +125,7 @@ export class TaxFormsService {
       const linesByForm = new Map<string, TaxFormLineWithCount[]>();
       for (const line of lines) {
         const list = linesByForm.get(line.taxFormId) ?? [];
+        const counts = lineCounts.get(line.id) ?? NO_TAX_FORM_REFERENCES;
         list.push({
           id: line.id,
           taxFormId: line.taxFormId,
@@ -112,13 +133,15 @@ export class TaxFormsService {
           name: line.name,
           externalRef: line.externalRef,
           createdAt: line.createdAt,
-          categoryCount: lineCounts.get(line.id) ?? 0,
+          categoryCount: counts.categories,
+          retirementKindCount: counts.retirementKinds,
         });
         linesByForm.set(line.taxFormId, list);
       }
       return forms.map((f) => {
         const own = linesByForm.get(f.id) ?? [];
         const kept = nameMatches(f) ? own : own.filter(lineMatches);
+        const counts = formCounts.get(f.id) ?? NO_TAX_FORM_REFERENCES;
         return {
           id: f.id,
           name: f.name,
@@ -126,7 +149,8 @@ export class TaxFormsService {
           jurisdiction: f.jurisdiction,
           externalRef: f.externalRef,
           createdAt: f.createdAt,
-          categoryCount: formCounts.get(f.id) ?? 0,
+          categoryCount: counts.categories,
+          retirementKindCount: counts.retirementKinds,
           lines: kept,
         };
       });
@@ -212,25 +236,26 @@ export class TaxFormsService {
   }
 
   /**
-   * Delete a form and its lines. A form categories name answers 409 with the
-   * count unless `clearReferences`, which deletes it anyway: the foreign
-   * keys' `ON DELETE CASCADE` delete the categories' links to the form and
-   * its lines; each category keeps its other links. The form row is locked
-   * first (CONC-011): a category write naming the form or one of its lines
-   * holds `FOR KEY SHARE` on it until its commit, so the count is of every
-   * category the delete then clears, and a write after the lock waits and is
-   * refused by the foreign key.
+   * Delete a form and its lines. A form that categories or retirement plan
+   * contribution kinds name (itself or one of its lines) answers 409 with both
+   * counts unless `clearReferences`, which deletes it anyway: the foreign
+   * keys' `ON DELETE CASCADE` delete the categories' links to the form and its
+   * lines, each category keeping its other links, and `ON DELETE SET NULL`
+   * clears the kinds' form and line (the kind keeps its treatment and reports
+   * in Unassigned, docs/specs/retirement-accounts.md section 6.4). The form
+   * row is locked first (CONC-011): a category or kind write naming the form or
+   * one of its lines holds `FOR KEY SHARE` on it until its commit, so the
+   * counts are of everything the delete then clears, and a write after the
+   * lock waits and is refused by the foreign key. `expected` carries the
+   * counts a confirmation showed: a delete that would clear more of either is
+   * refused before anything is deleted.
    */
   async remove(
     userId: string,
     id: string,
     clearReferences = false,
-    /**
-     * The categories a confirmation card showed losing the reference: a
-     * deletion that would clear more is refused before anything is deleted.
-     */
-    expectedCategories?: number,
-  ): Promise<{ categoriesCleared: number }> {
+    expected: TaxFormDeleteExpectation = {},
+  ): Promise<TaxFormDeleteResult> {
     return withScopedDb(this.dataSource, async (m) => {
       const repo = m.getRepository(TaxForm);
       const form = await repo.findOne({
@@ -238,42 +263,14 @@ export class TaxFormsService {
         lock: { mode: "pessimistic_write" },
       });
       if (!form) throw taxFormNotFound(id);
-      const [row] =
-        ((await m.query(
-          `SELECT COUNT(DISTINCT category_id)::int AS n
-             FROM category_tax_lines
-            WHERE user_id = $1 AND tax_form_id = $2`,
-          [userId, id],
-        )) as { n: number }[] | undefined) ?? [];
-      const categoriesCleared = Number(row?.n ?? 0);
-      if (categoriesCleared > 0 && !clearReferences) {
-        throw taxFormInUse(categoriesCleared);
-      }
-      if (
-        expectedCategories !== undefined &&
-        categoriesCleared > expectedCategories
-      ) {
-        throw taxFormReferencesChanged(categoriesCleared, expectedCategories);
-      }
+      const counts = await countTaxFormReferences(m, userId, "tax_form_id", id);
+      refuseTaxFormDelete(counts, clearReferences, expected, taxFormInUse);
       await repo.delete({ id, userId });
-      return { categoriesCleared };
+      return {
+        categoriesCleared: counts.categories,
+        retirementKindsCleared: counts.retirementKinds,
+      };
     });
-  }
-
-  private async countBy(
-    m: EntityManager,
-    userId: string,
-    column: "tax_form_id" | "tax_form_line_id",
-  ): Promise<Map<string, number>> {
-    const rows: { id: string; n: number }[] =
-      (await m.query(
-        `SELECT ${column} AS id, COUNT(DISTINCT category_id)::int AS n
-           FROM category_tax_lines
-          WHERE user_id = $1 AND ${column} IS NOT NULL
-          GROUP BY ${column}`,
-        [userId],
-      )) ?? [];
-    return new Map(rows.map((r) => [r.id, Number(r.n)]));
   }
 
   private async assertNameFree(

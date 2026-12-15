@@ -254,6 +254,24 @@ matching; a plain delete (or `uncategorized`) clears it. The delete's undo
 puts the kind back on the restored category, and its redo moves or clears it
 again. No ledger row changes.
 
+Deleting a kind's tax form or line is never silent. A form or line delete
+counts the kinds that name it (a form's count includes the kinds on its
+lines) beside the categories, under the same form or line row lock
+(CONC-011), and every entry point carries both counts: the Tax forms & lines
+screen, `DELETE /tax-forms/:id` and `DELETE /tax-forms/:formId/lines/:lineId`,
+and `manage_tax_forms` on the assistant and the MCP server. The lists carry
+`retirementKindCount` beside `categoryCount`. A delete that any kind or
+category names is refused (409, with both counts) without `clearReferences`,
+and its confirmation names both counts; the counts it showed come back as
+`expectedCategories` and `expectedRetirementKinds` (a card signs
+`expectedRetirementKindCount`), and a delete that would clear more of either
+is refused before anything is deleted. Confirmed, the foreign keys' `SET NULL`
+clear the reference and report `retirementKindsCleared` beside
+`categoriesCleared`: a form delete leaves each of its kinds with no form and
+no line, keeping its treatment and copy, so the Tax Summary reports it in the
+Unassigned bucket (section 8); a line delete leaves the kind on the form
+without a line.
+
 ### 6.5 `retirement_plan_years`
 
 ```
@@ -484,7 +502,9 @@ would land in 2027.
 - Service: refusals before any write (section 6.7); an account's dates may
   not overlap across plans; naming either half of a pair names the pair;
   deleting a category or payee clears the matcher and the kind reads "Not
-  tracked".
+  tracked"; a tax form or line delete counts the kinds on it, is refused
+  without confirmation or over a stale count, and confirmed leaves each kind
+  its treatment.
 - Query (integration): table C row for row, a whole transfer and a split's
   transfer line; a row in another currency with and without a rate.
 - Tax Summary: table E row for row; a plan node folds into its line, form and

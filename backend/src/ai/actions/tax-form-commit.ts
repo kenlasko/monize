@@ -4,6 +4,7 @@ import { CreateTaxFormDto } from "../../tax-forms/dto/create-tax-form.dto";
 import { UpdateTaxFormDto } from "../../tax-forms/dto/update-tax-form.dto";
 import { CreateTaxFormLineDto } from "../../tax-forms/dto/create-tax-form-line.dto";
 import { UpdateTaxFormLineDto } from "../../tax-forms/dto/update-tax-form-line.dto";
+import type { TaxFormDeleteExpectation } from "../../tax-forms/tax-form-references";
 import type {
   BatchTaxFormRow,
   CreateTaxFormDescriptor,
@@ -25,6 +26,28 @@ export interface TaxFormCommitDeps {
   taxForms: TaxFormsService;
   taxFormLines: TaxFormLinesService;
   validate: ValidateDto;
+}
+
+/**
+ * The counts a deletion card signed. A card signed before retirement plan
+ * kinds were counted carries none and showed none, so it expects 0: a kind
+ * naming the form by confirm refuses it rather than being cleared unseen.
+ */
+function deleteExpectation(
+  r: Pick<
+    DeleteTaxFormDescriptor | DeleteTaxFormLineDescriptor,
+    "expectedCategoryCount" | "expectedRetirementKindCount"
+  >,
+): Required<TaxFormDeleteExpectation> {
+  return {
+    expectedCategories: r.expectedCategoryCount,
+    expectedRetirementKinds: r.expectedRetirementKindCount ?? 0,
+  };
+}
+
+/** A card that showed anything losing the form or line confirmed clearing it. */
+function clearsReferences(e: Required<TaxFormDeleteExpectation>): boolean {
+  return e.expectedCategories > 0 || e.expectedRetirementKinds > 0;
 }
 
 /**
@@ -74,11 +97,12 @@ export async function commitTaxFormRow(
     }
     case "delete_tax_form": {
       const r = row as BatchTaxFormRow<DeleteTaxFormDescriptor>;
+      const expected = deleteExpectation(r);
       await taxForms.remove(
         userId,
         r.taxFormId,
-        r.expectedCategoryCount > 0,
-        r.expectedCategoryCount,
+        clearsReferences(expected),
+        expected,
       );
       return r.taxFormId;
     }
@@ -100,12 +124,13 @@ export async function commitTaxFormRow(
     }
     case "delete_tax_form_line": {
       const r = row as BatchTaxFormRow<DeleteTaxFormLineDescriptor>;
+      const expected = deleteExpectation(r);
       await taxFormLines.remove(
         userId,
         r.taxFormId,
         r.lineId,
-        r.expectedCategoryCount > 0,
-        r.expectedCategoryCount,
+        clearsReferences(expected),
+        expected,
       );
       return r.lineId;
     }

@@ -1,8 +1,19 @@
-import { Transform } from "class-transformer";
-import { IsBoolean, IsOptional, IsString, MaxLength } from "class-validator";
+import { Transform, Type } from "class-transformer";
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  MaxLength,
+} from "class-validator";
 import { ApiPropertyOptional } from "@nestjs/swagger";
 
 export const TAX_FORM_SEARCH_MAX = 100;
+
+/** Bound of a delete's expected counts; far above any real ledger. */
+export const TAX_FORM_EXPECTED_COUNT_MAX = 1_000_000;
 
 /** `GET /tax-forms` query. */
 export class ListTaxFormsQueryDto {
@@ -21,7 +32,7 @@ export class ListTaxFormsQueryDto {
 export class DeleteTaxFormQueryDto {
   @ApiPropertyOptional({
     description:
-      "Delete even when categories reference it; they lose the reference and keep everything else",
+      "Delete even when categories or retirement plan contribution kinds reference it; categories lose the reference and keep everything else, kinds lose the form or line and keep their treatment",
   })
   @IsOptional()
   @Transform(({ value }) =>
@@ -29,4 +40,30 @@ export class DeleteTaxFormQueryDto {
   )
   @IsBoolean()
   clearReferences?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "The category count the confirmation showed: 409, deleting nothing, when more categories reference it now",
+    minimum: 0,
+    maximum: TAX_FORM_EXPECTED_COUNT_MAX,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(TAX_FORM_EXPECTED_COUNT_MAX)
+  expectedCategories?: number;
+
+  @ApiPropertyOptional({
+    description:
+      "The retirement plan contribution kind count the confirmation showed: 409, deleting nothing, when more kinds reference it now",
+    minimum: 0,
+    maximum: TAX_FORM_EXPECTED_COUNT_MAX,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(TAX_FORM_EXPECTED_COUNT_MAX)
+  expectedRetirementKinds?: number;
 }

@@ -1,4 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
+import { plainToInstance } from "class-transformer";
+import { validateSync } from "class-validator";
+import { DeleteTaxFormQueryDto } from "./dto/tax-form-query.dto";
 import { TaxFormsController } from "./tax-forms.controller";
 import { TaxFormLinesController } from "./tax-form-lines.controller";
 import { TaxFormsService } from "./tax-forms.service";
@@ -63,11 +66,29 @@ describe("TaxFormsController", () => {
 
   it("deletes without clearing references unless asked", async () => {
     await controller.remove(req, "f-1", {});
-    expect(forms.remove).toHaveBeenLastCalledWith("user-1", "f-1", false);
+    expect(forms.remove).toHaveBeenLastCalledWith("user-1", "f-1", false, {
+      expectedCategories: undefined,
+      expectedRetirementKinds: undefined,
+    });
     await expect(
       controller.remove(req, "f-1", { clearReferences: true }),
     ).resolves.toEqual({ categoriesCleared: 2 });
-    expect(forms.remove).toHaveBeenLastCalledWith("user-1", "f-1", true);
+    expect(forms.remove).toHaveBeenLastCalledWith("user-1", "f-1", true, {
+      expectedCategories: undefined,
+      expectedRetirementKinds: undefined,
+    });
+  });
+
+  it("passes the counts the confirmation showed down to the delete", async () => {
+    await controller.remove(req, "f-1", {
+      clearReferences: true,
+      expectedCategories: 2,
+      expectedRetirementKinds: 1,
+    });
+    expect(forms.remove).toHaveBeenLastCalledWith("user-1", "f-1", true, {
+      expectedCategories: 2,
+      expectedRetirementKinds: 1,
+    });
   });
 
   it("gates a delegate's writes on the categories capability, as categories are", () => {
@@ -137,9 +158,20 @@ describe("TaxFormLinesController", () => {
       "f-1",
       "l-1",
       false,
+      { expectedCategories: undefined, expectedRetirementKinds: undefined },
     );
-    await controller.remove(req, "f-1", "l-1", { clearReferences: true });
-    expect(lines.remove).toHaveBeenLastCalledWith("user-1", "f-1", "l-1", true);
+    await controller.remove(req, "f-1", "l-1", {
+      clearReferences: true,
+      expectedCategories: 0,
+      expectedRetirementKinds: 1,
+    });
+    expect(lines.remove).toHaveBeenLastCalledWith(
+      "user-1",
+      "f-1",
+      "l-1",
+      true,
+      { expectedCategories: 0, expectedRetirementKinds: 1 },
+    );
   });
 
   it("gates a delegate's writes on the categories capability", () => {
@@ -157,5 +189,36 @@ describe("TaxFormLinesController", () => {
       resource: "categories",
       operation: "delete",
     });
+  });
+});
+
+describe("DeleteTaxFormQueryDto", () => {
+  const errors = (query: Record<string, unknown>) =>
+    validateSync(plainToInstance(DeleteTaxFormQueryDto, query), {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+
+  it("reads the expected counts a confirmation showed from the query string", () => {
+    const dto = plainToInstance(DeleteTaxFormQueryDto, {
+      clearReferences: "true",
+      expectedCategories: "2",
+      expectedRetirementKinds: "0",
+    });
+    expect(dto).toMatchObject({
+      clearReferences: true,
+      expectedCategories: 2,
+      expectedRetirementKinds: 0,
+    });
+    expect(
+      errors({ expectedCategories: "2", expectedRetirementKinds: "1" }),
+    ).toHaveLength(0);
+  });
+
+  it("refuses a negative, fractional or non-numeric count, and a repeated key", () => {
+    expect(errors({ expectedRetirementKinds: "-1" })).toHaveLength(1);
+    expect(errors({ expectedRetirementKinds: "1.5" })).toHaveLength(1);
+    expect(errors({ expectedCategories: "many" })).toHaveLength(1);
+    expect(errors({ expectedCategories: ["1", "2"] })).toHaveLength(1);
   });
 });
