@@ -340,8 +340,9 @@ UNIQUE (limit_id, tax_year)
   and sending the stored currency is not a change.
 - `DELETE /:id`.
 - `PUT /:id/years/:taxYear` `{ deadline | null, limits: [{ limitId, amount | null }] }`;
-  a `null` amount deletes that year's figure. Refused when the deadline
-  breaks RA-3.
+  a `null` amount deletes that year's figure, and a deadline not sent or a
+  limit not named is left as stored, so the year form sends only what was
+  changed. Refused when the deadline breaks RA-3.
 - `GET /summary?taxYear=` every plan's summary for the year (the page);
   `taxYear` defaults to the plan year today falls in, per plan.
 

@@ -246,6 +246,29 @@ describe('RetirementPlanForm', () => {
     expect(screen.queryByText('Choose a category or a payee, or count transfers into the plan')).not.toBeInTheDocument();
   });
 
+  it('brings the first refused field into view and focuses it', async () => {
+    const scrolled: (string | undefined)[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function scroll(this: HTMLElement) {
+      scrolled.push(this.dataset.planField);
+    };
+    try {
+      await open();
+      await save();
+      await waitFor(() => expect(scrolled).toContain('name'));
+      expect(screen.getByLabelText('Plan Name')).toHaveFocus();
+      // With a name, the first refusal is the account picker, which is no registered input.
+      await set(screen.getByLabelText('Plan Name'), 'RRSP');
+      scrolled.length = 0;
+      await save();
+      await waitFor(() => expect(scrolled).toEqual(['accounts.0.accountId']));
+      const field = document.querySelector('[data-plan-field="accounts.0.accountId"]');
+      expect(field).toContainElement(document.activeElement as HTMLElement);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
   it('notes an account that is not marked tax-advantaged', async () => {
     await open();
     await set(row('Account 1').getByLabelText('Account'), 'brk');

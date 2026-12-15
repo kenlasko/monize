@@ -355,7 +355,7 @@
       "account": "Account",
       "placeholder": "Select an account",
       "unknown": "An account that is not in your list",
-      "notTaxAdvantaged": "This account is not marked as tax-advantaged. The plan still counts its contributions, but the Tax Summary leaves out other deductible or credit transfers into it. You can mark it in the account's own settings.",
+      "notTaxAdvantaged": "This account is not marked as tax-advantaged. The plan still counts its contributions, but the Tax Summary report leaves out deductible and credit transfers into it. You can mark it in the account's own settings.",
       "dates": "Dates in the Plan (optional)",
       "datesHelp": "Contributions outside these dates are not counted. Leave a date empty when there is no start or no end.",
       "validFrom": "First Day in the Plan",
@@ -438,7 +438,7 @@
     "tax": {
       "treatment": "Tax Treatment",
       "treatmentNone": "Not set",
-      "treatmentHelp": "How the Tax Summary reports this kind, by plan year. When it is not set, each transaction follows its own category.",
+      "treatmentHelp": "The tax line this kind belongs to, shown with its total on the plan. The Tax Summary report does not use it: there, each transaction follows its own category.",
       "form": "Tax Form (optional)",
       "formPlaceholder": "Search forms and lines...",
       "line": "Form Line (optional)",

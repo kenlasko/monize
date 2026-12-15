@@ -40,8 +40,9 @@ export interface RetirementPlanYearState {
 }
 
 /**
- * One plan card's year: the summary the page loaded for the plan year today
- * falls in, then whatever year the stepper has moved to. Each answer is kept
+ * One plan card's year: the plan year today falls in, as the page's latest
+ * load answers it (an edited deadline can move it), until the stepper is used,
+ * then whatever year it has moved to. Each answer is kept
  * with the (plan, year) it was fetched for and shown only while both still
  * match, and only the newest request's answer or failure counts: two quick
  * steps end on the second, and a read from before a save never replaces the
@@ -55,7 +56,8 @@ export function useRetirementPlanYear(
   initial: RetirementPlanSummary,
   refreshVersion: number,
 ): RetirementPlanYearState {
-  const [year, setYear] = useState(initial.taxYear);
+  const [steppedYear, setSteppedYear] = useState<number | null>(null);
+  const year = steppedYear ?? initial.taxYear;
   const [answer, setAnswer] = useState<YearAnswer>({ planId, year: initial.taxYear, summary: initial });
   const [failure, setFailure] = useState<YearFailure | null>(null);
   const requestedYear = useRef(initial.taxYear);
@@ -84,14 +86,15 @@ export function useRetirementPlanYear(
   useEffect(() => {
     if (seenVersion.current === refreshVersion) return;
     seenVersion.current = refreshVersion;
-    void request(requestedYear.current);
-  }, [refreshVersion, request]);
+    requestedYear.current = year;
+    void request(year);
+  }, [refreshVersion, request, year]);
 
   const step = (delta: -1 | 1) => {
     const next = clamp(year + delta, RETIREMENT_PLAN_MIN_TAX_YEAR, RETIREMENT_PLAN_MAX_TAX_YEAR);
     if (next === year) return;
     requestedYear.current = next;
-    setYear(next);
+    setSteppedYear(next);
     setFailure(null);
     void request(next);
   };
@@ -101,7 +104,8 @@ export function useRetirementPlanYear(
     void request(year);
   };
 
-  const summary = answer.planId === planId && answer.year === year ? answer.summary : null;
+  const loaded = initial.taxYear === year ? initial : null;
+  const summary = answer.planId === planId && answer.year === year ? answer.summary : loaded;
   const failedHere = failure?.planId === planId && failure.year === year;
 
   return {

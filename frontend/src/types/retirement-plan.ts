@@ -126,8 +126,8 @@ export type UpdateRetirementPlanData = Partial<CreateRetirementPlanData>;
 
 /** `PUT /retirement-plans/:id/years/:taxYear`. */
 export interface PutRetirementPlanYearData {
-  /** This year's own deadline; null uses the plan's default. */
-  deadline: string | null;
+  /** This year's own deadline; null uses the plan's default. One not sent is left as it is. */
+  deadline?: string | null;
   /** A null amount deletes the year's figure. A limit not named is left as it is. */
   limits: { limitId: string; amount: number | null }[];
 }

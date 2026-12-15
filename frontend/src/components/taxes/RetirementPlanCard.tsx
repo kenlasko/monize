@@ -26,6 +26,8 @@ interface RetirementPlanCardProps {
   /** The summary for the plan year today falls in, as the page loaded it. */
   initialSummary: RetirementPlanSummary;
   taxForms: TaxForm[];
+  /** The brokerage accounts, which the register has no rows for. */
+  brokerageIds: ReadonlySet<string>;
   /** The page's counter: a change re-reads the year this card is showing. */
   refreshVersion: number;
   onEdit: (plan: RetirementPlan) => void;
@@ -44,6 +46,7 @@ export function RetirementPlanCard({
   plan,
   initialSummary,
   taxForms,
+  brokerageIds,
   refreshVersion,
   onEdit,
   onDelete,
@@ -177,8 +180,19 @@ export function RetirementPlanCard({
                 onEnterFigures={yearForm.openEdit}
               />
             ))}
-            <RetirementPlanKindRows plan={plan} summary={summary} taxForms={taxForms} onEditPlan={() => onEdit(plan)} />
-            <RetirementPlanUnmatchedTransfers plan={plan} summary={summary} onEditPlan={() => onEdit(plan)} />
+            <RetirementPlanKindRows
+              plan={plan}
+              summary={summary}
+              taxForms={taxForms}
+              brokerageIds={brokerageIds}
+              onEditPlan={() => onEdit(plan)}
+            />
+            <RetirementPlanUnmatchedTransfers
+              plan={plan}
+              summary={summary}
+              brokerageIds={brokerageIds}
+              onEditPlan={() => onEdit(plan)}
+            />
           </>
         )}
       </div>

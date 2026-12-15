@@ -7,15 +7,23 @@ export interface RegisterWindow {
   endDate: string;
 }
 
+const NO_BROKERAGES: ReadonlySet<string> = new Set();
+
 /**
- * The plan's accounts whose own dates overlap the window, each once. Both
- * halves of an investment pair are stored by the server, so both appear.
- * `validFrom`/`validTo` are inclusive and null means open-ended.
+ * The plan's accounts whose own dates overlap the window, each once, less the
+ * brokerage halves in `brokerageIds`: the register has no rows for those and
+ * drops them from its selection, and an empty selection there is every
+ * account. `validFrom`/`validTo` are inclusive and null means open-ended.
  */
-export function planAccountIdsInWindow(plan: Pick<RetirementPlan, 'accounts'>, window: RegisterWindow): string[] {
+export function planAccountIdsInWindow(
+  plan: Pick<RetirementPlan, 'accounts'>,
+  window: RegisterWindow,
+  brokerageIds: ReadonlySet<string> = NO_BROKERAGES,
+): string[] {
   const ids = plan.accounts
     .filter(
       (row) =>
+        !brokerageIds.has(row.accountId) &&
         (row.validFrom === null || row.validFrom <= window.endDate) &&
         (row.validTo === null || row.validTo >= window.startDate),
     )
@@ -39,8 +47,9 @@ export function kindRegisterHref(
   plan: Pick<RetirementPlan, 'accounts'>,
   window: RegisterWindow,
   kind: Pick<RetirementPlanKind, 'categoryId' | 'payeeId' | 'matchTransfersIn'>,
+  brokerageIds?: ReadonlySet<string>,
 ): string | null {
-  const accountIds = planAccountIdsInWindow(plan, window);
+  const accountIds = planAccountIdsInWindow(plan, window, brokerageIds);
   if (accountIds.length === 0) return null;
   const hasCategory = kind.categoryId !== null;
   const hasPayee = kind.payeeId !== null;
@@ -54,8 +63,12 @@ export function kindRegisterHref(
 }
 
 /** The transfers the plan's kinds did not match: the transfer rows of its accounts in the window. */
-export function unmatchedTransfersHref(plan: Pick<RetirementPlan, 'accounts'>, window: RegisterWindow): string | null {
-  const accountIds = planAccountIdsInWindow(plan, window);
+export function unmatchedTransfersHref(
+  plan: Pick<RetirementPlan, 'accounts'>,
+  window: RegisterWindow,
+  brokerageIds?: ReadonlySet<string>,
+): string | null {
+  const accountIds = planAccountIdsInWindow(plan, window, brokerageIds);
   if (accountIds.length === 0) return null;
   return buildReportRegisterHref(accountIds, {
     startDate: window.startDate,

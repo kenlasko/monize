@@ -11,15 +11,22 @@ import type { RetirementPlan, RetirementPlanSummary } from '@/types/retirement-p
 interface RetirementPlanUnmatchedTransfersProps {
   plan: RetirementPlan;
   summary: RetirementPlanSummary;
+  /** The brokerage accounts, which the register has no rows for. */
+  brokerageIds: ReadonlySet<string>;
   onEditPlan: () => void;
 }
 
 /** Transfers into the plan that no kind matched: reported, never counted. */
-export function RetirementPlanUnmatchedTransfers({ plan, summary, onEditPlan }: RetirementPlanUnmatchedTransfersProps) {
+export function RetirementPlanUnmatchedTransfers({
+  plan,
+  summary,
+  brokerageIds,
+  onEditPlan,
+}: RetirementPlanUnmatchedTransfersProps) {
   const t = useTranslations('taxes.retirement');
   const unmatched = summary.unmatchedTransfersIn;
   if (unmatched.count === 0) return null;
-  const href = unmatchedTransfersHref(plan, summary.window);
+  const href = unmatchedTransfersHref(plan, summary.window, brokerageIds);
   return (
     <div
       className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200"

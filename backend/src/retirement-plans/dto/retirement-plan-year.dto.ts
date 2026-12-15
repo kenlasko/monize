@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -52,21 +52,22 @@ export class RetirementPlanYearLimitDto {
 
 /**
  * `PUT /retirement-plans/:id/years/:taxYear` (spec section 6.7): the year's
- * own deadline and its limit figures, written together. Limits not named are
- * left as they are.
+ * own deadline and its limit figures, written together. A deadline not sent and
+ * limits not named are left as they are.
  */
 export class PutRetirementPlanYearDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: "2026-03-02",
     nullable: true,
-    description: "The year's own deadline; null uses the plan's default",
+    description:
+      "The year's own deadline; null uses the plan's default, and a deadline not sent is left as stored",
   })
   @Transform(({ value }: { value: unknown }) => (value === "" ? null : value))
-  @ValidateIf((_o, v) => v !== null)
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
   @IsCalendarDate({
     message: "deadline must be a real YYYY-MM-DD calendar date",
   })
-  deadline: string | null;
+  deadline?: string | null;
 
   @ApiProperty({
     type: [RetirementPlanYearLimitDto],

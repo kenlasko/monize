@@ -1,8 +1,8 @@
 'use client';
 
-import { MutableRefObject, useCallback, useEffect, useMemo, useState } from 'react';
+import { MutableRefObject, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, type UseFormHandleSubmit } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormActions } from '@/components/ui/FormActions';
 import { Input } from '@/components/ui/Input';
@@ -37,6 +37,7 @@ import { RetirementPlanFormKinds } from './RetirementPlanFormKinds';
 import { RetirementPlanFormLabel } from './RetirementPlanFormLabel';
 import { RetirementPlanFormLimits } from './RetirementPlanFormLimits';
 import { RetirementPlanFormSection } from './RetirementPlanFormSection';
+import { firstPlanErrorPath, planFieldProps, revealPlanFormError } from './retirementPlanFormErrors';
 import { buildRetirementPlanSchema } from './retirementPlanFormSchema';
 
 const logger = createLogger('RetirementPlanForm');
@@ -92,7 +93,13 @@ export function RetirementPlanForm({
     () => buildRetirementPlanSchema(t, plan, defaultValues.accounts),
     [t, plan, defaultValues.accounts],
   );
-  const form = useForm<RetirementPlanFormValues>({ resolver: zodResolver(schema), defaultValues });
+  const form = useForm<RetirementPlanFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues,
+    // `revealPlanFormError` does it: the library reaches registered inputs only.
+    shouldFocusError: false,
+  });
+  const formId = useId();
   const {
     register,
     handleSubmit,
@@ -121,8 +128,17 @@ export function RetirementPlanForm({
     },
     [onSubmit, plan, entities],
   );
+  const submitOrReveal: UseFormHandleSubmit<RetirementPlanFormValues> = useCallback(
+    (onValid) =>
+      handleSubmit(onValid, (refused) => {
+        const path = firstPlanErrorPath(refused);
+        // After the messages are drawn, which can open a folded row.
+        if (path) requestAnimationFrame(() => revealPlanFormError(formId, path));
+      }),
+    [handleSubmit, formId],
+  );
   // The unsaved-changes dialog's Save runs the same mapping as the Save button.
-  useFormSubmitRef(submitRef, handleSubmit, submit);
+  useFormSubmitRef(submitRef, submitOrReveal, submit);
 
   const currencyCode = useWatch({ control, name: 'currencyCode' });
   const limits = useWatch({ control, name: 'limits' });
@@ -155,22 +171,24 @@ export function RetirementPlanForm({
   }, [currencies, currencyCode, t]);
 
   return (
-    <form onSubmit={handleSubmit(submit)} className="space-y-6">
+    <form id={formId} onSubmit={submitOrReveal(submit)} className="space-y-6">
       <div className="space-y-4">
-        <Input
-          id="retirement-plan-name"
-          label={t('name')}
-          placeholder={t('namePlaceholder')}
-          maxLength={RETIREMENT_PLAN_NAME_MAX}
-          error={errors.name?.message}
-          {...register('name')}
-        />
+        <div {...planFieldProps('name')}>
+          <Input
+            id="retirement-plan-name"
+            label={t('name')}
+            placeholder={t('namePlaceholder')}
+            maxLength={RETIREMENT_PLAN_NAME_MAX}
+            error={errors.name?.message}
+            {...register('name')}
+          />
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <RetirementPlanFormLabel htmlFor="retirement-plan-holder" text={t('holder')} help={t('holderHelp')} />
             <Input id="retirement-plan-holder" maxLength={RETIREMENT_PLAN_NAME_MAX} {...register('holderName')} />
           </div>
-          <div>
+          <div {...planFieldProps('currencyCode')}>
             <RetirementPlanFormLabel
               htmlFor="retirement-plan-currency"
               text={t('currency')}

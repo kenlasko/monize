@@ -16,6 +16,7 @@ import {
   type RetirementPlan,
 } from '@/types/retirement-plan';
 import { PLAN_FORM_ROW_CLASS, RetirementPlanFormSection } from './RetirementPlanFormSection';
+import { planFieldProps } from './retirementPlanFormErrors';
 
 interface RetirementPlanFormLimitsProps {
   form: UseFormReturn<RetirementPlanFormValues>;
@@ -80,13 +81,15 @@ export function RetirementPlanFormLimits({ form, plan, revalidate }: RetirementP
               />
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                id={`retirement-plan-limit-name-${field.id}`}
-                label={t('name')}
-                maxLength={RETIREMENT_PLAN_NAME_MAX}
-                error={formState.errors.limits?.[index]?.name?.message}
-                {...register(`limits.${index}.name`, { onChange: revalidate })}
-              />
+              <div {...planFieldProps(`limits.${index}.name`)}>
+                <Input
+                  id={`retirement-plan-limit-name-${field.id}`}
+                  label={t('name')}
+                  maxLength={RETIREMENT_PLAN_NAME_MAX}
+                  error={formState.errors.limits?.[index]?.name?.message}
+                  {...register(`limits.${index}.name`, { onChange: revalidate })}
+                />
+              </div>
               <div>
                 <Select
                   id={`retirement-plan-limit-mode-${field.id}`}

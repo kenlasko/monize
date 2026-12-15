@@ -145,6 +145,13 @@ describe("RetirementPlansService.putYear", () => {
     );
   });
 
+  it("leaves the stored deadline alone when none is sent", async () => {
+    storeYear(2025, "2026-03-02");
+    await put(2025, { limits: [{ limitId, amount: 500 }] });
+    const year = h.tables.years.rows.find((row) => row.taxYear === 2025);
+    expect(year?.deadline).toBe("2026-03-02");
+  });
+
   it("refuses a limit that is not this plan's", async () => {
     await refuses(
       put(2025, {

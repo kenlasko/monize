@@ -20,6 +20,7 @@ import { RetirementPlanFormDetails } from './RetirementPlanFormDetails';
 import { RetirementPlanFormKindTax } from './RetirementPlanFormKindTax';
 import { RetirementPlanFormLabel } from './RetirementPlanFormLabel';
 import { PLAN_FORM_ROW_CLASS } from './RetirementPlanFormSection';
+import { planFieldProps } from './retirementPlanFormErrors';
 
 interface RetirementPlanFormKindRowProps {
   rowId: string;
@@ -89,13 +90,15 @@ export function RetirementPlanFormKindRow({
         onRemove={onRemove}
       />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Input
-          id={`retirement-plan-kind-name-${rowId}`}
-          label={t('name')}
-          maxLength={RETIREMENT_PLAN_NAME_MAX}
-          error={errors?.name?.message}
-          {...register(`kinds.${index}.name`, { onChange: revalidate })}
-        />
+        <div {...planFieldProps(`kinds.${index}.name`)}>
+          <Input
+            id={`retirement-plan-kind-name-${rowId}`}
+            label={t('name')}
+            maxLength={RETIREMENT_PLAN_NAME_MAX}
+            error={errors?.name?.message}
+            {...register(`kinds.${index}.name`, { onChange: revalidate })}
+          />
+        </div>
         <Select
           id={`retirement-plan-kind-limit-${rowId}`}
           label={t('limit')}
@@ -104,7 +107,7 @@ export function RetirementPlanFormKindRow({
           onChange={(event) => setValue(`kinds.${index}.limitKey`, event.target.value, { shouldDirty: true })}
         />
       </div>
-      <div>
+      <div {...planFieldProps(`kinds.${index}.categoryId`)}>
         <RetirementPlanFormLabel text={t('category')} help={t('categoryHelp')} />
         <Combobox
           aria-label={t('category')}

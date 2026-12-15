@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { RetirementPlanAmount } from '@/components/taxes/RetirementPlanAmount';
 import { RetirementPlanMissingRates } from '@/components/taxes/RetirementPlanMissingRates';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { clamp } from '@/lib/clamp';
+import { formatNameList } from '@/lib/helpers/format-name-list';
 import type { RetirementPlanLimitSummary } from '@/types/retirement-plan';
 
 interface RetirementPlanLimitBarProps {
@@ -33,6 +34,7 @@ function fillOf(used: number, room: number): number {
  */
 export function RetirementPlanLimitBar({ limit, currencyCode, taxYear, onEnterFigures }: RetirementPlanLimitBarProps) {
   const t = useTranslations('taxes.retirement');
+  const locale = useLocale();
   const { formatCurrency } = useNumberFormat();
   const used = (
     <RetirementPlanAmount
@@ -60,7 +62,7 @@ export function RetirementPlanLimitBar({ limit, currencyCode, taxYear, onEnterFi
           <Badge variant="amber" size="sm">
             {t('limit.notEntered')}
           </Badge>{' '}
-          {gap ? t('limit.gap', { years: limit.missingYears.join(', ') }) : t('limit.noFigure')}
+          {gap ? t('limit.gap', { years: formatNameList(locale, limit.missingYears.map(String)) }) : t('limit.noFigure')}
         </p>
         <p className="text-sm text-gray-700 dark:text-gray-300">
           {t.rich('limit.usedOnly', { used: () => used })}

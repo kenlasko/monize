@@ -41,18 +41,21 @@ describe('RetirementPlanYearForm', () => {
     onSubmit.mockResolvedValue(undefined);
   });
 
-  it('loads the stored deadline and amounts and sends them back unedited, a stored 0 included', async () => {
+  it('sends only what was changed, so a figure entered elsewhere is not overwritten', async () => {
     await renderForm();
     expect(screen.getByLabelText('RRSP deduction limit (CAD)')).toHaveValue('0.00');
     expect(screen.getByLabelText('Lifetime room (CAD)')).toHaveValue('');
+    typeAmount('Lifetime room (CAD)', '7000');
     await save();
-    expect(onSubmit).toHaveBeenCalledWith({
-      deadline: '2027-03-02',
-      limits: [
-        { limitId: 'lim-1', amount: 0 },
-        { limitId: 'lim-2', amount: null },
-      ],
-    });
+    // Neither the stored deadline nor the stored 0 is sent back.
+    expect(onSubmit).toHaveBeenCalledWith({ limits: [{ limitId: 'lim-2', amount: 7000 }] });
+  });
+
+  it('closes on an unedited save and sends nothing', async () => {
+    await renderForm();
+    await save();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalled();
   });
 
   it('sends null for an emptied amount, 0 for a typed zero and the number for a typed figure', async () => {
@@ -76,10 +79,13 @@ describe('RetirementPlanYearForm', () => {
   });
 
   it('names the default deadline and sends null for an emptied deadline', async () => {
-    await renderForm(twoLimitPlan({ years: [] }));
+    await renderForm();
     expect(screen.getByText(/Leave it empty to use the plan's default/)).toBeInTheDocument();
+    const deadline = screen.getByLabelText('Deadline');
+    fireEvent.change(deadline, { target: { value: '' } });
+    fireEvent.blur(deadline);
     await save();
-    expect(onSubmit.mock.calls[0][0].deadline).toBeNull();
+    expect(onSubmit).toHaveBeenCalledWith({ deadline: null, limits: [] });
   });
 
   it('offers the Monday after a weekend default, fills it only when asked and shows the window it gives', async () => {
@@ -87,13 +93,12 @@ describe('RetirementPlanYearForm', () => {
     await renderForm(twoLimitPlan({ years: [] }), 2025);
     expect(screen.getByText(/falls on a weekend/)).toBeInTheDocument();
     expect(screen.getByTestId('entered-window')).toHaveTextContent(/2026/);
-    await save();
-    expect(onSubmit.mock.calls[0][0].deadline).toBeNull();
+    expect(screen.getByLabelText('Deadline')).toHaveValue('');
 
     fireEvent.click(screen.getByRole('button', { name: /Use Monday/ }));
     expect(screen.queryByRole('button', { name: /Use Monday/ })).not.toBeInTheDocument();
     await save();
-    expect(onSubmit.mock.calls[1][0].deadline).toBe('2026-03-02');
+    expect(onSubmit.mock.calls[0][0].deadline).toBe('2026-03-02');
   });
 
   it('does not offer the suggestion when a deadline is stored or the default is a weekday', async () => {
@@ -106,6 +111,7 @@ describe('RetirementPlanYearForm', () => {
   it("shows the server's refusal, keeps the form open and lets the user save again", async () => {
     onSubmit.mockRejectedValueOnce({ response: { data: { message: 'The deadline must be after the previous deadline' } } });
     await renderForm();
+    typeAmount('Lifetime room (CAD)', '7000');
     await save();
     expect(await screen.findByRole('alert')).toHaveTextContent('The deadline must be after the previous deadline');
     expect(screen.getByLabelText('RRSP deduction limit (CAD)')).toBeInTheDocument();

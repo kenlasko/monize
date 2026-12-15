@@ -1,6 +1,6 @@
 'use client';
 
-import { MutableRefObject, useCallback, useEffect, useState } from 'react';
+import { MutableRefObject, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
@@ -30,9 +30,10 @@ interface RetirementPlanYearFormProps {
 
 /**
  * One plan year's own deadline and one amount per limit. The fields load what
- * is stored, and an unedited save sends exactly that back: an empty deadline
- * is the plan's default, an emptied amount is `null` (the figure is deleted)
- * and a 0 is a real figure.
+ * is stored and a save sends only what was changed, so a figure entered
+ * elsewhere since the page loaded is never overwritten: an emptied deadline is
+ * the plan's default, an emptied amount is `null` (the figure is deleted) and
+ * a 0 is a real figure.
  */
 export function RetirementPlanYearForm({
   plan,
@@ -65,24 +66,30 @@ export function RetirementPlanYearForm({
   else stored.set(taxYear, deadline);
   const window = windowOf(plan, stored, taxYear);
 
-  const isDirty =
-    deadline !== (storedDeadline ?? '') || plan.limits.some((limit) => amounts[limit.id] !== storedAmounts[limit.id]);
+  const [loadedDeadline] = useState(storedDeadline ?? '');
+  const changedLimits = plan.limits.filter((limit) => amounts[limit.id] !== storedAmounts[limit.id]);
+  const deadlineChanged = deadline !== loadedDeadline;
+  const isDirty = deadlineChanged || changedLimits.length > 0;
   useFormDirtyNotify(isDirty, onDirtyChange);
 
-  const save = useCallback(async () => {
+  const save = async () => {
+    if (!isDirty) {
+      onCancel();
+      return;
+    }
     setError(null);
     setIsSubmitting(true);
     try {
       await onSubmit({
-        deadline: deadline === '' ? null : deadline,
-        limits: plan.limits.map((limit) => ({ limitId: limit.id, amount: amounts[limit.id] ?? null })),
+        ...(deadlineChanged ? { deadline: deadline === '' ? null : deadline } : {}),
+        limits: changedLimits.map((limit) => ({ limitId: limit.id, amount: amounts[limit.id] ?? null })),
       });
     } catch (submitError) {
       setError(getErrorMessage(submitError, t('saveFailed')));
     } finally {
       setIsSubmitting(false);
     }
-  }, [amounts, deadline, onSubmit, plan.limits, t]);
+  };
 
   // The unsaved-changes dialog's Save runs the same save as the button.
   useEffect(() => {
@@ -91,7 +98,7 @@ export function RetirementPlanYearForm({
     return () => {
       submitRef.current = null;
     };
-  }, [submitRef, save]);
+  });
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();

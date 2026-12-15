@@ -23,6 +23,15 @@ describe('retirement plan register links', () => {
     expect(planAccountIdsInWindow(plan, WINDOW)).toEqual(['a-new', 'a-edge']);
   });
 
+  it('leaves out brokerage accounts, and gives no link when only they are left', () => {
+    // The register drops a brokerage from its selection, and an empty selection is every account.
+    expect(planAccountIdsInWindow(plan, WINDOW, new Set(['a-edge']))).toEqual(['a-new']);
+    const all = new Set(['a-new', 'a-edge']);
+    const kind = { categoryId: 'cat-rrsp', payeeId: null, matchTransfersIn: false };
+    expect(kindRegisterHref(plan, WINDOW, kind, all)).toBeNull();
+    expect(unmatchedTransfersHref(plan, WINDOW, all)).toBeNull();
+  });
+
   it('links a category kind with the accounts, the window and the category alone', () => {
     const { path, params } = paramsOf(
       kindRegisterHref(plan, WINDOW, { categoryId: 'cat-rrsp', payeeId: null, matchTransfersIn: false }),

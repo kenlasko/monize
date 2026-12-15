@@ -1,8 +1,9 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { formatNameList } from '@/lib/helpers/format-name-list';
 
 interface RetirementPlanAmountProps {
   /** The server's figure; null when a row had no rate into the plan's currency. */
@@ -16,6 +17,7 @@ interface RetirementPlanAmountProps {
 /** A plan figure in the plan's currency: the figure itself, or the known part marked as partial. */
 export function RetirementPlanAmount({ value, knownValue, missingCurrencies, currencyCode }: RetirementPlanAmountProps) {
   const t = useTranslations('taxes.retirement');
+  const locale = useLocale();
   const { formatCurrency } = useNumberFormat();
 
   if (value !== null) return <>{formatCurrency(value, currencyCode)}</>;
@@ -24,7 +26,7 @@ export function RetirementPlanAmount({ value, knownValue, missingCurrencies, cur
       <PartialTotal
         total={{ value: knownValue, missingCurrencies, excludedCount: Math.max(missingCurrencies.length, 1) }}
         displayCurrency={currencyCode}
-        explanation={t('partial.explanation', { currencies: missingCurrencies.join(', '), currency: currencyCode })}
+        explanation={t('partial.explanation', { currencies: formatNameList(locale, missingCurrencies), currency: currencyCode })}
       >
         {formatCurrency(knownValue, currencyCode)}
       </PartialTotal>

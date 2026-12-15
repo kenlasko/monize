@@ -28,6 +28,16 @@ vi.mock('@/lib/retirement-plans', () => ({
 const onEdit = vi.fn();
 const onDelete = vi.fn();
 const onPlanChange = vi.fn();
+const noBrokerages: ReadonlySet<string> = new Set();
+
+/** Types a figure into the open year form: a save sends only what was changed. */
+async function typeFigure(value: string) {
+  const amount = screen.getByLabelText('RRSP deduction limit (CAD)');
+  await act(async () => {
+    fireEvent.change(amount, { target: { value } });
+    fireEvent.blur(amount);
+  });
+}
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -50,6 +60,7 @@ async function renderCard(
         plan={plan}
         initialSummary={summary}
         taxForms={taxFormsFixture()}
+        brokerageIds={noBrokerages}
         refreshVersion={refreshVersion}
         onEdit={onEdit}
         onDelete={onDelete}
@@ -120,7 +131,7 @@ describe('RetirementPlanCard', () => {
         missingYears: [2024, 2025],
       });
       await renderCard(summaryFixture({ limits: [gap] }));
-      expect(screen.getByText(/no figure was entered for 2024, 2025/)).toBeInTheDocument();
+      expect(screen.getByText(/no figure was entered for 2024 and 2025/)).toBeInTheDocument();
       expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
       // The button opens the year that is missing, not the one the card shows.
       mockPutYear.mockResolvedValue(planFixture());
@@ -129,6 +140,7 @@ describe('RetirementPlanCard', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Enter the 2024 figure for RRSP deduction limit' }));
       });
       expect(screen.getByRole('dialog')).toHaveTextContent("Ken's RRSP, plan year 2024");
+      await typeFigure('6500');
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
       });
@@ -295,12 +307,12 @@ describe('RetirementPlanCard', () => {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: "Enter figures for 2026" }));
       });
+      await typeFigure('19000');
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
       });
       expect(mockPutYear).toHaveBeenCalledWith('plan-1', 2026, {
-        deadline: null,
-        limits: [{ limitId: 'lim-1', amount: 18400 }],
+        limits: [{ limitId: 'lim-1', amount: 19000 }],
       });
       expect(onPlanChange).toHaveBeenCalledWith(expect.objectContaining({ name: 'Saved plan' }));
       await waitFor(() => expect(mockSummaries).toHaveBeenCalledWith(2026));
@@ -314,6 +326,7 @@ describe('RetirementPlanCard', () => {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: "Enter figures for 2026" }));
       });
+      await typeFigure('19000');
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
       });
@@ -329,11 +342,7 @@ describe('RetirementPlanCard', () => {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2026' }));
       });
-      const amount = screen.getByLabelText('RRSP deduction limit (CAD)');
-      await act(async () => {
-        fireEvent.change(amount, { target: { value: '20000' } });
-        fireEvent.blur(amount);
-      });
+      await typeFigure('20000');
       await act(async () => {
         fireEvent.keyDown(document, { key: 'Escape' });
       });
@@ -344,7 +353,6 @@ describe('RetirementPlanCard', () => {
         fireEvent.click(saveButtons[saveButtons.length - 1]);
       });
       expect(mockPutYear).toHaveBeenCalledWith('plan-1', 2026, {
-        deadline: null,
         limits: [{ limitId: 'lim-1', amount: 20000 }],
       });
     });
@@ -357,6 +365,7 @@ describe('RetirementPlanCard', () => {
             plan={planFixture()}
             initialSummary={summaryFixture()}
             taxForms={taxFormsFixture()}
+            brokerageIds={noBrokerages}
             refreshVersion={2}
             onEdit={onEdit}
             onDelete={onDelete}
@@ -366,6 +375,39 @@ describe('RetirementPlanCard', () => {
       });
       await waitFor(() => expect(mockSummaries).toHaveBeenCalledWith(2026));
       expect(mockSummaries).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('the plan year the page loads', () => {
+    const withInitial = (taxYear: number, refreshVersion: number) => (
+      <RetirementPlanCard
+        plan={planFixture()}
+        initialSummary={summaryFixture({ taxYear })}
+        taxForms={taxFormsFixture()}
+        brokerageIds={noBrokerages}
+        refreshVersion={refreshVersion}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        onPlanChange={onPlanChange}
+      />
+    );
+
+    it('follows a new current plan year, which an edited deadline can bring', async () => {
+      const view = await renderCard();
+      await act(async () => view.rerender(withInitial(2025, 2)));
+      expect(screen.getByText('Plan year 2025')).toBeInTheDocument();
+      expect(mockSummaries).toHaveBeenCalledWith(2025);
+    });
+
+    it('stays at the year the stepper chose', async () => {
+      const view = await renderCard();
+      mockSummaries.mockResolvedValue([summaryFixture({ taxYear: 2027 })]);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: "Next plan year of Ken's RRSP" }));
+      });
+      await act(async () => view.rerender(withInitial(2025, 2)));
+      expect(screen.getByText('Plan year 2027')).toBeInTheDocument();
+      expect(mockSummaries).toHaveBeenLastCalledWith(2027);
     });
   });
 
@@ -416,6 +458,7 @@ describe('RetirementPlanCard', () => {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2025' }));
       });
+      await typeFigure('19000');
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
       });
@@ -514,8 +557,8 @@ describe('RetirementPlanCard', () => {
       await act(async () => {
         render(
           <>
-            <RetirementPlanCard plan={planFixture()} initialSummary={summaryFixture()} taxForms={[]} refreshVersion={1} onEdit={onEdit} onDelete={onDelete} onPlanChange={onPlanChange} />
-            <RetirementPlanCard plan={other} initialSummary={summaryFixture({ planId: 'plan-2', name: 'TFSA', taxYear: 2027 })} taxForms={[]} refreshVersion={1} onEdit={onEdit} onDelete={onDelete} onPlanChange={onPlanChange} />
+            <RetirementPlanCard plan={planFixture()} initialSummary={summaryFixture()} taxForms={[]} brokerageIds={noBrokerages} refreshVersion={1} onEdit={onEdit} onDelete={onDelete} onPlanChange={onPlanChange} />
+            <RetirementPlanCard plan={other} initialSummary={summaryFixture({ planId: 'plan-2', name: 'TFSA', taxYear: 2027 })} taxForms={[]} brokerageIds={noBrokerages} refreshVersion={1} onEdit={onEdit} onDelete={onDelete} onPlanChange={onPlanChange} />
           </>,
         );
       });

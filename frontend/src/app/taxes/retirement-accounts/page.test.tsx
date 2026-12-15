@@ -259,6 +259,11 @@ describe('RetirementAccountsPage', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Enter figures for 2026' }));
     });
+    const amount = screen.getByLabelText(/RRSP deduction limit \(CAD\)/);
+    await act(async () => {
+      fireEvent.change(amount, { target: { value: '21000' } });
+      fireEvent.blur(amount);
+    });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     });

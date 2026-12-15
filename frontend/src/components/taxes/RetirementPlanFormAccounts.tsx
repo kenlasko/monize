@@ -20,6 +20,7 @@ import type { Account } from '@/types/account';
 import { MAX_RETIREMENT_PLAN_ACCOUNTS } from '@/types/retirement-plan';
 import { RetirementPlanFormDetails } from './RetirementPlanFormDetails';
 import { PLAN_FORM_ROW_CLASS, RetirementPlanFormSection } from './RetirementPlanFormSection';
+import { planFieldProps } from './retirementPlanFormErrors';
 
 interface RetirementPlanFormAccountsProps {
   form: UseFormReturn<RetirementPlanFormValues>;
@@ -103,7 +104,7 @@ export function RetirementPlanFormAccounts({ form, entities, revalidate }: Retir
                 title={t('remove', { index: ordinal })}
               />
             </div>
-            <div className="pr-8">
+            <div className="pr-8" {...planFieldProps(`accounts.${index}.accountId`)}>
               <AccountSelect
                 id={`retirement-plan-account-${field.id}`}
                 label={t('account')}
@@ -131,13 +132,15 @@ export function RetirementPlanFormAccounts({ form, entities, revalidate }: Retir
                   value={row.validFrom}
                   onDateChange={(date) => change(index, { validFrom: date })}
                 />
-                <DateInput
-                  id={`retirement-plan-account-to-${field.id}`}
-                  label={t('validTo')}
-                  value={row.validTo}
-                  onDateChange={(date) => change(index, { validTo: date })}
-                  error={errors?.validTo?.message}
-                />
+                <div {...planFieldProps(`accounts.${index}.validTo`)}>
+                  <DateInput
+                    id={`retirement-plan-account-to-${field.id}`}
+                    label={t('validTo')}
+                    value={row.validTo}
+                    onDateChange={(date) => change(index, { validTo: date })}
+                    error={errors?.validTo?.message}
+                  />
+                </div>
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('datesHelp')}</p>
             </RetirementPlanFormDetails>

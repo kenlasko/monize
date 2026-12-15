@@ -15,6 +15,8 @@ interface RetirementPlanKindRowsProps {
   plan: RetirementPlan;
   summary: RetirementPlanSummary;
   taxForms: TaxForm[];
+  /** The brokerage accounts, which the register has no rows for. */
+  brokerageIds: ReadonlySet<string>;
   onEditPlan: () => void;
 }
 
@@ -41,12 +43,13 @@ function KindRow({
   plan,
   summary,
   taxForms,
+  brokerageIds,
   onEditPlan,
 }: { kind: RetirementPlanKindSummary } & RetirementPlanKindRowsProps) {
   const t = useTranslations('taxes.retirement');
   const stored = plan.kinds.find((k) => k.id === kind.kindId);
   const limit = kind.limitId ? summary.limits.find((l) => l.limitId === kind.limitId) : undefined;
-  const href = stored && kind.tracked ? kindRegisterHref(plan, summary.window, stored) : null;
+  const href = stored && kind.tracked ? kindRegisterHref(plan, summary.window, stored, brokerageIds) : null;
 
   return (
     <li className="py-3 first:pt-0 last:pb-0" data-testid="kind-row">

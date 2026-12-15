@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -20,6 +20,7 @@ import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { useFormModal } from '@/hooks/useFormModal';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
+import { isInvestmentBrokerageAccount } from '@/lib/account-utils';
 import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
 import { getErrorMessage } from '@/lib/errors';
@@ -190,6 +191,11 @@ function RetirementAccountsContent() {
     replaceLoadInFlight();
   };
 
+  const brokerageIds = useMemo(
+    () => new Set(accounts.filter(isInvestmentBrokerageAccount).map((account) => account.id)),
+    [accounts],
+  );
+
   // Until the accounts and categories have arrived the form would offer none.
   const ready = status === 'ready';
   useMobileAddAction(ready ? t('newButton') : null, openCreate);
@@ -294,6 +300,7 @@ function RetirementAccountsContent() {
                   plan={plan}
                   initialSummary={summary}
                   taxForms={taxForms}
+                  brokerageIds={brokerageIds}
                   refreshVersion={refreshVersion}
                   onEdit={openEdit}
                   onDelete={setDeletePlan}
