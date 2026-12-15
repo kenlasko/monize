@@ -193,12 +193,16 @@
       "title": "Usunąć formularz \"{name}\"?",
       "message": "Usunie to również jego pozycje.",
       "inUseMessage": "{count, plural, one {# kategoria używa} few {# kategorie używają} many {# kategorii używa} other {# kategorii używa}} tego formularza lub jego pozycji. Usunięcie go usunie formularz i jego pozycje z {count, plural, one {tej kategorii} few {tych kategorii} many {tych kategorii} other {tych kategorii}}; pozostałe formularze, pozycje i ustawienia zostaną zachowane.",
+      "inUseWithRetirementKindsMessage": "Tego formularza lub jego pozycji używają: {count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}} i {kinds, plural, one {# rodzaj wpłat planu emerytalnego} few {# rodzaje wpłat planów emerytalnych} many {# rodzajów wpłat planów emerytalnych} other {# rodzaju wpłat planów emerytalnych}}. Usunięcie go usunie z nich formularz i jego pozycje. Kategorie zachowają pozostałe formularze, pozycje i ustawienia; rodzaje wpłat zachowają swoje traktowanie podatkowe i pojawią się w Podsumowaniu podatkowym w grupie „Nieprzypisane”.",
+      "retirementKindsOnlyMessage": "Tego formularza lub jego pozycji używają: {kinds, plural, one {# rodzaj wpłat planu emerytalnego} few {# rodzaje wpłat planów emerytalnych} many {# rodzajów wpłat planów emerytalnych} other {# rodzaju wpłat planów emerytalnych}}. Usunięcie go usunie z nich formularz i jego pozycje; zachowają swoje traktowanie podatkowe i pojawią się w Podsumowaniu podatkowym w grupie „Nieprzypisane”.",
       "confirm": "Usuń formularz"
     },
     "deleteLine": {
       "title": "Usunąć pozycję \"{name}\"?",
       "message": "Pozycja zostanie usunięta z formularza.",
       "inUseMessage": "{count, plural, one {# kategoria używa} few {# kategorie używają} many {# kategorii używa} other {# kategorii używa}} tej pozycji. Usunięcie jej usunie pozycję z {count, plural, one {tej kategorii} few {tych kategorii} many {tych kategorii} other {tych kategorii}}; kategoria, która była na tym formularzu tylko przez tę pozycję, przestanie na nim być. Pozostałe formularze, pozycje i ustawienia zostaną zachowane.",
+      "inUseWithRetirementKindsMessage": "Tej pozycji używają: {count, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}} i {kinds, plural, one {# rodzaj wpłat planu emerytalnego} few {# rodzaje wpłat planów emerytalnych} many {# rodzajów wpłat planów emerytalnych} other {# rodzaju wpłat planów emerytalnych}}. Usunięcie jej usunie z nich tę pozycję. Kategoria, która była na tym formularzu tylko przez tę pozycję, przestanie na nim być i zachowa pozostałe formularze, pozycje i ustawienia; rodzaje wpłat pozostaną na tym formularzu ze swoim traktowaniem podatkowym.",
+      "retirementKindsOnlyMessage": "Tej pozycji używają: {kinds, plural, one {# rodzaj wpłat planu emerytalnego} few {# rodzaje wpłat planów emerytalnych} many {# rodzajów wpłat planów emerytalnych} other {# rodzaju wpłat planów emerytalnych}}. Usunięcie jej usunie z nich tę pozycję; pozostaną na tym formularzu ze swoim traktowaniem podatkowym.",
       "confirm": "Usuń pozycję"
     },
     "suggest": {

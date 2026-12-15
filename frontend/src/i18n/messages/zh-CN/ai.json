@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {无行次} other {# 个行次}}",
     "taxFormCategoriesLose": "将失去它的类别",
     "taxFormCategoryCount": "{count, plural, =0 {无} other {# 个类别}}",
+    "taxFormRetirementKindsLose": "将失去它的退休计划缴款类型",
+    "taxFormRetirementKindCount": "{count, plural, other {# 个类型}}",
     "createCategoryTitle": "创建此分类？",
     "updateCategoryTitle": "编辑此分类？",
     "deleteCategoryTitle": "删除此分类？",

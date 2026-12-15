@@ -193,12 +193,16 @@
       "title": "Hapus formulir \"{name}\"?",
       "message": "Baris-barisnya juga akan dihapus.",
       "inUseMessage": "{count, plural, other {# kategori memakai}} formulir ini atau barisnya. Menghapusnya akan melepas formulir dan baris-barisnya dari {count, plural, other {kategori tersebut}}; formulir dan baris lainnya serta pengaturan lain tetap ada.",
+      "inUseWithRetirementKindsMessage": "Digunakan oleh {count, plural, other {# kategori}} dan {kinds, plural, other {# jenis kontribusi rencana pensiun}}, pada formulir ini atau barisnya. Menghapusnya akan melepas formulir dan baris-barisnya dari semuanya. Formulir dan baris lain kategori serta pengaturan lainnya tetap ada; jenis kontribusi tetap memiliki perlakuan pajaknya dan muncul di bawah “Belum ditetapkan” dalam Ringkasan Pajak.",
+      "retirementKindsOnlyMessage": "Digunakan oleh {kinds, plural, other {# jenis kontribusi rencana pensiun}}, pada formulir ini atau barisnya. Menghapusnya akan melepas formulir dan baris-barisnya dari jenis kontribusi tersebut; jenis kontribusi itu tetap memiliki perlakuan pajaknya dan muncul di bawah “Belum ditetapkan” dalam Ringkasan Pajak.",
       "confirm": "Hapus formulir"
     },
     "deleteLine": {
       "title": "Hapus baris \"{name}\"?",
       "message": "Baris akan dihapus dari formulir.",
       "inUseMessage": "{count, plural, other {# kategori memakai}} baris ini. Menghapusnya akan melepas baris ini dari {count, plural, other {kategori tersebut}}; kategori yang ada di formulir ini hanya lewat baris ini tidak lagi ada di formulir. Formulir dan baris lainnya serta pengaturan lain tetap ada.",
+      "inUseWithRetirementKindsMessage": "Digunakan oleh {count, plural, other {# kategori}} dan {kinds, plural, other {# jenis kontribusi rencana pensiun}}. Menghapusnya akan melepas baris ini dari semuanya; kategori yang ada di formulir ini hanya lewat baris ini tidak lagi ada di formulir, dan formulir serta baris lainnya dan pengaturan lain tetap ada. Jenis kontribusi tetap ada di formulir ini dengan perlakuan pajaknya.",
+      "retirementKindsOnlyMessage": "Digunakan oleh {kinds, plural, other {# jenis kontribusi rencana pensiun}}. Menghapusnya akan melepas baris ini dari jenis kontribusi tersebut; jenis kontribusi itu tetap ada di formulir ini dengan perlakuan pajaknya.",
       "confirm": "Hapus baris"
     },
     "suggest": {

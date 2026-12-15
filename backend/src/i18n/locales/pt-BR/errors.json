@@ -451,7 +451,9 @@
     "nameConflict": "Já existe um formulário fiscal com o nome \"{{ name }}\"",
     "lineConflict": "Este formulário já tem uma linha \"{{ name }}\" com o número de linha \"{{ lineNumber }}\"",
     "inUse": "{{ count }} categorias usam este formulário fiscal; exclua com clearReferences=true para as limpar",
+    "inUseWithRetirementKinds": "{{ count }} categorias e {{ kinds }} tipos de contribuição de planos de aposentadoria usam este formulário fiscal; exclua com clearReferences=true para os limpar",
     "lineInUse": "{{ count }} categorias usam esta linha de formulário fiscal; exclua com clearReferences=true para as limpar",
+    "lineInUseWithRetirementKinds": "{{ count }} categorias e {{ kinds }} tipos de contribuição de planos de aposentadoria usam esta linha de formulário fiscal; exclua com clearReferences=true para os limpar",
     "unknownName": "Formulário fiscal desconhecido: {{ name }}.{{ suggestion }}",
     "unknownLine": "{{ form }} não tem a linha \"{{ line }}\".{{ suggestion }}",
     "lineAmbiguous": "\"{{ line }}\" corresponde a mais de uma linha de {{ form }}: {{ candidates }}. Informe a linha como \"número nome\".",
@@ -460,7 +462,8 @@
     "repeatedInBatch": "Outro item desta solicitação já indica este formulário fiscal ou esta linha.",
     "nameRequired": "Um formulário fiscal ou uma linha precisa de um nome.",
     "nameTooLong": "O nome de um formulário fiscal ou de uma linha tem no máximo {{ max }} caracteres.",
-    "referencesChanged": "Agora {{ count }} categorias usam isto, não as {{ expected }} que a confirmação mostrou; nada foi excluído. Peça novamente para ver o número atual."
+    "referencesChanged": "Agora {{ count }} categorias usam isto, não as {{ expected }} que a confirmação mostrou; nada foi excluído. Peça novamente para ver o número atual.",
+    "retirementKindsChanged": "Agora {{ count }} tipos de contribuição de planos de aposentadoria usam isto, não os {{ expected }} que a confirmação mostrou; nada foi excluído. Peça novamente para ver o número atual."
   },
   "categoryGroups": {
     "notFound": "Grupo de categorias {{ id }} não encontrado",

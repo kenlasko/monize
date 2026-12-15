@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {Nessuna riga} one {# riga} other {# righe}}",
     "taxFormCategoriesLose": "Categorie che lo perdono",
     "taxFormCategoryCount": "{count, plural, =0 {Nessuna} one {# categoria} other {# categorie}}",
+    "taxFormRetirementKindsLose": "Tipi di contributo di piano pensionistico che lo perdono",
+    "taxFormRetirementKindCount": "{count, plural, one {# tipo} other {# tipi}}",
     "createCategoryTitle": "Creare questa categoria?",
     "updateCategoryTitle": "Modificare questa categoria?",
     "deleteCategoryTitle": "Eliminare questa categoria?",

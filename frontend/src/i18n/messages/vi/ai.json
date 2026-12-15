@@ -323,6 +323,8 @@
     "taxFormLineCount": "{count, plural, =0 {Không có dòng} other {# dòng}}",
     "taxFormCategoriesLose": "Danh mục sẽ mất nó",
     "taxFormCategoryCount": "{count, plural, =0 {Không có} other {# danh mục}}",
+    "taxFormRetirementKindsLose": "Loại đóng góp kế hoạch hưu trí sẽ mất nó",
+    "taxFormRetirementKindCount": "{count, plural, other {# loại}}",
     "createCategoryTitle": "Tạo danh mục này?",
     "updateCategoryTitle": "Sửa danh mục này?",
     "deleteCategoryTitle": "Xóa danh mục này?",

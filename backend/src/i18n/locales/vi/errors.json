@@ -451,7 +451,9 @@
     "nameConflict": "Đã có biểu mẫu thuế tên \"{{ name }}\"",
     "lineConflict": "Biểu mẫu này đã có dòng \"{{ name }}\" với số dòng \"{{ lineNumber }}\"",
     "inUse": "{{ count }} danh mục đang dùng biểu mẫu thuế này; hãy xóa với clearReferences=true để gỡ chúng",
+    "inUseWithRetirementKinds": "{{ count }} danh mục và {{ kinds }} loại đóng góp kế hoạch hưu trí đang dùng biểu mẫu thuế này; hãy xóa với clearReferences=true để gỡ chúng",
     "lineInUse": "{{ count }} danh mục đang dùng dòng biểu mẫu thuế này; hãy xóa với clearReferences=true để gỡ chúng",
+    "lineInUseWithRetirementKinds": "{{ count }} danh mục và {{ kinds }} loại đóng góp kế hoạch hưu trí đang dùng dòng biểu mẫu thuế này; hãy xóa với clearReferences=true để gỡ chúng",
     "unknownName": "Biểu mẫu thuế không xác định: {{ name }}.{{ suggestion }}",
     "unknownLine": "{{ form }} không có dòng \"{{ line }}\".{{ suggestion }}",
     "lineAmbiguous": "\"{{ line }}\" khớp với nhiều dòng của {{ form }}: {{ candidates }}. Hãy nêu dòng theo dạng \"số tên\".",
@@ -460,7 +462,8 @@
     "repeatedInBatch": "Một mục khác trong yêu cầu này đã nêu biểu mẫu thuế hoặc dòng này.",
     "nameRequired": "Biểu mẫu thuế hoặc dòng cần có tên.",
     "nameTooLong": "Tên biểu mẫu thuế hoặc dòng tối đa {{ max }} ký tự.",
-    "referencesChanged": "Hiện có {{ count }} danh mục dùng mục này, không phải {{ expected }} như xác nhận đã hiển thị; chưa có gì bị xóa. Hãy yêu cầu lại để xem số hiện tại."
+    "referencesChanged": "Hiện có {{ count }} danh mục dùng mục này, không phải {{ expected }} như xác nhận đã hiển thị; chưa có gì bị xóa. Hãy yêu cầu lại để xem số hiện tại.",
+    "retirementKindsChanged": "Hiện có {{ count }} loại đóng góp kế hoạch hưu trí dùng mục này, không phải {{ expected }} như xác nhận đã hiển thị; chưa có gì bị xóa. Hãy yêu cầu lại để xem số hiện tại."
   },
   "categoryGroups": {
     "notFound": "Không tìm thấy nhóm danh mục {{ id }}",

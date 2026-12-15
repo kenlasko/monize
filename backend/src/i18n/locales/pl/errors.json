@@ -451,7 +451,9 @@
     "nameConflict": "Formularz podatkowy o nazwie \"{{ name }}\" już istnieje",
     "lineConflict": "Ten formularz ma już pozycję \"{{ name }}\" o numerze \"{{ lineNumber }}\"",
     "inUse": "Kategorie używające tego formularza podatkowego: {{ count }}; usuń z clearReferences=true, aby je wyczyścić",
+    "inUseWithRetirementKinds": "Kategorie ({{ count }}) i rodzaje wpłat planów emerytalnych ({{ kinds }}) używają tego formularza podatkowego; usuń z clearReferences=true, aby je wyczyścić",
     "lineInUse": "Kategorie używające tej pozycji formularza podatkowego: {{ count }}; usuń z clearReferences=true, aby je wyczyścić",
+    "lineInUseWithRetirementKinds": "Kategorie ({{ count }}) i rodzaje wpłat planów emerytalnych ({{ kinds }}) używają tej pozycji formularza podatkowego; usuń z clearReferences=true, aby je wyczyścić",
     "unknownName": "Nieznany formularz podatkowy: {{ name }}.{{ suggestion }}",
     "unknownLine": "{{ form }} nie ma pozycji „{{ line }}”.{{ suggestion }}",
     "lineAmbiguous": "„{{ line }}” pasuje do więcej niż jednej pozycji formularza {{ form }}: {{ candidates }}. Podaj pozycję jako „numer nazwa”.",
@@ -460,7 +462,8 @@
     "repeatedInBatch": "Inny element tego żądania wskazuje już ten formularz podatkowy lub tę pozycję.",
     "nameRequired": "Formularz podatkowy lub pozycja musi mieć nazwę.",
     "nameTooLong": "Nazwa formularza podatkowego lub pozycji ma najwyżej {{ max }} znaków.",
-    "referencesChanged": "Teraz używa tego {{ count }} kategorii, a nie {{ expected }}, jak pokazało potwierdzenie; nic nie usunięto. Poproś ponownie, aby zobaczyć aktualną liczbę."
+    "referencesChanged": "Teraz używa tego {{ count }} kategorii, a nie {{ expected }}, jak pokazało potwierdzenie; nic nie usunięto. Poproś ponownie, aby zobaczyć aktualną liczbę.",
+    "retirementKindsChanged": "Rodzaje wpłat planów emerytalnych używające tego teraz: {{ count }}, a nie {{ expected }}, jak pokazało potwierdzenie; nic nie usunięto. Poproś ponownie, aby zobaczyć aktualną liczbę."
   },
   "categoryGroups": {
     "notFound": "Nie znaleziono grupy kategorii {{ id }}",

@@ -193,12 +193,16 @@
       "title": "刪除稅表「{name}」？",
       "message": "這也會刪除其所有欄位。",
       "inUseMessage": "{count, plural, other {# 個類別使用}}此稅表或其欄位。刪除後，這些類別將不再列入此稅表及其欄位；它們的其他稅表、欄位和其餘設定保持不變。",
+      "inUseWithRetirementKindsMessage": "{count, plural, other {# 個類別}}和{kinds, plural, other {# 個退休計畫提撥類型}}使用此稅表或其欄位。刪除後，它們都將不再列入此稅表及其欄位。類別的其他稅表、欄位和其餘設定保持不變；提撥類型保留其稅務處理，並顯示在稅務摘要的「未指派」下。",
+      "retirementKindsOnlyMessage": "{kinds, plural, other {# 個退休計畫提撥類型}}使用此稅表或其欄位。刪除後，這些提撥類型將不再列入此稅表及其欄位；它們保留其稅務處理，並顯示在稅務摘要的「未指派」下。",
       "confirm": "刪除稅表"
     },
     "deleteLine": {
       "title": "刪除欄位「{name}」？",
       "message": "該欄位將從稅表中移除。",
       "inUseMessage": "{count, plural, other {# 個類別使用}}此欄位。刪除後，這些類別將不再列入此欄位；僅透過此欄位列入此稅表的類別也將不再列入此稅表。它們的其他稅表、欄位和其餘設定保持不變。",
+      "inUseWithRetirementKindsMessage": "{count, plural, other {# 個類別}}和{kinds, plural, other {# 個退休計畫提撥類型}}使用此欄位。刪除後，它們都將不再列入此欄位；僅透過此欄位列入此稅表的類別也將不再列入此稅表，其他稅表、欄位和其餘設定保持不變。提撥類型保留其稅務處理，仍列入此稅表。",
+      "retirementKindsOnlyMessage": "{kinds, plural, other {# 個退休計畫提撥類型}}使用此欄位。刪除後，這些提撥類型將不再列入此欄位；它們保留其稅務處理，仍列入此稅表。",
       "confirm": "刪除欄位"
     },
     "suggest": {
