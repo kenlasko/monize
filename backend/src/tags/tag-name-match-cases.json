@@ -1,0 +1,508 @@
+{
+  "description": "Parity fixture for matching tags by name (issue #3059). Run by backend/src/tags/tag-name-match.util.spec.ts and frontend/src/lib/tag-name-match.test.ts: the report builder's preview must list exactly the tags the server reads when the report runs.",
+  "wildcard": [
+    {
+      "text": "rome/23",
+      "pattern": "*/??",
+      "expected": true
+    },
+    {
+      "text": "rome/2023",
+      "pattern": "*/??",
+      "expected": false
+    },
+    {
+      "text": "rome/23",
+      "pattern": "*",
+      "expected": true
+    },
+    {
+      "text": "",
+      "pattern": "*",
+      "expected": true
+    },
+    {
+      "text": "",
+      "pattern": "?",
+      "expected": false
+    },
+    {
+      "text": "abc",
+      "pattern": "a?c",
+      "expected": true
+    },
+    {
+      "text": "abc",
+      "pattern": "a*",
+      "expected": true
+    },
+    {
+      "text": "abc",
+      "pattern": "*c",
+      "expected": true
+    },
+    {
+      "text": "abc",
+      "pattern": "*b*",
+      "expected": true
+    },
+    {
+      "text": "abc",
+      "pattern": "*d*",
+      "expected": false
+    },
+    {
+      "text": "abc",
+      "pattern": "abc",
+      "expected": true
+    },
+    {
+      "text": "abcd",
+      "pattern": "abc",
+      "expected": false
+    },
+    {
+      "text": "a.c",
+      "pattern": "a.c",
+      "expected": true
+    },
+    {
+      "text": "abc",
+      "pattern": "a.c",
+      "expected": false
+    },
+    {
+      "text": "a(b)c",
+      "pattern": "a(b)c",
+      "expected": true
+    },
+    {
+      "text": "aaab",
+      "pattern": "*a*b",
+      "expected": true
+    },
+    {
+      "text": "mississippi",
+      "pattern": "m*iss*pi",
+      "expected": true
+    },
+    {
+      "text": "mississippi",
+      "pattern": "m*iss*px",
+      "expected": false
+    },
+    {
+      "text": "café/24",
+      "pattern": "caf?/24",
+      "expected": true
+    },
+    {
+      "text": "😀x",
+      "pattern": "?x",
+      "expected": true
+    }
+  ],
+  "activeRules": [
+    {
+      "name": "drops blank terms, unknown parts and ops, and non-objects",
+      "rules": [
+        {
+          "part": "name",
+          "op": "contains",
+          "term": "  "
+        },
+        {
+          "part": "name",
+          "op": "contains",
+          "term": "x"
+        },
+        {
+          "part": "other",
+          "op": "contains",
+          "term": "x"
+        },
+        {
+          "part": "name",
+          "op": "regex",
+          "term": "x"
+        },
+        null
+      ],
+      "expected": [
+        {
+          "part": "name",
+          "op": "contains",
+          "term": "x"
+        }
+      ]
+    },
+    {
+      "name": "no list is no rule",
+      "rules": null,
+      "expected": []
+    },
+    {
+      "name": "a string is no rule",
+      "rules": "x",
+      "expected": []
+    }
+  ],
+  "tagMatches": [
+    {
+      "name": "Projects:Rome/23 with name startsWith 'projects:'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "name",
+          "op": "startsWith",
+          "term": "projects:"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Projects:Rome/23 with name endsWith '/23'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "name",
+          "op": "endsWith",
+          "term": "/23"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Projects:Rome/23 with name contains 'ROME'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "name",
+          "op": "contains",
+          "term": "ROME"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Projects:Rome/23 with name equals 'projects:rome/23'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "name",
+          "op": "equals",
+          "term": "projects:rome/23"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Projects:Rome/23 with name equals 'projects:rome'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "name",
+          "op": "equals",
+          "term": "projects:rome"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "Projects:Rome/23 with name wildcard 'projects:*/??'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "name",
+          "op": "wildcard",
+          "term": "projects:*/??"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Projects:Rome/23 with key equals 'Projects'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "key",
+          "op": "equals",
+          "term": "Projects"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Projects : Rome/23 with key equals 'projects'",
+      "tag": "Projects : Rome/23",
+      "rules": [
+        {
+          "part": "key",
+          "op": "equals",
+          "term": "projects"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Projects:Rome/23 with key equals 'Project'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "key",
+          "op": "equals",
+          "term": "Project"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "Projects:Rome/23 with value wildcard '*/??'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "value",
+          "op": "wildcard",
+          "term": "*/??"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Projects:Rome/23 with value startsWith 'rome'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "value",
+          "op": "startsWith",
+          "term": "rome"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Projects:Rome/23 with value startsWith 'projects'",
+      "tag": "Projects:Rome/23",
+      "rules": [
+        {
+          "part": "value",
+          "op": "startsWith",
+          "term": "projects"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "Rome/23 with key contains 'rome'",
+      "tag": "Rome/23",
+      "rules": [
+        {
+          "part": "key",
+          "op": "contains",
+          "term": "rome"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "Rome/23 with value wildcard '*'",
+      "tag": "Rome/23",
+      "rules": [
+        {
+          "part": "value",
+          "op": "wildcard",
+          "term": "*"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "Projects: with key equals 'projects'",
+      "tag": "Projects:",
+      "rules": [
+        {
+          "part": "key",
+          "op": "equals",
+          "term": "projects"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "Projects: with value wildcard '*'",
+      "tag": "Projects:",
+      "rules": [
+        {
+          "part": "value",
+          "op": "wildcard",
+          "term": "*"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "a:b:c with value equals 'b:c'",
+      "tag": "a:b:c",
+      "rules": [
+        {
+          "part": "value",
+          "op": "equals",
+          "term": "b:c"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "every finished rule holds; the blank one is ignored",
+      "tag": "Projects:Paris/25",
+      "rules": [
+        {
+          "part": "key",
+          "op": "equals",
+          "term": "projects"
+        },
+        {
+          "part": "value",
+          "op": "wildcard",
+          "term": "*/??"
+        },
+        {
+          "part": "name",
+          "op": "contains",
+          "term": ""
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "one finished rule fails",
+      "tag": "Projects:Paris",
+      "rules": [
+        {
+          "part": "key",
+          "op": "equals",
+          "term": "projects"
+        },
+        {
+          "part": "value",
+          "op": "wildcard",
+          "term": "*/??"
+        },
+        {
+          "part": "name",
+          "op": "contains",
+          "term": ""
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "another key fails",
+      "tag": "Vehicles:Car/25",
+      "rules": [
+        {
+          "part": "key",
+          "op": "equals",
+          "term": "projects"
+        },
+        {
+          "part": "value",
+          "op": "wildcard",
+          "term": "*/??"
+        },
+        {
+          "part": "name",
+          "op": "contains",
+          "term": ""
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "no rule matches nothing",
+      "tag": "anything",
+      "rules": [],
+      "expected": false
+    },
+    {
+      "name": "only blank rules match nothing",
+      "tag": "anything",
+      "rules": [
+        {
+          "part": "name",
+          "op": "contains",
+          "term": " "
+        }
+      ],
+      "expected": false
+    }
+  ],
+  "matchingTagIds": [
+    {
+      "name": "key and value pattern, in tag order",
+      "tags": [
+        {
+          "id": "1",
+          "name": "Projects:Rome/23"
+        },
+        {
+          "id": "2",
+          "name": "Projects:London/24"
+        },
+        {
+          "id": "3",
+          "name": "Vehicles:Car"
+        },
+        {
+          "id": "4",
+          "name": "Projects:Draft"
+        }
+      ],
+      "rules": [
+        {
+          "part": "key",
+          "op": "equals",
+          "term": "projects"
+        },
+        {
+          "part": "value",
+          "op": "wildcard",
+          "term": "*/??"
+        }
+      ],
+      "expected": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "name": "nothing fits",
+      "tags": [
+        {
+          "id": "1",
+          "name": "Projects:Rome/23"
+        },
+        {
+          "id": "2",
+          "name": "Projects:London/24"
+        },
+        {
+          "id": "3",
+          "name": "Vehicles:Car"
+        },
+        {
+          "id": "4",
+          "name": "Projects:Draft"
+        }
+      ],
+      "rules": [
+        {
+          "part": "name",
+          "op": "contains",
+          "term": "zzz"
+        }
+      ],
+      "expected": []
+    }
+  ]
+}
