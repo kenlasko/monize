@@ -405,7 +405,10 @@
     "toasts": {
       "updated": "{count, plural, one {# transazione aggiornata} other {# transazioni aggiornate}}",
       "skipped": "{count, plural, one {# transazione saltata} other {# transazioni saltate}}",
-      "splitLines": "{count, plural, one {# suddivisione ricategorizzata} other {# suddivisioni ricategorizzate}}"
+      "splitLines": "{count, plural, one {# suddivisione ricategorizzata} other {# suddivisioni ricategorizzate}}",
+      "updateFailed": "Non è stato possibile aggiornare le transazioni",
+      "deleteFailed": "Non è stato possibile eliminare le transazioni",
+      "timedOut": "Sta richiedendo più tempo del previsto e potrebbe ancora completarsi. Ricarica la pagina tra un minuto per verificare prima di riprovare."
     }
   },
   "form": {

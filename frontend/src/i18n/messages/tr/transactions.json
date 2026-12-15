@@ -405,7 +405,10 @@
     "toasts": {
       "updated": "{count, plural, one {# işlem güncellendi} other {# işlem güncellendi}}",
       "skipped": "{count, plural, one {# işlem atlandı} other {# işlem atlandı}}",
-      "splitLines": "{count, plural, one {# bölümün kategorisi değiştirildi} other {# bölümün kategorisi değiştirildi}}"
+      "splitLines": "{count, plural, one {# bölümün kategorisi değiştirildi} other {# bölümün kategorisi değiştirildi}}",
+      "updateFailed": "İşlemler güncellenemedi",
+      "deleteFailed": "İşlemler silinemedi",
+      "timedOut": "Bu beklenenden uzun sürüyor ve hâlâ tamamlanabilir. Yeniden denemeden önce bir dakika sonra sayfayı yenileyip tamamlanıp tamamlanmadığına bakın."
     }
   },
   "form": {

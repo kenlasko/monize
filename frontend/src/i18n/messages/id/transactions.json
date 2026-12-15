@@ -405,7 +405,10 @@
     "toasts": {
       "updated": "{count, plural, one {# transaksi diperbarui} other {# transaksi diperbarui}}",
       "skipped": "{count, plural, one {# transaksi dilewati} other {# transaksi dilewati}}",
-      "splitLines": "{count, plural, one {# baris pembagian dikategorikan ulang} other {# baris pembagian dikategorikan ulang}}"
+      "splitLines": "{count, plural, one {# baris pembagian dikategorikan ulang} other {# baris pembagian dikategorikan ulang}}",
+      "updateFailed": "Transaksi tidak dapat diperbarui",
+      "deleteFailed": "Transaksi tidak dapat dihapus",
+      "timedOut": "Ini memakan waktu lebih lama dari perkiraan dan mungkin masih selesai. Muat ulang halaman dalam satu menit untuk melihat apakah sudah selesai sebelum mencoba lagi."
     }
   },
   "form": {

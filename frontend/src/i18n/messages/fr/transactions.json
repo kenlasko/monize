@@ -405,7 +405,10 @@
     "toasts": {
       "updated": "{count, plural, one {# transaction mise à jour} other {# transactions mises à jour}}",
       "skipped": "{count, plural, one {# transaction ignorée} other {# transactions ignorées}}",
-      "splitLines": "{count, plural, one {# répartition recatégorisée} other {# répartitions recatégorisées}}"
+      "splitLines": "{count, plural, one {# répartition recatégorisée} other {# répartitions recatégorisées}}",
+      "updateFailed": "Les transactions n'ont pas pu être mises à jour",
+      "deleteFailed": "Les transactions n'ont pas pu être supprimées",
+      "timedOut": "Cela prend plus de temps que prévu et peut encore aboutir. Rechargez la page dans une minute pour vérifier avant de réessayer."
     }
   },
   "form": {

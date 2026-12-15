@@ -405,7 +405,10 @@
     "toasts": {
       "updated": "{count, plural, one {Đã cập nhật # giao tác} other {Đã cập nhật # giao tác}}",
       "skipped": "{count, plural, one {Đã bỏ qua # giao tác} other {Đã bỏ qua # giao tác}}",
-      "splitLines": "{count, plural, one {Đã đổi danh mục # phần chia} other {Đã đổi danh mục # phần chia}}"
+      "splitLines": "{count, plural, one {Đã đổi danh mục # phần chia} other {Đã đổi danh mục # phần chia}}",
+      "updateFailed": "Không thể cập nhật các giao dịch",
+      "deleteFailed": "Không thể xóa các giao dịch",
+      "timedOut": "Việc này mất nhiều thời gian hơn dự kiến và vẫn có thể hoàn tất. Hãy tải lại trang sau một phút để xem đã xong chưa trước khi thử lại."
     }
   },
   "form": {

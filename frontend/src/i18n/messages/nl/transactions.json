@@ -405,7 +405,10 @@
     "toasts": {
       "updated": "{count, plural, one {# transactie bijgewerkt} other {# transacties bijgewerkt}}",
       "skipped": "{count, plural, one {# transactie overgeslagen} other {# transacties overgeslagen}}",
-      "splitLines": "{count, plural, one {# splitsing opnieuw gecategoriseerd} other {# splitsingen opnieuw gecategoriseerd}}"
+      "splitLines": "{count, plural, one {# splitsing opnieuw gecategoriseerd} other {# splitsingen opnieuw gecategoriseerd}}",
+      "updateFailed": "De transacties konden niet worden bijgewerkt",
+      "deleteFailed": "De transacties konden niet worden verwijderd",
+      "timedOut": "Dit duurt langer dan verwacht en kan nog voltooid worden. Laad de pagina over een minuut opnieuw om te zien of het gelukt is voordat u het opnieuw probeert."
     }
   },
   "form": {
