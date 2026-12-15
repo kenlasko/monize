@@ -69,8 +69,8 @@ import {
 } from "../common/db/locks";
 import {
   type CategoryPartner,
-  findCategoryPartner,
-  writeCategoryPartner,
+  findCategoryPartners,
+  writeCategoryPartners,
 } from "./transfer-category-partner";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import { MONEY_SCALE, sumMoney } from "../common/round.util";
@@ -659,7 +659,7 @@ export class TransactionBulkUpdateService {
           // One category per transfer: the other side of every selected
           // transfer row follows, when it holds another (INV-CATEGORY-002).
           if (isUpdatingCategory) {
-            partnerWrites = await this.writeCategoryPartners(
+            partnerWrites = await this.writePartnersWithSnapshot(
               m,
               userId,
               categoryPlan.partners,
@@ -1931,17 +1931,15 @@ export class TransactionBulkUpdateService {
            FROM transactions WHERE id = ANY($1) AND user_id = $2`,
         [eligibleIds, userId],
       )) as { id: string; isTransfer: boolean; linkedTransactionId: string }[];
-    const partnersOf = async (
+    // One batch, never a round trip per row (issue #3067).
+    const partnersOf = (
       rows: Awaited<ReturnType<typeof readRows>>,
-    ): Promise<CategoryPartner[]> => {
-      const found: CategoryPartner[] = [];
-      for (const row of rows) {
-        if (splitParentIds.has(row.id)) continue;
-        const partner = await findCategoryPartner(m, userId, row);
-        if (partner) found.push(partner);
-      }
-      return found;
-    };
+    ): Promise<CategoryPartner[]> =>
+      findCategoryPartners(
+        m,
+        userId,
+        rows.filter((row) => !splitParentIds.has(row.id)),
+      );
     // The rows a category write reaches are locked before their kind is read
     // for it, in the protocol's order: split parents (the selected ones and
     // those whose transfer line a selected row links) first, then every other
@@ -2004,7 +2002,7 @@ export class TransactionBulkUpdateService {
    * undo snapshot of what changed: the other leg as a row, a split's transfer
    * line as its parent's changed line.
    */
-  private async writeCategoryPartners(
+  private async writePartnersWithSnapshot(
     m: EntityManager,
     userId: string,
     partners: readonly CategoryPartner[],
@@ -2012,35 +2010,26 @@ export class TransactionBulkUpdateService {
   ): Promise<BulkUpdateSnapshot> {
     const before: Record<string, unknown>[] = [];
     const after: Record<string, unknown>[] = [];
-    for (const partner of partners) {
-      const written = await writeCategoryPartner(
-        m,
-        userId,
-        partner,
-        categoryId,
-      );
-      if (!written) continue;
-      const rowId = partner.kind === "leg" ? partner.id : partner.parentId;
-      const [row] = (await m.query(
-        `SELECT account_id AS "accountId" FROM transactions WHERE id = $1`,
-        [rowId],
-      )) as { accountId: string }[];
+    // One batch, never a round trip per partner (issue #3067).
+    for (const written of await writeCategoryPartners(
+      m,
+      userId,
+      partners,
+      categoryId,
+    )) {
+      const { partner, accountId } = written;
       if (partner.kind === "leg") {
-        before.push({
-          id: rowId,
-          accountId: row?.accountId,
-          categoryId: written.before.categoryId,
-        });
-        after.push({ id: rowId, accountId: row?.accountId, categoryId });
+        before.push({ id: partner.id, accountId, categoryId: written.before });
+        after.push({ id: partner.id, accountId, categoryId });
       } else {
         before.push({
-          id: rowId,
-          accountId: row?.accountId,
-          splits: [{ id: partner.id, categoryId: written.before.categoryId }],
+          id: partner.parentId,
+          accountId,
+          splits: [{ id: partner.id, categoryId: written.before }],
         });
         after.push({
-          id: rowId,
-          accountId: row?.accountId,
+          id: partner.parentId,
+          accountId,
           splits: [{ id: partner.id, categoryId }],
         });
       }
