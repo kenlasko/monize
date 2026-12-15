@@ -10,6 +10,10 @@
       "taxForms": {
         "title": "Tax forms & lines",
         "description": "Define the tax forms you report on and their lines, and see how many categories use each. Suggest which categories to include on tax reports."
+      },
+      "retirementAccounts": {
+        "title": "Retirement Accounts",
+        "description": "Track contributions to an RRSP, TFSA, 401(k) or other plan against each year's limit, up to that plan's own deadline."
       }
     }
   },
@@ -218,5 +222,11 @@
       "applyFailed": "Failed to include {count, plural, one {# category} other {# categories}}",
       "loading": "Finding categories..."
     }
+  },
+  "retirement": {
+    "title": "Retirement Accounts"
+  },
+  "retirementForm": {
+    "name": "Plan name"
   }
 }

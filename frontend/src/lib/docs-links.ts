@@ -103,6 +103,8 @@ export const DOCS_LINKS = {
   taxForms: { page: 'taxes', section: 'tax-forms-and-lines' },
   payrollDeductions: { page: 'taxes', section: 'payroll-deductions' },
   payrollDeductionRules: { page: 'taxes', section: 'creating-deduction-rules' },
+  retirementAccounts: { page: 'taxes', section: 'retirement-accounts' },
+  retirementPlans: { page: 'taxes', section: 'creating-a-retirement-plan' },
   notifications: { page: 'settings-and-security', section: 'notifications' },
   adminUsers: { page: 'settings-and-security', section: 'user-management' },
   adminNotifications: { page: 'settings-and-security', section: 'instance-notification-settings' },
