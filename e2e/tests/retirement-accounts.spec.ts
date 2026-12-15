@@ -3,6 +3,7 @@ import {
   createAccount,
   createCategory,
   createRetirementPlan,
+  createTaxFormWithLine,
   createTransfer,
 } from '../helpers/factories';
 import { uniqueId, type ApiClient } from '../helpers/api';
@@ -12,7 +13,7 @@ import { chooseIconSelectOption } from '../helpers/select';
 // The ledger is seeded through the API: one transfer into the plan's account
 // under the contribution category. The plan and the year's figure are entered
 // through the UI, and each change is re-checked after a reload.
-async function seedContribution(api: ApiClient) {
+async function seedContribution(api: ApiClient, transactionDate?: string) {
   const chequing = await createAccount(api, { name: `Chequing ${uniqueId()}` });
   const retirement = await createAccount(api, {
     name: `Retirement ${uniqueId()}`,
@@ -27,6 +28,7 @@ async function seedContribution(api: ApiClient) {
     toAccountId: retirement.id,
     amount: 1500,
     categoryId: category.id,
+    ...(transactionDate ? { transactionDate } : {}),
   });
   return { retirement, category };
 }
@@ -108,5 +110,41 @@ test.describe('Retirement accounts', () => {
     await expect(page.getByRole('heading', { name: 'No retirement plans yet' })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'No retirement plans yet' })).toBeVisible();
+  });
+
+  test('reports a contribution made after the year ends on the earlier Tax Summary', async ({
+    authedPage: page,
+    api,
+  }) => {
+    // The RRSP-style window: the deadline is 1 March of the following year, so
+    // a February contribution belongs to the year before its own. The years
+    // are taken from today, never fixed, and stay inside the five the report
+    // offers.
+    const thisYear = new Date().getUTCFullYear();
+    const planYear = thisYear - 2;
+    const nextYear = planYear + 1;
+    const { retirement, category } = await seedContribution(api, `${nextYear}-02-10`);
+    const tax = await createTaxFormWithLine(api);
+    const plan = await createRetirementPlan(api, {
+      accountId: retirement.id,
+      categoryId: category.id,
+      deadline: { month: 3, day: 1 },
+      tax: { treatment: 'DEDUCTIBLE', formId: tax.formId, lineId: tax.lineId },
+    });
+    const planRow = page.getByRole('row').filter({ hasText: `${plan.name}: Contribution` });
+
+    await page.goto('/reports/tax-summary');
+    await page.getByLabel('Tax year').selectOption(String(planYear));
+    await expect(page.getByRole('heading', { name: `Tax year ${planYear}` })).toBeVisible();
+    await expect(planRow).toHaveCount(1);
+    await expect(planRow).toContainText('Retirement plan');
+    await expect(planRow).toContainText(/\(.+ to .+\)/);
+    await expect(planRow).toContainText('1,500.00');
+    await expect(page.getByText(/count contributions in the plan's own contribution window/)).toBeVisible();
+
+    // The year of the contribution's own date holds none of it.
+    await page.getByLabel('Tax year').selectOption(String(nextYear));
+    await expect(page.getByRole('heading', { name: `Tax year ${nextYear}` })).toBeVisible();
+    await expect(page.getByText(plan.name)).toHaveCount(0);
   });
 });

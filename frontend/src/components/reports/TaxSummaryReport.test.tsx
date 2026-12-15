@@ -76,6 +76,7 @@ function line(overrides: Partial<TaxSummaryLine> & { categories: TaxSummaryCateg
     knownClaimable: 100,
     transactionCount: 1,
     withAttachmentCount: 1,
+    plans: [],
     ...overrides,
   };
 }
@@ -539,9 +540,11 @@ describe('TaxSummaryReport', () => {
       'Transactions',
       'With receipts',
       'No rate for',
+      'Plan window start',
+      'Plan window end',
     ]);
     expect(rows).toEqual([
-      ['T1', null, '10100', 'Employment income', 'Salary', '', '', 'Taxable income', null, 80000, 80000, 24, 24, ''],
+      ['T1', null, '10100', 'Employment income', 'Salary', '', '', 'Taxable income', null, 80000, 80000, 24, 24, '', '', ''],
       [
         'T2125',
         '2',
@@ -557,8 +560,10 @@ describe('TaxSummaryReport', () => {
         15,
         12,
         '',
+        '',
+        '',
       ],
-      ['Unassigned', null, null, null, 'Donations', '', '', 'Deductible expenses', null, 300, 300, 3, 3, ''],
+      ['Unassigned', null, null, null, 'Donations', '', '', 'Deductible expenses', null, 300, 300, 3, 3, '', '', ''],
     ]);
   });
 
@@ -589,7 +594,7 @@ describe('TaxSummaryReport', () => {
     fireEvent.click(screen.getByText(/CSV/i));
     const rows = mockExportToCsv.mock.calls[0][2] as unknown[][];
     expect(rows).toEqual([
-      ['T1', null, '10100', 'Employment income', 'Salary', '', '', 'Taxable income', null, null, null, 24, 24, 'EUR'],
+      ['T1', null, '10100', 'Employment income', 'Salary', '', '', 'Taxable income', null, null, null, 24, 24, 'EUR', '', ''],
     ]);
   });
 

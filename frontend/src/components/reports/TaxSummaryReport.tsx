@@ -21,7 +21,15 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useReportData } from '@/hooks/useReportData';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { usePreferencesStore } from '@/store/preferencesStore';
-import { currentTaxYear, taxSummaryCategoryRows, taxYearLabel, taxYearStartOf } from '@/lib/tax-summary';
+import { useTaxSummaryPlanHref } from '@/hooks/useTaxSummaryPlanHref';
+import {
+  currentTaxYear,
+  hasPlanNode,
+  hasUnalignedPlan,
+  taxSummaryLeafRows,
+  taxYearLabel,
+  taxYearStartOf,
+} from '@/lib/tax-summary';
 import type { TaxSummaryResponse, TaxTotalFigure } from '@/types/built-in-reports';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
@@ -41,7 +49,7 @@ export interface TaxSummaryCsv {
 }
 
 /**
- * The CSV: one row per category, with its form, copy and line, the tags the
+ * The CSV: one row per category and plan node, with its form, copy and line, the tags the
  * line requires of it, and its figures as the server sent them. A figure that could not be converted is an empty cell
  * (never 0), and the last column names the currencies that had no rate.
  */
@@ -61,32 +69,61 @@ export function taxSummaryCsv(response: TaxSummaryResponse, t: Translate): TaxSu
     t('taxSummary.csvColTransactions'),
     t('taxSummary.csvColWithReceipts'),
     t('taxSummary.csvColMissingRates'),
+    t('taxSummary.csvColWindowStart'),
+    t('taxSummary.csvColWindowEnd'),
   ];
-  const rows = taxSummaryCategoryRows(response).map(({ section, form, line, category }) => [
-    form.formName ?? t('taxSummary.unassignedForm'),
-    form.copy,
-    line.lineNumber,
-    line.lineName,
-    category.name,
-    // The tags the line requires of the category (issue #3021): its figures
-    // on this line count only rows carrying one of them.
-    (category.requiredTagNames ?? []).join(', '),
-    // The payees the line counts the category for (issue #3044).
-    category.mixedRules === true
-      ? t('taxSummary.mixedRulesBadge')
-      : category.payeeMode && category.payeeMode !== 'any'
-        ? t(`taxSummary.payeesBadge.${category.payeeMode}`, {
-            payees: (category.payeeNames ?? []).join(', '),
-          })
-        : '',
-    t(`taxSummary.treatments.${section.treatment}`),
-    category.percentage,
-    category.total,
-    category.claimable,
-    category.transactionCount,
-    category.withAttachmentCount,
-    category.missingCurrencies.join(', '),
-  ]);
+  const rows = taxSummaryLeafRows(response).map(({ section, form, line, category, plan }) => {
+    const where = [
+      form.formName ?? t('taxSummary.unassignedForm'),
+      form.copy,
+      line.lineNumber,
+      line.lineName,
+    ];
+    const treatment = t(`taxSummary.treatments.${section.treatment}`);
+    // A plan node counts over its own window, so the window's dates are the
+    // columns a category leaves empty.
+    if (plan) {
+      return [
+        ...where,
+        plan.name,
+        '',
+        '',
+        treatment,
+        null,
+        plan.total,
+        plan.claimable,
+        plan.transactionCount,
+        plan.withAttachmentCount,
+        plan.missingCurrencies.join(', '),
+        plan.startDate,
+        plan.endDate,
+      ];
+    }
+    return [
+      ...where,
+      category.name,
+      // The tags the line requires of the category (issue #3021): its figures
+      // on this line count only rows carrying one of them.
+      (category.requiredTagNames ?? []).join(', '),
+      // The payees the line counts the category for (issue #3044).
+      category.mixedRules === true
+        ? t('taxSummary.mixedRulesBadge')
+        : category.payeeMode && category.payeeMode !== 'any'
+          ? t(`taxSummary.payeesBadge.${category.payeeMode}`, {
+              payees: (category.payeeNames ?? []).join(', '),
+            })
+          : '',
+      treatment,
+      category.percentage,
+      category.total,
+      category.claimable,
+      category.transactionCount,
+      category.withAttachmentCount,
+      category.missingCurrencies.join(', '),
+      '',
+      '',
+    ];
+  });
   return { headers, rows };
 }
 
@@ -139,6 +176,8 @@ function TaxTotalTile({
 
 function TaxSummaryBody({ response }: { response: TaxSummaryResponse }) {
   const t = useTranslations('reports');
+  // Fetched only when the report has a plan node, and never blocks it.
+  const planHref = useTaxSummaryPlanHref(hasPlanNode(response));
   const { totals, taxYear, currency } = response;
 
   if (response.sections.length === 0) {
@@ -226,8 +265,29 @@ function TaxSummaryBody({ response }: { response: TaxSummaryResponse }) {
         />
       </div>
 
+      {hasUnalignedPlan(response) && (
+        <p
+          className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900 dark:bg-blue-900/20 dark:text-blue-100"
+          data-testid="tax-summary-plan-window-note"
+        >
+          {t.rich('taxSummary.planWindowHint', {
+            link: (chunks) => (
+              <Link href="/taxes/retirement-accounts" className={LINK_CLASS}>
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      )}
+
       {response.sections.map((section) => (
-        <TaxSummarySectionCard key={section.treatment} section={section} taxYear={taxYear} currency={currency} />
+        <TaxSummarySectionCard
+          key={section.treatment}
+          section={section}
+          taxYear={taxYear}
+          currency={currency}
+          planHref={planHref}
+        />
       ))}
     </>
   );
@@ -289,20 +349,29 @@ export function TaxSummaryReport() {
         : t('taxSummary.pdfPartialSuffix', {
             amount: formatCurrency(known, response.currency),
           });
-    const rows = taxSummaryCategoryRows(response).map(({ section, form, line, category }) => [
-      t(`taxSummary.treatments.${section.treatment}`),
-      formLabel(form, t),
-      [line.lineNumber, line.lineName].filter(Boolean).join(' '),
-      category.name,
-      money(category.total, category.knownTotal),
-      sectionShowsClaimable(section) ? money(category.claimable, category.knownClaimable) : '',
-      category.transactionCount > 0
-        ? t('taxSummary.coverage', {
-            withAttachment: category.withAttachmentCount,
-            count: category.transactionCount,
-          })
-        : '',
-    ]);
+    const rows = taxSummaryLeafRows(response).map(({ section, form, line, category, plan }) => {
+      const leaf = plan ?? category;
+      return [
+        t(`taxSummary.treatments.${section.treatment}`),
+        formLabel(form, t),
+        [line.lineNumber, line.lineName].filter(Boolean).join(' '),
+        plan && !plan.aligned
+          ? t('taxSummary.planWindowName', {
+              name: plan.name,
+              start: formatDate(plan.startDate),
+              end: formatDate(plan.endDate),
+            })
+          : leaf.name,
+        money(leaf.total, leaf.knownTotal),
+        sectionShowsClaimable(section) ? money(leaf.claimable, leaf.knownClaimable) : '',
+        leaf.transactionCount > 0
+          ? t('taxSummary.coverage', {
+              withAttachment: leaf.withAttachmentCount,
+              count: leaf.transactionCount,
+            })
+          : '',
+      ];
+    });
     await exportToPdf({
       title: t('taxSummary.pdfTitle', { label: response.taxYear.label }),
       subtitle: t('taxSummary.yearRange', {
