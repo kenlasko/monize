@@ -17,6 +17,7 @@ import { BackupEncryptionService } from "./backup-encryption.service";
 import { SupportBackupService } from "./support-backup/support-backup.service";
 import { AutoBackupService } from "./auto-backup.service";
 import { RestoreRunService, RestoreRunView } from "./restore-run.service";
+import { releaseRestoreReservation } from "./restore-upload-admission";
 import { Readable } from "stream";
 import { pipeline } from "stream/promises";
 
@@ -24,6 +25,13 @@ import { pipeline } from "stream/promises";
 // the headers it sets and the stream it hands over, not the kernel copy.
 jest.mock("stream/promises", () => ({
   pipeline: jest.fn().mockResolvedValue(undefined),
+}));
+
+// When the upload's memory reservation is handed back is what the restore
+// tests below pin; the admission's own behaviour has its own spec.
+jest.mock("./restore-upload-admission", () => ({
+  ...jest.requireActual("./restore-upload-admission"),
+  releaseRestoreReservation: jest.fn(),
 }));
 
 describe("BackupController", () => {
@@ -51,6 +59,17 @@ describe("BackupController", () => {
     errorMessage: null,
   };
 
+  /**
+   * A `restoreData` that is accepted (past re-authentication), as every real
+   * success is, then resolves with `result`.
+   */
+  const acceptedThen =
+    (result: unknown) =>
+    (_userId: string, input: { onAccepted?: () => void }) => {
+      input.onAccepted?.();
+      return Promise.resolve(result);
+    };
+
   const userId = "test-user-id";
   const mockReq = {
     user: { id: userId },
@@ -59,6 +78,7 @@ describe("BackupController", () => {
   };
 
   beforeEach(async () => {
+    jest.mocked(releaseRestoreReservation).mockClear();
     mockBackupService = {
       streamExport: jest.fn().mockResolvedValue(undefined),
       restoreData: jest.fn(),
@@ -504,11 +524,120 @@ describe("BackupController", () => {
       expect(mockRestoreRuns.track).not.toHaveBeenCalled();
     });
 
-    it("uses the UUID-preserving mode only on the dedicated route", async () => {
+    /**
+     * `onAccepted` fires before every success today; were a path to succeed
+     * without it, the route still answers with the run (now committed), never
+     * with the counters a 202 client does not read.
+     */
+    it("answers with the run, read back, when a restore succeeds without being accepted", async () => {
+      const committed: RestoreRunView = {
+        ...runView,
+        status: "committed",
+        completedAt: "2026-12-15T12:01:00.000Z",
+        result: { message: "ok", restored: { categories: 2 } },
+      };
       mockBackupService.restoreData.mockResolvedValue({
         message: "ok",
-        restored: {},
+        restored: { categories: 2 },
       });
+      mockRestoreRuns.find.mockImplementation(() => {
+        // Read only once `track` has recorded the outcome.
+        expect(trackedOutcomes).toHaveLength(1);
+        return Promise.resolve(committed);
+      });
+
+      await expect(
+        controller.restoreBackup({
+          user: { id: userId },
+          body: Buffer.from("data"),
+          headers: {},
+        }),
+      ).resolves.toEqual(committed);
+      expect(mockRestoreRuns.find).toHaveBeenCalledWith(userId, runView.id);
+    });
+
+    /**
+     * The upload's memory reservation covers the restore's expensive work, which
+     * now runs on after the 202: handed back when the restore settles, not when
+     * the response is sent, and at once when no restore starts.
+     */
+    describe("the upload reservation", () => {
+      const request = {
+        user: { id: userId },
+        body: Buffer.from("data"),
+        headers: {},
+      };
+
+      it("is held past the 202 and released once the restore settles", async () => {
+        let release: (value: unknown) => void = () => undefined;
+        mockBackupService.restoreData.mockImplementation(
+          (_userId: string, input: { onAccepted?: () => void }) => {
+            input.onAccepted?.();
+            return new Promise((resolve) => {
+              release = resolve;
+            });
+          },
+        );
+
+        await expect(controller.restoreBackup(request)).resolves.toEqual(
+          runView,
+        );
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(releaseRestoreReservation).not.toHaveBeenCalled();
+
+        release({ message: "ok", restored: {} });
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(releaseRestoreReservation).toHaveBeenCalledTimes(1);
+        expect(releaseRestoreReservation).toHaveBeenCalledWith(request);
+      });
+
+      it("is released once a restore that fails after acceptance settles", async () => {
+        let fail: (error: unknown) => void = () => undefined;
+        mockBackupService.restoreData.mockImplementation(
+          (_userId: string, input: { onAccepted?: () => void }) => {
+            input.onAccepted?.();
+            return new Promise((_resolve, reject) => {
+              fail = reject;
+            });
+          },
+        );
+
+        await controller.restoreBackup(request);
+        expect(releaseRestoreReservation).not.toHaveBeenCalled();
+
+        fail(new Error("constraint violation"));
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(releaseRestoreReservation).toHaveBeenCalledTimes(1);
+      });
+
+      it("is released before a refusal before acceptance is answered", async () => {
+        mockBackupService.restoreData.mockRejectedValue(
+          new BadRequestException("Invalid backup file"),
+        );
+
+        await expect(controller.restoreBackup(request)).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+        expect(releaseRestoreReservation).toHaveBeenCalledTimes(1);
+      });
+
+      it("is released when a second restore is refused with a 409", async () => {
+        mockRestoreRuns.start.mockRejectedValue(
+          new ConflictException("A restore is already running."),
+        );
+
+        await expect(controller.restoreBackup(request)).rejects.toBeInstanceOf(
+          ConflictException,
+        );
+        expect(releaseRestoreReservation).toHaveBeenCalledTimes(1);
+        expect(releaseRestoreReservation).toHaveBeenCalledWith(request);
+      });
+    });
+
+    it("uses the UUID-preserving mode only on the dedicated route", async () => {
+      mockBackupService.restoreData.mockImplementation(
+        acceptedThen({ message: "ok", restored: {} }),
+      );
       const req = {
         user: { id: userId },
         body: Buffer.from("gzip-data"),
@@ -527,10 +656,9 @@ describe("BackupController", () => {
     });
 
     it("should pass OIDC token header to service", async () => {
-      mockBackupService.restoreData.mockResolvedValue({
-        message: "ok",
-        restored: {},
-      });
+      mockBackupService.restoreData.mockImplementation(
+        acceptedThen({ message: "ok", restored: {} }),
+      );
 
       const req = {
         user: { id: userId },
@@ -560,8 +688,12 @@ describe("BackupController", () => {
     it("aborts the queue wait when the caller disconnects", async () => {
       let captured: AbortSignal | undefined;
       mockBackupService.restoreData.mockImplementation(
-        (_userId: string, input: { queueAbortSignal?: AbortSignal }) => {
+        (
+          _userId: string,
+          input: { queueAbortSignal?: AbortSignal; onAccepted?: () => void },
+        ) => {
           captured = input.queueAbortSignal;
+          input.onAccepted?.();
           return Promise.resolve({ message: "ok", restored: {} });
         },
       );
@@ -595,8 +727,12 @@ describe("BackupController", () => {
     it("does not abort when the response completed", async () => {
       let captured: AbortSignal | undefined;
       mockBackupService.restoreData.mockImplementation(
-        (_userId: string, input: { queueAbortSignal?: AbortSignal }) => {
+        (
+          _userId: string,
+          input: { queueAbortSignal?: AbortSignal; onAccepted?: () => void },
+        ) => {
           captured = input.queueAbortSignal;
+          input.onAccepted?.();
           return Promise.resolve({ message: "ok", restored: {} });
         },
       );
@@ -688,10 +824,9 @@ describe("BackupController", () => {
     });
 
     it("passes through the backup password header", async () => {
-      mockBackupService.restoreData.mockResolvedValue({
-        message: "ok",
-        restored: {},
-      });
+      mockBackupService.restoreData.mockImplementation(
+        acceptedThen({ message: "ok", restored: {} }),
+      );
       const req = {
         user: { id: userId },
         body: Buffer.from("data"),
@@ -707,10 +842,9 @@ describe("BackupController", () => {
     });
 
     it("decodes a restore password that begins with a space", async () => {
-      mockBackupService.restoreData.mockResolvedValue({
-        message: "ok",
-        restored: {},
-      });
+      mockBackupService.restoreData.mockImplementation(
+        acceptedThen({ message: "ok", restored: {} }),
+      );
       const req = {
         user: { id: userId },
         body: Buffer.from("data"),
