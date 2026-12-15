@@ -14,33 +14,36 @@ its box.
 
 ## Phase 1 -- schema, plan CRUD and the plumbing
 
-- [ ] Migration for `retirement_plans`, `retirement_plan_accounts`,
+- [x] Migration for `retirement_plans`, `retirement_plan_accounts`,
       `retirement_plan_limits`, `retirement_plan_kinds`,
       `retirement_plan_years`, `retirement_plan_limit_years` +
       `database/schema.sql` + RLS policy and enable per table.
-- [ ] Migration redefining the currency-reference functions for
+- [x] Migration redefining the currency-reference functions for
       `retirement_plans.currency_code`; `currency-references.spec.ts` green.
-- [ ] Entities, plan DTO (nested accounts, limits, kinds) and year DTO.
-- [ ] `retirement-plan-window.ts`: deadline, window, plan year of a date, the
+- [x] Entities, plan DTO (nested accounts, limits, kinds) and year DTO.
+- [x] `retirement-plan-window.ts`: deadline, window, plan year of a date, the
       RA-3 check, the weekend suggestion; unit spec over spec tables A and B.
-- [ ] Service and controller: `GET /`, `POST /`, `PATCH /:id`, `DELETE /:id`,
+- [x] Service and controller: `GET /`, `POST /`, `PATCH /:id`, `DELETE /:id`,
       `PUT /:id/years/:taxYear`; module; `app.module.ts`.
-- [ ] Every section 6.7 refusal runs before the first write, under the plan
+- [x] Every section 6.7 refusal runs before the first write, under the plan
       lock: ownership, account overlap across plans, a line not of its form,
       a kind with nothing to match on, a foreign limit, RA-3. A spec per
       refusal asserts nothing was written.
-- [ ] Naming either half of an investment pair names the pair.
-- [ ] Category, payee and account reference lists; their three specs green.
-- [ ] Portable backup (export, format, restore plan, references, wipe) and
+- [x] Naming either half of an investment pair names the pair.
+- [x] Category, payee and account reference lists; their three specs green.
+- [x] Portable backup (export, format, restore plan, references, wipe) and
       support-backup rules and integrity.
-- [ ] `demo-clear.ts` and the RLS buckets.
-- [ ] Error keys in the backend `errors` catalog, pseudo-locale regenerated,
+- [x] `demo-clear.ts` and the RLS buckets.
+- [x] Error keys in the backend `errors` catalog, pseudo-locale regenerated,
       other locales translated.
-- [ ] Gates: lint, both typechecks, `test:changed`, `migration:lint:test`,
+- [x] Gates: lint, both typechecks, `test:changed`, `migration:lint:test`,
       `migration:lint`, `scripts/verify-schema.sh`,
       `check-migration-prefixes.mjs`, `build`, `test:integration`, and
       `test:unit -- demo-clear category-references payee-references
       account-references currency-references`.
+      Locally: the integration specs phase 1 touches (retirement-plans,
+      rls-enforcement, backup-restore, support-backup, schema-entity-parity);
+      the full `test:integration` suite is CI's.
 
 ## Phase 2 -- the summary
 
