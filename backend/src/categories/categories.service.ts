@@ -44,6 +44,7 @@ import {
   MovedCategoryRows,
   moveRetirementPlanKinds,
 } from "./category-moved-rows";
+import { refuseDelegateDeleteOfPlanReference } from "../retirement-plans/retirement-plan-delegate-deletes";
 import {
   investmentCategoryHolders,
   moveInvestmentCategories,
@@ -1448,12 +1449,16 @@ export class CategoriesService {
    * `options.refuseInvestmentHolders` (an AI card's plain delete, which showed
    * the category unused): a charge line or distribution holding it refuses
    * the delete, under its row lock, instead of being cleared unseen.
+   * `options.byDelegate` (an acting delegate's request): a category any
+   * retirement plan kind names is refused (403) under the same row lock,
+   * before anything moves, since plans are owner-only
+   * (docs/specs/retirement-accounts.md decision 13).
    */
   async remove(
     userId: string,
     id: string,
     reassignTo?: string,
-    options: { refuseInvestmentHolders?: boolean } = {},
+    options: { refuseInvestmentHolders?: boolean; byDelegate?: boolean } = {},
   ): Promise<void> {
     const category = await this.findOneRow(userId, id);
 
@@ -1528,6 +1533,13 @@ export class CategoriesService {
           }),
         );
       }
+      await refuseDelegateDeleteOfPlanReference(
+        m,
+        userId,
+        "category_id",
+        id,
+        options.byDelegate === true,
+      );
       // For the undo entry, read under the row lock that the delete holds: a
       // link written before it is in the list, and the cascade deletes no
       // link the entry does not name.

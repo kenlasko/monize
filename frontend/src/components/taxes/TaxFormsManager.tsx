@@ -58,7 +58,9 @@ type Pending = { kind: 'form'; form: TaxForm } | { kind: 'line'; form: TaxForm; 
  * and the delete then expects: the categories naming the form or any of its
  * lines, and the retirement plan contribution kinds on it. The form's counts
  * already include those on its lines (a line's reference carries its form,
- * and a category is counted once), so nothing is added from the lines.
+ * and a category is counted once), so nothing is added from the lines. The
+ * kind count is absent (unknown) for an acting delegate, whose list does not
+ * carry it.
  */
 function pendingDeleteCounts(pending: Pending | null): TaxFormDeleteCounts {
   if (!pending) return { categories: 0, retirementKinds: 0 };
@@ -68,11 +70,16 @@ function pendingDeleteCounts(pending: Pending | null): TaxFormDeleteCounts {
   return { categories: pending.form.categoryCount, retirementKinds: pending.form.retirementKindCount };
 }
 
-/** The confirmation's message key for what the delete clears. */
+/**
+ * The confirmation's message key for what the delete clears. A kind count the
+ * list did not carry (an acting delegate's) is unknown, so only the categories
+ * are named; the server refuses the delete if a kind uses it, and the error
+ * says so.
+ */
 function pendingMessageKey(
   counts: TaxFormDeleteCounts,
 ): 'message' | 'inUseMessage' | 'inUseWithRetirementKindsMessage' | 'retirementKindsOnlyMessage' {
-  if (counts.retirementKinds > 0) {
+  if (counts.retirementKinds !== undefined && counts.retirementKinds > 0) {
     return counts.categories > 0 ? 'inUseWithRetirementKindsMessage' : 'retirementKindsOnlyMessage';
   }
   return counts.categories > 0 ? 'inUseMessage' : 'message';
@@ -663,7 +670,8 @@ export function TaxFormsManager() {
         title={t(`${pendingKey}.title`, { name: pendingName })}
         message={t(`${pendingKey}.${pendingMessageKey(pendingCounts)}`, {
           count: pendingCounts.categories,
-          kinds: pendingCounts.retirementKinds,
+          // Read only by the messages that name kinds, chosen only when known.
+          ...(pendingCounts.retirementKinds !== undefined && { kinds: pendingCounts.retirementKinds }),
         })}
         confirmLabel={t(`${pendingKey}.confirm`)}
         variant="danger"

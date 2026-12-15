@@ -9,8 +9,11 @@ export interface TaxFormLine {
   createdAt: string;
   /** Categories naming this line. */
   categoryCount: number;
-  /** Retirement plan contribution kinds reporting on this line. */
-  retirementKindCount: number;
+  /**
+   * Retirement plan contribution kinds reporting on this line. Absent for an
+   * acting delegate (plans are owner-only): unknown, never 0.
+   */
+  retirementKindCount?: number;
 }
 
 /** A tax form with its lines, as `GET /tax-forms` answers it. */
@@ -24,24 +27,30 @@ export interface TaxForm {
   createdAt: string;
   /** Categories naming this form or one of its lines. */
   categoryCount: number;
-  /** Retirement plan contribution kinds reporting on this form or one of its lines. */
-  retirementKindCount: number;
+  /**
+   * Retirement plan contribution kinds reporting on this form or one of its
+   * lines. Absent for an acting delegate (plans are owner-only): unknown, never 0.
+   */
+  retirementKindCount?: number;
   lines: TaxFormLine[];
 }
 
 /**
  * What a form or line delete clears, as its confirmation showed it: the
  * categories and the retirement plan contribution kinds that lose it.
+ * `retirementKinds` is absent when the list carried no count (an acting
+ * delegate): unknown, so the delete expects none and the server refuses it if
+ * any kind uses the form or line.
  */
 export interface TaxFormDeleteCounts {
   categories: number;
-  retirementKinds: number;
+  retirementKinds?: number;
 }
 
-/** What a form or line delete cleared. */
+/** What a form or line delete cleared; a delegate's answer has no kind count. */
 export interface TaxFormDeleteResult {
   categoriesCleared: number;
-  retirementKindsCleared: number;
+  retirementKindsCleared?: number;
 }
 
 export interface TaxFormInput {

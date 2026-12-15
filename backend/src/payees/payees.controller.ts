@@ -713,6 +713,11 @@ export class PayeesController {
   @Delete(":id")
   @ApiOperation({ summary: "Delete a payee" })
   @ApiResponse({ status: 200, description: "Payee deleted successfully" })
+  @ApiResponse({
+    status: 403,
+    description:
+      "An acting delegate's delete of a payee the owner's retirement plans use",
+  })
   @ApiResponse({ status: 404, description: "Payee not found" })
   @AllowDelegate()
   @DelegateRequiresCapability("payees", "delete")
@@ -720,6 +725,10 @@ export class PayeesController {
     @Request() req,
     @Param("id", ParseUUIDPipe) id: string,
   ): Promise<void> {
-    return this.payeesService.remove(req.user.id, id);
+    // A delegate may not clear the owner's retirement plan kinds' matcher
+    // (docs/specs/retirement-accounts.md decision 13): the service refuses
+    // under the payee's row lock while any kind names it.
+    const byDelegate = (req.user.realUserId ?? req.user.id) !== req.user.id;
+    return this.payeesService.remove(req.user.id, id, { byDelegate });
   }
 }

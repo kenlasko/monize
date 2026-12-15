@@ -184,6 +184,49 @@ describe('TaxFormsManager', () => {
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith('f9', counts(2, 3)));
   });
 
+  describe('for an acting delegate, whose list carries no retirement plan kind count', () => {
+    /** As `GET /tax-forms` answers a delegate: no `retirementKindCount` anywhere. */
+    const delegateForm = (id: string, name: string, categoryCount: number) => {
+      const { retirementKindCount: _f, lines: _l, ...rest } = form(id, name, categoryCount);
+      const { retirementKindCount: _k, ...lineRest } = line('l9', 'RRSP deduction', categoryCount, '20800');
+      return { ...rest, lines: [lineRest] };
+    };
+
+    it('names only the categories and sends no kind count', async () => {
+      api.getAll.mockResolvedValue([delegateForm('f9', 'T1', 2)]);
+      render(<TaxFormsManager />);
+      await screen.findByText('T1');
+      fireEvent.click(screen.getByRole('button', { name: 'Delete T1' }));
+      expect(screen.getByText(/^2 categories use this form or its lines/)).toBeInTheDocument();
+      expect(screen.queryByText(/retirement plan/)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Delete form' }));
+      await waitFor(() =>
+        expect(api.delete).toHaveBeenCalledWith('f9', { categories: 2, retirementKinds: undefined }),
+      );
+    });
+
+    it("shows the server's refusal when the owner's retirement plans use the line", async () => {
+      api.getAll.mockResolvedValue([delegateForm('f9', 'T1', 0)]);
+      api.deleteLine.mockRejectedValue({
+        response: {
+          status: 403,
+          data: { message: "The owner's retirement plans use this, so only the owner can delete it" },
+        },
+      });
+      render(<TaxFormsManager />);
+      await screen.findByText('T1');
+      fireEvent.click(screen.getByRole('button', { name: 'Show lines of T1' }));
+      await screen.findByText('RRSP deduction');
+      fireEvent.click(screen.getByRole('button', { name: 'Delete RRSP deduction' }));
+      expect(screen.queryByText(/retirement plan/)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Delete line' }));
+      expect(
+        await screen.findByText("The owner's retirement plans use this, so only the owner can delete it"),
+      ).toBeInTheDocument();
+      expect(api.deleteLine).toHaveBeenCalledWith('f9', 'l9', { categories: 0, retirementKinds: undefined });
+    });
+  });
+
   it('names both counts on a line, and sends them as what the delete may clear', async () => {
     api.getAll.mockResolvedValue([form('f1', 'T1', 1, [line('l1', 'RRSP deduction', 1, '20800', 1)], 1)]);
     render(<TaxFormsManager />);

@@ -1,4 +1,5 @@
 import { EntityManager } from "typeorm";
+import { delegateDeleteUsedByRetirementPlans } from "../retirement-plans/retirement-plan-delegate-deletes";
 import {
   taxFormReferencesChanged,
   taxFormRetirementKindsChanged,
@@ -95,14 +96,20 @@ export interface TaxFormDeleteExpectation {
   expectedRetirementKinds?: number;
 }
 
-/** What a form or line delete cleared. */
+/**
+ * What a form or line delete cleared. `retirementKindsCleared` is the
+ * owner's only: a delegate cannot see retirement plans, and its delete is
+ * refused while any kind names the form or line, so its answer omits it.
+ */
 export interface TaxFormDeleteResult {
   categoriesCleared: number;
-  retirementKindsCleared: number;
+  retirementKindsCleared?: number;
 }
 
 /**
- * The refusals a form or line delete makes, in order, before it deletes:
+ * The refusals a form or line delete makes, in order, before it deletes: a
+ * delegate's delete of what a retirement plan kind names (403, with no count:
+ * plans are owner-only, docs/specs/retirement-accounts.md decision 13), then
  * anything naming it without `clearReferences` (`inUse`), then more
  * categories, then more retirement plan kinds, than the confirmation showed.
  */
@@ -111,8 +118,12 @@ export function refuseTaxFormDelete(
   clearReferences: boolean,
   expected: TaxFormDeleteExpectation,
   inUse: (categories: number, retirementKinds: number) => Error,
+  byDelegate = false,
 ): void {
   const { categories, retirementKinds } = counts;
+  if (byDelegate && retirementKinds > 0) {
+    throw delegateDeleteUsedByRetirementPlans();
+  }
   if ((categories > 0 || retirementKinds > 0) && !clearReferences) {
     throw inUse(categories, retirementKinds);
   }
@@ -129,4 +140,17 @@ export function refuseTaxFormDelete(
       expectedRetirementKinds,
     );
   }
+}
+
+/** What a delete answers: the kind count is the owner's only. */
+export function deleteResult(
+  counts: TaxFormReferenceCounts,
+  byDelegate: boolean,
+): TaxFormDeleteResult {
+  return byDelegate
+    ? { categoriesCleared: counts.categories }
+    : {
+        categoriesCleared: counts.categories,
+        retirementKindsCleared: counts.retirementKinds,
+      };
 }

@@ -49,4 +49,13 @@ describe('taxFormsApi', () => {
       params: { clearReferences: true, expectedCategories: 3, expectedRetirementKinds: 0 },
     });
   });
+
+  it("never sends a kind count the list did not carry (an acting delegate's)", async () => {
+    await taxFormsApi.delete('f1', { categories: 2 });
+    expect(apiClient.delete).toHaveBeenLastCalledWith('/tax-forms/f1', {
+      params: { clearReferences: true, expectedCategories: 2 },
+    });
+    await taxFormsApi.deleteLine('f1', 'l1', { categories: 0 });
+    expect(apiClient.delete).toHaveBeenLastCalledWith('/tax-forms/f1/lines/l1', { params: undefined });
+  });
 });

@@ -20,7 +20,11 @@ import {
 } from "@nestjs/swagger";
 import { AuthGuard } from "@nestjs/passport";
 import { AllowPat } from "../auth/pat-access/pat-access.decorator";
-import { TaxFormsService } from "./tax-forms.service";
+import { TaxFormWithLines, TaxFormsService } from "./tax-forms.service";
+import {
+  DelegateTaxFormWithLines,
+  formForDelegate,
+} from "./tax-form-delegate-view";
 import { CreateTaxFormDto } from "./dto/create-tax-form.dto";
 import { UpdateTaxFormDto } from "./dto/update-tax-form.dto";
 import {
@@ -57,8 +61,15 @@ export class TaxFormsController {
   })
   @ApiResponse({ status: 200, description: "Tax forms retrieved" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
-  findAll(@Request() req, @Query() query: ListTaxFormsQueryDto) {
-    return this.taxFormsService.findAll(req.user.id, query.search);
+  async findAll(
+    @Request() req,
+    @Query() query: ListTaxFormsQueryDto,
+  ): Promise<TaxFormWithLines[] | DelegateTaxFormWithLines[]> {
+    const forms = await this.taxFormsService.findAll(req.user.id, query.search);
+    // Retirement plans are owner-only (docs/specs/retirement-accounts.md
+    // decision 13): an acting delegate's list carries no kind counts.
+    const byDelegate = (req.user.realUserId ?? req.user.id) !== req.user.id;
+    return byDelegate ? forms.map(formForDelegate) : forms;
   }
 
   @Post()
@@ -107,13 +118,18 @@ export class TaxFormsController {
   @DelegateRequiresCapability("categories", "delete")
   @ApiOperation({
     summary:
-      "Delete a tax form and its lines; 409 with the counts when categories or retirement plan contribution kinds use it, unless clearReferences=true",
+      "Delete a tax form and its lines; 409 with the counts when categories or retirement plan contribution kinds use it, unless clearReferences=true; an acting delegate is refused (403) while any kind uses it",
   })
   @ApiParam({ name: "id", description: "Tax form UUID" })
   @ApiResponse({
     status: 200,
     description:
-      "Tax form deleted: { categoriesCleared, retirementKindsCleared }",
+      "Tax form deleted: { categoriesCleared, retirementKindsCleared }; a delegate's answer has no retirementKindsCleared",
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      "An acting delegate's delete of a form the owner's retirement plans use",
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 404, description: "Tax form not found" })
@@ -126,6 +142,8 @@ export class TaxFormsController {
     @Param("id", ParseUUIDPipe) id: string,
     @Query() query: DeleteTaxFormQueryDto,
   ) {
+    // An acting delegate may not clear the owner's retirement plan kinds.
+    const byDelegate = (req.user.realUserId ?? req.user.id) !== req.user.id;
     return this.taxFormsService.remove(
       req.user.id,
       id,
@@ -134,6 +152,7 @@ export class TaxFormsController {
         expectedCategories: query.expectedCategories,
         expectedRetirementKinds: query.expectedRetirementKinds,
       },
+      byDelegate,
     );
   }
 }

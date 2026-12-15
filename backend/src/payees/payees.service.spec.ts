@@ -3,6 +3,7 @@ import {
   ConflictException,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from "@nestjs/common";
 import { DataSource, IsNull, QueryFailedError } from "typeorm";
 import { LLM_PAYEE_ALIAS_LIMIT, PayeesService } from "./payees.service";
@@ -1768,6 +1769,64 @@ describe("PayeesService", () => {
         errors: [{ kind, count: 3 }],
       });
       expect(payeesRepository.remove).not.toHaveBeenCalled();
+    });
+
+    describe("by an acting delegate (retirement plans are owner-only)", () => {
+      const kindsNaming = (count: number) =>
+        txManager.query.mockImplementation(async (sql: string) =>
+          sql.includes("FROM retirement_plan_kinds")
+            ? [{ count }]
+            : sql.includes("FROM accounts")
+              ? []
+              : [{ count: 0 }],
+        );
+
+      it("refuses (403), writing nothing, a payee a retirement plan kind names", async () => {
+        payeesRepository.findOne.mockResolvedValue(mockPayee);
+        kindsNaming(2);
+
+        const error = await service
+          .remove(userId, "payee-1", { byDelegate: true })
+          .catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(ForbiddenException);
+        expect((error as ForbiddenException).message).toBe(
+          "The owner's retirement plans use this, so only the owner can delete it",
+        );
+        expect(payeesRepository.findOne).toHaveBeenLastCalledWith(
+          expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+        );
+        expect(txManager.query).not.toHaveBeenCalledWith(
+          expect.stringContaining("UPDATE retirement_plan_kinds"),
+          expect.anything(),
+        );
+        expect(payeesRepository.remove).not.toHaveBeenCalled();
+        expect(
+          (service as any).actionHistoryService.record,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("deletes a payee no kind names", async () => {
+        payeesRepository.findOne.mockResolvedValue(mockPayee);
+        kindsNaming(0);
+
+        await service.remove(userId, "payee-1", { byDelegate: true });
+
+        expect(payeesRepository.remove).toHaveBeenCalledWith(mockPayee);
+      });
+
+      it("leaves the owner's delete as it was: it clears the kind and records it", async () => {
+        payeesRepository.findOne.mockResolvedValue(mockPayee);
+        kindsNaming(1);
+
+        await service.remove(userId, "payee-1");
+
+        expect(txManager.query).toHaveBeenCalledWith(
+          expect.stringContaining("UPDATE retirement_plan_kinds SET payee_id"),
+          [null, userId, "payee-1"],
+        );
+        expect(payeesRepository.remove).toHaveBeenCalledWith(mockPayee);
+      });
     });
 
     it("previewDeletePayee reports the same refusal", async () => {

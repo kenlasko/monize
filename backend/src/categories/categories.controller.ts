@@ -300,7 +300,8 @@ export class CategoriesController {
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({
     status: 403,
-    description: "Forbidden - category does not belong to user",
+    description:
+      "Forbidden - category does not belong to user, or an acting delegate's delete of a category the owner's retirement plans use",
   })
   @ApiResponse({ status: 404, description: "Category not found" })
   @AllowDelegate()
@@ -312,10 +313,10 @@ export class CategoriesController {
   ) {
     // Moving rows rewrites the owner's whole ledger, which POST /:id/reassign
     // keeps owner-only; a delegate may delete only a category nothing uses.
-    const realUserId = req.user.realUserId ?? req.user.id;
+    const byDelegate = (req.user.realUserId ?? req.user.id) !== req.user.id;
     // An empty `reassignTo=` is absent, as the DTO treats it.
     const reassignTo = query.reassignTo || undefined;
-    if (reassignTo !== undefined && realUserId !== req.user.id) {
+    if (reassignTo !== undefined && byDelegate) {
       throw new ForbiddenException(
         tr(
           "errors.categories.reassignOwnerOnly",
@@ -323,7 +324,11 @@ export class CategoriesController {
         ),
       );
     }
-    return this.categoriesService.remove(req.user.id, id, reassignTo);
+    // Nor may a delegate clear the owner's retirement plan kinds' matcher:
+    // the service refuses under the category's row lock while any names it.
+    return this.categoriesService.remove(req.user.id, id, reassignTo, {
+      byDelegate,
+    });
   }
 
   @Get(":id/transaction-count")

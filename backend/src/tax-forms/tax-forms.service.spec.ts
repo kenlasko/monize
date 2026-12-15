@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import { QueryFailedError } from "typeorm";
 import { TaxFormsService } from "./tax-forms.service";
 import { TaxFormLinesService } from "./tax-form-lines.service";
@@ -407,6 +411,59 @@ describe("tax forms and lines", () => {
       expect(formRepo.delete).not.toHaveBeenCalled();
     });
 
+    describe("by an acting delegate", () => {
+      const refusal =
+        "The owner's retirement plans use this, so only the owner can delete it";
+
+      it("refuses (403), deleting nothing and naming no count, a form a retirement plan kind uses", async () => {
+        usedBy(2, 1);
+        const error = await forms
+          .remove(USER, "f-1", true, { expectedCategories: 2 }, true)
+          .catch((e) => e);
+        expect(error).toBeInstanceOf(ForbiddenException);
+        expect(error.message).toBe(refusal);
+        expect(formRepo.findOne).toHaveBeenCalledWith(
+          expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+        );
+        expect(formRepo.delete).not.toHaveBeenCalled();
+      });
+
+      it("refuses without clearReferences with the same plain refusal, not the 409 with counts", async () => {
+        usedBy(0, 3);
+        const error = await forms
+          .remove(USER, "f-1", false, {}, true)
+          .catch((e) => e);
+        expect(error).toBeInstanceOf(ForbiddenException);
+        expect(error.message).toBe(refusal);
+        expect(formRepo.delete).not.toHaveBeenCalled();
+      });
+
+      it("deletes a form no kind uses, answering no kind count", async () => {
+        usedBy(2, 0);
+        const result = await forms.remove(
+          USER,
+          "f-1",
+          true,
+          { expectedCategories: 2 },
+          true,
+        );
+        expect(result).toEqual({ categoriesCleared: 2 });
+        expect(result).not.toHaveProperty("retirementKindsCleared");
+        expect(formRepo.delete).toHaveBeenCalled();
+      });
+
+      it("still answers the categories-only 409 when only categories use it", async () => {
+        usedBy(2, 0);
+        const error = await forms
+          .remove(USER, "f-1", false, {}, true)
+          .catch((e) => e);
+        expect(error).toBeInstanceOf(ConflictException);
+        expect(error.message).toBe(
+          "2 categories use this tax form; delete with clearReferences=true to clear them",
+        );
+      });
+    });
+
     it("deletes when no more categories or kinds use the form than the card showed", async () => {
       usedBy(1, 1);
       await expect(
@@ -583,6 +640,37 @@ describe("tax forms and lines", () => {
           expectedRetirementKinds: 1,
         }),
       ).resolves.toEqual({ categoriesCleared: 0, retirementKindsCleared: 1 });
+      expect(lineRepo.delete).toHaveBeenCalledWith({ id: "l-1", userId: USER });
+    });
+
+    it("refuses (403) an acting delegate's delete of a line a retirement plan kind uses, deleting nothing", async () => {
+      lineRepo.findOne.mockResolvedValue(line());
+      manager.query.mockResolvedValue([{ categories: 1, kinds: 1 }]);
+      const error = await lines
+        .remove(USER, "f-1", "l-1", true, { expectedCategories: 1 }, true)
+        .catch((e) => e);
+      expect(error).toBeInstanceOf(ForbiddenException);
+      expect(error.message).toBe(
+        "The owner's retirement plans use this, so only the owner can delete it",
+      );
+      expect(lineRepo.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+      );
+      expect(lineRepo.delete).not.toHaveBeenCalled();
+    });
+
+    it("deletes an acting delegate's line no kind uses, answering no kind count", async () => {
+      lineRepo.findOne.mockResolvedValue(line());
+      manager.query.mockResolvedValue([{ categories: 1, kinds: 0 }]);
+      const result = await lines.remove(
+        USER,
+        "f-1",
+        "l-1",
+        true,
+        { expectedCategories: 1 },
+        true,
+      );
+      expect(result).toEqual({ categoriesCleared: 1 });
       expect(lineRepo.delete).toHaveBeenCalledWith({ id: "l-1", userId: USER });
     });
 

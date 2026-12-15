@@ -19,6 +19,7 @@ import {
   TaxFormDeleteResult,
   countTaxFormReferences,
   countTaxFormReferencesBy,
+  deleteResult,
   refuseTaxFormDelete,
 } from "./tax-form-references";
 import { TaxFormLineWithCount } from "./tax-forms.service";
@@ -134,7 +135,8 @@ export class TaxFormLinesService {
    * NULL`, each keeping its form and treatment). The line row is locked
    * first, as a form's is (CONC-011). `expected` carries the counts a
    * confirmation showed: a delete that would clear more of either is refused
-   * before anything is deleted.
+   * before anything is deleted. `byDelegate`: refused (403) while any kind
+   * names the line, and answered with no kind count, as a form's delete.
    */
   async remove(
     userId: string,
@@ -142,6 +144,7 @@ export class TaxFormLinesService {
     lineId: string,
     clearReferences = false,
     expected: TaxFormDeleteExpectation = {},
+    byDelegate = false,
   ): Promise<TaxFormDeleteResult> {
     return withScopedDb(this.dataSource, async (m) => {
       const repo = m.getRepository(TaxFormLine);
@@ -156,12 +159,15 @@ export class TaxFormLinesService {
         "tax_form_line_id",
         lineId,
       );
-      refuseTaxFormDelete(counts, clearReferences, expected, taxFormLineInUse);
+      refuseTaxFormDelete(
+        counts,
+        clearReferences,
+        expected,
+        taxFormLineInUse,
+        byDelegate,
+      );
       await repo.delete({ id: lineId, userId });
-      return {
-        categoriesCleared: counts.categories,
-        retirementKindsCleared: counts.retirementKinds,
-      };
+      return deleteResult(counts, byDelegate);
     });
   }
 

@@ -61,6 +61,7 @@ import {
 } from "./payee-references";
 import { countPayeeJsonReferences } from "./payee-json-references";
 import { movePlanKindPayees } from "./payee-plan-kinds";
+import { refuseDelegateDeleteOfPlanReference } from "../retirement-plans/retirement-plan-delegate-deletes";
 import {
   applyPayeeCategoryToAll,
   backfillPayeeCategory,
@@ -1600,7 +1601,18 @@ export class PayeesService {
     };
   }
 
-  async remove(userId: string, id: string): Promise<void> {
+  /**
+   * Delete a payee nothing references, clearing (and recording for undo) a
+   * retirement plan kind's payee matcher. `options.byDelegate` (an acting
+   * delegate's request): a payee any kind names is refused (403) under the
+   * payee's row lock, before anything is written, since plans are owner-only
+   * (docs/specs/retirement-accounts.md decision 13).
+   */
+  async remove(
+    userId: string,
+    id: string,
+    options: { byDelegate?: boolean } = {},
+  ): Promise<void> {
     const payee = await this.findOne(userId, id);
     // Undo re-inserts exactly the columns this snapshot carries, so a field
     // missing from it does not come back -- the same reason `update` snapshots
@@ -1632,6 +1644,13 @@ export class PayeesService {
       refuseWhileReferenced(
         locked.name,
         await findPayeeReferences(m, userId, id),
+      );
+      await refuseDelegateDeleteOfPlanReference(
+        m,
+        userId,
+        "payee_id",
+        id,
+        options.byDelegate === true,
       );
       // A retirement plan kind's payee matcher is cleared here rather than by
       // ON DELETE SET NULL, so the ids are recorded and the undo puts them

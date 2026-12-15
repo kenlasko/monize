@@ -392,7 +392,8 @@
     "deadlineNotAfterPrevious": "The deadline of {{ taxYear }} ({{ deadline }}) must be after the deadline of {{ previousYear }} ({{ previousDeadline }})",
     "deadlineNotBeforeNext": "The deadline of {{ taxYear }} ({{ deadline }}) must be before the deadline of {{ nextYear }} ({{ nextDeadline }})",
     "taxYearOutOfRange": "The tax year must be between {{ min }} and {{ max }}",
-    "limitAmountInvalid": "A limit's figure must be a number from 0 to {{ max }}"
+    "limitAmountInvalid": "A limit's figure must be a number from 0 to {{ max }}",
+    "delegateDeleteInUse": "The owner's retirement plans use this, so only the owner can delete it"
   },
   "categories": {
     "reassignChargesNeedExpense": "Cannot move to {{ name }}: a fee or a tax on an investment transaction uses this category, and it takes only an Expense category.",

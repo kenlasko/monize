@@ -13,14 +13,17 @@ import type {
  * The delete query for what the confirmation showed losing the form or line.
  * Anything in use is cleared (`clearReferences`), at most the counts shown:
  * the server refuses (409) a delete that would clear more categories or more
- * retirement plan contribution kinds than these.
+ * retirement plan contribution kinds than these. A kind count the list did
+ * not carry (an acting delegate's) is unknown and is never sent: the server
+ * refuses a delegate's delete while any kind uses the form or line.
  */
 function deleteParams(shown?: TaxFormDeleteCounts) {
-  if (!shown || (shown.categories === 0 && shown.retirementKinds === 0)) return undefined;
+  const kinds = shown?.retirementKinds;
+  if (!shown || (shown.categories === 0 && !kinds)) return undefined;
   return {
     clearReferences: true,
     expectedCategories: shown.categories,
-    expectedRetirementKinds: shown.retirementKinds,
+    ...(kinds !== undefined && { expectedRetirementKinds: kinds }),
   };
 }
 

@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
 } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { CategoriesService } from "./categories.service";
@@ -2231,6 +2232,83 @@ describe("CategoriesService", () => {
           expect(
             (service as any).actionHistoryService.record,
           ).not.toHaveBeenCalled();
+        });
+
+        describe("by an acting delegate (retirement plans are owner-only)", () => {
+          const kindsNaming = (count: number) =>
+            txManager.query.mockImplementation((sql: string) => {
+              if (sql.includes("FROM retirement_plan_kinds"))
+                return Promise.resolve([{ count }]);
+              if (sql.startsWith("SELECT id FROM accounts"))
+                return Promise.resolve([]);
+              if (sql.includes("count(*)"))
+                return Promise.resolve([{ count: 0 }]);
+              return Promise.resolve([[], 0]);
+            });
+          const writes = () =>
+            txManager.query.mock.calls.filter(([sql]: [string]) =>
+              /^\s*(UPDATE|DELETE|INSERT)/.test(sql),
+            );
+
+          it("refuses (403), writing nothing, a category a retirement plan kind names", async () => {
+            kindsNaming(1);
+
+            const error = await service
+              .remove("user-1", "cat-1", undefined, { byDelegate: true })
+              .catch((e: unknown) => e);
+
+            expect(error).toBeInstanceOf(ForbiddenException);
+            expect((error as ForbiddenException).message).toBe(
+              "The owner's retirement plans use this, so only the owner can delete it",
+            );
+            expect(txManager.query).toHaveBeenCalledWith(
+              expect.stringContaining("FROM retirement_plan_kinds"),
+              ["user-1", "cat-1"],
+            );
+            // Counted under the delete's own row lock.
+            expect(categoriesRepository.findOne).toHaveBeenCalledWith(
+              expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+            );
+            expect(writes()).toHaveLength(0);
+            expect(txManager.update).not.toHaveBeenCalled();
+            expect(txManager.remove).not.toHaveBeenCalled();
+            expect(
+              (service as any).actionHistoryService.record,
+            ).not.toHaveBeenCalled();
+          });
+
+          it("deletes a category no kind names", async () => {
+            kindsNaming(0);
+
+            await service.remove("user-1", "cat-1", undefined, {
+              byDelegate: true,
+            });
+
+            expect(txManager.remove).toHaveBeenCalledWith(
+              Category,
+              expect.objectContaining({ id: "cat-1" }),
+            );
+          });
+
+          it("leaves the owner's delete uncounted: it clears the kind and records it", async () => {
+            kindsNaming(1);
+
+            await service.remove("user-1", "cat-1");
+
+            expect(txManager.query).not.toHaveBeenCalledWith(
+              expect.stringContaining(
+                "SELECT COUNT(*)::int AS count FROM retirement_plan_kinds",
+              ),
+              expect.anything(),
+            );
+            expect(txManager.query).toHaveBeenCalledWith(
+              expect.stringContaining(
+                "UPDATE retirement_plan_kinds SET category_id = $1",
+              ),
+              [null, "user-1", "cat-1"],
+            );
+            expect(txManager.remove).toHaveBeenCalled();
+          });
         });
 
         it("records null as the target for uncategorized", async () => {

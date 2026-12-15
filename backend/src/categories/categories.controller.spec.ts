@@ -291,6 +291,7 @@ describe("CategoriesController", () => {
         "user-1",
         "cat-1",
         undefined,
+        { byDelegate: false },
       );
     });
 
@@ -301,6 +302,7 @@ describe("CategoriesController", () => {
         "user-1",
         "cat-1",
         "uncategorized",
+        { byDelegate: false },
       );
     });
 
@@ -310,6 +312,7 @@ describe("CategoriesController", () => {
         expect.anything(),
         "cat-1",
         undefined,
+        { byDelegate: false },
       );
     });
 
@@ -330,10 +333,13 @@ describe("CategoriesController", () => {
 
       controller.remove(delegateReq, "cat-1", {});
 
+      // The service refuses it there, under the row lock, while a retirement
+      // plan kind names the category.
       expect(mockCategoriesService.remove).toHaveBeenCalledWith(
         "user-1",
         "cat-1",
         undefined,
+        { byDelegate: true },
       );
     });
   });

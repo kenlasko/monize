@@ -22,6 +22,7 @@ import {
   TaxFormDeleteResult,
   countTaxFormReferences,
   countTaxFormReferencesBy,
+  deleteResult,
   refuseTaxFormDelete,
 } from "./tax-form-references";
 import { compareTaxFormLines } from "./tax-line-order";
@@ -248,13 +249,17 @@ export class TaxFormsService {
    * counts are of everything the delete then clears, and a write after the
    * lock waits and is refused by the foreign key. `expected` carries the
    * counts a confirmation showed: a delete that would clear more of either is
-   * refused before anything is deleted.
+   * refused before anything is deleted. `byDelegate` (an acting delegate's
+   * request): a form any kind names is refused (403) under the same lock,
+   * since plans are owner-only (docs/specs/retirement-accounts.md decision
+   * 13), and the answer carries no kind count.
    */
   async remove(
     userId: string,
     id: string,
     clearReferences = false,
     expected: TaxFormDeleteExpectation = {},
+    byDelegate = false,
   ): Promise<TaxFormDeleteResult> {
     return withScopedDb(this.dataSource, async (m) => {
       const repo = m.getRepository(TaxForm);
@@ -264,12 +269,15 @@ export class TaxFormsService {
       });
       if (!form) throw taxFormNotFound(id);
       const counts = await countTaxFormReferences(m, userId, "tax_form_id", id);
-      refuseTaxFormDelete(counts, clearReferences, expected, taxFormInUse);
+      refuseTaxFormDelete(
+        counts,
+        clearReferences,
+        expected,
+        taxFormInUse,
+        byDelegate,
+      );
       await repo.delete({ id, userId });
-      return {
-        categoriesCleared: counts.categories,
-        retirementKindsCleared: counts.retirementKinds,
-      };
+      return deleteResult(counts, byDelegate);
     });
   }
 

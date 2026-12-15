@@ -154,7 +154,11 @@ period), `docs/financial-semantics.md` section 2.
 13. **The page is owner-only.** The Tools entry is hidden while acting as a
     delegate and every route is owner-only by the global delegate guard's
     default, as Payroll Deductions is. Also like payroll deductions, the
-    routes accept a personal access token (`@AllowPat()`).
+    routes accept a personal access token (`@AllowPat()`). A delegate cannot
+    change a plan by deleting what it uses either: a delegate's delete of a
+    category, payee, tax form or line that any kind names is refused (403,
+    "used by the owner's retirement plans", no count), and the tax form lists
+    give a delegate no `retirementKindCount` (section 6.4).
 
 ## 4. Definitions
 
@@ -277,6 +281,20 @@ clear the reference and report `retirementKindsCleared` beside
 no line, keeping its treatment and copy, so the Tax Summary reports it in the
 Unassigned bucket (section 8); a line delete leaves the kind on the form
 without a line.
+
+All of the above is the owner's. Plans are owner-only (decision 13), so a
+delete by an acting delegate (`DELETE /categories/:id`, `/payees/:id`,
+`/tax-forms/:id`, `/tax-forms/:formId/lines/:lineId`, each passing
+`byDelegate` from the controller) is refused (403,
+`errors.retirementPlans.delegateDeleteInUse`, naming no plan and no count)
+while any kind names the row, decided inside the delete's own transaction
+under the row lock it already takes and before its first write; one no kind
+names goes through as before. The tax form lists and a delete's answer carry
+no `retirementKindCount` or `retirementKindsCleared` for a delegate, and the
+client reads the absent count as unknown, never as 0, and sends no
+`expectedRetirementKinds` for it. No other entry point acts as a delegate: the
+payee merge and Auto-Merge (which move a kind rather than clear it), the
+assistant's confirm and the MCP tools are owner-only.
 
 ### 6.5 `retirement_plan_years`
 
