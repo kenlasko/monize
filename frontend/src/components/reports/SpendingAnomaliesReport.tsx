@@ -1,7 +1,7 @@
 'use client';
 
 import { Badge } from '@/components/ui/Badge';
-import { useState } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useRouter } from 'next/navigation';
@@ -21,7 +21,7 @@ export function SpendingAnomaliesReport() {
   const t = useTranslations('reports');
   const router = useRouter();
   const { formatCurrencyCompact: formatCurrency, defaultCurrency } = useNumberFormat();
-  const [threshold, setThreshold] = useState(2); // Standard deviations
+  const [threshold, setThreshold] = useReportState('threshold', 2); // Standard deviations
 
   const { data: anomaliesData, isLoading, error, reload } = useReportData(
     () => builtInReportsApi.getSpendingAnomalies(threshold),

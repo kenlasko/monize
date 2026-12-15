@@ -11,6 +11,7 @@ import { OfflineFallbackSync } from '@/components/providers/OfflineFallbackSync'
 import { PreferencesLoader } from '@/components/providers/PreferencesLoader';
 import { CurrencyRegistryLoader } from '@/components/providers/CurrencyRegistryLoader';
 import { PriceAutoRefresher } from '@/components/providers/PriceAutoRefresher';
+import { ReportReturnTracker } from '@/components/providers/ReportReturnTracker';
 import { ServiceWorkerRegistrar } from '@/components/providers/ServiceWorkerRegistrar';
 import { PwaLifecycleHandler } from '@/components/providers/PwaLifecycleHandler';
 import { MessageScopeGuard } from '@/components/providers/MessageScopeGuard';
@@ -181,6 +182,7 @@ export default async function RootLayout({
               <OfflineFallbackSync />
               <CurrencyRegistryLoader />
               <PriceAutoRefresher />
+              <ReportReturnTracker />
               <PreferencesLoader>
                 <SwipeShell httpsHeadersActive={httpsHeadersActive}>
                   {children}

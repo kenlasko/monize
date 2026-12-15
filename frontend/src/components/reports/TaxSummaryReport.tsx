@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
@@ -316,7 +317,7 @@ export function TaxSummaryReport() {
   const defaultYear = currentTaxYear(today, start);
   // `null` follows the current tax year, so a preference that loads (or
   // changes) after the first render still picks the right one.
-  const [chosenYear, setChosenYear] = useState<number | null>(null);
+  const [chosenYear, setChosenYear] = useReportState<number | null>('year', null);
   const selectedYear = chosenYear ?? defaultYear;
 
   const yearOptions = useMemo(() => {

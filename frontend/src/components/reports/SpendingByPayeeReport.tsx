@@ -1,7 +1,8 @@
 'use client';
 
 import { amountWithShare, reportBreakdownShare } from '@/lib/report-breakdown-share';
-import { useState, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useRouter } from 'next/navigation';
@@ -70,7 +71,7 @@ export function SpendingByPayeeReport() {
   const router = useRouter();
   const chartRef = useRef<HTMLDivElement>(null);
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis, formatPercent, defaultCurrency } = useNumberFormat();
-  const [viewType, setViewType] = useState<'bar' | 'table'>('bar');
+  const [viewType, setViewType] = useReportState<'bar' | 'table'>('view', 'bar');
   const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
     useReportPeriod({ defaultRange: '3m' });
   const { sortField, sortDirection, handleSort } = useSortableTable<SpendingPayeeSortField>(

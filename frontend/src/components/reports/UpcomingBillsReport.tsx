@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { useTranslations } from 'next-intl';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { rangeAnchor } from '@/lib/date-range';
@@ -103,8 +104,8 @@ export function UpcomingBillsReport() {
   // conversion rather than an addition (issue #1247).
   const { conversionToDefault, defaultCurrency } = useExchangeRates();
   const financialToday = useFinancialToday();
-  const [currentMonth, setCurrentMonth] = useState(() => rangeAnchor({ today: financialToday }));
-  const [viewType, setViewType] = useState<'calendar' | 'list'>('calendar');
+  const [currentMonth, setCurrentMonth] = useReportState('month', () => rangeAnchor({ today: financialToday }));
+  const [viewType, setViewType] = useReportState<'calendar' | 'list'>('view', 'calendar');
 
   // The window is fixed for the life of the mount, so the request key is stable
   // across re-renders (the month arrows move the calendar, not the horizon).

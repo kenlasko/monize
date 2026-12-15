@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo, useRef, useCallback } from 'react';
+import { useMemo, useRef, useCallback } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useRouter } from 'next/navigation';
@@ -111,12 +112,12 @@ export function AccountBalancesReport() {
   // A balance is measured at an instant, so the date is a first-class input --
   // and today is the instant a report with no date chosen is about.
   const financialToday = useFinancialToday();
-  const [asOfDate, setAsOfDate] = useState<string>(financialToday);
-  const [filters, setFilters] = useState<AccountBalanceFilters>(DEFAULT_FILTERS);
-  const [groupBy, setGroupBy] = useState<GroupBy>('type');
-  const [sortBy, setSortBy] = useState<SortBy>('balance');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
-  const [viewMode, setViewMode] = useState<ViewMode>('table');
+  const [asOfDate, setAsOfDate] = useReportState<string>('as-of', financialToday);
+  const [filters, setFilters] = useReportState<AccountBalanceFilters>('filters', DEFAULT_FILTERS);
+  const [groupBy, setGroupBy] = useReportState<GroupBy>('group-by', 'type');
+  const [sortBy, setSortBy] = useReportState<SortBy>('sort-by', 'balance');
+  const [sortDirection, setSortDirection] = useReportState<SortDirection>('sort-direction', 'desc');
+  const [viewMode, setViewMode] = useReportState<ViewMode>('view', 'table');
   const chartRef = useRef<HTMLDivElement>(null);
 
   const accountTypeLabels = useMemo<Record<string, string>>(

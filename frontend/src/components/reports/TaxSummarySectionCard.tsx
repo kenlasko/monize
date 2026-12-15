@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { type MouseEvent, type ReactNode } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -250,8 +251,8 @@ interface TaxSummarySectionCardProps {
 export function TaxSummarySectionCard({ section, taxYear, currency, planHref }: TaxSummarySectionCardProps) {
   const t = useTranslations('reports');
   const { formatCurrency, formatPercentTrimmed } = useNumberFormat();
-  const [open, setOpen] = useState(true);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [open, setOpen] = useReportState(`tax-section:${section.treatment}:open`, true);
+  const [collapsed, setCollapsed] = useReportState<ReadonlySet<string>>(`tax-section:${section.treatment}:collapsed`, () => new Set());
   const showClaimable = sectionShowsClaimable(section);
   const title = t(`taxSummary.treatments.${section.treatment}`);
   const missing = missingCurrenciesUnder(section);

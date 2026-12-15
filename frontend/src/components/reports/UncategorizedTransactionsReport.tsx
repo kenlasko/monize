@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { useTranslations } from 'next-intl';
 import { format } from 'date-fns';
 import { gainLossColor } from '@/lib/format';
@@ -133,7 +134,7 @@ export function UncategorizedTransactionsReport() {
     'reports.uncategorized-transactions.sort',
     { field: 'date', direction: 'desc' },
   );
-  const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
+  const [filterType, setFilterType] = useReportState<'all' | 'income' | 'expense'>('filter-type', 'all');
 
   const { start: rangeStart, end: rangeEnd } = resolvedRange;
 

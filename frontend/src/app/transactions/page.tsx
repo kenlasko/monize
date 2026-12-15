@@ -7,6 +7,8 @@ import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
+import { BackToReportButton } from '@/components/transactions/BackToReportButton';
+import { useReportReturnStore } from '@/store/reportReturnStore';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { buildCategoryLabelMap, isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { budgetFloatParams } from '@/lib/budget-float-filter';
@@ -217,6 +219,8 @@ function TransactionsContent() {
   // a counter that gives each opening a fresh dialog, and the entry its Full
   // Form hands to New Transaction (`seq` makes each hand-off a new form).
   const quickAddModal = useFormModal<never>();
+  // Drilled into from a report: the header offers the way back to it.
+  const hasReportOrigin = useReportReturnStore((s) => s.origin !== null);
   const [quickAddOpening, setQuickAddOpening] = useState({ seq: 0, text: '' });
   const [formDraft, setFormDraft] = useState<{ seq: number; draft: TransactionFormDraft } | null>(null);
   // Warm Quick Add's chunk once the page is idle, so an opening rarely waits on
@@ -1750,6 +1754,9 @@ function TransactionsContent() {
           floatingBar={!accountBandActive}
           collapsedContext={singleFilteredAccount?.name}
           collapsedSwitcher={collapsedSwitcher}
+          // The way back to the report this visit was drilled into from,
+          // left of Quick Add and drawn at every width (issue #3061).
+          actions={hasReportOrigin ? <BackToReportButton /> : undefined}
           // Quick Add sits beside New Transaction in the slot drawn only from
           // `xl` up: below it the tab bar's + already opens Quick Add, and a
           // phone keeps no full-width row for either. Not offered to an

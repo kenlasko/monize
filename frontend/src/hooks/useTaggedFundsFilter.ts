@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useTagNames } from '@/hooks/useTagNames';
 import { collectTagKeys, collectTagValues } from '@/lib/tag-key-value';
@@ -50,8 +51,9 @@ export function useTaggedFundsFilter(
 ): TaggedFundsFilter {
   const names = useTagNames();
   const tagKeys = useMemo(() => collectTagKeys(names), [names]);
-  const [tagKey, setTagKeyState] = useState('');
-  const [tagValue, setTagValue] = useState('');
+  // Session state, kept across a drill-down into Transactions and back.
+  const [tagKey, setTagKeyState] = useReportState(`tagged-funds:${includeStorageKey}:key`, '');
+  const [tagValue, setTagValue] = useReportState(`tagged-funds:${includeStorageKey}:value`, '');
   const [includeStored, setIncludePref] = useLocalStorage<boolean>(includeStorageKey, false);
 
   const tagValues = useMemo(

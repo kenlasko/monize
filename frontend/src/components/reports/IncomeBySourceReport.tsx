@@ -2,7 +2,8 @@
 
 import { buildReportRegisterHref } from '@/lib/transactions-href';
 import { amountWithShare, reportBreakdownShare } from '@/lib/report-breakdown-share';
-import { useState, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
+import { useReportState } from '@/hooks/useReportState';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useRouter } from 'next/navigation';
 import {
@@ -166,7 +167,7 @@ export function IncomeBySourceReport() {
   const { formatCurrencyCompact: formatCurrency, formatPercent, defaultCurrency } = useNumberFormat();
   const tCommon = useTranslations('common');
   const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } = useReportPeriod({ defaultRange: '1y' });
-  const [selectedView, setViewType] = useState<'pie' | 'bar' | 'table'>('pie');
+  const [selectedView, setViewType] = useReportState<'pie' | 'bar' | 'table'>('view', 'pie');
   const { sortField, sortDirection, handleSort } = useSortableTable<IncomeSourceSortField>(
     'reports.income-by-source.table.sort',
     { field: 'value', direction: 'desc' },

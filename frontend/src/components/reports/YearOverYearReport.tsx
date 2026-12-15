@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
+import { useReportState } from "@/hooks/useReportState";
 import { useTranslations } from "next-intl";
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useRouter } from "next/navigation";
@@ -135,10 +136,10 @@ export function YearOverYearReport() {
       }),
     [yearWindow.currentYear],
   );
-  const [metric, setMetric] = useState<"expenses" | "income" | "savings">(
+  const [metric, setMetric] = useReportState<"expenses" | "income" | "savings">('metric', 
     "expenses",
   );
-  const [viewType, setViewType] = useState<'bar' | 'table'>('bar');
+  const [viewType, setViewType] = useReportState<'bar' | 'table'>('view', 'bar');
   const { sortField, sortDirection, handleSort } = useSortableTable<YearOverYearSortField>(
     'reports.year-over-year.table.sort',
     { field: 'name', direction: 'asc' },
