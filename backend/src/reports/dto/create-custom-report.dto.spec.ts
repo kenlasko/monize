@@ -87,6 +87,18 @@ describe("FilterConditionDto tagRules", () => {
     ]);
   });
 
+  it("refuses a value on a tagPattern condition", async () => {
+    expect(
+      await errorsFor({ field: "tagPattern", value: [P1], tagRules: [rule] }),
+    ).toEqual(["value"]);
+    expect(
+      await errorsFor({ field: "tagPattern", value: "x", tagRules: [rule] }),
+    ).toEqual(["value"]);
+    expect(
+      await errorsFor({ field: "tagPattern", value: [], tagRules: [rule] }),
+    ).toEqual([]);
+  });
+
   it("refuses rules on any other field, rather than ignoring them", async () => {
     expect(
       await errorsFor({ field: "tag", value: [P1], tagRules: [rule] }),

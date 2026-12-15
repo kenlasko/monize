@@ -116,6 +116,24 @@ class TagRulesOnlyOnTagPattern implements ValidatorConstraintInterface {
   }
 }
 
+/**
+ * A `tagPattern` condition matches on its rules and keeps no value: an id
+ * left there would read, to the tag-reference scans, as the report using a
+ * tag it never filters on.
+ */
+@ValidatorConstraint({ name: "noValueOnTagPattern", async: false })
+class NoValueOnTagPattern implements ValidatorConstraintInterface {
+  validate(value: unknown, args: ValidationArguments) {
+    const condition = args.object as { field?: unknown };
+    if (condition.field !== "tagPattern") return true;
+    return value === "" || (Array.isArray(value) && value.length === 0);
+  }
+
+  defaultMessage() {
+    return "a tagPattern condition's value must be empty";
+  }
+}
+
 const FILTER_FIELDS = [
   "account",
   "category",
@@ -168,6 +186,7 @@ export class FilterConditionDto {
   })
   @Validate(IsStringOrStringArray)
   @Validate(PayeeValuesAreUuids)
+  @Validate(NoValueOnTagPattern)
   @Transform(({ value }) => {
     if (typeof value === "string") return value.replace(/[<>]/g, "");
     if (Array.isArray(value))
