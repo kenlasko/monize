@@ -506,17 +506,18 @@ describe('CategoryForm automatic sign', () => {
             taxPercentage: 50,
             taxLines: [
               taxLine('f1', 'l1', null, [], 'DEDUCTIBLE', 30),
-              // Holds no treatment of its own: shows the category's.
+              // Holds no treatment of its own: follows the category's.
               taxLine('f2', null, null, [], null),
             ],
           }),
         );
         const treatments = screen.getAllByLabelText('Tax treatment') as HTMLSelectElement[];
         expect(treatments).toHaveLength(2);
-        expect(treatments.map((select) => select.value)).toEqual(['DEDUCTIBLE', 'DEDUCTIBLE']);
+        expect(treatments.map((select) => select.value)).toEqual(['DEDUCTIBLE', '']);
+        expect(treatments[1].selectedOptions[0]).toHaveTextContent('Same as the category (Deductible)');
         expect(
           (screen.getAllByLabelText('Percentage (%)') as HTMLInputElement[]).map((input) => input.value),
-        ).toEqual(['30.00', '50.00']);
+        ).toEqual(['30.00']);
         expect(screen.getByText(/Each tax form line has its own tax treatment/)).toBeInTheDocument();
 
         await act(async () => { fireEvent.change(treatments[1], { target: { value: 'INFORMATIONAL' } }); });
@@ -526,6 +527,21 @@ describe('CategoryForm automatic sign', () => {
           taxLine('f1', 'l1', null, [], 'DEDUCTIBLE', 30),
           taxLine('f2', null, null, [], 'INFORMATIONAL'),
         ]);
+      });
+
+      it('saves an unedited line that follows its category still following it', async () => {
+        const onSubmit = await renderEdit(
+          base({ taxInclude: true, taxTreatment: 'CREDIT', taxPercentage: 15, taxLines: [taxLine('f1', 'l1', null, [], null)] }),
+        );
+        await act(async () => { fireEvent.change(screen.getByLabelText('Description (optional)'), { target: { value: 'Renamed' } }); });
+        await act(async () => { fireEvent.click(submitButton()); });
+        expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f1', 'l1', null, [], null)]);
+      });
+
+      it("names the type's default on a following line of an included category with no treatment", async () => {
+        await renderEdit(base({ taxInclude: true, taxTreatment: null, taxLines: [taxLine('f1', 'l1', null, [], null)] }));
+        const [treatment] = screen.getAllByLabelText('Tax treatment') as HTMLSelectElement[];
+        expect(treatment.selectedOptions[0]).toHaveTextContent('Same as the category (Deductible)');
       });
 
       it("names the category's treatment on a line's empty option, which the line then follows", async () => {
@@ -796,12 +812,17 @@ describe('CategoryForm automatic sign', () => {
       const kid = base({ id: 'k1', name: 'Rent', parentId: 'p1' });
       const onSubmit = vi.fn().mockResolvedValue({
         taxAppliedToDescendants: { changed: 1, skippedCategoryIds: ['k1'] },
-        clearedValues: [{ categoryId: 'k1', name: 'Rent', field: 'budgetMark', previous: 'NEED' }],
+        clearedValues: [
+          { categoryId: 'k1', name: 'Rent', field: 'budgetMark', previous: 'NEED' },
+          { categoryId: 'k1', name: 'Rent', field: 'taxLineTreatment', previous: 'DEDUCTIBLE' },
+        ],
       });
       await renderEdit(parent, [parent, kid], onSubmit);
       await act(async () => { fireEvent.click(submitButton()); });
       expect(toast).toHaveBeenCalledWith('Not changed: its type does not fit the tax treatment: Rent');
-      expect(toast).toHaveBeenCalledWith('Cleared because it no longer fits the type: Rent (mark)');
+      expect(toast).toHaveBeenCalledWith(
+        'Cleared because they no longer fit the type: Rent (mark), Rent (tax treatment on its tax form lines)',
+      );
     });
 
     it('matches the abbreviation refusal without reading the message text', async () => {

@@ -762,6 +762,42 @@ describe("CategoriesService: tax fields", () => {
       ]);
     });
 
+    it("claims a percentage sent alone under the treatment the line keeps", async () => {
+      stored({
+        taxInclude: true,
+        taxTreatment: "CREDIT",
+        taxLines: [
+          treated(link(FORM, LINE), "DEDUCTIBLE", 30),
+          treated(link(OTHER_FORM), null),
+        ],
+      });
+      const saved = await service.update(USER, "cat-1", {
+        taxLines: [
+          { taxFormId: FORM, taxFormLineId: LINE, taxPercentage: 50 },
+          { taxFormId: OTHER_FORM, taxPercentage: 20 },
+        ],
+      });
+      expect(saved.taxLines).toEqual([
+        treated(link(FORM, LINE), "DEDUCTIBLE", 50),
+        // A line following its category claims under the category's.
+        treated(link(OTHER_FORM), "CREDIT", 20),
+      ]);
+    });
+
+    it("refuses a percentage sent alone on a line whose treatment takes none", async () => {
+      stored({
+        taxInclude: true,
+        taxTreatment: "TAX_PAID",
+        taxLines: [treated(link(FORM), "TAX_PAID")],
+      });
+      await expect(
+        service.update(USER, "cat-1", {
+          taxLines: [{ taxFormId: FORM, taxPercentage: 50 }],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(writes()).toBe(0);
+    });
+
     it("stores a different treatment on each line", async () => {
       stored({ taxInclude: true, taxTreatment: "DEDUCTIBLE" });
       const saved = await service.update(USER, "cat-1", {
@@ -913,8 +949,21 @@ describe("CategoriesService: tax fields", () => {
       });
 
       expect(saved.taxLines).toEqual([link(FORM, LINE)]);
-      // A line's cleared treatment is not one of the response's values.
-      expect(saved.clearedValues).toEqual([]);
+      // Each category whose lines lost a treatment is named once.
+      expect(saved.clearedValues).toEqual([
+        {
+          categoryId: "cat-1",
+          name: "Groceries",
+          field: "taxLineTreatment",
+          previous: "DEDUCTIBLE",
+        },
+        {
+          categoryId: "dental",
+          name: "Dental",
+          field: "taxLineTreatment",
+          previous: "CREDIT",
+        },
+      ]);
       const [, entry] = record.mock.calls[0];
       expect(entry.afterData.taxLines).toEqual([link(FORM, LINE)]);
       expect(entry.beforeData.clearedDescendants).toEqual([

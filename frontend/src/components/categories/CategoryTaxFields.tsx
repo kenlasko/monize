@@ -114,13 +114,8 @@ export function CategoryTaxFields({
   const handleInclude = (checked: boolean) => {
     setValue("taxInclude", checked, touch);
     if (!checked) return;
+    // A line with no treatment of its own follows this one (issue #3047).
     if (!treatment) setValue("taxTreatment", defaultTaxTreatment(type), touch);
-    // A line with no treatment of its own starts with the type's default too.
-    getValues("taxLines").forEach((row, index) => {
-      if (!row.taxTreatment) {
-        setValue(`taxLines.${index}.taxTreatment`, treatment || defaultTaxTreatment(type), touch);
-      }
-    });
   };
 
   // A new line starts with the category's treatment (issue #3047), as one

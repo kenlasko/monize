@@ -40,6 +40,13 @@ interface CategoryFormProps {
   submitRef?: MutableRefObject<(() => void) | null>;
 }
 
+/** The label of each kind of value a type change cleared. */
+const CLEARED_FIELD_LABEL = {
+  budgetMark: 'form.clearedMark',
+  taxTreatment: 'form.clearedTreatment',
+  taxLineTreatment: 'form.clearedLineTreatment',
+} as const;
+
 const colourPalette = [
   { value: '#ef4444', labelKey: 'red' },
   { value: '#f97316', labelKey: 'orange' },
@@ -71,7 +78,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           taxInclude: category.taxInclude ?? false,
           taxTreatment: category.taxTreatment || '',
           taxPercentage: category.taxPercentage != null ? String(category.taxPercentage) : '',
-          taxLines: taxLinesToFormValues(category.taxLines, category),
+          taxLines: taxLinesToFormValues(category.taxLines),
           applyTaxToDescendants: false,
         }
       : {
@@ -132,7 +139,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
     }
     if (saved?.clearedValues?.length) {
       const items = saved.clearedValues.map(
-        (c) => `${c.name} (${t(c.field === 'budgetMark' ? 'form.clearedMark' : 'form.clearedTreatment')})`,
+        (c) => `${c.name} (${t(CLEARED_FIELD_LABEL[c.field])})`,
       );
       toast(t('form.clearedNotice', { count: items.length, items: items.join(', ') }));
     }

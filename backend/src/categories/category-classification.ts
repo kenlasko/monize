@@ -57,7 +57,8 @@ export const CATEGORY_GROUP_NAME_UNIQUE_INDEX = "uq_category_groups_user_name";
 export interface ClearedCategoryValue {
   readonly categoryId: string;
   readonly name: string;
-  readonly field: "budgetMark" | "taxTreatment";
+  /** `taxLineTreatment`: the treatment of one or more of its tax form lines (issue #3047). */
+  readonly field: "budgetMark" | "taxTreatment" | "taxLineTreatment";
   readonly previous: string;
 }
 
@@ -71,7 +72,7 @@ export interface ClearedCategoryValue {
 export interface ClearedCategoryValueRecord {
   readonly categoryId: string;
   readonly name: string;
-  readonly field: ClearedCategoryValue["field"] | "taxLineTreatment";
+  readonly field: ClearedCategoryValue["field"];
   readonly previous: string;
   readonly previousPercentage?: number | null;
   readonly taxLine?: ClearedTaxLineKey;
@@ -84,26 +85,28 @@ export type ClearedTaxLineKey = Pick<
 >;
 
 /**
- * The response shape of the cleared values: each category's mark and
- * treatment, without the percentage. A tax form line's cleared treatment
- * stays out: its line then reports the category's own, which the clear made
- * fit, and the response's tax lines show it.
+ * The response shape of the cleared values, without the percentage: each
+ * category's mark and treatment, and once per category whose tax form lines
+ * lost a treatment (the first one cleared), which those lines now follow the
+ * category's own for.
  */
 export function publicClearedValues(
   values: readonly ClearedCategoryValueRecord[],
 ): ClearedCategoryValue[] {
-  return values.flatMap((value) =>
-    value.field === "taxLineTreatment"
-      ? []
-      : [
-          {
-            categoryId: value.categoryId,
-            name: value.name,
-            field: value.field,
-            previous: value.previous,
-          },
-        ],
-  );
+  const listed = new Set<string>();
+  return values.flatMap((value) => {
+    const key = `${value.categoryId}|${value.field}`;
+    if (listed.has(key)) return [];
+    listed.add(key);
+    return [
+      {
+        categoryId: value.categoryId,
+        name: value.name,
+        field: value.field,
+        previous: value.previous,
+      },
+    ];
+  });
 }
 
 /**
@@ -497,6 +500,8 @@ export function assertLinkTreatmentValid(
  * category's own (`fallback`, as the write leaves it): a client that does not
  * know about per-line treatments (issue #3047) resending the list does not
  * clear them, and a line added without one starts with the category's. A
+ * percentage sent without a treatment claims under the one the line keeps
+ * (the category's, on a line that follows it). A
  * treatment sent without a percentage keeps the stored link's percentage,
  * which `resolveLinkTreatment` drops when the treatment takes none.
  */
@@ -509,16 +514,17 @@ export function keepStoredLinkFields(
   return requested.map((line) => {
     const held = storedByKey.get(taxLineKey(normalizeTaxLine(line)));
     if (line.taxTreatment === undefined) {
-      return held
-        ? {
-            ...line,
-            taxTreatment: held.taxTreatment,
-            taxPercentage: held.taxPercentage,
-          }
+      const kept = held ?? fallback;
+      // A percentage sent alone claims under the treatment the line keeps
+      // (on a line following its category, the category's).
+      const taxTreatment =
+        kept.taxTreatment ?? (held ? fallback.taxTreatment : null);
+      return line.taxPercentage !== undefined
+        ? { ...line, taxTreatment, taxPercentage: line.taxPercentage }
         : {
             ...line,
-            taxTreatment: fallback.taxTreatment,
-            taxPercentage: fallback.taxPercentage,
+            taxTreatment: kept.taxTreatment,
+            taxPercentage: kept.taxPercentage,
           };
     }
     if (line.taxPercentage === undefined) {

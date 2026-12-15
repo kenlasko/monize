@@ -11,9 +11,12 @@
 -- A link with no treatment of its own is reported under its category's
 -- treatment and percentage. Every existing link is given its category's
 -- values here, so a later change to the category's own treatment does not
--- move the lines already set. The previous release, during a rollout,
--- writes links without these columns; they read as the category's, which is
--- what that release meant.
+-- move the lines already set. The previous release, during a rollout or
+-- after a rollback, writes links without these columns; a link it inserts
+-- reads as the category's, which is what that release meant. A change it
+-- makes to a category's own treatment does not reach the links given their
+-- own values here, the same expand-then-contract gap #3016 accepted for its
+-- mirror columns.
 --
 -- The CHECKs are the ones on categories (CT-1's list, CT-3).
 --

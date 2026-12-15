@@ -124,12 +124,13 @@ describe('category form tax lines (#3016)', () => {
     expect(taxLinesToFormValues(undefined)).toEqual([]);
   });
 
-  it("loads a line holding no treatment of its own with the category's (#3047)", () => {
-    const rows = taxLinesToFormValues(
-      [{ taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null, taxTreatment: null }],
-      { taxTreatment: 'CREDIT', taxPercentage: 15 },
-    );
-    expect(rows).toEqual([row('f1', '', '', [], 'CREDIT', '15')]);
+  it('loads a line following its category empty, and sends it back following (#3047)', () => {
+    const stored = [
+      { taxFormId: 'f1', taxFormLineId: null, taxFormCopy: null, requiredTagIds: [], taxTreatment: null, taxPercentage: null },
+    ];
+    const rows = taxLinesToFormValues(stored);
+    expect(rows).toEqual([row('f1', '', '', [], '', '')]);
+    expect(toSubmitData(values({ taxTreatment: 'CREDIT', taxPercentage: '15', taxLines: rows })).taxLines).toEqual(stored);
   });
 
   it('submits a percentage only beside a treatment that takes one (#3047)', () => {

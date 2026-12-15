@@ -54,20 +54,20 @@ const taxLineKey = (row: TaxLineFormValue) =>
 
 /**
  * The rows a category's stored tax form lines load into. A line holding no
- * treatment of its own reports the category's, so it loads showing that one
- * (issue #3047).
+ * treatment of its own follows the category's (issue #3047) and loads empty,
+ * the row's "Same as the category" option, so an unedited save sends it back
+ * following rather than fixing the category's treatment on it.
  */
 export function taxLinesToFormValues(
   lines: readonly CategoryTaxLine[] | undefined,
-  category: { taxTreatment?: TaxTreatment | null; taxPercentage?: number | null } = {},
 ): TaxLineFormValue[] {
   return (lines ?? []).map((line) => ({
     taxFormId: line.taxFormId,
     taxFormLineId: line.taxFormLineId ?? '',
     taxFormCopy: line.taxFormCopy ?? '',
     requiredTagIds: line.requiredTagIds ?? [],
-    taxTreatment: line.taxTreatment ?? category.taxTreatment ?? '',
-    taxPercentage: line.taxTreatment ? percentText(line.taxPercentage) : percentText(category.taxPercentage),
+    taxTreatment: line.taxTreatment ?? '',
+    taxPercentage: line.taxTreatment ? percentText(line.taxPercentage) : '',
   }));
 }
 

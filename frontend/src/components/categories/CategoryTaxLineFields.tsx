@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { MultiSelect, type MultiSelectOption } from "@/components/ui/MultiSelect";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { Select } from "@/components/ui/Select";
-import { TAX_TREATMENTS_BY_TYPE, treatmentTakesPercentage } from "@/lib/category-tax";
+import { TAX_TREATMENTS_BY_TYPE, defaultTaxTreatment, treatmentTakesPercentage } from "@/lib/category-tax";
 import type { CategoryType } from "@/lib/category-type";
 import { RemoveSplitLineButton } from "@/components/transactions/SplitLineButtons";
 import type { TaxForm } from "@/types/tax-form";
@@ -59,6 +59,10 @@ export function CategoryTaxLineFields({
   const treatment = useWatch({ control, name: `taxLines.${index}.taxTreatment` });
   const percentage = useWatch({ control, name: `taxLines.${index}.taxPercentage` });
   const categoryTreatment = useWatch({ control, name: 'taxTreatment' });
+  const included = useWatch({ control, name: 'taxInclude' });
+  // What a following line reports under: the category's treatment, or, on a
+  // category included with none, its type's default, which the save gives it.
+  const followed = categoryTreatment || (included ? defaultTaxTreatment(type) : '');
   const ordinal = index + 1;
   const touch = { shouldDirty: true } as const;
 
@@ -90,8 +94,8 @@ export function CategoryTaxLineFields({
   const treatmentOptions = [
     {
       value: "",
-      label: categoryTreatment
-        ? t("taxLineTreatmentFollows", { treatment: tt(categoryTreatment) })
+      label: followed
+        ? t("taxLineTreatmentFollows", { treatment: tt(followed) })
         : t("taxTreatmentNone"),
     },
     ...TAX_TREATMENTS_BY_TYPE[type].map((value) => ({

@@ -137,7 +137,8 @@
     "taxSkipped": "{count, plural, one {Not changed: its type does not fit the tax treatment: {names}} other {Not changed: their types do not fit the tax treatment: {names}}}",
     "clearedNotice": "{count, plural, one {Cleared because it no longer fits the type: {items}} other {Cleared because they no longer fit the type: {items}}}",
     "clearedMark": "mark",
-    "clearedTreatment": "tax treatment"
+    "clearedTreatment": "tax treatment",
+    "clearedLineTreatment": "tax treatment on its tax form lines"
   },
   "list": {
     "emptyHeading": "No categories found",
