@@ -799,18 +799,14 @@ export class TransactionBulkUpdateService {
       !categoryPlan.skipsCategoryLines
         ? splitParentIds.filter((id) => !changedParentIds.has(id))
         : [];
-    // A split parent a Transfer category reached by a transfer line it showed
-    // took the category there (issue #3053); the rest kept their lines'.
-    const transferWrittenParentIds = new Set(
-      partnerWrites.after.flatMap((row) =>
-        Array.isArray(row.splits) &&
-        categoryPlan.transferLineParentIds.has(row.id as string)
-          ? [row.id as string]
-          : [],
-      ),
-    );
+    // A split parent with a transfer line the view showed is reached by a
+    // Transfer category there (issue #3053), whether or not the line already
+    // held it: decided from the plan, never from what was written, so a rerun
+    // or a line already carrying the category is not reported as kept. The
+    // rest kept their lines'.
+    const transferReachedParentIds = categoryPlan.transferLineParentIds;
     const transferKeptParents = categoryPlan.skipsCategoryLines
-      ? splitParentIds.filter((id) => !transferWrittenParentIds.has(id))
+      ? splitParentIds.filter((id) => !transferReachedParentIds.has(id))
       : [];
     const transferSkippedParents =
       isUpdatingCategory && !parentLevelChangesApply ? transferKeptParents : [];
@@ -920,7 +916,11 @@ export class TransactionBulkUpdateService {
     // A split's transfer line a Transfer category reached is a line the batch
     // recategorized too (issue #3053).
     const transferLinesWritten = partnerWrites.after
-      .filter((row) => transferWrittenParentIds.has(row.id as string))
+      .filter(
+        (row) =>
+          Array.isArray(row.splits) &&
+          transferReachedParentIds.has(row.id as string),
+      )
       .reduce((count, row) => count + (row.splits as unknown[]).length, 0);
     const splitLinesUpdated = changedLines.length + transferLinesWritten;
     if (splitLinesUpdated > 0) {

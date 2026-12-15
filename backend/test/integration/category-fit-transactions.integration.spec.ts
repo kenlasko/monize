@@ -572,6 +572,52 @@ describe("Category fit and one category per transfer: transactions (integration)
       },
     );
 
+    const bulkUnderTransfers = (ids: string[]) =>
+      asUser(() =>
+        transactions.bulkUpdate(userId, {
+          mode: "ids",
+          transactionIds: ids,
+          categoryId: transferCat,
+          categoryFilterIds: ["transfer"],
+        } as never),
+      );
+
+    row(
+      "bulk update: run twice, a split whose transfer line already holds the Transfer category is updated with no warning",
+      async () => {
+        const split = await createSplit();
+        await bulkUnderTransfers([split.parentId]);
+        const again = await bulkUnderTransfers([split.parentId]);
+        expect((await lineOf(split.transferLineId)).category_id).toBe(
+          transferCat,
+        );
+        expect(await categoryOf(split.linkedRowId)).toBe(transferCat);
+        expect(again).toMatchObject({
+          updated: 1,
+          skipped: 0,
+          skippedReasons: [],
+        });
+      },
+    );
+
+    row(
+      "bulk update: a transfer line holding the Transfer category while its linked row does not writes the linked row and counts the split as updated",
+      async () => {
+        const split = await createSplit({ categoryId: transferCat });
+        await setCategory(split.linkedRowId, null);
+        const result = await bulkUnderTransfers([split.parentId]);
+        expect((await lineOf(split.transferLineId)).category_id).toBe(
+          transferCat,
+        );
+        expect(await categoryOf(split.linkedRowId)).toBe(transferCat);
+        expect(result).toMatchObject({
+          updated: 1,
+          skipped: 0,
+          skippedReasons: [],
+        });
+      },
+    );
+
     row(
       "bulk update: a split shown only by a category line keeps its transfer line, with a reason",
       async () => {
