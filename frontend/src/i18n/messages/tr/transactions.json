@@ -89,6 +89,7 @@
     "title": "İşlemler",
     "subtitle": "Gelir ve giderlerinizi yönetin",
     "newButton": "+ Yeni İşlem",
+    "backToReport": "Rapora dön",
     "editModal": {
       "editTitle": "İşlemi Düzenle",
       "duplicateTitle": "İşlemi Çoğalt",

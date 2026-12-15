@@ -89,6 +89,7 @@
     "title": "Giao tác",
     "subtitle": "Quản lý thu nhập và chi tiêu của bạn",
     "newButton": "+ Giao tác mới",
+    "backToReport": "Quay lại báo cáo",
     "editModal": {
       "editTitle": "Chỉnh sửa giao tác",
       "duplicateTitle": "Sao chép giao tác",

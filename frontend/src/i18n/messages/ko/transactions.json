@@ -89,6 +89,7 @@
     "title": "거래",
     "subtitle": "수입과 지출을 관리하세요",
     "newButton": "+ 새 거래",
+    "backToReport": "보고서로 돌아가기",
     "editModal": {
       "editTitle": "거래 편집",
       "duplicateTitle": "거래 복사",

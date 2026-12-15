@@ -89,6 +89,7 @@
     "title": "Transazioni",
     "subtitle": "Gestisci entrate e uscite",
     "newButton": "+ Nuova transazione",
+    "backToReport": "Torna al report",
     "editModal": {
       "editTitle": "Modifica transazione",
       "duplicateTitle": "Duplica transazione",

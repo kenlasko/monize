@@ -89,6 +89,7 @@
     "title": "交易",
     "subtitle": "管理您的收支",
     "newButton": "+ 新增交易",
+    "backToReport": "返回報表",
     "editModal": {
       "editTitle": "編輯交易",
       "duplicateTitle": "複製交易",

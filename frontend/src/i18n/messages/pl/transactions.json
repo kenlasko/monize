@@ -89,6 +89,7 @@
     "title": "Transakcje",
     "subtitle": "Zarządzaj swoimi przychodami i wydatkami",
     "newButton": "+ Nowa transakcja",
+    "backToReport": "Wróć do raportu",
     "editModal": {
       "editTitle": "Edytuj transakcję",
       "duplicateTitle": "Duplikuj transakcję",

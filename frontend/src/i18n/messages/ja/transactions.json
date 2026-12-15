@@ -89,6 +89,7 @@
     "title": "取引",
     "subtitle": "収入と支出を管理する",
     "newButton": "+ 新規取引",
+    "backToReport": "レポートに戻る",
     "editModal": {
       "editTitle": "取引を編集",
       "duplicateTitle": "取引を複製",
