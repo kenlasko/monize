@@ -3,7 +3,7 @@ title: "A restore answers 202 once it is past every refusal a person can act on,
 author: Node
 date: 2026-12-15
 branch: claude/issue-3077
-cost: { minutes: 64, tokens: 643468 }
+cost: { minutes: 69, tokens: 682578 }
 id: l-596ca527
 scope: repo
 status: active
@@ -26,6 +26,7 @@ Issue #3077 (Ken: status in a DB table, purged after a day, keep streaming the u
 A dead replica is detected by heartbeat (30 s beat, stale after 5 min), not by a boot-time "mark running as failed": with several replicas a booting one cannot tell another replica's live restore from a dead one. The stale reap runs on the user's next read or start, plus an hourly sweep that also purges finished rows after a day.
 The client tells its own lost restore apart from an earlier one by reading the latest run's id before uploading, and taking a newer one after the answer was lost.
 The restore page remembers, in sessionStorage, the restore this tab started or followed. When the page opens and the latest restore has finished, the page reports it only if it is that remembered run, and only once. Any other finished restore stays unshown. While an upload has no answer yet, the page remembers "the first run newer than the one before the upload", so a reload after "the server could not be reached" still shows the outcome. sessionStorage is the authority; the module copy is used only when the browser refuses storage, so a sign-out or a test that clears storage really clears it.
+When a spec in the backup module grows past 800 lines, split it by route into a second spec file rather than adding it to the module-shape exception list, which may only shrink. Every invariant ID added to the catalog also gets a row in the verification matrix in the same commit.
 
 ## Tried and ruled out
 Storing any error's message on the row: only an HttpException's message (already tr'd) is stored, as failure_reason 'refused'. Anything else is 'error' with no text and is logged with its stack in RestoreRunService.track, because after the 202 no exception filter logs it.
@@ -42,3 +43,6 @@ In the code: backend/src/backup/restore-run.service.ts, backend/src/backup/backu
 - Malformed stored JSON must be dropped, not treated as "storage refused".
 
 In the code: frontend/src/lib/restore-run-memory.ts, frontend/src/hooks/useRestoreRunTracking.ts (mountedRef, isRememberedRun), BackupRestoreSection.tsx runRestore (rememberRestoreRun / forgetRestoreRun around the upload).
+Both guards only failed in CI because the round of review fixes was verified with focused specs alone. After adding an invariant ID or growing a backup spec, also run `module-shape.spec.ts` and `invariant-catalog-parity.spec.ts`. When tests move between files, grep docs/ for the old spec name: three contract documents named it.
+
+In the code: backend/src/backup/module-shape.spec.ts (MAX_LINES 800, GRANDFATHERED shrink-only); backend/src/common/invariant-catalog-parity.spec.ts compares docs/system-invariants.md with docs/verification-contract.md; the restore route's tests live in backend/src/backup/backup.controller.restore.spec.ts.
