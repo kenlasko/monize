@@ -268,6 +268,8 @@
       "editAria": "编辑 {plan}",
       "deleteAria": "删除 {plan}",
       "planYear": "计划年度 {year}",
+      "warning": "计划年度 {year} 有警告。展开可查看详情。",
+      "warningOpen": "计划年度 {year} 有警告。详情见下方。",
       "window": "{start} 至 {end}",
       "endsToday": "统计期间的最后一天",
       "endsIn": "{days, plural, other {# 天}}后结束",

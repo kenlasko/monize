@@ -268,6 +268,8 @@
       "editAria": "{plan} संपादित करें",
       "deleteAria": "{plan} हटाएँ",
       "planYear": "प्लान वर्ष {year}",
+      "warning": "प्लान वर्ष {year} में एक चेतावनी है। विवरण देखने के लिए इसे विस्तृत करें।",
+      "warningOpen": "प्लान वर्ष {year} में एक चेतावनी है। विवरण नीचे दिए गए हैं।",
       "window": "{start} से {end}",
       "endsToday": "अवधि का आख़िरी दिन",
       "endsIn": "{days, plural, one {# दिन} other {# दिन}} में समाप्त",

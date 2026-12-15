@@ -268,6 +268,8 @@
       "editAria": "{plan} 편집",
       "deleteAria": "{plan} 삭제",
       "planYear": "플랜 연도 {year}",
+      "warning": "플랜 연도 {year}에 경고가 있습니다. 펼치면 자세한 내용을 볼 수 있습니다.",
+      "warningOpen": "플랜 연도 {year}에 경고가 있습니다. 자세한 내용은 아래에 있습니다.",
       "window": "{start} ~ {end}",
       "endsToday": "집계 기간의 마지막 날",
       "endsIn": "{days, plural, other {#일}} 후 종료",

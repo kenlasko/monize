@@ -268,6 +268,8 @@
       "editAria": "Chỉnh sửa {plan}",
       "deleteAria": "Xóa {plan}",
       "planYear": "Năm kế hoạch {year}",
+      "warning": "Năm kế hoạch {year} có cảnh báo. Mở rộng để xem chi tiết.",
+      "warningOpen": "Năm kế hoạch {year} có cảnh báo. Chi tiết ở bên dưới.",
       "window": "{start} đến {end}",
       "endsToday": "Ngày cuối của giai đoạn",
       "endsIn": "Kết thúc sau {days, plural, other {# ngày}}",

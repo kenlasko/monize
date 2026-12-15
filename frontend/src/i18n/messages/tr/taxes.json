@@ -268,6 +268,8 @@
       "editAria": "{plan} planını düzenle",
       "deleteAria": "{plan} planını sil",
       "planYear": "{year} plan yılı",
+      "warning": "{year} plan yılında bir uyarı var. Ayrıntıları görmek için genişletin.",
+      "warningOpen": "{year} plan yılında bir uyarı var. Ayrıntılar aşağıda.",
       "window": "{start} - {end}",
       "endsToday": "Dönemin son günü",
       "endsIn": "{days, plural, one {# gün} other {# gün}} sonra sona erer",
