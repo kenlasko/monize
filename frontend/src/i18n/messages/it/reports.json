@@ -1777,6 +1777,10 @@
       "except": "Tutti i beneficiari tranne {payees}"
     },
     "mixedRulesBadge": "Conteggiata secondo più di una regola sui beneficiari",
+    "inPlansBadge": "{count, plural, one {# altra conteggiata in un piano pensione} other {# altre conteggiate in piani pensione}}",
+    "planBadge": "Piano pensione",
+    "planWindowName": "{name} (dal {start} al {end})",
+    "planWindowHint": "Gli importi dei piani pensione contano i contributi del periodo proprio del piano, non dell’anno fiscale. <link>Apri i conti pensione</link>",
     "emptyTitle": "Nessuna categoria inclusa nei report fiscali ha transazioni in {label}",
     "emptyIncludeHint": "Per aggiungere una categoria a questo report, aprila nella pagina <categories>Categorie</categories>, attiva <b>Includi nei report fiscali</b> e scegli il suo <b>Trattamento fiscale</b>.",
     "emptyFormsHint": "Per raggruppare il report come la tua dichiarazione dei redditi, crea moduli e righe nella pagina <forms>Moduli e righe fiscali</forms>. Il suo pulsante <b>Suggerisci categorie fiscali</b> può anche proporre categorie da includere.",
@@ -1796,6 +1800,8 @@
     "csvColTransactions": "Transazioni",
     "csvColWithReceipts": "Con ricevute",
     "csvColMissingRates": "Tasso mancante per",
+    "csvColWindowStart": "Inizio del periodo del piano",
+    "csvColWindowEnd": "Fine del periodo del piano",
     "pdfTitle": "Riepilogo imposte {label}",
     "pdfPartialSuffix": "{amount} (parziale)"
   },

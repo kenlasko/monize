@@ -1777,6 +1777,10 @@
       "except": "Todos los beneficiarios excepto {payees}"
     },
     "mixedRulesBadge": "Contada según más de una regla de beneficiarios",
+    "inPlansBadge": "{count, plural, one {# más contada en un plan de jubilación} other {# más contadas en planes de jubilación}}",
+    "planBadge": "Plan de jubilación",
+    "planWindowName": "{name} ({start} a {end})",
+    "planWindowHint": "Las cifras de los planes de jubilación cuentan las aportaciones del período propio del plan, no las del año fiscal. <link>Abrir cuentas de jubilación</link>",
     "emptyTitle": "Ninguna categoría incluida en impuestos tiene transacciones en {label}",
     "emptyIncludeHint": "Para añadir una categoría a este informe, ábrala en la página <categories>Categorías</categories>, active <b>Incluir en los informes de impuestos</b> y elija su <b>Tratamiento fiscal</b>.",
     "emptyFormsHint": "Para agrupar el informe como su declaración de impuestos, cree formularios y líneas en la página <forms>Formularios y líneas fiscales</forms>. Su botón <b>Sugerir categorías fiscales</b> también puede proponer categorías para incluir.",
@@ -1796,6 +1800,8 @@
     "csvColTransactions": "Transacciones",
     "csvColWithReceipts": "Con recibos",
     "csvColMissingRates": "Sin tipo de cambio para",
+    "csvColWindowStart": "Inicio del período del plan",
+    "csvColWindowEnd": "Fin del período del plan",
     "pdfTitle": "Resumen de impuestos {label}",
     "pdfPartialSuffix": "{amount} (parcial)"
   },

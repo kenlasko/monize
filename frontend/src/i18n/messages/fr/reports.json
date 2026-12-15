@@ -1777,6 +1777,10 @@
       "except": "Tous les bénéficiaires sauf {payees}"
     },
     "mixedRulesBadge": "Comptée selon plusieurs règles de bénéficiaires",
+    "inPlansBadge": "{count, plural, one {# autre comptée dans un plan de retraite} other {# autres comptées dans des plans de retraite}}",
+    "planBadge": "Plan de retraite",
+    "planWindowName": "{name} ({start} au {end})",
+    "planWindowHint": "Les montants des plans de retraite comptent les cotisations de la période propre au plan, et non celles de l’année fiscale. <link>Ouvrir les comptes de retraite</link>",
     "emptyTitle": "Aucune catégorie incluse dans les impôts n'a de transactions en {label}",
     "emptyIncludeHint": "Pour ajouter une catégorie à ce rapport, ouvrez-la sur la page <categories>Catégories</categories>, activez <b>Inclure dans les rapports fiscaux</b> et choisissez son <b>Traitement fiscal</b>.",
     "emptyFormsHint": "Pour regrouper le rapport comme votre déclaration de revenus, créez des formulaires et des lignes sur la page <forms>Formulaires et lignes fiscaux</forms>. Son bouton <b>Suggérer des catégories fiscales</b> peut aussi proposer des catégories à inclure.",
@@ -1796,6 +1800,8 @@
     "csvColTransactions": "Transactions",
     "csvColWithReceipts": "Avec reçus",
     "csvColMissingRates": "Pas de taux pour",
+    "csvColWindowStart": "Début de la période du plan",
+    "csvColWindowEnd": "Fin de la période du plan",
     "pdfTitle": "Résumé fiscal {label}",
     "pdfPartialSuffix": "{amount} (partiel)"
   },

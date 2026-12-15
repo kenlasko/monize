@@ -1777,6 +1777,10 @@
       "except": "Alle Zahlungsempfänger außer {payees}"
     },
     "mixedRulesBadge": "Nach mehr als einer Zahlungsempfängerregel gezählt",
+    "inPlansBadge": "{count, plural, one {# weitere in einem Altersvorsorgeplan gezählt} other {# weitere in Altersvorsorgeplänen gezählt}}",
+    "planBadge": "Altersvorsorgeplan",
+    "planWindowName": "{name} ({start} bis {end})",
+    "planWindowHint": "Die Werte aus Altersvorsorgeplänen zählen Beiträge im eigenen Beitragszeitraum des Plans, nicht im Steuerjahr. <link>Altersvorsorgekonten öffnen</link>",
     "emptyTitle": "Keine für Steuern erfasste Kategorie hat Transaktionen in {label}",
     "emptyIncludeHint": "Um eine Kategorie in diesen Bericht aufzunehmen, öffnen Sie sie auf der Seite <categories>Kategorien</categories>, aktivieren Sie <b>In Steuerberichte aufnehmen</b> und wählen Sie ihre <b>Steuerbehandlung</b>.",
     "emptyFormsHint": "Um den Bericht wie Ihre Steuererklärung zu gliedern, legen Sie auf der Seite <forms>Steuerformulare & Zeilen</forms> Formulare und Zeilen an. Dort kann die Schaltfläche <b>Steuerkategorien vorschlagen</b> auch Kategorien zur Aufnahme vorschlagen.",
@@ -1796,6 +1800,8 @@
     "csvColTransactions": "Transaktionen",
     "csvColWithReceipts": "Mit Belegen",
     "csvColMissingRates": "Kein Kurs für",
+    "csvColWindowStart": "Beginn des Planzeitraums",
+    "csvColWindowEnd": "Ende des Planzeitraums",
     "pdfTitle": "Steuerübersicht {label}",
     "pdfPartialSuffix": "{amount} (teilweise)"
   },
