@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "powiązania synchronizacji bankowej",
       "sharedIntegrations": "integracje wspólnych wydatków",
       "linkedAccounts": "powiązane konta",
-      "securities": "papiery wartościowe"
+      "securities": "papiery wartościowe",
+      "retirementPlanKinds": "rodzaje wpłat planów emerytalnych"
     }
   }
 }

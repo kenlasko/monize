@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "tautan sinkronisasi bank",
       "sharedIntegrations": "integrasi pengeluaran bersama",
       "linkedAccounts": "akun tertaut",
-      "securities": "sekuritas"
+      "securities": "sekuritas",
+      "retirementPlanKinds": "jenis kontribusi rencana pensiun"
     }
   }
 }

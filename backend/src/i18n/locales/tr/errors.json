@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "banka eşitleme bağlantısı",
       "sharedIntegrations": "ortak gider entegrasyonu",
       "linkedAccounts": "bağlı hesap",
-      "securities": "menkul kıymet"
+      "securities": "menkul kıymet",
+      "retirementPlanKinds": "emeklilik planı katkı türleri"
     }
   }
 }

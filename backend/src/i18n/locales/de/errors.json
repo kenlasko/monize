@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "Bankanbindungen",
       "sharedIntegrations": "Integrationen für geteilte Ausgaben",
       "linkedAccounts": "verknüpfte Konten",
-      "securities": "Wertpapiere"
+      "securities": "Wertpapiere",
+      "retirementPlanKinds": "Beitragsarten von Altersvorsorgeplänen"
     }
   }
 }

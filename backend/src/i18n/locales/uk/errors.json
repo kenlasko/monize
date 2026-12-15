@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "зв'язки банківської синхронізації",
       "sharedIntegrations": "інтеграції спільних витрат",
       "linkedAccounts": "пов'язані рахунки",
-      "securities": "цінні папери"
+      "securities": "цінні папери",
+      "retirementPlanKinds": "види внесків пенсійних планів"
     }
   }
 }

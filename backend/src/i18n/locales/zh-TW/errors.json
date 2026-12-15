@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "銀行同步連結",
       "sharedIntegrations": "共享支出整合",
       "linkedAccounts": "已連結帳戶",
-      "securities": "證券"
+      "securities": "證券",
+      "retirementPlanKinds": "退休計畫提撥類型"
     }
   }
 }

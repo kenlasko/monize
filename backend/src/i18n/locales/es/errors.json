@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "vínculos de sincronización bancaria",
       "sharedIntegrations": "integraciones de gastos compartidos",
       "linkedAccounts": "cuentas vinculadas",
-      "securities": "valores"
+      "securities": "valores",
+      "retirementPlanKinds": "tipos de aportación de planes de jubilación"
     }
   }
 }

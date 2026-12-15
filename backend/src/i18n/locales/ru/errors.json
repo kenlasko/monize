@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "связи банковской синхронизации",
       "sharedIntegrations": "интеграции совместных расходов",
       "linkedAccounts": "связанных счёта",
-      "securities": "ценные бумаги"
+      "securities": "ценные бумаги",
+      "retirementPlanKinds": "виды взносов пенсионных планов"
     }
   }
 }

@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "은행 동기화 연결",
       "sharedIntegrations": "공유 경비 연동",
       "linkedAccounts": "연결된 계좌",
-      "securities": "증권"
+      "securities": "증권",
+      "retirementPlanKinds": "은퇴 플랜 납입 유형"
     }
   }
 }

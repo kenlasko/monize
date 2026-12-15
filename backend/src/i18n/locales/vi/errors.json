@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "liên kết đồng bộ ngân hàng",
       "sharedIntegrations": "tích hợp chi phí chung",
       "linkedAccounts": "tài khoản liên kết",
-      "securities": "chứng khoán"
+      "securities": "chứng khoán",
+      "retirementPlanKinds": "loại đóng góp kế hoạch hưu trí"
     }
   }
 }

@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "銀行連携リンク",
       "sharedIntegrations": "共有費用の連携",
       "linkedAccounts": "連携口座",
-      "securities": "有価証券"
+      "securities": "有価証券",
+      "retirementPlanKinds": "退職プランの拠出の種類"
     }
   }
 }

@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "ligações de sincronização bancária",
       "sharedIntegrations": "integrações de despesas partilhadas",
       "linkedAccounts": "contas associadas",
-      "securities": "títulos"
+      "securities": "títulos",
+      "retirementPlanKinds": "tipos de contribuição de planos de reforma"
     }
   }
 }

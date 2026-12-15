@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "बैंक सिंक लिंक",
       "sharedIntegrations": "साझा-खर्च इंटीग्रेशन",
       "linkedAccounts": "लिंक किए गए खाते",
-      "securities": "प्रतिभूतियाँ"
+      "securities": "प्रतिभूतियाँ",
+      "retirementPlanKinds": "रिटायरमेंट प्लान योगदान प्रकार"
     }
   }
 }

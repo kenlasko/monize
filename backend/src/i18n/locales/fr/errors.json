@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "liens de synchronisation bancaire",
       "sharedIntegrations": "intégrations de dépenses partagées",
       "linkedAccounts": "comptes liés",
-      "securities": "titres"
+      "securities": "titres",
+      "retirementPlanKinds": "types de cotisation de plans de retraite"
     }
   }
 }

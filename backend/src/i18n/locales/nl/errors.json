@@ -1296,7 +1296,8 @@
       "bankSyncLinks": "bankkoppelingen",
       "sharedIntegrations": "integraties voor gedeelde uitgaven",
       "linkedAccounts": "gekoppelde rekeningen",
-      "securities": "effecten"
+      "securities": "effecten",
+      "retirementPlanKinds": "bijdragetypen van pensioenplannen"
     }
   }
 }
