@@ -53,6 +53,11 @@ import {
   searchSelectsTransfersOnly,
 } from "./transaction-search-query.util";
 import { registerRangeReadsLines } from "./register-range.util";
+import {
+  readShownTransferLines,
+  transferLinePartners,
+  type TransferLineFilter,
+} from "./bulk-split-transfer-lines";
 import { applyRegisterRowNarrowing } from "./register-row-narrowing";
 import { parseTagKeyFilter } from "./tag-key-filter.util";
 import { normalizeCurrencyCodes } from "../common/query-param-utils";
@@ -106,6 +111,12 @@ interface BulkCategoryPlan {
   readonly partners: readonly CategoryPartner[];
   /** A Transfer category: no split parent's category line takes it. */
   readonly skipsCategoryLines: boolean;
+  /**
+   * A Transfer category: the selected split parents whose shown transfer
+   * lines it reaches (issue #3053). Their lines and linked rows are among
+   * `partners`.
+   */
+  readonly transferLineParentIds: ReadonlySet<string>;
   readonly categoryName: string | null;
 }
 
@@ -113,6 +124,7 @@ const EMPTY_CATEGORY_PLAN: BulkCategoryPlan = {
   refusedIds: [],
   partners: [],
   skipsCategoryLines: false,
+  transferLineParentIds: new Set(),
   categoryName: null,
 };
 
@@ -454,6 +466,14 @@ export class TransactionBulkUpdateService {
           category,
           eligibleIds,
           splitParentIdSet,
+          (parentIds) =>
+            this.resolveTransferLineFilter(
+              m,
+              userId,
+              dto,
+              parentIds,
+              reportPostings,
+            ),
         );
       }
 
@@ -779,12 +799,21 @@ export class TransactionBulkUpdateService {
       !categoryPlan.skipsCategoryLines
         ? splitParentIds.filter((id) => !changedParentIds.has(id))
         : [];
+    // A split parent a Transfer category reached by a transfer line it showed
+    // took the category there (issue #3053); the rest kept their lines'.
+    const transferWrittenParentIds = new Set(
+      partnerWrites.after.flatMap((row) =>
+        Array.isArray(row.splits) &&
+        categoryPlan.transferLineParentIds.has(row.id as string)
+          ? [row.id as string]
+          : [],
+      ),
+    );
+    const transferKeptParents = categoryPlan.skipsCategoryLines
+      ? splitParentIds.filter((id) => !transferWrittenParentIds.has(id))
+      : [];
     const transferSkippedParents =
-      isUpdatingCategory &&
-      !parentLevelChangesApply &&
-      categoryPlan.skipsCategoryLines
-        ? splitParentIds
-        : [];
+      isUpdatingCategory && !parentLevelChangesApply ? transferKeptParents : [];
     const skippedRefusedRows =
       isUpdatingCategory && !parentLevelChangesApply
         ? categoryPlan.refusedIds
@@ -815,7 +844,7 @@ export class TransactionBulkUpdateService {
         ),
       );
     }
-    if (categoryPlan.skipsCategoryLines && splitParentIds.length === 1) {
+    if (transferKeptParents.length === 1) {
       skippedReasons.push(
         tr(
           "errors.transactions.bulkTransferCategoryOnSplitLinesOne",
@@ -823,12 +852,12 @@ export class TransactionBulkUpdateService {
           { name: transferName },
         ),
       );
-    } else if (categoryPlan.skipsCategoryLines && splitParentIds.length > 1) {
+    } else if (transferKeptParents.length > 1) {
       skippedReasons.push(
         tr(
           "errors.transactions.bulkTransferCategoryOnSplitLines",
-          `${splitParentIds.length} split transactions kept their split lines' categories: ${transferName} is a Transfer category; it can go only on a transfer`,
-          { count: splitParentIds.length, name: transferName },
+          `${transferKeptParents.length} split transactions kept their split lines' categories: ${transferName} is a Transfer category; it can go only on a transfer`,
+          { count: transferKeptParents.length, name: transferName },
         ),
       );
     }
@@ -888,8 +917,14 @@ export class TransactionBulkUpdateService {
       skipped: classifySkipped + skippedIds.size,
       skippedReasons,
     };
-    if (changedLines.length > 0) {
-      result.splitLinesUpdated = changedLines.length;
+    // A split's transfer line a Transfer category reached is a line the batch
+    // recategorized too (issue #3053).
+    const transferLinesWritten = partnerWrites.after
+      .filter((row) => transferWrittenParentIds.has(row.id as string))
+      .reduce((count, row) => count + (row.splits as unknown[]).length, 0);
+    const splitLinesUpdated = changedLines.length + transferLinesWritten;
+    if (splitLinesUpdated > 0) {
+      result.splitLinesUpdated = splitLinesUpdated;
     }
     return result;
   }
@@ -1473,6 +1508,76 @@ export class TransactionBulkUpdateService {
   }
 
   /**
+   * Which of the selected split parents' transfer lines the register showed,
+   * the lines a Transfer category reaches (issue #3053); `null` when it showed
+   * none. Each filter narrows as it does for the category lines
+   * (`resolveLineRestriction`): a real category filter to the lines in it,
+   * unless the Transfers filter or an `is:transfer` search drew the split by
+   * its transfer lines; a range, search or tag filter to the lines it matches.
+   * An income/expense view names its postings; a float view shows a split by
+   * its budgeted lines, never a transfer line.
+   */
+  private async resolveTransferLineFilter(
+    m: EntityManager,
+    userId: string,
+    dto: BulkUpdateDto,
+    parentIds: string[],
+    reportPostings: readonly ReportPosting[] | undefined,
+  ): Promise<TransferLineFilter | null> {
+    if (reportPostings) {
+      return {
+        splitIds: reportPostings.flatMap((row) =>
+          row.splitId ? [row.splitId] : [],
+        ),
+      };
+    }
+    if (this.resolveFloatFilter(dto)) return null;
+    const inFilterMode = dto.mode === "filter";
+    const categoryIds =
+      dto.categoryFilterIds ??
+      (inFilterMode ? dto.filters?.categoryIds : undefined);
+    const tagIds = this.activeTagFilterIds(dto);
+    const search =
+      dto.searchFilter ?? (inFilterMode ? dto.filters?.search : "");
+    let lineCategoryIds: string[] | undefined;
+    if (
+      categoryIds &&
+      categoryIds.length > 0 &&
+      !categoryIds.includes("transfer")
+    ) {
+      lineCategoryIds = await this.expandRealCategoryIds(
+        m,
+        userId,
+        categoryIds,
+      );
+      // Only the uncategorized pseudo-id: the register drew no split by a
+      // transfer line, unless a search listed it as a transfer.
+      if (lineCategoryIds === undefined && !searchSelectsTransfersOnly(search))
+        return null;
+    }
+    const rangeOnLines = registerRangeReadsLines({
+      categoryIds,
+      tagIds,
+      search,
+    });
+    const from =
+      dto.amountFilterFrom ??
+      (inFilterMode ? dto.filters?.amountFrom : undefined);
+    const to =
+      dto.amountFilterTo ?? (inFilterMode ? dto.filters?.amountTo : undefined);
+    const splitIds = registerSearchNarrows(search)
+      ? await this.linesMatchingSearch(m, userId, parentIds, search ?? "")
+      : undefined;
+    return {
+      categoryIds: lineCategoryIds,
+      amountFrom: rangeOnLines ? from : undefined,
+      amountTo: rangeOnLines ? to : undefined,
+      splitIds,
+      tagIds,
+    };
+  }
+
+  /**
    * The budget float filter the register was showing, in either selection
    * mode: the request's own `floatFilter`, or a filter-mode selection's.
    */
@@ -1803,7 +1908,9 @@ export class TransactionBulkUpdateService {
    * 4.1, "Bulk update"). A Transfer category is written to each selected
    * transfer row; each selected category row (an ordinary row) keeps its
    * category and is reported, as is each split parent's set of category
-   * lines. The category is checked for ownership in the same read.
+   * lines. A selected split parent's transfer lines the register showed take
+   * it, with the row each created in the other account (issue #3053). The
+   * category is checked for ownership in the same read.
    */
   private async planCategoryWrite(
     m: EntityManager,
@@ -1811,7 +1918,12 @@ export class TransactionBulkUpdateService {
     category: Category | null,
     eligibleIds: readonly string[],
     splitParentIds: ReadonlySet<string>,
+    transferLineFilterOf: (
+      parentIds: string[],
+    ) => Promise<TransferLineFilter | null>,
   ): Promise<BulkCategoryPlan> {
+    const transferCategory =
+      category !== null && !categoryFits(category, "category");
     const readRows = async () =>
       (await m.query(
         `SELECT id, is_transfer AS "isTransfer",
@@ -1840,11 +1952,23 @@ export class TransactionBulkUpdateService {
       ...discovered.flatMap((p) => (p.kind === "line" ? [p.parentId] : [])),
     ]);
     await lockTransactionRows(m, [...parents], userId);
+    // The selected parents' shown transfer lines, read under the parent locks;
+    // the rows they created are locked with the other rows below.
+    const lineFilter =
+      transferCategory && splitParentIds.size > 0
+        ? await transferLineFilterOf([...splitParentIds])
+        : null;
+    const transferLines = lineFilter
+      ? await readShownTransferLines(m, userId, [...splitParentIds], lineFilter)
+      : [];
     await lockTransactionRows(
       m,
       [
         ...eligibleIds,
         ...discovered.flatMap((p) => (p.kind === "leg" ? [p.id] : [])),
+        ...transferLines.flatMap((line) =>
+          line.linkedTransactionId ? [line.linkedTransactionId] : [],
+        ),
       ].filter((id) => !parents.has(id)),
       userId,
     );
@@ -1860,12 +1984,17 @@ export class TransactionBulkUpdateService {
     const partners = await partnersOf(
       rows.filter((row) => !refused.has(row.id)),
     );
-    const transferCategory =
-      category !== null && !categoryFits(category, "category");
+    const seen = new Set(partners.map((p) => `${p.kind}:${p.id}`));
+    const linePartners = transferLinePartners(transferLines).filter(
+      (p) => !seen.has(`${p.kind}:${p.id}`),
+    );
     return {
       refusedIds,
-      partners,
+      partners: [...partners, ...linePartners],
       skipsCategoryLines: transferCategory,
+      transferLineParentIds: new Set(
+        transferLines.map((line) => line.parentId),
+      ),
       categoryName: category?.name ?? null,
     };
   }
