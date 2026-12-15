@@ -274,6 +274,8 @@
       "noAccounts": "Per questo piano non è impostato nessun conto, quindi non viene conteggiato nulla. Modifica il piano per scegliere i conti su cui arrivano i suoi contributi.",
       "editPlan": "Modifica piano",
       "enterFigures": "Inserisci gli importi per {year}",
+      "showOtherYears": "Mostra altri anni",
+      "hideOtherYears": "Nascondi altri anni",
       "otherYear": "Altro anno del piano",
       "otherYearHelp": "Inserisci in anticipo il limite del prossimo anno, o il margine precedente al tuo primo contributo."
     },
@@ -354,7 +356,7 @@
     "saveChanges": "Salva modifiche",
     "accounts": {
       "title": "Conti",
-      "help": "I conti su cui arrivano i contributi. Viene conteggiato solo il denaro che vi arriva; i trasferimenti tra due conti del piano no. Conserva un conto che il piano ha abbandonato, così i suoi contributi passati contano ancora.",
+      "help": "I conti su cui arrivano i contributi. I trasferimenti tra due conti del piano non vengono conteggiati. Conserva un conto che il piano ha abbandonato, così i suoi contributi passati contano ancora.",
       "row": "Conto {index}",
       "account": "Conto",
       "placeholder": "Seleziona un conto",
@@ -429,7 +431,7 @@
       "categoryHelp": "Le operazioni in questa categoria, o in qualsiasi categoria al suo interno, contano come questo tipo.",
       "categoryPlaceholder": "Cerca categorie...",
       "transfersIn": "Solo trasferimenti verso il piano",
-      "transfersInHelp": "Conta solo i trasferimenti che arrivano dall’esterno del piano. Senza categoria né beneficiario, conta ogni trasferimento di questo tipo.",
+      "transfersInHelp": "Attivo: contano solo i trasferimenti che arrivano dall’esterno del piano e, senza categoria né beneficiario, contano tutti. Non attivo: il denaro che esce dal piano con questo beneficiario o questa categoria riduce il totale.",
       "untracked": "Non monitorato: questo tipo non ha una regola per categoria, beneficiario o trasferimento, quindi non conta nulla. Puoi salvare il piano così com’è, oppure scegliere cosa deve contare.",
       "add": "Aggiungi un altro tipo",
       "moveUp": "Sposta su il tipo di contributo {index}",

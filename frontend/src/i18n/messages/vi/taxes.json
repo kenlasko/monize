@@ -274,6 +274,8 @@
       "noAccounts": "Kế hoạch này chưa có tài khoản nào nên không có gì được tính. Hãy chỉnh sửa kế hoạch để chọn các tài khoản nhận khoản đóng góp.",
       "editPlan": "Chỉnh sửa kế hoạch",
       "enterFigures": "Nhập số liệu cho {year}",
+      "showOtherYears": "Hiện các năm khác",
+      "hideOtherYears": "Ẩn các năm khác",
       "otherYear": "Năm kế hoạch khác",
       "otherYearHelp": "Nhập trước hạn mức của năm sau, hoặc hạn mức còn lại từ trước khoản đóng góp đầu tiên của bạn."
     },
@@ -354,7 +356,7 @@
     "saveChanges": "Lưu thay đổi",
     "accounts": {
       "title": "Tài khoản",
-      "help": "Các tài khoản nhận khoản đóng góp. Chỉ tiền chuyển vào các tài khoản này được tính; chuyển khoản giữa hai tài khoản của kế hoạch thì không. Hãy giữ lại tài khoản mà kế hoạch không còn dùng để các khoản đóng góp trước đó vẫn được tính.",
+      "help": "Các tài khoản nhận khoản đóng góp. Chuyển khoản giữa hai tài khoản của kế hoạch không được tính. Hãy giữ lại tài khoản mà kế hoạch không còn dùng để các khoản đóng góp trước đó vẫn được tính.",
       "row": "Tài khoản {index}",
       "account": "Tài khoản",
       "placeholder": "Chọn một tài khoản",
@@ -429,7 +431,7 @@
       "categoryHelp": "Các giao dịch thuộc danh mục này, hoặc bất kỳ danh mục con nào của nó, được tính là loại này.",
       "categoryPlaceholder": "Tìm danh mục...",
       "transfersIn": "Chỉ khoản chuyển vào kế hoạch",
-      "transfersInHelp": "Chỉ tính các khoản chuyển đến từ bên ngoài kế hoạch. Khi không có danh mục và người nhận, mọi khoản chuyển như vậy đều được tính.",
+      "transfersInHelp": "Bật: chỉ các khoản chuyển đến từ bên ngoài kế hoạch được tính, và khi không có danh mục và người nhận thì tất cả đều được tính. Tắt: tiền rời khỏi kế hoạch với người nhận hoặc danh mục này làm giảm tổng.",
       "untracked": "Không theo dõi: loại này không có quy tắc danh mục, người nhận hay chuyển khoản nên không tính gì cả. Bạn có thể lưu kế hoạch như hiện tại, hoặc chọn những gì loại này sẽ tính.",
       "add": "Thêm loại khác",
       "moveUp": "Di chuyển loại đóng góp {index} lên",

@@ -274,6 +274,8 @@
       "noAccounts": "Este plano não tem nenhuma conta definida, por isso nada é contado. Edite o plano para escolher as contas em que entram as suas contribuições.",
       "editPlan": "Editar plano",
       "enterFigures": "Introduzir valores de {year}",
+      "showOtherYears": "Mostrar outros anos",
+      "hideOtherYears": "Ocultar outros anos",
       "otherYear": "Outro ano do plano",
       "otherYearHelp": "Introduza antecipadamente o limite do próximo ano, ou a margem anterior à sua primeira contribuição."
     },
@@ -354,7 +356,7 @@
     "saveChanges": "Guardar alterações",
     "accounts": {
       "title": "Contas",
-      "help": "As contas em que entram as contribuições. Só o dinheiro que entra nelas é contado; as transferências entre duas contas do plano não. Mantenha uma conta que o plano deixou de usar, para que as suas contribuições anteriores continuem a contar.",
+      "help": "As contas em que entram as contribuições. As transferências entre duas contas do plano não são contadas. Mantenha uma conta que o plano deixou de usar, para que as suas contribuições anteriores continuem a contar.",
       "row": "Conta {index}",
       "account": "Conta",
       "placeholder": "Selecionar uma conta",
@@ -429,7 +431,7 @@
       "categoryHelp": "As transações nesta categoria, ou em qualquer categoria abaixo dela, contam como este tipo.",
       "categoryPlaceholder": "Pesquisar categorias...",
       "transfersIn": "Apenas transferências para o plano",
-      "transfersInHelp": "Conta apenas as transferências que chegam de fora do plano. Sem categoria nem beneficiário, conta toda a transferência desse tipo.",
+      "transfersInHelp": "Ligado: só contam as transferências que chegam de fora do plano e, sem categoria nem beneficiário, contam todas. Desligado: o dinheiro que sai do plano com este beneficiário ou esta categoria reduz o total.",
       "untracked": "Sem acompanhamento: este tipo não tem categoria, beneficiário nem regra de transferência, por isso não conta nada. Pode guardar o plano como está, ou escolher o que deve contar.",
       "add": "Adicionar outro tipo",
       "moveUp": "Subir o tipo de contribuição {index}",

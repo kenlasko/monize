@@ -274,6 +274,8 @@
       "noAccounts": "Aucun compte n’est défini pour ce plan, donc rien n’est compté. Modifiez le plan pour choisir les comptes sur lesquels arrivent ses cotisations.",
       "editPlan": "Modifier le plan",
       "enterFigures": "Saisir les montants de {year}",
+      "showOtherYears": "Afficher les autres années",
+      "hideOtherYears": "Masquer les autres années",
       "otherYear": "Autre année du plan",
       "otherYearHelp": "Saisissez à l’avance le plafond de l’an prochain, ou une marge antérieure à votre première cotisation."
     },
@@ -354,7 +356,7 @@
     "saveChanges": "Enregistrer les modifications",
     "accounts": {
       "title": "Comptes",
-      "help": "Les comptes sur lesquels arrivent les cotisations. Seul l’argent qui y arrive est compté ; les virements entre deux comptes du plan ne le sont pas. Conservez un compte que le plan a quitté, pour que ses cotisations passées comptent toujours.",
+      "help": "Les comptes sur lesquels arrivent les cotisations. Les virements entre deux comptes du plan ne sont pas comptés. Conservez un compte que le plan a quitté, pour que ses cotisations passées comptent toujours.",
       "row": "Compte {index}",
       "account": "Compte",
       "placeholder": "Sélectionner un compte",
@@ -429,7 +431,7 @@
       "categoryHelp": "Les opérations de cette catégorie, ou de toute catégorie qu’elle contient, comptent dans ce type.",
       "categoryPlaceholder": "Rechercher des catégories...",
       "transfersIn": "Uniquement les virements vers le plan",
-      "transfersInHelp": "Ne compte que les virements qui arrivent de l’extérieur du plan. Sans catégorie ni bénéficiaire, tous ces virements comptent.",
+      "transfersInHelp": "Activé : seuls les virements qui arrivent de l’extérieur du plan comptent et, sans catégorie ni bénéficiaire, ils comptent tous. Désactivé : l’argent qui quitte le plan avec ce bénéficiaire ou cette catégorie réduit le total.",
       "untracked": "Non suivi : ce type n’a ni catégorie, ni bénéficiaire, ni règle de virement, donc il ne compte rien. Vous pouvez enregistrer le plan tel quel, ou choisir ce qu’il doit compter.",
       "add": "Ajouter un autre type",
       "moveUp": "Monter le type de cotisation {index}",

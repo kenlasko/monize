@@ -274,6 +274,8 @@
       "noAccounts": "Dla tego planu nie ustawiono żadnego konta, więc nic nie jest liczone. Edytuj plan, aby wybrać konta, na które trafiają jego wpłaty.",
       "editPlan": "Edytuj plan",
       "enterFigures": "Wprowadź kwoty na {year}",
+      "showOtherYears": "Pokaż inne lata",
+      "hideOtherYears": "Ukryj inne lata",
       "otherYear": "Inny rok planu",
       "otherYearHelp": "Wprowadź wcześniej limit na przyszły rok albo limit sprzed pierwszej wpłaty."
     },
@@ -354,7 +356,7 @@
     "saveChanges": "Zapisz zmiany",
     "accounts": {
       "title": "Konta",
-      "help": "Konta, na które trafiają wpłaty. Liczą się tylko środki, które na nie wpływają; przelewy między dwoma kontami planu nie. Zachowaj konto, z którego plan już nie korzysta, aby jego wcześniejsze wpłaty nadal się liczyły.",
+      "help": "Konta, na które trafiają wpłaty. Przelewy między dwoma kontami planu się nie liczą. Zachowaj konto, z którego plan już nie korzysta, aby jego wcześniejsze wpłaty nadal się liczyły.",
       "row": "Konto {index}",
       "account": "Konto",
       "placeholder": "Wybierz konto",
@@ -429,7 +431,7 @@
       "categoryHelp": "Transakcje w tej kategorii lub w dowolnej kategorii podrzędnej liczą się jako ten rodzaj.",
       "categoryPlaceholder": "Szukaj kategorii...",
       "transfersIn": "Tylko przelewy do planu",
-      "transfersInHelp": "Liczy tylko przelewy przychodzące spoza planu. Bez kategorii i bez odbiorcy liczy się każdy taki przelew.",
+      "transfersInHelp": "Włączone: liczą się tylko przelewy przychodzące spoza planu, a bez kategorii i bez odbiorcy liczą się wszystkie. Wyłączone: środki wychodzące z planu z tym odbiorcą lub tą kategorią zmniejszają sumę.",
       "untracked": "Nieśledzony: ten rodzaj nie ma reguły kategorii, odbiorcy ani przelewu, więc niczego nie liczy. Możesz zapisać plan w takiej postaci albo wybrać, co ma liczyć.",
       "add": "Dodaj kolejny rodzaj",
       "moveUp": "Przesuń rodzaj wpłaty {index} w górę",

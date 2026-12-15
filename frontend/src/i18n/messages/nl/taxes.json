@@ -274,6 +274,8 @@
       "noAccounts": "Voor dit plan is geen rekening ingesteld, dus er wordt niets geteld. Bewerk het plan om de rekeningen te kiezen waarop de bijdragen binnenkomen.",
       "editPlan": "Plan bewerken",
       "enterFigures": "Bedragen voor {year} invoeren",
+      "showOtherYears": "Andere jaren tonen",
+      "hideOtherYears": "Andere jaren verbergen",
       "otherYear": "Ander planjaar",
       "otherYearHelp": "Voer de limiet van volgend jaar alvast in, of ruimte van vóór uw eerste bijdrage."
     },
@@ -354,7 +356,7 @@
     "saveChanges": "Wijzigingen opslaan",
     "accounts": {
       "title": "Rekeningen",
-      "help": "De rekeningen waarop bijdragen binnenkomen. Alleen geld dat daarop binnenkomt wordt geteld; overboekingen tussen twee rekeningen van het plan niet. Bewaar een rekening die het plan niet meer gebruikt, zodat de eerdere bijdragen blijven meetellen.",
+      "help": "De rekeningen waarop bijdragen binnenkomen. Overboekingen tussen twee rekeningen van het plan worden niet geteld. Bewaar een rekening die het plan niet meer gebruikt, zodat de eerdere bijdragen blijven meetellen.",
       "row": "Rekening {index}",
       "account": "Rekening",
       "placeholder": "Kies een rekening",
@@ -429,7 +431,7 @@
       "categoryHelp": "Transacties in deze categorie, of in een categorie eronder, tellen als dit type.",
       "categoryPlaceholder": "Categorieën zoeken...",
       "transfersIn": "Alleen overboekingen naar het plan",
-      "transfersInHelp": "Telt alleen overboekingen die van buiten het plan binnenkomen. Zonder categorie en zonder begunstigde telt elke zo’n overboeking.",
+      "transfersInHelp": "Aan: alleen overboekingen die van buiten het plan binnenkomen tellen, en zonder categorie en zonder begunstigde tellen ze allemaal. Uit: geld dat het plan verlaat met deze begunstigde of categorie verlaagt het totaal.",
       "untracked": "Niet bijgehouden: dit type heeft geen categorie, begunstigde of overboekingsregel, dus het telt niets. U kunt het plan zo opslaan, of kiezen wat het moet tellen.",
       "add": "Nog een type toevoegen",
       "moveUp": "Bijdragetype {index} omhoog verplaatsen",
