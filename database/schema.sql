@@ -267,7 +267,10 @@ CREATE TABLE accounts (
         payment_amount IS NULL
         OR mortgage_type IS NULL
         OR mortgage_type IN ('ANNUITY', 'CANADIAN_FIXED')
-      )
+      ),
+    -- The target of the (account_id, user_id) key of retirement_plan_accounts
+    -- (migration 20261215003305).
+    CONSTRAINT uq_accounts_id_user UNIQUE (id, user_id)
 );
 
 CREATE INDEX idx_accounts_user ON accounts(user_id);
@@ -4326,6 +4329,237 @@ CREATE TRIGGER update_payroll_deduction_rule_periods_updated_at
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- ---------------------------------------------------------------------------
+-- Retirement plans (docs/specs/retirement-accounts.md section 6; migration
+-- 20261215003305): a registered plan's accounts, limits, contribution kinds
+-- and yearly figures, read by the Taxes tool and the Tax Summary; never
+-- writes the ledger (RA-1). Every reference to a user-owned row is a
+-- composite foreign key with user_id, same-owner by construction; a kind's
+-- limit is keyed on (limit_id, plan_id), so it is a limit of its own plan,
+-- and its line on (tax_form_line_id, tax_form_id), so the line belongs to its
+-- form. One account's date ranges never overlapping across the owner's plans
+-- is a service check under the plan lock (spec 6.2), not a constraint.
+-- ---------------------------------------------------------------------------
+CREATE TABLE retirement_plans (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    -- Whose plan it is, such as a spouse's; free text.
+    holder_name VARCHAR(255),
+    -- What the plan's figures are converted to and shown in.
+    currency_code VARCHAR(3) NOT NULL REFERENCES currencies(code),
+    -- The default deadline of year N: this month and day in calendar year
+    -- N + deadline_year_offset, the day clamped to the month's length.
+    deadline_month SMALLINT NOT NULL DEFAULT 12,
+    deadline_day SMALLINT NOT NULL DEFAULT 31,
+    deadline_year_offset SMALLINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_retirement_plans_user_name UNIQUE (user_id, name),
+    -- The target of every child table's (plan_id, user_id) key.
+    CONSTRAINT uq_retirement_plans_id_user UNIQUE (id, user_id),
+    CONSTRAINT chk_retirement_plans_deadline_month
+        CHECK (deadline_month BETWEEN 1 AND 12),
+    CONSTRAINT chk_retirement_plans_deadline_day
+        CHECK (deadline_day BETWEEN 1 AND 31),
+    CONSTRAINT chk_retirement_plans_deadline_year_offset
+        CHECK (deadline_year_offset IN (0, 1))
+);
+
+CREATE TRIGGER update_retirement_plans_updated_at
+  BEFORE UPDATE ON retirement_plans
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- The accounts a plan holds (6.2), each from valid_from through valid_to,
+-- both inclusive; NULL is open-ended.
+CREATE TABLE retirement_plan_accounts (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id UUID NOT NULL,
+    account_id UUID NOT NULL,
+    valid_from DATE,
+    valid_to DATE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_retirement_plan_accounts_valid_range
+        CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_from <= valid_to),
+    CONSTRAINT fk_retirement_plan_accounts_plan_owner
+        FOREIGN KEY (plan_id, user_id) REFERENCES retirement_plans(id, user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_retirement_plan_accounts_account_owner
+        FOREIGN KEY (account_id, user_id) REFERENCES accounts(id, user_id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_retirement_plan_accounts_user ON retirement_plan_accounts(user_id);
+CREATE INDEX idx_retirement_plan_accounts_plan ON retirement_plan_accounts(plan_id);
+CREATE INDEX idx_retirement_plan_accounts_account ON retirement_plan_accounts(account_id);
+
+CREATE TRIGGER update_retirement_plan_accounts_updated_at
+  BEFORE UPDATE ON retirement_plan_accounts
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- A plan's limits (6.3). TOTAL: a year's room is its entered figure.
+-- CUMULATIVE: the room carries the unused figures of every earlier year.
+CREATE TABLE retirement_plan_limits (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id UUID NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    -- The order the plan's limits are listed in, from 0.
+    position SMALLINT NOT NULL DEFAULT 0,
+    room_mode VARCHAR(20) NOT NULL DEFAULT 'TOTAL',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_retirement_plan_limits_plan_name UNIQUE (plan_id, name),
+    -- The target of a kind's (limit_id, plan_id) key: a limit of its own plan.
+    CONSTRAINT uq_retirement_plan_limits_id_plan UNIQUE (id, plan_id),
+    -- The target of a limit year's (limit_id, user_id) key.
+    CONSTRAINT uq_retirement_plan_limits_id_user UNIQUE (id, user_id),
+    CONSTRAINT chk_retirement_plan_limits_room_mode
+        CHECK (room_mode IN ('TOTAL', 'CUMULATIVE')),
+    CONSTRAINT fk_retirement_plan_limits_plan_owner
+        FOREIGN KEY (plan_id, user_id) REFERENCES retirement_plans(id, user_id) ON DELETE CASCADE
+);
+
+-- plan_id lookups use uq_retirement_plan_limits_plan_name's leading column.
+CREATE INDEX idx_retirement_plan_limits_user ON retirement_plan_limits(user_id);
+
+CREATE TRIGGER update_retirement_plan_limits_updated_at
+  BEFORE UPDATE ON retirement_plan_limits
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- What counts as a contribution to a plan (6.4), tried in position order, the
+-- first match winning (RA-2). A kind with no category, no payee and
+-- match_transfers_in false counts nothing. Deleting its category, payee,
+-- limit, form or line clears only that column.
+CREATE TABLE retirement_plan_kinds (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id UUID NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    position SMALLINT NOT NULL DEFAULT 0,
+    -- The limit this kind's rows count against; NULL counts against none.
+    limit_id UUID,
+    category_id UUID,
+    payee_id UUID,
+    match_transfers_in BOOLEAN NOT NULL DEFAULT false,
+    -- How the Tax Summary reports this kind's rows; NULL leaves them under
+    -- their categories.
+    tax_treatment VARCHAR(20),
+    tax_form_id UUID,
+    -- A line of tax_form_id, never of another form.
+    tax_form_line_id UUID,
+    -- Which copy of the form, such as "2"; free text.
+    tax_form_copy VARCHAR(50),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_retirement_plan_kinds_plan_name UNIQUE (plan_id, name),
+    CONSTRAINT chk_retirement_plan_kinds_tax_treatment
+        CHECK (tax_treatment IN ('DEDUCTIBLE', 'CREDIT', 'INFORMATIONAL')),
+    -- A form, line or copy only with a treatment (spec 6.4).
+    CONSTRAINT chk_retirement_plan_kinds_tax_fields_need_treatment
+        CHECK (tax_treatment IS NOT NULL
+               OR (tax_form_id IS NULL AND tax_form_line_id IS NULL AND tax_form_copy IS NULL)),
+    -- A line without a form is refused. The composite foreign key below is
+    -- MATCH SIMPLE, so on its own it would accept a line beside a NULL form.
+    CONSTRAINT chk_retirement_plan_kinds_tax_line_needs_form
+        CHECK (tax_form_line_id IS NULL OR tax_form_id IS NOT NULL),
+    CONSTRAINT fk_retirement_plan_kinds_plan_owner
+        FOREIGN KEY (plan_id, user_id) REFERENCES retirement_plans(id, user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_retirement_plan_kinds_limit
+        FOREIGN KEY (limit_id, plan_id) REFERENCES retirement_plan_limits(id, plan_id)
+        ON DELETE SET NULL (limit_id),
+    CONSTRAINT fk_retirement_plan_kinds_category_owner
+        FOREIGN KEY (category_id, user_id) REFERENCES categories(id, user_id)
+        ON DELETE SET NULL (category_id),
+    CONSTRAINT fk_retirement_plan_kinds_payee_owner
+        FOREIGN KEY (payee_id, user_id) REFERENCES payees(id, user_id)
+        ON DELETE SET NULL (payee_id),
+    CONSTRAINT fk_retirement_plan_kinds_tax_form_owner
+        FOREIGN KEY (tax_form_id, user_id) REFERENCES tax_forms(id, user_id)
+        ON DELETE SET NULL (tax_form_id),
+    CONSTRAINT fk_retirement_plan_kinds_tax_form_line
+        FOREIGN KEY (tax_form_line_id, tax_form_id) REFERENCES tax_form_lines(id, tax_form_id)
+        ON DELETE SET NULL (tax_form_line_id)
+);
+
+-- plan_id lookups use uq_retirement_plan_kinds_plan_name's leading column.
+CREATE INDEX idx_retirement_plan_kinds_user ON retirement_plan_kinds(user_id);
+CREATE INDEX idx_retirement_plan_kinds_limit ON retirement_plan_kinds(limit_id);
+CREATE INDEX idx_retirement_plan_kinds_category ON retirement_plan_kinds(category_id);
+CREATE INDEX idx_retirement_plan_kinds_payee ON retirement_plan_kinds(payee_id);
+CREATE INDEX idx_retirement_plan_kinds_tax_form ON retirement_plan_kinds(tax_form_id);
+CREATE INDEX idx_retirement_plan_kinds_tax_form_line ON retirement_plan_kinds(tax_form_line_id);
+
+CREATE TRIGGER update_retirement_plan_kinds_updated_at
+  BEFORE UPDATE ON retirement_plan_kinds
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- A kind whose form becomes NULL (a form delete's SET NULL, or a write)
+-- loses its line with it. The two foreign-key actions of a form delete run in
+-- an order the schema cannot choose, and
+-- chk_retirement_plan_kinds_tax_line_needs_form would refuse the form's SET
+-- NULL while the line was still set.
+CREATE OR REPLACE FUNCTION retirement_plan_kinds_clear_tax_line_without_form() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+    IF NEW.tax_form_id IS NULL THEN
+        NEW.tax_form_line_id := NULL;
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER trg_retirement_plan_kinds_clear_tax_line_without_form
+    BEFORE UPDATE OF tax_form_id ON retirement_plan_kinds
+    FOR EACH ROW EXECUTE FUNCTION retirement_plan_kinds_clear_tax_line_without_form();
+
+-- A plan year's own deadline (6.5); NULL uses the plan's default.
+CREATE TABLE retirement_plan_years (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id UUID NOT NULL,
+    tax_year SMALLINT NOT NULL,
+    deadline DATE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_retirement_plan_years_plan_year UNIQUE (plan_id, tax_year),
+    CONSTRAINT chk_retirement_plan_years_tax_year
+        CHECK (tax_year BETWEEN 1900 AND 2100),
+    CONSTRAINT fk_retirement_plan_years_plan_owner
+        FOREIGN KEY (plan_id, user_id) REFERENCES retirement_plans(id, user_id) ON DELETE CASCADE
+);
+
+-- plan_id lookups use uq_retirement_plan_years_plan_year's leading column.
+CREATE INDEX idx_retirement_plan_years_user ON retirement_plan_years(user_id);
+
+CREATE TRIGGER update_retirement_plan_years_updated_at
+  BEFORE UPDATE ON retirement_plan_years
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- A limit's figure for one year (6.6), in the plan's currency.
+CREATE TABLE retirement_plan_limit_years (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    limit_id UUID NOT NULL,
+    tax_year SMALLINT NOT NULL,
+    amount NUMERIC(24,8) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_retirement_plan_limit_years_limit_year UNIQUE (limit_id, tax_year),
+    CONSTRAINT chk_retirement_plan_limit_years_tax_year
+        CHECK (tax_year BETWEEN 1900 AND 2100),
+    CONSTRAINT chk_retirement_plan_limit_years_amount
+        CHECK (amount >= 0),
+    CONSTRAINT fk_retirement_plan_limit_years_limit_owner
+        FOREIGN KEY (limit_id, user_id) REFERENCES retirement_plan_limits(id, user_id) ON DELETE CASCADE
+);
+
+-- limit_id lookups use uq_retirement_plan_limit_years_limit_year's leading column.
+CREATE INDEX idx_retirement_plan_limit_years_user ON retirement_plan_limit_years(user_id);
+
+CREATE TRIGGER update_retirement_plan_limit_years_updated_at
+  BEFORE UPDATE ON retirement_plan_limit_years
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ---------------------------------------------------------------------------
 -- Mortgage fees (docs/specs/mortgage-fees.md): insurance, tax or other fees
 -- collected with a mortgage payment. Each is a category line of the payment
 -- template, priced per installment from its own terms (INV-LOAN-011).
@@ -5387,6 +5621,12 @@ DECLARE
         'payroll_deduction_rule_periods',
         'payroll_deduction_rules',
         'push_subscriptions',
+        'retirement_plan_accounts',
+        'retirement_plan_kinds',
+        'retirement_plan_limit_years',
+        'retirement_plan_limits',
+        'retirement_plan_years',
+        'retirement_plans',
         'scheduled_investment_charges',
         'scheduled_transactions',
         'securities',
@@ -7009,6 +7249,7 @@ AS $$
       WHERE currency_code = p_code OR original_currency_code = p_code
     UNION ALL SELECT 1 FROM budgets WHERE currency_code = p_code
     UNION ALL SELECT 1 FROM warranties WHERE currency_code = p_code
+    UNION ALL SELECT 1 FROM retirement_plans WHERE currency_code = p_code
     UNION ALL SELECT 1 FROM user_preferences WHERE default_currency = p_code
   )
 $$;
@@ -7054,6 +7295,7 @@ AS $$
       WHERE currency_code = p_code OR original_currency_code = p_code
     UNION ALL SELECT 1 FROM budgets WHERE currency_code = p_code
     UNION ALL SELECT 1 FROM warranties WHERE currency_code = p_code
+    UNION ALL SELECT 1 FROM retirement_plans WHERE currency_code = p_code
     UNION ALL SELECT 1 FROM user_preferences WHERE default_currency = p_code
   )
 $$;
@@ -7162,6 +7404,8 @@ AS $$
       WHERE currency_code = p_code AND user_id <> p_user_id
     UNION ALL SELECT 1 FROM warranties
       WHERE currency_code = p_code AND user_id <> p_user_id
+    UNION ALL SELECT 1 FROM retirement_plans
+      WHERE currency_code = p_code AND user_id <> p_user_id
     UNION ALL SELECT 1 FROM shared_groups g
       WHERE g.currency_code = p_code
         AND (g.owner_user_id <> p_user_id OR EXISTS (
@@ -7260,6 +7504,7 @@ AS $$
     UNION SELECT original_currency_code FROM scheduled_transactions WHERE user_id = p_user_id
     UNION SELECT currency_code FROM budgets WHERE user_id = p_user_id
     UNION SELECT currency_code FROM warranties WHERE user_id = p_user_id
+    UNION SELECT currency_code FROM retirement_plans WHERE user_id = p_user_id
   ) referenced
   WHERE code IS NOT NULL
 $$;
