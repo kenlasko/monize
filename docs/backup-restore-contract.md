@@ -1019,7 +1019,7 @@ part-way through deleting and re-inserting the user's data, so no socket event
 cancels it — the gate unsubscribes from the signal the instant it grants the slot.
 This is the same receiving/processing split the upload reservation already draws,
 and both halves are tested (`restore-processing-gate.spec.ts` for the gate,
-`backup.controller.spec.ts` for where the signal comes from).
+`backup.controller.restore.spec.ts` for where the signal comes from).
 
 Why queue at all rather than refuse the second restore outright: the caller has
 already uploaded up to `BACKUP_RESTORE_LIMIT` of artifact through a gate that

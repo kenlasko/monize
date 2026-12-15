@@ -9368,8 +9368,9 @@ Failure response    409 while a restore is running; failed with a reason
 Required tests      Unit: restore-run.service.spec.ts (409 on the index's
                     constraint only, reap before start and read, commit never
                     overwritten by a failure, no unexpected error text stored,
-                    heartbeat), backup.controller.spec.ts (202 at acceptance, a
-                    refusal before it is still the answer),
+                    heartbeat), backup.controller.restore.spec.ts (202 at
+                    acceptance, a refusal before it is still the answer, the
+                    upload reservation released when the restore settles),
                     backup.service.spec.ts (onAccepted only after
                     re-authentication). Integration:
                     restore-runs.integration.spec.ts (two concurrent starts,
