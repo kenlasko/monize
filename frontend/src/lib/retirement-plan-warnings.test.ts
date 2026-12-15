@@ -21,9 +21,14 @@ describe('planYearHasWarning', () => {
     ).toBe(false);
   });
 
+  it('is false for a limit exceeded: the bar already says so', () => {
+    expect(
+      planYearHasWarning(year({ limits: [limitSummaryFixture({ used: 20000, knownUsed: 20000, remaining: -1600 })] })),
+    ).toBe(false);
+  });
+
   it.each<[string, Partial<RetirementPlanSummary>]>([
     ['transfers in not counted', { unmatchedTransfersIn: { ...noneUnmatched, count: 1, total: 50, knownTotal: 50 } }],
-    ['a limit exceeded', { limits: [limitSummaryFixture({ used: 20000, knownUsed: 20000, remaining: -1600 })] }],
     ['a limit with no figure', { limits: [limitSummaryFixture({ amount: null, room: null, remaining: null })] }],
     [
       'a second limit only',

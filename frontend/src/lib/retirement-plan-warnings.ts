@@ -15,16 +15,17 @@ function isPartial(value: number | null, missingCurrencies: string[]): boolean {
 }
 
 /**
- * Whether an opened plan year shows anything to look into: a limit exceeded or
- * with no figure, a partial figure, a kind with nothing to match on, or
+ * Whether an opened plan year shows anything to look into: a limit with no
+ * figure, a partial figure, a kind with nothing to match on, or
  * transfers in that no kind counted. The end of the window coming near is not
- * one: the heading already says it.
+ * one: the heading already says it. Nor is a limit exceeded: the bar's color
+ * and its note already say so.
  */
 export function planYearHasWarning({ limits, kinds, unmatchedTransfersIn }: RetirementPlanSummary): boolean {
   return (
     unmatchedTransfersIn.count > 0 ||
     limits.some(
-      (limit) => limit.room === null || isOverLimit(limit) || isPartial(limit.used, limit.missingCurrencies),
+      (limit) => limit.room === null || isPartial(limit.used, limit.missingCurrencies),
     ) ||
     kinds.some((kind) => !kind.tracked || isPartial(kind.total, kind.missingCurrencies))
   );

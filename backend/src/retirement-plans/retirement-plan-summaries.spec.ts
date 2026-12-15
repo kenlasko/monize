@@ -304,7 +304,7 @@ describe("loadRetirementPlanSummaries", () => {
       });
     });
 
-    it("does not go back for a transfer no kind counted, or for a year with only a figure", async () => {
+    it("does not go back for a transfer no kind counted, but lists a past year with only a figure", async () => {
       loadViews.mockResolvedValue([
         plan({
           name: "RRSP",
@@ -326,7 +326,8 @@ describe("loadRetirementPlanSummaries", () => {
 
       const [answer] = await years();
 
-      expect(answer.years.map((s) => s.taxYear)).toEqual([2026]);
+      // 2021 holds a contribution no kind counted, so it is not listed; 2020 is.
+      expect(answer.years.map((s) => s.taxYear)).toEqual([2026, 2020]);
       // The room still says which years of the span have no figure.
       expect(answer.years[0].limits[0].missingYears).toEqual([
         2021, 2022, 2023, 2024, 2025,
