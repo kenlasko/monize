@@ -684,6 +684,7 @@
     "fieldCategory": "類別",
     "fieldPayee": "收款人",
     "fieldTag": "標籤",
+    "fieldTagPattern": "標籤模式",
     "fieldText": "文字",
     "categoryUncategorized": "未分類",
     "categoryTransfers": "轉帳",
@@ -695,7 +696,27 @@
     },
     "allPayees": "所有收款人",
     "allPayeesExcept": "除 {count} 個外的所有收款人",
-    "onlyNoPayee": "僅無受款人的交易"
+    "onlyNoPayee": "僅無受款人的交易",
+    "tagPattern": {
+      "partLabel": "標籤名稱的部分",
+      "opLabel": "比對方式",
+      "termLabel": "要比對的文字",
+      "partName": "標籤名稱",
+      "partKey": "標籤鍵",
+      "partValue": "標籤值",
+      "opEquals": "等於",
+      "opStartsWith": "開頭為",
+      "opEndsWith": "結尾為",
+      "opContains": "包含",
+      "opWildcard": "符合模式",
+      "termPlaceholder": "要比對的文字...",
+      "wildcardPlaceholder": "例如 */??",
+      "wildcardHint": "在模式中，* 代表任意字元，? 代表恰好一個字元。",
+      "addRule": "新增規則",
+      "removeRule": "移除規則",
+      "matchSummary": "{count, plural, =0 {目前沒有符合的標籤。} other {目前符合 # 個標籤。}} 之後新增的符合標籤會自動納入。",
+      "moreTags": "另外 {count} 個"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "彈性群組分析",

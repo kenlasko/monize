@@ -684,6 +684,7 @@
     "fieldCategory": "Categorie",
     "fieldPayee": "Begunstigde",
     "fieldTag": "Label",
+    "fieldTagPattern": "Tagpatroon",
     "fieldText": "Tekst",
     "categoryUncategorized": "Niet gecategoriseerd",
     "categoryTransfers": "Overboekingen",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Alle begunstigden",
     "allPayeesExcept": "Alle begunstigden behalve {count}",
-    "onlyNoPayee": "Alleen transacties zonder begunstigde"
+    "onlyNoPayee": "Alleen transacties zonder begunstigde",
+    "tagPattern": {
+      "partLabel": "Deel van de tagnaam",
+      "opLabel": "Vergelijkingswijze",
+      "termLabel": "Te vergelijken tekst",
+      "partName": "Tagnaam",
+      "partKey": "Tagsleutel",
+      "partValue": "Tagwaarde",
+      "opEquals": "is",
+      "opStartsWith": "begint met",
+      "opEndsWith": "eindigt op",
+      "opContains": "bevat",
+      "opWildcard": "komt overeen met patroon",
+      "termPlaceholder": "Te vergelijken tekst...",
+      "wildcardPlaceholder": "bijv. */??",
+      "wildcardHint": "In een patroon staat * voor willekeurige tekens en ? voor precies één teken.",
+      "addRule": "Regel toevoegen",
+      "removeRule": "Regel verwijderen",
+      "matchSummary": "{count, plural, =0 {Nog geen tag komt overeen.} one {Komt vandaag overeen met # tag.} other {Komt vandaag overeen met # tags.}} Later toegevoegde tags die overeenkomen, worden automatisch meegenomen.",
+      "moreTags": "+{count} meer"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Flexgroepanalyse",

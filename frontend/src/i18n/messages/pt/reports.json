@@ -684,6 +684,7 @@
     "fieldCategory": "Categoria",
     "fieldPayee": "Beneficiário",
     "fieldTag": "Etiqueta",
+    "fieldTagPattern": "Padrão de etiqueta",
     "fieldText": "Texto",
     "categoryUncategorized": "Não Categorizado",
     "categoryTransfers": "Transferências",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Todos os beneficiários",
     "allPayeesExcept": "Todos os beneficiários exceto {count}",
-    "onlyNoPayee": "Apenas transações sem beneficiário"
+    "onlyNoPayee": "Apenas transações sem beneficiário",
+    "tagPattern": {
+      "partLabel": "Parte do nome da etiqueta",
+      "opLabel": "Como comparar",
+      "termLabel": "Texto a comparar",
+      "partName": "Nome da etiqueta",
+      "partKey": "Chave da etiqueta",
+      "partValue": "Valor da etiqueta",
+      "opEquals": "é",
+      "opStartsWith": "começa por",
+      "opEndsWith": "termina em",
+      "opContains": "contém",
+      "opWildcard": "corresponde ao padrão",
+      "termPlaceholder": "Texto a comparar...",
+      "wildcardPlaceholder": "p. ex. */??",
+      "wildcardHint": "Num padrão, * representa quaisquer caracteres e ? exatamente um carácter.",
+      "addRule": "Adicionar regra",
+      "removeRule": "Remover regra",
+      "matchSummary": "{count, plural, =0 {Ainda nenhuma etiqueta corresponde.} one {Corresponde a # etiqueta hoje.} other {Corresponde a # etiquetas hoje.}} As etiquetas adicionadas mais tarde que correspondam são incluídas automaticamente.",
+      "moreTags": "+{count} mais"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Análise de Grupos Flexíveis",

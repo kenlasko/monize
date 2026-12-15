@@ -684,6 +684,7 @@
     "fieldCategory": "Kategorie",
     "fieldPayee": "Zahlungsempfänger",
     "fieldTag": "Tag",
+    "fieldTagPattern": "Tag-Muster",
     "fieldText": "Text",
     "categoryUncategorized": "Nicht kategorisiert",
     "categoryTransfers": "Überweisungen",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Alle Zahlungsempfänger",
     "allPayeesExcept": "Alle Zahlungsempfänger außer {count}",
-    "onlyNoPayee": "Nur Buchungen ohne Zahlungsempfänger"
+    "onlyNoPayee": "Nur Buchungen ohne Zahlungsempfänger",
+    "tagPattern": {
+      "partLabel": "Teil des Tag-Namens",
+      "opLabel": "Vergleichsart",
+      "termLabel": "Zu vergleichender Text",
+      "partName": "Tag-Name",
+      "partKey": "Tag-Schlüssel",
+      "partValue": "Tag-Wert",
+      "opEquals": "ist",
+      "opStartsWith": "beginnt mit",
+      "opEndsWith": "endet mit",
+      "opContains": "enthält",
+      "opWildcard": "entspricht Muster",
+      "termPlaceholder": "Zu vergleichender Text...",
+      "wildcardPlaceholder": "z. B. */??",
+      "wildcardHint": "In einem Muster steht * für beliebige Zeichen und ? für genau ein Zeichen.",
+      "addRule": "Regel hinzufügen",
+      "removeRule": "Regel entfernen",
+      "matchSummary": "{count, plural, =0 {Noch kein Tag passt.} one {Passt derzeit auf # Tag.} other {Passt derzeit auf # Tags.}} Später hinzugefügte passende Tags werden automatisch einbezogen.",
+      "moreTags": "+{count} weitere"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Flex-Gruppenanalyse",

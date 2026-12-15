@@ -684,6 +684,7 @@
     "fieldCategory": "Kategoria",
     "fieldPayee": "Odbiorca",
     "fieldTag": "Tag",
+    "fieldTagPattern": "Wzorzec tagu",
     "fieldText": "Tekst",
     "categoryUncategorized": "Bez kategorii",
     "categoryTransfers": "Przelewy",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Wszyscy odbiorcy",
     "allPayeesExcept": "Wszyscy odbiorcy oprócz {count}",
-    "onlyNoPayee": "Tylko transakcje bez odbiorcy"
+    "onlyNoPayee": "Tylko transakcje bez odbiorcy",
+    "tagPattern": {
+      "partLabel": "Część nazwy tagu",
+      "opLabel": "Sposób porównania",
+      "termLabel": "Tekst do porównania",
+      "partName": "Nazwa tagu",
+      "partKey": "Klucz tagu",
+      "partValue": "Wartość tagu",
+      "opEquals": "jest",
+      "opStartsWith": "zaczyna się od",
+      "opEndsWith": "kończy się na",
+      "opContains": "zawiera",
+      "opWildcard": "pasuje do wzorca",
+      "termPlaceholder": "Tekst do porównania...",
+      "wildcardPlaceholder": "np. */??",
+      "wildcardHint": "We wzorcu * oznacza dowolne znaki, a ? dokładnie jeden znak.",
+      "addRule": "Dodaj regułę",
+      "removeRule": "Usuń regułę",
+      "matchSummary": "{count, plural, =0 {Żaden tag jeszcze nie pasuje.} one {Pasuje dziś # tag.} few {Pasują dziś # tagi.} many {Pasuje dziś # tagów.} other {Pasuje dziś # tagu.}} Pasujące tagi dodane później zostaną uwzględnione automatycznie.",
+      "moreTags": "+{count} więcej"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Analiza grup elastycznych",

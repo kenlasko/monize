@@ -684,6 +684,7 @@
     "fieldCategory": "Категория",
     "fieldPayee": "Получатель",
     "fieldTag": "Тег",
+    "fieldTagPattern": "Шаблон тега",
     "fieldText": "Текст",
     "categoryUncategorized": "Без категории",
     "categoryTransfers": "Переводы",
@@ -695,7 +696,27 @@
     },
     "allPayees": "Все получатели",
     "allPayeesExcept": "Все получатели, кроме {count}",
-    "onlyNoPayee": "Только операции без получателя"
+    "onlyNoPayee": "Только операции без получателя",
+    "tagPattern": {
+      "partLabel": "Часть имени тега",
+      "opLabel": "Способ сравнения",
+      "termLabel": "Текст для сравнения",
+      "partName": "Имя тега",
+      "partKey": "Ключ тега",
+      "partValue": "Значение тега",
+      "opEquals": "равно",
+      "opStartsWith": "начинается с",
+      "opEndsWith": "заканчивается на",
+      "opContains": "содержит",
+      "opWildcard": "соответствует шаблону",
+      "termPlaceholder": "Текст для сравнения...",
+      "wildcardPlaceholder": "напр. */??",
+      "wildcardHint": "В шаблоне * обозначает любые символы, а ? ровно один символ.",
+      "addRule": "Добавить правило",
+      "removeRule": "Удалить правило",
+      "matchSummary": "{count, plural, =0 {Пока ни один тег не подходит.} one {Сейчас подходит # тег.} few {Сейчас подходят # тега.} many {Сейчас подходят # тегов.} other {Сейчас подходят # тега.}} Подходящие теги, добавленные позже, включаются автоматически.",
+      "moreTags": "ещё {count}"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Анализ гибких групп",

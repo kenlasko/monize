@@ -684,6 +684,7 @@
     "fieldCategory": "カテゴリ",
     "fieldPayee": "支払先",
     "fieldTag": "タグ",
+    "fieldTagPattern": "タグパターン",
     "fieldText": "テキスト",
     "categoryUncategorized": "未分類",
     "categoryTransfers": "振替",
@@ -695,7 +696,27 @@
     },
     "allPayees": "すべての支払先",
     "allPayeesExcept": "{count} 件を除くすべての支払先",
-    "onlyNoPayee": "受取人のない取引のみ"
+    "onlyNoPayee": "受取人のない取引のみ",
+    "tagPattern": {
+      "partLabel": "タグ名の部分",
+      "opLabel": "一致方法",
+      "termLabel": "照合するテキスト",
+      "partName": "タグ名",
+      "partKey": "タグのキー",
+      "partValue": "タグの値",
+      "opEquals": "と一致",
+      "opStartsWith": "で始まる",
+      "opEndsWith": "で終わる",
+      "opContains": "を含む",
+      "opWildcard": "パターンに一致",
+      "termPlaceholder": "照合するテキスト...",
+      "wildcardPlaceholder": "例: */??",
+      "wildcardHint": "パターンでは、* は任意の文字列、? はちょうど 1 文字を表します。",
+      "addRule": "ルールを追加",
+      "removeRule": "ルールを削除",
+      "matchSummary": "{count, plural, =0 {一致するタグはまだありません。} other {現在 # 件のタグに一致します。}} 後から追加された一致するタグも自動的に含まれます。",
+      "moreTags": "他 {count} 件"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "フレックスグループ分析",

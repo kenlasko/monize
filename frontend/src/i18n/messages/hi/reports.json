@@ -684,6 +684,7 @@
     "fieldCategory": "श्रेणी",
     "fieldPayee": "भुगतानकर्ता",
     "fieldTag": "टैग",
+    "fieldTagPattern": "टैग पैटर्न",
     "fieldText": "पाठ",
     "categoryUncategorized": "अवर्गीकृत",
     "categoryTransfers": "स्थानांतरण",
@@ -695,7 +696,27 @@
     },
     "allPayees": "सभी प्राप्तकर्ता",
     "allPayeesExcept": "{count} को छोड़कर सभी प्राप्तकर्ता",
-    "onlyNoPayee": "केवल बिना प्राप्तकर्ता वाले लेन-देन"
+    "onlyNoPayee": "केवल बिना प्राप्तकर्ता वाले लेन-देन",
+    "tagPattern": {
+      "partLabel": "टैग नाम का भाग",
+      "opLabel": "मिलान कैसे करें",
+      "termLabel": "मिलान करने के लिए टेक्स्ट",
+      "partName": "टैग नाम",
+      "partKey": "टैग कुंजी",
+      "partValue": "टैग मान",
+      "opEquals": "है",
+      "opStartsWith": "से शुरू होता है",
+      "opEndsWith": "पर समाप्त होता है",
+      "opContains": "में शामिल है",
+      "opWildcard": "पैटर्न से मेल खाता है",
+      "termPlaceholder": "मिलान करने के लिए टेक्स्ट...",
+      "wildcardPlaceholder": "उदा. */??",
+      "wildcardHint": "पैटर्न में * कोई भी अक्षर दर्शाता है और ? ठीक एक अक्षर।",
+      "addRule": "नियम जोड़ें",
+      "removeRule": "नियम हटाएँ",
+      "matchSummary": "{count, plural, =0 {अभी तक कोई टैग मेल नहीं खाता।} one {आज # टैग से मेल खाता है।} other {आज # टैग से मेल खाता है।}} बाद में जोड़े गए मेल खाने वाले टैग अपने-आप शामिल हो जाते हैं।",
+      "moreTags": "+{count} और"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "लचीले समूह विश्लेषण",
