@@ -3,22 +3,19 @@ title: "Tax tool pages switch through a caret beside the title, built from the o
 author: Node
 date: 2026-12-15
 branch: claude/issue-3054
-cost: { minutes: 8, tokens: 80968 }
+cost: { minutes: 1, tokens: 1337 }
 id: l-d6d723df
 scope: repo
 status: active
 src: agent
 touches:
-  - website/docs/taxes.md
-  - frontend/src/i18n/messages/de/taxes.json
-  - frontend/src/i18n/messages/es/taxes.json
-  - frontend/src/i18n/messages/fr/taxes.json
-  - frontend/src/i18n/messages/hi/taxes.json
-  - frontend/src/i18n/messages/id/taxes.json
-  - frontend/src/i18n/messages/it/taxes.json
-  - frontend/src/i18n/messages/ja/taxes.json
-  - frontend/src/i18n/messages/ko/taxes.json
-  - frontend/src/i18n/messages/nl/taxes.json
+  - frontend/src/components/taxes/tax-tools.ts
+  - frontend/src/components/taxes/TaxToolSwitcher.tsx
+  - frontend/src/app/taxes/page.tsx
+  - frontend/src/app/taxes/payroll-deductions/page.tsx
+  - frontend/src/app/taxes/forms/page.tsx
+  - frontend/src/app/taxes/retirement-accounts/page.tsx
+  - frontend/src/i18n/messages/en/taxes.json
 ---
 
 ## Decided
