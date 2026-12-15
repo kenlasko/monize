@@ -361,6 +361,11 @@ limits: [{ limitId, name, roomMode,
 unmatchedTransfersIn: { count, total | null, knownTotal }
 ```
 
+`used` is over the years `room` covers: this year for a `TOTAL` limit, and
+for a `CUMULATIVE` one every year from the first entered figure through this
+one, so `remaining` is always `room - used` (table D's fourth row reads room
+21,000, used 13,000, remaining 8,000). A kind's `total` is this year's alone.
+
 ### 6.9 The plumbing a new table with these columns needs
 
 - `CATEGORY_REFERENCES` gains `retirement_plan_kinds.category_id` with the
