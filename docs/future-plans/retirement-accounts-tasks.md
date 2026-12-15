@@ -7,9 +7,10 @@ its box.
 
 ## Before phase 1
 
-- [ ] The maintainer approves `docs/specs/retirement-accounts.md`, with each
+- [x] The maintainer approves `docs/specs/retirement-accounts.md`, with each
       choice of its section 15 confirmed or changed; the spec and this plan
       are edited to match and committed before any code.
+      Approved 2026-12-14, all nine choices as written.
 
 ## Phase 1 -- schema, plan CRUD and the plumbing
 

@@ -1,6 +1,7 @@
 # Retirement accounts (Tools, Taxes)
 
-Status: draft for approval, nothing built. Written from the maintainer's
+Status: approved 2026-12-14 with every section 15 choice confirmed as
+written; nothing built. Written from the maintainer's
 request of 2026-12-14: a retirement account section under Taxes that holds a
 plan's contribution settings (the yearly maximum, the window contributions
 count in), ties the contributions to a tax line, makes the Tax Summary report
