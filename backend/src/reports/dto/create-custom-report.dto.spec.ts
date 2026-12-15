@@ -57,3 +57,82 @@ describe("FilterConditionDto exclude", () => {
     ).toEqual(["exclude"]);
   });
 });
+
+describe("FilterConditionDto tagRules", () => {
+  const errorsFor = async (plain: Record<string, unknown>) =>
+    (await validate(plainToInstance(FilterConditionDto, plain))).map(
+      (e) => e.property,
+    );
+  const rule = { part: "value", op: "wildcard", term: "*/??" };
+
+  it("accepts a tagPattern condition with its rules, finished or not", async () => {
+    expect(
+      await errorsFor({ field: "tagPattern", value: "", tagRules: [rule] }),
+    ).toEqual([]);
+    expect(
+      await errorsFor({ field: "tagPattern", value: "", tagRules: [] }),
+    ).toEqual([]);
+    expect(
+      await errorsFor({
+        field: "tagPattern",
+        value: "",
+        tagRules: [{ part: "name", op: "contains", term: "" }],
+      }),
+    ).toEqual([]);
+  });
+
+  it("refuses a tagPattern condition without rules", async () => {
+    expect(await errorsFor({ field: "tagPattern", value: "" })).toEqual([
+      "tagRules",
+    ]);
+  });
+
+  it("refuses rules on any other field, rather than ignoring them", async () => {
+    expect(
+      await errorsFor({ field: "tag", value: [P1], tagRules: [rule] }),
+    ).toEqual(["tagRules"]);
+  });
+
+  it("refuses an unknown part or op (no regular expressions)", async () => {
+    expect(
+      await errorsFor({
+        field: "tagPattern",
+        value: "",
+        tagRules: [{ part: "name", op: "regex", term: "^a" }],
+      }),
+    ).toEqual(["tagRules"]);
+    expect(
+      await errorsFor({
+        field: "tagPattern",
+        value: "",
+        tagRules: [{ part: "color", op: "equals", term: "a" }],
+      }),
+    ).toEqual(["tagRules"]);
+  });
+
+  it("bounds the rule count and the term length", async () => {
+    expect(
+      await errorsFor({
+        field: "tagPattern",
+        value: "",
+        tagRules: [rule, rule, rule, rule],
+      }),
+    ).toEqual(["tagRules"]);
+    expect(
+      await errorsFor({
+        field: "tagPattern",
+        value: "",
+        tagRules: [{ part: "name", op: "contains", term: "x".repeat(101) }],
+      }),
+    ).toEqual(["tagRules"]);
+  });
+
+  it("strips angle brackets from a term, as from a tag name", () => {
+    const dto = plainToInstance(FilterConditionDto, {
+      field: "tagPattern",
+      value: "",
+      tagRules: [{ part: "name", op: "contains", term: "<b>x</b>" }],
+    });
+    expect(dto.tagRules?.[0].term).toBe("bx/b");
+  });
+});

@@ -684,6 +684,7 @@
     "fieldCategory": "Category",
     "fieldPayee": "Payee",
     "fieldTag": "Tag",
+    "fieldTagPattern": "Tag pattern",
     "fieldText": "Text",
     "categoryUncategorized": "Uncategorized",
     "categoryTransfers": "Transfers",
@@ -695,7 +696,27 @@
     },
     "allPayees": "All payees",
     "allPayeesExcept": "All payees except {count}",
-    "onlyNoPayee": "Only transactions with no payee"
+    "onlyNoPayee": "Only transactions with no payee",
+    "tagPattern": {
+      "partLabel": "Part of the tag name",
+      "opLabel": "How to match",
+      "termLabel": "Text to match",
+      "partName": "Tag name",
+      "partKey": "Tag key",
+      "partValue": "Tag value",
+      "opEquals": "is",
+      "opStartsWith": "starts with",
+      "opEndsWith": "ends with",
+      "opContains": "contains",
+      "opWildcard": "matches pattern",
+      "termPlaceholder": "Text to match...",
+      "wildcardPlaceholder": "e.g. */??",
+      "wildcardHint": "In a pattern, * stands for any characters and ? for exactly one.",
+      "addRule": "Add rule",
+      "removeRule": "Remove rule",
+      "matchSummary": "{count, plural, =0 {No tag matches yet.} one {Matches # tag today.} other {Matches # tags today.}} Tags added later that match are included automatically.",
+      "moreTags": "+{count} more"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Flex Group Analysis",

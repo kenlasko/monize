@@ -8,6 +8,7 @@ import {
   JoinColumn,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
+import type { TagMatchRule } from "../../tags/tag-name-match.util";
 
 // Enum definitions
 export enum ReportViewType {
@@ -95,7 +96,8 @@ export enum SortDirection {
 }
 
 // Filter group types
-export type FilterField = "account" | "category" | "payee" | "tag" | "text";
+export type FilterField =
+  "account" | "category" | "payee" | "tag" | "tagPattern" | "text";
 
 export interface FilterCondition {
   field: FilterField;
@@ -105,6 +107,13 @@ export interface FilterCondition {
    * payee included. An empty `value` with `exclude` matches every row.
    */
   exclude?: boolean;
+  /**
+   * `tagPattern` only (and always there): the tags the condition matches,
+   * chosen by name each time the report runs rather than by id, so a tag
+   * created later that fits is included (`tags/tag-name-match.util.ts`).
+   * `value` is unused and empty on such a condition.
+   */
+  tagRules?: TagMatchRule[];
 }
 
 export interface FilterGroup {

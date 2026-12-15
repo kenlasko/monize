@@ -21,6 +21,7 @@ import {
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
+import { Tag } from "../tags/entities/tag.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { BudgetsService } from "../budgets/budgets.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
@@ -47,6 +48,7 @@ describe("ReportsService", () => {
   let transactionsRepository: Record<string, jest.Mock>;
   let categoriesRepository: Record<string, jest.Mock>;
   let payeesRepository: Record<string, jest.Mock>;
+  let tagsRepository: Record<string, jest.Mock>;
   let userPreferencesRepository: Record<string, jest.Mock>;
   let mockActionHistoryService: Record<string, jest.Mock>;
   let mockCurrencyService: jest.Mocked<
@@ -233,6 +235,10 @@ describe("ReportsService", () => {
       find: jest.fn().mockResolvedValue([]),
     };
 
+    tagsRepository = {
+      find: jest.fn().mockResolvedValue([]),
+    };
+
     // The search door reads the user's number and date formats.
     userPreferencesRepository = {
       findOne: jest.fn().mockResolvedValue(null),
@@ -281,6 +287,7 @@ describe("ReportsService", () => {
         [Transaction, transactionsRepository as never],
         [Category, categoriesRepository as never],
         [Payee, payeesRepository as never],
+        [Tag, tagsRepository as never],
         [UserPreference, userPreferencesRepository as never],
       ]));
     // The investment category postings read (spec 9.4): none by default.
@@ -1417,6 +1424,43 @@ describe("ReportsService", () => {
         const ids = (result.data as { id?: string }[]).map((row) => row.id);
         expect(new Set(ids).size).toBe(ids.length);
         expect(ids[0]).toBe("inv-1:cat-1");
+      });
+
+      it("matches no posting for a finished tag pattern, and reads none of the user's tags for an unfinished one", async () => {
+        const run = async (term: string) => {
+          scopedManager.query.mockClear();
+          tagsRepository.find.mockClear();
+          setupExecuteMocks(
+            {
+              groupBy: GroupByType.CATEGORY,
+              filters: {
+                filterGroups: [
+                  {
+                    conditions: [
+                      {
+                        field: "tagPattern",
+                        value: "",
+                        tagRules: [{ part: "name", op: "contains", term }],
+                      },
+                    ],
+                  },
+                ],
+              },
+              config: { ...defaultConfig, metric: MetricType.TOTAL_AMOUNT },
+            },
+            [],
+          );
+          await service.execute("user-1", "report-1");
+          return String(scopedManager.query.mock.calls[0][0]);
+        };
+        // A posting carries no tags, so a pattern keeps none of them.
+        expect(await run("trip")).toContain("AND (false)");
+        expect(tagsRepository.find).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { userId: "user-1" } }),
+        );
+        // A blank term is an unfinished rule: no condition at all.
+        expect(await run(" ")).not.toContain("AND (false)");
+        expect(tagsRepository.find).not.toHaveBeenCalled();
       });
 
       it("reads no posting for a payee filter or a transfer measure", async () => {

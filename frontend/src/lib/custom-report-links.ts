@@ -49,9 +49,10 @@ const fitsUrl = (ids: string[]): string[] => (ids.length <= MAX_FILTER_IDS ? ids
  *
  * The register ANDs one list per field and ORs within it, so only a group
  * whose conditions all name the same field can be carried over. A group that
- * ORs two fields, a field two groups constrain, and a group of several text
- * conditions cannot be expressed and are left out: the register then lists
- * more than the report, never less, so a row the report showed is still there.
+ * ORs two fields, a field two groups constrain, a group of several text
+ * conditions and a tag pattern (the register has no name pattern) cannot be
+ * expressed and are left out: the register then lists more than the report,
+ * never less, so a row the report showed is still there.
  */
 export function reportRegisterFilters(filters: ReportFilters | null | undefined): ReportRegisterFilters {
   const groups = (filters?.filterGroups ?? []).filter(

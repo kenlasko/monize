@@ -26,6 +26,7 @@ import {
   TableColumn,
   SortDirection,
   FilterGroup,
+  FilterCondition,
   VIEW_TYPE_LABELS,
   TIMEFRAME_LABELS,
   GROUP_BY_LABELS,
@@ -34,6 +35,7 @@ import {
   TABLE_COLUMN_LABELS,
   SORT_DIRECTION_LABELS,
 } from '@/types/custom-report';
+import { activeTagMatchRules } from '@/lib/tag-name-match';
 import { Account } from '@/types/account';
 import { Category, CategoryGroup } from '@/types/category';
 import { isTransferCategory } from '@/lib/category-type';
@@ -53,6 +55,16 @@ import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 const logger = createLogger('CustomReportForm');
+
+/**
+ * Whether a condition says something the report can save: a tag pattern with
+ * a rule holding a term, any other condition with a value. A group holding an
+ * unfinished one is left out of the save.
+ */
+function isConditionFinished(condition: FilterCondition): boolean {
+  if (condition.field === 'tagPattern') return activeTagMatchRules(condition.tagRules).length > 0;
+  return Boolean(condition.value);
+}
 
 /** Convert legacy flat filters to the new filterGroups format */
 function convertLegacyFilters(filters: CustomReport['filters']): FilterGroup[] {
@@ -285,7 +297,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
       timeframeType: data.timeframeType,
       groupBy: data.groupBy,
       filters: {
-        filterGroups: filterGroups.filter((g) => g.conditions.length > 0 && g.conditions.every((c) => c.value)),
+        filterGroups: filterGroups.filter((g) => g.conditions.length > 0 && g.conditions.every(isConditionFinished)),
         ...(categoryGroupIds.length > 0 ? { categoryGroupIds } : {}),
       },
       config: {

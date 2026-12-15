@@ -53,7 +53,12 @@ import {
   SortDirection,
   TransferMeasure,
   FilterGroup,
+  FilterCondition,
 } from "./entities/custom-report.entity";
+import {
+  activeTagMatchRules,
+  matchingTagIds,
+} from "../tags/tag-name-match.util";
 import { aggregationConfig, resolveReportConfig } from "./report-config";
 import {
   CategoryGroupFilter,
@@ -944,6 +949,13 @@ export class ReportsService {
         // Resolved once per text condition, in the user's number and date
         // formats, so the Brackets below stay synchronous.
         const textSearches = new Map<string, ParsedSearch | undefined>();
+        // Each tag pattern names the tags it matches as they are NOW, so a
+        // tag created after the report was saved is read (issue #3059).
+        const tagPatternIds = await this.resolveTagPatterns(
+          m,
+          userId,
+          filters.filterGroups,
+        );
         for (const [gi, group] of filters.filterGroups.entries()) {
           for (const [ci, condition] of (group.conditions ?? []).entries()) {
             if (condition.field !== "text") continue;
@@ -960,6 +972,7 @@ export class ReportsService {
           queryBuilder,
           filters.filterGroups,
           textSearches,
+          tagPatternIds,
         );
       } else {
         // Legacy simple filters (backward compat)
@@ -1143,6 +1156,13 @@ export class ReportsService {
             ors.push("true");
             continue;
           }
+          if (condition.field === "tagPattern") {
+            // A posting has no tags; an unfinished pattern is no condition.
+            if (activeTagMatchRules(condition.tagRules).length > 0) {
+              ors.push("false");
+            }
+            continue;
+          }
           if (values.length === 0) continue;
           if (condition.field === "account") {
             ors.push(`p.account_id = ANY(${bind(values)}::uuid[])`);
@@ -1273,26 +1293,64 @@ export class ReportsService {
     );
   }
 
+  /**
+   * The tag ids each `tagPattern` condition matches among the user's tags,
+   * keyed `group:condition`, read inside the report's own transaction. A
+   * condition with no finished rule has no entry (no condition); one whose
+   * rules match no tag maps to an empty list (matches no row).
+   */
+  private async resolveTagPatterns(
+    m: EntityManager,
+    userId: string,
+    filterGroups: ReadonlyArray<FilterGroup>,
+  ): Promise<Map<string, string[]>> {
+    const resolved = new Map<string, string[]>();
+    const patterns: Array<[string, FilterCondition]> = [];
+    for (const [gi, group] of filterGroups.entries()) {
+      for (const [ci, condition] of (group.conditions ?? []).entries()) {
+        if (
+          condition.field === "tagPattern" &&
+          activeTagMatchRules(condition.tagRules).length > 0
+        ) {
+          patterns.push([`${gi}:${ci}`, condition]);
+        }
+      }
+    }
+    if (patterns.length === 0) return resolved;
+    const tags = await m
+      .getRepository(Tag)
+      .find({ where: { userId }, select: { id: true, name: true } });
+    for (const [key, condition] of patterns) {
+      resolved.set(key, matchingTagIds(tags, condition.tagRules));
+    }
+    return resolved;
+  }
+
   private applyFilterGroups(
     queryBuilder: ReturnType<Repository<Transaction>["createQueryBuilder"]>,
-    filterGroups: Array<{
-      conditions: Array<{
-        field: string;
-        value: string | string[];
-        exclude?: boolean;
-      }>;
-    }>,
+    filterGroups: ReadonlyArray<FilterGroup>,
     textSearches: Map<string, ParsedSearch | undefined>,
+    tagPatternIds: ReadonlyMap<string, string[]> = new Map(),
   ): void {
+    // The ids a tag condition asks for: its own, or a pattern's resolved ones.
+    const tagIdsOf = (
+      condition: FilterCondition,
+      gi: number,
+      ci: number,
+    ): string[] =>
+      condition.field === "tagPattern"
+        ? (tagPatternIds.get(`${gi}:${ci}`) ?? [])
+        : [condition.value].flat().filter(Boolean);
     // A posting may satisfy different AND groups with different tags. Keep
     // the joined tags for the result rows, and test membership on the same
     // posting independently of which matching tag is currently hydrated.
     const tagGroups = filterGroups
-      .map((group) =>
-        (group.conditions ?? [])
-          .filter((condition) => condition.field === "tag")
-          .flatMap((condition) => condition.value)
-          .filter(Boolean),
+      .map((group, gi) =>
+        (group.conditions ?? []).flatMap((condition, ci) =>
+          condition.field === "tag" || condition.field === "tagPattern"
+            ? tagIdsOf(condition, gi, ci)
+            : [],
+        ),
       )
       .filter((ids) => ids.length > 0);
     const joinedTagIds = [...new Set(tagGroups.flat())];
@@ -1382,10 +1440,21 @@ export class ReportsService {
                 }
                 break;
               }
-              case "tag": {
-                const values = Array.isArray(condition.value)
-                  ? condition.value
-                  : [condition.value];
+              case "tag":
+              case "tagPattern": {
+                if (
+                  condition.field === "tagPattern" &&
+                  !tagPatternIds.has(`${gi}:${ci}`)
+                ) {
+                  // No finished rule: no condition, as an empty tag list.
+                  break;
+                }
+                const values = tagIdsOf(condition, gi, ci);
+                if (condition.field === "tagPattern" && values.length === 0) {
+                  // A pattern no tag fits matches no row, never every row.
+                  qb[method]("FALSE");
+                  break;
+                }
                 if (!values.length) break;
                 const matchesJoined = (ids: string) =>
                   `(tags.id IN (:...${ids}) OR splitTags.id IN (:...${ids}))`;

@@ -684,6 +684,7 @@
     "fieldCategory": "[XX-Category-XX]",
     "fieldPayee": "[XX-Payee-XX]",
     "fieldTag": "[XX-Tag-XX]",
+    "fieldTagPattern": "[XX-Tag pattern-XX]",
     "fieldText": "[XX-Text-XX]",
     "categoryUncategorized": "[XX-Uncategorized-XX]",
     "categoryTransfers": "[XX-Transfers-XX]",
@@ -695,7 +696,27 @@
     },
     "allPayees": "[XX-All payees-XX]",
     "allPayeesExcept": "[XX-All payees except {count}-XX]",
-    "onlyNoPayee": "[XX-Only transactions with no payee-XX]"
+    "onlyNoPayee": "[XX-Only transactions with no payee-XX]",
+    "tagPattern": {
+      "partLabel": "[XX-Part of the tag name-XX]",
+      "opLabel": "[XX-How to match-XX]",
+      "termLabel": "[XX-Text to match-XX]",
+      "partName": "[XX-Tag name-XX]",
+      "partKey": "[XX-Tag key-XX]",
+      "partValue": "[XX-Tag value-XX]",
+      "opEquals": "[XX-is-XX]",
+      "opStartsWith": "[XX-starts with-XX]",
+      "opEndsWith": "[XX-ends with-XX]",
+      "opContains": "[XX-contains-XX]",
+      "opWildcard": "[XX-matches pattern-XX]",
+      "termPlaceholder": "[XX-Text to match...-XX]",
+      "wildcardPlaceholder": "[XX-e.g. */??-XX]",
+      "wildcardHint": "[XX-In a pattern, * stands for any characters and ? for exactly one.-XX]",
+      "addRule": "[XX-Add rule-XX]",
+      "removeRule": "[XX-Remove rule-XX]",
+      "matchSummary": "[XX-{count, plural, =0 {No tag matches yet.} one {Matches # tag today.} other {Matches # tags today.}} Tags added later that match are included automatically.-XX]",
+      "moreTags": "[XX-+{count} more-XX]"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "[XX-Flex Group Analysis-XX]",

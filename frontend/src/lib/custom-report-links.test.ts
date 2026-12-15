@@ -102,6 +102,31 @@ describe('reportRegisterFilters', () => {
     });
   });
 
+  it('leaves a tag pattern off, and keeps a tag list in another group', () => {
+    const pattern = {
+      field: 'tagPattern' as const,
+      value: '',
+      tagRules: [{ part: 'key' as const, op: 'equals' as const, term: 'projects' }],
+    };
+    const filters: ReportFilters = {
+      filterGroups: [
+        // The register has no name pattern: the group is not carried.
+        { conditions: [pattern] },
+        { conditions: [{ field: 'tag', value: [T1] }] },
+        // A pattern ORed with an account: not carried either.
+        { conditions: [pattern, { field: 'account', value: [A1] }] },
+      ],
+    };
+    expect(reportRegisterFilters(filters)).toEqual({
+      accountIds: [],
+      categoryIds: [],
+      payeeIds: [],
+      excludePayeeIds: [],
+      tagIds: [T1],
+      search: '',
+    });
+  });
+
   it('carries an "all except" payee condition alone in its group as the payees hidden', () => {
     expect(
       reportRegisterFilters({
