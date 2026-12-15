@@ -403,6 +403,8 @@ export class DemoSeedService {
                   requiredTagIds: [],
                   taxTreatment: tax?.treatment ?? null,
                   taxPercentage: tax?.percentage ?? null,
+                  payeeMode: "any",
+                  payeeIds: [],
                 },
               ],
             },

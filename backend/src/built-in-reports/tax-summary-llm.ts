@@ -48,6 +48,18 @@ export interface LlmTaxCategory extends LlmTaxFigures {
    * may read differently on another line. Absent when none is required.
    */
   requiredTags?: string[];
+  /**
+   * The payees this line counts the category for (issue #3044): only these
+   * when `payeeMode` is `only`, every payee but these when it is `except`.
+   * Both absent when the line counts every payee.
+   */
+  payeeMode?: "only" | "except";
+  payees?: string[];
+  /**
+   * Two links with different payee rules count the category on this line,
+   * so its figure here counts rows either admits. Absent otherwise.
+   */
+  mixedRules?: true;
 }
 
 export interface LlmTaxLine extends LlmTaxFigures {
@@ -89,8 +101,9 @@ export interface LlmTaxSummary {
    */
   uncountedTransferCount?: number;
   /**
-   * Rows left out because every tax form line their category is on requires
-   * a tag they do not carry (issue #3021); present only when there are any.
+   * Rows left out because no tax form line their category is on admits them:
+   * each requires a tag they do not carry (issue #3021) or leaves out their
+   * payee (issue #3044); present only when there are any.
    */
   untaggedRowCount?: number;
   categoryCount: number;
@@ -192,6 +205,10 @@ export function toLlmTaxSummary(
             ...(category.requiredTagNames.length > 0
               ? { requiredTags: category.requiredTagNames }
               : {}),
+            ...(category.payeeMode !== "any"
+              ? { payeeMode: category.payeeMode, payees: category.payeeNames }
+              : {}),
+            ...(category.mixedRules ? { mixedRules: true as const } : {}),
           }));
         const lineOmitted = line.categories.length - categories.length;
         formOmitted += lineOmitted;

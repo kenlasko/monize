@@ -103,6 +103,7 @@ import {
   sameTaxLines,
 } from "./category-tax-line.types";
 import {
+  linkedPayeeNames,
   loadCategoryTaxLines,
   replaceCategoryTaxLines,
 } from "./category-tax-lines";
@@ -660,11 +661,15 @@ export class CategoriesService {
     }
 
     const taxNames = filtered.some((c) => c.taxLines.length > 0)
-      ? await this.loadTaxFormNames(userId)
+      ? await this.loadTaxFormNames(
+          userId,
+          filtered.map((c) => c.taxLines),
+        )
       : {
           forms: new Map<string, string>(),
           lines: new Map<string, string>(),
           tags: new Map<string, string>(),
+          payees: new Map<string, string>(),
         };
 
     const categories = filtered
@@ -705,6 +710,16 @@ export class CategoriesService {
                     percentage: link.taxTreatment
                       ? link.taxPercentage
                       : c.taxPercentage,
+                    ...(link.payeeMode !== "any"
+                      ? {
+                          payeeMode: link.payeeMode,
+                          payees: link.payeeIds
+                            .map((payeeId) => taxNames.payees.get(payeeId))
+                            .filter(
+                              (name): name is string => name !== undefined,
+                            ),
+                        }
+                      : {}),
                   })),
                 },
               }
@@ -769,10 +784,14 @@ export class CategoriesService {
   }
 
   /** Form names by id and line labels ("3 Rent") by id, for the LLM shape. */
-  private async loadTaxFormNames(userId: string): Promise<{
+  private async loadTaxFormNames(
+    userId: string,
+    links: readonly (readonly CategoryTaxLineRef[])[],
+  ): Promise<{
     forms: Map<string, string>;
     lines: Map<string, string>;
     tags: Map<string, string>;
+    payees: Map<string, string>;
   }> {
     return withScopedDb(this.dataSource, async (m) => {
       const forms = await m.getRepository(TaxForm).find({ where: { userId } });
@@ -780,9 +799,11 @@ export class CategoriesService {
         .getRepository(TaxFormLine)
         .find({ where: { userId } });
       const tags = await m.getRepository(Tag).find({ where: { userId } });
+      const payees = await linkedPayeeNames(m, userId, links);
       return {
         forms: new Map(forms.map((f) => [f.id, f.name])),
         tags: new Map(tags.map((t) => [t.id, t.name])),
+        payees,
         lines: new Map(
           lines.map((l) => [
             l.id,

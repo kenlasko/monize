@@ -422,6 +422,13 @@
     "categoryTaxLineTreatment": "Traktowanie podatkowe w tej pozycji",
     "categoryTaxLineTreatmentFollows": "Takie jak kategorii",
     "categoryTaxLineTreatmentPercent": "{treatment} ({percent})",
+    "categoryTaxLinePayees": "Liczeni odbiorcy",
+    "categoryTaxLineCurrentPayees": "Obecnie liczeni odbiorcy",
+    "categoryTaxLineAnyPayee": "Dowolny odbiorca",
+    "categoryTaxLinePayeeRule": {
+      "only": "Tylko {payees}",
+      "except": "Wszyscy odbiorcy oprócz {payees}"
+    },
     "createRuleTitle": "Utworzyć tę regułę?",
     "updateRuleTitle": "Zastosować tę zmianę reguły?",
     "deleteRuleTitle": "Usunąć tę regułę?",

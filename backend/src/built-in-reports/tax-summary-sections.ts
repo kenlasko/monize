@@ -13,6 +13,7 @@ import {
 } from "../common/round.util";
 import {
   type CategoryTaxLineRef,
+  type TaxLinePayeeMode,
   taxLineCountsRow,
 } from "../categories/category-tax-line.types";
 import type { TaxForm } from "../tax-forms/entities/tax-form.entity";
@@ -60,6 +61,12 @@ export interface TaxSectionRow {
    */
   tagIds?: ReadonlySet<string>;
   /**
+   * The payee the row is paid to (a split line's parent's; an investment
+   * posting's settlement row's). A link that names payees counts or leaves
+   * out the row by it (issue #3044); absent or null is none.
+   */
+  payeeId?: string | null;
+  /**
    * For a CT-7 outgoing transfer leg, whether the account it leaves and the
    * account it reaches are tax-advantaged (the latter false for an account
    * that is not the owner's); absent for every other row.
@@ -92,18 +99,6 @@ export function transferRefusal(
   return transfer.toTaxAdvantaged ? null : "uncounted";
 }
 
-/** Whether `placement` counts `row`: its tags (issue #3021) and CT-7. */
-function placementCounts(
-  placement: Placement,
-  tagIds: ReadonlySet<string>,
-  transfer: TransferAccounts | undefined,
-): boolean {
-  return (
-    taxLineCountsRow(placement, tagIds) &&
-    transferRefusal(placement.treatment, transfer) === null
-  );
-}
-
 export interface TaxSectionsInput<R extends TaxSectionRow> {
   rows: readonly R[];
   categories: ReadonlyMap<string, Category>;
@@ -113,6 +108,8 @@ export interface TaxSectionsInput<R extends TaxSectionRow> {
   taxLines: ReadonlyMap<string, readonly CategoryTaxLineRef[]>;
   /** Tag names by id, to name the tags a category's link requires; absent names none. */
   tagNames?: ReadonlyMap<string, string>;
+  /** Payee names by id, to name the payees a category's link counts or leaves out. */
+  payeeNames?: ReadonlyMap<string, string>;
   reportingCurrency: string;
   places: number;
   /**
@@ -197,6 +194,11 @@ interface CategoryNode extends Figures {
   attached: Set<string>;
   /** Under a line: the tags the category's link to it requires (issue #3021). */
   requiredTagIds: string[];
+  /** Under a line: the payees the category's link counts or leaves out (issue #3044). */
+  payeeMode: TaxLinePayeeMode;
+  payeeIds: string[];
+  /** Under a line: links with differing rules count the category (see `Placement`). */
+  mixedRules: boolean;
 }
 
 interface LineNode extends Figures {
@@ -265,7 +267,12 @@ function totalFigure(
  * and takes the category's own treatment). A line that no longer resolves
  * leaves the form. Two links that land on one placement with one treatment
  * and percentage (a line deleted from under one of them) require what either
- * requires: none when either requires none, else any tag of both.
+ * requires: none when either requires none, else any tag of both. Each link
+ * keeps its own rule (`rules`), tags and payees together (issue #3044), so
+ * the placement admits a row any one of them admits. When the rules cannot
+ * be shown as one (their payee rules differ), the placement is `mixedRules`
+ * and names no tag and no payee rule rather than one its figure does not
+ * follow.
  */
 interface Placement {
   formKey: string;
@@ -274,9 +281,89 @@ interface Placement {
   copy: string | null;
   line: TaxFormLine | null;
   requiredTagIds: string[];
+  /** The payee rule shown beside the category: the links' when they agree, else `any`. */
+  payeeMode: TaxLinePayeeMode;
+  payeeIds: string[];
+  /** Two or more links whose rules no single tag and payee rule states. */
+  mixedRules: boolean;
+  rules: PlacementRule[];
   treatment: TaxTreatment;
   /** The claimable share on this placement; null claims the whole net. */
   percentage: number | null;
+}
+
+type PlacementRule = Pick<
+  CategoryTaxLineRef,
+  "requiredTagIds" | "payeeMode" | "payeeIds"
+>;
+
+const ANY_ROW: PlacementRule = {
+  requiredTagIds: [],
+  payeeMode: "any",
+  payeeIds: [],
+};
+
+const admitsEveryRow = (rule: PlacementRule) =>
+  rule.requiredTagIds.length === 0 &&
+  (rule.payeeMode === "any" || rule.payeeIds.length === 0);
+
+const payeeRuleKey = (rule: PlacementRule) =>
+  rule.payeeMode === "any" || rule.payeeIds.length === 0
+    ? "any"
+    : `${rule.payeeMode}:${[...rule.payeeIds].sort().join(",")}`;
+
+/**
+ * The one rule several links on a placement amount to, or `mixedRules`. A
+ * link admitting every row admits what any other does. Links sharing one
+ * payee rule amount to it with any tag of theirs (none when one requires
+ * none). Links whose payee rules differ admit rows no single rule describes.
+ */
+function mergedRule(
+  rules: readonly PlacementRule[],
+): PlacementRule & { mixedRules: boolean } {
+  if (rules.some(admitsEveryRow)) {
+    return { ...ANY_ROW, payeeIds: [], requiredTagIds: [], mixedRules: false };
+  }
+  const first = rules[0];
+  if (rules.some((rule) => payeeRuleKey(rule) !== payeeRuleKey(first))) {
+    return { ...ANY_ROW, payeeIds: [], requiredTagIds: [], mixedRules: true };
+  }
+  const requiredTagIds = rules.some((rule) => rule.requiredTagIds.length === 0)
+    ? []
+    : [...new Set(rules.flatMap((rule) => rule.requiredTagIds))];
+  return {
+    requiredTagIds,
+    payeeMode: first.payeeMode,
+    payeeIds: [...first.payeeIds],
+    mixedRules: false,
+  };
+}
+
+/** Whether any link behind `placement` counts the row. */
+function placementAdmits(
+  placement: Placement,
+  rowTagIds: ReadonlySet<string>,
+  rowPayeeId: string | null,
+): boolean {
+  return placement.rules.some((rule) =>
+    taxLineCountsRow(rule, rowTagIds, rowPayeeId),
+  );
+}
+
+/**
+ * Whether `placement` counts the row: its links' tags and payees (issues
+ * #3021, #3044) and, for a transfer leg, CT-7 under its treatment (#3047).
+ */
+function placementCounts(
+  placement: Placement,
+  rowTagIds: ReadonlySet<string>,
+  rowPayeeId: string | null,
+  transfer: TransferAccounts | undefined,
+): boolean {
+  return (
+    placementAdmits(placement, rowTagIds, rowPayeeId) &&
+    transferRefusal(placement.treatment, transfer) === null
+  );
 }
 
 /** What placing a category reads: its links, and the forms and lines they name. */
@@ -336,6 +423,11 @@ function placementsOf(
     const lineKey = line?.id ?? "";
     const key = `${formKey}|${lineKey}|${treatment}|${percentage ?? ""}`;
     const tags = link.requiredTagIds ?? [];
+    const rule: PlacementRule = {
+      requiredTagIds: [...tags],
+      payeeMode: link.payeeMode ?? "any",
+      payeeIds: [...(link.payeeIds ?? [])],
+    };
     const existing = byKey.get(key);
     if (!existing) {
       byKey.set(key, {
@@ -345,16 +437,21 @@ function placementsOf(
         copy,
         line,
         requiredTagIds: [...tags],
+        payeeMode: rule.payeeMode,
+        payeeIds: rule.payeeIds,
+        mixedRules: false,
+        rules: [rule],
         treatment,
         percentage,
       });
-    } else if (existing.requiredTagIds.length > 0 && tags.length > 0) {
-      existing.requiredTagIds = [
-        ...new Set([...existing.requiredTagIds, ...tags]),
-      ];
-    } else {
-      existing.requiredTagIds = [];
+      continue;
     }
+    existing.rules.push(rule);
+    const merged = mergedRule(existing.rules);
+    existing.requiredTagIds = merged.requiredTagIds;
+    existing.payeeMode = merged.payeeMode;
+    existing.payeeIds = merged.payeeIds;
+    existing.mixedRules = merged.mixedRules;
   }
   if (byKey.size > 0) return [...byKey.values()];
   const treatment = treatmentOf(category);
@@ -366,6 +463,10 @@ function placementsOf(
       copy: null,
       line: null,
       requiredTagIds: [],
+      payeeMode: "any",
+      payeeIds: [],
+      mixedRules: false,
+      rules: [ANY_ROW],
       treatment,
       percentage: claimPercentage(treatment, category.taxPercentage),
     },
@@ -396,7 +497,7 @@ const newAccumulator = (): Accumulator => ({
  * category whose lines carry several treatments has one of these per
  * treatment), each counted once at the section, once at each form one of its
  * placements on that form admits it to, and once at each placement that
- * admits it (`taxLineCountsRow`, issue #3021).
+ * admits it (`taxLineCountsRow`, issues #3021 and #3044).
  */
 interface CategoryRows {
   category: Category;
@@ -423,7 +524,8 @@ function placementKey(placement: Placement): string {
  * INV-FX-001) and reports why: `uncountedTransfer` when a DEDUCTIBLE or
  * CREDIT placement refused a transfer into an account that is not
  * tax-advantaged (CT-7, whatever the tags), `untagged` when a placement the
- * transfer rule allows requires a tag the row lacks (issue #3021), and
+ * transfer rule allows requires a tag the row lacks (issue #3021) or leaves
+ * out its payee (issue #3044), and
  * `withdrawal` when every placement refused a leg leaving a tax-advantaged
  * account, which is reported nowhere. `uncountedTransfer` on a counted row
  * says a deductible or credit line of its category left it out while
@@ -433,6 +535,7 @@ export function taxRowOutcome(
   reference: TaxPlacementReference,
   category: Category,
   rowTagIds: ReadonlySet<string>,
+  rowPayeeId: string | null = null,
   transfer?: TransferAccounts,
 ): {
   outcome: "counted" | "uncountedTransfer" | "untagged" | "withdrawal";
@@ -445,7 +548,7 @@ export function taxRowOutcome(
   );
   if (
     placements.some((placement) =>
-      placementCounts(placement, rowTagIds, transfer),
+      placementCounts(placement, rowTagIds, rowPayeeId, transfer),
     )
   ) {
     return { outcome: "counted", uncountedTransfer };
@@ -526,7 +629,7 @@ function categoryRows<R extends TaxSectionRow>(
     };
     for (const entry of entries) {
       const reached = entry.placements.filter((placement) =>
-        placementCounts(placement, tagIds, row.transfer),
+        placementCounts(placement, tagIds, row.payeeId ?? null, row.transfer),
       );
       if (reached.length === 0) continue;
       count(entry.section, reached[0].percentage);
@@ -559,7 +662,7 @@ function nodeOf(
   entry: CategoryRows,
   rows: Accumulator,
   percentage: number | null,
-  requiredTagIds: string[] = [],
+  placement?: Placement,
 ): CategoryNode {
   const spending = readsSpending(entry.category, entry.treatment);
   return {
@@ -569,7 +672,10 @@ function nodeOf(
     claim: oriented(rows.claim, spending),
     transactions: rows.transactions,
     attached: rows.attached,
-    requiredTagIds,
+    requiredTagIds: [...(placement?.requiredTagIds ?? [])].sort(),
+    payeeMode: placement?.payeeMode ?? "any",
+    payeeIds: [...(placement?.payeeIds ?? [])],
+    mixedRules: placement?.mixedRules ?? false,
   };
 }
 
@@ -627,12 +733,7 @@ function sectionTree(
         };
         formNode.lines.set(placement.lineKey, lineNode);
       }
-      const node = nodeOf(
-        entry,
-        lineRows,
-        placement.percentage,
-        [...placement.requiredTagIds].sort(),
-      );
+      const node = nodeOf(entry, lineRows, placement.percentage, placement);
       lineNode.categories.push(node);
       for (const id of node.transactions) lineNode.transactions.add(id);
       for (const id of node.attached) lineNode.attached.add(id);
@@ -642,11 +743,28 @@ function sectionTree(
   return sections;
 }
 
+/** The names a summary's category rows show beside a link's rule. */
+type NameMaps = Pick<
+  TaxSectionsInput<TaxSectionRow>,
+  "tagNames" | "payeeNames"
+>;
+
+/** The names of `ids` A-Z; an id deleted since is left out. */
+function namesOf(
+  ids: readonly string[],
+  names: ReadonlyMap<string, string> | undefined,
+): string[] {
+  return ids
+    .map((id) => names?.get(id))
+    .filter((name): name is string => name !== undefined)
+    .sort((a, b) => a.localeCompare(b));
+}
+
 function categoryOut(
   node: CategoryNode,
   categories: ReadonlyMap<string, Category>,
   places: number,
-  tagNames?: ReadonlyMap<string, string>,
+  names: NameMaps,
 ): TaxSummaryCategory {
   return {
     categoryId: node.category.id,
@@ -657,10 +775,11 @@ function categoryOut(
     withAttachmentCount: node.attached.size,
     missingCurrencies: missingCurrenciesOf(node.total, node.claim),
     requiredTagIds: node.requiredTagIds,
-    requiredTagNames: node.requiredTagIds
-      .map((id) => tagNames?.get(id))
-      .filter((name): name is string => name !== undefined)
-      .sort((a, b) => a.localeCompare(b)),
+    requiredTagNames: namesOf(node.requiredTagIds, names.tagNames),
+    payeeMode: node.payeeMode,
+    payeeIds: node.payeeIds,
+    payeeNames: namesOf(node.payeeIds, names.payeeNames),
+    mixedRules: node.mixedRules,
   };
 }
 
@@ -668,7 +787,7 @@ function lineOut(
   node: LineNode,
   categories: ReadonlyMap<string, Category>,
   places: number,
-  tagNames?: ReadonlyMap<string, string>,
+  names: NameMaps,
 ): TaxSummaryLine {
   return {
     lineId: node.line?.id ?? null,
@@ -678,7 +797,7 @@ function lineOut(
     transactionCount: node.transactions.size,
     withAttachmentCount: node.attached.size,
     categories: node.categories
-      .map((category) => categoryOut(category, categories, places, tagNames))
+      .map((category) => categoryOut(category, categories, places, names))
       .sort((a, b) => compareNumericText(a.name, b.name)),
   };
 }
@@ -687,7 +806,7 @@ function formOut(
   node: FormNode,
   categories: ReadonlyMap<string, Category>,
   places: number,
-  tagNames?: ReadonlyMap<string, string>,
+  names: NameMaps,
 ): TaxSummaryForm {
   return {
     formId: node.form?.id ?? null,
@@ -695,7 +814,7 @@ function formOut(
     copy: node.copy,
     ...figuresOut(node, places),
     lines: [...node.lines.values()]
-      .map((line) => lineOut(line, categories, places, tagNames))
+      .map((line) => lineOut(line, categories, places, names))
       .sort(
         (a, b) =>
           // The form's categories that name no line come last.
@@ -728,7 +847,7 @@ export function buildTaxSections<R extends TaxSectionRow>(
       treatment,
       ...figuresOut(node, places),
       forms: [...node.forms.values()]
-        .map((form) => formOut(form, categories, places, input.tagNames))
+        .map((form) => formOut(form, categories, places, input))
         .sort(
           (a, b) =>
             compareNullsLast(a.formName, b.formName) ||

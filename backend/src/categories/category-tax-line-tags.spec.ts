@@ -32,6 +32,8 @@ const link = (
   requiredTagIds,
   taxTreatment: null,
   taxPercentage: null,
+  payeeMode: "any",
+  payeeIds: [],
 });
 
 function managerWith(live: {

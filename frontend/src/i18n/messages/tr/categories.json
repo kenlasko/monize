@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "Herhangi bir işlem",
     "taxRequiredTagsHint": "Burada etiket varsa kategori bu satırda yalnızca bunlardan birini taşıyan işlemler veya bölme satırları için sayılır.",
     "tagsLoadFailed": "Etiketler yüklenemedi",
+    "taxPayeesLabel": "Sayılan alacaklılar",
+    "taxPayeesPlaceholder": "Herhangi bir alacaklı",
+    "taxPayeesAll": "Herhangi bir alacaklı",
+    "taxPayeesAllExcept": "{count, plural, other {# hariç tüm alacaklılar}}",
+    "taxPayeesNone": "Yalnızca alacaklısı olmayan işlemler",
+    "taxPayeesHint": "Kategoriyi bu satırda yalnızca onlar için saymak üzere alacaklıları işaretleyin. Bunlar hariç her alacaklıyı saymak için tümünü seçip bazılarının işaretini kaldırın. Alacaklısı olmayan bir işlem, yalnızca bazı alacaklılar işaretli değilse sayılır.",
+    "payeesLoadFailed": "Alacaklılar yüklenemedi",
     "taxLinesLegend": "Vergi formu satırları",
     "taxLinesEmpty": "Henüz hiçbir vergi formu satırında değil.",
     "taxLinesTreatmentHint": "Bir kategori her formda farklı işlem görebileceğinden, her vergi formu satırının kendi vergi işlemi vardır.",
@@ -192,7 +199,8 @@
     "taxLineDuplicate": "Aynı form, satır ve kopya iki kez listelenmiş",
     "taxLineNeedsForm": "Bir vergi formu seçin veya bu satırı kaldırın",
     "taxLinesTooMany": "Bir kategori en fazla 20 vergi formu satırında olabilir",
-    "taxLineTagsTooMany": "Bir vergi formu satırı en fazla 20 etiket gerektirebilir"
+    "taxLineTagsTooMany": "Bir vergi formu satırı en fazla 20 etiket gerektirebilir",
+    "taxLinePayeesTooMany": "Bir vergi formu satırı en fazla 50 alacaklı belirtebilir"
   },
   "groups": {
     "title": "Kategori gruplarını yönet",

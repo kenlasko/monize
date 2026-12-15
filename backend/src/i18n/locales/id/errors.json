@@ -415,8 +415,11 @@
     "deleteNeedsReassign": "\"{{ name }}\" digunakan oleh {{ count }} catatan. Berikan reassignTo (kategori lain, atau \"Uncategorized\") untuk memindahkannya, lalu hapus.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" masih digunakan oleh {{ count }} catatan yang tidak dipindahkan oleh penetapan ulang, seperti anggaran, aturan, atau laporan tersimpan. Hapus semuanya terlebih dahulu.",
     "nameHasSeparator": "Nama kategori tidak boleh berisi \":\". Untuk menempatkan \"{{ name }}\" di bawah kategori lain, berikan nama baru saja dan kategori induk di parent.",
-    "taxLineNoChange": "{{ category }} di {{ line }} sudah memiliki nilai ini: berikan newCopy atau requiredTags/taxTreatment/taxPercentage yang berbeda.",
+    "taxLineNoChange": "{{ category }} pada {{ line }} sudah memiliki nilai ini: berikan newCopy, requiredTags, payeeMode, payees, taxTreatment, atau taxPercentage yang berbeda.",
     "taxLineTagsLimit": "Sebuah baris formulir pajak mewajibkan paling banyak {{ max }} tag.",
+    "taxLinePayeesLimit": "Satu baris formulir pajak menyebut paling banyak {{ max }} penerima.",
+    "taxLinePayeeModeNeedsPayees": "Baris formulir pajak menghitung penerima dengan payeeMode \"only\" atau \"except\" dan setidaknya satu penerima; \"any\" tidak menerima penerima.",
+    "taxLinePayeeIdsNeedMode": "payeeIds pada baris formulir pajak memerlukan payeeMode: \"only\" untuk menghitung hanya penerima itu, \"except\" untuk menghitung semua yang lain.",
     "taxFormCopyTooLong": "Salinan formulir pajak paling banyak {{ max }} karakter."
   },
   "taxForms": {
@@ -699,6 +702,8 @@
     "invalidPhone": "\"{{ phone }}\" bukan nomor telepon yang valid",
     "phoneNeedsCountryCode": "Sertakan kode negara untuk \"{{ phone }}\", misalnya +1 206 448 8762",
     "notFound": "Penerima dengan ID {{ id }} tidak ditemukan",
+    "unknownName": "Anda tidak memiliki penerima bernama \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "Lebih dari satu penerima bernama \"{{ name }}\" jika huruf besar diabaikan: {{ candidates }}. Berikan nama persis seperti salah satunya ditulis.",
     "logoNotFound": "Tidak ada logo yang tersedia untuk penerima pembayaran ini",
     "categoryIdsNotOwned": "ID kategori tidak ditemukan atau bukan milik pengguna: {{ ids }}",
     "aliasEmpty": "Alias tidak boleh kosong",

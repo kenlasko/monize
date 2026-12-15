@@ -12,6 +12,7 @@ import { TaxSummaryFigure } from '@/components/reports/TaxSummaryFigure';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import {
   categoryDrill,
+  drillFilters,
   lineDrill,
   missingCurrenciesUnder,
   taxSummaryRegisterHref,
@@ -122,7 +123,7 @@ function CoveragePill({
       variant="amber"
       href={taxSummaryRegisterHref(drill.categoryIds, taxYear, {
         missingReceipts: true,
-        tagIds: drill.tagIds,
+        ...drillFilters(drill),
       })}
       aria-label={t('taxSummary.missingReceiptsLink', {
         withAttachment: withAttachmentCount,
@@ -291,7 +292,7 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                       const name = lineLabel(line, t);
                       const drill = lineDrill(line);
                       const lineHref = drill
-                        ? taxSummaryRegisterHref(drill.categoryIds, taxYear, { tagIds: drill.tagIds })
+                        ? taxSummaryRegisterHref(drill.categoryIds, taxYear, drillFilters(drill))
                         : null;
                       return [
                         <DrillRow key={lineKey} href={lineHref}>
@@ -307,39 +308,58 @@ export function TaxSummarySectionCard({ section, taxYear, currency }: TaxSummary
                           </Td>
                         </DrillRow>,
                         ...(lineOpen
-                          ? line.categories.map((category) => (
-                              <DrillRow
-                                key={`${lineKey}:${category.categoryId}`}
-                                href={taxSummaryRegisterHref([category.categoryId], taxYear, {
-                                  tagIds: category.requiredTagIds,
-                                })}
-                              >
-                                <Td className="pl-16">
-                                  <span className="flex flex-wrap items-center gap-2">
-                                    <span>{category.name}</span>
-                                    {category.percentage !== null && (
-                                      <Badge variant="blue">{formatPercentTrimmed(category.percentage)}</Badge>
-                                    )}
-                                    {category.requiredTagNames?.length > 0 && (
-                                      <Badge variant="gray">
-                                        {t('taxSummary.requiredTagsBadge', {
-                                          tags: category.requiredTagNames.join(', '),
-                                        })}
-                                      </Badge>
-                                    )}
-                                  </span>
-                                </Td>
-                                <FigureCells node={category} showClaimable={showClaimable} currency={currency} />
-                                <Td align="right">
-                                  <CoveragePill
-                                    coverage={category}
-                                    drill={categoryDrill(category)}
-                                    taxYear={taxYear}
-                                    t={t}
-                                  />
-                                </Td>
-                              </DrillRow>
-                            ))
+                          ? line.categories.map((category) => {
+                              const categoryRule = categoryDrill(category);
+                              return (
+                                <DrillRow
+                                  key={`${lineKey}:${category.categoryId}`}
+                                  href={
+                                    categoryRule
+                                      ? taxSummaryRegisterHref(
+                                          [category.categoryId],
+                                          taxYear,
+                                          drillFilters(categoryRule),
+                                        )
+                                      : null
+                                  }
+                                >
+                                  <Td className="pl-16">
+                                    <span className="flex flex-wrap items-center gap-2">
+                                      <span>{category.name}</span>
+                                      {category.percentage !== null && (
+                                        <Badge variant="blue">{formatPercentTrimmed(category.percentage)}</Badge>
+                                      )}
+                                      {category.requiredTagNames?.length > 0 && (
+                                        <Badge variant="gray">
+                                          {t('taxSummary.requiredTagsBadge', {
+                                            tags: category.requiredTagNames.join(', '),
+                                          })}
+                                        </Badge>
+                                      )}
+                                      {category.payeeMode && category.payeeMode !== 'any' && (
+                                        <Badge variant="gray">
+                                          {t(`taxSummary.payeesBadge.${category.payeeMode}`, {
+                                            payees: (category.payeeNames ?? []).join(', '),
+                                          })}
+                                        </Badge>
+                                      )}
+                                      {category.mixedRules === true && (
+                                        <Badge variant="gray">{t('taxSummary.mixedRulesBadge')}</Badge>
+                                      )}
+                                    </span>
+                                  </Td>
+                                  <FigureCells node={category} showClaimable={showClaimable} currency={currency} />
+                                  <Td align="right">
+                                    <CoveragePill
+                                      coverage={category}
+                                      drill={categoryRule}
+                                      taxYear={taxYear}
+                                      t={t}
+                                    />
+                                  </Td>
+                                </DrillRow>
+                              );
+                            })
                           : []),
                       ];
                     })}

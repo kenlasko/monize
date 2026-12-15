@@ -422,6 +422,13 @@
     "categoryTaxLineTreatment": "Tratamiento fiscal en esta línea",
     "categoryTaxLineTreatmentFollows": "Igual que el de la categoría",
     "categoryTaxLineTreatmentPercent": "{treatment} ({percent})",
+    "categoryTaxLinePayees": "Beneficiarios contados",
+    "categoryTaxLineCurrentPayees": "Beneficiarios contados ahora",
+    "categoryTaxLineAnyPayee": "Cualquier beneficiario",
+    "categoryTaxLinePayeeRule": {
+      "only": "Solo {payees}",
+      "except": "Todos los beneficiarios excepto {payees}"
+    },
     "createRuleTitle": "¿Crear esta regla?",
     "updateRuleTitle": "¿Aplicar esta edición de la regla?",
     "deleteRuleTitle": "¿Eliminar esta regla?",

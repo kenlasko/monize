@@ -3,7 +3,10 @@ import { withScopedDb } from "../common/db/scoped-db";
 import type { FxConversion } from "../common/fx-conversion";
 import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
 import type { Category } from "../categories/entities/category.entity";
-import { loadCategoryTaxLines } from "../categories/category-tax-lines";
+import {
+  linkedPayeeNames,
+  loadCategoryTaxLines,
+} from "../categories/category-tax-lines";
 import { Tag } from "../tags/entities/tag.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
@@ -50,6 +53,12 @@ export interface RawTaxRow extends RawRateBasis {
    * line's own (issue #3021). Null or absent is none.
    */
   tag_ids?: readonly string[] | null;
+  /**
+   * The payee the row is paid to: its transaction's (a split line's parent's)
+   * or, for an investment posting, its settlement row's (issue #3044). Null
+   * or absent is none.
+   */
+  payee_id?: string | null;
 }
 
 /**
@@ -80,9 +89,10 @@ export async function summarizeTaxRows(
   // report can say why. A deductible or credit transfer into an account that
   // is not marked tax-advantaged is counted in uncountedTransferCount (CT-7,
   // INV-TAXSUM-001), also when another line of its category counts it; a row
-  // every line requires a tag of is counted in untaggedRowCount (issue
-  // #3021), a whole transaction or one split line each. The treatment that
-  // decides CT-7 is each line's (issue #3047).
+  // every line requires a tag of (issue #3021) or leaves out the payee of
+  // (issue #3044) is counted in untaggedRowCount, a whole transaction or one
+  // split line each. The treatment that decides CT-7 is each line's (issue
+  // #3047).
   const admitted: RawTaxRow[] = [];
   let untaggedRowCount = 0;
   let uncountedTransferCount = 0;
@@ -93,6 +103,7 @@ export async function summarizeTaxRows(
       reference,
       category,
       new Set(row.tag_ids ?? []),
+      row.payee_id ?? null,
       transferOf(row),
     );
     if (uncountedTransfer) uncountedTransferCount += 1;
@@ -145,9 +156,10 @@ export async function summarizeTaxRows(
   };
 }
 
-/** The user's forms, lines, category tax lines and tag names the sections read. */
+/** The user's forms, lines, category tax lines, tag and payee names the sections read. */
 export interface TaxReference extends TaxPlacementReference {
   tagNames: ReadonlyMap<string, string>;
+  payeeNames: ReadonlyMap<string, string>;
 }
 
 /**
@@ -165,6 +177,7 @@ export async function loadTaxReference(
       lines: new Map(),
       taxLines: new Map(),
       tagNames: new Map(),
+      payeeNames: new Map(),
     };
   }
   return withScopedDb(dataSource, async (m) => {
@@ -174,11 +187,13 @@ export async function loadTaxReference(
       .find({ where: { userId } });
     const taxLines = await loadCategoryTaxLines(m, userId);
     const tags = await m.getRepository(Tag).find({ where: { userId } });
+    const payeeNames = await linkedPayeeNames(m, userId, taxLines.values());
     return {
       forms: new Map(forms.map((form) => [form.id, form])),
       lines: new Map(lines.map((line) => [line.id, line])),
       taxLines,
       tagNames: new Map(tags.map((tag) => [tag.id, tag.name])),
+      payeeNames,
     };
   });
 }
@@ -212,6 +227,7 @@ export function buildSections(
       hasAttachment: raw.has_attachment === true,
       tagIds: new Set(raw.tag_ids ?? []),
       transfer: transferOf(raw),
+      payeeId: raw.payee_id ?? null,
     })),
     categories,
     ...reference,

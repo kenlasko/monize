@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "すべての取引",
     "taxRequiredTagsHint": "ここでタグを指定すると、このカテゴリはそのいずれかのタグが付いた取引または分割行についてのみ、この行に集計されます。",
     "tagsLoadFailed": "タグを読み込めませんでした",
+    "taxPayeesLabel": "集計する支払先",
+    "taxPayeesPlaceholder": "すべての支払先",
+    "taxPayeesAll": "すべての支払先",
+    "taxPayeesAllExcept": "{count, plural, other {# 件を除くすべての支払先}}",
+    "taxPayeesNone": "受取人のない取引のみ",
+    "taxPayeesHint": "支払先にチェックを付けると、この行ではそれらの支払先についてのみカテゴリを集計します。すべて選択してから一部のチェックを外すと、それらを除くすべての支払先を集計します。支払先のない取引は、一部の支払先のみにチェックを付けた場合を除き集計されます。",
+    "payeesLoadFailed": "支払先を読み込めませんでした",
     "taxLinesLegend": "税務フォームの行",
     "taxLinesEmpty": "まだどの税務フォームの行にもありません。",
     "taxLinesTreatmentHint": "カテゴリはフォームごとに扱いが異なる場合があるため、税務フォームの各行に独自の税務上の扱いがあります。",
@@ -192,7 +199,8 @@
     "taxLineDuplicate": "同じフォーム、行、写しが2回指定されています",
     "taxLineNeedsForm": "税務フォームを選ぶか、この行を削除してください",
     "taxLinesTooMany": "1つのカテゴリに指定できる税務フォームの行は20行までです",
-    "taxLineTagsTooMany": "1つの税務フォームの行に必須にできるタグは20個までです"
+    "taxLineTagsTooMany": "1つの税務フォームの行に必須にできるタグは20個までです",
+    "taxLinePayeesTooMany": "1つの税務フォームの行に指定できる支払先は50件までです"
   },
   "groups": {
     "title": "カテゴリグループの管理",

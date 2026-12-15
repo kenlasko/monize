@@ -543,6 +543,13 @@ export interface PendingActionPreview
   /** update_category_tax_lines: the treatment it has now, when the edit changes it. */
   previousLineTaxTreatment?: TaxTreatment | null;
   previousLineTaxPercentage?: number | null;
+  /** update_category_tax_lines: the payee rule after the action (issue #3044). */
+  payeeMode?: 'any' | 'only' | 'except';
+  /** update_category_tax_lines: the payees `payeeMode` names, A-Z. */
+  payeeNames?: string[];
+  /** update_category_tax_lines: the payee rule it has now, when the edit changes it. */
+  previousPayeeMode?: 'any' | 'only' | 'except';
+  previousPayeeNames?: string[];
   /** Payee website, as the commit would store it. */
   website?: string | null;
   /** Payee contact details, as the commit would store them. */
@@ -789,6 +796,13 @@ export interface PendingActionPreviewRow
   /** update_category_tax_lines: the treatment it has now, when the edit changes it. */
   previousLineTaxTreatment?: TaxTreatment | null;
   previousLineTaxPercentage?: number | null;
+  /** update_category_tax_lines: the payee rule after the action (issue #3044). */
+  payeeMode?: 'any' | 'only' | 'except';
+  /** update_category_tax_lines: the payees `payeeMode` names, A-Z. */
+  payeeNames?: string[];
+  /** update_category_tax_lines: the payee rule it has now, when the edit changes it. */
+  previousPayeeMode?: 'any' | 'only' | 'except';
+  previousPayeeNames?: string[];
   /** Payee website, as the commit would store it. */
   website?: string | null;
   /** Payee contact details, as the commit would store them. */

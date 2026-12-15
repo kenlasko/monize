@@ -422,6 +422,13 @@
     "categoryTaxLineTreatment": "Perlakuan pajak pada baris ini",
     "categoryTaxLineTreatmentFollows": "Sama seperti kategori",
     "categoryTaxLineTreatmentPercent": "{treatment} ({percent})",
+    "categoryTaxLinePayees": "Penerima yang dihitung",
+    "categoryTaxLineCurrentPayees": "Penerima yang dihitung sekarang",
+    "categoryTaxLineAnyPayee": "Penerima apa pun",
+    "categoryTaxLinePayeeRule": {
+      "only": "Hanya {payees}",
+      "except": "Semua penerima kecuali {payees}"
+    },
     "createRuleTitle": "Buat aturan ini?",
     "updateRuleTitle": "Terapkan perubahan aturan ini?",
     "deleteRuleTitle": "Hapus aturan ini?",

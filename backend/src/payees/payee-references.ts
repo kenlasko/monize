@@ -144,6 +144,31 @@ export const PAYEE_REFERENCE_MOVES = {
         [target.id, userId, sourcePayeeId],
       ),
     ),
+  // A category's tax form line naming the source (issue #3044) names the
+  // target instead. Keyed (link, payee), so a link naming both keeps one
+  // row: the target's rows are added where missing, then the source's are
+  // removed (ON DELETE CASCADE would remove them too, but the count is what
+  // moved). A link holds one list, so the copied `excluded` agrees with it.
+  "category_tax_line_payees.payee_id": async (
+    m,
+    { userId, sourcePayeeId, target },
+  ) => {
+    await m.query(
+      `INSERT INTO category_tax_line_payees
+              (category_tax_line_id, payee_id, user_id, excluded)
+       SELECT category_tax_line_id, $1, user_id, excluded
+         FROM category_tax_line_payees
+        WHERE user_id = $2 AND payee_id = $3
+       ON CONFLICT (category_tax_line_id, payee_id) DO NOTHING`,
+      [target.id, userId, sourcePayeeId],
+    );
+    return affectedRowCount(
+      await m.query(
+        "DELETE FROM category_tax_line_payees WHERE user_id = $1 AND payee_id = $2",
+        [userId, sourcePayeeId],
+      ),
+    );
+  },
 } as const satisfies Record<string, MoveReference>;
 
 export type PayeeReferenceColumn = keyof typeof PAYEE_REFERENCE_MOVES;
@@ -187,6 +212,7 @@ export type PayeeReferenceKind =
   | "loanOverpaymentPayee"
   | "sharedPeople"
   | "sharedPostings"
+  | "categoryTaxLines"
   | "rules"
   | "customReports"
   | "aiReviewProposals";
@@ -243,6 +269,14 @@ const PAYEE_REFERENCE_COUNTS: Record<
     kind: "sharedPostings",
     sql: countRows("shared_postings"),
     listSql: countRowsById("shared_postings"),
+  },
+  // A tax form line counting or leaving out the payee (issue #3044): deleting
+  // it would silently change what the line counts, so the delete is refused
+  // and names the lines, as it does a rule.
+  "category_tax_line_payees.payee_id": {
+    kind: "categoryTaxLines",
+    sql: countRows("category_tax_line_payees"),
+    listSql: countRowsById("category_tax_line_payees"),
   },
 };
 

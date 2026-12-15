@@ -73,6 +73,8 @@ describe("AiActionsService category tax line actions", () => {
     requiredTagIds,
     taxTreatment: null,
     taxPercentage: null,
+    payeeMode: "any" as const,
+    payeeIds: [],
   });
 
   const card = () =>
@@ -90,6 +92,8 @@ describe("AiActionsService category tax line actions", () => {
         lineTaxTreatment: null,
         lineTaxPercentage: null,
         previousRequiredTagNames: [],
+        payeeMode: "any",
+        payeeNames: [],
       },
     });
 
@@ -106,6 +110,8 @@ describe("AiActionsService category tax line actions", () => {
       lineTaxTreatment: null,
       lineTaxPercentage: null,
       previousRequiredTagNames: [],
+      payeeMode: "any",
+      payeeNames: [],
     });
   });
 
@@ -137,6 +143,8 @@ describe("AiActionsService category tax line actions", () => {
         requiredTagNames: [],
         lineTaxTreatment: null,
         lineTaxPercentage: null,
+        payeeMode: "any",
+        payeeNames: [],
       },
     });
     await expect(confirm(action.descriptor)).rejects.toThrow();

@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "任何交易",
     "taxRequiredTagsHint": "在此设置标签后，只有带有其中某个标签的交易或拆分行，此分类才会计入此行次。",
     "tagsLoadFailed": "无法加载标签",
+    "taxPayeesLabel": "计入的收款人",
+    "taxPayeesPlaceholder": "任何收款人",
+    "taxPayeesAll": "任何收款人",
+    "taxPayeesAllExcept": "{count, plural, other {除 # 个外的所有收款人}}",
+    "taxPayeesNone": "仅无收款人的交易",
+    "taxPayeesHint": "勾选收款人后，此行仅对这些收款人计入该类别。全选后再取消勾选部分收款人，则计入除这些收款人外的所有收款人。没有收款人的交易会被计入，除非只勾选了部分收款人。",
+    "payeesLoadFailed": "无法加载收款人",
     "taxLinesLegend": "税表行次",
     "taxLinesEmpty": "尚未列入任何税表行次。",
     "taxLinesTreatmentHint": "每个税表行次都有自己的税务处理，因为同一类别在不同税表上可能处理方式不同。",
@@ -192,7 +199,8 @@
     "taxLineDuplicate": "同一税表、行次和副本列出了两次",
     "taxLineNeedsForm": "请选择一个税表，或移除此行",
     "taxLinesTooMany": "一个分类最多可列入 20 个税表行次",
-    "taxLineTagsTooMany": "一个税表行最多可要求 20 个标签"
+    "taxLineTagsTooMany": "一个税表行最多可要求 20 个标签",
+    "taxLinePayeesTooMany": "一个税表行最多可指定 50 个收款人"
   },
   "groups": {
     "title": "管理分类分组",

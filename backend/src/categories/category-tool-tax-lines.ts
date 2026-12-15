@@ -201,6 +201,8 @@ export async function resolveTaxLines(
           input.taxTreatment === undefined
             ? null
             : (input.taxPercentage ?? null),
+        payeeMode: "any",
+        payeeIds: [],
       },
       inheritsTreatment: input.taxTreatment === undefined,
       view: {

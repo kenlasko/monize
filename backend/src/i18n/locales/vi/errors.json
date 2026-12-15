@@ -415,8 +415,11 @@
     "deleteNeedsReassign": "\"{{ name }}\" đang được {{ count }} bản ghi sử dụng. Hãy cung cấp reassignTo (một danh mục khác, hoặc \"Uncategorized\") để chuyển chúng, rồi xóa.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" vẫn đang được dùng bởi {{ count }} bản ghi mà việc gán lại không chuyển được, chẳng hạn ngân sách, quy tắc hoặc báo cáo đã lưu. Hãy gỡ chúng trước.",
     "nameHasSeparator": "Tên danh mục không được chứa \":\". Để đặt \"{{ name }}\" dưới một danh mục khác, hãy chỉ cung cấp tên mới và danh mục cha trong parent.",
-    "taxLineNoChange": "{{ category }} trên {{ line }} đã có các giá trị này: hãy cung cấp newCopy hoặc requiredTags/taxTreatment/taxPercentage khác.",
+    "taxLineNoChange": "{{ category }} trên {{ line }} đã có các giá trị này: hãy đưa newCopy, requiredTags, payeeMode, payees, taxTreatment hoặc taxPercentage khác.",
     "taxLineTagsLimit": "Một dòng biểu mẫu thuế có thể yêu cầu tối đa {{ max }} thẻ.",
+    "taxLinePayeesLimit": "Một dòng biểu mẫu thuế nêu tối đa {{ max }} người nhận.",
+    "taxLinePayeeModeNeedsPayees": "Một dòng biểu mẫu thuế tính người nhận với payeeMode \"only\" hoặc \"except\" và ít nhất một người nhận; \"any\" không nhận người nhận nào.",
+    "taxLinePayeeIdsNeedMode": "payeeIds của một dòng biểu mẫu thuế cần có payeeMode: \"only\" để chỉ tính những người nhận đó, \"except\" để tính mọi người nhận khác.",
     "taxFormCopyTooLong": "Bản sao biểu mẫu thuế có tối đa {{ max }} ký tự."
   },
   "taxForms": {
@@ -699,6 +702,8 @@
     "invalidPhone": "\"{{ phone }}\" không phải là số điện thoại hợp lệ",
     "phoneNeedsCountryCode": "Hãy thêm mã quốc gia cho \"{{ phone }}\", ví dụ +1 206 448 8762",
     "notFound": "Không tìm thấy người nhận với ID {{ id }}",
+    "unknownName": "Bạn không có người nhận nào tên \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "Có nhiều người nhận tên \"{{ name }}\" nếu bỏ qua chữ hoa: {{ candidates }}. Hãy đưa tên đúng như cách một trong số họ được viết.",
     "logoNotFound": "Không có biểu trưng cho người nhận thanh toán này",
     "categoryIdsNotOwned": "Không tìm thấy ID danh mục hoặc không thuộc sở hữu của người dùng: {{ ids }}",
     "aliasEmpty": "Bí danh không được để trống",

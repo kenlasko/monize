@@ -20,6 +20,8 @@ import {
   copyTaxLines,
   distinctTaxLines,
   normalizeTaxLines,
+  TAX_LINE_PAYEE_MODES,
+  type TaxLinePayeeMode,
   taxLineKey,
 } from "./category-tax-line.types";
 import { liveTaxLines, replaceCategoryTaxLines } from "./category-tax-lines";
@@ -87,6 +89,15 @@ export function taxLinesOfSnapshot(
             ? line.requiredTagIds.filter(
                 (id): id is string => typeof id === "string",
               )
+            : [],
+          // A snapshot from before issue #3044 counts every payee.
+          payeeMode: TAX_LINE_PAYEE_MODES.includes(
+            line.payeeMode as TaxLinePayeeMode,
+          )
+            ? line.payeeMode
+            : "any",
+          payeeIds: Array.isArray(line.payeeIds)
+            ? line.payeeIds.filter((id): id is string => typeof id === "string")
             : [],
         })),
     );

@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "{count, plural, other {#件のローン口座（追加返済の支払先）}}",
       "sharedPeople": "{count, plural, other {#人の共有費用メンバー}}",
       "sharedPostings": "{count, plural, other {#件の共有費用の記帳}}",
+      "categoryTaxLines": "{count, plural, other {カテゴリの税務フォーム行 # 件（この支払先を集計または除外）}}",
       "rules": "{count, plural, other {#件のルール}}",
       "subcategories": "{count, plural, other {#件のサブカテゴリ}}",
       "budgetLines": "{count, plural, other {#件の予算明細行}}",

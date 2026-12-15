@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "任何交易",
     "taxRequiredTagsHint": "在此設定標籤後，只有帶有其中某個標籤的交易或拆分行，此類別才會計入此欄位。",
     "tagsLoadFailed": "無法載入標籤",
+    "taxPayeesLabel": "計入的受款人",
+    "taxPayeesPlaceholder": "任何受款人",
+    "taxPayeesAll": "任何受款人",
+    "taxPayeesAllExcept": "{count, plural, other {除 # 個外的所有受款人}}",
+    "taxPayeesNone": "僅無受款人的交易",
+    "taxPayeesHint": "勾選受款人後，此行僅對這些受款人計入該類別。全選後再取消勾選部分受款人，則計入除這些受款人外的所有受款人。沒有受款人的交易會被計入，除非只勾選了部分受款人。",
+    "payeesLoadFailed": "無法載入受款人",
     "taxLinesLegend": "稅表欄位",
     "taxLinesEmpty": "尚未列入任何稅表欄位。",
     "taxLinesTreatmentHint": "每個稅表欄位都有自己的稅務處理，因為同一類別在不同稅表上可能有不同的處理方式。",
@@ -192,7 +199,8 @@
     "taxLineDuplicate": "同一稅表、欄位與副本列出了兩次",
     "taxLineNeedsForm": "請選擇一個稅表，或移除此列",
     "taxLinesTooMany": "一個類別最多可列入 20 個稅表欄位",
-    "taxLineTagsTooMany": "一個稅表行最多可要求 20 個標籤"
+    "taxLineTagsTooMany": "一個稅表行最多可要求 20 個標籤",
+    "taxLinePayeesTooMany": "一個稅表行最多可指定 50 個受款人"
   },
   "groups": {
     "title": "管理類別群組",

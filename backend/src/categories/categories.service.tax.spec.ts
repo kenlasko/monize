@@ -200,6 +200,8 @@ describe("CategoriesService: tax fields", () => {
               requiredTagIds: [],
               taxTreatment: treatments[index] ?? null,
               taxPercentage: percentages[index] ?? null,
+              payeeMode: "any",
+              payeeIds: [],
             },
           ]);
         }
@@ -248,6 +250,8 @@ describe("CategoriesService: tax fields", () => {
     requiredTagIds,
     taxTreatment: null,
     taxPercentage: null,
+    payeeMode: "any",
+    payeeIds: [],
   });
   /** A stored category with its links, as the read attaches them. */
   const stored = (over: Partial<Category> = {}) => {

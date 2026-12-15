@@ -422,6 +422,13 @@
     "categoryTaxLineTreatment": "Fiscale behandeling op deze regel",
     "categoryTaxLineTreatmentFollows": "Zelfde als die van de categorie",
     "categoryTaxLineTreatmentPercent": "{treatment} ({percent})",
+    "categoryTaxLinePayees": "Meegetelde begunstigden",
+    "categoryTaxLineCurrentPayees": "Nu meegetelde begunstigden",
+    "categoryTaxLineAnyPayee": "Elke begunstigde",
+    "categoryTaxLinePayeeRule": {
+      "only": "Alleen {payees}",
+      "except": "Alle begunstigden behalve {payees}"
+    },
     "createRuleTitle": "Deze regel aanmaken?",
     "updateRuleTitle": "Deze regelwijziging toepassen?",
     "deleteRuleTitle": "Deze regel verwijderen?",

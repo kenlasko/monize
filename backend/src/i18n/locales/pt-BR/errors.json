@@ -415,8 +415,11 @@
     "deleteNeedsReassign": "\"{{ name }}\" é usada por {{ count }} registro(s). Informe reassignTo (outra categoria, ou \"Uncategorized\") para movê-los e depois exclua-a.",
     "deleteUsedBeyondReassign": "\"{{ name }}\" ainda é usada por {{ count }} registro(s) que uma reatribuição não move, como um orçamento, uma regra ou um relatório salvo. Remova-os primeiro.",
     "nameHasSeparator": "Um nome de categoria não pode conter \":\". Para colocar \"{{ name }}\" sob outra categoria, informe apenas o novo nome e a categoria principal em parent.",
-    "taxLineNoChange": "{{ category }} em {{ line }} já tem estes valores: informe um newCopy ou requiredTags/taxTreatment/taxPercentage diferentes.",
+    "taxLineNoChange": "{{ category }} em {{ line }} já tem estes valores: informe um newCopy, requiredTags, payeeMode, payees, taxTreatment ou taxPercentage diferentes.",
     "taxLineTagsLimit": "Uma linha de formulário fiscal exige no máximo {{ max }} tags.",
+    "taxLinePayeesLimit": "Uma linha de formulário fiscal indica no máximo {{ max }} favorecidos.",
+    "taxLinePayeeModeNeedsPayees": "Uma linha de formulário fiscal conta favorecidos com payeeMode \"only\" ou \"except\" e pelo menos um favorecido; \"any\" não aceita nenhum.",
+    "taxLinePayeeIdsNeedMode": "Os payeeIds de uma linha de formulário fiscal precisam de um payeeMode: \"only\" para contar apenas esses favorecidos, \"except\" para contar todos os outros.",
     "taxFormCopyTooLong": "Uma cópia de formulário fiscal tem no máximo {{ max }} caracteres."
   },
   "taxForms": {
@@ -699,6 +702,8 @@
     "invalidPhone": "\"{{ phone }}\" não é um número de telefone válido",
     "phoneNeedsCountryCode": "Inclua o código do país para \"{{ phone }}\", por exemplo +1 206 448 8762",
     "notFound": "Beneficiário com ID {{ id }} não encontrado",
+    "unknownName": "Você não tem nenhum favorecido chamado \"{{ name }}\".{{ suggestion }}",
+    "ambiguousName": "Mais de um favorecido se chama \"{{ name }}\", desconsiderando maiúsculas: {{ candidates }}. Informe o nome exatamente como um deles está escrito.",
     "logoNotFound": "Nenhum logotipo disponível para este beneficiário",
     "categoryIdsNotOwned": "IDs de categoria não encontrados ou não pertencentes ao usuário: {{ ids }}",
     "aliasEmpty": "O alias não pode estar vazio",

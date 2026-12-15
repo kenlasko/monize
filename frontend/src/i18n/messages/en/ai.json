@@ -412,6 +412,13 @@
     "categoryTaxLineTreatment": "Tax treatment on this line",
     "categoryTaxLineTreatmentFollows": "Same as the category's",
     "categoryTaxLineTreatmentPercent": "{treatment} ({percent})",
+    "categoryTaxLinePayees": "Payees counted",
+    "categoryTaxLineCurrentPayees": "Payees counted now",
+    "categoryTaxLineAnyPayee": "Any payee",
+    "categoryTaxLinePayeeRule": {
+      "only": "Only {payees}",
+      "except": "All payees except {payees}"
+    },
     "updateSecurityTitle": "Edit this security?",
     "deleteSecurityTitle": "Delete this security?",
     "updatedSecurity": "Security updated",

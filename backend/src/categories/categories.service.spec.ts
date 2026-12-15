@@ -1432,6 +1432,8 @@ describe("CategoriesService", () => {
             requiredTagIds: ["tag-family", "tag-gone"],
             taxTreatment: null,
             taxPercentage: null,
+            payeeMode: "only",
+            payeeIds: ["payee-cross"],
           },
           {
             taxFormId: "f1",
@@ -1440,9 +1442,16 @@ describe("CategoriesService", () => {
             requiredTagIds: [],
             taxTreatment: "INFORMATIONAL",
             taxPercentage: null,
+            payeeMode: "any",
+            payeeIds: [],
           },
         ],
       };
+      txManager.query.mockImplementation(async (sql: string) =>
+        sql.includes("FROM payees")
+          ? [{ id: "payee-cross", name: "Red Cross" }]
+          : [],
+      );
       jest.spyOn(service, "findAll").mockResolvedValue([taxed]);
       taxFormsFind.mockResolvedValue([{ id: "f1", name: "T1" }]);
       taxFormLinesFind.mockResolvedValue([
@@ -1464,6 +1473,8 @@ describe("CategoriesService", () => {
             requiredTags: ["Family"],
             treatment: "CREDIT",
             percentage: null,
+            payeeMode: "only",
+            payees: ["Red Cross"],
           },
           {
             form: "T1",
@@ -1477,6 +1488,7 @@ describe("CategoriesService", () => {
       });
       expect(JSON.stringify(categories)).not.toContain("f1");
       expect(JSON.stringify(categories)).not.toContain("tag-family");
+      expect(JSON.stringify(categories)).not.toContain("payee-cross");
     });
   });
 

@@ -422,6 +422,13 @@
     "categoryTaxLineTreatment": "Податковий режим у цьому рядку",
     "categoryTaxLineTreatmentFollows": "Як у категорії",
     "categoryTaxLineTreatmentPercent": "{treatment} ({percent})",
+    "categoryTaxLinePayees": "Враховувані одержувачі",
+    "categoryTaxLineCurrentPayees": "Зараз враховувані одержувачі",
+    "categoryTaxLineAnyPayee": "Будь-який одержувач",
+    "categoryTaxLinePayeeRule": {
+      "only": "Лише {payees}",
+      "except": "Усі одержувачі, крім {payees}"
+    },
     "createRuleTitle": "Створити це правило?",
     "updateRuleTitle": "Застосувати цю зміну правила?",
     "deleteRuleTitle": "Видалити це правило?",

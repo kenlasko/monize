@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "Dowolna transakcja",
     "taxRequiredTagsHint": "Gdy podasz tu tagi, kategoria liczy się w tej pozycji tylko dla transakcji lub linii podziału, które mają jeden z nich.",
     "tagsLoadFailed": "Nie udało się wczytać tagów",
+    "taxPayeesLabel": "Liczeni odbiorcy",
+    "taxPayeesPlaceholder": "Dowolny odbiorca",
+    "taxPayeesAll": "Dowolny odbiorca",
+    "taxPayeesAllExcept": "{count, plural, one {Wszyscy odbiorcy oprócz #} few {Wszyscy odbiorcy oprócz #} many {Wszyscy odbiorcy oprócz #} other {Wszyscy odbiorcy oprócz #}}",
+    "taxPayeesNone": "Tylko transakcje bez odbiorcy",
+    "taxPayeesHint": "Zaznacz odbiorców, aby liczyć kategorię w tym wierszu tylko dla nich. Zaznacz wszystkich, a potem odznacz niektórych, aby liczyć wszystkich odbiorców oprócz nich. Transakcja bez odbiorcy jest liczona, chyba że zaznaczono tylko niektórych odbiorców.",
+    "payeesLoadFailed": "Nie udało się wczytać odbiorców",
     "taxLinesLegend": "Pozycje formularzy podatkowych",
     "taxLinesEmpty": "Jeszcze nie ma jej na żadnej pozycji formularza podatkowego.",
     "taxLinesTreatmentHint": "Każda pozycja formularza podatkowego ma własne traktowanie podatkowe, ponieważ kategoria może być traktowana inaczej na każdym formularzu.",
@@ -192,7 +199,8 @@
     "taxLineDuplicate": "Ten sam formularz, pozycja i egzemplarz występują dwa razy",
     "taxLineNeedsForm": "Wybierz formularz podatkowy albo usuń tę pozycję",
     "taxLinesTooMany": "Kategoria może być na najwyżej 20 pozycjach formularzy podatkowych",
-    "taxLineTagsTooMany": "Pozycja formularza podatkowego może wymagać najwyżej 20 tagów"
+    "taxLineTagsTooMany": "Pozycja formularza podatkowego może wymagać najwyżej 20 tagów",
+    "taxLinePayeesTooMany": "Wiersz formularza podatkowego może wskazywać najwyżej 50 odbiorców"
   },
   "groups": {
     "title": "Zarządzaj grupami kategorii",

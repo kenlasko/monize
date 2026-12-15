@@ -415,8 +415,11 @@
     "deleteNeedsReassign": "「{{ name }}」被 {{ count }} 筆記錄使用。請提供 reassignTo（其他類別或「Uncategorized」）以移動這些記錄，然後再刪除。",
     "deleteUsedBeyondReassign": "「{{ name }}」仍被 {{ count }} 筆重新指派無法移動的記錄使用，例如預算、規則或已儲存的報表。請先移除這些記錄。",
     "nameHasSeparator": "類別名稱不能包含「:」。若要將「{{ name }}」放在另一個類別下，請只提供新名稱，並在 parent 中提供上層類別。",
-    "taxLineNoChange": "{{ line }} 上的 {{ category }} 已是這些值：請提供不同的 newCopy 或 requiredTags/taxTreatment/taxPercentage。",
+    "taxLineNoChange": "{{ line }} 上的 {{ category }} 已是這些值：請提供不同的 newCopy、requiredTags、payeeMode、payees、taxTreatment 或 taxPercentage。",
     "taxLineTagsLimit": "一個稅表欄位最多可要求 {{ max }} 個標籤。",
+    "taxLinePayeesLimit": "一個稅表行最多指定 {{ max }} 個受款人。",
+    "taxLinePayeeModeNeedsPayees": "稅表行在 payeeMode 為 \"only\" 或 \"except\" 且至少有一個受款人時計入受款人；\"any\" 不接受受款人。",
+    "taxLinePayeeIdsNeedMode": "稅表行的 payeeIds 需要 payeeMode：\"only\" 僅計入這些受款人，\"except\" 計入其他所有受款人。",
     "taxFormCopyTooLong": "稅表副本最多 {{ max }} 個字元。"
   },
   "taxForms": {
@@ -699,6 +702,8 @@
     "invalidPhone": "\"{{ phone }}\" 不是有效的電話號碼",
     "phoneNeedsCountryCode": "請為 \"{{ phone }}\" 加上國碼，例如 +1 206 448 8762",
     "notFound": "找不到 ID 為 {{ id }} 的收款人",
+    "unknownName": "您沒有名為「{{ name }}」的受款人。{{ suggestion }}",
+    "ambiguousName": "不區分大小寫時，有多個受款人名為「{{ name }}」：{{ candidates }}。請按其中一個的寫法準確提供名稱。",
     "logoNotFound": "此收款人沒有可用的標誌",
     "categoryIdsNotOwned": "找不到類別 ID 或類別不屬於使用者：{{ ids }}",
     "aliasEmpty": "別名不能為空",

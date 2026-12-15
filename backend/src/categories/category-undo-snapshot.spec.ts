@@ -71,6 +71,8 @@ const link = (
   requiredTagIds,
   taxTreatment: null,
   taxPercentage: null,
+  payeeMode: "any" as const,
+  payeeIds: [] as string[],
 });
 
 describe("categoryAttributeSnapshot", () => {

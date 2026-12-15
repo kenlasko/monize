@@ -394,6 +394,11 @@ export interface BackupData {
    * require tags (issue #3021); its links then require none.
    */
   category_tax_line_tags?: Record<string, unknown>[];
+  /**
+   * Absent from a backup taken before a category's tax form line could name
+   * payees (issue #3044); its links then count every payee.
+   */
+  category_tax_line_payees?: Record<string, unknown>[];
   payees: Record<string, unknown>[];
   payee_aliases: Record<string, unknown>[];
   institutions: Record<string, unknown>[];

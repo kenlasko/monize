@@ -96,6 +96,10 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     category_tax_line_id: "category_tax_lines",
     tag_id: "tags",
   },
+  category_tax_line_payees: {
+    category_tax_line_id: "category_tax_lines",
+    payee_id: "payees",
+  },
   payees: { default_category_id: "categories" },
   payee_aliases: { payee_id: "payees" },
   email_receipt_parsers: { payee_id: "payees" },

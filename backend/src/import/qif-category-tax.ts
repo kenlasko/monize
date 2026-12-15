@@ -307,6 +307,8 @@ export async function writeQifCategoryTax(
               // the category's own (issue #3047).
               taxTreatment: plan.taxTreatment ?? null,
               taxPercentage: null,
+              payeeMode: "any",
+              payeeIds: [],
             },
           ],
         },

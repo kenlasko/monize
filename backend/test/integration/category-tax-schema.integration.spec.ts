@@ -125,6 +125,7 @@ describe("Category groups and tax forms schema (integration)", () => {
 
   beforeEach(async () => {
     await cleanTables(dataSource, [
+      "category_tax_line_payees",
       "category_tax_line_tags",
       "category_tax_lines",
       "tags",

@@ -7,7 +7,11 @@ import {
   TAX_FORM_COPY_MAX,
   manageCategoryTaxLinesSchema,
 } from "../../ai/query/category-tax-line-tool-schema";
-import { MAX_CATEGORY_TAX_LINE_TAGS } from "../../categories/category-tax-line.types";
+import {
+  MAX_CATEGORY_TAX_LINE_PAYEES,
+  MAX_CATEGORY_TAX_LINE_TAGS,
+  TAX_LINE_PAYEE_MODES,
+} from "../../categories/category-tax-line.types";
 import { TAX_TREATMENTS } from "../../categories/category-tax.types";
 import { taxPercentageArg } from "../../ai/query/category-tool-schema";
 import {
@@ -45,9 +49,15 @@ function confirmLineFor(card: PendingAiAction): string {
   const copy = p.taxFormCopy ? ` (copy ${p.taxFormCopy})` : "";
   const tags = (names: string[] | undefined) =>
     names && names.length > 0 ? names.join(", ") : "none (every transaction)";
+  const payees = (mode: string | undefined, names: string[] | undefined) =>
+    mode === "only"
+      ? `only ${(names ?? []).join(", ")}`
+      : mode === "except"
+        ? `all except ${(names ?? []).join(", ")}`
+        : "every payee";
   switch (p.categoryTaxLineOp) {
     case "add":
-      return `Put ${p.name} on this tax form line?\nLine: ${where}${copy}\nRequired tags: ${tags(p.requiredTagNames)}`;
+      return `Put ${p.name} on this tax form line?\nLine: ${where}${copy}\nRequired tags: ${tags(p.requiredTagNames)}\nPayees: ${payees(p.payeeMode, p.payeeNames)}`;
     case "remove":
       return `Take ${p.name} off this tax form line?\nLine: ${where}${copy}`;
     default:
@@ -58,6 +68,9 @@ function confirmLineFor(card: PendingAiAction): string {
           : "") +
         (p.previousRequiredTagNames !== undefined
           ? `\nRequired tags: ${tags(p.previousRequiredTagNames)} -> ${tags(p.requiredTagNames)}`
+          : "") +
+        (p.previousPayeeMode !== undefined
+          ? `\nPayees: ${payees(p.previousPayeeMode, p.previousPayeeNames)} -> ${payees(p.payeeMode, p.payeeNames)}`
           : "")
       );
   }
@@ -88,13 +101,11 @@ export class McpCategoryTaxLinesTools {
         title: "Manage category tax lines",
         annotations: WRITE,
         description:
-          "Read or change the tax form lines a category is on, and the tags " +
-          "each line requires: the category counts on a line only for " +
-          "transactions or split lines tagged with one of them (none: every " +
-          "transaction). A write acts on the link named by form, line and " +
-          "copy; an update changes newCopy, requiredTags (the whole " +
-          "list; [] clears it), taxTreatment ('' follows the category) " +
-          "and/or taxPercentage.",
+          "Read or change a category's tax form lines. A line counts rows " +
+          "tagged with one of requiredTags (if any) and, by payeeMode, paid " +
+          "to one of payees (only) or none (except); taxTreatment ('' " +
+          "follows the category) and taxPercentage set how it reports. " +
+          "Writes act on the link named by form, line, copy.",
         inputSchema: z.object({
           operation: z.enum(["list", "add", "update", "remove"]),
           category: z
@@ -106,16 +117,18 @@ export class McpCategoryTaxLinesTools {
             .string()
             .max(TAX_FORM_LINE_REF_MAX)
             .optional()
-            .describe(
-              "Name, number or 'number name'; omit for the form alone.",
-            ),
+            .describe("Name or number; omit for the form alone."),
           copy: z.string().max(TAX_FORM_COPY_MAX).optional(),
           newCopy: z.string().max(TAX_FORM_COPY_MAX).optional(),
           requiredTags: z
             .array(z.string().max(100))
             .max(MAX_CATEGORY_TAX_LINE_TAGS)
-            .optional()
-            .describe("Tag names."),
+            .optional(),
+          payeeMode: z.enum(TAX_LINE_PAYEE_MODES).optional(),
+          payees: z
+            .array(z.string().max(255))
+            .max(MAX_CATEGORY_TAX_LINE_PAYEES)
+            .optional(),
           taxTreatment: z.enum([...TAX_TREATMENTS, ""]).optional(),
           taxPercentage: taxPercentageArg(),
           dryRun: dryRun(),
@@ -141,6 +154,8 @@ export class McpCategoryTaxLinesTools {
             copy: args.copy,
             newCopy: args.newCopy,
             requiredTags: args.requiredTags,
+            payeeMode: args.payeeMode,
+            payees: args.payees,
             taxTreatment: args.taxTreatment,
             taxPercentage: args.taxPercentage,
           });

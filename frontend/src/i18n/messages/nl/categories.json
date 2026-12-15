@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "Elke transactie",
     "taxRequiredTagsHint": "Met tags hier telt de categorie op deze regel alleen voor transacties of splitsregels die een ervan hebben.",
     "tagsLoadFailed": "Tags laden mislukt",
+    "taxPayeesLabel": "Meegetelde begunstigden",
+    "taxPayeesPlaceholder": "Elke begunstigde",
+    "taxPayeesAll": "Elke begunstigde",
+    "taxPayeesAllExcept": "{count, plural, one {Alle begunstigden behalve #} other {Alle begunstigden behalve #}}",
+    "taxPayeesNone": "Alleen transacties zonder begunstigde",
+    "taxPayeesHint": "Vink begunstigden aan om de categorie op deze regel alleen voor hen mee te tellen. Selecteer alles en vink er dan enkele uit om elke begunstigde behalve die mee te tellen. Een transactie zonder begunstigde telt mee, tenzij alleen enkele begunstigden zijn aangevinkt.",
+    "payeesLoadFailed": "Kan begunstigden niet laden",
     "taxLinesLegend": "Belastingformulierregels",
     "taxLinesEmpty": "Nog op geen enkele belastingformulierregel.",
     "taxLinesTreatmentHint": "Elke belastingformulierregel heeft een eigen fiscale behandeling, omdat een categorie op elk formulier anders behandeld kan worden.",
@@ -192,7 +199,8 @@
     "taxLineDuplicate": "Hetzelfde formulier, dezelfde regel en hetzelfde exemplaar staan er twee keer in",
     "taxLineNeedsForm": "Kies een belastingformulier of verwijder deze regel",
     "taxLinesTooMany": "Een categorie kan op hoogstens 20 belastingformulierregels staan",
-    "taxLineTagsTooMany": "Een belastingformulierregel kan hoogstens 20 tags vereisen"
+    "taxLineTagsTooMany": "Een belastingformulierregel kan hoogstens 20 tags vereisen",
+    "taxLinePayeesTooMany": "Een belastingformulierregel kan maximaal 50 begunstigden noemen"
   },
   "groups": {
     "title": "Categoriegroepen beheren",

@@ -14,6 +14,8 @@ import { SuggestTaxCategoriesDialog } from '@/components/taxes/SuggestTaxCategor
 import { TaxLineCategoryTags, type TaxLineCategoryLink } from '@/components/taxes/TaxLineCategoryTags';
 import { buildCategoryLabelMap } from '@/lib/categoryUtils';
 import { tagsApi } from '@/lib/tags';
+import { payeesApi } from '@/lib/payees';
+import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
 import { buildTagOptions } from '@/lib/tag-options';
 import type { Category } from '@/types/category';
 import { getErrorMessage } from '@/lib/errors';
@@ -238,6 +240,7 @@ export function TaxFormsManager() {
   // the last load is shown as saved.
   const [savedCategories, setSavedCategories] = useState<ReadonlyMap<string, Category>>(new Map());
   const [tagOptions, setTagOptions] = useState<MultiSelectOption[]>([]);
+  const [payeeOptions, setPayeeOptions] = useState<MultiSelectOption[]>([]);
   const [openLineKey, setOpenLineKey] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -274,6 +277,25 @@ export function TaxFormsManager() {
         logger.error(e);
         if (!cancelled) setError(getErrorMessage(e, t('lineCategories.loadFailed')));
       });
+    // The payees a link may count or leave out (issue #3044), A-Z.
+    payeesApi
+      .getAll()
+      .then((payees) => {
+        if (cancelled) return;
+        setPayeeOptions(
+          [...payees]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((p) => ({
+              value: p.id,
+              label: p.name,
+              icon: payeeOptionIcon(p),
+            })),
+        );
+      })
+      .catch((e) => {
+        logger.error(e);
+        if (!cancelled) setError(getErrorMessage(e, t('lineCategories.loadFailed')));
+      });
     return () => {
       cancelled = true;
     };
@@ -303,7 +325,12 @@ export function TaxFormsManager() {
   const lineCategoriesPanel = (formId: string, lineId: string | null) =>
     openLineKey === `${formId}|${lineId ?? ''}` && (
       <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
-        <TaxLineCategoryTags links={linksOf(formId, lineId)} tagOptions={tagOptions} onSaved={replaceCategory} />
+        <TaxLineCategoryTags
+          links={linksOf(formId, lineId)}
+          tagOptions={tagOptions}
+          payeeOptions={payeeOptions}
+          onSaved={replaceCategory}
+        />
       </div>
     );
 

@@ -415,8 +415,11 @@
     "deleteNeedsReassign": "[XX-\"{{ name }}\" is used by {{ count }} record(s). Give reassignTo (another category, or \"Uncategorized\") to move them, then delete.-XX]",
     "deleteUsedBeyondReassign": "[XX-\"{{ name }}\" is still used by {{ count }} record(s) a reassign does not move, such as a budget, a rule or a saved report. Remove those first.-XX]",
     "nameHasSeparator": "[XX-A category name cannot contain \":\". To put \"{{ name }}\" under another category, give the new name alone and the parent in parent.-XX]",
-    "taxLineNoChange": "[XX-{{ category }} on {{ line }} already has these values: give a newCopy or requiredTags/taxTreatment/taxPercentage that differ.-XX]",
+    "taxLineNoChange": "[XX-{{ category }} on {{ line }} already has these values: give a newCopy, requiredTags, payeeMode, payees, taxTreatment or taxPercentage that differ.-XX]",
     "taxLineTagsLimit": "[XX-A tax form line requires at most {{ max }} tags.-XX]",
+    "taxLinePayeesLimit": "[XX-A tax form line names at most {{ max }} payees.-XX]",
+    "taxLinePayeeModeNeedsPayees": "[XX-A tax form line counts payees with payeeMode \"only\" or \"except\" and at least one payee; \"any\" takes none.-XX]",
+    "taxLinePayeeIdsNeedMode": "[XX-A tax form line's payeeIds need a payeeMode: \"only\" to count just those payees, \"except\" to count every other one.-XX]",
     "taxFormCopyTooLong": "[XX-A tax form copy is at most {{ max }} characters.-XX]"
   },
   "taxForms": {
@@ -699,6 +702,8 @@
     "invalidPhone": "[XX-\"{{ phone }}\" is not a valid phone number-XX]",
     "phoneNeedsCountryCode": "[XX-Include the country code for \"{{ phone }}\", for example +1 206 448 8762-XX]",
     "notFound": "[XX-Payee with ID {{ id }} not found-XX]",
+    "unknownName": "[XX-You have no payee named \"{{ name }}\".{{ suggestion }}-XX]",
+    "ambiguousName": "[XX-More than one payee is named \"{{ name }}\" apart from capitals: {{ candidates }}. Give the name exactly as one of them is written.-XX]",
     "logoNotFound": "[XX-No logo available for this payee-XX]",
     "categoryIdsNotOwned": "[XX-Category IDs not found or not owned by user: {{ ids }}-XX]",
     "aliasEmpty": "[XX-Alias cannot be empty-XX]",

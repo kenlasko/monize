@@ -20,6 +20,7 @@ const numericTransformer = {
   from: (value: string | null): number | null =>
     value === null ? null : Number(value),
 };
+import { CategoryTaxLinePayee } from "./category-tax-line-payee.entity";
 
 /**
  * One tax form line a category is reported on
@@ -134,4 +135,11 @@ export class CategoryTaxLine {
   /** The tags the link requires (issue #3021); none counts every row. */
   @OneToMany(() => CategoryTaxLineTag, (tag) => tag.link)
   requiredTags?: CategoryTaxLineTag[];
+
+  /**
+   * The payees the link counts, or leaves out (issue #3044); none counts
+   * every payee.
+   */
+  @OneToMany(() => CategoryTaxLinePayee, (payee) => payee.link)
+  payees?: CategoryTaxLinePayee[];
 }

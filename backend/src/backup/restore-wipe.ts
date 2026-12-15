@@ -276,6 +276,11 @@ export async function deleteAllUserData(
   await manager.query("DELETE FROM category_tax_line_tags WHERE user_id = $1", [
     userId,
   ]);
+  // The payees a category's tax form lines name, likewise (issue #3044).
+  await manager.query(
+    "DELETE FROM category_tax_line_payees WHERE user_id = $1",
+    [userId],
+  );
 
   // Tags
   await manager.query("DELETE FROM tags WHERE user_id = $1", [userId]);

@@ -422,6 +422,13 @@
     "categoryTaxLineTreatment": "Налоговый режим в этой строке",
     "categoryTaxLineTreatmentFollows": "Как у категории",
     "categoryTaxLineTreatmentPercent": "{treatment} ({percent})",
+    "categoryTaxLinePayees": "Учитываемые получатели",
+    "categoryTaxLineCurrentPayees": "Сейчас учитываемые получатели",
+    "categoryTaxLineAnyPayee": "Любой получатель",
+    "categoryTaxLinePayeeRule": {
+      "only": "Только {payees}",
+      "except": "Все получатели, кроме {payees}"
+    },
     "createRuleTitle": "Создать это правило?",
     "updateRuleTitle": "Применить это изменение правила?",
     "deleteRuleTitle": "Удалить это правило?",

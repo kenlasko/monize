@@ -86,6 +86,7 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
   beforeEach(async () => {
     await cleanTables(db, [
       "action_history",
+      "category_tax_line_payees",
       "category_tax_line_tags",
       "category_tax_lines",
       "tags",
@@ -366,6 +367,8 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
           requiredTagIds: [family],
           taxTreatment: null,
           taxPercentage: null,
+          payeeMode: "any",
+          payeeIds: [],
         },
       ]);
 
@@ -514,6 +517,8 @@ describe("Tax forms, lines and category tax fields (integration)", () => {
           requiredTagIds: [],
           taxTreatment: null,
           taxPercentage: null,
+          payeeMode: "any",
+          payeeIds: [],
         },
       ]);
       expect((await stored(cat.id)).lines).toEqual([link(a.id, lineA.id)]);

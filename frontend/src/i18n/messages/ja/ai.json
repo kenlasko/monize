@@ -422,6 +422,13 @@
     "categoryTaxLineTreatment": "この行の税務上の扱い",
     "categoryTaxLineTreatmentFollows": "カテゴリと同じ",
     "categoryTaxLineTreatmentPercent": "{treatment}（{percent}）",
+    "categoryTaxLinePayees": "集計する支払先",
+    "categoryTaxLineCurrentPayees": "現在集計している支払先",
+    "categoryTaxLineAnyPayee": "すべての支払先",
+    "categoryTaxLinePayeeRule": {
+      "only": "{payees} のみ",
+      "except": "{payees} を除くすべての支払先"
+    },
     "createRuleTitle": "このルールを作成しますか？",
     "updateRuleTitle": "このルールの変更を適用しますか？",
     "deleteRuleTitle": "このルールを削除しますか？",

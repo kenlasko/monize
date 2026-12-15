@@ -122,6 +122,13 @@
     "taxRequiredTagsPlaceholder": "Mọi giao dịch",
     "taxRequiredTagsHint": "Khi có thẻ ở đây, danh mục chỉ được tính trên dòng này cho các giao dịch hoặc dòng chia mang một trong các thẻ đó.",
     "tagsLoadFailed": "Không tải được thẻ",
+    "taxPayeesLabel": "Người nhận được tính",
+    "taxPayeesPlaceholder": "Mọi người nhận",
+    "taxPayeesAll": "Mọi người nhận",
+    "taxPayeesAllExcept": "{count, plural, other {Tất cả người nhận trừ #}}",
+    "taxPayeesNone": "Chỉ các giao dịch không có người nhận",
+    "taxPayeesHint": "Đánh dấu người nhận để chỉ tính danh mục trên dòng này cho họ. Chọn tất cả rồi bỏ đánh dấu một số để tính mọi người nhận trừ những người đó. Giao dịch không có người nhận được tính, trừ khi chỉ một số người nhận được đánh dấu.",
+    "payeesLoadFailed": "Không tải được người nhận",
     "taxLinesLegend": "Các dòng biểu mẫu thuế",
     "taxLinesEmpty": "Chưa nằm trên dòng biểu mẫu thuế nào.",
     "taxLinesTreatmentHint": "Mỗi dòng biểu mẫu thuế có cách xử lý thuế riêng, vì một danh mục có thể được xử lý khác nhau trên từng biểu mẫu.",
@@ -192,7 +199,8 @@
     "taxLineDuplicate": "Cùng một biểu mẫu, dòng và bản sao được liệt kê hai lần",
     "taxLineNeedsForm": "Chọn một biểu mẫu thuế, hoặc xóa dòng này",
     "taxLinesTooMany": "Một danh mục chỉ có thể nằm trên tối đa 20 dòng biểu mẫu thuế",
-    "taxLineTagsTooMany": "Một dòng biểu mẫu thuế chỉ có thể yêu cầu tối đa 20 thẻ"
+    "taxLineTagsTooMany": "Một dòng biểu mẫu thuế chỉ có thể yêu cầu tối đa 20 thẻ",
+    "taxLinePayeesTooMany": "Một dòng biểu mẫu thuế có thể nêu tối đa 50 người nhận"
   },
   "groups": {
     "title": "Quản lý nhóm danh mục",

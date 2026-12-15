@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "{count, plural, other {# tài khoản vay (người nhận khoản trả thêm)}}",
       "sharedPeople": "{count, plural, other {# người chia sẻ chi tiêu}}",
       "sharedPostings": "{count, plural, other {# bút toán chi tiêu chung}}",
+      "categoryTaxLines": "{count, plural, other {# dòng biểu mẫu thuế của danh mục (tính hoặc loại trừ người nhận này)}}",
       "rules": "{count, plural, other {# quy tắc}}",
       "subcategories": "{count, plural, other {# danh mục con}}",
       "budgetLines": "{count, plural, other {# dòng ngân sách}}",

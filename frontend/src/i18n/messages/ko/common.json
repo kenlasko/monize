@@ -329,6 +329,7 @@
       "loanOverpaymentPayee": "{count, plural, other {#개의 대출 계좌(추가 상환 수취인)}}",
       "sharedPeople": "{count, plural, other {#명의 공동 지출 인원}}",
       "sharedPostings": "{count, plural, other {#건의 공동 지출 항목}}",
+      "categoryTaxLines": "{count, plural, other {카테고리 세금 양식 줄 #개(이 수취인을 집계하거나 제외함)}}",
       "rules": "{count, plural, other {#개의 규칙}}",
       "subcategories": "{count, plural, other {#개의 하위 카테고리}}",
       "budgetLines": "{count, plural, other {#개의 예산 항목}}",

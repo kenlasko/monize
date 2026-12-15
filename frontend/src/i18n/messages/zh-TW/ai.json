@@ -422,6 +422,13 @@
     "categoryTaxLineTreatment": "此欄位的稅務處理",
     "categoryTaxLineTreatmentFollows": "與類別相同",
     "categoryTaxLineTreatmentPercent": "{treatment}（{percent}）",
+    "categoryTaxLinePayees": "計入的受款人",
+    "categoryTaxLineCurrentPayees": "目前計入的受款人",
+    "categoryTaxLineAnyPayee": "任何受款人",
+    "categoryTaxLinePayeeRule": {
+      "only": "僅 {payees}",
+      "except": "除 {payees} 外的所有受款人"
+    },
     "createRuleTitle": "建立此規則？",
     "updateRuleTitle": "套用此規則的修改？",
     "deleteRuleTitle": "刪除此規則？",

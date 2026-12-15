@@ -422,6 +422,13 @@
     "categoryTaxLineTreatment": "Steuerbehandlung auf dieser Zeile",
     "categoryTaxLineTreatmentFollows": "Wie die der Kategorie",
     "categoryTaxLineTreatmentPercent": "{treatment} ({percent})",
+    "categoryTaxLinePayees": "Gezählte Zahlungsempfänger",
+    "categoryTaxLineCurrentPayees": "Derzeit gezählte Zahlungsempfänger",
+    "categoryTaxLineAnyPayee": "Jeder Zahlungsempfänger",
+    "categoryTaxLinePayeeRule": {
+      "only": "Nur {payees}",
+      "except": "Alle Zahlungsempfänger außer {payees}"
+    },
     "createRuleTitle": "Diese Regel erstellen?",
     "updateRuleTitle": "Diese Regeländerung übernehmen?",
     "deleteRuleTitle": "Diese Regel löschen?",

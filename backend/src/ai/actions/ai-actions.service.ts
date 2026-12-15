@@ -569,6 +569,8 @@ export class AiActionsService {
         // stored treatment.
         taxTreatment: line.taxTreatment,
         taxPercentage: line.taxPercentage,
+        payeeMode: line.payeeMode,
+        payeeIds: line.payeeIds,
       })),
     });
     const saved = await this.categoriesService.update(

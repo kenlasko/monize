@@ -422,6 +422,13 @@
     "categoryTaxLineTreatment": "Cách xử lý thuế trên dòng này",
     "categoryTaxLineTreatmentFollows": "Giống như của danh mục",
     "categoryTaxLineTreatmentPercent": "{treatment} ({percent})",
+    "categoryTaxLinePayees": "Người nhận được tính",
+    "categoryTaxLineCurrentPayees": "Người nhận đang được tính",
+    "categoryTaxLineAnyPayee": "Mọi người nhận",
+    "categoryTaxLinePayeeRule": {
+      "only": "Chỉ {payees}",
+      "except": "Tất cả người nhận trừ {payees}"
+    },
     "createRuleTitle": "Tạo quy tắc này?",
     "updateRuleTitle": "Áp dụng chỉnh sửa quy tắc này?",
     "deleteRuleTitle": "Xóa quy tắc này?",

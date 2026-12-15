@@ -9,6 +9,8 @@ import { Select } from "@/components/ui/Select";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { taxFormsApi } from "@/lib/tax-forms";
 import { tagsApi } from "@/lib/tags";
+import { payeesApi } from "@/lib/payees";
+import { payeeOptionIcon } from "@/components/payees/withPayeeIcons";
 import { buildTagOptions } from "@/lib/tag-options";
 import type { MultiSelectOption } from "@/components/ui/MultiSelect";
 import { getErrorMessage } from "@/lib/errors";
@@ -72,6 +74,7 @@ export function CategoryTaxFields({
   const apply = useWatch({ control, name: "applyTaxToDescendants" });
   const [forms, setForms] = useState<TaxForm[]>([]);
   const [tagOptions, setTagOptions] = useState<MultiSelectOption[]>([]);
+  const [payeeOptions, setPayeeOptions] = useState<MultiSelectOption[]>([]);
   const disabled = !include;
 
   // The tags a line may require (issue #3021), A-Z: a requirement, not a tag
@@ -86,6 +89,29 @@ export function CategoryTaxFields({
       .catch((error) => {
         logger.error(error);
         if (!cancelled) toast.error(getErrorMessage(error, t("tagsLoadFailed")));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  // The payees a line may count or leave out (issue #3044), A-Z, inactive
+  // ones included, since a line may already name one.
+  useEffect(() => {
+    let cancelled = false;
+    payeesApi
+      .getAll()
+      .then((all) => {
+        if (cancelled) return;
+        setPayeeOptions(
+          [...all]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((p) => ({ value: p.id, label: p.name, icon: payeeOptionIcon(p) })),
+        );
+      })
+      .catch((error) => {
+        logger.error(error);
+        if (!cancelled) toast.error(getErrorMessage(error, t("payeesLoadFailed")));
       });
     return () => {
       cancelled = true;
@@ -259,6 +285,7 @@ export function CategoryTaxFields({
               forms={forms}
               type={type}
               tagOptions={tagOptions}
+              payeeOptions={payeeOptions}
               disabled={disabled}
               onRemove={() => remove(index)}
               onCreateForm={(name) => handleCreateForm(field.id, name)}

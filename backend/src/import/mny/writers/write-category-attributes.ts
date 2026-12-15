@@ -448,6 +448,8 @@ export async function writeCategoryAttributes(
               // (null, issue #3047).
               taxTreatment: plan.taxTreatment ?? null,
               taxPercentage: null,
+              payeeMode: "any",
+              payeeIds: [],
             })),
           ),
         },
