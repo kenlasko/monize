@@ -126,7 +126,7 @@ Ticking "Include on Tax Reports" defaults the treatment to TAXABLE_INCOME for an
 | CT-4 | Tax settings are kept when `tax_include` is false. Only the Tax Summary reads `tax_include`. | No code path clears the tax fields on untick. |
 | CT-5 | An abbreviation resolves to exactly one category of its owner. | Partial unique index. |
 | CT-6 | A budget line's effective group is computed in one place, so the 50/30/20 summary, the Health Score and the wizard agree. | A single helper beside `budget-health-reports.service.ts`; every reader calls it. |
-| CT-7 | The Tax Summary counts a transfer only on its outgoing leg, and only when that leg's category is tax-included. Under a DEDUCTIBLE or CREDIT category it counts only when the leg moves money from an account that is not tax-advantaged into one of the owner's that is (`accounts.is_tax_advantaged`); a leg leaving a tax-advantaged account never counts, and one into an unflagged account, or into another person's, is left out and counted in `uncountedTransferCount`. | The query adds transfer rows filtered to the debit leg, drops a DEDUCTIBLE or CREDIT leg out of a flagged account, and marks one whose other account (the linked row's account, or a split line's `transfer_account_id`, on the same ledger) is not flagged. |
+| CT-7 | The Tax Summary counts a transfer only on its outgoing leg, and only when that leg's category is tax-included. Under a DEDUCTIBLE or CREDIT category it counts only when the leg moves money from an account that is not tax-advantaged into one of the owner's that is (`accounts.is_tax_advantaged`); a leg leaving a tax-advantaged account never counts, and one into an unflagged account, or into another person's, is left out and counted in `uncountedTransferCount`. A transfer counted by a retirement plan's kind that has a tax treatment is the exception: the plan reports it, in the plan's own year, and the category does not (`docs/specs/retirement-accounts.md` section 8, INV-RETIRE-005). | The query adds transfer rows filtered to the debit leg with both accounts' flags (the other account is the linked row's, or a split line's `transfer_account_id`, on the same ledger), and each tax form line applies the rule under its own treatment (issue #3047). The rows a plan counts are dropped first. |
 | CT-8 | Import never invents a tax meaning it cannot resolve. An unknown edition or refnum keeps the grouping under neutral names, with a warning. | Section 10.4 |
 | CT-9 | Groups, forms and lines are reference data owned by the ledger owner, and joint-account grantees see them as they see the owner's categories. | The same policy as `backend/src/categories/joint-categories.service.ts` |
 
@@ -172,7 +172,10 @@ sections: [{
       categories: [{ categoryId, name, percentage | null, total, claimable,
                      transactionCount, withAttachmentCount,
                      requiredTagIds, requiredTagNames,
-                     payeeMode, payeeIds, payeeNames, mixedRules }]
+                     payeeMode, payeeIds, payeeNames, mixedRules }],
+      plans: [{ planId, kindId, name, startDate, endDate, aligned,
+                total, claimable, transactionCount, withAttachmentCount,
+                missingCurrencies }]   (empty when none)
     }]
   }]
 }]
@@ -183,7 +186,7 @@ uncountedTransferCount: number  (tax-included DEDUCTIBLE/CREDIT transfers left o
 untaggedRowCount: number  (rows of tax-included categories, a transaction or a split line each, that no line of their category counted for want of a required tag, issue #3021, or because of its payee rule, issue #3044)
 ```
 
-Amounts are signed by direction within their section: income positive, spending positive as spent, and a refund lowers its category (INV-REPORT-004). The FX handling (whole groups per category, INV-FX-001) is unchanged. Receipt coverage counts distinct register transactions (`transactions.id`) behind each row, with or without at least one `transaction_attachments` row. Investment postings count toward the amounts and toward neither coverage count. The legacy fields `incomeBySource`, `deductibleExpenses` and `allExpenses` were removed with the old keyword guess; the response carries only the shape above.
+Amounts are signed by direction within their section: income positive, spending positive as spent, and a refund lowers its category (INV-REPORT-004). The FX handling (whole groups per category, INV-FX-001) is unchanged. Receipt coverage counts distinct register transactions (`transactions.id`) behind each row, with or without at least one `transaction_attachments` row. Investment postings count toward the amounts and toward neither coverage count. `plans` are the retirement plan contributions reported on the line, each over its plan's own contribution window of the tax year; the rows they count are in no category (`docs/specs/retirement-accounts.md` section 8). Each is folded once into its line, form and section, and the line is listed when it has only plans. The legacy fields `incomeBySource`, `deductibleExpenses` and `allExpenses` were removed with the old keyword guess; the response carries only the shape above.
 
 ### 8.4 Search and reports
 

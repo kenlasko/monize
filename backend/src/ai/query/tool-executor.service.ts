@@ -4071,6 +4071,13 @@ export class ToolExecutorService {
       );
       const { label, startDate, endDate } = data.taxYear;
       const shown = data.categoryCount - (data.omittedCategories ?? 0);
+      const offsetPlans = data.sections.some((section) =>
+        section.forms.some((form) =>
+          form.lines.some((line) =>
+            line.plans?.some((plan) => plan.aligned === false),
+          ),
+        ),
+      );
       return {
         data,
         summary:
@@ -4078,6 +4085,9 @@ export class ToolExecutorService {
           this.missingRateNote(data, "Totals withheld") +
           (data.truncated
             ? ` The ${shown} largest categories are listed; every total includes the rest.`
+            : "") +
+          (offsetPlans
+            ? " Retirement plan contributions are counted over the plan's own contribution window, not the tax year's dates."
             : "") +
           (data.untrackedCategoryCount > 0
             ? ` ${data.untrackedCategoryCount} categories with activity are not included on tax reports.`

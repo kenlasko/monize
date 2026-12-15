@@ -568,7 +568,37 @@ const cases: Array<{ name: string; schema: OutputSchema; raw: unknown }> = [
           knownTotal: 400,
           claimable: null,
           knownClaimable: 350,
-          forms: [],
+          forms: [
+            {
+              formName: "T1 General",
+              total: null,
+              knownTotal: 400,
+              lines: [
+                {
+                  lineNumber: "20800",
+                  lineName: "RRSP",
+                  total: null,
+                  knownTotal: 400,
+                  transactionCount: 1,
+                  withAttachmentCount: 0,
+                  categories: [],
+                  plans: [
+                    {
+                      name: "Ken's RRSP: Contribution",
+                      startDate: "2025-03-04",
+                      endDate: "2026-03-02",
+                      aligned: false,
+                      total: null,
+                      knownTotal: 400,
+                      transactionCount: 1,
+                      withAttachmentCount: 0,
+                      missingCurrencies: ["EUR"],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
           omittedCategories: 2,
         },
       ],

@@ -264,7 +264,9 @@ export const generateReportOutput = toolOutput({
   // tax_summary: a null total is withheld while `fxComplete` is false; its
   // converted part is under `knownSubtotals`, and a node's under its own
   // `knownTotal` / `knownClaimable`. `truncated` says category rows were left
-  // out (each node counts its own in `omittedCategories`).
+  // out (each node counts its own in `omittedCategories`). `sections` is
+  // undeclared, as each report's rows are; a line's `plans` there carry the
+  // contribution window (`startDate`, `endDate`) their figures cover.
   fxComplete: bool.optional(),
   missingCurrencies: z.array(str).optional(),
   knownSubtotals: looseObject({}).optional(),

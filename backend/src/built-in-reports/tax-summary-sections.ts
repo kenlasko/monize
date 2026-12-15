@@ -16,6 +16,23 @@ import {
   type TaxLinePayeeMode,
   taxLineCountsRow,
 } from "../categories/category-tax-line.types";
+import { foldPlanNodes, planOut, type TaxPlanNode } from "./tax-summary-plans";
+import {
+  type CategoryNode,
+  figuresOut,
+  fold,
+  foldIntoLine,
+  type FormNode,
+  formKeyOf,
+  formNodeIn,
+  lineKeyOf,
+  type LineNode,
+  lineNodeIn,
+  missingCurrenciesOf,
+  type SectionNode,
+  sectionNodeIn,
+  type SectionTree,
+} from "./tax-summary-tree";
 import type { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import type { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
 import {
@@ -110,6 +127,8 @@ export interface TaxSectionsInput<R extends TaxSectionRow> {
   tagNames?: ReadonlyMap<string, string>;
   /** Payee names by id, to name the payees a category's link counts or leaves out. */
   payeeNames?: ReadonlyMap<string, string>;
+  /** The retirement plan contributions of the year, already converted; absent is none. */
+  plans?: readonly TaxPlanNode[];
   reportingCurrency: string;
   places: number;
   /**
@@ -180,72 +199,6 @@ function oriented(aggregate: FxAggregate, spending: boolean): FxAggregate {
   if (spending) result.mergeNegated(aggregate);
   else result.merge(aggregate);
   return result;
-}
-
-interface Figures {
-  total: FxAggregate;
-  claim: FxAggregate;
-}
-
-interface CategoryNode extends Figures {
-  category: Category;
-  percentage: number | null;
-  transactions: Set<string>;
-  attached: Set<string>;
-  /** Under a line: the tags the category's link to it requires (issue #3021). */
-  requiredTagIds: string[];
-  /** Under a line: the payees the category's link counts or leaves out (issue #3044). */
-  payeeMode: TaxLinePayeeMode;
-  payeeIds: string[];
-  /** Under a line: links with differing rules count the category (see `Placement`). */
-  mixedRules: boolean;
-}
-
-interface LineNode extends Figures {
-  line: TaxFormLine | null;
-  transactions: Set<string>;
-  attached: Set<string>;
-  categories: CategoryNode[];
-}
-
-interface FormNode extends Figures {
-  form: TaxForm | null;
-  copy: string | null;
-  lines: Map<string, LineNode>;
-  /** The categories already folded into the form's figures. */
-  folded: Set<string>;
-}
-
-interface SectionNode extends Figures {
-  forms: Map<string, FormNode>;
-}
-
-const newFigures = (): Figures => ({
-  total: new FxAggregate(),
-  claim: new FxAggregate(),
-});
-
-function fold(into: Figures, part: Figures): void {
-  into.total.merge(part.total);
-  into.claim.merge(part.claim);
-}
-
-/** The source currencies of an aggregate's missing pairs ("EUR->USD"). */
-function missingCurrenciesOf(...aggregates: FxAggregate[]): string[] {
-  const codes = new Set<string>();
-  for (const aggregate of aggregates) {
-    for (const pair of aggregate.missingPairs) codes.add(pair.split("->")[0]);
-  }
-  return [...codes].sort();
-}
-
-function figuresOut(node: Figures, places: number) {
-  return {
-    total: node.total.totalAt(places),
-    knownTotal: node.total.knownSubtotalAt(places),
-    claimable: node.claim.totalAt(places),
-    knownClaimable: node.claim.knownSubtotalAt(places),
-  };
 }
 
 function totalFigure(
@@ -419,8 +372,8 @@ function placementsOf(
       : null;
     const copy = link.taxFormCopy ?? null;
     const { treatment, percentage } = linkTreatment(link, category);
-    const formKey = `${form.id}|${copy ?? ""}`;
-    const lineKey = line?.id ?? "";
+    const formKey = formKeyOf(form, copy);
+    const lineKey = lineKeyOf(line);
     const key = `${formKey}|${lineKey}|${treatment}|${percentage ?? ""}`;
     const tags = link.requiredTagIds ?? [];
     const rule: PlacementRule = {
@@ -457,8 +410,8 @@ function placementsOf(
   const treatment = treatmentOf(category);
   return [
     {
-      formKey: "|",
-      lineKey: "",
+      formKey: formKeyOf(null, null),
+      lineKey: lineKeyOf(null),
       form: null,
       copy: null,
       line: null,
@@ -687,57 +640,27 @@ function nodeOf(
  * percentage. A category none of whose rows a placement admitted is not
  * listed there.
  */
-function sectionTree(
-  entries: readonly CategoryRows[],
-): Map<TaxTreatment, SectionNode> {
-  const sections = new Map<TaxTreatment, SectionNode>();
+function sectionTree(entries: readonly CategoryRows[]): SectionTree {
+  const sections: SectionTree = new Map();
   for (const entry of entries) {
     // Every row of the category was left out for want of a tag.
     if (entry.section.rows === 0) continue;
-    const treatment = entry.treatment;
-
-    let section = sections.get(treatment);
-    if (!section) {
-      section = { ...newFigures(), forms: new Map() };
-      sections.set(treatment, section);
-    }
+    const section = sectionNodeIn(sections, entry.treatment);
     fold(section, nodeOf(entry, entry.section, null));
 
     for (const placement of entry.placements) {
       const formRows = entry.forms.get(placement.formKey);
       const lineRows = entry.lines.get(placementKey(placement));
       if (!formRows || !lineRows) continue;
-      let formNode = section.forms.get(placement.formKey);
-      if (!formNode) {
-        formNode = {
-          ...newFigures(),
-          form: placement.form,
-          copy: placement.copy,
-          lines: new Map(),
-          folded: new Set(),
-        };
-        section.forms.set(placement.formKey, formNode);
-      }
+      const formNode = formNodeIn(section, placement.form, placement.copy);
       if (!formNode.folded.has(entry.category.id)) {
         formNode.folded.add(entry.category.id);
         fold(formNode, nodeOf(entry, formRows, null));
       }
-      let lineNode = formNode.lines.get(placement.lineKey);
-      if (!lineNode) {
-        lineNode = {
-          ...newFigures(),
-          line: placement.line,
-          transactions: new Set(),
-          attached: new Set(),
-          categories: [],
-        };
-        formNode.lines.set(placement.lineKey, lineNode);
-      }
+      const lineNode = lineNodeIn(formNode, placement.line);
       const node = nodeOf(entry, lineRows, placement.percentage, placement);
       lineNode.categories.push(node);
-      for (const id of node.transactions) lineNode.transactions.add(id);
-      for (const id of node.attached) lineNode.attached.add(id);
-      fold(lineNode, node);
+      foldIntoLine(lineNode, node);
     }
   }
   return sections;
@@ -799,6 +722,9 @@ function lineOut(
     categories: node.categories
       .map((category) => categoryOut(category, categories, places, names))
       .sort((a, b) => compareNumericText(a.name, b.name)),
+    plans: node.plans
+      .map((plan) => planOut(plan, places))
+      .sort((a, b) => compareNumericText(a.name, b.name)),
   };
 }
 
@@ -831,13 +757,15 @@ function formOut(
  * is its signed sum (INV-REPORT-004), read as spent in a spending section;
  * its claimable part is its net times its percentage for a DEDUCTIBLE or
  * CREDIT category that has one. A node whose component could not be
- * converted has a `null` total beside its known subtotal.
+ * converted has a `null` total beside its known subtotal. A retirement plan
+ * node is folded once into its line, form and section beside them.
  */
 export function buildTaxSections<R extends TaxSectionRow>(
   input: TaxSectionsInput<R>,
 ): { sections: TaxSummarySection[]; totals: TaxSummaryTotals } {
   const { categories, places } = input;
   const tree = sectionTree(categoryRows(input));
+  foldPlanNodes(tree, input.plans ?? [], input.forms, input.lines);
 
   const sections: TaxSummarySection[] = TAX_TREATMENTS.filter((treatment) =>
     tree.has(treatment),

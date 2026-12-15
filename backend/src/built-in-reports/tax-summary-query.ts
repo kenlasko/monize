@@ -23,6 +23,8 @@ import {
   type TransferAccounts,
   untrackedCategoryCount,
 } from "./tax-summary-sections";
+import type { TaxPlanNode } from "./tax-summary-plans";
+import { missingCurrenciesOf } from "./tax-summary-tree";
 import type { TaxSummaryResponse } from "./dto/tax-summary.dto";
 
 /**
@@ -37,6 +39,13 @@ export interface RawTaxRow extends RawRateBasis {
   amount: string;
   /** The register transaction (a split's parent); null for an investment posting. */
   transaction_id?: string | null;
+  /** The split line the row is; null or absent for a whole transaction or an investment posting. */
+  split_id?: string | null;
+  /**
+   * For a CT-7 transfer leg, the incoming leg's date (`YYYY-MM-DD`), which a
+   * retirement plan judges the transfer by; null when the owner cannot see it.
+   */
+  counterpart_date?: string | null;
   has_attachment?: boolean;
   /** A CT-7 outgoing transfer leg: never income or an expense (INV-REPORT-003). */
   transfer_leg?: boolean;
@@ -65,6 +74,8 @@ export interface RawTaxRow extends RawRateBasis {
  * Everything the summary reports from the rows its read returned, but the tax
  * year and the currency: the sections and totals over the tax-included rows,
  * the groups left out for want of a rate, and the untracked categories.
+ * `plans` are the retirement plan nodes of the year, whose rows are already
+ * out of `rows` (`applyRetirementPlans`).
  */
 export async function summarizeTaxRows(
   dataSource: DataSource,
@@ -74,6 +85,7 @@ export async function summarizeTaxRows(
   reportingCurrency: string,
   places: number,
   buildConverter: (rows: readonly RawTaxRow[]) => Promise<ReportConverter>,
+  plans: readonly TaxPlanNode[] = [],
 ): Promise<Omit<TaxSummaryResponse, "taxYear" | "currency">> {
   const included = rows.filter(
     (row) => categories.get(row.category_id ?? "")?.taxInclude === true,
@@ -81,7 +93,7 @@ export async function summarizeTaxRows(
   const reference = await loadTaxReference(
     dataSource,
     userId,
-    included.length > 0,
+    included.length > 0 || plans.length > 0,
   );
   // A row no tax form line of its category counts is in no figure: it is
   // dropped before anything is converted, so it cannot withhold its
@@ -130,6 +142,7 @@ export async function summarizeTaxRows(
     reportingCurrency,
     places,
     (row, amount) => convert(amount, row),
+    plans,
   );
   // A group left out is unknown, never its unconverted figure: it is named by
   // currency and counted once. A category the report does not show (not
@@ -138,6 +151,11 @@ export async function summarizeTaxRows(
   for (const row of admitted) {
     if (convert(rowAmount(row), row) === null) {
       gaps.record(row.currency_code, groupKey(row));
+    }
+  }
+  for (const plan of plans) {
+    for (const currency of missingCurrenciesOf(plan.total)) {
+      gaps.record(currency, `plan:${plan.kindId}|${currency}`);
     }
   }
   return {
@@ -164,7 +182,7 @@ export interface TaxReference extends TaxPlacementReference {
 
 /**
  * The reference data the sections are built over; nothing is read when no
- * tax-included row moved (`needed` false).
+ * tax-included row moved and no plan has a figure (`needed` false).
  */
 export async function loadTaxReference(
   dataSource: DataSource,
@@ -216,6 +234,7 @@ export function buildSections(
   reportingCurrency: string,
   places: number,
   convert: (row: RawTaxRow, amount: number) => FxConversion | null,
+  plans: readonly TaxPlanNode[] = [],
 ) {
   return buildTaxSections({
     rows: rows.map((raw) => ({
@@ -231,6 +250,7 @@ export function buildSections(
     })),
     categories,
     ...reference,
+    plans,
     reportingCurrency,
     places,
     convert: (row, amount) => convert(row.raw, amount),

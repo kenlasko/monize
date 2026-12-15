@@ -94,6 +94,8 @@ interface RawCandidate {
   currency_code: string;
   tx_date: string | null;
   own_rate: string | number | null;
+  outgoing_transaction_id: string | null;
+  outgoing_split_id: string | null;
 }
 
 /** `account` is in the plan on `date`: one of its account rows holds the date. */
@@ -158,7 +160,9 @@ function candidateSql(userId: string): string {
         CASE WHEN src.id IS NOT NULL THEN COALESCE(t.payee_id, lt.payee_id)
              ELSE t.payee_id END AS payee_id,
         t.currency_code,
-        ${rateBasisColumnsSql("$5", "t", ownTransferLegs(userId, "$1"))}
+        ${rateBasisColumnsSql("$5", "t", ownTransferLegs(userId, "$1"))},
+        lt.id AS outgoing_transaction_id,
+        src.id AS outgoing_split_id
       FROM transactions t
       JOIN plan_accounts pa ON ${HELD_BY_PLAN}
       LEFT JOIN transactions lt
@@ -191,7 +195,10 @@ function candidateSql(userId: string): string {
         COALESCE(ts.category_id, t.category_id) AS category_id,
         t.payee_id,
         t.currency_code,
-        ${rateBasisColumnsSql("$5", "t", ownTransferLegs(userId, "$1", "ts"))}
+        ${rateBasisColumnsSql("$5", "t", ownTransferLegs(userId, "$1", "ts"))},
+        CASE WHEN ts.transfer_account_id IS NOT NULL
+             THEN ts.linked_transaction_id END AS outgoing_transaction_id,
+        NULL::uuid AS outgoing_split_id
       FROM transactions t
       JOIN plan_accounts pa ON ${HELD_BY_PLAN}
       JOIN transaction_splits ts ON ts.transaction_id = t.id
@@ -255,6 +262,13 @@ export async function loadRetirementPlanRows(
       currency_code: candidate.currency_code,
       tx_date: candidate.tx_date,
       own_rate: candidate.own_rate,
+      outgoing:
+        candidate.outgoing_transaction_id === null
+          ? null
+          : {
+              transactionId: candidate.outgoing_transaction_id,
+              splitId: candidate.outgoing_split_id,
+            },
     });
   }
   return rows;

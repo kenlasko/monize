@@ -4,8 +4,8 @@ import type { RawRateBasis } from "../built-in-reports/report-currency.service";
  * The shapes the summary's two halves share (docs/specs/retirement-accounts.md
  * decisions 7, 8 and 11): `retirement-plan-rows.ts` reads a plan's candidate
  * rows and names the kind each counts in; `retirement-plan-summary.ts` folds
- * them into a `RetirementPlanSummary`. Phase 4's Tax Summary reads the same
- * rows through the same loader (RA-4).
+ * them into a `RetirementPlanSummary`. The Tax Summary reads the same rows
+ * through the same loader (RA-4, `retirement-plan-tax.ts`).
  */
 
 /** What a kind matches on (decision 7); the kinds are passed in `position` order. */
@@ -45,4 +45,11 @@ export interface RetirementPlanRow extends RawRateBasis {
   transferIn: boolean;
   /** The first kind, in position order, the row matches; null only for an unmatched transfer in. */
   kindId: string | null;
+  /**
+   * The ledger row (and, when the money left through a split's transfer line,
+   * that line) a transfer in came from, which the Tax Summary would count on
+   * its outgoing leg (CT-7). Null for an ordinary row and for a transfer
+   * whose other side the owner cannot see.
+   */
+  outgoing: { transactionId: string; splitId: string | null } | null;
 }

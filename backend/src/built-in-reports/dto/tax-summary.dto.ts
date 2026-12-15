@@ -84,6 +84,36 @@ export class TaxSummaryCategory {
   mixedRules: boolean;
 }
 
+/**
+ * One contribution kind of a retirement plan
+ * (docs/specs/retirement-accounts.md section 8): what the plan counted from
+ * {@link startDate} to {@link endDate}, its own contribution window of this
+ * tax year. Listed only when the kind counted a row in it. The rows are in no
+ * category's figures, in any tax year (INV-RETIRE-005).
+ */
+export class TaxSummaryPlan {
+  planId: string;
+  kindId: string;
+  /** "Plan: Kind". */
+  name: string;
+  /** The window's first day, `YYYY-MM-DD`. */
+  startDate: string;
+  /** The window's last day, inclusive, `YYYY-MM-DD`. */
+  endDate: string;
+  /** The window is the tax year itself. */
+  aligned: boolean;
+  total: number | null;
+  knownTotal: number;
+  /** The total: a kind has no percentage. */
+  claimable: number | null;
+  knownClaimable: number;
+  transactionCount: number;
+  /** Transactions with a receipt on either leg of the transfer. */
+  withAttachmentCount: number;
+  /** Source currencies of these contributions with no rate into the report's. */
+  missingCurrencies: string[];
+}
+
 export class TaxSummaryLine {
   /** `null` for the form's categories that name no line. */
   lineId: string | null;
@@ -96,6 +126,8 @@ export class TaxSummaryLine {
   transactionCount: number;
   withAttachmentCount: number;
   categories: TaxSummaryCategory[];
+  /** The retirement plan contributions reported on this line; empty when none. */
+  plans: TaxSummaryPlan[];
 }
 
 export class TaxSummaryForm {
@@ -146,7 +178,8 @@ export class TaxSummaryResponse {
 
   /**
    * The tax-included categories (CT-4) by treatment, then form and copy, then
-   * line. A transfer counts on its outgoing leg only (CT-7).
+   * line, with the retirement plan contributions reported there. A transfer
+   * counts on its outgoing leg only (CT-7), or in the plan that counts it.
    */
   sections: TaxSummarySection[];
 
@@ -179,10 +212,14 @@ export class TaxSummaryResponse {
 
   /**
    * Source currencies of the tax-included categories with no usable rate into
-   * {@link currency}; a category not on the report withholds nothing.
+   * {@link currency}, and of the retirement plan contributions shown; a
+   * category not on the report withholds nothing.
    */
   missingCurrencies: string[];
 
-  /** How many (category, currency) groups were left out for want of a rate. */
+  /**
+   * How many (category, currency) groups, and (plan kind, currency) ones, have
+   * a row with no rate.
+   */
   excludedCount: number;
 }

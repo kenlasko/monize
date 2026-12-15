@@ -15,6 +15,7 @@ import {
   SPENDING_ANOMALY_DEFAULT_THRESHOLD,
 } from "./anomaly-reports.service";
 import { TaxRecurringReportsService } from "./tax-recurring-reports.service";
+import { isActingForAnotherUser } from "../common/request-context";
 import { type LlmTaxSummary, toLlmTaxSummary } from "./tax-summary-llm";
 import { DataQualityReportsService } from "./data-quality-reports.service";
 import { MonthlyComparisonService } from "./monthly-comparison.service";
@@ -167,7 +168,8 @@ export class BuiltInReportsService {
   /**
    * The Tax Summary as the AI Assistant and the MCP `generate_report`
    * `tax_summary` read it (`tax-summary-llm.ts`): tax year `year`, or the one
-   * `today` (the user's day) falls in when it is omitted.
+   * `today` (the user's day) falls in when it is omitted. A delegate acting
+   * for the owner reads every figure and no retirement plan's name.
    */
   async getLlmTaxSummary(
     userId: string,
@@ -176,6 +178,8 @@ export class BuiltInReportsService {
   ): Promise<LlmTaxSummary> {
     return toLlmTaxSummary(
       await this.taxRecurringReports.getTaxSummary(userId, year, today),
+      undefined,
+      { hidePlanNames: isActingForAnotherUser(userId) },
     );
   }
 

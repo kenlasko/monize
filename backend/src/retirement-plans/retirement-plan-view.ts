@@ -2,6 +2,11 @@ import { EntityManager } from "typeorm";
 import { RetirementPlan } from "./entities/retirement-plan.entity";
 import { RetirementPlanTaxTreatment } from "./entities/retirement-plan-kind.entity";
 import { RetirementPlanRoomMode } from "./entities/retirement-plan-limit.entity";
+import type { PlanKindMatcher } from "./retirement-plan-row";
+import type {
+  PlanDeadlineDefaults,
+  StoredDeadlines,
+} from "./retirement-plan-window";
 
 /**
  * A plan as `GET /retirement-plans` answers it (docs/specs/retirement-accounts.md
@@ -46,6 +51,35 @@ export interface RetirementPlanView {
   years: { taxYear: number; deadline: string | null }[];
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** What a plan's windows derive from: its default deadline and the stored ones. */
+export function planDeadlines(plan: RetirementPlanView): {
+  defaults: PlanDeadlineDefaults;
+  stored: StoredDeadlines;
+} {
+  return {
+    defaults: {
+      deadlineMonth: plan.deadlineMonth,
+      deadlineDay: plan.deadlineDay,
+      deadlineYearOffset: plan.deadlineYearOffset,
+    },
+    stored: new Map(
+      plan.years.flatMap((y) =>
+        y.deadline === null ? [] : [[y.taxYear, y.deadline] as const],
+      ),
+    ),
+  };
+}
+
+/** Every kind's matchers in position order, the order the first match is taken in. */
+export function planKindMatchers(plan: RetirementPlanView): PlanKindMatcher[] {
+  return plan.kinds.map((kind) => ({
+    id: kind.id,
+    categoryId: kind.categoryId,
+    payeeId: kind.payeeId,
+    matchTransfersIn: kind.matchTransfersIn,
+  }));
 }
 
 const PLAN_RELATIONS = {

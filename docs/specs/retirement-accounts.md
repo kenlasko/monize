@@ -416,25 +416,37 @@ one, so `remaining` is always `room - used` (table D's fourth row reads room
    when it is not aligned, and the kind's counted figure for plan year N
    converted to the report's currency. A kind with no form sits in the
    Unassigned bucket. The claimable figure is the total: a kind has no
-   percentage.
+   percentage. A node appears only when the kind counted a row in the window,
+   as a category with no rows is not listed. A contribution raises the
+   section's figure, INFORMATIONAL included, and a reversal lowers it.
 2. **No double count (RA-5).** A row a treated kind counts leaves the category
    read whole, in whatever tax year its date falls: the incoming leg the kind
    counted and the outgoing leg CT-7 would have counted. So a February 2027
    RRSP contribution is in tax year 2026 through the plan and is not in tax
-   year 2027 through its category.
+   year 2027 through its category. A dropped row is in none of the report's
+   counts either (`uncountedTransferCount`, `untaggedRowCount`,
+   `untrackedCategoryCount`), and the rule holds when a transfer's two legs
+   are dated in different tax years.
 3. **Rows no plan counts are unchanged.** A kind with no treatment, an account
    in no plan, and a withdrawal all follow their category and CT-7 as today.
 4. **Contract.** `TaxSummaryLine` gains `plans: TaxSummaryPlan[]`:
    `{ planId, kindId, name, startDate, endDate, aligned, total, knownTotal,
    claimable, knownClaimable, transactionCount, withAttachmentCount,
-   missingCurrencies }`. Each line, form and section folds a plan node into
-   its figures once. The CSV export gains the window's dates as columns.
+   missingCurrencies }`. `plans` is empty on a line no kind reports on. Each
+   line, form and section folds a plan node into its figures once. The CSV
+   export gains the window's dates as columns. `withAttachmentCount` counts a
+   contribution with a receipt on either leg of its transfer. A row with no
+   rate withholds the node's `total` and the rest stays in `knownTotal`, as on
+   the plan's page, where a category's whole currency group is left out; the
+   report's `missingCurrencies` and `excludedCount` include it.
 5. **Saying so.** A node that is not aligned reads, for example, "Ken's RRSP:
    Contribution (3 Mar 2026 to 1 Mar 2027)", and the report carries one note
    that these figures follow the plan's contribution window and not the tax
    year.
 6. **The assistant and MCP.** `generate_report`'s tax summary returns the
-   plan nodes as it returns categories. Tools that manage plans are a
+   plan nodes as it returns categories. Plans are the owner's (decision 13),
+   so a delegate asking the assistant gets every figure with the plan's name
+   replaced by "Retirement plan contribution". Tools that manage plans are a
    follow-up (section 14).
 
 ## 9. Truth tables

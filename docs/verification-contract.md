@@ -292,6 +292,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-RETIRE-002 a row counts in one plan, kind and year | required | -- | **required** | **required** | -- | -- | -- | -- |
 | INV-RETIRE-003 a plan's windows partition the calendar | **required** | -- | required | -- | -- | -- | -- | -- |
 | INV-RETIRE-004 one function for a kind's rows | -- | -- | **required** | -- | -- | -- | -- | -- |
+| INV-RETIRE-005 a row a treated kind counts is in no category's tax figure | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-RETIRE-006 unknown is never zero or room | **required** | -- | required | -- | -- | -- | -- | -- |
 | SE-001 allocation conservation | **required** | -- | **required** | supporting | -- | -- | -- | required |
 | SE-002 participant history and one invitation claimant | required | -- | required | **required** | -- | -- | -- | optional |

@@ -2,7 +2,7 @@ import { DataSource } from "typeorm";
 import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
 import { withScopedDb } from "../common/db/scoped-db";
 import { UserPreference } from "../users/entities/user-preference.entity";
-import { PlanKindMatcher, RetirementPlanRow } from "./retirement-plan-row";
+import { RetirementPlanRow } from "./retirement-plan-row";
 import {
   type CategoryParents,
   loadCategoryParents,
@@ -12,7 +12,12 @@ import {
   assembleRetirementPlanSummary,
   RetirementPlanSummary,
 } from "./retirement-plan-summary";
-import { loadPlanViews, RetirementPlanView } from "./retirement-plan-view";
+import {
+  loadPlanViews,
+  planDeadlines,
+  planKindMatchers,
+  RetirementPlanView,
+} from "./retirement-plan-view";
 import {
   isAlignedToTaxYear,
   planYearOf,
@@ -39,14 +44,6 @@ interface PlanRead {
   rows: RetirementPlanRow[];
   /** True when the rows start before this year's window. */
   reachesBack: boolean;
-}
-
-function defaultsOf(plan: RetirementPlanView): PlanDeadlineDefaults {
-  return {
-    deadlineMonth: plan.deadlineMonth,
-    deadlineDay: plan.deadlineDay,
-    deadlineYearOffset: plan.deadlineYearOffset,
-  };
 }
 
 /**
@@ -86,19 +83,8 @@ export async function loadRetirementPlanSummaries(
       plans.flatMap((plan) => plan.kinds),
     );
     for (const plan of plans) {
-      const defaults = defaultsOf(plan);
-      const stored: StoredDeadlines = new Map(
-        plan.years.flatMap((y) =>
-          y.deadline === null ? [] : [[y.taxYear, y.deadline] as const],
-        ),
-      );
+      const { defaults, stored } = planDeadlines(plan);
       const year = taxYear ?? planYearOf(defaults, stored, today);
-      const kinds: PlanKindMatcher[] = plan.kinds.map((k) => ({
-        id: k.id,
-        categoryId: k.categoryId,
-        payeeId: k.payeeId,
-        matchTransfersIn: k.matchTransfersIn,
-      }));
       const start = rowsStart(plan, defaults, stored, year);
       const reachesBack = start < windowOf(defaults, stored, year).startDate;
       const rows =
@@ -108,7 +94,7 @@ export async function loadRetirementPlanSummaries(
               m,
               userId,
               plan.id,
-              kinds,
+              planKindMatchers(plan),
               {
                 startDate: start,
                 endDate: windowOf(defaults, stored, year).endDate,

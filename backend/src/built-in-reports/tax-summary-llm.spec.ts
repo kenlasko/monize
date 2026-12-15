@@ -1,11 +1,13 @@
 import type {
   TaxSummaryCategory,
+  TaxSummaryPlan,
   TaxSummaryResponse,
   TaxSummarySection,
   TaxTotalFigure,
 } from "./dto/tax-summary.dto";
 import type { TaxTreatment } from "../categories/category-tax.types";
 import {
+  HIDDEN_PLAN_NAME,
   TAX_SUMMARY_LLM_MAX_CATEGORIES,
   toLlmTaxSummary,
 } from "./tax-summary-llm";
@@ -77,6 +79,7 @@ function section(
             transactionCount: categories.length * 2,
             withAttachmentCount: categories.length,
             categories,
+            plans: [],
           },
         ],
       },
@@ -433,5 +436,127 @@ describe("toLlmTaxSummary", () => {
     const result = toLlmTaxSummary(response({ uncountedTransferCount: 2 }));
 
     expect(result.uncountedTransferCount).toBe(2);
+  });
+
+  describe("retirement plans on a line", () => {
+    const plan = (extra: Partial<TaxSummaryPlan> = {}): TaxSummaryPlan => ({
+      planId: "plan-1",
+      kindId: "kind-1",
+      name: "Ken's RRSP: Contribution",
+      startDate: "2025-03-04",
+      endDate: "2026-03-02",
+      aligned: false,
+      total: 9900,
+      knownTotal: 9900,
+      claimable: 9900,
+      knownClaimable: 9900,
+      transactionCount: 11,
+      withAttachmentCount: 2,
+      missingCurrencies: [],
+      ...extra,
+    });
+    const withPlan = (
+      treatment: TaxTreatment,
+      categories: TaxSummaryCategory[],
+      planNode = plan(),
+    ) => {
+      const base = section(treatment, categories);
+      const [form] = base.forms;
+      return response({
+        sections: [
+          {
+            ...base,
+            forms: [
+              { ...form, lines: [{ ...form.lines[0], plans: [planNode] }] },
+            ],
+          },
+        ],
+      });
+    };
+    const lineOf = (llm: ReturnType<typeof toLlmTaxSummary>) =>
+      llm.sections[0].forms[0].lines[0];
+
+    it("carries the plan with its window and figures, and no id", () => {
+      const line = lineOf(
+        toLlmTaxSummary(withPlan("DEDUCTIBLE", [category("Fees", 10, 10)])),
+      );
+
+      expect(line.plans).toEqual([
+        {
+          name: "Ken's RRSP: Contribution",
+          startDate: "2025-03-04",
+          endDate: "2026-03-02",
+          aligned: false,
+          total: 9900,
+          claimable: 9900,
+          transactionCount: 11,
+          withAttachmentCount: 2,
+        },
+      ]);
+    });
+
+    it("omits plans on a line that has none", () => {
+      const line = lineOf(
+        toLlmTaxSummary(
+          response({
+            sections: [section("DEDUCTIBLE", [category("Fees", 10, 10)])],
+          }),
+        ),
+      );
+
+      expect(line).not.toHaveProperty("plans");
+    });
+
+    it("keeps a line that has only a plan, and counts no category for it", () => {
+      const llm = toLlmTaxSummary(withPlan("INFORMATIONAL", []));
+
+      expect(lineOf(llm)).toMatchObject({ categories: [] });
+      expect(lineOf(llm).plans).toHaveLength(1);
+      expect(lineOf(llm).plans![0]).not.toHaveProperty("claimable");
+      expect(llm).toMatchObject({ categoryCount: 0, truncated: false });
+    });
+
+    it("keeps a plan whose line lost every category to the cap", () => {
+      const llm = toLlmTaxSummary(
+        withPlan("DEDUCTIBLE", [category("Fees", 10, 10)]),
+        0,
+      );
+
+      expect(lineOf(llm)).toMatchObject({
+        categories: [],
+        omittedCategories: 1,
+      });
+      expect(lineOf(llm).plans).toHaveLength(1);
+    });
+
+    it("keeps a withheld plan null beside its known part and names the currency", () => {
+      const line = lineOf(
+        toLlmTaxSummary(
+          withPlan(
+            "DEDUCTIBLE",
+            [],
+            plan({ total: null, claimable: null, missingCurrencies: ["USD"] }),
+          ),
+        ),
+      );
+
+      expect(line.plans![0]).toMatchObject({
+        total: null,
+        knownTotal: 9900,
+        claimable: null,
+        knownClaimable: 9900,
+        missingCurrencies: ["USD"],
+      });
+    });
+
+    it("hides the plan's name, and nothing else, when asked to", () => {
+      const source = withPlan("DEDUCTIBLE", []);
+      const shown = lineOf(toLlmTaxSummary(source)).plans![0];
+      const hidden = lineOf(
+        toLlmTaxSummary(source, undefined, { hidePlanNames: true }),
+      ).plans![0];
+
+      expect(hidden).toEqual({ ...shown, name: HIDDEN_PLAN_NAME });
+    });
   });
 });
