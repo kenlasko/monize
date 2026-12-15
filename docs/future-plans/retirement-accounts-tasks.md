@@ -91,25 +91,25 @@ its box.
 
 ## Phase 4 -- the Tax Summary
 
-- [ ] `getTaxSummary` drops both legs of every row a treated kind counts from
+- [x] `getTaxSummary` drops both legs of every row a treated kind counts from
       the category read, in every tax year (RA-5).
-- [ ] Plan nodes: each treated kind's plan-year figure under its form, copy
+- [x] Plan nodes: each treated kind's plan-year figure under its form, copy
       and line, read through `retirement-plan-rows.ts`; a kind with no form
       in Unassigned; an untreated kind changes nothing.
-- [ ] `TaxSummaryPlan`, `TaxSummaryLine.plans`; `buildSections` folds a node
+- [x] `TaxSummaryPlan`, `TaxSummaryLine.plans`; `buildSections` folds a node
       once per line, form and section; `tax-summary-llm.ts`.
-- [ ] Report UI: the node with its window when not aligned, the note, the
+- [x] Report UI: the node with its window when not aligned, the note, the
       drill, the CSV columns; component tests.
-- [ ] Integration spec: spec table E row for row; a user with no plan gets
+- [x] Integration spec: spec table E row for row; a user with no plan gets
       the response `main` gives, plus empty `plans`.
-- [ ] `docs/specs/category-tax-groups.md` pointers; RA-5 catalog entry and
+- [x] `docs/specs/category-tax-groups.md` pointers; RA-5 catalog entry and
       matrix row; INV-TAXSUM-001's entry updated;
       `test:unit -- invariant-catalog-parity`.
-- [ ] `reports.json` keys, `i18n:pseudo`, every other locale last; report
+- [x] `reports.json` keys, `i18n:pseudo`, every other locale last; report
       docs page and `docs:build`.
-- [ ] E2E: a contribution posted the following February shows on the earlier
+- [x] E2E: a contribution posted the following February shows on the earlier
       year's Tax Summary.
-- [ ] Gates: backend lint, both typechecks, `test:changed`, `build`,
+- [x] Gates: backend lint, both typechecks, `test:changed`, `build`,
       `test:integration`, `test:unit -- tax-summary tax-recurring-reports`;
       frontend `lint`, `type-check`, `i18n:check`, `test:changed`, `build`.
 

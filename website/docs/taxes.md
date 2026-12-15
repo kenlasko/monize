@@ -183,7 +183,7 @@ Nothing is entered twice. A plan reads the transactions you already record, so i
 
 Open **Tools > Taxes > Retirement Accounts**. With no plans yet, the page explains what a plan is and offers **Create Your First Plan**. Once you have plans, each one is a card with a row for every plan year, newest first, from your first contribution to this year:
 
-![The Retirement Accounts page: an RRSP card for plan year 2026 with its contribution window, a bar showing what has been used of the deduction limit and what is left, and the plan's contribution kind with its total and its tax line](images/taxes-retirement-plans.png)
+![The Retirement Accounts page: an RRSP card with plan year 2026 open, showing its contribution window, a bar for what has been used of the deduction limit and what is left, and the contribution kind with its total and tax line, above plan year 2025 folded to its bar](images/taxes-retirement-plans.png)
 
 | On the card | What it shows |
 |-------------|---------------|
@@ -201,7 +201,7 @@ The register link opens the plan's accounts for the same dates and the same cate
 
 Click **+ New Plan**. For a simple plan you fill in a name, an account, a category and the deadline.
 
-![The New Retirement Plan dialog for an RRSP: the plan's name, its account, the contribution deadline of 1 March in the following year with the dates it gives, one limit, and one contribution kind using the RRSP Contributions category](images/taxes-retirement-form.png)
+![The New Retirement Plan dialog for an RRSP: the plan's name, its account, the contribution deadline of 1 March in the following year with the dates it gives, one limit, and one contribution kind with its payee, category and transfer choices together, using the RRSP Contributions category](images/taxes-retirement-form.png)
 
 | Field | Description |
 |-------|-------------|

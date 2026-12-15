@@ -455,7 +455,7 @@ test("taxes-retirement-plans", async () => {
 test("taxes-retirement-form", async () => {
   // Filled in for an RRSP and cancelled; nothing is saved. The dialog is
   // longer than the desktop viewport, so this picture uses a taller one.
-  await page.setViewportSize({ width: 1600, height: 1400 });
+  await page.setViewportSize({ width: 1600, height: 1600 });
   await openRetirementPlans();
   await page.getByRole("button", { name: "+ New Plan" }).click();
   const dialog = page.getByRole("dialog");
