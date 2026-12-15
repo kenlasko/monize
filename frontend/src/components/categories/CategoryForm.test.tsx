@@ -514,7 +514,7 @@ describe('CategoryForm automatic sign', () => {
         const treatments = screen.getAllByLabelText('Tax treatment') as HTMLSelectElement[];
         expect(treatments).toHaveLength(2);
         expect(treatments.map((select) => select.value)).toEqual(['DEDUCTIBLE', '']);
-        expect(treatments[1].selectedOptions[0]).toHaveTextContent('Same as the category (Deductible)');
+        expect(treatments[1].selectedOptions[0]).toHaveTextContent('Same as the category (Deductible 50%)');
         expect(
           (screen.getAllByLabelText('Percentage (%)') as HTMLInputElement[]).map((input) => input.value),
         ).toEqual(['30.00']);
@@ -538,6 +538,14 @@ describe('CategoryForm automatic sign', () => {
         expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f1', 'l1', null, [], null)]);
       });
 
+      it('names the percentage a following line claims under the category', async () => {
+        await renderEdit(
+          base({ taxInclude: true, taxTreatment: 'DEDUCTIBLE', taxPercentage: 50, taxLines: [taxLine('f1', 'l1', null, [], null)] }),
+        );
+        const [treatment] = screen.getAllByLabelText('Tax treatment') as HTMLSelectElement[];
+        expect(treatment.selectedOptions[0]).toHaveTextContent('Same as the category (Deductible 50%)');
+      });
+
       it("names the type's default on a following line of an included category with no treatment", async () => {
         await renderEdit(base({ taxInclude: true, taxTreatment: null, taxLines: [taxLine('f1', 'l1', null, [], null)] }));
         const [treatment] = screen.getAllByLabelText('Tax treatment') as HTMLSelectElement[];
@@ -554,7 +562,7 @@ describe('CategoryForm automatic sign', () => {
           }),
         );
         const [treatment] = screen.getAllByLabelText('Tax treatment') as HTMLSelectElement[];
-        expect(treatment.options[0]).toHaveTextContent('Same as the category (Deductible)');
+        expect(treatment.options[0]).toHaveTextContent('Same as the category (Deductible 50%)');
         await act(async () => { fireEvent.change(treatment, { target: { value: '' } }); });
         await act(async () => { fireEvent.click(submitButton()); });
         expect(lastSubmit(onSubmit).taxLines).toEqual([taxLine('f1', 'l1', null, [], null)]);

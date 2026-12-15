@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { Combobox } from "@/components/ui/Combobox";
 import { Input } from "@/components/ui/Input";
@@ -52,6 +53,8 @@ export function CategoryTaxLineFields({
 }: CategoryTaxLineFieldsProps) {
   const t = useTranslations("categories.form");
   const tt = useTranslations("categories.list.taxTreatment");
+  const tl = useTranslations("categories.list");
+  const { formatPercentTrimmed } = useNumberFormat();
   const { control, register, setValue, formState } = form;
   const errors = formState.errors.taxLines?.[index];
   const formId = useWatch({ control, name: `taxLines.${index}.taxFormId` });
@@ -60,6 +63,7 @@ export function CategoryTaxLineFields({
   const percentage = useWatch({ control, name: `taxLines.${index}.taxPercentage` });
   const categoryTreatment = useWatch({ control, name: 'taxTreatment' });
   const included = useWatch({ control, name: 'taxInclude' });
+  const categoryPercentage = useWatch({ control, name: 'taxPercentage' });
   // What a following line reports under: the category's treatment, or, on a
   // category included with none, its type's default, which the save gives it.
   const followed = categoryTreatment || (included ? defaultTaxTreatment(type) : '');
@@ -90,12 +94,22 @@ export function CategoryTaxLineFields({
 
   // An empty treatment saves the line following the category's own (issue
   // #3047), which the form hides while the category has lines: the option
-  // names it rather than claiming the line has none.
+  // names it, with the percentage it claims, rather than claiming the line
+  // has none.
+  const followedPercent =
+    followed === categoryTreatment && treatmentTakesPercentage(followed) && categoryPercentage !== ''
+      ? formatPercentTrimmed(Number(categoryPercentage))
+      : null;
+  const followedLabel = !followed
+    ? ''
+    : followedPercent !== null && (followed === 'DEDUCTIBLE' || followed === 'CREDIT')
+      ? tl(`taxTreatmentPercent.${followed}`, { percent: followedPercent })
+      : tt(followed);
   const treatmentOptions = [
     {
       value: "",
-      label: followed
-        ? t("taxLineTreatmentFollows", { treatment: tt(followed) })
+      label: followedLabel
+        ? t("taxLineTreatmentFollows", { treatment: followedLabel })
         : t("taxTreatmentNone"),
     },
     ...TAX_TREATMENTS_BY_TYPE[type].map((value) => ({

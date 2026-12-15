@@ -213,29 +213,29 @@ export function CategoryTaxFields({
         {/* A category on tax form lines is treated per line (issue #3047);
             its own treatment applies only while it is on none. */}
         {fields.length === 0 && (
-        <div className="grid grid-cols-2 gap-4">
-          <Select
-            label={t("taxTreatmentLabel")}
-            options={treatmentOptions}
-            value={treatment ?? ""}
-            disabled={disabled}
-            onChange={(e) => handleTreatment(e.target.value)}
-            error={errors.taxTreatment?.message}
-          />
-          {treatmentTakesPercentage(treatment) && (
-            <NumericInput
-              label={t("taxPercentageLabel")}
-              value={percentage === "" ? undefined : Number(percentage)}
-              onChange={(v) =>
-                setValue("taxPercentage", v === undefined ? "" : String(v), touch)
-              }
-              decimalPlaces={2}
-              max={100}
+          <div className="grid grid-cols-2 gap-4">
+            <Select
+              label={t("taxTreatmentLabel")}
+              options={treatmentOptions}
+              value={treatment ?? ""}
               disabled={disabled}
-              error={errors.taxPercentage?.message}
+              onChange={(e) => handleTreatment(e.target.value)}
+              error={errors.taxTreatment?.message}
             />
-          )}
-        </div>
+            {treatmentTakesPercentage(treatment) && (
+              <NumericInput
+                label={t("taxPercentageLabel")}
+                value={percentage === "" ? undefined : Number(percentage)}
+                onChange={(v) =>
+                  setValue("taxPercentage", v === undefined ? "" : String(v), touch)
+                }
+                decimalPlaces={2}
+                max={100}
+                disabled={disabled}
+                error={errors.taxPercentage?.message}
+              />
+            )}
+          </div>
         )}
 
         <fieldset className="space-y-3">
