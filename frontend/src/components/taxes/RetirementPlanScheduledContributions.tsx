@@ -14,10 +14,12 @@ import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useFormModal } from '@/hooks/useFormModal';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
+import { planAccountIdsInWindow } from '@/lib/retirement-plan-register';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import type { Account } from '@/types/account';
 import type {
@@ -206,7 +208,10 @@ export function RetirementPlanScheduledContributions({
   const [busyId, setBusyId] = useState<string | null>(null);
   const accountName = (id: string | null) =>
     accounts.find((account) => account.id === id)?.name ?? t('scheduled.unknownAccount');
-  const firstAccount = plan.accounts[0]?.accountId;
+  const today = useFinancialToday();
+  // A new schedule goes into an account in the plan today; an account whose
+  // dates have passed (or not begun) would book it outside the plan.
+  const firstAccount = planAccountIdsInWindow(plan, { startDate: today, endDate: today })[0];
 
   const openSchedule = async (item: RetirementPlanScheduleProjection) => {
     setBusyId(item.scheduledTransactionId);

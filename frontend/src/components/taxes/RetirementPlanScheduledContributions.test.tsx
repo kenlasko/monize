@@ -12,6 +12,7 @@ import type { RetirementPlanProjection } from '@/types/retirement-plan';
 import { RetirementPlanScheduledContributions } from './RetirementPlanScheduledContributions';
 
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/hooks/useFinancialToday', () => ({ useFinancialToday: () => '2026-06-01' }));
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }));
@@ -203,6 +204,34 @@ describe('RetirementPlanScheduledContributions', () => {
     expect(mockFormProps).toHaveBeenLastCalledWith(
       expect.objectContaining({ initialMode: 'transfer', initialTransferAccountId: 'acc-rrsp' }),
     );
+  });
+
+  it('starts a new schedule into the first account in the plan today, past an account whose dates have ended', async () => {
+    await renderBox(
+      projectionFixture({ schedules: [] }),
+      planFixture({
+        accounts: [
+          { id: 'pa-old', accountId: 'acc-old-rrsp', validFrom: null, validTo: '2025-12-31' },
+          { id: 'pa-later', accountId: 'acc-later-rrsp', validFrom: '2026-09-01', validTo: null },
+          { id: 'pa-1', accountId: 'acc-rrsp', validFrom: '2026-01-01', validTo: null },
+        ],
+      }),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Schedule a Contribution' }));
+    });
+    await waitFor(() => expect(screen.getByTestId('scheduled-form')).toBeInTheDocument());
+    expect(mockFormProps).toHaveBeenLastCalledWith(expect.objectContaining({ initialTransferAccountId: 'acc-rrsp' }));
+  });
+
+  it('offers no new schedule when no account is in the plan today', async () => {
+    await renderBox(
+      projectionFixture({ schedules: [] }),
+      planFixture({
+        accounts: [{ id: 'pa-old', accountId: 'acc-old-rrsp', validFrom: null, validTo: '2026-05-31' }],
+      }),
+    );
+    expect(screen.queryByRole('button', { name: 'Schedule a Contribution' })).not.toBeInTheDocument();
   });
 
   it('names a deposit booked on the plan account by the account alone', async () => {
