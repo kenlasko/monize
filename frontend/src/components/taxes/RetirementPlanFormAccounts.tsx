@@ -21,6 +21,7 @@ import { MAX_RETIREMENT_PLAN_ACCOUNTS } from '@/types/retirement-plan';
 import { RetirementPlanFormDetails } from './RetirementPlanFormDetails';
 import { PLAN_FORM_ROW_CLASS, RetirementPlanFormSection } from './RetirementPlanFormSection';
 import { planFieldProps } from './retirementPlanFormErrors';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 interface RetirementPlanFormAccountsProps {
   form: UseFormReturn<RetirementPlanFormValues>;
@@ -81,6 +82,7 @@ export function RetirementPlanFormAccounts({ form, entities, revalidate }: Retir
     <RetirementPlanFormSection
       title={t('title')}
       help={t('help')}
+      anchorProps={tourAnchor(TOUR_ANCHORS.retirementPlanAccounts)}
       add={{
         label: t('add'),
         onClick: () => append(emptyAccount()),

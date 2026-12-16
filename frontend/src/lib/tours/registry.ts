@@ -10,6 +10,7 @@ import { RELEASE_1_17_TOURS } from './definitions/release-1.17.0';
 import { RELEASE_1_20_TOURS } from './definitions/release-1.20.0';
 import { RELEASE_1_21_TOURS } from './definitions/release-1.21.0';
 import { RELEASE_1_23_TOURS } from './definitions/release-1.23.0';
+import { RELEASE_1_24_TOURS } from './definitions/release-1.24.0';
 
 export { INTRO_TOUR } from './definitions/intro';
 
@@ -26,6 +27,7 @@ export const ALL_TOURS: readonly TourDefinition[] = [
   ...RELEASE_1_20_TOURS,
   ...RELEASE_1_21_TOURS,
   ...RELEASE_1_23_TOURS,
+  ...RELEASE_1_24_TOURS,
 ];
 
 /** Look up a tour by its persistence id. */

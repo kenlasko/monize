@@ -17,6 +17,7 @@ import {
 } from '@/types/retirement-plan';
 import { PLAN_FORM_ROW_CLASS, RetirementPlanFormSection } from './RetirementPlanFormSection';
 import { planFieldProps } from './retirementPlanFormErrors';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 interface RetirementPlanFormLimitsProps {
   form: UseFormReturn<RetirementPlanFormValues>;
@@ -52,6 +53,7 @@ export function RetirementPlanFormLimits({ form, plan, revalidate }: RetirementP
     <RetirementPlanFormSection
       title={t('title')}
       help={t('help')}
+      anchorProps={tourAnchor(TOUR_ANCHORS.retirementPlanLimits)}
       add={{
         label: t('add'),
         onClick: () => append({ key: newClientId(), storedId: '', name: '', roomMode: 'TOTAL' }),

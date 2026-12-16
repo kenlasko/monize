@@ -17,7 +17,7 @@ import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 const TOOL_ANCHORS: Record<TaxToolKey, Partial<ReturnType<typeof tourAnchor>>> = {
   payrollDeductions: tourAnchor(TOUR_ANCHORS.taxesPayrollDeductions),
   taxForms: tourAnchor(TOUR_ANCHORS.taxesTaxForms),
-  retirementAccounts: {},
+  retirementAccounts: tourAnchor(TOUR_ANCHORS.taxesRetirementAccounts),
 };
 
 export default function TaxesPage() {

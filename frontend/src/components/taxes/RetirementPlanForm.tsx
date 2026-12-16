@@ -39,6 +39,7 @@ import { RetirementPlanFormLimits } from './RetirementPlanFormLimits';
 import { RetirementPlanFormSection } from './RetirementPlanFormSection';
 import { firstPlanErrorPath, planFieldProps, revealPlanFormError } from './retirementPlanFormErrors';
 import { buildRetirementPlanSchema } from './retirementPlanFormSchema';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const logger = createLogger('RetirementPlanForm');
 
@@ -216,7 +217,11 @@ export function RetirementPlanForm({
 
       <RetirementPlanFormAccounts form={form} entities={entities} revalidate={revalidate} />
 
-      <RetirementPlanFormSection title={t('deadline.title')} help={t('deadline.help')}>
+      <RetirementPlanFormSection
+        title={t('deadline.title')}
+        help={t('deadline.help')}
+        anchorProps={tourAnchor(TOUR_ANCHORS.retirementPlanDeadline)}
+      >
         <RetirementPlanFormDeadline form={form} plan={plan} />
       </RetirementPlanFormSection>
 
@@ -231,7 +236,12 @@ export function RetirementPlanForm({
         revalidate={revalidate}
       />
 
-      <FormActions onCancel={onCancel} isSubmitting={isSubmitting} submitLabel={plan ? t('saveChanges') : undefined} />
+      <FormActions
+        onCancel={onCancel}
+        isSubmitting={isSubmitting}
+        submitLabel={plan ? t('saveChanges') : undefined}
+        anchorProps={tourAnchor(TOUR_ANCHORS.retirementPlanFormActions)}
+      />
     </form>
   );
 }

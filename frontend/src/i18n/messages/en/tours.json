@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Retirement accounts",
+        "steps": {
+          "welcome": {
+            "title": "Track your retirement contributions",
+            "body": "An RRSP, a TFSA or a 401(k) caps what you can put in each year, often with a deadline that falls after the year ends. A retirement plan in Monize reads the transactions you already record and shows how much has gone in and how much room is left. This tour shows how to set one up."
+          },
+          "retirementCard": {
+            "title": "Retirement Accounts",
+            "body": "Under **Tools**, **Taxes**, this card opens your plans. Each plan is one RRSP, TFSA or other account type for one person."
+          },
+          "openPlan": {
+            "title": "Open a new plan",
+            "body": "Click **+ New Plan**. If you already have plans, you can cancel the form without saving. The tour continues once the form opens."
+          },
+          "accounts": {
+            "title": "Accounts",
+            "body": "Add the accounts your contributions arrive in, with dates if an account belongs to the plan only for a while. Name and **Currency** above set what the plan is called and the currency of its limits. Transfers between two accounts of the same plan are never counted."
+          },
+          "deadline": {
+            "title": "Contribution deadline",
+            "body": "The last day a contribution counts for a tax year, such as 1 March for an RRSP. The next day starts the following year's window. A year with a different deadline gets its own when you enter that year's figures."
+          },
+          "limits": {
+            "title": "Limits",
+            "body": "Name the yearly maximum, such as **RRSP deduction limit**, and choose how room is counted: each year's figure is all the room, or unused room carries forward. You enter each year's amount on the page after saving."
+          },
+          "kinds": {
+            "title": "Contribution kinds",
+            "body": "Tell Monize which transactions are contributions: a category, a payee, transfers into the plan, or a mix. Add a second kind to keep, for example, an employer's contributions apart from yours. A **Tax treatment** puts the kind on a line of the **Tax Summary**."
+          },
+          "closePlan": {
+            "title": "Save or cancel",
+            "body": "Click **Save** to create the plan, or **Cancel** to leave without one. The tour continues once the form closes."
+          },
+          "planCards": {
+            "title": "Your plan cards",
+            "body": "Each plan gets a card for the current plan year: a bar for each limit with what is used and what is left, and the contributions by kind with a link to the register. A warning triangle means something needs a look. Click **Enter figures** to add a year's limit, and **Show Other Years** to compare past years."
+          },
+          "taxSummary": {
+            "title": "On the Tax Summary",
+            "body": "A kind with a tax treatment shows here as a **Retirement plan** row on its tax line, counted in the plan's own window. An RRSP contribution made in February lands on the previous year's summary."
+          },
+          "done": {
+            "title": "You're set",
+            "body": "Create a plan whenever you're ready, and enter each year's limit when you know it. The guide covers cumulative room, employer contributions and more."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

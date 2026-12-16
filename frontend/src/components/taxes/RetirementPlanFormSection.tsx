@@ -14,14 +14,16 @@ interface RetirementPlanFormSectionProps {
   help: string;
   /** The button that adds a row, for a section that is a list. */
   add?: { label: string; onClick: () => void; disabled: boolean; fullNote: string };
+  /** A guided-tour anchor (`tourAnchor(...)`) for the whole section. */
+  anchorProps?: Record<string, string>;
   children: ReactNode;
 }
 
 /** A titled group of fields of the plan form, with its help beside the title. */
-export function RetirementPlanFormSection({ title, help, add, children }: RetirementPlanFormSectionProps) {
+export function RetirementPlanFormSection({ title, help, add, anchorProps, children }: RetirementPlanFormSectionProps) {
   const titleId = useId();
   return (
-    <div role="group" aria-labelledby={titleId} className="space-y-3">
+    <div role="group" aria-labelledby={titleId} className="space-y-3" {...anchorProps}>
       <div className="flex items-center">
         <span id={titleId} className="text-sm font-semibold text-gray-900 dark:text-gray-100">
           {title}
