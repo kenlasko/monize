@@ -322,7 +322,9 @@
       "copy": "Cópia {copy}",
       "countLabel": "Contado",
       "transactions": "{count, plural, one {# transação} other {# transações}}",
-      "viewRegister": "Ver {kind} no registro"
+      "viewRegister": "Ver {kind} no registro",
+      "scheduledLabel": "Agendado",
+      "scheduledPlus": "+<amount></amount> agendado"
     },
     "partial": {
       "label": "parcial",
@@ -347,6 +349,48 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "Toda a margem deste ano, incluindo o que ficou por usar de anos anteriores. Deixe vazio se não for conhecida.",
       "cumulativeHelp": "Apenas a margem nova deste ano. A margem não usada de anos anteriores é transportada, por isso insira todos os anos. Deixe vazio se não for conhecida."
+    },
+    "projection": {
+      "usedBy": "<used></used> usado até {date} com o que está agendado",
+      "left": "Restariam {amount}",
+      "over": "O limite seria excedido em {amount}",
+      "unknownAmount": "Ainda não é possível calcular um valor agendado, por isso este valor é desconhecido. Abra o agendamento em Faturas e depósitos para ver o motivo."
+    },
+    "scheduled": {
+      "heading": "Contribuições agendadas",
+      "none": "Nada está agendado para este plano antes de {date}.",
+      "add": "Agendar uma contribuição",
+      "fromTo": "{from} para {to}",
+      "into": "Para {to}",
+      "unknownAccount": "Uma conta que você não pode ver",
+      "edit": "Editar",
+      "editAria": "Editar o agendamento {name}",
+      "editTitle": "Editar transação agendada",
+      "newTitle": "Nova transação agendada",
+      "frequencyLabel": "Repete",
+      "nextLabel": "Próxima",
+      "next": "{amount} em {date}",
+      "nextUnknown": "<amount></amount> em {date}",
+      "remainingLabel": "Resta neste ano",
+      "remaining": "{count, plural, one {# ocorrência} other {# ocorrências}}, <total></total>",
+      "kindLabel": "Conta como",
+      "kindOnLimit": "{kind}, em {limit}",
+      "notCounted": "Não contado",
+      "useSuggestion": "Usar {amount} por ocorrência",
+      "suggestionHelp": "{count, plural, one {A # ocorrência restante} other {As # ocorrências restantes}} com este valor {count, plural, one {usaria} other {usariam}} o resto da margem de {limit} até {date}.",
+      "alreadyFills": "Este valor já usa o resto da margem de {limit}.",
+      "applied": "{name} agora é {amount} por ocorrência.",
+      "applyFailed": "Não foi possível atualizar o agendamento.",
+      "loadFailed": "Não foi possível carregar o agendamento.",
+      "reason": {
+        "NOT_COUNTED": "Nenhum tipo de contribuição deste plano o conta, por isso não acrescenta nada. Edite o plano para dar a um tipo a sua categoria, beneficiário ou regra de transferência.",
+        "NOT_EDITABLE": "Não é possível definir este agendamento com um único valor (uma divisão, um valor em moeda estrangeira ou estimado, ou uma moeda diferente da do plano), por isso nenhum valor é sugerido. Edite-o para alterá-lo.",
+        "NO_LIMIT": "O seu tipo de contribuição não usa nenhum limite, por isso não há margem a preencher.",
+        "ROOM_UNKNOWN": "Não é possível calcular a margem restante até que o valor do ano seja inserido e cada contribuição tenha uma taxa de câmbio.",
+        "PROJECTION_UNKNOWN": "Ainda não é possível calcular outro valor agendado neste limite, por isso nenhum valor é sugerido.",
+        "ALL_OVERRIDDEN": "Cada ocorrência restante tem o seu próprio valor, por isso um novo valor no agendamento não alteraria nenhuma delas.",
+        "NO_ROOM": "Não resta nada na margem para este agendamento depois de contadas as outras contribuições."
+      }
     }
   },
   "retirementForm": {

@@ -322,7 +322,9 @@
       "copy": "Salinan {copy}",
       "countLabel": "Dihitung",
       "transactions": "{count, plural, other {# transaksi}}",
-      "viewRegister": "Lihat {kind} di register"
+      "viewRegister": "Lihat {kind} di register",
+      "scheduledLabel": "Terjadwal",
+      "scheduledPlus": "+<amount></amount> terjadwal"
     },
     "partial": {
       "label": "sebagian",
@@ -347,6 +349,48 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "Seluruh ruang kontribusi tahun ini, termasuk sisa yang belum terpakai dari tahun sebelumnya. Kosongkan jika belum diketahui.",
       "cumulativeHelp": "Hanya ruang baru tahun ini. Ruang yang tidak terpakai dari tahun-tahun sebelumnya dibawa ke depan, jadi masukkan setiap tahun. Kosongkan jika belum diketahui."
+    },
+    "projection": {
+      "usedBy": "<used></used> terpakai pada {date} bersama yang sudah terjadwal",
+      "left": "Akan tersisa {amount}",
+      "over": "Akan melebihi batas sebesar {amount}",
+      "unknownAmount": "Jumlah terjadwal belum dapat dihitung, jadi angka ini tidak diketahui. Buka jadwalnya di Tagihan & Setoran untuk melihat alasannya."
+    },
+    "scheduled": {
+      "heading": "Kontribusi terjadwal",
+      "none": "Tidak ada yang dijadwalkan ke rencana ini sebelum {date}.",
+      "add": "Jadwalkan Kontribusi",
+      "fromTo": "{from} ke {to}",
+      "into": "Ke {to}",
+      "unknownAccount": "Rekening yang tidak dapat Anda lihat",
+      "edit": "Edit",
+      "editAria": "Edit jadwal {name}",
+      "editTitle": "Edit Transaksi Terjadwal",
+      "newTitle": "Transaksi Terjadwal Baru",
+      "frequencyLabel": "Berulang",
+      "nextLabel": "Berikutnya",
+      "next": "{amount} pada {date}",
+      "nextUnknown": "<amount></amount> pada {date}",
+      "remainingLabel": "Sisa tahun ini",
+      "remaining": "{count, plural, other {# kemunculan}}, <total></total>",
+      "kindLabel": "Dihitung sebagai",
+      "kindOnLimit": "{kind}, pada {limit}",
+      "notCounted": "Tidak dihitung",
+      "useSuggestion": "Pakai {amount} per kemunculan",
+      "suggestionHelp": "{count, plural, other {# kemunculan tersisa}} dengan jumlah ini akan memakai seluruh sisa ruang {limit} paling lambat {date}.",
+      "alreadyFills": "Jumlah ini sudah memakai seluruh sisa ruang {limit}.",
+      "applied": "{name} sekarang {amount} per kemunculan.",
+      "applyFailed": "Jadwal tidak dapat diperbarui.",
+      "loadFailed": "Jadwal tidak dapat dimuat.",
+      "reason": {
+        "NOT_COUNTED": "Tidak ada jenis kontribusi rencana ini yang menghitungnya, jadi jadwal ini tidak menambah apa pun. Edit rencana untuk memberi suatu jenis aturan kategori, penerima, atau transfer.",
+        "NOT_EDITABLE": "Jadwal ini tidak dapat diatur dengan satu jumlah (transaksi terpisah, jumlah dalam mata uang asing atau perkiraan, atau mata uang yang berbeda dari rencana), jadi tidak ada jumlah yang disarankan. Edit jadwalnya untuk mengubahnya.",
+        "NO_LIMIT": "Jenis kontribusinya tidak memakai batas, jadi tidak ada ruang yang perlu diisi.",
+        "ROOM_UNKNOWN": "Sisa ruang tidak dapat dihitung sampai angka tahun itu dimasukkan dan setiap kontribusi memiliki kurs.",
+        "PROJECTION_UNKNOWN": "Jumlah terjadwal lain pada batas ini belum dapat dihitung, jadi tidak ada jumlah yang disarankan.",
+        "ALL_OVERRIDDEN": "Setiap kemunculan yang tersisa memiliki jumlahnya sendiri, jadi jumlah baru pada jadwal tidak akan mengubah satu pun.",
+        "NO_ROOM": "Tidak ada ruang tersisa untuk jadwal ini setelah kontribusi lain dihitung."
+      }
     }
   },
   "retirementForm": {

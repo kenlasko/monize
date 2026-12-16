@@ -322,7 +322,9 @@
       "copy": "사본 {copy}",
       "countLabel": "집계됨",
       "transactions": "{count, plural, other {거래 #건}}",
-      "viewRegister": "거래 내역에서 {kind} 보기"
+      "viewRegister": "거래 내역에서 {kind} 보기",
+      "scheduledLabel": "예정",
+      "scheduledPlus": "+<amount></amount> 예정"
     },
     "partial": {
       "label": "일부",
@@ -347,6 +349,48 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "이 연도의 납입 여유 전체이며, 이전에 쓰지 않고 남은 분을 포함합니다. 모르면 비워 두세요.",
       "cumulativeHelp": "이 연도에 새로 생긴 납입 여유만 입력합니다. 이전 연도에 쓰지 않은 여유는 이월되므로 모든 연도를 입력하세요. 모르면 비워 두세요."
+    },
+    "projection": {
+      "usedBy": "예정된 납입을 포함하면 {date}까지 <used></used> 사용",
+      "left": "{amount} 남을 예정",
+      "over": "한도를 {amount} 초과할 예정",
+      "unknownAmount": "예정된 금액을 아직 계산할 수 없어 이 금액은 알 수 없습니다. 이유를 보려면 청구서 및 입금에서 해당 일정을 여세요."
+    },
+    "scheduled": {
+      "heading": "예정된 납입",
+      "none": "{date} 이전에 이 플랜으로 예정된 납입이 없습니다.",
+      "add": "납입 일정 만들기",
+      "fromTo": "{from}에서 {to}(으)로",
+      "into": "{to}(으)로",
+      "unknownAccount": "볼 수 없는 계좌",
+      "edit": "편집",
+      "editAria": "일정 {name} 편집",
+      "editTitle": "예정 거래 편집",
+      "newTitle": "새 예정 거래",
+      "frequencyLabel": "반복",
+      "nextLabel": "다음",
+      "next": "{date}에 {amount}",
+      "nextUnknown": "{date}에 <amount></amount>",
+      "remainingLabel": "올해 남은 회차",
+      "remaining": "{count, plural, other {#회}}, <total></total>",
+      "kindLabel": "집계 유형",
+      "kindOnLimit": "{kind}, {limit}에 집계",
+      "notCounted": "집계되지 않음",
+      "useSuggestion": "회당 {amount} 사용",
+      "suggestionHelp": "남은 {count, plural, other {#회}}를 이 금액으로 하면 {date}까지 {limit}의 남은 납입 여유를 모두 사용합니다.",
+      "alreadyFills": "이 금액으로 이미 {limit}의 남은 납입 여유를 모두 사용합니다.",
+      "applied": "{name}을(를) 회당 {amount}(으)로 변경했습니다.",
+      "applyFailed": "일정을 업데이트하지 못했습니다.",
+      "loadFailed": "일정을 불러오지 못했습니다.",
+      "reason": {
+        "NOT_COUNTED": "이 플랜의 어떤 납입 유형도 이 일정을 집계하지 않아 더해지는 금액이 없습니다. 플랜을 편집해서 유형에 카테고리, 거래처 또는 이체 규칙을 지정하세요.",
+        "NOT_EDITABLE": "이 일정은 하나의 금액으로 설정할 수 없어(분할, 외화 또는 추정 금액, 플랜과 다른 통화) 제안할 금액이 없습니다. 변경하려면 일정을 편집하세요.",
+        "NO_LIMIT": "이 일정의 납입 유형은 한도를 사용하지 않으므로 채울 납입 여유가 없습니다.",
+        "ROOM_UNKNOWN": "해당 연도의 금액이 입력되고 모든 납입액에 환율이 있어야 남은 납입 여유를 계산할 수 있습니다.",
+        "PROJECTION_UNKNOWN": "이 한도에 대한 다른 예정 금액을 아직 계산할 수 없어 제안할 금액이 없습니다.",
+        "ALL_OVERRIDDEN": "남은 모든 회차에 각각 금액이 지정되어 있어, 일정의 금액을 바꿔도 어느 회차도 바뀌지 않습니다.",
+        "NO_ROOM": "다른 납입을 집계하고 나면 이 일정에 남은 납입 여유가 없습니다."
+      }
     }
   },
   "retirementForm": {

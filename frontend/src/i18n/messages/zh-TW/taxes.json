@@ -322,7 +322,9 @@
       "copy": "副本 {copy}",
       "countLabel": "已統計",
       "transactions": "{count, plural, other {# 筆交易}}",
-      "viewRegister": "在帳簿中檢視{kind}"
+      "viewRegister": "在帳簿中檢視{kind}",
+      "scheduledLabel": "已排程",
+      "scheduledPlus": "+<amount></amount> 已排程"
     },
     "partial": {
       "label": "部分",
@@ -347,6 +349,48 @@
       "amount": "{limit}（{currency}）",
       "totalHelp": "本年度全部的可提撥額度，包括以前未用完的部分。不清楚時請留空。",
       "cumulativeHelp": "僅填寫本年度新增的額度。往年未用完的額度會結轉，因此請輸入每一年的數據。不清楚時請留空。"
+    },
+    "projection": {
+      "usedBy": "計入已排程的提撥，到 {date} 將已用 <used></used>",
+      "left": "將剩餘 {amount}",
+      "over": "將超出額度 {amount}",
+      "unknownAmount": "某筆已排程的金額尚無法計算，因此該數據未知。請在帳單與存款中開啟該排程交易查看原因。"
+    },
+    "scheduled": {
+      "heading": "已排程的提撥",
+      "none": "{date} 之前沒有排程進入此計畫的提撥。",
+      "add": "排程提撥",
+      "fromTo": "從 {from} 轉入 {to}",
+      "into": "轉入 {to}",
+      "unknownAccount": "您無法檢視的帳戶",
+      "edit": "編輯",
+      "editAria": "編輯排程交易 {name}",
+      "editTitle": "編輯排程交易",
+      "newTitle": "新增排程交易",
+      "frequencyLabel": "重複",
+      "nextLabel": "下次",
+      "next": "{date}，{amount}",
+      "nextUnknown": "{date}，<amount></amount>",
+      "remainingLabel": "今年剩餘",
+      "remaining": "{count, plural, other {# 次}}，<total></total>",
+      "kindLabel": "計為",
+      "kindOnLimit": "{kind}，計入 {limit}",
+      "notCounted": "不計入",
+      "useSuggestion": "每次使用 {amount}",
+      "suggestionHelp": "剩餘的{count, plural, other {# 次}}按此金額提撥，將在 {date} 前用完 {limit} 的剩餘可提撥額度。",
+      "alreadyFills": "此金額已用完 {limit} 的剩餘可提撥額度。",
+      "applied": "{name} 現在每次為 {amount}。",
+      "applyFailed": "無法更新排程交易。",
+      "loadFailed": "無法載入排程交易。",
+      "reason": {
+        "NOT_COUNTED": "此計畫沒有任何提撥類型計入它，因此它不增加任何金額。請編輯計畫，為某個類型設定類別、收款方或轉帳規則。",
+        "NOT_EDITABLE": "此排程交易無法用單一金額設定（分割、外幣或預估金額，或與計畫不同的貨幣），因此不提供建議金額。如需變更，請編輯它。",
+        "NO_LIMIT": "它的提撥類型不使用額度，因此沒有可填滿的可提撥額度。",
+        "ROOM_UNKNOWN": "要等到輸入該年度的數據且每筆提撥都有匯率後，才能計算剩餘可提撥額度。",
+        "PROJECTION_UNKNOWN": "此額度上另一筆已排程的金額尚無法計算，因此不提供建議金額。",
+        "ALL_OVERRIDDEN": "剩餘的每一次都有自己的金額，因此在排程交易上設定新金額不會改變其中任何一次。",
+        "NO_ROOM": "計入其他提撥後，已沒有可提撥額度留給此排程交易。"
+      }
     }
   },
   "retirementForm": {

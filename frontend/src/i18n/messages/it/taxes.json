@@ -322,7 +322,9 @@
       "copy": "Copia {copy}",
       "countLabel": "Conteggiato",
       "transactions": "{count, plural, one {# operazione} other {# operazioni}}",
-      "viewRegister": "Visualizza {kind} nel registro"
+      "viewRegister": "Visualizza {kind} nel registro",
+      "scheduledLabel": "Pianificato",
+      "scheduledPlus": "+<amount></amount> pianificato"
     },
     "partial": {
       "label": "parziale",
@@ -347,6 +349,48 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "Tutto il margine di quest’anno, compreso quello non usato degli anni precedenti. Lascia vuoto se non è noto.",
       "cumulativeHelp": "Solo il nuovo margine di quest’anno. Il margine non usato degli anni precedenti viene riportato, quindi inserisci ogni anno. Lascia vuoto se non è noto."
+    },
+    "projection": {
+      "usedBy": "<used></used> utilizzato entro il {date} con quanto pianificato",
+      "left": "Resterebbero {amount}",
+      "over": "Supererebbe il limite di {amount}",
+      "unknownAmount": "Un importo pianificato non può ancora essere calcolato, quindi questo importo è sconosciuto. Apri la transazione pianificata in Fatture & Versamenti per vedere perché."
+    },
+    "scheduled": {
+      "heading": "Contributi pianificati",
+      "none": "Non c’è nulla di pianificato in questo piano prima del {date}.",
+      "add": "Pianifica un contributo",
+      "fromTo": "Da {from} a {to}",
+      "into": "Su {to}",
+      "unknownAccount": "Un conto che non puoi vedere",
+      "edit": "Modifica",
+      "editAria": "Modifica la transazione pianificata {name}",
+      "editTitle": "Modifica transazione pianificata",
+      "newTitle": "Nuova transazione pianificata",
+      "frequencyLabel": "Si ripete",
+      "nextLabel": "Prossima",
+      "next": "{amount} il {date}",
+      "nextUnknown": "<amount></amount> il {date}",
+      "remainingLabel": "Rimanenti quest’anno",
+      "remaining": "{count, plural, one {# occorrenza} other {# occorrenze}}, <total></total>",
+      "kindLabel": "Conta come",
+      "kindOnLimit": "{kind}, su {limit}",
+      "notCounted": "Non conteggiato",
+      "useSuggestion": "Usa {amount} per occorrenza",
+      "suggestionHelp": "{count, plural, one {La # occorrenza rimanente} other {Le # occorrenze rimanenti}} con questo importo {count, plural, one {userebbe} other {userebbero}} il resto del margine di {limit} entro il {date}.",
+      "alreadyFills": "Questo importo usa già il resto del margine di {limit}.",
+      "applied": "{name} ora è di {amount} per occorrenza.",
+      "applyFailed": "Non è stato possibile aggiornare la transazione pianificata.",
+      "loadFailed": "Non è stato possibile caricare la transazione pianificata.",
+      "reason": {
+        "NOT_COUNTED": "Nessun tipo di contributo di questo piano la conteggia, quindi non aggiunge nulla. Modifica il piano per dare a un tipo la sua regola per categoria, beneficiario o trasferimento.",
+        "NOT_EDITABLE": "Un solo importo non può definire questa transazione pianificata (una suddivisione, un importo in valuta estera o stimato, oppure una valuta diversa da quella del piano), quindi non viene suggerito alcun importo. Modificala per cambiarla.",
+        "NO_LIMIT": "Il suo tipo di contributo non usa nessun limite, quindi non c’è margine da riempire.",
+        "ROOM_UNKNOWN": "Il margine rimanente non può essere calcolato finché non viene inserito l’importo dell’anno e ogni contributo non ha un tasso di cambio.",
+        "PROJECTION_UNKNOWN": "Un altro importo pianificato su questo limite non può ancora essere calcolato, quindi non viene suggerito alcun importo.",
+        "ALL_OVERRIDDEN": "Ogni occorrenza rimanente ha il proprio importo, quindi un nuovo importo sulla transazione pianificata non ne cambierebbe nessuna.",
+        "NO_ROOM": "Una volta conteggiati gli altri contributi, non resta margine per questa transazione pianificata."
+      }
     }
   },
   "retirementForm": {

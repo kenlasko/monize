@@ -322,7 +322,9 @@
       "copy": "Egzemplarz {copy}",
       "countLabel": "Policzono",
       "transactions": "{count, plural, one {# transakcja} few {# transakcje} many {# transakcji} other {# transakcji}}",
-      "viewRegister": "Pokaż {kind} w rejestrze"
+      "viewRegister": "Pokaż {kind} w rejestrze",
+      "scheduledLabel": "Zaplanowane",
+      "scheduledPlus": "+<amount></amount> zaplanowane"
     },
     "partial": {
       "label": "częściowa",
@@ -347,6 +349,48 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "Cały zapas tego roku, razem z niewykorzystaną częścią z lat wcześniejszych. Zostaw puste, jeśli nie jest znany.",
       "cumulativeHelp": "Tylko nowy zapas tego roku. Niewykorzystany zapas z lat wcześniejszych jest przenoszony, więc wprowadź każdy rok. Zostaw puste, jeśli nie jest znany."
+    },
+    "projection": {
+      "usedBy": "Do {date} będzie wykorzystane <used></used> wraz z zaplanowanymi wpłatami",
+      "left": "Pozostałoby {amount}",
+      "over": "Limit zostałby przekroczony o {amount}",
+      "unknownAmount": "Nie można jeszcze obliczyć zaplanowanej kwoty, więc ta kwota jest nieznana. Otwórz zaplanowaną transakcję na stronie Rachunki i wpłaty, aby zobaczyć dlaczego."
+    },
+    "scheduled": {
+      "heading": "Zaplanowane wpłaty",
+      "none": "Przed {date} nic nie jest zaplanowane w tym planie.",
+      "add": "Zaplanuj wpłatę",
+      "fromTo": "Z {from} na {to}",
+      "into": "Na {to}",
+      "unknownAccount": "Konto, którego nie widzisz",
+      "edit": "Edytuj",
+      "editAria": "Edytuj zaplanowaną transakcję {name}",
+      "editTitle": "Edytuj zaplanowaną transakcję",
+      "newTitle": "Nowa zaplanowana transakcja",
+      "frequencyLabel": "Powtarzanie",
+      "nextLabel": "Następna",
+      "next": "{amount} w dniu {date}",
+      "nextUnknown": "<amount></amount> w dniu {date}",
+      "remainingLabel": "Pozostało w tym roku",
+      "remaining": "{count, plural, one {# wystąpienie} few {# wystąpienia} many {# wystąpień} other {# wystąpienia}}, <total></total>",
+      "kindLabel": "Liczy się jako",
+      "kindOnLimit": "{kind}, w limicie {limit}",
+      "notCounted": "Nieliczone",
+      "useSuggestion": "Użyj {amount} na wystąpienie",
+      "suggestionHelp": "{count, plural, one {Pozostałe # wystąpienie wykorzystałoby} few {Pozostałe # wystąpienia wykorzystałyby} many {Pozostałe # wystąpień wykorzystałoby} other {Pozostałe # wystąpienia wykorzystałoby}} w tej kwocie do {date} resztę zapasu w limicie {limit}.",
+      "alreadyFills": "Ta kwota już wykorzystuje resztę zapasu w limicie {limit}.",
+      "applied": "{name} wynosi teraz {amount} na wystąpienie.",
+      "applyFailed": "Nie udało się zaktualizować zaplanowanej transakcji.",
+      "loadFailed": "Nie udało się wczytać zaplanowanej transakcji.",
+      "reason": {
+        "NOT_COUNTED": "Żaden rodzaj wpłaty tego planu jej nie liczy, więc nic nie dodaje. Edytuj plan, aby nadać rodzajowi regułę kategorii, odbiorcy lub przelewu.",
+        "NOT_EDITABLE": "Tej zaplanowanej transakcji nie da się ustawić jedną kwotą (podział, kwota w walucie obcej lub szacowana albo waluta inna niż waluta planu), więc nie jest proponowana żadna kwota. Edytuj ją, aby ją zmienić.",
+        "NO_LIMIT": "Jej rodzaj wpłaty nie używa limitu, więc nie ma zapasu do wypełnienia.",
+        "ROOM_UNKNOWN": "Nie można obliczyć pozostałego zapasu, dopóki nie zostanie wprowadzona kwota na ten rok i każda wpłata nie będzie miała kursu wymiany.",
+        "PROJECTION_UNKNOWN": "Nie można jeszcze obliczyć innej zaplanowanej kwoty w tym limicie, więc nie jest proponowana żadna kwota.",
+        "ALL_OVERRIDDEN": "Każde pozostałe wystąpienie ma własną kwotę, więc nowa kwota w zaplanowanej transakcji nie zmieniłaby żadnego z nich.",
+        "NO_ROOM": "Po uwzględnieniu pozostałych wpłat nie zostaje żaden zapas dla tej zaplanowanej transakcji."
+      }
     }
   },
   "retirementForm": {

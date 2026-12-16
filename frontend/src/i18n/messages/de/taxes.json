@@ -322,7 +322,9 @@
       "copy": "Kopie {copy}",
       "countLabel": "Gezählt",
       "transactions": "{count, plural, one {# Buchung} other {# Buchungen}}",
-      "viewRegister": "{kind} im Register anzeigen"
+      "viewRegister": "{kind} im Register anzeigen",
+      "scheduledLabel": "Terminiert",
+      "scheduledPlus": "+<amount></amount> terminiert"
     },
     "partial": {
       "label": "teilweise",
@@ -347,6 +349,48 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "Der gesamte Spielraum dieses Jahres, einschließlich nicht genutzter Beträge aus früheren Jahren. Leer lassen, wenn er nicht bekannt ist.",
       "cumulativeHelp": "Nur der neue Spielraum dieses Jahres. Nicht genutzter Spielraum früherer Jahre wird übertragen, geben Sie also jedes Jahr ein. Leer lassen, wenn er nicht bekannt ist."
+    },
+    "projection": {
+      "usedBy": "<used></used> bis zum {date} verbraucht, einschließlich der terminierten Buchungen",
+      "left": "{amount} wären übrig",
+      "over": "Würde das Limit um {amount} überschreiten",
+      "unknownAmount": "Ein terminierter Betrag lässt sich noch nicht berechnen, daher ist dieser Wert unbekannt. Öffnen Sie die terminierte Buchung unter Rechnungen & Einzahlungen, um den Grund zu sehen."
+    },
+    "scheduled": {
+      "heading": "Terminierte Beiträge",
+      "none": "Vor dem {date} ist nichts in diesen Plan terminiert.",
+      "add": "Beitrag terminieren",
+      "fromTo": "Von {from} auf {to}",
+      "into": "Auf {to}",
+      "unknownAccount": "Ein Konto, das Sie nicht sehen können",
+      "edit": "Bearbeiten",
+      "editAria": "Terminierte Buchung {name} bearbeiten",
+      "editTitle": "Terminierte Buchung bearbeiten",
+      "newTitle": "Neue terminierte Buchung",
+      "frequencyLabel": "Wiederholung",
+      "nextLabel": "Nächste",
+      "next": "{amount} am {date}",
+      "nextUnknown": "<amount></amount> am {date}",
+      "remainingLabel": "Noch in diesem Jahr",
+      "remaining": "{count, plural, one {# Ausführung} other {# Ausführungen}}, <total></total>",
+      "kindLabel": "Zählt als",
+      "kindOnLimit": "{kind}, im Limit {limit}",
+      "notCounted": "Nicht gezählt",
+      "useSuggestion": "{amount} pro Ausführung verwenden",
+      "suggestionHelp": "{count, plural, one {Die # verbleibende Ausführung würde} other {Die # verbleibenden Ausführungen würden}} mit diesem Betrag bis zum {date} den restlichen Spielraum von {limit} verbrauchen.",
+      "alreadyFills": "Dieser Betrag verbraucht bereits den restlichen Spielraum von {limit}.",
+      "applied": "{name} beträgt jetzt {amount} pro Ausführung.",
+      "applyFailed": "Die terminierte Buchung konnte nicht aktualisiert werden.",
+      "loadFailed": "Die terminierte Buchung konnte nicht geladen werden.",
+      "reason": {
+        "NOT_COUNTED": "Keine Beitragsart dieses Plans zählt sie, daher trägt sie nichts bei. Bearbeiten Sie den Plan, um einer Art ihre Kategorie, ihren Zahlungsempfänger oder ihre Überweisungsregel zu geben.",
+        "NOT_EDITABLE": "Diese terminierte Buchung lässt sich nicht mit einem einzelnen Betrag festlegen (ein Buchungsteil, ein Fremdwährungs- oder geschätzter Betrag oder eine andere Währung als die des Plans), daher wird kein Betrag vorgeschlagen. Bearbeiten Sie sie, um sie zu ändern.",
+        "NO_LIMIT": "Ihre Beitragsart verwendet kein Limit, daher gibt es keinen Spielraum auszuschöpfen.",
+        "ROOM_UNKNOWN": "Der verbleibende Spielraum lässt sich erst berechnen, wenn der Wert des Jahres eingegeben ist und jeder Beitrag einen Wechselkurs hat.",
+        "PROJECTION_UNKNOWN": "Ein anderer terminierter Betrag in diesem Limit lässt sich noch nicht berechnen, daher wird kein Betrag vorgeschlagen.",
+        "ALL_OVERRIDDEN": "Jede verbleibende Ausführung hat ihren eigenen Betrag, daher würde ein neuer Betrag in der terminierten Buchung keine davon ändern.",
+        "NO_ROOM": "Nach Berücksichtigung der anderen Beiträge bleibt für diese terminierte Buchung kein Spielraum übrig."
+      }
     }
   },
   "retirementForm": {
