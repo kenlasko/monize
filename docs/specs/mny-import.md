@@ -610,8 +610,10 @@ real mappers and, in the integration spec, the real INSERT path.
 `BILL` + template `TRN` (`lHtrn`) -> `scheduled_transactions` with splits/transfer/investment
 template support. Active-series detection: `st` in the spike-confirmed active set, next-due date
 within a sanity horizon, deduped per series. Wizard selection is authoritative; selected bills
-import with `is_active = true`, `auto_post = false`. Cadence comes from the series' own instance
-dates where they are regular enough to read (`map/bill-cadence.ts`), and from `frq` otherwise:
+import with `is_active = true`, `auto_post = false`. A bounded series whose `iinstNextUnpaid` has
+reached `cInstMax` is finished and not a candidate (issue #3080). Cadence comes from the series'
+own instance dates, each gap divided by the `iinst` step it spans when those rise with the dates,
+where they are regular enough to read (`map/bill-cadence.ts`), and from `frq` otherwise:
 0 ONCE, 1 DAILY, 2 WEEKLY, 3 MONTHLY, 5 YEARLY, with 4/6/7 unknown since issue #1150 refuted the
 reference above 3; `cFrqInst` interval honored where representable, else downgrade + warning.
 

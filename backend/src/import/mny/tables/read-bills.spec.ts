@@ -12,6 +12,7 @@ const BILL_COLUMNS = [
   "iinst",
   "dtMax",
   "cInstMax",
+  "iinstNextUnpaid",
 ];
 
 describe("readBillData", () => {
@@ -31,6 +32,7 @@ describe("readBillData", () => {
             iinst: 4,
             dtMax: new Date(Date.UTC(2012, 0, 1)),
             cInstMax: 12,
+            iinstNextUnpaid: 5,
           },
         ],
       },
@@ -51,6 +53,7 @@ describe("readBillData", () => {
         instance: 4,
         endsOn: "2012-01-01",
         maxInstances: 12,
+        nextUnpaidInstance: 5,
       },
     ]);
   });
@@ -69,9 +72,12 @@ describe("readBillData", () => {
       nextDue: null,
       templateTransaction: null,
       series: null,
-      instance: 0,
+      // -1, not 0: instance 0 is a real first occurrence.
+      instance: -1,
       endsOn: null,
       maxInstances: 0,
+      // -1, not 0: instance 0 is a series that has paid nothing yet.
+      nextUnpaidInstance: -1,
     });
   });
 

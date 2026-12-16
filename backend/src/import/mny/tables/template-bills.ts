@@ -130,6 +130,7 @@ export function readTemplateBills(db: MnyDatabase): MnyBillData {
     instance: 0,
     endsOn: null,
     maxInstances: -1,
+    nextUnpaidInstance: -1,
   }));
 
   return {

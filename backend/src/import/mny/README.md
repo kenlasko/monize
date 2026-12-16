@@ -34,6 +34,12 @@ prefers that to `frq`, which now maps only the codes there is evidence for (0, 1
 2, 3, 5) and reports the rest. Before adding an unconfirmed constant, look for
 the column that already carries the same fact as data.
 
+A row is not kept for every occurrence, though: issue #3080's monthly series
+held a few rows a year apart and read as yearly. The rows' `iinst` says how many
+occurrences each gap spans, so the spacing is divided by it wherever the
+instance numbers rise with the dates. Read the whole row before trusting one of
+its columns alone.
+
 ### A bit mask cannot warn you, so measure it before you trust it
 
 That null-and-warn rule protects lookups over a *value* -- an unknown `at` or `act` has no entry,

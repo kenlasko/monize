@@ -63,6 +63,7 @@ describe("readBillData on a Money 97-99 file", () => {
         instance: 0,
         endsOn: null,
         maxInstances: -1,
+        nextUnpaidInstance: -1,
       },
     ]);
   });

@@ -207,6 +207,7 @@ export function mnyBill(overrides: Partial<MnyBill> = {}): MnyBill {
     instance: 0,
     endsOn: null,
     maxInstances: 0,
+    nextUnpaidInstance: -1,
     ...overrides,
   };
 }
