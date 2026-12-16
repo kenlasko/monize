@@ -28,6 +28,7 @@ The digest is the multi-architecture **image index** digest (what
 | --- | --- | --- | --- |
 | `mcr.microsoft.com/playwright` | `v1.65.2-noble` | `sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5` | `scripts/e2e-playwright.sh` (E2E shards in `.github/workflows/ci.yml`) |
 | `mirror.gcr.io/library/postgres` | `18-alpine` | `sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015` | `.github/workflows/ci.yml` (integration-test service), `scripts/verify-schema.sh`, `docker-compose.e2e.yml` |
+| `mirror.gcr.io/tonistiigi/binfmt` | `qemu-v10.2.3` | `sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0` | `.github/workflows/ci.yml` (multi-architecture build jobs), `.github/workflows/fork-images.yml` (QEMU emulator install) |
 | `mirror.gcr.io/library/nginx` | `1.29-alpine` | `sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de` | `docker-compose.e2e.yml` (cluster-shard load balancer) |
 | `mirror.gcr.io/library/node` | `24-alpine` | `sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53` | `backend/Dockerfile`, `frontend/Dockerfile` (`development` and `production` stages) |
 | `mirror.gcr.io/library/node` | `24-slim` | `sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205` | `backend/Dockerfile` (`builder` and `deps` stages), `frontend/Dockerfile` (`builder` stage) |
