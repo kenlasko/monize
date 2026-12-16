@@ -7436,8 +7436,12 @@ forecast projects the same reduction.
   through `RetirementPlanProjectionsModule`
   (`backend/src/retirement-plan-projections/`), which imports the scheduled
   transactions module and exports only its own read, so the plans module
-  never imports the module whose service posts occurrences. A suggested
-  amount is written by the client through the scheduled transactions route.
+  never imports the module whose service posts occurrences. The same guard
+  scans that directory (`projectionOffences`): the RA-1 bans hold there, it
+  may take from `scheduled-transactions/` only the module (in its module
+  file), `ScheduledOccurrenceService` and the schedule entity, and it calls
+  no write method and issues no SQL write at all. A suggested amount is
+  written by the client through the scheduled transactions route.
 - **Status.** enforced.
 
 ### INV-RETIRE-002 -- a row counts once
