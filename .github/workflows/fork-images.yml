@@ -148,6 +148,11 @@ jobs:
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@06116385d9baf250c9f4dcb4858b16962ea869c3 # v4.1.0
+        # Pull binfmt via mirror.gcr.io, not Docker Hub: the action's default
+        # (docker.io/tonistiigi/binfmt:latest) is an anonymous Docker Hub pull
+        # that fails with 429 Too Many Requests on shared runner IPs.
+        with:
+          image: mirror.gcr.io/tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
