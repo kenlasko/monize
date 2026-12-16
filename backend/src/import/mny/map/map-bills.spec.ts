@@ -467,6 +467,77 @@ describe("mapBills", () => {
       expect(result.bills).toHaveLength(1);
     });
 
+    it("reads a series' end from its head row, not an older copy of it", () => {
+      // The head (hbill == hbillHead) has made the last of its 12 payments; a
+      // later-dated row of the same series still reads 11 of 12.
+      const result = mapBills(
+        input({
+          bills: billData({
+            bills: [
+              mnyBill({
+                handle: 7,
+                series: 7,
+                instance: 11,
+                nextDue: shiftIsoDate(AS_OF, -20),
+                maxInstances: 12,
+                nextUnpaidInstance: 12,
+                templateTransaction: 500,
+              }),
+              mnyBill({
+                handle: 8,
+                series: 7,
+                instance: 12,
+                nextDue: shiftIsoDate(AS_OF, 10),
+                maxInstances: 12,
+                nextUnpaidInstance: 11,
+                templateTransaction: 500,
+              }),
+            ],
+          }),
+          transactions: transactionData({
+            transactions: [template({ handle: 500, account: 1 })],
+          }),
+        }),
+      );
+
+      expect(result.bills).toEqual([]);
+    });
+
+    it("keeps a series whose head has no limit, whatever a stray row claims", () => {
+      const result = mapBills(
+        input({
+          bills: billData({
+            bills: [
+              mnyBill({
+                handle: 7,
+                series: 7,
+                instance: 40,
+                nextDue: shiftIsoDate(AS_OF, 10),
+                maxInstances: -1,
+                nextUnpaidInstance: 40,
+                templateTransaction: 500,
+              }),
+              mnyBill({
+                handle: 8,
+                series: 7,
+                instance: 12,
+                nextDue: shiftIsoDate(AS_OF, -60),
+                maxInstances: 12,
+                nextUnpaidInstance: 12,
+                templateTransaction: 500,
+              }),
+            ],
+          }),
+          transactions: transactionData({
+            transactions: [template({ handle: 500, account: 1 })],
+          }),
+        }),
+      );
+
+      expect(result.bills).toHaveLength(1);
+      expect(result.bills[0].handle).toBe(7);
+    });
+
     it("ignores a series whose instances carry no date", () => {
       const result = mapBills(
         input({
@@ -822,6 +893,33 @@ describe("mapBills", () => {
       expect(result.bills).toHaveLength(1);
       expect(result.bills[0].frequency).toBe(FrequencyType.MONTHLY);
       expect(result.bills[0].approximate).toBe(false);
+    });
+
+    it("reads the dates alone when a row has no instance number", () => {
+      // The oldest row lacks `iinst` (-1). Read as 0 it would pass for the
+      // first of a counted run and turn these into monthly gaps.
+      const result = mapBills(
+        input({
+          bills: billData({
+            bills: [2022, 2023, 2024, 2025, 2026].map((year, index) =>
+              mnyBill({
+                handle: 7 + index,
+                series: 7,
+                instance: index === 0 ? -1 : index * 12,
+                frequency: 3,
+                nextDue: `${year}-07-30`,
+                templateTransaction: 500,
+              }),
+            ),
+          }),
+          transactions: transactionData({
+            transactions: [template({ handle: 500, account: 1 })],
+          }),
+        }),
+      );
+
+      expect(result.bills).toHaveLength(1);
+      expect(result.bills[0].frequency).toBe(FrequencyType.YEARLY);
     });
 
     it("keeps a series whose code is unknown but whose instances are regular", () => {

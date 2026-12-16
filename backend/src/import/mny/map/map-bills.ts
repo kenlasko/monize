@@ -239,18 +239,45 @@ function representativeOf(
 }
 
 /**
+ * The row whose limit and payment count speak for the whole series: its head
+ * (`hbill == hbillHead`) when the series has one, else the representative.
+ *
+ * A series can hold many rows, and an older copy of the series' state is not
+ * the authority on it. The head is the row the others point at, so a finished
+ * head ends the series even when its latest-dated row still reads 11 of 12,
+ * and an unbounded head keeps it running whatever a stray row claims. Which
+ * row Money keeps current has not been observed on a real file (issue #3080),
+ * so the representative only answers for a series with no head row.
+ */
+function seriesAuthority(
+  instances: readonly MnyBill[],
+  representative: MnyBill,
+): MnyBill {
+  return (
+    instances.find(
+      (bill) => bill.series !== null && bill.handle === bill.series,
+    ) ?? representative
+  );
+}
+
+/**
  * Whether a bounded series has posted every instance it runs for.
  *
  * Money hides a series with a set number of payments once the last one is
  * made, but keeps its `BILL` row: `iinstNextUnpaid` (zero-based, so also the
  * count paid) has reached `cInstMax`. Issue #3080 imported those as active
  * bills. A series with no limit carries `cInstMax` -1, and a file without the
- * columns reads 0 and -1, so only a positive limit can end a series here.
+ * columns reads 0 and -1, so only a positive limit can end a series here. The
+ * answer is read from `seriesAuthority`, never from any row that says so.
  */
-export function isFinished(representative: MnyBill): boolean {
+export function isFinished(
+  instances: readonly MnyBill[],
+  representative: MnyBill,
+): boolean {
+  const authority = seriesAuthority(instances, representative);
   return (
-    representative.maxInstances > 0 &&
-    representative.nextUnpaidInstance >= representative.maxInstances
+    authority.maxInstances > 0 &&
+    authority.nextUnpaidInstance >= authority.maxInstances
   );
 }
 
@@ -277,10 +304,6 @@ function isActive(
   if (representative.endsOn !== null && representative.endsOn < anchor) {
     return false;
   }
-  if (isFinished(representative)) {
-    return false;
-  }
-
   // A one-off that has already fallen due is spent, not a schedule.
   if (mapping === null || mapping.frequency === "ONCE") {
     return nextDue >= anchor;
@@ -450,7 +473,9 @@ export function resolveSeriesFrequency(
   const observed = inferFrequencyFromInstances(
     instances.map((instance) => ({
       date: instance.nextDue,
-      instance: instance.instance,
+      // A row without `iinst` reads -1; it cannot say how many occurrences
+      // its gap spans, so the series falls back to one per gap.
+      instance: instance.instance >= 0 ? instance.instance : null,
     })),
   );
 
@@ -659,6 +684,9 @@ export function mapBills(input: MapBillsInput): MappedBills {
   for (const instances of bySeries.values()) {
     const representative = representativeOf(instances, anchor);
     if (representative === null) {
+      continue;
+    }
+    if (isFinished(instances, representative)) {
       continue;
     }
     const mapping = resolveSeriesFrequency(representative, instances);

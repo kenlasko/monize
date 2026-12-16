@@ -345,7 +345,7 @@ export interface MnyBill {
   readonly templateTransaction: number | null;
   /** `hbillHead`: the series a row belongs to; the dedupe key. */
   readonly series: number | null;
-  /** `iinst`: instance number within the series. */
+  /** `iinst`: instance number within the series; -1 when the row has none. */
   readonly instance: number;
   /** `dtMax`: last date the series runs to, when bounded. */
   readonly endsOn: string | null;

@@ -809,7 +809,16 @@ payments once the last is made, but the row stays, with `iinstNextUnpaid` equal
 to `cInstMax` (a paid one-time bill: 1 and 1). Issue #3080 imported those as
 active bills; `isFinished` in `map/map-bills.ts` now drops a series whose
 positive `cInstMax` its `iinstNextUnpaid` has reached. A series with no limit
-carries `cInstMax` -1 and is never finished by this test.
+carries `cInstMax` -1 and is never finished by this test. The two columns are
+read from the series' head row (`hbill == hbillHead`) when it has one, else from
+its representative, never from whichever row happens to say so: which row Money
+keeps current has not been observed on a real file.
+
+> **Known gap.** A bounded series with payments left (12 of 12, 11 paid)
+> imports without `occurrences_remaining`, so Monize keeps scheduling it after
+> its last payment. Carrying `cInstMax - iinstNextUnpaid`, less the occurrences
+> the roll-forward to the import date skips, needs the bill writer to set the
+> column and is left to a follow-up.
 
 > **Correction.** The original records `st = 1` as "active". No file available
 > to this project has ever contained a `BILL` row, so no value of `st` has been
@@ -862,7 +871,8 @@ apart" in data nothing was reading.
 **Not every occurrence has a row, so a gap is divided by the instances it
 spans.** Issue #3080 had monthly series (`frq` 3) holding only a few rows a year
 apart, which the dates read as yearly. Where the rows' `iinst` values are all
-known and rise strictly with their dates, each gap is divided by the `iinst`
+known (a row without one reads -1, never 0, which is a real first instance) and
+rise strictly with their dates, each gap is divided by the `iinst`
 step between its two rows (365 days from instance 12 to 24 is twelve monthly
 gaps); otherwise every gap is one occurrence, as before. Consecutive rows step
 by 1, so a series with a row per occurrence reads exactly as it did.

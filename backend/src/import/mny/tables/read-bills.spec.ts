@@ -72,7 +72,8 @@ describe("readBillData", () => {
       nextDue: null,
       templateTransaction: null,
       series: null,
-      instance: 0,
+      // -1, not 0: instance 0 is a real first occurrence.
+      instance: -1,
       endsOn: null,
       maxInstances: 0,
       // -1, not 0: instance 0 is a series that has paid nothing yet.

@@ -21,7 +21,9 @@ const BILL_SPEC: RowSpec<MnyBill> = {
   nextDue: { from: "dt", as: toDate },
   templateTransaction: { from: "lHtrn", as: toHandle },
   series: { from: "hbillHead", as: toHandle },
-  instance: { from: "iinst", as: toInteger },
+  // -1, not 0, when absent: 0 is a real first instance, and a made-up one
+  // would let the cadence divide a gap by a step the file never stated.
+  instance: { from: "iinst", as: (value) => toInteger(value, -1) },
   endsOn: { from: "dtMax", as: toDate },
   maxInstances: { from: "cInstMax", as: toInteger },
   nextUnpaidInstance: {
